@@ -1,0 +1,83 @@
+-- HUD icons (8x8), drawn on the PANEL strip. Each reuses its in-game
+-- motif in miniature: the ship for lives, the nut for scrap, the crystal
+-- for Cores; colours follow the family rules.
+return {
+    frameW = 8, frameH = 8,
+    pivot = { 4, 4 },
+    anims = {
+        { name = "icons", particles = "deflector ring is dotted", names = {
+            "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll",
+        }, frames = {
+            { -- life: mini Interceptor
+                "...7....",
+                "...e....",
+                "..ede...",
+                "..dad...",
+                ".edddc..",
+                "eddddcb.",
+                "d.cbc.b.",
+                "........",
+            },
+            { -- scrap: the nut
+                "..xww...",
+                ".xwwwv..",
+                "xwwuwvu.",
+                "xwuuuvu.",
+                "xwwuwvu.",
+                ".wwvvu..",
+                "..vuu...",
+                "........",
+            },
+            { -- core: the crystal
+                "...i....",
+                "..iih...",
+                ".iihhg..",
+                "iih7hgg.",
+                ".hhhgg..",
+                "..hgg...",
+                "...g....",
+                "........",
+            },
+            { -- combo: a four-point burst
+                "...x....",
+                "...x....",
+                "..xwx...",
+                "xxw7wxx.",
+                "..xwx...",
+                "...x....",
+                "...x....",
+                "........",
+            },
+            { -- dash_ready: double chevron
+                "d...d...",
+                "ed..ed..",
+                ".ed..ed.",
+                "..e7..e7",
+                ".ed..ed.",
+                "dc..dc..",
+                "c...c...",
+                "........",
+            },
+            { -- deflector_charge: shield ring around a spark
+                "..eee...",
+                ".e...d..",
+                "e.....d.",
+                "e..7..d.",
+                "e.....c.",
+                ".d...c..",
+                "..dcc...",
+                "........",
+            },
+            { -- reroll: two arrows chasing round a circle
+                "..xww...",
+                ".x...ww.",
+                "x...wwww",
+                "x.....w.",
+                ".v.....v",
+                "vvvv...v",
+                ".vv...u.",
+                "...vuu..",
+            },
+        } },
+    },
+}

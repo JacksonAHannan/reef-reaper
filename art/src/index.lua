@@ -1,0 +1,61 @@
+-- Build order, tier and lineup grouping for every entity in art/src.
+-- The manifest and the lineup previews follow this order.
+return {
+    -- Tier 1 ---------------------------------------------------------------
+    { name = "interceptor", tier = 1, group = "ships" },
+    { name = "escort_drone", tier = 1, group = "ships" },
+
+    { name = "drone", tier = 1, group = "enemies" },
+    { name = "diver", tier = 1, group = "enemies" },
+    { name = "plated", tier = 1, group = "enemies" },
+    { name = "sniper", tier = 1, group = "enemies" },
+    { name = "mothership", tier = 1, group = "enemies" },
+
+    { name = "shot_basic", tier = 1, group = "projectiles" },
+    { name = "shot_heavy", tier = 1, group = "projectiles" },
+    { name = "shot_pierce", tier = 1, group = "projectiles" },
+    { name = "shot_spread", tier = 1, group = "projectiles" },
+    { name = "shot_escort", tier = 1, group = "projectiles" },
+    { name = "enemy_pellet", tier = 1, group = "projectiles" },
+    { name = "sniper_bolt", tier = 1, group = "projectiles" },
+    { name = "sniper_telegraph", tier = 1, group = "projectiles" },
+    { name = "boss_orb", tier = 1, group = "projectiles" },
+
+    { name = "muzzle_flash", tier = 1, group = "effects" },
+    { name = "hit_spark", tier = 1, group = "effects" },
+    { name = "explosion_small", tier = 1, group = "effects" },
+    { name = "explosion_medium", tier = 1, group = "effects" },
+    { name = "warp_in", tier = 1, group = "effects" },
+    { name = "scrap_sparkle", tier = 1, group = "effects" },
+    { name = "hurt_burst", tier = 1, group = "effects" },
+    { name = "deflector", tier = 1, group = "effects" },
+
+    { name = "scrap", tier = 1, group = "pickups" },
+    { name = "core", tier = 1, group = "pickups" },
+
+    { name = "icons_upgrades", tier = 1, group = "ui" },
+    { name = "icons_keystones", tier = 1, group = "ui" },
+    { name = "hud_icons", tier = 1, group = "ui" },
+    { name = "card_frames", tier = 1, group = "ui" },
+
+
+    -- Tier 2 ---------------------------------------------------------------
+    { name = "boss_bloom", tier = 2, group = "bosses" },
+    { name = "boss_shellwarden", tier = 2, group = "bosses" },
+    { name = "boss_tidemother", tier = 2, group = "bosses" },
+
+    { name = "lancer", tier = 2, group = "ships" },
+    { name = "hornet", tier = 2, group = "ships" },
+    { name = "bulwark", tier = 2, group = "ships" },
+
+    { name = "splitter", tier = 2, group = "enemies" },
+    { name = "splitter_mini", tier = 2, group = "enemies" },
+
+    { name = "explosion_large", tier = 2, group = "effects" },
+
+    { name = "icons_workshop", tier = 2, group = "ui" },
+    { name = "icons_hangar", tier = 2, group = "ui" },
+
+    -- Tier 3 ---------------------------------------------------------------
+    { name = "font_pixel", tier = 3, group = "font", lineup = false },
+}

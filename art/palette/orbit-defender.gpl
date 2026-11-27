@@ -1,0 +1,30 @@
+GIMP Palette
+Name: Orbit Defender
+Columns: 8
+#
+  6   9  16	void
+ 14  19  36	panel
+ 16  22  41	bg
+ 37  47  74	rule
+ 59  69 105	slate
+102 113 154	steel
+163 171 198	haze
+237 240 223	ivory
+ 24  58  85	mint_deep
+ 30 106 113	mint_dark
+ 54 166 138	mint_mid
+128 224 162	mint
+207 245 166	mint_light
+ 61  26  71	coral_deep
+121  38  79	coral_dark
+198  63  91	coral_mid
+255 132 124	coral
+255 199 161	coral_light
+148  69  59	amber_dark
+212 127  66	amber_mid
+241 198 106	amber
+253 240 166	amber_light
+ 44  36 102	violet_deep
+ 90  63 176	violet_dark
+157 127 242	violet
+233 204 250	violet_light

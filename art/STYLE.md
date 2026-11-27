@@ -1,0 +1,433 @@
+# Orbit Defender art style
+
+The rules every Orbit Defender sprite follows, distilled from `RESEARCH.md`.
+Each rule names its source.
+
+## Rebuild
+
+From the repo root:
+
+```
+"runtime\love-11.5-win64\lovec.exe" art\tool
+```
+
+- **What it does:** validates every source, then writes
+  `assets/sprites/*.png`, `assets/sprites/manifest.lua`, the palette files and
+  the previews in `art/previews/` (git-ignored).
+- **Options:**
+  - `--check` validates only.
+  - `--no-previews` skips the review images.
+  - A path argument overrides the repo root.
+- **Exit codes:** 0 means ok, 1 means validation failed (nothing is written),
+  2 means the tool crashed.
+
+## Theme
+
+**Player family: the Orbit Defense wing.** Clean mint-and-ivory craft: the
+Interceptor, the other ships, the Escort Drone, the deflector, player shots.
+
+**Enemy family: the Reef.** Coral-and-amber space fauna drifting in orbit. They
+evolve the three 8x8 creature grids from `main.lua`, but were pushed past them
+on purpose: literal evolutions read as plain blocky silhouettes. They are
+seen top-down, with the head pointing along the heading (south in formation)
+and appendages trailing behind.
+
+| Entity | Name | Grid it evolves | Silhouette |
+|---|---|---|---|
+| Drone | glimmer jelly | grid 1: dome and two eyes become a bell with a clover core | round bell plus trailing fringe |
+| Diver | lancet ray | grid 2: antennae become two cephalic lobes that lead the dive | swept V-dart |
+| Plated | shellback | grid 3: the patterned body becomes bevelled shell plates | wide shell over a small head |
+| Sniper | lens urchin | grid 1's eyes merged into one lens | round body with a spine crown |
+| Mothership | reef barge | none (new) | long whale with a crescent fluke |
+| Splitter (Tier 2) | twin cell | none (new) | peanut-shaped cell with two nuclei |
+
+**Proposed boss names (Tier 2), one per sector, rising in complexity:**
+1. **Bloom Matriarch** (48x32): a giant anemone polyp. An eye-core flanked
+   by two petal arms that are destroyable turrets.
+2. **Shellwarden** (56x40): an armored nautilus. A core shell, two cannon
+   turrets and breakable armor plates.
+3. **Tidemother** (64x48): the reef's manta queen. A crowned core, two wings,
+   and tendril turrets.
+
+**Originality:** no insects, no saucers, nothing traced from any other game. The swarm's swooping
+formation flight is the only borrowed idea, and it is motion only.
+
+## Palette (26 colors, `art/palette.lua`)
+
+| Ramp | Dark to light |
+|---|---|
+| navy / neutral | `void #060910`\*, `panel #0E1324`\*, `bg #101629`\*, `rule #252F4A`\*, `slate #3B4569`, `steel #66719A`, `haze #A3ABC6`, `ivory #EDF0DF`\* |
+| mint (player) | `mint_deep #183A55`, `mint_dark #1E6A71`, `mint_mid #36A68A`, `mint #80E0A2`\*, `mint_light #CFF5A6` |
+| coral (enemy) | `coral_deep #3D1A47`, `coral_dark #79264F`, `coral_mid #C63F5B`, `coral #FF847C`\*, `coral_light #FFC7A1` |
+| amber (enemy, rewards) | `amber_dark #94453B`, `amber_mid #D47F42`, `amber #F1C66A`\*, `amber_light #FDF0A6` |
+| violet (Cores, epic) | `violet_deep #2C2466`, `violet_dark #5A3FB0`, `violet #9D7FF2`, `violet_light #E9CCFA` |
+
+\* = anchor color from the original game.
+
+**Hue shifting:** shadows lean blue/violet and highlights lean warm.
+- mint runs 207° to 89°
+- coral runs 287° to 24°
+- amber runs 7° to 51°
+- violet's highlight moves toward pink
+
+Saturation peaks mid-ramp and drops at high brightness. *Source: Slynyrd
+Pixelblog 1; Saint11 Shading.*
+
+**Families:**
+- player = mint and ivory
+- enemy = coral and amber
+- violet only for Cores and the epic rarity (the one new accent hue)
+- steel/haze for neutral UI and metal
+
+**Edge contrast (enforced):** every pixel on a silhouette edge must reach at
+least 2.3:1 contrast against BG. The darker colors are interior-only:
+`void`, `panel`, `bg`, `rule`, `slate`, `mint_deep`, `coral_deep`,
+`coral_dark` and `violet_deep`. *Source: skeddles, "an outline should always
+increase contrast". On a near-black field that means the edge itself must be
+lit.*
+
+**Swatch:** `art/palette/orbit-defender-swatch.png` shows each chip with its
+contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
+(Lospec), `-1x.png`.
+
+## Pixel rules
+
+1. **Scale:** 1 art pixel = 3x3 screen pixels, square, fully opaque or fully
+   transparent. Glow and hit-flash are done by the engine.
+2. **Silhouette first:** each enemy type has its own outer shape, so roles read
+   at 3x before color does. *Saint11 Character Design, Spaceships.*
+3. **No black outlines:** use selective rims instead.
+   - The lit side takes the light ramp step.
+   - The shadow side takes the ramp's mid-dark, never the interior darks.
+   - Internal seams are one step darker than the surface they cut.
+   *Derek Yu; Lospec outlines 1 and 2; Saint11 Outlines.*
+4. **Light:** a single source at the upper left, for static sprites (ships at
+   rest, Plated, Sniper, Mothership, icons, pickups).
+   - **Rotating sprites** (flight headings, bolts) use overhead light: a
+     symmetric centre ridge or core highlight with a darker rim all round. The
+     engine's 90° rotations then never put light on the wrong side.
+   - **Bank frames** light the raised wing, so the engine's mirroring stays
+     correct.
+   *Derek Yu; Saint11 Shading; deviation documented below.*
+5. **Shading by facets, not pillows:** forms get a lit face, a mid face and a
+   dark face, not concentric bands that follow the outline. Plates are bevelled:
+   light top-left edge, dark bottom-right. *Pixel Parmesan (banding leads to
+   pillow shading); Saint11 Shading "faces"; Saint11 Metals.*
+6. **Clusters over noise:** few, large clusters.
+   - Isolated pixels only for particles and dotted paths, which must be flagged
+     with `particles = "reason"` (the build warns otherwise).
+   - No dithering.
+   *Saint11 Fundamentals 1; Derek Yu.*
+7. **Lines and curves:**
+   - Straight lines use equal steps, or a repeating 2,2,3 pattern.
+   - Curve steps shrink toward the "corner", then grow.
+   - Corners connect diagonally, with no doubled pixels.
+   *Saint11 Fundamentals 2; Derek Yu.*
+8. **Anti-aliasing:** none on outer edges, because sprites cross starfield,
+   bullets and explosions. Inside a sprite, AA only where a long edge needs it.
+   At these sizes that has rarely been needed. *Pixel Parmesan; Derek Yu.*
+9. **Projectiles are the highest-contrast thing on screen:** a hot core (ivory)
+   and cooler, darker borders, elongated along travel. Enemy pellets blink
+   between a hot frame and a cool frame. *Saint11 Bullets.*
+
+## Animation rules
+
+- **Timing:** per-frame durations in ms, deliberately uneven. Holds sit where
+  the eye needs to read a pose.
+  - Drone pulse: 460/240.
+  - Diver wind-up: 100/**240**/60.
+  - Slynyrd 53 holds the hit frame longer; Cooper says "the faster a move, the
+    less weight".
+- **Anticipation:** enemy telegraphs are long, player actions short. *Cooper:
+  NPC telegraphs "desirably longer"; player anticipation must not feel
+  unresponsive.*
+  - The Diver squashes back and holds before it stretches into the dive.
+  - The Sniper's lens heats over 4 frames that shorten (260, 220, 160, 120),
+    and its spines pull in on the last one.
+  - Anticipation squashes opposite to the action. *Saint11 Squash.*
+- **Squash and stretch keep mass:** when a shape widens, it also gets shorter.
+  - The Drone's bell narrows as it lengthens.
+  - The Diver squashes for the wind-up and stretches for the dive.
+  - Flight frames are stretched along the heading.
+  *Saint11 Squash ("mass never changes"); Wikipedia 12 principles.*
+- **Follow-through and overlap:** parts move on their own clocks.
+  - The Drone's fringe streams back on contraction.
+  - The Sniper's spines alternate.
+  - The ship flame is a separate layer that keeps flickering through banks.
+  - Bosses are built from independently animated parts.
+  *Cooper: "all elements ... start or arrive at the same time" is the junior
+  mistake.*
+- **Smears:** one smear frame per fast move. The dash smear is 50 ms: the hull
+  plus light-to-dark trails, followed by a multiples frame. *Slynyrd 9;
+  Wikipedia Smear frame; Saint11 Motion Blur.*
+- **Effects ease out:** each frame is held longer than the one before. Fire is
+  fast and smoke is slow.
+  - Small explosion: 40, 50, 70, 90, 110, 140.
+  - Explosion layer order: flash, sharp blast, bubbles, smoke. On this dark
+    field the dark contrast frame is skipped.
+  - Muzzle flash and impact spark are always present.
+  *Saint11 Explosions, Easing, Impact, Bullets.*
+- **Sub-pixel life:** idles mostly move light, not shape (the Escort Drone core
+  blink, the Mothership's lights). *Saint11 < 1 Pixel Movement, Character
+  Idle.*
+
+## Conventions
+
+- **Facing:** the player faces up. Enemies face down in formation.
+- **Headings (flyers and aimed bolts):**
+  - Frames are `S, SSW, SW, WSW`, each 22.5° clockwise from S.
+  - For the other 12 directions, rotate by 90° steps clockwise in screen space:
+    S, then W, then N, then E.
+  - Frames are square with a centred pivot, so rotations line up.
+  - WSW is SSW reflected across the SW diagonal, and SW is symmetric about it.
+    This keeps the set consistent and the overhead lighting valid.
+- **Mirroring:** `bank_left` and `dash_left` mirror for right. The Mothership
+  mirrors to fly right.
+- **Layers:** the ship's `flame` row is drawn under `bank_left` (hull-only).
+  `idle` is the flame composited with the level hull.
+- **Plated and Sniper** never fly. They appear through `warp_in`; draw the
+  enemy from its last frame on.
+- **No text** inside sprites.
+
+## Sizes
+
+| Kind | Size (art px) |
+|---|---|
+| Interceptor | hull 15x14 in a 23x19 frame (flame below, dash width) |
+| Drone, Diver, Sniper | 15x15 frames, bodies about 11-13 wide |
+| Plated | 15x13 |
+| Mothership | 24x10 |
+| Escort Drone | 9x9 |
+| Shots | 1-5 wide |
+| Sniper bolt | 9x9 heading frames |
+| Pickups | 7x7 |
+| Effects | 7 to 24 square |
+| Upgrade and keystone icons | 16x16 |
+| HUD icons | 8x8 |
+| Card frames | 16x16 9-slice (6 px corners, 4 px edges) |
+
+## UI
+
+**Icon grammar** (*Saint11: repeating patterns read faster*):
+- Weapon upgrades show the in-game shot (ivory core, mint edges).
+- Defence upgrades show a mini Interceptor.
+- Economy upgrades show the amber scrap nut.
+- Keystones are bolder and hotter (amber, coral, ivory).
+- HUD icons are the same motifs at 8x8.
+
+**Rarity is shape first, then color:**
+
+| Rarity | Shape | Color |
+|---|---|---|
+| common | square corners, double rule | steel |
+| rare | chamfered corners with rivets | mint |
+| epic | double border with diamond corner studs | violet |
+| keystone | heavy border with star bursts on the corners | amber |
+
+**9-slice:** edges are plain and tile, and the corners carry the detail.
+*Saint11 UI 9-Slice.* The lineup preview shows each frame assembled at 40x54.
+
+## Bosses (part-based)
+
+- **One sheet per boss, one frame size per sheet.** Each part animation (for
+  example `core_idle`, `arm_tell`, `wing_stub`) is a full-size frame that holds
+  only that part, already in position.
+  - The engine draws every part's current animation at the same origin, so
+    parts animate on their own clocks (overlapping action).
+  - A destroyed part switches to its `*_stub` row.
+- **Mirrored parts:** a left part is drawn again, mirrored around the centre
+  column, for the right side. `meta.mirror` names these.
+  - Boss widths are odd (47, 55, 63) so the mirror axis is a pixel column. The
+    brief suggested 48, 56 and 64.
+- **Hitboxes:** `meta.parts` holds a hitbox per part.
+- **Layers:** `meta.layers` gives the layer order for previews and Pixelorama,
+  one layer per part.
+- **Animations per part:**
+  - an idle loop with uneven holds
+  - a tell per attack: anticipation, with the glow building and the shape
+    drawing back
+  - a damaged loop: cracks, or holes in the wings, plus a dimmed eye
+  - a stub
+- **Complexity escalates:**
+  - Bloom Matriarch: core and 2 turrets
+  - Shellwarden: core, 2 turrets and 2 armor plates
+  - Tidemother: core, 2 wings and 2 tendril turrets, with three-frame wing
+    beats
+- **Previews:** `lineup_tier2.png` shows every boss frame assembled. The owning
+  part plays its animation while the others hold rest.
+
+## Other Tier 2 conventions
+
+- **Lancer, Hornet, Bulwark:**
+  - Hulls are hand-drawn, each with its own silhouette: a long spear, a wide
+    gull frame with open gaps, and a square armored block.
+  - `bank_left` and `dash_left` are derived by one shared rule
+    (`art/tool/drafting/shipgen`), so all four ships bank the same way.
+- **Splitter and mini:** headings are generated by rotating the shape
+  description (lobe centres, cilia vectors) before rasterizing, so no rotated
+  pixels are involved. Amber body with coral nuclei, so it is never confused
+  with the coral Drone.
+- **Workshop icons** sit on a steel badge ring: permanent power never looks
+  like a run upgrade. Hangar tab icons have no badge.
+
+## Pixel font (Tier 3)
+
+- **Asset:** `assets/sprites/font_pixel.png` is a LÖVE ImageFont strip: 57
+  glyphs, 5x7 proportional capitals, ivory glyphs, VOID separator columns.
+  The glyph order is in `manifest.font_pixel.glyphs`.
+- **Replacing the smooth fonts** (`love.graphics.newFont(19)` and the others in
+  `main.lua`):
+
+  ```lua
+  local M = require("assets.sprites.manifest").font_pixel
+  local img = love.image.newImageData("assets/sprites/" .. M.image)
+  local font = love.graphics.newImageFont(img, M.glyphs, M.extraSpacing)
+  font:setFilter("nearest", "nearest")
+  love.graphics.setFont(font)
+  love.graphics.print(text:upper(), x, y, 0, 3, 3)   -- 1 art px = 3 screen px
+  ```
+
+  - One size is enough at 3x: 21 screen px tall, close to the current 19 px HUD
+    font. For a headline, draw at scale 6.
+  - Text must be upper-cased, because there are no lower-case glyphs.
+  - Set the colour with `love.graphics.setColor`. Ivory tints close to the
+    requested colour.
+- **Preview:** `art/previews/font_pixel__sample.png`.
+
+## Drafting helpers (`art/tool/drafting/`)
+
+Scratch-style LÖVE tools that wrote the first drafts of some sources. Their
+output is plain char grids, which then became the sources and stay
+hand-editable. Each tool is run with
+`lovec.exe art\tool\drafting\<tool> <args>`.
+
+| Tool | What it does |
+|---|---|
+| `rot` | rotation drafts (scale2x, then rotate) |
+| `shear` | rotation drafts (three-shear) |
+| `mirror` | exact reflections: WSW from SSW, symmetric SW |
+| `fx` | shape compositor for effects |
+| `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini) |
+| `shipgen` | derives ship frames |
+| `fontgen` | builds the glyph strip |
+
+- **Specs** live in `art/tool/drafting/specs/`.
+- **Reproducible:** `fxsrc` on `specs/boss_bloom.lua` reproduces
+  `art/src/boss_bloom.lua` byte for byte. The same holds for
+  `specs/splitter.lua` with sub-spec `splitter`, and for `shipgen` on
+  `specs/ship_bulwark.lua`.
+- **Hand edits take priority:** some sources were touched by hand after
+  generation, for example the `particles` flag on the Hornet's flame. Treat
+  `art/src` as the master copy. Regenerating from a spec overwrites hand
+  edits.
+
+## Source format
+
+- **Files:** `art/src/<entity>.lua` returns:
+  - `frameW` and `frameH`
+  - optional `pivot` and `hitbox`
+  - optional `key` overrides
+  - optional `meta` (copied into the manifest, for example `nineSlice`)
+  - `anims`: an ordered list of
+    `{ name, frames, durations | headings | names, loop }`
+- **Frames:** arrays of row strings. `.` is transparent.
+- **Order and grouping:** `art/src/index.lua` sets the build order, tier and
+  lineup group.
+- **Shared key** (`art/src/_key.lua`): one character per palette color. Within
+  a family, a later character is lighter:
+  - `0`-`7`: navy ramp (void, panel, bg, rule, slate, steel, haze, ivory)
+  - `a`-`e`: mint (deep, dark, mid, mint, light)
+  - `f`-`i`: violet (deep, dark, violet, light)
+  - `p`-`t`: coral (deep, dark, mid, coral, light)
+  - `u`-`x`: amber (dark, mid, amber, light)
+- **Validation:**
+  - rows have equal width and match `frameW`
+  - frame row count matches `frameH`
+  - every char is in the key, and the key maps only to palette names
+  - durations are positive integers, one per frame (required for multi-frame
+    animations)
+  - headings and names match the frame count
+  - pivot and hitbox lie inside the frame
+  - the silhouette edge passes the contrast rule (opt out per anim with
+    `darkEdges = "reason"`)
+  - written PNGs are decoded again and checked: only palette colors, alpha 0 or
+    255
+- **Manifest:** `assets/sprites/manifest.lua` has one entry per sheet with
+  `image, frameW, frameH, pivot, hitbox, anims{row, frames, durations, loop,
+  headings, names}` plus meta. Rows are 0-based.
+
+## Previews (`art/previews/`, git-ignored)
+
+| Preview | Contents |
+|---|---|
+| `<entity>.png` | 8x sheet with an info cell showing pivot and hitbox |
+| `<entity>__<anim>.png` | 8x strip with ms labels, onion skin, 3x row, and a duration timeline |
+| `<entity>__wheel.png` | all 16 directions |
+| `<set>__icons.png` | icon grids on PANEL |
+| `lineup.png` / `lineup_tier2.png` | every frame at 3x on BG |
+| `scene.png` | mock gameplay over the game's own starfield; layout in `art/tool/scene.lua` |
+
+## Pixelorama round trip
+
+The text sources in `art/src/` stay the master copy. Pixelorama is a review
+surface and the place for hand touch-ups.
+
+### Sources to `.pxo`
+
+```
+"runtime\love-11.5-win64\lovec.exe" art\tool --no-previews --pxo
+```
+
+- **What it writes:** `art/pxo/<entity>.pxo` for every entity that has no
+  `.pxo` yet. Each project has:
+  - one layer named after the entity
+  - one frame per animation frame, in manifest order
+  - per-frame durations from the source (stored as fps multipliers)
+  - one tag per animation
+  - the 26-color "Orbit Defender" project palette, in RGBA mode
+- **Overwriting:** an existing `.pxo` is never overwritten, because it may hold
+  hand edits. Use `--pxo-force` to regenerate everything.
+- **Format source:** replicated from a project saved by Pixelorama v1.2.4
+  (`pxo_version` 8) through the MCP bridge.
+- **Verification:** generated files were opened in Pixelorama (`open_file`,
+  `get_animation`, `read_pixels`, `get_image`) and re-saved with
+  `save_project`.
+
+### `.pxo` back to sources
+
+```
+"runtime\love-11.5-win64\lovec.exe" art\tool --from-pxo=<entity>
+```
+
+- **What it writes:** `art/pxo/<entity>.from-pxo.lua`, a source draft with one
+  block per tag (and per layer). Grids use the shared key, and durations come
+  back in ms.
+- **What it reads:** both generated files and files saved by Pixelorama
+  (deflated entries, cels smaller than the canvas or offset).
+- **Off-palette pixels:** any pixel that is not fully transparent or an exact
+  palette color stops it with exit 1. The error lists the frame, layer,
+  position and color, for example `#FF0000 alpha 255 is not a palette colour`.
+- **Merging:** paste the changed frames into `art/src/<entity>.lua` and run the
+  normal build. The build re-validates everything and fails loudly on anything
+  outside the palette.
+- **Verified:** for `interceptor`, `drone` and `enemy_pellet`, the
+  sources-to-`.pxo`-and-back trip reproduced every grid row identically, after
+  a Pixelorama re-save.
+
+### The MCP-only route
+
+If the tool can't be used, it still works through the bridge:
+1. `read_pixels` returns each frame as a char grid plus a hex palette.
+2. Map each hex value to its palette name, then to the shared key character.
+3. Paste the result into the source and build.
+
+## Deviations from the brief
+
+- **Light on rotating frames:** flight-heading frames use overhead
+  (symmetric) light instead of upper-left. The brief asks for nearly flat,
+  symmetric shading under rotation, so this is in its spirit. Static sprites
+  keep upper-left light.
+- **Interceptor frame:** 23x19, wider and taller than the 15x15 hull, to hold
+  the flame and the dash smear in the same sheet.
+- **Sniper bolt:** has 4 heading frames like the flyers, because aimed shots go
+  in any direction.

@@ -107,8 +107,25 @@ Each phase ends with the game playable.
 - The source format matches the Pixelorama bridge's `draw_pixels` input, so sprites can be loaded into Pixelorama for hand editing.
 - [x] Pixelorama bridge extension installed, enabled and responding on 127.0.0.1:7651 (checked 2026-11-27)
 - [x] Bridge tools loaded in Claude Code; tested draw, read-back, preview, frame timing and undo/redo (2026-11-27)
-- [ ] Import the finished sprites into Pixelorama as `.pxo` projects in `art/pxo/` (one per entity, with frames, timings and animation tags). Saving approved 2026-11-27.
-- [ ] The art agent stopped when the session restarted, with palette, build tool and Interceptor source done. Resumed 2026-11-27. `art/RESEARCH.md` was missing even though its checklist item was ticked, so it has to be rewritten.
+- [x] Art set done (2026-11-27): all three tiers, 42 entities. Rebuild with `runtime\love-11.5-win64\lovec.exe art\tool` (`--check`, `--no-previews`, `--pxo`, `--from-pxo=<entity>`).
+  - Rebuilds produce byte-identical sheets (verified by hash).
+  - Start with `art/previews/scene.png`, `lineup.png` and `lineup_tier2.png`.
+- [x] `.pxo` projects in `art/pxo/` (42). The build writes them directly in Pixelorama's format instead of drawing them through the bridge.
+  - The agent opened and re-saved 5 in Pixelorama.
+  - The main session spot-checked `diver.pxo`: timings, tags and pixels match the manifest.
+  - `--from-pxo=<entity>` brings hand edits back into `art/src/`.
+- [x] **Enemy theme approved (2026-11-27):** "reef creatures" seen from above (jelly, ray-dart, shell, urchin, whale), replacing the old blocky 8×8 grids.
+- [ ] Polish noted by the art agent (sent back to the agent 2026-11-27):
+  - Mothership cargo pods read as spots.
+  - Lancer and Hornet dash trails look comb-like.
+  - Tidemother's tendrils read like legs.
+- [ ] Engine work for Phase 1 integration:
+  - mirror the right-bank frames
+  - a separate flame layer
+  - 4 drawn headings turned in 90° steps for 16 directions
+  - per-part boss hitboxes from the manifest
+  - an optional pixel-font swap (capitals only; snippet in `art/STYLE.md`)
+- [x] Art committed on branch `art-set`, which branches from `phase-0-foundations`. The chain is main → phase-0-foundations → art-set → (Phase 1).
 - [ ] Round trip: edits made in Pixelorama are read back into `art/src/` with `read_pixels` or `export_nestar_asset`, then rebuilt
 
 ## Testing
