@@ -1,0 +1,5 @@
+# Bundled LOVE 11.5 runtime (download from https://love2d.org/ or restore the folder)
+runtime/
+
+# Regenerable art review sheets
+art/previews/
