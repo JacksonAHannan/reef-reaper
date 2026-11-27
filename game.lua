@@ -4,10 +4,13 @@
 --
 -- Usage:
 --   local Game = require("game")
---   local g = Game.new()          -- instance methods are available on the state
+--   local g = Game.new()          -- or Game.new({ seed = 42 }) for a reproducible session
 --   g:keypressed("return")        -- title -> playing
 --   g:update(1/120, {move = -1, fire = true})
 --   for _, e in ipairs(g.events) do ... end
+
+local RNG = require("rng")
+local Stats = require("stats")
 
 local Game = {}
 Game.WIDTH = 960
@@ -25,10 +28,7 @@ local ARENA_BOTTOM = Game.HEIGHT
 local PLAYER_W = 46
 local PLAYER_H = 20
 local PLAYER_Y = Game.HEIGHT - 78
-local PLAYER_SPEED = 340          -- px/second
-local PLAYER_COOLDOWN = 0.26      -- held-fire cooldown, seconds
-local PLAYER_BULLET_SPEED = 640   -- px/second, upward
-local PLAYER_INVULN = 1.3         -- seconds after taking a hit
+-- Speed, fire rate, bullet speed, invulnerability and lives live in stats.lua.
 
 local ALIEN_ROWS = 5
 local ALIEN_COLS = 10
@@ -48,6 +48,11 @@ local BULLET_H = 14
 local WAVE_DELAY = 1.5            -- seconds of "waveclear" before the next wave
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 
+-- Per-type enemy properties. Every wave is still all drones for now.
+local ENEMY_TYPES = {
+  drone = { hp = 1 },
+}
+
 -- ---------------------------------------------------------------------------
 -- Small helpers
 -- ---------------------------------------------------------------------------
@@ -63,16 +68,12 @@ local function overlaps(a, b)
      and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
-local seeded = false
-local function seedRandom()
-  if seeded then return end
-  seeded = true
-  if os and os.time then
-    local ok = pcall(math.randomseed, os.time())
-    if ok then
-      for _ = 1, 3 do math.random() end
-    end
-  end
+-- Seed for sessions created without one: wall clock plus CPU time, so two
+-- quick launches still differ.
+local function defaultSeed()
+  local t = (os and os.time and os.time()) or 1
+  local c = (os and os.clock and os.clock()) or 0
+  return math.floor(t + c * 1000003)
 end
 
 
@@ -85,6 +86,7 @@ local function spawnWave(state)
   local startX = (Game.WIDTH - fleetW) / 2
   local startY = ALIEN_TOP + math.min(state.wave - 1, 4) * 6
   local i = 0
+  local kind = "drone"
   for row = 0, ALIEN_ROWS - 1 do
     for col = 0, ALIEN_COLS - 1 do
       i = i + 1
@@ -95,6 +97,8 @@ local function spawnWave(state)
         h = ALIEN_H,
         row = row,
         col = col,
+        type = kind,
+        hp = ENEMY_TYPES[kind].hp,
       }
     end
   end
@@ -138,7 +142,8 @@ local function firePlayerBullet(state)
     w = BULLET_W,
     h = BULLET_H,
     owner = "player",
-    vy = -PLAYER_BULLET_SPEED,
+    vy = -state.stats.bulletSpeed,
+    damage = state.stats.damage,
   }
   state.bullets[#state.bullets + 1] = b
   state.events[#state.events + 1] = { kind = "shoot", x = b.x + b.w / 2, y = b.y }
@@ -157,11 +162,14 @@ local function fireAlienBullet(state)
     if not cur or a.row > cur.row then bottom[a.col] = a end
   end
 
+  -- Walk columns in order (not pairs) so a given seed always picks the same shooter.
   local shooters = {}
-  for _, a in pairs(bottom) do shooters[#shooters + 1] = a end
+  for col = 0, ALIEN_COLS - 1 do
+    if bottom[col] then shooters[#shooters + 1] = bottom[col] end
+  end
   if #shooters == 0 then return end
 
-  local shooter = shooters[math.random(#shooters)]
+  local shooter = shooters[state.rng:random(#shooters)]
   local b = {
     x = shooter.x + shooter.w / 2 - BULLET_W / 2,
     y = shooter.y + shooter.h,
@@ -185,6 +193,21 @@ local function killAlien(state, index)
   }
 end
 
+-- Apply bullet damage; the alien dies once its HP reaches zero.
+local function damageAlien(state, index, amount)
+  local a = state.aliens[index]
+  a.hp = a.hp - amount
+  if a.hp <= 0 then
+    killAlien(state, index)
+  else
+    state.events[#state.events + 1] = {
+      kind = "hit",
+      x = a.x + a.w / 2,
+      y = a.y + a.h / 2,
+    }
+  end
+end
+
 local function triggerGameover(state)
   local p = state.player
   state.lives = 0
@@ -201,7 +224,7 @@ end
 local function hurtPlayer(state)
   local p = state.player
   state.lives = state.lives - 1
-  p.invulnerable = PLAYER_INVULN
+  p.invulnerable = state.stats.invulnTime
   -- Wipe every bullet so the respawn cannot be hit by a stale shot.
   state.bullets = {}
   state.events[#state.events + 1] = {
@@ -219,13 +242,21 @@ end
 -- ---------------------------------------------------------------------------
 -- Public API
 -- ---------------------------------------------------------------------------
-function Game.new()
-  seedRandom()
+-- opts.seed (optional) makes the whole session reproducible: run N always
+-- gets the same seed, and so the same enemy fire.
+function Game.new(opts)
+  opts = opts or {}
+  local seed = opts.seed or defaultSeed()
   local state = {
     mode = "title",
     score = 0,
-    lives = 3,
+    lives = Stats.BASE.maxLives,
     wave = 1,
+    seedRng = RNG.new(seed),   -- hands out one seed per run
+    rng = RNG.new(seed),       -- the current run's stream; replaced by start()
+    runSeed = seed,
+    modifiers = {},            -- run upgrades, applied through Stats.derive
+    stats = Stats.derive(Stats.BASE, {}),
     player = {
       x = Game.WIDTH / 2 - PLAYER_W / 2,
       y = PLAYER_Y,
@@ -251,11 +282,16 @@ function Game.new()
   return state
 end
 
-function Game:start()
+-- seed (optional) overrides the session's next run seed.
+function Game:start(seed)
   local state = self
+  state.runSeed = seed or state.seedRng:random(1, 2147483646)
+  state.rng = RNG.new(state.runSeed)
+  state.modifiers = {}
+  state.stats = Stats.derive(Stats.BASE, state.modifiers)
   state.mode = "playing"
   state.score = 0
-  state.lives = 3
+  state.lives = state.stats.maxLives
   state.wave = 1
   state.waveTimer = 0
   state.fireCooldown = 0
@@ -322,18 +358,19 @@ function Game:update(dt, input)
   -- mode == "playing"
   input = input or {}
   local p = state.player
+  local stats = state.stats
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
 
   local move = input.move or 0
   if move ~= 0 then
-    p.x = clamp(p.x + move * PLAYER_SPEED * dt, ARENA_LEFT, ARENA_RIGHT - p.w)
+    p.x = clamp(p.x + move * stats.moveSpeed * dt, ARENA_LEFT, ARENA_RIGHT - p.w)
   end
 
   if input.fire and state.fireCooldown <= 0 then
     firePlayerBullet(state)
-    state.fireCooldown = PLAYER_COOLDOWN
+    state.fireCooldown = stats.fireCooldown
   end
 
   -- Advance and cull bullets.
@@ -362,7 +399,7 @@ function Game:update(dt, input)
       end
       if hit then
         table.remove(bullets, i)
-        killAlien(state, hit)
+        damageAlien(state, hit, b.damage or 1)
       end
     end
   end
@@ -418,7 +455,7 @@ function Game:update(dt, input)
   state.alienFireTimer = state.alienFireTimer - dt
   if state.alienFireTimer <= 0 then
     fireAlienBullet(state)
-    state.alienFireTimer = alienFireInterval(state) * (0.7 + 0.6 * math.random())
+    state.alienFireTimer = alienFireInterval(state) * (0.7 + 0.6 * state.rng:random())
   end
 
   -- Enemy shots vs the player.

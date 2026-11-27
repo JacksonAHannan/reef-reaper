@@ -1,0 +1,51 @@
+local Stats = require("stats")
+
+return {
+    ["base values match the original constants"] = function(t)
+        local b = Stats.BASE
+        t.eq(b.moveSpeed, 340)
+        t.eq(b.fireCooldown, 0.26)
+        t.eq(b.bulletSpeed, 640)
+        t.eq(b.invulnTime, 1.3)
+        t.eq(b.maxLives, 3)
+        t.eq(b.damage, 1)
+    end,
+
+    ["no modifiers returns an equal copy"] = function(t)
+        local s = Stats.derive(Stats.BASE, {})
+        for k, v in pairs(Stats.BASE) do t.eq(s[k], v, k) end
+        s.moveSpeed = 1
+        t.eq(Stats.BASE.moveSpeed, 340, "derive must not alias the base table")
+    end,
+
+    ["adds sum before multipliers apply"] = function(t)
+        local s = Stats.derive(Stats.BASE, {
+            { stat = "damage", add = 1 },
+            { stat = "damage", add = 2 },
+            { stat = "damage", mul = 2 },
+        })
+        t.eq(s.damage, (1 + 1 + 2) * 2)
+    end,
+
+    ["multipliers compound"] = function(t)
+        local s = Stats.derive(Stats.BASE, {
+            { stat = "fireCooldown", mul = 0.5 },
+            { stat = "fireCooldown", mul = 0.5 },
+        })
+        t.near(s.fireCooldown, 0.26 * 0.25)
+    end,
+
+    ["deriving twice from the same inputs is stable"] = function(t)
+        local mods = { { stat = "moveSpeed", add = 20, mul = 1.1 } }
+        local a = Stats.derive(Stats.BASE, mods)
+        local b = Stats.derive(Stats.BASE, mods)
+        t.near(a.moveSpeed, (340 + 20) * 1.1)
+        t.eq(a.moveSpeed, b.moveSpeed)
+    end,
+
+    ["unknown stat errors"] = function(t)
+        t.errors(function()
+            Stats.derive(Stats.BASE, { { stat = "warpFactor", add = 1 } })
+        end, "unknown stat")
+    end,
+}
