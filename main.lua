@@ -1576,21 +1576,22 @@ local function drawEnemy(a, t, ox, oy, alpha)
 end
 
 -- The enemy's emissive layer (its X_glow animation), drawn additively by the
--- caller, with a soft halo hugging each lit pixel: the light repeated faintly
--- one art pixel off on the four diagonals. (A scale-up about the centre
--- pushed the halo of far-out lights, such as the siphonophore's float, away
--- from them.)
-function fx.drawEnemyGlow(a, t)
+-- caller, with a soft halo hugging each lit pixel, baked at load (a scale-up
+-- about the centre pushed the halo of far-out lights, such as the
+-- siphonophore's float, away from them; four offset draws cost too much).
+-- part "halo" or "glow": the caller draws every enemy's halo first, then
+-- every glow, so each texture's draws stay consecutive and batch (the halo is
+-- a separate baked sheet; alternating them per enemy broke every batch).
+function fx.drawEnemyGlow(a, t, part)
     local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, t)
     if not name or warp then return end
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
-    local o = Sprites.SCALE
-    sprites:draw(name, glow, frame, cx - o, cy - o, flip, 0.16, rot)
-    sprites:draw(name, glow, frame, cx + o, cy - o, flip, 0.16, rot)
-    sprites:draw(name, glow, frame, cx - o, cy + o, flip, 0.16, rot)
-    sprites:draw(name, glow, frame, cx + o, cy + o, flip, 0.16, rot)
-    sprites:draw(name, glow, frame, cx, cy, flip, 0.95, rot)
+    if part == "halo" then
+        sprites:drawHalo(name, glow, frame, cx, cy, flip, 0.5, rot)
+    else
+        sprites:draw(name, glow, frame, cx, cy, flip, 0.95, rot)
+    end
 end
 
 -- Tentacles: Verlet chains (research/swim-animation.md 3) hung from the
@@ -1821,7 +1822,11 @@ local function drawAliens(state)
     love.graphics.setBlendMode("add")
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" then fx.drawEnemyGlow(a, t) end
+        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "halo") end
+    end
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
     end
     love.graphics.setBlendMode("alpha")
 end

@@ -65,8 +65,15 @@ function Sprites.load()
             faces = m.faces, tentacles = m.tentacles }
         -- An animation X with an emissive companion X_glow (same frames) knows
         -- it, so drawing code can find the glow without building strings.
+        local glowRows = {}
         for animName, a in pairs(anims) do
-            if anims[animName .. "_glow"] then a.glow = animName .. "_glow" end
+            if anims[animName .. "_glow"] then
+                a.glow = animName .. "_glow"
+                glowRows[#glowRows + 1] = m.anims[animName .. "_glow"]
+            end
+        end
+        if #glowRows > 0 then
+            set.entities[name].halo = Sprites.bakeHalo(DIR .. m.image, m.frameW, m.frameH, glowRows)
         end
     end
     return set
@@ -92,6 +99,59 @@ function Sprites:font(name, scale)
         return f
     end)
     return ok and font or nil
+end
+
+-- A halo sheet for an entity's glow animations: each glow frame blurred
+-- (a 5x5 box, within its own frame so neighbours never bleed) into a soft
+-- light spreading two art pixels around every lit pixel. Baked once at load,
+-- so a halo costs one draw that hugs its lights wherever they are.
+function Sprites.bakeHalo(file, fw, fh, rows)
+    local ok, src = pcall(love.image.newImageData, file)
+    if not ok then return nil end
+    local iw, ih = src:getDimensions()
+    local out = love.image.newImageData(iw, ih)
+    for _, a in ipairs(rows) do
+        for f = 0, a.frames - 1 do
+            local x0, y0 = f * fw, a.row * fh
+            for y = y0, y0 + fh - 1 do
+                for x = x0, x0 + fw - 1 do
+                    local sr, sg, sb, sa = 0, 0, 0, 0
+                    for dy = -2, 2 do
+                        local yy = y + dy
+                        if yy >= y0 and yy < y0 + fh then
+                            for dx = -2, 2 do
+                                local xx = x + dx
+                                if xx >= x0 and xx < x0 + fw then
+                                    local r, g, b, al = src:getPixel(xx, yy)
+                                    sr, sg, sb, sa = sr + r * al, sg + g * al, sb + b * al, sa + al
+                                end
+                            end
+                        end
+                    end
+                    if sa > 0 then
+                        out:setPixel(x, y, sr / sa, sg / sa, sb / sa, math.min(1, sa / 25 * 2.2))
+                    end
+                end
+            end
+        end
+    end
+    local img = love.graphics.newImage(out)
+    img:setFilter("nearest", "nearest")
+    return img
+end
+
+-- An entity's baked halo for one glow frame, drawn like Sprites:draw (anchor
+-- at cx, cy; turned by rot). Returns false when the entity has no halo.
+function Sprites:drawHalo(name, animName, frame, cx, cy, flip, alpha, rot)
+    local e = self.entities[name]
+    if not e.halo then return false end
+    local quad = e.anims[animName].quads[frame] or e.anims[animName].quads[1]
+    local s = Sprites.SCALE
+    local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
+    local y = math.floor(cy - e.ay * s + 0.5) + e.ay * s
+    love.graphics.setColor(1, 1, 1, alpha or 1)
+    love.graphics.draw(e.halo, quad, x, y, rot or 0, flip and -s or s, s, e.ax, e.ay)
+    return true
 end
 
 function Sprites:has(name, animName)
