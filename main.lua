@@ -976,11 +976,15 @@ function fx.drawLures(state)
     if not (lures and #lures > 0 and state.player) then return end
     local p = state.player
     local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    -- The filament hangs from the esca, the tip of the stalk on the snout
+    -- (about 11 art px ahead of the hitbox centre), wherever the head points.
+    local heading = (fx.rig and fx.rig.heading) or fx.UP
+    local ex, ey = cx + math.cos(heading) * 33, cy + math.sin(heading) * 33
     local t = now()
     love.graphics.setLineWidth(2)
     for i, L in ipairs(lures) do
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.22)
-        love.graphics.line(cx, cy, L.x, L.y)
+        love.graphics.line(ex, ey, L.x, L.y)
         local flick = settings.reducedMotion and 1
             or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
         love.graphics.setBlendMode("add")

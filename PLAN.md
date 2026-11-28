@@ -443,7 +443,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **The lure:** a glowing lure orbits it, 76 px out at 3.4 rad/s. It bites each fish it touches for 1.5 (each fish at most every 0.3 s), draws loose fish (diving, returning) toward itself, and swallows the enemy shots it meets.
   - **Stats and remaps:** new stats `lureCount`, `lureOrbit`, `lureSpin` and `lureDamage`. Frenzied Glands spins the lure faster, Bone Spit makes it bite harder, and Jet Gills widens its circle.
   - **On screen:** a code-drawn bioluminescent orb on a faint filament, flickering irregularly.
-  - **Art:** borrows the Spitfin's art (`fallbackArt`) until its own `anglerfish` art exists (queued).
+  - **Art:** its own `anglerfish` art (2026-11-28): a squat, warty body under a huge fanged gape, with the esca stalk on its snout (the lure's filament hangs from its tip). It bends on a 6-joint fish rig. The Moray's art landed the same day, on its 10-joint eel rig.
   - **Title:** non-spitting creatures show their own `weaponNote`. Tests: 184 (`tests/test_anglerfish.lua`).
   - **Thin spots to playtest:** no-glob offence may be weak against a full formation; Twin Maws for more lures (research) needs its glob gate reworked.
 - [ ] VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) and ORBIT cards (more lures) need their art.
