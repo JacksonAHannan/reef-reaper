@@ -1,4 +1,5 @@
--- Reef Reaper -- the profile: Cores, run counts and records (Phase 5).
+-- Reef Reaper -- the profile: Cores, run counts, records and Workshop levels
+-- (Phase 5).
 -- Pure Lua except Save.load and Save.write, which take a filesystem
 -- (love.filesystem, or a stand-in in the tests), so game.lua stays free of
 -- LOVE calls (PLAN.md, "Saving").
@@ -32,7 +33,7 @@ end
 local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
 
 function Save.defaults()
-    local p = { best = {}, creature = {} }
+    local p = { best = {}, creature = {}, workshop = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -67,6 +68,8 @@ function Save.parse(text)
                 p.best[b] = n
             elseif a == "creature" and b ~= "" and CREATURE_SET[c] then
                 creatureEntry(p, b)[c] = n
+            elseif a == "workshop" and b ~= "" and c == "" then
+                p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
             end
         end
     end
@@ -90,6 +93,10 @@ function Save.serialize(p)
             out[#out + 1] = "creature." .. id .. "." .. k .. " = " .. num(p.creature[id][k] or 0)
         end
     end
+    local items = {}
+    for id in pairs(p.workshop or {}) do items[#items + 1] = id end
+    table.sort(items)
+    for _, id in ipairs(items) do out[#out + 1] = "workshop." .. id .. " = " .. num(p.workshop[id]) end
     return table.concat(out, "\n") .. "\n"
 end
 

@@ -43,6 +43,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
 local Boss = require("boss")
+local Workshop = require("workshop")
 
 local Game = {}
 Game.WIDTH = 960
@@ -202,14 +203,17 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
 -- Globs, dash bites, dash bursts, the Jaw and the lure all hurt its parts.
--- A dash bite or the lure bites a boss at most every BOSS_REBITE s; the Jaw
--- takes a flat JAW_BOSS_DAMAGE. A broken part spills BOSS_PART_MEAT meat; the
+-- A dash bite or the lure bites a boss at most every BOSS.REBITE s; the Jaw
+-- takes a flat BOSS.JAW_DAMAGE. A broken part spills BOSS.PART_MEAT meat; the
 -- beaten boss spills its own meat and a chitin shard, and the world holds
--- BOSS_CLEAR_DELAY s so the creature can eat before the picks.
-local BOSS_EVERY = 4
-local BOSS_REBITE, BITE_BOSS_DAMAGE, JAW_BOSS_DAMAGE = 0.3, 4, 20
-local BOSS_PART_MEAT, BOSS_PART_SCORE = 4, 250
-local BOSS_CLEAR_DELAY = 4.0
+-- BOSS.CLEAR_DELAY s so the creature can eat before the picks.
+-- (One table, not locals: the main chunk is near Lua's 200-local limit.)
+local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
+               PART_MEAT = 4, PART_SCORE = 250, CLEAR_DELAY = 4.0,
+               -- Second Molt (Workshop): a killing blow sheds the skin
+               -- instead, once per level per run; the creature is then
+               -- untouchable this long.
+               MOLT_INVULN = 2.0 }
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
 local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
@@ -236,7 +240,7 @@ Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE 
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
-Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS_EVERY, BOSS_CLEAR_DELAY, JAW_BOSS_DAMAGE
+Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -966,6 +970,23 @@ local function triggerGameover(state)
   emit(state, "gameover", x, y)
 end
 
+-- A killing blow: a Second Molt sheds the skin and the creature lives on
+-- (no chitin, untouchable for a moment, the shots around it swallowed);
+-- otherwise the run ends.
+local function fatalHit(state)
+  if (state.molts or 0) <= 0 then
+    triggerGameover(state)
+    return
+  end
+  state.molts = state.molts - 1
+  local p = state.player
+  local x, y = playerCenter(state)
+  state.mode, state.rescueTimer = "playing", 0
+  p.invulnerable = math.max(p.invulnerable, BOSS.MOLT_INVULN)
+  clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * 2)
+  emit(state, "secondmolt", x, y, { left = state.molts })
+end
+
 -- Living Carapace's burst: clears every enemy shot and damages enemies near
 -- the creature. It never touches the Jaw's charges.
 local function detonateBomb(state, rescue, free)
@@ -1004,7 +1025,7 @@ local function hurtPlayer(state)
     state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
   else
-    triggerGameover(state)
+    fatalHit(state)
   end
 end
 
@@ -1014,7 +1035,7 @@ end
 
 -- Whether the wave just cleared closes a depth whose boss is not yet fought.
 local function bossDue(state)
-  return state.wave % BOSS_EVERY == 0 and state.bossWave ~= state.wave
+  return state.wave % BOSS.EVERY == 0 and state.bossWave ~= state.wave
 end
 
 local function startBoss(state)
@@ -1051,7 +1072,7 @@ local function bossDefeated(state)
   state.jaw = nil
   clearEnemyBullets(state)
   state.mode = "waveclear"
-  state.waveTimer = BOSS_CLEAR_DELAY
+  state.waveTimer = BOSS.CLEAR_DELAY
   emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name })
 end
 
@@ -1066,8 +1087,8 @@ local function hitBoss(state, part, amount)
   elseif r == "hit" then
     emit(state, "bosshit", x, y, { part = part.id })
   elseif r == "part" then
-    state.score = state.score + BOSS_PART_SCORE
-    for _ = 1, BOSS_PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
+    state.score = state.score + BOSS.PART_SCORE
+    for _ = 1, BOSS.PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
     emit(state, "bosspart", x, y, { part = part.id })
   else
     bossDefeated(state)
@@ -1076,13 +1097,13 @@ local function hitBoss(state, part, amount)
 end
 
 -- A bite (dash or lure) on whatever boss part the box touches, at most every
--- BOSS_REBITE s. Returns true when it bit.
+-- BOSS.REBITE s. Returns true when it bit.
 local function biteBoss(state, x, y, w, h, amount)
   local b = state.boss
   if not b or state.waveTime < (state.bossBiteAt or -1) then return false end
   local part = Boss.hitTest(b, x, y, w, h)
   if not part then return false end
-  state.bossBiteAt = state.waveTime + BOSS_REBITE
+  state.bossBiteAt = state.waveTime + BOSS.REBITE
   hitBoss(state, part, amount)
   return true
 end
@@ -1670,7 +1691,7 @@ local function dashBite(state)
       end
     end
   end
-  if biteBoss(state, box.x, box.y, box.w, box.h, state.stats.damage * BITE_BOSS_DAMAGE) then
+  if biteBoss(state, box.x, box.y, box.w, box.h, state.stats.damage * BOSS.BITE_DAMAGE) then
     local x, y = playerCenter(state)
     emit(state, "bite", x, y - p.h / 2, { type = "boss" })
   end
@@ -1695,7 +1716,7 @@ local function jawDevour(state, x, y)
   end
   if state.boss then
     local part = Boss.nearestVulnerable(state.boss, x, y, r)
-    if part then hitBoss(state, part, JAW_BOSS_DAMAGE) end
+    if part then hitBoss(state, part, BOSS.JAW_DAMAGE) end
   end
   clearEnemyBullets(state, x, y, r)
   -- It swallows the meat there too, including what its own kills dropped.
@@ -2029,6 +2050,7 @@ local function applyUpgrades(state)
   state.absorbs = Creatures.get(state.creatureId).absorbs
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
+  for _, m in ipairs(Workshop.mods(state.workshop)) do mods[#mods + 1] = m end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
   for _, m in ipairs(Items.modifiers(state.items)) do mods[#mods + 1] = m end
   state.modifiers = mods
@@ -2103,6 +2125,8 @@ function Game.new(opts)
     draftRng = RNG.new(seed),  -- draft cards only, so rerolls never change the swarm
     runSeed = seed,
     creatureId = Creatures.DEFS[opts.creature] and opts.creature or Creatures.DEFAULT,
+    workshop = opts.workshop or {},   -- Workshop levels (workshop.lua), applied at each run's start
+    molts = 0,                 -- Second Molts left this run
     gorgeReady = false,        -- a gorge creature's next dash bursts big
     upgrades = {},             -- [id] = mutation stacks taken this run
     items = {},                -- [id] = true for each trophy held
@@ -2159,7 +2183,8 @@ function Game:start(seed)
   applyUpgrades(state)
   state.run = newRun()
   state.draft = nil
-  state.rerolls = REROLLS_PER_RUN
+  state.rerolls = REROLLS_PER_RUN + Workshop.rerolls(state.workshop)
+  state.molts = Workshop.revives(state.workshop)
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.sporeKills = 0
@@ -2190,6 +2215,17 @@ function Game:start(seed)
 end
 
 -- Choose the creature for the next run (only between runs).
+-- The Workshop levels the next run starts with (from the profile), outside a
+-- run only.
+function Game:setWorkshop(levels)
+  local mode = self.mode
+  if not (mode == "title" or mode == "gameover" or mode == "victory") then return false end
+  local copy = {}
+  for id, n in pairs(levels or {}) do copy[id] = n end
+  self.workshop = copy
+  return true
+end
+
 function Game:setCreature(id)
   local mode = self.mode
   if not Creatures.DEFS[id] or not (mode == "title" or mode == "gameover" or mode == "victory") then
@@ -2331,7 +2367,7 @@ function Game:update(dt, input)
       return
     end
     state.rescueTimer = state.rescueTimer - dt
-    if state.rescueTimer <= 0 then triggerGameover(state) end
+    if state.rescueTimer <= 0 then fatalHit(state) end
     return
   end
 
