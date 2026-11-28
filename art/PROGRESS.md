@@ -443,6 +443,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         diver_elder (15x20, grown 3 px down for the ember beads).
   - [x] plated_adult, plated_elder (15x17, all three damage states)
   - [x] sniper_adult, sniper_elder (15x28)
-  - [ ] mothership_adult, mothership_elder
+  - [x] mothership_adult, mothership_elder (12x30)
 - [ ] Queued after Stage B: the Moray player creature (`moray`), then the
       Anglerfish (`anglerfish`).

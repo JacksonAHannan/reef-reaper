@@ -736,6 +736,61 @@ return {
             { x = 9, y = 19, n = 6, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    mothership_adult = {
+        image = "mothership_adult.png",
+        frameW = 12,
+        frameH = 30,
+        pivot = { 6, 14 },
+        hitbox = { x = 3, y = 3, w = 6, h = 22 },
+        anims = {
+            fly = {
+                row = 0,
+                frames = 4,
+                durations = { 140, 140, 140, 140 },
+                loop = true,
+            },
+            fly_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 140, 140, 140, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 5, y = 28, n = 6, ramp = "glow", spacing = 2, width = 1 },
+            { x = 4, y = 26, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 27, n = 6, ramp = "magenta", spacing = 2, width = 1 },
+            { x = 3, y = 24, n = 5, ramp = "magenta", spacing = 2, width = 1 },
+        },
+    },
+    mothership_elder = {
+        image = "mothership_elder.png",
+        frameW = 12,
+        frameH = 30,
+        pivot = { 6, 14 },
+        hitbox = { x = 3, y = 3, w = 6, h = 22 },
+        anims = {
+            fly = {
+                row = 0,
+                frames = 4,
+                durations = { 140, 140, 140, 140 },
+                loop = true,
+            },
+            fly_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 140, 140, 140, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 5, y = 28, n = 9, ramp = "glow", spacing = 2, width = 1 },
+            { x = 4, y = 26, n = 6, ramp = "ember", spacing = 2, width = 1 },
+            { x = 7, y = 27, n = 8, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
