@@ -367,7 +367,7 @@ return {
         frameH = 23,
         pivot = { 11, 11 },
         anims = {
-            break = {
+            ["break"] = {
                 row = 1,
                 frames = 4,
                 durations = { 40, 60, 80, 120 },

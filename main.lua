@@ -1,10 +1,13 @@
 -- Orbit Defender -- presentation layer.
 --
--- Owns keyboard input, the fixed-step driver for the simulation in game.lua,
--- all rendering, and procedurally synthesised audio. No external assets: every
--- pixel is a drawn shape and every sound is generated at load time.
+-- Owns keyboard and gamepad input, the fixed-step driver for the simulation
+-- in game.lua, all rendering, and procedurally synthesised audio. Sprites come
+-- from assets/sprites (see sprites.lua); if they cannot load, everything falls
+-- back to the original drawn shapes. Every sound is generated at load time.
 
 local Game = require("game")
+local Sprites = require("sprites")
+local Controls = require("controls")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -15,6 +18,7 @@ local MAX_STEPS    = 24        -- steps per frame ceiling (0.1s needs 12)
 local HUD_H        = 44
 local FOOT_H       = 34
 local MAX_PARTICLES = 320
+local RESCUE_FX_SPEED = 0.2    -- effects crawl during the rescue window
 
 -- Palette ------------------------------------------------------------------
 local BG    = { 0.063, 0.086, 0.161 }  -- #101629 midnight navy
@@ -32,9 +36,15 @@ end
 
 -- Module state -------------------------------------------------------------
 local game          -- simulation handle (Game.new())
+local sprites       -- Sprites set, or nil when the art is unavailable
 local acc = 0        -- fractional leftover of a fixed step
 local prevMode       -- mode observed by the driver, for accumulator resets
 local particles = {}
+local effects = {}   -- one-shot sprite animations (explosions, sparks)
+local rings = {}     -- expanding bomb shock rings
+local flash = 0      -- full-screen flash alpha after a bomb
+local dashFx         -- { start, dirX } of the latest dash, for the smear frames
+local bankDir, bankTime = 0, 0
 local stars = {}
 local fonts = {}
 local audio          -- table of love Source objects, or nil when unavailable
@@ -46,24 +56,70 @@ local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 local KEY_SLOT = {
     left = "leftArrow", a = "leftA",
     right = "rightArrow", d = "rightD",
-    space = "fire",
+    up = "upArrow", w = "upW",
+    down = "downArrow", s = "downS",
 }
 local keys = {}
-local input = { move = 0, fire = false }
+local input = { moveX = 0, moveY = 0, dash = false, bomb = false }
+-- Dash and Bomb fire once per key press; a press waits here until a
+-- simulation tick consumes it.
+local pending = { dash = false, bomb = false }
+
+-- On-screen prompts follow the device used most recently.
+local lastDevice = "keyboard"   -- "keyboard" or "gamepad"
+local padFamily = "xbox"        -- prompt family of the last gamepad used
+local triggerHeld = {}          -- [joystick id] = { rt = bool, lt = bool }
 
 local function releaseAllKeys()
-    keys.leftArrow, keys.leftA = false, false
-    keys.rightArrow, keys.rightD = false, false
-    keys.fire = false
+    for _, slot in pairs(KEY_SLOT) do keys[slot] = false end
+    pending.dash, pending.bomb = false, false
 end
 
-local function moveAxis()
-    local left = keys.leftArrow or keys.leftA
-    local right = keys.rightArrow or keys.rightD
-    if left and not right then return -1 end
-    if right and not left then return 1 end
+local function axis(neg, pos)
+    if neg and not pos then return -1 end
+    if pos and not neg then return 1 end
     return 0
 end
+
+local function prompts()
+    return Controls.PROMPTS[lastDevice == "gamepad" and padFamily or "keyboard"]
+end
+
+local function useGamepad(joystick)
+    lastDevice = "gamepad"
+    padFamily = Controls.family(joystick:getName())
+end
+
+-- Reads every connected gamepad: returns the strongest movement (D-pad
+-- first, then left stick) and turns trigger pulls into Dash/Bomb presses.
+local function pollGamepads()
+    if not love.joystick then return 0, 0 end
+    local bx, by, best = 0, 0, 0
+    for _, js in ipairs(love.joystick.getJoysticks()) do
+        if js:isGamepad() then
+            local x = axis(js:isGamepadDown("dpleft"), js:isGamepadDown("dpright"))
+            local y = axis(js:isGamepadDown("dpup"), js:isGamepadDown("dpdown"))
+            if x == 0 and y == 0 then
+                x, y = Controls.stick(js:getGamepadAxis("leftx"), js:getGamepadAxis("lefty"))
+            end
+            local m = x * x + y * y
+            if m > best then bx, by, best = x, y, m end
+            if m > 0 then useGamepad(js) end
+
+            local id = js:getID()
+            local held = triggerHeld[id] or {}
+            triggerHeld[id] = held
+            local rt = js:getGamepadAxis("triggerright") > Controls.TRIGGER_PRESS
+            local lt = js:getGamepadAxis("triggerleft") > Controls.TRIGGER_PRESS
+            if rt and not held.rt then pending.dash = true; useGamepad(js) end
+            if lt and not held.lt then pending.bomb = true; useGamepad(js) end
+            held.rt, held.lt = rt, lt
+        end
+    end
+    return bx, by
+end
+
+local function now() return love.timer.getTime() end
 
 -- Deterministic RNG (keeps the starfield stable and leaves love.math alone) --
 local function lcg(seed)
@@ -138,6 +194,45 @@ local function drawParticles()
     end
 end
 
+-- Sprite effects and bomb rings -------------------------------------------
+local function addEffect(name, anim, x, y, flip)
+    if not (sprites and sprites:has(name, anim)) then return end
+    effects[#effects + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip }
+end
+
+local function updateEffects(dt)
+    for i = #effects, 1, -1 do
+        local e = effects[i]
+        e.t = e.t + dt
+        local _, done = sprites:frameAt(e.name, e.anim, e.t)
+        if done then table.remove(effects, i) end
+    end
+    for i = #rings, 1, -1 do
+        local r = rings[i]
+        r.t = r.t + dt
+        if r.t >= r.dur then table.remove(rings, i) end
+    end
+    flash = math.max(0, flash - dt * 2.0)
+end
+
+local function drawEffects()
+    for i = 1, #effects do
+        local e = effects[i]
+        sprites:draw(e.name, e.anim, sprites:frameAt(e.name, e.anim, e.t), e.x, e.y, e.flip)
+    end
+    love.graphics.setLineWidth(3)
+    for i = 1, #rings do
+        local r = rings[i]
+        local k = r.t / r.dur
+        local ease = 1 - (1 - k) * (1 - k) * (1 - k)     -- fast out, slow settle
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9 * (1 - k))
+        love.graphics.circle("line", r.x, r.y, r.radius * ease)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.5 * (1 - k))
+        love.graphics.circle("line", r.x, r.y, r.radius * ease * 0.82)
+    end
+    love.graphics.setLineWidth(1)
+end
+
 -- Audio: everything is synthesised here, and failure is not fatal -----------
 local noiseSeed = 98765
 local function noise()
@@ -167,21 +262,20 @@ end
 
 local function buildSounds()
     return {
-        -- fire: short falling blip
+        -- fire: short falling blip (quieter: guns now fire constantly)
         shoot = buildSound(0.09, function(t, p)
-            return squareAt(t, 880 - 420 * p) * (1 - p) * (1 - p) * 0.34
+            return squareAt(t, 880 - 420 * p) * (1 - p) * (1 - p) * 0.20
         end),
         -- target destroyed: noise burst
         kill = buildSound(0.16, function(t, p)
             return (noise() * 0.6 + squareAt(t, 300 + 220 * p) * 0.4)
                 * (1 - p) * (1 - p) * (1 - p) * 0.40
         end),
-        -- player hit: low fall
+        -- shield broken: low fall
         hurt = buildSound(0.50, function(t, p)
             return sawAt(t, 220 - 150 * p) * (1 - p) * (1 - p) * 0.42
         end),
         -- wave cleared: three ascending notes
-        -- The note table is shared across samples.
         wave = buildSound(0.36, function(t, p)
             local notes = WAVE_NOTES
             local idx = math.min(3, math.floor(p * 3) + 1)
@@ -192,6 +286,24 @@ local function buildSounds()
         gameover = buildSound(0.85, function(t, p)
             local f = (p < 0.5) and 392 or 261.63
             return sawAt(t, f) * (1 - p) * 0.32
+        end),
+        -- dash: airy rising whoosh
+        dash = buildSound(0.14, function(t, p)
+            return (noise() * 0.55 + squareAt(t, 600 + 900 * p) * 0.15) * (1 - p) * (1 - p) * 0.30
+        end),
+        -- bomb: deep boom with a noisy tail
+        bomb = buildSound(0.75, function(t, p)
+            return (noise() * 0.6 + sawAt(t, 95 - 55 * p) * 0.6) * (1 - p) ^ 1.6 * 0.55
+        end),
+        -- bomb charged: two quick rising notes
+        bombready = buildSound(0.22, function(t, p)
+            local f = (p < 0.5) and 987.77 or 1318.51
+            local np = (p * 2) % 1
+            return squareAt(t, f) * (1 - np) * 0.18
+        end),
+        -- rescue window opens: a long falling tone, like time slowing
+        rescue = buildSound(0.40, function(t, p)
+            return sawAt(t, 520 - 330 * p) * (1 - 0.5 * p) * 0.30
         end),
     }
 end
@@ -236,21 +348,46 @@ local function handleEvent(e)
     end
 
     if kind == "shoot" then
-        playSound("shoot")
-        spawnParticles(x, y, 3, IVORY, 70, 2)
+        if e.owner == "player" then
+            playSound("shoot")
+            addEffect("muzzle_flash", "flash", x, y)
+        end
+        spawnParticles(x, y, 2, IVORY, 60, 2)
     elseif kind == "kill" then
         playSound("kill")
-        spawnParticles(x, y, 12, CORAL, 175, 3)
-        spawnParticles(x, y, 6, AMBER, 120, 2)
-    elseif kind == "hurt" then
+        addEffect("explosion_small", "burst", x, y)
+        spawnParticles(x, y, 8, CORAL, 175, 3)
+        spawnParticles(x, y, 4, AMBER, 120, 2)
+    elseif kind == "hit" then
+        addEffect("hit_spark", "spark", x, y)
+    elseif kind == "shieldbreak" then
         playSound("hurt")
+        addEffect("deflector", "break", x, y)
         spawnParticles(x, y, 18, MINT, 215, 3)
         spawnParticles(x, y, 8, IVORY, 150, 2)
+    elseif kind == "rescue" then
+        playSound("rescue")
+    elseif kind == "bomb" then
+        playSound("bomb")
+        addEffect("explosion_medium", "burst", x, y)
+        rings[#rings + 1] = { x = x, y = y, radius = e.radius or 260, t = 0, dur = 0.45 }
+        -- Kept gentle and brief: big full-screen flashes are harsh and can
+        -- affect photosensitive players.
+        flash = e.rescue and 0.28 or 0.18
+        spawnParticles(x, y, 30, AMBER, 320, 3)
+        spawnParticles(x, y, 16, IVORY, 260, 2)
+    elseif kind == "bombready" then
+        playSound("bombready")
+    elseif kind == "dash" then
+        playSound("dash")
+        dashFx = { start = now(), dirX = e.dirX or 0 }
     elseif kind == "wave" then
         playSound("wave")
         spawnParticles(x, y, 12, AMBER, 145, 3)
     elseif kind == "gameover" then
         playSound("gameover")
+        addEffect("hurt_burst", "burst", x, y)
+        addEffect("explosion_medium", "burst", x, y)
         spawnParticles(x, y, 26, CORAL, 240, 3)
         spawnParticles(x, y, 14, AMBER, 170, 2)
     end
@@ -266,7 +403,7 @@ local function buildFonts()
 end
 
 local function drawStars()
-    local t = love.timer.getTime()
+    local t = now()
     for i = 1, #stars do
         local s = stars[i]
         local a = s.a * (0.72 + 0.28 * math.sin(t * s.sp + s.p))
@@ -275,8 +412,8 @@ local function drawStars()
     end
 end
 
--- 8x8 pixel creatures, drawn with the alien's own w/h so any grid size works.
-local ALIEN_SPRITES = {
+-- Fallback shapes, used only when the sprite art cannot load ---------------
+local ALIEN_SHAPES = {
     {
         "..####..",
         ".######.",
@@ -309,50 +446,26 @@ local ALIEN_SPRITES = {
     },
 }
 
-local function drawAliens(state)
-    local aliens = state.aliens
-    if not aliens then return end
-    for i = 1, #aliens do
-        local a = aliens[i]
-        if a and a.w and a.h then
-            local row = a.row or 0
-            local sprite = ALIEN_SPRITES[(row % 3) + 1]
-            local col = ((row % 2) == 0) and CORAL or AMBER
-            local cw, ch = a.w / 8, a.h / 8
-            love.graphics.setColor(col[1], col[2], col[3], 1)
-            for ry = 1, 8 do
-                local line = sprite[ry]
-                for rx = 1, 8 do
-                    if line:sub(rx, rx) == "#" then
-                        love.graphics.rectangle("fill",
-                            a.x + (rx - 1) * cw, a.y + (ry - 1) * ch, cw + 0.5, ch + 0.5)
-                    end
-                end
+local function drawAlienShape(a)
+    local row = a.row or 0
+    local shape = ALIEN_SHAPES[(row % 3) + 1]
+    local col = ((row % 2) == 0) and CORAL or AMBER
+    local cw, ch = a.w / 8, a.h / 8
+    love.graphics.setColor(col[1], col[2], col[3], 1)
+    for ry = 1, 8 do
+        local line = shape[ry]
+        for rx = 1, 8 do
+            if line:sub(rx, rx) == "#" then
+                love.graphics.rectangle("fill",
+                    a.x + (rx - 1) * cw, a.y + (ry - 1) * ch, cw + 0.5, ch + 0.5)
             end
         end
     end
 end
 
--- The simulation stores invulnerability as a countdown (0 = vulnerable), so a
--- bare truth test would keep the ship blinking forever: 0 is truthy in Lua.
-local function isBlinking(p)
-    local inv = p.invulnerable
-    if inv == true then return true end
-    if type(inv) == "number" and inv > 0 then
-        return math.floor(love.timer.getTime() * 9) % 2 == 0
-    end
-    return false
-end
-
-local function drawPlayer(p, blink)
-    if not p or not p.w or not p.h then return end
-    local x, y, w, h = p.x, p.y, p.w, p.h
-    local a = blink and 0.35 or 1
-
-    love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.26 * a)
-    love.graphics.polygon("fill",
-        x + w * 0.36, y + h, x + w * 0.64, y + h, x + w * 0.50, y + h * 1.5)
-
+local function drawShipShape(cx, cy, a)
+    local w, h = 46, 20
+    local x, y = cx - w / 2, cy - h / 2
     love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
     love.graphics.polygon("fill",
         x + w * 0.50, y,
@@ -362,38 +475,99 @@ local function drawPlayer(p, blink)
         x + w * 0.28, y + h,
         x,          y + h * 0.82,
         x + w * 0.22, y + h * 0.62)
-
     love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], a)
     love.graphics.polygon("fill",
         x + w * 0.50, y + h * 0.22,
         x + w * 0.62, y + h * 0.60,
         x + w * 0.38, y + h * 0.60)
+end
 
-    love.graphics.rectangle("fill", x + w * 0.47, y - h * 0.22, w * 0.06, h * 0.28)
+-- Entities -----------------------------------------------------------------
+local function drawAliens(state)
+    local aliens = state.aliens
+    if not aliens then return end
+    local frame = sprites and sprites:frameAt("drone", "idle", now())
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if sprites then
+            sprites:draw("drone", "idle", frame, a.x + a.w / 2, a.y + a.h / 2)
+        else
+            drawAlienShape(a)
+        end
+    end
+end
+
+-- The simulation stores invulnerability as a countdown (0 = vulnerable), so a
+-- bare truth test would keep the ship blinking forever: 0 is truthy in Lua.
+local function isBlinking(p)
+    local inv = p.invulnerable
+    if type(inv) == "number" and inv > 0 then
+        return math.floor(now() * 9) % 2 == 0
+    end
+    return false
+end
+
+local function drawPlayer(state)
+    local p = state.player
+    if not p or not p.w then return end
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local alpha = isBlinking(p) and 0.35 or 1
+    local t = now()
+
+    if not sprites then
+        drawShipShape(cx, cy, alpha)
+        return
+    end
+
+    local dashT = dashFx and (t - dashFx.start)
+    local dashing = dashT and dashT < sprites:duration("interceptor", "dash_left")
+        and math.abs(dashFx.dirX) >= 0.3
+    if dashing then
+        local flip = dashFx.dirX > 0          -- art banks left; mirror for right
+        sprites:draw("interceptor", "flame", sprites:frameAt("interceptor", "flame", t), cx, cy, flip, alpha)
+        sprites:draw("interceptor", "dash_left", sprites:frameAt("interceptor", "dash_left", dashT), cx, cy, flip, alpha)
+    elseif bankDir ~= 0 then
+        local flip = bankDir > 0
+        sprites:draw("interceptor", "flame", sprites:frameAt("interceptor", "flame", t), cx, cy, flip, alpha)
+        sprites:draw("interceptor", "bank_left", sprites:frameAt("interceptor", "bank_left", bankTime), cx, cy, flip, alpha)
+    else
+        sprites:draw("interceptor", "idle", sprites:frameAt("interceptor", "idle", t), cx, cy, false, alpha)
+    end
+
+    if (state.shields or 0) > 0 then
+        sprites:draw("deflector", "pulse", sprites:frameAt("deflector", "pulse", t), cx, cy, false, 0.9)
+    end
 end
 
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
+    local pelletFrame = sprites and sprites:frameAt("enemy_pellet", "fly", now())
     for i = 1, #bullets do
         local b = bullets[i]
-        if b and b.w and b.h then
+        local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+        if sprites then
+            if b.owner == "alien" then
+                sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
+            else
+                sprites:draw("shot_basic", "fly", 1, cx, cy)
+            end
+        else
             local col = (b.owner == "alien") and CORAL or IVORY
-            love.graphics.setColor(col[1], col[2], col[3], 0.22)
-            love.graphics.rectangle("fill", b.x - b.w * 0.6, b.y - b.h * 0.2, b.w * 2.2, b.h * 1.4)
             love.graphics.setColor(col[1], col[2], col[3], 1)
             love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
         end
     end
 end
 
-local function drawShipIcon(x, y, w, h)
-    love.graphics.polygon("fill",
-        x + w * 0.5, y,
-        x + w,       y + h * 0.72,
-        x + w * 0.78, y + h,
-        x + w * 0.22, y + h,
-        x,           y + h * 0.72)
+-- HUD ----------------------------------------------------------------------
+local function drawHudIcon(name, cx, cy, alpha)
+    if sprites then
+        sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", name), cx, cy, false, alpha)
+    else
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], alpha)
+        love.graphics.circle("fill", cx, cy, 9)
+    end
 end
 
 local function drawHUD(state)
@@ -402,7 +576,9 @@ local function drawHUD(state)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", 0, HUD_H - 2, VIEW_W, 2)
 
+    local midY = math.floor(HUD_H / 2)
     local ty = math.floor((HUD_H - fonts.hud:getHeight()) / 2)
+    local sy = math.floor((HUD_H - fonts.small:getHeight()) / 2)
 
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
@@ -411,16 +587,43 @@ local function drawHUD(state)
     love.graphics.setColor(tint(IVORY, 0.85))
     love.graphics.printf("WAVE " .. math.max(1, math.floor(state.wave or 1)), 0, ty, VIEW_W, "center")
 
-    local lives = math.max(0, math.floor(state.lives or 0))
-    local iconW, iconH = 18, 13
-    local step = iconW + 6
-    local iconY = math.floor((HUD_H - iconH) / 2)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("LIVES", VIEW_W - 24 - lives * step - 78, ty, 72, "right")
-    love.graphics.setColor(tint(MINT, 1))
-    for i = 1, lives do
-        drawShipIcon(VIEW_W - 24 - i * step, iconY, iconW, iconH)
+    -- Right cluster, laid out right to left: Dash, Bomb, Shields.
+    love.graphics.setFont(fonts.small)
+    local x = VIEW_W - 22
+
+    local dashReady = (state.dashCooldown or 0) <= 0
+    x = x - 24
+    drawHudIcon("dash_ready", x + 12, midY, dashReady and 1 or 0.28)
+
+    local barW, barH = 96, 12
+    x = x - 18 - barW
+    local charge = math.max(0, math.min(1, state.bombCharge or 0))
+    love.graphics.setColor(tint(RULE, 1))
+    love.graphics.rectangle("fill", x, midY - barH / 2, barW, barH)
+    if charge >= 1 then
+        local pulse = 0.75 + 0.25 * math.sin(now() * 8)
+        love.graphics.setColor(tint(IVORY, pulse))
+    else
+        love.graphics.setColor(tint(AMBER, 0.9))
     end
+    love.graphics.rectangle("fill", x, midY - barH / 2, math.floor(barW * charge), barH)
+    local label = (charge >= 1) and "BOMB READY" or "BOMB"
+    local lw = fonts.small:getWidth(label)
+    x = x - 8 - lw
+    love.graphics.setColor(tint(IVORY, charge >= 1 and 1 or 0.6))
+    love.graphics.print(label, x, sy)
+
+    local shields = state.shields or 0
+    local slots = math.max(shields, (state.stats and state.stats.shieldMax) or 1, 1)
+    x = x - 22
+    for i = slots, 1, -1 do
+        x = x - 28
+        drawHudIcon("deflector_charge", x + 12, midY, (i <= shields) and 1 or 0.22)
+    end
+    local slabel = "SHIELD"
+    x = x - 8 - fonts.small:getWidth(slabel)
+    love.graphics.setColor(tint(shields > 0 and IVORY or CORAL, shields > 0 and 0.6 or 1))
+    love.graphics.print(slabel, x, sy)
 end
 
 local function drawFooter()
@@ -429,11 +632,13 @@ local function drawFooter()
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", 0, VIEW_H - FOOT_H, VIEW_W, 2)
 
+    local p = prompts()
+    local text = string.format("%s   MOVE      %s   DASH      %s   BOMB      %s   PAUSE",
+        p.move, p.dash, p.bomb, p.pause)
+    if p.extras then text = text .. "      " .. p.extras end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.66))
-    love.graphics.printf(
-        "ARROWS / A D   MOVE        SPACE   FIRE        P   PAUSE        M   MUTE        ESC   QUIT",
-        0, VIEW_H - FOOT_H + 11, VIEW_W, "center")
+    love.graphics.printf(text, 0, VIEW_H - FOOT_H + 11, VIEW_W, "center")
 
     if muted then
         love.graphics.setColor(tint(AMBER, 0.9))
@@ -457,8 +662,8 @@ end
 
 local function drawTitle()
     drawDim(0.68)
-    local w, h = 620, 400
-    local x, y = (VIEW_W - w) / 2, 132
+    local w, h = 640, 470
+    local x, y = (VIEW_W - w) / 2, 110
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
@@ -469,23 +674,30 @@ local function drawTitle()
     love.graphics.setColor(tint(IVORY, 0.78))
     love.graphics.printf("Hold the line against the descending swarm.", x, y + 100, w, "center")
 
+    local p = prompts()
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS ENTER TO START", x, y + 148, w, "center")
+    love.graphics.printf("PRESS " .. p.start .. " TO START", x, y + 148, w, "center")
 
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.82))
     local lines = {
-        "MOVE      LEFT / RIGHT ARROWS  or  A / D",
-        "FIRE      SPACE",
-        "PAUSE     P",
-        "MUTE      M",
-        "QUIT      ESC",
+        "MOVE      " .. p.move,
+        "DASH      " .. p.dash,
+        "BOMB      " .. p.bomb .. "  (charges from kills)",
+        "GUNS      FIRE AUTOMATICALLY",
+        (lastDevice == "keyboard") and "PAUSE  P      MUTE  M      QUIT  ESC"
+            or ("PAUSE      " .. p.pause),
     }
-    local top = y + 208
+    local top = y + 206
     for i = 1, #lines do
-        love.graphics.printf(lines[i], x + 60, top + (i - 1) * 26, w - 120, "center")
+        love.graphics.printf(lines[i], x + 40, top + (i - 1) * 28, w - 80, "center")
     end
+
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(CORAL, 0.95))
+    love.graphics.printf("One hit with no shield ends the run.\nA charged Bomb pressed as you're hit can still save you.",
+        x + 40, top + 5 * 28 + 18, w - 80, "center")
 end
 
 local function drawPause()
@@ -500,7 +712,7 @@ local function drawPause()
 
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS P TO RESUME", x, y + 116, w, "center")
+    love.graphics.printf("PRESS " .. prompts().pause .. " TO RESUME", x, y + 116, w, "center")
 end
 
 local function drawGameOver(state)
@@ -524,7 +736,7 @@ local function drawGameOver(state)
         x, y + 156, w, "center")
 
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS ENTER OR R TO RESTART", x, y + 216, w, "center")
+    love.graphics.printf("PRESS " .. prompts().restart .. " TO RESTART", x, y + 216, w, "center")
 end
 
 local function drawWaveClear()
@@ -546,20 +758,49 @@ local function drawWaveClear()
     love.graphics.printf("NEXT WAVE INCOMING", x, y + 60, w, "center")
 end
 
+-- The rescue window: coral tint, a shrinking timer ring and a key prompt.
+local function drawRescue(state)
+    local p = state.player
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local k = math.max(0, (state.rescueTimer or 0) / Game.RESCUE_WINDOW)
+
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.12)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.85)
+    love.graphics.setLineWidth(6)
+    love.graphics.rectangle("line", 3, 3, VIEW_W - 6, VIEW_H - 6)
+    love.graphics.setLineWidth(3)
+    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9)
+    love.graphics.circle("line", cx, cy, 24 + 56 * k)
+    love.graphics.setLineWidth(1)
+
+    if math.floor(now() * 14) % 2 == 0 then
+        love.graphics.setFont(fonts.mid)
+        love.graphics.setColor(tint(IVORY, 1))
+        love.graphics.printf(prompts().bombShort .. "!", cx - 120, cy - 100, 240, "center")
+    end
+end
+
 local function drawPlayfield(state)
     love.graphics.setColor(BG[1], BG[2], BG[3], 1)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
 
     drawStars()
-
     drawAliens(state)
+    drawBullets(state)
 
-    if state.mode ~= "title" and state.player then
-        drawPlayer(state.player, isBlinking(state.player))
+    if state.mode ~= "title" and state.mode ~= "gameover" and state.player then
+        drawPlayer(state)
     end
 
-    drawBullets(state)
+    if sprites then drawEffects() end
     drawParticles()
+
+    if flash > 0 then
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], flash)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
+    if state.mode == "rescue" then drawRescue(state) end
 end
 
 local function drawOverlay(state)
@@ -578,23 +819,50 @@ end
 -- LOVE callbacks -----------------------------------------------------------
 function love.load()
     love.graphics.setBackgroundColor(VOID[1], VOID[2], VOID[3], 1)
+    love.graphics.setDefaultFilter("nearest", "nearest")
 
     buildFonts()
     stars = buildStars()
-    particles = {}
+    particles, effects, rings = {}, {}, {}
     releaseAllKeys()
     audio = initAudio()
     muted = false
+
+    local err
+    sprites, err = Sprites.load()
+    if not sprites then
+        print("Sprites unavailable, drawing shapes instead: " .. tostring(err))
+    end
+
+    -- A controller already plugged in sets the prompts from the start.
+    if love.joystick then
+        for _, js in ipairs(love.joystick.getJoysticks()) do
+            if js:isGamepad() then useGamepad(js) end
+        end
+    end
 
     game = Game.new()
     prevMode = game.mode
     acc = 0
 end
 
+local function updateBank(dt)
+    local b = 0
+    local v = game and game.player and game.player.bank or 0
+    if v < -0.2 then b = -1 elseif v > 0.2 then b = 1 end
+    if b ~= bankDir then
+        bankDir, bankTime = b, 0
+    else
+        bankTime = bankTime + dt
+    end
+end
+
 function love.update(dt)
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
 
-    updateParticles(dt)
+    local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
+    updateParticles(fxDt)
+    if sprites then updateEffects(fxDt) end
 
     if not game then return end
 
@@ -603,21 +871,36 @@ function love.update(dt)
     if game.mode ~= prevMode then
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
-            particles = {}
+            particles, effects, rings, flash, dashFx = {}, {}, {}, 0, nil
         end
         prevMode = game.mode
     end
 
-    if game.mode == "paused" then return end
+    if game.mode == "paused" then
+        pending.dash, pending.bomb = false, false
+        return
+    end
 
     acc = acc + dt
-    input.move, input.fire = moveAxis(), keys.fire
+    -- Keyboard wins when both are in use; otherwise the gamepad steers.
+    local padX, padY = pollGamepads()
+    local kx = axis(keys.leftArrow or keys.leftA, keys.rightArrow or keys.rightD)
+    local ky = axis(keys.upArrow or keys.upW, keys.downArrow or keys.downS)
+    if kx ~= 0 or ky ~= 0 then
+        input.moveX, input.moveY = kx, ky
+    else
+        input.moveX, input.moveY = padX, padY
+    end
+    input.dash, input.bomb = pending.dash, pending.bomb
     local steps = 0
     while acc >= FIXED_DT and steps < MAX_STEPS do
         acc = acc - FIXED_DT
         steps = steps + 1
 
         Game.update(game, FIXED_DT, input)
+        -- Presses are consumed by the first tick that sees them.
+        input.dash, input.bomb = false, false
+        pending.dash, pending.bomb = false, false
 
         local events = game.events
         if events then
@@ -632,6 +915,14 @@ function love.update(dt)
             break
         end
     end
+
+    -- Nothing to press Dash or Bomb on outside of play.
+    local m = game.mode
+    if m ~= "playing" and m ~= "rescue" then
+        pending.dash, pending.bomb = false, false
+    end
+
+    updateBank(dt)
 end
 
 function love.draw()
@@ -658,6 +949,7 @@ end
 
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
+    lastDevice = "keyboard"
 
     if key == "escape" then
         love.event.quit()
@@ -670,6 +962,8 @@ function love.keypressed(key, scancode, isrepeat)
 
     local slot = KEY_SLOT[key]
     if slot then keys[slot] = true end
+    if key == "space" then pending.bomb = true end
+    if key == "lshift" or key == "rshift" then pending.dash = true end
 
     if key == "kpenter" then key = "return" end
     if game and Game.keypressed then
@@ -682,11 +976,28 @@ function love.keyreleased(key)
     if slot then keys[slot] = false end
 end
 
+function love.gamepadpressed(joystick, button)
+    useGamepad(joystick)
+    if not game then return end
+    local key, dash, bomb = Controls.button(button, game.mode)
+    if dash then pending.dash = true end
+    if bomb then pending.bomb = true end
+    if key then Game.keypressed(game, key) end
+end
+
+function love.joystickadded(joystick)
+    if joystick:isGamepad() then useGamepad(joystick) end
+end
+
+function love.joystickremoved(joystick)
+    triggerHeld[joystick:getID()] = nil
+end
+
 function love.focus(focused)
     if not focused then
         releaseAllKeys()
         acc = 0
-        if game and (game.mode == "playing" or game.mode == "waveclear") then
+        if game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "rescue") then
             game:keypressed("p")
         end
     end

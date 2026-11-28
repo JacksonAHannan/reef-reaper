@@ -18,8 +18,16 @@ local function isArray(t)
     return true
 end
 
+-- Lua keywords (5.1 plus LuaJIT's goto) cannot be bare table keys, so an
+-- animation named "break" must be written as ["break"].
+local RESERVED = {}
+for w in ([[and break do else elseif end false for function goto if in local
+    nil not or repeat return then true until while]]):gmatch("%a+") do
+    RESERVED[w] = true
+end
+
 local function keyStr(k)
-    if type(k) == "string" and k:match("^[%a_][%w_]*$") then return k end
+    if type(k) == "string" and k:match("^[%a_][%w_]*$") and not RESERVED[k] then return k end
     if type(k) == "number" then return "[" .. k .. "]" end
     return "[" .. string.format("%q", k) .. "]"
 end
@@ -76,6 +84,17 @@ function M.render(entries, header)
     end
     out[#out + 1] = "}"
     return table.concat(out, "\n") .. "\n"
+end
+
+-- The game loads the manifest as Lua, so prove the generated text loads and
+-- returns a table before anything is written.
+function M.validate(text)
+    local chunk, err = loadstring(text, "=manifest.lua")
+    if not chunk then return false, err end
+    local ok, result = pcall(chunk)
+    if not ok then return false, result end
+    if type(result) ~= "table" then return false, "does not return a table" end
+    return true
 end
 
 M.serialize = ser

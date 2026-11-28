@@ -10,15 +10,21 @@
 
 local Stats = {}
 
--- Values match the original constants, so a run with no modifiers plays as
--- the game always has.
 Stats.BASE = {
+  -- Unchanged from the original game.
   moveSpeed    = 340,    -- px/second
-  fireCooldown = 0.26,   -- seconds between held-fire shots
+  fireCooldown = 0.26,   -- seconds between automatic shots
   bulletSpeed  = 640,    -- px/second, upward
-  invulnTime   = 1.3,    -- seconds after taking a hit
-  maxLives     = 3,
+  invulnTime   = 1.3,    -- seconds of invulnerability after a shield breaks
   damage       = 1,      -- HP removed per player bullet
+
+  -- Phase 1: one hit with no shield layers ends the run.
+  shieldMax    = 1,      -- shield layers at the start of a run
+  dashCooldown = 0.9,    -- seconds between dashes
+  dashDistance = 130,    -- px covered by one dash
+  bombKills    = 30,     -- kills needed to charge the Bomb
+  bombRadius   = 260,    -- px; enemies inside take bombDamage
+  bombDamage   = 6,
 }
 
 function Stats.derive(base, modifiers)

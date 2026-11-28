@@ -1,0 +1,67 @@
+-- The game loads assets/sprites/manifest.lua as Lua and draws these sprites.
+-- If any check here fails, main.lua falls back to plain shapes or errors.
+
+local function repoRoot()
+    local src = love.filesystem.getSource():gsub("[/\\]+$", "")
+    return src:match("^(.*)[/\\][^/\\]+$") or "."
+end
+
+local function loadManifest()
+    local chunk, err = loadfile(repoRoot() .. "/assets/sprites/manifest.lua")
+    if not chunk then error(err, 0) end
+    return chunk()
+end
+
+-- Every sprite animation main.lua draws.
+local REQUIRED = {
+    interceptor      = { "idle", "flame", "bank_left", "dash_left" },
+    drone            = { "idle" },
+    shot_basic       = { "fly" },
+    enemy_pellet     = { "fly" },
+    muzzle_flash     = { "flash" },
+    hit_spark        = { "spark" },
+    explosion_small  = { "burst" },
+    explosion_medium = { "burst" },
+    hurt_burst       = { "burst" },
+    deflector        = { "pulse", "break" },
+    hud_icons        = { "icons" },
+}
+
+return {
+    ["the manifest loads as Lua"] = function(t)
+        local m = loadManifest()
+        t.ok(type(m) == "table", "manifest must return a table")
+    end,
+
+    ["every sprite the game draws is present"] = function(t)
+        local m = loadManifest()
+        for name, anims in pairs(REQUIRED) do
+            t.ok(m[name], "missing entity " .. name)
+            for _, anim in ipairs(anims) do
+                local a = m[name].anims[anim]
+                t.ok(a, name .. " is missing animation " .. anim)
+                t.ok(a.frames >= 1, name .. "." .. anim .. " has no frames")
+                if a.durations then
+                    t.eq(#a.durations, a.frames, name .. "." .. anim .. " durations")
+                end
+            end
+        end
+    end,
+
+    ["the HUD icons it names exist"] = function(t)
+        local names = {}
+        for _, n in ipairs(loadManifest().hud_icons.anims.icons.names) do names[n] = true end
+        for _, n in ipairs({ "dash_ready", "deflector_charge" }) do
+            t.ok(names[n], "hud_icons has no '" .. n .. "'")
+        end
+    end,
+
+    ["every sheet image exists"] = function(t)
+        local root = repoRoot()
+        for name, e in pairs(loadManifest()) do
+            local f = io.open(root .. "/assets/sprites/" .. e.image, "rb")
+            t.ok(f, name .. ": missing " .. tostring(e.image))
+            if f then f:close() end
+        end
+    end,
+}

@@ -4,44 +4,51 @@ Task record for the multi-session rework. Update the checklists as work lands.
 
 ## Goal
 
-Turn the fixed-grid shooter into a run-based game. Enemies fly in formation
-(movement only; all designs are original), you draft upgrades after every wave,
-and permanent power carries over between runs.
+Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
+- Reef-creature swarms fly in formation and swoop in curved dives (all designs are original).
+- You draft upgrades that stack and evolve until your ship clears the screen, yet one unshielded hit ends the run.
+- Permanent Workshop power carries the long climb to a first win.
 
 ## Decisions (2026-11-27)
 
-| Topic | Decision | Interpretation / notes |
+| Topic | Decision | Notes |
 |---|---|---|
-| Run shape | 12 waves, plus a boss every 4 waves | Confirmed: bosses are extra encounters after waves 4, 8 and 12 (15 fights). A win unlocks endless mode. |
-| Meta-progression | Substantial permanent power | The Workshop is a deep power track with rising costs. Unlocks (ships, upgrades in the draft pool) and Threat levels still add breadth and challenge. |
-| Between waves | Free pick of 1 of 3 upgrade cards; scrap pays for rerolls | Scrap drops from kills and must be caught. |
-| Movement | Freer, swooping formations | Enemies fly in on curved paths, hold a breathing formation, and peel off to dive. Confirmed: the player moves freely in 2D inside the lower part of the arena. |
-| Repo | git, `runtime/` ignored | Baseline commit `527663c`. |
-| Art | Pixel art, dispatched to an art agent | Sources live in `art/`, built outputs in `assets/`. See the Art track below. |
+| Run shape | 12 waves, plus a boss after waves 4, 8 and 12 | 15 fights, about 20 minutes for a full run. |
+| Meta-progression | Substantial permanent power | A finite Workshop with prestige resets; Threat levels for challenge. |
+| Between waves | Free pick of 1 of 3 cards; scrap pays for rerolls | The same screen sells shield layers. |
+| Movement | Formation-flying enemies that swoop in curved dives; free 2D player movement in the lower part of the arena | |
+| Enemy theme | "Reef creatures" seen from above | Approved after the art pass. |
+| Repo | git, `runtime/` ignored | Branch chain: main → `phase-0-foundations` → `art-set` → phase work. |
 
-## Design direction (from design Q&A, 2026-11-27)
+## Design direction (design Q&A, 2026-11-27)
 
 | Topic | Answer | What it implies |
 |---|---|---|
-| Core feel | **Power fantasy** | Builds are meant to clear the screen. Enemy count, HP and pressure scale up to match. Uncapped-feeling growth is the reward. |
+| Core feel | **Power fantasy** | Builds are meant to clear the screen. Enemy count, HP and pressure scale up to match. |
 | Threat | **Dives first; bosses bring patterns** | Regular waves kill by swooping and ramming plus a few aimed shots. Bosses are the bullet-pattern fights. |
-| Getting hit | **One hit + shield layers** | No lives: shields are all your health. Lives-based upgrades get remapped: Hull Plating → +1 max shield layer, Revive → one emergency rescue, Evasive → longer invulnerability after a shield breaks. |
-| First win | **25+ runs** | A long climb in which the Workshop is the main progression. Early deaths must still pay something. |
-| Shield recovery | **Pickups and scrap only** | Shields never refill on their own. A new profile starts with 1 layer (assumed, not contested); upgrades and the Workshop raise the max. Scrap now has three competing jobs: rerolls, shields, banking toward Cores. |
+| Getting hit | **One hit + shield layers** | No lives. A hit removes a shield layer; with no layers left, it is fatal. A new profile starts with 1 layer. |
+| Shield recovery | **Pickups and scrap only** | Layers never refill on their own. |
+| Shield source | **Shop + rare drops** | The draft screen sells a layer for scrap, at a price that rises per purchase in a run. Motherships and bosses drop a shield cell you must catch. |
 | Swarm size | **Formations that swell** | About 30-40 enemies early, growing to about 80-120 by wave 12 through mid-wave reinforcement flights. |
-| Controls | **Auto-fire; Dash + Bomb** | Guns always fire. Dash darts through danger. Bomb (charged by kills) wipes bullets and nearby enemies. Overcharge's heat now builds from auto-fire. |
+| Controls | **Auto-fire; Dash + Bomb** | Guns always fire. Dash darts through danger. The Bomb, charged by kills, wipes bullets and nearby enemies. |
+| Bomb save | **Rescue window** | A fatal hit slows time for about 0.3 s; pressing a charged Bomb in that window saves you. |
+| Combo | **Pays scrap + Bomb charge** | Consecutive hits multiply scrap drops and charge the Bomb faster. Score is kept for records only. |
+| Upgrade growth | **Evolve at max stacks** | Upgrades stack to about 5. Maxing one (sometimes with a partner) evolves it. |
+| Ships | **Own weapon + exclusive upgrades** | Each ship has a starting gun and 3-4 upgrades/evolutions only it can draft. |
 | Failed-run payout | **Cores by progress + scrap** | Cores come from waves, bosses and kills; unspent scrap converts at a low rate. |
-| Bomb save | **Rescue window** | On a fatal (unshielded) hit, time slows for about 0.3 s; pressing a charged Bomb in that window saves you. |
-| Upgrade growth | **Evolve at max stacks** | Upgrades stack to about 5. Maxing one (sometimes with a partner) evolves it into a stronger form. Needs evolution icons and effects (new art). |
-| Workshop | **Finite + prestige reset** | The Workshop maxes out, then can be reset for a permanent multiplier and climbed again. |
-| Run length | **About 20 minutes** | Waves about 60-75 s, bosses about 2 min, quick drafts. Early deaths 3-8 min, so a 25-run climb is roughly 4-6 hours. |
+| First win | **25+ runs** | The Workshop is the main progression. |
+| Workshop | **Finite + prestige reset** | It maxes out, then can be reset for a permanent multiplier. |
+| Long term | **Prestige + Threat; endless later** | Endless mode comes after launch. |
+| Run length | **About 20 minutes** | Waves about 60-75 s, bosses about 2 min. Early deaths take 3-8 min, so a 25-run climb is roughly 4-6 hours. |
+
+**Scrap has three competing jobs:** rerolls, shield layers, and banking toward Cores. Balancing that tension is the heart of the economy.
 
 ## Run loop
 
 ```
 Hangar ─► waves 1-4 ─► Boss ─► waves 5-8 ─► Boss ─► waves 9-12 ─► Boss ─► Win
-            after each fight: catch scrap → draft 1 of 3 (R = reroll for scrap)
-            death or win → Cores (persistent) → Hangar
+            after each fight: catch scrap → draft 1 of 3 (R = reroll) + buy shield layers
+            death or win → Cores (progress + leftover scrap) → Hangar
 ```
 
 ## Systems
@@ -52,98 +59,135 @@ Hangar ─► waves 1-4 ─► Boss ─► waves 5-8 ─► Boss ─► waves 9-
   - Plated: 3 HP anchor that warps in and never dives.
   - Sniper: anchor that warps in and fires a telegraphed aimed shot.
   - Splitter: splits into 2 minis on death.
-  - Mothership: crosses the top and drops a scrap jackpot.
-  - Bosses: built from parts that can be destroyed, one per sector.
+  - Mothership: crosses the top and drops a scrap jackpot and sometimes a shield cell.
+  - Bosses (Bloom Matriarch, Shellwarden, Tidemother): built from parts that can be destroyed; they bring bullet patterns.
 - **Player:**
-  - free movement in the lower zone
-  - dash (Shift, brief invulnerability)
-  - combo multiplier (consecutive hits; resets on a miss or hit)
-  - scrap pickups
-- **Draft:**
-  - 3 cards, picked with `1/2/3` or arrows + Enter; `R` rerolls for scrap; skipping gives scrap.
-  - Rarities: common, rare, epic, keystone. Rarity is shown by a label and frame ornament, not color alone.
-  - Starter upgrades: Rapid Fire, Heavy Rounds, Pierce, Twin Cannons, Spread, Velocity, Ricochet, Hull Plating, Deflector, Evasive, Thrusters, Magnet, Salvager, Escort Drone.
-  - Keystones: Overcharge, Glass Cannon, Chain Reaction.
-- **Stats:** always recalculated from ship base + permanent perks + run upgrades (`stats.lua`), never edited in place.
+  - free 2D movement in the lower zone, auto-fire
+  - shield layers instead of lives
+  - Dash (Shift; brief invulnerability and a cooldown)
+  - Bomb (charged by kills, plus the rescue window)
+  - scrap pickups that must be caught
+  - combo feeding scrap and Bomb charge
+- **Draft and shop:**
+  - 3 cards; `R` rerolls for scrap; skipping gives scrap. Shield layers are for sale at a rising price.
+  - Rarities: common, rare, epic, keystone, shown by label and frame ornament, not color alone.
+  - Upgrades stack to about 5 and evolve.
+  - Starter upgrades: Rapid Fire, Heavy Rounds, Pierce, Twin Cannons, Spread, Velocity, Ricochet, Hull Plating (+1 max shield), Deflector, Evasive (longer invulnerability after a shield break), Thrusters, Magnet, Salvager, Escort Drone.
+  - Keystones: Overcharge (heat builds from auto-fire), Glass Cannon, Chain Reaction.
+- **Stats:** always recalculated from ship base + Workshop + run upgrades (`stats.lua`), never edited in place.
 - **Meta:**
-  - Cores earned per run.
-  - Hangar sections:
-    - Workshop: deep permanent power. Hull, Cannons, Reactor, Engines, Salvage Bay, Reroll Stock, Extra Card, Revive.
-    - Armory: unlocks upgrades into the draft pool.
-    - Ships: Interceptor, Lancer, Hornet, Bulwark.
-    - Threat 1-10.
+  - Cores.
+  - Workshop: finite power track (Hull, Cannons, Reactor, Engines, Salvage Bay, Reroll Stock, Extra Card, Revive), plus a prestige reset for a permanent multiplier.
+  - Ships: own weapon plus exclusive upgrades.
+  - Armory: unlocks upgrades into the draft pool.
+  - Threat 1-10.
   - Records.
-- **Saving:** `save.lua` on the presentation side (uses `love.filesystem`). `game.lua` stays free of LÖVE calls: it receives a plain profile table and reports a run summary. Saves are versioned and keep a backup copy.
+- **Saving:** `save.lua` on the presentation side (uses `love.filesystem`). `game.lua` stays free of LÖVE calls: it takes a plain profile table and reports a run summary. Saves are versioned and keep a backup copy.
 
 ## Phases
 
 Each phase ends with the game playable.
 
-### Phase 0: Foundations (game plays as before)
-- [x] git repo + baseline commit
-- [x] Seeded per-run randomness (`rng.lua`); the game logic no longer uses the global `math.random`
-- [x] Player stats in a table built by `stats.lua`, replacing the fixed constants
-- [x] Enemies carry `type` and `hp`; bullets carry `damage`; a non-lethal hit reports a `hit` event (`main.lua` ignores it for now)
-- [x] Headless test runner (`Test.cmd`, i.e. `lovec.exe tests`): 21 tests, including a seeded replay check and a 3×90 s random-play run
-- [x] Commit to `phase-0-foundations` (approved 2026-11-27)
+The order changed after the design Q&A. Movement, health and controls all changed, so the flight and survival feel comes first; building the draft on the old controls would mean doing it twice.
 
-### Phase 1: Upgrade loop
-- [ ] `draft` mode after a wave clears, plus the card screen
-- [ ] About 10 upgrades
-- [ ] Scrap pickups and rerolls
-- [ ] Plated enemy
-- [ ] Run summary
-- [ ] Sprite loader that reads `assets/sprites/manifest.lua` and draws at 3× with nearest filtering, falling back to today's shapes
+### Phase 0: Foundations (done)
+- [x] git repo + baseline commit `527663c`
+- [x] Seeded per-run randomness (`rng.lua`)
+- [x] Player stats derived by `stats.lua`
+- [x] Enemy `type`/`hp`, bullet `damage`, `hit` event
+- [x] Headless test runner (`Test.cmd`): 21 tests
+- [x] Committed `05eaa3f` on `phase-0-foundations`
 
-### Phase 2: formation combat
+### Phase 1: Flight and survival feel (branch `phase-1-flight`)
+- [x] Sprite loader (`sprites.lua`):
+  - reads the manifest and draws at 3× with nearest filtering
+  - places each sprite by its hitbox center
+  - flame layer under the bank and dash frames, mirrored for right
+  - falls back to shapes if the art can't load
+- [x] Interceptor (idle, bank, dash smear, shield bubble) and Drone sprites on today's fleet. Sprite effects: muzzle flash, hit spark, explosions, shield break.
+- [x] Free 2D movement in the lower zone (y 400-656), normalized diagonals, auto-fire
+- [x] Shield layers replace lives:
+  - Start at 1 layer.
+  - A break clears enemy shots within 180 px and gives 1.3 s of invulnerability.
+  - Ramming kills the enemy and costs a layer.
+  - A hit with no layers is fatal.
+- [x] Dash: Shift, 130 px in 0.12 s, untouchable during it, 0.9 s cooldown
+- [x] Bomb: Space, charged by 30 kills, clears all enemy shots and hits enemies within 260 px for 6 damage
+- [x] Rescue window: 0.35 s after a fatal hit while charged. The simulation holds still and the renderer slows effects to sell it.
+- [x] HUD: shield slots, Bomb meter ("BOMB READY"), Dash icon. Controls text updated. Space no longer restarts from game over.
+- [x] Synthesized sounds: dash, bomb, bomb ready, rescue
+- [x] Controller support (`controls.lua`, joystick module enabled in `conf.lua`):
+  - Move: left stick (analog, radial deadzone 0.25) or D-pad.
+  - Dash: A/Cross, RB/R1, RT/R2. Bomb: B/Circle, LB/L1, LT/L2. Pause: Start/Options or Back/Share.
+  - Start: Start/Options or A/Cross. Restart: Start/Options only.
+  - Prompts follow the last device used, with PlayStation names for PS pads. A pad already connected at launch sets them.
+  - Checked with 6 headless tests and a fake-gamepad harness run against the real `main.lua` (17 checks).
+  - Rumble not added yet.
+- [x] Tests: 40 headless (dash, Bomb, rescue, ramming, zone limits, assets). A forced-state render check covered title, shield break, rescue, bomb, wave clear, pause and game over.
+- [x] Fixed: the art tool wrote `break` as a bare key, so `manifest.lua` didn't load. Keys are now escaped, and the build fails if the generated manifest doesn't load.
+- [ ] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. Tuning numbers are in `stats.lua` and at the top of `game.lua`.
+- [ ] Noted, not changed: on a 150%-scaled display the 960×720 window opens at 1440×1080, so the footer hides behind the taskbar and sprites scale by a non-integer 1.5× factor. Options: a smaller default window or a fit-to-screen start.
+
+### Phase 2: the formation swarm
 - [ ] Path system: entry flights, breathing formation, dives and returns
-- [ ] Player 2D movement in the lower zone
-- [ ] Drone, Diver, Sniper, Mothership
-- [ ] Dash and combo
-- [ ] Three bosses
-- [ ] Full run structure and win screen
+- [ ] Swelling formations with mid-wave reinforcements
+- [ ] Drone, Diver, Plated, Sniper, Mothership
+- [ ] Scrap pickups; combo feeding scrap and Bomb charge; shield-cell drops
 
-### Phase 3: Meta-progression
+### Phase 3: Run loop
+- [ ] Draft screen (1 of 3, rarities, reroll, skip) with the shield shop
+- [ ] About 10 starter upgrades that stack to 5; the first 2-3 evolutions
+- [ ] 12-wave structure, run summary and win screen
+
+### Phase 4: Bosses
+- [ ] Part-based boss framework: parts, hitboxes, destroyed-part stubs
+- [ ] Bloom Matriarch, Shellwarden and Tidemother, each with tells and bullet patterns
+- [ ] The full 15-fight run
+
+### Phase 5: Meta-progression
 - [ ] `save.lua`
-- [ ] Cores
-- [ ] Hangar: Workshop power track, Armory, ships
-- [ ] Records
+- [ ] Cores payout (progress + scrap conversion)
+- [ ] Workshop (finite) + prestige reset
+- [ ] Ships with their own weapons and exclusive upgrades
+- [ ] Armory unlocks; records
 
-### Phase 4: Depth
-- [ ] Keystones
-- [ ] Threat levels
+### Phase 6: Depth and balance
+- [ ] Keystones; the remaining evolutions
+- [ ] Threat 1-10
 - [ ] Wave modifiers and elite-wave choice
 - [ ] Splitter
 - [ ] Milestones
-- [ ] Autopilot bot that plays many runs to gather balance numbers
+- [ ] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs.
+
+### After launch
+- [ ] Endless mode
 
 ## Art track
 
-- Assigned to a background art agent on 2026-11-27. It keeps its own checklist in `art/PROGRESS.md` and a style guide in `art/STYLE.md`, with sources in `art/RESEARCH.md`.
-- Sprites are written as text grids with a palette in `art/src/*.lua`, and built to `assets/sprites/` by a Lua tool that runs on the bundled LÖVE. No new dependencies.
-- The source format matches the Pixelorama bridge's `draw_pixels` input, so sprites can be loaded into Pixelorama for hand editing.
-- [x] Pixelorama bridge extension installed, enabled and responding on 127.0.0.1:7651 (checked 2026-11-27)
-- [x] Bridge tools loaded in Claude Code; tested draw, read-back, preview, frame timing and undo/redo (2026-11-27)
-- [x] Art set done (2026-11-27): all three tiers, 42 entities. Rebuild with `runtime\love-11.5-win64\lovec.exe art\tool` (`--check`, `--no-previews`, `--pxo`, `--from-pxo=<entity>`).
-  - Rebuilds produce byte-identical sheets (verified by hash).
-  - Start with `art/previews/scene.png`, `lineup.png` and `lineup_tier2.png`.
-- [x] `.pxo` projects in `art/pxo/` (42). The build writes them directly in Pixelorama's format instead of drawing them through the bridge.
-  - The agent opened and re-saved 5 in Pixelorama.
-  - The main session spot-checked `diver.pxo`: timings, tags and pixels match the manifest.
-  - `--from-pxo=<entity>` brings hand edits back into `art/src/`.
-- [x] **Enemy theme approved (2026-11-27):** "reef creatures" seen from above (jelly, ray-dart, shell, urchin, whale), replacing the old blocky 8×8 grids.
-- [ ] Polish noted by the art agent (sent back to the agent 2026-11-27):
-  - Mothership cargo pods read as spots.
-  - Lancer and Hornet dash trails look comb-like.
-  - Tidemother's tendrils read like legs.
-- [ ] Engine work for Phase 1 integration:
+- **Pipeline:**
+  - Text-grid sources in `art/src/*.lua` are the master copy.
+  - Build: `runtime\love-11.5-win64\lovec.exe art\tool` (`--check`, `--no-previews`, `--pxo`, `--pxo-only=<names>`, `--from-pxo=<entity>`). Rebuilds are byte-identical.
+  - Style rules: `art/STYLE.md`. Sources: `art/RESEARCH.md`. Checklist: `art/PROGRESS.md`.
+- **Pixelorama:**
+  - Bridge verified on 2026-11-27.
+  - `.pxo` projects for all 42 entities are in `art/pxo/`. `--from-pxo` brings hand edits back into the sources and rejects off-palette pixels.
+- [x] Art set done: 42 entities across three tiers (`ceffa06`)
+- [x] Polish done: Mothership pods, Lancer/Hornet dash streaks, Tidemother as a manta-like ray (`90ef4ff`). The Tidemother's part hitboxes changed in the manifest.
+- [ ] Engine notes for Phase 1:
   - mirror the right-bank frames
   - a separate flame layer
-  - 4 drawn headings turned in 90° steps for 16 directions
-  - per-part boss hitboxes from the manifest
-  - an optional pixel-font swap (capitals only; snippet in `art/STYLE.md`)
-- [x] Art committed on branch `art-set`, which branches from `phase-0-foundations`. The chain is main → phase-0-foundations → art-set → (Phase 1).
-- [ ] Round trip: edits made in Pixelorama are read back into `art/src/` with `read_pixels` or `export_nestar_asset`, then rebuilt
+  - 4 headings turned in 90° steps
+  - per-part boss hitboxes
+  - optional pixel font
+  - Tidemother's tendril turrets now sit behind the body, so their shots start at the back
+- [ ] Art backlog from the design Q&A (request it phase by phase):
+  - shield HUD, shield-cell pickup, shield-break effect
+  - Bomb blast, charge meter, rescue-window effect
+  - evolution icons and effects
+  - ship-exclusive upgrade icons (4 ships × 3-4)
+  - shop elements
+  - prestige emblem
+- [ ] Minor: the `.pxo` writer stores files uncompressed (Tidemother is 1.4 MB versus 61 KB when Pixelorama saves it). Compress it with `love.data.compress("deflate")` to keep history small.
 
 ## Testing
 
@@ -152,14 +196,7 @@ Each phase ends with the game playable.
 
 ## Next step
 
-Phase 0 is committed on `phase-0-foundations` and the art on `art-set` (`ceffa06`). The session stopped at a usage limit on 2026-11-27. Next:
-1. **Art polish** (Mothership pods, Lancer/Hornet dash trails, Tidemother silhouette): the agent was stopped partway. Check `git status` and `git diff` against `ceffa06` for partial edits, then resume the agent or revert, rebuild with `--check`, and regenerate only the affected `.pxo` files.
-2. **More design questions:**
-   - Bomb: auto-trigger on a lethal hit, or manual only?
-   - Upgrade ceiling: caps, diminishing returns, or evolutions at max stacks?
-   - Workshop: finite or infinite?
-   - Target run length.
-   - Where shield cells come from, and their scrap price.
-   - What combo/score rewards.
-   - Endless mode and Threat levels.
-3. Re-sequence the phases around the design direction above (shields replace lives, plus auto-fire, dash and bomb), then start Phase 1.
+Phase 1 is implemented on `phase-1-flight` (uncommitted). Next:
+1. User playtest and tuning.
+2. Commit.
+3. Phase 2 (formation swarm).

@@ -1,14 +1,22 @@
 local Stats = require("stats")
 
 return {
-    ["base values match the original constants"] = function(t)
+    ["original stats keep their old values"] = function(t)
         local b = Stats.BASE
         t.eq(b.moveSpeed, 340)
         t.eq(b.fireCooldown, 0.26)
         t.eq(b.bulletSpeed, 640)
         t.eq(b.invulnTime, 1.3)
-        t.eq(b.maxLives, 3)
         t.eq(b.damage, 1)
+    end,
+
+    ["phase 1 stats exist and are positive"] = function(t)
+        local b = Stats.BASE
+        t.eq(b.maxLives, nil, "lives were replaced by shields")
+        for _, k in ipairs({ "shieldMax", "dashCooldown", "dashDistance",
+            "bombKills", "bombRadius", "bombDamage" }) do
+            t.ok(type(b[k]) == "number" and b[k] > 0, k)
+        end
     end,
 
     ["no modifiers returns an equal copy"] = function(t)

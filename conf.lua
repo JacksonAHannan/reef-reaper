@@ -12,8 +12,7 @@ function love.conf(t)
     t.window.minwidth = 640
     t.window.minheight = 480
 
-    -- Unused modules: this game is 2D, keyboard-driven and asset-free.
-    t.modules.joystick = false
+    -- Unused modules. The joystick module stays on for gamepad support.
     t.modules.physics = false
     t.modules.video = false
 end
