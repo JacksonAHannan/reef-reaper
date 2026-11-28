@@ -15,17 +15,17 @@ return {
     hitbox = { x = 8, y = 2, w = 5, h = 8 },
     meta = { sockets = {
         idle = {
-                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 7, 3 }, spine_r = { 13, 3 }, tail = { 10, 10 } },
-                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 7, 3 }, spine_r = { 13, 3 }, tail = { 11, 10 } },
-                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 7, 3 }, spine_r = { 13, 3 }, tail = { 10, 10 } },
+                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 6, 4 }, spine_r = { 14, 4 }, tail = { 10, 10 } },
+                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 6, 4 }, spine_r = { 14, 4 }, tail = { 11, 10 } },
+                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 6, 4 }, spine_r = { 14, 4 }, tail = { 10, 10 } },
         },
         bank_left = {
-                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 7, 3 }, spine_r = { 13, 3 }, tail = { 10, 10 } },
-                { core = { 9, 5 }, crest = { 9, 2 }, fin_l = { 4, 8 }, fin_r = { 14, 8 }, gill_l = { 4, 6 }, gill_r = { 14, 6 }, maw = { 9, 1 }, spine_l = { 6, 3 }, spine_r = { 12, 3 }, tail = { 11, 10 } },
+                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 6, 4 }, spine_r = { 14, 4 }, tail = { 10, 10 } },
+                { core = { 9, 5 }, crest = { 9, 2 }, fin_l = { 4, 8 }, fin_r = { 14, 8 }, gill_l = { 4, 6 }, gill_r = { 14, 6 }, maw = { 9, 1 }, spine_l = { 5, 4 }, spine_r = { 13, 4 }, tail = { 11, 10 } },
         },
         dash_left = {
-                { core = { 9, 4 }, crest = { 9, 1 }, fin_l = { 4, 7 }, fin_r = { 14, 7 }, gill_l = { 4, 5 }, gill_r = { 14, 5 }, maw = { 9, 0 }, spine_l = { 6, 2 }, spine_r = { 12, 2 }, tail = { 11, 9 } },
-                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 7, 3 }, spine_r = { 13, 3 }, tail = { 10, 10 } },
+                { core = { 9, 4 }, crest = { 9, 1 }, fin_l = { 4, 7 }, fin_r = { 14, 7 }, gill_l = { 4, 5 }, gill_r = { 14, 5 }, maw = { 9, 0 }, spine_l = { 5, 3 }, spine_r = { 13, 3 }, tail = { 11, 9 } },
+                { core = { 10, 5 }, crest = { 10, 2 }, fin_l = { 5, 8 }, fin_r = { 15, 8 }, gill_l = { 5, 6 }, gill_r = { 15, 6 }, maw = { 10, 1 }, spine_l = { 6, 4 }, spine_r = { 14, 4 }, tail = { 10, 10 } },
         },
     } },
     anims = {

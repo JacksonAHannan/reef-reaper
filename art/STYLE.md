@@ -161,7 +161,7 @@ Idle positions:
 | maw | 10,2 (the toothed maw) | 9,3 (harpoon tip) | 10,1 (bell apex) | 9,5 (mouthparts) |
 | crest | 10,4 | 9,10 | 10,2 | 9,3 |
 | core | 10,9 | 9,15 | 10,5 | 9,10 |
-| spine_l / spine_r | 7,6 / 13,6 | 7,14 / 11,14 | 7,3 / 13,3 | 6,7 / 12,7 |
+| spine_l / spine_r | 7,6 / 13,6 | 7,14 / 11,14 | 6,4 / 14,4 (bell flanks) | 6,7 / 12,7 |
 | gill_l / gill_r | 6,10 / 14,10 | 6,13 / 12,13 | 5,6 / 15,6 | 5,10 / 13,10 |
 | fin_l / fin_r | 4,10 / 16,10 (paddles) | 6,20 / 14,20 (finfold) | 5,8 / 15,8 (bell rim) | 4,12 / 14,12 (legs) |
 | tail | 11,15 (mid-tail) | 9,25 | 10,10 (tentacle root) | 9,17 (tail fan) |
@@ -216,14 +216,14 @@ relative to the pivot.
 | rapid_fire | pulsing extra acid glands (stage 2: two round glands; stage 3: a cluster of three, the charge cycling) | gill_l | over |
 | heavy_rounds | swollen heavy gland bulb (stage 3: a huge bulb on a muscle collar, throbbing) | maw | over |
 | pierce | barbed lance (stage 3: serrated, glowing tip) | maw | over |
-| twin_cannons | second acid siphon on each shoulder (stage 2: a double siphon; stage 3: two long ringed siphons whose mouths flare in turn) | spine_l | over |
+| twin_cannons | extra spitting maws on each shoulder (stage 1: a siphon; stage 2: a toothed maw on a short neck; stage 3: one broad, low maw and a small one at its base, gaping in turn). Kept wide and low, because tall tubes read as horns on the Glass Medusa | spine_l | over |
 | spread | fanned gill vents (stage 3: glowing frills) | gill_l | under |
 | velocity | long tail streamers (stage 2: a lit centre streamer; stage 3: a long comet tail that ripples) | tail | under |
 | ricochet | curved mirror-scale on the fins | fin_l | over |
 | hull_plating | chitin plates (stage 3: spiked carapace) | spine_l | over |
 | deflector | membrane hood in front of the head | core | under |
 | evasive | violet ink sacs (stages 2-3: sacs climb the flank; stage 3 leaks a curl of ink) | fin_l | under |
-| thrusters | longer, broader fins (stages 2-3: a broad ribbed membrane; stage 3: its tips pulse) | fin_l | under |
+| thrusters | finlets like a tuna's (stage 1: a small fin; stages 2-3: a row of finlets running back along the flank and slanting in with the body; stage 3: more of them, rippling front to back). Never broad membranes: those read as wings | fin_l | under |
 | magnet | anglerfish lure on a stalk (stage 3: a large lure with a glowing filament that flares) | crest | over |
 | salvager | hooked feeding tendrils (stages 2-3: a hooked fringe swept by the current; stage 3 sways) | tail | over |
 | escort_drone | glowing brood sac (the symbiote's nest) | tail | under |

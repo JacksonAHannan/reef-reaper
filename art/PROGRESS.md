@@ -275,3 +275,24 @@ fish that were killed, and the creatures still read as spaceships.
       meat_chunks; all read back with identical grids and durations.
 - [ ] The mutation spec (`specs/mutations.lua`) still lags `art/src` for the
       8 hand-drawn stage 2-3 sets (unchanged by this pass).
+
+## Fixes after the creature pass (2026-11-28)
+- [x] `mut_thrusters` stages 2-3: finlets along the flank (tuna-style),
+      slanting in with the body, instead of broad membranes that read as
+      wings. Frame 6x11, pivot (4,0) (was 9x7, (8,0)); stage 1 keeps its
+      pixels relative to the pivot. Stage 3 is now 3 frames (140/110/140) of
+      a ripple.
+- [x] `mut_twin_cannons` stages 2-3: spitting maws (ivory needle teeth around
+      an acid glow), with stage 3 wide and low, instead of tall tubes that read
+      as horns on the Glass Medusa. Frame 8x8, pivot (5,7) (was 6x8, (4,7));
+      stage 1 keeps its pixels relative to the pivot. Durations unchanged.
+- [x] The Glass Medusa's spine sockets moved onto the bell flanks (body 2,3
+      and 10,3; frame 6,4 and 14,4 at idle), so shoulder growths sit on the
+      bell instead of rising above it.
+- [x] `deflector`: a tall oval of chitin plates, 25x39 frame, pivot (12,19)
+      (was a 23x23 circle, pivot (11,11)). The oval (21x35) encloses all four
+      creatures at rest and lunging. `pulse` (3 frames) and `break`
+      (4 frames) keep their names and durations. `specs/fx_deflector.lua` is
+      stale (the fx helper only prints drafts, so it cannot overwrite).
+- [x] Composed on all four creatures in idle, bank and dash; `.pxo` written
+      for mut_thrusters, mut_twin_cannons, deflector and hornet.

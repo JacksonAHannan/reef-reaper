@@ -34,7 +34,7 @@ return {
         "......c......",
         "......d......",
     },
-    sockets = { core = { 6, 4 }, crest = { 6, 1 }, fin_l = { 1, 7 }, fin_r = { 11, 7 }, gill_l = { 1, 5 }, gill_r = { 11, 5 }, maw = { 6, 0 }, spine_l = { 3, 2 }, spine_r = { 9, 2 }, tail = { 6, 9 } },
+    sockets = { core = { 6, 4 }, crest = { 6, 1 }, fin_l = { 1, 7 }, fin_r = { 11, 7 }, gill_l = { 1, 5 }, gill_r = { 11, 5 }, maw = { 6, 0 }, spine_l = { 2, 3 }, spine_r = { 10, 3 }, tail = { 6, 9 } },
     flex = "0000000023445667789",
     lean = "3333333322100000000",
     wave = 0.6,
