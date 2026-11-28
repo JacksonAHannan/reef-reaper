@@ -149,7 +149,12 @@ function Sprites:drawHalo(name, animName, frame, cx, cy, flip, alpha, rot)
     local s = Sprites.SCALE
     local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
     local y = math.floor(cy - e.ay * s + 0.5) + e.ay * s
-    love.graphics.setColor(1, 1, 1, alpha or 1)
+    local c = self.tint                       -- (setDrawColor is defined further down)
+    if c then
+        love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
+    else
+        love.graphics.setColor(1, 1, 1, alpha or 1)
+    end
     love.graphics.draw(e.halo, quad, x, y, rot or 0, flip and -s or s, s, e.ax, e.ay)
     return true
 end

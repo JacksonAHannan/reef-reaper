@@ -427,7 +427,15 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Remaps:** Frenzied Glands regrows the Jaw 12% sooner per stack; Bone Spit widens the bite 10%.
   - **Art:** draws the Eel's `lancer` art (`fallbackArt`, 10-joint eel spine) until its own `moray` art exists (queued after the adult and elder jellies).
   - Title notes come from each creature's `jawNote` and `spitNote`. Tests: 160.
-- [ ] Then status effects (Medusa, VENOM); then the Deepshell and the Anglerfish.
+  - Revised to the research spec (`research/creatures-and-shots.md`): starts with all 3 Jaw charges (`startJaw`), regrows twice as fast (15 kills), spits at half rate (full damage); keeps the 25% wider bite.
+- [x] Step 4: statuses and the Glass Medusa (2026-11-28).
+  - **Statuses** (game.lua; research table "Status effects"). Venom and frenzy only take HP; their kills resolve after the enemy loop and pay the player.
+    - **Venom:** 1 damage per second x glob damage for 3 s, refreshed.
+    - **Paralysis:** 1.5 s with no moving, diving, firing or charging; a bite pays +50% meat. The mothership is immune.
+    - **Frenzy:** 4 s; bites the nearest fish within 110 px every 0.5 s.
+  - **Glass Medusa** (`hornet` art): weak stinging globs (x0.6 damage). Every sting venoms, one in five paralyses (seeded RNG), and every third sting on a fish sends it into a frenzy.
+  - **On screen:** a statused jelly's lights burn the status colour (acid, frost white, ember), via a small recolour shader on its glow and halo plus a wash over the body. Paralysed fish hang still, frenzied ones jitter, venomed ones drip. Tests: 170 (`tests/test_status.lua`).
+- [ ] Then the Deepshell and the Anglerfish; VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) need their art.
 - [x] Schools (2026-11-28, user feedback "the Eel feels weak... enemies go one at a time"):
   - Dives launch a leader plus its nearest row-mates, 0.12 s apart, all flying the leader's path in a line. Each swims back to its slot, so the formation keeps reforming.
   - School size by wave: 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8. No cap on schools at once. Tests: 130.

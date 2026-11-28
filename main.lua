@@ -279,6 +279,17 @@ local function handleEvent(e)
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
+    elseif kind == "frenzybite" then
+        -- A frenzied fish tears into its neighbour.
+        Effects.gore(x, y, 0.7)
+        if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
+        Sound.play("hit", 0.75)
+    elseif kind == "frenzy" then
+        Effects.spawn(x, y, 10, fx.EMBER, 120, 2, -40)
+        Sound.play("snipercharge", 1.5)
+    elseif kind == "paralyse" then
+        Effects.spawn(x, y, 8, IVORY, 90, 2, -20)
+        Sound.play("shieldup", 1.6)
     elseif kind == "combo" then
         comboPop = 1
         shake(0.1)
@@ -795,6 +806,9 @@ function fx.updateSwim(dt)
     for i = 1, #(aliens or {}) do
         local a = aliens[i]
         fx.stepSwim(fx.swimOf(a, a.cx, a.cy), a.cx, a.cy, dt, 0.3, 240)
+        if a.venom and love.math.random() < dt * 6 then
+            Effects.spawn(a.cx + (love.math.random() - 0.5) * 16, a.cy, 1, fx.ACID, 20, 2, 70)
+        end
     end
 end
 
@@ -843,6 +857,47 @@ function fx.drawMotes()
 end
 
 fx.SHADOW = { 0, 0, 0 }
+
+-- Statuses on screen: a tint per status (it wins over the form tint),
+-- paralysed fish hang still, frenzied ones jitter, venomed ones drip.
+fx.STATUS = {
+    para   = { 0.78, 0.9, 1.0 },      -- frost white
+    frenzy = { 1.0, 0.52, 0.56 },     -- ember
+    venom  = { 0.72, 1.0, 0.5 },      -- acid
+}
+-- A statused jelly's lights burn the status colour (light follows events),
+-- and a translucent wash of it lies over the body. The recolour shader keeps
+-- each pixel's brightness and swaps its colour.
+fx.STATUS_SHINE = { para = { 0.85, 0.95, 1.0 }, frenzy = hex("#FF2E3F"), venom = hex("#9BFF3C") }
+function fx.statusShine(a)
+    if a.para then return fx.STATUS_SHINE.para, 0.5 end
+    if a.frenzy then return fx.STATUS_SHINE.frenzy, 0.3 + 0.2 * ui.wave(14) end
+    if a.venom then return fx.STATUS_SHINE.venom, 0.35 end
+    return nil
+end
+
+fx.RECOLOR_SHADER = [[
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 p = Texel(tex, tc);
+    float l = max(p.r, max(p.g, p.b));
+    return vec4(color.rgb * (0.35 + 0.65 * l), p.a * color.a);
+}
+]]
+function fx.recolor()
+    if fx.recolorShader == nil then
+        local ok, sh = pcall(love.graphics.newShader, fx.RECOLOR_SHADER)
+        fx.recolorShader = ok and sh or false
+    end
+    return fx.recolorShader or nil
+end
+fx.ACID = hex("#9BFF3C")
+fx.EMBER = hex("#FF2E3F")
+function fx.statusTint(a)
+    if a.para then return fx.STATUS.para end
+    if a.frenzy then return fx.STATUS.frenzy end
+    if a.venom then return fx.STATUS.venom end
+    return nil
+end
 
 -- The dash recharge bar (user request): a thin see-through bar over the
 -- creature's head while a dash charge regrows. It fades in, fills as the
@@ -1110,7 +1165,13 @@ function fx.poseOf(a, t)
     if up and not settings.reducedMotion and e.anims.idle and e.anims.idle.total > 0 then
         bob = -3 * fx.pulseLift((tt % e.anims.idle.total) / e.anims.idle.total)
     end
+    if a.para then
+        bob, tt = 0, 0                               -- held still: no pulse, frozen frame
+    end
     local cx, cy = a.cx, a.cy + bob
+    if a.frenzy and not settings.reducedMotion then
+        cx = cx + math.floor(math.sin(t * 61 + (st and st.phase or 0)) * 2 + 0.5)
+    end
     if kind == "mothership" then
         if up then
             return name, "fly", sprites:frameAt(name, "fly", tt), cx, cy, false, (a.vx > 0) and math.pi / 2 or -math.pi / 2
@@ -1386,7 +1447,7 @@ local function drawAliens(state)
         local a = aliens[i]
         if a.state ~= "queued" then
             local _, tinted = fx.formArt(a)
-            sprites.tint = tinted and fx.FORM_TINT[a.form] or nil
+            sprites.tint = fx.statusTint(a) or (tinted and fx.FORM_TINT[a.form]) or nil
             drawEnemy(a, t)
             local f = fx.hitFlash[a]
             if f and f > 0 then
@@ -1395,17 +1456,44 @@ local function drawAliens(state)
                 drawEnemy(a, t)
                 love.graphics.setBlendMode("alpha")
             end
+            local shine, shineA = fx.statusShine(a)
+            local sh = shine and fx.recolor()
+            if sh then
+                love.graphics.setShader(sh)
+                sprites.tint = shine
+                drawEnemy(a, t, 0, 0, shineA)
+                love.graphics.setShader()
+            end
             sprites.tint = nil
         end
     end
     love.graphics.setBlendMode("add")
+    local anyStatus = false
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "halo") end
+        if a.state ~= "queued" then
+            if fx.statusShine(a) then anyStatus = true else fx.drawEnemyGlow(a, t, "halo") end
+        end
     end
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
+        if a.state ~= "queued" and not fx.statusShine(a) then fx.drawEnemyGlow(a, t, "glow") end
+    end
+    -- Statused fish: their lights burn the status colour.
+    local sh = anyStatus and fx.recolor()
+    if anyStatus then
+        if sh then love.graphics.setShader(sh) end
+        for i = 1, #aliens do
+            local a = aliens[i]
+            local shine = a.state ~= "queued" and fx.statusShine(a)
+            if shine then
+                sprites.tint = sh and shine or nil
+                fx.drawEnemyGlow(a, t, "halo")
+                fx.drawEnemyGlow(a, t, "glow")
+            end
+        end
+        sprites.tint = nil
+        if sh then love.graphics.setShader() end
     end
     love.graphics.setBlendMode("alpha")
 end

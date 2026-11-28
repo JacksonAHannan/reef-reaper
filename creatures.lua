@@ -14,10 +14,13 @@
 --   dashBurst         every dash ends in an area burst (stats.burstRadius)
 --   fallbackArt       art to draw until the creature's own art exists
 --   jawNote, spitNote short notes for the title screen's controls
+--   startJaw          Jaw charges held at the start of a run
+--   sting             globs sting (game.lua stingFish): { venom = s, para =
+--                     chance, frenzyAt = stings }
 
 local Creatures = {}
 
-Creatures.ORDER = { "spitfin", "harpoon_eel", "moray" }
+Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa" }
 Creatures.DEFAULT = "spitfin"
 
 Creatures.DEFS = {
@@ -35,19 +38,30 @@ Creatures.DEFS = {
         provides = { burst = true },
         mods = { { stat = "dashCharges", add = 1 } },
     },
-    -- The Jaw is the main weapon: it regrows from 12 kills instead of 30 and
-    -- bites 25% wider; the spit is thin and weak (half damage, 30% slower).
+    -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with
+    -- 3 charges, regrows twice as fast (15 kills, not 30) and bites 25%
+    -- wider; the spit is a thin glob at half rate.
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
-        blurb = "Its spit is thin and weak; its second Jaw is the real weapon, regrowing fast and biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows from 12 kills", spitNote = "thin and weak",
+        blurb = "Its spit is thin and slow; its second Jaw is the real weapon, regrowing fast and biting wide.",
+        weapon = "glob", jaw = "launch", jawNote = "regrows from 15 kills", spitNote = "half rate",
         provides = { glob = true, jaw = true },
+        startJaw = 3,
         mods = {
-            { stat = "damage", mul = 0.5 },
-            { stat = "fireCooldown", mul = 1.3 },
-            { stat = "bombKills", mul = 0.4 },
+            { stat = "fireCooldown", mul = 2 },
+            { stat = "bombKills", mul = 0.5 },
             { stat = "jawRadius", mul = 1.25 },
         },
+    },
+    -- Weak stinging globs: venom eats at fish, one sting in five paralyses,
+    -- and every third sting sends a fish into a frenzy against its neighbours.
+    glass_medusa = {
+        name = "Glass Medusa", art = "hornet",
+        blurb = "Weak stinging globs. Venom eats at fish, some freeze, and thrice-stung fish frenzy and eat their neighbours.",
+        weapon = "glob", jaw = "launch", jawNote = "kills grow charges", spitNote = "stings",
+        provides = { glob = true, venom = true },
+        sting = { venom = 3, para = 0.2, frenzyAt = 3 },
+        mods = { { stat = "damage", mul = 0.6 } },
     },
 }
 

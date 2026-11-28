@@ -44,8 +44,9 @@ return {
         end
         t.eq(Creatures.cycle("spitfin", 1), "harpoon_eel")
         t.eq(Creatures.cycle("harpoon_eel", 1), "moray")
-        t.eq(Creatures.cycle("moray", 1), "spitfin", "wraps round")
-        t.eq(Creatures.cycle("spitfin", -1), "moray")
+        t.eq(Creatures.cycle("moray", 1), "glass_medusa")
+        t.eq(Creatures.cycle("glass_medusa", 1), "spitfin", "wraps round")
+        t.eq(Creatures.cycle("spitfin", -1), "glass_medusa")
     end,
 
     ["the creature is chosen between runs only"] = function(t)
@@ -158,31 +159,31 @@ return {
     end,
 
     -- The Moray: the Jaw is its main weapon.
-    ["the moray spits thin and weak, and its Jaw regrows fast and bites wide"] = function(t)
+    ["the moray spits at half rate, starts with a full Jaw, and its Jaw regrows fast and bites wide"] = function(t)
         local g = Game.new({ seed = 3 })
         g:setCreature("moray")
         g:keypressed("return")
         local B = Stats.BASE
-        t.near(g.stats.damage, B.damage * 0.5, 1e-12, "half-strength spit")
-        t.near(g.stats.fireCooldown, B.fireCooldown * 1.3, 1e-12, "spitting 30% slower")
-        t.near(g.stats.bombKills, B.bombKills * 0.4, 1e-12, "a Jaw charge from 12 kills, not 30")
+        t.near(g.stats.fireCooldown, B.fireCooldown * 2, 1e-12, "a thin glob at half rate")
+        t.near(g.stats.bombKills, B.bombKills * 0.5, 1e-12, "a Jaw charge from 15 kills, not 30")
         t.near(g.stats.jawRadius, B.jawRadius * 1.25, 1e-12, "a 25% wider bite")
+        t.eq(g.bombCharges, 3, "it starts the run with all three Jaw charges")
         t.eq(Creatures.get("moray").jaw, "launch")
         t.ok(Creatures.get("moray").provides.glob, "its spit takes the glob cards")
     end,
 
-    ["a moray grows a Jaw charge from 12 kills"] = function(t)
+    ["a moray grows a Jaw charge from 15 kills"] = function(t)
         local g = quiet(Game.new({ seed = 3 }))
         g:setCreature("moray")
         g:keypressed("return")
         quiet(g)
         g.bombCharges, g.bombCharge = 0, 0
-        for _ = 1, 12 do
+        for _ = 1, 15 do
             drone(g, 480, 200, 0.01)
             g.bullets = { { x = 476, y = 190, w = 9, h = 18, owner = "player", vx = 0, vy = 0, damage = 1, pierce = 0 } }
             g:update(DT, {})
         end
-        t.eq(g.bombCharges, 1, "12 kills grow one charge")
+        t.eq(g.bombCharges, 1, "15 kills grow one charge")
     end,
 
     ["shared cards feed the moray's Jaw instead"] = function(t)

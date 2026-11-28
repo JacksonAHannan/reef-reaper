@@ -176,6 +176,15 @@ local ENEMY_TYPES = {
 -- Enemies come back as adult and then elder forms (form = depth): tougher,
 -- with one new trick each.
 local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult, elder
+
+-- Statuses (research/creatures-and-shots.md, "Status effects"). Venom eats HP
+-- over time (scaled by glob damage, refreshed by each sting); paralysis holds
+-- a fish still (no moving, diving, firing or charging; a bite pays +50%
+-- meat); a frenzied fish bites its nearest neighbour, and those kills still
+-- pay the player.
+local VENOM_TIME, VENOM_DPS = 3, 1
+local PARA_TIME, PARA_MEAT = 1.5, 1.5
+local FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE = 4, 0.5, 110, 1
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
 local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
@@ -197,6 +206,9 @@ local function makeWorld(scale)
 end
 Game.makeWorld = makeWorld
 Game.FORM_HP = FORM_HP
+Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VENOM_DPS, PARA_TIME, PARA_MEAT
+Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
+  FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -587,7 +599,8 @@ local function killAlien(state, index, bite)
   emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false })
   addBombCharge(state, mult / state.stats.bombKills)
 
-  local n = math.floor((t.meat or 0) * mult * (bite and DASH_MEAT_MULT or 1) + 0.5)
+  local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
+  local n = math.floor((t.meat or 0) * mult * (bite and DASH_MEAT_MULT or 1) * held + 0.5)
   for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
   if t.shieldChance and state.rng:random() < t.shieldChance then
     spawnPickup(state, "shield", a.cx, a.cy)
@@ -628,6 +641,73 @@ end
 local function isSolid(a)
   return a.state ~= "queued" and a.state ~= "warping"
 end
+
+-- The nearest other solid, living enemy within range of a, or nil.
+local function nearestOther(state, a, range)
+  local best, bestD = nil, range * range
+  local aliens = state.aliens
+  for i = 1, #aliens do
+    local o = aliens[i]
+    if o ~= a and not o.dead and o.hp > 1e-9 and isSolid(o) then
+      local dx, dy = o.cx - a.cx, o.cy - a.cy
+      local d = dx * dx + dy * dy
+      if d < bestD then best, bestD = o, d end
+    end
+  end
+  return best
+end
+
+-- One tick of an enemy's statuses. Venom and frenzied bites only take HP;
+-- stepWorld resolves the deaths after its enemy loop. Returns true while the
+-- enemy is paralysed (it then skips its update: no moving, diving, firing or
+-- charging).
+local function tickStatus(state, a, dt)
+  if a.venom then
+    a.venom = a.venom - dt
+    a.hp = a.hp - (a.venomDps or VENOM_DPS) * dt
+    if a.venom <= 0 then a.venom, a.venomDps = nil, nil end
+  end
+  if a.frenzy then
+    a.frenzy = a.frenzy - dt
+    a.frenzyCD = (a.frenzyCD or 0) - dt
+    if a.frenzyCD <= 0 then
+      a.frenzyCD = FRENZY_BITE_EVERY
+      local target = nearestOther(state, a, FRENZY_RANGE)
+      if target then
+        target.hp = target.hp - FRENZY_DAMAGE
+        emit(state, "frenzybite", target.cx, target.cy, { enemy = target })
+      end
+    end
+    if a.frenzy <= 0 then a.frenzy, a.frenzyCD = nil, nil end
+  end
+  if a.para then
+    a.para = a.para - dt
+    if a.para > 0 then return true end
+    a.para = nil
+  end
+  return false
+end
+
+-- A sting from a stinging creature's glob (creatures.lua `sting`): venom,
+-- a chance to paralyse, and every frenzyAt-th sting sends the fish into a
+-- frenzy. The mothership cannot be paralysed (it would stop mid-crossing).
+local function stingFish(state, e)
+  local s = state.sting
+  e.venom = s.venom or VENOM_TIME
+  e.venomDps = VENOM_DPS * state.stats.damage
+  e.stings = (e.stings or 0) + 1
+  if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy then
+    e.stings = 0
+    e.frenzy, e.frenzyCD = FRENZY_TIME, 0.15
+    emit(state, "frenzy", e.cx, e.cy, { enemy = e })
+  end
+  if s.para and e.type ~= "mothership" and state.rng:random() < s.para then
+    e.para = PARA_TIME
+    emit(state, "paralyse", e.cx, e.cy, { enemy = e })
+  end
+end
+Game.stingFish = stingFish
+Game.killAlienForTest = function(state, index, bite) killAlien(state, index, bite) end
 
 -- Broad phase for the shot pass: a uniform grid of the solid enemies, built
 -- once per tick, so each glob tests only the enemies in its cells instead of
@@ -1238,7 +1318,7 @@ local function directSwarm(state, dt)
   for _, a in ipairs(state.aliens) do
     if a.slot then
       if a.state ~= "queued" then alive = alive + 1 end
-      if a.state == "formation" then
+      if a.state == "formation" and not a.para then
         nForm = nForm + 1
         inFormation[nForm] = a
       end
@@ -1552,11 +1632,16 @@ local function stepWorld(state, dt, input)
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
-    updateEnemy(state, a, dt)
+    if not tickStatus(state, a, dt) then updateEnemy(state, a, dt) end
     if a.state == "cruise" and (a.cx < -80 or a.cx > state.world.w + 80) then
       table.remove(aliens, i)                       -- the mothership got away
       emit(state, "mothergone", a.cx, a.cy)
     end
+  end
+  -- Venom and frenzied bites kill here, outside the loop above, so nothing is
+  -- removed from the list while it is being walked.
+  for i = #aliens, 1, -1 do
+    if aliens[i].hp <= 1e-9 then killAlien(state, i) end
   end
   directSwarm(state, dt)
   dashBite(state)
@@ -1610,6 +1695,7 @@ local function stepWorld(state, dt, input)
           b.spent, anySpent = true, true
         end
         damageAlien(state, index, b.damage or 1)
+        if state.sting and not target.dead then stingFish(state, target) end
         if skewer then splashAcid(state, target, b.damage or 1) end
       end
     end
@@ -1672,6 +1758,7 @@ end
 -- Stomach) arrive filled.
 local function applyUpgrades(state)
   local before = state.stats
+  state.sting = Creatures.get(state.creatureId).sting    -- nil unless the creature stings
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
@@ -1811,6 +1898,7 @@ function Game:start(seed)
   state.score = 0
   state.shields = state.stats.shieldMax
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
+  state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
