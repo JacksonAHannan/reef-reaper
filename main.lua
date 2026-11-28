@@ -15,6 +15,9 @@ local Items = require("items")
 local Creatures = require("creatures")
 local Settings = require("settings")
 local Swim = require("swim")
+local Sound = require("sound")
+local Util = require("util")
+local Background = require("background")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -78,10 +81,6 @@ local fx = {
     drawMorsels = nil,                               -- (state); set with the camera helpers
     ghosts = {}, GHOST_LIFE = 0.18, GHOST_ALPHA = 0.45, trailTimer = 0,
     viewScale = 1, worldCanvas = nil,
-    -- The water is redrawn into its art-resolution canvas at BG_HZ: its
-    -- fastest motion (snow, at most 8 art px/s) changes a pixel no more
-    -- often than that, so it looks the same and costs a third at 60 fps.
-    bgAge = math.huge, BG_HZ = 20,
     particlePool = {},               -- dead particle tables, reused by spawnParticles
     scoreShown = 0,                  -- the HUD score, rolling up to the real one
     -- Swimming in water: each swimmer's smoothed velocity, lean and bob phase
@@ -90,19 +89,13 @@ local fx = {
     swim = setmetatable({}, { __mode = "k" }),
     parX = 0, parY = 0,
     motes = {},
-    BG_MARGIN = 8,                   -- art px of water beyond each edge, room to shift
     SHADOW_DX = 8, SHADOW_DY = 16,   -- the seabed shadow's offset (light from the upper left)
     FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } },
 }
 
 local bankDir, bankTime = 0, 0
 local fonts = {}
-local audio          -- [name] = { voices = {Source...}, nextVoice }, or nil
-local music          -- looping streamed Source, or nil when unavailable
-local musicVol, musicPitch, musicMuffled = 0, 1, nil
-local muted = false
 local settings = Settings.defaults()   -- player options (settings.lua); loaded in love.load
-local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
 -- Input: one slot per physical key, so releasing one of two keys bound to the
 -- same direction never cancels the other one, which may still be held.
@@ -183,134 +176,20 @@ end
 
 local function now() return love.timer.getTime() end
 
--- Deterministic RNG (keeps the marine snow stable and leaves love.math alone)
-local function lcg(seed)
-    return function()
-        seed = (seed * 1664525 + 1013904223) % 2147483648
-        return seed / 2147483648
-    end
-end
+local lcg = Util.lcg
 
--- Depth backgrounds ----------------------------------------------------------
--- The water is drawn on the 320x240 art grid and scaled 3x, so it shares the
--- sprites' pixel size. Each depth has banded water in palette colours with
--- slowly rippling edges, light rays in the shallows, and marine snow that
--- drifts down and, in the abyss, glows. Waves 1-4 are the Shallows, 5-8
--- Twilight, 9+ the Abyss; the water blends between depths over a few seconds.
--- The lowest band (the player's zone) stays dark at every depth.
+-- The art grid: 320x240 art pixels drawn 3x, shared by the water, the menu
+-- backdrop and every sprite. Helpers from util.lua.
 local ART_SCALE = 3
 local ART_W, ART_H = VIEW_W / ART_SCALE, VIEW_H / ART_SCALE
-
-local function hex(h)
-    return { tonumber(h:sub(2, 3), 16) / 255, tonumber(h:sub(4, 5), 16) / 255, tonumber(h:sub(6, 7), 16) / 255 }
-end
-
--- Bands run top to bottom: { colour, lower edge in art px }.
-local DEPTHS = {
-    { bands = { { hex("#1E6A71"), 40 }, { hex("#183A55"), 100 }, { hex("#101629"), ART_H } },
-      rays = 0.08, snow = 0.30, glow = 0 },        -- Shallows
-    { bands = { { hex("#183A55"), 30 }, { hex("#2C2466"), 92 }, { hex("#101629"), ART_H } },
-      rays = 0.035, snow = 0.55, glow = 0.35 },    -- Twilight
-    { bands = { { hex("#101629"), 70 }, { hex("#0E1324"), 150 }, { hex("#060910"), ART_H } },
-      rays = 0, snow = 0.75, glow = 1 },           -- Abyss
-}
-local RAY = hex("#CFF5A6")
-local SNOW = hex("#66719A")
-local GLOW = { hex("#80E0A2"), hex("#9D7FF2") }
-
-local bgCanvas
-local flakes = {}
-local depthShown = 1     -- glides toward the run's current depth
+local hex = Util.hex
+local background         -- Background (background.lua), made in love.load
 
 -- The camera pull-back (Stage B). The simulation's world grows at each molt
 -- (game.world.scale); the world is drawn into a canvas at its full size and
 -- shrunk onto the screen by fx.viewScale, which glides toward the world's scale,
 -- anchored at the bottom centre. Linear filtering keeps the shrunk pixel art
 -- from shimmering. At scale 1 the world is drawn straight to the screen.
-
-
-local function buildFlakes()
-    local rnd = lcg(20261128)
-    local list = {}
-    for i = 1, 110 do
-        list[i] = {
-            x = rnd() * ART_W, y = rnd() * ART_H,
-            speed = 2 + rnd() * 6, sway = 0.5 + rnd() * 2, phase = rnd() * 6.2831853,
-            a = 0.4 + rnd() * 0.6, glow = rnd() < 0.3, hue = (rnd() < 0.6) and 1 or 2,
-        }
-    end
-    return list
-end
-
-local function updateFlakes(dt)
-    local t = now()
-    for _, f in ipairs(flakes) do
-        f.y = f.y + f.speed * dt
-        f.x = f.x + math.sin(t * 0.5 + f.phase) * f.sway * dt
-        if f.y >= ART_H then f.y = f.y - ART_H end
-        if f.x < 0 then f.x = f.x + ART_W elseif f.x >= ART_W then f.x = f.x - ART_W end
-    end
-end
-
-local function drawDepth(d, alpha, t)
-    local D = DEPTHS[d]
-    local bands = D.bands
-    local last = bands[#bands][1]
-    local M = fx.BG_MARGIN
-    love.graphics.setColor(last[1], last[2], last[3], alpha)
-    love.graphics.rectangle("fill", -M, -M, ART_W + 2 * M, ART_H + 2 * M)
-    for i = #bands - 1, 1, -1 do
-        local c, edge = bands[i][1], bands[i][2]
-        love.graphics.setColor(c[1], c[2], c[3], alpha)
-        for x = -M, ART_W + M - 1, 2 do            -- 2-px columns keep the ripple chunky
-            local y = edge + math.floor(1.6 * math.sin(x * 0.045 + t * 0.5 + i * 1.7) + 0.5)
-            love.graphics.rectangle("fill", x, -M, 2, y + M)
-        end
-    end
-    if D.rays > 0 then
-        for r = 1, 3 do
-            local x0 = 50 + r * 85 + 14 * math.sin(t * 0.13 + r * 2.1)
-            local w = 10 + 5 * r
-            love.graphics.setColor(RAY[1], RAY[2], RAY[3], D.rays * alpha * (0.75 + 0.25 * math.sin(t * 0.4 + r)))
-            love.graphics.polygon("fill", x0, 0, x0 + w, 0, x0 + w - 60, 150, x0 - 60 - w * 0.5, 150)
-        end
-    end
-    for _, f in ipairs(flakes) do
-        local x, y = math.floor(f.x), math.floor(f.y)
-        if f.glow then
-            if D.glow > 0 then
-                local c = GLOW[f.hue]
-                local twinkle = 0.45 + 0.55 * math.max(0, math.sin(t * 1.3 + f.phase * 3))
-                love.graphics.setColor(c[1], c[2], c[3], D.glow * twinkle * f.a * alpha)
-                love.graphics.rectangle("fill", x, y, 1, 1)
-            end
-        else
-            love.graphics.setColor(SNOW[1], SNOW[2], SNOW[3], D.snow * f.a * alpha)
-            love.graphics.rectangle("fill", x, y, 1, 1)
-        end
-    end
-end
-
--- Draw the water into bgCanvas. Called before the view transform is applied.
--- Skipped until 1/BG_HZ s of game time has passed (fx.bgAge, advanced in
--- love.update), so the throttle follows the game clock, not the wall clock.
-local function renderBackground()
-    if not bgCanvas then return end
-    if fx.bgAge < 1 / fx.BG_HZ then return end
-    fx.bgAge = 0
-    local previous = love.graphics.getCanvas()   -- restore it, not just the screen
-    love.graphics.setCanvas(bgCanvas)
-    love.graphics.clear(0, 0, 0, 1)
-    local t = now()
-    local lo = math.floor(depthShown)
-    local frac = depthShown - lo
-    love.graphics.push()
-    love.graphics.translate(fx.BG_MARGIN, fx.BG_MARGIN)
-    drawDepth(lo, 1, t)
-    if frac > 0.001 and DEPTHS[lo + 1] then drawDepth(lo + 1, frac, t) end
-    love.graphics.pop()
-    love.graphics.setCanvas(previous)
-end
 
 -- Particles ----------------------------------------------------------------
 -- Blood and bone, not sparks: the game is underwater. Blood blooms into
@@ -446,201 +325,6 @@ local function drawEffects()
     love.graphics.setLineWidth(1)
 end
 
--- Audio: files from assets/, synthesised fallbacks, failure is not fatal -----
--- Every effect the game plays. Built from audio/sfx.lua into assets/sfx.
-local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
-    "bomb", "bombready", "rescue", "wave", "gameover",
-    "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup" }
--- Copies per effect, so rapid repeats overlap instead of cutting each other off.
-local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4 }
--- Random pitch spread per play, so constant fire never sounds mechanical.
-local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08,
-    pickup = 0.08, dive = 0.06, warp = 0.05 }
--- The mothership's rumble loops while one is crossing (see updateHum).
-local HUM_PATH = "assets/sfx/mothership.wav"
-local hum, motherActive = nil, false
-
-local MUSIC_PATH = "assets/music/shallows.wav"
--- How the music sits in each game mode. Muffled = low-pass, as if heard from
--- further away; the rescue window also drops the pitch like a slowing tape.
-local MUSIC_MIX = {
-    title     = { vol = 0.32, pitch = 1.0,  muffled = true },
-    playing   = { vol = 0.55, pitch = 1.0,  muffled = false },
-    waveclear = { vol = 0.55, pitch = 1.0,  muffled = false },
-    paused    = { vol = 0.30, pitch = 1.0,  muffled = true },
-    rescue    = { vol = 0.45, pitch = 0.78, muffled = true },
-    gameover  = { vol = 0.22, pitch = 1.0,  muffled = true },
-    draft     = { vol = 0.40, pitch = 1.0,  muffled = true },
-    victory   = { vol = 0.50, pitch = 1.0,  muffled = false },
-}
-local noiseSeed = 98765
-local function noise()
-    noiseSeed = (noiseSeed * 1664525 + 1013904223) % 2147483648
-    return noiseSeed / 1073741824 - 1
-end
-
-local function squareAt(t, f)
-    return (math.floor(t * f * 2) % 2 == 0) and 1 or -1
-end
-
-local function sawAt(t, f)
-    return 2 * ((t * f) % 1) - 1
-end
-
-local function buildSound(duration, sample)
-    local rate = 22050
-    local n = math.max(2, math.floor(rate * duration))
-    local data = love.sound.newSoundData(n, rate, 16, 1)
-    for i = 0, n - 1 do
-        local v = sample(i / rate, i / n) or 0
-        if v > 1 then v = 1 elseif v < -1 then v = -1 end
-        data:setSample(i, v)
-    end
-    return data
-end
-
-local function buildSounds()
-    return {
-        -- fire: short falling blip (quieter: guns now fire constantly)
-        shoot = buildSound(0.09, function(t, p)
-            return squareAt(t, 880 - 420 * p) * (1 - p) * (1 - p) * 0.20
-        end),
-        -- target destroyed: noise burst
-        kill = buildSound(0.16, function(t, p)
-            return (noise() * 0.6 + squareAt(t, 300 + 220 * p) * 0.4)
-                * (1 - p) * (1 - p) * (1 - p) * 0.40
-        end),
-        -- shield broken: low fall
-        shieldbreak = buildSound(0.50, function(t, p)
-            return sawAt(t, 220 - 150 * p) * (1 - p) * (1 - p) * 0.42
-        end),
-        -- wave cleared: three ascending notes
-        wave = buildSound(0.36, function(t, p)
-            local notes = WAVE_NOTES
-            local idx = math.min(3, math.floor(p * 3) + 1)
-            local np = p * 3 - (idx - 1)
-            return squareAt(t, notes[idx]) * (1 - np) * 0.28
-        end),
-        -- game over: two falling notes
-        gameover = buildSound(0.85, function(t, p)
-            local f = (p < 0.5) and 392 or 261.63
-            return sawAt(t, f) * (1 - p) * 0.32
-        end),
-        -- dash: airy rising whoosh
-        dash = buildSound(0.14, function(t, p)
-            return (noise() * 0.55 + squareAt(t, 600 + 900 * p) * 0.15) * (1 - p) * (1 - p) * 0.30
-        end),
-        -- bomb: deep boom with a noisy tail
-        bomb = buildSound(0.75, function(t, p)
-            return (noise() * 0.6 + sawAt(t, 95 - 55 * p) * 0.6) * (1 - p) ^ 1.6 * 0.55
-        end),
-        -- bomb charged: two quick rising notes
-        bombready = buildSound(0.22, function(t, p)
-            local f = (p < 0.5) and 987.77 or 1318.51
-            local np = (p * 2) % 1
-            return squareAt(t, f) * (1 - np) * 0.18
-        end),
-        -- rescue window opens: a long falling tone, like time slowing
-        rescue = buildSound(0.40, function(t, p)
-            return sawAt(t, 520 - 330 * p) * (1 - 0.5 * p) * 0.30
-        end),
-    }
-end
-
-local function initAudio()
-    if not (love.sound and love.audio) then return nil end
-    local okSynth, synth = pcall(buildSounds)
-    if not okSynth or type(synth) ~= "table" then synth = {} end
-
-    local pools = {}
-    for _, name in ipairs(SFX_NAMES) do
-        local base
-        local path = "assets/sfx/" .. name .. ".wav"
-        if love.filesystem.getInfo(path) then
-            local ok, src = pcall(love.audio.newSource, path, "static")
-            if ok then base = src end
-        end
-        if not base and synth[name] then
-            local ok, src = pcall(love.audio.newSource, synth[name], "static")
-            if ok then base = src; base:setVolume(0.7) end
-        end
-        if base then
-            local voices = { base }
-            for i = 2, SFX_VOICES[name] or 2 do voices[i] = base:clone() end
-            pools[name] = { voices = voices, nextVoice = 1 }
-        end
-    end
-    if next(pools) == nil then return nil end
-    return pools
-end
-
-local function playSound(name, pitch)
-    if muted or not audio then return end
-    local pool = audio[name]
-    if not pool then return end
-    local src = pool.voices[pool.nextVoice]
-    pool.nextVoice = pool.nextVoice % #pool.voices + 1
-    local jitter = SFX_PITCH_JITTER[name] or 0
-    src:stop()
-    src:setPitch((pitch or 1) * (1 + (love.math.random() * 2 - 1) * jitter))
-    src:play()
-end
-
-local function initHum()
-    if not (love.audio and love.filesystem.getInfo(HUM_PATH)) then return nil end
-    local ok, src = pcall(love.audio.newSource, HUM_PATH, "static")
-    if not ok then return nil end
-    src:setLooping(true)
-    return src
-end
-
--- Play the rumble only while a mothership is crossing during live play.
-local function updateHum()
-    if not hum then return end
-    local want = motherActive and not muted and game and game.mode == "playing"
-    if want and not hum:isPlaying() then
-        hum:play()
-    elseif not want and hum:isPlaying() then
-        hum:pause()
-    end
-end
-
-local function initMusic()
-    if not (love.audio and love.filesystem.getInfo(MUSIC_PATH)) then return nil end
-    local ok, src = pcall(love.audio.newSource, MUSIC_PATH, "stream")
-    if not ok then return nil end
-    src:setLooping(true)
-    src:setVolume(0)
-    src:play()
-    return src
-end
-
--- Glide the music toward the current mode's mix.
-local function updateMusic(dt)
-    if not music then return end
-    local mix = MUSIC_MIX[game and game.mode or "title"] or MUSIC_MIX.playing
-    musicVol = musicVol + (mix.vol - musicVol) * math.min(1, dt * 4)
-    musicPitch = musicPitch + (mix.pitch - musicPitch) * math.min(1, dt * 10)
-    music:setVolume(musicVol)
-    music:setPitch(musicPitch)
-    if mix.muffled ~= musicMuffled then
-        musicMuffled = mix.muffled
-        -- Filters need OpenAL EFX; without it the music just stays unfiltered.
-        if musicMuffled then
-            pcall(music.setFilter, music, { type = "lowpass", volume = 1, highgain = 0.12 })
-        else
-            pcall(music.setFilter, music)
-        end
-    end
-end
-
-local function toggleMute()
-    muted = not muted
-    if love.audio then
-        pcall(love.audio.setVolume, muted and 0 or 1)
-    end
-end
-
 -- Simulation events --------------------------------------------------------
 local function handleEvent(e)
     local kind = e.kind
@@ -651,15 +335,15 @@ local function handleEvent(e)
 
     if kind == "shoot" then
         if e.owner == "player" then
-            playSound("shoot")
+            Sound.play("shoot")
             addEffect("muzzle_flash", "flash", x, y)
         else
-            playSound("enemyshoot")
+            Sound.play("enemyshoot")
         end
         if e.owner == "player" then spawnParticles(x, y, 2, MINT, 60, 2, -40) end
     elseif kind == "kill" then
         -- The chain climbs the kill sound up to an octave.
-        playSound("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
+        Sound.play("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
         if e.type == "drone" or e.type == "diver" then
             addEffect("explosion_small", "burst", x, y)
             spawnGore(x, y, 1)
@@ -668,25 +352,25 @@ local function handleEvent(e)
             spawnGore(x, y, 1.6)
         end
         if e.type == "mothership" then
-            motherActive = false
-            if hum then hum:stop() end
+            Sound.motherActive = false
+            Sound.stopHum()
             spawnGore(x, y, 3.5)
             freeze(0.05)
             shake(0.3)
         end
     elseif kind == "mothership" then
-        motherActive = true
+        Sound.motherActive = true
     elseif kind == "mothergone" then
-        motherActive = false
-        if hum then hum:stop() end
+        Sound.motherActive = false
+        Sound.stopHum()
     elseif kind == "dive" then
-        playSound("dive")
+        Sound.play("dive")
     elseif kind == "warp" then
-        playSound("warp")
+        Sound.play("warp")
     elseif kind == "snipercharge" then
-        playSound("snipercharge")
+        Sound.play("snipercharge")
     elseif kind == "snipershot" then
-        playSound("snipershot")
+        Sound.play("snipershot")
         spawnParticles(x, y, 3, GORE.blood, 90, 2)
     elseif kind == "pickup" then
         -- Eating: each bite in a feeding streak slurps a note higher, and
@@ -694,7 +378,7 @@ local function handleEvent(e)
         local t = now()
         fx.eatStreak = (t - fx.lastEat < 0.6) and math.min(fx.eatStreak + 1, 14) or 0
         fx.lastEat = t
-        playSound("pickup", 2 ^ (fx.eatStreak / 12))
+        Sound.play("pickup", 2 ^ (fx.eatStreak / 12))
         addEffect("scrap_sparkle", "sparkle", x, y)
         if settings.reducedMotion then
             fx.barPop = math.min(1, fx.barPop + 0.35)    -- straight into the bar
@@ -702,7 +386,7 @@ local function handleEvent(e)
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
     elseif kind == "levelup" then
-        playSound("bombready")
+        Sound.play("bombready")
         fx.lvPop, fx.barPop = 1, 1
         spawnParticles(x, y, 12, GORE.blood, 150, 3, -60)
         spawnParticles(x, y, 6, IVORY, 120, 2, -80)
@@ -716,28 +400,28 @@ local function handleEvent(e)
     elseif kind == "ink" then
         spawnParticles(x, y, 18, VOID, 120, 4, -30)
     elseif kind == "shieldup" then
-        playSound("shieldup")
+        Sound.play("shieldup")
         addEffect("scrap_sparkle", "sparkle", x, y)
         spawnParticles(x, y, 14, MINT, 160, 3)
     elseif kind == "combo" then
         comboPop = 1
         shake(0.1)
     elseif kind == "hit" then
-        playSound("hit")
+        Sound.play("hit")
         addEffect("hit_spark", "spark", x, y)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
         spawnParticles(x, y, 3, GORE.blood, 90, 2, 80)
     elseif kind == "shieldbreak" then
-        playSound("shieldbreak")
+        Sound.play("shieldbreak")
         addEffect("deflector", "break", x, y)
         spawnParticles(x, y, 18, MINT, 215, 3)
         spawnParticles(x, y, 8, IVORY, 150, 2)
         freeze(0.08)
         shake(0.5)
     elseif kind == "rescue" then
-        playSound("rescue")
+        Sound.play("rescue")
     elseif kind == "bomb" then
-        playSound("bomb")
+        Sound.play("bomb")
         addEffect("explosion_medium", "burst", x, y)
         rings[#rings + 1] = { x = x, y = y, radius = e.radius or 260, t = 0, dur = 0.45 }
         -- Kept gentle and brief: big full-screen flashes are harsh and can
@@ -747,12 +431,12 @@ local function handleEvent(e)
         spawnGore(x, y, 3)
         shake(0.35)
     elseif kind == "jaw" then
-        playSound("dash")
+        Sound.play("dash")
         spawnParticles(x, y, 8, GORE.blood, 160, 3)
         rumble(0.5, 0.7, 0.15)
     elseif kind == "jawbite" then
         -- The second jaw closes on everything around it.
-        playSound("bomb")
+        Sound.play("bomb")
         addEffect("explosion_medium", "burst", x, y)
         rings[#rings + 1] = { x = x, y = y, radius = e.radius or 120, t = 0, dur = 0.3 }
         flash = math.max(flash, 0.1)
@@ -762,25 +446,25 @@ local function handleEvent(e)
         rumble(0.8, 1.0, 0.2)
     elseif kind == "dashburst" then
         if e.gorge then
-            playSound("bomb")
+            Sound.play("bomb")
             flash = math.max(flash, 0.12)
             spawnGore(x, y, 3.5)
             freeze(0.07)
             shake(0.4)
             rumble(0.8, 1.0, 0.2)
         else
-            playSound("kill")
+            Sound.play("kill")
             spawnGore(x, y, 1.2)
             shake(0.08)
         end
         rings[#rings + 1] = { x = x, y = y, radius = e.radius or 80, t = 0, dur = e.gorge and 0.35 or 0.2 }
     elseif kind == "gorge" then
-        playSound("bombready")
+        Sound.play("bombready")
         spawnParticles(x, y, 16, GORE.blood, 140, 3, -40)
     elseif kind == "molt" then
         local name = (e.form == 3) and "LEVIATHAN" or "ADULT"
         toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
-        playSound("wave")
+        Sound.play("wave")
         flash = math.max(flash, 0.2)
         spawnParticles(x, y, 40, MINT, 300, 3)
         spawnParticles(x, y, 24, IVORY, 220, 2)
@@ -788,9 +472,9 @@ local function handleEvent(e)
         shake(0.5)
         rumble(0.7, 0.9, 0.35)
     elseif kind == "bombready" then
-        playSound("bombready")
+        Sound.play("bombready")
     elseif kind == "dash" then
-        playSound("dash")
+        Sound.play("dash")
         if fx.rig then
             local d = e.dirX or 0
             fx.rig.kickSide = (d < 0 and -1) or (d > 0 and 1) or -fx.rig.kickSide
@@ -815,23 +499,23 @@ local function handleEvent(e)
                 art = art, rot = rot }
         end
     elseif kind == "wave" then
-        motherActive = false                         -- a crossing mothership leaves with the wave
-        if hum then hum:stop() end
-        playSound("wave")
+        Sound.motherActive = false                         -- a crossing mothership leaves with the wave
+        Sound.stopHum()
+        Sound.play("wave")
         spawnParticles(x, y, 12, IVORY, 145, 3)
     elseif kind == "splash" then
         spawnParticles(x, y, 5, MINT, 120, 2)
     elseif kind == "sporering" then
-        playSound("warp")
+        Sound.play("warp")
         spawnParticles(x, y, 16, MINT, 200, 2)
     elseif kind == "victory" then
-        playSound("wave")
+        Sound.play("wave")
         spawnGore(x, y, 4)
         spawnParticles(x, y, 24, MINT, 220, 3)
     elseif kind == "gameover" then
-        motherActive = false
-        if hum then hum:stop() end
-        playSound("gameover")
+        Sound.motherActive = false
+        Sound.stopHum()
+        Sound.play("gameover")
         addEffect("hurt_burst", "burst", x, y)
         addEffect("explosion_medium", "burst", x, y)
         spawnGore(x, y, 3)
@@ -2333,17 +2017,17 @@ local function drawFooter(state)
     local p = prompts()
     local draft = state.mode == "draft"
     local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
-    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(muted) .. S
+    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(Sound.muted) .. S
     if key ~= ui.footerKey then
         local list
         if draft then
             list = { { p.choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" }, { p.bomb, jawWord }, { p.pause, "PAUSE" } }
-            if p.mute then list[#list + 1] = { p.mute, muted and "MUTED" or "MUTE" } end
+            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
             if p.quit then list[#list + 1] = { p.quit, "QUIT" } end
         end
-        if muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
+        if Sound.muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
         -- At larger scales the least needed prompts drop off the end (QUIT,
         -- then MUTE unless muted, then MOVE) until the rest fits.
         local function width()
@@ -2721,7 +2405,7 @@ local function draftMove(dx, dy)
     draftMoveInner(dx, dy)
     if draftUI.focus ~= before then
         draftUI.pulse[draftUI.focus] = 1
-        playSound("hit", 1.6)
+        Sound.play("hit", 1.6)
     end
 end
 
@@ -2746,7 +2430,7 @@ end
 
 local function deny(which)
     draftUI.denied, draftUI.deniedAt = which, now()
-    playSound("hit")
+    Sound.play("hit")
 end
 
 -- Which evolutions the run has right now (to spot a new one after a pick).
@@ -2780,8 +2464,8 @@ local function draftActivate(which)
         if evolvedNow then
             local def = Upgrades.DEFS[evolvedNow]
             toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
-            playSound("bombready")
-            playSound("wave")
+            Sound.play("bombready")
+            Sound.play("wave")
             spawnGore(ccx, ccy, 5, fx.uiParts)
             spawnParticles(px, py, 40, IVORY, 260, 3)
             spawnParticles(px, py, 24, MINT, 200, 3)
@@ -2789,16 +2473,16 @@ local function draftActivate(which)
             shake(0.5)
         elseif kind == "trophy" then
             toast = { text = "TROPHY: " .. Items.DEFS[id].name:upper(), color = AMBER, t0 = now() }
-            playSound("shieldup")
+            Sound.play("shieldup")
             spawnParticles(px, py, 18, IVORY, 180, 3)
         else
             toast = { text = Upgrades.DEFS[id].name:upper() .. " " .. (ROMAN[n] or n), color = MINT, t0 = now() }
-            playSound("shieldup")
+            Sound.play("shieldup")
             spawnParticles(px, py, 18, MINT, 180, 3)
         end
     elseif which == 4 then
         if game:draftReroll() then
-            playSound("pickup")
+            Sound.play("pickup")
             draftUI.pressAt[4] = now()
             ui.spin = 1.0
         else
@@ -2807,7 +2491,7 @@ local function draftActivate(which)
     elseif which == 5 then
         draftUI.pressAt[5] = now()
         game:draftSkip()
-        playSound("pickup")
+        Sound.play("pickup")
     end
 end
 
@@ -3159,13 +2843,8 @@ local function renderWorld(state)
 end
 
 local function drawPlayfield(state)
-    if bgCanvas then
-        -- The far water drifts a little with the creature (parallax).
-        local m = fx.BG_MARGIN * ART_SCALE
-        local px = math.max(-m, math.min(m, fx.parX * 0.035))
-        local py = math.max(-m, math.min(m, fx.parY * 0.035))
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(bgCanvas, math.floor(px - m + 0.5), math.floor(py - m + 0.5), 0, ART_SCALE, ART_SCALE)
+    if background then
+        background:draw(fx.parX, fx.parY)      -- the far water drifts a little with the creature
     else
         love.graphics.setColor(BG[1], BG[2], BG[3], 1)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
@@ -3224,7 +2903,7 @@ ui.PAD_SETTINGS = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "ri
 function ui.openSettings()
     ui.settingsOpen, ui.settingsFocus = true, 1
     ui.settingsT0 = now()
-    playSound("pickup")
+    Sound.play("pickup")
 end
 
 function ui.settingValue(i)
@@ -3244,21 +2923,21 @@ function ui.changeSetting(i, dir)
         ui.applyFullscreen()
     else
         ui.settingsOpen = false
-        playSound("pickup")
+        Sound.play("pickup")
         return
     end
     ui.saveSettings()
-    playSound("hit", 1.6)
+    Sound.play("hit", 1.6)
 end
 
 function ui.settingsKey(key)
     local n = #ui.SETTINGS_ROWS
     if key == "up" or key == "w" then
         ui.settingsFocus = (ui.settingsFocus - 2) % n + 1
-        playSound("hit", 1.6)
+        Sound.play("hit", 1.6)
     elseif key == "down" or key == "s" or key == "tab" then
         ui.settingsFocus = ui.settingsFocus % n + 1
-        playSound("hit", 1.6)
+        Sound.play("hit", 1.6)
     elseif key == "left" or key == "a" then
         if ui.settingsFocus < n then ui.changeSetting(ui.settingsFocus, -1) end
     elseif key == "right" or key == "d" then
@@ -3267,7 +2946,7 @@ function ui.settingsKey(key)
         ui.changeSetting(ui.settingsFocus, 1)
     elseif key == "escape" or key == "o" or key == "backspace" then
         ui.settingsOpen = false
-        playSound("pickup")
+        Sound.play("pickup")
     end
 end
 
@@ -3336,16 +3015,11 @@ function love.load()
     love.graphics.setBackgroundColor(VOID[1], VOID[2], VOID[3], 1)
     love.graphics.setDefaultFilter("nearest", "nearest")
 
-    flakes = buildFlakes()
+    background = Background.new(ART_W, ART_H, ART_SCALE)
     fx.buildMotes()
-    bgCanvas = love.graphics.newCanvas(ART_W + 2 * fx.BG_MARGIN, ART_H + 2 * fx.BG_MARGIN)
-    bgCanvas:setFilter("nearest", "nearest")
     particles, effects, rings = {}, {}, {}
     releaseAllKeys()
-    audio = initAudio()
-    hum = initHum()
-    music = initMusic()
-    muted = false
+    Sound.init()
 
     local err
     sprites, err = Sprites.load()
@@ -3393,11 +3067,10 @@ function love.update(dt)
         end
     end
 
-    fx.bgAge = fx.bgAge + dt
     local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
     updateParticles(fxDt)
     if sprites then updateEffects(fxDt) end
-    updateFlakes(fxDt)
+    if background then background:update(dt, fxDt) end
     updateGhosts(fxDt)
     fx.updateSwim(dt)
     fx.updateMotes(dt)
@@ -3435,7 +3108,7 @@ function love.update(dt)
 
     -- The water descends with the run (the title stays in the shallows).
     local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
-    depthShown = depthShown + math.max(-dt * 0.35, math.min(dt * 0.35, depth - depthShown))
+    if background then background:glide(dt, depth) end
 
     -- A mode change (start, pause, wave clear, game over) invalidates any time
     -- carried over from the previous mode, so the new mode never inherits it.
@@ -3443,12 +3116,11 @@ function love.update(dt)
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
             particles, effects, rings, flash, dashFx, fx.ghosts = {}, {}, {}, 0, nil, {}
-            if music then music:seek(0) end          -- every run starts the song fresh
+            Sound.restartMusic()
         end
         prevMode = game.mode
     end
-    updateMusic(dt)
-    updateHum()
+    Sound.update(dt, game and game.mode)
     comboPop = math.max(0, comboPop - dt * 3)
 
     if game.mode == "paused" then
@@ -3529,7 +3201,7 @@ end
 
 function love.draw()
     fx.frameNo = (fx.frameNo or 0) + 1
-    renderBackground()
+    if background then background:render() end
     if game then renderWorld(game) end
     local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
     local scale = math.min(winW / VIEW_W, winH / VIEW_H)
@@ -3584,7 +3256,7 @@ function love.keypressed(key, scancode, isrepeat)
         return
     end
     if key == "m" then
-        toggleMute()
+        Sound.toggleMute()
         return
     end
 
@@ -3597,7 +3269,7 @@ function love.keypressed(key, scancode, isrepeat)
     if game and game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
         local step = (key == "left" or key == "a") and -1 or 1
         game:setCreature(Creatures.cycle(game.creatureId, step))
-        playSound("pickup")
+        Sound.play("pickup")
         return
     end
     if game and game.mode == "draft" then
@@ -3629,7 +3301,7 @@ function love.gamepadpressed(joystick, button)
     if bomb then pending.bomb = true end
     if key and game.mode == "title" and (key == "left" or key == "right") then
         game:setCreature(Creatures.cycle(game.creatureId, (key == "left") and -1 or 1))
-        playSound("pickup")
+        Sound.play("pickup")
     elseif key and game.mode == "draft" then
         draftKey(key)
     elseif key then
