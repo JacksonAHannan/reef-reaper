@@ -296,3 +296,26 @@ fish that were killed, and the creatures still read as spaceships.
       stale (the fx helper only prints drafts, so it cannot overwrite).
 - [x] Composed on all four creatures in idle, bank and dash; `.pxo` written
       for mut_thrusters, mut_twin_cannons, deflector and hornet.
+
+## FX pass: blood and bone, no fire (2026-11-28)
+User: "We need to get rid of assets that look like explosions or fire. It
+should be clouds of blood and bone." Same entity names, animation names,
+frame sizes, pivots, hitboxes and durations for every effect below.
+- [x] `explosion_small`, `explosion_medium` and `explosion_large`
+      (`burst`): blood clouds that bloom, curl and thin out, with bone
+      chips, a tooth and a flesh scrap flung out and sinking. Dark reds only.
+      `explosion_large` is not used by the game yet; it was restyled to match.
+- [x] `hit_spark` (`spark`): a small spurt of blood.
+- [x] `hurt_burst` (`burst`): the creature bursts into mint ichor, chitin
+      shards and bone.
+- [x] `muzzle_flash` (`flash`): a mint acid-spit puff breaking into bubbles.
+- [x] `scrap_sparkle` (`sparkle`): a bite (jaws snap, then blood mist).
+- [x] `warp_in` (`warp`): an ink cloud with bioluminescent specks.
+- [x] `enemy_pellet` (`fly`): a venom glob with an ivory wet glint that
+      keeps the hot/cool blink. `sniper_bolt` (`fly`, 4 headings): a barbed
+      bone needle with a blood trail.
+- [x] Cloud animations set `darkEdges` (blood and ink thin into the water at
+      their edges). Checked on all three depth colours and in `scene.png`.
+      `.pxo` written for all 10 entities.
+- Not changed: `sniper_telegraph` (a dashed aim line) and `boss_orb` (still
+  an energy orb; revisit with the bosses), plus the `deflector`.

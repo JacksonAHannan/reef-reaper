@@ -1,6 +1,7 @@
--- Enemy pellet: a coral orb with an ivory-hot core. Dangerous bullets should
--- draw attention, and blinking is the cheap way (Saint11 Bullets): it
--- alternates a cool rim frame and a hot frame. Round, so no rotation.
+-- Enemy shot (enemy_pellet): a glob of venom, not energy. A glossy coral
+-- droplet with an ivory wet glint and a coral_dark belly. It blinks between
+-- a hot frame (the glint) and a cool one (the membrane wobbles) so it stays
+-- the most visible thing on a busy screen. Same frame, pivot, hitbox, timing.
 return {
     frameW = 5, frameH = 5,
     pivot = { 2, 2 },
@@ -9,17 +10,17 @@ return {
         { name = "fly", loop = true, durations = { 90, 70 }, frames = {
             {
                 ".rsr.",
-                "rstsr",
-                "st7ts",
-                "rstsr",
-                ".rsr.",
+                "rt7sr",
+                "rsssr",
+                "rsqqr",
+                ".rrr.",
             },
             {
-                ".sts.",
-                "st7ts",
-                "t777t",
-                "st7ts",
-                ".sts.",
+                ".rrr.",
+                "rstsr",
+                "rsssr",
+                "rqsqr",
+                ".rrr.",
             },
         } },
     },

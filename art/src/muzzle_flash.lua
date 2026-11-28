@@ -1,35 +1,36 @@
--- Muzzle flash (7x7): at the ship's nose for each shot. Tells the player
--- where the bullet starts (Saint11 Bullets). Points up; ivory burst, then a
--- cooling mint cross, then a puff. Very fast in, slower out.
+-- Spit puff at the maw on every shot (muzzle_flash): no fire. A small acid
+-- puff (mint_light, mint) bursts from the maw, opens into bubbles and fades
+-- through mint_mid and mint_dark. Round, no star points. Timing as before
+-- (130 ms). Pivot (3,4) at the maw.
 return {
     frameW = 7, frameH = 7,
     pivot = { 3, 4 },
     anims = {
-        { name = "flash", durations = { 30, 40, 60 }, particles = true, frames = {
-            {
-                "...7...",
-                "...7...",
-                "..e7e..",
-                "e77777e",
-                "..e7e..",
-                "...e...",
-                ".......",
-            },
+        { name = "flash", durations = { 30, 40, 60 }, particles = "acid bubbles are single pixels", frames = {
             {
                 ".......",
-                "...e...",
-                "...7...",
-                ".de7ed.",
+                ".......",
                 "..ded..",
+                ".dedd..",
+                "..dcd..",
+                "...c...",
+                ".......",
+            },
+            {
+                "..e....",
+                ".e.e...",
+                ".deedc.",
+                ".cddc..",
+                "..ccb..",
                 ".......",
                 ".......",
             },
             {
+                "...e...",
+                ".c...d.",
+                "..c.c..",
+                ".b.cb..",
                 ".......",
-                ".......",
-                "...d...",
-                "..d.d..",
-                "...c...",
                 ".......",
                 ".......",
             },

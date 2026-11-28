@@ -332,7 +332,10 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
    At these sizes that has rarely been needed. *Pixel Parmesan; Derek Yu.*
 9. **Projectiles are the highest-contrast thing on screen:** a hot core (ivory)
    and cooler, darker borders, elongated along travel. Enemy pellets blink
-   between a hot frame and a cool frame. *Saint11 Bullets.*
+   between a hot frame and a cool frame. *Saint11 Bullets.* Projectiles are
+   organic, never energy: acid globs (player), venom globs with an ivory wet
+   glint (`enemy_pellet`), a barbed bone needle with a blood trail
+   (`sniper_bolt`).
 
 ## Animation rules
 
@@ -377,13 +380,32 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   - Interior gaps in the hull stay open, so the ship's structure still reads.
   - The ship-era Lancer and Hornet used this rule (`smear = "stretch"` in
     the retired `shipgen`).
-- **Effects ease out:** each frame is held longer than the one before. Fire is
-  fast and smoke is slow.
-  - Small explosion: 40, 50, 70, 90, 110, 140.
-  - Explosion layer order: flash, sharp blast, bubbles, smoke. On this dark
-    field the dark contrast frame is skipped.
-  - Muzzle flash and impact spark are always present.
-  *Saint11 Explosions, Easing, Impact, Bullets.*
+- **Effects are blood and bone, never fire (2026-11-28):** the game is
+  underwater and nothing burns.
+  - **What is gone:** no flame shapes, no yellow or amber fire ramps, no
+    bright cores, no starburst flashes, no energy rings.
+  - **Deaths** (`explosion_small`, `explosion_medium`, `explosion_large`): a
+    cloud of blood blooms and thins as it curls outward, in coral_mid,
+    coral_dark and coral_deep. Bone chips (ivory, haze), a tooth and a flesh
+    scrap are flung out and sink.
+  - **The player's death** (`hurt_burst`): the same, in mint ichor with chitin
+    shards.
+  - **Small effects:**
+    - a hit (`hit_spark`) is a spurt of blood;
+    - a shot (`muzzle_flash`) is a mint acid puff that breaks into bubbles;
+    - eating (`scrap_sparkle`) is a bite: ivory jaws snap, then blood mist;
+    - an anchor arriving (`warp_in`) blooms out of an ink cloud with a few
+      bioluminescent specks.
+  - **Edges:** clouds fade at their edges into dark reds, which the edge rule
+    normally forbids, so those animations set `darkEdges` ("blood thins into
+    the water").
+  - **Timing still eases out:** the dense frames are short and the thin
+    wisps hold longest, so a cloud never hides bullets for long. Small
+    death: 40, 50, 70, 90, 110, 140.
+  - **Source:** the clouds are drawn by a scratch generator (noise-textured
+    blobs plus sinking particles); art/src is the master copy.
+  *Saint11 Explosions, Easing, Impact (timing and debris); the look is our
+  own.*
 - **Sub-pixel life:** idles mostly move light, not shape (the Escort Drone core
   blink, the Mothership's tail light, the Sniper's lure). *Saint11 < 1 Pixel Movement, Character
   Idle.*

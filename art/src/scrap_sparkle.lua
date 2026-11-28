@@ -1,52 +1,52 @@
--- Scrap-collect sparkle (9x9): an amber twinkle where a scrap piece is
--- picked up. Pops big on the second frame, then turns into a sparse X and
--- two fading motes (ease-out).
+-- Eating meat (scrap_sparkle; name kept for the code): a bite. Two ivory jaw
+-- rows open over the morsel, snap shut, and a puff of blood mist thins away.
+-- No sparkle. Timing as before (290 ms).
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
     anims = {
-        { name = "sparkle", durations = { 40, 60, 80, 110 }, particles = true, frames = {
+        { name = "sparkle", durations = { 40, 60, 80, 110 }, particles = "mist and droplets are single pixels", darkEdges = "blood mist thins into the water", frames = {
             {
                 ".........",
-                ".........",
-                "....x....",
-                "....x....",
-                "..xx7xx..",
-                "....x....",
-                "....x....",
+                ".7.7.7...",
+                ".rrrrr...",
                 ".........",
                 ".........",
-            },
-            {
-                "....w....",
-                "....w....",
-                "....x....",
-                "...xxx...",
-                "wwxx7xxww",
-                "...xxx...",
-                "....x....",
-                "....w....",
-                "....w....",
-            },
-            {
                 ".........",
-                ".w.....w.",
-                "..w...w..",
-                ".........",
-                "....x....",
-                ".........",
-                "..w...w..",
-                ".w.....w.",
+                ".rrrrr...",
+                ".7.7.7...",
                 ".........",
             },
             {
                 ".........",
-                "......v..",
-                ".w.......",
+                ".........",
+                ".........",
+                ".r7r7r...",
+                ".7r7r7...",
                 ".........",
                 ".........",
                 ".........",
-                ".......v.",
+                ".........",
+            },
+            {
+                ".........",
+                "...q.....",
+                "..qrq.r..",
+                ".qrrrq...",
+                "..qrqq...",
+                "...q.p...",
+                ".........",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..p.q....",
+                "...p..p..",
+                ".p.q.....",
+                "...p.....",
+                ".........",
                 ".........",
                 ".........",
             },
