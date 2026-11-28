@@ -689,21 +689,21 @@ follows it.
   fibres) with a bone end. It turns 90° per frame while the rim light is
   recomputed, so the light stays upper-left. `scrap` stays in the build. It
   is now only the fallback for `meat_chunks`.
-- **Meat chunks** (`meat_chunks`): what a kill actually drops, a piece torn
-  off that fish. The user found the tumbling `meat` too cartoony.
+- **Meat chunks** (`meat_chunks`): what a kill drops, a piece torn off that
+  creature (the user wants meat to be clearly chunks of what was killed).
   - One animation per enemy type (`drone`, `diver`, `plated`, `sniper`,
-    `mothership`). Its 3 frames are static variants labelled with `names`,
-    not durations: the game keeps one per piece and never cycles them.
-  - Each keeps its species' tell:
-    - gnasher: jaw arc, corner fang, eye flank;
-    - lancer: beak, blade fin, ridge eye;
-    - bonehelm: plate shard, eye socket, cracked shard;
-    - lanternmaw: severed lure, fang, jowl;
-    - gulper: pouch strip, tail tip, belly flap.
-  - Raw, not cute: coral_dark and coral_deep wet interiors, torn rims in
-    coral_mid and amber_dark (the darkest reds that pass the edge rule), at
-    most a pixel or two of coral as a wet glint, no coral_light shine.
-    Silhouettes are ragged.
+    `mothership`). Its 3 frames are static variants labelled with `names`;
+    the game keeps one per piece and never cycles them.
+  - Redrawn 2026-11-28 for the bioluminescent enemies:
+    - drone: a bell wedge, a lappet with its tentacle root, the stomach disk;
+    - diver: a comb-row strip, the gut sac in jelly, a lip fragment;
+    - plated: a helmet shard, a cracked shard leaking light, a lappet root;
+    - sniper: the dying ember organ, the loose jaw bone, a flank strip with
+      photophores;
+    - mothership: a swimming bell, the deflated float, a meat-swollen polyp.
+  - Raw and dark: torn rims in amber_dark for flesh and glow_dark for jelly,
+    and at most one to three pixels of fading light, so meat never outshines
+    a living enemy.
   - 9x9 frame, pivot (4,4), no hitbox, so the game draws it at the centre.
 - **Chitin shard** (`chitin_shard`, anim `pulse`): restores one chitin layer.
   A domed, bevelled mint plate with a chipped corner; an ivory glint sweeps

@@ -432,4 +432,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       hitbox rotated to 3,3 6x22 (was 0,2 22x6), centred on the colony's
       middle (6,14). `fly` 4 frames of 140 ms (was 3: 180/120/120) plus
       `fly_glow`. 3 tentacles from the stem's end (glow, glow, magenta).
-- [ ] meat_chunks for all five as jelly pieces.
+- [x] meat_chunks redrawn for all five as pieces of the new creatures (same
+      entity, animation names, 3 named static variants each, 9x9, pivot
+      4,4); light kept to one to three pixels. The float and comb strip were
+      toned down after the first render (they outshone the enemies).
+- [ ] Next, on go-ahead: adult and elder forms (Stage B).

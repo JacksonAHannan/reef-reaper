@@ -657,27 +657,27 @@ return {
             diver = {
                 row = 1,
                 frames = 3,
-                names = { "beak", "blade_fin", "ridge_eye" },
+                names = { "comb_strip", "gut_sac", "lip" },
             },
             drone = {
                 row = 0,
                 frames = 3,
-                names = { "jaw_arc", "corner_fang", "eye_flank" },
+                names = { "bell_wedge", "lappet", "stomach" },
             },
             mothership = {
                 row = 4,
                 frames = 3,
-                names = { "pouch_strip", "tail_tip", "belly_flap" },
+                names = { "swim_bell", "float", "feeding_polyp" },
             },
             plated = {
                 row = 2,
                 frames = 3,
-                names = { "plate_shard", "eye_socket", "cracked_shard" },
+                names = { "helmet_shard", "cracked_shard", "lappet_root" },
             },
             sniper = {
                 row = 3,
                 frames = 3,
-                names = { "lure", "fang", "jowl" },
+                names = { "ember_organ", "jaw", "flank" },
             },
         },
     },
