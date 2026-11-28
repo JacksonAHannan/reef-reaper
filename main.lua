@@ -1012,6 +1012,7 @@ fx.RIGS = {
     bulwark     = { joints = 5, bend = 0.45, kind = "fish" },   -- Deepshell
     lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- Harpoon Eel
     moray       = { joints = 10, bend = 0.4, kind = "eel" },    -- Moray (until its art: lancer)
+    anglerfish  = { joints = 6, bend = 0.5, kind = "fish" },    -- Anglerfish (until its art: interceptor)
 }
 fx.UP = -math.pi / 2
 fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
