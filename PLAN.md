@@ -319,7 +319,8 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
     - **Tentacles:** `meta.tentacles` roots become Verlet chains that trail and sway, drawn as glowing pixel lines in the ramp colour.
     - **Drawing order:** three passes (tentacles, bodies, glow), so draws still batch.
     - Verified under strict globals with stand-in data on the old drone; old art draws exactly as before.
-  - [ ] Sync `fx.RAMPS` with the palette the art agent settles on; retune the menu backdrop colours to it.
+  - [x] `fx.RAMPS` and the menu backdrops use the final palette (e814882): draft glow-blue and violet with magenta veins; pause cyan; death ember; victory cyan on teal.
+  - [x] Art 7a: the glow palette (15 colours, prism from existing ones).
 - [ ] **main.lua is at 194 of Lua's 200 top-level locals.** Before the next big presentation feature, split it into modules (for example hud.lua, menus.lua, fx.lua). New helpers go in the `fx` or `ui` tables until then; the compile test catches an overflow.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.

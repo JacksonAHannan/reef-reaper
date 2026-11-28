@@ -979,11 +979,13 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     return vec4(col, 1.0) * color;
 }
 ]]
+-- From the bioluminescent palette (art/STYLE.md): deep water bands with one
+-- signal colour in the veins.
 ui.BACKDROPS = {
-    draft   = { c1 = hex("#0A0718"), c2 = hex("#2E0F52"), c3 = hex("#0C4458"), glow = hex("#E8459E") },
-    pause   = { c1 = hex("#060814"), c2 = hex("#16183C"), c3 = hex("#0E2C44"), glow = hex("#6E58F0") },
-    death   = { c1 = hex("#0E030A"), c2 = hex("#3E0A22"), c3 = hex("#260834"), glow = hex("#F2385A") },
-    victory = { c1 = hex("#03121A"), c2 = hex("#0B3E44"), c3 = hex("#241256"), glow = hex("#4EF2C4") },
+    draft   = { c1 = hex("#070A1A"), c2 = hex("#0A2E5C"), c3 = hex("#2C2466"), glow = hex("#D63BD0") },  -- glow_deep, violet_deep; magenta_mid
+    pause   = { c1 = hex("#060814"), c2 = hex("#0A2E5C"), c3 = hex("#16183C"), glow = hex("#1FA0E6") },  -- glow_deep; glow_mid
+    death   = { c1 = hex("#0E030A"), c2 = hex("#3D1A47"), c3 = hex("#7A0F22"), glow = hex("#FF2E3F") },  -- coral_deep, ember_dark; ember
+    victory = { c1 = hex("#03121A"), c2 = hex("#0A2E5C"), c3 = hex("#183A55"), glow = hex("#4FD8FF") },  -- glow_deep, mint_deep; glow
 }
 ui.spin = 0.4
 
@@ -1437,14 +1439,13 @@ end
 local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
 
 -- One enemy, by type and state. Flyers in the air turn to their heading.
--- Glow colours for code-drawn parts (tentacles), by palette ramp name
--- (research/bioluminescence-visuals.md 2.2; synced with art/STYLE.md once the
--- palette lands).
+-- Glow colours for code-drawn parts (tentacles), by palette ramp name: dark,
+-- mid, bright (art/palette.lua and art/STYLE.md, "Bioluminescent enemies").
 fx.RAMPS = {
     glow    = { hex("#0F5A99"), hex("#1FA0E6"), hex("#4FD8FF") },
     magenta = { hex("#7A1A7E"), hex("#D63BD0"), hex("#FF5FE0") },
-    acid    = { hex("#2E6A1E"), hex("#9BFF3C"), hex("#E6FFB0") },
-    ember   = { hex("#7A0F22"), hex("#FF2E3F"), hex("#FF9AA0") },
+    acid    = { hex("#2E6A1E"), hex("#5FC22A"), hex("#9BFF3C") },
+    ember   = { hex("#7A0F22"), hex("#FF2E3F"), hex("#FFC4CC") },
 }
 fx.RAMPS.prism = fx.RAMPS.glow
 
