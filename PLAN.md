@@ -18,6 +18,7 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 | Between waves | Free pick of 1 of 3 cards; scrap pays for rerolls | The same screen sells shield layers. |
 | Movement | Formation-flying enemies that swoop in curved dives; free 2D player movement in the lower part of the arena | |
 | Enemy theme | "Reef creatures" seen from above | Approved after the art pass. |
+| Setting | **Ocean descent** (2026-11-27) | Runs start in the sunlit shallows and dive deeper each sector: Shallows (waves 1-4, Bloom Matriarch), Twilight (5-8, Shellwarden), Abyss (9-12, Tidemother). Reef creatures fill the shallows; deeper sectors get deep-sea creatures (new art). **Open:** the game's name ("Orbit Defender" is a space name), the player's craft (a submersible?), and backgrounds per depth (light rays and marine snow instead of stars). |
 | Repo | git, `runtime/` ignored | Branch chain: main → `phase-0-foundations` → `art-set` → phase work. |
 
 ## Design direction (design Q&A, 2026-11-27)
@@ -189,6 +190,25 @@ The order changed after the design Q&A. Movement, health and controls all change
   - prestige emblem
 - [ ] Minor: the `.pxo` writer stores files uncompressed (Tidemother is 1.4 MB versus 61 KB when Pixelorama saves it). Compress it with `love.data.compress("deflate")` to keep history small.
 
+## Audio track
+
+Pipeline and sources: `audio/AUDIO.md`.
+
+- [x] Combat music "Shallows" composed in Strudel (`audio/music/shallows.strudel.js`):
+  - Upbeat, dreamy, techno-underwater: 126 BPM, Bm9-Gmaj9-Dmaj9-A6/9.
+  - Layers: TR-909 drums, rolling bass, breathing pad, bubbly arpeggio, hook, bubble blips, sonar ping.
+  - A `depth` setting for darker sector variants.
+- [x] Exported from strudel.cc (64 cycles) and cut into a seamless 61 s loop. Peak −1.6 dBFS; seam verified.
+- [x] 11 sound effects from CC0 Kenney packs, processed for an underwater feel (low-pass, pitch, short dark reverb). They replace the synthesized blips, which stay as fallbacks.
+- [x] In game:
+  - Several copies per frequent sound, with random pitch variation.
+  - New sounds for enemy shots and non-lethal hits.
+  - Music follows the game mode: muffled on title, pause and game over; pitch dips in the rescue window. Every run restarts the song.
+- [x] Checked in the real runtime: audio effects supported, low-pass accepted, music plus overlapping effects playing.
+- [ ] **User listening pass:** the effects were picked by measurement, not by ear. Swap any that miss.
+- [ ] Twilight and Abyss renders of the song (depth 1 and 2), crossfaded at sector changes (needs Phase 2's sectors)
+- [ ] Note: `assets/music/shallows.wav` is 10.75 MB uncompressed. WAV loops seamlessly and needs no encoder; compressed OGG would need a new tool.
+
 ## Testing
 
 - `Test.cmd` (or `runtime\love-11.5-win64\lovec.exe tests`) runs the headless tests and exits non-zero if any fail.
@@ -196,7 +216,8 @@ The order changed after the design Q&A. Movement, health and controls all change
 
 ## Next step
 
-Phase 1 is implemented on `phase-1-flight` (uncommitted). Next:
-1. User playtest and tuning.
-2. Commit.
-3. Phase 2 (formation swarm).
+Phase 1 is committed on `phase-1-flight` (`e424848`). Music and sound effects are built on the same branch but not yet committed. Next:
+1. The user listens and gives feedback.
+2. Commit the audio.
+3. Settle the ocean-descent open questions (name, craft, backgrounds).
+4. Phase 2 (formation swarm, with depth sectors).

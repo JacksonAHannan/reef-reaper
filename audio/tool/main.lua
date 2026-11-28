@@ -1,0 +1,315 @@
+-- Orbit Defender audio build tool (runs on the bundled LOVE, no other deps).
+--
+--   lovec.exe audio\tool sfx                 build assets/sfx/*.wav from audio/sfx.lua
+--   lovec.exe audio\tool music <render.wav>  cut assets/music/shallows.wav from a
+--                                            64-cycle Strudel export (see audio/AUDIO.md)
+--   lovec.exe audio\tool decode <in> <out>   decode any OGG/WAV/MP3 to 16-bit WAV
+--
+-- Exit code 0 on success, 1 on any error.
+
+local RATE = 44100
+
+-- Paths ----------------------------------------------------------------------
+local function repoRoot()
+    local src = love.filesystem.getSource():gsub("[/\\]+$", "")
+    return (src:match("^(.*)[/\\]audio[/\\]tool$")) or error("run as: lovec.exe audio\\tool ...")
+end
+
+local function readFile(path)
+    local f = io.open(path, "rb")
+    if not f then error("cannot read " .. path, 0) end
+    local s = f:read("*a"); f:close()
+    return s
+end
+
+local function writeFile(path, s)
+    local f = io.open(path, "wb")
+    if not f then error("cannot write " .. path, 0) end
+    f:write(s); f:close()
+end
+
+-- Decoding and WAV writing ---------------------------------------------------
+local function decode(path)
+    local bytes = readFile(path)
+    local fd = love.filesystem.newFileData(bytes, path:match("[^/\\]+$"))
+    return love.sound.newSoundData(fd)
+end
+
+-- SoundData -> array of mono floats at RATE (linear resample if needed).
+local function toMono(sd)
+    local n, ch, rate = sd:getSampleCount(), sd:getChannelCount(), sd:getSampleRate()
+    local raw = {}
+    for i = 0, n - 1 do
+        local v = 0
+        for c = 1, ch do v = v + sd:getSample(i, c) end
+        raw[i + 1] = v / ch
+    end
+    if rate == RATE then return raw end
+    local out, ratio = {}, rate / RATE
+    local m = math.floor(n / ratio)
+    for i = 1, m do
+        local p = (i - 1) * ratio + 1
+        local a = math.floor(p)
+        local t = p - a
+        out[i] = (raw[a] or 0) * (1 - t) + (raw[a + 1] or raw[a] or 0) * t
+    end
+    return out
+end
+
+local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
+local function u32(n)
+    return string.char(n % 256, math.floor(n / 256) % 256,
+        math.floor(n / 65536) % 256, math.floor(n / 16777216) % 256)
+end
+
+local function wavHeader(channels, rate, dataBytes)
+    return "RIFF" .. u32(36 + dataBytes) .. "WAVE"
+        .. "fmt " .. u32(16) .. u16(1) .. u16(channels) .. u32(rate)
+        .. u32(rate * channels * 2) .. u16(channels * 2) .. u16(16)
+        .. "data" .. u32(dataBytes)
+end
+
+-- Write a 16-bit WAV from a SoundData (its raw bytes are little-endian PCM).
+local function writeSoundData(path, sd)
+    assert(sd:getBitDepth() == 16, "expected 16-bit SoundData")
+    local data = sd:getString()
+    writeFile(path, wavHeader(sd:getChannelCount(), sd:getSampleRate(), #data) .. data)
+end
+
+local function writeMono(path, samples)
+    local sd = love.sound.newSoundData(math.max(1, #samples), RATE, 16, 1)
+    for i = 1, #samples do
+        local v = samples[i]
+        if v > 1 then v = 1 elseif v < -1 then v = -1 end
+        sd:setSample(i - 1, v)
+    end
+    writeSoundData(path, sd)
+end
+
+-- DSP on mono float arrays -----------------------------------------------------
+local function db(x) return 10 ^ (x / 20) end
+
+local function trim(s, from, to)
+    local a = math.max(1, math.floor((from or 0) * RATE) + 1)
+    local b = to and math.min(#s, math.floor(to * RATE)) or #s
+    local out = {}
+    for i = a, b do out[#out + 1] = s[i] end
+    return out
+end
+
+-- Playback-rate pitch shift (like a tape speed change): factor 0.9 = lower and longer.
+local function repitch(s, factor)
+    if not factor or factor == 1 then return s end
+    local out, n = {}, #s
+    local m = math.floor(n / factor)
+    for i = 1, m do
+        local p = (i - 1) * factor + 1
+        local a = math.floor(p)
+        local t = p - a
+        out[i] = (s[a] or 0) * (1 - t) + (s[a + 1] or 0) * t
+    end
+    return out
+end
+
+-- RBJ biquad, applied in place. kind = "lowpass" | "highpass".
+local function biquad(s, kind, freq, q)
+    q = q or 0.707
+    local w0 = 2 * math.pi * freq / RATE
+    local cw, alpha = math.cos(w0), math.sin(w0) / (2 * q)
+    local b0, b1, b2
+    if kind == "lowpass" then
+        b0, b1, b2 = (1 - cw) / 2, 1 - cw, (1 - cw) / 2
+    else
+        b0, b1, b2 = (1 + cw) / 2, -(1 + cw), (1 + cw) / 2
+    end
+    local a0, a1, a2 = 1 + alpha, -2 * cw, 1 - alpha
+    b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+    local x1, x2, y1, y2 = 0, 0, 0, 0
+    for i = 1, #s do
+        local x = s[i]
+        local y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x, y1, y
+        s[i] = y
+    end
+    return s
+end
+
+-- Small Schroeder reverb (4 combs + 2 allpasses). Appends `tail` seconds so
+-- the reverb can ring out; mix is the wet level.
+local function reverb(s, mix, size, tail)
+    local out = {}
+    local n = #s + math.floor((tail or 0.6) * RATE)
+    for i = 1, n do out[i] = s[i] or 0 end
+    local wet = {}
+    for i = 1, n do wet[i] = 0 end
+    local combs = { 1116, 1188, 1277, 1356 }
+    local fb = 0.70 + 0.25 * (size or 0.5)
+    for _, len in ipairs(combs) do
+        local buf, idx, damp = {}, 1, 0
+        for k = 1, len do buf[k] = 0 end
+        for i = 1, n do
+            local y = buf[idx]
+            damp = y * 0.6 + damp * 0.4              -- darkens the tail (underwater)
+            buf[idx] = out[i] + damp * fb
+            idx = idx % len + 1
+            wet[i] = wet[i] + y * 0.25
+        end
+    end
+    for _, len in ipairs({ 556, 441 }) do
+        local buf, idx = {}, 1
+        for k = 1, len do buf[k] = 0 end
+        for i = 1, n do
+            local b = buf[idx]
+            local y = -wet[i] + b
+            buf[idx] = wet[i] + b * 0.5
+            idx = idx % len + 1
+            wet[i] = y
+        end
+    end
+    for i = 1, n do out[i] = out[i] + wet[i] * mix end
+    return out
+end
+
+local function fades(s, fin, fout)
+    local n = #s
+    local a = math.floor((fin or 0) * RATE)
+    for i = 1, math.min(a, n) do s[i] = s[i] * (i - 1) / a end
+    local b = math.floor((fout or 0) * RATE)
+    for k = 0, math.min(b, n) - 1 do
+        local t = k / b
+        s[n - k] = s[n - k] * t * t                  -- ease-out to silence
+    end
+    return s
+end
+
+local function peak(s)
+    local p = 0
+    for i = 1, #s do
+        local v = math.abs(s[i])
+        if v > p then p = v end
+    end
+    return p
+end
+
+local function normalize(s, targetDb)
+    local p = peak(s)
+    if p <= 0 then return s end
+    local g = db(targetDb) / p
+    for i = 1, #s do s[i] = s[i] * g end
+    return s
+end
+
+-- Remove leading near-silence so every effect starts on its attack.
+local function trimSilence(s, thresholdDb)
+    local th = db(thresholdDb or -50) * peak(s)
+    local a = 1
+    while a < #s and math.abs(s[a]) < th do a = a + 1 end
+    if a == 1 then return s end
+    local out = {}
+    for i = a, #s do out[#out + 1] = s[i] end
+    return out
+end
+
+-- Recipes -----------------------------------------------------------------------
+local function renderLayer(root, layer)
+    local s = toMono(decode(root .. "/audio/src/" .. layer.src))
+    s = trimSilence(s, -50)
+    if layer.trim then s = trim(s, layer.trim[1], layer.trim[2]) end
+    s = repitch(s, layer.pitch)
+    if layer.highpass then biquad(s, "highpass", layer.highpass) end
+    if layer.lowpass then
+        biquad(s, "lowpass", layer.lowpass)
+        biquad(s, "lowpass", layer.lowpass)          -- two passes: 24 dB/octave
+    end
+    normalize(s, 0)
+    local g = db(layer.gain or 0)
+    for i = 1, #s do s[i] = s[i] * g end
+    return s
+end
+
+local function buildSfx(root, name, r)
+    local mix = {}
+    for _, layer in ipairs(r.layers) do
+        local s = renderLayer(root, layer)
+        local off = math.floor((layer.offset or 0) * RATE)
+        for i = 1, #s do mix[off + i] = (mix[off + i] or 0) + s[i] end
+    end
+    for i = 1, #mix do mix[i] = mix[i] or 0 end
+    if r.maxLength then mix = trim(mix, 0, r.maxLength) end
+    if r.reverb then mix = reverb(mix, r.reverb.mix, r.reverb.size, r.reverb.tail) end
+    fades(mix, r.fadeIn or 0.002, r.fadeOut or 0.04)
+    normalize(mix, r.level or -6)
+    writeMono(root .. "/assets/sfx/" .. name .. ".wav", mix)
+    return #mix / RATE
+end
+
+local function cmdSfx(root)
+    local recipes = assert(loadfile(root .. "/audio/sfx.lua"))()
+    local names = {}
+    for name in pairs(recipes) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local seconds = buildSfx(root, name, recipes[name])
+        print(string.format("sfx  %-12s %5.2fs  level %d dB", name, seconds, recipes[name].level or -6))
+    end
+    print(string.format("built %d sound effects in assets/sfx", #names))
+end
+
+-- Music loop: keep cycles [loopFrom, loopTo) of the render and crossfade the
+-- last `xfade` seconds with the audio just before loopFrom, so the end flows
+-- into the start exactly as it did in the render.
+local function cmdMusic(root, renderPath, outName)
+    local cps = 126 / 60 / 4
+    local loopFrom, loopTo, xfade = 32, 64, 0.06
+    local sd = decode(renderPath)
+    local rate, ch = sd:getSampleRate(), sd:getChannelCount()
+    local a = math.floor(loopFrom / cps * rate + 0.5)
+    local b = math.floor(loopTo / cps * rate + 0.5)
+    assert(b <= sd:getSampleCount(), "render is shorter than " .. loopTo .. " cycles")
+    local len, xf = b - a, math.floor(xfade * rate)
+    local out = love.sound.newSoundData(len, rate, 16, ch)
+    for i = 0, len - 1 do
+        for c = 1, ch do
+            local v = sd:getSample(a + i, c)
+            local k = i - (len - xf)
+            if k >= 0 then
+                local t = k / xf                     -- 0 -> 1 across the fade
+                v = v * (1 - t) + sd:getSample(a - xf + k, c) * t
+            end
+            out:setSample(i, c, v)
+        end
+    end
+    local path = root .. "/assets/music/" .. (outName or "shallows") .. ".wav"
+    writeSoundData(path, out)
+    print(string.format("music  %s  %.2fs  %d Hz  %d ch", path, len / rate, rate, ch))
+end
+
+local function cmdDecode(inPath, outPath)
+    writeSoundData(outPath, (function()
+        local sd = decode(inPath)
+        if sd:getBitDepth() == 16 then return sd end
+        local c = love.sound.newSoundData(sd:getSampleCount(), sd:getSampleRate(), 16, sd:getChannelCount())
+        for i = 0, sd:getSampleCount() - 1 do
+            for k = 1, sd:getChannelCount() do c:setSample(i, k, sd:getSample(i, k)) end
+        end
+        return c
+    end)())
+end
+
+function love.load(args)
+    local ok, err = pcall(function()
+        local cmd = args[1]
+        if cmd == "sfx" then
+            cmdSfx(repoRoot())
+        elseif cmd == "music" then
+            cmdMusic(repoRoot(), assert(args[2], "music needs the render path"), args[3])
+        elseif cmd == "decode" then
+            cmdDecode(assert(args[2]), assert(args[3]))
+        else
+            error("usage: lovec.exe audio\\tool sfx | music <render.wav> | decode <in> <out>", 0)
+        end
+    end)
+    if not ok then print("ERROR: " .. tostring(err)) end
+    io.stdout:flush()
+    love.event.quit(ok and 0 or 1)
+end

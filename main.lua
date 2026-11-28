@@ -1,9 +1,10 @@
 -- Orbit Defender -- presentation layer.
 --
 -- Owns keyboard and gamepad input, the fixed-step driver for the simulation
--- in game.lua, all rendering, and procedurally synthesised audio. Sprites come
--- from assets/sprites (see sprites.lua); if they cannot load, everything falls
--- back to the original drawn shapes. Every sound is generated at load time.
+-- in game.lua, all rendering, and audio. Sprites come from assets/sprites (see
+-- sprites.lua); sound effects and music from assets/sfx and assets/music (see
+-- audio/AUDIO.md). Missing art falls back to drawn shapes, and a missing sound
+-- effect falls back to a synthesised one.
 
 local Game = require("game")
 local Sprites = require("sprites")
@@ -47,7 +48,9 @@ local dashFx         -- { start, dirX } of the latest dash, for the smear frames
 local bankDir, bankTime = 0, 0
 local stars = {}
 local fonts = {}
-local audio          -- table of love Source objects, or nil when unavailable
+local audio          -- [name] = { voices = {Source...}, nextVoice }, or nil
+local music          -- looping streamed Source, or nil when unavailable
+local musicVol, musicPitch, musicMuffled = 0, 1, nil
 local muted = false
 local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
@@ -233,7 +236,26 @@ local function drawEffects()
     love.graphics.setLineWidth(1)
 end
 
--- Audio: everything is synthesised here, and failure is not fatal -----------
+-- Audio: files from assets/, synthesised fallbacks, failure is not fatal -----
+-- Every effect the game plays. Built from audio/sfx.lua into assets/sfx.
+local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
+    "bomb", "bombready", "rescue", "wave", "gameover" }
+-- Copies per effect, so rapid repeats overlap instead of cutting each other off.
+local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4 }
+-- Random pitch spread per play, so constant fire never sounds mechanical.
+local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08 }
+
+local MUSIC_PATH = "assets/music/shallows.wav"
+-- How the music sits in each game mode. Muffled = low-pass, as if heard from
+-- further away; the rescue window also drops the pitch like a slowing tape.
+local MUSIC_MIX = {
+    title     = { vol = 0.32, pitch = 1.0,  muffled = true },
+    playing   = { vol = 0.55, pitch = 1.0,  muffled = false },
+    waveclear = { vol = 0.55, pitch = 1.0,  muffled = false },
+    paused    = { vol = 0.30, pitch = 1.0,  muffled = true },
+    rescue    = { vol = 0.45, pitch = 0.78, muffled = true },
+    gameover  = { vol = 0.22, pitch = 1.0,  muffled = true },
+}
 local noiseSeed = 98765
 local function noise()
     noiseSeed = (noiseSeed * 1664525 + 1013904223) % 2147483648
@@ -272,7 +294,7 @@ local function buildSounds()
                 * (1 - p) * (1 - p) * (1 - p) * 0.40
         end),
         -- shield broken: low fall
-        hurt = buildSound(0.50, function(t, p)
+        shieldbreak = buildSound(0.50, function(t, p)
             return sawAt(t, 220 - 150 * p) * (1 - p) * (1 - p) * 0.42
         end),
         -- wave cleared: three ascending notes
@@ -310,26 +332,70 @@ end
 
 local function initAudio()
     if not (love.sound and love.audio) then return nil end
-    local ok, data = pcall(buildSounds)
-    if not ok or type(data) ~= "table" then return nil end
-    local sources = {}
-    for name, soundData in pairs(data) do
-        local okSrc, src = pcall(love.audio.newSource, soundData, "static")
-        if okSrc and src then
-            src:setVolume(0.7)
-            sources[name] = src
+    local okSynth, synth = pcall(buildSounds)
+    if not okSynth or type(synth) ~= "table" then synth = {} end
+
+    local pools = {}
+    for _, name in ipairs(SFX_NAMES) do
+        local base
+        local path = "assets/sfx/" .. name .. ".wav"
+        if love.filesystem.getInfo(path) then
+            local ok, src = pcall(love.audio.newSource, path, "static")
+            if ok then base = src end
+        end
+        if not base and synth[name] then
+            local ok, src = pcall(love.audio.newSource, synth[name], "static")
+            if ok then base = src; base:setVolume(0.7) end
+        end
+        if base then
+            local voices = { base }
+            for i = 2, SFX_VOICES[name] or 2 do voices[i] = base:clone() end
+            pools[name] = { voices = voices, nextVoice = 1 }
         end
     end
-    if next(sources) == nil then return nil end
-    return sources
+    if next(pools) == nil then return nil end
+    return pools
 end
 
 local function playSound(name)
     if muted or not audio then return end
-    local src = audio[name]
-    if not src then return end
+    local pool = audio[name]
+    if not pool then return end
+    local src = pool.voices[pool.nextVoice]
+    pool.nextVoice = pool.nextVoice % #pool.voices + 1
+    local jitter = SFX_PITCH_JITTER[name] or 0
     src:stop()
+    src:setPitch(1 + (love.math.random() * 2 - 1) * jitter)
     src:play()
+end
+
+local function initMusic()
+    if not (love.audio and love.filesystem.getInfo(MUSIC_PATH)) then return nil end
+    local ok, src = pcall(love.audio.newSource, MUSIC_PATH, "stream")
+    if not ok then return nil end
+    src:setLooping(true)
+    src:setVolume(0)
+    src:play()
+    return src
+end
+
+-- Glide the music toward the current mode's mix.
+local function updateMusic(dt)
+    if not music then return end
+    local mix = MUSIC_MIX[game and game.mode or "title"] or MUSIC_MIX.playing
+    musicVol = musicVol + (mix.vol - musicVol) * math.min(1, dt * 4)
+    musicPitch = musicPitch + (mix.pitch - musicPitch) * math.min(1, dt * 10)
+    music:setVolume(musicVol)
+    music:setPitch(musicPitch)
+    if mix.muffled ~= musicMuffled then
+        musicMuffled = mix.muffled
+        -- Filters need OpenAL EFX; without it the music just stays unfiltered.
+        if musicMuffled then
+            pcall(music.setFilter, music, { type = "lowpass", volume = 1, highgain = 0.12 })
+        else
+            pcall(music.setFilter, music)
+        end
+    end
 end
 
 local function toggleMute()
@@ -351,6 +417,8 @@ local function handleEvent(e)
         if e.owner == "player" then
             playSound("shoot")
             addEffect("muzzle_flash", "flash", x, y)
+        else
+            playSound("enemyshoot")
         end
         spawnParticles(x, y, 2, IVORY, 60, 2)
     elseif kind == "kill" then
@@ -359,9 +427,10 @@ local function handleEvent(e)
         spawnParticles(x, y, 8, CORAL, 175, 3)
         spawnParticles(x, y, 4, AMBER, 120, 2)
     elseif kind == "hit" then
+        playSound("hit")
         addEffect("hit_spark", "spark", x, y)
     elseif kind == "shieldbreak" then
-        playSound("hurt")
+        playSound("shieldbreak")
         addEffect("deflector", "break", x, y)
         spawnParticles(x, y, 18, MINT, 215, 3)
         spawnParticles(x, y, 8, IVORY, 150, 2)
@@ -826,6 +895,7 @@ function love.load()
     particles, effects, rings = {}, {}, {}
     releaseAllKeys()
     audio = initAudio()
+    music = initMusic()
     muted = false
 
     local err
@@ -872,9 +942,11 @@ function love.update(dt)
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
             particles, effects, rings, flash, dashFx = {}, {}, {}, 0, nil
+            if music then music:seek(0) end          -- every run starts the song fresh
         end
         prevMode = game.mode
     end
+    updateMusic(dt)
 
     if game.mode == "paused" then
         pending.dash, pending.bomb = false, false

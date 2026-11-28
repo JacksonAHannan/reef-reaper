@@ -56,6 +56,39 @@ return {
         end
     end,
 
+    ["every sound effect the game plays has a recipe and a built WAV"] = function(t)
+        local root = repoRoot()
+        local recipes = assert(loadfile(root .. "/audio/sfx.lua"))()
+        -- Mirrors SFX_NAMES in main.lua.
+        for _, name in ipairs({ "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
+            "bomb", "bombready", "rescue", "wave", "gameover" }) do
+            t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
+            local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
+            t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
+            if f then
+                local head = f:read(12); f:close()
+                t.ok(head and head:sub(1, 4) == "RIFF" and head:sub(9, 12) == "WAVE", name .. ".wav is not a WAV file")
+            end
+        end
+    end,
+
+    ["every recipe source file exists"] = function(t)
+        local root = repoRoot()
+        for name, r in pairs(assert(loadfile(root .. "/audio/sfx.lua"))()) do
+            for _, layer in ipairs(r.layers) do
+                local f = io.open(root .. "/audio/src/" .. layer.src, "rb")
+                t.ok(f, name .. ": missing audio/src/" .. layer.src)
+                if f then f:close() end
+            end
+        end
+    end,
+
+    ["the music loop exists"] = function(t)
+        local f = io.open(repoRoot() .. "/assets/music/shallows.wav", "rb")
+        t.ok(f, "missing assets/music/shallows.wav")
+        if f then f:close() end
+    end,
+
     ["every sheet image exists"] = function(t)
         local root = repoRoot()
         for name, e in pairs(loadManifest()) do

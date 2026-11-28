@@ -3,3 +3,6 @@ runtime/
 
 # Regenerable art review sheets
 art/previews/
+
+# Raw Strudel WAV exports (regenerate from audio/music/*.strudel.js; see audio/AUDIO.md)
+audio/renders/
