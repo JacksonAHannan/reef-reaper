@@ -300,7 +300,11 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **Cost** (wave-12 benchmark, 2 runs each vs. HEAD): base swarm draw 0.49 → 0.60 ms and draw calls 35 → 44; maxed draw +8%. Garbage unchanged.
 - [x] **Swimming in water, part 2: the creature swims on a spine** (`swim.lua`, pure and tested; `research/swim-animation.md`).
   - **The spine:** argonautcode's follow-the-leader chain, with each joint one link behind its parent and the bend clamped. Spitfin, Medusa and Deepshell have 5-6 joints; the Harpoon Eel has 9 joints and an eel wave.
-  - **Facing:** the head turns toward sideways swimming, up to 43°. Globs still fly straight up, and backing off never flips the fish.
+  - **Facing** (revised 2026-11-28 after the user's playtest: "tighter turns", "a bit of resistance"):
+    - The creature faces wherever it is actually moving this frame, all the way round, turning at 22 rad/s (an about-face in about 0.14 s). After 0.35 s at rest it settles back to facing up at 7 rad/s.
+    - Globs still fly straight up the screen.
+    - The sim never had inertia; the resistance was the old drawing (a smoothed velocity, 9 rad/s, a 43° cap).
+    - On the spine the sprite uses its swim frames; the bank and dash-smear frames were drawn for an upright creature.
   - **Strafing:** the creature can strafe and a fish can't, so its own movement carries the spine with the tail lagging 10% (`Swim.translate`). Only the head's turning drags the chain into curves.
     - Tuned by measurement: about 23° of trailing curl at full strafe, settling in about 0.5 s.
     - Pure follow-the-leader would lay the body sideways (there's a test for this).

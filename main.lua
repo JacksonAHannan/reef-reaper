@@ -803,10 +803,16 @@ local function handleEvent(e)
         rumble(0.35, 0.55, 0.12)
     elseif kind == "dashghost" then
         if sprites then
-            local anim, frame, flip = playerPose(now(), playerArt(game))
+            local art = playerArt(game)
+            local anim, frame, flip = playerPose(now(), art)
             local st = game.player and fx.swim[game.player]
+            local rot = st and st.lean or 0
+            if fx.rig and fx.rig.art == art then
+                anim, frame, flip = "idle", sprites:frameAt(art, "idle", now()), false
+                rot = fx.rig.heading - fx.UP
+            end
             fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0,
-                art = playerArt(game), rot = st and st.lean or 0 }
+                art = art, rot = rot }
         end
     elseif kind == "wave" then
         motherActive = false                         -- a crossing mothership leaves with the wave
@@ -1277,18 +1283,21 @@ end
 fx.SHADOW = { 0, 0, 0 }
 
 -- The creature's swimming rig: its sprite bent along a spine (swim.lua;
--- research/swim-animation.md). The head turns toward sideways swimming (up
--- to MAX_TURN, so globs still fly straight up and backing off never flips
--- the fish), the body follows as a chain and curls on turns, a travelling
--- wave runs down it, and a dash kicks a C-start bend.
+-- research/swim-animation.md). The creature faces wherever it is actually
+-- going, all the way round, and turns fast (the user: tight turns, no
+-- resistance); its globs still fly straight up the screen. The body follows
+-- as a chain and whips through turns, a travelling wave runs down it, a dash
+-- kicks a C-start bend, and at rest it settles back to facing up.
 fx.RIGS = {
     interceptor = { joints = 6, bend = 0.5, kind = "fish" },    -- Spitfin
     hornet      = { joints = 6, bend = 0.5, kind = "fish" },    -- Glass Medusa
     bulwark     = { joints = 5, bend = 0.45, kind = "fish" },   -- Deepshell
     lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- Harpoon Eel
 }
-fx.MAX_TURN = 0.75
 fx.UP = -math.pi / 2
+fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
+fx.SETTLE_RATE = 7       -- rad/s back to facing up, once it has rested SETTLE_AFTER s
+fx.SETTLE_AFTER = 0.35
 
 -- The rig for an art name (rebuilt when the creature changes), or nil.
 function fx.rigFor(art, cx, cy)
@@ -1311,20 +1320,33 @@ end
 
 -- Steer and step the rig for the creature at (cx, cy) with swim state st.
 function fx.stepRig(rig, st, cx, cy, dt)
-    local speed = math.sqrt(st.vx * st.vx + st.vy * st.vy)
-    local desired = fx.UP + math.max(-1, math.min(1, st.vx / 520)) * fx.MAX_TURN
-    if rig.kick > 0 then
-        -- C-start: the head snaps hard to the dash side, then lets go.
-        desired = desired + rig.kickSide * 1.1 * math.sin(math.pi * (1 - rig.kick))
-        rig.kick = math.max(0, rig.kick - dt / 0.22)
-    end
-    rig.heading = Swim.turnToward(rig.heading, desired, 9 * dt)
-    local hx = cx + math.cos(rig.heading) * rig.headDist
-    local hy = cy + math.sin(rig.heading) * rig.headDist
     local c = rig.chain
     local dx, dy = cx - rig.cx, cy - rig.cy
     rig.cx, rig.cy = cx, cy
-    if math.abs(dx) > 80 or math.abs(dy) > 80 then
+    local jump = math.abs(dx) > 80 or math.abs(dy) > 80
+    -- This frame's movement, not a smoothed velocity: the facing answers the
+    -- controls at once.
+    local speed = jump and 0 or math.sqrt(dx * dx + dy * dy) / dt
+    rig.speed = speed
+    local desired, rate = rig.heading, 0
+    if speed > 30 then
+        desired, rate = math.atan2(dy, dx), fx.TURN_RATE
+        rig.idle = 0
+    else
+        rig.idle = (rig.idle or 0) + dt
+        if rig.idle > fx.SETTLE_AFTER then desired, rate = fx.UP, fx.SETTLE_RATE end
+    end
+    if rig.kick > 0 then
+        -- C-start: the head swings past the new course to one side, bending
+        -- the body into a C, then lets go.
+        desired = desired + rig.kickSide * 0.7 * math.sin(math.pi * (1 - rig.kick))
+        rate = fx.TURN_RATE
+        rig.kick = math.max(0, rig.kick - dt / 0.22)
+    end
+    rig.heading = Swim.turnToward(rig.heading, desired, rate * dt)
+    local hx = cx + math.cos(rig.heading) * rig.headDist
+    local hy = cy + math.sin(rig.heading) * rig.headDist
+    if jump then
         -- A jump (a molt moving everything), not swimming: start straight.
         rig.chain = Swim.new(c.n, c.link, c.maxBend, hx, hy, rig.heading)
         c = rig.chain
@@ -1667,9 +1689,12 @@ local function drawPlayer(state)
     local anim, frame, flip = playerPose(t, art)
     local rig = (fx.rig and fx.rig.art == art) and fx.rig or nil
     if rig then
-        -- Swimming: the body, its wake and its mutations bent along the spine.
+        -- Swimming: the body, its wake and its mutations bent along the spine,
+        -- in the swim frames (the bank and dash-smear frames were drawn for an
+        -- upright creature; the spine does that work now).
+        anim, frame, flip = "idle", sprites:frameAt(art, "idle", t), false
         local under, over = mutationLayers(state)
-        if anim ~= "idle" and sprites:has(art, "flame") then
+        if (rig.speed or 0) > 30 and sprites:has(art, "flame") then
             fx.fillRigMesh(rig, rig.wake, "flame", sprites:frameAt(art, "flame", t), flip)
             love.graphics.setColor(1, 1, 1, alpha)
             love.graphics.draw(rig.wake)
