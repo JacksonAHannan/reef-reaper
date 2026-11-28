@@ -28,3 +28,18 @@ Columns: 8
  90  63 176	violet_dark
 157 127 242	violet
 233 204 250	violet_light
+ 10  46  92	glow_deep
+ 15  90 153	glow_dark
+ 31 160 230	glow_mid
+ 79 216 255	glow
+168 230 255	glow_light
+122  26 126	magenta_dark
+214  59 208	magenta_mid
+255  95 224	magenta
+255 184 240	magenta_light
+ 46 106  30	acid_dark
+ 95 194  42	acid_mid
+155 255  60	acid
+122  15  34	ember_dark
+255  46  63	ember
+255 196 204	ember_light

@@ -386,3 +386,19 @@ The standard is in the "UI standard" and "Pixel fonts" sections of STYLE.md.
       the first bursting. No energy, lightning or machine imagery. Critique:
       glass_cannon first read as a ring holding a gem, so a crack now splits
       the wall and the core. `.pxo` written.
+
+## Group 7a: bioluminescent palette (2026-11-28)
+Direction: psychedelic bioluminescent enemies (research/bioluminescence-visuals.md).
+- [x] 15 new colours (26 -> 41): glow (5), magenta (4), acid (3), ember (3).
+      The prism comb-row ladder reuses existing colours (ember, amber_mid,
+      amber, acid, glow, glow_mid, violet, magenta), so it adds none.
+- [x] Checked with the tool's contrast rule (edge >= 2.3 vs BG): glow_deep
+      1.3, magenta_dark 1.9 and ember_dark 1.6 are interior-only; all others
+      are edge-safe. Every new colour is darker than ivory (glow_light lowered
+      from #D2F8FF to #A8E6FF, magenta_light and ember_light softened, and acid
+      has no light step), so player globs stay brightest.
+- [x] Keys: j-n glow, F-I magenta, A-C acid, R-T ember (art/src/_key.lua).
+- [x] Palette files regenerated (gpl, hex, 1x, swatch). Existing .pxo files
+      keep the 26-colour project palette; regenerated ones carry 41.
+- [x] STYLE.md: palette table, key list, and the "Bioluminescent enemies"
+      colour-as-signal rules.

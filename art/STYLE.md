@@ -24,6 +24,45 @@ From the repo root:
 - **Exit codes:** 0 means ok, 1 means validation failed (nothing is written),
   2 means the tool crashed.
 
+## Bioluminescent enemies (2026-11-28)
+
+The user's direction: a bit more psychedelic. Enemies are bioluminescent
+jellies and deep-sea animals with vibrant, colourful light: "a biopunk
+deep-sea eldritch version of cyberpunk light styles". The player's creatures
+stay the eldritch mint fish. Source: `research/bioluminescence-visuals.md`
+Part 2, and the reference photos in `art/reference/deep-sea/` (reference
+only, never traced).
+
+**Colour is a signal** (*real deep-sea light is nearly all blue-green, so
+the rare colours carry meaning*):
+- **Blue-green is home.** The `glow` ramp is the ambient light of
+  every enemy: rims, canals, pinwheels. It sits at 193-214 degrees, bluer
+  than the player's mint (141), so it never reads as friendly.
+- **Magenta, acid and ember are signals:**
+  - `magenta`: lures, wind-up telegraphs, elites.
+  - `acid`: toxic things and bombers, used sparingly and never next to the
+    player's mint (it shares mint_light's hue).
+  - `ember`: danger. Red means danger, and it is the only red light: use it
+    for aimed shots and their sources, never decoratively.
+- **Rainbow only on comb rows.** The `prism` ladder (ember, amber_mid,
+  amber, acid, glow, glow_mid, violet, magenta) travels along a
+  ctenophore's comb rows and appears nowhere else. It reuses existing
+  colours.
+- **The player stays brightest.** No glow colour is brighter than ivory.
+  The light steps were lowered from the research values so mint-and-ivory
+  player globs stay the brightest small things on screen. The engine's
+  additive halos should stay faint for the same reason (the research
+  suggests an alpha cap of about 0.35).
+- **Dark body, light as accent:** most of a body is dark or translucent
+  (coral_deep, glow_deep, panel), and the light sits in a few organs. The
+  edge rule still holds: glow_deep, magenta_dark and ember_dark are
+  interior-only.
+- **Light follows events:** it flashes on a hit, a wind-up, a spawn or a
+  death. A hit flash jumps the lit organs to their `_light` step for a
+  frame or two. It never whitens the whole sprite.
+- **One travelling light per sprite:** a rotating pinwheel, scrolling comb
+  rows or a flickering lure.
+
 ## Theme
 
 **Player family: the creatures.** Mint and ivory (with violet eyes and
@@ -234,7 +273,7 @@ relative to the pivot.
 `art/previews/mutations.png` shows each mutation at stage 1, the stage
 progressions, and fully mutated builds at 3x on BG.
 
-## Palette (26 colors, `art/palette.lua`)
+## Palette (41 colors, `art/palette.lua`)
 
 | Ramp | Dark to light |
 |---|---|
@@ -243,6 +282,11 @@ progressions, and fully mutated builds at 3x on BG.
 | coral (enemy) | `coral_deep #3D1A47`, `coral_dark #79264F`, `coral_mid #C63F5B`, `coral #FF847C`\*, `coral_light #FFC7A1` |
 | amber (enemy, rewards) | `amber_dark #94453B`, `amber_mid #D47F42`, `amber #F1C66A`\*, `amber_light #FDF0A6` |
 | violet (Cores, epic) | `violet_deep #2C2466`, `violet_dark #5A3FB0`, `violet #9D7FF2`, `violet_light #E9CCFA` |
+| glow (enemy light: home) | `glow_deep #0A2E5C`\*, `glow_dark #0F5A99`, `glow_mid #1FA0E6`, `glow #4FD8FF`, `glow_light #A8E6FF` |
+| magenta (signal: lures, wind-ups, elites) | `magenta_dark #7A1A7E`\*, `magenta_mid #D63BD0`, `magenta #FF5FE0`, `magenta_light #FFB8F0` |
+| acid (signal: toxic, bombers) | `acid_dark #2E6A1E`, `acid_mid #5FC22A`, `acid #9BFF3C` |
+| ember (signal: danger, the only red light) | `ember_dark #7A0F22`\*, `ember #FF2E3F`, `ember_light #FFC4CC` |
+| prism (comb rows only; shared colours) | `ember`, `amber_mid`, `amber`, `acid`, `glow`, `glow_mid`, `violet`, `magenta` |
 
 \* = anchor color from the original game.
 
@@ -258,7 +302,9 @@ Pixelblog 1; Saint11 Shading.*
 **Families:**
 - player = mint and ivory
 - enemy = coral and amber
-- violet only for Cores and the epic rarity (the one new accent hue)
+- violet only for Cores and the epic rarity, plus eyes and ink
+- glow, magenta, acid, ember = enemy light (bioluminescence; see
+  "Bioluminescent enemies")
 - steel/haze for neutral UI and metal
 - bone (the bonehelm's armour, bones in meat) = the neutral ramp: ivory lit
   edge, haze face, steel shadow, slate seams. Bone on an enemy always sits on
@@ -766,6 +812,10 @@ hand-editable. Each tool is run with
   - `f`-`i`: violet (deep, dark, violet, light)
   - `p`-`t`: coral (deep, dark, mid, coral, light)
   - `u`-`x`: amber (dark, mid, amber, light)
+  - `j`-`n`: glow (deep, dark, mid, glow, light)
+  - `F`-`I`: magenta (dark, mid, magenta, light), mirroring `f`-`i`
+  - `A`-`C`: acid (dark, mid, acid)
+  - `R`-`T`: ember (dark, ember, light), mirroring `r`-`t`
 - **Validation:**
   - rows have equal width and match `frameW`
   - frame row count matches `frameH`

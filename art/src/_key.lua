@@ -3,7 +3,7 @@
 -- One character = one named color from art/palette.lua; "." is transparent.
 -- Within each hue family a later character is a lighter step, so a grid can
 -- be read as a value map: digits are the neutral ramp, a-e mint, f-i violet,
--- p-t coral, u-x amber. A source may add or override entries in its own
+-- p-t coral, u-x amber; j-n glow, F-I magenta, A-C acid, R-T ember. A source may add or override entries in its own
 -- `key` table, but the shared key keeps every sprite speaking one language.
 
 return {
@@ -37,4 +37,25 @@ return {
     v = "amber_mid",
     w = "amber",
     x = "amber_light",
+
+    -- bioluminescence (2026-11-28): lower case continues the ramps (j-n glow,
+    -- after f-i violet); upper case mirrors a lower-case family
+    j = "glow_deep",
+    k = "glow_dark",
+    l = "glow_mid",
+    m = "glow",
+    n = "glow_light",
+
+    F = "magenta_dark",   -- F-I magenta, like f-i violet
+    G = "magenta_mid",
+    H = "magenta",
+    I = "magenta_light",
+
+    A = "acid_dark",      -- A-C acid
+    B = "acid_mid",
+    C = "acid",
+
+    R = "ember_dark",     -- R-T ember, like r-t coral
+    S = "ember",
+    T = "ember_light",
 }

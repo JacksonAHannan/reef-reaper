@@ -1,4 +1,5 @@
--- Orbit Defender palette (26 colors).
+-- Orbit Defender / Reef Reaper palette (41 colors: the original 26 plus the
+-- bioluminescent glow ramps added 2026-11-28 for the psychedelic enemies).
 --
 -- Source of truth for every sprite: art sources name these colors through the
 -- char key in art/src/_key.lua, and the build tool refuses any other color.
@@ -26,6 +27,14 @@ P.order = {
     "amber_dark", "amber_mid", "amber", "amber_light",
     -- violet: new accent for Cores and the epic rarity
     "violet_deep", "violet_dark", "violet", "violet_light",
+    -- bioluminescence (enemy light; see STYLE.md "Bioluminescent enemies").
+    -- glow is home (deep-sea cyan-blue, bluer than the player's mint);
+    -- magenta, acid and ember are signals; nothing here is brighter than
+    -- ivory, so the player's globs stay the brightest small things.
+    "glow_deep", "glow_dark", "glow_mid", "glow", "glow_light",
+    "magenta_dark", "magenta_mid", "magenta", "magenta_light",
+    "acid_dark", "acid_mid", "acid",
+    "ember_dark", "ember", "ember_light",
 }
 
 P.hex = {
@@ -59,6 +68,25 @@ P.hex = {
     violet_dark  = "#5A3FB0",
     violet       = "#9D7FF2",
     violet_light = "#E9CCFA",
+
+    glow_deep     = "#0A2E5C", -- interior only
+    glow_dark     = "#0F5A99",
+    glow_mid      = "#1FA0E6",
+    glow          = "#4FD8FF",
+    glow_light    = "#A8E6FF", -- lowered from the research's #D2F8FF to stay below ivory
+
+    magenta_dark  = "#7A1A7E", -- interior only
+    magenta_mid   = "#D63BD0",
+    magenta       = "#FF5FE0",
+    magenta_light = "#FFB8F0",
+
+    acid_dark     = "#2E6A1E",
+    acid_mid      = "#5FC22A",
+    acid          = "#9BFF3C", -- no lighter step: acid is already near ivory's brightness
+
+    ember_dark    = "#7A0F22", -- interior only
+    ember         = "#FF2E3F", -- the only red light: danger
+    ember_light   = "#FFC4CC",
 }
 
 P.ramps = {
@@ -67,6 +95,12 @@ P.ramps = {
     { name = "coral",  colors = { "coral_deep", "coral_dark", "coral_mid", "coral", "coral_light" } },
     { name = "amber",  colors = { "amber_dark", "amber_mid", "amber", "amber_light" } },
     { name = "violet", colors = { "violet_deep", "violet_dark", "violet", "violet_light" } },
+    { name = "glow",    colors = { "glow_deep", "glow_dark", "glow_mid", "glow", "glow_light" } },
+    { name = "magenta", colors = { "magenta_dark", "magenta_mid", "magenta", "magenta_light" } },
+    { name = "acid",    colors = { "acid_dark", "acid_mid", "acid" } },
+    { name = "ember",   colors = { "ember_dark", "ember", "ember_light" } },
+    -- prism: the comb-row hue ladder, all shared colours (no new entries)
+    { name = "prism",   colors = { "ember", "amber_mid", "amber", "acid", "glow", "glow_mid", "violet", "magenta" } },
 }
 
 return P
