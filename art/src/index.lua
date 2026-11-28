@@ -35,6 +35,7 @@ return {
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
     { name = "meat", tier = 1, group = "pickups" },
+    { name = "meat_chunks", tier = 1, group = "pickups" },
     { name = "chitin_shard", tier = 1, group = "pickups" },
 
     { name = "icons_upgrades", tier = 1, group = "ui" },

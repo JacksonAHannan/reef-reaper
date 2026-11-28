@@ -26,8 +26,10 @@ From the repo root:
 
 ## Theme
 
-**Player family: the Orbit Defense wing.** Clean mint-and-ivory craft: the
-Interceptor, the other ships, the Escort Drone, the deflector, player shots.
+**Player family: the creatures.** Mint and ivory (with violet eyes and
+veins): the four playable creatures, the Escort Drone (Lumen Remora), the
+chitin deflector, the acid shots and the inner jaw. They began as the Orbit
+Defense ships and were redrawn as creatures (see Player creatures below).
 
 **Enemy family: predator fish (Reef Reaper, 2026-11-28).** Since the fish
 cannibalism theme, the regular enemies are juvenile monstrous predators the
@@ -84,53 +86,61 @@ grown into acid artillery. They are still mint and ivory, so they read
 against the coral/amber reef; violet appears only as small eyes, ink and
 veins.
 
-### The Spitfin (Interceptor)
+### Eldritch creatures (2026-11-28)
 
-Built from a hull spec, `art/tool/drafting/specs/ship_interceptor.lua`:
-- **Maw:** a swollen acid gland with a glowing bead. It spits `shot_basic`
-  acid globs (round ivory-hot head, mint skin, a drip).
-- **Head:** violet eyes.
-- **Body:** translucent mint_deep flesh shows a glowing ivory core organ that
-  sits exactly in the 5x8 hitbox. The thing you protect is the thing you see.
-- **Fins and tail:** ribbed membrane fins with scalloped edges, and a segmented
-  larval tail with a three-lobed fan.
-- **Propulsion:** the `flame` layer is a bioluminescent siphon pulse from the
-  tail fan.
+The four creatures were redrawn so they no longer read as spaceships: dark,
+eldritch, predatory versions of the animals they come from. No aircraft
+wings, engines, cockpits or hull plating.
+- **Shared language:** dark translucent flesh (mint_deep inside, mint_dark
+  and mint_mid rims) over glowing organs (mint, mint_light, an ivory core
+  inside the 5x8 hitbox), ivory needle teeth, and the wrong number of violet
+  eyes.
+- **Generation:** each creature is one straight base pose in
+  `art/tool/drafting/specs/creature_<entity>.lua`. The `creaturegen` helper
+  derives every frame by shifting rows sideways (the body bends) and, for the
+  lunge, repeating rows (the body stretches). Sockets ride the same transform.
+  The old `ship_*.lua` specs are retired stubs that stop shipgen with an
+  error, so a stray shipgen run cannot overwrite these sources.
+- **Motion reads as swimming:**
+  - `idle` loops a body wave: the tail undulates, or the tentacles, or the
+    legs ripple on the isopod.
+  - `bank_left` leans the head into the turn while the tail swings out.
+  - `dash_left` is the lunge: the head reaches 1-2 px forward, the body
+    stretches 1-3 rows and leans hard, held 67 ms; then a 103 ms settle.
+  - `flame` is no engine: a bubble wake shed by the tail, drawn under bank
+    and dash. It stays because the asset test requires `interceptor.flame`.
+- **Contract:** entity and animation names are kept. Every creature now uses
+  the simulation's 5x8 hitbox, centred horizontally in an odd-width frame, so
+  mirroring keeps the body on its anchor. The pivot is the core organ.
 
-### How it differs from the archetype reference
+| Entity | Species | Body plan | Frame | Pivot | Hitbox |
+|---|---|---|---|---|---|
+| `interceptor` | Spitfin | larval predatory fish: a gaping ring of needle teeth around a mint_light acid glow, six violet eyes, paddle pectorals and gill frills, a long finfold tail | 21x27 | 10,9 | 8,5 5x8 |
+| `lancer` | Harpoon Eel | dark eel behind a barbed bone harpoon grown from the skull; three eyes, jaw needles, glowing organs down a ribbon-finned body | 19x34 | 9,15 | 7,11 5x8 |
+| `hornet` | Glass Medusa | predatory jellyfish, bell first: a gut glowing through the bell, a rim of violet eyes and ivory stinging hooks, beaded stinging tentacles | 21x26 | 10,5 | 8,2 5x8 |
+| `bulwark` | Deepshell | giant isopod: four violet eyes, needle mouthparts, dark chitin tergites with glowing joints, four pairs of hooked legs, a forked tail fan | 19x27 | 9,10 | 7,5 5x8 |
+| `escort_drone` | Lumen Remora | small symbiote fish with a glowing spitter (unchanged) | 9x9 | 4,4 | 2,2 5x5 |
 
-The reference is "abyssal bio-artillery horror". None of its features carry
-over:
+The Spitfin's reference creature stays an archetype only: no legs, no tongue,
+no purple void spikes, no likeness.
 
-| Reference feature | Here instead |
-|---|---|
-| Squat body on spindly legs | No legs at all: fins, a membrane tail, a ray-like swimmer |
-| Gaping tongue-mouth | A small gland bead; the mouth never opens |
-| Purple void spikes | Mint flesh, with violet only as 2-3 px accents |
-
-The name and likeness are not used.
-
-**Critique record:** v1's single barb pixels and needle maw read as an insect
-(legs, stinger), so they were removed.
-
-### Species (entity names unchanged)
-
-| Entity | Species | Body plan |
-|---|---|---|
-| `interceptor` | Spitfin | finned acid larva, all-rounder |
-| `lancer` | Harpoon Eel | long eel with a barbed harpoon proboscis (piercing) and a fish tail |
-| `hornet` | Glass Medusa | wide translucent bell with three spitting nozzles (spread) and trailing tentacles |
-| `bulwark` | Deepshell | armoured abyssal isopod: chitin plate pods, heavy acid gland, twin siphon fans |
-| `escort_drone` | Lumen Remora | small symbiote fish with a glowing spitter |
-
-Frames, pivots, hitboxes and animation names are unchanged for all of them.
+**Critique record:**
+- The first Spitfin had separate fin spikes on its body and tail, which read
+  as legs; now its fins are solid paddles and the tail has a continuous
+  finfold.
+- The first eel read as a sword: the harpoon plus a sideways row of teeth
+  made a crossguard. Then a bright, unbroken nerve line read as a feather
+  quill. Now its head is broad and its organs are separate glows.
+- The medusa's first tentacles read as a comb, so their lengths now vary.
+- The isopod's first legs were ivory dots that read as studs; now they are
+  hooks.
 
 ### Sockets (mutation attachment points)
 
 `meta.sockets[anim][frame] = { name = {x, y} }` for `idle`, `bank_left` and
 `dash_left`, in frame pixels:
-- **Generation:** `shipgen` derives socket positions with every bank and dash
-  frame.
+- **Generation:** `creaturegen` moves each socket with its row's sideways
+  shift (and the lunge's stretch), in every frame.
 - **Right side:** the engine mirrors x for right-facing frames and swaps
   `_l`/`_r`.
 - **Validation:** the build checks positions are inside the frame, that each
@@ -148,13 +158,15 @@ Idle positions:
 
 | Socket | Interceptor | Lancer | Hornet | Bulwark |
 |---|---|---|---|---|
-| maw | 11,0 | 9,0 | 12,0 | 12,0 |
-| crest | 11,3 | 9,4 | 12,2 | 12,2 |
-| core | 11,7 | 9,8 | 12,4 | 12,5 |
-| spine_l / spine_r | 8,4 / 14,4 | 7,6 / 11,6 | 8,2 / 16,2 | 7,4 / 17,4 |
-| gill_l / gill_r | 8,8 / 14,8 | 5,9 / 13,9 | 5,4 / 19,4 | 6,9 / 18,9 |
-| fin_l / fin_r | 6,9 / 16,9 | 7,15 / 11,15 | 8,7 / 16,7 | 8,13 / 16,13 |
-| tail | 11,13 | 9,16 | 12,9 | 12,13 |
+| maw | 10,2 (the toothed maw) | 9,3 (harpoon tip) | 10,1 (bell apex) | 9,5 (mouthparts) |
+| crest | 10,4 | 9,10 | 10,2 | 9,3 |
+| core | 10,9 | 9,15 | 10,5 | 9,10 |
+| spine_l / spine_r | 7,6 / 13,6 | 7,14 / 11,14 | 7,3 / 13,3 | 6,7 / 12,7 |
+| gill_l / gill_r | 6,10 / 14,10 | 6,13 / 12,13 | 5,6 / 15,6 | 5,10 / 13,10 |
+| fin_l / fin_r | 4,10 / 16,10 (paddles) | 6,20 / 14,20 (finfold) | 5,8 / 15,8 (bell rim) | 4,12 / 14,12 (legs) |
+| tail | 11,15 (mid-tail) | 9,25 | 10,10 (tentacle root) | 9,17 (tail fan) |
+
+(Idle frame 1; the tail moves with the wave in the other frames.)
 
 ### Mutations (`mut_<upgrade>`)
 
@@ -347,22 +359,24 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 - **Follow-through and overlap:** parts move on their own clocks.
   - The Drone's fins flare as its jaws snap.
   - The Mothership's whip tail ripples while its tip light pulses.
-  - The ship flame is a separate layer that keeps flickering through banks.
+  - The creature's bubble wake is a separate layer on its own clock under
+    bank and dash.
   - Bosses are built from independently animated parts.
   *Cooper: "all elements ... start or arrive at the same time" is the junior
   mistake.*
-- **Smears:** one smear frame per fast move. The dash smear is 50 ms: the hull
-  plus light-to-dark trails, followed by a shorter settle frame (80 ms).
-  *Slynyrd 9; Wikipedia Smear frame; Saint11 Motion Blur.*
+- **Smears:** one smear frame per fast move. *Slynyrd 9; Wikipedia Smear
+  frame; Saint11 Motion Blur.* The creatures' dash is now a lunge instead: an
+  elongated in-between (the body stretches and leans) held 67 ms, then a
+  103 ms settle. The trail rules below are kept for effects and for any future
+  smear.
   - **Clusters over lines:** the trail is one contiguous streak. It is drawn
     behind every row's trailing edge with no rows skipped, so its outline
     follows the ship's outline (an elongated in-between, not tines).
   - It starts a ramp step darker than the hull and darkens with distance,
     because darker colours read as fading.
   - Interior gaps in the hull stay open, so the ship's structure still reads.
-  - Lancer and Hornet use this rule (`smear = "stretch"` in `shipgen`). The
-    Interceptor's smear is hand-drawn; the Bulwark keeps its original row
-    trails, which read as one block on its square hull.
+  - The ship-era Lancer and Hornet used this rule (`smear = "stretch"` in
+    the retired `shipgen`).
 - **Effects ease out:** each frame is held longer than the one before. Fire is
   fast and smoke is slow.
   - Small explosion: 40, 50, 70, 90, 110, 140.
@@ -386,8 +400,8 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
     This keeps the set consistent and the overhead lighting valid.
 - **Mirroring:** `bank_left` and `dash_left` mirror for right. The Mothership
   mirrors to fly right.
-- **Layers:** the ship's `flame` row is drawn under `bank_left` (hull-only).
-  `idle` is the flame composited with the level hull.
+- **Layers:** a creature's `flame` (its bubble wake) is drawn under
+  `bank_left` and `dash_left` only; `idle` carries no wake.
 - **Plated and Sniper** never fly. They appear through `warp_in`; draw the
   enemy from its last frame on.
 - **No text** inside sprites.
@@ -396,7 +410,7 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 
 | Kind | Size (art px) |
 |---|---|
-| Interceptor | hull 15x14 in a 23x19 frame (flame below, dash width) |
+| Creatures | Spitfin 21x27, Harpoon Eel 19x34, Glass Medusa 21x26, Deepshell 19x27 (room to bend, lunge and shed a wake); hitbox 5x8 |
 | Drone, Diver, Sniper | 15x15 frames, bodies about 11-13 wide |
 | Plated | 15x13 |
 | Mothership | 24x10 |
@@ -464,7 +478,24 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 - **Meat** (`meat`, anim `tumble`): replaces the scrap nut as the kill drop.
   A torn raw chunk (coral_mid flesh, a coral_light fat streak, coral_dark
   fibres) with a bone end. It turns 90° per frame while the rim light is
-  recomputed, so the light stays upper-left. `scrap` stays in the build.
+  recomputed, so the light stays upper-left. `scrap` stays in the build. It
+  is now only the fallback for `meat_chunks`.
+- **Meat chunks** (`meat_chunks`): what a kill actually drops, a piece torn
+  off that fish. The user found the tumbling `meat` too cartoony.
+  - One animation per enemy type (`drone`, `diver`, `plated`, `sniper`,
+    `mothership`). Its 3 frames are static variants labelled with `names`,
+    not durations: the game keeps one per piece and never cycles them.
+  - Each keeps its species' tell:
+    - gnasher: jaw arc, corner fang, eye flank;
+    - lancer: beak, blade fin, ridge eye;
+    - bonehelm: plate shard, eye socket, cracked shard;
+    - lanternmaw: severed lure, fang, jowl;
+    - gulper: pouch strip, tail tip, belly flap.
+  - Raw, not cute: coral_dark and coral_deep wet interiors, torn rims in
+    coral_mid and amber_dark (the darkest reds that pass the edge rule), at
+    most a pixel or two of coral as a wet glint, no coral_light shine.
+    Silhouettes are ragged.
+  - 9x9 frame, pivot (4,4), no hitbox, so the game draws it at the centre.
 - **Chitin shard** (`chitin_shard`, anim `pulse`): restores one chitin layer.
   A domed, bevelled mint plate with a chipped corner; an ivory glint sweeps
   across it and the rim flares at the peak. Mint because it is the player's
@@ -503,13 +534,9 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 
 ## Other Tier 2 conventions
 
-- **Lancer, Hornet, Bulwark:**
-  - Hulls are hand-drawn, each with its own silhouette: a long spear, a wide
-    gull frame with open gaps, and a square armored block.
-  - `bank_left` and `dash_left` are derived by one shared rule
-    (`art/tool/drafting/shipgen`), so all four ships bank the same way. The
-    dash smear uses the contiguous-streak rule for Lancer and Hornet (see
-    Smears above).
+- **Lancer, Hornet, Bulwark:** creatures, generated with the Spitfin by
+  `creaturegen` (see Player creatures), so all four swim, turn and lunge by
+  one shared rule.
 - **Splitter and mini:** headings are generated by rotating the shape
   description (lobe centres, cilia vectors) before rasterizing, so no rotated
   pixels are involved. Amber body with coral nuclei, so it is never confused
@@ -555,16 +582,17 @@ hand-editable. Each tool is run with
 | `mirror` | exact reflections: WSW from SSW, symmetric SW |
 | `fx` | shape compositor for effects |
 | `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini); shapes include `ball`, `disc`, `ellipse`, `poly`, `ring`, `ray`, `dot`, `cut` |
-| `shipgen` | derives ship frames; spec options `smear = "stretch"` and `flameParticles` |
+| `shipgen` | retired for the four creatures: their `ship_*.lua` specs are stubs that stop it with an error |
+| `creaturegen` | derives creature frames (idle wave, bank lean, dash lunge) and sockets from one base pose; specs `creature_<entity>.lua` |
 | `fontgen` | builds the glyph strip |
 
 - **Specs** live in `art/tool/drafting/specs/`.
 - **Reproducible:** `fxsrc` on `specs/boss_bloom.lua` reproduces
   `art/src/boss_bloom.lua` byte for byte. The same holds for
-  `specs/splitter.lua` with sub-spec `splitter`, and for `shipgen` on
-  `specs/ship_bulwark.lua`.
+  `specs/splitter.lua` with sub-spec `splitter`, and for `creaturegen` on
+  each `specs/creature_<entity>.lua`.
 - **Hand edits take priority:** treat `art/src` as the master copy;
-  regenerating from a spec overwrites any hand edit. (The Hornet's flame `particles` flag, once a hand edit, now comes from its spec. `boss_tidemother`, `lancer` and `hornet` were regenerated in the polish pass and match their specs byte for byte.)
+  regenerating from a spec overwrites any hand edit. (`boss_tidemother` was regenerated in the polish pass and matches its spec byte for byte. The four creatures are generated by `creaturegen`, so edit their specs, not `art/src`.)
 
 ## Source format
 
@@ -674,7 +702,8 @@ If the tool can't be used, it still works through the bridge:
   (symmetric) light instead of upper-left. The brief asks for nearly flat,
   symmetric shading under rotation, so this is in its spirit. Static sprites
   keep upper-left light.
-- **Interceptor frame:** 23x19, wider and taller than the 15x15 hull, to hold
-  the flame and the dash smear in the same sheet.
+- **Creature frames:** taller than the bodies and wider than their widest
+  bend, to hold the bank lean, the lunge stretch and the wake in one sheet.
+  The ship-era 23x19 frame is gone.
 - **Sniper bolt:** has 4 heading frames like the flyers, because aimed shots go
   in any direction.

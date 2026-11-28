@@ -230,3 +230,48 @@ Critique log (scratch review sheets; each was a real first draft):
 
 Contract note for the game: the inner jaw's gape centre is about 9 art px
 (27 screen px) above its pivot. The devour area may want that offset.
+
+## Meat chunks and eldritch creatures (2026-11-28, after play feedback)
+User feedback: the tumbling meat looked cartoony and should be pieces of the
+fish that were killed, and the creatures still read as spaceships.
+- [x] `meat_chunks` 9x9, pivot (4,4), no hitbox: animations `drone`, `diver`,
+      `plated`, `sniper`, `mothership`, each 3 static variants named in
+      `names` (no durations; the game picks one per piece). Raw, dark and
+      ragged; each piece keeps its species' tell. Checked at 3x on every
+      depth. `meat` is kept as the fallback.
+- [x] The four creatures were redrawn as eldritch animals: Spitfin = larval
+      predatory fish, Harpoon Eel, Glass Medusa (predatory jellyfish),
+      Deepshell (giant isopod). No wings, engines, cockpits or hull plating.
+      Designs are in STYLE.md.
+      - New helper `art/tool/drafting/creaturegen` builds idle (body wave),
+        bank_left (lean), dash_left (lunge stretch, 67/103 ms) and a `flame`
+        bubble wake. Sockets are derived from one base pose per creature in
+        `specs/creature_<entity>.lua`; all four reproduce byte for byte.
+      - shipgen is retired for these four: `specs/ship_interceptor.lua`,
+        `ship_lancer.lua`, `ship_hornet.lua` and `ship_bulwark.lua` are stubs
+        that raise an error, so shipgen stops before writing (tested).
+      - `flame` is kept, as a wake, because `tests/test_assets.lua` requires
+        `interceptor.flame`.
+- [x] Contract changes (entity and animation names unchanged; 5x8 hitbox,
+      centred horizontally, so mirroring stays on the anchor):
+
+| Entity | Frame (was) | Pivot (was) | Hitbox (was) |
+|---|---|---|---|
+| interceptor | 21x27 (23x19) | 10,9 (11,7) | 8,5 5x8 (9,3 5x8) |
+| lancer | 19x34 (19x22) | 9,15 (9,8) | 7,11 5x8 (8,4 3x9) |
+| hornet | 21x26 (25x15) | 10,5 (12,5) | 8,2 5x8 (10,2 5x6) |
+| bulwark | 19x27 (25x19) | 9,10 (12,7) | 7,5 5x8 (9,3 7x9) |
+
+      Frame counts and durations: idle 3 (now slower body waves), bank_left 2
+      (70/90), dash_left 2 (67/103), flame 3. The other three creatures'
+      hitboxes now match the simulation's 15x24 px, as the brief asked.
+- [x] All 17 mutations at every stage composed on all four creatures in
+      idle, bank_left and dash_left (scratch sheets that mirror
+      `Sprites.attach`); every one lands on a sensible part of each body.
+      Two still read off-theme: `thrusters` stages 2-3 (broad side
+      membranes) read as wings on all four, and `twin_cannons` stage 3
+      reads as horns on the Glass Medusa. Candidates for a mutation pass.
+- [x] `.pxo` written for interceptor, lancer, hornet, bulwark and
+      meat_chunks; all read back with identical grids and durations.
+- [ ] The mutation spec (`specs/mutations.lua`) still lags `art/src` for the
+      8 hand-drawn stage 2-3 sets (unchanged by this pass).
