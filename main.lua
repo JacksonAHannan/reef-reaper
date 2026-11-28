@@ -14,6 +14,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
 local Boss = require("boss")
+local Save = require("save")
 local Settings = require("settings")
 local Swim = require("swim")
 local Sound = require("sound")
@@ -451,10 +452,12 @@ local function handleEvent(e)
         Sound.play("warp")
         Effects.spawn(x, y, 16, MINT, 200, 2)
     elseif kind == "victory" then
+        fx.bankRun()
         Sound.play("wave")
         Effects.gore(x, y, 4)
         Effects.spawn(x, y, 24, MINT, 220, 3)
     elseif kind == "gameover" then
+        fx.bankRun()
         Sound.motherActive = false
         Sound.stopHum()
         Sound.play("gameover")
@@ -703,6 +706,23 @@ end
 
 function ui.saveSettings()
     pcall(love.filesystem.write, Settings.FILE, Settings.serialize(settings))
+end
+
+-- The profile (save.lua): Cores and records, kept between runs.
+function ui.loadProfile()
+    local ok, p = pcall(Save.load, love.filesystem)
+    ui.profile = ok and p or Save.defaults()
+end
+
+-- Bank a finished run once (on its gameover or victory event) and keep what
+-- it earned for the summary. On fx, not ui: handleEvent, which calls it, is
+-- defined above ui.
+function fx.bankRun()
+    if not (game and game.run) or ui.bankedRun == game.run then return end
+    ui.bankedRun = game.run
+    local earned, beat = Save.record(ui.profile, game.run, game.score, game.creatureId)
+    ui.payout = { earned = earned, beat = beat }
+    pcall(Save.write, love.filesystem, ui.profile)
 end
 
 function ui.has(name, anim)
@@ -2288,6 +2308,11 @@ local function drawTitle(state)
     end
     love.graphics.setFont(fonts.small)
     ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 8, VIEW_W, "center", IVORY, 0.8)
+    local prof = ui.profile
+    if prof and prof.runs > 0 then
+        ui.shadowPrintf(string.format("CORES %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
+            prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
+    end
 
     local w = 640
     local x, y = (VIEW_W - w) / 2, top + 40
@@ -2483,15 +2508,19 @@ local function drawSummaryBody(state, x, y, w, h)
     k = 1 - (1 - k) ^ 3
     local function up(n) return math.floor((n or 0) * k + 0.5) end
     local depth = Waves.SECTORS[Waves.sector(state.wave)] or "shallows"
+    local pay = (ui.bankedRun == run and ui.payout) or { earned = 0, beat = {} }
+    local beat = pay.beat
     local rows = {
-        { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE) },
+        { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
         { "DEPTH REACHED", depth:upper() },
-        { "TIME", formatTime(run.time) },
-        { "FISH EATEN", string.format("%d  (%d BITTEN)", up(run.kills), up(run.bites)) },
-        { "BEST CHAIN", tostring(up(run.bestChain)) },
+        { "TIME", formatTime(run.time), beat.winTime },
+        { "FISH EATEN", string.format("%d  (%d BITTEN)", up(run.kills), up(run.bites)), beat.kills },
+        { "BEST CHAIN", tostring(up(run.bestChain)), beat.chain },
         { "MEAT EATEN", tostring(up(state.meat)) },
         { "LEVEL REACHED", tostring(state.level or 1) },
-        { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))) },
+        { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
+        { "CORES EARNED", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
+          nil, AMBER },
     }
     local labelDrop = fonts.pixel and 6 or 2          -- small caps on the caps font's baseline
     for i, r in ipairs(rows) do
@@ -2499,8 +2528,13 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.66))
         love.graphics.print(r[1], x + 70, ry + labelDrop)
+        if r[3] then
+            -- A new record: tagged in the margin, its value in amber.
+            love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+            love.graphics.printf("NEW", x + 16, ry + labelDrop, 48, "right")
+        end
         love.graphics.setFont(fonts.hud)
-        love.graphics.setColor(tint(IVORY, 1))
+        love.graphics.setColor(tint(r[4] or (r[3] and AMBER) or IVORY, 1))
         love.graphics.printf(r[2], x + 70, ry, w - 140, "right")
     end
 
@@ -2521,8 +2555,8 @@ end
 local function drawSummary(state)
     local won = state.mode == "victory"
     ui.backdrop(won and "victory" or "death", 0.9)
-    local w, h = 600, 612
-    local x, y = (VIEW_W - w) / 2, 54
+    local w, h = 600, 640
+    local x, y = (VIEW_W - w) / 2, 40
     ui.layer("summary", x, y, w, h, function() drawSummaryBody(state, x, y, w, h) end, nil, nil, nil,
         0, ui.pop(ui.modeT0), 0, 0.6)
 end
@@ -3216,6 +3250,7 @@ function love.load()
     end
     buildFonts()
     ui.loadSettings()
+    ui.loadProfile()
 
     -- A controller already plugged in sets the prompts from the start.
     if love.joystick then

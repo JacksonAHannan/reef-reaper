@@ -1,0 +1,104 @@
+-- The profile (save.lua): parsing, payout, records and the backup.
+local Save = require("save")
+
+-- An in-memory stand-in for love.filesystem.
+local function memfs(files)
+    files = files or {}
+    return {
+        files = files,
+        getInfo = function(name) return files[name] and { type = "file" } or nil end,
+        read = function(name) return files[name] end,
+        write = function(name, text) files[name] = text; return true end,
+    }
+end
+
+local function run(t)
+    t = t or {}
+    return { wavesCleared = t.waves or 0, bosses = t.bosses or 0, kills = t.kills or 0,
+        bestChain = t.chain or 0, time = t.time or 100, result = t.result or "dead" }
+end
+
+return {
+    ["a profile survives a write and a load"] = function(t)
+        local p = Save.defaults()
+        Save.record(p, run({ waves = 5, bosses = 1, kills = 120, chain = 22 }), 4321, "moray")
+        local fs = memfs()
+        t.ok(Save.write(fs, p))
+        local q, from = Save.load(fs)
+        t.eq(from, Save.FILE)
+        t.eq(Save.serialize(q), Save.serialize(p), "identical")
+        t.eq(q.creature.moray.bestWave, 5)
+        t.eq(q.best.score, 4321)
+    end,
+
+    ["the payout counts waves, bosses, every 25 fish and a win"] = function(t)
+        t.eq(Save.payout(run()), 0)
+        t.eq(Save.payout(run({ waves = 3, kills = 49 })), 3 * Save.CORES_PER_WAVE + 1)
+        t.eq(Save.payout(run({ waves = 12, bosses = 3, kills = 500, result = "won" })),
+            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 20 + Save.CORES_FOR_WIN)
+    end,
+
+    ["a run banks its cores and counts, and reports the records it beat"] = function(t)
+        local p = Save.defaults()
+        local earned, beat = Save.record(p, run({ waves = 4, kills = 60, chain = 10 }), 1000, "spitfin")
+        t.eq(earned, Save.payout(run({ waves = 4, kills = 60 })))
+        t.eq(p.cores, earned); t.eq(p.coresEarned, earned); t.eq(p.runs, 1); t.eq(p.wins, 0)
+        t.ok(beat.wave and beat.score and beat.chain and beat.kills, "all new")
+        local _, beat2 = Save.record(p, run({ waves = 2, kills = 80, chain = 3 }), 500, "spitfin")
+        t.ok(not beat2.wave and not beat2.score and not beat2.chain, "worse runs beat nothing")
+        t.ok(beat2.kills, "but more fish is a record")
+        t.eq(p.best.wave, 4); t.eq(p.runs, 2)
+        t.eq(p.creature.spitfin.runs, 2); t.eq(p.creature.spitfin.bestWave, 4)
+    end,
+
+    ["the fastest win is kept"] = function(t)
+        local p = Save.defaults()
+        local _, a = Save.record(p, run({ waves = 12, result = "won", time = 1300 }), 0)
+        t.ok(a.winTime); t.eq(p.best.winTime, 1300); t.eq(p.wins, 1)
+        local _, b = Save.record(p, run({ waves = 12, result = "won", time = 1400 }), 0)
+        t.ok(not b.winTime); t.eq(p.best.winTime, 1300)
+        Save.record(p, run({ waves = 12, result = "won", time = 1200 }), 0)
+        t.eq(p.best.winTime, 1200)
+    end,
+
+    ["a damaged or hostile file never breaks the profile"] = function(t)
+        local p, valid = Save.parse("version = 1\ncores = 40\ncores = banana\nruns = -3\nwins = 1e999\n"
+            .. "best.wave = 6\nbest.nope = 9\nos.exit = 1\ncreature.moray.wins = 2\ncreature.x.y.z = 1\n"
+            .. "garbage line\n")
+        t.ok(valid)
+        t.eq(p.cores, 40); t.eq(p.runs, 0, "negative skipped"); t.eq(p.wins, 0, "infinite skipped")
+        t.eq(p.best.wave, 6); t.eq(p.best.nope, nil); t.eq(p.os, nil)
+        t.eq(p.creature.moray.wins, 2)
+        local _, ok = Save.parse("not a profile")
+        t.ok(not ok)
+    end,
+
+    ["a write keeps the last good file as the backup, and a load falls back to it"] = function(t)
+        local fs = memfs()
+        local p = Save.defaults()
+        p.cores = 10
+        Save.write(fs, p)
+        p.cores = 25
+        Save.write(fs, p)
+        t.eq(Save.parse(fs.files[Save.BACKUP]).cores, 10, "the previous file")
+        fs.files[Save.FILE] = "\0\0 torn write"
+        local q, from = Save.load(fs)
+        t.eq(from, Save.BACKUP)
+        t.eq(q.cores, 10)
+        local r, none = Save.load(memfs())
+        t.eq(none, nil); t.eq(r.cores, 0, "a new profile")
+    end,
+
+    ["a torn main file is not copied over a good backup"] = function(t)
+        local fs = memfs()
+        local p = Save.defaults()
+        p.cores = 7
+        Save.write(fs, p)
+        Save.write(fs, p)                 -- backup now holds cores 7
+        fs.files[Save.FILE] = "torn"
+        p.cores = 9
+        Save.write(fs, p)
+        t.eq(Save.parse(fs.files[Save.BACKUP]).cores, 7, "the good backup is kept")
+        t.eq(Save.parse(fs.files[Save.FILE]).cores, 9)
+    end,
+}

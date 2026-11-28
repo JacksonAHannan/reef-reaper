@@ -472,8 +472,13 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 - [ ] The designed extras above, once the core fights are playtested.
 
 ### Phase 5: Meta-progression
-- [ ] `save.lua`
-- [ ] Cores payout (progress + scrap conversion)
+- [x] `save.lua` (2026-11-28): the profile holds Cores, run and win counts, bosses beaten, records (best wave, score, chain, fish eaten, fastest win) and per-creature runs, wins and best wave.
+  - **Format:** `profile.txt` of "key = value" number lines, parsed and never loaded as Lua, so a file cannot run code. Unknown keys and bad values are skipped.
+  - **Safety:** each write first copies the last good file to `profile.bak`, and loading falls back to it.
+  - **Structure:** pure except `Save.load` and `Save.write`, which take the filesystem (tests pass an in-memory one). Tests: `tests/test_save.lua`.
+- [x] Cores payout (2026-11-28): 2 per cleared wave, 8 per boss, 1 per 25 fish and 20 for a win. These are estimates, to price once the Workshop exists.
+  - **Dropped:** the planned scrap conversion, since scrap became meat (experience).
+  - **On screen:** banked at game over or victory. The summary shows the Cores earned and held, and tags each new record "NEW" in amber; the title shows Cores, best wave, runs and wins.
 - [ ] Workshop (finite) + prestige reset
 - [ ] Ships with their own weapons and exclusive upgrades
 - [ ] Armory unlocks; records

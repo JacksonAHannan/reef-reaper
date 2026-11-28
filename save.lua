@@ -1,0 +1,160 @@
+-- Reef Reaper -- the profile: Cores, run counts and records (Phase 5).
+-- Pure Lua except Save.load and Save.write, which take a filesystem
+-- (love.filesystem, or a stand-in in the tests), so game.lua stays free of
+-- LOVE calls (PLAN.md, "Saving").
+--
+-- The file is "key = value" lines of numbers; a dotted key nests
+-- (best.wave = 7, creature.moray.wins = 1). It is parsed, never loaded as
+-- Lua, so a save file cannot run code. Unknown keys and bad values are
+-- skipped, so an older or damaged file never breaks the game. Every write
+-- first copies the last good file to a backup, and loading falls back to the
+-- backup when the main file is missing or unreadable.
+
+local Save = {}
+Save.VERSION = 1
+Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
+
+-- Cores by progress (PLAN.md, "Failed-run payout"): each cleared wave, each
+-- beaten boss, every KILLS_PER_CORE fish eaten, and a win. Estimates, to
+-- balance once the Workshop gives Cores a price. (The scrap conversion in
+-- the original plan has no counterpart now that meat is experience.)
+Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
+
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses" }
+local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
+local PER_CREATURE = { "runs", "wins", "bestWave" }
+
+local function set(list)
+    local s = {}
+    for _, k in ipairs(list) do s[k] = true end
+    return s
+end
+local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
+
+function Save.defaults()
+    local p = { best = {}, creature = {} }
+    for _, k in ipairs(TOP) do p[k] = 0 end
+    for _, k in ipairs(BEST) do p.best[k] = 0 end
+    p.version = Save.VERSION
+    return p
+end
+
+local function creatureEntry(p, id)
+    local c = p.creature[id]
+    if not c then
+        c = {}
+        for _, k in ipairs(PER_CREATURE) do c[k] = 0 end
+        p.creature[id] = c
+    end
+    return c
+end
+
+-- Parse a profile. Returns the profile and whether the text looked like a
+-- profile at all (it names a version).
+function Save.parse(text)
+    local p = Save.defaults()
+    local valid = false
+    for line in (text or ""):gmatch("[^\r\n]+") do
+        local key, v = line:match("^%s*([%w_%.]+)%s*=%s*(%S+)%s*$")
+        local n = tonumber(v)
+        -- Numbers only, finite and not negative.
+        if key and n and n == n and n >= 0 and n < math.huge then
+            local a, b, c = key:match("^([%w_]+)%.?([%w_]*)%.?([%w_]*)$")
+            if a and b == "" and TOP_SET[a] then
+                p[a] = n
+                if a == "version" then valid = true end
+            elseif a == "best" and BEST_SET[b] and c == "" then
+                p.best[b] = n
+            elseif a == "creature" and b ~= "" and CREATURE_SET[c] then
+                creatureEntry(p, b)[c] = n
+            end
+        end
+    end
+    return p, valid
+end
+
+local function num(n)
+    if n == math.floor(n) then return string.format("%d", n) end
+    return string.format("%.3f", n)
+end
+
+function Save.serialize(p)
+    local out = {}
+    for _, k in ipairs(TOP) do out[#out + 1] = k .. " = " .. num(k == "version" and Save.VERSION or (p[k] or 0)) end
+    for _, k in ipairs(BEST) do out[#out + 1] = "best." .. k .. " = " .. num(p.best[k] or 0) end
+    local ids = {}
+    for id in pairs(p.creature) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        for _, k in ipairs(PER_CREATURE) do
+            out[#out + 1] = "creature." .. id .. "." .. k .. " = " .. num(p.creature[id][k] or 0)
+        end
+    end
+    return table.concat(out, "\n") .. "\n"
+end
+
+-- The Cores a finished run earns.
+function Save.payout(run)
+    return (run.wavesCleared or 0) * Save.CORES_PER_WAVE
+        + (run.bosses or 0) * Save.CORES_PER_BOSS
+        + math.floor((run.kills or 0) / Save.KILLS_PER_CORE)
+        + ((run.result == "won") and Save.CORES_FOR_WIN or 0)
+end
+
+-- Bank a finished run into the profile: Cores, counts, records. Returns the
+-- Cores earned and the records it beat ({ wave = true, ... }).
+function Save.record(p, run, score, creatureId)
+    local earned = Save.payout(run)
+    local won = run.result == "won"
+    p.cores = p.cores + earned
+    p.coresEarned = p.coresEarned + earned
+    p.runs = p.runs + 1
+    p.bosses = p.bosses + (run.bosses or 0)
+    if won then p.wins = p.wins + 1 end
+
+    local beat = {}
+    local function higher(key, v)
+        if (v or 0) > p.best[key] then p.best[key], beat[key] = v, true end
+    end
+    higher("wave", run.wavesCleared)
+    higher("score", math.floor(score or 0))
+    higher("chain", run.bestChain)
+    higher("kills", run.kills)
+    if won and (p.best.winTime == 0 or run.time < p.best.winTime) then
+        p.best.winTime, beat.winTime = run.time, true
+    end
+
+    if creatureId then
+        local c = creatureEntry(p, creatureId)
+        c.runs = c.runs + 1
+        if won then c.wins = c.wins + 1 end
+        if (run.wavesCleared or 0) > c.bestWave then c.bestWave = run.wavesCleared end
+    end
+    return earned, beat
+end
+
+-- Load from fs (love.filesystem's read/getInfo): the main file, else the
+-- backup, else a new profile.
+function Save.load(fs)
+    for _, name in ipairs({ Save.FILE, Save.BACKUP }) do
+        if fs.getInfo(name) then
+            local text = fs.read(name)
+            local p, valid = Save.parse(text)
+            if valid then return p, name end
+        end
+    end
+    return Save.defaults(), nil
+end
+
+-- Write to fs, first keeping the last good file as the backup. Returns
+-- whether the write succeeded.
+function Save.write(fs, p)
+    if fs.getInfo(Save.FILE) then
+        local old = fs.read(Save.FILE)
+        local _, valid = Save.parse(old)
+        if valid then fs.write(Save.BACKUP, old) end
+    end
+    return fs.write(Save.FILE, Save.serialize(p)) and true or false
+end
+
+return Save
