@@ -311,6 +311,20 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Draft cards spring in staggered (ease-out-back), lift and pulse on focus with a tick, and burst blood when picked (bigger for an evolution).
 - [x] Guard: `main.lua` hit Lua's limit of 200 locals in a chunk (the game would not start). Feel, camera and afterimage state now live in one `fx` table (186 locals), and a new test compiles the game's scripts. Tests: 142.
 - [x] Twin Maws and Spore Sacs multiply (user request): every maw spits the whole fan, so 2 maws with a 3-way fan spit 6, and Twin Maws V with Spore Sacs V spits 28 per volley.
+- [x] **Optimization pass (2026-11-28, user request: keep it lean for growing scope).**
+  - **Method.** A frame benchmark (scratchpad, not in the repo) runs the real `main.lua` at wave 12 in the Abyss with the creature kept alive. Each of the two builds runs twice, and baseline and change alternate. It measures update, sim, draw CPU and present time (vsync off), draw calls, and garbage per frame. LuaJIT's sampling profiler (`jit.profile`) found the hot spots. A seeded old-vs-new equivalence run (maxed, Skewer with 476 acid splashes, and base builds; 40 checkpoints each) confirms the sim gives identical results.
+  - **Baseline.** At peak load (126 fish, 463 bullets, 160 meat) a frame cost about 1.4 ms of the 16.7 ms budget, with about 124 draw calls. Most of the time went to the sprite draw calls themselves, the background (13%) and collision (6.5%).
+  - **Changes:**
+    - Shots vs fish use a uniform grid (64 px cells) once 24 or more globs are in flight, or Skewer is active. Below that, a plain scan is cheaper. Either way the same fish is hit, and Skewer's splash searches only nearby cells.
+    - Bullets are culled and dropped with one compaction pass instead of a `table.remove` per bullet.
+    - The formation list is reused rather than rebuilt every tick.
+    - The water background redraws at 20 Hz of game time. It's art resolution, so it looks the same.
+    - Particle tables are pooled.
+  - **Result:**
+    - Maxed build: frame −11% (sim −20%, draw −13%).
+    - Base-weapon swarm: frame unchanged within noise, garbage −48% (4.0 → 2.1 KB/frame).
+    - The shot pass now scales with globs times nearby fish rather than globs times all fish.
+  - **Later, when there are many species on screen:** every sprite sheet is its own texture, so interleaved species break LÖVE's automatic batching. A texture atlas built by `art/tool` would keep draw calls flat. Not needed at 124 draw calls.
 - [ ] Art (agent, queued first): blood-and-bone versions of explosion_*, hit_spark, hurt_burst, muzzle_flash and scrap_sparkle (no fire), then the UI kit and text.
 
 ### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)

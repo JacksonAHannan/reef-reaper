@@ -76,6 +76,11 @@ local fx = {
     drawMorsels = nil,                               -- (state); set with the camera helpers
     ghosts = {}, GHOST_LIFE = 0.18, GHOST_ALPHA = 0.45, trailTimer = 0,
     viewScale = 1, worldCanvas = nil,
+    -- The water is redrawn into its art-resolution canvas at BG_HZ: its
+    -- fastest motion (snow, at most 8 art px/s) changes a pixel no more
+    -- often than that, so it looks the same and costs a third at 60 fps.
+    bgAge = math.huge, BG_HZ = 20,
+    particlePool = {},               -- dead particle tables, reused by spawnParticles
     FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } },
 }
 
@@ -274,8 +279,12 @@ local function drawDepth(d, alpha, t)
 end
 
 -- Draw the water into bgCanvas. Called before the view transform is applied.
+-- Skipped until 1/BG_HZ s of game time has passed (fx.bgAge, advanced in
+-- love.update), so the throttle follows the game clock, not the wall clock.
 local function renderBackground()
     if not bgCanvas then return end
+    if fx.bgAge < 1 / fx.BG_HZ then return end
+    fx.bgAge = 0
     local previous = love.graphics.getCanvas()   -- restore it, not just the screen
     love.graphics.setCanvas(bgCanvas)
     love.graphics.clear(0, 0, 0, 1)
@@ -296,24 +305,24 @@ end
 local GORE = { dark = hex("#79264F"), blood = hex("#C63F5B"), bone = hex("#A3ABC6") }   -- coral_dark, coral_mid, haze
 
 local function spawnParticles(x, y, count, color, speed, size, gravity, kind, list)
+    local into = list or particles
+    local pool = fx.particlePool
     for _ = 1, count do
-        if #particles >= MAX_PARTICLES then return end
+        if #into >= MAX_PARTICLES then return end
         local ang = love.math.random() * 6.2831853
         local spd = speed * (0.35 + love.math.random() * 0.65)
         local life = 0.22 + love.math.random() * 0.32
         if kind == "mist" then life = 0.55 + love.math.random() * 0.45 end
-        local into = list or particles
-        into[#into + 1] = {
-            kind = kind,
-            x = x, y = y,
-            vx = math.cos(ang) * spd,
-            vy = math.sin(ang) * spd,
-            g = gravity or 120,
-            life = life,
-            max = life,
-            size = size,
-            c = color,
-        }
+        local np = #pool
+        local p = pool[np]
+        if p then pool[np] = nil else p = {} end
+        p.kind = kind
+        p.x, p.y = x, y
+        p.vx, p.vy = math.cos(ang) * spd, math.sin(ang) * spd
+        p.g = gravity or 120
+        p.life, p.max = life, life
+        p.size, p.c = size, color
+        into[#into + 1] = p
     end
 end
 
@@ -350,6 +359,8 @@ local function updateParticles(dt, list)
             list[i] = list[count]
             list[count] = nil
             count = count - 1
+            local pool = fx.particlePool
+            pool[#pool + 1] = p
         else
             local drag = (p.kind == "mist") and 4.5 or 2.5
             p.vy = p.vy + p.g * dt
@@ -2080,6 +2091,7 @@ end
 function love.update(dt)
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
 
+    fx.bgAge = fx.bgAge + dt
     local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
     updateParticles(fxDt)
     if sprites then updateEffects(fxDt) end
