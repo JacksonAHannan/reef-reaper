@@ -63,6 +63,31 @@ the rare colours carry meaning*):
 - **One travelling light per sprite:** a rotating pinwheel, scrolling comb
   rows or a flickering lure.
 
+**Art-to-code contract for redrawn enemies** (`meta.faces = "up"`):
+- **Orientation:** the enemy faces up (crown or head up, tentacles hanging
+  down). The code rotates it to its swim heading about the hitbox anchor, so
+  `flight` is a short up-facing swim cycle with no heading frames.
+- **Hitboxes** keep their exact manifest values: the code anchors on them.
+  Frames may grow (about 16 to 32 px), so they grow downward or around the
+  body, which stays centred on the old anchor.
+- **Glow layer:** for any animation `X`, `X_glow` has the same frame count,
+  durations and size, and holds only the emissive pixels on transparent.
+  The code draws it additively twice: a 1.6x halo at alpha 0.22, then 1x at
+  0.95. The plain body still reads on its own: a dark body with dim versions
+  of the lit parts (glow_dark rims), so the silhouette passes the edge rule.
+- **Tentacles are code-drawn:** `meta.tentacles = { { x, y, n, spacing,
+  ramp, width }, ... }` gives the root points in art px on the up-facing
+  frame. The code simulates Verlet chains from them. Sprites paint only short
+  stubs at the roots.
+- **Pulse:** `idle` is the bell's pulse: 4-6 frames over 0.9-1.4 s, with a
+  fast contraction (about a third) and a slow relaxation. The code lifts
+  the sprite in sync during the first third.
+
+| Entity | Creature | Body | Light (`_glow`) |
+|---|---|---|---|
+| drone | Atolla-like medusa (swarmer) | dark red dome, stomach, coronal groove, scalloped lappets, glow_dark rim | rim ring, lit groove, radial canals that brighten on the squeeze, the pinwheel running round the rim |
+| diver | Beroe-like comb jelly (mouth first) | translucent thimble (glow_deep), red gut sac, dark mouth at the leading end | four comb rows faintly lit with a prism run scrolling down each; every row flares in full rainbow on the windup |
+
 ## Theme
 
 **Player family: the creatures.** Mint and ivory (with violet eyes and

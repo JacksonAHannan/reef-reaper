@@ -402,3 +402,21 @@ Direction: psychedelic bioluminescent enemies (research/bioluminescence-visuals.
       keep the 26-colour project palette; regenerated ones carry 41.
 - [x] STYLE.md: palette table, key list, and the "Bioluminescent enemies"
       colour-as-signal rules.
+
+## Group 7b: bioluminescent enemies (2026-11-28)
+Contract (with the code, commit 597d882): meta.faces = "up", `X_glow`
+layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
+- [x] drone = Atolla-like medusa. 15x18 (was 15x15), pivot (7,7), hitbox
+      3,3 9x9 unchanged. `idle` 5 frames (110/140/220/260/300 = 1.03 s;
+      contraction in the first 250 ms), `idle_glow`, `flight` 4 frames
+      (90/120/140/120), `flight_glow`. 5 tentacles from the rim (y 13,
+      x 3,5,7,9,11; n 5-6, spacing 2, glow, width 1).
+- [x] diver = Beroe-like comb jelly. 15x17 (was 15x15), pivot (7,7), hitbox
+      3,3 9x9 unchanged. `idle` 5 frames (same timing as the drone),
+      `idle_glow`, `windup` 3 frames (100/240/60 as before), `windup_glow`,
+      `flight` 4 frames (80 each), `flight_glow`. 2 short filaments from the
+      tail (y 16, x 5 and 9; n 4, spacing 2, glow, width 1).
+- [x] Previewed with a scratch approximation of the code's additive glow and
+      tentacles on all depth colours, next to the Spitfin and a player glob.
+- [ ] plated (Periphylla), sniper (dragonfish or cock-eyed squid), mothership
+      (vampire squid or siphonophore).
