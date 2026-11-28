@@ -284,6 +284,14 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **HUD scale (100/125/150%):** the HUD, footer, toasts, the rescue prompt and the wave banner grow. The HUD switches to compact counters ("X3") and the footer drops low-priority prompts rather than overlap. Menus already fill the 960x720 canvas and pixel fonts can't reflow, so menus grow with the window instead: hence the fullscreen setting (F11).
   - **Reduced motion:** turns off screen shake, full-screen flashes, the camera glide, the card spring, lift and pulse, the jaw-cursor snap, and pulsing or blinking highlights. The invulnerability flicker becomes a steady see-through body, and eaten meat goes straight into the bar. Freeze frames, particles and dash trails stay. Any new menu motion must check `settings.reducedMotion` (or use `ui.wave` / `ui.t`).
   - Tests: 148.
+- [x] **Menu motion (2026-11-28, user request: menus as dynamic and stylized as possible).** All of it holds still under reduced motion.
+  - **Tilted layers (`ui.layer`):** cards, buttons and panels are drawn crisp into their own canvas at the window's pixel density, then drawn smoothly with a lean, a scale and a darkened copy as a drop shadow. Rotating 1x pixel art directly with nearest sampling would shear it.
+  - **Cards:** dealt in leaning, an idle sway, and a focus pop (a squash plus a two-frequency wobble that dies away). The shadow lifts with focus.
+  - **Buttons:** the face rides above its shadow and presses flat when used; disabled buttons have no shadow. The focused label waves.
+  - **Backdrop (`ui.backdrop`):** a psychedelic swirl shader behind the draft, pause, settings and summary. It's a domain-warped field posterised into bands, with glowing veins, rendered at art resolution. There's a palette per screen (draft neon violet and magenta, death blood, victory teal). It spins up when a card is taken. The colours are placeholders until the bioluminescence palette is settled.
+  - **Wave headings (`ui.heading`):** letters ride a wave, the colour swings between two hues, and magenta and cyan ghosts split either side.
+  - **Also:** the title logo sways with an RGB fringe, and the creature bobs. Panels pop in on a spring. Summary numbers count up, and the HUD score rolls up.
+  - The footer now draws above menu backdrops, so the draft's prompts stay readable.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
