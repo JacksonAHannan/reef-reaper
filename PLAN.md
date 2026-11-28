@@ -302,6 +302,15 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
 - [ ] Art: adult and elder versions of the five enemies, and the creatures' adult and leviathan forms (with sockets).
 - [ ] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm).
 - [ ] Playtest: whether the Abyss density (249 per wave, unlimited schools) is a fun bullet hell or a wall; mid-tween readability of the shrinking art.
+- [x] **Feel pass (2026-11-28, user request "maximize dopamine"; techniques from research/ui-feel.md):**
+  - Particles are blood and bone, not sparks: blood mist that swells and thins, plus sinking droplets and bone chips. Rings are blood red.
+  - Struck enemies flash white for 0.07 s. The kill sound climbs up to an octave with the chain.
+  - Freeze frames (with a cooldown so they never stutter) on bites, Jaw strikes, gorges, chitin breaks, molts, mothership kills and evolutions.
+  - Capped trauma screen shake (8 px; the world only, never the HUD).
+  - Eaten meat flies into the growth bar, which eases and pops; the slurp climbs a note per bite in a feeding streak; level-ups pop the LV text.
+  - Draft cards spring in staggered (ease-out-back), lift and pulse on focus with a tick, and burst blood when picked (bigger for an evolution).
+- [x] Guard: `main.lua` hit Lua's limit of 200 locals in a chunk (the game would not start). Feel, camera and afterimage state now live in one `fx` table (186 locals), and a new test compiles the game's scripts. Tests: 142.
+- [ ] Art (agent, queued first): blood-and-bone versions of explosion_*, hit_spark, hurt_burst, muzzle_flash and scrap_sparkle (no fire), then the UI kit and text.
 
 ### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)
 Each creature has one core mechanic that the shared upgrades build on. Pools are tag-gated so no creature is offered cards that do nothing for it.

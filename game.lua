@@ -617,7 +617,7 @@ local function damageAlien(state, index, amount)
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
-    emit(state, "hit", a.cx, a.cy, { type = a.type })
+    emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a })
   end
 end
 

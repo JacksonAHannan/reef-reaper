@@ -22,7 +22,7 @@ local MAX_FRAME_DT = 0.1       -- frame time clamp (seconds)
 local MAX_STEPS    = 24        -- steps per frame ceiling (0.1s needs 12)
 local HUD_H        = 44
 local FOOT_H       = 34
-local MAX_PARTICLES = 320
+local MAX_PARTICLES = 600
 local RESCUE_FX_SPEED = 0.2    -- effects crawl during the rescue window
 
 -- Palette ------------------------------------------------------------------
@@ -50,13 +50,35 @@ local effects = {}   -- one-shot sprite animations (explosions, sparks)
 local rings = {}     -- expanding bomb shock rings
 local flash = 0      -- full-screen flash alpha after a bomb
 local dashFx         -- { start, dirX } of the latest dash, for the smear frames
-local ghosts = {}    -- dash afterimages: { x, y, anim, frame, flip, age }
-local GHOST_LIFE, GHOST_ALPHA = 0.18, 0.45
-local trailTimer = 0 -- seconds until the next bubble along a dash
 local playerPose     -- (t, art) -> anim, frame, flip of the creature's body; set below
 local playerArt      -- (state) -> the creature's sprite entity; set below
 local toast          -- { text, color, t0 }: a short line after a pick or a molt
 local comboPop = 0   -- 1 -> 0 after the combo multiplier rises, for a HUD pop
+-- Presentation-only feel and camera state, kept in one table (Lua allows at
+-- most 200 locals in this file's main chunk).
+--   Feel (research/ui-feel.md): freeze frames (hitstop, with a
+--   cooldown so freezes never chain), screen shake (trauma; the offset grows
+--   with its square, up to SHAKE_MAX px; the HUD never shakes), hit flashes,
+--   eaten meat flying into the growth bar (morsels), the feeding-streak
+--   slurp ladder, HUD pops, and screen-space menu particles (uiParts).
+--   Dash afterimages (ghosts) and the bubble trail.
+--   The camera pull-back: viewScale glides toward the world's scale; the
+--   world canvas; adult and elder tints until their art exists.
+local fx = {
+    hitstop = 0, hitstopCool = 0,
+    trauma = 0, SHAKE_MAX = 8,
+    hitFlash = setmetatable({}, { __mode = "k" }),   -- [enemy] = seconds of white flash left
+    morsels = {}, MORSEL_TIME = 0.38,                -- { wx, wy, t }
+    eatStreak = 0, lastEat = -10,
+    barPop = 0, lvPop = 0, barShown = 0,
+    hudBarX = 0, hudBarY = 0,                        -- where morsels land (set by drawHUD)
+    uiParts = {},
+    drawMorsels = nil,                               -- (state); set with the camera helpers
+    ghosts = {}, GHOST_LIFE = 0.18, GHOST_ALPHA = 0.45, trailTimer = 0,
+    viewScale = 1, worldCanvas = nil,
+    FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } },
+}
+
 local bankDir, bankTime = 0, 0
 local fonts = {}
 local audio          -- [name] = { voices = {Source...}, nextVoice }, or nil
@@ -185,12 +207,10 @@ local depthShown = 1     -- glides toward the run's current depth
 
 -- The camera pull-back (Stage B). The simulation's world grows at each molt
 -- (game.world.scale); the world is drawn into a canvas at its full size and
--- shrunk onto the screen by viewScale, which glides toward the world's scale,
+-- shrunk onto the screen by fx.viewScale, which glides toward the world's scale,
 -- anchored at the bottom centre. Linear filtering keeps the shrunk pixel art
 -- from shimmering. At scale 1 the world is drawn straight to the screen.
-local viewScale = 1
-local worldCanvas
-local FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } }   -- adults redden, elders darken
+
 
 local function buildFlakes()
     local rnd = lcg(20261128)
@@ -268,15 +288,23 @@ local function renderBackground()
 end
 
 -- Particles ----------------------------------------------------------------
--- gravity (px/s^2, default 120) pulls sparks down; a negative value makes
--- bubbles rise.
-local function spawnParticles(x, y, count, color, speed, size, gravity)
+-- Blood and bone, not sparks: the game is underwater. Blood blooms into
+-- mist that spreads and thins; droplets and bone chips sink.
+
+-- gravity (px/s^2, default 120) pulls drops down; a negative value makes
+-- bubbles rise. kind "mist" puffs grow and fade instead of moving fast.
+local GORE = { dark = hex("#79264F"), blood = hex("#C63F5B"), bone = hex("#A3ABC6") }   -- coral_dark, coral_mid, haze
+
+local function spawnParticles(x, y, count, color, speed, size, gravity, kind, list)
     for _ = 1, count do
         if #particles >= MAX_PARTICLES then return end
         local ang = love.math.random() * 6.2831853
         local spd = speed * (0.35 + love.math.random() * 0.65)
         local life = 0.22 + love.math.random() * 0.32
-        particles[#particles + 1] = {
+        if kind == "mist" then life = 0.55 + love.math.random() * 0.45 end
+        local into = list or particles
+        into[#into + 1] = {
+            kind = kind,
             x = x, y = y,
             vx = math.cos(ang) * spd,
             vy = math.sin(ang) * spd,
@@ -289,19 +317,44 @@ local function spawnParticles(x, y, count, color, speed, size, gravity)
     end
 end
 
-local function updateParticles(dt)
-    local count = #particles
+-- A kill: a bloom of blood mist, sinking droplets and flung bone chips.
+-- power scales the whole cloud (1 = a small fish).
+local function spawnGore(x, y, power, list)
+    power = power or 1
+    spawnParticles(x, y, math.floor(5 * power + 0.5), GORE.dark, 60 * power, 5, -10, "mist", list)
+    spawnParticles(x, y, math.floor(3 * power + 0.5), GORE.blood, 45 * power, 4, -6, "mist", list)
+    spawnParticles(x, y, math.floor(6 * power + 0.5), GORE.blood, 150 * power, 2, 90, nil, list)
+    spawnParticles(x, y, math.floor(4 * power + 0.5), IVORY, 190 * power, 2, 170, nil, list)
+    spawnParticles(x, y, math.floor(2 * power + 0.5), GORE.bone, 140 * power, 3, 150, nil, list)
+end
+
+-- Freeze the world for a heartbeat (a hit-stop); never chains into a stutter.
+local function freeze(d)
+    if fx.hitstopCool > 0 then return end
+    fx.hitstop = math.max(fx.hitstop, d)
+    fx.hitstopCool = d + 0.1
+end
+
+local function shake(v)
+    fx.trauma = math.min(1, fx.trauma + v)
+end
+
+local function updateParticles(dt, list)
+    list = list or particles
+    local count = #list
     local i = 1
     while i <= count do
-        local p = particles[i]
+        local p = list[i]
         p.life = p.life - dt
         if p.life <= 0 then
-            particles[i] = particles[count]
-            particles[count] = nil
+            list[i] = list[count]
+            list[count] = nil
             count = count - 1
         else
+            local drag = (p.kind == "mist") and 4.5 or 2.5
             p.vy = p.vy + p.g * dt
-            p.vx = p.vx * (1 - 2.5 * dt)
+            p.vx = p.vx * (1 - math.min(1, drag * dt))
+            if p.kind == "mist" then p.vy = p.vy * (1 - math.min(1, drag * dt)) end
             p.x = p.x + p.vx * dt
             p.y = p.y + p.vy * dt
             i = i + 1
@@ -309,12 +362,20 @@ local function updateParticles(dt)
     end
 end
 
-local function drawParticles()
-    for i = 1, #particles do
-        local p = particles[i]
+local function drawParticles(list)
+    list = list or particles
+    for i = 1, #list do
+        local p = list[i]
         local a = p.life / p.max
-        love.graphics.setColor(p.c[1], p.c[2], p.c[3], a)
-        love.graphics.rectangle("fill", p.x, p.y, p.size, p.size)
+        if p.kind == "mist" then
+            -- Blood in water: the puff swells as it thins.
+            local r = p.size * (1 + 2.2 * (1 - a))
+            love.graphics.setColor(p.c[1], p.c[2], p.c[3], 0.55 * a)
+            love.graphics.circle("fill", p.x, p.y, r)
+        else
+            love.graphics.setColor(p.c[1], p.c[2], p.c[3], a)
+            love.graphics.rectangle("fill", p.x, p.y, p.size, p.size)
+        end
     end
 end
 
@@ -349,9 +410,9 @@ local function drawEffects()
         local r = rings[i]
         local k = r.t / r.dur
         local ease = 1 - (1 - k) * (1 - k) * (1 - k)     -- fast out, slow settle
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9 * (1 - k))
+        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 0.85 * (1 - k))
         love.graphics.circle("line", r.x, r.y, r.radius * ease)
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.5 * (1 - k))
+        love.graphics.setColor(GORE.dark[1], GORE.dark[2], GORE.dark[3], 0.6 * (1 - k))
         love.graphics.circle("line", r.x, r.y, r.radius * ease * 0.82)
     end
     love.graphics.setLineWidth(1)
@@ -485,7 +546,7 @@ local function initAudio()
     return pools
 end
 
-local function playSound(name)
+local function playSound(name, pitch)
     if muted or not audio then return end
     local pool = audio[name]
     if not pool then return end
@@ -493,7 +554,7 @@ local function playSound(name)
     pool.nextVoice = pool.nextVoice % #pool.voices + 1
     local jitter = SFX_PITCH_JITTER[name] or 0
     src:stop()
-    src:setPitch(1 + (love.math.random() * 2 - 1) * jitter)
+    src:setPitch((pitch or 1) * (1 + (love.math.random() * 2 - 1) * jitter))
     src:play()
 end
 
@@ -567,20 +628,23 @@ local function handleEvent(e)
         else
             playSound("enemyshoot")
         end
-        spawnParticles(x, y, 2, IVORY, 60, 2)
+        if e.owner == "player" then spawnParticles(x, y, 2, MINT, 60, 2, -40) end
     elseif kind == "kill" then
-        playSound("kill")
+        -- The chain climbs the kill sound up to an octave.
+        playSound("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
         if e.type == "drone" or e.type == "diver" then
             addEffect("explosion_small", "burst", x, y)
+            spawnGore(x, y, 1)
         else
             addEffect("explosion_medium", "burst", x, y)
+            spawnGore(x, y, 1.6)
         end
-        spawnParticles(x, y, 8, CORAL, 175, 3)
-        spawnParticles(x, y, 4, AMBER, 120, 2)
         if e.type == "mothership" then
             motherActive = false
             if hum then hum:stop() end
-            spawnParticles(x, y, 20, AMBER, 220, 3)
+            spawnGore(x, y, 3.5)
+            freeze(0.05)
+            shake(0.3)
         end
     elseif kind == "mothership" then
         motherActive = true
@@ -595,17 +659,28 @@ local function handleEvent(e)
         playSound("snipercharge")
     elseif kind == "snipershot" then
         playSound("snipershot")
-        spawnParticles(x, y, 4, CORAL, 90, 2)
+        spawnParticles(x, y, 3, GORE.blood, 90, 2)
     elseif kind == "pickup" then
-        playSound("pickup")
+        -- Eating: each bite in a feeding streak slurps a note higher, and
+        -- the morsel flies into the growth bar.
+        local t = now()
+        fx.eatStreak = (t - fx.lastEat < 0.6) and math.min(fx.eatStreak + 1, 14) or 0
+        fx.lastEat = t
+        playSound("pickup", 2 ^ (fx.eatStreak / 12))
         addEffect("scrap_sparkle", "sparkle", x, y)
+        if e.kind ~= "shield" and #fx.morsels < 40 then
+            fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
+        end
     elseif kind == "levelup" then
         playSound("bombready")
-        spawnParticles(x, y, 14, CORAL, 150, 3, -60)
+        fx.lvPop, fx.barPop = 1, 1
+        spawnParticles(x, y, 12, GORE.blood, 150, 3, -60)
+        spawnParticles(x, y, 6, IVORY, 120, 2, -80)
     elseif kind == "bite" then
-        -- A dash bite: a burst of blood and flesh where the fish was.
-        spawnParticles(x, y, 12, CORAL, 200, 3)
-        spawnParticles(x, y, 6, AMBER, 140, 2)
+        -- A dash bite: torn apart in passing.
+        spawnGore(x, y, 1.8)
+        freeze(0.03)
+        shake(0.12)
     elseif kind == "barbs" then
         spawnParticles(x, y, 10, IVORY, 220, 2)
     elseif kind == "ink" then
@@ -616,14 +691,19 @@ local function handleEvent(e)
         spawnParticles(x, y, 14, MINT, 160, 3)
     elseif kind == "combo" then
         comboPop = 1
+        shake(0.1)
     elseif kind == "hit" then
         playSound("hit")
         addEffect("hit_spark", "spark", x, y)
+        if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
+        spawnParticles(x, y, 3, GORE.blood, 90, 2, 80)
     elseif kind == "shieldbreak" then
         playSound("shieldbreak")
         addEffect("deflector", "break", x, y)
         spawnParticles(x, y, 18, MINT, 215, 3)
         spawnParticles(x, y, 8, IVORY, 150, 2)
+        freeze(0.08)
+        shake(0.5)
     elseif kind == "rescue" then
         playSound("rescue")
     elseif kind == "bomb" then
@@ -634,11 +714,11 @@ local function handleEvent(e)
         -- affect photosensitive players. Living Carapace's free blasts can
         -- come often, so theirs is fainter still.
         flash = e.rescue and 0.28 or (e.free and 0.08 or 0.18)
-        spawnParticles(x, y, 30, AMBER, 320, 3)
-        spawnParticles(x, y, 16, IVORY, 260, 2)
+        spawnGore(x, y, 3)
+        shake(0.35)
     elseif kind == "jaw" then
         playSound("dash")
-        spawnParticles(x, y, 8, CORAL, 160, 3)
+        spawnParticles(x, y, 8, GORE.blood, 160, 3)
         rumble(0.5, 0.7, 0.15)
     elseif kind == "jawbite" then
         -- The second jaw closes on everything around it.
@@ -646,24 +726,27 @@ local function handleEvent(e)
         addEffect("explosion_medium", "burst", x, y)
         rings[#rings + 1] = { x = x, y = y, radius = e.radius or 120, t = 0, dur = 0.3 }
         flash = math.max(flash, 0.1)
-        spawnParticles(x, y, 30, CORAL, 280, 3)
-        spawnParticles(x, y, 14, AMBER, 200, 2)
+        spawnGore(x, y, 3.2)
+        freeze(0.06)
+        shake(0.35)
         rumble(0.8, 1.0, 0.2)
     elseif kind == "dashburst" then
         if e.gorge then
             playSound("bomb")
             flash = math.max(flash, 0.12)
-            spawnParticles(x, y, 34, CORAL, 300, 3)
-            spawnParticles(x, y, 16, AMBER, 220, 2)
+            spawnGore(x, y, 3.5)
+            freeze(0.07)
+            shake(0.4)
             rumble(0.8, 1.0, 0.2)
         else
             playSound("kill")
-            spawnParticles(x, y, 12, CORAL, 180, 2)
+            spawnGore(x, y, 1.2)
+            shake(0.08)
         end
         rings[#rings + 1] = { x = x, y = y, radius = e.radius or 80, t = 0, dur = e.gorge and 0.35 or 0.2 }
     elseif kind == "gorge" then
         playSound("bombready")
-        spawnParticles(x, y, 16, CORAL, 140, 3, -40)
+        spawnParticles(x, y, 16, GORE.blood, 140, 3, -40)
     elseif kind == "molt" then
         local name = (e.form == 3) and "LEVIATHAN" or "ADULT"
         toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
@@ -671,6 +754,8 @@ local function handleEvent(e)
         flash = math.max(flash, 0.2)
         spawnParticles(x, y, 40, MINT, 300, 3)
         spawnParticles(x, y, 24, IVORY, 220, 2)
+        freeze(0.1)
+        shake(0.5)
         rumble(0.7, 0.9, 0.35)
     elseif kind == "bombready" then
         playSound("bombready")
@@ -684,13 +769,13 @@ local function handleEvent(e)
     elseif kind == "dashghost" then
         if sprites then
             local anim, frame, flip = playerPose(now(), playerArt(game))
-            ghosts[#ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0, art = playerArt(game) }
+            fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0, art = playerArt(game) }
         end
     elseif kind == "wave" then
         motherActive = false                         -- a crossing mothership leaves with the wave
         if hum then hum:stop() end
         playSound("wave")
-        spawnParticles(x, y, 12, AMBER, 145, 3)
+        spawnParticles(x, y, 12, IVORY, 145, 3)
     elseif kind == "splash" then
         spawnParticles(x, y, 5, MINT, 120, 2)
     elseif kind == "sporering" then
@@ -698,7 +783,7 @@ local function handleEvent(e)
         spawnParticles(x, y, 16, MINT, 200, 2)
     elseif kind == "victory" then
         playSound("wave")
-        spawnParticles(x, y, 40, AMBER, 260, 3)
+        spawnGore(x, y, 4)
         spawnParticles(x, y, 24, MINT, 220, 3)
     elseif kind == "gameover" then
         motherActive = false
@@ -706,8 +791,9 @@ local function handleEvent(e)
         playSound("gameover")
         addEffect("hurt_burst", "burst", x, y)
         addEffect("explosion_medium", "burst", x, y)
-        spawnParticles(x, y, 26, CORAL, 240, 3)
-        spawnParticles(x, y, 14, AMBER, 170, 2)
+        spawnGore(x, y, 3)
+        spawnParticles(x, y, 14, MINT, 170, 2)
+        shake(0.7)
     end
 end
 
@@ -792,8 +878,15 @@ local function drawAliens(state)
         local a = aliens[i]
         if a.state ~= "queued" then
             if sprites then
-                sprites.tint = FORM_TINT[a.form or 1]
+                sprites.tint = fx.FORM_TINT[a.form or 1]
                 drawEnemy(a, t)
+                local f = fx.hitFlash[a]
+                if f and f > 0 then
+                    love.graphics.setBlendMode("add")
+                    sprites.tint = IVORY
+                    drawEnemy(a, t)
+                    love.graphics.setBlendMode("alpha")
+                end
                 sprites.tint = nil
             else
                 local c = SHAPE_COLOR[a.type] or CORAL
@@ -977,12 +1070,12 @@ end
 -- Dash afterimages: the creature (with its mutations) at the start, middle
 -- and end of a dash, added on as a mint glow that fades out.
 local function drawGhosts(state)
-    if not sprites or #ghosts == 0 then return end
+    if not sprites or #fx.ghosts == 0 then return end
     local under, over = mutationLayers(state)
     love.graphics.setBlendMode("add")
     sprites.tint = MINT
-    for _, g in ipairs(ghosts) do
-        local a = GHOST_ALPHA * (1 - g.age / GHOST_LIFE)
+    for _, g in ipairs(fx.ghosts) do
+        local a = fx.GHOST_ALPHA * (1 - g.age / fx.GHOST_LIFE)
         for _, m in ipairs(under) do
             sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
@@ -996,10 +1089,10 @@ local function drawGhosts(state)
 end
 
 local function updateGhosts(dt)
-    for i = #ghosts, 1, -1 do
-        local g = ghosts[i]
+    for i = #fx.ghosts, 1, -1 do
+        local g = fx.ghosts[i]
         g.age = g.age + dt
-        if g.age >= GHOST_LIFE then table.remove(ghosts, i) end
+        if g.age >= fx.GHOST_LIFE then table.remove(fx.ghosts, i) end
     end
 end
 
@@ -1108,14 +1201,19 @@ local function drawHUD(state)
     drawHudIcon(hudIconName("meat", "scrap"), lx + 12, midY, 1)
     love.graphics.setColor(tint(AMBER, 1))
     local lvText = "LV " .. (state.level or 1)
-    love.graphics.print(lvText, lx + 30, ty)
+    local lp = 1 + 0.5 * fx.lvPop
+    love.graphics.print(lvText, lx + 30, ty + fonts.hud:getHeight() / 2, 0, lp, lp, 0, fonts.hud:getHeight() / 2)
     local gx = lx + 30 + fonts.hud:getWidth("LV 00") + 8
     local need = Game.levelNeed(state.level or 1)
     local fill = math.max(0, math.min(1, (state.xp or 0) / need))
+    if fill < fx.barShown - 0.02 then fx.barShown = fill end     -- a level up empties it at once
+    fx.barShown = fx.barShown + (fill - fx.barShown) * 0.25
+    local bh = 8 + math.floor(6 * fx.barPop)
     love.graphics.setColor(tint(RULE, 1))
-    love.graphics.rectangle("fill", gx, midY - 4, 72, 8)
-    love.graphics.setColor(tint(CORAL, 0.95))
-    love.graphics.rectangle("fill", gx, midY - 4, math.floor(72 * fill), 8)
+    love.graphics.rectangle("fill", gx, midY - bh / 2, 72, bh)
+    love.graphics.setColor(tint(fx.barPop > 0.3 and IVORY or GORE.blood, 0.95))
+    love.graphics.rectangle("fill", gx, midY - bh / 2, math.floor(72 * fx.barShown), bh)
+    fx.hudBarX, fx.hudBarY = gx + math.floor(72 * fx.barShown), midY
     lx = gx + 72 + 8
     if (state.levelsBanked or 0) > 0 then
         love.graphics.setFont(fonts.small)
@@ -1469,7 +1567,8 @@ local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone 
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0,
-    navX = 0, navY = 0, navTimer = 0 }
+    navX = 0, navY = 0, navTimer = 0,
+    lift = { 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0 } }
 
 local function cardX(i)
     local total = 3 * CARD_W + 2 * CARD_GAP
@@ -1490,7 +1589,17 @@ local function syncDraftUI()
     end
 end
 
+local draftMoveInner
 local function draftMove(dx, dy)
+    local before = draftUI.focus
+    draftMoveInner(dx, dy)
+    if draftUI.focus ~= before then
+        draftUI.pulse[draftUI.focus] = 1
+        playSound("hit", 1.6)
+    end
+end
+
+draftMoveInner = function(dx, dy)
     syncDraftUI()
     local n = #game.draft.offers
     local f = draftUI.focus
@@ -1533,6 +1642,8 @@ local function draftActivate(which)
         local before = evolvedSet()
         local ok, id, n = game:draftPick(which)
         if not ok then return end
+        local ccx, ccy = cardX(which) + CARD_W / 2, CARD_Y + CARD_H / 2
+        spawnGore(ccx, ccy, 2.5, fx.uiParts)
         local p = game.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
         local evolvedNow
@@ -1543,12 +1654,16 @@ local function draftActivate(which)
             local def = Upgrades.DEFS[evolvedNow]
             toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
             playSound("bombready")
-            spawnParticles(px, py, 40, AMBER, 260, 3)
+            playSound("wave")
+            spawnGore(ccx, ccy, 5, fx.uiParts)
+            spawnParticles(px, py, 40, IVORY, 260, 3)
             spawnParticles(px, py, 24, MINT, 200, 3)
+            freeze(0.12)
+            shake(0.5)
         elseif kind == "trophy" then
             toast = { text = "TROPHY: " .. Items.DEFS[id].name:upper(), color = AMBER, t0 = now() }
             playSound("shieldup")
-            spawnParticles(px, py, 18, AMBER, 180, 3)
+            spawnParticles(px, py, 18, IVORY, 180, 3)
         else
             toast = { text = Upgrades.DEFS[id].name:upper() .. " " .. (ROMAN[n] or n), color = MINT, t0 = now() }
             playSound("shieldup")
@@ -1628,7 +1743,7 @@ end
 local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text)
     local focused = draftUI.focus == i
     local x = cardX(i)
-    local y = CARD_Y - (focused and 8 or 0)
+    local y = CARD_Y
     drawFrame(frame, x, y, CARD_W, CARD_H, 1)
     if focused then drawFocus(x, y, CARD_W, CARD_H) end
     love.graphics.setFont(fonts.small)
@@ -1734,7 +1849,20 @@ local function drawDraft(state)
     love.graphics.printf(sub, 0, 92, VIEW_W, "center")
 
     for i, id in ipairs(d.offers) do
+        -- Each card springs up from below, a beat after the one before.
+        local k = math.max(0, math.min(1, (draftUI.age - (i - 1) * 0.07) / 0.32))
+        local c1 = 1.70158
+        local back = 1 + (c1 + 1) * (k - 1) ^ 3 + c1 * (k - 1) ^ 2     -- ease-out-back
+        local offY = (1 - back) * 300 - 10 * draftUI.lift[i]
+        local pulse = draftUI.pulse[i]
+        local sc = 1 + 0.035 * draftUI.lift[i] + 0.07 * pulse * math.sin(pulse * math.pi)
+        local cx, cy = cardX(i) + CARD_W / 2, CARD_Y + CARD_H / 2
+        love.graphics.push()
+        love.graphics.translate(cx, cy + offY)
+        love.graphics.scale(sc, sc)
+        love.graphics.translate(-cx, -cy)
         if trophy then drawTrophyCard(state, i, id) else drawMutationCard(state, i, id) end
+        love.graphics.pop()
     end
 
     local rr = state.rerolls or 0
@@ -1763,21 +1891,37 @@ end
 
 -- The rescue window: coral tint, a shrinking timer ring and a key prompt.
 local function cameraActive(state)
-    return (state.world and state.world.scale > 1) or viewScale > 1.0005
+    return (state.world and state.world.scale > 1) or fx.viewScale > 1.0005
 end
 
--- Where the world canvas sits on screen: shrunk by viewScale around the
+-- Where the world canvas sits on screen: shrunk by fx.viewScale around the
 -- bottom centre.
 local function cameraOrigin(state)
     local W = state.world
-    return VIEW_W / 2 - W.w / 2 / viewScale, VIEW_H - W.h / viewScale
+    return VIEW_W / 2 - W.w / 2 / fx.viewScale, VIEW_H - W.h / fx.viewScale
 end
 
 -- A world point on screen.
 local function toScreen(state, x, y)
     if not cameraActive(state) then return x, y end
     local ox, oy = cameraOrigin(state)
-    return ox + x / viewScale, oy + y / viewScale
+    return ox + x / fx.viewScale, oy + y / fx.viewScale
+end
+
+-- Eaten meat: a morsel flies from the bite into the growth bar.
+fx.drawMorsels = function(state)
+    for _, mo in ipairs(fx.morsels) do
+        local sx, sy = toScreen(state, mo.wx, mo.wy)
+        local k = mo.t / fx.MORSEL_TIME
+        local e = k * k                                     -- ease in: it snaps into the bar
+        local x = sx + (fx.hudBarX - sx) * e
+        local y = sy + (fx.hudBarY - sy) * e
+        local size = 6 - 3 * k
+        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 1)
+        love.graphics.rectangle("fill", x - size / 2, y - size / 2, size, size)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+        love.graphics.rectangle("fill", x - size / 2, y - size / 2, size / 2, size / 2)
+    end
 end
 
 local function drawRescue(state)
@@ -1826,14 +1970,14 @@ local function renderWorld(state)
     if not (state and cameraActive(state)) then return end
     local W = state.world
     local cw, ch = math.ceil(W.w), math.ceil(W.h)
-    if not worldCanvas or worldCanvas:getWidth() ~= cw or worldCanvas:getHeight() ~= ch then
-        worldCanvas = love.graphics.newCanvas(cw, ch)
-        worldCanvas:setFilter("linear", "linear")
+    if not fx.worldCanvas or fx.worldCanvas:getWidth() ~= cw or fx.worldCanvas:getHeight() ~= ch then
+        fx.worldCanvas = love.graphics.newCanvas(cw, ch)
+        fx.worldCanvas:setFilter("linear", "linear")
     end
     local previous = love.graphics.getCanvas()
     love.graphics.push("all")
     love.graphics.origin()
-    love.graphics.setCanvas(worldCanvas)
+    love.graphics.setCanvas(fx.worldCanvas)
     love.graphics.clear(0, 0, 0, 0)
     drawWorld(state)
     love.graphics.pop()
@@ -1848,15 +1992,22 @@ local function drawPlayfield(state)
         love.graphics.setColor(BG[1], BG[2], BG[3], 1)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     end
-    if cameraActive(state) and worldCanvas then
+    local m = fx.trauma * fx.trauma * fx.SHAKE_MAX
+    local tt = now()
+    local sx = m * (math.sin(tt * 47) + 0.5 * math.sin(tt * 83)) / 1.5
+    local sy = m * (math.sin(tt * 53 + 1.3) + 0.5 * math.sin(tt * 71)) / 1.5
+    love.graphics.push()
+    love.graphics.translate(math.floor(sx + 0.5), math.floor(sy + 0.5))
+    if cameraActive(state) and fx.worldCanvas then
         local ox, oy = cameraOrigin(state)
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.setBlendMode("alpha", "premultiplied")
-        love.graphics.draw(worldCanvas, ox, oy, 0, 1 / viewScale, 1 / viewScale)
+        love.graphics.draw(fx.worldCanvas, ox, oy, 0, 1 / fx.viewScale, 1 / fx.viewScale)
         love.graphics.setBlendMode("alpha")
     else
         drawWorld(state)
     end
+    love.graphics.pop()
     if state.mode == "playing" then drawToast() end
 
     if flash > 0 then
@@ -1934,13 +2085,35 @@ function love.update(dt)
     if sprites then updateEffects(fxDt) end
     updateFlakes(fxDt)
     updateGhosts(fxDt)
+    updateParticles(dt, fx.uiParts)
+    fx.trauma = math.max(0, fx.trauma - dt * 1.5)
+    fx.hitstopCool = math.max(0, fx.hitstopCool - dt)
+    fx.barPop = math.max(0, fx.barPop - dt * 3)
+    fx.lvPop = math.max(0, fx.lvPop - dt * 2.5)
+    for a, f in pairs(fx.hitFlash) do
+        f = f - dt
+        fx.hitFlash[a] = (f > 0) and f or nil
+    end
+    for i = #fx.morsels, 1, -1 do
+        local mo = fx.morsels[i]
+        mo.t = mo.t + dt
+        if mo.t >= fx.MORSEL_TIME then
+            table.remove(fx.morsels, i)
+            fx.barPop = math.min(1, fx.barPop + 0.35)
+        end
+    end
+    for i = 1, 5 do
+        local target = (draftUI.focus == i) and 1 or 0
+        draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
+        draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)
+    end
 
     if not game then return end
 
     -- The camera glides toward the world's scale (a molt pulls it back).
     local targetScale = (game.mode == "title") and 1 or ((game.world and game.world.scale) or 1)
-    viewScale = viewScale + (targetScale - viewScale) * math.min(1, dt * 1.6)
-    if math.abs(viewScale - targetScale) < 0.0005 then viewScale = targetScale end
+    fx.viewScale = fx.viewScale + (targetScale - fx.viewScale) * math.min(1, dt * 1.6)
+    if math.abs(fx.viewScale - targetScale) < 0.0005 then fx.viewScale = targetScale end
 
     -- The water descends with the run (the title stays in the shallows).
     local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
@@ -1951,7 +2124,7 @@ function love.update(dt)
     if game.mode ~= prevMode then
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
-            particles, effects, rings, flash, dashFx, ghosts = {}, {}, {}, 0, nil, {}
+            particles, effects, rings, flash, dashFx, fx.ghosts = {}, {}, {}, 0, nil, {}
             if music then music:seek(0) end          -- every run starts the song fresh
         end
         prevMode = game.mode
@@ -1962,6 +2135,14 @@ function love.update(dt)
 
     if game.mode == "paused" then
         pending.dash, pending.bomb = false, false
+        return
+    end
+
+    -- A freeze frame: the world holds still for a heartbeat after a big hit.
+    if fx.hitstop > 0 then
+        fx.hitstop = fx.hitstop - dt
+        acc = 0
+        updateBank(dt)
         return
     end
 
@@ -2016,13 +2197,13 @@ function love.update(dt)
     -- Small bubbles stream off the creature while it dashes.
     local pl = game.player
     if pl and (pl.dashTimer or 0) > 0 and m ~= "rescue" then
-        trailTimer = trailTimer - dt
-        if trailTimer <= 0 then
-            trailTimer = 0.02
+        fx.trailTimer = fx.trailTimer - dt
+        if fx.trailTimer <= 0 then
+            fx.trailTimer = 0.02
             spawnParticles(pl.x + pl.w / 2, pl.y + pl.h / 2, 1, IVORY, 30, 2, -70)
         end
     else
-        trailTimer = 0
+        fx.trailTimer = 0
     end
 
     updateBank(dt)
@@ -2044,8 +2225,10 @@ function love.draw()
     if game then
         drawPlayfield(game)
         drawHUD(game)
+        fx.drawMorsels(game)
         drawFooter(game)
         drawOverlay(game)
+        drawParticles(fx.uiParts)
     end
 
     love.graphics.pop()

@@ -43,6 +43,15 @@ local REQUIRED = {
 }
 
 return {
+    ["the game's own scripts compile"] = function(t)
+        -- Compiling (not running) catches syntax errors and Lua's limit of 200
+        -- locals per chunk, which a headless run of the simulation never sees.
+        for _, file in ipairs({ "main.lua", "conf.lua", "game.lua", "sprites.lua", "controls.lua" }) do
+            local chunk, err = loadfile(repoRoot() .. "/" .. file)
+            t.ok(chunk, file .. ": " .. tostring(err))
+        end
+    end,
+
     ["the manifest loads as Lua"] = function(t)
         local m = loadManifest()
         t.ok(type(m) == "table", "manifest must return a table")
