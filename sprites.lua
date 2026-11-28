@@ -60,9 +60,32 @@ function Sprites.load()
         set.entities[name] = { image = img, w = m.frameW, h = m.frameH,
             ax = ax, ay = ay, anims = anims, pivot = m.pivot,
             sockets = m.sockets, layer = m.layer, upgrade = m.upgrade,
-            nineSlice = m.nineSlice }
+            nineSlice = m.nineSlice, file = DIR .. m.image,
+            glyphs = m.glyphs, extraSpacing = m.extraSpacing }
     end
     return set
+end
+
+-- A pixel font (an ImageFont strip entity with glyphs) at scale times its
+-- art size, or nil. The strip is upscaled with nearest sampling before the
+-- font is made, so the font measures and wraps in screen pixels like any
+-- other LOVE font.
+function Sprites:font(name, scale)
+    local e = self.entities[name]
+    if not (e and e.glyphs) then return nil end
+    scale = scale or Sprites.SCALE
+    local ok, font = pcall(function()
+        local src = love.image.newImageData(e.file)
+        local w, h = src:getDimensions()
+        local big = love.image.newImageData(w * scale, h * scale)
+        big:mapPixel(function(x, y)
+            return src:getPixel(math.floor(x / scale), math.floor(y / scale))
+        end)
+        local f = love.graphics.newImageFont(big, e.glyphs, (e.extraSpacing or 0) * scale)
+        f:setFilter("nearest", "nearest")
+        return f
+    end)
+    return ok and font or nil
 end
 
 function Sprites:has(name, animName)
@@ -204,29 +227,34 @@ end
 -- the rectangle (x, y, w, h) in screen pixels. Corners keep their size;
 -- edges and the centre stretch, which suits art whose edges are uniform
 -- along their length and whose centre is flat.
+-- One slice of a nine-slice along an axis (1 = near edge, 2 = middle, 3 =
+-- far edge): source offset and size in art px, destination offset and size
+-- in screen px. Plain returns, so drawing a frame allocates nothing.
+local function sliceSpan(k, near, far, artSize, start, size, s)
+    if k == 1 then
+        return 0, near, start, near * s
+    elseif k == 2 then
+        return near, artSize - near - far, start + near * s, size - (near + far) * s
+    end
+    return artSize - far, far, start + size - far * s, far * s
+end
+
 function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
     local e = self.entities[name]
     local ns = e.nineSlice
-    local quad = e.anims[animName].quads[1]
-    local fx, fy = quad:getViewport()
-    local iw, ih = e.image:getDimensions()
     local s = Sprites.SCALE
     local L, R, T, B = ns.left, ns.right, ns.top, ns.bottom
-    local srcX = { 0, L, e.w - R }
-    local srcW = { L, e.w - L - R, R }
-    local srcY = { 0, T, e.h - B }
-    local srcH = { T, e.h - T - B, B }
-    local dstX = { x, x + L * s, x + w - R * s }
-    local dstW = { L * s, w - (L + R) * s, R * s }
-    local dstY = { y, y + T * s, y + h - B * s }
-    local dstH = { T * s, h - (T + B) * s, B * s }
     e.sliceQuads = e.sliceQuads or {}
     local cache = e.sliceQuads[animName]
     if not cache then
+        local fx, fy = e.anims[animName].quads[1]:getViewport()
+        local iw, ih = e.image:getDimensions()
         cache = {}
         for j = 1, 3 do
+            local sy, sh = sliceSpan(j, T, B, e.h, 0, 0, s)
             for i = 1, 3 do
-                cache[#cache + 1] = love.graphics.newQuad(fx + srcX[i], fy + srcY[j], srcW[i], srcH[j], iw, ih)
+                local sx, sw = sliceSpan(i, L, R, e.w, 0, 0, s)
+                cache[#cache + 1] = love.graphics.newQuad(fx + sx, fy + sy, sw, sh, iw, ih)
             end
         end
         e.sliceQuads[animName] = cache
@@ -234,10 +262,12 @@ function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
     love.graphics.setColor(1, 1, 1, alpha or 1)
     local k = 0
     for j = 1, 3 do
+        local _, sh, dy, dh = sliceSpan(j, T, B, e.h, y, h, s)
         for i = 1, 3 do
             k = k + 1
-            if dstW[i] > 0 and dstH[j] > 0 then
-                love.graphics.draw(e.image, cache[k], dstX[i], dstY[j], 0, dstW[i] / srcW[i], dstH[j] / srcH[j])
+            local _, sw, dx, dw = sliceSpan(i, L, R, e.w, x, w, s)
+            if dw > 0 and dh > 0 and sw > 0 and sh > 0 then
+                love.graphics.draw(e.image, cache[k], dx, dy, 0, dw / sw, dh / sh)
             end
         end
     end

@@ -259,13 +259,27 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Also: `inner_jaw` (strike/snap) and `jaw_tether`; `meat` (tumble) and `chitin_shard` (pulse); the `meat`, `chitin` and `jaw` HUD icons. `--check`: 64 entities.
   - The Jaw head is drawn 9 art px lower so the bite lands on the strike point.
 - [x] The Jaw eats meat (2026-11-28, user request): every piece it touches on the way, and every piece within its strike radius (including what its own kills dropped). Meat remembers the fish it came from (`src`). Tests: 131.
-- [ ] Art (agent, running): `meat_chunks`, static torn pieces of each enemy type (3 variants each, no tumbling; the code is ready). Then the four player creatures redrawn as dark, eldritch, predatory animals instead of ship shapes: Spitfin, Harpoon Eel, Glass Medusa, Deepshell. Swimming animation, re-placed sockets, no engine flame.
-- [ ] Art (agent, queued after that, 2026-11-28 user request): a standard dark blood-and-bone UI kit, documented as a "UI standard" in art/STYLE.md.
+- [x] Art (agent): `meat_chunks`, static torn pieces of each enemy type (3 variants each, no tumbling; the code is ready). Then the four player creatures redrawn as dark, eldritch, predatory animals instead of ship shapes: Spitfin, Harpoon Eel, Glass Medusa, Deepshell. Swimming animation, re-placed sockets, no engine flame.
+- [x] Art (agent, 2026-11-28 user request): a standard dark blood-and-bone UI kit, documented as a "UI standard" in art/STYLE.md.
   - `ui_panel`, `ui_button` (normal/focus/disabled), restyled `card_frames` (plus trophy and evolution frames), `ui_focus`, `ui_bar` and `ui_pips`.
   - Text: a `logo` sprite, plus pixel fonts (`font_pixel`, `font_pixel_small` with lower case, `font_pixel_large`).
   - Icons: re-themed `icons_upgrades`, a new `icons_items` for the 8 trophies, restyled `icons_evolutions`.
   - Menu screens: `bg_title` (a blood-covered reef with mutated creatures; deterministic generator) and optional `bg_menu`.
-  - Then wire it all in: menus drawn with the kit instead of rounded rectangles and default vector fonts.
+  - Committed as 64a5791 (kit and fonts), af7e07b (icons) and d428496 (backdrops). Not done: `icons_keystones` still uses the old energy imagery; the game doesn't draw it.
+- [x] **UI kit wired in (2026-11-28).**
+  - **Fonts:** `Sprites:font(name)` builds each ImageFont from a 3x nearest-neighbour upscale of its strip, so text measures and wraps in screen pixels. Roles: the caps font for the HUD, labels, buttons and minor headings; the small mixed-case font for body copy and small print; the large font for headings. Vector fonts remain the fallback when the art can't load.
+  - **Kit:** bone panels (title, pause, wave clear, summary); bone buttons (normal, focus, disabled); the jaw cursor biting the focused card or button from both sides; `ui_bar` for the growth and Jaw bars (fills clipped through the transform); `ui_pips` on cards. The trophy and evolution card frames mark trophies and evolving mutations by shape. The logo and the `bg_title` reef are on the title. A shadow under text over the playfield.
+  - **Layout:**
+    - **HUD:** live state stays in the bar. The wave moves to a quiet row under it, mirroring the chain, and warnings (NO CHITIN, GORGE PRIMED) appear there only during play.
+    - **Cards:** 330 px tall, holding 4-line bodies and 2-line footnotes.
+    - **Title:** a controls table.
+    - **Footer:** keys bright and actions dim; MUTED shows inline.
+  - **Design library:** its general guidance was applied. It has nothing specific to pixel fonts or game HUDs. Contrast: dimmed ivory text now stays at 60% opacity or more, which is at least 4.5:1, WCAG AA.
+  - **Checks:**
+    - A scratch UI harness renders every screen with extreme content and flags missing glyphs, wraps and off-screen text.
+    - A new test checks that the fonts cover every name and text; it fails when given a planted "→".
+    - `Sprites:drawNineSlice` no longer allocates. Garbage is back to the pre-UI level, and draw time and draw calls are unchanged. Tests: 143.
+  - **Later:** a UI-scale or reduced-motion option (the library suggests both, since bitmap text can't reflow); `bg_menu` behind pause and summary.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
@@ -325,7 +339,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
     - Base-weapon swarm: frame unchanged within noise, garbage −48% (4.0 → 2.1 KB/frame).
     - The shot pass now scales with globs times nearby fish rather than globs times all fish.
   - **Later, when there are many species on screen:** every sprite sheet is its own texture, so interleaved species break LÖVE's automatic batching. A texture atlas built by `art/tool` would keep draw calls flat. Not needed at 124 draw calls.
-- [ ] Art (agent, queued first): blood-and-bone versions of explosion_*, hit_spark, hurt_burst, muzzle_flash and scrap_sparkle (no fire), then the UI kit and text.
+- [x] Art (agent; 0bc4523): blood-and-bone versions of explosion_*, hit_spark, hurt_burst, muzzle_flash and scrap_sparkle (no fire), then the UI kit and text.
 
 ### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)
 Each creature has one core mechanic that the shared upgrades build on. Pools are tag-gated so no creature is offered cards that do nothing for it.

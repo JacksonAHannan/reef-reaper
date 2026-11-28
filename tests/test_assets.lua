@@ -38,9 +38,36 @@ local REQUIRED = {
     shot_heavy       = { "fly" },
     shot_pierce      = { "fly" },
     shot_spread      = { "fly" },
-    card_frames      = { "common", "rare", "epic" },
+    card_frames      = { "common", "rare", "epic", "trophy", "evolution" },
     icons_upgrades   = { "icons" },
+    icons_items      = { "icons" },
+    -- The UI kit (art/STYLE.md, "UI standard").
+    ui_panel         = { "panel" },
+    ui_button        = { "normal", "focus", "disabled" },
+    ui_focus         = { "point" },
+    ui_bar           = { "frame", "fill_meat", "fill_jaw" },
+    ui_pips          = { "empty", "filled", "next" },
+    logo             = { "drip" },
+    font_pixel       = { "strip" },
+    font_pixel_small = { "strip" },
+    font_pixel_large = { "strip" },
 }
+
+-- The characters a pixel font can draw (a missing glyph silently draws
+-- nothing).
+local function glyphSet(m, name)
+    local set = {}
+    for ch in m[name].glyphs:gmatch(".") do set[ch] = true end
+    return set
+end
+
+local function missing(set, text)
+    local out = {}
+    for ch in text:gmatch(".") do
+        if ch ~= "\n" and not set[ch] then out[#out + 1] = ch end
+    end
+    return table.concat(out)
+end
 
 return {
     ["the game's own scripts compile"] = function(t)
@@ -86,6 +113,42 @@ return {
         end
         t.ok(m.card_frames.nineSlice, "card_frames needs nine-slice margins")
         t.ok(m.interceptor.sockets and m.interceptor.sockets.idle, "the Spitfin needs sockets")
+    end,
+
+    ["the pixel fonts cover every name and text the game shows"] = function(t)
+        -- Names and labels are upper-cased into the caps fonts; card text,
+        -- blurbs and footnotes use the mixed-case small font.
+        local m = loadManifest()
+        local caps, large, small = glyphSet(m, "font_pixel"), glyphSet(m, "font_pixel_large"), glyphSet(m, "font_pixel_small")
+        local Upgrades, Items, Creatures = require("upgrades"), require("items"), require("creatures")
+        local names, texts = {}, {}
+        for id, def in pairs(Upgrades.DEFS) do
+            names[#names + 1] = def.name
+            for _, line in ipairs(def.text) do texts[#texts + 1] = line end
+            for _, alt in pairs(def.alt or {}) do
+                for _, line in ipairs(alt) do texts[#texts + 1] = line end
+            end
+            if def.evolution then
+                names[#names + 1] = def.evolution.name
+                texts[#texts + 1] = def.evolution.text
+            end
+        end
+        for _, def in pairs(Items.DEFS) do
+            names[#names + 1] = def.name
+            texts[#texts + 1] = def.text
+        end
+        for _, def in pairs(Creatures.DEFS) do
+            names[#names + 1] = def.name
+            texts[#texts + 1] = def.blurb
+        end
+        for _, n in ipairs(names) do
+            t.eq(missing(caps, n:upper()), "", "font_pixel lacks glyphs for " .. n)
+            t.eq(missing(large, n:upper()), "", "font_pixel_large lacks glyphs for " .. n)
+            t.eq(missing(small, n:upper()), "", "font_pixel_small lacks glyphs for " .. n)
+        end
+        for _, line in ipairs(texts) do
+            t.eq(missing(small, line), "", "font_pixel_small lacks glyphs for: " .. line)
+        end
     end,
 
     ["the HUD icons it names exist"] = function(t)

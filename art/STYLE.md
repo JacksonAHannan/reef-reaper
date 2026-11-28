@@ -699,7 +699,7 @@ columns (the strip's top-left pixel), with the glyph order in
   - `font_pixel_large` is those caps smoothed with Scale2x, shaded like bone
     (ivory, haze, steel) with a 1 px slate shadow.
   - `font_pixel_small` is hand-drawn 3x5 caps and digits with lower case.
-- **Loading** (replacing `love.graphics.newFont(19)` and the others):
+- **Loading.** The game calls `Sprites:font(name)`, which upscales the strip 3x with nearest sampling before making the ImageFont, so text measures in screen pixels. The equivalent at scale 1, drawn with `sx, sy = 3`:
 
   ```lua
   local M = require("assets.sprites.manifest").font_pixel   -- or _small, _large
