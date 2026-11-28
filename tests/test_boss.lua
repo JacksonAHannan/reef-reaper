@@ -1,0 +1,339 @@
+-- Bosses (Phase 4): one closes each depth; guards shield the core; every
+-- attack is telegraphed; every creature's weapon can hurt it.
+local Game = require("game")
+local Boss = require("boss")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function repoRoot()
+    local src = love.filesystem.getSource():gsub("[/\\]+$", "")
+    return src:match("^(.*)[/\\][^/\\]+$") or "."
+end
+
+local function loadManifest()
+    local chunk, err = loadfile(repoRoot() .. "/assets/sprites/manifest.lua")
+    if not chunk then error(err, 0) end
+    return chunk()
+end
+
+-- A run at wave n whose wave has just cleared and whose boss has arrived.
+local function atBoss(n, creature)
+    local g = H.startAtWave(n)
+    if creature then
+        g.mode = "title"
+        g:setCreature(creature)
+        g:keypressed("return")
+        g = (function() g.mode, g.wave, g.bullets = "draft", n - 1, {}
+            g.levelsBanked, g.trophyDue = 0, false
+            g.draft = { kind = "trophy", offers = {} }
+            g:draftSkip(); return g end)()
+    end
+    g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g:update(DT, {})                          -- the wave ends
+    g.waveTimer = 0
+    g:update(DT, {})                          -- the boss arrives
+    g.player.invulnerable = 999
+    return g
+end
+
+-- Skip the entrance.
+local function arrived(g)
+    g.boss.entering = 0
+    g.boss.cy = g.boss.targetY
+    return g.boss
+end
+
+local function breakGuards(b)
+    for _, p in ipairs(b.list) do
+        if p.guard then p.hp, p.dead = 0, true end
+    end
+end
+
+-- A stationary player glob on a part's centre.
+local function globOn(g, part, damage)
+    local x, y, w, h = Boss.box(g.boss, part)
+    local b = { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",
+        vx = 0, vy = 0, damage = damage or 1 }
+    g.bullets[#g.bullets + 1] = b
+    return b
+end
+
+-- A ctx that records what a bare boss fires and emits.
+local function recorder(world)
+    local log = { fires = {}, events = {}, t = 0 }
+    log.ctx = {
+        world = world, pelletSpeed = 300, px = world.w / 2, py = 600,
+        fire = function(x, y, a, v) log.fires[#log.fires + 1] = { x = x, y = y, a = a, v = v, t = log.t } end,
+        emit = function(kind, x, y, extra) log.events[#log.events + 1] = { kind = kind, t = log.t, extra = extra } end,
+    }
+    return log
+end
+
+local function step(b, log, seconds)
+    for _ = 1, math.floor(seconds / DT + 0.5) do
+        log.t = log.t + DT
+        Boss.update(b, DT, log.ctx)
+    end
+end
+
+return {
+    ["part boxes, mirrors, layers and anims match the art manifest"] = function(t)
+        local m = loadManifest()
+        for kind, def in pairs(Boss.DEFS) do
+            local e = m[def.art]
+            t.ok(e, def.art .. " is in the manifest")
+            t.eq(e.frameW, def.frameW, kind .. " frameW"); t.eq(e.frameH, def.frameH, kind .. " frameH")
+            t.eq(e.pivot[1], def.pivot[1]); t.eq(e.pivot[2], def.pivot[2])
+            for _, p in ipairs(def.parts) do
+                if p.box then
+                    local mp = e.parts[p.id]
+                    t.ok(mp, kind .. "." .. p.id .. " has a manifest hitbox")
+                    t.eq(mp.x, p.box[1]); t.eq(mp.y, p.box[2]); t.eq(mp.w, p.box[3]); t.eq(mp.h, p.box[4])
+                else
+                    t.eq(e.mirror[p.id], p.mirror, kind .. "." .. p.id .. " mirrors " .. p.mirror)
+                end
+                t.ok(e.anims[p.art .. "_idle"], p.art .. "_idle")
+                t.ok(e.anims[p.art .. "_damaged"], p.art .. "_damaged")
+                if p.attack or p.core then t.ok(e.anims[p.art .. "_tell"], p.art .. "_tell") end
+                if not p.core then t.ok(e.anims[p.art .. "_stub"], p.art .. "_stub") end
+            end
+            t.eq(#def.draw, #e.layers, kind .. " layer count")
+            for i, layer in ipairs(e.layers) do t.eq(def.draw[i], layer.name, kind .. " layer " .. i) end
+        end
+    end,
+
+    ["a mirrored part's box is the left one flipped about the centre column"] = function(t)
+        local def = Boss.DEFS.bloom
+        local x, y, w, h = Boss.artBox(def, def.parts[2])
+        t.eq(x, def.frameW - 0 - 11); t.eq(y, 17); t.eq(w, 11); t.eq(h, 10)
+    end,
+
+    ["a boss closes each depth, after waves 4, 8 and 12"] = function(t)
+        for n, kind in pairs({ [4] = "bloom", [8] = "shellwarden", [12] = "tidemother" }) do
+            local g = atBoss(n)
+            t.eq(g.mode, "playing", "wave " .. n)
+            t.ok(g.boss, "a boss after wave " .. n)
+            t.eq(g.boss.kind, kind)
+            t.ok(H.hasEvent(g, "bossenter"), "announced")
+            t.eq(#g.aliens, 0, "alone")
+        end
+        local g = atBoss(3)
+        t.eq(g.boss, nil, "no boss after wave 3")
+    end,
+
+    ["nothing hurts it while it enters"] = function(t)
+        local g = atBoss(4)
+        local arm = g.boss.parts.arm_l
+        t.eq(Boss.damage(g.boss, arm, 5), "blocked")
+        t.eq(arm.hp, arm.max)
+        H.run(g, Boss.ENTER_TIME + 0.05)
+        t.eq(g.boss.entering, 0, "it arrives")
+        t.eq(Boss.damage(g.boss, arm, 5), "hit")
+    end,
+
+    ["guards shield the core until they break"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        local core = b.parts.core
+        t.eq(Boss.damage(b, core, 5), "blocked")
+        t.eq(core.hp, core.max, "untouched")
+        t.eq(Boss.damage(b, b.parts.arm_l, 999), "part")
+        t.eq(Boss.damage(b, core, 5), "blocked", "one guard still lives")
+        t.eq(Boss.damage(b, b.parts.arm_r, 999), "part")
+        t.eq(Boss.damage(b, core, 5), "hit")
+        t.near(core.hp, core.max - 5, 1e-9)
+    end,
+
+    ["globs hurt the part they hit; a piercing glob hits each part once"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        globOn(g, arm, 2)
+        g:update(DT, {})
+        t.near(arm.hp, arm.max - 2, 1e-9)
+        t.eq(H.count(g, "player"), 0, "the glob is spent")
+        local p = globOn(g, arm, 2)
+        p.pierce, p.hits = 5, {}
+        H.run(g, 0.1)
+        t.near(arm.hp, arm.max - 4, 1e-9, "one more hit, not one per tick")
+    end,
+
+    ["a guard telegraphs before every attack"] = function(t)
+        local world = Game.makeWorld(1)
+        local b = Boss.new("bloom", world)
+        b.entering = 0
+        local log = recorder(world)
+        step(b, log, 6)
+        t.ok(#log.fires > 0, "it fired")
+        -- Every volley follows a tell from the same part at least its tell time before.
+        local a = Boss.DEFS.bloom.parts[1].attack
+        local tells = 0
+        for _, e in ipairs(log.events) do if e.kind == "bosstell" then tells = tells + 1 end end
+        t.ok(tells >= 2, "both arms told")
+        local firstTell, firstFire = math.huge, log.fires[1].t
+        for _, e in ipairs(log.events) do
+            if e.kind == "bosstell" then firstTell = math.min(firstTell, e.t) end
+        end
+        t.ok(firstFire - firstTell >= a.tell - 1e-6, "the tell comes first, by its full time")
+    end,
+
+    ["the core's moves tell first, and its phases switch at HP fractions"] = function(t)
+        local world = Game.makeWorld(1)
+        local b = Boss.new("bloom", world)
+        b.entering = 0
+        breakGuards(b)
+        local log = recorder(world)
+        step(b, log, 12)
+        t.ok(#log.fires > 0, "the core fires once the guards are gone")
+        t.eq(b.phase, 1)
+        b.parts.core.hp = b.parts.core.max * 0.3
+        step(b, log, DT)
+        t.eq(b.phase, 2, "phase 2 below a third")
+        local switched = false
+        for _, e in ipairs(log.events) do if e.kind == "bossphase" then switched = true end end
+        t.ok(switched, "announced")
+        -- The first phase-2 move is a wall: it tells before its first volley.
+        local before = #log.fires
+        step(b, log, Boss.DEFS.bloom.core[2].moves[1].tell - 0.05)
+        t.eq(#log.fires, before, "nothing during the tell")
+        t.ok(b.parts.core.tell, "the core shows its tell")
+    end,
+
+    ["a wall of shots always leaves a gap to swim through"] = function(t)
+        local world = Game.makeWorld(1)
+        local b = Boss.new("bloom", world)
+        b.entering = 0
+        breakGuards(b)
+        b.parts.core.hp = b.parts.core.max * 0.3
+        local log = recorder(world)
+        local m = Boss.DEFS.bloom.core[2].moves[1]
+        t.eq(m.kind, "wall")
+        step(b, log, m.tell + (m.volleys - 1) * m.every + 0.1)
+        -- Group the shots by volley time and find each volley's widest gap.
+        local volleys = {}
+        for _, f in ipairs(log.fires) do
+            local k = string.format("%.3f", f.t)
+            volleys[k] = volleys[k] or {}
+            table.insert(volleys[k], f.x)
+        end
+        local n = 0
+        for _, xs in pairs(volleys) do
+            n = n + 1
+            table.sort(xs)
+            local widest = math.max(xs[1], world.w - xs[#xs])
+            for i = 2, #xs do widest = math.max(widest, xs[i] - xs[i - 1]) end
+            t.ok(widest >= m.gap, "a gap at least " .. m.gap .. " px wide (got " .. widest .. ")")
+        end
+        t.eq(n, m.volleys)
+    end,
+
+    ["beating the boss pays out, then the picks follow"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.levelsBanked = 1
+        breakGuards(b)
+        b.parts.core.hp = 0.5
+        local score = g.score
+        globOn(g, b.parts.core, 1)
+        g:update(DT, {})
+        t.eq(g.boss, nil, "beaten")
+        t.eq(g.mode, "waveclear")
+        t.ok(H.hasEvent(g, "bossdead"))
+        t.ok(g.score >= score + Boss.DEFS.bloom.score, "its score")
+        local meat, shard = 0, false
+        for _, k in ipairs(g.pickups) do
+            if k.kind == "meat" then meat = meat + 1 elseif k.kind == "shield" then shard = true end
+        end
+        t.ok(meat >= Boss.DEFS.bloom.meat - 1, "its meat")
+        t.ok(shard, "and a chitin shard")
+        H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
+        t.eq(g.mode, "draft", "then the banked pick")
+        t.eq(g.boss, nil, "and no second boss")
+    end,
+
+    ["the last boss wins the run"] = function(t)
+        local g = atBoss(12)
+        local b = arrived(g)
+        breakGuards(b)
+        b.parts.core.hp = 0.5
+        globOn(g, b.parts.core, 1)
+        g:update(DT, {})
+        H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
+        t.eq(g.mode, "victory")
+        t.eq(g.run.bosses, 1)
+    end,
+
+    ["touching the boss costs a shield; a dash through it bites instead"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        g.player.invulnerable = 0
+        local shields = g.shields
+        p.x, p.y = x + w / 2 - p.w / 2, y + h / 2 - p.h / 2
+        g:update(DT, {})
+        t.eq(g.shields, shields - 1, "a shield lost")
+
+        local g2 = atBoss(4)
+        local b2 = arrived(g2)
+        local arm2 = b2.parts.arm_l
+        local x2, y2, w2, h2 = Boss.box(b2, arm2)
+        local p2 = g2.player
+        p2.x, p2.y = x2 + w2 / 2 - p2.w / 2, y2 + h2 + 4
+        g2:update(DT, { moveX = 0, moveY = -1, dash = true })
+        H.run(g2, 0.05, { moveY = -1 })
+        t.ok(arm2.hp < arm2.max, "the dash bit the arm")
+    end,
+
+    ["the Jaw, dash bursts and the lure all hurt a boss"] = function(t)
+        -- The Jaw (Spitfin): a flat bite on the nearest part it can hurt.
+        local g = atBoss(4)
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        local guard = 0
+        while g.jaw and guard < 600 do
+            g.jaw.x, g.jaw.y = x + w / 2, y + h / 2      -- steer it onto the arm
+            g:update(DT, {})
+            guard = guard + 1
+        end
+        t.ok(arm.hp <= arm.max - Game.JAW_BOSS_DAMAGE + 1e-9 or b.parts.arm_r.hp < b.parts.arm_r.max,
+            "the Jaw bit a guard")
+
+        -- The Harpoon Eel's dash burst: a sideways dash that passes below the
+        -- arm without touching it and ends within the burst's reach.
+        local g2 = atBoss(4, "harpoon_eel")
+        local b2 = arrived(g2)
+        local arm2 = b2.parts.arm_l
+        local x2, y2, w2, h2 = Boss.box(b2, arm2)
+        local p2 = g2.player
+        p2.x, p2.y = x2 + w2 / 2 - p2.w / 2 - 130, y2 + h2 + 40
+        g2:update(DT, { moveX = 1, moveY = 0, dash = true })
+        H.run(g2, 0.3, {})
+        t.ok(arm2.hp < arm2.max, "the burst hurt the arm")
+
+        -- The Anglerfish's lure.
+        local g3 = atBoss(4, "anglerfish")
+        local b3 = arrived(g3)
+        local arm3 = b3.parts.arm_l
+        local x3, y3, w3, h3 = Boss.box(b3, arm3)
+        g3.stats.lureSpin = 0
+        local p3 = g3.player
+        p3.x = x3 + w3 / 2 - g3.stats.lureOrbit - p3.w / 2       -- the lure (angle 0) on the arm
+        p3.y = y3 + h3 / 2 - p3.h / 2
+        g3.lureAngle = 0
+        H.run(g3, 0.05)
+        t.ok(arm3.hp < arm3.max, "the lure bit the arm")
+    end,
+
+    ["the next run starts without a boss"] = function(t)
+        local g = atBoss(4)
+        g.mode = "gameover"
+        g:keypressed("return")
+        t.eq(g.boss, nil)
+        t.eq(g.mode, "playing")
+    end,
+}

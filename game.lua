@@ -42,6 +42,7 @@ local Flight = require("flight")
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
+local Boss = require("boss")
 
 local Game = {}
 Game.WIDTH = 960
@@ -198,6 +199,17 @@ local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
 -- most every LURE_REBITE s), pulling loose fish toward them, and swallowing
 -- the enemy shots they meet.
 local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
+
+-- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
+-- Globs, dash bites, dash bursts, the Jaw and the lure all hurt its parts.
+-- A dash bite or the lure bites a boss at most every BOSS_REBITE s; the Jaw
+-- takes a flat JAW_BOSS_DAMAGE. A broken part spills BOSS_PART_MEAT meat; the
+-- beaten boss spills its own meat and a chitin shard, and the world holds
+-- BOSS_CLEAR_DELAY s so the creature can eat before the picks.
+local BOSS_EVERY = 4
+local BOSS_REBITE, BITE_BOSS_DAMAGE, JAW_BOSS_DAMAGE = 0.3, 4, 20
+local BOSS_PART_MEAT, BOSS_PART_SCORE = 4, 250
+local BOSS_CLEAR_DELAY = 4.0
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
 local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
@@ -224,6 +236,7 @@ Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE 
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
+Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS_EVERY, BOSS_CLEAR_DELAY, JAW_BOSS_DAMAGE
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -996,6 +1009,98 @@ local function hurtPlayer(state)
 end
 
 -- ---------------------------------------------------------------------------
+-- Bosses: boss.lua runs the parts and patterns; this wires them into the run
+-- ---------------------------------------------------------------------------
+
+-- Whether the wave just cleared closes a depth whose boss is not yet fought.
+local function bossDue(state)
+  return state.wave % BOSS_EVERY == 0 and state.bossWave ~= state.wave
+end
+
+local function startBoss(state)
+  local kind = Boss.forDepth(Waves.sector(state.wave))
+  local b = Boss.new(kind, state.world)
+  state.boss, state.bossWave, state.bossShots = b, state.wave, 0
+  state.aliens, state.bullets = {}, {}
+  state.budgetLeft, state.motherAt, state.motherDone = 0, nil, true
+  state.dashBuffer = 0
+  state.mode = "playing"
+  -- What the boss sees and does (made once per fight).
+  state.bossCtx = {
+    world = state.world, pelletSpeed = PELLET_SPEED, px = 0, py = 0,
+    fire = function(x, y, ang, speed)
+      local bs = state.bullets
+      bs[#bs + 1] = { x = x - PELLET_W / 2, y = y - PELLET_H / 2, w = PELLET_W, h = PELLET_H,
+        owner = "alien", kind = "pellet", vx = math.cos(ang) * speed, vy = math.sin(ang) * speed }
+      state.bossShots = state.bossShots + 1
+    end,
+    emit = function(kind2, x, y, extra) emit(state, kind2, x, y, extra) end,
+  }
+  emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
+end
+
+local function bossDefeated(state)
+  local b = state.boss
+  local x, y = b.cx, b.cy
+  state.boss, state.bossCtx = nil, nil
+  state.score = state.score + b.def.score
+  state.run.bosses = (state.run.bosses or 0) + 1
+  for _ = 1, b.def.meat do spawnPickup(state, "meat", x, y, "mothership") end
+  spawnPickup(state, "shield", x, y)
+  addBombCharge(state, 1)
+  state.jaw = nil
+  clearEnemyBullets(state)
+  state.mode = "waveclear"
+  state.waveTimer = BOSS_CLEAR_DELAY
+  emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name })
+end
+
+-- Hurt one boss part. Returns Boss.damage's result.
+local function hitBoss(state, part, amount)
+  local b = state.boss
+  local px, py, pw, ph = Boss.box(b, part)
+  local x, y = px + pw / 2, py + ph / 2
+  local r = Boss.damage(b, part, amount)
+  if r == "blocked" then
+    emit(state, "bossblock", x, y)
+  elseif r == "hit" then
+    emit(state, "bosshit", x, y, { part = part.id })
+  elseif r == "part" then
+    state.score = state.score + BOSS_PART_SCORE
+    for _ = 1, BOSS_PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
+    emit(state, "bosspart", x, y, { part = part.id })
+  else
+    bossDefeated(state)
+  end
+  return r
+end
+
+-- A bite (dash or lure) on whatever boss part the box touches, at most every
+-- BOSS_REBITE s. Returns true when it bit.
+local function biteBoss(state, x, y, w, h, amount)
+  local b = state.boss
+  if not b or state.waveTime < (state.bossBiteAt or -1) then return false end
+  local part = Boss.hitTest(b, x, y, w, h)
+  if not part then return false end
+  state.bossBiteAt = state.waveTime + BOSS_REBITE
+  hitBoss(state, part, amount)
+  return true
+end
+
+-- One tick of the boss: move, telegraph and fire.
+local function updateBoss(state, dt)
+  local b = state.boss
+  if not b then return end
+  local ctx = state.bossCtx
+  ctx.px, ctx.py = playerCenter(state)
+  state.bossShots = 0
+  Boss.update(b, dt, ctx)
+  if state.bossShots > 0 then
+    emit(state, "bossfire", b.cx, b.cy, { n = state.bossShots })
+  end
+end
+
+-- ---------------------------------------------------------------------------
 -- Player
 -- ---------------------------------------------------------------------------
 -- Distance covered u (0..1) of the way through a dash of length dist. Speed
@@ -1519,6 +1624,14 @@ local function updateLures(state, dt)
     end
   end
 
+  for k = 1, n do
+    local L = lures[k]
+    if biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT, stats.lureDamage) then
+      emit(state, "lurebite", L.x, L.y)
+      break
+    end
+  end
+
   local bullets = state.bullets
   for i = #bullets, 1, -1 do
     local b = bullets[i]
@@ -1557,6 +1670,10 @@ local function dashBite(state)
       end
     end
   end
+  if biteBoss(state, box.x, box.y, box.w, box.h, state.stats.damage * BITE_BOSS_DAMAGE) then
+    local x, y = playerCenter(state)
+    emit(state, "bite", x, y - p.h / 2, { type = "boss" })
+  end
 end
 
 -- The Jaw strikes: every fish within stats.jawRadius of (x, y) is devoured
@@ -1575,6 +1692,10 @@ local function jawDevour(state, x, y)
         eaten = eaten + 1
       end
     end
+  end
+  if state.boss then
+    local part = Boss.nearestVulnerable(state.boss, x, y, r)
+    if part then hitBoss(state, part, JAW_BOSS_DAMAGE) end
   end
   clearEnemyBullets(state, x, y, r)
   -- It swallows the meat there too, including what its own kills dropped.
@@ -1646,6 +1767,10 @@ local function dashBurst(state, gorge)
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then damageAlien(state, i, damage) end
     end
+  end
+  if state.boss then
+    local part = Boss.nearestVulnerable(state.boss, x, y, r)
+    if part then hitBoss(state, part, damage) end
   end
   if gorge then clearEnemyBullets(state, x, y, r) end
   emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
@@ -1750,6 +1875,7 @@ local function stepWorld(state, dt, input)
     if aliens[i].hp <= 1e-9 then killAlien(state, i) end
   end
   directSwarm(state, dt)
+  updateBoss(state, dt)
   dashBite(state)
   updateLures(state, dt)
   updateJaw(state, dt)
@@ -1804,15 +1930,29 @@ local function stepWorld(state, dt, input)
         damageAlien(state, index, b.damage or 1)
         if state.sting and not target.dead then stingFish(state, target) end
         if skewer then splashAcid(state, target, b.damage or 1) end
+      elseif state.boss then
+        local part = Boss.hitTest(state.boss, b.x, b.y, b.w, b.h)
+        if part and not (b.hits and b.hits[part]) then
+          if b.pierce and b.pierce > 0 then
+            b.pierce = b.pierce - 1
+            b.hits[part] = true
+          else
+            b.spent, anySpent = true, true
+          end
+          hitBoss(state, part, b.damage or 1)
+        end
       end
     end
   end
   if anySpent then dropSpent(bullets) end
+  -- A boss beaten this tick (by any means) ends the fight here.
+  if state.mode ~= "playing" then return end
 
   updatePickups(state, dt)
 
-  -- Wave over once the budget is spent and no slotted enemy remains.
-  if state.budgetLeft <= 0 then
+  -- Wave over once the budget is spent and no slotted enemy remains (a boss
+  -- fight ends when the boss does).
+  if state.budgetLeft <= 0 and not state.boss then
     local remaining = false
     for _, a in ipairs(aliens) do
       if a.slot then remaining = true; break end
@@ -1843,6 +1983,13 @@ local function stepWorld(state, dt, input)
   end
 
   if p.invulnerable > 0 or p.dashSafe > 0 then return end
+
+  -- Touching a boss (once it has arrived) costs a shield.
+  local boss = state.boss
+  if boss and boss.entering <= 0 and Boss.hitTest(boss, p.x, p.y, p.w, p.h) then
+    hurtPlayer(state)
+    return
+  end
 
   -- Ramming: an enemy touching the ship dies and costs a shield.
   for i = #aliens, 1, -1 do
@@ -2024,6 +2171,7 @@ function Game:start(seed)
   state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
   state.shellCharges = 0
   state.lureAngle = 0
+  state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
@@ -2154,7 +2302,9 @@ function Game:update(dt, input)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0
-      if state.wave >= LAST_WAVE then
+      if bossDue(state) then
+        startBoss(state)
+      elseif state.wave >= LAST_WAVE then
         state.mode = "victory"
         state.run.result = "won"
         emit(state, "victory", state.world.w / 2, state.world.h / 2)

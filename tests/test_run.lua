@@ -146,12 +146,26 @@ return {
         t.eq(g.stats.shieldMax, 3); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
-    ["clearing the last wave wins the run without picks"] = function(t)
+    ["beating the last wave's boss wins the run without picks"] = function(t)
+        local Boss = require("boss")
         local g = H.startAtWave(Game.LAST_WAVE)
         g.levelsBanked = 2
         g.budgetLeft, g.aliens = 0, {}
         g:update(DT, {})
         H.run(g, 2.1)
+        t.eq(g.mode, "playing", "the last wave leads to its boss")
+        t.eq(g.boss and g.boss.kind, "tidemother")
+        local b = g.boss
+        b.entering, b.cy = 0, b.targetY                  -- skip its entrance
+        for _, part in ipairs(b.list) do
+            if not part.core then part.hp, part.dead = 0, true end
+        end
+        b.parts.core.hp = 0.5
+        local x, y, w, h = Boss.box(b, b.parts.core)
+        g.player.invulnerable = 99
+        g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 1 } }
+        g:update(DT, {})
+        H.run(g, Game.BOSS_CLEAR_DELAY + 0.1)
         t.eq(g.mode, "victory")
         t.eq(g.run.result, "won")
         t.eq(g.run.wavesCleared, Game.LAST_WAVE)

@@ -13,6 +13,7 @@ local Waves = require("waves")
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
+local Boss = require("boss")
 local Settings = require("settings")
 local Swim = require("swim")
 local Sound = require("sound")
@@ -279,6 +280,44 @@ local function handleEvent(e)
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
+    elseif kind == "bossenter" then
+        toast = { text = (e.name or "BOSS"):upper(), color = CORAL, t0 = now() }
+        Sound.play("wave", 0.6)
+        shake(0.45)
+        rumble(0.6, 0.8, 0.5)
+    elseif kind == "bosstell" then
+        Sound.play("snipercharge", 0.8)
+    elseif kind == "bossfire" then
+        Sound.play("enemyshoot", 0.8)
+    elseif kind == "bosshit" then
+        fx.bossFlash = 0.6
+        Effects.gore(x, y, 0.5)
+        Sound.play("hit", 0.8)
+    elseif kind == "bossblock" then
+        Effects.spawn(x, y, 3, IVORY, 120, 2)
+        Sound.play("hit", 1.9)
+    elseif kind == "bosspart" then
+        Sound.play("bomb")
+        Effects.addSprite("explosion_medium", "burst", x, y)
+        Effects.gore(x, y, 3)
+        freeze(0.06)
+        shake(0.4)
+        rumble(0.7, 0.9, 0.2)
+    elseif kind == "bossphase" then
+        Sound.play("bombready", 0.7)
+        flash = math.max(flash, 0.12)
+        shake(0.3)
+    elseif kind == "bossdead" then
+        toast = { text = (e.name or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
+        Sound.play("bomb", 0.7)
+        Effects.gore(x, y, 5)
+        Effects.gore(x - 50, y + 10, 3)
+        Effects.gore(x + 50, y + 10, 3)
+        Effects.spawn(x, y, 40, IVORY, 320, 3)
+        flash = math.max(flash, 0.25)
+        freeze(0.14)
+        shake(0.8)
+        rumble(1, 1, 0.5)
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -956,6 +995,90 @@ function fx.drawLures(state)
     love.graphics.setLineWidth(1)
 end
 
+-- A boss part's animation and frame: its stub once broken, its tell while
+-- telegraphing, damaged below half HP, else idle. Each part keeps its own
+-- clock (offset by its slot) so the parts move out of step.
+function fx.bossPose(b, part, t, slot)
+    local name, base = b.def.art, part.art
+    if part.dead then
+        local stub = base .. "_stub"
+        if sprites:has(name, stub) then return stub, 1 end
+        return nil
+    end
+    if part.tell and sprites:has(name, base .. "_tell") then
+        return base .. "_tell", (sprites:frameAt(name, base .. "_tell", part.tellT))
+    end
+    local anim = (part.hp < part.max * 0.5 and sprites:has(name, base .. "_damaged")) and (base .. "_damaged")
+        or (base .. "_idle")
+    return anim, (sprites:frameAt(name, anim, t + slot * 0.37))
+end
+
+-- The boss (art/STYLE.md, "Bosses (part-based)"): every part's frame at the
+-- shared origin, back to front, mirrored parts flipped about the centre
+-- column. ox, oy and alpha draw its shadow instead.
+function fx.drawBoss(state, ox, oy, alpha)
+    local b = state.boss
+    if not (b and sprites and sprites.entities[b.def.art]) then return end
+    local name, t = b.def.art, now()
+    local shadow = ox ~= nil
+    love.graphics.push()
+    love.graphics.translate(b.cx + (ox or 0), b.cy + (oy or 0))
+    love.graphics.scale(b.k, b.k)
+    for slot, id in ipairs(b.def.draw) do
+        local part = b.parts[id]
+        local anim, frame = fx.bossPose(b, part, t, slot)
+        if anim then
+            sprites:draw(name, anim, frame, 0, 0, part.flip, alpha or 1)
+            if not shadow and part.flash then
+                love.graphics.setBlendMode("add")
+                sprites.tint = IVORY
+                sprites:draw(name, anim, frame, 0, 0, part.flip, 0.85)
+                sprites.tint = nil
+                love.graphics.setBlendMode("alpha")
+            end
+        end
+    end
+    love.graphics.pop()
+    if shadow then return end
+    love.graphics.setBlendMode("add")
+    for _, part in ipairs(b.list) do
+        local px, py, pw, ph = Boss.box(b, part)
+        local x, y = px + pw / 2, py + ph / 2
+        if part.tell and not part.dead then
+            -- The tell: light gathering into the part, a ring closing on it.
+            local tell = (part.attack and part.attack.tell) or 0.6
+            local k = math.min(1, part.tellT / tell)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35 * k)
+            love.graphics.circle("fill", x, y, 10 + 14 * k, 20)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.6 * k)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", x, y, 18 + 50 * (1 - k), 28)
+            love.graphics.setLineWidth(1)
+        elseif part.core and b.entering <= 0 and Boss.shielded(b, part) then
+            -- The core is out of reach while a guard lives: a faint shimmer.
+            local wob = settings.reducedMotion and 0 or 0.06 * math.sin(t * 5)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.14 + wob)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", x, y, math.max(pw, ph) * 0.62, 32)
+            love.graphics.setLineWidth(1)
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+-- The boss's name and health under the HUD bar (screen space).
+function fx.drawBossBar(state)
+    local b = state.boss
+    if not b then return end
+    local w = math.min(420, VIEW_W - 160)
+    local x = math.floor((VIEW_W - w) / 2)
+    local y = math.floor(HUD_H * settings.hudScale) + 22
+    local fill = Boss.healthFraction(b)
+    local arrive = 1 - b.entering / Boss.ENTER_TIME
+    fx.bossFlash = math.max(0, (fx.bossFlash or 0) - 0.08)
+    ui.bar(fill * arrive, x, y, w, "fill_meat", fx.bossFlash)
+end
+
 -- The Deepshell's stored shells: three amber pips over its head, just above
 -- the dash bar (filled when loaded).
 function fx.drawShellPips(state)
@@ -1456,6 +1579,7 @@ local function drawShadows(state)
     for i = 1, #aliens do
         drawEnemy(aliens[i], t, ox, oy, 0.3)
     end
+    fx.drawBoss(state, ox * 1.6, oy * 1.6, 0.3)       -- it floats higher: a farther shadow
     local m = state.mode
     local p = state.player
     if p and p.w and m ~= "title" and m ~= "gameover" and m ~= "draft" then
@@ -2030,7 +2154,7 @@ local function drawHUD(state)
     -- nothing covers the mothership's lane just under the bar; whatever does
     -- not fit drops to the quiet row under the bar's right end.
     love.graphics.setFont(fonts.small)
-    local waveText = "WAVE " .. math.max(1, math.floor(state.wave or 1))
+    local waveText = state.boss and state.boss.def.name:upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
     if live and shields == 0 then
@@ -2864,6 +2988,7 @@ local function drawWorld(state)
     drawShadows(state)
     drawTelegraphs(state)
     drawPickups(state)
+    fx.drawBoss(state)
     drawAliens(state)
     drawBullets(state)
 
@@ -3278,6 +3403,7 @@ function love.draw()
     if game then
         drawPlayfield(game)
         drawHUD(game)
+        fx.drawBossBar(game)
         fx.drawMorsels(game)
         -- The footer's prompts stay on top of menu backdrops (the title's
         -- panel covers that strip, so there it goes underneath).

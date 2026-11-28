@@ -456,9 +456,20 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - Phase plans for the Bloom Matriarch, Shellwarden and Tidemother.
 
 ### Phase 4: Bosses
-- [ ] Part-based boss framework: parts, hitboxes, destroyed-part stubs
-- [ ] Bloom Matriarch, Shellwarden and Tidemother, each with tells and bullet patterns
-- [ ] The full 15-fight run
+- [x] Part-based boss framework (2026-11-28): `boss.lua`, pure Lua.
+  - **Parts:** each part has its own HP and box (from the manifest's `meta.parts`; mirrored parts flip about the centre column). Guards fire their own telegraphed attacks and shield the core while any lives; armour only soaks. Broken parts show their `*_stub`.
+  - **Moves:** the core cycles one move list per phase, and phases switch at core HP fractions. Moves: aimed fans, rings, two- or three-arm spirals, and walls whose gap moves one step per volley. Every attack has a tell (part `*_tell` art, plus a closing amber ring).
+  - **Size:** a boss grows with its depth's world scale, so deeper bosses loom larger on screen.
+- [x] Bloom Matriarch, Shellwarden and Tidemother (2026-11-28), each with tells and bullet patterns.
+  - **Simplified from `research/enemy-design.md` 2.7:** no summons (Spineburr, Fry, Bellshell escort), no Shellwarden charge, and no Tidemother decoy lure, thread arms or gulp yet.
+  - **HP:** an estimate sized for fights of roughly 45-70 s. Playtest.
+- [x] The full 15-fight run (2026-11-28): a boss after waves 4, 8 and 12. Beating the Tidemother wins.
+  - **Every creature can hurt a boss:** globs (piercing ones hit each part once), dash bites and the lure (each at most every 0.3 s), dash bursts, and the Jaw (a flat 20).
+  - **Contact:** touching a boss costs a chitin layer.
+  - **Payout:** a broken part spills 4 meat. A beaten boss spills its meat and a chitin shard and grows a Jaw charge; the world then holds 4 s for eating before the picks.
+  - **On screen:** the HUD names the boss, with a health bar under the bar. Tests: `tests/test_boss.lua`.
+- [ ] The boss art restyle to the bioluminescent direction (art agent, queued after the creatures), keeping each sheet's contract.
+- [ ] The designed extras above, once the core fights are playtested.
 
 ### Phase 5: Meta-progression
 - [ ] `save.lua`
