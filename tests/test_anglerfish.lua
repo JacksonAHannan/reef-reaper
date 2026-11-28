@@ -1,0 +1,111 @@
+-- The Anglerfish: no globs; a glowing lure orbits it, biting fish, drawing
+-- loose ones in and swallowing enemy shots.
+local Game = require("game")
+local Upgrades = require("upgrades")
+local Stats = require("stats")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function started(creature)
+    local g = Game.new({ seed = 4 })
+    g:setCreature(creature or "anglerfish")
+    g:keypressed("return")
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 99
+    return g
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+-- A fish parked where the first lure will be after this tick.
+local function fishOnLure(g, hp, state)
+    g:update(DT, {})                              -- place the lures
+    local L = g.lures[1]
+    local a = { type = "drone", hp = hp or 10, w = 33, h = 30, state = state or "cruise", vx = 0, vy = 0,
+        cx = L.x, cy = L.y, form = 1 }
+    a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+return {
+    ["one lure orbits the creature"] = function(t)
+        local g = started()
+        g:update(DT, {})
+        t.eq(#g.lures, 1)
+        local cx, cy = center(g)
+        local L = g.lures[1]
+        local d = math.sqrt((L.x - cx) ^ 2 + (L.y - cy) ^ 2)
+        t.near(d, g.stats.lureOrbit, 1e-6, "at lureOrbit from the centre")
+        local x0, y0 = L.x, L.y
+        H.run(g, 0.2)
+        t.ok(math.abs(g.lures[1].x - x0) + math.abs(g.lures[1].y - y0) > 5, "and it circles")
+    end,
+
+    ["the lure bites a fish it touches, at most every LURE_REBITE"] = function(t)
+        local g = started()
+        local a = fishOnLure(g, 10)
+        a.cx, a.cy = g.lures[1].x, g.lures[1].y
+        g.stats.lureSpin = 0                          -- hold the lure on the fish
+        g:update(DT, {})
+        t.near(a.hp, 10 - g.stats.lureDamage, 1e-9, "one bite")
+        g:update(DT, {})
+        t.near(a.hp, 10 - g.stats.lureDamage, 1e-9, "not again straight away")
+        H.run(g, Game.LURE_REBITE + 0.02)
+        t.ok(a.hp < 10 - g.stats.lureDamage, "but again after the rebite time")
+    end,
+
+    ["the lure swallows the enemy shots it meets"] = function(t)
+        local g = started()
+        g.stats.lureSpin = 0
+        g:update(DT, {})
+        local L = g.lures[1]
+        g.bullets = { { x = L.x - 4, y = L.y - 4, w = 8, h = 8, owner = "alien", kind = "pellet", vx = 0, vy = 0 } }
+        g:update(DT, {})
+        t.eq(#g.bullets, 0)
+    end,
+
+    ["loose fish are drawn toward the lure"] = function(t)
+        -- The same loose fish beside an anglerfish and beside a spitfin: only
+        -- the lure pulls it, so it ends closer to where the lure is.
+        local function run(creature)
+            local g = started(creature)
+            g.stats.lureSpin = 0
+            g:update(DT, {})
+            local lx, ly = center(g)
+            lx = lx + g.stats.lureOrbit                     -- the lure's place at angle 0
+            local loose = { type = "drone", hp = 10, w = 33, h = 30, state = "returning", vx = 0, vy = 0,
+                cx = lx + 90, cy = ly, form = 1, slot = g.slots[1] }
+            loose.x, loose.y = loose.cx - 16, loose.cy - 15
+            g.aliens = { loose }
+            g:update(DT, {})
+            return math.sqrt((loose.cx - lx) ^ 2 + (loose.cy - ly) ^ 2)
+        end
+        t.ok(run("anglerfish") < run("spitfin") - 1, "drawn in")
+    end,
+
+    ["the anglerfish spits nothing"] = function(t)
+        local g = started()
+        g.fireCooldown = 0
+        H.run(g, 0.5)
+        for _, b in ipairs(g.bullets) do t.ok(b.owner ~= "player", "no globs") end
+    end,
+
+    ["other creatures have no lure"] = function(t)
+        local g = started("spitfin")
+        g:update(DT, {})
+        t.eq(#g.lures, 0)
+    end,
+
+    ["shared cards feed the lure for the anglerfish"] = function(t)
+        local d = Stats.derive(Stats.BASE, Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 2, velocity = 1 }, "anglerfish"))
+        t.near(d.lureSpin, Stats.BASE.lureSpin * 1.12, 1e-12, "Frenzied Glands spin it faster")
+        t.near(d.lureDamage, Stats.BASE.lureDamage + 1.0, 1e-12, "Bone Spit makes it bite harder")
+        t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.1, 1e-12, "Jet Gills widen its circle")
+        t.near(d.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "and nothing goes to globs")
+    end,
+}

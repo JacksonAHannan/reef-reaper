@@ -279,6 +279,13 @@ local function handleEvent(e)
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
+    elseif kind == "lurebite" then
+        Effects.gore(x, y, 0.6)
+        if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
+        Sound.play("hit", 1.25)
+    elseif kind == "lureblock" then
+        Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
+        Sound.play("pickup", 1.6)
     elseif kind == "absorb" then
         -- The Deepshell swallows a shot (or a bitten fish) and loads a shell.
         Effects.spawn(x, y, 8, AMBER, 120, 2, -30)
@@ -921,6 +928,32 @@ function fx.updateDashBar(dt)
     if have > fx.lastDashCharges then fx.dashBarPop = 1 end
     fx.lastDashCharges = have
     fx.dashBarPop = math.max(0, fx.dashBarPop - dt * 4)
+end
+
+-- The Anglerfish's lures: bioluminescent orbs on a faint filament, flickering
+-- irregularly (research/bioluminescence-visuals.md: lures pulse unevenly).
+function fx.drawLures(state)
+    local lures = state.lures
+    if not (lures and #lures > 0 and state.player) then return end
+    local p = state.player
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local t = now()
+    love.graphics.setLineWidth(2)
+    for i, L in ipairs(lures) do
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.22)
+        love.graphics.line(cx, cy, L.x, L.y)
+        local flick = settings.reducedMotion and 1
+            or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
+        love.graphics.circle("fill", L.x, L.y, 18, 20)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 * flick)
+        love.graphics.circle("fill", L.x, L.y, 9, 16)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95 * flick)
+        love.graphics.circle("fill", L.x, L.y, 4, 12)
+        love.graphics.setBlendMode("alpha")
+    end
+    love.graphics.setLineWidth(1)
 end
 
 -- The Deepshell's stored shells: three amber pips over its head, just above
@@ -2171,7 +2204,7 @@ local function drawTitle(state)
         { "MOVE", p.move },
         { "DASH", p.dash, (c.weapon == "none") and "bite through fish" or nil },
         { gorge and "GORGE" or "JAW", p.bomb, c.jawNote },
-        { (c.weapon == "glob") and "SPIT" or "NO SPIT", (c.weapon == "glob") and "AUTOMATIC" or "EVERY DASH ENDS IN A BURST", c.spitNote },
+        { (c.weapon == "glob") and "SPIT" or "NO SPIT", (c.weapon == "glob") and "AUTOMATIC" or (c.weaponNote or ""), c.spitNote },
     }
     local splitX = x + 200
     local valueX, valueW = splitX + 22, x + w - 48 - (splitX + 22)
@@ -2838,6 +2871,7 @@ local function drawWorld(state)
     if m ~= "title" and m ~= "gameover" and m ~= "draft" and state.player then
         drawJaw(state)
         drawGhosts(state)
+        fx.drawLures(state)
         drawPlayer(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)

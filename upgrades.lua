@@ -39,18 +39,20 @@ Upgrades.DEFS = {
     rapid_fire = {
         name = "Frenzied Glands", rarity = "common",
         text = same("Spit 15% faster."),
-        alt = { harpoon_eel = same("Dash regrows 12% sooner."), moray = same("The Jaw regrows 12% sooner.") },
+        alt = { harpoon_eel = same("Dash regrows 12% sooner."), moray = same("The Jaw regrows 12% sooner."),
+                anglerfish = same("The lure circles 12% faster.") },
     },
     heavy_rounds = {
         name = "Bone Spit", rarity = "common",
         text = { "+0.4 damage per glob.", "+0.4 damage per glob.", "+0.4 damage per glob. Globs swell.",
                  "+0.4 damage per glob.", "+0.4 damage per glob." },
-        alt = { harpoon_eel = same("Dash bursts hit 0.8 harder."), moray = same("The Jaw bites 10% wider.") },
+        alt = { harpoon_eel = same("Dash bursts hit 0.8 harder."), moray = same("The Jaw bites 10% wider."),
+                anglerfish = same("The lure bites 0.5 harder.") },
     },
     velocity = {
         name = "Jet Gills", rarity = "common",
         text = same("Globs fly 15% faster."),
-        alt = { harpoon_eel = same("Dash bursts reach 15% wider.") },
+        alt = { harpoon_eel = same("Dash bursts reach 15% wider."), anglerfish = same("The lure circles 10% wider.") },
     },
     pierce = {
         name = "Barbed Spines", rarity = "rare", needs = "glob",
@@ -127,6 +129,7 @@ function Upgrades.modifiers(stacks, creature)
     local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
     local eel = (creature == "harpoon_eel")
     local moray = (creature == "moray")
+    local angler = (creature == "anglerfish")
 
     local n = count(stacks, "rapid_fire")
     if n > 0 then
@@ -134,6 +137,8 @@ function Upgrades.modifiers(stacks, creature)
             mul("dashCooldown", 0.88 ^ n)
         elseif moray then
             mul("bombKills", 0.88 ^ n)
+        elseif angler then
+            mul("lureSpin", 1.12 ^ n)
         else
             mul("fireCooldown", 0.87 ^ n)
         end
@@ -144,11 +149,23 @@ function Upgrades.modifiers(stacks, creature)
 
     n = count(stacks, "heavy_rounds")
     if n > 0 then
-        if moray then mul("jawRadius", 1.1 ^ n) else add("damage", 0.4 * n) end
+        if moray then
+            mul("jawRadius", 1.1 ^ n)
+        elseif angler then
+            add("lureDamage", 0.5 * n)
+        else
+            add("damage", 0.4 * n)
+        end
     end
     n = count(stacks, "velocity")
     if n > 0 then
-        if eel then mul("burstRadius", 1.15 ^ n) else mul("bulletSpeed", 1.15 ^ n) end
+        if eel then
+            mul("burstRadius", 1.15 ^ n)
+        elseif angler then
+            mul("lureOrbit", 1.1 ^ n)
+        else
+            mul("bulletSpeed", 1.15 ^ n)
+        end
     end
     n = count(stacks, "hull_plating");  if n > 0 then add("shieldMax", n) end
     n = count(stacks, "evasive");       if n > 0 then add("invulnTime", 0.25 * n) end

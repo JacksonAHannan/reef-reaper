@@ -36,6 +36,12 @@ Stats.BASE = {
 
   -- Phase 3b: each piece of meat eaten is worth this much growth.
   meatMult     = 1,
+
+  -- Phase 3c: the Anglerfish's lures orbit the creature (none for the rest).
+  lureCount    = 0,      -- lures orbiting
+  lureOrbit    = 76,     -- px from the creature's centre
+  lureSpin     = 3.4,    -- rad/second
+  lureDamage   = 1.5,    -- per bite on a fish (each fish at most every LURE_REBITE s)
 }
 
 function Stats.derive(base, modifiers)

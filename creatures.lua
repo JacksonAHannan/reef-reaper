@@ -14,6 +14,7 @@
 --   dashBurst         every dash ends in an area burst (stats.burstRadius)
 --   fallbackArt       art to draw until the creature's own art exists
 --   jawNote, spitNote short notes for the title screen's controls
+--   weaponNote        what it does instead, when it has no spit
 --   startJaw          Jaw charges held at the start of a run
 --   sting             globs sting (game.lua stingFish): { venom = s, para =
 --                     chance, frenzyAt = stings }
@@ -22,7 +23,7 @@
 
 local Creatures = {}
 
-Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell" }
+Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }
 Creatures.DEFAULT = "spitfin"
 
 Creatures.DEFS = {
@@ -37,6 +38,7 @@ Creatures.DEFS = {
         name = "Harpoon Eel", art = "lancer",
         blurb = "Kills only by dashing. Every dash ends in a burst. Two dash charges; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
+        weaponNote = "EVERY DASH ENDS IN A BURST",
         provides = { burst = true },
         mods = { { stat = "dashCharges", add = 1 } },
     },
@@ -74,6 +76,16 @@ Creatures.DEFS = {
         provides = { glob = true, shell = true },
         absorbs = true,
         mods = { { stat = "fireCooldown", mul = 1.6 } },
+    },
+    -- No globs: a glowing lure orbits it, biting fish, drawing loose ones in
+    -- and swallowing the shots it meets.
+    anglerfish = {
+        name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
+        blurb = "Spits nothing. A glowing lure circles it, biting the fish it touches, drawing strays in and swallowing their shots.",
+        weapon = "none", jaw = "launch", jawNote = "kills grow charges",
+        weaponNote = "A LURE CIRCLES YOU",
+        provides = { orbit = true },
+        mods = { { stat = "lureCount", add = 1 } },
     },
 }
 

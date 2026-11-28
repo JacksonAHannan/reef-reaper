@@ -46,8 +46,9 @@ return {
         t.eq(Creatures.cycle("harpoon_eel", 1), "moray")
         t.eq(Creatures.cycle("moray", 1), "glass_medusa")
         t.eq(Creatures.cycle("glass_medusa", 1), "deepshell")
-        t.eq(Creatures.cycle("deepshell", 1), "spitfin", "wraps round")
-        t.eq(Creatures.cycle("spitfin", -1), "deepshell")
+        t.eq(Creatures.cycle("deepshell", 1), "anglerfish")
+        t.eq(Creatures.cycle("anglerfish", 1), "spitfin", "wraps round")
+        t.eq(Creatures.cycle("spitfin", -1), "anglerfish")
     end,
 
     ["the creature is chosen between runs only"] = function(t)

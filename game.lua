@@ -192,6 +192,12 @@ local FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE = 4, 0.5, 110,
 -- SHELL_MAX). A stored charge turns the next volley into one shell: a huge
 -- glob that pierces everything and hits SHELL_DAMAGE times as hard.
 local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
+
+-- The Anglerfish's lures (research/creatures-and-shots.md, "Starting creatures"):
+-- glowing lures orbit the creature, biting the fish they touch (each fish at
+-- most every LURE_REBITE s), pulling loose fish toward them, and swallowing
+-- the enemy shots they meet.
+local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
 local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
@@ -217,6 +223,7 @@ Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VE
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
+Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -1466,6 +1473,69 @@ end
 -- A dashing creature bites every fish it passes through: each dies at once
 -- and drops extra meat. The bite reaches BITE_MARGIN px past the hitbox.
 local BITE_MARGIN = 6
+-- The Anglerfish's lures: place them round the creature, then bite, pull and
+-- block. state.lures keeps their positions for drawing.
+local function updateLures(state, dt)
+  local n = math.floor(state.stats.lureCount + 0.5)
+  local lures = state.lures
+  if n <= 0 then
+    for i = #lures, 1, -1 do lures[i] = nil end
+    return
+  end
+  local stats = state.stats
+  state.lureAngle = (state.lureAngle + stats.lureSpin * dt) % (2 * math.pi)
+  local px, py = playerCenter(state)
+  for k = 1, n do
+    local a = state.lureAngle + 2 * math.pi * (k - 1) / n
+    local L = lures[k] or {}
+    L.x, L.y = px + math.cos(a) * stats.lureOrbit, py + math.sin(a) * stats.lureOrbit
+    lures[k] = L
+  end
+  for i = #lures, n + 1, -1 do lures[i] = nil end
+
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local e = aliens[i]
+    if isSolid(e) then
+      for k = 1, n do
+        local L = lures[k]
+        local dx, dy = L.x - e.cx, L.y - e.cy
+        local reach = LURE_HIT + math.max(e.w, e.h) / 2
+        local d2 = dx * dx + dy * dy
+        if d2 <= reach * reach then
+          if state.waveTime >= (e.lureAt or -1) then
+            e.lureAt = state.waveTime + LURE_REBITE
+            emit(state, "lurebite", e.cx, e.cy, { enemy = e })
+            damageAlien(state, i, stats.lureDamage)
+            break
+          end
+        elseif e.state ~= "formation" and e.state ~= "cruise" and d2 <= LURE_PULL_RANGE * LURE_PULL_RANGE then
+          -- Loose fish are drawn toward the light.
+          local d = math.sqrt(d2)
+          e.cx, e.cy = e.cx + dx / d * LURE_PULL * dt, e.cy + dy / d * LURE_PULL * dt
+          e.x, e.y = e.cx - e.w / 2, e.cy - e.h / 2
+        end
+      end
+    end
+  end
+
+  local bullets = state.bullets
+  for i = #bullets, 1, -1 do
+    local b = bullets[i]
+    if b.owner == "alien" then
+      local bx, by = b.x + b.w / 2, b.y + b.h / 2
+      for k = 1, n do
+        local dx, dy = lures[k].x - bx, lures[k].y - by
+        if dx * dx + dy * dy <= LURE_HIT * LURE_HIT then
+          table.remove(bullets, i)
+          emit(state, "lureblock", bx, by)
+          break
+        end
+      end
+    end
+  end
+end
+
 local function dashBite(state)
   local p = state.player
   if p.dashTimer <= 0 then return end
@@ -1681,6 +1751,7 @@ local function stepWorld(state, dt, input)
   end
   directSwarm(state, dt)
   dashBite(state)
+  updateLures(state, dt)
   updateJaw(state, dt)
 
   -- Advance and cull bullets, compacting the list in one pass.
@@ -1905,6 +1976,8 @@ function Game.new(opts)
     shields = stats.shieldMax, -- chitin layers
     bombCharge = 0,            -- 0..1 progress toward the next Jaw charge
     bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
+    lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
+    lureAngle = 0,
     jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
     dashCharges = stats.dashCharges,
     dashCooldown = 0,          -- seconds until the next dash charge regrows
@@ -1950,6 +2023,7 @@ function Game:start(seed)
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
   state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
   state.shellCharges = 0
+  state.lureAngle = 0
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0

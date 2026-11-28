@@ -439,7 +439,14 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Charging:** dashing through enemy shots swallows them, and dash bites count too. Each stores a shell charge, up to 3.
   - **The shell:** a stored charge turns the next volley into one huge glob (24x36) that pierces everything and hits 6x as hard. The plain spit is slow (x1.6 cooldown).
   - **On screen:** three amber pips over its head (next to the dash bar); amber sparks and a rising note on each swallow; a boom and a small shake on each shell. Tests: 177 (`tests/test_deepshell.lua`).
-- [ ] Then the Anglerfish (orbiting lure; needs orbiters and new art); VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) need their art.
+- [x] Step 6: the Anglerfish (2026-11-28). It spits nothing.
+  - **The lure:** a glowing lure orbits it, 76 px out at 3.4 rad/s. It bites each fish it touches for 1.5 (each fish at most every 0.3 s), draws loose fish (diving, returning) toward itself, and swallows the enemy shots it meets.
+  - **Stats and remaps:** new stats `lureCount`, `lureOrbit`, `lureSpin` and `lureDamage`. Frenzied Glands spins the lure faster, Bone Spit makes it bite harder, and Jet Gills widens its circle.
+  - **On screen:** a code-drawn bioluminescent orb on a faint filament, flickering irregularly.
+  - **Art:** borrows the Spitfin's art (`fallbackArt`) until its own `anglerfish` art exists (queued).
+  - **Title:** non-spitting creatures show their own `weaponNote`. Tests: 184 (`tests/test_anglerfish.lua`).
+  - **Thin spots to playtest:** no-glob offence may be weak against a full formation; Twin Maws for more lures (research) needs its glob gate reworked.
+- [ ] VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) and ORBIT cards (more lures) need their art.
 - [x] Schools (2026-11-28, user feedback "the Eel feels weak... enemies go one at a time"):
   - Dives launch a leader plus its nearest row-mates, 0.12 s apart, all flying the leader's path in a line. Each swims back to its slot, so the formation keeps reforming.
   - School size by wave: 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8. No cap on schools at once. Tests: 130.
