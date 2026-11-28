@@ -19,6 +19,23 @@ and permanent power carries over between runs.
 | Repo | git, `runtime/` ignored | Baseline commit `527663c`. |
 | Art | Pixel art, dispatched to an art agent | Sources live in `art/`, built outputs in `assets/`. See the Art track below. |
 
+## Design direction (from design Q&A, 2026-11-27)
+
+| Topic | Answer | What it implies |
+|---|---|---|
+| Core feel | **Power fantasy** | Builds are meant to clear the screen. Enemy count, HP and pressure scale up to match. Uncapped-feeling growth is the reward. |
+| Threat | **Dives first; bosses bring patterns** | Regular waves kill by swooping and ramming plus a few aimed shots. Bosses are the bullet-pattern fights. |
+| Getting hit | **One hit + shield layers** | No lives: shields are all your health. Lives-based upgrades get remapped: Hull Plating → +1 max shield layer, Revive → one emergency rescue, Evasive → longer invulnerability after a shield breaks. |
+| First win | **25+ runs** | A long climb in which the Workshop is the main progression. Early deaths must still pay something. |
+| Shield recovery | **Pickups and scrap only** | Shields never refill on their own. A new profile starts with 1 layer (assumed, not contested); upgrades and the Workshop raise the max. Scrap now has three competing jobs: rerolls, shields, banking toward Cores. |
+| Swarm size | **Formations that swell** | About 30-40 enemies early, growing to about 80-120 by wave 12 through mid-wave reinforcement flights. |
+| Controls | **Auto-fire; Dash + Bomb** | Guns always fire. Dash darts through danger. Bomb (charged by kills) wipes bullets and nearby enemies. Overcharge's heat now builds from auto-fire. |
+| Failed-run payout | **Cores by progress + scrap** | Cores come from waves, bosses and kills; unspent scrap converts at a low rate. |
+| Bomb save | **Rescue window** | On a fatal (unshielded) hit, time slows for about 0.3 s; pressing a charged Bomb in that window saves you. |
+| Upgrade growth | **Evolve at max stacks** | Upgrades stack to about 5. Maxing one (sometimes with a partner) evolves it into a stronger form. Needs evolution icons and effects (new art). |
+| Workshop | **Finite + prestige reset** | The Workshop maxes out, then can be reset for a permanent multiplier and climbed again. |
+| Run length | **About 20 minutes** | Waves about 60-75 s, bosses about 2 min, quick drafts. Early deaths 3-8 min, so a 25-run climb is roughly 4-6 hours. |
+
 ## Run loop
 
 ```
@@ -135,6 +152,14 @@ Each phase ends with the game playable.
 
 ## Next step
 
-Phase 0 is committed on branch `phase-0-foundations`. Next:
-1. Review the art agent's output and its Pixelorama projects.
-2. Start Phase 1 (the draft loop).
+Phase 0 is committed on `phase-0-foundations` and the art on `art-set` (`ceffa06`). The session stopped at a usage limit on 2026-11-27. Next:
+1. **Art polish** (Mothership pods, Lancer/Hornet dash trails, Tidemother silhouette): the agent was stopped partway. Check `git status` and `git diff` against `ceffa06` for partial edits, then resume the agent or revert, rebuild with `--check`, and regenerate only the affected `.pxo` files.
+2. **More design questions:**
+   - Bomb: auto-trigger on a lethal hit, or manual only?
+   - Upgrade ceiling: caps, diminishing returns, or evolutions at max stacks?
+   - Workshop: finite or infinite?
+   - Target run length.
+   - Where shield cells come from, and their scrap price.
+   - What combo/score rewards.
+   - Endless mode and Threat levels.
+3. Re-sequence the phases around the design direction above (shields replace lives, plus auto-fire, dash and bomb), then start Phase 1.

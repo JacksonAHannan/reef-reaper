@@ -75,6 +75,18 @@ local function render(w, h, shapes)
         local x, y = x1 + (x2 - x1) * u, y1 + (y2 - y1) * u
         for ox = 0, th - 1 do for oy = 0, th - 1 do put(x + ox - (th - 1) / 2, y + oy - (th - 1) / 2, c) end end
       end
+    elseif t == "poly" then
+      -- { "poly", { {x,y}, ... }, c }: flat fill, even-odd rule at pixel centres
+      local pts, c = s[2], s[3]
+      for py = 0, h - 1 do for px = 0, w - 1 do
+        local inside, j = false, #pts
+        for i = 1, #pts do
+          local xi, yi, xj, yj = pts[i][1], pts[i][2], pts[j][1], pts[j][2]
+          if (yi > py) ~= (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi) + xi then inside = not inside end
+          j = i
+        end
+        if inside then g[py][px] = c end
+      end end
     elseif t == "dot" then put(s[2], s[3], s[4])
     elseif t == "grid" then
       for yy, row in ipairs(s.rows) do

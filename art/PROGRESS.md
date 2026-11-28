@@ -66,3 +66,19 @@ Rebuild: `runtime\love-11.5-win64\lovec.exe art\tool` (from the repo root).
   art/src; bosses read cleanly (multi-layer). Next step if work resumes:
   optional polish (mothership pods, Lancer/Hornet dash trails, Tidemother
   tendrils read a little like legs), then a lower-case font set if wanted.
+
+## Polish pass (requested after review; on top of ceffa06)
+Before previews: `art/previews/{mothership,lancer,hornet,boss_tidemother,lineup_tier2,scene}__before.png`
+(+ `lancer__dash_left__before.png`, `hornet__dash_left__before.png`).
+- [x] Mothership: three spaced egg sacs (light top-left, amber_dark rim, coral_dark cast shadow); running lights moved to the flank edges between sacs (critique: first version merged into a band, so sacs were spaced 2 px apart)
+- [x] Lancer + Hornet: dash smear is one contiguous streak behind every row's trailing edge (ccbb over 6 px, then cb over 3 px), opt-in `smear = "stretch"` in shipgen; Bulwark byte-identical. Critique: first version filled interior gaps with hull-bright colour and read as a fatter ship; revised to trail only and start darker
+- [x] Tidemother: manta silhouette (broad triangular wings merged into the body, tips swept back; flat head with rounded cephalic paddles; whip tail); tendril turrets are fringes of three wavy strands trailing off the wings. Same parts, anim names, frame counts and durations. Critique: round 1 tendrils with end bulbs read as moth antennae, round 2 thin cephalic lobes read as legs; both fixed. Part hitboxes changed (see below)
+- [x] Regenerated only mothership, lancer, hornet, boss_tidemother .pxo (`--pxo-only=`; other 38 byte-identical); boss_tidemother (5 layers, 23 frames, 11 tags, same durations) and hornet (10 frames, 4 tags) verified in Pixelorama with get_project, get_animation, get_image; all 4 read back with --from-pxo (single-layer grids identical)
+- [x] Build + --check at 0 warnings; STYLE.md updated (appendage rule, form-not-spot rule, contiguous smear rule, new options and previews)
+- Drafting: `fxsrc` gained a `poly` shape (existing outputs verified byte-identical).
+- Manifest/contract changes: boss_tidemother meta.parts hitboxes only
+  (core 21,7,21x28 -> 22,8,19x30; wing_l 0,12,26x22 -> 2,9,23x28;
+  tendril_l 15,29,12x16 -> 13,5,13x12). Pivot, frame size, anim names,
+  frame counts and durations unchanged for all four entities.
+- Pixelorama tabs opened this pass: boss_tidemother (2nd tab with that
+  name; the older one holds the pre-polish design, do not save it), hornet.

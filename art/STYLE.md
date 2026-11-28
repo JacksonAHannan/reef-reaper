@@ -17,6 +17,9 @@ From the repo root:
 - **Options:**
   - `--check` validates only.
   - `--no-previews` skips the review images.
+  - `--pxo` writes missing `.pxo` files. `--pxo-force` overwrites all of them.
+    `--pxo-only=a,b` overwrites only the named entities and rejects unknown
+    names. `--from-pxo=<entity>` reads one back (see the round-trip section).
   - A path argument overrides the repo root.
 - **Exit codes:** 0 means ok, 1 means validation failed (nothing is written),
   2 means the tool crashed.
@@ -38,7 +41,7 @@ and appendages trailing behind.
 | Diver | lancet ray | grid 2: antennae become two cephalic lobes that lead the dive | swept V-dart |
 | Plated | shellback | grid 3: the patterned body becomes bevelled shell plates | wide shell over a small head |
 | Sniper | lens urchin | grid 1's eyes merged into one lens | round body with a spine crown |
-| Mothership | reef barge | none (new) | long whale with a crescent fluke |
+| Mothership | reef barge | none (new) | long whale with a crescent fluke and three egg sacs (the jackpot) along its spine |
 | Splitter (Tier 2) | twin cell | none (new) | peanut-shaped cell with two nuclei |
 
 **Proposed boss names (Tier 2), one per sector, rising in complexity:**
@@ -46,8 +49,10 @@ and appendages trailing behind.
    by two petal arms that are destroyable turrets.
 2. **Shellwarden** (56x40): an armored nautilus. A core shell, two cannon
    turrets and breakable armor plates.
-3. **Tidemother** (64x48): the reef's manta queen. A crowned core, two wings,
-   and tendril turrets.
+3. **Tidemother** (64x48): the reef's manta queen. A manta body with a broad
+   flat head, a crest and a whip tail. Two triangular pectoral wings merge
+   into the body with their tips swept back. The two tendril turrets are
+   fringes of wavy strands trailing off the wings.
 
 **Originality:** no insects, no saucers, nothing traced from any other game. The swarm's swooping
 formation flight is the only borrowed idea, and it is motion only.
@@ -96,6 +101,18 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
    transparent. Glow and hit-flash are done by the engine.
 2. **Silhouette first:** each enemy type has its own outer shape, so roles read
    at 3x before color does. *Saint11 Character Design, Spaceships.*
+   - **Appendages must read as sea fauna.** Trailing parts (fringes, cilia,
+     tendrils) stream behind as several wavy, tapering strands.
+     - Never two thin lines with knobs on the end: they read as insect
+       antennae.
+     - Never straight stalks hanging below the body, with or without
+       "feet": they read as legs.
+     - Front appendages hug the head as short rounded paddles or lobes.
+     *Learned in the Tidemother critique passes; reinforces the
+     no-insects originality rule.*
+   - **Cargo and props read as forms, not spots.** Light top-left, a dark
+     rim, and a hard projected shadow onto the surface below (the
+     Mothership's egg sacs). *Saint11 Shading: projected shadow, hard edge.*
 3. **No black outlines:** use selective rims instead.
    - The lit side takes the light ramp step.
    - The shadow side takes the ramp's mid-dark, never the interior darks.
@@ -158,8 +175,17 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   *Cooper: "all elements ... start or arrive at the same time" is the junior
   mistake.*
 - **Smears:** one smear frame per fast move. The dash smear is 50 ms: the hull
-  plus light-to-dark trails, followed by a multiples frame. *Slynyrd 9;
-  Wikipedia Smear frame; Saint11 Motion Blur.*
+  plus light-to-dark trails, followed by a shorter settle frame (80 ms).
+  *Slynyrd 9; Wikipedia Smear frame; Saint11 Motion Blur.*
+  - **Clusters over lines:** the trail is one contiguous streak. It is drawn
+    behind every row's trailing edge with no rows skipped, so its outline
+    follows the ship's outline (an elongated in-between, not tines).
+  - It starts a ramp step darker than the hull and darkens with distance,
+    because darker colours read as fading.
+  - Interior gaps in the hull stay open, so the ship's structure still reads.
+  - Lancer and Hornet use this rule (`smear = "stretch"` in `shipgen`). The
+    Interceptor's smear is hand-drawn; the Bulwark keeps its original row
+    trails, which read as one block on its square hull.
 - **Effects ease out:** each frame is held longer than the one before. Fire is
   fast and smoke is slow.
   - Small explosion: 40, 50, 70, 90, 110, 140.
@@ -262,7 +288,9 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   - Hulls are hand-drawn, each with its own silhouette: a long spear, a wide
     gull frame with open gaps, and a square armored block.
   - `bank_left` and `dash_left` are derived by one shared rule
-    (`art/tool/drafting/shipgen`), so all four ships bank the same way.
+    (`art/tool/drafting/shipgen`), so all four ships bank the same way. The
+    dash smear uses the contiguous-streak rule for Lancer and Hornet (see
+    Smears above).
 - **Splitter and mini:** headings are generated by rotating the shape
   description (lobe centres, cilia vectors) before rasterizing, so no rotated
   pixels are involved. Amber body with coral nuclei, so it is never confused
@@ -307,8 +335,8 @@ hand-editable. Each tool is run with
 | `shear` | rotation drafts (three-shear) |
 | `mirror` | exact reflections: WSW from SSW, symmetric SW |
 | `fx` | shape compositor for effects |
-| `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini) |
-| `shipgen` | derives ship frames |
+| `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini); shapes include `ball`, `disc`, `ellipse`, `poly`, `ring`, `ray`, `dot`, `cut` |
+| `shipgen` | derives ship frames; spec options `smear = "stretch"` and `flameParticles` |
 | `fontgen` | builds the glyph strip |
 
 - **Specs** live in `art/tool/drafting/specs/`.
@@ -316,10 +344,8 @@ hand-editable. Each tool is run with
   `art/src/boss_bloom.lua` byte for byte. The same holds for
   `specs/splitter.lua` with sub-spec `splitter`, and for `shipgen` on
   `specs/ship_bulwark.lua`.
-- **Hand edits take priority:** some sources were touched by hand after
-  generation, for example the `particles` flag on the Hornet's flame. Treat
-  `art/src` as the master copy. Regenerating from a spec overwrites hand
-  edits.
+- **Hand edits take priority:** treat `art/src` as the master copy;
+  regenerating from a spec overwrites any hand edit. (The Hornet's flame `particles` flag, once a hand edit, now comes from its spec. `boss_tidemother`, `lancer` and `hornet` were regenerated in the polish pass and match their specs byte for byte.)
 
 ## Source format
 
@@ -365,6 +391,8 @@ hand-editable. Each tool is run with
 | `<entity>__wheel.png` | all 16 directions |
 | `<set>__icons.png` | icon grids on PANEL |
 | `lineup.png` / `lineup_tier2.png` | every frame at 3x on BG |
+| `<boss>__assembled.png` | every assembled boss frame at 3x, labelled by animation |
+| `*__before.png` | snapshots taken before the polish pass, for comparison |
 | `scene.png` | mock gameplay over the game's own starfield; layout in `art/tool/scene.lua` |
 
 ## Pixelorama round trip

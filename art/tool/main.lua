@@ -20,6 +20,10 @@ local function parseArgs(arg)
         elseif a == "--check" then opts.check = true
         elseif a == "--pxo" then opts.pxo = true
         elseif a == "--pxo-force" then opts.pxo, opts.pxoForce = true, true
+        elseif a:match("^%-%-pxo%-only=") then
+            -- regenerate (overwrite) only these entities' .pxo files
+            opts.pxo, opts.pxoOnly = true, {}
+            for n in a:match("=(.+)$"):gmatch("[^,]+") do opts.pxoOnly[n] = true end
         elseif a:match("^%-%-from%-pxo=") then opts.fromPxo = a:match("=(.+)$")
         elseif a:sub(1, 2) ~= "--" then opts.root = a
         else error("unknown option " .. a) end
@@ -240,11 +244,22 @@ local function run(arg)
         local Pxo = require("pxo")
         ensureDir(root .. "/art/pxo")
         local wrote, kept = 0, 0
+        if opts.pxoOnly then
+            local known = {}
+            for _, ent in ipairs(entities) do known[ent.name] = true end
+            for n in pairs(opts.pxoOnly) do
+                if not known[n] then
+                    print("ERROR: --pxo-only names unknown entity '" .. n .. "'")
+                    return 1
+                end
+            end
+        end
         for _, ent in ipairs(entities) do
             local path = root .. "/art/pxo/" .. ent.name .. ".pxo"
             local existing = io.open(path, "rb")
             if existing then existing:close() end
-            if existing and not opts.pxoForce then
+            local selected = not opts.pxoOnly or opts.pxoOnly[ent.name]
+            if not selected or (existing and not opts.pxoForce and not opts.pxoOnly) then
                 kept = kept + 1
             else
                 writeText(path, Pxo.fromEntity(ent, pal))

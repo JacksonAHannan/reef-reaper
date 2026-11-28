@@ -101,12 +101,44 @@ function love.load(arg)
     end
     return f
   end
+  -- "stretch" smear: EVERY row is smeared behind its trailing (right) edge,
+  -- where the ship came from, over `dist` pixels, fading darker with
+  -- distance. No row is skipped, so the smear is one contiguous wedge whose
+  -- outline follows the ship's outline (an elongated in-between, not tines).
+  -- Interior gaps stay open so the hull's structure still reads, and the
+  -- smear starts a ramp step darker than the hull (darker colours fade).
+  local function stretch(rows, dist, ramp, shiftX)
+    local f = frame(rows, nil, shiftX)
+    for y = 1, #f do
+      local r = f[y]
+      local last = nil
+      for x = #r, 1, -1 do if r:sub(x, x) ~= "." then last = x break end end
+      if last then
+        local t = {}
+        for x = 1, #r do t[x] = r:sub(x, x) end
+        for k = 1, dist do
+          if last + k <= #r then
+            local ri = math.min(#ramp, math.floor((k - 1) / dist * #ramp) + 1)
+            t[last + k] = ramp:sub(ri, ri)
+          end
+        end
+        f[y] = table.concat(t)
+      end
+    end
+    return f
+  end
+  local dashFrames
+  if spec.smear == "stretch" then
+    dashFrames = { stretch(hull, 6, "ccbb", -2), stretch(hull, 3, "cb", -1) }
+  else
+    dashFrames = { trail(hull, 6, 2, "dcb", -2), trail(hull, 3, 3, "cb", -1) }
+  end
   local anims = {
     { name = "idle", loop = true, dur = spec.flameDur, frames = {
       frame(hull, spec.flames[1]), frame(hull, spec.flames[2]), frame(hull, spec.flames[3]) } },
     { name = "bank_left", dur = { 70, 90 }, frames = { frame(bank(hull, 1, 1)), frame(bank(hull, 2, 2)) } },
-    { name = "dash_left", dur = { 50, 80 }, frames = { trail(hull, 6, 2, "dcb", -2), trail(hull, 3, 3, "cb", -1) } },
-    { name = "flame", loop = true, dur = spec.flameDur, frames = {
+    { name = "dash_left", dur = { 50, 80 }, frames = dashFrames },
+    { name = "flame", loop = true, dur = spec.flameDur, particles = spec.flameParticles, frames = {
       frame({}, spec.flames[1]), frame({}, spec.flames[2]), frame({}, spec.flames[3]) } },
   }
   local out = {}
@@ -118,8 +150,9 @@ function love.load(arg)
   out[#out + 1] = string.format("    hitbox = { x = %d, y = %d, w = %d, h = %d },", hb[1] + ox, hb[2], hb[3], hb[4])
   out[#out + 1] = "    anims = {"
   for _, a in ipairs(anims) do
-    out[#out + 1] = string.format('        { name = "%s",%s durations = { %s }, frames = {', a.name,
-      a.loop and " loop = true," or "", table.concat(a.dur, ", "))
+    out[#out + 1] = string.format('        { name = "%s",%s durations = { %s },%s frames = {', a.name,
+      a.loop and " loop = true," or "", table.concat(a.dur, ", "),
+      a.particles and string.format(" particles = %q,", a.particles) or "")
     for _, f in ipairs(a.frames) do
       out[#out + 1] = "            {"
       for _, r in ipairs(f) do out[#out + 1] = '                "' .. r .. '",' end

@@ -364,8 +364,29 @@ local function fontSample(root, pal, ent)
     Img.writePNG(data, root .. "/art/previews/" .. ent.name .. "__sample.png")
 end
 
+-- Multi-part entities: every assembled frame at the real 3x scale on BG,
+-- labelled with its animation, four per row.
+local function assembledSheet(root, pal, ent)
+    local A = require("assemble")
+    local frames = A.frames(ent)
+    if not frames then return end
+    local s, cols = 3, 4
+    local cw, ch = ent.frameW * s + 12, ent.frameH * s + 22
+    local rows = math.ceil(#frames / cols)
+    local data = Img.new(cols * cw + 12, 30 + rows * ch, pal.rgb.bg)
+    Img.text(data, 10, 8, ent.name .. " ASSEMBLED AT 3X (OWNING PART PLAYS, OTHERS AT REST)", pal.rgb.haze, 2)
+    for i, f in ipairs(frames) do
+        local x = 10 + ((i - 1) % cols) * cw
+        local y = 30 + math.floor((i - 1) / cols) * ch
+        Img.blit(data, A.flatten(f.cels), ent.lookup, x, y, { scale = s })
+        Img.text(data, x, y + ent.frameH * s + 4, f.anim .. " " .. f.index, pal.rgb.steel, 2)
+    end
+    Img.writePNG(data, root .. "/art/previews/" .. ent.name .. "__assembled.png")
+end
+
 function Preview.all(root, pal, entities)
     for _, ent in ipairs(entities) do
+        if ent.src.meta and ent.src.meta.layers then assembledSheet(root, pal, ent) end
         if ent.src.meta and ent.src.meta.glyphs then fontSample(root, pal, ent) end
         entitySheet(root, pal, ent)
         for _, anim in ipairs(ent.anims) do

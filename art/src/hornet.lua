@@ -1,7 +1,9 @@
 -- Hornet: spread shot, fragile. A wide, light gull-wing frame (17x11): a small
 -- pod with thin booms out to two wingtip guns, so three gun points read as a
 -- spread and the open gaps read as fragile. Same animation set and layering
--- as the Interceptor; bank and dash frames derived by the shared rule.
+-- as the Interceptor; bank frames derived by the shared rule. The dash smear
+-- stretches the whole silhouette into one continuous streak behind the hull,
+-- fading light to dark (one smear frame, then a shorter settle).
 return {
     frameW = 25, frameH = 15,
     pivot = { 12, 5 },
@@ -98,16 +100,16 @@ return {
         } },
         { name = "dash_left", durations = { 50, 80 }, frames = {
             {
-                "..........7..............",
-                "..7.......e.......7ddccbb",
-                "..e......ede......e......",
-                "..d.....edadc.....cddccbb",
-                "..de...eddadcc...cb......",
-                "...de.edddddccc.cbddccbb.",
-                "....eedddcdddccbb........",
-                ".....ddd.ccc.ccbddccbb...",
-                ".....cc.c5.5c.bb.........",
-                ".....b...5.5...bddccbb...",
+                "..........7cccbbb........",
+                "..7.......e.......7cccbbb",
+                "..e......ede......ecccbbb",
+                "..d.....edadc.....ccccbbb",
+                "..de...eddadcc...cbcccbbb",
+                "...de.edddddccc.cbcccbbb.",
+                "....eedddcdddccbbcccbbb..",
+                ".....ddd.ccc.ccbcccbbb...",
+                ".....cc.c5.5c.bbcccbbb...",
+                ".....b...5.5...bcccbbb...",
                 ".........................",
                 ".........................",
                 ".........................",
@@ -115,16 +117,16 @@ return {
                 ".........................",
             },
             {
-                "...........7.............",
-                "...7.......e.......7.....",
+                "...........7ccb..........",
+                "...7.......e.......7ccb..",
                 "...e......ede......eccb..",
-                "...d.....edadc.....c.....",
-                "...de...eddadcc...cb.....",
+                "...d.....edadc.....cccb..",
+                "...de...eddadcc...cbccb..",
                 "....de.edddddccc.cbccb...",
-                ".....eedddcdddccbb.......",
-                "......ddd.ccc.ccb........",
+                ".....eedddcdddccbbccb....",
+                "......ddd.ccc.ccbccb.....",
                 "......cc.c5.5c.bbccb.....",
-                "......b...5.5...b........",
+                "......b...5.5...bccb.....",
                 ".........................",
                 ".........................",
                 ".........................",

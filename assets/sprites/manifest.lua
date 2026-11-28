@@ -701,9 +701,9 @@ return {
         },
         mirror = { tendril_r = "tendril_l", wing_r = "wing_l" },
         parts = {
-            core = { x = 21, y = 7, w = 21, h = 28 },
-            tendril_l = { x = 15, y = 29, w = 12, h = 16 },
-            wing_l = { x = 0, y = 12, w = 26, h = 22 },
+            core = { x = 22, y = 8, w = 19, h = 30 },
+            tendril_l = { x = 13, y = 5, w = 13, h = 12 },
+            wing_l = { x = 2, y = 9, w = 23, h = 28 },
         },
     },
     lancer = {
