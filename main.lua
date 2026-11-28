@@ -83,6 +83,14 @@ local fx = {
     bgAge = math.huge, BG_HZ = 20,
     particlePool = {},               -- dead particle tables, reused by spawnParticles
     scoreShown = 0,                  -- the HUD score, rolling up to the real one
+    -- Swimming in water: each swimmer's smoothed velocity, lean and bob phase
+    -- ([entity] = state); the parallax offset (the camera seems to follow the
+    -- creature a little); near-camera motes; seabed shadows.
+    swim = setmetatable({}, { __mode = "k" }),
+    parX = 0, parY = 0,
+    motes = {},
+    BG_MARGIN = 8,                   -- art px of water beyond each edge, room to shift
+    SHADOW_DX = 8, SHADOW_DY = 16,   -- the seabed shadow's offset (light from the upper left)
     FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } },
 }
 
@@ -247,14 +255,15 @@ local function drawDepth(d, alpha, t)
     local D = DEPTHS[d]
     local bands = D.bands
     local last = bands[#bands][1]
+    local M = fx.BG_MARGIN
     love.graphics.setColor(last[1], last[2], last[3], alpha)
-    love.graphics.rectangle("fill", 0, 0, ART_W, ART_H)
+    love.graphics.rectangle("fill", -M, -M, ART_W + 2 * M, ART_H + 2 * M)
     for i = #bands - 1, 1, -1 do
         local c, edge = bands[i][1], bands[i][2]
         love.graphics.setColor(c[1], c[2], c[3], alpha)
-        for x = 0, ART_W - 1, 2 do                 -- 2-px columns keep the ripple chunky
+        for x = -M, ART_W + M - 1, 2 do            -- 2-px columns keep the ripple chunky
             local y = edge + math.floor(1.6 * math.sin(x * 0.045 + t * 0.5 + i * 1.7) + 0.5)
-            love.graphics.rectangle("fill", x, 0, 2, y)
+            love.graphics.rectangle("fill", x, -M, 2, y + M)
         end
     end
     if D.rays > 0 then
@@ -294,8 +303,11 @@ local function renderBackground()
     local t = now()
     local lo = math.floor(depthShown)
     local frac = depthShown - lo
+    love.graphics.push()
+    love.graphics.translate(fx.BG_MARGIN, fx.BG_MARGIN)
     drawDepth(lo, 1, t)
     if frac > 0.001 and DEPTHS[lo + 1] then drawDepth(lo + 1, frac, t) end
+    love.graphics.pop()
     love.graphics.setCanvas(previous)
 end
 
@@ -786,7 +798,9 @@ local function handleEvent(e)
     elseif kind == "dashghost" then
         if sprites then
             local anim, frame, flip = playerPose(now(), playerArt(game))
-            fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0, art = playerArt(game) }
+            local st = game.player and fx.swim[game.player]
+            fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0,
+                art = playerArt(game), rot = st and st.lean or 0 }
         end
     elseif kind == "wave" then
         motherActive = false                         -- a crossing mothership leaves with the wave
@@ -1159,46 +1173,175 @@ end
 
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true }
+
+-- Swimming in water (presentation only; the simulation never reads it).
+-- A swimmer's state: its smoothed velocity, its lean into sideways motion,
+-- and a phase so idle fish bob out of step with each other.
+function fx.swimOf(e, x, y)
+    local st = fx.swim[e]
+    if not st then
+        st = { x = x, y = y, vx = 0, vy = 0, lean = 0, phase = love.math.random() * 6.2831853 }
+        fx.swim[e] = st
+    end
+    return st
+end
+
+function fx.stepSwim(st, x, y, dt, leanMax, speedRef)
+    -- A jump (a wave spawning, a molt moving everything) is not swimming.
+    if math.abs(x - st.x) > 80 or math.abs(y - st.y) > 80 then
+        st.x, st.y = x, y
+        return
+    end
+    local k = math.min(1, dt * 8)
+    st.vx = st.vx + ((x - st.x) / dt - st.vx) * k
+    st.vy = st.vy + ((y - st.y) / dt - st.vy) * k
+    st.x, st.y = x, y
+    local target = math.max(-1, math.min(1, st.vx / speedRef)) * leanMax
+    st.lean = st.lean + (target - st.lean) * math.min(1, dt * 7)
+end
+
+function fx.updateSwim(dt)
+    if not game or dt <= 0 then return end
+    local p = game.player
+    if p and p.w then
+        local x, y = p.x + p.w / 2, p.y + p.h / 2
+        fx.stepSwim(fx.swimOf(p, x, y), x, y, dt, 0.42, 520)
+        -- Parallax follows the creature's place on screen, eased.
+        local sx, sy = fx.toScreen(game, x, y)
+        local tx, ty = sx - VIEW_W / 2, sy - VIEW_H * 0.72
+        if settings.reducedMotion or game.mode == "title" then tx, ty = 0, 0 end
+        local e = math.min(1, dt * 3)
+        fx.parX = fx.parX + (tx - fx.parX) * e
+        fx.parY = fx.parY + (ty - fx.parY) * e
+    end
+    local aliens = game.aliens
+    for i = 1, #(aliens or {}) do
+        local a = aliens[i]
+        fx.stepSwim(fx.swimOf(a, a.cx, a.cy), a.cx, a.cy, dt, 0.3, 240)
+    end
+end
+
+-- A swimmer's hover and lean: (bob px, rotation). Idle fish bob and sway;
+-- everything leans into sideways motion. Reduced motion keeps only the lean.
+function fx.pose(e, t, bobAmp)
+    local st = fx.swim[e]
+    if not st then return 0, 0 end
+    if settings.reducedMotion then return 0, st.lean end
+    return (bobAmp or 2.5) * math.sin(t * 2.3 + st.phase), st.lean + 0.05 * math.sin(t * 1.7 + st.phase)
+end
+
+-- Near-camera motes: a few large, faint flecks drifting past the lens. They
+-- shift against the creature's movement, the opposite way to the far water,
+-- which is what makes the depth read.
+function fx.buildMotes()
+    local rnd = lcg(7741)
+    for i = 1, 14 do
+        fx.motes[i] = { x = rnd() * VIEW_W, y = rnd() * VIEW_H, size = 4 + math.floor(rnd() * 3) * 3,
+            speed = 6 + rnd() * 10, sway = 4 + rnd() * 8, phase = rnd() * 6.2831853,
+            a = 0.04 + rnd() * 0.06, glow = rnd() < 0.35 }
+    end
+end
+
+function fx.updateMotes(dt)
+    local t = now()
+    for _, m in ipairs(fx.motes) do
+        m.y = m.y - m.speed * dt
+        m.x = m.x + math.sin(t * 0.4 + m.phase) * m.sway * dt
+        if m.y < -20 then m.y = m.y + VIEW_H + 40 end
+        if m.x < -20 then m.x = m.x + VIEW_W + 40 elseif m.x > VIEW_W + 20 then m.x = m.x - VIEW_W - 40 end
+    end
+end
+
+function fx.drawMotes()
+    local ox, oy = -fx.parX * 0.09, -fx.parY * 0.09
+    -- Soft, round glints of light, like specks out of focus close to the lens.
+    for _, m in ipairs(fx.motes) do
+        local c = m.glow and MINT or IVORY
+        local x, y = math.floor(m.x + ox), math.floor(m.y + oy)
+        love.graphics.setColor(c[1], c[2], c[3], m.a * 0.45)
+        love.graphics.circle("fill", x, y, m.size, 16)
+        love.graphics.setColor(c[1], c[2], c[3], m.a * 0.8)
+        love.graphics.circle("fill", x, y, m.size * 0.5, 12)
+    end
+end
+
+fx.SHADOW = { 0, 0, 0 }
 local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
 
 -- One enemy, by type and state. Flyers in the air turn to their heading.
-local function drawEnemy(a, t)
+local function drawEnemy(a, t, ox, oy, alpha)
     local s = a.state
     if s == "queued" then return end
+    ox, oy, alpha = ox or 0, oy or 0, alpha or 1
     if s == "warping" then
+        if ox ~= 0 then return end                    -- no shadow under a warp-in
         local progress = Game.WARP_TIME - (a.warp or 0)
         sprites:draw("warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy)
         return
     end
     local kind = a.type
+    local bob, lean = fx.pose(a, t)
+    local cx, cy = a.cx + ox, a.cy + oy + bob
     if kind == "mothership" then
         -- The art faces left; mirror it when crossing to the right.
-        sprites:draw("mothership", "fly", sprites:frameAt("mothership", "fly", t), a.cx, a.cy, a.vx > 0)
+        sprites:draw("mothership", "fly", sprites:frameAt("mothership", "fly", t), cx, cy, a.vx > 0, alpha)
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp)))]
-        sprites:draw("plated", anim, sprites:frameAt("plated", anim, t), a.cx, a.cy)
+        sprites:draw("plated", anim, sprites:frameAt("plated", anim, t), cx, cy, false, alpha, lean)
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
-            sprites:draw("sniper", "charge", sprites:frameAt("sniper", "charge", el), a.cx, a.cy)
+            sprites:draw("sniper", "charge", sprites:frameAt("sniper", "charge", el), cx, cy, false, alpha, lean)
         elseif a.recoil then
-            sprites:draw("sniper", "recoil", sprites:frameAt("sniper", "recoil", 0.24 - a.recoil), a.cx, a.cy)
+            sprites:draw("sniper", "recoil", sprites:frameAt("sniper", "recoil", 0.24 - a.recoil), cx, cy, false, alpha, lean)
         else
-            sprites:draw("sniper", "idle", sprites:frameAt("sniper", "idle", t), a.cx, a.cy)
+            sprites:draw("sniper", "idle", sprites:frameAt("sniper", "idle", t), cx, cy, false, alpha, lean)
         end
     elseif FLIGHT_STATES[s] then
+        -- In flight the art already turns to its heading; no bob.
         local frame, rot = Sprites.heading(a.vx, a.vy)
-        sprites:draw(kind, "flight", frame, a.cx, a.cy, false, 1, rot)
+        sprites:draw(kind, "flight", frame, a.cx + ox, a.cy + oy, false, alpha, rot)
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
-        sprites:draw("diver", "windup", sprites:frameAt("diver", "windup", el), a.cx, a.cy)
+        sprites:draw("diver", "windup", sprites:frameAt("diver", "windup", el), cx, cy, false, alpha, lean)
     else
-        sprites:draw(kind, "idle", sprites:frameAt(kind, "idle", t), a.cx, a.cy)
+        sprites:draw(kind, "idle", sprites:frameAt(kind, "idle", t), cx, cy, false, alpha, lean)
     end
 end
 
 local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = IVORY, sniper = CORAL, mothership = CORAL }
+
+-- Seabed shadows: each swimmer and piece of meat as a dark silhouette on the
+-- seabed far below, offset away from a light at the upper left. The seabed is
+-- part of the far water, so the shadows drift with its parallax. Bullets cast
+-- none, so shots stay the clearest thing on screen.
+local function drawShadows(state)
+    if not sprites then return end
+    local t = now()
+    local ox = fx.SHADOW_DX + fx.parX * 0.035
+    local oy = fx.SHADOW_DY + fx.parY * 0.035
+    sprites.tint = fx.SHADOW
+    for _, k in ipairs(state.pickups or {}) do
+        if k.kind ~= "shield" and k.src and sprites:has("meat_chunks", k.src) then
+            local n = #sprites.entities.meat_chunks.anims[k.src].quads
+            sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx + ox, k.cy + oy, false, 0.22)
+        end
+    end
+    local aliens = state.aliens or {}
+    for i = 1, #aliens do
+        drawEnemy(aliens[i], t, ox, oy, 0.3)
+    end
+    local m = state.mode
+    local p = state.player
+    if p and p.w and m ~= "title" and m ~= "gameover" and m ~= "draft" then
+        local art = playerArt(state)
+        local anim, frame, flip = playerPose(t, art)
+        local bob, lean = fx.pose(p, t, 2)
+        sprites:draw(art, anim, frame, p.x + p.w / 2 + ox, p.y + p.h / 2 + oy + bob, flip, 0.3, lean)
+    end
+    sprites.tint = nil
+end
 
 local function drawAliens(state)
     local aliens = state.aliens
@@ -1368,6 +1511,12 @@ local function drawPlayer(state)
 
     local art = playerArt(state)
     local anim, frame, flip = playerPose(t, art)
+    -- The whole creature hovers and leans into its swimming.
+    local bob, lean = fx.pose(p, t, 2)
+    love.graphics.push()
+    love.graphics.translate(cx, cy + bob)
+    love.graphics.rotate(lean)
+    love.graphics.translate(-cx, -cy)
     if anim ~= "idle" and sprites:has(art, "flame") then
         sprites:draw(art, "flame", sprites:frameAt(art, "flame", t), cx, cy, flip, alpha)
     end
@@ -1396,6 +1545,7 @@ local function drawPlayer(state)
     if (state.shields or 0) > 0 then
         sprites:draw("deflector", "pulse", sprites:frameAt("deflector", "pulse", t), cx, cy, false, 0.9)
     end
+    love.graphics.pop()
 end
 
 -- Dash afterimages: the creature (with its mutations) at the start, middle
@@ -1407,6 +1557,10 @@ local function drawGhosts(state)
     sprites.tint = MINT
     for _, g in ipairs(fx.ghosts) do
         local a = fx.GHOST_ALPHA * (1 - g.age / fx.GHOST_LIFE)
+        love.graphics.push()
+        love.graphics.translate(g.x, g.y)
+        love.graphics.rotate(g.rot or 0)
+        love.graphics.translate(-g.x, -g.y)
         for _, m in ipairs(under) do
             sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
@@ -1414,6 +1568,7 @@ local function drawGhosts(state)
         for _, m in ipairs(over) do
             sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
+        love.graphics.pop()
     end
     sprites.tint = nil
     love.graphics.setBlendMode("alpha")
@@ -2411,6 +2566,8 @@ local function toScreen(state, x, y)
 end
 
 -- Eaten meat: a morsel flies from the bite into the growth bar.
+fx.toScreen = toScreen            -- for code defined above this point (fx.updateSwim)
+
 fx.drawMorsels = function(state)
     for _, mo in ipairs(fx.morsels) do
         local sx, sy = toScreen(state, mo.wx, mo.wy)
@@ -2455,6 +2612,7 @@ end
 -- Everything that lives in the world: drawn straight to the screen at scale
 -- 1, or into the world canvas when the camera has pulled back.
 local function drawWorld(state)
+    drawShadows(state)
     drawTelegraphs(state)
     drawPickups(state)
     drawAliens(state)
@@ -2492,8 +2650,12 @@ end
 
 local function drawPlayfield(state)
     if bgCanvas then
+        -- The far water drifts a little with the creature (parallax).
+        local m = fx.BG_MARGIN * ART_SCALE
+        local px = math.max(-m, math.min(m, fx.parX * 0.035))
+        local py = math.max(-m, math.min(m, fx.parY * 0.035))
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(bgCanvas, 0, 0, 0, ART_SCALE, ART_SCALE)
+        love.graphics.draw(bgCanvas, math.floor(px - m + 0.5), math.floor(py - m + 0.5), 0, ART_SCALE, ART_SCALE)
     else
         love.graphics.setColor(BG[1], BG[2], BG[3], 1)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
@@ -2514,6 +2676,7 @@ local function drawPlayfield(state)
         drawWorld(state)
     end
     love.graphics.pop()
+    fx.drawMotes()
     if state.mode == "playing" then drawToast() end
 
     if flash > 0 and not settings.reducedMotion then
@@ -2664,7 +2827,8 @@ function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
 
     flakes = buildFlakes()
-    bgCanvas = love.graphics.newCanvas(ART_W, ART_H)
+    fx.buildMotes()
+    bgCanvas = love.graphics.newCanvas(ART_W + 2 * fx.BG_MARGIN, ART_H + 2 * fx.BG_MARGIN)
     bgCanvas:setFilter("nearest", "nearest")
     particles, effects, rings = {}, {}, {}
     releaseAllKeys()
@@ -2725,6 +2889,8 @@ function love.update(dt)
     if sprites then updateEffects(fxDt) end
     updateFlakes(fxDt)
     updateGhosts(fxDt)
+    fx.updateSwim(dt)
+    fx.updateMotes(dt)
     updateParticles(dt, fx.uiParts)
     fx.trauma = math.max(0, fx.trauma - dt * 1.5)
     fx.hitstopCool = math.max(0, fx.hitstopCool - dt)

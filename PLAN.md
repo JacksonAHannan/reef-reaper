@@ -292,6 +292,13 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **Wave headings (`ui.heading`):** letters ride a wave, the colour swings between two hues, and magenta and cyan ghosts split either side.
   - **Also:** the title logo sways with an RGB fringe, and the creature bobs. Panels pop in on a spring. Summary numbers count up, and the HUD score rolls up.
   - The footer now draws above menu backdrops, so the draft's prompts stay readable.
+- [x] **Swimming in water, part 1 (2026-11-28, user request: hover, tilt, parallax and shadows as defining features of the main game).** Presentation only; the sim never reads it.
+  - **Tilt and hover:** each swimmer's velocity is smoothed per frame (`fx.swim`). Enemies lean into sideways motion; idle fish bob and sway out of step. The creature's whole body (fins, mutations, chitin) leans up to about 24° toward where it swims; dash afterimages keep their lean.
+  - **Seabed shadows:** every swimmer and piece of meat casts a dark silhouette offset away from a light at the upper left. Bullets cast none.
+  - **Parallax:** the camera seems to follow the creature slightly. The far water (with 8 art px of margin, so no edge shows) and the shadows drift with it; soft near-camera motes drift the other way.
+  - **Reduced motion:** no bob, sway or parallax; lean stays.
+  - **Cost** (wave-12 benchmark, 2 runs each vs. HEAD): base swarm draw 0.49 → 0.60 ms and draw calls 35 → 44; maxed draw +8%. Garbage unchanged.
+- [ ] **Swimming in water, part 2: segmented bodies** (`research/swim-animation.md`): a follow-the-leader spine per creature, a travelling body wave, the sprite deformed along the spine as a mesh, C-start bends on dashes; jellyfish bells and Verlet tentacles for the new enemies.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
