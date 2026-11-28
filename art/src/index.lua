@@ -39,6 +39,26 @@ return {
     { name = "card_frames", tier = 1, group = "ui" },
 
 
+
+    -- Mutations (creature upgrades), drawn at ship sockets ------------------
+    { name = "mut_pierce", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_heavy_rounds", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_rapid_fire", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_twin_cannons", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_spread", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_velocity", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_ricochet", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_hull_plating", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_deflector", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_evasive", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_thrusters", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_magnet", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_salvager", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_escort_drone", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_overcharge", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_glass_cannon", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_chain_reaction", tier = 1, group = "mutations", lineup = false },
+
     -- Tier 2 ---------------------------------------------------------------
     { name = "boss_bloom", tier = 2, group = "bosses" },
     { name = "boss_shellwarden", tier = 2, group = "bosses" },

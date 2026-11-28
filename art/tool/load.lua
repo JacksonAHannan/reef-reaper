@@ -111,6 +111,64 @@ end
 
 local function isInt(v) return type(v) == "number" and v == math.floor(v) end
 
+-- Socket names shared by every player creature (see STYLE.md "Mutations").
+-- Mutations attach by these names, so every ship must define all of them.
+Load.SOCKETS = { "maw", "crest", "core", "spine_l", "spine_r", "gill_l", "gill_r", "fin_l", "fin_r", "tail" }
+local SOCKET_SET = {}
+for _, n in ipairs(Load.SOCKETS) do SOCKET_SET[n] = true end
+
+-- Cross-checks of creature sockets and mutation sprites (meta contract).
+function Load.checkMeta(ent, errors)
+    local where = "src/" .. ent.name .. ".lua"
+    local function fail(msg) errors[#errors + 1] = where .. ": " .. msg end
+    local meta = ent.src.meta or {}
+    local animByName = {}
+    for _, a in ipairs(ent.anims) do animByName[a.name] = a end
+    if meta.sockets and not ent.name:match("^mut_") then
+        for animName, perFrame in pairs(meta.sockets) do
+            local anim = animByName[animName]
+            if not anim then
+                fail("meta.sockets." .. animName .. " names no animation")
+            elseif type(perFrame) ~= "table" or #perFrame ~= #anim.frames then
+                fail("meta.sockets." .. animName .. " must list one socket table per frame (" .. #anim.frames .. ")")
+            else
+                for fi, t in ipairs(perFrame) do
+                    for _, n in ipairs(Load.SOCKETS) do
+                        if not t[n] then fail(string.format("meta.sockets.%s frame %d lacks socket '%s'", animName, fi, n)) end
+                    end
+                    for n, p in pairs(t) do
+                        if not SOCKET_SET[n] then
+                            fail(string.format("meta.sockets.%s frame %d: unknown socket '%s'", animName, fi, tostring(n)))
+                        elseif type(p) ~= "table" or not isInt(p[1]) or not isInt(p[2])
+                            or p[1] < 0 or p[2] < 0 or p[1] >= ent.frameW or p[2] >= ent.frameH then
+                            fail(string.format("meta.sockets.%s frame %d: socket '%s' must be {x, y} inside %dx%d",
+                                animName, fi, n, ent.frameW, ent.frameH))
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if ent.name:match("^mut_") then
+        if type(meta.upgrade) ~= "string" then fail("mutation needs meta.upgrade (the upgrade id)") end
+        if meta.layer ~= "under" and meta.layer ~= "over" then fail("mutation meta.layer must be \"under\" or \"over\"") end
+        if type(meta.sockets) ~= "table" or #meta.sockets == 0 then
+            fail("mutation meta.sockets must list the socket names it attaches to")
+        else
+            for _, n in ipairs(meta.sockets) do
+                if not SOCKET_SET[n] then fail("mutation names unknown socket '" .. tostring(n) .. "'") end
+            end
+        end
+        if not ent.src.pivot then fail("mutation needs a pivot (its attachment point)") end
+        if not animByName.stage1 then fail("mutation needs a stage1 animation") end
+        for name in pairs(animByName) do
+            if name ~= "stage1" and name ~= "stage2" and name ~= "stage3" then
+                fail("mutation animations are stage1, stage2, stage3 (found '" .. name .. "')")
+            end
+        end
+    end
+end
+
 -- Validate one source. Returns an entity record or nil.
 function Load.entity(name, src, baseKey, pal, errors, warnings)
     local where = "src/" .. name .. ".lua"

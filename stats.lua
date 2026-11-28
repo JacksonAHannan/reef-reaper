@@ -1,4 +1,4 @@
--- Orbit Defender -- player stat derivation.
+-- Ocean Roguelike -- player stat derivation.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
 -- Effective stats are always rebuilt from a base table plus a list of
@@ -25,6 +25,9 @@ Stats.BASE = {
   bombKills    = 30,     -- kills needed to charge the Bomb
   bombRadius   = 260,    -- px; enemies inside take bombDamage
   bombDamage   = 6,
+
+  -- Phase 2: pickups are collected within this distance of the ship's centre.
+  pickupRadius = 36,
 }
 
 function Stats.derive(base, modifiers)

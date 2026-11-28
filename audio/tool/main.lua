@@ -1,4 +1,4 @@
--- Orbit Defender audio build tool (runs on the bundled LOVE, no other deps).
+-- Ocean Roguelike audio build tool (runs on the bundled LOVE, no other deps).
 --
 --   lovec.exe audio\tool sfx                 build assets/sfx/*.wav from audio/sfx.lua
 --   lovec.exe audio\tool music <render.wav>  cut assets/music/shallows.wav from a
@@ -236,8 +236,27 @@ local function buildSfx(root, name, r)
     end
     for i = 1, #mix do mix[i] = mix[i] or 0 end
     if r.maxLength then mix = trim(mix, 0, r.maxLength) end
-    if r.reverb then mix = reverb(mix, r.reverb.mix, r.reverb.size, r.reverb.tail) end
-    fades(mix, r.fadeIn or 0.002, r.fadeOut or 0.04)
+    if r.loop then
+        -- Seamless loop: drop the first X seconds and crossfade them into the
+        -- end, so the last sample flows straight into the first.
+        local x = math.floor(r.loop * RATE)
+        local n = #mix - x
+        assert(n > x, "loop crossfade longer than half the sound")
+        local out = {}
+        for k = 1, n do
+            local v = mix[x + k]
+            local j = k - (n - x)
+            if j > 0 then
+                local t = j / x
+                v = v * (1 - t) + mix[j] * t
+            end
+            out[k] = v
+        end
+        mix = out
+    else
+        if r.reverb then mix = reverb(mix, r.reverb.mix, r.reverb.size, r.reverb.tail) end
+        fades(mix, r.fadeIn or 0.002, r.fadeOut or 0.04)
+    end
     normalize(mix, r.level or -6)
     writeMono(root .. "/assets/sfx/" .. name .. ".wav", mix)
     return #mix / RATE

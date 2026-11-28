@@ -148,6 +148,39 @@ function love.load(arg)
   out[#out + 1] = string.format("    pivot = { %d, %d },", ox + math.floor(hw / 2), math.floor(hh / 2))
   local hb = spec.hitbox
   out[#out + 1] = string.format("    hitbox = { x = %d, y = %d, w = %d, h = %d },", hb[1] + ox, hb[2], hb[3], hb[4])
+  if spec.sockets then
+    -- Sockets are given in hull coordinates; follow each derived frame:
+    -- bank compression moves the outer left part (hull x <= mid-4) right by
+    -- one per step, dash frames shift everything with the hull.
+    local names = {}
+    for n in pairs(spec.sockets) do names[#names + 1] = n end
+    table.sort(names)
+    local mid0 = math.floor(hw / 2)          -- 0-based centre column
+    local function bankX(x, steps)
+      for _ = 1, steps do if x <= mid0 - 3 then x = x + 1 end end
+      return x
+    end
+    local function frameTable(fx)
+      local parts = {}
+      for _, n in ipairs(names) do
+        local p = spec.sockets[n]
+        local x = fx(p[1])
+        parts[#parts + 1] = string.format("%s = { %d, %d }", n, x + ox, p[2])
+      end
+      return "{ " .. table.concat(parts, ", ") .. " }"
+    end
+    local function list(fxs)
+      local t = {}
+      for i, f in ipairs(fxs) do t[i] = "                " .. frameTable(f) .. "," end
+      return table.concat(t, "\n")
+    end
+    local id = function(x) return x end
+    out[#out + 1] = "    meta = { sockets = {"
+    out[#out + 1] = "        idle = {\n" .. list({ id, id, id }) .. "\n        },"
+    out[#out + 1] = "        bank_left = {\n" .. list({ function(x) return bankX(x, 1) end, function(x) return bankX(x, 2) end }) .. "\n        },"
+    out[#out + 1] = "        dash_left = {\n" .. list({ function(x) return x - 2 end, function(x) return x - 1 end }) .. "\n        },"
+    out[#out + 1] = "    } },"
+  end
   out[#out + 1] = "    anims = {"
   for _, a in ipairs(anims) do
     out[#out + 1] = string.format('        { name = "%s",%s durations = { %s },%s frames = {', a.name,

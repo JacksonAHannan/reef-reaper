@@ -82,3 +82,17 @@ Before previews: `art/previews/{mothership,lancer,hornet,boss_tidemother,lineup_
   frame counts and durations unchanged for all four entities.
 - Pixelorama tabs opened this pass: boss_tidemother (2nd tab with that
   name; the older one holds the pre-polish design, do not save it), hornet.
+
+## Creature ship + mutation system (Ocean Roguelike brief, 2026-11-28)
+Contract kept: entity names, interceptor frame 23x19, pivot (11,7), hitbox (9,3,5,8),
+anims idle(3)/bank_left(2)/dash_left(2)/flame(3). Player family mint/ivory (+ rare violet).
+- [x] Before previews saved (`*__before.png`, 17 files)
+- [x] Build tool: validates meta.sockets (per anim/frame, inside frame, full socket set) and mut_* meta (upgrade, layer, sockets, pivot, stage names); previews/mutations.png
+- [x] Interceptor = "Spitfin" creature (shipgen spec ship_interceptor.lua) with 10 sockets incl. new `crest`; critique: v1 read as a bug (barbs = legs, needle maw), v2 fixed
+- [x] shot_basic = acid glob (same frame/pivot/hitbox)
+- [x] 17 mut_* at stage 1 + stages 2-3 for spread, hull_plating, pierce (mutgen + specs/mutations.lua); critique: 6 stage-1 sprites brightened (mint on mint vanished)
+- [x] Ship-depicting icons: hud life, upgrade deflector + evasive, hangar ships, workshop hull + revive
+- [x] Lancer = Harpoon Eel, Hornet = Glass Medusa, Bulwark = Deepshell isopod; same frames/pivots/hitboxes, full socket sets, stretch smear
+- [x] escort_drone = Lumen Remora symbiote (same frame/pivot/hitbox)
+- [ ] Stages 2-3 for the remaining 14 mutations (NOT STARTED; stage1 only)
+- [x] 27 .pxo regenerated with --pxo-only (10 changed + 17 new mut_*), 32 untouched; interceptor.pxo verified in Pixelorama (23x19, 10 frames, 4 tags, durations)

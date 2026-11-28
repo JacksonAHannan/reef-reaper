@@ -1,4 +1,4 @@
--- Orbit Defender -- gamepad mapping and on-screen control prompts.
+-- Ocean Roguelike -- gamepad mapping and on-screen control prompts.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls, so it can be tested headless.
 --
 -- Button names are SDL's (LOVE's gamepad API): "a" is the bottom face button

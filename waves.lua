@@ -1,0 +1,90 @@
+-- Ocean Roguelike -- wave definitions. Pure Lua 5.1 / LuaJIT: no LOVE calls.
+--
+-- A wave is a formation layout plus pacing. Layout rows run back (top) to
+-- front, one letter per column:
+--   D drone   V diver   P plated   S sniper   . empty slot
+-- budget is the total number of enemies in the wave. When it is larger than
+-- the number of slots, reinforcement flights refill empty slots until the
+-- budget is spent; that is how later waves swell toward 120 enemies.
+-- dive / fire / snipe are mean seconds between dives, formation shots and
+-- sniper charges; divers is how many enemies may dive at once.
+
+local Waves = {}
+
+Waves.COL_PITCH = 54
+Waves.ROW_PITCH = 44
+Waves.TOP = 100            -- centre y of the back row
+Waves.LAST_DEFINED = 12
+
+local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper" }
+
+local TABLE = {
+    { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
+      layout = { "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
+    { budget = 40, dive = 2.7, fire = 2.4, divers = 1,
+      layout = { "VVVVVVVV", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
+    { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true,
+      layout = { ".P.P.P.P.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
+    { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true,
+      layout = { "..S...S..", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
+    { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true,
+      layout = { "..S....S..", "PP..PP..PP", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true,
+      layout = { "..S.SS.S..", ".PPP..PPP.", "VVVVVVVVVV", "VVDDDDDDVV", "DDDDDDDDDD" } },
+    { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true,
+      layout = { ".S..SS..S.", "PPPP..PPPP", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD", "DD.DDDD.DD" } },
+    { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true,
+      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true,
+      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true,
+      layout = { "SS.SSSS.SS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVDDVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    { budget = 116, dive = 1.4, fire = 1.4, divers = 5, snipe = 3.1, mothership = true,
+      layout = { "SS.SSSS.SS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true,
+      layout = { "SSSSSSSSSS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+}
+
+-- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
+-- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
+Waves.SECTORS = { "shallows", "twilight", "abyss" }
+
+function Waves.sector(n)
+    return math.min(#Waves.SECTORS, math.floor((math.max(1, n) - 1) / 4) + 1)
+end
+
+-- Build wave n: copies the table entry (past wave 12, the last entry with a
+-- growing budget and shrinking intervals) and lays out the slots. Slot x0 is
+-- relative to the formation's centre line; y0 is relative to the back row.
+function Waves.build(n)
+    local src = TABLE[math.min(n, #TABLE)]
+    local extra = math.max(0, n - #TABLE)
+    local spec = {
+        wave = n,
+        budget = src.budget + extra * 12,
+        dive = src.dive * 0.95 ^ extra,
+        fire = src.fire * 0.95 ^ extra,
+        snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
+        divers = src.divers + math.floor(extra / 2),
+        mothership = src.mothership or false,
+        speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
+        slots = {},
+    }
+    for row, line in ipairs(src.layout) do
+        local cols = #line
+        for col = 1, cols do
+            local kind = LETTER[line:sub(col, col)]
+            if kind then
+                spec.slots[#spec.slots + 1] = {
+                    x0 = (col - (cols + 1) / 2) * Waves.COL_PITCH,
+                    y0 = (row - 1) * Waves.ROW_PITCH,
+                    row = row, col = col, type = kind,
+                }
+            end
+        end
+    end
+    if spec.budget < #spec.slots then spec.budget = #spec.slots end
+    return spec
+end
+
+return Waves

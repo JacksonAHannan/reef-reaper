@@ -1,4 +1,4 @@
-# Orbit Defender audio
+# Ocean Roguelike audio
 
 Music is composed in [Strudel](https://strudel.cc), and sound effects are processed from CC0 sources. A small Lua tool turns both into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
@@ -68,6 +68,13 @@ Each effect's final peak (`level` in `audio/sfx.lua`) is the game's mix:
 | wave | −8 | Steel-drum jingle. |
 | gameover | −7 | Steel-drum jingle. |
 | bomb | −3 | The loudest moment. |
+| dive | −21 | A soft falling swoop as an enemy peels off. Pitch varies ±6%. |
+| warp | −19 | Plated and Snipers materializing. |
+| snipercharge | −13 | Rising tone, about as long as the 0.85 s aim telegraph. |
+| snipershot | −13 | |
+| pickup | −19 | A small glassy tink per scrap. Pitch varies ±8%. |
+| shieldup | −9 | A shield cell restores a layer. |
+| mothership | −15 | Deep rumble, looped while one crosses (recipe `loop`, seam crossfaded). |
 
 In game (`main.lua`), the music plays at 0.55 volume during combat. On the title, pause and game-over screens it is quieter and low-passed. During the rescue window its pitch drops to 0.78, like a slowing tape.
 
@@ -77,10 +84,10 @@ All effect sources are by **Kenney** (www.kenney.nl), **CC0 1.0** (public domain
 
 | Pack (page) | Files used |
 |---|---|
-| [Interface Sounds](https://kenney.nl/assets/interface-sounds) | `drop_002`, `drop_003`, `bong_001` |
-| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactSoft_medium_000`, `impactSoft_medium_002`, `impactGlass_heavy_001` |
-| [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) | `forceField_002`, `thrusterFire_003`, `lowFrequency_explosion_000`, `explosionCrunch_004` |
-| [Digital Audio](https://kenney.nl/assets/digital-audio) | `phaseJump1`, `threeTone1`, `zapThreeToneDown` |
+| [Interface Sounds](https://kenney.nl/assets/interface-sounds) | `drop_002`, `drop_003`, `bong_001`, `glass_006`, `maximize_006`, `maximize_008` |
+| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactSoft_medium_000`, `impactSoft_medium_002`, `impactGlass_heavy_001`, `impactGlass_light_000` |
+| [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) | `forceField_002`, `thrusterFire_003`, `lowFrequency_explosion_000`, `explosionCrunch_004`, `laserSmall_004`, `spaceEngineLow_003` |
+| [Digital Audio](https://kenney.nl/assets/digital-audio) | `phaseJump1`, `threeTone1`, `zapThreeToneDown`, `phaserDown2`, `phaserUp1` |
 | [Music Jingles](https://kenney.nl/assets/music-jingles) | `jingles_STEEL01` (game over), `jingles_STEEL02` (wave clear) |
 
 Downloaded 2026-11-27 through each page's download button ("Continue without donating").

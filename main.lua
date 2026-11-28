@@ -1,4 +1,4 @@
--- Orbit Defender -- presentation layer.
+-- Ocean Roguelike -- presentation layer.
 --
 -- Owns keyboard and gamepad input, the fixed-step driver for the simulation
 -- in game.lua, all rendering, and audio. Sprites come from assets/sprites (see
@@ -9,6 +9,7 @@
 local Game = require("game")
 local Sprites = require("sprites")
 local Controls = require("controls")
+local Waves = require("waves")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -45,8 +46,8 @@ local effects = {}   -- one-shot sprite animations (explosions, sparks)
 local rings = {}     -- expanding bomb shock rings
 local flash = 0      -- full-screen flash alpha after a bomb
 local dashFx         -- { start, dirX } of the latest dash, for the smear frames
+local comboPop = 0   -- 1 -> 0 after the combo multiplier rises, for a HUD pop
 local bankDir, bankTime = 0, 0
-local stars = {}
 local fonts = {}
 local audio          -- [name] = { voices = {Source...}, nextVoice }, or nil
 local music          -- looping streamed Source, or nil when unavailable
@@ -124,7 +125,7 @@ end
 
 local function now() return love.timer.getTime() end
 
--- Deterministic RNG (keeps the starfield stable and leaves love.math alone) --
+-- Deterministic RNG (keeps the marine snow stable and leaves love.math alone)
 local function lcg(seed)
     return function()
         seed = (seed * 1664525 + 1013904223) % 2147483648
@@ -132,20 +133,110 @@ local function lcg(seed)
     end
 end
 
-local function buildStars()
-    local rnd = lcg(20260910)
+-- Depth backgrounds ----------------------------------------------------------
+-- The water is drawn on the 320x240 art grid and scaled 3x, so it shares the
+-- sprites' pixel size. Each depth has banded water in palette colours with
+-- slowly rippling edges, light rays in the shallows, and marine snow that
+-- drifts down and, in the abyss, glows. Waves 1-4 are the Shallows, 5-8
+-- Twilight, 9+ the Abyss; the water blends between depths over a few seconds.
+-- The lowest band (the player's zone) stays dark at every depth.
+local ART_SCALE = 3
+local ART_W, ART_H = VIEW_W / ART_SCALE, VIEW_H / ART_SCALE
+
+local function hex(h)
+    return { tonumber(h:sub(2, 3), 16) / 255, tonumber(h:sub(4, 5), 16) / 255, tonumber(h:sub(6, 7), 16) / 255 }
+end
+
+-- Bands run top to bottom: { colour, lower edge in art px }.
+local DEPTHS = {
+    { bands = { { hex("#1E6A71"), 40 }, { hex("#183A55"), 100 }, { hex("#101629"), ART_H } },
+      rays = 0.08, snow = 0.30, glow = 0 },        -- Shallows
+    { bands = { { hex("#183A55"), 30 }, { hex("#2C2466"), 92 }, { hex("#101629"), ART_H } },
+      rays = 0.035, snow = 0.55, glow = 0.35 },    -- Twilight
+    { bands = { { hex("#101629"), 70 }, { hex("#0E1324"), 150 }, { hex("#060910"), ART_H } },
+      rays = 0, snow = 0.75, glow = 1 },           -- Abyss
+}
+local RAY = hex("#CFF5A6")
+local SNOW = hex("#66719A")
+local GLOW = { hex("#80E0A2"), hex("#9D7FF2") }
+
+local bgCanvas
+local flakes = {}
+local depthShown = 1     -- glides toward the run's current depth
+
+local function buildFlakes()
+    local rnd = lcg(20261128)
     local list = {}
     for i = 1, 110 do
         list[i] = {
-            x = math.floor(rnd() * VIEW_W),
-            y = math.floor(rnd() * VIEW_H),
-            s = (rnd() < 0.82) and 1 or 2,
-            a = 0.16 + rnd() * 0.42,
-            p = rnd() * 6.2831853,
-            sp = 0.20 + rnd() * 0.45,
+            x = rnd() * ART_W, y = rnd() * ART_H,
+            speed = 2 + rnd() * 6, sway = 0.5 + rnd() * 2, phase = rnd() * 6.2831853,
+            a = 0.4 + rnd() * 0.6, glow = rnd() < 0.3, hue = (rnd() < 0.6) and 1 or 2,
         }
     end
     return list
+end
+
+local function updateFlakes(dt)
+    local t = now()
+    for _, f in ipairs(flakes) do
+        f.y = f.y + f.speed * dt
+        f.x = f.x + math.sin(t * 0.5 + f.phase) * f.sway * dt
+        if f.y >= ART_H then f.y = f.y - ART_H end
+        if f.x < 0 then f.x = f.x + ART_W elseif f.x >= ART_W then f.x = f.x - ART_W end
+    end
+end
+
+local function drawDepth(d, alpha, t)
+    local D = DEPTHS[d]
+    local bands = D.bands
+    local last = bands[#bands][1]
+    love.graphics.setColor(last[1], last[2], last[3], alpha)
+    love.graphics.rectangle("fill", 0, 0, ART_W, ART_H)
+    for i = #bands - 1, 1, -1 do
+        local c, edge = bands[i][1], bands[i][2]
+        love.graphics.setColor(c[1], c[2], c[3], alpha)
+        for x = 0, ART_W - 1, 2 do                 -- 2-px columns keep the ripple chunky
+            local y = edge + math.floor(1.6 * math.sin(x * 0.045 + t * 0.5 + i * 1.7) + 0.5)
+            love.graphics.rectangle("fill", x, 0, 2, y)
+        end
+    end
+    if D.rays > 0 then
+        for r = 1, 3 do
+            local x0 = 50 + r * 85 + 14 * math.sin(t * 0.13 + r * 2.1)
+            local w = 10 + 5 * r
+            love.graphics.setColor(RAY[1], RAY[2], RAY[3], D.rays * alpha * (0.75 + 0.25 * math.sin(t * 0.4 + r)))
+            love.graphics.polygon("fill", x0, 0, x0 + w, 0, x0 + w - 60, 150, x0 - 60 - w * 0.5, 150)
+        end
+    end
+    for _, f in ipairs(flakes) do
+        local x, y = math.floor(f.x), math.floor(f.y)
+        if f.glow then
+            if D.glow > 0 then
+                local c = GLOW[f.hue]
+                local twinkle = 0.45 + 0.55 * math.max(0, math.sin(t * 1.3 + f.phase * 3))
+                love.graphics.setColor(c[1], c[2], c[3], D.glow * twinkle * f.a * alpha)
+                love.graphics.rectangle("fill", x, y, 1, 1)
+            end
+        else
+            love.graphics.setColor(SNOW[1], SNOW[2], SNOW[3], D.snow * f.a * alpha)
+            love.graphics.rectangle("fill", x, y, 1, 1)
+        end
+    end
+end
+
+-- Draw the water into bgCanvas. Called before the view transform is applied.
+local function renderBackground()
+    if not bgCanvas then return end
+    local previous = love.graphics.getCanvas()   -- restore it, not just the screen
+    love.graphics.setCanvas(bgCanvas)
+    love.graphics.clear(0, 0, 0, 1)
+    local t = now()
+    local lo = math.floor(depthShown)
+    local frac = depthShown - lo
+    drawDepth(lo, 1, t)
+    if frac > 0.001 and DEPTHS[lo + 1] then drawDepth(lo + 1, frac, t) end
+    love.graphics.setCanvas(previous)
 end
 
 -- Particles ----------------------------------------------------------------
@@ -239,11 +330,16 @@ end
 -- Audio: files from assets/, synthesised fallbacks, failure is not fatal -----
 -- Every effect the game plays. Built from audio/sfx.lua into assets/sfx.
 local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
-    "bomb", "bombready", "rescue", "wave", "gameover" }
+    "bomb", "bombready", "rescue", "wave", "gameover",
+    "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup" }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
-local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4 }
+local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.
-local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08 }
+local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08,
+    pickup = 0.08, dive = 0.06, warp = 0.05 }
+-- The mothership's rumble loops while one is crossing (see updateHum).
+local HUM_PATH = "assets/sfx/mothership.wav"
+local hum, motherActive = nil, false
 
 local MUSIC_PATH = "assets/music/shallows.wav"
 -- How the music sits in each game mode. Muffled = low-pass, as if heard from
@@ -369,6 +465,25 @@ local function playSound(name)
     src:play()
 end
 
+local function initHum()
+    if not (love.audio and love.filesystem.getInfo(HUM_PATH)) then return nil end
+    local ok, src = pcall(love.audio.newSource, HUM_PATH, "static")
+    if not ok then return nil end
+    src:setLooping(true)
+    return src
+end
+
+-- Play the rumble only while a mothership is crossing during live play.
+local function updateHum()
+    if not hum then return end
+    local want = motherActive and not muted and game and game.mode == "playing"
+    if want and not hum:isPlaying() then
+        hum:play()
+    elseif not want and hum:isPlaying() then
+        hum:pause()
+    end
+end
+
 local function initMusic()
     if not (love.audio and love.filesystem.getInfo(MUSIC_PATH)) then return nil end
     local ok, src = pcall(love.audio.newSource, MUSIC_PATH, "stream")
@@ -423,9 +538,41 @@ local function handleEvent(e)
         spawnParticles(x, y, 2, IVORY, 60, 2)
     elseif kind == "kill" then
         playSound("kill")
-        addEffect("explosion_small", "burst", x, y)
+        if e.type == "drone" or e.type == "diver" then
+            addEffect("explosion_small", "burst", x, y)
+        else
+            addEffect("explosion_medium", "burst", x, y)
+        end
         spawnParticles(x, y, 8, CORAL, 175, 3)
         spawnParticles(x, y, 4, AMBER, 120, 2)
+        if e.type == "mothership" then
+            motherActive = false
+            if hum then hum:stop() end
+            spawnParticles(x, y, 20, AMBER, 220, 3)
+        end
+    elseif kind == "mothership" then
+        motherActive = true
+    elseif kind == "mothergone" then
+        motherActive = false
+        if hum then hum:stop() end
+    elseif kind == "dive" then
+        playSound("dive")
+    elseif kind == "warp" then
+        playSound("warp")
+    elseif kind == "snipercharge" then
+        playSound("snipercharge")
+    elseif kind == "snipershot" then
+        playSound("snipershot")
+        spawnParticles(x, y, 4, CORAL, 90, 2)
+    elseif kind == "pickup" then
+        playSound("pickup")
+        addEffect("scrap_sparkle", "sparkle", x, y)
+    elseif kind == "shieldup" then
+        playSound("shieldup")
+        addEffect("scrap_sparkle", "sparkle", x, y)
+        spawnParticles(x, y, 14, MINT, 160, 3)
+    elseif kind == "combo" then
+        comboPop = 1
     elseif kind == "hit" then
         playSound("hit")
         addEffect("hit_spark", "spark", x, y)
@@ -451,9 +598,13 @@ local function handleEvent(e)
         playSound("dash")
         dashFx = { start = now(), dirX = e.dirX or 0 }
     elseif kind == "wave" then
+        motherActive = false                         -- a crossing mothership leaves with the wave
+        if hum then hum:stop() end
         playSound("wave")
         spawnParticles(x, y, 12, AMBER, 145, 3)
     elseif kind == "gameover" then
+        motherActive = false
+        if hum then hum:stop() end
         playSound("gameover")
         addEffect("hurt_burst", "burst", x, y)
         addEffect("explosion_medium", "burst", x, y)
@@ -471,67 +622,8 @@ local function buildFonts()
     fonts.big   = love.graphics.newFont(48)
 end
 
-local function drawStars()
-    local t = now()
-    for i = 1, #stars do
-        local s = stars[i]
-        local a = s.a * (0.72 + 0.28 * math.sin(t * s.sp + s.p))
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], a)
-        love.graphics.rectangle("fill", s.x, s.y, s.s, s.s)
-    end
-end
 
--- Fallback shapes, used only when the sprite art cannot load ---------------
-local ALIEN_SHAPES = {
-    {
-        "..####..",
-        ".######.",
-        "##.##.##",
-        "########",
-        "#.####.#",
-        "#.####.#",
-        "..#..#..",
-        ".#....#.",
-    },
-    {
-        "..#..#..",
-        ".######.",
-        "##.##.##",
-        "########",
-        ".##..##.",
-        "##....##",
-        "#......#",
-        ".#....#.",
-    },
-    {
-        "..####..",
-        ".#.##.#.",
-        "########",
-        "##.##.##",
-        "########",
-        ".#.##.#.",
-        "#.#..#.#",
-        "..#..#..",
-    },
-}
-
-local function drawAlienShape(a)
-    local row = a.row or 0
-    local shape = ALIEN_SHAPES[(row % 3) + 1]
-    local col = ((row % 2) == 0) and CORAL or AMBER
-    local cw, ch = a.w / 8, a.h / 8
-    love.graphics.setColor(col[1], col[2], col[3], 1)
-    for ry = 1, 8 do
-        local line = shape[ry]
-        for rx = 1, 8 do
-            if line:sub(rx, rx) == "#" then
-                love.graphics.rectangle("fill",
-                    a.x + (rx - 1) * cw, a.y + (ry - 1) * ch, cw + 0.5, ch + 0.5)
-            end
-        end
-    end
-end
-
+-- Fallback shape for the ship, used only when the sprite art cannot load ----
 local function drawShipShape(cx, cy, a)
     local w, h = 46, 20
     local x, y = cx - w / 2, cy - h / 2
@@ -552,16 +644,110 @@ local function drawShipShape(cx, cy, a)
 end
 
 -- Entities -----------------------------------------------------------------
+local FLIGHT_STATES = { entering = true, diving = true, returning = true }
+local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
+
+-- One enemy, by type and state. Flyers in the air turn to their heading.
+local function drawEnemy(a, t)
+    local s = a.state
+    if s == "queued" then return end
+    if s == "warping" then
+        local progress = Game.WARP_TIME - (a.warp or 0)
+        sprites:draw("warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy)
+        return
+    end
+    local kind = a.type
+    if kind == "mothership" then
+        -- The art faces left; mirror it when crossing to the right.
+        sprites:draw("mothership", "fly", sprites:frameAt("mothership", "fly", t), a.cx, a.cy, a.vx > 0)
+    elseif kind == "plated" then
+        local anim = PLATED_ANIM[math.max(1, math.min(3, a.hp))]
+        sprites:draw("plated", anim, sprites:frameAt("plated", anim, t), a.cx, a.cy)
+    elseif kind == "sniper" then
+        if a.charge then
+            local el = Game.SNIPER_CHARGE - a.charge
+            sprites:draw("sniper", "charge", sprites:frameAt("sniper", "charge", el), a.cx, a.cy)
+        elseif a.recoil then
+            sprites:draw("sniper", "recoil", sprites:frameAt("sniper", "recoil", 0.24 - a.recoil), a.cx, a.cy)
+        else
+            sprites:draw("sniper", "idle", sprites:frameAt("sniper", "idle", t), a.cx, a.cy)
+        end
+    elseif FLIGHT_STATES[s] then
+        local frame, rot = Sprites.heading(a.vx, a.vy)
+        sprites:draw(kind, "flight", frame, a.cx, a.cy, false, 1, rot)
+    elseif s == "windup" and kind == "diver" then
+        local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
+        sprites:draw("diver", "windup", sprites:frameAt("diver", "windup", el), a.cx, a.cy)
+    else
+        sprites:draw(kind, "idle", sprites:frameAt(kind, "idle", t), a.cx, a.cy)
+    end
+end
+
+local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = AMBER, sniper = CORAL, mothership = CORAL }
+
 local function drawAliens(state)
     local aliens = state.aliens
     if not aliens then return end
-    local frame = sprites and sprites:frameAt("drone", "idle", now())
+    local t = now()
     for i = 1, #aliens do
         local a = aliens[i]
-        if sprites then
-            sprites:draw("drone", "idle", frame, a.x + a.w / 2, a.y + a.h / 2)
+        if a.state ~= "queued" then
+            if sprites then
+                drawEnemy(a, t)
+            else
+                local c = SHAPE_COLOR[a.type] or CORAL
+                love.graphics.setColor(c[1], c[2], c[3], a.state == "warping" and 0.4 or 1)
+                love.graphics.rectangle("fill", a.x, a.y, a.w, a.h, 6, 6)
+            end
+        end
+    end
+end
+
+-- A charging sniper paints its locked aim: a pulsing line that brightens as
+-- the shot approaches.
+local function drawTelegraphs(state)
+    local t = now()
+    for _, a in ipairs(state.aliens or {}) do
+        if a.charge and a.aimX then
+            local dx, dy = a.aimX - a.cx, a.aimY - a.cy
+            local len = math.sqrt(dx * dx + dy * dy)
+            if len > 1 then
+                dx, dy = dx / len, dy / len
+                local k = 1 - a.charge / Game.SNIPER_CHARGE
+                local alpha = 0.3 + 0.6 * k
+                if sprites then
+                    local rot = math.atan2(-dx, dy)         -- the tile's long axis points south
+                    local frame = sprites:frameAt("sniper_telegraph", "pulse", t)
+                    for d = 30, 1150, 12 do
+                        sprites:draw("sniper_telegraph", "pulse", frame, a.cx + dx * d, a.cy + dy * d, false, alpha, rot)
+                    end
+                else
+                    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)
+                    love.graphics.line(a.cx, a.cy, a.cx + dx * 1150, a.cy + dy * 1150)
+                end
+            end
+        end
+    end
+end
+
+-- Scrap spins as it sinks; shield cells pulse with a soft ring.
+local function drawPickups(state)
+    local t = now()
+    for _, k in ipairs(state.pickups or {}) do
+        if k.kind == "shield" then
+            local pulse = 0.6 + 0.4 * math.sin(t * 6 + k.phase)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * pulse)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", k.cx, k.cy, 16 + 3 * pulse)
+            love.graphics.setLineWidth(1)
+            if sprites then
+                sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", "deflector_charge"), k.cx, k.cy, false, 0.8 + 0.2 * pulse)
+            end
+        elseif sprites then
+            sprites:draw("scrap", "spin", sprites:frameAt("scrap", "spin", t + k.phase), k.cx, k.cy)
         else
-            drawAlienShape(a)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+            love.graphics.rectangle("fill", k.cx - 6, k.cy - 6, 12, 12)
         end
     end
 end
@@ -616,7 +802,10 @@ local function drawBullets(state)
         local b = bullets[i]
         local cx, cy = b.x + b.w / 2, b.y + b.h / 2
         if sprites then
-            if b.owner == "alien" then
+            if b.kind == "bolt" then
+                local frame, rot = Sprites.heading(b.vx or 0, b.vy)
+                sprites:draw("sniper_bolt", "fly", frame, cx, cy, false, 1, rot)
+            elseif b.owner == "alien" then
                 sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
             else
                 sprites:draw("shot_basic", "fly", 1, cx, cy)
@@ -651,7 +840,23 @@ local function drawHUD(state)
 
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.print(string.format("SCORE %06d", math.max(0, math.floor(state.score or 0))), 22, ty)
+    local scoreText = string.format("SCORE %06d", math.max(0, math.floor(state.score or 0)))
+    love.graphics.print(scoreText, 22, ty)
+
+    -- Left cluster continues: scrap, then the kill-chain multiplier.
+    local lx = 22 + fonts.hud:getWidth(scoreText) + 26
+    drawHudIcon("scrap", lx + 12, midY, 1)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.print(tostring(state.scrap or 0), lx + 30, ty)
+    lx = lx + 30 + fonts.hud:getWidth("000") + 22
+    local mult = state.comboMultiplier and state:comboMultiplier() or 1
+    if (state.chain or 0) >= 2 then
+        local pop = 1 + 0.35 * comboPop
+        drawHudIcon("combo", lx + 12, midY, mult > 1 and 1 or 0.5)
+        love.graphics.setColor(tint(mult > 1 and AMBER or IVORY, mult > 1 and 1 or 0.6))
+        local text = (mult > 1) and string.format("x%g", mult) or ("CHAIN " .. state.chain)
+        love.graphics.print(text, lx + 30, ty + fonts.hud:getHeight() / 2, 0, pop, pop, 0, fonts.hud:getHeight() / 2)
+    end
 
     love.graphics.setColor(tint(IVORY, 0.85))
     love.graphics.printf("WAVE " .. math.max(1, math.floor(state.wave or 1)), 0, ty, VIEW_W, "center")
@@ -737,11 +942,11 @@ local function drawTitle()
 
     love.graphics.setFont(fonts.big)
     love.graphics.setColor(tint(MINT, 1))
-    love.graphics.printf("ORBIT DEFENDER", x, y + 32, w, "center")
+    love.graphics.printf("OCEAN ROGUELIKE", x, y + 32, w, "center")
 
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.78))
-    love.graphics.printf("Hold the line against the descending swarm.", x, y + 100, w, "center")
+    love.graphics.printf("Dive from the sunlit shallows into the abyss.", x, y + 100, w, "center")
 
     local p = prompts()
     love.graphics.setFont(fonts.mid)
@@ -851,10 +1056,15 @@ local function drawRescue(state)
 end
 
 local function drawPlayfield(state)
-    love.graphics.setColor(BG[1], BG[2], BG[3], 1)
-    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
-
-    drawStars()
+    if bgCanvas then
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(bgCanvas, 0, 0, 0, ART_SCALE, ART_SCALE)
+    else
+        love.graphics.setColor(BG[1], BG[2], BG[3], 1)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
+    drawTelegraphs(state)
+    drawPickups(state)
     drawAliens(state)
     drawBullets(state)
 
@@ -891,10 +1101,13 @@ function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
 
     buildFonts()
-    stars = buildStars()
+    flakes = buildFlakes()
+    bgCanvas = love.graphics.newCanvas(ART_W, ART_H)
+    bgCanvas:setFilter("nearest", "nearest")
     particles, effects, rings = {}, {}, {}
     releaseAllKeys()
     audio = initAudio()
+    hum = initHum()
     music = initMusic()
     muted = false
 
@@ -933,8 +1146,13 @@ function love.update(dt)
     local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
     updateParticles(fxDt)
     if sprites then updateEffects(fxDt) end
+    updateFlakes(fxDt)
 
     if not game then return end
+
+    -- The water descends with the run (the title stays in the shallows).
+    local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
+    depthShown = depthShown + math.max(-dt * 0.35, math.min(dt * 0.35, depth - depthShown))
 
     -- A mode change (start, pause, wave clear, game over) invalidates any time
     -- carried over from the previous mode, so the new mode never inherits it.
@@ -947,6 +1165,8 @@ function love.update(dt)
         prevMode = game.mode
     end
     updateMusic(dt)
+    updateHum()
+    comboPop = math.max(0, comboPop - dt * 3)
 
     if game.mode == "paused" then
         pending.dash, pending.bomb = false, false
@@ -998,6 +1218,7 @@ function love.update(dt)
 end
 
 function love.draw()
+    renderBackground()
     local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
     local scale = math.min(winW / VIEW_W, winH / VIEW_H)
     local offX = math.floor((winW - VIEW_W * scale) / 2)

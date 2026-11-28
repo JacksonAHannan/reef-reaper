@@ -1,4 +1,4 @@
-# Orbit Defender: roguelite rework plan
+# Ocean Roguelike (working title): roguelite rework plan
 
 Task record for the multi-session rework. Update the checklists as work lands.
 
@@ -18,7 +18,11 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 | Between waves | Free pick of 1 of 3 cards; scrap pays for rerolls | The same screen sells shield layers. |
 | Movement | Formation-flying enemies that swoop in curved dives; free 2D player movement in the lower part of the arena | |
 | Enemy theme | "Reef creatures" seen from above | Approved after the art pass. |
-| Setting | **Ocean descent** (2026-11-27) | Runs start in the sunlit shallows and dive deeper each sector: Shallows (waves 1-4, Bloom Matriarch), Twilight (5-8, Shellwarden), Abyss (9-12, Tidemother). Reef creatures fill the shallows; deeper sectors get deep-sea creatures (new art). **Open:** the game's name ("Orbit Defender" is a space name), the player's craft (a submersible?), and backgrounds per depth (light rays and marine snow instead of stars). |
+| Setting | **Ocean descent** (2026-11-27) | Runs start in the sunlit shallows and dive deeper each sector: Shallows (waves 1-4, Bloom Matriarch), Twilight (5-8, Shellwarden), Abyss (9-12, Tidemother). Reef creatures fill the shallows; deeper sectors get deep-sea creatures (new art). |
+| Name | **"Ocean Roguelike"** (working title, 2026-11-28) | Window title, title screen, code headers and save identity (`ocean-roguelike`) renamed. Folder and art file names (for example `orbit-defender.gpl`) are unchanged. |
+| Player | **A creature, not a ship** (2026-11-28) | An original abyssal bio-weapon creature. The user gave a reference creature, used as an archetype only: no likeness. Same sprite contract (entity names, frame, pivot, hitbox, animations). The shot becomes a bio glob. |
+| Mutations | **Ships and upgrades change the creature's look** (2026-11-28) | Each ship is a distinct creature form. Upgrades grow visible mutations at named sockets (maw, core, spines, gills, fins, tail; `_l`/`_r` mirrored), with three stages: 1-2 stacks, 3-4 stacks, evolved at 5. Sprites are `mut_<upgrade>` with `meta.sockets`, `meta.layer` and `meta.upgrade`; the engine draws them in Phase 3. |
+| Backgrounds | **Depth backgrounds** (2026-11-28) | Banded water on the 320x240 art grid in palette colors, light rays in the shallows, and marine snow that glows in the abyss. Blends between sectors. |
 | Repo | git, `runtime/` ignored | Branch chain: main → `phase-0-foundations` → `art-set` → phase work. |
 
 ## Design direction (design Q&A, 2026-11-27)
@@ -129,11 +133,40 @@ The order changed after the design Q&A. Movement, health and controls all change
 - [ ] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. Tuning numbers are in `stats.lua` and at the top of `game.lua`.
 - [ ] Noted, not changed: on a 150%-scaled display the 960×720 window opens at 1440×1080, so the footer hides behind the taskbar and sprites scale by a non-integer 1.5× factor. Options: a smaller default window or a fit-to-screen start.
 
-### Phase 2: the formation swarm
-- [ ] Path system: entry flights, breathing formation, dives and returns
-- [ ] Swelling formations with mid-wave reinforcements
-- [ ] Drone, Diver, Plated, Sniper, Mothership
-- [ ] Scrap pickups; combo feeding scrap and Bomb charge; shield-cell drops
+### Phase 2: the formation swarm (branch `phase-2-swarm`)
+- [x] Flight (`flight.lua`): constant-speed, turn-limited steering through waypoints gives smooth arcs.
+  - Entry paths "sweep" and "drop", mirrored per side.
+  - Enemies home onto their slots.
+  - The formation sways (28 px) and breathes (±6%).
+- [x] Waves as data (`waves.lua`): letter grids (D/V/P/S) plus a budget and pacing per wave, defined for waves 1-12 and extrapolated beyond.
+  - Budgets: 30 → 120.
+  - Reinforcement flights refill empty slots, so waves swell.
+- [x] Enemies:
+  - Drone: dives sometimes.
+  - Diver: wind-up, fast homing dives, one aimed shot.
+  - Plated: 3 HP, warps in, fires straight down.
+  - Sniper: warps in; a 0.85 s telegraph locks the aim, then a fast bolt.
+  - Mothership: crosses from wave 3, 4 HP, scrap jackpot, 40% shield cell.
+  - Dives exit the bottom and return from the top. The last few enemies of a wave get aggressive.
+- [x] Scrap and shield-cell pickups sink like debris and are caught by flying through them (pickup radius stat). The ship can still collect between waves. A spare cell at full shields gives 5 scrap.
+- [x] Kill chains: each kill within 1.6 s extends the chain. Multipliers: ×1.5 at 5 kills, ×2 at 15, ×3 at 30, applied to score, scrap and Bomb charge. Losing a shield ends the chain. Diving kills score double.
+  - Changed from the plan's "consecutive hits, reset on a miss": with auto-fire, misses are constant, so that rule would never pay out.
+- [x] The marching fleet and its invasion line are gone; pressure comes from dives and shots.
+- [x] Presentation:
+  - Heading frames turned in quarter steps for 16 directions (`Sprites.heading`).
+  - Warp-in, Diver wind-up, Plated damage states, Sniper charge and recoil.
+  - Telegraph line, rotating bolts, a mirrored Mothership, spinning scrap.
+  - HUD scrap counter and combo readout.
+- [x] 7 new sound effects (dive, warp, sniper charge and shot, pickup, shield up) plus a looping Mothership rumble.
+- [x] Tests: 70 headless tests, plus a render check of entry, formation, dive, warp, telegraph, bolt, Mothership and jackpot.
+- [x] Depth backgrounds replace the starfield.
+  - Drawn into a 320x240 canvas and scaled 3x: rippling palette-color bands, faint light rays in the shallows, marine snow that glows in the abyss.
+  - `Waves.sector` maps waves 1-4, 5-8 and 9+ to Shallows, Twilight and Abyss; the water glides between depths over about 3 s.
+  - Verified by render at all three depths and mid-blend.
+- [x] Renamed to "Ocean Roguelike" (working title).
+- [ ] **Playtest:** pacing (about 55 s per wave with a random pilot), dive aggression, Sniper fairness, scrap feel.
+- [ ] Shield cells use the HUD shield icon as placeholder art (art backlog).
+- [ ] Bosses arrive in Phase 4; until then wave 4 leads straight into wave 5.
 
 ### Phase 3: Run loop
 - [ ] Draft screen (1 of 3, rarities, reroll, skip) with the shield shop
@@ -188,6 +221,20 @@ The order changed after the design Q&A. Movement, health and controls all change
   - ship-exclusive upgrade icons (4 ships × 3-4)
   - shop elements
   - prestige emblem
+- [x] **Creature player (2026-11-28):** the Interceptor is now the **Spitfin**.
+  - An original abyssal larva grown into an acid cannon: gland maw with a glowing bead, violet eyes, a translucent body with a glowing core inside the 5x8 hitbox, membrane fins, and a bioluminescent tail-siphon pulse as the "flame".
+  - The shot is an acid glob.
+  - Same contract (frames, pivot, hitbox, animations), so no code changed.
+  - Verified in game at all three depths, banking and dashing.
+- [x] Other ships as distinct species (entity names unchanged): Lancer = Harpoon Eel, Hornet = Glass Medusa, Bulwark = Deepshell (armored isopod). The Escort Drone is the Lumen Remora. Icons that show the player are updated.
+- [x] **Mutation art:**
+  - Sockets: `meta.sockets` on all four ships (maw, crest, core, spine/gill/fin `_l`/`_r`, tail; per animation frame).
+  - 17 `mut_<upgrade>` sprites (`meta.sockets`, `meta.layer`, `meta.upgrade`) at stage 1, plus stages 2-3 for pierce, spread and hull_plating.
+  - The build validates sockets; preview in `art/previews/mutations.png`.
+- [ ] Stages 2-3 for the other 14 mutations.
+- [ ] Engine side (Phase 3): draw active mutations at sockets (under/over the body), mirroring `_l` to `_r` and the pivot x as `w-1-px`.
+- [ ] Review note: some stage-1 mutations are very subtle at game scale (rapid_fire, velocity, salvager, escort_drone); revisit once they appear in play.
+- [ ] Pixelorama: the older "interceptor" and "hornet" tabs hold the previous designs. Close them without saving.
 - [ ] Minor: the `.pxo` writer stores files uncompressed (Tidemother is 1.4 MB versus 61 KB when Pixelorama saves it). Compress it with `love.data.compress("deflate")` to keep history small.
 
 ## Audio track
@@ -216,8 +263,8 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 ## Next step
 
-Phase 1 is committed on `phase-1-flight` (`e424848`). Music and sound effects are built on the same branch but not yet committed. Next:
-1. The user listens and gives feedback.
-2. Commit the audio.
-3. Settle the ocean-descent open questions (name, craft, backgrounds).
-4. Phase 2 (formation swarm, with depth sectors).
+Phase 1 (`e424848`) and the audio (`6e42782`) are committed on `phase-1-flight`. Phase 2 is implemented on `phase-2-swarm` but not yet committed. Next:
+1. The user playtests Phase 2.
+2. Tune, then commit.
+3. Settle the ocean-descent open questions: name, craft, backgrounds per depth.
+4. Phase 3 (run loop: draft, shop, evolutions).

@@ -1,0 +1,227 @@
+-- Phase 2: the formation swarm, pickups and kill chains.
+local Game = require("game")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+return {
+    ["wave 1 flies in and settles into formation"] = function(t)
+        local g = H.started(1)
+        H.calm(g); g.fireCooldown = math.huge
+        H.run(g, 1.5)
+        local entering = 0
+        for _, a in ipairs(g.aliens) do if a.state == "entering" then entering = entering + 1 end end
+        t.ok(entering > 0, "flights are in the air after 1.5s")
+        local formed = H.settle(g, 15)
+        t.eq(#formed, 24, "all 24 in formation")
+        for _, a in ipairs(formed) do
+            t.ok(a.cy < Game.ZONE_TOP - 40, "formation sits well above the player")
+        end
+    end,
+
+    ["the formation sways and breathes"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        local a = formed[1]
+        local xs = {}
+        for i = 1, 8 do H.run(g, 0.5); xs[i] = a.cx end
+        local lo, hi = math.huge, -math.huge
+        for _, x in ipairs(xs) do lo = math.min(lo, x); hi = math.max(hi, x) end
+        t.ok(hi - lo > 10, "an enemy in formation drifts sideways (" .. (hi - lo) .. " px)")
+    end,
+
+    ["anchors warp in and cannot be shot mid-warp"] = function(t)
+        local g = H.startAtWave(3)
+        H.calm(g); g.fireCooldown = math.huge
+        H.run(g, 0.55)
+        local warping
+        for _, a in ipairs(g.aliens) do if a.state == "warping" then warping = a; break end end
+        t.ok(warping, "a plated enemy is warping in at 0.55s")
+        t.eq(warping.type, "plated")
+        H.shootAt(g, warping); g:update(DT, {})
+        t.eq(warping.hp, 3, "shots pass through a warp")
+        H.run(g, Game.WARP_TIME + 0.1)
+        t.eq(warping.state, "formation", "solid after the warp")
+    end,
+
+    ["a dive swoops at the ship, exits and returns to its slot"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        local a = formed[5]
+        a.state, a.windup = "windup", 0
+        local reachedZone, sawReturn = false, false
+        for _ = 1, math.floor(12 / DT) do
+            g:update(DT, {})
+            if a.cy > Game.ZONE_TOP then reachedZone = true end
+            if a.state == "returning" then sawReturn = true end
+            if sawReturn and a.state == "formation" then break end
+            if not H.contains(g.aliens, a) then break end          -- rammed the ship
+        end
+        t.ok(reachedZone, "the dive reached the player's zone")
+        if H.contains(g.aliens, a) then
+            t.ok(sawReturn, "it came back from the top")
+            t.eq(a.state, "formation", "and settled back into its slot")
+        end
+    end,
+
+    ["empty slots are refilled while the budget lasts"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        t.eq(g.budgetLeft, 6)
+        for i = 1, 4 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        H.run(g, 1.5)
+        t.eq(g.budgetLeft, 2, "four reinforcements dispatched")
+        local occupied = 0
+        for _, slot in ipairs(g.slots) do if slot.occupant then occupied = occupied + 1 end end
+        t.eq(occupied, 24, "every slot is claimed again")
+    end,
+
+    ["the wave ends when the budget is spent and the swarm is gone"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        g.budgetLeft = 0
+        for i = 1, #formed - 1 do H.shootAt(g, formed[i]) end
+        g:update(DT, {})
+        t.eq(g.mode, "playing", "one enemy left")
+        H.shootAt(g, formed[#formed]); g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        t.ok(H.hasEvent(g, "wave"), "wave event")
+    end,
+
+    ["a sniper telegraphs, then fires at where the ship was"] = function(t)
+        local g = H.startAtWave(4)
+        H.settle(g)
+        local p = g.player
+        p.x = 200
+        g.snipeTimer = 0
+        g:update(DT, {})
+        local e = H.hasEvent(g, "snipercharge")
+        t.ok(e, "a sniper starts charging")
+        local aimX, aimY = e.aimX, e.aimY
+        local sniper
+        for _, a in ipairs(g.aliens) do if a.charge then sniper = a end end
+        t.ok(sniper, "the sniper holds its charge")
+        p.x = 700                                       -- dodge; the aim stays locked
+        local bolt
+        for _ = 1, math.ceil(Game.SNIPER_CHARGE / DT) + 2 do
+            g:update(DT, {})
+            for _, b in ipairs(g.bullets) do if b.kind == "bolt" then bolt = b end end
+            if bolt then break end
+        end
+        t.ok(bolt, "a bolt was fired")
+        local dx, dy = aimX - sniper.cx, aimY - sniper.cy
+        local len = math.sqrt(dx * dx + dy * dy)
+        local speed = math.sqrt(bolt.vx ^ 2 + bolt.vy ^ 2)
+        t.near(bolt.vx / speed, dx / len, 0.02, "aimed at the locked point (x)")
+        t.near(bolt.vy / speed, dy / len, 0.02, "aimed at the locked point (y)")
+    end,
+
+    ["a mothership crosses, and pays out when shot down"] = function(t)
+        local g = H.startAtWave(3)
+        H.settle(g)
+        g.motherAt = g.waveTime
+        g:update(DT, {})
+        t.ok(H.hasEvent(g, "mothership"), "mothership event")
+        local m
+        for _, a in ipairs(g.aliens) do if a.type == "mothership" then m = a end end
+        t.ok(m and m.state == "cruise", "it cruises")
+        H.run(g, 1.0)
+        local scrapBefore = #g.pickups
+        for _ = 1, 4 do H.shootAt(g, m); g:update(DT, {}) end
+        t.ok(not H.contains(g.aliens, m), "destroyed after four hits")
+        t.ok(#g.pickups >= scrapBefore + 8, "dropped a scrap jackpot")
+    end,
+
+    ["an untouched mothership leaves without blocking the wave"] = function(t)
+        local g = H.startAtWave(3)
+        H.settle(g)
+        g.motherAt = g.waveTime
+        g:update(DT, {})
+        local gone = false
+        for _ = 1, math.floor(14 / DT) do
+            g:update(DT, {})
+            if H.hasEvent(g, "mothergone") then gone = true; break end
+        end
+        t.ok(gone, "it flew off the far side")
+    end,
+
+    ["flying through scrap collects it; missed scrap sinks away"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        local p = g.player
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        g.pickups = {
+            { kind = "scrap", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 },
+            { kind = "scrap", cx = 60, cy = 700, vx = 0, vy = 60, t = 0, phase = 0 },
+        }
+        g:update(DT, {})
+        t.eq(g.scrap, 1, "collected")
+        t.ok(H.hasEvent(g, "pickup"), "pickup event")
+        H.run(g, 1.0)
+        t.eq(#g.pickups, 0, "the far piece sank off screen")
+        t.eq(g.scrap, 1)
+    end,
+
+    ["a shield cell restores a layer, or pays scrap when full"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        local p = g.player
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        g.shields = 0
+        g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
+        g:update(DT, {})
+        t.eq(g.shields, 1)
+        t.ok(H.hasEvent(g, "shieldup"), "shieldup event")
+        g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
+        g:update(DT, {})
+        t.eq(g.shields, 1, "never above the maximum")
+        t.eq(g.scrap, 5, "a spare cell is worth 5 scrap")
+    end,
+
+    ["the ship can still collect scrap between waves"] = function(t)
+        local g = H.started(1)
+        g.budgetLeft, g.aliens = 0, {}
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        local p = g.player
+        local x0 = p.x
+        g.pickups = { { kind = "scrap", cx = x0 - 120, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
+        H.run(g, 0.6, { moveX = -1 })
+        t.ok(p.x < x0, "the ship moves during the clear")
+        t.eq(g.scrap, 1, "and picks up scrap")
+    end,
+
+    ["kill chains raise the multiplier and lapse after the window"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        local comboAt
+        for i = 1, 6 do
+            H.shootAt(g, formed[i]); g:update(DT, {})
+            if H.hasEvent(g, "combo") then comboAt = i end
+        end
+        t.eq(g.chain, 6)
+        t.eq(comboAt, 5, "the 5th kill reaches x1.5")
+        t.eq(g:comboMultiplier(), 1.5)
+        H.run(g, Game.CHAIN_WINDOW + 0.1)
+        t.eq(g.chain, 0, "the chain lapses")
+        t.eq(g:comboMultiplier(), 1)
+    end,
+
+    ["losing a shield ends the chain"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        for i = 1, 3 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        t.eq(g.chain, 3)
+        H.shootPlayer(g); g:update(DT, {})
+        t.eq(g.chain, 0)
+    end,
+
+    ["chains multiply score and bomb charge"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        for i = 1, 4 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        local score4, charge4 = g.score, g.bombCharge
+        H.shootAt(g, formed[5]); g:update(DT, {})       -- 5th kill: x1.5
+        t.eq(g.score - score4, 75, "a 50-point drone scores 75 at x1.5")
+        t.near(g.bombCharge - charge4, 1.5 / g.stats.bombKills, 1e-9)
+    end,
+}

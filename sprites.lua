@@ -1,4 +1,4 @@
--- Orbit Defender -- sprite sheets described by assets/sprites/manifest.lua.
+-- Ocean Roguelike -- sprite sheets described by assets/sprites/manifest.lua.
 -- Presentation only (uses love.graphics).
 --
 -- Art is authored at 1x; everything draws at SCALE with nearest filtering so
@@ -93,22 +93,41 @@ function Sprites:named(name, animName, frameName)
     return self.entities[name].anims[animName].index[frameName]
 end
 
--- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally.
--- Sets the colour to white at the given alpha.
-function Sprites:draw(name, animName, frame, cx, cy, flip, alpha)
+-- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally;
+-- rot turns the frame clockwise (radians) around its anchor. Sets the colour
+-- to white at the given alpha.
+function Sprites:draw(name, animName, frame, cx, cy, flip, alpha, rot)
     local e = self.entities[name]
     local a = e.anims[animName]
     local quad = a.quads[frame] or a.quads[1]
     local s = Sprites.SCALE
+    love.graphics.setColor(1, 1, 1, alpha or 1)
+    if rot and rot ~= 0 then
+        -- Snap so the unrotated top-left lands on a whole pixel; quarter turns
+        -- of a square frame then stay on the pixel grid.
+        local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
+        local y = math.floor(cy - e.ay * s + 0.5) + e.ay * s
+        love.graphics.draw(e.image, quad, x, y, rot, s, s, e.ax, e.ay)
+        return
+    end
     local ax = flip and (e.w - e.ax) or e.ax
     local left = math.floor(cx - ax * s + 0.5)
     local top = math.floor(cy - e.ay * s + 0.5)
-    love.graphics.setColor(1, 1, 1, alpha or 1)
     if flip then
         love.graphics.draw(e.image, quad, left + e.w * s, top, 0, -s, s)
     else
         love.graphics.draw(e.image, quad, left, top, 0, s, s)
     end
+end
+
+-- The art draws four headings (S, SSW, SW, WSW); the other twelve of sixteen
+-- are those frames turned in quarter steps (S -> W -> N -> E). Returns the
+-- frame index and rotation for a velocity.
+function Sprites.heading(vx, vy)
+    if vx == 0 and vy == 0 then return 1, 0 end
+    local phi = math.atan2(-vx, vy)                    -- 0 = south, clockwise on screen
+    local idx = math.floor(phi / (math.pi / 8) + 0.5) % 16
+    return idx % 4 + 1, math.floor(idx / 4) * (math.pi / 2)
 end
 
 return Sprites

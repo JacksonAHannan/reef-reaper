@@ -1,7 +1,7 @@
 -- Headless audio build tool: no window, graphics or playback.
 
 function love.conf(t)
-    t.identity = "orbit-defender-audio-tool"
+    t.identity = "ocean-roguelike-audio-tool"
     t.version = "11.5"
     t.console = true
     t.window = nil

@@ -384,7 +384,101 @@ local function assembledSheet(root, pal, ent)
     Img.writePNG(data, root .. "/art/previews/" .. ent.name .. "__assembled.png")
 end
 
+-- Mutation preview: the creature with mutations attached at its sockets, as
+-- the engine will draw them (under-layer, body, over-layer; "_l" sprites
+-- mirrored onto "_r"). Real 3x scale on BG.
+local function composeMutations(ship, anim, fi, muts, byName)
+    local cw, ch, ox, oy = ship.frameW + 16, ship.frameH + 16, 8, 10
+    local grid = {}
+    for y = 1, ch do grid[y] = {} for x = 1, cw do grid[y][x] = "." end end
+    local function stamp(rows, x0, y0)
+        for y, r in ipairs(rows) do
+            for x = 1, #r do
+                local c = r:sub(x, x)
+                local gx, gy = x0 + x, y0 + y
+                if c ~= "." and gx >= 1 and gy >= 1 and gx <= cw and gy <= ch then grid[gy][gx] = c end
+            end
+        end
+    end
+    local sockets = ship.src.meta.sockets[anim.name][fi]
+    local function drawLayer(layer)
+        for _, m in ipairs(muts) do
+            local ent = byName["mut_" .. m.id]
+            if ent and ent.src.meta.layer == layer then
+                local a
+                for _, an in ipairs(ent.anims) do if an.name == m.stage then a = an end end
+                a = a or ent.anims[1]
+                local rows = a.frames[1]
+                local s = ent.src.meta.sockets[1]
+                local piv = ent.src.pivot
+                local p = sockets[s]
+                stamp(rows, ox + p[1] - piv[1], oy + p[2] - piv[2])
+                if s:match("_l$") then
+                    local q = sockets[s:gsub("_l$", "_r")]
+                    stamp(Img.flipGrid(rows), ox + q[1] - (#rows[1] - 1 - piv[1]), oy + q[2] - piv[2])
+                end
+            end
+        end
+    end
+    drawLayer("under")
+    stamp(anim.frames[fi], ox, oy)
+    drawLayer("over")
+    local out = {}
+    for y = 1, ch do out[y] = table.concat(grid[y]) end
+    return out
+end
+
+local function mutationPreview(root, pal, entities)
+    local byName = {}
+    for _, e in ipairs(entities) do byName[e.name] = e end
+    local ship = byName.interceptor
+    if not (ship and ship.src.meta and ship.src.meta.sockets) then return end
+    local idle
+    for _, a in ipairs(ship.anims) do if a.name == "idle" then idle = a end end
+    local ids = {}
+    for _, e in ipairs(entities) do
+        if e.name:match("^mut_") then ids[#ids + 1] = e.name:sub(5) end
+    end
+    local cells = {}
+    for _, id in ipairs(ids) do
+        cells[#cells + 1] = { label = id, muts = { { id = id, stage = "stage1" } } }
+    end
+    for _, id in ipairs(ids) do
+        local ent = byName["mut_" .. id]
+        local has = {}
+        for _, a in ipairs(ent.anims) do has[a.name] = true end
+        for _, st in ipairs({ "stage2", "stage3" }) do
+            if has[st] then cells[#cells + 1] = { label = id .. " " .. st:gsub("stage", "S"), muts = { { id = id, stage = st } } } end
+        end
+    end
+    local all1, allMax = {}, {}
+    for _, id in ipairs(ids) do
+        all1[#all1 + 1] = { id = id, stage = "stage1" }
+        local ent = byName["mut_" .. id]
+        local top = "stage1"
+        for _, a in ipairs(ent.anims) do if a.name > top then top = a.name end end
+        allMax[#allMax + 1] = { id = id, stage = top }
+    end
+    cells[#cells + 1] = { label = "ALL STAGE 1", muts = all1 }
+    cells[#cells + 1] = { label = "ALL, MAX STAGE", muts = allMax }
+    cells[#cells + 1] = { label = "NO MUTATIONS", muts = {} }
+    local s, cols = 3, 6
+    local cw, ch = (ship.frameW + 16) * s + 10, (ship.frameH + 16) * s + 18
+    local rows = math.ceil(#cells / cols)
+    local data = Img.new(cols * cw + 10, 30 + rows * ch, pal.rgb.bg)
+    Img.text(data, 10, 8, "MUTATIONS ON THE INTERCEPTOR AT 3X ON BG (UNDER, BODY, OVER; _L MIRRORED TO _R)", pal.rgb.haze, 2)
+    for i, c in ipairs(cells) do
+        local x = 10 + ((i - 1) % cols) * cw
+        local y = 30 + math.floor((i - 1) / cols) * ch
+        Img.blit(data, composeMutations(ship, idle, 1, c.muts, byName), ship.lookup, x, y, { scale = s })
+        Img.text(data, x, y + (ship.frameH + 16) * s + 2, c.label, pal.rgb.steel, 2)
+    end
+    Img.writePNG(data, root .. "/art/previews/mutations.png")
+end
+Preview.composeMutations = composeMutations
+
 function Preview.all(root, pal, entities)
+    mutationPreview(root, pal, entities)
     for _, ent in ipairs(entities) do
         if ent.src.meta and ent.src.meta.layers then assembledSheet(root, pal, ent) end
         if ent.src.meta and ent.src.meta.glyphs then fontSample(root, pal, ent) end

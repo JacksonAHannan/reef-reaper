@@ -189,6 +189,7 @@ local function run(arg)
                         if RESERVED[k] then errors[#errors + 1] = "src/" .. name .. ".lua: meta may not set '" .. k .. "'" end
                     end
                     local ent = Load.entity(name, src, baseKey, pal, errors, warnings)
+                    if ent then Load.checkMeta(ent, errors) end
                     if ent then
                         ent.tier, ent.group, ent.lineup = entry.tier or 1, entry.group or "misc", entry.lineup ~= false
                         entities[#entities + 1] = ent

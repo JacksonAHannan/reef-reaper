@@ -1,7 +1,9 @@
--- Escort Drone: helper that orbits the player and fires. Player family:
--- a small satellite (canopy core between two mint panels, cannon nub up).
--- Idle: the core and the cannon light blink together, panels catch the
--- light on the bright frame (light moves, shape stays: Saint11 <1px).
+-- Escort Drone ("Lumen Remora"): a small symbiote fish that rides with the
+-- creature, orbits it and spits its own acid (shot_escort). Player family:
+-- a glowing spitter tip, a lit core in a dark translucent body, side fins
+-- and a forked tail. Idle: the glow pulses and the fins flap (light and a
+-- 1 px fin beat; the silhouette barely changes, Saint11 <1px movement).
+-- Same frame, pivot and hitbox as before (contract unchanged).
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -9,25 +11,25 @@ return {
     anims = {
         { name = "idle", loop = true, durations = { 320, 180 }, frames = {
             {
-                "....e....",
-                "....d....",
+                "....7....",
                 "...ede...",
-                "ec.d7c.dc",
-                "dcedadcdb",
-                "cb.dcc.cb",
-                "...cbc...",
-                "....5....",
+                "..edadc..",
+                ".eda7adc.",
+                "ee.dad.cc",
+                ".e.ddc.c.",
+                "...dcd...",
+                "..c...c..",
                 ".........",
             },
             {
-                "....7....",
                 "....e....",
-                "...e7e...",
-                "ee.e7d.ec",
-                "ddedadcdc",
-                "cb.dcc.cb",
-                "...cbc...",
-                "....5....",
+                "...ede...",
+                "..edadc..",
+                ".edaeadc.",
+                ".e.dad.c.",
+                "e..ddc..c",
+                "...dcd...",
+                "..c...c..",
                 ".........",
             },
         } },

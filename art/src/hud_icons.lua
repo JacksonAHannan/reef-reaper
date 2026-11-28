@@ -8,14 +8,14 @@ return {
         { name = "icons", particles = "deflector ring is dotted", names = {
             "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll",
         }, frames = {
-            { -- life: mini Interceptor
+            { -- life: the Spitfin creature in miniature
                 "...7....",
-                "...e....",
                 "..ede...",
-                "..dad...",
-                ".edddc..",
-                "eddddcb.",
-                "d.cbc.b.",
+                ".ehdhc..",
+                "eda7adc.",
+                "eedadcc.",
+                ".eddcc..",
+                "..c.c...",
                 "........",
             },
             { -- scrap: the nut

@@ -1,47 +1,13 @@
+-- Core run rules: starting, firing, movement, shields, rescue, bomb, dash.
 local Game = require("game")
 local RNG = require("rng")
 local Stats = require("stats")
-
-local DT = 1 / 120
-
-local function started(seed)
-    local g = Game.new({ seed = seed or 1 })
-    g:keypressed("return")
-    return g
-end
-
-local function hasEvent(g, kind)
-    for _, e in ipairs(g.events) do
-        if e.kind == kind then return true end
-    end
-    return false
-end
-
-local function count(g, owner)
-    local n = 0
-    for _, b in ipairs(g.bullets) do
-        if b.owner == owner then n = n + 1 end
-    end
-    return n
-end
-
--- Stop the fleet from stepping or shooting so a test controls every threat.
-local function freezeFleet(g)
-    g.stepTimer = math.huge
-    g.alienFireTimer = math.huge
-end
-
--- Drop an enemy shot right on the ship.
-local function shootPlayer(g)
-    local p = g.player
-    g.bullets[#g.bullets + 1] = { x = p.x, y = p.y, w = 9, h = 9, owner = "alien", vy = 0 }
-end
-
-local function centerOf(r) return r.x + r.w / 2, r.y + r.h / 2 end
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
 
 -- Play a seeded run with scripted input and return a compact trace.
 local function replay(seed, seconds)
-    local g = started(seed)
+    local g = H.started(seed)
     local trace, sawAlienShot = {}, false
     for tick = 1, math.floor(seconds / DT) do
         local phase = math.floor(tick / 90) % 3
@@ -54,67 +20,71 @@ local function replay(seed, seconds)
             if b.owner == "alien" then sawAlienShot = true end
         end
     end
-    trace[#trace + 1] = string.format("end:%s:%d:%d:%d:%d:%.4f",
-        g.mode, g.score, g.shields, g.wave, #g.aliens, g.bombCharge)
+    trace[#trace + 1] = string.format("end:%s:%d:%d:%d:%d:%.4f:%d",
+        g.mode, g.score, g.shields, g.wave, #g.aliens, g.bombCharge, g.scrap)
     return table.concat(trace, "\n"), sawAlienShot
 end
 
 local VALID_MODES = { title = true, playing = true, waveclear = true, paused = true,
     gameover = true, rescue = true }
+local VALID_STATES = { queued = true, warping = true, entering = true, formation = true,
+    windup = true, diving = true, returning = true, cruise = true }
 
 return {
-    ["new session shows the title over a full drone fleet"] = function(t)
+    ["the title shows wave 1's formation in place"] = function(t)
         local g = Game.new({ seed = 1 })
         t.eq(g.mode, "title")
-        t.eq(#g.aliens, 50)
+        t.eq(#g.aliens, 24)
         for _, a in ipairs(g.aliens) do
             t.eq(a.type, "drone")
+            t.eq(a.state, "formation")
             t.eq(a.hp, 1)
         end
     end,
 
-    ["starting a run uses base stats and one shield"] = function(t)
-        local g = started(1)
+    ["starting a run uses base stats, one shield and no scrap"] = function(t)
+        local g = H.started(1)
         t.eq(g.mode, "playing")
         t.eq(g.score, 0)
         t.eq(g.wave, 1)
+        t.eq(g.scrap, 0)
         t.eq(g.shields, Stats.BASE.shieldMax)
         t.eq(g.bombCharge, 0)
         for k, v in pairs(Stats.BASE) do t.eq(g.stats[k], v, k) end
+        for _, a in ipairs(g.aliens) do t.eq(a.state, "queued", "everyone starts off screen") end
     end,
 
     ["guns fire on their own at the base rate"] = function(t)
-        local g = started(1)
+        local g = H.started(1)
         g:update(DT, {})
-        t.eq(count(g, "player"), 1, "first shot with no input")
+        t.eq(H.count(g, "player"), 1, "first shot with no input")
         local b = g.bullets[1]
         t.eq(b.vy, -Stats.BASE.bulletSpeed)
         t.eq(b.damage, Stats.BASE.damage)
         for _ = 2, 20 do g:update(DT, {}) end
-        t.eq(count(g, "player"), 1, "still cooling down at ~0.17s")
+        t.eq(H.count(g, "player"), 1, "still cooling down at ~0.17s")
         for _ = 21, 40 do g:update(DT, {}) end
-        t.eq(count(g, "player"), 2, "second shot after 0.26s")
+        t.eq(H.count(g, "player"), 2, "second shot after 0.26s")
     end,
 
     ["the ship flies in 2D but stays in its zone"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         local p = g.player
         local y0 = p.y
-        for _ = 1, 30 do g:update(DT, { moveY = -1 }) end
+        H.run(g, 0.25, { moveY = -1 })
         t.ok(p.y < y0, "moved up")
-        for _ = 1, 600 do g:update(DT, { moveX = -1, moveY = -1 }) end
+        H.run(g, 5, { moveX = -1, moveY = -1 })
         t.near(p.x, Game.ARENA_LEFT, 1e-9, "left wall")
         t.near(p.y, Game.ZONE_TOP, 1e-9, "zone top")
-        for _ = 1, 600 do g:update(DT, { moveX = 1, moveY = 1 }) end
+        H.run(g, 5, { moveX = 1, moveY = 1 })
         t.near(p.x + p.w, Game.ARENA_RIGHT, 1e-9, "right wall")
         t.near(p.y + p.h, Game.ZONE_BOTTOM, 1e-9, "zone bottom")
     end,
 
     ["diagonal movement is no faster than straight"] = function(t)
-        local g1, g2 = started(1), started(1)
-        freezeFleet(g1); freezeFleet(g2)
-        local x1, y1 = g1.player.x, g1.player.y
+        local g1, g2 = H.started(1), H.started(1)
+        local x1 = g1.player.x
         local x2, y2 = g2.player.x, g2.player.y
         for _ = 1, 12 do
             g1:update(DT, { moveX = 1 })
@@ -125,78 +95,71 @@ return {
         t.near(math.sqrt(dx * dx + dy * dy), straight, 1e-6)
     end,
 
-    ["an alien with 2 HP survives one hit"] = function(t)
-        local g = started(1)
-        g.fireCooldown = math.huge   -- keep auto-fire out of this test
-        local a = g.aliens[1]
-        a.hp = 2
-        local function shootAt(alien)
-            g.bullets = { { x = alien.x + 2, y = alien.y + 2, w = 4, h = 14,
-                owner = "player", vy = 0, damage = 1 } }
+    ["a 3 HP plated enemy takes three hits"] = function(t)
+        local g = H.startAtWave(3)
+        t.eq(g.wave, 3)
+        local formed = H.settle(g)
+        local plated
+        for _, a in ipairs(formed) do if a.type == "plated" then plated = a; break end end
+        t.ok(plated, "wave 3 has a plated enemy")
+        t.eq(plated.hp, 3)
+        for hit = 1, 2 do
+            H.shootAt(g, plated); g:update(DT, {})
+            t.eq(plated.hp, 3 - hit)
+            t.ok(H.hasEvent(g, "hit"), "hit event " .. hit)
         end
-
-        shootAt(a)
-        g:update(DT, {})
-        t.eq(#g.aliens, 50, "alien survived")
-        t.eq(a.hp, 1)
-        t.ok(hasEvent(g, "hit"), "hit event")
-        t.ok(not hasEvent(g, "kill"), "no kill yet")
-        t.eq(#g.bullets, 0, "bullet consumed")
-
-        shootAt(a)
-        g:update(DT, {})
-        t.eq(#g.aliens, 49, "alien destroyed")
-        t.ok(hasEvent(g, "kill"), "kill event")
-        t.eq(g.score, 50, "row 0 is worth 50")
+        H.shootAt(g, plated); g:update(DT, {})
+        t.ok(not H.contains(g.aliens, plated), "destroyed on the third hit")
+        t.ok(H.hasEvent(g, "kill"), "kill event")
     end,
 
     ["a hit breaks a shield, then the ship is briefly safe"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
-        shootPlayer(g)
+        local g = H.started(1)
+        H.calm(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "playing")
         t.eq(g.shields, 0)
-        t.ok(hasEvent(g, "shieldbreak"), "shieldbreak event")
+        t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
         t.ok(g.player.invulnerable > 1, "invulnerable after the break")
-        shootPlayer(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "playing", "invulnerable ship ignores the second shot")
     end,
 
     ["a hit with no shield and no bomb ends the run"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g.shields = 0
-        shootPlayer(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "gameover")
-        t.ok(hasEvent(g, "gameover"), "gameover event")
+        t.ok(H.hasEvent(g, "gameover"), "gameover event")
     end,
 
     ["a charged bomb pressed in the rescue window saves the run"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g.shields, g.bombCharge = 0, 1
-        shootPlayer(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
-        t.ok(hasEvent(g, "rescue"), "rescue event")
+        t.ok(H.hasEvent(g, "rescue"), "rescue event")
         for _ = 1, 10 do g:update(DT, {}) end        -- ~0.08s of hesitation
         t.eq(g.mode, "rescue", "window still open")
         g:update(DT, { bomb = true })
         t.eq(g.mode, "playing")
-        t.ok(hasEvent(g, "bomb"), "bomb event")
+        t.ok(H.hasEvent(g, "bomb"), "bomb event")
         t.eq(g.bombCharge, 0)
-        t.eq(count(g, "alien"), 0, "enemy shots cleared")
+        t.eq(H.count(g, "alien"), 0, "enemy shots cleared")
         t.ok(g.player.invulnerable >= 0.9, "safe after the rescue")
     end,
 
     ["missing the rescue window ends the run"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g.shields, g.bombCharge = 0, 1
-        shootPlayer(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
         for _ = 1, math.ceil(Game.RESCUE_WINDOW / DT) + 1 do g:update(DT, {}) end
@@ -204,11 +167,11 @@ return {
     end,
 
     ["the world holds still during the rescue window"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g.shields, g.bombCharge = 0, 1
-        g.bullets = { { x = 100, y = 100, w = 9, h = 18, owner = "player", vy = -640, damage = 1 } }
-        shootPlayer(g)
+        g.bullets = { { x = 100, y = 100, w = 9, h = 18, owner = "player", vx = 0, vy = -640, damage = 1 } }
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
         local by = g.bullets[1].y
@@ -216,110 +179,108 @@ return {
         t.eq(g.bullets[1].y, by, "shots in flight do not move")
     end,
 
-    ["the bomb clears shots and kills only what is in range"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
-        g.fireCooldown = math.huge
-        g.bombCharge = 1
+    ["the bomb clears shots and hits only enemies in range"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
         local p = g.player
-        local px, py = centerOf(p)
-        local near, far = g.aliens[1], g.aliens[2]
-        near.x, near.y = px - near.w / 2, py - 200      -- 200px away: inside 260
-        far.x, far.y = px + 300, py - 300               -- ~424px away: outside
-        g.bullets = { { x = 500, y = 200, w = 9, h = 9, owner = "alien", vy = 0 } }
-        local before = #g.aliens
+        p.y = Game.ZONE_TOP                                   -- close to the front row
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local r = g.stats.bombRadius
+        local inRange, outRange = {}, {}
+        for _, a in ipairs(formed) do
+            local dx, dy = a.cx - px, a.cy - py
+            if dx * dx + dy * dy <= r * r then inRange[#inRange + 1] = a else outRange[#outRange + 1] = a end
+        end
+        t.ok(#inRange > 0 and #outRange > 0, "the test needs enemies on both sides of the radius")
+        g.bullets = { { x = 500, y = 200, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 } }
+        g.bombCharge = 1
         g:update(DT, { bomb = true })
-        t.ok(hasEvent(g, "bomb"), "bomb event")
-        t.eq(count(g, "alien"), 0, "enemy shots cleared")
-        t.eq(#g.aliens, before - 1, "exactly the nearby alien died")
-        local farAlive = false
-        for _, a in ipairs(g.aliens) do if a == far then farAlive = true end end
-        t.ok(farAlive, "far alien untouched")
+        t.ok(H.hasEvent(g, "bomb"), "bomb event")
+        t.eq(H.count(g, "alien"), 0, "enemy shots cleared")
+        for _, a in ipairs(inRange) do t.ok(not H.contains(g.aliens, a), "enemy in range survived") end
+        for _, a in ipairs(outRange) do t.ok(H.contains(g.aliens, a), "enemy out of range died") end
         t.eq(g.bombCharge, 0)
     end,
 
     ["an uncharged bomb does nothing"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g.bombCharge = 0.5
         g:update(DT, { bomb = true })
-        t.ok(not hasEvent(g, "bomb"), "no bomb")
+        t.ok(not H.hasEvent(g, "bomb"), "no bomb")
         t.eq(g.bombCharge, 0.5)
     end,
 
-    ["kills charge the bomb"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
-        g.fireCooldown = math.huge
-        local needed = Stats.BASE.bombKills
-        local readyEvents = 0
-        for i = 1, needed do
-            local a = g.aliens[1]
-            g.bullets = { { x = a.x + 2, y = a.y + 2, w = 4, h = 4, owner = "player", vy = 0, damage = 1 } }
-            g:update(DT, {})
-            if hasEvent(g, "bombready") then readyEvents = readyEvents + 1 end
-            if i < needed then t.ok(g.bombCharge < 1, "charged too early at kill " .. i) end
+    ["kills outside a chain charge the bomb one step each"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        g.stats.bombKills = 10
+        local ready = 0
+        for i = 1, 10 do
+            H.shootAt(g, formed[i]); g:update(DT, {})
+            if H.hasEvent(g, "bombready") then ready = ready + 1 end
+            if i < 10 then t.ok(g.bombCharge < 1, "charged too early at kill " .. i) end
+            H.run(g, Game.CHAIN_WINDOW + 0.1)               -- let the chain lapse
         end
         t.near(g.bombCharge, 1, 1e-9)
-        t.eq(readyEvents, 1, "one bombready event")
+        t.eq(ready, 1, "one bombready event")
     end,
 
     ["a dash covers its distance, then waits for the cooldown"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         local p = g.player
         local x0 = p.x
         g:update(DT, { moveX = -1, dash = true })
-        t.ok(hasEvent(g, "dash"), "dash event")
+        t.ok(H.hasEvent(g, "dash"), "dash event")
         for _ = 1, math.ceil(Game.DASH_TIME / DT) + 2 do g:update(DT, {}) end
-        local travelled = x0 - p.x
-        t.near(travelled, Stats.BASE.dashDistance, 1, "dash distance")
+        t.near(x0 - p.x, Stats.BASE.dashDistance, 1, "dash distance")
         g:update(DT, { moveX = -1, dash = true })
-        t.ok(not hasEvent(g, "dash"), "second dash blocked by cooldown")
+        t.ok(not H.hasEvent(g, "dash"), "second dash blocked by cooldown")
         for _ = 1, math.ceil(Stats.BASE.dashCooldown / DT) do g:update(DT, {}) end
         g:update(DT, { moveX = 1, dash = true })
-        t.ok(hasEvent(g, "dash"), "dash ready again")
+        t.ok(H.hasEvent(g, "dash"), "dash ready again")
     end,
 
     ["a dashing ship cannot be hit"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
+        local g = H.started(1)
+        H.calm(g)
         g:update(DT, { moveX = 1, dash = true })
-        shootPlayer(g)
+        H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.shields, 1, "shield intact")
         t.eq(g.mode, "playing")
     end,
 
-    ["ramming an alien kills it and costs a shield"] = function(t)
-        local g = started(1)
-        freezeFleet(g)
-        g.fireCooldown = math.huge
-        local a = g.aliens[50]
+    ["a diving enemy that rams the ship dies and costs a shield"] = function(t)
+        local g = H.started(1)
+        local formed = H.settle(g)
+        local a = formed[1]
         local p = g.player
-        p.y = Game.ZONE_TOP + 10          -- above the invasion line
-        a.x, a.y = p.x, p.y
+        a.state, a.wps, a.wp, a.speed = "diving", { { p.x, 900 } }, 1, 100
+        a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2
+        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         g:update(DT, {})
-        t.eq(#g.aliens, 49, "alien destroyed")
+        t.ok(not H.contains(g.aliens, a), "rammer destroyed")
         t.eq(g.shields, 0, "shield spent")
-        t.ok(hasEvent(g, "kill") and hasEvent(g, "shieldbreak"), "kill + shieldbreak")
+        t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
     end,
 
     ["shields carry over between waves"] = function(t)
-        local g = started(1)
+        local g = H.started(1)
         g.shields = 0
+        g.budgetLeft = 0
         g.aliens = {}
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
-        for _ = 1, math.ceil(1.6 / DT) do g:update(DT, {}) end
+        H.run(g, 2.2)
         t.eq(g.mode, "playing")
         t.eq(g.wave, 2)
-        t.eq(#g.aliens, 50)
         t.eq(g.shields, 0, "no free refill")
     end,
 
     ["space does not restart from game over"] = function(t)
-        local g = started(1)
+        local g = H.started(1)
         g.mode = "gameover"
         g:keypressed("space")
         t.eq(g.mode, "gameover")
@@ -328,8 +289,8 @@ return {
     end,
 
     ["the same seed and inputs replay identically"] = function(t)
-        local a, sawShot = replay(42, 30)
-        local b = replay(42, 30)
+        local a, sawShot = replay(42, 40)
+        local b = replay(42, 40)
         t.ok(sawShot, "the replay never exercised enemy fire")
         t.eq(a, b)
     end,
@@ -348,11 +309,10 @@ return {
 
     ["random play keeps the state valid"] = function(t)
         for _, seed in ipairs({ 11, 22, 33 }) do
-            local g = started(seed)
+            local g = H.started(seed)
             local pilot = RNG.new(seed * 7)
             local input = {}
-            local runs = 1
-            for tick = 1, math.floor(90 / DT) do
+            for tick = 1, math.floor(120 / DT) do
                 if tick % 30 == 0 then
                     input = { moveX = pilot:random(-1, 1), moveY = pilot:random(-1, 1) }
                 end
@@ -360,21 +320,24 @@ return {
                 input.bomb = pilot:random() < 0.01
                 if tick % 997 == 0 then g:keypressed("p") end      -- pause...
                 if tick % 997 == 60 then g:keypressed("p") end     -- ...and resume
-                if g.mode == "gameover" then g:keypressed("r"); runs = runs + 1 end
+                if g.mode == "gameover" then g:keypressed("r") end
 
                 g:update(DT, input)
 
                 t.ok(VALID_MODES[g.mode], "bad mode " .. tostring(g.mode))
                 t.ok(g.shields >= 0 and g.shields <= g.stats.shieldMax, "shields " .. g.shields)
                 t.ok(g.bombCharge >= 0 and g.bombCharge <= 1, "bomb charge " .. g.bombCharge)
+                t.ok(g.scrap >= 0 and g.chain >= 0, "scrap/chain")
                 local p = g.player
                 t.ok(p.x >= Game.ARENA_LEFT - 1e-9 and p.x + p.w <= Game.ARENA_RIGHT + 1e-9, "player off arena")
                 t.ok(p.y >= Game.ZONE_TOP - 1e-9 and p.y + p.h <= Game.ZONE_BOTTOM + 1e-9, "player out of zone")
+                t.ok(#g.pickups <= 80, "too many pickups")
                 for _, a in ipairs(g.aliens) do
-                    t.ok(a.hp >= 1, "dead alien left in the fleet")
+                    t.ok(a.hp >= 1, "dead enemy left in the swarm")
+                    t.ok(VALID_STATES[a.state], "bad enemy state " .. tostring(a.state))
+                    if a.slot then t.ok(a.slot.occupant == a, "slot does not point back at its enemy") end
                 end
             end
-            t.ok(runs >= 1)
         end
     end,
 }

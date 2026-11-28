@@ -1,4 +1,4 @@
--- Orbit Defender sound-effect recipes. Build: runtime\love-11.5-win64\lovec.exe audio\tool sfx
+-- Ocean Roguelike sound-effect recipes. Build: runtime\love-11.5-win64\lovec.exe audio\tool sfx
 --
 -- Each effect mixes one or more layers into a mono 44.1 kHz WAV in assets/sfx/.
 -- Layer fields:
@@ -10,7 +10,8 @@
 --   gain      dB relative to the other layers (each layer is peak-normalised first)
 --   offset    seconds into the mix
 -- Effect fields: reverb {mix, size 0..1, tail seconds}, maxLength, fadeIn,
--- fadeOut, and level (final peak in dBFS; this sets the game's mix).
+-- fadeOut, loop (crossfade seconds, for sounds the game loops; skips reverb
+-- and fades), and level (final peak in dBFS; this sets the game's mix).
 
 local K = "kenney/"
 
@@ -92,6 +93,53 @@ return {
         layers = { { src = K .. "music-jingles/jingles_STEEL02.ogg", lowpass = 6000 } },
         reverb = { mix = 0.28, size = 0.65, tail = 0.8 },
         level = -8,
+    },
+
+    -- A diver peels off the formation: a soft falling swoop.
+    dive = {
+        layers = { { src = K .. "digital-audio/phaserDown2.ogg", lowpass = 2600, pitch = 0.9 } },
+        fadeOut = 0.08, level = -21,
+    },
+
+    -- Plated and snipers materialise at their slots.
+    warp = {
+        layers = { { src = K .. "interface-sounds/maximize_008.ogg", pitch = 0.8, lowpass = 4000 } },
+        reverb = { mix = 0.25, size = 0.5, tail = 0.4 },
+        level = -19,
+    },
+
+    -- Sniper telegraph: a rising charge that lasts about as long as the aim (0.85 s).
+    snipercharge = {
+        layers = { { src = K .. "digital-audio/phaserUp1.ogg", pitch = 0.58, lowpass = 3200 } },
+        fadeOut = 0.05, level = -13,
+    },
+
+    snipershot = {
+        layers = { { src = K .. "sci-fi-sounds/laserSmall_004.ogg", pitch = 0.9, lowpass = 3500 } },
+        reverb = { mix = 0.2, size = 0.4, tail = 0.3 },
+        level = -13,
+    },
+
+    -- Scrap collected: a small glassy tink (pitch varies per piece).
+    pickup = {
+        layers = { { src = K .. "interface-sounds/glass_006.ogg", pitch = 1.15, lowpass = 6000 } },
+        level = -19,
+    },
+
+    -- A shield cell restores a layer.
+    shieldup = {
+        layers = {
+            { src = K .. "interface-sounds/maximize_006.ogg", lowpass = 5000 },
+            { src = K .. "impact-sounds/impactGlass_light_000.ogg", lowpass = 5000, pitch = 1.2, gain = -8 },
+        },
+        reverb = { mix = 0.3, size = 0.6, tail = 0.6 },
+        level = -9,
+    },
+
+    -- Mothership: a deep whale-like rumble, looped while it crosses.
+    mothership = {
+        layers = { { src = K .. "sci-fi-sounds/spaceEngineLow_003.ogg", trim = { 1.5, 3.7 }, lowpass = 1200 } },
+        loop = 0.2, level = -15,
     },
 
     -- Game over: a falling steel-drum phrase.

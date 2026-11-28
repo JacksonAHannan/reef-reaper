@@ -15,7 +15,16 @@ end
 -- Every sprite animation main.lua draws.
 local REQUIRED = {
     interceptor      = { "idle", "flame", "bank_left", "dash_left" },
-    drone            = { "idle" },
+    drone            = { "idle", "flight" },
+    diver            = { "idle", "windup", "flight" },
+    plated           = { "idle_intact", "idle_cracked", "idle_broken" },
+    sniper           = { "idle", "charge", "recoil" },
+    mothership       = { "fly" },
+    warp_in          = { "warp" },
+    sniper_bolt      = { "fly" },
+    sniper_telegraph = { "pulse" },
+    scrap            = { "spin" },
+    scrap_sparkle    = { "sparkle" },
     shot_basic       = { "fly" },
     enemy_pellet     = { "fly" },
     muzzle_flash     = { "flash" },
@@ -51,7 +60,7 @@ return {
     ["the HUD icons it names exist"] = function(t)
         local names = {}
         for _, n in ipairs(loadManifest().hud_icons.anims.icons.names) do names[n] = true end
-        for _, n in ipairs({ "dash_ready", "deflector_charge" }) do
+        for _, n in ipairs({ "dash_ready", "deflector_charge", "scrap", "combo" }) do
             t.ok(names[n], "hud_icons has no '" .. n .. "'")
         end
     end,
@@ -59,9 +68,10 @@ return {
     ["every sound effect the game plays has a recipe and a built WAV"] = function(t)
         local root = repoRoot()
         local recipes = assert(loadfile(root .. "/audio/sfx.lua"))()
-        -- Mirrors SFX_NAMES in main.lua.
+        -- Mirrors SFX_NAMES in main.lua, plus the looped mothership rumble.
         for _, name in ipairs({ "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
-            "bomb", "bombready", "rescue", "wave", "gameover" }) do
+            "bomb", "bombready", "rescue", "wave", "gameover",
+            "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "mothership" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
