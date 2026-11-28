@@ -36,6 +36,15 @@ return {
         t.eq((Controls.button("back", "playing")), "p")
     end,
 
+    ["back opens the settings on the title and pause screens"] = function(t)
+        t.eq((Controls.button("back", "title")), "o")
+        t.eq((Controls.button("back", "paused")), "o")
+        t.eq((Controls.button("back", "playing")), "p", "in play it still pauses")
+        for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
+            t.ok(type(Controls.PROMPTS[fam].settings) == "string", fam .. ".settings")
+        end
+    end,
+
     ["only start restarts after game over or victory"] = function(t)
         for _, mode in ipairs({ "gameover", "victory" }) do
             t.eq((Controls.button("start", mode)), "return", mode)

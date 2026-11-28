@@ -279,7 +279,11 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
     - A scratch UI harness renders every screen with extreme content and flags missing glyphs, wraps and off-screen text.
     - A new test checks that the fonts cover every name and text; it fails when given a planted "→".
     - `Sprites:drawNineSlice` no longer allocates. Garbage is back to the pre-UI level, and draw time and draw calls are unchanged. Tests: 143.
-  - **Later:** a UI-scale or reduced-motion option (the library suggests both, since bitmap text can't reflow); `bg_menu` behind pause and summary.
+  - **Later:** `bg_menu` behind pause and summary.
+- [x] **Settings (2026-11-28, user request: UI scale and reduced motion).** A SETTINGS panel opens on the title or pause screen (O; the gamepad's View or Share button). Choices save to `settings.txt` in the save directory, parsed by the pure `settings.lua` (tested).
+  - **HUD scale (100/125/150%):** the HUD, footer, toasts, the rescue prompt and the wave banner grow. The HUD switches to compact counters ("X3") and the footer drops low-priority prompts rather than overlap. Menus already fill the 960x720 canvas and pixel fonts can't reflow, so menus grow with the window instead: hence the fullscreen setting (F11).
+  - **Reduced motion:** turns off screen shake, full-screen flashes, the camera glide, the card spring, lift and pulse, the jaw-cursor snap, and pulsing or blinking highlights. The invulnerability flicker becomes a steady see-through body, and eaten meat goes straight into the bar. Freeze frames, particles and dash trails stay. Any new menu motion must check `settings.reducedMotion` (or use `ui.wave` / `ui.t`).
+  - Tests: 148.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.

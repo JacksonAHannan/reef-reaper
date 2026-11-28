@@ -41,6 +41,8 @@ function Controls.button(button, mode)
     if button == "start" then
         return inMenu and "return" or "p", false, false
     elseif button == "back" then
+        -- Back (View, Share) opens the settings on the title and pause screens.
+        if mode == "title" or mode == "paused" then return "o", false, false end
         if not inMenu then return "p", false, false end
     elseif button == "a" then
         if mode == "title" then return "return", false, false end
@@ -59,18 +61,18 @@ Controls.PROMPTS = {
     keyboard = {
         move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
         pause = "P", start = "ENTER", restart = "ENTER OR R",
-        mute = "M", quit = "ESC",
+        mute = "M", quit = "ESC", settings = "O",
         choose = "ARROWS / 1-3", take = "ENTER", reroll = "R",
     },
     xbox = {
         move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
         pause = "START", start = "START OR A", restart = "START",
-        choose = "D-PAD", take = "A", reroll = "Y",
+        choose = "D-PAD", take = "A", reroll = "Y", settings = "VIEW",
     },
     playstation = {
         move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
         pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
-        choose = "D-PAD", take = "CROSS", reroll = "TRIANGLE",
+        choose = "D-PAD", take = "CROSS", reroll = "TRIANGLE", settings = "SHARE",
     },
 }
 

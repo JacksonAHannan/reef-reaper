@@ -13,6 +13,7 @@ local Waves = require("waves")
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
+local Settings = require("settings")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -90,6 +91,7 @@ local audio          -- [name] = { voices = {Source...}, nextVoice }, or nil
 local music          -- looping streamed Source, or nil when unavailable
 local musicVol, musicPitch, musicMuffled = 0, 1, nil
 local muted = false
+local settings = Settings.defaults()   -- player options (settings.lua); loaded in love.load
 local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
 -- Input: one slot per physical key, so releasing one of two keys bound to the
@@ -345,6 +347,7 @@ local function freeze(d)
 end
 
 local function shake(v)
+    if settings.reducedMotion then return end
     fx.trauma = math.min(1, fx.trauma + v)
 end
 
@@ -679,7 +682,9 @@ local function handleEvent(e)
         fx.lastEat = t
         playSound("pickup", 2 ^ (fx.eatStreak / 12))
         addEffect("scrap_sparkle", "sparkle", x, y)
-        if e.kind ~= "shield" and #fx.morsels < 40 then
+        if settings.reducedMotion then
+            fx.barPop = math.min(1, fx.barPop + 0.35)    -- straight into the bar
+        elseif e.kind ~= "shield" and #fx.morsels < 40 then
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
     elseif kind == "levelup" then
@@ -836,7 +841,34 @@ end
 -- focus cursor, bars, pips and shadowed text. Each draws a plain shape when
 -- the art is missing. Kept in one table (main.lua's chunk is near Lua's
 -- 200-local limit).
-local ui = { footerKey = nil, footerText = nil }
+local ui = { footerKey = nil, footerText = nil,
+    settingsOpen = false, settingsFocus = 1 }
+
+-- Motion gates for reduced motion: ui.wave is a -1..1 pulse that holds at 1
+-- (steady, fully lit) when motion is reduced; ui.t() is the animation clock,
+-- held at 0 (first frame) when motion is reduced.
+function ui.wave(speed, phase)
+    if settings.reducedMotion then return 1 end
+    return math.sin(now() * speed + (phase or 0))
+end
+
+function ui.t()
+    return settings.reducedMotion and 0 or now()
+end
+
+function ui.applyFullscreen()
+    pcall(love.window.setFullscreen, settings.fullscreen, "desktop")
+end
+
+function ui.loadSettings()
+    local ok, text = pcall(love.filesystem.read, Settings.FILE)
+    settings = Settings.parse(ok and text or nil)
+    if settings.fullscreen then ui.applyFullscreen() end
+end
+
+function ui.saveSettings()
+    pcall(love.filesystem.write, Settings.FILE, Settings.serialize(settings))
+end
 
 function ui.has(name, anim)
     return sprites ~= nil and sprites:has(name, anim)
@@ -902,13 +934,13 @@ end
 -- A level pip centred on (cx, cy): kind "empty", "filled" or "next".
 function ui.pip(kind, cx, cy)
     if ui.has("ui_pips", kind) then
-        sprites:draw("ui_pips", kind, sprites:frameAt("ui_pips", kind, now()), cx, cy)
+        sprites:draw("ui_pips", kind, sprites:frameAt("ui_pips", kind, ui.t()), cx, cy)
         return
     end
     if kind == "filled" then
         love.graphics.setColor(tint(MINT, 1))
     elseif kind == "next" then
-        love.graphics.setColor(tint(MINT, 0.55 + 0.45 * math.sin(now() * 7)))
+        love.graphics.setColor(tint(MINT, 0.55 + 0.45 * ui.wave(7)))
     else
         love.graphics.setColor(tint(RULE, 1))
     end
@@ -1092,7 +1124,8 @@ end
 local function isBlinking(p)
     local inv = p.invulnerable
     if type(inv) == "number" and inv > 0 then
-        return math.floor(now() * 9) % 2 == 0
+        -- Reduced motion: a steady see-through body instead of a flicker.
+        return settings.reducedMotion or math.floor(now() * 9) % 2 == 0
     end
     return false
 end
@@ -1298,27 +1331,52 @@ local function drawHudIcon(name, cx, cy, alpha)
 end
 
 local function drawHUD(state)
+    local capsH = fonts.hud:getHeight()
+    local scoreText = string.format("%06d", math.max(0, math.floor(state.score or 0)))
+    local charges = state.dashCharges or 1
+    local maxCharges = (state.stats and state.stats.dashCharges) or 1
+    local jawCharges = state.bombCharges or 0
+    local jawMax = (state.stats and state.stats.bombMax) or 3
+    local shields = state.shields or 0
+    local slots = math.max(shields, (state.stats and state.stats.shieldMax) or 1, 1)
+
+    -- Fit: the full layout (a slot per chitin layer and Jaw charge, a SCORE
+    -- label) when it fits at the chosen scale, else compact counters ("X3");
+    -- and never a scale whose layout would overrun the screen.
+    local labelW, countW = fonts.small:getWidth("SCORE") + 9, fonts.small:getWidth("X0") + 6
+    local core = 22 + fonts.hud:getWidth(scoreText) + 26 + 30 + fonts.hud:getWidth("LV 00") + 10 + 72 + 10
+        + fonts.small:getWidth("+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
+    local full = core + labelW + 24 * jawMax + 26 * slots
+    local compactW = core + 24 + countW + 26 + countW
+    local want = settings.hudScale
+    local compact = full * want > VIEW_W
+    local S = math.min(want, VIEW_W / (compact and compactW or full))
+    local W = VIEW_W / S
+
+    love.graphics.push()
+    love.graphics.scale(S, S)
     love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.94)
-    love.graphics.rectangle("fill", 0, 0, VIEW_W, HUD_H)
+    love.graphics.rectangle("fill", 0, 0, W, HUD_H)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
-    love.graphics.rectangle("fill", 0, HUD_H - 2, VIEW_W, 2)
+    love.graphics.rectangle("fill", 0, HUD_H - 2, W, 2)
 
     local midY = math.floor(HUD_H / 2)
-    local capsH = fonts.hud:getHeight()
     local ty = math.floor((HUD_H - capsH) / 2)
     local sy = ty + (fonts.pixel and 6 or 2)      -- small caps on the caps font's baseline
+    local motion = not settings.reducedMotion
 
     -- The bar holds live state as icons and numbers: the score and growth on
     -- the left; chitin, the Jaw and dashes on the right. Context (the chain,
     -- the wave) and warnings sit in a quiet row just under it.
     local x = 22
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.print("SCORE", x, sy)
-    x = x + fonts.small:getWidth("SCORE") + 9
+    if not compact then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.6))
+        love.graphics.print("SCORE", x, sy)
+        x = x + labelW
+    end
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
-    local scoreText = string.format("%06d", math.max(0, math.floor(state.score or 0)))
     love.graphics.print(scoreText, x, ty)
     x = x + fonts.hud:getWidth(scoreText) + 26
 
@@ -1327,7 +1385,7 @@ local function drawHUD(state)
     x = x + 30
     love.graphics.setColor(tint(AMBER, 1))
     local lvText = "LV " .. (state.level or 1)
-    local lp = 1 + 0.5 * fx.lvPop
+    local lp = motion and (1 + 0.5 * fx.lvPop) or 1
     love.graphics.print(lvText, x, ty + capsH / 2, 0, lp, lp, 0, capsH / 2)
     x = x + fonts.hud:getWidth("LV 00") + 10
     local need = Game.levelNeed(state.level or 1)
@@ -1336,11 +1394,11 @@ local function drawHUD(state)
     fx.barShown = fx.barShown + (fill - fx.barShown) * 0.25
     local barW = 72
     ui.bar(fx.barShown, x, midY, barW, "fill_meat", fx.barPop)
-    fx.hudBarX, fx.hudBarY = x + math.floor(barW * fx.barShown), midY
+    fx.hudBarX, fx.hudBarY = (x + math.floor(barW * fx.barShown)) * S, midY * S   -- in view pixels
     x = x + barW + 10
     if (state.levelsBanked or 0) > 0 then
         love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(MINT, 0.75 + 0.25 * math.sin(now() * 6)))
+        love.graphics.setColor(tint(MINT, 0.75 + 0.25 * ui.wave(6)))
         love.graphics.print("+" .. state.levelsBanked, x, sy)
     end
 
@@ -1348,7 +1406,7 @@ local function drawHUD(state)
     local subCy = HUD_H + 18
     local mult = state.comboMultiplier and state:comboMultiplier() or 1
     if (state.chain or 0) >= 2 then
-        local pop = 1 + 0.35 * comboPop
+        local pop = motion and (1 + 0.35 * comboPop) or 1
         drawHudIcon("combo", 22 + 12, subCy, mult > 1 and 1 or 0.6)
         local text = (mult > 1) and string.format("X%g", mult) or ("CHAIN " .. state.chain)
         love.graphics.setFont(fonts.hud)
@@ -1362,60 +1420,77 @@ local function drawHUD(state)
     love.graphics.setFont(fonts.small)
     local subY = subCy - (fonts.pixel and 8 or 9)
     local waveText = "WAVE " .. math.max(1, math.floor(state.wave or 1))
-    ui.shadowPrintf(waveText, 0, subY, VIEW_W - 22, "right", IVORY, 0.75)
+    ui.shadowPrintf(waveText, 0, subY, W - 22, "right", IVORY, 0.75)
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
     if not live then
         status = nil
-    elseif (state.shields or 0) == 0 then
+    elseif shields == 0 then
         status, statusColor = "NO CHITIN", CORAL
     elseif state.gorgeReady then
         status, statusColor = "GORGE PRIMED", AMBER
     end
     if status then
-        ui.shadowPrintf(status, 0, subY, VIEW_W - 22 - fonts.small:getWidth(waveText) - 24, "right", statusColor, 1)
+        ui.shadowPrintf(status, 0, subY, W - 22 - fonts.small:getWidth(waveText) - 24, "right", statusColor, 1)
     end
 
     -- Right cluster, laid out right to left: dashes, the Jaw, chitin.
-    x = VIEW_W - 22
-    local charges = state.dashCharges or 1
-    local maxCharges = (state.stats and state.stats.dashCharges) or 1
+    x = W - 22
     for i = maxCharges, 1, -1 do
         x = x - 24
         drawHudIcon("dash_ready", x + 12, midY, (i <= charges) and 1 or 0.28)
     end
 
-    -- The Jaw: a bar growing the next charge, then one icon per charge held.
-    local jawCharges = state.bombCharges or 0
-    local jawMax = (state.stats and state.stats.bombMax) or 3
+    -- The Jaw: a bar growing the next charge, then its charges.
     local jawBarW = 48
     x = x - 14 - jawBarW
     ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
-    for i = jawMax, 1, -1 do
+    love.graphics.setFont(fonts.small)
+    if compact then
+        x = x - countW
+        love.graphics.setColor(tint(IVORY, jawCharges > 0 and 1 or 0.6))
+        love.graphics.print("X" .. jawCharges, x + 3, sy)
         x = x - 24
-        local alpha = (i <= jawCharges) and (0.8 + 0.2 * math.sin(now() * 6 + i)) or 0.22
-        drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, alpha)
+        drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, jawCharges > 0 and 1 or 0.4)
+    else
+        for i = jawMax, 1, -1 do
+            x = x - 24
+            local alpha = (i <= jawCharges) and (0.8 + 0.2 * ui.wave(6, i)) or 0.22
+            drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, alpha)
+        end
     end
 
-    local shields = state.shields or 0
-    local slots = math.max(shields, (state.stats and state.stats.shieldMax) or 1, 1)
     x = x - 18
-    for i = slots, 1, -1 do
+    if compact then
+        x = x - countW
+        love.graphics.setColor(tint(shields > 0 and IVORY or CORAL, 1))
+        love.graphics.print("X" .. shields, x + 3, sy)
         x = x - 26
-        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
+        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, shields > 0 and 1 or 0.4)
+    else
+        for i = slots, 1, -1 do
+            x = x - 26
+            drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
+        end
     end
+    love.graphics.pop()
 end
 
 local function drawFooter(state)
+    local S = settings.hudScale
+    local W = VIEW_W / S
+    love.graphics.push()
+    love.graphics.translate(0, VIEW_H - FOOT_H * S)
+    love.graphics.scale(S, S)
     love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.94)
-    love.graphics.rectangle("fill", 0, VIEW_H - FOOT_H, VIEW_W, FOOT_H)
+    love.graphics.rectangle("fill", 0, 0, W, FOOT_H)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
-    love.graphics.rectangle("fill", 0, VIEW_H - FOOT_H, VIEW_W, 2)
+    love.graphics.rectangle("fill", 0, 0, W, 2)
 
     local p = prompts()
     local draft = state.mode == "draft"
     local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
-    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(muted)
+    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(muted) .. S
     if key ~= ui.footerKey then
         local list
         if draft then
@@ -1426,6 +1501,22 @@ local function drawFooter(state)
             if p.quit then list[#list + 1] = { p.quit, "QUIT" } end
         end
         if muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
+        -- At larger scales the least needed prompts drop off the end (QUIT,
+        -- then MUTE unless muted, then MOVE) until the rest fits.
+        local function width()
+            local n = 0
+            for i, kv in ipairs(list) do
+                n = n + fonts.small:getWidth(((i > 1) and "   " or "") .. kv[1] .. ((kv[1] ~= "") and "  " or "") .. kv[2])
+            end
+            return n
+        end
+        local order = { "QUIT", "MUTE", "MOVE", "DASH" }
+        for _, drop in ipairs(order) do
+            if width() <= W - 24 then break end
+            for i = #list, 1, -1 do
+                if list[i][2] == drop then table.remove(list, i) end
+            end
+        end
         local text = {}
         for i, kv in ipairs(list) do
             text[#text + 1] = { IVORY[1], IVORY[2], IVORY[3], 0.9 }
@@ -1437,7 +1528,8 @@ local function drawFooter(state)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.printf(ui.footerText, 0, VIEW_H - FOOT_H + (fonts.pixel and 9 or 11), VIEW_W, "center")
+    love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
+    love.graphics.pop()
 end
 
 local function drawPanel(x, y, w, h)
@@ -1462,7 +1554,7 @@ local function drawTitle(state)
     -- The blood reef (bg_title) once its art exists; until then the water, dimmed.
     local bg = ui.firstAnim("bg_title")
     if bg then
-        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, now()), 0, 0)
+        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0)
     else
         drawDim(0.68)
     end
@@ -1470,7 +1562,7 @@ local function drawTitle(state)
     local top = 34
     if ui.has("logo", "drip") then
         local e = sprites.entities.logo
-        sprites:drawTopLeft("logo", "drip", sprites:frameAt("logo", "drip", now()),
+        sprites:drawTopLeft("logo", "drip", sprites:frameAt("logo", "drip", ui.t()),
             math.floor((VIEW_W - e.w * Sprites.SCALE) / 2), top)
         top = top + e.h * Sprites.SCALE
     else
@@ -1495,7 +1587,7 @@ local function drawTitle(state)
         sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy)
     end
     love.graphics.setFont(fonts.mid)
-    local arrowAlpha = 0.6 + 0.4 * math.sin(now() * 4)
+    local arrowAlpha = 0.6 + 0.4 * ui.wave(4)
     love.graphics.setColor(tint(AMBER, arrowAlpha))
     love.graphics.print("<", cx - 150, cy - fonts.mid:getHeight() / 2)
     love.graphics.print(">", cx + 136, cy - fonts.mid:getHeight() / 2)
@@ -1543,6 +1635,7 @@ local function drawTitle(state)
     local more = "PAUSE  " .. p.pause
     if p.mute then more = more .. "      MUTE  " .. p.mute end
     if p.quit then more = more .. "      QUIT  " .. p.quit end
+    more = more .. "      SETTINGS  " .. p.settings
     love.graphics.setColor(tint(IVORY, 0.66))
     love.graphics.printf(more, x, ry + 8, w, "center")
 
@@ -1566,6 +1659,8 @@ local function drawPause()
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
     love.graphics.printf("PRESS " .. prompts().pause .. " TO RESUME", x, y + 116, w, "center")
+    love.graphics.setColor(tint(IVORY, 0.7))
+    love.graphics.printf(prompts().settings .. "  SETTINGS", x, y + 142, w, "center")
 end
 
 -- Icons: a mutation (or its evolution, once evolved) and trophies.
@@ -1705,6 +1800,11 @@ end
 local function drawWaveClear(state)
     local w, h = 520, 112
     local x, y = (VIEW_W - w) / 2, 292
+    local S = settings.hudScale
+    love.graphics.push()
+    love.graphics.translate(VIEW_W / 2, y + h / 2)
+    love.graphics.scale(S, S)
+    love.graphics.translate(-VIEW_W / 2, -(y + h / 2))
     drawPanel(x, y, w, h)
 
     local last = state.wave >= Game.LAST_WAVE
@@ -1715,6 +1815,7 @@ local function drawWaveClear(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
     love.graphics.printf("CATCH THE MEAT", x, y + 62, w, "center")
+    love.graphics.pop()
 end
 
 -- Draft screen -------------------------------------------------------------
@@ -1890,13 +1991,13 @@ local function drawFocus(x, y, w, h)
     -- The jaw cursor bites the item from both sides: shape and motion mark
     -- focus, not colour alone. An outline stands in without the art.
     if ui.has("ui_focus", "point") then
-        local f = sprites:frameAt("ui_focus", "point", now())
+        local f = sprites:frameAt("ui_focus", "point", ui.t())
         local cy = y + h / 2
         sprites:draw("ui_focus", "point", f, x + 6, cy, false)
         sprites:draw("ui_focus", "point", f, x + w - 6, cy, true)
         return
     end
-    local pulse = 0.7 + 0.3 * math.sin(now() * 6)
+    local pulse = 0.7 + 0.3 * ui.wave(6)
     love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], pulse)
     love.graphics.setLineWidth(3)
     love.graphics.rectangle("line", x - 6, y - 6, w + 12, h + 12)
@@ -1960,7 +2061,7 @@ local function drawMutationCard(state, i, id)
     end
 
     if evolves then
-        footnote(x, y, "EVOLVES INTO " .. def.evolution.name:upper(), AMBER, 0.75 + 0.25 * math.sin(now() * 5))
+        footnote(x, y, "EVOLVES INTO " .. def.evolution.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5))
     elseif def.evolution and n >= 3 then
         footnote(x, y, "EVOLVES AT V WITH " .. Items.DEFS[def.evolution.item].name:upper(), AMBER, 0.6)
     elseif n == 0 then
@@ -1976,7 +2077,7 @@ local function drawTrophyCard(state, i, id)
     if partner then
         local maxed = (state.upgrades[def.partner] or 0) >= Upgrades.MAX_STACKS
         if maxed then
-            footnote(x, y, partner.name:upper() .. " EVOLVES NOW", AMBER, 0.75 + 0.25 * math.sin(now() * 5))
+            footnote(x, y, partner.name:upper() .. " EVOLVES NOW", AMBER, 0.75 + 0.25 * ui.wave(5))
         else
             footnote(x, y, "EVOLVES " .. partner.name:upper() .. " AT V", AMBER, 0.6)
         end
@@ -2024,6 +2125,7 @@ local function drawDraft(state)
         local offY = (1 - back) * 300 - 10 * draftUI.lift[i]
         local pulse = draftUI.pulse[i]
         local sc = 1 + 0.035 * draftUI.lift[i] + 0.07 * pulse * math.sin(pulse * math.pi)
+        if settings.reducedMotion then offY, sc = 0, 1 end
         local cx, cy = cardX(i) + CARD_W / 2, CARD_Y + CARD_H / 2
         love.graphics.push()
         love.graphics.translate(cx, cy + offY)
@@ -2052,9 +2154,15 @@ local function drawToast()
     love.graphics.setFont(fonts.mid)
     local w, h = fonts.mid:getWidth(toast.text) + 60, 48
     local x, y = math.floor((VIEW_W - w) / 2), 210
+    local S = math.min(settings.hudScale, (VIEW_W - 20) / w)
+    love.graphics.push()
+    love.graphics.translate(VIEW_W / 2, y + h / 2)
+    love.graphics.scale(S, S)
+    love.graphics.translate(-VIEW_W / 2, -(y + h / 2))
     ui.button("normal", x, y, w, h, a)
     love.graphics.setColor(toast.color[1], toast.color[2], toast.color[3], a)
     love.graphics.printf(toast.text, 0, y + math.floor((h - fonts.mid:getHeight()) / 2), VIEW_W, "center")
+    love.graphics.pop()
 end
 
 -- The rescue window: coral tint, a shrinking timer ring and a key prompt.
@@ -2107,9 +2215,14 @@ local function drawRescue(state)
     love.graphics.circle("line", cx, cy, 24 + 56 * k)
     love.graphics.setLineWidth(1)
 
-    if math.floor(now() * 14) % 2 == 0 then
+    if settings.reducedMotion or math.floor(now() * 14) % 2 == 0 then
+        local S = settings.hudScale
+        love.graphics.push()
+        love.graphics.translate(cx, cy - 90)
+        love.graphics.scale(S, S)
         love.graphics.setFont(fonts.mid)
-        ui.shadowPrintf(prompts().bombShort .. "!", cx - 120, cy - 100, 240, "center", IVORY, 1)
+        ui.shadowPrintf(prompts().bombShort .. "!", -120, -10, 240, "center", IVORY, 1)
+        love.graphics.pop()
     end
 end
 
@@ -2177,11 +2290,111 @@ local function drawPlayfield(state)
     love.graphics.pop()
     if state.mode == "playing" then drawToast() end
 
-    if flash > 0 then
+    if flash > 0 and not settings.reducedMotion then
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], flash)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     end
     if state.mode == "rescue" then drawRescue(state) end
+end
+
+-- Settings: a small panel over the title or pause screen.
+ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "BACK" }
+ui.SETTINGS_HELP = {
+    "Size of the HUD, footer and in-play messages.",
+    "No shake, flashes or camera glide; still menus.",
+    "Fill the screen: menus and text grow with it. (F11)",
+    "",
+}
+ui.PAD_SETTINGS = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
+    a = "return", b = "escape", back = "escape", start = "escape" }
+
+function ui.openSettings()
+    ui.settingsOpen, ui.settingsFocus = true, 1
+    playSound("pickup")
+end
+
+function ui.settingValue(i)
+    if i == 1 then return string.format("%d%%", math.floor(settings.hudScale * 100 + 0.5)) end
+    if i == 2 then return settings.reducedMotion and "ON" or "OFF" end
+    if i == 3 then return settings.fullscreen and "ON" or "OFF" end
+    return ""
+end
+
+function ui.changeSetting(i, dir)
+    if i == 1 then
+        settings.hudScale = Settings.stepScale(settings.hudScale, dir)
+    elseif i == 2 then
+        settings.reducedMotion = not settings.reducedMotion
+    elseif i == 3 then
+        settings.fullscreen = not settings.fullscreen
+        ui.applyFullscreen()
+    else
+        ui.settingsOpen = false
+        playSound("pickup")
+        return
+    end
+    ui.saveSettings()
+    playSound("hit", 1.6)
+end
+
+function ui.settingsKey(key)
+    local n = #ui.SETTINGS_ROWS
+    if key == "up" or key == "w" then
+        ui.settingsFocus = (ui.settingsFocus - 2) % n + 1
+        playSound("hit", 1.6)
+    elseif key == "down" or key == "s" or key == "tab" then
+        ui.settingsFocus = ui.settingsFocus % n + 1
+        playSound("hit", 1.6)
+    elseif key == "left" or key == "a" then
+        if ui.settingsFocus < n then ui.changeSetting(ui.settingsFocus, -1) end
+    elseif key == "right" or key == "d" then
+        if ui.settingsFocus < n then ui.changeSetting(ui.settingsFocus, 1) end
+    elseif key == "return" or key == "kpenter" or key == "space" then
+        ui.changeSetting(ui.settingsFocus, 1)
+    elseif key == "escape" or key == "o" or key == "backspace" then
+        ui.settingsOpen = false
+        playSound("pickup")
+    end
+end
+
+function ui.drawSettings()
+    drawDim(0.6)
+    local w, h = 640, 380
+    local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    drawPanel(x, y, w, h)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.printf("SETTINGS", x, y + 34, w, "center")
+
+    local rowW, rowH = w - 120, 40
+    local rx = x + 60
+    for i, label in ipairs(ui.SETTINGS_ROWS) do
+        local ry = y + 76 + (i - 1) * (rowH + 8)
+        local focused = ui.settingsFocus == i
+        ui.button(focused and "focus" or "normal", rx, ry, rowW, rowH)
+        if focused then drawFocus(rx, ry, rowW, rowH) end
+        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(tint(IVORY, 1))
+        if i == #ui.SETTINGS_ROWS then
+            love.graphics.printf(label, rx, ty, rowW, "center")
+        else
+            love.graphics.print(label, rx + 18, ty)
+            local value = ui.settingValue(i)
+            love.graphics.printf(value, rx, ty, rowW - 46, "right")
+            love.graphics.setColor(tint(AMBER, focused and 1 or 0.6))
+            love.graphics.print("<", rx + rowW - 46 - fonts.hud:getWidth(value) - 28, ty)
+            love.graphics.print(">", rx + rowW - 36, ty)
+        end
+    end
+
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.75))
+    love.graphics.printf(ui.SETTINGS_HELP[ui.settingsFocus], x + 20, y + h - 96, w - 40, "center")
+    local p = prompts()
+    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. back .. "  BACK", x + 20, y + h - 56, w - 40, "center")
 end
 
 local function drawOverlay(state)
@@ -2197,6 +2410,7 @@ local function drawOverlay(state)
     elseif mode == "draft" then
         drawDraft(state)
     end
+    if ui.settingsOpen then ui.drawSettings() end
 end
 
 -- LOVE callbacks -----------------------------------------------------------
@@ -2220,6 +2434,7 @@ function love.load()
         print("Sprites unavailable, drawing shapes instead: " .. tostring(err))
     end
     buildFonts()
+    ui.loadSettings()
 
     -- A controller already plugged in sets the prompts from the start.
     if love.joystick then
@@ -2281,6 +2496,7 @@ function love.update(dt)
     -- The camera glides toward the world's scale (a molt pulls it back).
     local targetScale = (game.mode == "title") and 1 or ((game.world and game.world.scale) or 1)
     fx.viewScale = fx.viewScale + (targetScale - fx.viewScale) * math.min(1, dt * 1.6)
+    if settings.reducedMotion then fx.viewScale = targetScale end
     if math.abs(fx.viewScale - targetScale) < 0.0005 then fx.viewScale = targetScale end
 
     -- The water descends with the run (the title stays in the shallows).
@@ -2407,6 +2623,21 @@ function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
     lastDevice = "keyboard"
 
+    if ui.settingsOpen then
+        ui.settingsKey(key)
+        return
+    end
+    if key == "f11" then
+        settings.fullscreen = not settings.fullscreen
+        ui.applyFullscreen()
+        ui.saveSettings()
+        return
+    end
+    if key == "o" and game and (game.mode == "title" or game.mode == "paused") then
+        ui.openSettings()
+        return
+    end
+
     if key == "escape" then
         love.event.quit()
         return
@@ -2443,7 +2674,16 @@ end
 function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
     if not game then return end
+    if ui.settingsOpen then
+        local k = ui.PAD_SETTINGS[button]
+        if k then ui.settingsKey(k) end
+        return
+    end
     local key, dash, bomb = Controls.button(button, game.mode)
+    if key == "o" then
+        ui.openSettings()
+        return
+    end
     if dash then pending.dash = true end
     if bomb then pending.bomb = true end
     if key and game.mode == "title" and (key == "left" or key == "right") then
