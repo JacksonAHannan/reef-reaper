@@ -2436,7 +2436,9 @@ local function drawPauseBody(x, y, w, h)
     love.graphics.setColor(tint(AMBER, 1))
     love.graphics.printf("PRESS " .. prompts().pause .. " TO RESUME", x, y + 116, w, "center")
     love.graphics.setColor(tint(IVORY, 0.7))
-    love.graphics.printf(prompts().settings .. "  SETTINGS", x, y + 142, w, "center")
+    local hint = prompts().settings .. "  SETTINGS"
+    if lastDevice == "keyboard" then hint = hint .. "      F11  FULLSCREEN" end
+    love.graphics.printf(hint, x, y + 142, w, "center")
 end
 
 local function drawPause()
@@ -3145,7 +3147,7 @@ ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
-    "Fill the screen: menus and text grow with it. (F11)",
+    "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
     "",
 }
 ui.PAD_SETTINGS = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
@@ -3491,14 +3493,16 @@ function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
     lastDevice = "keyboard"
 
-    if ui.settingsOpen then
-        ui.settingsKey(key)
-        return
-    end
-    if key == "f11" then
+    -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).
+    if key == "f11" or ((key == "return" or key == "kpenter")
+        and (love.keyboard.isDown("lalt") or love.keyboard.isDown("ralt"))) then
         settings.fullscreen = not settings.fullscreen
         ui.applyFullscreen()
         ui.saveSettings()
+        return
+    end
+    if ui.settingsOpen then
+        ui.settingsKey(key)
         return
     end
     if key == "o" and game and (game.mode == "title" or game.mode == "paused") then
