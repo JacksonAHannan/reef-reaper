@@ -597,7 +597,6 @@ return {
         image = "icons_upgrades.png",
         frameW = 16,
         frameH = 16,
-        pivot = { 8, 8 },
         anims = {
             icons = {
                 row = 0,
@@ -638,12 +637,32 @@ return {
         image = "icons_evolutions.png",
         frameW = 16,
         frameH = 16,
-        pivot = { 8, 8 },
         anims = {
             icons = {
                 row = 0,
                 frames = 3,
                 names = { "skewer", "spore_storm", "living_carapace" },
+            },
+        },
+    },
+    icons_items = {
+        image = "icons_items.png",
+        frameW = 16,
+        frameH = 16,
+        anims = {
+            icons = {
+                row = 0,
+                frames = 8,
+                names = {
+                    "barbed_tongue",
+                    "spore_pod",
+                    "molt_husk",
+                    "second_stomach",
+                    "lure_light",
+                    "blood_frenzy",
+                    "gorge",
+                    "ink_gland",
+                },
             },
         },
     },
@@ -1698,7 +1717,6 @@ return {
         image = "icons_workshop.png",
         frameW = 16,
         frameH = 16,
-        pivot = { 8, 8 },
         anims = {
             icons = {
                 row = 0,
@@ -1720,7 +1738,6 @@ return {
         image = "icons_hangar.png",
         frameW = 16,
         frameH = 16,
-        pivot = { 8, 8 },
         anims = {
             icons = {
                 row = 0,

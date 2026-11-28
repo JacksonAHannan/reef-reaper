@@ -1,5 +1,5 @@
 -- HUD icons (8x8), drawn on the PANEL strip. Each reuses its in-game
--- motif in miniature: the ship for lives, the nut for scrap, the crystal
+-- motif in miniature: the Spitfin for lives, the nut for scrap, the crystal
 -- for Cores, the meat chunk for meat, the chitin plate for chitin layers and
 -- the open inner jaw for jaw charges; colours follow the family rules. New
 -- names are appended, so older names keep their frame numbers.
@@ -11,14 +11,14 @@ return {
             "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll",
             "meat", "chitin", "jaw",
         }, frames = {
-            { -- life: the Spitfin creature in miniature
-                "...7....",
-                "..ede...",
-                ".ehdhc..",
-                "eda7adc.",
-                "eedadcc.",
-                ".eddcc..",
-                "..c.c...",
+            { -- life: the Spitfin in miniature (dark larva, glowing toothy maw, violet eyes)
+                ".7.7.7..",
+                "7eeeee7.",
+                "chaaahc.",
+                "cba7abc.",
+                ".cbabc..",
+                "..cbc...",
+                "...c....",
                 "........",
             },
             { -- scrap: the nut

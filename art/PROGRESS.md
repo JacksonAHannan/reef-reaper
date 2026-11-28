@@ -340,3 +340,25 @@ The standard is in the "UI standard" and "Pixel fonts" sections of STYLE.md.
 - Note: long straight edges stay plain, because drawNineSlice stretches. If
   more gore is wanted along edges, either tile the edges or add stampable
   decals (blood splats, barnacles, tendrils) as a separate entity.
+
+## Group 5: organic icons (2026-11-28)
+- [x] `icons_upgrades` re-themed; same 14 names in the same order
+      (rapid_fire Frenzied Glands, heavy_rounds Bone Spit, pierce Barbed
+      Spines, twin_cannons Twin Maws, spread Spore Sacs, velocity Jet Gills,
+      ricochet, hull_plating Chitinous Layer, deflector, evasive Ink Sac,
+      thrusters Tail Muscle, magnet Blood Scent, salvager Gluttony,
+      escort_drone).
+- [x] New `icons_items` (anim `icons`), names = item ids in items.lua order:
+      barbed_tongue, spore_pod, molt_husk, second_stomach, lure_light,
+      blood_frenzy, gorge, ink_gland.
+- [x] `icons_evolutions` restyled (skewer, spore_storm, living_carapace).
+- [x] Old-ship pictures replaced: `hud_icons` `life` (the new Spitfin),
+      `icons_hangar` (ships, armory, workshop, threat) and `icons_workshop`
+      (all 8, organic subjects in a bone badge ring). Names unchanged.
+- [x] Built with a scratch shape compositor (shaded discs, capsules and
+      polygons plus accents; interior-only colours lifted on the rim).
+      Critique: first drafts read as a lollipop, a sword, goggles, a
+      watermelon, pancakes, a tree, a power button and crossed swords; all
+      redrawn. `.pxo` written for the 6 entities.
+- [ ] `icons_keystones` (overcharge, glass_cannon, chain_reaction) still use
+      the old energy imagery: a lightning bolt, among others.

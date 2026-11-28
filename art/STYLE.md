@@ -450,17 +450,35 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 
 ## UI
 
-**Icon grammar** (*Saint11: repeating patterns read faster*):
-- Weapon upgrades show the in-game shot (ivory core, mint edges).
-- Defence upgrades show a mini Interceptor.
-- Economy upgrades show the amber scrap nut.
-- Keystones are bolder and hotter (amber, coral, ivory).
-- Evolution icons (`icons_evolutions`) take their base upgrade icon and
-  escalate it: the same motif, more of it, plus the new effect. Skewer runs
-  the Pierce lance through two plates, Spore Storm rings the Spread fan with
-  spores, and Living Carapace sets the Hull Plating shield over a spiked
-  chitin one. They stay mint and ivory with the base icon's own accents, so
-  they never read as the amber keystones.
+**Icon grammar** (*Saint11: repeating patterns read faster*), organic since
+2026-11-28:
+- **One subject per icon:** a body part or organ, never a gun, machine or
+  tool.
+  - Mutation icons (`icons_upgrades`) show the organ the mutation grows:
+    glands, a bone spit, a barbed thorn, maws, a spore sac, gills, chitin
+    plates, an ink sac, a tail, blood scent, a gluttonous maw.
+  - Trophy icons (`icons_items`, named by item id) show the part taken from
+    a kill: a tongue, a pod, a husk, stomachs, a lure, an eye, a belly, ink.
+- **How they're drawn:** a 16x16 frame with a 1 px margin. Each form is a
+  shaded volume lit from the upper left on a 4-step ramp. Any shadow-rim
+  pixel that would be an interior-only colour is lifted one step, so there
+  are no black outlines.
+- **Colour roles:**
+  - mint and ivory: the creature's own (acid, chitin, glands);
+  - coral: flesh and blood;
+  - haze and ivory: bone;
+  - violet: ink and eyes;
+  - amber: lures and keystones only.
+- **Extending the set:** one organ, one ramp, one accent (a glint, droplets
+  or teeth). New trophies follow the same recipe.
+- Keystones are bolder and hotter (amber, coral, ivory). They are not
+  re-themed yet.
+- Evolution icons (`icons_evolutions`) escalate their base icon:
+  - Skewer runs the barbed thorn through two chunks of flesh, with acid
+    splashing.
+  - Spore Storm rings the spore sac with spores.
+  - Living Carapace spikes the chitin plates and bursts an inner jaw out of
+    them.
 - HUD icons are the same motifs at 8x8: `meat` is the meat chunk, `chitin`
   the chitin plate, and `jaw` the inner jaw gaping on its stalk (the charge
   pips). New icon names are appended to `hud_icons`, so existing names keep
@@ -626,8 +644,12 @@ follows it.
   description (lobe centres, cilia vectors) before rasterizing, so no rotated
   pixels are involved. Amber body with coral nuclei, so it is never confused
   with the coral Drone.
-- **Workshop icons** sit on a steel badge ring: permanent power never looks
-  like a run upgrade. Hangar tab icons have no badge.
+- **Workshop icons** sit in a bone badge ring with four knuckles, so
+  permanent power never looks like a run upgrade. Their subjects are organic
+  (the Spitfin, a maw, a heart, a tail, a stomach, a coiled tentacle, bone
+  cards, an egg); the names are kept for the code. Hangar tab icons have no
+  badge: the Spitfin, crossed bone fangs, a needle and sinew, a bloodshot
+  eye.
 
 ## Pixel fonts
 
