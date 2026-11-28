@@ -557,6 +557,35 @@ follows it.
   pixel by its depth from the border (square, round, chamfer or notch
   corners), then adds corner ornaments. `art/src` is the master copy.
 
+## Menu backdrops (Reef Reaper, 2026-11-28)
+
+- **`bg_title`:** 320x240 art px, drawn at 3x to fill the 960x720 view,
+  pivot (0,0). One animation, `drift`: 3 frames, loops 900/700/800 ms.
+  - **Subject:** a blood-covered reef with mutated creatures.
+  - **Calm zones:** the logo band (x 60-241, y 13-46) and the menu panel
+    (x 57-263, y 57-227) stay dark, calm water banded BG, PANEL and VOID,
+    with sparse marine snow, so ivory text reads.
+  - **At the edges:**
+    - reef walls of dark flesh lumps, branching flesh-coral and bone coral,
+      toothed tube worms and blood running down;
+    - blood hanging in the water near the walls;
+    - far fish silhouettes;
+    - a seabed with a fish skeleton under the panel and a whale-fall
+      ribcage in the bottom-left corner;
+    - growths dripping blood in the top corners;
+    - in the left wall, a toothy maw and an angler's lure;
+    - in the right wall, a cluster of bloodshot eyes and tentacles.
+  - **Motion** (slow, few frames): the drips lengthen, the tentacles sway,
+    an eye blinks, the lure pulses and blood motes sink.
+- **`bg_menu`:** the calm variant for the draft, pause and summary screens.
+  Darker water, the walls pulled back to the edges, no creatures. One
+  animation, `still` (1 frame).
+- **Source:** both are written by `art/tool/drafting/bggen` (`title` or
+  `menu`), which is deterministic: rerunning it reproduces the sources byte
+  for byte. Edit the generator, not `art/src`.
+- **Edges:** each animation sets `darkEdges` (the frame border is the screen
+  edge, not a silhouette) and `particles` (marine snow).
+
 ## Inner jaw and predator pickups (Reef Reaper)
 
 - **Inner jaw** (`inner_jaw`, the Bomb): a second set of jaws launched out of
@@ -704,6 +733,7 @@ hand-editable. Each tool is run with
 | `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini); shapes include `ball`, `disc`, `ellipse`, `poly`, `ring`, `ray`, `dot`, `cut` |
 | `shipgen` | retired for the four creatures: their `ship_*.lua` specs are stubs that stop it with an error |
 | `creaturegen` | derives creature frames (idle wave, bank lean, dash lunge) and sockets from one base pose; specs `creature_<entity>.lua` |
+| `bggen` | writes the menu backdrops `bg_title` (`title`) and `bg_menu` (`menu`), deterministically (its own RNG and noise) |
 | `fontgen` | builds the glyph strip |
 
 - **Specs** live in `art/tool/drafting/specs/`.
@@ -754,6 +784,7 @@ hand-editable. Each tool is run with
 | Preview | Contents |
 |---|---|
 | `<entity>.png` | 8x sheet with an info cell showing pivot and hitbox |
+| `<entity>__<anim>.png` for full-screen art | frames larger than 128x128 px in area (the backdrops) get a 1x strip instead of the 8x sheet and strips |
 | `<entity>__<anim>.png` | 8x strip with ms labels, onion skin, 3x row, and a duration timeline |
 | `<entity>__wheel.png` | all 16 directions |
 | `<set>__icons.png` | icon grids on PANEL |

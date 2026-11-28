@@ -1793,4 +1793,27 @@ return {
             },
         },
     },
+    bg_title = {
+        image = "bg_title.png",
+        frameW = 320,
+        frameH = 240,
+        pivot = { 0, 0 },
+        anims = {
+            drift = {
+                row = 0,
+                frames = 3,
+                durations = { 900, 700, 800 },
+                loop = true,
+            },
+        },
+    },
+    bg_menu = {
+        image = "bg_menu.png",
+        frameW = 320,
+        frameH = 240,
+        pivot = { 0, 0 },
+        anims = {
+            still = { row = 0, frames = 1 },
+        },
+    },
 }

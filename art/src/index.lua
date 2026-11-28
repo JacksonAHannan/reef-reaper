@@ -93,4 +93,6 @@ return {
     { name = "font_pixel_small", tier = 3, group = "font", lineup = false },
     { name = "font_pixel_large", tier = 3, group = "font", lineup = false },
     { name = "logo", tier = 3, group = "ui", lineup = false },
+    { name = "bg_title", tier = 3, group = "ui", lineup = false },
+    { name = "bg_menu", tier = 3, group = "ui", lineup = false },
 }

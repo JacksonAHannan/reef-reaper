@@ -362,3 +362,18 @@ The standard is in the "UI standard" and "Pixel fonts" sections of STYLE.md.
       redrawn. `.pxo` written for the 6 entities.
 - [ ] `icons_keystones` (overcharge, glass_cannon, chain_reaction) still use
       the old energy imagery: a lightning bolt, among others.
+
+## Group 6: menu backdrops (2026-11-28)
+- [x] `bg_title` 320x240, pivot (0,0), `drift` (3 frames, loop 900/700/800):
+      a blood-covered reef with mutated creatures at the edges. The logo band
+      and the panel area stay calm and dark (checked with the real logo,
+      panel and text laid over it at 3x).
+- [x] `bg_menu` 320x240, `still` (1 frame): the calm variant.
+- [x] Deterministic generator `art/tool/drafting/bggen` (`title` / `menu`);
+      reruns are byte-identical.
+- [x] Preview tool: frames over 128x128 px in area get 1x strips instead of
+      8x sheets (`art/tool/preview.lua`), so the backdrops build quickly.
+- [x] `.pxo` written for both (0.9 MB and 0.3 MB; the writer stores frames
+      uncompressed).
+- [ ] Optional: restyle `icons_keystones` in the organic style (not drawn by
+      the game yet).

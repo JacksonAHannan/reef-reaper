@@ -477,9 +477,27 @@ local function mutationPreview(root, pal, entities)
 end
 Preview.composeMutations = composeMutations
 
+-- Full-screen art (backdrops): every frame at 1x, side by side. The 8x
+-- sheets and strips would be tens of megapixels for a 320x240 frame.
+local function bigSheet(root, pal, ent)
+    local gap = 4
+    for _, anim in ipairs(ent.anims) do
+        local n = #anim.frames
+        local data = Img.new(n * (ent.frameW + gap) + gap, ent.frameH + 2 * gap, pal.rgb.panel)
+        for fi, rows in ipairs(anim.frames) do
+            Img.blit(data, rows, ent.lookup, gap + (fi - 1) * (ent.frameW + gap), gap)
+        end
+        Img.writePNG(data, root .. "/art/previews/" .. ent.name .. "__" .. anim.name .. ".png")
+    end
+end
+
 function Preview.all(root, pal, entities)
     mutationPreview(root, pal, entities)
     for _, ent in ipairs(entities) do
+        if ent.frameW * ent.frameH > 128 * 128 then
+            bigSheet(root, pal, ent)
+            goto continue
+        end
         if ent.src.meta and ent.src.meta.layers then assembledSheet(root, pal, ent) end
         if ent.src.meta and ent.src.meta.glyphs then fontSample(root, pal, ent) end
         entitySheet(root, pal, ent)
@@ -488,6 +506,7 @@ function Preview.all(root, pal, entities)
             if #anim.frames > 1 and not anim.names then animStrip(root, pal, ent, anim) end
             if anim.headings and #anim.frames == 4 then headingWheel(root, pal, ent, anim) end
         end
+        ::continue::
     end
     lineup(root, pal, entities, 1, "lineup.png")
     lineup(root, pal, entities, 2, "lineup_tier2.png")
