@@ -1284,6 +1284,46 @@ end
 
 fx.SHADOW = { 0, 0, 0 }
 
+-- The dash recharge bar (user request): a thin see-through bar over the
+-- creature's head while a dash charge regrows. It fades in, fills as the
+-- charge comes back, flashes when it does, and fades out once every charge
+-- is full. It stays above the creature on screen whichever way it faces.
+fx.dashBarA, fx.dashBarPop, fx.lastDashCharges = 0, 0, 0
+function fx.updateDashBar(dt)
+    if not (game and game.stats) then return end
+    local have = game.dashCharges or 0
+    local recharging = have < (game.stats.dashCharges or 1)
+    fx.dashBarA = fx.dashBarA + ((recharging and 1 or 0) - fx.dashBarA) * math.min(1, dt * 10)
+    if have > fx.lastDashCharges then fx.dashBarPop = 1 end
+    fx.lastDashCharges = have
+    fx.dashBarPop = math.max(0, fx.dashBarPop - dt * 4)
+end
+
+function fx.drawDashBar(state)
+    local a, pop = fx.dashBarA, fx.dashBarPop
+    local p = state.player
+    if (a < 0.02 and pop <= 0) or not (p and p.w and state.stats) then return end
+    local S = Sprites.SCALE
+    local w, h = 12 * S, S
+    local above = (fx.rig and fx.rig.headDist) or p.h / 2
+    local x = math.floor(p.x + p.w / 2 - w / 2 + 0.5)
+    local y = math.floor(p.y + p.h / 2 - above - 4 * S + 0.5)
+    local total = math.max(1e-6, state.stats.dashCooldown or 1)
+    local recharging = (state.dashCharges or 0) < (state.stats.dashCharges or 1)
+    local fill = recharging and math.max(0, math.min(1, 1 - (state.dashCooldown or 0) / total)) or 1
+    -- A dark edge and a pale trough keep the empty part visible on any water.
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5 * a)
+    love.graphics.rectangle("fill", x - 2, y - 2, w + 4, h + 4)
+    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.22 * a)
+    love.graphics.rectangle("fill", x, y, w, h)
+    love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9 * a)
+    love.graphics.rectangle("fill", x, y, math.floor(w * fill), h)
+    if pop > 0 then
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.85 * pop)
+        love.graphics.rectangle("fill", x, y, w, h)
+    end
+end
+
 -- The creature's swimming rig: its sprite bent along a spine (swim.lua;
 -- research/swim-animation.md). The creature faces wherever it is actually
 -- going, all the way round, and turns fast (the user: tight turns, no
@@ -1536,13 +1576,20 @@ local function drawEnemy(a, t, ox, oy, alpha)
 end
 
 -- The enemy's emissive layer (its X_glow animation), drawn additively by the
--- caller, with a soft halo: the same light scaled up and faint.
+-- caller, with a soft halo hugging each lit pixel: the light repeated faintly
+-- one art pixel off on the four diagonals. (A scale-up about the centre
+-- pushed the halo of far-out lights, such as the siphonophore's float, away
+-- from them.)
 function fx.drawEnemyGlow(a, t)
     local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, t)
     if not name or warp then return end
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
-    sprites:drawScaled(name, glow, frame, cx, cy, rot, 1.6, 0.22)
+    local o = Sprites.SCALE
+    sprites:draw(name, glow, frame, cx - o, cy - o, flip, 0.16, rot)
+    sprites:draw(name, glow, frame, cx + o, cy - o, flip, 0.16, rot)
+    sprites:draw(name, glow, frame, cx - o, cy + o, flip, 0.16, rot)
+    sprites:draw(name, glow, frame, cx + o, cy + o, flip, 0.16, rot)
     sprites:draw(name, glow, frame, cx, cy, flip, 0.95, rot)
 end
 
@@ -2192,23 +2239,7 @@ local function drawHUD(state)
         love.graphics.print(text, 22 + 30, subCy, 0, pop, pop, 0, capsH / 2)
     end
 
-    -- Under the bar, right: the wave, and a warning when one applies.
-    love.graphics.setFont(fonts.small)
-    local subY = subCy - (fonts.pixel and 8 or 9)
-    local waveText = "WAVE " .. math.max(1, math.floor(state.wave or 1))
-    ui.shadowPrintf(waveText, 0, subY, W - 22, "right", IVORY, 0.75)
-    local status, statusColor
-    local live = state.mode == "playing" or state.mode == "rescue"
-    if not live then
-        status = nil
-    elseif shields == 0 then
-        status, statusColor = "NO CHITIN", CORAL
-    elseif state.gorgeReady then
-        status, statusColor = "GORGE PRIMED", AMBER
-    end
-    if status then
-        ui.shadowPrintf(status, 0, subY, W - 22 - fonts.small:getWidth(waveText) - 24, "right", statusColor, 1)
-    end
+    local leftEnd = x + fonts.small:getWidth("+00")
 
     -- Right cluster, laid out right to left: dashes, the Jaw, chitin.
     x = W - 22
@@ -2248,6 +2279,37 @@ local function drawHUD(state)
             x = x - 26
             drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
         end
+    end
+
+    -- The wave and any warning sit in the bar's middle gap when they fit, so
+    -- nothing covers the mothership's lane just under the bar; whatever does
+    -- not fit drops to the quiet row under the bar's right end.
+    love.graphics.setFont(fonts.small)
+    local waveText = "WAVE " .. math.max(1, math.floor(state.wave or 1))
+    local status, statusColor
+    local live = state.mode == "playing" or state.mode == "rescue"
+    if live and shields == 0 then
+        status, statusColor = "NO CHITIN", CORAL
+    elseif live and state.gorgeReady then
+        status, statusColor = "GORGE PRIMED", AMBER
+    end
+    local gapL, gapR = leftEnd + 16, x - 16
+    local subY = subCy - (fonts.pixel and 8 or 9)
+    local below = W - 22
+    if status then
+        if fonts.small:getWidth(status) <= gapR - gapL then
+            love.graphics.setColor(tint(statusColor, 1))
+            love.graphics.printf(status, gapL, sy, gapR - gapL, "center")
+        else
+            ui.shadowPrintf(status, 0, subY, below, "right", statusColor, 1)
+            below = below - fonts.small:getWidth(status) - 24
+        end
+    end
+    if not status and fonts.small:getWidth(waveText) <= gapR - gapL then
+        love.graphics.setColor(tint(IVORY, 0.75))
+        love.graphics.printf(waveText, gapL, sy, gapR - gapL, "center")
+    else
+        ui.shadowPrintf(waveText, 0, subY, below, "right", IVORY, 0.75)
     end
     love.graphics.pop()
 end
@@ -3066,6 +3128,7 @@ local function drawWorld(state)
         drawJaw(state)
         drawGhosts(state)
         drawPlayer(state)
+        fx.drawDashBar(state)
     end
     if sprites then drawEffects() end
     drawParticles()
@@ -3333,6 +3396,7 @@ function love.update(dt)
     updateGhosts(fxDt)
     fx.updateSwim(dt)
     fx.updateMotes(dt)
+    fx.updateDashBar(dt)
     updateParticles(dt, fx.uiParts)
     fx.trauma = math.max(0, fx.trauma - dt * 1.5)
     fx.hitstopCool = math.max(0, fx.hitstopCool - dt)

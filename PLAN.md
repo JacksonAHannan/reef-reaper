@@ -327,6 +327,10 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
       - Result: swarm draw 1.16 ms, garbage 2.1 KB per frame, frame about 1.9 ms, roughly 11% of the budget. A full buffer upload costs 0.1 ms; data views were slower (0.5 ms), and the count argument is ignored.
   - [x] `fx.RAMPS` and the menu backdrops use the final palette (e814882): draft glow-blue and violet with magenta veins; pause cyan; death ember; victory cyan on teal.
   - [x] Art 7a: the glow palette (15 colours, prism from existing ones).
+- [x] Art 7b: drone (Atolla), diver (Beroe comb jelly), plated (Periphylla), sniper (Malacosteus loosejaw), mothership (siphonophore). Meat chunks for the new bodies are next.
+  - **Glow halo:** now the glow layer repeated faintly one art px off on the four diagonals, so it hugs each lit pixel. The first version scaled 1.6x about the centre and pushed the halo of far-out lights (the siphonophore's float) away from them.
+  - **HUD:** the wave label and warnings sit in the bar's middle gap when they fit. The quiet row under the bar had covered the mothership's lane (y ≈ 70).
+- [x] **Dash recharge bar** (user request): a thin see-through bar over the creature's head while a dash charge regrows. It fades in, fills in mint over a pale trough, flashes when the charge returns, and fades out when all charges are full. It stays screen-up whichever way the creature faces.
 - [ ] **main.lua is at 194 of Lua's 200 top-level locals.** Before the next big presentation feature, split it into modules (for example hud.lua, menus.lua, fx.lua). New helpers go in the `fx` or `ui` tables until then; the compile test catches an overflow.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
