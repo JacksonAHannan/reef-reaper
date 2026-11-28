@@ -164,7 +164,7 @@ The order changed after the design Q&A. Movement, health and controls all change
   - `Waves.sector` maps waves 1-4, 5-8 and 9+ to Shallows, Twilight and Abyss; the water glides between depths over about 3 s.
   - Verified by render at all three depths and mid-blend.
 - [x] Renamed to "Ocean Roguelike" (working title).
-- [ ] **Playtest:** pacing (about 55 s per wave with a random pilot), dive aggression, Sniper fairness, scrap feel.
+- [x] **Playtest (2026-11-28):** the user approved it ("really, really good"); no tuning requested. Committed as `d67dffc`.
 - [ ] Shield cells use the HUD shield icon as placeholder art (art backlog).
 - [ ] Bosses arrive in Phase 4; until then wave 4 leads straight into wave 5.
 
@@ -263,8 +263,6 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 ## Next step
 
-Phase 1 (`e424848`) and the audio (`6e42782`) are committed on `phase-1-flight`. Phase 2 is implemented on `phase-2-swarm` but not yet committed. Next:
-1. The user playtests Phase 2.
-2. Tune, then commit.
-3. Settle the ocean-descent open questions: name, craft, backgrounds per depth.
-4. Phase 3 (run loop: draft, shop, evolutions).
+Phase 2 is playtested and committed on `phase-2-swarm` (`d67dffc`). The ocean-descent questions are settled: the name (Ocean Roguelike, working title), the craft (Spitfin creature), and backgrounds per depth. Next:
+1. Optional: a shareable build if the user wants one (Windows zip with a fused exe, a `.love` file, or a web build).
+2. Phase 3 (run loop: draft, shop, evolutions, mutations drawn at sockets).
