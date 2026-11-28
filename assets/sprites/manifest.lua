@@ -288,26 +288,46 @@ return {
     sniper = {
         image = "sniper.png",
         frameW = 15,
-        frameH = 15,
+        frameH = 28,
         pivot = { 7, 7 },
         hitbox = { x = 3, y = 3, w = 9, h = 9 },
         anims = {
             charge = {
-                row = 1,
+                row = 2,
+                frames = 4,
+                durations = { 260, 220, 160, 120 },
+            },
+            charge_glow = {
+                row = 3,
                 frames = 4,
                 durations = { 260, 220, 160, 120 },
             },
             idle = {
                 row = 0,
-                frames = 2,
-                durations = { 600, 420 },
+                frames = 5,
+                durations = { 150, 200, 250, 250, 250 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 5,
+                durations = { 150, 200, 250, 250, 250 },
                 loop = true,
             },
             recoil = {
-                row = 2,
+                row = 4,
                 frames = 2,
                 durations = { 60, 180 },
             },
+            recoil_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 60, 180 },
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 7, y = 10, n = 5, ramp = "glow", spacing = 2, width = 1 },
         },
     },
     mothership = {

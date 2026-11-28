@@ -423,5 +423,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       `idle_broken`: 5 frames each (was 2), 150/200/300/350/400 = 1.4 s, each
       with `_glow`. 6 tentacles from the rim (y 15, x 2-12 step 2; the middle
       two are width 2).
-- [ ] sniper (dragonfish), mothership (siphonophore or vampire squid, tall,
-      hitbox rotated), then meat_chunks for all five.
+- [x] sniper = Malacosteus-like dragonfish. 15x28 (was 15x15), pivot (7,7),
+      hitbox 3,3 9x9 unchanged; the ember organ is centred on the hitbox
+      centre. `idle` 5 frames (150/200/250/250/250), `charge` 4
+      (260/220/160/120, as before), `recoil` 2 (60/180, as before), each
+      with `_glow`. A chin barbel from (7,10), n 5, spacing 2, glow, width 1.
+- [ ] mothership (siphonophore or vampire squid, tall, hitbox rotated), then
+      meat_chunks for all five.
