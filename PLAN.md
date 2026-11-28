@@ -298,7 +298,16 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **Parallax:** the camera seems to follow the creature slightly. The far water (with 8 art px of margin, so no edge shows) and the shadows drift with it; soft near-camera motes drift the other way.
   - **Reduced motion:** no bob, sway or parallax; lean stays.
   - **Cost** (wave-12 benchmark, 2 runs each vs. HEAD): base swarm draw 0.49 → 0.60 ms and draw calls 35 → 44; maxed draw +8%. Garbage unchanged.
-- [ ] **Swimming in water, part 2: segmented bodies** (`research/swim-animation.md`): a follow-the-leader spine per creature, a travelling body wave, the sprite deformed along the spine as a mesh, C-start bends on dashes; jellyfish bells and Verlet tentacles for the new enemies.
+- [x] **Swimming in water, part 2: the creature swims on a spine** (`swim.lua`, pure and tested; `research/swim-animation.md`).
+  - **The spine:** argonautcode's follow-the-leader chain, with each joint one link behind its parent and the bend clamped. Spitfin, Medusa and Deepshell have 5-6 joints; the Harpoon Eel has 9 joints and an eel wave.
+  - **Facing:** the head turns toward sideways swimming, up to 43°. Globs still fly straight up, and backing off never flips the fish.
+  - **Strafing:** the creature can strafe and a fish can't, so its own movement carries the spine with the tail lagging 10% (`Swim.translate`). Only the head's turning drags the chain into curves.
+    - Tuned by measurement: about 23° of trailing curl at full strafe, settling in about 0.5 s.
+    - Pure follow-the-leader would lay the body sideways (there's a test for this).
+  - **Body wave:** a travelling wave at draw time, from 1.3 Hz at rest to 4.5 Hz at full speed. The fish envelope comes from Videler's saithe fit, scaled 1.4x. The eel's is flatter and shorter.
+  - **Dash:** a C-start kick toward the dash side.
+  - **Drawing:** the sprite and its bubble wake are drawn bent along the spine as triangle-strip meshes. Mutations ride their sockets on the bent body, and the seabed shadow is the same mesh, darkened.
+- [ ] **Swimming in water, part 3: enemies** (after the bioluminescent redesign): jellyfish bells that pulse and Verlet tentacles; fish-like enemies on the same spine (a shared mesh, or per-segment sprites for ~150 swimmers).
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.

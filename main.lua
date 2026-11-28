@@ -14,6 +14,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
 local Settings = require("settings")
+local Swim = require("swim")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -790,6 +791,11 @@ local function handleEvent(e)
         playSound("bombready")
     elseif kind == "dash" then
         playSound("dash")
+        if fx.rig then
+            local d = e.dirX or 0
+            fx.rig.kickSide = (d < 0 and -1) or (d > 0 and 1) or -fx.rig.kickSide
+            fx.rig.kick = 1
+        end
         dashFx = { start = now(), dirX = e.dirX or 0 }
         -- A burst of rising bubbles where the dash left from.
         spawnParticles(x, y, 10, IVORY, 110, 2, -80)
@@ -1205,7 +1211,10 @@ function fx.updateSwim(dt)
     local p = game.player
     if p and p.w then
         local x, y = p.x + p.w / 2, p.y + p.h / 2
-        fx.stepSwim(fx.swimOf(p, x, y), x, y, dt, 0.42, 520)
+        local st = fx.swimOf(p, x, y)
+        fx.stepSwim(st, x, y, dt, 0.42, 520)
+        local rig = fx.rigFor(playerArt(game), x, y)
+        if rig then fx.stepRig(rig, st, x, y, dt) end
         -- Parallax follows the creature's place on screen, eased.
         local sx, sy = fx.toScreen(game, x, y)
         local tx, ty = sx - VIEW_W / 2, sy - VIEW_H * 0.72
@@ -1266,6 +1275,143 @@ function fx.drawMotes()
 end
 
 fx.SHADOW = { 0, 0, 0 }
+
+-- The creature's swimming rig: its sprite bent along a spine (swim.lua;
+-- research/swim-animation.md). The head turns toward sideways swimming (up
+-- to MAX_TURN, so globs still fly straight up and backing off never flips
+-- the fish), the body follows as a chain and curls on turns, a travelling
+-- wave runs down it, and a dash kicks a C-start bend.
+fx.RIGS = {
+    interceptor = { joints = 6, bend = 0.5, kind = "fish" },    -- Spitfin
+    hornet      = { joints = 6, bend = 0.5, kind = "fish" },    -- Glass Medusa
+    bulwark     = { joints = 5, bend = 0.45, kind = "fish" },   -- Deepshell
+    lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- Harpoon Eel
+}
+fx.MAX_TURN = 0.75
+fx.UP = -math.pi / 2
+
+-- The rig for an art name (rebuilt when the creature changes), or nil.
+function fx.rigFor(art, cx, cy)
+    local spec = fx.RIGS[art]
+    if not (spec and sprites and sprites.entities[art]) then return nil end
+    local rig = fx.rig
+    if rig and rig.art == art then return rig end
+    local e = sprites.entities[art]
+    local s = Sprites.SCALE
+    rig = { art = art, spec = spec, heading = fx.UP, kick = 0, kickSide = 1, gain = 0.6, cx = cx, cy = cy,
+        headDist = e.ay * s,
+        chain = Swim.new(spec.joints, e.h * s / (spec.joints - 1), spec.bend, cx, cy - e.ay * s, fx.UP),
+        mesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream"),
+        wake = love.graphics.newMesh(spec.joints * 2, "strip", "stream") }
+    rig.mesh:setTexture(e.image)
+    rig.wake:setTexture(e.image)
+    fx.rig = rig
+    return rig
+end
+
+-- Steer and step the rig for the creature at (cx, cy) with swim state st.
+function fx.stepRig(rig, st, cx, cy, dt)
+    local speed = math.sqrt(st.vx * st.vx + st.vy * st.vy)
+    local desired = fx.UP + math.max(-1, math.min(1, st.vx / 520)) * fx.MAX_TURN
+    if rig.kick > 0 then
+        -- C-start: the head snaps hard to the dash side, then lets go.
+        desired = desired + rig.kickSide * 1.1 * math.sin(math.pi * (1 - rig.kick))
+        rig.kick = math.max(0, rig.kick - dt / 0.22)
+    end
+    rig.heading = Swim.turnToward(rig.heading, desired, 9 * dt)
+    local hx = cx + math.cos(rig.heading) * rig.headDist
+    local hy = cy + math.sin(rig.heading) * rig.headDist
+    local c = rig.chain
+    local dx, dy = cx - rig.cx, cy - rig.cy
+    rig.cx, rig.cy = cx, cy
+    if math.abs(dx) > 80 or math.abs(dy) > 80 then
+        -- A jump (a molt moving everything), not swimming: start straight.
+        rig.chain = Swim.new(c.n, c.link, c.maxBend, hx, hy, rig.heading)
+        c = rig.chain
+    end
+    -- The body moves with the creature (the tail trailing a little); only
+    -- the head's turning drags the chain into curves. A dash kick bends
+    -- freely (the C-start); otherwise the body firms back up quickly.
+    Swim.translate(c, dx, dy, 0.1)
+    Swim.resolve(c, hx, hy, rig.heading, dt, (rig.kick > 0) and 2 or 12)
+    local effort = math.min(1, speed / 340)
+    rig.gain = 0.55 + 0.45 * effort + ((rig.kick > 0) and 0.4 or 0)
+    Swim.advance(c, dt, 1.3 + 3.2 * math.min(1, speed / 520))
+end
+
+-- A point of the creature's art (pixel centre col, row, unflipped) on the
+-- bent body: screen x, y and the body's rotation there.
+function fx.rigPoint(rig, col, row, flip)
+    local e = sprites.entities[rig.art]
+    local c = rig.chain
+    local n = c.n
+    local tt = math.max(0, math.min(n - 1, row / e.h * (n - 1)))
+    local i = math.min(n - 1, math.floor(tt)) + 1
+    local f = tt - (i - 1)
+    local a = c.ang[i] + Swim.wrap(c.ang[i + 1] - c.ang[i]) * f
+    local len = (n - 1) * c.link
+    local kind = rig.spec.kind
+    local off = Swim.offset(c, i, kind, len, rig.gain) * (1 - f) + Swim.offset(c, i + 1, kind, len, rig.gain) * f
+    local nx, ny = -math.sin(a), math.cos(a)
+    local lat = (col - e.ax) * Sprites.SCALE
+    if flip then lat = -lat end
+    local x = c.x[i] + (c.x[i + 1] - c.x[i]) * f + nx * (off + lat)
+    local y = c.y[i] + (c.y[i + 1] - c.y[i]) * f + ny * (off + lat)
+    return x, y, a - fx.UP
+end
+
+-- Fill a strip mesh with one frame of the creature bent along its spine.
+function fx.fillRigMesh(rig, mesh, anim, frame, flip)
+    local e = sprites.entities[rig.art]
+    local quads = e.anims[anim].quads
+    local qx, qy, qw, qh = (quads[frame] or quads[1]):getViewport()
+    local iw, ih = e.image:getDimensions()
+    local s = Sprites.SCALE
+    local leftW, rightW = e.ax * s, (e.w - e.ax) * s
+    local uL, uR = qx / iw, (qx + qw) / iw
+    if flip then leftW, rightW, uL, uR = rightW, leftW, uR, uL end
+    local c = rig.chain
+    local n = c.n
+    local len = (n - 1) * c.link
+    for i = 1, n do
+        local a = c.ang[i]
+        local nx, ny = -math.sin(a), math.cos(a)
+        local off = Swim.offset(c, i, rig.spec.kind, len, rig.gain)
+        local px, py = c.x[i] + nx * off, c.y[i] + ny * off
+        local v = (qy + (i - 1) / (n - 1) * qh) / ih
+        mesh:setVertex(2 * i - 1, px - nx * leftW, py - ny * leftW, uL, v)
+        mesh:setVertex(2 * i, px + nx * rightW, py + ny * rightW, uR, v)
+    end
+end
+
+-- Mutations ride the bent body: each is drawn at its socket's point on the
+-- spine, turned with it (the same placement as Sprites:drawMutation, with
+-- the pivot pixel's centre on the socket pixel's centre).
+function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
+    local s = Sprites.SCALE
+    for _, mu in ipairs(list) do
+        local m = sprites.entities[mu.name]
+        if m and m.pivot then
+            local mf = sprites:frameAt(mu.name, mu.anim, t)
+            local quad = m.anims[mu.anim].quads[mf] or m.anims[mu.anim].quads[1]
+            for _, key in ipairs(m.sockets or {}) do
+                local pair = key:match("^(.*)_l$")
+                for side = 1, pair and 2 or 1 do
+                    local target, mirror = key, false
+                    if side == 2 then target, mirror = pair .. "_r", true end
+                    local sx, sy = sprites:socket(rig.art, anim, frame, target)
+                    if sx then
+                        local x, y, rot = fx.rigPoint(rig, sx + 0.5, sy + 0.5, flip)
+                        local mflip = (mirror and not flip) or (flip and not mirror) or false
+                        love.graphics.setColor(1, 1, 1, alpha)
+                        love.graphics.draw(m.image, quad, x, y, rot, mflip and -s or s, s,
+                            m.pivot[1] + 0.5, m.pivot[2] + 0.5)
+                    end
+                end
+            end
+        end
+    end
+end
 local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
 
 -- One enemy, by type and state. Flyers in the air turn to their heading.
@@ -1336,9 +1482,17 @@ local function drawShadows(state)
     local p = state.player
     if p and p.w and m ~= "title" and m ~= "gameover" and m ~= "draft" then
         local art = playerArt(state)
-        local anim, frame, flip = playerPose(t, art)
-        local bob, lean = fx.pose(p, t, 2)
-        sprites:draw(art, anim, frame, p.x + p.w / 2 + ox, p.y + p.h / 2 + oy + bob, flip, 0.3, lean)
+        if fx.rig and fx.rig.art == art then
+            love.graphics.push()
+            love.graphics.translate(ox, oy)
+            love.graphics.setColor(0, 0, 0, 0.3)
+            love.graphics.draw(fx.rig.mesh)          -- last frame's body: a frame late is invisible
+            love.graphics.pop()
+        else
+            local anim, frame, flip = playerPose(t, art)
+            local bob, lean = fx.pose(p, t, 2)
+            sprites:draw(art, anim, frame, p.x + p.w / 2 + ox, p.y + p.h / 2 + oy + bob, flip, 0.3, lean)
+        end
     end
     sprites.tint = nil
 end
@@ -1511,6 +1665,34 @@ local function drawPlayer(state)
 
     local art = playerArt(state)
     local anim, frame, flip = playerPose(t, art)
+    local rig = (fx.rig and fx.rig.art == art) and fx.rig or nil
+    if rig then
+        -- Swimming: the body, its wake and its mutations bent along the spine.
+        local under, over = mutationLayers(state)
+        if anim ~= "idle" and sprites:has(art, "flame") then
+            fx.fillRigMesh(rig, rig.wake, "flame", sprites:frameAt(art, "flame", t), flip)
+            love.graphics.setColor(1, 1, 1, alpha)
+            love.graphics.draw(rig.wake)
+        end
+        fx.drawRigMutations(rig, anim, frame, flip, under, t, alpha)
+        fx.fillRigMesh(rig, rig.mesh, anim, frame, flip)
+        love.graphics.setColor(1, 1, 1, alpha)
+        love.graphics.draw(rig.mesh)
+        local e = sprites.entities[art]
+        local mx, my = fx.rigPoint(rig, e.ax, e.ay, flip)
+        if state.gorgeReady then
+            local pulse = 0.5 + 0.5 * math.sin(t * 10)
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.4 * pulse)
+            love.graphics.setLineWidth(3)
+            love.graphics.circle("line", mx, my, 30 + 4 * pulse)
+            love.graphics.setLineWidth(1)
+        end
+        fx.drawRigMutations(rig, anim, frame, flip, over, t, alpha)
+        if (state.shields or 0) > 0 then
+            sprites:draw("deflector", "pulse", sprites:frameAt("deflector", "pulse", t), mx, my, false, 0.9)
+        end
+        return
+    end
     -- The whole creature hovers and leans into its swimming.
     local bob, lean = fx.pose(p, t, 2)
     love.graphics.push()
