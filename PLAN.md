@@ -248,6 +248,10 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - A dash can now carry the creature above its swimming zone, up to y 96, to bite into the formation.
   - Up there it can't swim higher, sinks back at 360 px/s, and can't be hit on the way down.
   - Ordinary swimming still stops at the zone top. Tests: 119.
+- [x] **No wall at all (2026-11-28, user request "the wall halfway to the enemy school seems to be back; fix it for all creatures"):**
+  - Every creature now swims freely from just under the HUD (y 96 x world scale) to the bottom of its home band, so it can swim into the school. Ramming still costs chitin.
+  - The sink-back and untouchable-while-sinking rule is removed.
+  - Dives aim at the creature's real height, so swimming high doesn't dodge them. Tests: 141.
 - [x] Tests: 117 headless. A render check covered the HUD, a mutation draft with evolution hints, a trophy draft and the summary.
 - [ ] Trophy icons (`icons_items`) and re-themed mutation icons: after the synergy research settles the pool. Until then, trophies show their partner mutation's icon or an amber tile.
 - [x] Art (agent, 2026-11-28): the five enemies redrawn as monstrous predatory fish, with contracts unchanged and no new colours.

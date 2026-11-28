@@ -69,16 +69,17 @@ return {
         t.eq(H.count(g, "player"), 2, "second shot after 0.26s")
     end,
 
-    ["the ship flies in 2D but stays in its zone"] = function(t)
+    ["the creature swims anywhere from under the HUD to its zone's floor"] = function(t)
         local g = H.started(1)
         H.calm(g)
+        g.aliens = {}                       -- it can reach the school now; keep it out of the way
         local p = g.player
         local y0 = p.y
         H.run(g, 0.25, { moveY = -1 })
         t.ok(p.y < y0, "moved up")
         H.run(g, 5, { moveX = -1, moveY = -1 })
         t.near(p.x, Game.ARENA_LEFT, 1e-9, "left wall")
-        t.near(p.y, Game.ZONE_TOP, 1e-9, "zone top")
+        t.near(p.y, Game.DASH_CEILING, 1e-9, "no wall halfway: up to just under the HUD")
         H.run(g, 5, { moveX = 1, moveY = 1 })
         t.near(p.x + p.w, Game.ARENA_RIGHT, 1e-9, "right wall")
         t.near(p.y + p.h, Game.ZONE_BOTTOM, 1e-9, "zone bottom")
@@ -376,7 +377,7 @@ return {
         t.eq(ghosts, 3)
     end,
 
-    ["a dash can carry the creature above its zone; it sinks back, untouchable"] = function(t)
+    ["the creature can swim and dash up into the school"] = function(t)
         local g = H.started(1)
         H.calm(g)
         g.aliens = {}
@@ -384,17 +385,15 @@ return {
         p.y = Game.ZONE_TOP
         g:update(DT, { moveY = -1, dash = true })
         H.run(g, Game.DASH_TIME)
-        t.near(p.y, Game.ZONE_TOP - Stats.BASE.dashDistance, 1, "the dash went above the zone")
+        t.near(p.y, Game.ZONE_TOP - Stats.BASE.dashDistance, 1, "the dash went above the home band")
         local y = p.y
-        H.run(g, 0.1, { moveY = -1 })
-        t.ok(p.y > y, "it cannot swim higher: it sinks back")
+        H.run(g, 0.2, { moveY = -1 })
+        t.ok(p.y < y, "and it keeps swimming up: no sinking back")
+        H.run(g, 3, { moveY = -1 })
+        t.near(p.y, Game.DASH_CEILING, 1e-9, "until just under the HUD")
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, 1, "untouchable on the way down")
-        H.run(g, 1.0)
-        t.near(p.y, Game.ZONE_TOP, 1e-9, "back at the top of its zone")
-        H.run(g, 0.2, { moveY = -1 })
-        t.near(p.y, Game.ZONE_TOP, 1e-9, "and ordinary swimming stops there again")
+        t.eq(g.shields, 0, "up there it can be hit like anywhere else")
     end,
 
     ["a dashing ship cannot be hit"] = function(t)
@@ -492,9 +491,6 @@ return {
                 local p = g.player
                 t.ok(p.x >= Game.ARENA_LEFT - 1e-9 and p.x + p.w <= Game.ARENA_RIGHT + 1e-9, "player off arena")
                 t.ok(p.y >= Game.DASH_CEILING - 1e-9 and p.y + p.h <= Game.ZONE_BOTTOM + 1e-9, "player out of bounds")
-                if p.y < Game.ZONE_TOP - 1e-9 and g.mode == "playing" then
-                    t.ok(p.dashTimer > 0 or p.dashSafe > 0, "above the zone but hittable")
-                end
                 t.ok(#g.pickups <= 160, "too many pickups")
                 for _, a in ipairs(g.aliens) do
                     -- Damage is fractional with upgrades, so any HP above zero is alive.

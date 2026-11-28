@@ -37,8 +37,8 @@ return {
         t.near(p.x - g.world.w / 2, fromCentre, 1e-9, "it keeps its place around the bottom centre")
         t.near(g.world.h - p.y, fromBottom, 1e-9)
         t.near(g.world.zoneTop, Game.ZONE_TOP * g.world.scale, 1e-9, "the swimming zone grew too")
-        H.run(g, 1.5, { moveY = -1 })
-        t.near(p.y, g.world.zoneTop, 1e-9, "and bounds the creature at the new top")
+        H.run(g, 3, { moveY = -1 })
+        t.near(p.y, g.world.ceiling, 1e-9, "and the creature can swim up to the new ceiling")
     end,
 
     ["a new run starts back in the shallows' world"] = function(t)

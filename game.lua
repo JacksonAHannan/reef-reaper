@@ -61,7 +61,10 @@ local ARENA_BOTTOM = Game.HEIGHT
 local PLAYER_W = 15
 local PLAYER_H = 24
 local PLAYER_SPAWN_Y = 620
--- The player flies freely inside this band (limits for the hitbox edges).
+-- The creature's home band: it starts here and the formation stays above
+-- ZONE_TOP. It can swim freely above the band, into the school, up to
+-- DASH_CEILING (user decision: no invisible wall), but never below
+-- ZONE_BOTTOM (limits for the hitbox edges).
 local ZONE_TOP = 400
 local ZONE_BOTTOM = 656
 
@@ -82,8 +85,7 @@ local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
 local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash
 local DASH_RECOVER_MULT = 0.65    -- move speed during that recovery
 local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
-local DASH_CEILING = 96           -- how high a dash can carry the creature (top edge, px)
-local DASH_RETURN = 360           -- px/second it sinks back into its zone afterwards
+local DASH_CEILING = 96           -- how high the creature can go (top edge, px), just under the HUD
 local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster than this
 -- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
 -- BURST_DAMAGE x stats.damage within stats.burstRadius. A gorge dash (primed
@@ -204,7 +206,7 @@ Game.DASH_TIME = DASH_TIME
 Game.DASH_EXIT_SPEED = DASH_EXIT_SPEED
 Game.DASH_RECOVER_TIME, Game.DASH_RECOVER_MULT = DASH_RECOVER_TIME, DASH_RECOVER_MULT
 Game.DASH_BUFFER = DASH_BUFFER
-Game.DASH_CEILING, Game.DASH_RETURN = DASH_CEILING, DASH_RETURN
+Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
 Game.RESCUE_WINDOW = RESCUE_WINDOW
@@ -770,9 +772,6 @@ local function movePlayer(state, dt, input)
   local p = state.player
   local W = state.world
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
-  -- Only a dash can take the creature above its zone; ordinary swimming
-  -- stops at ZONE_TOP.
-  local mayRise = p.dashTimer > 0 or p.y < W.zoneTop
   if p.dashTimer > 0 then
     local u0 = 1 - p.dashTimer / DASH_TIME
     p.dashTimer = math.max(0, p.dashTimer - dt)
@@ -796,21 +795,15 @@ local function movePlayer(state, dt, input)
       speed = speed * DASH_RECOVER_MULT
       p.recover = math.max(0, p.recover - dt)
     end
-    -- A dash can carry the creature above its swimming zone. Up there it
-    -- can't swim higher, sinks back at DASH_RETURN, and can't be hit on the
-    -- way down (a strike-and-retreat).
-    local above = p.y < W.zoneTop
     p.x = p.x + mx * speed * dt
-    p.y = p.y + (above and math.max(0, my) or my) * speed * dt
-    if above then
-      if p.y < W.zoneTop then p.y = math.min(W.zoneTop, p.y + DASH_RETURN * dt) end
-      p.dashSafe = math.max(p.dashSafe, 2 * dt)
-    end
+    p.y = p.y + my * speed * dt
     p.bank = mx
   end
   if mx ~= 0 or my ~= 0 then p.lastDirX, p.lastDirY = mx, my end
+  -- Anywhere from just under the HUD to the bottom of the home band: up into
+  -- the school if it dares.
   p.x = clamp(p.x, W.left, W.right - p.w)
-  p.y = clamp(p.y, mayRise and W.ceiling or W.zoneTop, W.zoneBottom - p.h)
+  p.y = clamp(p.y, W.ceiling, W.zoneBottom - p.h)
 end
 
 -- Eat pickup i: meat is growth; a chitin shard restores a layer (or is
@@ -908,7 +901,7 @@ end
 -- strings out in a line behind it.
 local function startDive(state, e)
   local t = ENEMY_TYPES[e.type]
-  local px = playerCenter(state)
+  local px, py = playerCenter(state)
   local side = (px < e.cx) and -1 or 1
   e.state = "diving"
   e.shot = false
@@ -919,7 +912,7 @@ local function startDive(state, e)
     e.wps = {
       { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
       { e.cx + side * 110, e.cy + 150 },
-      { px, state.world.zoneTop + 50, track = true },  -- toward the ship
+      { px, math.max(py, e.cy + 80), track = true },  -- toward the creature, at its height
       { px + side * 90, state.world.h + 60 },          -- and out the bottom
     }
     e.diveWps = copyWaypoints(e.wps)
@@ -1016,8 +1009,8 @@ local function updateEnemy(state, e, dt)
     if outBottom and e.type == "diver" and e.form >= 2 and not e.looped then
       -- Adult lancers loop back for one more pass, up through the zone.
       e.looped = true
-      local px = playerCenter(state)
-      e.wps, e.wp = { { px, state.world.zoneTop - 40, track = true }, { px, -60 } }, 1
+      local px, py = playerCenter(state)
+      e.wps, e.wp = { { px, py, track = true }, { px, -60 } }, 1
       e.vx, e.vy = 0, -e.speed
     elseif outBottom or (e.looped and e.cy < -50) then
       -- Out of the water: re-enter from the top and fly home.
