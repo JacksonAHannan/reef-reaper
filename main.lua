@@ -1075,6 +1075,23 @@ function fx.enemyPose(a, t)
     return n, an, f, x, y, fl, r, w
 end
 
+-- The art for an enemy's form: <type>_elder for form 3, <type>_adult for form
+-- 2, falling back (elder, then adult, then the base). Returns the entity name
+-- and whether the base art is standing in for a form (then it is tinted).
+fx.formNames = {}
+function fx.formArt(a)
+    local kind, form = a.type, a.form or 1
+    local names = fx.formNames[kind]
+    if not names then
+        names = { kind, kind .. "_adult", kind .. "_elder" }
+        fx.formNames[kind] = names
+    end
+    for f = math.min(form, 3), 2, -1 do
+        if sprites.entities[names[f]] then return names[f], false end
+    end
+    return kind, form > 1
+end
+
 function fx.poseOf(a, t)
     local s = a.state
     if s == "queued" then return nil end
@@ -1083,7 +1100,8 @@ function fx.poseOf(a, t)
         return "warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy, false, 0, true
     end
     local kind = a.type
-    local e = sprites.entities[kind]
+    local name = fx.formArt(a)                       -- the adult or elder art, when drawn
+    local e = sprites.entities[name]
     local up = e and e.faces == "up"
     local st = fx.swim[a]
     local tt = t + (st and st.phase or 0)            -- schools pulse out of step
@@ -1094,36 +1112,36 @@ function fx.poseOf(a, t)
     local cx, cy = a.cx, a.cy + bob
     if kind == "mothership" then
         if up then
-            return kind, "fly", sprites:frameAt(kind, "fly", tt), cx, cy, false, (a.vx > 0) and math.pi / 2 or -math.pi / 2
+            return name, "fly", sprites:frameAt(name, "fly", tt), cx, cy, false, (a.vx > 0) and math.pi / 2 or -math.pi / 2
         end
         -- The old art faces left; mirror it when crossing to the right.
-        return kind, "fly", sprites:frameAt(kind, "fly", t), cx, cy, a.vx > 0, 0
+        return name, "fly", sprites:frameAt(name, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp)))]
-        return kind, anim, sprites:frameAt(kind, anim, tt), cx, cy, false, lean
+        return name, anim, sprites:frameAt(name, anim, tt), cx, cy, false, lean
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
-            return kind, "charge", sprites:frameAt(kind, "charge", el), cx, cy, false, lean
+            return name, "charge", sprites:frameAt(name, "charge", el), cx, cy, false, lean
         elseif a.recoil then
-            return kind, "recoil", sprites:frameAt(kind, "recoil", 0.24 - a.recoil), cx, cy, false, lean
+            return name, "recoil", sprites:frameAt(name, "recoil", 0.24 - a.recoil), cx, cy, false, lean
         end
-        return kind, "idle", sprites:frameAt(kind, "idle", tt), cx, cy, false, lean
+        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
     elseif FLIGHT_STATES[s] then
         if up then
             -- Swimming free: the art turns to its heading, crown first.
-            return kind, "flight", sprites:frameAt(kind, "flight", tt), a.cx, a.cy, false,
+            return name, "flight", sprites:frameAt(name, "flight", tt), a.cx, a.cy, false,
                 math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2
         end
         -- Older art: one of its drawn headings, no bob.
         local frame, rot = Sprites.heading(a.vx, a.vy)
-        return kind, "flight", frame, a.cx, a.cy, false, rot
+        return name, "flight", frame, a.cx, a.cy, false, rot
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
-        return kind, "windup", sprites:frameAt(kind, "windup", el), cx, cy, false, lean
+        return name, "windup", sprites:frameAt(name, "windup", el), cx, cy, false, lean
     end
-    return kind, "idle", sprites:frameAt(kind, "idle", tt), cx, cy, false, lean
+    return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
 end
 
 -- The enemy's body, offset (for its seabed shadow) and faded by alpha.
@@ -1355,8 +1373,7 @@ local function drawAliens(state)
     fx.tentBegin()
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" and a.state ~= "warping" and sprites.entities[a.type]
-            and sprites.entities[a.type].tentacles then
+        if a.state ~= "queued" and a.state ~= "warping" and sprites.entities[fx.formArt(a)].tentacles then
             local tents, defs = fx.updateTentacles(a, t, dt)
             if tents then fx.drawTentacles(tents, defs) end
         end
@@ -1367,7 +1384,8 @@ local function drawAliens(state)
     for i = 1, #aliens do
         local a = aliens[i]
         if a.state ~= "queued" then
-            sprites.tint = fx.FORM_TINT[a.form or 1]
+            local _, tinted = fx.formArt(a)
+            sprites.tint = tinted and fx.FORM_TINT[a.form] or nil
             drawEnemy(a, t)
             local f = fx.hitFlash[a]
             if f and f > 0 then
