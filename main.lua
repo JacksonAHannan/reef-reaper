@@ -55,6 +55,7 @@ local GHOST_LIFE, GHOST_ALPHA = 0.18, 0.45
 local trailTimer = 0 -- seconds until the next bubble along a dash
 local playerPose     -- (t, art) -> anim, frame, flip of the creature's body; set below
 local playerArt      -- (state) -> the creature's sprite entity; set below
+local toast          -- { text, color, t0 }: a short line after a pick or a molt
 local comboPop = 0   -- 1 -> 0 after the combo multiplier rises, for a HUD pop
 local bankDir, bankTime = 0, 0
 local fonts = {}
@@ -181,6 +182,15 @@ local GLOW = { hex("#80E0A2"), hex("#9D7FF2") }
 local bgCanvas
 local flakes = {}
 local depthShown = 1     -- glides toward the run's current depth
+
+-- The camera pull-back (Stage B). The simulation's world grows at each molt
+-- (game.world.scale); the world is drawn into a canvas at its full size and
+-- shrunk onto the screen by viewScale, which glides toward the world's scale,
+-- anchored at the bottom centre. Linear filtering keeps the shrunk pixel art
+-- from shimmering. At scale 1 the world is drawn straight to the screen.
+local viewScale = 1
+local worldCanvas
+local FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } }   -- adults redden, elders darken
 
 local function buildFlakes()
     local rnd = lcg(20261128)
@@ -654,6 +664,14 @@ local function handleEvent(e)
     elseif kind == "gorge" then
         playSound("bombready")
         spawnParticles(x, y, 16, CORAL, 140, 3, -40)
+    elseif kind == "molt" then
+        local name = (e.form == 3) and "LEVIATHAN" or "ADULT"
+        toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
+        playSound("wave")
+        flash = math.max(flash, 0.2)
+        spawnParticles(x, y, 40, MINT, 300, 3)
+        spawnParticles(x, y, 24, IVORY, 220, 2)
+        rumble(0.7, 0.9, 0.35)
     elseif kind == "bombready" then
         playSound("bombready")
     elseif kind == "dash" then
@@ -746,7 +764,7 @@ local function drawEnemy(a, t)
         sprites:draw("plated", anim, sprites:frameAt("plated", anim, t), a.cx, a.cy)
     elseif kind == "sniper" then
         if a.charge then
-            local el = Game.SNIPER_CHARGE - a.charge
+            local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
             sprites:draw("sniper", "charge", sprites:frameAt("sniper", "charge", el), a.cx, a.cy)
         elseif a.recoil then
             sprites:draw("sniper", "recoil", sprites:frameAt("sniper", "recoil", 0.24 - a.recoil), a.cx, a.cy)
@@ -774,7 +792,9 @@ local function drawAliens(state)
         local a = aliens[i]
         if a.state ~= "queued" then
             if sprites then
+                sprites.tint = FORM_TINT[a.form or 1]
                 drawEnemy(a, t)
+                sprites.tint = nil
             else
                 local c = SHAPE_COLOR[a.type] or CORAL
                 love.graphics.setColor(c[1], c[2], c[3], a.state == "warping" and 0.4 or 1)
@@ -794,17 +814,23 @@ local function drawTelegraphs(state)
             local len = math.sqrt(dx * dx + dy * dy)
             if len > 1 then
                 dx, dy = dx / len, dy / len
-                local k = 1 - a.charge / Game.SNIPER_CHARGE
+                local k = 1 - a.charge / (a.chargeTotal or Game.SNIPER_CHARGE)
                 local alpha = 0.3 + 0.6 * k
-                if sprites then
-                    local rot = math.atan2(-dx, dy)         -- the tile's long axis points south
-                    local frame = sprites:frameAt("sniper_telegraph", "pulse", t)
-                    for d = 30, 1150, 12 do
-                        sprites:draw("sniper_telegraph", "pulse", frame, a.cx + dx * d, a.cy + dy * d, false, alpha, rot)
+                -- An elder's fan draws all three lines.
+                local angles = a.fan and { 0, -math.rad(12), math.rad(12) } or { 0 }
+                for _, ang in ipairs(angles) do
+                    local c, sn = math.cos(ang), math.sin(ang)
+                    local ux, uy = dx * c - dy * sn, dx * sn + dy * c
+                    if sprites then
+                        local rot = math.atan2(-ux, uy)     -- the tile's long axis points south
+                        local frame = sprites:frameAt("sniper_telegraph", "pulse", t)
+                        for d = 30, 1150, 12 do
+                            sprites:draw("sniper_telegraph", "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
+                        end
+                    else
+                        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)
+                        love.graphics.line(a.cx, a.cy, a.cx + ux * 1150, a.cy + uy * 1150)
                     end
-                else
-                    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)
-                    love.graphics.line(a.cx, a.cy, a.cx + dx * 1150, a.cy + dy * 1150)
                 end
             end
         end
@@ -835,8 +861,13 @@ local function drawPickups(state)
             elseif sprites then
                 sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", "deflector_charge"), k.cx, k.cy, false, 0.8 + 0.2 * pulse)
             end
+        elseif sprites and k.src and sprites:has("meat_chunks", k.src) then
+            -- A chunk of the fish it came from: each piece keeps one of its
+            -- type's variants, and only drifts (no tumbling).
+            local n = #sprites.entities.meat_chunks.anims[k.src].quads
+            sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx, k.cy)
         elseif sprites and sprites:has("meat", "tumble") then
-            sprites:draw("meat", "tumble", sprites:frameAt("meat", "tumble", t + k.phase), k.cx, k.cy)
+            sprites:draw("meat", "tumble", 1, k.cx, k.cy)
         elseif sprites then
             sprites:draw("scrap", "spin", sprites:frameAt("scrap", "spin", t + k.phase), k.cx, k.cy)
         else
@@ -1439,7 +1470,6 @@ local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AM
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0,
     navX = 0, navY = 0, navTimer = 0 }
-local toast            -- { text, color, t0 } shown briefly after a pick
 
 local function cardX(i)
     local total = 3 * CARD_W + 2 * CARD_GAP
@@ -1732,9 +1762,27 @@ local function drawToast()
 end
 
 -- The rescue window: coral tint, a shrinking timer ring and a key prompt.
+local function cameraActive(state)
+    return (state.world and state.world.scale > 1) or viewScale > 1.0005
+end
+
+-- Where the world canvas sits on screen: shrunk by viewScale around the
+-- bottom centre.
+local function cameraOrigin(state)
+    local W = state.world
+    return VIEW_W / 2 - W.w / 2 / viewScale, VIEW_H - W.h / viewScale
+end
+
+-- A world point on screen.
+local function toScreen(state, x, y)
+    if not cameraActive(state) then return x, y end
+    local ox, oy = cameraOrigin(state)
+    return ox + x / viewScale, oy + y / viewScale
+end
+
 local function drawRescue(state)
     local p = state.player
-    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local cx, cy = toScreen(state, p.x + p.w / 2, p.y + p.h / 2)
     local k = math.max(0, (state.rescueTimer or 0) / Game.RESCUE_WINDOW)
 
     love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.12)
@@ -1754,14 +1802,9 @@ local function drawRescue(state)
     end
 end
 
-local function drawPlayfield(state)
-    if bgCanvas then
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(bgCanvas, 0, 0, 0, ART_SCALE, ART_SCALE)
-    else
-        love.graphics.setColor(BG[1], BG[2], BG[3], 1)
-        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
-    end
+-- Everything that lives in the world: drawn straight to the screen at scale
+-- 1, or into the world canvas when the camera has pulled back.
+local function drawWorld(state)
     drawTelegraphs(state)
     drawPickups(state)
     drawAliens(state)
@@ -1774,10 +1817,47 @@ local function drawPlayfield(state)
         drawGhosts(state)
         drawPlayer(state)
     end
-    if state.mode == "playing" then drawToast() end
-
     if sprites then drawEffects() end
     drawParticles()
+end
+
+-- Draw the world into its canvas (before the screen transform is set).
+local function renderWorld(state)
+    if not (state and cameraActive(state)) then return end
+    local W = state.world
+    local cw, ch = math.ceil(W.w), math.ceil(W.h)
+    if not worldCanvas or worldCanvas:getWidth() ~= cw or worldCanvas:getHeight() ~= ch then
+        worldCanvas = love.graphics.newCanvas(cw, ch)
+        worldCanvas:setFilter("linear", "linear")
+    end
+    local previous = love.graphics.getCanvas()
+    love.graphics.push("all")
+    love.graphics.origin()
+    love.graphics.setCanvas(worldCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+    drawWorld(state)
+    love.graphics.pop()
+    love.graphics.setCanvas(previous)
+end
+
+local function drawPlayfield(state)
+    if bgCanvas then
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(bgCanvas, 0, 0, 0, ART_SCALE, ART_SCALE)
+    else
+        love.graphics.setColor(BG[1], BG[2], BG[3], 1)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
+    if cameraActive(state) and worldCanvas then
+        local ox, oy = cameraOrigin(state)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.setBlendMode("alpha", "premultiplied")
+        love.graphics.draw(worldCanvas, ox, oy, 0, 1 / viewScale, 1 / viewScale)
+        love.graphics.setBlendMode("alpha")
+    else
+        drawWorld(state)
+    end
+    if state.mode == "playing" then drawToast() end
 
     if flash > 0 then
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], flash)
@@ -1856,6 +1936,11 @@ function love.update(dt)
     updateGhosts(fxDt)
 
     if not game then return end
+
+    -- The camera glides toward the world's scale (a molt pulls it back).
+    local targetScale = (game.mode == "title") and 1 or ((game.world and game.world.scale) or 1)
+    viewScale = viewScale + (targetScale - viewScale) * math.min(1, dt * 1.6)
+    if math.abs(viewScale - targetScale) < 0.0005 then viewScale = targetScale end
 
     -- The water descends with the run (the title stays in the shallows).
     local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
@@ -1945,6 +2030,7 @@ end
 
 function love.draw()
     renderBackground()
+    if game then renderWorld(game) end
     local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
     local scale = math.min(winW / VIEW_W, winH / VIEW_H)
     local offX = math.floor((winW - VIEW_W * scale) / 2)

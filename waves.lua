@@ -60,15 +60,47 @@ function Waves.sector(n)
     return math.min(#Waves.SECTORS, math.floor((math.max(1, n) - 1) / 4) + 1)
 end
 
+-- World scale per depth: the creature molts at each new depth and the camera
+-- pulls back, so the arena is this much larger in world units (entities keep
+-- their size). A 1.2x wider and taller world holds about 1.44x the fish.
+Waves.WORLD_SCALE = { 1, 1.2, 1.44 }
+
+function Waves.scale(n)
+    return Waves.WORLD_SCALE[Waves.sector(n)]
+end
+
+-- Stretch a layout k times wider and taller by sampling its rows and
+-- columns, so a deeper wave fills the larger arena with the same mix.
+local function widen(layout, k)
+    if k == 1 then return layout end
+    local rows = #layout
+    local newRows = math.floor(rows * k + 0.5)
+    local out = {}
+    for r = 1, newRows do
+        local src = layout[math.min(rows, math.floor((r - 0.5) / newRows * rows) + 1)]
+        local cols = #src
+        local newCols = math.floor(cols * k + 0.5)
+        local line = {}
+        for c = 1, newCols do
+            local i = math.min(cols, math.floor((c - 0.5) / newCols * cols) + 1)
+            line[c] = src:sub(i, i)
+        end
+        out[r] = table.concat(line)
+    end
+    return out
+end
+
 -- Build wave n: copies the table entry (past wave 12, the last entry with a
 -- growing budget and shrinking intervals) and lays out the slots. Slot x0 is
 -- relative to the formation's centre line; y0 is relative to the back row.
 function Waves.build(n)
     local src = TABLE[math.min(n, #TABLE)]
     local extra = math.max(0, n - #TABLE)
+    local k = Waves.scale(n)
     local spec = {
         wave = n,
-        budget = src.budget + extra * 12,
+        scale = k,
+        budget = math.floor((src.budget + extra * 12) * k * k + 0.5),
         dive = src.dive * 0.95 ^ extra,
         fire = src.fire * 0.95 ^ extra,
         snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
@@ -78,7 +110,7 @@ function Waves.build(n)
         speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
         slots = {},
     }
-    for row, line in ipairs(src.layout) do
+    for row, line in ipairs(widen(src.layout, k)) do
         local cols = #line
         for col = 1, cols do
             local kind = LETTER[line:sub(col, col)]

@@ -62,8 +62,10 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 
 ```
 Hangar ─► waves 1-4 ─► Boss ─► waves 5-8 ─► Boss ─► waves 9-12 ─► Boss ─► Win
-            after each fight: catch scrap → draft 1 of 3 (R = reroll) + buy shield layers
-            death or win → Cores (progress + leftover scrap) → Hangar
+            during a fight: eat meat → levels bank up; dash bites, the Jaw
+            after each fight: one mutation pick per banked level (R = reroll, 3 a run),
+                              a trophy every 2nd wave; a molt at each new depth
+            death or win → Cores (progress) → Hangar
 ```
 
 ## Systems
@@ -252,6 +254,14 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - The fish: gnasher (drone), lancer (diver), bonehelm (plated, its plates breaking away to raw flesh), lanternmaw (sniper; the lure lights for the telegraph) and gulper (mothership, its belly stuffed with meat).
   - Also: `inner_jaw` (strike/snap) and `jaw_tether`; `meat` (tumble) and `chitin_shard` (pulse); the `meat`, `chitin` and `jaw` HUD icons. `--check`: 64 entities.
   - The Jaw head is drawn 9 art px lower so the bite lands on the strike point.
+- [x] The Jaw eats meat (2026-11-28, user request): every piece it touches on the way, and every piece within its strike radius (including what its own kills dropped). Meat remembers the fish it came from (`src`). Tests: 131.
+- [ ] Art (agent, running): `meat_chunks`, static torn pieces of each enemy type (3 variants each, no tumbling; the code is ready). Then the four player creatures redrawn as dark, eldritch, predatory animals instead of ship shapes: Spitfin, Harpoon Eel, Glass Medusa, Deepshell. Swimming animation, re-placed sockets, no engine flame.
+- [ ] Art (agent, queued after that, 2026-11-28 user request): a standard dark blood-and-bone UI kit, documented as a "UI standard" in art/STYLE.md.
+  - `ui_panel`, `ui_button` (normal/focus/disabled), restyled `card_frames` (plus trophy and evolution frames), `ui_focus`, `ui_bar` and `ui_pips`.
+  - Text: a `logo` sprite, plus pixel fonts (`font_pixel`, `font_pixel_small` with lower case, `font_pixel_large`).
+  - Icons: re-themed `icons_upgrades`, a new `icons_items` for the 8 trophies, restyled `icons_evolutions`.
+  - Menu screens: `bg_title` (a blood-covered reef with mutated creatures; deterministic generator) and optional `bg_menu`.
+  - Then wire it all in: menus drawn with the kit instead of rounded rectangles and default vector fonts.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
@@ -268,10 +278,26 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Avoid on the playfield: CRT, bloom, chromatic aberration, foil shines (they hurt bullet readability).
 - [ ] Playtest: level pacing (about 2 levels in wave 1), trophy cadence, dash-bite strength.
 
-**Stage B (growth; needs new art):**
-- [ ] A world-scale system: the arena, speeds and formation spacing scale per form; the camera pulls back 1.5x per molt. Non-integer pixel scales need sharp-bilinear rendering.
-- [ ] Adult and elder versions of each enemy; hatchling, adult and leviathan forms of the creature with sockets.
-- [ ] Wider formations and bigger budgets per depth.
+**Stage B (growth and enemy scaling; started 2026-11-28):**
+- [x] World scale per depth (`Waves.WORLD_SCALE` 1, 1.2, 1.44).
+  - The arena, swimming zone, formation, entry paths and bounds scale.
+  - Creatures and shots keep their world size, so on screen everything shrinks about 17% per molt and about 1.44x the fish fit.
+  - At a molt the creature and sinking meat shift to keep their screen place, and a "molt" event fires.
+- [x] Camera pull-back:
+  - The world is drawn into a canvas at full size and shrunk onto the screen with linear filtering, anchored at the bottom centre. At scale 1 it's drawn directly, unchanged.
+  - `viewScale` glides to the new scale over about 1.5 s, with a "MOLT: ADULT/LEVIATHAN FORM" moment.
+- [x] Formations widen and gain rows with the depth (layouts resampled); budgets scale by the area: wave 5 is 101, wave 9 is 216, wave 12 is 249 (126 in formation at once).
+- [x] Adult and elder forms (form = depth): 1.5x and 2x health, plus one trick each, from `research/enemy-design.md`:
+  - gnasher: adults dive as a mirrored pair of schools; elders send three.
+  - lancer: adults loop back up through the zone for a second pass; elders also drop a 3-pellet wake.
+  - bonehelm: adults fire a 3-pellet fan; elders die in a ring of 6 slow shards.
+  - lanternmaw: adults fire a second bolt 0.2 s later; elders a 3-bolt fan after a 1.0 s warning, with all three lines drawn.
+- [x] Until their art exists, adults are tinted redder and elders darker.
+- [x] Tests: 141, including a new `test_growth.lua` covering the molt, the world, health per form and every trick. Renders: the molt, Twilight, the Abyss and the rescue ring under the camera, all with no undeclared globals.
+- [x] Measured at wave 12 (Abyss, 126 enemies), 40 simulated seconds: mean sim tick 0.02-0.05 ms, p99 at most 0.44 ms, against an 8.3 ms step. One 6.4 ms first-run spike (likely JIT warm-up or GC). Drawing cost not measured.
+- [ ] Art: adult and elder versions of the five enemies, and the creatures' adult and leviathan forms (with sockets).
+- [ ] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm).
+- [ ] Playtest: whether the Abyss density (249 per wave, unlimited schools) is a fun bullet hell or a wall; mid-tween readability of the shrinking art.
 
 ### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)
 Each creature has one core mechanic that the shared upgrades build on. Pools are tag-gated so no creature is offered cards that do nothing for it.

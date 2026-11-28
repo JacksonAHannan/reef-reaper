@@ -221,6 +221,29 @@ return {
         t.eq(g.run.bites, eaten, "every devoured fish counts as a bite")
     end,
 
+    ["the Jaw eats the meat along its path and around its strike"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.fireCooldown = math.huge
+        g.aliens = {}
+        local p = g.player
+        local cx = p.x + p.w / 2
+        local function piece(x, y) return { kind = "meat", cx = x, cy = y, vx = 0, vy = 0, t = 0, phase = 0, src = "drone" } end
+        local onPath = piece(cx, p.y - 150)
+        local aside = piece(cx + 200, p.y - 150)
+        -- Nothing to hit, so it strikes at the end of its reach.
+        local strikeY = p.y - Game.JAW_RANGE
+        local nearStrike = piece(cx + 60, strikeY + 20)
+        g.pickups = { onPath, aside, nearStrike }
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        H.run(g, 0.5)
+        t.ok(not H.contains(g.pickups, onPath), "the meat in its path is eaten")
+        t.ok(not H.contains(g.pickups, nearStrike), "and the meat around the strike")
+        t.ok(H.contains(g.pickups, aside), "but not meat elsewhere")
+        t.eq(g.meat, 2)
+    end,
+
     ["one Jaw at a time"] = function(t)
         local g = H.started(1)
         H.calm(g)

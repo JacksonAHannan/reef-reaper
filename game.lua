@@ -167,6 +167,37 @@ local ENEMY_TYPES = {
   mothership = { hp = 4, w = 66, h = 24, score = 300, meat = 8, shieldChance = 0.4 },
 }
 
+-- Growth (Stage B). At each new depth the creature molts, the camera pulls
+-- back and the world grows by Waves.WORLD_SCALE: the arena, the swimming
+-- zone and the formation scale, while every creature and shot keeps its size
+-- in world units. So on screen everything gets smaller and far more fish fit.
+-- Enemies come back as adult and then elder forms (form = depth): tougher,
+-- with one new trick each.
+local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult, elder
+local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
+local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
+local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
+local PLATED_FAN = math.rad(15)           -- adult bonehelms fire a 3-pellet fan
+local WAKE_EVERY, WAKE_PELLETS, WAKE_SPEED = 0.3, 3, 140   -- elder lancers' pellet wake
+local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
+
+-- The world's bounds at a scale (1 = the screen).
+local function makeWorld(scale)
+  return {
+    scale = scale, w = Game.WIDTH * scale, h = Game.HEIGHT * scale,
+    left = ARENA_LEFT * scale, right = ARENA_RIGHT * scale,
+    top = ARENA_TOP * scale, bottom = ARENA_BOTTOM * scale,
+    zoneTop = ZONE_TOP * scale, zoneBottom = ZONE_BOTTOM * scale,
+    ceiling = DASH_CEILING * scale,
+    formationX = FORMATION_X * scale, formationTop = Waves.TOP * scale,
+    motherY = MOTHER_Y * scale,
+  }
+end
+Game.makeWorld = makeWorld
+Game.FORM_HP = FORM_HP
+Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
+Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
+
 Game.ARENA_LEFT, Game.ARENA_RIGHT = ARENA_LEFT, ARENA_RIGHT
 Game.ZONE_TOP, Game.ZONE_BOTTOM = ZONE_TOP, ZONE_BOTTOM
 Game.DASH_TIME = DASH_TIME
@@ -259,20 +290,21 @@ end
 -- ---------------------------------------------------------------------------
 local function slotPos(state, slot)
   local f = state.formation
-  return f.cx + slot.x0 * f.k, Waves.TOP + slot.y0 * (1 + (f.k - 1) * 0.5)
+  return f.cx + slot.x0 * f.k, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
 end
 
 local function updateFormation(state, dt)
   local f = state.formation
   f.t = f.t + dt
-  f.cx = FORMATION_X + SWAY * math.sin(f.t * SWAY_RATE)
+  f.cx = state.world.formationX + SWAY * math.sin(f.t * SWAY_RATE)
   f.k = 1 + BREATHE * math.sin(f.t * BREATHE_RATE)
 end
 
 local function newEnemy(state, kind, slot)
   local t = ENEMY_TYPES[kind]
-  local e = { type = kind, hp = t.hp, w = t.w, h = t.h, slot = slot,
-              state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
+  local form = Waves.sector(state.wave)
+  local e = { type = kind, hp = t.hp * FORM_HP[form], w = t.w, h = t.h, slot = slot,
+              form = form, state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
   place(e)
   if slot then slot.occupant = e end
   state.aliens[#state.aliens + 1] = e
@@ -302,7 +334,23 @@ local function spawnWave(state, instant)
   for i, s in ipairs(spec.slots) do
     state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type }
   end
-  state.formation = { t = 0, cx = FORMATION_X, k = 1 }
+  -- A new depth: the world grows. The creature and any sinking meat shift so
+  -- they keep their place on screen (the camera pulls back around the
+  -- bottom centre), and the creature molts.
+  local old = state.world
+  if old.scale ~= spec.scale then
+    state.world = makeWorld(spec.scale)
+    if not instant then
+      local dx, dy = (state.world.w - old.w) / 2, state.world.h - old.h
+      local p = state.player
+      p.x, p.y = p.x + dx, p.y + dy
+      for _, k in ipairs(state.pickups) do k.cx, k.cy = k.cx + dx, k.cy + dy end
+      if spec.scale > old.scale then
+        emit(state, "molt", p.x + p.w / 2, p.y + p.h / 2, { form = Waves.sector(state.wave), scale = spec.scale })
+      end
+    end
+  end
+  state.formation = { t = 0, cx = state.world.formationX, k = 1 }
   state.waveTime = 0
   state.budgetLeft = spec.budget - #state.slots
   state.diveTimer = spec.dive
@@ -449,6 +497,13 @@ local function fireSporeRing(state, n)
   emit(state, "sporering", cx, cy)
 end
 
+-- (tx, ty) turned by ang radians around (x, y).
+local function rotateAim(x, y, tx, ty, ang)
+  local dx, dy = tx - x, ty - y
+  local c, s = math.cos(ang), math.sin(ang)
+  return x + dx * c - dy * s, y + dx * s + dy * c
+end
+
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
 local function fireAlien(state, x, y, tx, ty, speed, kind)
   local dx, dy = 0, 1
@@ -493,11 +548,12 @@ local function addBombCharge(state, amount)
   if state.bombCharges >= max then state.bombCharge = 0 end
 end
 
-local function spawnPickup(state, kind, x, y)
+-- src is the enemy type a piece of meat was torn from (its art shows it).
+local function spawnPickup(state, kind, x, y, src)
   if #state.pickups >= MAX_PICKUPS then return end
   local rng = state.rng
   state.pickups[#state.pickups + 1] = {
-    kind = kind, cx = x, cy = y,
+    kind = kind, cx = x, cy = y, src = src,
     vx = (rng:random() * 2 - 1) * 70, vy = -50 - rng:random() * 50,   -- pop, then sink
     t = 0, phase = rng:random() * 6.2831853,
   }
@@ -527,9 +583,18 @@ local function killAlien(state, index, bite)
   addBombCharge(state, mult / state.stats.bombKills)
 
   local n = math.floor((t.meat or 0) * mult * (bite and DASH_MEAT_MULT or 1) + 0.5)
-  for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy) end
+  for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
   if t.shieldChance and state.rng:random() < t.shieldChance then
     spawnPickup(state, "shield", a.cx, a.cy)
+  end
+
+  -- Elder bonehelms die in a ring of slow bone shards.
+  if a.type == "plated" and (a.form or 1) >= 3 then
+    for i = 0, DEATH_RING - 1 do
+      local ang = i / DEATH_RING * 2 * math.pi
+      fireAlien(state, a.cx + math.sin(ang) * 20, a.cy + math.cos(ang) * 20,
+        a.cx + math.sin(ang) * 100, a.cy + math.cos(ang) * 100, DEATH_RING_SPEED)
+    end
   end
 
   -- Spore Pod: every Nth kill bursts a ring of globs.
@@ -703,10 +768,11 @@ end
 
 local function movePlayer(state, dt, input)
   local p = state.player
+  local W = state.world
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
   -- Only a dash can take the creature above its zone; ordinary swimming
   -- stops at ZONE_TOP.
-  local mayRise = p.dashTimer > 0 or p.y < ZONE_TOP
+  local mayRise = p.dashTimer > 0 or p.y < W.zoneTop
   if p.dashTimer > 0 then
     local u0 = 1 - p.dashTimer / DASH_TIME
     p.dashTimer = math.max(0, p.dashTimer - dt)
@@ -733,18 +799,34 @@ local function movePlayer(state, dt, input)
     -- A dash can carry the creature above its swimming zone. Up there it
     -- can't swim higher, sinks back at DASH_RETURN, and can't be hit on the
     -- way down (a strike-and-retreat).
-    local above = p.y < ZONE_TOP
+    local above = p.y < W.zoneTop
     p.x = p.x + mx * speed * dt
     p.y = p.y + (above and math.max(0, my) or my) * speed * dt
     if above then
-      if p.y < ZONE_TOP then p.y = math.min(ZONE_TOP, p.y + DASH_RETURN * dt) end
+      if p.y < W.zoneTop then p.y = math.min(W.zoneTop, p.y + DASH_RETURN * dt) end
       p.dashSafe = math.max(p.dashSafe, 2 * dt)
     end
     p.bank = mx
   end
   if mx ~= 0 or my ~= 0 then p.lastDirX, p.lastDirY = mx, my end
-  p.x = clamp(p.x, ARENA_LEFT, ARENA_RIGHT - p.w)
-  p.y = clamp(p.y, mayRise and DASH_CEILING or ZONE_TOP, ZONE_BOTTOM - p.h)
+  p.x = clamp(p.x, W.left, W.right - p.w)
+  p.y = clamp(p.y, mayRise and W.ceiling or W.zoneTop, W.zoneBottom - p.h)
+end
+
+-- Eat pickup i: meat is growth; a chitin shard restores a layer (or is
+-- eaten as meat when every layer is whole).
+local function eatPickup(state, i)
+  local k = table.remove(state.pickups, i)
+  if k.kind == "shield" then
+    if state.shields < state.stats.shieldMax then
+      state.shields = state.shields + 1
+      emit(state, "shieldup", k.cx, k.cy, { shields = state.shields })
+    else
+      emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
+    end
+  else
+    emit(state, "pickup", k.cx, k.cy, { kind = "meat", meat = gainMeat(state, 1), src = k.src })
+  end
 end
 
 -- Pickups sink like debris in water; swimming through one eats it. With Lure
@@ -772,18 +854,8 @@ local function updatePickups(state, dt)
       d2 = dx * dx + dy * dy
     end
     if d2 <= r2 then
-      table.remove(list, i)
-      if k.kind == "shield" then
-        if state.shields < state.stats.shieldMax then
-          state.shields = state.shields + 1
-          emit(state, "shieldup", k.cx, k.cy, { shields = state.shields })
-        else
-          emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
-        end
-      else
-        emit(state, "pickup", k.cx, k.cy, { kind = "meat", meat = gainMeat(state, 1) })
-      end
-    elseif k.cy > ARENA_BOTTOM + 10 then
+      eatPickup(state, i)
+    elseif k.cy > state.world.bottom + 10 then
       table.remove(list, i)
     end
   end
@@ -799,8 +871,10 @@ local function beginEntry(state, e)
     emit(state, "warp", e.cx, e.cy, { type = e.type })
   else
     local sx, sy, wps = Flight.ENTRY[e.entry](e.side)
+    local k = state.world.scale                       -- entry paths are drawn for the screen
+    for _, wp in ipairs(wps) do wp[1], wp[2] = wp[1] * k, wp[2] * k end
     e.state = "entering"
-    e.cx, e.cy, e.vx, e.vy = sx, sy, 0, 0
+    e.cx, e.cy, e.vx, e.vy = sx * k, sy * k, 0, 0
     e.wps, e.wp = wps, 1
   end
   place(e)
@@ -838,14 +912,15 @@ local function startDive(state, e)
   local side = (px < e.cx) and -1 or 1
   e.state = "diving"
   e.shot = false
+  e.looped, e.wakes, e.wakeTimer = false, 0, WAKE_EVERY
   if e.leader and e.leader.diveWps then
     e.wps = copyWaypoints(e.leader.diveWps)
   else
     e.wps = {
       { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
       { e.cx + side * 110, e.cy + 150 },
-      { px, ZONE_TOP + 50, track = true },             -- toward the ship
-      { px + side * 90, Game.HEIGHT + 60 },            -- and out the bottom
+      { px, state.world.zoneTop + 50, track = true },  -- toward the ship
+      { px + side * 90, state.world.h + 60 },          -- and out the bottom
     }
     e.diveWps = copyWaypoints(e.wps)
   end
@@ -883,6 +958,22 @@ local function updateEnemy(state, e, dt)
       if e.charge <= 0 then
         e.charge = nil
         e.recoil = SNIPER_RECOIL
+        local x, y = e.cx, e.cy + e.h / 2
+        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt")
+        if e.fan then
+          for _, ang in ipairs({ -SNIPER_FAN, SNIPER_FAN }) do
+            local tx, ty = rotateAim(x, y, e.aimX, e.aimY, ang)
+            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt")
+          end
+        elseif e.form >= 2 then
+          e.secondBolt = SECOND_BOLT
+        end
+      end
+    end
+    if e.secondBolt then
+      e.secondBolt = e.secondBolt - dt
+      if e.secondBolt <= 0 then
+        e.secondBolt = nil
         fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt")
       end
     end
@@ -903,15 +994,33 @@ local function updateEnemy(state, e, dt)
     else
       e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
     end
-    if not e.shot and e.cy >= 300 and e.vy > 0 then
+    -- Elder lancers leave a short wake of slow pellets.
+    if e.type == "diver" and e.form >= 3 and e.wakes < WAKE_PELLETS
+       and e.cy > 0 and e.cy < state.world.zoneBottom then
+      e.wakeTimer = e.wakeTimer - dt
+      if e.wakeTimer <= 0 then
+        e.wakeTimer, e.wakes = WAKE_EVERY, e.wakes + 1
+        if countAlienBullets(state) < maxAlienBullets(state) then
+          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED)
+        end
+      end
+    end
+    if not e.shot and e.cy >= 300 * state.world.scale and e.vy > 0 then
       e.shot = true
       if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = playerCenter(state)
         fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED)
       end
     end
-    if e.cy > Game.HEIGHT + 40 then
-      -- Out the bottom: re-enter from the top and fly home.
+    local outBottom = e.cy > state.world.h + 40
+    if outBottom and e.type == "diver" and e.form >= 2 and not e.looped then
+      -- Adult lancers loop back for one more pass, up through the zone.
+      e.looped = true
+      local px = playerCenter(state)
+      e.wps, e.wp = { { px, state.world.zoneTop - 40, track = true }, { px, -60 } }, 1
+      e.vx, e.vy = 0, -e.speed
+    elseif outBottom or (e.looped and e.cy < -50) then
+      -- Out of the water: re-enter from the top and fly home.
       e.state = "returning"
       e.cx, e.cy = slotPos(state, e.slot)
       e.cy = -40
@@ -927,14 +1036,16 @@ end
 
 -- Send out a school led by leader: up to spec.school - 1 of its nearest
 -- row-mates that can dive follow it, launching SCHOOL_GAP apart.
-local function launchSchool(state, leader, inFormation)
+local launchSchool
+launchSchool = function(state, leader, inFormation, extra)
   state.nextSchool = state.nextSchool + 1
   local id = state.nextSchool
   local windup = ENEMY_TYPES[leader.type].windup
   leader.state, leader.windup, leader.school, leader.leader = "windup", windup, id, nil
   local mates = {}
   for _, a in ipairs(inFormation) do
-    if a ~= leader and a.slot.row == leader.slot.row and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
+    if a ~= leader and a.state == "formation" and a.slot.row == leader.slot.row
+       and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
       mates[#mates + 1] = a
     end
   end
@@ -950,6 +1061,28 @@ local function launchSchool(state, leader, inFormation)
     m.school, m.leader = id, leader
   end
   emit(state, "school", leader.cx, leader.cy, { size = 1 + math.min((state.spec.school or 1) - 1, #mates) })
+
+  -- Adult gnashers dive as a mirrored pair of schools; elders add a third
+  -- from the middle of the row.
+  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra then
+    local lo, hi = math.huge, -math.huge
+    for _, sl in ipairs(state.slots) do
+      if sl.row == leader.slot.row then lo, hi = math.min(lo, sl.col), math.max(hi, sl.col) end
+    end
+    local cols = { lo + hi - leader.slot.col }
+    if leader.form >= 3 then cols[2] = math.floor((lo + hi) / 2 + 0.5) end
+    -- Each extra school is led by the fish still in formation nearest that column.
+    for _, c in ipairs(cols) do
+      local best, bestD
+      for _, a in ipairs(inFormation) do
+        if a.state == "formation" and a.slot.row == leader.slot.row then
+          local d = math.abs(a.slot.col - c)
+          if not bestD or d < bestD then best, bestD = a, d end
+        end
+      end
+      if best then launchSchool(state, best, inFormation, true) end
+    end
+  end
 end
 
 -- Pick dives, formation shots, sniper charges and the mothership.
@@ -1004,7 +1137,14 @@ local function directSwarm(state, dt)
           local w = ENEMY_TYPES[a.type].fireWeight
           pick = pick - w
           if w > 0 and pick <= 0 then
-            fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED)
+            if a.type == "plated" and a.form >= 2 then
+              for _, ang in ipairs({ -PLATED_FAN, 0, PLATED_FAN }) do
+                fireAlien(state, a.cx, a.cy + a.h / 2,
+                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED)
+              end
+            else
+              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED)
+            end
             break
           end
         end
@@ -1024,7 +1164,9 @@ local function directSwarm(state, dt)
         end
         if #snipers > 0 then
           local a = snipers[rng:random(#snipers)]
-          a.charge, a.aimX, a.aimY = SNIPER_CHARGE, px, py
+          local charge = (a.form >= 3) and SNIPER_CHARGE_ELDER or SNIPER_CHARGE
+          a.charge, a.chargeTotal, a.aimX, a.aimY = charge, charge, px, py
+          a.fan = (a.form >= 3)
           emit(state, "snipercharge", a.cx, a.cy, { aimX = px, aimY = py })
         end
       end
@@ -1037,8 +1179,8 @@ local function directSwarm(state, dt)
     local dir = (rng:random(2) == 1) and 1 or -1
     local m = newEnemy(state, "mothership", nil)
     m.state = "cruise"
-    m.cx = (dir == 1) and -50 or (Game.WIDTH + 50)
-    m.cy, m.vx = MOTHER_Y, dir * MOTHER_SPEED
+    m.cx = (dir == 1) and -50 or (state.world.w + 50)
+    m.cy, m.vx = state.world.motherY, dir * MOTHER_SPEED
     place(m)
     emit(state, "mothership", m.cx, m.cy, { dir = dir })
   end
@@ -1101,6 +1243,12 @@ local function jawDevour(state, x, y)
     end
   end
   clearEnemyBullets(state, x, y, r)
+  -- It swallows the meat there too, including what its own kills dropped.
+  local pickups = state.pickups
+  for i = #pickups, 1, -1 do
+    local dx, dy = pickups[i].cx - x, pickups[i].cy - y
+    if dx * dx + dy * dy <= r2 then eatPickup(state, i) end
+  end
   emit(state, "jawbite", x, y, { radius = r, eaten = eaten })
 end
 
@@ -1135,11 +1283,16 @@ local function updateJaw(state, dt)
   for i = #bullets, 1, -1 do
     if bullets[i].owner == "alien" and overlaps(bullets[i], box) then table.remove(bullets, i) end
   end
+  local pickups = state.pickups
+  for i = #pickups, 1, -1 do
+    local k = pickups[i]
+    if math.abs(k.cx - j.x) <= JAW_W / 2 and math.abs(k.cy - j.y) <= JAW_H / 2 then eatPickup(state, i) end
+  end
   local hit = false
   for _, a in ipairs(state.aliens) do
     if isSolid(a) and overlaps(box, a) then hit = true; break end
   end
-  if hit or j.traveled >= JAW_RANGE or j.y <= ARENA_TOP + JAW_H / 2 then
+  if hit or j.traveled >= JAW_RANGE or j.y <= state.world.top + JAW_H / 2 then
     jawDevour(state, j.x, j.y)
     j.phase, j.t = "back", 0
   end
@@ -1248,7 +1401,7 @@ local function stepWorld(state, dt, input)
   for i = #aliens, 1, -1 do
     local a = aliens[i]
     updateEnemy(state, a, dt)
-    if a.state == "cruise" and (a.cx < -80 or a.cx > Game.WIDTH + 80) then
+    if a.state == "cruise" and (a.cx < -80 or a.cx > state.world.w + 80) then
       table.remove(aliens, i)                       -- the mothership got away
       emit(state, "mothergone", a.cx, a.cy)
     end
@@ -1258,6 +1411,7 @@ local function stepWorld(state, dt, input)
   updateJaw(state, dt)
 
   -- Advance and cull bullets.
+  local W = state.world
   local bullets = state.bullets
   for i = #bullets, 1, -1 do
     local b = bullets[i]
@@ -1265,10 +1419,10 @@ local function stepWorld(state, dt, input)
     b.y = b.y + b.vy * dt
     if b.owner == "player" then
       -- Angled and ring globs can leave by any edge.
-      if b.y + b.h < ARENA_TOP or b.y > ARENA_BOTTOM or b.x + b.w < 0 or b.x > Game.WIDTH then
+      if b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w then
         table.remove(bullets, i)
       end
-    elseif b.y > ARENA_BOTTOM or b.y + b.h < 0 or b.x + b.w < 0 or b.x > Game.WIDTH then
+    elseif b.y > W.bottom or b.y + b.h < 0 or b.x + b.w < 0 or b.x > W.w then
       table.remove(bullets, i)
     end
   end
@@ -1315,7 +1469,7 @@ local function stepWorld(state, dt, input)
       state.waveTimer = WAVE_DELAY
       state.run.wavesCleared = state.wave
       clearEnemyBullets(state)
-      emit(state, "wave", Game.WIDTH / 2, Game.HEIGHT / 2 - 40)
+      emit(state, "wave", state.world.w / 2, state.world.h / 2 - 40)
       return
     end
   end
@@ -1466,6 +1620,7 @@ function Game.new(opts)
     waveTimer = 0,
     fireCooldown = 0,
     pausedFrom = "playing",
+    world = makeWorld(1),      -- the arena at the current depth's scale
   }
   resetPlayer(state.player)
   setmetatable(state, { __index = Game })
@@ -1503,6 +1658,7 @@ function Game:start(seed)
   state.waveTimer = 0
   state.fireCooldown = 0
   resetPlayer(state.player)
+  state.world = makeWorld(1)
   state.bullets = {}
   state.pickups = {}
   spawnWave(state)
@@ -1626,7 +1782,7 @@ function Game:update(dt, input)
       if state.wave >= LAST_WAVE then
         state.mode = "victory"
         state.run.result = "won"
-        emit(state, "victory", Game.WIDTH / 2, Game.HEIGHT / 2)
+        emit(state, "victory", state.world.w / 2, state.world.h / 2)
       else
         state.trophyDue = (state.wave % TROPHY_EVERY == 0)
         continuePicks(state)

@@ -23,7 +23,7 @@ return {
         t.ok(Waves.build(3).mothership, "motherships from wave 3")
     end,
 
-    ["waves swell toward 120 enemies by wave 12"] = function(t)
+    ["waves swell with depth, past 240 fish by wave 12"] = function(t)
         local last = 0
         for n = 1, 12 do
             local spec = Waves.build(n)
@@ -31,9 +31,16 @@ return {
             t.ok(spec.budget >= #spec.slots, "budget below slot count at wave " .. n)
             last = spec.budget
         end
-        t.eq(Waves.build(12).budget, 120)
+        t.eq(Waves.build(12).budget, math.floor(120 * 1.44 * 1.44 + 0.5), "120 times the Abyss scale squared")
+        t.ok(#Waves.build(9).slots > 1.3 * #Waves.build(4).slots, "deeper formations hold far more fish")
         t.ok(Waves.build(15).budget > 120, "keeps growing past wave 12")
         t.ok(Waves.build(15).dive < Waves.build(12).dive, "and keeps speeding up")
+    end,
+
+    ["each depth is a larger world"] = function(t)
+        t.eq(Waves.scale(1), 1); t.eq(Waves.scale(4), 1)
+        t.eq(Waves.scale(5), Waves.WORLD_SCALE[2]); t.eq(Waves.scale(12), Waves.WORLD_SCALE[3])
+        t.ok(Waves.WORLD_SCALE[2] > 1 and Waves.WORLD_SCALE[3] > Waves.WORLD_SCALE[2])
     end,
 
     ["the run descends a sector every four waves"] = function(t)
@@ -50,8 +57,10 @@ return {
                 local key = s.x0 .. "," .. s.y0
                 t.ok(not seen[key], "duplicate slot in wave " .. n)
                 seen[key] = true
-                t.ok(Waves.TOP + s.y0 * 1.05 + 20 < 400, "slot too low in wave " .. n)
-                t.ok(math.abs(s.x0) * 1.06 + 28 + 24 < 480, "slot too wide in wave " .. n)
+                -- The world (zone, formation top, width) scales with depth.
+                local k = Waves.scale(n)
+                t.ok(Waves.TOP * k + s.y0 * 1.05 + 20 < 400 * k, "slot too low in wave " .. n)
+                t.ok(math.abs(s.x0) * 1.06 + 28 + 24 < 480 * k, "slot too wide in wave " .. n)
             end
         end
     end,
