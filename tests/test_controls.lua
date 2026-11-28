@@ -36,10 +36,27 @@ return {
         t.eq((Controls.button("back", "playing")), "p")
     end,
 
-    ["only start restarts after game over"] = function(t)
-        t.eq((Controls.button("start", "gameover")), "return")
-        for _, b in ipairs({ "a", "b", "back", "leftshoulder", "rightshoulder" }) do
-            t.eq((Controls.button(b, "gameover")), nil, b .. " must not restart")
+    ["only start restarts after game over or victory"] = function(t)
+        for _, mode in ipairs({ "gameover", "victory" }) do
+            t.eq((Controls.button("start", mode)), "return", mode)
+            for _, b in ipairs({ "a", "b", "back", "leftshoulder", "rightshoulder" }) do
+                t.eq((Controls.button(b, mode)), nil, b .. " must not restart from " .. mode)
+            end
+        end
+    end,
+
+    ["in the draft, face buttons take, reroll and buy; dash and bomb do nothing"] = function(t)
+        t.eq((Controls.button("a", "draft")), "return")
+        t.eq((Controls.button("y", "draft")), "r")
+        t.eq((Controls.button("x", "draft")), "b")
+        for _, b in ipairs({ "b", "leftshoulder", "rightshoulder", "start", "back" }) do
+            local key, dash, bomb = Controls.button(b, "draft")
+            t.eq(key, nil, b); t.eq(dash, false, b); t.eq(bomb, false, b)
+        end
+        for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
+            for _, k in ipairs({ "choose", "take", "reroll", "shield" }) do
+                t.ok(type(Controls.PROMPTS[fam][k]) == "string", fam .. "." .. k)
+            end
         end
     end,
 

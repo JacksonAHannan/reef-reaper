@@ -1,4 +1,4 @@
--- Ocean Roguelike -- wave definitions. Pure Lua 5.1 / LuaJIT: no LOVE calls.
+-- Reef Reaper -- wave definitions. Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
 -- A wave is a formation layout plus pacing. Layout rows run back (top) to
 -- front, one letter per column:

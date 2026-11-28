@@ -1,4 +1,4 @@
-# Ocean Roguelike audio
+# Reef Reaper audio
 
 Music is composed in [Strudel](https://strudel.cc), and sound effects are processed from CC0 sources. A small Lua tool turns both into game assets. It runs on the bundled LÖVE, with no other dependencies.
 

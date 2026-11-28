@@ -1,11 +1,11 @@
--- Ocean Roguelike -- LOVE configuration.
+-- Reef Reaper -- LOVE configuration.
 
 function love.conf(t)
-    t.identity = "ocean-roguelike"
+    t.identity = "reef-reaper"
     t.version = "11.5"
     t.console = false
 
-    t.window.title = "Ocean Roguelike"
+    t.window.title = "Reef Reaper"
     t.window.width = 960
     t.window.height = 720
     t.window.resizable = true

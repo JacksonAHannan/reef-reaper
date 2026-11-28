@@ -1,4 +1,4 @@
--- Ocean Roguelike audio build tool (runs on the bundled LOVE, no other deps).
+-- Reef Reaper audio build tool (runs on the bundled LOVE, no other deps).
 --
 --   lovec.exe audio\tool sfx                 build assets/sfx/*.wav from audio/sfx.lua
 --   lovec.exe audio\tool music <render.wav>  cut assets/music/shallows.wav from a

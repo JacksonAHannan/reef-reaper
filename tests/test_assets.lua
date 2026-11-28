@@ -34,6 +34,12 @@ local REQUIRED = {
     hurt_burst       = { "burst" },
     deflector        = { "pulse", "break" },
     hud_icons        = { "icons" },
+    -- Phase 3: glob looks, draft cards, upgrade icons.
+    shot_heavy       = { "fly" },
+    shot_pierce      = { "fly" },
+    shot_spread      = { "fly" },
+    card_frames      = { "common", "rare", "epic" },
+    icons_upgrades   = { "icons" },
 }
 
 return {
@@ -55,6 +61,22 @@ return {
                 end
             end
         end
+    end,
+
+    ["every draftable upgrade has an icon and a mutation to grow"] = function(t)
+        local Upgrades = require("upgrades")
+        local m = loadManifest()
+        local icons = {}
+        for _, n in ipairs(m.icons_upgrades.anims.icons.names) do icons[n] = true end
+        for _, id in ipairs(Upgrades.ORDER) do
+            t.ok(icons[id], "icons_upgrades has no '" .. id .. "'")
+            local mut = m["mut_" .. id]
+            t.ok(mut, "missing mutation sprite mut_" .. id)
+            t.ok(mut.anims.stage1, "mut_" .. id .. " has no stage1")
+            t.ok(mut.pivot and mut.sockets and #mut.sockets > 0, "mut_" .. id .. " needs a pivot and sockets")
+        end
+        t.ok(m.card_frames.nineSlice, "card_frames needs nine-slice margins")
+        t.ok(m.interceptor.sockets and m.interceptor.sockets.idle, "the Spitfin needs sockets")
     end,
 
     ["the HUD icons it names exist"] = function(t)

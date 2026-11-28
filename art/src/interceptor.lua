@@ -144,7 +144,7 @@ return {
                 ".......................",
             },
         } },
-        { name = "dash_left", durations = { 50, 80 }, frames = {
+        { name = "dash_left", durations = { 67, 103 }, frames = {
             {
                 "........e7ecccbbb......",
                 ".......ce7eccccbbb.....",

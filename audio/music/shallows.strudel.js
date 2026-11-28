@@ -1,4 +1,4 @@
-// Ocean Roguelike -- "Shallows", the combat loop for the first depth sector.
+// Reef Reaper -- "Shallows", the combat loop for the first depth sector.
 // Upbeat, dreamy, techno-underwater. 126 BPM, D major / B minor.
 //
 // Play: paste into https://strudel.cc and press Ctrl+Enter (Ctrl+. stops).

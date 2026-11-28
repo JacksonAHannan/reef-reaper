@@ -94,5 +94,79 @@ anims idle(3)/bank_left(2)/dash_left(2)/flame(3). Player family mint/ivory (+ ra
 - [x] Ship-depicting icons: hud life, upgrade deflector + evasive, hangar ships, workshop hull + revive
 - [x] Lancer = Harpoon Eel, Hornet = Glass Medusa, Bulwark = Deepshell isopod; same frames/pivots/hitboxes, full socket sets, stretch smear
 - [x] escort_drone = Lumen Remora symbiote (same frame/pivot/hitbox)
-- [ ] Stages 2-3 for the remaining 14 mutations (NOT STARTED; stage1 only)
+- [ ] Stages 2-3 for the remaining 14 mutations: 8 done in the Phase 3 pass below, 6 left
 - [x] 27 .pxo regenerated with --pxo-only (10 changed + 17 new mut_*), 32 untouched; interceptor.pxo verified in Pixelorama (23x19, 10 frames, 4 tags, durations)
+
+## Phase 3 art: mutation stages and evolution icons (2026-11-28)
+The engine starts drawing mutations in play. Review: `art/previews/mutations.png`.
+- [x] Stages 2-3 for rapid_fire, heavy_rounds, twin_cannons, velocity, evasive,
+      thrusters, magnet and salvager. They do not evolve, so stage 3 is the
+      fullest growth of the same mutation. Drawn by hand in `art/src`.
+      - Stage 1 is unchanged: pixels and durations relative to the pivot match
+        `specs/mutations.lua` for all 17 mutations (scratch check).
+      - Checked at 3x on all four ships, in idle, bank_left and dash_left.
+      - No over-layer stage covers an ivory organ pixel or an eye in any frame
+        of any ship (scratch check, validated with a probe sprite).
+- [x] `icons_evolutions` (16x16, `icons` anim, names `skewer`,
+      `spore_storm`, `living_carapace`), registered in `src/index.lua` after
+      `icons_keystones`
+- [x] `.pxo` written with `--pxo-only` for the 9 entities above; the other 51
+      are byte-identical. All 9 read back with `--from-pxo` with identical
+      grids and multi-frame durations.
+- [x] STYLE.md: readability rules from the critique, the evolution icon
+      grammar, and the growth table
+- [ ] Stages 2-3 for the last 6: ricochet, deflector, escort_drone, overcharge,
+      glass_cannon, chain_reaction (escort_drone stage 1 was also flagged as
+      subtle in play)
+- [ ] `art/tool/drafting/specs/mutations.lua` lags `art/src` for the 8 above,
+      because `art/tool` was out of scope this pass. Copy stages 2-3 (and the
+      new frame sizes and pivots) into the spec before rerunning mutgen, or it
+      will drop them.
+
+Critique log (scratch review sheets on all four ships):
+- rapid_fire: pods of 3x3 read as plus signs or sparkles, and pods spread
+  diagonally read as insect legs on the Harpoon Eel. Now round 4x4 glands
+  that hug the flank.
+- velocity: a forked lyre tail read as two legs, and a fluke read as a stick
+  figure. Now one tapering comet tail.
+- salvager: two hooked arms read as legs and pincers, and a closed loop read as
+  the Magnet horseshoe. Now a fringe of four tendrils swept to one side.
+- thrusters: a long diagonal fin read as a leg on the Harpoon Eel and the
+  Deepshell. Now a broad ribbed membrane.
+- evasive: flat sacs at the bottom corners read as purple feet. Now a chain of
+  sacs that climbs the flank, with a thin ink curl.
+- twin_cannons: fused block tubes read as organ pipes, and splayed tubes as
+  antlers. Now two parallel tubes. Their base was trimmed off the Spitfin's
+  and the Harpoon Eel's eye pixel.
+- heavy_rounds: a translucent-flesh variant read as an eyeball, so the bright
+  bulb was kept.
+- magnet: the stalk root was thinned to the socket pixel, matching stage 1.
+- Evolution icons: skewer's first acid-stained plates read as a beetle;
+  living_carapace's square inner rim read as a screen.
+
+Manifest contract changes (all within the 8 entities; stage 1 placement
+relative to the socket unchanged):
+
+| Entity | Frame (was) | Pivot (was) |
+|---|---|---|
+| mut_rapid_fire | 7x8 (3x4) | 6,3 (2,1) |
+| mut_heavy_rounds | 9x8 (5x4) | 4,7 (2,3) |
+| mut_twin_cannons | 6x8 (3x5) | 4,7 (1,4) |
+| mut_velocity | 9x12 (5x5) | 4,0 (2,0) |
+| mut_evasive | 8x8 (3x3) | 6,3 (2,0) |
+| mut_thrusters | 9x7 (5x4) | 8,0 (4,0) |
+| mut_magnet | 10x10 (6x6) | 9,9 (5,5) |
+| mut_salvager | 9x9 (7x5) | 4,0 (3,0) |
+
+Each gained `stage2` (a single frame, except rapid_fire and magnet, which
+loop) and a looping `stage3`. `icons_evolutions` is a new entity (60 in
+total).
+
+Observation: the hitbox rule in STYLE.md is looser in practice than
+written. Stage 1 of twin_cannons, hull_plating, chain_reaction, overcharge,
+magnet, glass_cannon and rapid_fire already overlaps hitbox edge pixels in some
+frames, though never the organ. The new stages add overlap only in bank and dash
+frames, where the body shifts inside its frame. Rapid_fire stages 2-3 touch the
+Spitfin's hitbox edge column there, and twin_cannons stages 2-3 touch a corner
+pixel on the Spitfin and the Harpoon Eel in dash_left frame 1. Hull_plating's
+earlier stages 2-3 do the same on the Harpoon Eel's dash frames.

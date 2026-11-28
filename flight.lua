@@ -1,4 +1,4 @@
--- Ocean Roguelike -- enemy flight: steering toward waypoints and entry paths.
+-- Reef Reaper -- enemy flight: steering toward waypoints and entry paths.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
 -- Flyers move at a constant speed and turn at a limited rate, so any list of

@@ -1,4 +1,4 @@
--- Ocean Roguelike -- gamepad mapping and on-screen control prompts.
+-- Reef Reaper -- gamepad mapping and on-screen control prompts.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls, so it can be tested headless.
 --
 -- Button names are SDL's (LOVE's gamepad API): "a" is the bottom face button
@@ -20,12 +20,21 @@ function Controls.stick(x, y)
 end
 
 -- What a gamepad button does in the given game mode. Returns
---   key   (string or nil): passed to Game.keypressed, like a keyboard key
+--   key   (string or nil): passed on like a keyboard key
 --   dash, bomb (booleans): one-shot actions for the next simulation tick
--- Restart after game over is Start only, so mashing Dash or Bomb as a run
--- ends never skips the game-over screen.
+-- Restart after game over or victory is Start only, so mashing Dash or Bomb
+-- as a run ends never skips the summary screen.
+-- In the draft, the bottom face button takes the focused card or button,
+-- the top one rerolls and the left one buys a shield; the D-pad and stick
+-- move the focus (polled, not mapped here).
 function Controls.button(button, mode)
-    local inMenu = (mode == "title" or mode == "gameover")
+    if mode == "draft" then
+        if button == "a" then return "return", false, false end
+        if button == "y" then return "r", false, false end
+        if button == "x" then return "b", false, false end
+        return nil, false, false
+    end
+    local inMenu = (mode == "title" or mode == "gameover" or mode == "victory")
     if button == "start" then
         return inMenu and "return" or "p", false, false
     elseif button == "back" then
@@ -48,14 +57,17 @@ Controls.PROMPTS = {
         move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
         pause = "P", start = "ENTER", restart = "ENTER OR R",
         extras = "M   MUTE      ESC   QUIT",
+        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R", shield = "B",
     },
     xbox = {
         move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
         pause = "START", start = "START OR A", restart = "START",
+        choose = "D-PAD", take = "A", reroll = "Y", shield = "X",
     },
     playstation = {
         move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
         pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
+        choose = "D-PAD", take = "CROSS", reroll = "TRIANGLE", shield = "SQUARE",
     },
 }
 

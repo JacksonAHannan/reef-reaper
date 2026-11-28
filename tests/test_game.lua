@@ -26,7 +26,7 @@ local function replay(seed, seconds)
 end
 
 local VALID_MODES = { title = true, playing = true, waveclear = true, paused = true,
-    gameover = true, rescue = true }
+    gameover = true, rescue = true, draft = true, victory = true }
 local VALID_STATES = { queued = true, warping = true, entering = true, formation = true,
     windup = true, diving = true, returning = true, cruise = true }
 
@@ -242,6 +242,82 @@ return {
         t.ok(H.hasEvent(g, "dash"), "dash ready again")
     end,
 
+    ["a dash starts fast and eases out to its exit speed"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        local p = g.player
+        local x0 = p.x
+        g:update(DT, { moveX = -1, dash = true })
+        -- Speeds per tick; the final tick may cover only part of a step.
+        local speeds, last = { (x0 - p.x) / DT }, p.x
+        while p.dashTimer > 0 do
+            local used = math.min(DT, p.dashTimer)
+            g:update(DT, {})
+            speeds[#speeds + 1] = (last - p.x) / used
+            last = p.x
+        end
+        t.ok(speeds[1] > 3 * speeds[#speeds], "first tick is much faster than the last")
+        for i = 2, #speeds do t.ok(speeds[i] <= speeds[i - 1] + 1e-6, "speed never rises mid-dash") end
+        t.near(x0 - p.x, Stats.BASE.dashDistance, 1e-6, "exact distance")
+        t.near(speeds[#speeds], Game.DASH_EXIT_SPEED, 10, "ends near the exit speed")
+    end,
+
+    ["a partly tilted stick still dashes the full distance"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        local p = g.player
+        local x0 = p.x
+        g:update(DT, { moveX = 0.4, dash = true })
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) + 1 do g:update(DT, {}) end
+        t.near(p.x - x0, Stats.BASE.dashDistance, 1e-6)
+    end,
+
+    ["after a dash the ship is briefly slowed, then free"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        local p = g.player
+        g:update(DT, { moveX = -1, dash = true })
+        while p.dashTimer > 0 do g:update(DT, {}) end
+        local x = p.x
+        g:update(DT, { moveX = -1 })
+        t.near(x - p.x, Stats.BASE.moveSpeed * Game.DASH_RECOVER_MULT * DT, 1e-9, "slowed")
+        H.run(g, Game.DASH_RECOVER_TIME + DT, { moveX = -1 })
+        x = p.x
+        g:update(DT, { moveX = -1 })
+        t.near(x - p.x, Stats.BASE.moveSpeed * DT, 1e-9, "full speed again")
+    end,
+
+    ["a dash pressed just before the cooldown ends fires when it ends"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g:update(DT, { moveX = -1, dash = true })
+        while g.dashCooldown > 0.3 do g:update(DT, {}) end
+        g:update(DT, { moveX = 1, dash = true })           -- too early: dropped
+        while g.dashCooldown > 0.05 do
+            g:update(DT, {})
+            t.ok(not H.hasEvent(g, "dash"), "an early press is not kept")
+        end
+        g:update(DT, { moveX = 1, dash = true })           -- within the buffer
+        local fired = false
+        for _ = 1, math.ceil(0.1 / DT) do
+            g:update(DT, { moveX = 1 })
+            if H.hasEvent(g, "dash") then fired = true; break end
+        end
+        t.ok(fired, "the buffered press dashes as soon as the cooldown ends")
+    end,
+
+    ["a dash leaves afterimages at its start, middle and end"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g:update(DT, { moveX = 1, dash = true })
+        local ghosts = H.hasEvent(g, "dashghost") and 1 or 0
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) + 2 do
+            g:update(DT, {})
+            for _, e in ipairs(g.events) do if e.kind == "dashghost" then ghosts = ghosts + 1 end end
+        end
+        t.eq(ghosts, 3)
+    end,
+
     ["a dashing ship cannot be hit"] = function(t)
         local g = H.started(1)
         H.calm(g)
@@ -274,6 +350,8 @@ return {
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         H.run(g, 2.2)
+        t.eq(g.mode, "draft", "the draft opens after the clear")
+        g:draftSkip()
         t.eq(g.mode, "playing")
         t.eq(g.wave, 2)
         t.eq(g.shields, 0, "no free refill")
@@ -320,7 +398,13 @@ return {
                 input.bomb = pilot:random() < 0.01
                 if tick % 997 == 0 then g:keypressed("p") end      -- pause...
                 if tick % 997 == 60 then g:keypressed("p") end     -- ...and resume
-                if g.mode == "gameover" then g:keypressed("r") end
+                if g.mode == "gameover" or g.mode == "victory" then g:keypressed("r") end
+                if g.mode == "draft" then
+                    -- Shop at random, then take a card (or skip when none).
+                    if pilot:random() < 0.5 then g:draftReroll() end
+                    if pilot:random() < 0.5 then g:draftBuyShield() end
+                    if not g:draftPick(pilot:random(1, 3)) then g:draftSkip() end
+                end
 
                 g:update(DT, input)
 
@@ -333,7 +417,8 @@ return {
                 t.ok(p.y >= Game.ZONE_TOP - 1e-9 and p.y + p.h <= Game.ZONE_BOTTOM + 1e-9, "player out of zone")
                 t.ok(#g.pickups <= 80, "too many pickups")
                 for _, a in ipairs(g.aliens) do
-                    t.ok(a.hp >= 1, "dead enemy left in the swarm")
+                    -- Damage is fractional with upgrades, so any HP above zero is alive.
+                    t.ok(a.hp > 1e-9, "dead enemy left in the swarm")
                     t.ok(VALID_STATES[a.state], "bad enemy state " .. tostring(a.state))
                     if a.slot then t.ok(a.slot.occupant == a, "slot does not point back at its enemy") end
                 end

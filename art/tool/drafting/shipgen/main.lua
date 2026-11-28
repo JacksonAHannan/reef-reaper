@@ -137,7 +137,7 @@ function love.load(arg)
     { name = "idle", loop = true, dur = spec.flameDur, frames = {
       frame(hull, spec.flames[1]), frame(hull, spec.flames[2]), frame(hull, spec.flames[3]) } },
     { name = "bank_left", dur = { 70, 90 }, frames = { frame(bank(hull, 1, 1)), frame(bank(hull, 2, 2)) } },
-    { name = "dash_left", dur = { 50, 80 }, frames = dashFrames },
+    { name = "dash_left", dur = { 67, 103 }, frames = dashFrames },   -- spans DASH_TIME (0.17 s); launch frame held longer (research/dash-feel.md)
     { name = "flame", loop = true, dur = spec.flameDur, particles = spec.flameParticles, frames = {
       frame({}, spec.flames[1]), frame({}, spec.flames[2]), frame({}, spec.flames[3]) } },
   }

@@ -1,4 +1,4 @@
-# Ocean Roguelike (working title): roguelite rework plan
+# Reef Reaper: roguelite rework plan
 
 Task record for the multi-session rework. Update the checklists as work lands.
 
@@ -19,11 +19,14 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 | Movement | Formation-flying enemies that swoop in curved dives; free 2D player movement in the lower part of the arena | |
 | Enemy theme | "Reef creatures" seen from above | Approved after the art pass. |
 | Setting | **Ocean descent** (2026-11-27) | Runs start in the sunlit shallows and dive deeper each sector: Shallows (waves 1-4, Bloom Matriarch), Twilight (5-8, Shellwarden), Abyss (9-12, Tidemother). Reef creatures fill the shallows; deeper sectors get deep-sea creatures (new art). |
-| Name | **"Ocean Roguelike"** (working title, 2026-11-28) | Window title, title screen, code headers and save identity (`ocean-roguelike`) renamed. Folder and art file names (for example `orbit-defender.gpl`) are unchanged. |
+| Name | **"Reef Reaper"** (2026-11-28; the user's name, replacing the working title "Ocean Roguelike") | Window title, title screen, code headers, docs and save identity (`reef-reaper`; no saves existed yet) renamed. Folder and art file names (for example `orbit-defender.gpl`) are unchanged. |
 | Player | **A creature, not a ship** (2026-11-28) | An original abyssal bio-weapon creature. The user gave a reference creature, used as an archetype only: no likeness. Same sprite contract (entity names, frame, pivot, hitbox, animations). The shot becomes a bio glob. |
 | Mutations | **Ships and upgrades change the creature's look** (2026-11-28) | Each ship is a distinct creature form. Upgrades grow visible mutations at named sockets (maw, core, spines, gills, fins, tail; `_l`/`_r` mirrored), with three stages: 1-2 stacks, 3-4 stacks, evolved at 5. Sprites are `mut_<upgrade>` with `meta.sockets`, `meta.layer` and `meta.upgrade`; the engine draws them in Phase 3. |
 | Backgrounds | **Depth backgrounds** (2026-11-28) | Banded water on the 320x240 art grid in palette colors, light rays in the shallows, and marine snow that glows in the abyss. Blends between sectors. |
 | Repo | git, `runtime/` ignored | Branch chain: main → `phase-0-foundations` → `art-set` → phase work. |
+| Evolutions | **New behavior** (2026-11-28) | Evolving changes how an upgrade plays, not just its numbers. Pierce → **Skewer** (globs pass through everything and splash acid). Spread → **Spore Storm** (7-way fan plus a 12-glob ring every 2.5 s). Hull Plating → **Living Carapace** (every shield break sets off a free Bomb). |
+| Difficulty | **Final difficulty now** (2026-11-28) | Tune toward the 25+-runs-to-first-win target even before the Workshop exists, so a Phase 3 win is expected to be rare. |
+| Sharing | **Later** (2026-11-28) | A Windows zip (fused exe) plus a `.love` file, built when the user wants to share. A web build (love.js) needs audio testing first. |
 
 ## Design direction (design Q&A, 2026-11-27)
 
@@ -168,10 +171,43 @@ The order changed after the design Q&A. Movement, health and controls all change
 - [ ] Shield cells use the HUD shield icon as placeholder art (art backlog).
 - [ ] Bosses arrive in Phase 4; until then wave 4 leads straight into wave 5.
 
-### Phase 3: Run loop
-- [ ] Draft screen (1 of 3, rarities, reroll, skip) with the shield shop
-- [ ] About 10 starter upgrades that stack to 5; the first 2-3 evolutions
-- [ ] 12-wave structure, run summary and win screen
+### Phase 3: Run loop (branch `phase-3-run-loop`)
+- [x] `upgrades.lua`:
+  - 11 upgrades that stack to 5.
+  - Common: Rapid Fire, Heavy Rounds, Velocity, Thrusters, Magnet, Salvager, Evasive. Rare: Pierce, Spread, Hull Plating. Epic: Twin Cannons. Weights 10/5/3.
+  - Stat effects go through `Stats.derive`. The shot pattern is rebuilt from the stacks after each pick: spitters straight up, the Spread fan from the maw.
+  - Twin Cannons and Spread add on odd stacks (2/3/4 spitters, 3/5/7-way fan) and spit 10% faster on even stacks.
+  - Deferred: Ricochet, Deflector, Escort Drone, and the keystones (Phase 6).
+- [x] Three evolutions at 5 stacks: Skewer, Spore Storm, Living Carapace.
+- [x] Draft after every cleared wave:
+  - A 2 s catch window, then the world holds still.
+  - Take 1 of 3 cards. Reroll costs 5 scrap, +3 per reroll within a draft; it shows different cards while enough remain.
+  - Buy a shield layer for 20 scrap, +15 per purchase in the run, up to the maximum. Skip pays 8 scrap.
+  - Draft cards draw from their own random stream, so rerolls never change the swarm.
+- [x] Clearing wave 12 wins ("victory"). Game over and victory show a run summary: waves cleared, depth, time, kills, best chain, scrap collected, score, mutations.
+- [x] Presentation:
+  - Draft screen with nine-slice rarity frames (rarity shown by label and frame, not color alone), level pips and an "EVOLVES INTO" line.
+  - Keyboard: arrows/WASD, 1-3, Enter, R, B. Pad: D-pad/stick, A/Cross, Y/Triangle, X/Square.
+  - A 0.45 s input lock stops a Dash press from taking a card.
+  - A toast after each pick; glob art by look (basic, heavy, pierce, spread).
+- [x] Mutations drawn on the Spitfin at its sockets (`Sprites:drawMutation`):
+  - Under or over the body, mirrored from `_l` to `_r`, following the bank and dash frames.
+  - Each shows the stage for its stack count, or the highest stage drawn so far.
+- [x] Fractional damage (Heavy Rounds, splash): Plated art rounds HP up; HP within 1e-9 of zero counts as dead.
+- [x] Tests: 100 headless (upgrades, draft, shop, victory, weapon patterns, evolutions, summary, mutation placement math, draft controls, Phase 3 assets). A render check covered the draft, a denied purchase, an evolution, mutations in play, evolved fire and both summaries.
+- [x] Measured at wave 12, 40 simulated seconds: mean sim tick 0.008 ms (no upgrades) vs 0.007-0.009 ms (maxed: 95 globs on screen), max 0.46 ms, against an 8.3 ms step. Drawing cost not measured.
+- [ ] **Playtest:** the card values, prices and difficulty are first guesses. Real tuning toward "25+ runs" needs the Phase 6 autopilot bot.
+- [x] **Dash rework (2026-11-28, from `research/dash-feel.md`):**
+  - 155 px over 0.17 s (was 130 px over 0.12 s) on an ease-out curve. Full speed on the press, slowing to 120 px/s at the end, integrated exactly so it always lands on its full distance.
+  - Full length whatever the stick tilt.
+  - Then 0.05 s at 65% move speed. A Dash press is kept for 0.1 s while the cooldown finishes.
+  - Invulnerability is still the dash plus 0.06 s (now 0.23 s in all).
+  - Presentation:
+    - three mint afterimages of the creature, mutations included (start, middle, end; drawn additively, fading over 0.18 s);
+    - a rising bubble burst at the start and a bubble trail along the path;
+    - a short pad rumble where supported;
+    - the smear frames retimed to 67 + 103 ms across all four ships and the shipgen rule.
+  - Not added (optional in the research): a start freeze and a screen kick.
 
 ### Phase 4: Bosses
 - [ ] Part-based boss framework: parts, hitboxes, destroyed-part stubs
@@ -231,8 +267,20 @@ The order changed after the design Q&A. Movement, health and controls all change
   - Sockets: `meta.sockets` on all four ships (maw, crest, core, spine/gill/fin `_l`/`_r`, tail; per animation frame).
   - 17 `mut_<upgrade>` sprites (`meta.sockets`, `meta.layer`, `meta.upgrade`) at stage 1, plus stages 2-3 for pierce, spread and hull_plating.
   - The build validates sockets; preview in `art/previews/mutations.png`.
-- [ ] Stages 2-3 for the other 14 mutations.
-- [ ] Engine side (Phase 3): draw active mutations at sockets (under/over the body), mirroring `_l` to `_r` and the pivot x as `w-1-px`.
+- [x] **Phase 3 art (2026-11-28):**
+  - Stages 2-3 for the 8 remaining draftable upgrades: rapid_fire, heavy_rounds, twin_cannons, velocity, evasive, thrusters, magnet, salvager. Frame sizes and pivots grew; stage 1 still lands on its socket exactly.
+  - New `icons_evolutions` (skewer, spore_storm, living_carapace), shown on evolving cards and in summaries.
+  - Several first drafts read as legs at game scale and were redrawn (velocity comet tail, salvager tendrils, thrusters membrane fin).
+  - `--check`: 60 entities, 0 warnings. Verified in a render: idle, bank, evolved fire, summary.
+- [ ] Stages 2-3 for the 6 not yet draftable: ricochet, deflector, escort_drone, overcharge, glass_cannon, chain_reaction.
+- [ ] **Spec drift:** the 8 new stage 2-3 sets live only in `art/src/mut_*.lua`. `art/tool/drafting/specs/mutations.lua` is behind, so rerunning `mutgen` would erase them. Port them into the spec before using `mutgen` again.
+- [ ] **Style rule to settle:** STYLE.md says mutations never cover the hitbox, but several stage-1 sprites already overlap its edge pixels in some frames (twin_cannons, hull_plating, chain_reaction, overcharge, magnet, glass_cannon, rapid_fire). The art agent suggests "never cover the core organ or eyes" instead. Nothing covers the core or eyes today.
+- [ ] Weak spots to review in play:
+  - rapid_fire and salvager change modestly from stage 2 to 3;
+  - on the Harpoon Eel, heavy_rounds stage 3 looks like a lollipop and evasive sits low;
+  - on the Glass Medusa, twin_cannons stage 3 reads like horns;
+  - velocity stage 3 runs 8 px past the tail.
+- [x] Engine side (Phase 3): draws active mutations at sockets (under/over the body), mirroring `_l` to `_r` and the pivot x as `w-1-px`.
 - [ ] Review note: some stage-1 mutations are very subtle at game scale (rapid_fire, velocity, salvager, escort_drone); revisit once they appear in play.
 - [ ] Pixelorama: the older "interceptor" and "hornet" tabs hold the previous designs. Close them without saving.
 - [ ] Minor: the `.pxo` writer stores files uncompressed (Tidemother is 1.4 MB versus 61 KB when Pixelorama saves it). Compress it with `love.data.compress("deflate")` to keep history small.
@@ -263,6 +311,8 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 ## Next step
 
-Phase 2 is playtested and committed on `phase-2-swarm` (`d67dffc`). The ocean-descent questions are settled: the name (Ocean Roguelike, working title), the craft (Spitfin creature), and backgrounds per depth. Next:
-1. Optional: a shareable build if the user wants one (Windows zip with a fused exe, a `.love` file, or a web build).
-2. Phase 3 (run loop: draft, shop, evolutions, mutations drawn at sockets).
+Phase 2 is committed on `phase-2-swarm` (`d67dffc`). Phase 3 is implemented on `phase-3-run-loop` but not yet committed. Next:
+1. The user playtests Phase 3 (art folded in and verified 2026-11-28); tune, then commit.
+2. Dash feel: the `research/dash-feel.md` changes are applied (2026-11-28); judge them in the same playtest.
+3. Phase 4 (bosses).
+4. Later, when the user wants it: a shareable build.

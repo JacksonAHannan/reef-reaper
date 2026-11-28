@@ -10,11 +10,38 @@ function H.started(seed)
     return g
 end
 
--- A fresh run that begins at wave n (by finishing wave n-1's clear delay).
+-- A fresh run that begins at wave n: skips an empty draft after wave n-1,
+-- then gives back the skip's scrap so the run starts with none.
 function H.startAtWave(n, seed)
     local g = H.started(seed)
-    g.mode, g.waveTimer, g.wave, g.bullets = "waveclear", 0, n - 1, {}
-    g:update(H.DT, {})
+    g.mode, g.wave, g.bullets = "draft", n - 1, {}
+    g.draft = { offers = {}, rerolls = 0 }
+    g:draftSkip()
+    g.scrap = 0
+    return g
+end
+
+-- Put a run into the draft after its current wave, with the given cards
+-- (or freshly drawn ones).
+function H.toDraft(g, offers)
+    g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g:update(H.DT, {})                       -- the wave ends: waveclear
+    g.waveTimer = 0
+    g:update(H.DT, {})                       -- the clear ends: draft
+    if offers then g.draft.offers = offers end
+    return g
+end
+
+-- Give a run n stacks of an upgrade through draftPick. Each pick restarts the
+-- current wave (draftPick always begins the next one), so call this before
+-- setting up a scene.
+function H.give(g, id, n)
+    for _ = 1, n do
+        g.mode = "draft"
+        g.draft = { offers = { id }, rerolls = 0 }
+        g.wave = g.wave - 1                  -- draftPick starts the next wave; stay on this one
+        g:draftPick(1)
+    end
     return g
 end
 

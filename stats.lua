@@ -1,4 +1,4 @@
--- Ocean Roguelike -- player stat derivation.
+-- Reef Reaper -- player stat derivation.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
 -- Effective stats are always rebuilt from a base table plus a list of
@@ -21,13 +21,16 @@ Stats.BASE = {
   -- Phase 1: one hit with no shield layers ends the run.
   shieldMax    = 1,      -- shield layers at the start of a run
   dashCooldown = 0.9,    -- seconds between dashes
-  dashDistance = 130,    -- px covered by one dash
+  dashDistance = 155,    -- px covered by one dash (research/dash-feel.md)
   bombKills    = 30,     -- kills needed to charge the Bomb
   bombRadius   = 260,    -- px; enemies inside take bombDamage
   bombDamage   = 6,
 
   -- Phase 2: pickups are collected within this distance of the ship's centre.
   pickupRadius = 36,
+
+  -- Phase 3: each scrap picked up is worth this much (Salvager raises it).
+  scrapMult    = 1,
 }
 
 function Stats.derive(base, modifiers)

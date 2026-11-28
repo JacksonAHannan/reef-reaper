@@ -1,4 +1,4 @@
--- Ocean Roguelike -- simulation core.
+-- Reef Reaper -- simulation core.
 -- Pure Lua 5.1 / LuaJIT compatible: no LOVE calls, no external dependencies.
 -- Hitboxes (x, y, w, h) are top-left based; enemies and pickups also keep a
 -- centre (cx, cy). Time is seconds.
@@ -20,11 +20,20 @@
 -- paths or warp in, hold a swaying, breathing formation, and peel off to
 -- dive. Reinforcement flights refill empty slots until the wave's budget is
 -- spent; the wave ends when every enemy is gone.
+--
+-- Run loop: after each cleared wave the ship has a moment to catch scrap
+-- ("waveclear"), then the world holds still for the draft ("draft"): take 1
+-- of 3 upgrade cards (draftPick), pay scrap to reroll them (draftReroll) or
+-- buy a shield layer (draftBuyShield), or skip for scrap (draftSkip). Taking
+-- or skipping starts the next wave. Clearing wave LAST_WAVE wins the run
+-- ("victory"). Upgrades stack and evolve (upgrades.lua); stats and the shot
+-- pattern are rebuilt from the stacks after every pick.
 
 local RNG = require("rng")
 local Stats = require("stats")
 local Waves = require("waves")
 local Flight = require("flight")
+local Upgrades = require("upgrades")
 
 local Game = {}
 Game.WIDTH = 960
@@ -48,13 +57,23 @@ local PLAYER_SPAWN_Y = 620
 local ZONE_TOP = 400
 local ZONE_BOTTOM = 656
 
-local PLAYER_BULLET_W, PLAYER_BULLET_H = 9, 18   -- shot_basic hitbox at 3x
+-- Player glob hitboxes by look: the shot_* art hitboxes at 3x.
+local GLOB_SIZE = { basic = { 9, 18 }, heavy = { 15, 21 }, pierce = { 9, 24 }, spread = { 9, 9 } }
+local RING_SPEED = 0.75                          -- Spore Storm rings, share of bulletSpeed
 local PELLET_W, PELLET_H = 9, 9                  -- enemy_pellet hitbox at 3x
 local PELLET_SPEED = 300
 local BOLT_SPEED = 540                           -- sniper bolts
 
-local DASH_TIME = 0.12            -- seconds a dash takes
+-- The dash (research/dash-feel.md): full speed on the press, easing out to
+-- DASH_EXIT_SPEED at the end, then a brief planted slowdown. A press is kept
+-- for DASH_BUFFER seconds, so one made just before the cooldown ends still
+-- fires when it does.
+local DASH_TIME = 0.17            -- seconds a dash takes
 local DASH_GRACE = 0.06           -- extra untouchable time after a dash
+local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
+local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash
+local DASH_RECOVER_MULT = 0.65    -- move speed during that recovery
+local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 local BOMB_INVULN = 0.5
 -- Rescue window: the simulation holds still (the renderer plays it as slow
@@ -90,8 +109,17 @@ local CHAIN_TIERS = { { 30, 3 }, { 15, 2 }, { 5, 1.5 } }   -- {kills, multiplier
 local PICKUP_SINK = { scrap = 65, shield = 45 }   -- px/second, terminal sink speed
 local MAX_PICKUPS = 80
 
-local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the next wave
+local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the draft
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
+
+-- The run and its economy. Scrap pays for rerolls and shield layers; both
+-- prices rise as you use them (rerolls within one draft, shields across the
+-- run). Bosses arrive in Phase 4; until then clearing wave 12 wins.
+local LAST_WAVE = Waves.LAST_DEFINED
+local DRAFT_CARDS = 3
+local REROLL_BASE, REROLL_STEP = 5, 3
+local SHIELD_BASE, SHIELD_STEP = 20, 15
+local SKIP_SCRAP = 8
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).
 --   flyer: enters along a path and can dive; anchor: warps in, never dives.
@@ -110,11 +138,16 @@ local ENEMY_TYPES = {
 Game.ARENA_LEFT, Game.ARENA_RIGHT = ARENA_LEFT, ARENA_RIGHT
 Game.ZONE_TOP, Game.ZONE_BOTTOM = ZONE_TOP, ZONE_BOTTOM
 Game.DASH_TIME = DASH_TIME
+Game.DASH_EXIT_SPEED = DASH_EXIT_SPEED
+Game.DASH_RECOVER_TIME, Game.DASH_RECOVER_MULT = DASH_RECOVER_TIME, DASH_RECOVER_MULT
+Game.DASH_BUFFER = DASH_BUFFER
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.WARP_TIME = WARP_TIME
 Game.SNIPER_CHARGE = SNIPER_CHARGE
 Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
+Game.LAST_WAVE = LAST_WAVE
+Game.SKIP_SCRAP = SKIP_SCRAP
 
 -- ---------------------------------------------------------------------------
 -- Small helpers
@@ -169,7 +202,10 @@ local function resetPlayer(p)
   p.invulnerable = 0     -- after a shield breaks (the ship blinks)
   p.dashTimer = 0        -- seconds of dash movement left
   p.dashSafe = 0         -- seconds the dash keeps the ship untouchable
-  p.dashVX, p.dashVY = 0, 0
+  p.dashDirX, p.dashDirY = 0, 0   -- unit direction of the current dash
+  p.dashDist = 0         -- px the current dash covers
+  p.dashGhosts = 0       -- afterimage events sent for the current dash
+  p.recover = 0          -- seconds of post-dash slowdown left
   p.lastDirX, p.lastDirY = 0, -1   -- a dash with no input goes this way
   p.bank = 0             -- horizontal movement in [-1, 1], for banking art
 end
@@ -325,20 +361,44 @@ local function maxAlienBullets(state)
   return 6 + math.floor(state.wave / 2)
 end
 
-local function firePlayerBullet(state)
-  local p = state.player
-  local b = {
-    x = p.x + p.w / 2 - PLAYER_BULLET_W / 2,
-    y = p.y - PLAYER_BULLET_H,
-    w = PLAYER_BULLET_W,
-    h = PLAYER_BULLET_H,
-    owner = "player",
-    vx = 0,
-    vy = -state.stats.bulletSpeed,
+-- One player glob, centred on cx with its top edge at top. Piercing globs
+-- remember whom they hit so they never hit the same enemy twice.
+local function addGlob(state, cx, top, vx, vy, look)
+  local size = GLOB_SIZE[look]
+  local pierce = state.weapon.pierce
+  state.bullets[#state.bullets + 1] = {
+    x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
+    owner = "player", look = look,
+    vx = vx, vy = vy,
     damage = state.stats.damage,
+    pierce = pierce, hits = (pierce > 0) and {} or nil,
   }
-  state.bullets[#state.bullets + 1] = b
-  emit(state, "shoot", b.x + b.w / 2, b.y + b.h, { owner = "player" })
+end
+
+-- Every spitter fires straight up; Spread adds angled globs from the centre.
+local function firePlayerVolley(state)
+  local p, w = state.player, state.weapon
+  local cx = p.x + p.w / 2
+  local speed = state.stats.bulletSpeed
+  for _, dx in ipairs(w.barrels) do
+    addGlob(state, cx + dx, p.y - GLOB_SIZE[w.look][2], 0, -speed, w.look)
+  end
+  for _, a in ipairs(w.fan) do
+    addGlob(state, cx, p.y - GLOB_SIZE.spread[2], math.sin(a) * speed, -math.cos(a) * speed, "spread")
+  end
+  emit(state, "shoot", cx, p.y, { owner = "player" })
+end
+
+-- Spore Storm: a ring of globs bursting out of the ship in every direction.
+local function fireSporeRing(state)
+  local cx, cy = playerCenter(state)
+  local speed = state.stats.bulletSpeed * RING_SPEED
+  local n = Upgrades.SPORE_RING_GLOBS
+  for i = 0, n - 1 do
+    local a = i / n * 2 * math.pi
+    addGlob(state, cx, cy - GLOB_SIZE.spread[2] / 2, math.sin(a) * speed, -math.cos(a) * speed, "spread")
+  end
+  emit(state, "sporering", cx, cy)
 end
 
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
@@ -395,6 +455,9 @@ local function killAlien(state, index)
   local before = chainMultiplier(state.chain)
   state.chain = state.chain + 1
   state.chainTimer = CHAIN_WINDOW
+  local run = state.run
+  run.kills = run.kills + 1
+  if state.chain > run.bestChain then run.bestChain = state.chain end
   local mult = chainMultiplier(state.chain)
   if mult > before then emit(state, "combo", a.cx, a.cy, { mult = mult, chain = state.chain }) end
 
@@ -413,11 +476,12 @@ local function killAlien(state, index)
   end
 end
 
--- Apply damage; the enemy dies once its HP reaches zero.
+-- Apply damage; the enemy dies once its HP reaches zero. Damage can be
+-- fractional, so a rounding-error sliver of HP counts as zero.
 local function damageAlien(state, index, amount)
   local a = state.aliens[index]
   a.hp = a.hp - amount
-  if a.hp <= 0 then
+  if a.hp <= 1e-9 then
     killAlien(state, index)
   else
     emit(state, "hit", a.cx, a.cy, { type = a.type })
@@ -427,6 +491,31 @@ end
 -- Enemies that can be shot or rammed right now.
 local function isSolid(a)
   return a.state ~= "queued" and a.state ~= "warping"
+end
+
+-- Skewer: a hit splashes acid on every other enemy near the one hit.
+local function splashAcid(state, target, damage)
+  local r2 = Upgrades.SKEWER_RADIUS * Upgrades.SKEWER_RADIUS
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if a ~= target and isSolid(a) then
+      local dx, dy = a.cx - target.cx, a.cy - target.cy
+      if dx * dx + dy * dy <= r2 then damageAlien(state, i, damage * Upgrades.SKEWER_SPLASH) end
+    end
+  end
+  emit(state, "splash", target.cx, target.cy)
+end
+
+-- Scrap picked up, scaled by scrapMult. Fractions carry over to the next
+-- pickup, so +20% pays one extra scrap every fifth pickup.
+local function gainScrap(state, amount)
+  state.scrapCarry = state.scrapCarry + amount * state.stats.scrapMult
+  local whole = math.floor(state.scrapCarry + 1e-9)
+  state.scrapCarry = math.max(0, state.scrapCarry - whole)
+  state.scrap = state.scrap + whole
+  state.run.scrapEarned = state.run.scrapEarned + whole
+  return whole
 end
 
 -- Remove enemy shots, optionally only those within radius of (cx, cy).
@@ -452,11 +541,13 @@ local function triggerGameover(state)
   state.bullets = {}
   state.mode = "gameover"
   state.waveTimer = 0
+  state.run.result = "dead"
   emit(state, "gameover", x, y)
 end
 
--- Clears every enemy shot and damages enemies near the ship.
-local function detonateBomb(state, rescue)
+-- Clears every enemy shot and damages enemies near the ship. A free blast
+-- (Living Carapace) leaves the Bomb's charge alone.
+local function detonateBomb(state, rescue, free)
   local p, stats = state.player, state.stats
   local cx, cy = playerCenter(state)
   local r = stats.bombRadius
@@ -473,9 +564,9 @@ local function detonateBomb(state, rescue)
     end
   end
 
-  state.bombCharge = 0
+  if not free then state.bombCharge = 0 end
   p.invulnerable = math.max(p.invulnerable, rescue and RESCUE_INVULN or BOMB_INVULN)
-  emit(state, "bomb", cx, cy, { radius = r, rescue = rescue or false })
+  emit(state, "bomb", cx, cy, { radius = r, rescue = rescue or false, free = free or false })
 end
 
 local function hurtPlayer(state)
@@ -487,6 +578,7 @@ local function hurtPlayer(state)
     p.invulnerable = state.stats.invulnTime
     clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS)
     emit(state, "shieldbreak", x, y, { left = state.shields })
+    if state.weapon.carapace then detonateBomb(state, false, true) end
   elseif state.bombCharge >= 1 then
     state.mode = "rescue"
     state.rescueTimer = RESCUE_WINDOW
@@ -499,30 +591,61 @@ end
 -- ---------------------------------------------------------------------------
 -- Player
 -- ---------------------------------------------------------------------------
+-- Distance covered u (0..1) of the way through a dash of length dist. Speed
+-- falls from v0 to DASH_EXIT_SPEED as v(u) = vEnd + (v0 - vEnd) * (1 - u)^2,
+-- with v0 chosen so the whole dash covers exactly dist in DASH_TIME.
+local function dashProgress(dist, u)
+  local vEnd = math.min(DASH_EXIT_SPEED, dist / DASH_TIME)
+  local v0 = 3 * (dist / DASH_TIME - vEnd) + vEnd
+  return DASH_TIME * (vEnd * u + (v0 - vEnd) * (1 - (1 - u) ^ 3) / 3)
+end
+
 local function startDash(state, input)
   local p = state.player
   local dx, dy = normalize(input.moveX or 0, input.moveY or 0)
   if dx == 0 and dy == 0 then dx, dy = p.lastDirX, p.lastDirY end
-  local speed = state.stats.dashDistance / DASH_TIME
-  p.dashVX, p.dashVY = dx * speed, dy * speed
+  -- Full length whatever the stick tilt: the dash only takes its direction.
+  local len = math.sqrt(dx * dx + dy * dy)
+  if len < 1e-9 then dx, dy, len = 0, -1, 1 end
+  dx, dy = dx / len, dy / len
+  p.dashDirX, p.dashDirY = dx, dy
+  p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
   p.dashSafe = DASH_TIME + DASH_GRACE
+  p.dashGhosts = 1
+  p.recover = 0
   state.dashCooldown = state.stats.dashCooldown
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
+  emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
 end
 
 local function movePlayer(state, dt, input)
   local p = state.player
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
   if p.dashTimer > 0 then
-    local step = math.min(dt, p.dashTimer)
-    p.x = p.x + p.dashVX * step
-    p.y = p.y + p.dashVY * step
+    local u0 = 1 - p.dashTimer / DASH_TIME
     p.dashTimer = math.max(0, p.dashTimer - dt)
-    p.bank = clamp(p.dashVX / (state.stats.dashDistance / DASH_TIME), -1, 1)
+    local u1 = 1 - p.dashTimer / DASH_TIME
+    local step = dashProgress(p.dashDist, u1) - dashProgress(p.dashDist, u0)
+    p.x = p.x + p.dashDirX * step
+    p.y = p.y + p.dashDirY * step
+    p.bank = clamp(p.dashDirX, -1, 1)
+    -- Afterimages mark the halfway point (by distance, so the three sit
+    -- evenly along the path despite the ease-out) and the end of the dash.
+    local covered = dashProgress(p.dashDist, u1) / p.dashDist
+    if (covered >= 0.5 and p.dashGhosts < 2) or (u1 >= 1 and p.dashGhosts < 3) then
+      p.dashGhosts = p.dashGhosts + 1
+      local x, y = playerCenter(state)
+      emit(state, "dashghost", x, y, { dirX = p.dashDirX, dirY = p.dashDirY })
+    end
+    if p.dashTimer <= 0 then p.recover = DASH_RECOVER_TIME end
   else
     local speed = state.stats.moveSpeed
+    if p.recover > 0 then
+      speed = speed * DASH_RECOVER_MULT
+      p.recover = math.max(0, p.recover - dt)
+    end
     p.x = p.x + mx * speed * dt
     p.y = p.y + my * speed * dt
     p.bank = mx
@@ -552,12 +675,10 @@ local function updatePickups(state, dt)
           state.shields = state.shields + 1
           emit(state, "shieldup", k.cx, k.cy, { shields = state.shields })
         else
-          state.scrap = state.scrap + 5
-          emit(state, "pickup", k.cx, k.cy, { kind = "shield", scrap = 5 })
+          emit(state, "pickup", k.cx, k.cy, { kind = "shield", scrap = gainScrap(state, 5) })
         end
       else
-        state.scrap = state.scrap + 1
-        emit(state, "pickup", k.cx, k.cy, { kind = "scrap", scrap = 1 })
+        emit(state, "pickup", k.cx, k.cy, { kind = "scrap", scrap = gainScrap(state, 1) })
       end
     elseif k.cy > ARENA_BOTTOM + 10 then
       table.remove(list, i)
@@ -783,6 +904,7 @@ local function stepWorld(state, dt, input)
   local p = state.player
   local stats = state.stats
   state.waveTime = state.waveTime + dt
+  state.run.time = state.run.time + dt
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
@@ -793,14 +915,30 @@ local function stepWorld(state, dt, input)
     if state.chainTimer <= 0 then state.chain, state.chainTimer = 0, 0 end
   end
 
-  if input.dash and state.dashCooldown <= 0 then startDash(state, input) end
+  -- A Dash press waits up to DASH_BUFFER for the cooldown to finish.
+  if input.dash then state.dashBuffer = DASH_BUFFER end
+  if state.dashBuffer > 0 then
+    if state.dashCooldown <= 0 then
+      state.dashBuffer = 0
+      startDash(state, input)
+    else
+      state.dashBuffer = math.max(0, state.dashBuffer - dt)
+    end
+  end
   movePlayer(state, dt, input)
   if input.bomb and state.bombCharge >= 1 then detonateBomb(state, false) end
 
   -- Guns fire on their own.
   if state.fireCooldown <= 0 then
-    firePlayerBullet(state)
+    firePlayerVolley(state)
     state.fireCooldown = stats.fireCooldown
+  end
+  if state.weapon.sporeStorm then
+    state.ringTimer = state.ringTimer - dt
+    if state.ringTimer <= 0 then
+      fireSporeRing(state)
+      state.ringTimer = Upgrades.SPORE_RING_EVERY
+    end
   end
 
   -- Formation, enemies, reinforcements.
@@ -824,26 +962,38 @@ local function stepWorld(state, dt, input)
     b.x = b.x + (b.vx or 0) * dt
     b.y = b.y + b.vy * dt
     if b.owner == "player" then
-      if b.y + b.h < ARENA_TOP then table.remove(bullets, i) end
+      -- Angled and ring globs can leave by any edge.
+      if b.y + b.h < ARENA_TOP or b.y > ARENA_BOTTOM or b.x + b.w < 0 or b.x > Game.WIDTH then
+        table.remove(bullets, i)
+      end
     elseif b.y > ARENA_BOTTOM or b.y + b.h < 0 or b.x + b.w < 0 or b.x > Game.WIDTH then
       table.remove(bullets, i)
     end
   end
 
-  -- Player shots vs enemies.
+  -- Player shots vs enemies. A piercing glob carries on through its target.
+  local skewer = state.weapon.skewer
   for i = #bullets, 1, -1 do
     local b = bullets[i]
     if b.owner == "player" then
       local hit = nil
       for j = 1, #aliens do
-        if isSolid(aliens[j]) and overlaps(b, aliens[j]) then
+        local a = aliens[j]
+        if isSolid(a) and not (b.hits and b.hits[a]) and overlaps(b, a) then
           hit = j
           break
         end
       end
       if hit then
-        table.remove(bullets, i)
+        local target = aliens[hit]
+        if b.pierce and b.pierce > 0 then
+          b.pierce = b.pierce - 1
+          b.hits[target] = true
+        else
+          table.remove(bullets, i)
+        end
         damageAlien(state, hit, b.damage or 1)
+        if skewer then splashAcid(state, target, b.damage or 1) end
       end
     end
   end
@@ -860,6 +1010,7 @@ local function stepWorld(state, dt, input)
       for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
       state.mode = "waveclear"
       state.waveTimer = WAVE_DELAY
+      state.run.wavesCleared = state.wave
       clearEnemyBullets(state)
       emit(state, "wave", Game.WIDTH / 2, Game.HEIGHT / 2 - 40)
       return
@@ -889,6 +1040,41 @@ local function stepWorld(state, dt, input)
 end
 
 -- ---------------------------------------------------------------------------
+-- Run loop: upgrades, draft, next wave
+-- ---------------------------------------------------------------------------
+-- What the run summary reports.
+local function newRun()
+  return { kills = 0, time = 0, bestChain = 0, scrapEarned = 0, wavesCleared = 0,
+           picks = {}, result = nil }
+end
+
+-- Rebuild stats and the shot pattern from the upgrade stacks.
+local function applyUpgrades(state)
+  state.modifiers = Upgrades.modifiers(state.upgrades)
+  state.stats = Stats.derive(Stats.BASE, state.modifiers)
+  state.weapon = Upgrades.weapon(state.upgrades)
+end
+
+local function openDraft(state)
+  state.mode = "draft"
+  state.draft = {
+    offers = Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS),
+    rerolls = 0,
+  }
+end
+
+local function beginNextWave(state)
+  local p = state.player
+  state.draft = nil
+  state.wave = state.wave + 1
+  state.bullets = {}
+  state.dashBuffer = 0
+  p.invulnerable = math.max(p.invulnerable, 0.6)
+  spawnWave(state)
+  state.mode = "playing"
+end
+
+-- ---------------------------------------------------------------------------
 -- Public API
 -- ---------------------------------------------------------------------------
 -- opts.seed (optional) makes the whole session reproducible: run N always
@@ -903,12 +1089,21 @@ function Game.new(opts)
     wave = 1,
     seedRng = RNG.new(seed),   -- hands out one seed per run
     rng = RNG.new(seed),       -- the current run's stream; replaced by start()
+    draftRng = RNG.new(seed),  -- draft cards only, so rerolls never change the swarm
     runSeed = seed,
-    modifiers = {},            -- run upgrades, applied through Stats.derive
+    upgrades = {},             -- [id] = stacks taken this run
+    modifiers = {},            -- derived from upgrades, applied through Stats.derive
     stats = stats,
+    weapon = Upgrades.weapon({}),
+    run = newRun(),
+    draft = nil,               -- { offers = {ids}, rerolls = n } while drafting
+    shieldBuys = 0,            -- shield layers bought this run (raises the price)
+    scrapCarry = 0,            -- fractional scrap owed by scrapMult
+    ringTimer = Upgrades.SPORE_RING_EVERY,
     shields = stats.shieldMax,
     bombCharge = 0,            -- 0..1; the Bomb is ready at 1
     dashCooldown = 0,
+    dashBuffer = 0,            -- seconds a buffered Dash press stays valid
     rescueTimer = 0,
     scrap = 0,
     chain = 0, chainTimer = 0, -- kill chain (see CHAIN_TIERS)
@@ -933,13 +1128,20 @@ function Game:start(seed)
   local state = self
   state.runSeed = seed or state.seedRng:random(1, 2147483646)
   state.rng = RNG.new(state.runSeed)
-  state.modifiers = {}
-  state.stats = Stats.derive(Stats.BASE, state.modifiers)
+  state.draftRng = RNG.new(state.runSeed * 31 + 7)
+  state.upgrades = {}
+  applyUpgrades(state)
+  state.run = newRun()
+  state.draft = nil
+  state.shieldBuys = 0
+  state.scrapCarry = 0
+  state.ringTimer = Upgrades.SPORE_RING_EVERY
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax
   state.bombCharge = 0
   state.dashCooldown = 0
+  state.dashBuffer = 0
   state.rescueTimer = 0
   state.scrap = 0
   state.chain, state.chainTimer = 0, 0
@@ -959,6 +1161,67 @@ function Game:comboMultiplier()
   return chainMultiplier(self.chain)
 end
 
+-- Draft prices right now.
+function Game:rerollCost()
+  return REROLL_BASE + REROLL_STEP * ((self.draft and self.draft.rerolls) or 0)
+end
+
+function Game:shieldCost()
+  return SHIELD_BASE + SHIELD_STEP * self.shieldBuys
+end
+
+-- Take card i: add a stack, rebuild stats, then start the next wave. A new
+-- shield layer from Hull Plating arrives filled. Returns true, the id and
+-- its new stack count, or false when there is no such card.
+function Game:draftPick(i)
+  local state = self
+  if state.mode ~= "draft" then return false end
+  local id = state.draft.offers[i]
+  if not id then return false end
+  local before = state.stats.shieldMax
+  state.upgrades[id] = (state.upgrades[id] or 0) + 1
+  state.run.picks[#state.run.picks + 1] = id
+  applyUpgrades(state)
+  local gained = state.stats.shieldMax - before
+  if gained > 0 then state.shields = math.min(state.stats.shieldMax, state.shields + gained) end
+  beginNextWave(state)
+  return true, id, state.upgrades[id]
+end
+
+-- Pay scrap for three new cards (different ones while enough remain).
+function Game:draftReroll()
+  local state = self
+  if state.mode ~= "draft" then return false end
+  local cost = state:rerollCost()
+  if state.scrap < cost then return false end
+  state.scrap = state.scrap - cost
+  local d = state.draft
+  d.rerolls = d.rerolls + 1
+  d.offers = Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS, d.offers)
+  return true
+end
+
+-- Pay scrap to restore one shield layer (never above the maximum).
+function Game:draftBuyShield()
+  local state = self
+  if state.mode ~= "draft" or state.shields >= state.stats.shieldMax then return false end
+  local cost = state:shieldCost()
+  if state.scrap < cost then return false end
+  state.scrap = state.scrap - cost
+  state.shieldBuys = state.shieldBuys + 1
+  state.shields = state.shields + 1
+  return true
+end
+
+-- Take scrap instead of a card and start the next wave.
+function Game:draftSkip()
+  local state = self
+  if state.mode ~= "draft" then return false end
+  state.scrap = state.scrap + SKIP_SCRAP
+  beginNextWave(state)
+  return true
+end
+
 function Game:keypressed(key)
   local state = self
   local mode = state.mode
@@ -976,9 +1239,9 @@ function Game:keypressed(key)
     if key == "p" then
       state.mode = state.pausedFrom
     end
-  elseif mode == "gameover" then
+  elseif mode == "gameover" or mode == "victory" then
     -- Space is the Bomb key, so it must not restart: a player mashing Bomb
-    -- as the run ends would skip the game-over screen.
+    -- as the run ends would skip the summary screen.
     if key == "r" or key == "return" or key == "enter" or key == "kpenter" then
       state:start()
     end
@@ -995,7 +1258,8 @@ function Game:update(dt, input)
   if dt < 0 then dt = 0 end
 
   local mode = state.mode
-  if mode == "title" or mode == "paused" or mode == "gameover" then
+  if mode == "title" or mode == "paused" or mode == "gameover"
+     or mode == "draft" or mode == "victory" then
     return
   end
   input = input or {}
@@ -1008,12 +1272,14 @@ function Game:update(dt, input)
     updatePickups(state, dt)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
-      state.wave = state.wave + 1
       state.waveTimer = 0
-      state.bullets = {}
-      p.invulnerable = math.max(p.invulnerable, 0.6)
-      spawnWave(state)
-      state.mode = "playing"
+      if state.wave >= LAST_WAVE then
+        state.mode = "victory"
+        state.run.result = "won"
+        emit(state, "victory", Game.WIDTH / 2, Game.HEIGHT / 2)
+      else
+        openDraft(state)
+      end
     end
     return
   end

@@ -1,4 +1,4 @@
--- Ocean Roguelike -- seeded random numbers for the simulation.
+-- Reef Reaper -- seeded random numbers for the simulation.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls, no global math.random state.
 --
 -- A Lehmer (MINSTD) generator. Every intermediate value stays below 2^47, so

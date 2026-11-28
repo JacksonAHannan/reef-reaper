@@ -1,4 +1,4 @@
--- Ocean Roguelike -- sprite sheets described by assets/sprites/manifest.lua.
+-- Reef Reaper -- sprite sheets described by assets/sprites/manifest.lua.
 -- Presentation only (uses love.graphics).
 --
 -- Art is authored at 1x; everything draws at SCALE with nearest filtering so
@@ -54,8 +54,13 @@ function Sprites.load()
         elseif m.pivot then
             ax, ay = m.pivot[1] + 0.5, m.pivot[2] + 0.5
         end
+        -- Ships carry sockets = { [anim] = { [frame] = { [socket] = {x, y} } } };
+        -- mutation sprites carry sockets = { socket names }, a layer
+        -- ("under"/"over" the body) and the upgrade they show.
         set.entities[name] = { image = img, w = m.frameW, h = m.frameH,
-            ax = ax, ay = ay, anims = anims }
+            ax = ax, ay = ay, anims = anims, pivot = m.pivot,
+            sockets = m.sockets, layer = m.layer, upgrade = m.upgrade,
+            nineSlice = m.nineSlice }
     end
     return set
 end
@@ -93,16 +98,51 @@ function Sprites:named(name, animName, frameName)
     return self.entities[name].anims[animName].index[frameName]
 end
 
+-- Screen position of the top-left corner of a frame that Sprites:draw puts
+-- with its anchor at (cx, cy).
+function Sprites:topLeft(name, cx, cy, flip)
+    local e = self.entities[name]
+    local s = Sprites.SCALE
+    local ax = flip and (e.w - e.ax) or e.ax
+    return math.floor(cx - ax * s + 0.5), math.floor(cy - e.ay * s + 0.5)
+end
+
+-- Colour multiplied into every draw while set ({r, g, b}), e.g. for glowing
+-- afterimages; nil draws the art as is.
+Sprites.tint = nil
+
+local function setDrawColor(self, alpha)
+    local c = self.tint
+    if c then
+        love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
+    else
+        love.graphics.setColor(1, 1, 1, alpha or 1)
+    end
+end
+
+-- Draw one frame with its top-left corner at (left, top).
+function Sprites:drawTopLeft(name, animName, frame, left, top, flip, alpha)
+    local e = self.entities[name]
+    local a = e.anims[animName]
+    local quad = a.quads[frame] or a.quads[1]
+    local s = Sprites.SCALE
+    setDrawColor(self, alpha)
+    if flip then
+        love.graphics.draw(e.image, quad, left + e.w * s, top, 0, -s, s)
+    else
+        love.graphics.draw(e.image, quad, left, top, 0, s, s)
+    end
+end
+
 -- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally;
 -- rot turns the frame clockwise (radians) around its anchor. Sets the colour
 -- to white at the given alpha.
 function Sprites:draw(name, animName, frame, cx, cy, flip, alpha, rot)
     local e = self.entities[name]
-    local a = e.anims[animName]
-    local quad = a.quads[frame] or a.quads[1]
     local s = Sprites.SCALE
-    love.graphics.setColor(1, 1, 1, alpha or 1)
     if rot and rot ~= 0 then
+        local quad = e.anims[animName].quads[frame] or e.anims[animName].quads[1]
+        setDrawColor(self, alpha)
         -- Snap so the unrotated top-left lands on a whole pixel; quarter turns
         -- of a square frame then stay on the pixel grid.
         local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
@@ -110,13 +150,96 @@ function Sprites:draw(name, animName, frame, cx, cy, flip, alpha, rot)
         love.graphics.draw(e.image, quad, x, y, rot, s, s, e.ax, e.ay)
         return
     end
-    local ax = flip and (e.w - e.ax) or e.ax
-    local left = math.floor(cx - ax * s + 0.5)
-    local top = math.floor(cy - e.ay * s + 0.5)
-    if flip then
-        love.graphics.draw(e.image, quad, left + e.w * s, top, 0, -s, s)
-    else
-        love.graphics.draw(e.image, quad, left, top, 0, s, s)
+    local left, top = self:topLeft(name, cx, cy, flip)
+    self:drawTopLeft(name, animName, frame, left, top, flip, alpha)
+end
+
+-- A ship socket's art pixel in one frame of an animation, or nil.
+function Sprites:socket(name, animName, frame, key)
+    local byAnim = self.entities[name].sockets
+    local frames = type(byAnim) == "table" and byAnim[animName]
+    local f = type(frames) == "table" and (frames[frame] or frames[1])
+    local p = f and f[key]
+    if p then return p[1], p[2] end
+    return nil
+end
+
+-- Where a mutation's top-left corner goes so that its pivot pixel covers
+-- the host's socket pixel (sx, sy). The host is drawn at (hostLeft, hostTop),
+-- hostW art pixels wide, mirrored when hostFlip. mirror draws a left-side
+-- mutation on the matching right-side socket: mirrored, so its pivot column
+-- becomes mutW - 1 - px. Returns left, top and whether to mirror the art.
+-- Pure arithmetic, so it is tested headless.
+function Sprites.attach(hostLeft, hostTop, hostW, hostFlip, sx, sy, mutW, px, py, mirror)
+    local s = Sprites.SCALE
+    local col = hostFlip and (hostW - 1 - sx) or sx
+    local flip = (mirror and not hostFlip) or (hostFlip and not mirror) or false
+    local pcol = flip and (mutW - 1 - px) or px
+    return hostLeft + (col - pcol) * s, hostTop + (sy - py) * s, flip
+end
+
+-- Draw a mutation sprite on a ship frame drawn with its anchor at (cx, cy).
+-- A mutation listed on a left socket (name ending "_l") is also drawn,
+-- mirrored, on the matching "_r" socket.
+function Sprites:drawMutation(host, hostAnim, hostFrame, cx, cy, hostFlip, mut, mutAnim, mutFrame, alpha)
+    local h, m = self.entities[host], self.entities[mut]
+    if not (h and m and m.pivot) then return end
+    local left, top = self:topLeft(host, cx, cy, hostFlip)
+    for _, key in ipairs(m.sockets or {}) do
+        local pair = key:match("^(.*)_l$")
+        local targets = { { key, false } }
+        if pair then targets[2] = { pair .. "_r", true } end
+        for _, target in ipairs(targets) do
+            local sx, sy = self:socket(host, hostAnim, hostFrame, target[1])
+            if sx then
+                local x, y, flip = Sprites.attach(left, top, h.w, hostFlip, sx, sy,
+                    m.w, m.pivot[1], m.pivot[2], target[2])
+                self:drawTopLeft(mut, mutAnim, mutFrame, x, y, flip, alpha)
+            end
+        end
+    end
+end
+
+-- Draw a nine-slice frame (an entity with nineSlice margins) stretched over
+-- the rectangle (x, y, w, h) in screen pixels. Corners keep their size;
+-- edges and the centre stretch, which suits art whose edges are uniform
+-- along their length and whose centre is flat.
+function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
+    local e = self.entities[name]
+    local ns = e.nineSlice
+    local quad = e.anims[animName].quads[1]
+    local fx, fy = quad:getViewport()
+    local iw, ih = e.image:getDimensions()
+    local s = Sprites.SCALE
+    local L, R, T, B = ns.left, ns.right, ns.top, ns.bottom
+    local srcX = { 0, L, e.w - R }
+    local srcW = { L, e.w - L - R, R }
+    local srcY = { 0, T, e.h - B }
+    local srcH = { T, e.h - T - B, B }
+    local dstX = { x, x + L * s, x + w - R * s }
+    local dstW = { L * s, w - (L + R) * s, R * s }
+    local dstY = { y, y + T * s, y + h - B * s }
+    local dstH = { T * s, h - (T + B) * s, B * s }
+    e.sliceQuads = e.sliceQuads or {}
+    local cache = e.sliceQuads[animName]
+    if not cache then
+        cache = {}
+        for j = 1, 3 do
+            for i = 1, 3 do
+                cache[#cache + 1] = love.graphics.newQuad(fx + srcX[i], fy + srcY[j], srcW[i], srcH[j], iw, ih)
+            end
+        end
+        e.sliceQuads[animName] = cache
+    end
+    love.graphics.setColor(1, 1, 1, alpha or 1)
+    local k = 0
+    for j = 1, 3 do
+        for i = 1, 3 do
+            k = k + 1
+            if dstW[i] > 0 and dstH[j] > 0 then
+                love.graphics.draw(e.image, cache[k], dstX[i], dstY[j], 0, dstW[i] / srcW[i], dstH[j] / srcH[j])
+            end
+        end
     end
 end
 

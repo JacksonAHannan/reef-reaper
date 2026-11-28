@@ -35,6 +35,7 @@ return {
 
     { name = "icons_upgrades", tier = 1, group = "ui" },
     { name = "icons_keystones", tier = 1, group = "ui" },
+    { name = "icons_evolutions", tier = 1, group = "ui" },
     { name = "hud_icons", tier = 1, group = "ui" },
     { name = "card_frames", tier = 1, group = "ui" },
 

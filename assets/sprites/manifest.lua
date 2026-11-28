@@ -19,7 +19,7 @@ return {
             dash_left = {
                 row = 2,
                 frames = 2,
-                durations = { 50, 80 },
+                durations = { 67, 103 },
             },
             flame = {
                 row = 3,
@@ -543,6 +543,19 @@ return {
             },
         },
     },
+    icons_evolutions = {
+        image = "icons_evolutions.png",
+        frameW = 16,
+        frameH = 16,
+        pivot = { 8, 8 },
+        anims = {
+            icons = {
+                row = 0,
+                frames = 3,
+                names = { "skewer", "spore_storm", "living_carapace" },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,
@@ -589,11 +602,18 @@ return {
     },
     mut_heavy_rounds = {
         image = "mut_heavy_rounds.png",
-        frameW = 5,
-        frameH = 4,
-        pivot = { 2, 3 },
+        frameW = 9,
+        frameH = 8,
+        pivot = { 4, 7 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 2,
+                durations = { 280, 150 },
+                loop = true,
+            },
         },
         layer = "over",
         sockets = { "maw" },
@@ -601,14 +621,26 @@ return {
     },
     mut_rapid_fire = {
         image = "mut_rapid_fire.png",
-        frameW = 3,
-        frameH = 4,
-        pivot = { 2, 1 },
+        frameW = 7,
+        frameH = 8,
+        pivot = { 6, 3 },
         anims = {
             stage1 = {
                 row = 0,
                 frames = 2,
                 durations = { 220, 140 },
+                loop = true,
+            },
+            stage2 = {
+                row = 1,
+                frames = 2,
+                durations = { 170, 120 },
+                loop = true,
+            },
+            stage3 = {
+                row = 2,
+                frames = 3,
+                durations = { 120, 90, 100 },
                 loop = true,
             },
         },
@@ -618,11 +650,18 @@ return {
     },
     mut_twin_cannons = {
         image = "mut_twin_cannons.png",
-        frameW = 3,
-        frameH = 5,
-        pivot = { 1, 4 },
+        frameW = 6,
+        frameH = 8,
+        pivot = { 4, 7 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 4,
+                durations = { 170, 70, 170, 70 },
+                loop = true,
+            },
         },
         layer = "over",
         sockets = { "spine_l" },
@@ -649,11 +688,18 @@ return {
     },
     mut_velocity = {
         image = "mut_velocity.png",
-        frameW = 5,
-        frameH = 5,
-        pivot = { 2, 0 },
+        frameW = 9,
+        frameH = 12,
+        pivot = { 4, 0 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 2,
+                durations = { 180, 150 },
+                loop = true,
+            },
         },
         layer = "under",
         sockets = { "tail" },
@@ -699,11 +745,18 @@ return {
     },
     mut_evasive = {
         image = "mut_evasive.png",
-        frameW = 3,
-        frameH = 3,
-        pivot = { 2, 0 },
+        frameW = 8,
+        frameH = 8,
+        pivot = { 6, 3 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 2,
+                durations = { 260, 200 },
+                loop = true,
+            },
         },
         layer = "under",
         sockets = { "fin_l" },
@@ -711,11 +764,18 @@ return {
     },
     mut_thrusters = {
         image = "mut_thrusters.png",
-        frameW = 5,
-        frameH = 4,
-        pivot = { 4, 0 },
+        frameW = 9,
+        frameH = 7,
+        pivot = { 8, 0 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 2,
+                durations = { 220, 110 },
+                loop = true,
+            },
         },
         layer = "under",
         sockets = { "fin_l" },
@@ -723,14 +783,26 @@ return {
     },
     mut_magnet = {
         image = "mut_magnet.png",
-        frameW = 6,
-        frameH = 6,
-        pivot = { 5, 5 },
+        frameW = 10,
+        frameH = 10,
+        pivot = { 9, 9 },
         anims = {
             stage1 = {
                 row = 0,
                 frames = 2,
                 durations = { 300, 200 },
+                loop = true,
+            },
+            stage2 = {
+                row = 1,
+                frames = 2,
+                durations = { 300, 200 },
+                loop = true,
+            },
+            stage3 = {
+                row = 2,
+                frames = 3,
+                durations = { 260, 140, 200 },
                 loop = true,
             },
         },
@@ -740,11 +812,18 @@ return {
     },
     mut_salvager = {
         image = "mut_salvager.png",
-        frameW = 7,
-        frameH = 5,
-        pivot = { 3, 0 },
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 0 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage2 = { row = 1, frames = 1 },
+            stage3 = {
+                row = 2,
+                frames = 2,
+                durations = { 260, 200 },
+                loop = true,
+            },
         },
         layer = "over",
         sockets = { "tail" },
@@ -1048,7 +1127,7 @@ return {
             dash_left = {
                 row = 2,
                 frames = 2,
-                durations = { 50, 80 },
+                durations = { 67, 103 },
             },
             flame = {
                 row = 3,
@@ -1171,7 +1250,7 @@ return {
             dash_left = {
                 row = 2,
                 frames = 2,
-                durations = { 50, 80 },
+                durations = { 67, 103 },
             },
             flame = {
                 row = 3,
@@ -1294,7 +1373,7 @@ return {
             dash_left = {
                 row = 2,
                 frames = 2,
-                durations = { 50, 80 },
+                durations = { 67, 103 },
             },
             flame = {
                 row = 3,

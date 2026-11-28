@@ -1,4 +1,4 @@
--- Ocean Roguelike sound-effect recipes. Build: runtime\love-11.5-win64\lovec.exe audio\tool sfx
+-- Reef Reaper sound-effect recipes. Build: runtime\love-11.5-win64\lovec.exe audio\tool sfx
 --
 -- Each effect mixes one or more layers into a mono 44.1 kHz WAV in assets/sfx/.
 -- Layer fields:

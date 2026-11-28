@@ -1,7 +1,7 @@
 -- Headless test runner configuration: no window, graphics or audio.
 
 function love.conf(t)
-    t.identity = "ocean-roguelike-tests"
+    t.identity = "reef-reaper-tests"
     t.version = "11.5"
     t.console = true
     t.window = nil
