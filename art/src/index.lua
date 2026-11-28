@@ -10,6 +10,11 @@ return {
     { name = "plated", tier = 1, group = "enemies" },
     { name = "sniper", tier = 1, group = "enemies" },
     { name = "mothership", tier = 1, group = "enemies" },
+    -- the adult (form 2) and elder (form 3) jellies: same hitboxes as the base
+    { name = "drone_adult", tier = 1, group = "enemies" },
+    { name = "drone_elder", tier = 1, group = "enemies" },
+    { name = "diver_adult", tier = 1, group = "enemies" },
+    { name = "diver_elder", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

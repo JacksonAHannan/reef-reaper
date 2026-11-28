@@ -72,8 +72,8 @@ the rare colours carry meaning*):
   body, which stays centred on the old anchor.
 - **Glow layer:** for any animation `X`, `X_glow` has the same frame count,
   durations and size, and holds only the emissive pixels on transparent.
-  The code draws it additively twice: a 1.6x halo at alpha 0.22, then 1x at
-  0.95. The plain body still reads on its own: a dark body with dim versions
+  The code draws it additively: a halo of 4 copies offset 1 art px on each
+  diagonal at alpha 0.16, then 1x at 0.95. The plain body still reads on its own: a dark body with dim versions
   of the lit parts (glow_dark rims), so the silhouette passes the edge rule.
 - **Tentacles are code-drawn:** `meta.tentacles = { { x, y, n, spacing,
   ramp, width }, ... }` gives the root points in art px on the up-facing
@@ -90,6 +90,26 @@ the rare colours carry meaning*):
 | plated | Periphylla-like helmet jelly (armoured anchor) | tall pointed helmet of dark red plates over a deep red stomach, coronal groove, lappets, glow_dark rim | rim and lappets glow blue, a light climbs the canals; cracked: the cracks leak blue-white; broken: plates gone, magenta pours out of the holes |
 | sniper | Malacosteus-like dragonfish (loosejaw) | long black spindle rimmed in glow_dark, a loose jaw of bone rami with ivory fangs, violet eyes, a forked tail | the ember light organ on the hitbox centre (where the bolt spawns) builds through `charge` and flashes on `recoil`; blue postorbital lights; a photophore chase down the flanks |
 | mothership | siphonophore colony (elite) | a gas float at the head, four pairs of translucent swimming bells alternating down a stem, feeding polyps swollen with meat (the jackpot) | the float burns magenta (elite signal), the stem glows, a contraction wave runs down the bell pairs; drawn up-facing and turned to lie along its travel, float first |
+
+**Adult and elder forms** (`<type>_adult` for form 2, `<type>_elder` for
+form 3; the code falls back to the base with a tint when one is missing).
+Every creature keeps its world size, so a form never scales up. It keeps
+the base's hitbox, pivot, animation names, frame counts and durations
+(every `_glow` too) and roughly its frame size. It escalates through detail,
+light and signal colour, and its look hints at its trick:
+- **Adult:** fuller and brighter. More lights, a second travelling light or
+  a faster chase, and magenta accents (the elite signal).
+- **Elder:** older and stranger. A darker, scarred or overgrown body, ember
+  accents (danger), longer inner tentacles (outer chains stay at n 5-6), and
+  one eerie feature. Elders carry less light than adults, not more.
+- Meat chunks stay the base type's.
+
+| Form | Trick | Body | Light (`_glow`) | Tentacles |
+|---|---|---|---|---|
+| drone_adult | launches a mirrored second school | the base dome, every rim socket lit, a magenta stomach core | a second pinwheel light (magenta) chasing opposite the blue one, the groove burns magenta, canals always lit | 5: outer n 6, inner pair magenta n 6, centre n 7 |
+| drone_elder | launches a third school | blackened, scarred dome knobbed with amber growths; one staring eye with a slit pupil in the stomach | three ember lights 120 degrees apart round a dim rim, no canals; the slit burns ember on the squeeze | 5: outer pair ember n 6, inner n 8, centre n 9 |
+| diver_adult | loops back up after a dive | the base thimble, a magenta lip, brighter comb plates | every comb row carries a falling and a climbing prism run; the lip and gut flush magenta | 3: glow n 5 either side, magenta n 4 in the middle |
+| diver_elder | drops a trail of pellets | a dark husk with a thin translucent skin, the inner comb rows dead, two healed scars, a crown of ivory macrocilia teeth round the mouth, a string of ember beads from the tail (15x20) | only the outer comb rows light, sparsely; the gut smoulders ember; the beads glow in turn; the wind-up flares ember instead of rainbow | 2: glow and ember, n 7 |
 
 ## Theme
 

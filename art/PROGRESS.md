@@ -436,4 +436,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       entity, animation names, 3 named static variants each, 9x9, pivot
       4,4); light kept to one to three pixels. The float and comb strip were
       toned down after the first render (they outshone the enemies).
-- [ ] Next, on go-ahead: adult and elder forms (Stage B).
+- Stage B: adult and elder forms (`<type>_adult`, `<type>_elder`), same
+  hitboxes, pivots and animation contracts as the base (STYLE.md
+  "Adult and elder forms").
+  - [x] drone_adult, drone_elder (15x18), diver_adult (15x17),
+        diver_elder (15x20, grown 3 px down for the ember beads).
+  - [ ] plated_adult, plated_elder
+  - [ ] sniper_adult, sniper_elder
+  - [ ] mothership_adult, mothership_elder
+- [ ] Queued after Stage B: the Moray player creature (`moray`).
