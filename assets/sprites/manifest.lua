@@ -673,15 +673,79 @@ return {
     },
     card_frames = {
         image = "card_frames.png",
-        frameW = 16,
-        frameH = 16,
+        frameW = 24,
+        frameH = 24,
         anims = {
             common = { row = 0, frames = 1 },
             epic = { row = 2, frames = 1 },
+            evolution = { row = 5, frames = 1 },
             keystone = { row = 3, frames = 1 },
             rare = { row = 1, frames = 1 },
+            trophy = { row = 4, frames = 1 },
         },
-        nineSlice = { bottom = 6, left = 6, right = 6, top = 6 },
+        nineSlice = { bottom = 9, left = 9, right = 9, top = 9 },
+    },
+    ui_panel = {
+        image = "ui_panel.png",
+        frameW = 32,
+        frameH = 32,
+        anims = {
+            inset = { row = 1, frames = 1 },
+            panel = { row = 0, frames = 1 },
+        },
+        nineSlice = { bottom = 12, left = 12, right = 12, top = 12 },
+    },
+    ui_button = {
+        image = "ui_button.png",
+        frameW = 12,
+        frameH = 12,
+        anims = {
+            disabled = { row = 2, frames = 1 },
+            focus = { row = 1, frames = 1 },
+            normal = { row = 0, frames = 1 },
+        },
+        nineSlice = { bottom = 4, left = 4, right = 4, top = 4 },
+    },
+    ui_focus = {
+        image = "ui_focus.png",
+        frameW = 11,
+        frameH = 9,
+        pivot = { 10, 4 },
+        anims = {
+            point = {
+                row = 0,
+                frames = 3,
+                durations = { 260, 80, 140 },
+                loop = true,
+            },
+        },
+    },
+    ui_bar = {
+        image = "ui_bar.png",
+        frameW = 12,
+        frameH = 7,
+        anims = {
+            fill_jaw = { row = 2, frames = 1 },
+            fill_meat = { row = 1, frames = 1 },
+            frame = { row = 0, frames = 1 },
+        },
+        nineSlice = { bottom = 0, left = 4, right = 4, top = 0 },
+    },
+    ui_pips = {
+        image = "ui_pips.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        anims = {
+            empty = { row = 0, frames = 1 },
+            filled = { row = 1, frames = 1 },
+            next = {
+                row = 2,
+                frames = 2,
+                durations = { 300, 200 },
+                loop = true,
+            },
+        },
     },
     mut_pierce = {
         image = "mut_pierce.png",
@@ -1667,13 +1731,49 @@ return {
     },
     font_pixel = {
         image = "font_pixel.png",
-        frameW = 301,
+        frameW = 321,
         frameH = 7,
         anims = {
             strip = { row = 0, frames = 1 },
         },
         extraSpacing = 1,
         glyphHeight = 7,
-        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_",
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+    },
+    font_pixel_small = {
+        image = "font_pixel_small.png",
+        frameW = 341,
+        frameH = 7,
+        anims = {
+            strip = { row = 0, frames = 1 },
+        },
+        extraSpacing = 1,
+        glyphHeight = 7,
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+    },
+    font_pixel_large = {
+        image = "font_pixel_large.png",
+        frameW = 641,
+        frameH = 15,
+        anims = {
+            strip = { row = 0, frames = 1 },
+        },
+        extraSpacing = 2,
+        glyphHeight = 15,
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+    },
+    logo = {
+        image = "logo.png",
+        frameW = 181,
+        frameH = 33,
+        pivot = { 0, 0 },
+        anims = {
+            drip = {
+                row = 0,
+                frames = 3,
+                durations = { 700, 500, 600 },
+                loop = true,
+            },
+        },
     },
 }

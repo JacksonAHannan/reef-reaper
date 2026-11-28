@@ -43,6 +43,11 @@ return {
     { name = "icons_evolutions", tier = 1, group = "ui" },
     { name = "hud_icons", tier = 1, group = "ui" },
     { name = "card_frames", tier = 1, group = "ui" },
+    { name = "ui_panel", tier = 1, group = "ui" },
+    { name = "ui_button", tier = 1, group = "ui" },
+    { name = "ui_focus", tier = 1, group = "ui" },
+    { name = "ui_bar", tier = 1, group = "ui" },
+    { name = "ui_pips", tier = 1, group = "ui" },
 
 
 
@@ -84,4 +89,7 @@ return {
 
     -- Tier 3 ---------------------------------------------------------------
     { name = "font_pixel", tier = 3, group = "font", lineup = false },
+    { name = "font_pixel_small", tier = 3, group = "font", lineup = false },
+    { name = "font_pixel_large", tier = 3, group = "font", lineup = false },
+    { name = "logo", tier = 3, group = "ui", lineup = false },
 }

@@ -444,7 +444,9 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 | Effects | 7 to 24 square |
 | Upgrade, evolution and keystone icons | 16x16 |
 | HUD icons | 8x8 |
-| Card frames | 16x16 9-slice (6 px corners, 4 px edges) |
+| Card frames | 24x24 nine-slice (9 px corners) |
+| UI panel / button | 32x32 nine-slice (12 px) / 12x12 nine-slice (4 px) |
+| UI bar, pips, focus | 12x7 three-slice (4 px caps), 7x7, 11x9 |
 
 ## UI
 
@@ -464,17 +466,78 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   pips). New icon names are appended to `hud_icons`, so existing names keep
   their frame numbers.
 
-**Rarity is shape first, then color:**
+**Card kind is shape first, then colour** (`card_frames`, restyled
+2026-11-28 to the UI standard below):
 
-| Rarity | Shape | Color |
+| Kind | Shape | Colour |
 |---|---|---|
-| common | square corners, double rule | steel |
-| rare | chamfered corners with rivets | mint |
-| epic | double border with diamond corner studs | violet |
-| keystone | heavy border with star bursts on the corners | amber |
+| common | square corners, a double bone rule, a bone stud | haze, steel |
+| rare | chamfered corners holding a vertebra | mint |
+| epic | a double border with a lidded eye in each corner | violet |
+| keystone | a heavy border with ivory fangs bursting from each corner | amber |
+| trophy | round bone knuckles over a gristle band, blood running from the top ones | ivory, haze, coral_dark |
+| evolution | notched corners (a shell splitting open) with a curl in each notch | mint, mint_light |
 
-**9-slice:** edges are plain and tile, and the corners carry the detail.
-*Saint11 UI 9-Slice.* The lineup preview shows each frame assembled at 40x54.
+**9-slice:** edges are plain and uniform along their length, so they stretch
+cleanly, and the corners carry the detail. *Saint11 UI 9-Slice.* The lineup
+preview shows each frame assembled at 40x54.
+
+## UI standard (Reef Reaper, 2026-11-28)
+
+One dark, blood-and-bone kit for every menu and HUD element. Future UI
+follows it.
+
+- **Scale:** everything is drawn at 3x on the 320x240 art grid, like the
+  sprites. Text too (fonts below).
+- **Palette roles:**
+  - *bone* (structure: frames, rims, dividers): ivory lit edge, haze face,
+    steel shadow, slate seams.
+  - *gristle and flesh* (linings, button fills): coral_dark, coral_deep, with
+    coral_mid where it is raw.
+  - *blood* (stains, drips, the focused state, danger): coral_mid with
+    coral_dark beads; amber_dark for dried blood.
+  - *surfaces*: PANEL fill, VOID for wells and troughs.
+  - *text*: ivory, tinted with setColor.
+  - Mint means the player's own (chitin, pips, growth); violet means epic;
+    amber means keystone.
+- **Outline rules:** no black outlines. The outer rim is the lit bone step
+  on the top and left and the steel step on the bottom and right; one step
+  inside it, a seam one step darker. Every outer-rim pixel passes the
+  edge-contrast rule.
+- **Nine-slices:** margins live in `meta.nineSlice`, as in `card_frames`,
+  and are drawn with `Sprites:drawNineSlice`, which stretches the edges and
+  centre.
+  - Edges and centre are uniform along their length (the generator asserts
+    this), so they stretch cleanly. They never need tiling.
+  - All detail (knuckles, fangs, eyes, blood) lives in the corners. The cost
+    is that long straight edges stay plain.
+  - Margins: `ui_panel` 12, `ui_button` 4, `card_frames` 9.
+  - `ui_bar` is a three-slice: `nineSlice = { left = 4, right = 4, top = 0,
+    bottom = 0 }`. drawNineSlice skips the zero-height rows, so it stretches
+    only the middle columns.
+- **States:** `focus` adds ivory and blood (lit bone, a coral_mid lining,
+  fangs); `disabled` drops all red (steel, RULE, PANEL). The focused item is
+  also marked by `ui_focus`, a small jaw that bites at it.
+- **Kit entities** (anims in brackets):
+  - `ui_panel` [panel, inset]
+  - `ui_button` [normal, focus, disabled]
+  - `card_frames` [common, rare, epic, keystone, trophy, evolution]
+  - `ui_focus` [point], pivot at the jaw tip
+  - `ui_bar` [frame, fill_meat, fill_jaw]
+  - `ui_pips` [empty, filled, next]
+  - `logo` [drip]
+  - fonts `font_pixel`, `font_pixel_small`, `font_pixel_large`
+- **Text:**
+  - `font_pixel` for HUD and labels (caps only, upper-case the text);
+  - `font_pixel_small` for body copy on cards (mixed case);
+  - `font_pixel_large` for headings;
+  - `logo` for the title only.
+  - For readability over the busy backdrops, draw text once in VOID 1 art
+    px down-right, then in ivory (the large font already has its own
+    shadow).
+- **Source:** the frames come from a scratch generator that colours each
+  pixel by its depth from the border (square, round, chamfer or notch
+  corners), then adds corner ornaments. `art/src` is the master copy.
 
 ## Inner jaw and predator pickups (Reef Reaper)
 
@@ -566,29 +629,42 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 - **Workshop icons** sit on a steel badge ring: permanent power never looks
   like a run upgrade. Hangar tab icons have no badge.
 
-## Pixel font (Tier 3)
+## Pixel fonts
 
-- **Asset:** `assets/sprites/font_pixel.png` is a LÖVE ImageFont strip: 57
-  glyphs, 5x7 proportional capitals, ivory glyphs, VOID separator columns.
-  The glyph order is in `manifest.font_pixel.glyphs`.
-- **Replacing the smooth fonts** (`love.graphics.newFont(19)` and the others in
-  `main.lua`):
+Three LÖVE ImageFont strips. Each has ivory glyphs and VOID separator
+columns (the strip's top-left pixel), with the glyph order in
+`manifest.<font>.glyphs`.
+
+| Font | Glyphs | Glyph height | Extra spacing | Use |
+|---|---|---|---|---|
+| `font_pixel` | 62: caps, digits, `.,:;!?'"-+/()%#*<>=_&[]\|$` | 7 | 1 | HUD, labels, buttons (upper-case the text) |
+| `font_pixel_small` | 88: mixed case, digits, the same punctuation | 7 (caps 5, x-height 4, descenders 2) | 1 | card body text |
+| `font_pixel_large` | the same 62 as `font_pixel`, 10x14 plus a shadow | 15 | 2 | headings |
+
+- **Sources:**
+  - `font_pixel` is generated by `art/tool/drafting/fontgen`. The five
+    glyphs `&[]|$` were added on 2026-11-28; the existing glyphs are
+    unchanged.
+  - `font_pixel_large` is those caps smoothed with Scale2x, shaded like bone
+    (ivory, haze, steel) with a 1 px slate shadow.
+  - `font_pixel_small` is hand-drawn 3x5 caps and digits with lower case.
+- **Loading** (replacing `love.graphics.newFont(19)` and the others):
 
   ```lua
-  local M = require("assets.sprites.manifest").font_pixel
+  local M = require("assets.sprites.manifest").font_pixel   -- or _small, _large
   local img = love.image.newImageData("assets/sprites/" .. M.image)
   local font = love.graphics.newImageFont(img, M.glyphs, M.extraSpacing)
   font:setFilter("nearest", "nearest")
   love.graphics.setFont(font)
-  love.graphics.print(text:upper(), x, y, 0, 3, 3)   -- 1 art px = 3 screen px
+  love.graphics.print(text, x, y, 0, 3, 3)   -- 1 art px = 3 screen px
   ```
 
-  - One size is enough at 3x: 21 screen px tall, close to the current 19 px HUD
-    font. For a headline, draw at scale 6.
-  - Text must be upper-cased, because there are no lower-case glyphs.
-  - Set the colour with `love.graphics.setColor`. Ivory tints close to the
-    requested colour.
-- **Preview:** `art/previews/font_pixel__sample.png`.
+- **Sizes at 3x:** `font_pixel` is 21 screen px tall; `font_pixel_small`
+  has 15 px capitals; `font_pixel_large` is 45 px with its shadow.
+- **Colour:** set it with `love.graphics.setColor`. Ivory tints close to
+  the requested colour.
+- **Preview:** `art/previews/font_pixel__sample.png` (the tool's sample
+  lines are caps only).
 
 ## Drafting helpers (`art/tool/drafting/`)
 

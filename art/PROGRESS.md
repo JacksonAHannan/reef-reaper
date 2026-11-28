@@ -319,3 +319,24 @@ frame sizes, pivots, hitboxes and durations for every effect below.
       `.pxo` written for all 10 entities.
 - Not changed: `sniper_telegraph` (a dashed aim line) and `boss_orb` (still
   an energy orb; revisit with the bosses), plus the `deflector`.
+
+## UI kit and text (groups 3 and 4, 2026-11-28)
+The standard is in the "UI standard" and "Pixel fonts" sections of STYLE.md.
+- [x] `ui_panel` 32x32, nineSlice 12: `panel`, `inset`.
+- [x] `ui_button` 12x12, nineSlice 4: `normal`, `focus`, `disabled`.
+- [x] `card_frames` restyled 24x24, nineSlice 9 (was 16x16, 6): `common`,
+      `rare`, `epic`, `keystone` plus new `trophy` and `evolution`; the kind
+      reads by shape.
+- [x] `ui_focus` 11x9, pivot (10,4): `point` (loop 260/80/140).
+- [x] `ui_bar` 12x7, three-slice (nineSlice left/right 4, top/bottom 0):
+      `frame`, `fill_meat`, `fill_jaw`.
+- [x] `ui_pips` 7x7: `empty`, `filled`, `next` (loop 300/200).
+- [x] `logo` 181x33: `drip` (loop 700/500/600).
+- [x] `font_pixel` +5 glyphs (`&[]|$`) via fontgen (old glyphs unchanged);
+      new `font_pixel_small` (88 glyphs, mixed case, height 7, spacing 1) and
+      `font_pixel_large` (62 glyphs, height 15, spacing 2).
+- [x] Every nine-slice edge is asserted uniform by the generator. Checked
+      stretched at 3x in a scratch mock-up. `.pxo` written for all 10.
+- Note: long straight edges stay plain, because drawNineSlice stretches. If
+  more gore is wanted along edges, either tile the edges or add stampable
+  decals (blood splats, barnacles, tendrils) as a separate entity.
