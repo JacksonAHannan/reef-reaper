@@ -375,5 +375,14 @@ The standard is in the "UI standard" and "Pixel fonts" sections of STYLE.md.
       8x sheets (`art/tool/preview.lua`), so the backdrops build quickly.
 - [x] `.pxo` written for both (0.9 MB and 0.3 MB; the writer stores frames
       uncompressed).
-- [ ] Optional: restyle `icons_keystones` in the organic style (not drawn by
-      the game yet).
+- [x] `icons_keystones` restyled in the organic icon standard (see the
+      next section).
+
+## Keystone icons (2026-11-28)
+- [x] `icons_keystones` restyled; same entity, animation (`icons`), names,
+      order, 16x16 frame and pivot (8,8). overcharge: a straining heart with
+      veins running amber-hot; glass_cannon: a thin, cracked glassy sac
+      holding a fierce acid core; chain_reaction: cysts on a sinew chain,
+      the first bursting. No energy, lightning or machine imagery. Critique:
+      glass_cannon first read as a ring holding a gem, so a crack now splits
+      the wall and the core. `.pxo` written.

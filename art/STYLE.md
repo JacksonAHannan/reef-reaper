@@ -471,8 +471,11 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   - amber: lures and keystones only.
 - **Extending the set:** one organ, one ramp, one accent (a glint, droplets
   or teeth). New trophies follow the same recipe.
-- Keystones are bolder and hotter (amber, coral, ivory). They are not
-  re-themed yet.
+- Keystones (`icons_keystones`) are bolder and hotter (amber, coral,
+  ivory), still one organ each:
+  - `overcharge`: a straining heart with veins running amber-hot;
+  - `glass_cannon`: a thin, cracked glassy sac holding a fierce acid core;
+  - `chain_reaction`: cysts on a sinew chain, the first bursting.
 - Evolution icons (`icons_evolutions`) escalate their base icon:
   - Skewer runs the barbed thorn through two chunks of flesh, with acid
     splashing.
