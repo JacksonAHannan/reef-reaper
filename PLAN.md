@@ -310,6 +310,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Eaten meat flies into the growth bar, which eases and pops; the slurp climbs a note per bite in a feeding streak; level-ups pop the LV text.
   - Draft cards spring in staggered (ease-out-back), lift and pulse on focus with a tick, and burst blood when picked (bigger for an evolution).
 - [x] Guard: `main.lua` hit Lua's limit of 200 locals in a chunk (the game would not start). Feel, camera and afterimage state now live in one `fx` table (186 locals), and a new test compiles the game's scripts. Tests: 142.
+- [x] Twin Maws and Spore Sacs multiply (user request): every maw spits the whole fan, so 2 maws with a 3-way fan spit 6, and Twin Maws V with Spore Sacs V spits 28 per volley.
 - [ ] Art (agent, queued first): blood-and-bone versions of explosion_*, hit_spark, hurt_burst, muzzle_flash and scrap_sparkle (no fire), then the UI kit and text.
 
 ### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)

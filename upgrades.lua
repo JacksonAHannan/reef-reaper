@@ -67,8 +67,8 @@ Upgrades.DEFS = {
     },
     twin_cannons = {
         name = "Twin Maws", rarity = "epic", needs = "glob",
-        text = { "Grow a second spitting maw.", "Spit 10% faster.", "Grow a third maw.",
-                 "Spit 10% faster.", "Grow a fourth maw." },
+        text = { "Grow a second spitting maw. Each maw spits your whole fan.", "Spit 10% faster.",
+                 "Grow a third maw.", "Spit 10% faster.", "Grow a fourth maw." },
     },
     hull_plating = {
         name = "Chitinous Layer", rarity = "rare",
@@ -154,8 +154,9 @@ end
 
 -- The shot pattern. barrels are x offsets of parallel maws that fire
 -- straight up (1, 2, 3 or 4 of them). fan holds the angles of the extra
--- angled globs fired from the centre (radians from straight up; a 3-way fan
--- is the straight shot plus two). look picks the art for straight globs.
+-- angled globs each maw fires beside its straight one (radians from straight
+-- up; a 3-way fan is the straight shot plus two), so Twin Maws and Spore
+-- Sacs multiply. look picks the art for straight globs.
 function Upgrades.weapon(stacks, items)
     local twin = count(stacks, "twin_cannons")
     local nBarrels = 1 + math.ceil(twin / 2)              -- 2, 2, 3, 3, 4

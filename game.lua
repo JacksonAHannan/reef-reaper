@@ -473,16 +473,18 @@ local function addGlob(state, cx, top, vx, vy, look)
   }
 end
 
--- Every spitter fires straight up; Spread adds angled globs from the centre.
+-- Every maw spits straight up, plus Spore Sacs' angled globs beside it: the
+-- two multiply (2 maws with a 3-way fan spit 6; 4 maws with a 7-way fan, 28).
 local function firePlayerVolley(state)
   local p, w = state.player, state.weapon
   local cx = p.x + p.w / 2
   local speed = state.stats.bulletSpeed
+  local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
   for _, dx in ipairs(w.barrels) do
-    addGlob(state, cx + dx, p.y - GLOB_SIZE[w.look][2], 0, -speed, w.look)
-  end
-  for _, a in ipairs(w.fan) do
-    addGlob(state, cx, p.y - GLOB_SIZE.spread[2], math.sin(a) * speed, -math.cos(a) * speed, "spread")
+    addGlob(state, cx + dx, straightTop, 0, -speed, w.look)
+    for _, a in ipairs(w.fan) do
+      addGlob(state, cx + dx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread")
+    end
   end
   emit(state, "shoot", cx, p.y, { owner = "player" })
 end

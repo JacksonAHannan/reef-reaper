@@ -163,14 +163,31 @@ return {
         t.eq(g.level, 1); t.eq(g.meat, 0); t.eq(g.rerolls, Game.REROLLS_PER_RUN)
     end,
 
-    ["a volley fires one glob per maw plus the fan"] = function(t)
-        local g = H.give(H.started(1), "twin_cannons", 3)     -- 3 maws
-        H.give(g, "spread", 1)                                -- +2 angled globs
+    ["every maw spits the whole fan: Twin Maws and Spore Sacs multiply"] = function(t)
+        local g = H.give(H.started(1), "twin_cannons", 1)     -- 2 maws
+        H.give(g, "spread", 1)                                -- a 3-way fan
         H.calm(g)
         g.bullets, g.fireCooldown = {}, 0
         g:update(DT, {})
-        t.eq(playerGlobs(g), 5)
-        t.eq(count(g.bullets, function(b) return b.owner == "player" and b.vx ~= 0 end), 2)
+        t.eq(playerGlobs(g), 6, "two maws with a 3-way fan spit six")
+
+        g = H.give(H.started(1), "twin_cannons", 3)           -- 3 maws
+        H.give(g, "spread", 3)                                -- a 5-way fan
+        H.calm(g)
+        g.bullets, g.fireCooldown = {}, 0
+        g:update(DT, {})
+        t.eq(playerGlobs(g), 15)
+        t.eq(count(g.bullets, function(b) return b.owner == "player" and b.vx ~= 0 end), 12, "four angled per maw")
+        local xs = {}
+        for _, b in ipairs(g.bullets) do
+            if b.owner == "player" then
+                local x0 = math.floor(b.x + b.w / 2 - b.vx * DT + 0.5)   -- where it left the maw
+                xs[x0] = (xs[x0] or 0) + 1
+            end
+        end
+        local origins = 0
+        for _, n in pairs(xs) do origins = origins + 1; t.eq(n, 5, "each maw fires straight plus four") end
+        t.eq(origins, 3, "from three maws")
     end,
 
     ["a piercing glob hits each fish in its path once"] = function(t)
