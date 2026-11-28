@@ -251,6 +251,28 @@ return {
         t.eq(g.boss, nil, "and no second boss")
     end,
 
+    -- Regression (playtest crash, 2026-11-28): the killing glob's payout
+    -- clears the enemy shots while the hit loop is still walking the shots.
+    ["killing the boss with enemy shots and other globs in the air"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        breakGuards(b)
+        b.parts.core.hp = 0.5
+        for i = 1, 12 do
+            g.bullets[#g.bullets + 1] = { x = 40 + i * 30, y = 300, w = 9, h = 9, owner = "alien", kind = "pellet",
+                vx = 0, vy = 0 }
+        end
+        for i = 1, 6 do
+            g.bullets[#g.bullets + 1] = { x = 60 + i * 50, y = 500, w = 8, h = 8, owner = "player", vx = 0, vy = 0,
+                damage = 1 }
+        end
+        globOn(g, b.parts.core, 1)                 -- last in the list: hit first by the backwards loop
+        local ok, err = pcall(g.update, g, DT, {})
+        t.ok(ok, "no crash: " .. tostring(err))
+        t.eq(g.boss, nil, "beaten")
+        t.eq(H.count(g, "alien"), 0, "the enemy shots are cleared")
+    end,
+
     ["the last boss wins the run"] = function(t)
         local g = atBoss(12)
         local b = arrived(g)

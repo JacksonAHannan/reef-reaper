@@ -1961,6 +1961,9 @@ local function stepWorld(state, dt, input)
             b.spent, anySpent = true, true
           end
           hitBoss(state, part, b.damage or 1)
+          -- A beaten boss clears the enemy shots, shrinking this list
+          -- mid-walk: stop here (the fight is over).
+          if not state.boss then break end
         end
       end
     end
