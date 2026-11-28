@@ -79,6 +79,10 @@ the rare colours carry meaning*):
   ramp, width }, ... }` gives the root points in art px on the up-facing
   frame. The code simulates Verlet chains from them. Sprites paint only short
   stubs at the roots.
+- **Statuses recolour the glow:** a venomed, paralysed or frenzied enemy has
+  its glow and halo recoloured by a shader (acid, frost white, ember) that
+  keeps each pixel's brightness. So give a glow layer a range of steps
+  (dark, mid, light), not flat areas of one value.
 - **Pulse:** `idle` is the bell's pulse: 4-6 frames over 0.9-1.4 s, with a
   fast contraction (about a third) and a slow relaxation. The code lifts
   the sprite in sync during the first third.
@@ -110,6 +114,8 @@ light and signal colour, and its look hints at its trick:
 | drone_elder | launches a third school | blackened, scarred dome knobbed with amber growths; one staring eye with a slit pupil in the stomach | three ember lights 120 degrees apart round a dim rim, no canals; the slit burns ember on the squeeze | 5: outer pair ember n 6, inner n 8, centre n 9 |
 | diver_adult | loops back up after a dive | the base thimble, a magenta lip, brighter comb plates | every comb row carries a falling and a climbing prism run; the lip and gut flush magenta | 3: glow n 5 either side, magenta n 4 in the middle |
 | diver_elder | drops a trail of pellets | a dark husk with a thin translucent skin, the inner comb rows dead, two healed scars, a crown of ivory macrocilia teeth round the mouth, a string of ember beads from the tail (15x20) | only the outer comb rows light, sparsely; the gut smoulders ember; the beads glow in turn; the wind-up flares ember instead of rainbow | 2: glow and ember, n 7 |
+| plated_adult | fires a 3-pellet fan | the base helmet with three dim canals fanning up it, a magenta apex, stomach core and middle lappets | three magenta lights rise up the canals together and flare the apex as they arrive; one brighter light runs round the rim; cracks and holes as the base | 6: glow n 6 outer, magenta n 6, glow width 2 n 7 in the middle |
+| plated_elder | dies in a ring of 6 shards | blackened plates, a black stomach window, six bone thorns (three a side), an amber barnacle; eerie feature: two pin eyes looking out of the stomach | little light: a dim rim, a dim light climbing two canals, the pin eyes glowing ember and blinking once a pulse; cracks and holes leak ember, not blue or magenta | 6: outer pair ember n 6, the rest glow n 8 (middle pair width 2) |
 
 ## Theme
 
