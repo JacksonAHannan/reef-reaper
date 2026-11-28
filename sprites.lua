@@ -61,7 +61,13 @@ function Sprites.load()
             ax = ax, ay = ay, anims = anims, pivot = m.pivot,
             sockets = m.sockets, layer = m.layer, upgrade = m.upgrade,
             nineSlice = m.nineSlice, file = DIR .. m.image,
-            glyphs = m.glyphs, extraSpacing = m.extraSpacing }
+            glyphs = m.glyphs, extraSpacing = m.extraSpacing,
+            faces = m.faces, tentacles = m.tentacles }
+        -- An animation X with an emissive companion X_glow (same frames) knows
+        -- it, so drawing code can find the glow without building strings.
+        for animName, a in pairs(anims) do
+            if anims[animName .. "_glow"] then a.glow = animName .. "_glow" end
+        end
     end
     return set
 end
@@ -155,6 +161,15 @@ function Sprites:drawTopLeft(name, animName, frame, left, top, flip, alpha)
     else
         love.graphics.draw(e.image, quad, left, top, 0, s, s)
     end
+end
+
+-- Draw one frame scaled by k around its anchor (for glow halos).
+function Sprites:drawScaled(name, animName, frame, cx, cy, rot, k, alpha)
+    local e = self.entities[name]
+    local a = e.anims[animName]
+    local s = Sprites.SCALE * k
+    setDrawColor(self, alpha)
+    love.graphics.draw(e.image, a.quads[frame] or a.quads[1], cx, cy, rot or 0, s, s, e.ax, e.ay)
 end
 
 -- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally;

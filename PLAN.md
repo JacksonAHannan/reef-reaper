@@ -311,7 +311,16 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **Body wave:** a travelling wave at draw time, from 1.3 Hz at rest to 4.5 Hz at full speed. The fish envelope comes from Videler's saithe fit, scaled 1.4x. The eel's is flatter and shorter.
   - **Dash:** a C-start kick toward the dash side.
   - **Drawing:** the sprite and its bubble wake are drawn bent along the spine as triangle-strip meshes. Mutations ride their sockets on the bent body, and the seabed shadow is the same mesh, darkened.
-- [ ] **Swimming in water, part 3: enemies** (after the bioluminescent redesign): jellyfish bells that pulse and Verlet tentacles; fish-like enemies on the same spine (a shared mesh, or per-segment sprites for ~150 swimmers).
+- [ ] **Bioluminescent enemies (2026-11-28, user request: "psychedelic... bioluminescent jellyfish... biopunk deep sea eldritch cyberpunk light").** References: `art/reference/deep-sea/` (30 openly licensed images) and `research/bioluminescence-visuals.md`.
+  - [ ] Art (agent): 7a, glow palette ramps; 7b, drone (Atolla), diver (comb jelly), plated (Periphylla), sniper (dragonfish or cock-eyed squid), mothership (vampire squid or siphonophore).
+  - [x] **Code side of the art-to-code contract (ready before the art):**
+    - **Facing:** `meta.faces = "up"` enemies turn to their heading in flight and pulse with the bell instead of bobbing (a quick rise in the first third of the cycle, a slow sink); schools pulse out of step.
+    - **Glow:** an `X_glow` animation is drawn additively with a soft halo.
+    - **Tentacles:** `meta.tentacles` roots become Verlet chains that trail and sway, drawn as glowing pixel lines in the ramp colour.
+    - **Drawing order:** three passes (tentacles, bodies, glow), so draws still batch.
+    - Verified under strict globals with stand-in data on the old drone; old art draws exactly as before.
+  - [ ] Sync `fx.RAMPS` with the palette the art agent settles on; retune the menu backdrop colours to it.
+- [ ] **main.lua is at 194 of Lua's 200 top-level locals.** Before the next big presentation feature, split it into modules (for example hud.lua, menus.lua, fx.lua). New helpers go in the `fx` or `ui` tables until then; the compile test catches an overflow.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.

@@ -1437,45 +1437,166 @@ end
 local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
 
 -- One enemy, by type and state. Flyers in the air turn to their heading.
-local function drawEnemy(a, t, ox, oy, alpha)
+-- Glow colours for code-drawn parts (tentacles), by palette ramp name
+-- (research/bioluminescence-visuals.md 2.2; synced with art/STYLE.md once the
+-- palette lands).
+fx.RAMPS = {
+    glow    = { hex("#0F5A99"), hex("#1FA0E6"), hex("#4FD8FF") },
+    magenta = { hex("#7A1A7E"), hex("#D63BD0"), hex("#FF5FE0") },
+    acid    = { hex("#2E6A1E"), hex("#9BFF3C"), hex("#E6FFB0") },
+    ember   = { hex("#7A0F22"), hex("#FF2E3F"), hex("#FF9AA0") },
+}
+fx.RAMPS.prism = fx.RAMPS.glow
+
+-- A jellyfish's pulse: 0 at rest, rising fast through the bell's contraction
+-- (the first third of the cycle) and sinking slowly as it relaxes.
+function fx.pulseLift(phase)
+    if phase < 0.33 then return math.sin(phase / 0.33 * math.pi / 2) end
+    return 1 - (phase - 0.33) / 0.67
+end
+
+-- How an enemy is drawn this frame: entity, animation, frame, centre,
+-- mirror, rotation, and whether it is a warp-in. Enemies whose art faces up
+-- (meta.faces = "up", the bioluminescent redesign) turn to their heading in
+-- flight and pulse instead of bobbing; older art keeps its heading frames.
+function fx.enemyPose(a, t)
     local s = a.state
-    if s == "queued" then return end
-    ox, oy, alpha = ox or 0, oy or 0, alpha or 1
+    if s == "queued" then return nil end
     if s == "warping" then
-        if ox ~= 0 then return end                    -- no shadow under a warp-in
         local progress = Game.WARP_TIME - (a.warp or 0)
-        sprites:draw("warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy)
-        return
+        return "warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy, false, 0, true
     end
     local kind = a.type
+    local e = sprites.entities[kind]
+    local up = e and e.faces == "up"
+    local st = fx.swim[a]
+    local tt = t + (st and st.phase or 0)            -- schools pulse out of step
     local bob, lean = fx.pose(a, t)
-    local cx, cy = a.cx + ox, a.cy + oy + bob
+    if up and not settings.reducedMotion and e.anims.idle and e.anims.idle.total > 0 then
+        bob = -3 * fx.pulseLift((tt % e.anims.idle.total) / e.anims.idle.total)
+    end
+    local cx, cy = a.cx, a.cy + bob
     if kind == "mothership" then
-        -- The art faces left; mirror it when crossing to the right.
-        sprites:draw("mothership", "fly", sprites:frameAt("mothership", "fly", t), cx, cy, a.vx > 0, alpha)
+        if up then
+            return kind, "fly", sprites:frameAt(kind, "fly", tt), cx, cy, false, (a.vx > 0) and math.pi / 2 or -math.pi / 2
+        end
+        -- The old art faces left; mirror it when crossing to the right.
+        return kind, "fly", sprites:frameAt(kind, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp)))]
-        sprites:draw("plated", anim, sprites:frameAt("plated", anim, t), cx, cy, false, alpha, lean)
+        return kind, anim, sprites:frameAt(kind, anim, tt), cx, cy, false, lean
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
-            sprites:draw("sniper", "charge", sprites:frameAt("sniper", "charge", el), cx, cy, false, alpha, lean)
+            return kind, "charge", sprites:frameAt(kind, "charge", el), cx, cy, false, lean
         elseif a.recoil then
-            sprites:draw("sniper", "recoil", sprites:frameAt("sniper", "recoil", 0.24 - a.recoil), cx, cy, false, alpha, lean)
-        else
-            sprites:draw("sniper", "idle", sprites:frameAt("sniper", "idle", t), cx, cy, false, alpha, lean)
+            return kind, "recoil", sprites:frameAt(kind, "recoil", 0.24 - a.recoil), cx, cy, false, lean
         end
+        return kind, "idle", sprites:frameAt(kind, "idle", tt), cx, cy, false, lean
     elseif FLIGHT_STATES[s] then
-        -- In flight the art already turns to its heading; no bob.
+        if up then
+            -- Swimming free: the art turns to its heading, crown first.
+            return kind, "flight", sprites:frameAt(kind, "flight", tt), a.cx, a.cy, false,
+                math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2
+        end
+        -- Older art: one of its drawn headings, no bob.
         local frame, rot = Sprites.heading(a.vx, a.vy)
-        sprites:draw(kind, "flight", frame, a.cx + ox, a.cy + oy, false, alpha, rot)
+        return kind, "flight", frame, a.cx, a.cy, false, rot
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
-        sprites:draw("diver", "windup", sprites:frameAt("diver", "windup", el), cx, cy, false, alpha, lean)
-    else
-        sprites:draw(kind, "idle", sprites:frameAt(kind, "idle", t), cx, cy, false, alpha, lean)
+        return kind, "windup", sprites:frameAt(kind, "windup", el), cx, cy, false, lean
     end
+    return kind, "idle", sprites:frameAt(kind, "idle", tt), cx, cy, false, lean
+end
+
+-- The enemy's body, offset (for its seabed shadow) and faded by alpha.
+local function drawEnemy(a, t, ox, oy, alpha)
+    local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, t)
+    if not name then return end
+    ox, oy = ox or 0, oy or 0
+    if warp and ox ~= 0 then return end              -- no shadow under a warp-in
+    sprites:draw(name, anim, frame, cx + ox, cy + oy, flip, alpha or 1, rot)
+end
+
+-- The enemy's emissive layer (its X_glow animation), drawn additively by the
+-- caller, with a soft halo: the same light scaled up and faint.
+function fx.drawEnemyGlow(a, t)
+    local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, t)
+    if not name or warp then return end
+    local glow = sprites.entities[name].anims[anim].glow
+    if not glow then return end
+    sprites:drawScaled(name, glow, frame, cx, cy, rot, 1.6, 0.22)
+    sprites:draw(name, glow, frame, cx, cy, flip, 0.95, rot)
+end
+
+-- Tentacles: Verlet chains (research/swim-animation.md 3) hung from the
+-- roots in meta.tentacles, trailing behind the body as it moves and swaying
+-- in the current, drawn as glowing pixel lines that fade toward the tip.
+function fx.updateTentacles(a, t, dt)
+    local name, anim, frame, cx, cy, flip, rot = fx.enemyPose(a, t)
+    if not name then return nil end
+    local e = sprites.entities[name]
+    local defs = e.tentacles
+    if not defs then return nil end
+    local st = fx.swim[a]
+    if not st then return nil end
+    local S = Sprites.SCALE
+    local c, sn = math.cos(rot), math.sin(rot)
+    local bx, by = -sn, c                            -- "behind" the crown
+    local tents = st.tents
+    if not tents or st.tentsOf ~= name then
+        tents = {}
+        for k, d in ipairs(defs) do tents[k] = { x = {}, y = {}, px = {}, py = {} } end
+        st.tents, st.tentsOf = tents, name
+    end
+    for k, d in ipairs(defs) do
+        local T = tents[k]
+        local lx, ly = (d.x + 0.5 - e.ax) * S, (d.y + 0.5 - e.ay) * S
+        local rx, ry = cx + lx * c - ly * sn, cy + lx * sn + ly * c
+        local gap = (d.spacing or 2) * S
+        local n = d.n or 5
+        if not T.x[1] or math.abs(T.x[1] - rx) > 80 or math.abs(T.y[1] - ry) > 80 then
+            for i = 1, n do
+                T.x[i], T.y[i] = rx + bx * gap * (i - 1), ry + by * gap * (i - 1)
+                T.px[i], T.py[i] = T.x[i], T.y[i]
+            end
+        end
+        T.x[1], T.y[1] = rx, ry
+        local hang = 900 * dt * dt
+        for i = 2, n do
+            local vx, vy = (T.x[i] - T.px[i]) * 0.86, (T.y[i] - T.py[i]) * 0.86   -- water drag
+            T.px[i], T.py[i] = T.x[i], T.y[i]
+            local sway = settings.reducedMotion and 0 or 14 * dt * math.sin(t * 2.1 + i * 0.7 + k * 1.3 + st.phase)
+            T.x[i] = T.x[i] + vx + bx * hang + c * sway
+            T.y[i] = T.y[i] + vy + by * hang + sn * sway
+        end
+        for i = 2, n do                              -- inextensible: each link keeps its length
+            local dx, dy = T.x[i] - T.x[i - 1], T.y[i] - T.y[i - 1]
+            local d2 = math.sqrt(dx * dx + dy * dy)
+            if d2 > 1e-6 then
+                T.x[i], T.y[i] = T.x[i - 1] + dx / d2 * gap, T.y[i - 1] + dy / d2 * gap
+            end
+        end
+    end
+    return tents, defs
+end
+
+function fx.drawTentacles(tents, defs)
+    love.graphics.setLineStyle("rough")
+    for k, d in ipairs(defs) do
+        local T = tents[k]
+        local ramp = fx.RAMPS[d.ramp or "glow"] or fx.RAMPS.glow
+        local n = d.n or 5
+        love.graphics.setLineWidth((d.width or 1) * Sprites.SCALE)
+        for i = 2, n do
+            local f = (i - 2) / math.max(1, n - 2)
+            local col = (f < 0.5) and ramp[3] or ramp[2]
+            love.graphics.setColor(col[1], col[2], col[3], 0.85 * (1 - 0.75 * f))
+            love.graphics.line(T.x[i - 1], T.y[i - 1], T.x[i], T.y[i])
+        end
+    end
+    love.graphics.setLineWidth(1)
 end
 
 local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = IVORY, sniper = CORAL, mothership = CORAL }
@@ -1523,27 +1644,52 @@ local function drawAliens(state)
     local aliens = state.aliens
     if not aliens then return end
     local t = now()
-    for i = 1, #aliens do
-        local a = aliens[i]
-        if a.state ~= "queued" then
-            if sprites then
-                sprites.tint = fx.FORM_TINT[a.form or 1]
-                drawEnemy(a, t)
-                local f = fx.hitFlash[a]
-                if f and f > 0 then
-                    love.graphics.setBlendMode("add")
-                    sprites.tint = IVORY
-                    drawEnemy(a, t)
-                    love.graphics.setBlendMode("alpha")
-                end
-                sprites.tint = nil
-            else
+    if not sprites then
+        for i = 1, #aliens do
+            local a = aliens[i]
+            if a.state ~= "queued" then
                 local c = SHAPE_COLOR[a.type] or CORAL
                 love.graphics.setColor(c[1], c[2], c[3], a.state == "warping" and 0.4 or 1)
                 love.graphics.rectangle("fill", a.x, a.y, a.w, a.h, 6, 6)
             end
         end
+        return
     end
+    -- Three passes so draws still batch: glowing tentacles under the bodies,
+    -- the bodies (with hit flashes), then the emissive layers, both added.
+    local dt = math.min(1 / 30, math.max(0, t - (fx.tentT or t)))
+    fx.tentT = t
+    love.graphics.setBlendMode("add")
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.state ~= "queued" and a.state ~= "warping" and sprites.entities[a.type]
+            and sprites.entities[a.type].tentacles then
+            local tents, defs = fx.updateTentacles(a, t, dt)
+            if tents then fx.drawTentacles(tents, defs) end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.state ~= "queued" then
+            sprites.tint = fx.FORM_TINT[a.form or 1]
+            drawEnemy(a, t)
+            local f = fx.hitFlash[a]
+            if f and f > 0 then
+                love.graphics.setBlendMode("add")
+                sprites.tint = IVORY
+                drawEnemy(a, t)
+                love.graphics.setBlendMode("alpha")
+            end
+            sprites.tint = nil
+        end
+    end
+    love.graphics.setBlendMode("add")
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.state ~= "queued" then fx.drawEnemyGlow(a, t) end
+    end
+    love.graphics.setBlendMode("alpha")
 end
 
 -- A charging sniper paints its locked aim: a pulsing line that brightens as
