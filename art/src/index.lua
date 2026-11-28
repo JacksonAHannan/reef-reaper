@@ -17,6 +17,8 @@ return {
     { name = "diver_elder", tier = 1, group = "enemies" },
     { name = "plated_adult", tier = 1, group = "enemies" },
     { name = "plated_elder", tier = 1, group = "enemies" },
+    { name = "sniper_adult", tier = 1, group = "enemies" },
+    { name = "sniper_elder", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },
