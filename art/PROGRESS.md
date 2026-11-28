@@ -418,5 +418,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       tail (y 16, x 5 and 9; n 4, spacing 2, glow, width 1).
 - [x] Previewed with a scratch approximation of the code's additive glow and
       tentacles on all depth colours, next to the Spitfin and a player glob.
-- [ ] plated (Periphylla), sniper (dragonfish or cock-eyed squid), mothership
-      (vampire squid or siphonophore).
+- [x] plated = Periphylla-like helmet jelly. 15x17 (was 15x13), pivot (7,6),
+      hitbox 1,1 13x11 unchanged. `idle_intact`, `idle_cracked`,
+      `idle_broken`: 5 frames each (was 2), 150/200/300/350/400 = 1.4 s, each
+      with `_glow`. 6 tentacles from the rim (y 15, x 2-12 step 2; the middle
+      two are width 2).
+- [ ] sniper (dragonfish), mothership (siphonophore or vampire squid, tall,
+      hitbox rotated), then meat_chunks for all five.
