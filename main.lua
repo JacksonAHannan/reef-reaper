@@ -11,6 +11,8 @@ local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
 local Upgrades = require("upgrades")
+local Items = require("items")
+local Creatures = require("creatures")
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -51,7 +53,8 @@ local dashFx         -- { start, dirX } of the latest dash, for the smear frames
 local ghosts = {}    -- dash afterimages: { x, y, anim, frame, flip, age }
 local GHOST_LIFE, GHOST_ALPHA = 0.18, 0.45
 local trailTimer = 0 -- seconds until the next bubble along a dash
-local playerPose     -- (t) -> anim, frame, flip of the creature's body; set below
+local playerPose     -- (t, art) -> anim, frame, flip of the creature's body; set below
+local playerArt      -- (state) -> the creature's sprite entity; set below
 local comboPop = 0   -- 1 -> 0 after the combo multiplier rises, for a HUD pop
 local bankDir, bankTime = 0, 0
 local fonts = {}
@@ -586,6 +589,17 @@ local function handleEvent(e)
     elseif kind == "pickup" then
         playSound("pickup")
         addEffect("scrap_sparkle", "sparkle", x, y)
+    elseif kind == "levelup" then
+        playSound("bombready")
+        spawnParticles(x, y, 14, CORAL, 150, 3, -60)
+    elseif kind == "bite" then
+        -- A dash bite: a burst of blood and flesh where the fish was.
+        spawnParticles(x, y, 12, CORAL, 200, 3)
+        spawnParticles(x, y, 6, AMBER, 140, 2)
+    elseif kind == "barbs" then
+        spawnParticles(x, y, 10, IVORY, 220, 2)
+    elseif kind == "ink" then
+        spawnParticles(x, y, 18, VOID, 120, 4, -30)
     elseif kind == "shieldup" then
         playSound("shieldup")
         addEffect("scrap_sparkle", "sparkle", x, y)
@@ -612,6 +626,34 @@ local function handleEvent(e)
         flash = e.rescue and 0.28 or (e.free and 0.08 or 0.18)
         spawnParticles(x, y, 30, AMBER, 320, 3)
         spawnParticles(x, y, 16, IVORY, 260, 2)
+    elseif kind == "jaw" then
+        playSound("dash")
+        spawnParticles(x, y, 8, CORAL, 160, 3)
+        rumble(0.5, 0.7, 0.15)
+    elseif kind == "jawbite" then
+        -- The second jaw closes on everything around it.
+        playSound("bomb")
+        addEffect("explosion_medium", "burst", x, y)
+        rings[#rings + 1] = { x = x, y = y, radius = e.radius or 120, t = 0, dur = 0.3 }
+        flash = math.max(flash, 0.1)
+        spawnParticles(x, y, 30, CORAL, 280, 3)
+        spawnParticles(x, y, 14, AMBER, 200, 2)
+        rumble(0.8, 1.0, 0.2)
+    elseif kind == "dashburst" then
+        if e.gorge then
+            playSound("bomb")
+            flash = math.max(flash, 0.12)
+            spawnParticles(x, y, 34, CORAL, 300, 3)
+            spawnParticles(x, y, 16, AMBER, 220, 2)
+            rumble(0.8, 1.0, 0.2)
+        else
+            playSound("kill")
+            spawnParticles(x, y, 12, CORAL, 180, 2)
+        end
+        rings[#rings + 1] = { x = x, y = y, radius = e.radius or 80, t = 0, dur = e.gorge and 0.35 or 0.2 }
+    elseif kind == "gorge" then
+        playSound("bombready")
+        spawnParticles(x, y, 16, CORAL, 140, 3, -40)
     elseif kind == "bombready" then
         playSound("bombready")
     elseif kind == "dash" then
@@ -623,8 +665,8 @@ local function handleEvent(e)
         rumble(0.35, 0.55, 0.12)
     elseif kind == "dashghost" then
         if sprites then
-            local anim, frame, flip = playerPose(now())
-            ghosts[#ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0 }
+            local anim, frame, flip = playerPose(now(), playerArt(game))
+            ghosts[#ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0, art = playerArt(game) }
         end
     elseif kind == "wave" then
         motherActive = false                         -- a crossing mothership leaves with the wave
@@ -722,7 +764,7 @@ local function drawEnemy(a, t)
     end
 end
 
-local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = AMBER, sniper = CORAL, mothership = CORAL }
+local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = IVORY, sniper = CORAL, mothership = CORAL }
 
 local function drawAliens(state)
     local aliens = state.aliens
@@ -769,7 +811,16 @@ local function drawTelegraphs(state)
     end
 end
 
--- Scrap spins as it sinks; shield cells pulse with a soft ring.
+-- A HUD icon name, or its older stand-in while the new art is missing.
+local function hudIconName(preferred, fallback)
+    if sprites and sprites:has("hud_icons", "icons") and sprites:named("hud_icons", "icons", preferred) then
+        return preferred
+    end
+    return fallback
+end
+
+-- Meat tumbles as it sinks; chitin shards pulse with a soft ring. Older art
+-- stands in until the meat and shard sprites exist.
 local function drawPickups(state)
     local t = now()
     for _, k in ipairs(state.pickups or {}) do
@@ -779,9 +830,13 @@ local function drawPickups(state)
             love.graphics.setLineWidth(2)
             love.graphics.circle("line", k.cx, k.cy, 16 + 3 * pulse)
             love.graphics.setLineWidth(1)
-            if sprites then
+            if sprites and sprites:has("chitin_shard", "pulse") then
+                sprites:draw("chitin_shard", "pulse", sprites:frameAt("chitin_shard", "pulse", t + k.phase), k.cx, k.cy)
+            elseif sprites then
                 sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", "deflector_charge"), k.cx, k.cy, false, 0.8 + 0.2 * pulse)
             end
+        elseif sprites and sprites:has("meat", "tumble") then
+            sprites:draw("meat", "tumble", sprites:frameAt("meat", "tumble", t + k.phase), k.cx, k.cy)
         elseif sprites then
             sprites:draw("scrap", "spin", sprites:frameAt("scrap", "spin", t + k.phase), k.cx, k.cy)
         else
@@ -803,16 +858,24 @@ end
 
 -- The body frame: dash smear, bank, or idle. The art banks left and is
 -- mirrored for the right.
-playerPose = function(t)
+playerPose = function(t, art)
+    art = art or "interceptor"
     local dashT = dashFx and (t - dashFx.start)
-    local dashing = dashT and dashT < sprites:duration("interceptor", "dash_left")
+    local dashing = dashT and dashT < sprites:duration(art, "dash_left")
         and math.abs(dashFx.dirX) >= 0.3
     if dashing then
-        return "dash_left", sprites:frameAt("interceptor", "dash_left", dashT), dashFx.dirX > 0
+        return "dash_left", sprites:frameAt(art, "dash_left", dashT), dashFx.dirX > 0
     elseif bankDir ~= 0 then
-        return "bank_left", sprites:frameAt("interceptor", "bank_left", bankTime), bankDir > 0
+        return "bank_left", sprites:frameAt(art, "bank_left", bankTime), bankDir > 0
     end
-    return "idle", sprites:frameAt("interceptor", "idle", t), false
+    return "idle", sprites:frameAt(art, "idle", t), false
+end
+
+-- The sprite entity of the run's creature (the Spitfin's if its art is missing).
+playerArt = function(state)
+    local art = Creatures.get(state and state.creatureId).art
+    if sprites and sprites:has(art, "idle") then return art end
+    return "interceptor"
 end
 
 -- The run's mutations, split by layer. Each shows the stage for its stack
@@ -824,7 +887,7 @@ local function mutationLayers(state)
         local name = "mut_" .. id
         if n > 0 and sprites:has(name) then
             local anim
-            for s = Upgrades.stage(n), 1, -1 do
+            for s = Upgrades.stage(n, id, state.upgrades, state.items), 1, -1 do
                 if sprites:has(name, "stage" .. s) then anim = "stage" .. s; break end
             end
             if anim then
@@ -848,21 +911,31 @@ local function drawPlayer(state)
         return
     end
 
-    local anim, frame, flip = playerPose(t)
-    if anim ~= "idle" then
-        sprites:draw("interceptor", "flame", sprites:frameAt("interceptor", "flame", t), cx, cy, flip, alpha)
+    local art = playerArt(state)
+    local anim, frame, flip = playerPose(t, art)
+    if anim ~= "idle" and sprites:has(art, "flame") then
+        sprites:draw(art, "flame", sprites:frameAt(art, "flame", t), cx, cy, flip, alpha)
     end
 
     -- Mutations grow at the body's sockets, under or over it.
     local under, over = mutationLayers(state)
     local function grow(list)
         for _, m in ipairs(list) do
-            sprites:drawMutation("interceptor", anim, frame, cx, cy, flip,
+            sprites:drawMutation(art, anim, frame, cx, cy, flip,
                 m.name, m.anim, sprites:frameAt(m.name, m.anim, t), alpha)
         end
     end
     grow(under)
-    sprites:draw("interceptor", anim, frame, cx, cy, flip, alpha)
+    sprites:draw(art, anim, frame, cx, cy, flip, alpha)
+
+    -- A primed gorge dash: a pulsing blood ring around the creature.
+    if state.gorgeReady then
+        local pulse = 0.5 + 0.5 * math.sin(t * 10)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.4 * pulse)
+        love.graphics.setLineWidth(3)
+        love.graphics.circle("line", cx, cy, 30 + 4 * pulse)
+        love.graphics.setLineWidth(1)
+    end
     grow(over)
 
     if (state.shields or 0) > 0 then
@@ -880,11 +953,11 @@ local function drawGhosts(state)
     for _, g in ipairs(ghosts) do
         local a = GHOST_ALPHA * (1 - g.age / GHOST_LIFE)
         for _, m in ipairs(under) do
-            sprites:drawMutation("interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
+            sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
-        sprites:draw("interceptor", g.anim, g.frame, g.x, g.y, g.flip, a)
+        sprites:draw(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, a)
         for _, m in ipairs(over) do
-            sprites:drawMutation("interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
+            sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
     end
     sprites.tint = nil
@@ -896,6 +969,52 @@ local function updateGhosts(dt)
         local g = ghosts[i]
         g.age = g.age + dt
         if g.age >= GHOST_LIFE then table.remove(ghosts, i) end
+    end
+end
+
+-- The Jaw: a sinew stalk from the maw to the striking head. While it snaps
+-- back, the head eases home over Game.JAW_RETRACT. Shapes stand in until the
+-- inner_jaw and jaw_tether art exists.
+local JAW_FLESH = { 0.553, 0.157, 0.224 }
+local function drawJaw(state)
+    local j, p = state.jaw, state.player
+    if not (j and p and p.w) then return end
+    local mawX, mawY = p.x + p.w / 2, p.y
+    local hx, hy, anim = j.x, j.y, "strike"
+    if j.phase ~= "out" then
+        local k = math.min(1, j.t / Game.JAW_RETRACT)
+        hx, hy = j.x + (mawX - j.x) * k * k, j.y + (mawY - j.y) * k * k
+        anim = "snap"
+    end
+    -- The inner_jaw art opens 9 art px above its pivot (where the stalk
+    -- attaches), so the head is drawn that much lower: the visible bite then
+    -- lands on the strike point the simulation devours around.
+    local headArt = sprites and sprites:has("inner_jaw", anim)
+    if headArt then hy = math.min(mawY, hy + 9 * Sprites.SCALE) end
+    local dx, dy = hx - mawX, hy - mawY
+    local len = math.sqrt(dx * dx + dy * dy)
+    if sprites and sprites:has("jaw_tether") and len > 1 then
+        local tAnim = next(sprites.entities.jaw_tether.anims)
+        local step = sprites.entities.jaw_tether.h * Sprites.SCALE
+        local rot = math.atan2(dx, -dy)
+        for d = 0, len, step do
+            sprites:draw("jaw_tether", tAnim, 1, mawX + dx / len * d, mawY + dy / len * d, false, 1, rot)
+        end
+    else
+        love.graphics.setColor(JAW_FLESH[1], JAW_FLESH[2], JAW_FLESH[3], 1)
+        love.graphics.setLineWidth(6)
+        love.graphics.line(mawX, mawY, hx, hy)
+        love.graphics.setLineWidth(1)
+    end
+    if headArt then
+        sprites:draw("inner_jaw", anim, sprites:frameAt("inner_jaw", anim, j.t), hx, hy)
+    else
+        local open = (anim == "strike") and 10 or 3
+        love.graphics.setColor(JAW_FLESH[1], JAW_FLESH[2], JAW_FLESH[3], 1)
+        love.graphics.circle("fill", hx, hy + 6, 12)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+        love.graphics.polygon("fill", hx - 14, hy, hx - 4, hy - open, hx - 9, hy + 2)
+        love.graphics.polygon("fill", hx + 14, hy, hx + 4, hy - open, hx + 9, hy + 2)
     end
 end
 
@@ -952,19 +1071,39 @@ local function drawHUD(state)
     local scoreText = string.format("SCORE %06d", math.max(0, math.floor(state.score or 0)))
     love.graphics.print(scoreText, 22, ty)
 
-    -- Left cluster continues: scrap, then the kill-chain multiplier.
+    -- Left cluster continues: growth (level, meat bar, banked levels), then
+    -- the kill-chain multiplier.
     local lx = 22 + fonts.hud:getWidth(scoreText) + 26
-    drawHudIcon("scrap", lx + 12, midY, 1)
+    drawHudIcon(hudIconName("meat", "scrap"), lx + 12, midY, 1)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print(tostring(state.scrap or 0), lx + 30, ty)
-    lx = lx + 30 + fonts.hud:getWidth("000") + 22
+    local lvText = "LV " .. (state.level or 1)
+    love.graphics.print(lvText, lx + 30, ty)
+    local gx = lx + 30 + fonts.hud:getWidth("LV 00") + 8
+    local need = Game.levelNeed(state.level or 1)
+    local fill = math.max(0, math.min(1, (state.xp or 0) / need))
+    love.graphics.setColor(tint(RULE, 1))
+    love.graphics.rectangle("fill", gx, midY - 4, 72, 8)
+    love.graphics.setColor(tint(CORAL, 0.95))
+    love.graphics.rectangle("fill", gx, midY - 4, math.floor(72 * fill), 8)
+    lx = gx + 72 + 8
+    if (state.levelsBanked or 0) > 0 then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(MINT, 0.75 + 0.25 * math.sin(now() * 6)))
+        love.graphics.print("+" .. state.levelsBanked, lx, sy)
+        lx = lx + fonts.small:getWidth("+00")
+        love.graphics.setFont(fonts.hud)
+    end
+    lx = lx + 14
     local mult = state.comboMultiplier and state:comboMultiplier() or 1
+    -- The kill chain sits in a badge just under the HUD bar, clear of the
+    -- wave label (the growth cluster fills the left of the bar).
     if (state.chain or 0) >= 2 then
         local pop = 1 + 0.35 * comboPop
-        drawHudIcon("combo", lx + 12, midY, mult > 1 and 1 or 0.5)
+        local cy = HUD_H + 18
+        drawHudIcon("combo", 22 + 12, cy, mult > 1 and 1 or 0.5)
         love.graphics.setColor(tint(mult > 1 and AMBER or IVORY, mult > 1 and 1 or 0.6))
         local text = (mult > 1) and string.format("x%g", mult) or ("CHAIN " .. state.chain)
-        love.graphics.print(text, lx + 30, ty + fonts.hud:getHeight() / 2, 0, pop, pop, 0, fonts.hud:getHeight() / 2)
+        love.graphics.print(text, 22 + 30, cy, 0, pop, pop, 0, fonts.hud:getHeight() / 2)
     end
 
     love.graphics.setColor(tint(IVORY, 0.85))
@@ -974,26 +1113,34 @@ local function drawHUD(state)
     love.graphics.setFont(fonts.small)
     local x = VIEW_W - 22
 
-    local dashReady = (state.dashCooldown or 0) <= 0
-    x = x - 24
-    drawHudIcon("dash_ready", x + 12, midY, dashReady and 1 or 0.28)
+    -- One Dash icon per charge (Second Stomach adds one).
+    local charges = state.dashCharges or 1
+    local maxCharges = (state.stats and state.stats.dashCharges) or 1
+    for i = maxCharges, 1, -1 do
+        x = x - 24
+        drawHudIcon("dash_ready", x + 12, midY, (i <= charges) and 1 or 0.28)
+    end
 
-    local barW, barH = 96, 12
-    x = x - 18 - barW
-    local charge = math.max(0, math.min(1, state.bombCharge or 0))
+    -- The Jaw: a bar growing the next charge, then one pip per charge held.
+    local jawCharges = state.bombCharges or 0
+    local jawMax = (state.stats and state.stats.bombMax) or 3
+    local barW, barH = 40, 8
+    x = x - 14 - barW
     love.graphics.setColor(tint(RULE, 1))
     love.graphics.rectangle("fill", x, midY - barH / 2, barW, barH)
-    if charge >= 1 then
-        local pulse = 0.75 + 0.25 * math.sin(now() * 8)
-        love.graphics.setColor(tint(IVORY, pulse))
-    else
-        love.graphics.setColor(tint(AMBER, 0.9))
+    love.graphics.setColor(tint(CORAL, 0.9))
+    local grow = math.max(0, math.min(1, state.bombCharge or 0))
+    love.graphics.rectangle("fill", x, midY - barH / 2, math.floor(barW * grow), barH)
+    for i = jawMax, 1, -1 do
+        x = x - 24
+        local alpha = (i <= jawCharges) and (0.8 + 0.2 * math.sin(now() * 6 + i)) or 0.22
+        drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, alpha)
     end
-    love.graphics.rectangle("fill", x, midY - barH / 2, math.floor(barW * charge), barH)
-    local label = (charge >= 1) and "BOMB READY" or "BOMB"
+    local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
+    local label = state.gorgeReady and "GORGE PRIMED" or ((jawCharges > 0) and (jawWord .. " READY") or jawWord)
     local lw = fonts.small:getWidth(label)
     x = x - 8 - lw
-    love.graphics.setColor(tint(IVORY, charge >= 1 and 1 or 0.6))
+    love.graphics.setColor(tint(IVORY, jawCharges > 0 and 1 or 0.6))
     love.graphics.print(label, x, sy)
 
     local shields = state.shields or 0
@@ -1001,9 +1148,9 @@ local function drawHUD(state)
     x = x - 22
     for i = slots, 1, -1 do
         x = x - 28
-        drawHudIcon("deflector_charge", x + 12, midY, (i <= shields) and 1 or 0.22)
+        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
     end
-    local slabel = "SHIELD"
+    local slabel = "CHITIN"
     x = x - 8 - fonts.small:getWidth(slabel)
     love.graphics.setColor(tint(shields > 0 and IVORY or CORAL, shields > 0 and 0.6 or 1))
     love.graphics.print(slabel, x, sy)
@@ -1018,11 +1165,12 @@ local function drawFooter(state)
     local p = prompts()
     local text
     if state.mode == "draft" then
-        text = string.format("%s   CHOOSE      %s   TAKE      %s   REROLL      %s   BUY SHIELD",
-            p.choose, p.take, p.reroll, p.shield)
+        text = string.format("%s   CHOOSE      %s   TAKE      %s   REROLL",
+            p.choose, p.take, p.reroll)
     else
-        text = string.format("%s   MOVE      %s   DASH      %s   BOMB      %s   PAUSE",
-            p.move, p.dash, p.bomb, p.pause)
+        local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
+        text = string.format("%s   MOVE      %s   DASH      %s   %s      %s   PAUSE",
+            p.move, p.dash, p.bomb, jawWord, p.pause)
         if p.extras then text = text .. "      " .. p.extras end
     end
     love.graphics.setFont(fonts.small)
@@ -1049,44 +1197,67 @@ local function drawDim(alpha)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
 end
 
-local function drawTitle()
+local function drawTitle(state)
     drawDim(0.68)
-    local w, h = 640, 470
-    local x, y = (VIEW_W - w) / 2, 110
+    local w, h = 640, 600
+    local x, y = (VIEW_W - w) / 2, 56
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
     love.graphics.setColor(tint(MINT, 1))
-    love.graphics.printf("REEF REAPER", x, y + 32, w, "center")
-
+    love.graphics.printf("REEF REAPER", x, y + 24, w, "center")
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.78))
-    love.graphics.printf("Dive from the sunlit shallows into the abyss.", x, y + 100, w, "center")
+    love.graphics.printf("A small predator in a sea of them. Eat everything.", x, y + 88, w, "center")
+
+    -- The creature pick: its sprite between arrows, its name and mechanic.
+    local c = Creatures.get(state.creatureId)
+    local cx, cy = VIEW_W / 2, y + 156
+    if sprites then
+        local art = playerArt(state)
+        sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy)
+    end
+    local arrowAlpha = 0.55 + 0.45 * math.sin(now() * 4)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(AMBER, arrowAlpha))
+    love.graphics.print("<", cx - 150, cy - fonts.mid:getHeight() / 2)
+    love.graphics.print(">", cx + 136, cy - fonts.mid:getHeight() / 2)
+    love.graphics.setColor(tint(IVORY, 1))
+    love.graphics.printf(c.name:upper(), x, y + 200, w, "center")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.75))
+    love.graphics.printf(c.blurb, x + 70, y + 236, w - 140, "center")
 
     local p = prompts()
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS " .. p.start .. " TO START", x, y + 148, w, "center")
+    love.graphics.printf("PRESS " .. p.start .. " TO HUNT", x, y + 296, w, "center")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.55))
+    love.graphics.printf((lastDevice == "keyboard") and "LEFT / RIGHT   CHOOSE A CREATURE" or "D-PAD   CHOOSE A CREATURE",
+        x, y + 334, w, "center")
 
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.82))
+    local gorge = (c.jaw == "gorge")
     local lines = {
         "MOVE      " .. p.move,
-        "DASH      " .. p.dash,
-        "BOMB      " .. p.bomb .. "  (charges from kills)",
-        "GUNS      FIRE AUTOMATICALLY",
+        "DASH      " .. p.dash .. ((c.weapon == "none") and "  (bite through fish)" or ""),
+        (gorge and "GORGE     " or "JAW       ") .. p.bomb .. (gorge and "  (primes a huge dash burst)" or "  (kills grow charges, up to 3)"),
+        (c.weapon == "glob") and "GUNS      FIRE AUTOMATICALLY" or "NO GUNS   EVERY DASH ENDS IN A BURST",
         (lastDevice == "keyboard") and "PAUSE  P      MUTE  M      QUIT  ESC"
             or ("PAUSE      " .. p.pause),
     }
-    local top = y + 206
+    local top = y + 372
     for i = 1, #lines do
-        love.graphics.printf(lines[i], x + 40, top + (i - 1) * 28, w - 80, "center")
+        love.graphics.printf(lines[i], x + 40, top + (i - 1) * 27, w - 80, "center")
     end
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(CORAL, 0.95))
-    love.graphics.printf("One hit with no shield ends the run.\nA charged Bomb pressed as you're hit can still save you.",
-        x + 40, top + 5 * 28 + 18, w - 80, "center")
+    love.graphics.printf("One hit with no chitin left ends the run.\n" ..
+        (gorge and "A Gorge charge used as you're hit can still save you." or "A Jaw charge used as you're hit can still save you."),
+        x + 40, top + 5 * 27 + 14, w - 80, "center")
 end
 
 local function drawPause()
@@ -1104,18 +1275,19 @@ local function drawPause()
     love.graphics.printf("PRESS " .. prompts().pause .. " TO RESUME", x, y + 116, w, "center")
 end
 
--- Upgrade icon for a stack count: the evolution's icon once evolved (when
--- that art exists), otherwise the upgrade's own.
+-- Icons: a mutation (or its evolution, once evolved) and trophies.
 local ROMAN = { "I", "II", "III", "IV", "V" }
 
-local function drawUpgradeIcon(id, n, cx, cy, alpha)
-    if not sprites then
-        love.graphics.setColor(MINT[1], MINT[2], MINT[3], alpha or 1)
-        love.graphics.rectangle("fill", cx - 16, cy - 16, 32, 32, 4, 4)
-        return
-    end
+local function drawFallbackIcon(cx, cy, alpha, color)
+    local c = color or MINT
+    love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
+    love.graphics.rectangle("fill", cx - 16, cy - 16, 32, 32, 4, 4)
+end
+
+local function drawUpgradeIcon(id, cx, cy, alpha, evolved)
+    if not sprites then return drawFallbackIcon(cx, cy, alpha) end
     local def = Upgrades.DEFS[id]
-    if def.evolution and n >= Upgrades.MAX_STACKS and sprites:has("icons_evolutions", "icons") then
+    if evolved and def.evolution and sprites:has("icons_evolutions", "icons") then
         local f = sprites:named("icons_evolutions", "icons", def.evolution.id)
         if f then
             sprites:draw("icons_evolutions", "icons", f, cx, cy, false, alpha)
@@ -1126,28 +1298,52 @@ local function drawUpgradeIcon(id, n, cx, cy, alpha)
     if f then sprites:draw("icons_upgrades", "icons", f, cx, cy, false, alpha) end
 end
 
--- The upgrades taken so far as a centred row of icons with their level.
-local function drawUpgradeRow(state, cy, maxW)
-    local ids = {}
-    for _, id in ipairs(Upgrades.ORDER) do
-        if (state.upgrades[id] or 0) > 0 then ids[#ids + 1] = id end
+-- Trophy icons come with their art (icons_items). Until then a trophy shows
+-- its partner mutation's icon, or a plain amber tile.
+local function drawTrophyIcon(id, cx, cy, alpha)
+    if sprites and sprites:has("icons_items", "icons") then
+        local f = sprites:named("icons_items", "icons", id)
+        if f then
+            sprites:draw("icons_items", "icons", f, cx, cy, false, alpha)
+            return
+        end
     end
+    local partner = Items.DEFS[id] and Items.DEFS[id].partner
+    if sprites and partner then return drawUpgradeIcon(partner, cx, cy, alpha) end
+    drawFallbackIcon(cx, cy, alpha, AMBER)
+end
+
+-- The run's mutations (with their level) or trophies as a centred row.
+local function drawIconRow(state, cy, maxW, trophies)
+    local ids = {}
+    if trophies then
+        for _, id in ipairs(Items.ORDER) do
+            if state.items[id] then ids[#ids + 1] = id end
+        end
+    else
+        for _, id in ipairs(Upgrades.ORDER) do
+            if (state.upgrades[id] or 0) > 0 then ids[#ids + 1] = id end
+        end
+    end
+    love.graphics.setFont(fonts.small)
     if #ids == 0 then
-        love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.45))
-        love.graphics.printf("NO MUTATIONS YET", 0, cy - 8, VIEW_W, "center")
+        love.graphics.printf(trophies and "NO TROPHIES YET" or "NO MUTATIONS YET", 0, cy - 8, VIEW_W, "center")
         return
     end
     local step = math.min(76, maxW / #ids)
     local x0 = VIEW_W / 2 - step * (#ids - 1) / 2
-    love.graphics.setFont(fonts.small)
     for i, id in ipairs(ids) do
-        local n = state.upgrades[id]
         local cx = x0 + (i - 1) * step
-        drawUpgradeIcon(id, n, cx, cy, 1)
-        local evolved = Upgrades.evolved(state.upgrades, id)
-        love.graphics.setColor(tint(evolved and AMBER or IVORY, evolved and 1 or 0.75))
-        love.graphics.printf(ROMAN[n] or tostring(n), cx - 30, cy + 28, 60, "center")
+        if trophies then
+            drawTrophyIcon(id, cx, cy, 1)
+        else
+            local n = state.upgrades[id]
+            local evolved = Upgrades.evolved(state.upgrades, state.items, id)
+            drawUpgradeIcon(id, cx, cy, 1, evolved)
+            love.graphics.setColor(tint(evolved and AMBER or IVORY, evolved and 1 or 0.75))
+            love.graphics.printf(ROMAN[n] or tostring(n), cx - 30, cy + 28, 60, "center")
+        end
     end
 end
 
@@ -1161,46 +1357,52 @@ local function drawSummary(state)
     drawDim(0.72)
     local won = state.mode == "victory"
     local run = state.run
-    local w, h = 600, 486
-    local x, y = (VIEW_W - w) / 2, 106
+    local w, h = 600, 600
+    local x, y = (VIEW_W - w) / 2, 62
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
     love.graphics.setColor(tint(won and MINT or CORAL, 1))
-    love.graphics.printf(won and "VICTORY" or "GAME OVER", x, y + 22, w, "center")
+    love.graphics.printf(won and "VICTORY" or "DEVOURED", x, y + 18, w, "center")
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.78))
-    love.graphics.printf(won and "You fought your way down through all " .. Game.LAST_WAVE .. " waves."
-        or "The deep claims another creature.", x, y + 84, w, "center")
+    love.graphics.printf(won and "You ate your way down through all " .. Game.LAST_WAVE .. " waves."
+        or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. "."), x, y + 78, w, "center")
 
     local depth = Waves.SECTORS[Waves.sector(state.wave)] or "shallows"
     local rows = {
         { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE) },
         { "DEPTH REACHED", depth:upper() },
         { "TIME", formatTime(run.time) },
-        { "KILLS", tostring(run.kills) },
+        { "FISH EATEN", string.format("%d  (%d BITTEN)", run.kills, run.bites or 0) },
         { "BEST CHAIN", tostring(run.bestChain) },
-        { "SCRAP COLLECTED", tostring(run.scrapEarned) },
+        { "MEAT EATEN", tostring(state.meat or 0) },
+        { "LEVEL REACHED", tostring(state.level or 1) },
         { "SCORE", string.format("%06d", math.max(0, math.floor(state.score or 0))) },
     }
     love.graphics.setFont(fonts.body)
-    local top = y + 124
+    local top = y + 114
     for i, r in ipairs(rows) do
-        local ry = top + (i - 1) * 27
+        local ry = top + (i - 1) * 26
         love.graphics.setColor(tint(IVORY, 0.62))
-        love.graphics.print(r[1], x + 120, ry)
+        love.graphics.print(r[1], x + 110, ry)
         love.graphics.setColor(tint(IVORY, 1))
-        love.graphics.printf(r[2], x + w - 320, ry, 200, "right")
+        love.graphics.printf(r[2], x + w - 330, ry, 220, "right")
     end
 
+    local my = top + #rows * 26 + 8
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.55))
-    love.graphics.printf("MUTATIONS", x, top + #rows * 27 + 12, w, "center")
-    drawUpgradeRow(state, top + #rows * 27 + 62, w - 80)
+    love.graphics.printf("MUTATIONS", x, my, w, "center")
+    drawIconRow(state, my + 44, w - 80, false)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.55))
+    love.graphics.printf("TROPHIES", x, my + 92, w, "center")
+    drawIconRow(state, my + 132, w - 80, true)
 
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS " .. prompts().restart .. " TO DIVE AGAIN", x, y + h - 42, w, "center")
+    love.graphics.printf("PRESS " .. prompts().restart .. " TO HUNT AGAIN", x, y + h - 38, w, "center")
 end
 
 local function drawWaveClear(state)
@@ -1224,10 +1426,11 @@ local function drawWaveClear(state)
 end
 
 -- Draft screen -------------------------------------------------------------
--- Three cards, then a row of buttons: reroll, buy a shield layer, skip.
--- Focus 1-3 is a card, 4 reroll, 5 shield, 6 skip. Choices are refused for a
--- moment after the draft opens, so a Dash or Bomb press meant for the last
--- enemy never takes a card by accident.
+-- After a wave: one mutation pick per banked level, then (every other wave)
+-- a trophy pick. Three cards, then two buttons: reroll (a per-run supply)
+-- and skip. Focus 1-3 is a card, 4 reroll, 5 skip. Choices are refused for a
+-- moment after a draft opens, so a Dash or Bomb press meant for the last
+-- fish never takes a card by accident.
 local DRAFT_LOCK = 0.45
 local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 288, 30, 130
 local BTN_H, BTN_Y = 60, 440
@@ -1243,12 +1446,16 @@ local function cardX(i)
     return math.floor((VIEW_W - total) / 2) + (i - 1) * (CARD_W + CARD_GAP)
 end
 
+local function buttonX(which)
+    return (which == 4) and (VIEW_W / 2 - 15 - CARD_W) or (VIEW_W / 2 + 15)
+end
+
 -- Reset the focus when a new draft opens (each draft is a new table).
 local function syncDraftUI()
     if game.draft ~= draftUI.draft then
         draftUI.draft = game.draft
         draftUI.age = 0                       -- seconds open, counted in love.update
-        draftUI.focus = (game.draft and #game.draft.offers > 0) and 1 or 6
+        draftUI.focus = (game.draft and #game.draft.offers > 0) and 1 or 5
         draftUI.denied = nil
     end
 end
@@ -1259,15 +1466,15 @@ local function draftMove(dx, dy)
     local f = draftUI.focus
     if f <= 3 then
         if dy > 0 then
-            draftUI.focus = 3 + f
+            draftUI.focus = (f <= 2) and 4 or 5
         elseif dx ~= 0 and n > 0 then
             draftUI.focus = math.max(1, math.min(n, f + dx))
         end
     else
         if dy < 0 and n > 0 then
-            draftUI.focus = math.max(1, math.min(n, f - 3))
+            draftUI.focus = (f == 4) and 1 or math.min(3, n)
         elseif dx ~= 0 then
-            draftUI.focus = math.max(4, math.min(6, f + dx))
+            draftUI.focus = math.max(4, math.min(5, f + dx))
         end
     end
 end
@@ -1277,36 +1484,52 @@ local function deny(which)
     playSound("hit")
 end
 
+-- Which evolutions the run has right now (to spot a new one after a pick).
+local function evolvedSet()
+    local set = {}
+    for _, id in ipairs(Upgrades.ORDER) do
+        if Upgrades.evolved(game.upgrades, game.items, id) then set[id] = true end
+    end
+    return set
+end
+
 -- Act on a card or button (the focused one when which is nil).
 local function draftActivate(which)
     syncDraftUI()
     if draftUI.age < DRAFT_LOCK then return end
     which = which or draftUI.focus
     if which <= 3 then
+        local kind = game.draft.kind
+        local before = evolvedSet()
         local ok, id, n = game:draftPick(which)
         if not ok then return end
-        local def = Upgrades.DEFS[id]
         local p = game.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
-        if def.evolution and n >= Upgrades.MAX_STACKS then
+        local evolvedNow
+        for evo in pairs(evolvedSet()) do
+            if not before[evo] then evolvedNow = evo end
+        end
+        if evolvedNow then
+            local def = Upgrades.DEFS[evolvedNow]
             toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
             playSound("bombready")
             spawnParticles(px, py, 40, AMBER, 260, 3)
             spawnParticles(px, py, 24, MINT, 200, 3)
+        elseif kind == "trophy" then
+            toast = { text = "TROPHY: " .. Items.DEFS[id].name:upper(), color = AMBER, t0 = now() }
+            playSound("shieldup")
+            spawnParticles(px, py, 18, AMBER, 180, 3)
         else
-            toast = { text = def.name:upper() .. " " .. (ROMAN[n] or n), color = MINT, t0 = now() }
+            toast = { text = Upgrades.DEFS[id].name:upper() .. " " .. (ROMAN[n] or n), color = MINT, t0 = now() }
             playSound("shieldup")
             spawnParticles(px, py, 18, MINT, 180, 3)
         end
     elseif which == 4 then
         if game:draftReroll() then playSound("pickup") else deny(4) end
     elseif which == 5 then
-        if game:draftBuyShield() then playSound("shieldup") else deny(5) end
-    elseif which == 6 then
         game:draftSkip()
         playSound("pickup")
     end
-    draftUI.focus = math.min(draftUI.focus, 6)
 end
 
 local function draftKey(key)
@@ -1317,7 +1540,6 @@ local function draftKey(key)
     elseif key == "return" then draftActivate()
     elseif key == "1" or key == "2" or key == "3" then draftActivate(tonumber(key))
     elseif key == "r" then draftActivate(4)
-    elseif key == "b" then draftActivate(5)
     end
 end
 
@@ -1372,26 +1594,42 @@ local function shake(which)
     return math.floor(math.sin(k * 60) * 6 * (1 - k / 0.3) + 0.5)
 end
 
-local function drawCard(state, i, id)
-    local def = Upgrades.DEFS[id]
-    local n = state.upgrades[id] or 0
+-- The card's shared parts: frame, focus, label, icon, name, text, footnote.
+local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y - (focused and 8 or 0)
-    drawFrame(def.rarity, x, y, CARD_W, CARD_H, 1)
+    drawFrame(frame, x, y, CARD_W, CARD_H, 1)
     if focused then drawFocus(x, y, CARD_W, CARD_H) end
-
-    local rc = RARITY_COLOR[def.rarity] or IVORY
     love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(rc, 1))
-    love.graphics.printf(RARITY_TEXT[def.rarity] or "", x, y + 22, CARD_W, "center")
-
-    local evolves = Upgrades.evolvesNext(state.upgrades, id)
-    drawUpgradeIcon(id, evolves and Upgrades.MAX_STACKS or n, x + CARD_W / 2, y + 74, 1)
-
-    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(labelColor, 1))
+    love.graphics.printf(label, x, y + 22, CARD_W, "center")
+    drawIcon(x + CARD_W / 2, y + 74)
+    -- Long names (CHITINOUS LAYER) drop to a smaller font to stay on one line.
+    local title = name:upper()
+    local font = (fonts.mid:getWidth(title) <= CARD_W - 20) and fonts.mid or fonts.hud
+    love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(def.name:upper(), x, y + 106, CARD_W, "center")
+    love.graphics.printf(title, x + 10, y + 120 - font:getHeight() / 2, CARD_W - 20, "center")
+    love.graphics.setFont(fonts.body)
+    love.graphics.setColor(tint(IVORY, 0.88))
+    love.graphics.printf(text, x + 22, y + 174, CARD_W - 44, "center")
+    return x, y
+end
+
+local function footnote(x, y, text, color, alpha)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(color, alpha or 1))
+    love.graphics.printf(text, x + 8, y + CARD_H - 34, CARD_W - 16, "center")
+end
+
+local function drawMutationCard(state, i, id)
+    local def = Upgrades.DEFS[id]
+    local n = state.upgrades[id] or 0
+    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
+    local x, y = drawCardShell(i, def.rarity, RARITY_TEXT[def.rarity] or "", RARITY_COLOR[def.rarity] or IVORY,
+        function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, evolves) end,
+        def.name, Upgrades.nextText(state.upgrades, id, state.creatureId))
 
     -- Level pips: taken stacks filled, the one this card adds pulsing.
     local pip, gap = 14, 7
@@ -1400,35 +1638,40 @@ local function drawCard(state, i, id)
         local px = px0 + (k - 1) * (pip + gap)
         if k <= n then
             love.graphics.setColor(tint(MINT, 1))
-            love.graphics.rectangle("fill", px, y + 146, pip, pip)
         elseif k == n + 1 then
-            local pulse = 0.55 + 0.45 * math.sin(now() * 7)
-            love.graphics.setColor(tint(evolves and AMBER or MINT, pulse))
-            love.graphics.rectangle("fill", px, y + 146, pip, pip)
+            love.graphics.setColor(tint(evolves and AMBER or MINT, 0.55 + 0.45 * math.sin(now() * 7)))
         else
             love.graphics.setColor(tint(RULE, 1))
-            love.graphics.rectangle("fill", px, y + 146, pip, pip)
         end
+        love.graphics.rectangle("fill", px, y + 146, pip, pip)
     end
 
-    love.graphics.setFont(fonts.body)
-    love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(Upgrades.nextText(state.upgrades, id), x + 22, y + 174, CARD_W - 44, "center")
-
     if evolves then
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(AMBER, 0.75 + 0.25 * math.sin(now() * 5)))
-        love.graphics.printf("EVOLVES INTO " .. def.evolution.name:upper(), x, y + CARD_H - 34, CARD_W, "center")
+        footnote(x, y, "EVOLVES INTO " .. def.evolution.name:upper(), AMBER, 0.75 + 0.25 * math.sin(now() * 5))
+    elseif def.evolution and n >= 3 then
+        footnote(x, y, "EVOLVES AT V WITH " .. Items.DEFS[def.evolution.item].name:upper(), AMBER, 0.6)
     elseif n == 0 then
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(IVORY, 0.5))
-        love.graphics.printf("NEW", x, y + CARD_H - 34, CARD_W, "center")
+        footnote(x, y, "NEW", IVORY, 0.5)
     end
 end
 
-local function drawButton(state, which, label, detail, enabled, detailColor)
-    local i = which - 3
-    local x = cardX(i) + shake(which)
+local function drawTrophyCard(state, i, id)
+    local def = Items.DEFS[id]
+    local x, y = drawCardShell(i, "keystone", "TROPHY", AMBER,
+        function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end, def.name, def.text)
+    local partner = def.partner and Upgrades.DEFS[def.partner]
+    if partner then
+        local maxed = (state.upgrades[def.partner] or 0) >= Upgrades.MAX_STACKS
+        if maxed then
+            footnote(x, y, partner.name:upper() .. " EVOLVES NOW", AMBER, 0.75 + 0.25 * math.sin(now() * 5))
+        else
+            footnote(x, y, "EVOLVES " .. partner.name:upper() .. " AT V", AMBER, 0.6)
+        end
+    end
+end
+
+local function drawButton(which, label, detail, enabled, detailColor)
+    local x = buttonX(which) + shake(which)
     local focused = draftUI.focus == which
     drawFrame("common", x, BTN_Y, CARD_W, BTN_H, enabled and 1 or 0.45)
     if focused then drawFocus(x, BTN_Y, CARD_W, BTN_H) end
@@ -1445,38 +1688,33 @@ local function drawDraft(state)
     syncDraftUI()
     drawDim(0.74)
     local d = state.draft
+    local trophy = d.kind == "trophy"
 
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("WAVE " .. state.wave .. " CLEARED", 0, 58, VIEW_W, "center")
+    love.graphics.printf("WAVE " .. state.wave .. " DEVOURED", 0, 58, VIEW_W, "center")
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.8))
-    love.graphics.printf("TAKE ONE MUTATION", 0, 92, VIEW_W, "center")
+    local sub = "CLAIM A TROPHY"
+    if not trophy then
+        local left = state.levelsBanked or 1
+        sub = (left > 1) and string.format("GROW: CHOOSE A MUTATION  (%d LEVELS TO SPEND)", left)
+            or "GROW: CHOOSE A MUTATION"
+    end
+    love.graphics.printf(sub, 0, 92, VIEW_W, "center")
 
-    -- The HUD is dimmed behind the draft, so the balance is repeated here.
-    local bx = cardX(3) + CARD_W - 110
-    drawHudIcon("scrap", bx + 12, 76, 1)
-    love.graphics.setFont(fonts.hud)
-    love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print(tostring(state.scrap) .. " SCRAP", bx + 30, 64)
+    for i, id in ipairs(d.offers) do
+        if trophy then drawTrophyCard(state, i, id) else drawMutationCard(state, i, id) end
+    end
 
-    for i, id in ipairs(d.offers) do drawCard(state, i, id) end
-
-    local scrap = state.scrap
-    local rc = state:rerollCost()
-    drawButton(state, 4, "REROLL", rc .. " SCRAP", scrap >= rc, scrap >= rc and AMBER or CORAL)
-    local full = state.shields >= state.stats.shieldMax
-    local sc = state:shieldCost()
-    local shieldDetail = full and string.format("SHIELDS FULL (%d/%d)", state.shields, state.stats.shieldMax)
-        or string.format("%d SCRAP   (%d/%d)", sc, state.shields, state.stats.shieldMax)
-    drawButton(state, 5, "BUY SHIELD LAYER", shieldDetail, (not full) and scrap >= sc,
-        (full and IVORY) or (scrap >= sc and AMBER) or CORAL)
-    drawButton(state, 6, "SKIP", "+" .. Game.SKIP_SCRAP .. " SCRAP", true, AMBER)
+    local rr = state.rerolls or 0
+    drawButton(4, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    drawButton(5, "SKIP", trophy and "NO TROPHY" or "SPEND THIS LEVEL ON NOTHING", true, IVORY)
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.55))
-    love.graphics.printf("YOUR MUTATIONS", 0, 530, VIEW_W, "center")
-    drawUpgradeRow(state, 580, VIEW_W - 120)
+    love.graphics.printf(trophy and "YOUR TROPHIES" or "YOUR MUTATIONS", 0, 530, VIEW_W, "center")
+    drawIconRow(state, 580, VIEW_W - 120, trophy)
 end
 
 -- A short line after a pick ("RAPID FIRE II", or an evolution).
@@ -1532,6 +1770,7 @@ local function drawPlayfield(state)
     -- Hidden behind the draft, where it would sit under the mutation row.
     local m = state.mode
     if m ~= "title" and m ~= "gameover" and m ~= "draft" and state.player then
+        drawJaw(state)
         drawGhosts(state)
         drawPlayer(state)
     end
@@ -1550,7 +1789,7 @@ end
 local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
-        drawTitle()
+        drawTitle(state)
     elseif mode == "paused" then
         drawPause()
     elseif mode == "gameover" or mode == "victory" then
@@ -1746,6 +1985,12 @@ function love.keypressed(key, scancode, isrepeat)
     if key == "lshift" or key == "rshift" then pending.dash = true end
 
     if key == "kpenter" then key = "return" end
+    if game and game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
+        local step = (key == "left" or key == "a") and -1 or 1
+        game:setCreature(Creatures.cycle(game.creatureId, step))
+        playSound("pickup")
+        return
+    end
     if game and game.mode == "draft" then
         draftKey(key)
     elseif game and Game.keypressed then
@@ -1764,7 +2009,10 @@ function love.gamepadpressed(joystick, button)
     local key, dash, bomb = Controls.button(button, game.mode)
     if dash then pending.dash = true end
     if bomb then pending.bomb = true end
-    if key and game.mode == "draft" then
+    if key and game.mode == "title" and (key == "left" or key == "right") then
+        game:setCreature(Creatures.cycle(game.creatureId, (key == "left") and -1 or 1))
+        playSound("pickup")
+    elseif key and game.mode == "draft" then
         draftKey(key)
     elseif key then
         Game.keypressed(game, key)

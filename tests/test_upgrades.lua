@@ -2,6 +2,7 @@
 local Upgrades = require("upgrades")
 local Stats = require("stats")
 local RNG = require("rng")
+local Items = require("items")
 
 local function derive(stacks)
     return Stats.derive(Stats.BASE, Upgrades.modifiers(stacks))
@@ -35,7 +36,7 @@ return {
         t.near(s.invulnTime, B.invulnTime + 0.5, 1e-12, "evasive")
         t.near(s.moveSpeed, B.moveSpeed * 1.08, 1e-9, "thrusters: speed")
         t.near(s.dashCooldown, B.dashCooldown * 0.9, 1e-12, "thrusters: dash")
-        t.near(s.scrapMult, 1.4, 1e-12, "salvager")
+        t.near(s.meatMult, 1.4, 1e-12, "gluttony")
         t.eq(s.shieldMax, B.shieldMax + 3, "hull plating")
     end,
 
@@ -57,16 +58,30 @@ return {
         t.eq(w.barrels[1] + w.barrels[2], 0, "spitters sit symmetrically")
     end,
 
-    ["evolutions switch on only at five stacks"] = function(t)
-        local w4 = Upgrades.weapon({ pierce = 4, spread = 4, hull_plating = 4 })
-        t.ok(not (w4.skewer or w4.sporeStorm or w4.carapace), "nothing evolves at 4")
-        t.eq(w4.pierce, 4)
-        local w5 = Upgrades.weapon({ pierce = 5, spread = 5, hull_plating = 5 })
-        t.ok(w5.skewer and w5.sporeStorm and w5.carapace, "all three evolve at 5")
+    ["evolutions need the maxed mutation and its partner trophy"] = function(t)
+        local stacks = { pierce = 5, spread = 5, hull_plating = 5 }
+        local w = Upgrades.weapon(stacks, {})
+        t.ok(not (w.skewer or w.sporeStorm or w.carapace), "maxed alone does not evolve")
+        t.eq(w.pierce, 5)
+        t.eq(#w.fan, 6, "Spore Sacs V is a 7-way fan even unevolved")
+        local items = { barbed_tongue = true, spore_pod = true, molt_husk = true }
+        local w5 = Upgrades.weapon(stacks, items)
+        t.ok(w5.skewer and w5.sporeStorm and w5.carapace, "with their partners all three evolve")
         t.eq(w5.pierce, math.huge, "Skewer pierces everything")
-        t.ok(Upgrades.evolvesNext({ pierce = 4 }, "pierce"), "the 5th Pierce card evolves")
-        t.ok(not Upgrades.evolvesNext({ rapid_fire = 4 }, "rapid_fire"), "Rapid Fire never evolves")
-        t.eq(Upgrades.nextText({ spread = 4 }, "spread"), Upgrades.DEFS.spread.text[5])
+        t.ok(not Upgrades.weapon({ pierce = 4 }, items).skewer, "the trophy alone does not evolve a 4-stack")
+        t.ok(Upgrades.evolvesNext({ pierce = 4 }, items, "pierce"), "the 5th card evolves with the trophy held")
+        t.ok(not Upgrades.evolvesNext({ pierce = 4 }, {}, "pierce"), "but not without it")
+        t.ok(not Upgrades.evolvesNext({ rapid_fire = 4 }, items, "rapid_fire"), "Frenzied Glands never evolves")
+        t.eq(Upgrades.stage(5, "pierce", stacks, {}), 2, "an unevolved max keeps its stage-2 look")
+        t.eq(Upgrades.stage(5, "pierce", stacks, items), 3, "the evolved look")
+        t.eq(Upgrades.stage(5, "rapid_fire", { rapid_fire = 5 }, {}), 3)
+        for id, def in pairs(Upgrades.DEFS) do
+            if def.evolution then
+                local partner = Items.DEFS[def.evolution.item]
+                t.ok(partner, id .. " has no partner trophy")
+                t.eq(partner.partner, id, id .. " partner points back")
+            end
+        end
     end,
 
     ["offers are distinct, skip maxed upgrades and replay by seed"] = function(t)

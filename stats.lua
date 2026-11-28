@@ -18,19 +18,24 @@ Stats.BASE = {
   invulnTime   = 1.3,    -- seconds of invulnerability after a shield breaks
   damage       = 1,      -- HP removed per player bullet
 
-  -- Phase 1: one hit with no shield layers ends the run.
-  shieldMax    = 1,      -- shield layers at the start of a run
-  dashCooldown = 0.9,    -- seconds between dashes
+  -- Phase 1: one hit with no chitin layers ends the run.
+  shieldMax    = 1,      -- chitin layers at the start of a run
+  dashCooldown = 0.9,    -- seconds to regrow one dash charge
   dashDistance = 155,    -- px covered by one dash (research/dash-feel.md)
-  bombKills    = 30,     -- kills needed to charge the Bomb
-  bombRadius   = 260,    -- px; enemies inside take bombDamage
+  dashCharges  = 1,      -- dashes available back to back
+  bombKills    = 30,     -- kills to grow one Jaw charge (the player-facing name of the Bomb)
+  bombMax      = 3,      -- Jaw charges that can be held at once
+  jawRadius    = 120,    -- px around the Jaw's strike: every fish inside is devoured
+  burstRadius  = 80,     -- px; a dash-burst creature's burst at the end of each dash
+  bombRadius   = 260,    -- px; Living Carapace's burst hits enemies inside for bombDamage
   bombDamage   = 6,
 
   -- Phase 2: pickups are collected within this distance of the ship's centre.
   pickupRadius = 36,
+  chainWindow  = 1.6,    -- seconds a kill chain waits for the next kill
 
-  -- Phase 3: each scrap picked up is worth this much (Salvager raises it).
-  scrapMult    = 1,
+  -- Phase 3b: each piece of meat eaten is worth this much growth.
+  meatMult     = 1,
 }
 
 function Stats.derive(base, modifiers)

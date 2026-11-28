@@ -7,7 +7,11 @@
 -- the number of slots, reinforcement flights refill empty slots until the
 -- budget is spent; that is how later waves swell toward 120 enemies.
 -- dive / fire / snipe are mean seconds between dives, formation shots and
--- sniper charges; divers is how many enemies may dive at once.
+-- sniper charges. Dives go out as schools: a leader and its row-mates
+-- following in a line (school = fish per school). There is deliberately no
+-- cap on how many schools hunt at once: late waves are meant to swamp the
+-- screen (user decision). divers is unused since schools replaced single
+-- dives.
 
 local Waves = {}
 
@@ -45,6 +49,9 @@ local TABLE = {
       layout = { "SSSSSSSSSS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
 }
 
+-- Fish per school, per wave (extrapolated past wave 12).
+local SCHOOL_SIZE  = { 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8 }
+
 -- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
 -- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
 Waves.SECTORS = { "shallows", "twilight", "abyss" }
@@ -66,6 +73,7 @@ function Waves.build(n)
         fire = src.fire * 0.95 ^ extra,
         snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
         divers = src.divers + math.floor(extra / 2),
+        school = math.min(10, SCHOOL_SIZE[math.min(n, #SCHOOL_SIZE)] + math.floor(extra / 2)),
         mothership = src.mothership or false,
         speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
         slots = {},

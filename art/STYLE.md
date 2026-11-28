@@ -29,20 +29,40 @@ From the repo root:
 **Player family: the Orbit Defense wing.** Clean mint-and-ivory craft: the
 Interceptor, the other ships, the Escort Drone, the deflector, player shots.
 
-**Enemy family: the Reef.** Coral-and-amber space fauna drifting in orbit. They
-evolve the three 8x8 creature grids from `main.lua`, but were pushed past them
-on purpose: literal evolutions read as plain blocky silhouettes. They are
-seen top-down, with the head pointing along the heading (south in formation)
-and appendages trailing behind.
+**Enemy family: predator fish (Reef Reaper, 2026-11-28).** Since the fish
+cannibalism theme, the regular enemies are juvenile monstrous predators the
+creature hunts and eats: coral and amber flesh, ivory teeth, coral_deep
+gullets, hot eyes. They are seen top-down, with the head pointing along the
+heading (south in formation) and the tail trailing behind. Mouths use one
+shared 3/4 view: the gape faces the heading as a dark gullet ringed by ivory
+teeth. (They replace the first Reef designs: glimmer jelly, lancet ray,
+shellback, lens urchin and reef barge.)
 
-| Entity | Name | Grid it evolves | Silhouette |
+| Entity | Name | Silhouette and key read | Grows up by (Stage B) |
 |---|---|---|---|
-| Drone | glimmer jelly | grid 1: dome and two eyes become a bell with a clover core | round bell plus trailing fringe |
-| Diver | lancet ray | grid 2: antennae become two cephalic lobes that lead the dive | swept V-dart |
-| Plated | shellback | grid 3: the patterned body becomes bevelled shell plates | wide shell over a small head |
-| Sniper | lens urchin | grid 1's eyes merged into one lens | round body with a spine crown |
-| Mothership | reef barge | none (new) | long whale with a crescent fluke and three egg sacs (the jackpot) along its spine |
-| Splitter (Tier 2) | twin cell | none (new) | peanut-shaped cell with two nuclei |
+| Drone | gnasher | a fry that is mostly jaw: round coral head with a zigzag-toothed gape, heavier corner fangs, a scowling brow over amber_light eyes, swept fins, forked tail | longer corner fangs, more teeth, wider gape |
+| Diver | lancer | slim darker-amber torpedo (amber_dark rims, amber ridge), blade-like swept pectorals, red eyes, a long beak with needle teeth jutting past the lips; the wind-up gapes the beak into an ivory-lined slot | longer beak, more and longer needles |
+| Plated | bonehelm | coral flesh trunk and tail behind a bone helmet (neutral ramp, see Palette), ivory crest, seams that run into the eye sockets so it scowls, toothed jaw; cracks bleed, then the left cheek plate sheds to raw flesh | more plates, heavier crest, spines |
+| Sniper | lanternmaw | 3/4 front view of a lumpy coral_dark angler head with crooked fangs; the lure hangs in front of the gullet on the hitbox centre, where the bolt spawns, and heats to ivory as the telegraph | longer stalk, bigger lure, more fangs |
+| Mothership | gulper | a "<" pouch mouth with needle teeth, an eye at the hinge, a coral_mid body, a belly stretched pale over a bone and raw chunks (the meat jackpot), a 1 px whip tail with a bioluminescent tip | not planned |
+| Splitter (Tier 2) | twin cell | peanut-shaped cell with two nuclei (not re-themed yet) | |
+
+**Readability lessons from the predator critique** (scratch sheets at 3x on
+all three depths; each was a real first draft):
+- Vertical seams on a round orange body read as a pumpkin; a midline seam on
+  an oval reads as beetle wing covers; stripes across one read as a wasp or a
+  pill bug. Armour seams instead follow the face (brow lines into the eyes).
+- Fangs hanging below the outline read as legs or tentacles, and fangs
+  curving inward read as mandibles. Keep teeth inside the mouth's outline, or
+  splay them outward along the jaw.
+- A stalk that breaks a round outline reads as a bomb fuse, and a stalk
+  whose two ends touch the body reads as a bag handle. The lanternmaw's
+  illicium stays inside the head.
+- Thin tail lobes read as antennae or antlers; use 2-3 px solid lobes.
+- A pale belly with three dark lumps reads as a face. Stomach contents read
+  best as one clear form (a bone) plus irregular chunks.
+- In the 22.5° and 45° heading frames, sampled teeth merge into solid bars.
+  Place teeth by hand so they alternate along each tilted jaw line.
 
 **Proposed boss names (Tier 2), one per sector, rising in complexity:**
 1. **Bloom Matriarch** (48x32): a giant anemone polyp. An eye-core flanked
@@ -228,6 +248,15 @@ Pixelblog 1; Saint11 Shading.*
 - enemy = coral and amber
 - violet only for Cores and the epic rarity (the one new accent hue)
 - steel/haze for neutral UI and metal
+- bone (the bonehelm's armour, bones in meat) = the neutral ramp: ivory lit
+  edge, haze face, steel shadow, slate seams. Bone on an enemy always sits on
+  coral flesh, so it never reads as UI.
+- the inner jaw is the creature's own inner flesh: coral ramp gums and
+  muscle, ivory teeth, violet veins. It only ever appears tethered to the
+  Spitfin.
+
+No colours were added for the predator pass: blood is coral_mid and
+coral_dark, gullets coral_deep, raw flesh coral and coral_light.
 
 **Edge contrast (enforced):** every pixel on a silhouette edge must reach at
 least 2.3:1 contrast against BG. The darker colors are interior-only:
@@ -256,8 +285,9 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
      *Learned in the Tidemother critique passes; reinforces the
      no-insects originality rule.*
    - **Cargo and props read as forms, not spots.** Light top-left, a dark
-     rim, and a hard projected shadow onto the surface below (the
-     Mothership's egg sacs). *Saint11 Shading: projected shadow, hard edge.*
+     rim, and a hard projected shadow onto the surface below (the first
+     Mothership's egg sacs; the gulper's bone and chunks keep light on top
+     and a dark under-edge). *Saint11 Shading: projected shadow, hard edge.*
 3. **No black outlines:** use selective rims instead.
    - The lit side takes the light ramp step.
    - The shadow side takes the ramp's mid-dark, never the interior darks.
@@ -296,25 +326,27 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 
 - **Timing:** per-frame durations in ms, deliberately uneven. Holds sit where
   the eye needs to read a pose.
-  - Drone pulse: 460/240.
+  - Drone gnash: 460/240 (the gape holds, the snap is quick).
   - Diver wind-up: 100/**240**/60.
+  - Inner jaw snap: 60/40/**150**/110 (the bite holds longest).
   - Slynyrd 53 holds the hit frame longer; Cooper says "the faster a move, the
     less weight".
 - **Anticipation:** enemy telegraphs are long, player actions short. *Cooper:
   NPC telegraphs "desirably longer"; player anticipation must not feel
   unresponsive.*
-  - The Diver squashes back and holds before it stretches into the dive.
-  - The Sniper's lens heats over 4 frames that shorten (260, 220, 160, 120),
-    and its spines pull in on the last one.
+  - The Diver squashes back and holds, its beak gaping, before it stretches
+    into the dive.
+  - The Sniper's lure heats over 4 frames that shorten (260, 220, 160, 120),
+    and its lower jaw pulls in on the last one.
   - Anticipation squashes opposite to the action. *Saint11 Squash.*
 - **Squash and stretch keep mass:** when a shape widens, it also gets shorter.
-  - The Drone's bell narrows as it lengthens.
+  - The inner jaw's snap squashes wide as the jaws slam shut.
   - The Diver squashes for the wind-up and stretches for the dive.
   - Flight frames are stretched along the heading.
   *Saint11 Squash ("mass never changes"); Wikipedia 12 principles.*
 - **Follow-through and overlap:** parts move on their own clocks.
-  - The Drone's fringe streams back on contraction.
-  - The Sniper's spines alternate.
+  - The Drone's fins flare as its jaws snap.
+  - The Mothership's whip tail ripples while its tip light pulses.
   - The ship flame is a separate layer that keeps flickering through banks.
   - Bosses are built from independently animated parts.
   *Cooper: "all elements ... start or arrive at the same time" is the junior
@@ -339,7 +371,7 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   - Muzzle flash and impact spark are always present.
   *Saint11 Explosions, Easing, Impact, Bullets.*
 - **Sub-pixel life:** idles mostly move light, not shape (the Escort Drone core
-  blink, the Mothership's lights). *Saint11 < 1 Pixel Movement, Character
+  blink, the Mothership's tail light, the Sniper's lure). *Saint11 < 1 Pixel Movement, Character
   Idle.*
 
 ## Conventions
@@ -371,7 +403,8 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 | Escort Drone | 9x9 |
 | Shots | 1-5 wide |
 | Sniper bolt | 9x9 heading frames |
-| Pickups | 7x7 |
+| Pickups | 7x7 (scrap, core, meat); 9x9 (chitin shard) |
+| Inner jaw | 15x15, pivot (7,14) at the stalk; jaw tether tile 3x4 |
 | Effects | 7 to 24 square |
 | Upgrade, evolution and keystone icons | 16x16 |
 | HUD icons | 8x8 |
@@ -390,7 +423,10 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   spores, and Living Carapace sets the Hull Plating shield over a spiked
   chitin one. They stay mint and ivory with the base icon's own accents, so
   they never read as the amber keystones.
-- HUD icons are the same motifs at 8x8.
+- HUD icons are the same motifs at 8x8: `meat` is the meat chunk, `chitin`
+  the chitin plate, and `jaw` the inner jaw gaping on its stalk (the charge
+  pips). New icon names are appended to `hud_icons`, so existing names keep
+  their frame numbers.
 
 **Rarity is shape first, then color:**
 
@@ -403,6 +439,38 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 
 **9-slice:** edges are plain and tile, and the corners carry the detail.
 *Saint11 UI 9-Slice.* The lineup preview shows each frame assembled at 40x54.
+
+## Inner jaw and predator pickups (Reef Reaper)
+
+- **Inner jaw** (`inner_jaw`, the Bomb): a second set of jaws launched out of
+  the Spitfin's maw on a muscular stalk, based on the moray eel's pharyngeal
+  jaws. It faces north and is drawn as the creature's inner flesh (see
+  Palette families).
+  - **Shape:** two real jaws around an oval gape, with recurved hook teeth,
+    on a ribbed neck that tapers into the 3 px stalk. It is broad and fleshy,
+    with no tube, no metal and no head of its own (no likeness to the Alien
+    films' creature). A funnel-shaped first draft read as a mouth plant.
+  - **Animations:** `strike` loops in flight (the hooks flare on the second
+    beat). `snap` plays once: full gape, slam shut, a long hold with blood
+    spraying out of the sides, then slack.
+  - **Pivot:** (7,14), the base centre where the stalk attaches. There is no
+    hitbox, so the game anchors the jaw there and the gape's centre sits
+    about 9 art px above it.
+- **Jaw tether** (`jaw_tether`, anim `tile`): a 3x4 sinew tile the game
+  stamps from the maw to the jaw. The pivot (1,3) is the bottom-centre pixel,
+  so each tile grows up from its point. The pattern repeats every 4 rows, and
+  every colour passes the edge rule because the frame border counts as
+  background.
+- **Meat** (`meat`, anim `tumble`): replaces the scrap nut as the kill drop.
+  A torn raw chunk (coral_mid flesh, a coral_light fat streak, coral_dark
+  fibres) with a bone end. It turns 90° per frame while the rim light is
+  recomputed, so the light stays upper-left. `scrap` stays in the build.
+- **Chitin shard** (`chitin_shard`, anim `pulse`): restores one chitin layer.
+  A domed, bevelled mint plate with a chipped corner; an ivory glint sweeps
+  across it and the rim flares at the peak. Mint because it is the player's
+  armour. Its outline never uses mint_dark, the Shallows water colour. A
+  jagged-bottom draft read as a jellyfish, and a kite shape would compete
+  with the violet Core crystal.
 
 ## Bosses (part-based)
 

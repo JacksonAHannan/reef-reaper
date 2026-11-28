@@ -24,15 +24,18 @@ end
 --   dash, bomb (booleans): one-shot actions for the next simulation tick
 -- Restart after game over or victory is Start only, so mashing Dash or Bomb
 -- as a run ends never skips the summary screen.
--- In the draft, the bottom face button takes the focused card or button,
--- the top one rerolls and the left one buys a shield; the D-pad and stick
--- move the focus (polled, not mapped here).
+-- In the draft, the bottom face button takes the focused card or button
+-- and the top one rerolls; the D-pad and stick move the focus (polled, not
+-- mapped here).
 function Controls.button(button, mode)
     if mode == "draft" then
         if button == "a" then return "return", false, false end
         if button == "y" then return "r", false, false end
-        if button == "x" then return "b", false, false end
         return nil, false, false
+    end
+    -- On the title screen the D-pad chooses the creature.
+    if mode == "title" and (button == "dpleft" or button == "dpright") then
+        return (button == "dpleft") and "left" or "right", false, false
     end
     local inMenu = (mode == "title" or mode == "gameover" or mode == "victory")
     if button == "start" then
@@ -57,17 +60,17 @@ Controls.PROMPTS = {
         move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
         pause = "P", start = "ENTER", restart = "ENTER OR R",
         extras = "M   MUTE      ESC   QUIT",
-        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R", shield = "B",
+        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R",
     },
     xbox = {
         move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
         pause = "START", start = "START OR A", restart = "START",
-        choose = "D-PAD", take = "A", reroll = "Y", shield = "X",
+        choose = "D-PAD", take = "A", reroll = "Y",
     },
     playstation = {
         move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
         pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
-        choose = "D-PAD", take = "CROSS", reroll = "TRIANGLE", shield = "SQUARE",
+        choose = "D-PAD", take = "CROSS", reroll = "TRIANGLE",
     },
 }
 

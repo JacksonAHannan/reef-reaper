@@ -304,6 +304,34 @@ return {
             fly = { row = 0, frames = 1 },
         },
     },
+    inner_jaw = {
+        image = "inner_jaw.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 14 },
+        anims = {
+            snap = {
+                row = 1,
+                frames = 4,
+                durations = { 60, 40, 150, 110 },
+            },
+            strike = {
+                row = 0,
+                frames = 2,
+                durations = { 90, 70 },
+                loop = true,
+            },
+        },
+    },
+    jaw_tether = {
+        image = "jaw_tether.png",
+        frameW = 3,
+        frameH = 4,
+        pivot = { 1, 3 },
+        anims = {
+            tile = { row = 0, frames = 1 },
+        },
+    },
     enemy_pellet = {
         image = "enemy_pellet.png",
         frameW = 5,
@@ -502,6 +530,36 @@ return {
             },
         },
     },
+    meat = {
+        image = "meat.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        hitbox = { x = 0, y = 0, w = 7, h = 7 },
+        anims = {
+            tumble = {
+                row = 0,
+                frames = 4,
+                durations = { 150, 110, 130, 110 },
+                loop = true,
+            },
+        },
+    },
+    chitin_shard = {
+        image = "chitin_shard.png",
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 4 },
+        hitbox = { x = 1, y = 1, w = 7, h = 7 },
+        anims = {
+            pulse = {
+                row = 0,
+                frames = 4,
+                durations = { 220, 80, 120, 260 },
+                loop = true,
+            },
+        },
+    },
     icons_upgrades = {
         image = "icons_upgrades.png",
         frameW = 16,
@@ -564,8 +622,19 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 7,
-                names = { "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll" },
+                frames = 10,
+                names = {
+                    "life",
+                    "scrap",
+                    "core",
+                    "combo",
+                    "dash_ready",
+                    "deflector_charge",
+                    "reroll",
+                    "meat",
+                    "chitin",
+                    "jaw",
+                },
             },
         },
     },

@@ -27,6 +27,13 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 | Evolutions | **New behavior** (2026-11-28) | Evolving changes how an upgrade plays, not just its numbers. Pierce → **Skewer** (globs pass through everything and splash acid). Spread → **Spore Storm** (7-way fan plus a 12-glob ring every 2.5 s). Hull Plating → **Living Carapace** (every shield break sets off a free Bomb). |
 | Difficulty | **Final difficulty now** (2026-11-28) | Tune toward the 25+-runs-to-first-win target even before the Workshop exists, so a Phase 3 win is expected to be rare. |
 | Sharing | **Later** (2026-11-28) | A Windows zip (fused exe) plus a `.love` file, built when the user wants to share. A web build (love.js) needs audio testing first. |
+| Theme | **Fish cannibalism** (2026-11-28) | Darker tone: each run you are a small predator killing and eating other fish, growing bigger and more monstrous. Upgrades rename to body parts and organs (e.g. shields become **chitin layers**). Enemies redrawn as predatory, monstrous fish. |
+| Economy | **Meat is experience** (2026-11-28) | Scrap becomes **meat**. Eating it fills a growth bar; levels are **banked during a wave and spent at wave end** (1 of 3 mutations per level). This replaces the scrap draft and the shield shop. Rerolls become limited charges. |
+| Dash kills | **Dashing through a fish kills it** (2026-11-28) | A dash bite kills any regular enemy it passes through and pays extra meat. |
+| Items | **Trophies unlock evolutions** (2026-11-28) | Wave clears grant **trophies**: unique items, one each. Evolutions need a maxed mutation **plus** its partner trophy. |
+| Growth | **Molt at each new depth** (2026-11-28) | 3 forms per run: hatchling (Shallows), adult (Twilight), leviathan (Abyss). At each molt the creature grows, the camera pulls back about 1.5x, and enemies return as adult and then elder versions with the same behaviour. Everything on screen ends up about 17% smaller, so the arena holds about 1.5x more fish (about 120 → 180 → 270 per wave). |
+| Swarm pressure | **No cap on simultaneous attackers** (2026-11-28, user decision) | Late waves should feel like a bullet hell as power scaling kicks in. Dives go out as **schools** (a leader plus row-mates in a line) every time the dive timer fires, with no limit on how many hunt at once. The enemy-shot ceiling climbs from 8 at wave 1 to 52 at wave 12. Overrides the "cap simultaneous attackers" suggestion in `research/enemy-design.md`. |
+| Creatures | **Several starting creatures, each with its own core mechanic** (2026-11-28) | Shared upgrades build on each creature's mechanic differently (each plays differently; research in `research/creatures-and-shots.md`). First one decided: a creature that **kills only by dashing**, sets off an **area burst at the end of each dash**, and **starts with two dash charges**. Its Jaw is dash-flavored (user choice): spending a charge makes the next dash a "gorge" with a much bigger end burst, which also keeps the rescue save. Replaces the earlier ships idea (own weapon plus exclusive upgrades). |
 
 ## Design direction (design Q&A, 2026-11-27)
 
@@ -208,6 +215,95 @@ The order changed after the design Q&A. Movement, health and controls all change
     - a short pad rumble where supported;
     - the smear frames retimed to 67 + 103 ms across all four ships and the shipgen rule.
   - Not added (optional in the research): a start freeze and a screen kick.
+
+### Phase 3b: Predator pivot (branch `phase-3b-predator`)
+Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
+
+**Stage A (systems; playable with the current art):**
+- [x] Meat replaces scrap; every kill drops meat (drone/diver 1, plated/sniper 2, mothership 8, times the chain multiplier). Meat is growth: level n needs 10 + 6(n-1) meat.
+- [x] Levels bank during a wave. At wave end: one mutation pick (1 of 3) per banked level, then a trophy pick after every 2nd wave, then the next wave.
+  - 3 reroll charges per run; skip passes a pick.
+  - The shield shop is gone. Chitin comes from Chitinous Layer, Molt Husk and chitin shards (motherships, 40%).
+- [x] Dash bite: dashing through a fish kills it outright (any regular enemy) and drops twice the meat. Tracked as "bitten" in the summary.
+- [x] Trophies (`items.lua`), starter set of 8:
+  - Barbed Tongue, Spore Pod and Molt Husk (the evolution partners);
+  - Second Stomach (+1 dash charge), Lure Light, Blood Frenzy, Gorge, Ink Gland.
+  - A partner trophy is offered twice as often once you hold its mutation.
+- [x] Evolutions need max stacks plus the partner trophy. An unevolved max keeps its stage-2 mutation art.
+- [x] Theme renaming:
+  - Mutations: Frenzied Glands, Bone Spit, Jet Gills, Barbed Spines, Spore Sacs, Twin Maws, Chitinous Layer, Ink Sac, Tail Muscle, Blood Scent, Gluttony.
+  - Shields are now CHITIN; "WAVE n DEVOURED"; title and summary copy (DEVOURED / VICTORY, fish eaten and bitten, meat, level).
+- [x] HUD: level, growth bar and banked levels; one Dash icon per charge.
+- [x] **The Jaw replaces the Bomb (2026-11-28, user request):**
+  - A second jaw (inspired by moray-eel pharyngeal jaws; the user's reference was the Alien inner mouth, used as an archetype only) fires straight up from the maw like a rocket.
+  - It swallows enemy shots it touches and strikes the first fish it meets or at the end of its 560 px reach. Every fish within 120 px of the strike is devoured, each as a bite (double meat). Then it snaps back.
+  - Kills grow charges (30 each) that stack up to 3; one Jaw in flight at a time.
+  - In the rescue window it also clears shots around the creature and gives 1 s of safety.
+  - Living Carapace keeps its radial burst. HUD: JAW pips plus a growth bar; the chain badge moved under the HUD bar.
+  - Placeholder shapes until the `inner_jaw`, `jaw_tether` and `jaw` HUD icon art lands.
+  - Tune: one strike ate 11 of 24 drones in a render test.
+- [x] **Dash past the zone ceiling (2026-11-28, user request):**
+  - A dash can now carry the creature above its swimming zone, up to y 96, to bite into the formation.
+  - Up there it can't swim higher, sinks back at 360 px/s, and can't be hit on the way down.
+  - Ordinary swimming still stops at the zone top. Tests: 119.
+- [x] Tests: 117 headless. A render check covered the HUD, a mutation draft with evolution hints, a trophy draft and the summary.
+- [ ] Trophy icons (`icons_items`) and re-themed mutation icons: after the synergy research settles the pool. Until then, trophies show their partner mutation's icon or an amber tile.
+- [x] Art (agent, 2026-11-28): the five enemies redrawn as monstrous predatory fish, with contracts unchanged and no new colours.
+  - The fish: gnasher (drone), lancer (diver), bonehelm (plated, its plates breaking away to raw flesh), lanternmaw (sniper; the lure lights for the telegraph) and gulper (mothership, its belly stuffed with meat).
+  - Also: `inner_jaw` (strike/snap) and `jaw_tether`; `meat` (tumble) and `chitin_shard` (pulse); the `meat`, `chitin` and `jaw` HUD icons. `--check`: 64 entities.
+  - The Jaw head is drawn 9 art px lower so the bite lands on the strike point.
+- [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
+  - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
+  - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
+  - Flag: `leech_barb` conflicts with "layers never refill on their own".
+- [x] Menu and card feel research (2026-11-28, Sonnet): `research/ui-feel.md`. Ranked techniques:
+  1. juice pulse (decaying scale/rotation wobble on HUD values, cards and the player);
+  2. spring-chased positions for cards and panels;
+  3. per-art-pixel dissolve for deaths, picks and the molt;
+  4. a "frenzy" flame meter by the growth bar;
+  5. capped trauma shake (HUD excluded);
+  6. soft drop shadows;
+  7. pull-back rendering: world canvas at 3x, then linear-scaled (sharp bilinear);
+  8. an effects settings menu (reduced motion, shake slider).
+  - Avoid on the playfield: CRT, bloom, chromatic aberration, foil shines (they hurt bullet readability).
+- [ ] Playtest: level pacing (about 2 levels in wave 1), trophy cadence, dash-bite strength.
+
+**Stage B (growth; needs new art):**
+- [ ] A world-scale system: the arena, speeds and formation spacing scale per form; the camera pulls back 1.5x per molt. Non-integer pixel scales need sharp-bilinear rendering.
+- [ ] Adult and elder versions of each enemy; hatchling, adult and leviathan forms of the creature with sockets.
+- [ ] Wider formations and bigger budgets per depth.
+
+### Phase 3c: Creatures (approved 2026-11-28; roster from `research/creatures-and-shots.md`)
+Each creature has one core mechanic that the shared upgrades build on. Pools are tag-gated so no creature is offered cards that do nothing for it.
+| Creature | Core mechanic | Art |
+|---|---|---|
+| Spitfin | Auto-fired acid globs; the Jaw | existing (`interceptor`) |
+| Harpoon Eel | Kills only by dashing; an area burst where each dash ends; 2 dash charges; the Jaw primes a "gorge" dash with a much bigger burst (also the rescue save) | existing (`lancer`) |
+| Glass Medusa | Weak stinging globs that venom or paralyse; stung fish frenzy and attack neighbours (needs status effects) | existing (`hornet`) |
+| Deepshell | Dashing into enemy shots or enemies charges an especially powerful basic ranged attack (user's design) | existing (`bulwark`) |
+| Anglerfish | No globs: an orbiting lure damages and pulls fish in (needs orbiters) | new |
+| Moray | The Jaw is the main weapon (3 charges, faster recharge) plus a thin weak spit | new |
+
+- [x] Step 1: the creature system (2026-11-28).
+  - `creatures.lua`: art, weapon (glob/none), Jaw kind (launch/gorge), dash burst, provided tags, base stat modifiers.
+  - Pick on the title screen with left/right or the D-pad; kept between runs.
+  - Pools are tag-gated (`needs` on Barbed Spines, Spore Sacs, Twin Maws and Spore Pod).
+  - Per-creature card remaps (`alt`); a 0.35 s floor on dash regrowth for every creature.
+- [x] Step 2: the Harpoon Eel (2026-11-28).
+  - No guns; 2 dash charges; dash bites as for every creature.
+  - Every dash ends in a burst: 2 x damage within 80 px.
+  - The Jaw primes a gorge dash (2.2x radius, 3x damage, swallows shots); a gorge charge is its rescue save.
+  - Remaps: Frenzied Glands regrows dashes 12% sooner per stack; Bone Spit adds 0.8 burst damage; Jet Gills widens bursts 15%. Uses the existing `lancer` art.
+  - Tests: 128.
+  - Thin spots: only 8 mutations apply to it until dash-focused cards arrive (synergy list: razor_fins, puffer_gland, barracuda_fang, heart_of_the_eaten). Its mutation art rides the lancer sockets.
+- [ ] Then the Moray; then status effects (Medusa, VENOM); then the Deepshell and the Anglerfish.
+- [x] Schools (2026-11-28, user feedback "the Eel feels weak... enemies go one at a time"):
+  - Dives launch a leader plus its nearest row-mates, 0.12 s apart, all flying the leader's path in a line. Each swims back to its slot, so the formation keeps reforming.
+  - School size by wave: 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8. No cap on schools at once. Tests: 130.
+- [x] Enemy research (2026-11-28, Sonnet): `research/enemy-design.md`.
+  - 18 regular enemies across the three depths (with adult and elder versions) and 8 elite affixes.
+  - A wave 1-12 escalation plan and 4 environmental threats (current, darkness, a giant shadow, Riftworm ambushes).
+  - Phase plans for the Bloom Matriarch, Shellwarden and Tidemother.
 
 ### Phase 4: Bosses
 - [ ] Part-based boss framework: parts, hitboxes, destroyed-part stubs

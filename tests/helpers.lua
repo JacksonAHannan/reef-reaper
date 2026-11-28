@@ -10,39 +10,57 @@ function H.started(seed)
     return g
 end
 
--- A fresh run that begins at wave n: skips an empty draft after wave n-1,
--- then gives back the skip's scrap so the run starts with none.
+-- A fresh run that begins at wave n: skips an empty pick after wave n-1.
 function H.startAtWave(n, seed)
     local g = H.started(seed)
     g.mode, g.wave, g.bullets = "draft", n - 1, {}
-    g.draft = { offers = {}, rerolls = 0 }
+    g.levelsBanked, g.trophyDue = 0, false
+    g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
-    g.scrap = 0
     return g
 end
 
--- Put a run into the draft after its current wave, with the given cards
--- (or freshly drawn ones).
-function H.toDraft(g, offers)
+-- End the run's current wave and open its first pick: a mutation draft
+-- (with `levels` banked, default 1), or a trophy draft when levels is 0 and
+-- the wave earns one. offers replaces the drawn cards.
+function H.toDraft(g, offers, levels)
     g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g.levelsBanked = levels or 1
     g:update(H.DT, {})                       -- the wave ends: waveclear
     g.waveTimer = 0
-    g:update(H.DT, {})                       -- the clear ends: draft
-    if offers then g.draft.offers = offers end
+    g:update(H.DT, {})                       -- the clear ends: the picks begin
+    if offers and g.draft then g.draft.offers = offers end
     return g
 end
 
--- Give a run n stacks of an upgrade through draftPick. Each pick restarts the
--- current wave (draftPick always begins the next one), so call this before
--- setting up a scene.
+-- Give a run n stacks of a mutation through draftPick, without moving on a
+-- wave. Each pick respawns the current wave, so call this before setting up
+-- a scene.
 function H.give(g, id, n)
     for _ = 1, n do
         g.mode = "draft"
-        g.draft = { offers = { id }, rerolls = 0 }
-        g.wave = g.wave - 1                  -- draftPick starts the next wave; stay on this one
+        g.levelsBanked, g.trophyDue = 1, false
+        g.draft = { kind = "mutation", offers = { id } }
+        g.wave = g.wave - 1                  -- the pick starts the next wave; stay on this one
         g:draftPick(1)
     end
     return g
+end
+
+-- Give a run a trophy through draftPick, the same way.
+function H.giveItem(g, id)
+    g.mode = "draft"
+    g.levelsBanked, g.trophyDue = 0, false
+    g.draft = { kind = "trophy", offers = { id } }
+    g.wave = g.wave - 1
+    g:draftPick(1)
+    return g
+end
+
+-- A piece of meat right on the creature.
+function H.meatOnPlayer(g)
+    local p = g.player
+    return { kind = "meat", cx = p.x + p.w / 2, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 }
 end
 
 function H.run(g, seconds, input)

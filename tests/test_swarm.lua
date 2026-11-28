@@ -43,6 +43,53 @@ return {
         t.eq(warping.state, "formation", "solid after the warp")
     end,
 
+    ["dives go out as schools: a leader and its row-mates in a line"] = function(t)
+        local g = H.started(1)
+        H.settle(g)
+        g.diveTimer = 0                                   -- the next tick sends a school
+        g:update(DT, {})
+        local school, leader = {}, nil
+        for _, a in ipairs(g.aliens) do
+            if a.school then
+                school[#school + 1] = a
+                if not a.leader then leader = a end
+            end
+        end
+        t.eq(#school, g.spec.school, "a full school")
+        t.ok(leader, "one leader")
+        for _, a in ipairs(school) do
+            t.eq(a.school, leader.school)
+            t.eq(a.slot.row, leader.slot.row, "row-mates")
+        end
+        H.run(g, 1.0)
+        for _, a in ipairs(school) do
+            if a.leader and a.wps then
+                local mine, his = a.wps[#a.wps], leader.diveWps[#leader.diveWps]
+                t.eq(mine[2], his[2], "a follower flies its leader's path out")
+            end
+        end
+        -- Strung out in a line: each launched one gap after the next.
+        local launched = 0
+        for _, a in ipairs(school) do
+            if a.state == "diving" or a.state == "returning" then launched = launched + 1 end
+        end
+        t.eq(launched, #school, "the whole school is out")
+    end,
+
+    ["schools keep coming: no cap on how many hunt at once"] = function(t)
+        local g = H.started(1)
+        H.settle(g)
+        g.diveTimer = 0
+        g:update(DT, {})
+        g.diveTimer = 0
+        g:update(DT, {})
+        local ids, n = {}, 0
+        for _, a in ipairs(g.aliens) do
+            if a.school and not ids[a.school] then ids[a.school] = true; n = n + 1 end
+        end
+        t.eq(n, 2, "a second school goes out while the first still hunts")
+    end,
+
     ["a dive swoops at the ship, exits and returns to its slot"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
@@ -125,10 +172,10 @@ return {
         for _, a in ipairs(g.aliens) do if a.type == "mothership" then m = a end end
         t.ok(m and m.state == "cruise", "it cruises")
         H.run(g, 1.0)
-        local scrapBefore = #g.pickups
+        local meatBefore = #g.pickups
         for _ = 1, 4 do H.shootAt(g, m); g:update(DT, {}) end
         t.ok(not H.contains(g.aliens, m), "destroyed after four hits")
-        t.ok(#g.pickups >= scrapBefore + 8, "dropped a scrap jackpot")
+        t.ok(#g.pickups >= meatBefore + 8, "dropped a meat jackpot")
     end,
 
     ["an untouched mothership leaves without blocking the wave"] = function(t)
@@ -144,24 +191,24 @@ return {
         t.ok(gone, "it flew off the far side")
     end,
 
-    ["flying through scrap collects it; missed scrap sinks away"] = function(t)
+    ["swimming through meat eats it; missed meat sinks away"] = function(t)
         local g = H.started(1)
         H.calm(g)
         local p = g.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
         g.pickups = {
-            { kind = "scrap", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 },
-            { kind = "scrap", cx = 60, cy = 700, vx = 0, vy = 60, t = 0, phase = 0 },
+            { kind = "meat", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 },
+            { kind = "meat", cx = 60, cy = 700, vx = 0, vy = 60, t = 0, phase = 0 },
         }
         g:update(DT, {})
-        t.eq(g.scrap, 1, "collected")
+        t.eq(g.meat, 1, "collected")
         t.ok(H.hasEvent(g, "pickup"), "pickup event")
         H.run(g, 1.0)
         t.eq(#g.pickups, 0, "the far piece sank off screen")
-        t.eq(g.scrap, 1)
+        t.eq(g.meat, 1)
     end,
 
-    ["a shield cell restores a layer, or pays scrap when full"] = function(t)
+    ["a chitin shard restores a layer, or is eaten as meat when full"] = function(t)
         local g = H.started(1)
         H.calm(g)
         local p = g.player
@@ -174,20 +221,20 @@ return {
         g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
         t.eq(g.shields, 1, "never above the maximum")
-        t.eq(g.scrap, 5, "a spare cell is worth 5 scrap")
+        t.eq(g.meat, Game.SPARE_SHARD_MEAT, "a spare shard is eaten as meat")
     end,
 
-    ["the ship can still collect scrap between waves"] = function(t)
+    ["the creature can still eat meat between waves"] = function(t)
         local g = H.started(1)
         g.budgetLeft, g.aliens = 0, {}
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         local p = g.player
         local x0 = p.x
-        g.pickups = { { kind = "scrap", cx = x0 - 120, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
+        g.pickups = { { kind = "meat", cx = x0 - 120, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
         H.run(g, 0.6, { moveX = -1 })
         t.ok(p.x < x0, "the ship moves during the clear")
-        t.eq(g.scrap, 1, "and picks up scrap")
+        t.eq(g.meat, 1, "and eats meat")
     end,
 
     ["kill chains raise the multiplier and lapse after the window"] = function(t)

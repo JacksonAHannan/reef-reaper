@@ -1,12 +1,15 @@
 -- HUD icons (8x8), drawn on the PANEL strip. Each reuses its in-game
 -- motif in miniature: the ship for lives, the nut for scrap, the crystal
--- for Cores; colours follow the family rules.
+-- for Cores, the meat chunk for meat, the chitin plate for chitin layers and
+-- the open inner jaw for jaw charges; colours follow the family rules. New
+-- names are appended, so older names keep their frame numbers.
 return {
     frameW = 8, frameH = 8,
     pivot = { 4, 4 },
     anims = {
         { name = "icons", particles = "deflector ring is dotted", names = {
             "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll",
+            "meat", "chitin", "jaw",
         }, frames = {
             { -- life: the Spitfin creature in miniature
                 "...7....",
@@ -77,6 +80,36 @@ return {
                 "vvvv...v",
                 ".vv...u.",
                 "...vuu..",
+            },
+            { -- meat: the raw chunk with its bone end
+                ".....77.",
+                ".....67.",
+                ".tsss6..",
+                "tssqss..",
+                "ssqtrr..",
+                ".ssqrr..",
+                "..srr...",
+                "........",
+            },
+            { -- chitin: one domed armour plate (a chitin layer)
+                ".eeeeee.",
+                "e77dddde",
+                "e7ddddcc",
+                "eddddccb",
+                ".edddcb.",
+                "..eddc..",
+                "...ec...",
+                "........",
+            },
+            { -- jaw: the inner jaw gaping on its stalk, facing up (charge pips)
+                ".ttttts.",
+                "t7p7p7pr",
+                "tppppppr",
+                "tppppppr",
+                "tp7p7p7r",
+                ".tssssr.",
+                "..tsgr..",
+                "...sr...",
             },
         } },
     },

@@ -170,3 +170,63 @@ frames, where the body shifts inside its frame. Rapid_fire stages 2-3 touch the
 Spitfin's hitbox edge column there, and twin_cannons stages 2-3 touch a corner
 pixel on the Spitfin and the Harpoon Eel in dash_left frame 1. Hull_plating's
 earlier stages 2-3 do the same on the Harpoon Eel's dash frames.
+
+## Phase 3b art: predator fish, inner jaw, meat and chitin (2026-11-28)
+Theme: fish cannibalism. The regular enemies become monstrous juvenile
+predator fish; the Bomb becomes a launched second jaw; scrap becomes meat.
+Before sheet (scratch, not kept in the repo): the five old enemies at 3x on
+the three depths.
+- [x] Drone = gnasher, Diver = lancer, Plated = bonehelm, Sniper = lanternmaw,
+      Mothership = gulper (designs and the critique lessons in STYLE.md).
+      Contract unchanged for all five: entity names, frame sizes, pivots,
+      hitboxes, animation names, frame counts, heading order and durations.
+      The regenerated manifest entries are byte-identical; the only manifest
+      changes are additions.
+      - Headings: S drawn first; SW drawn as a half and mirrored across the
+        SW diagonal; SSW placed by hand from a per-cell (u, v) map of the S
+        frame; WSW is SSW reflected (as before). Shading is overhead.
+      - Checked: every frame and the 16-direction wheels at 3x on Shallows
+        #1E6A71 (and #183A55, where the formation sits), Twilight #2C2466
+        and Abyss #060910, next to the Spitfin.
+- [x] `inner_jaw` 15x15, pivot (7,14), no hitbox: `strike` (2 frames,
+      loop, 90/70) and `snap` (4 frames, once, 60/40/150/110). `jaw_tether`
+      3x4, pivot (1,3), anim `tile` (1 frame). Checked assembled with the
+      tether and the Spitfin at 3x on every depth colour.
+- [x] `meat` 7x7 (scrap's pivot and hitbox), `tumble` 4 frames
+      (150/110/130/110). `chitin_shard` 9x9, pivot (4,4), hitbox (1,1,7,7),
+      `pulse` 4 frames (220/80/120/260). `scrap` kept.
+- [x] `hud_icons`: `meat`, `chitin`, `jaw` appended (frames 8-10); the
+      existing seven names and frames are unchanged.
+- [x] Registered in `src/index.lua`: inner_jaw and jaw_tether after
+      shot_escort, meat and chitin_shard after core (64 entities).
+- [x] No palette change (still 26 colours). Bone uses the neutral ramp.
+- [x] `.pxo` written with `--pxo-only` for the 10 entities above (54 kept).
+      All 10 read back with `--from-pxo` with identical grids, animation
+      names and durations; the `.from-pxo.lua` drafts were deleted.
+- [x] `--check`: 64 entities, 0 warnings.
+- [ ] Stage B: adult and elder enemies (about 1.25x and 1.56x).
+- [ ] Not re-themed yet: splitter, bosses, upgrade and trophy icons,
+      `scrap_sparkle`, and `art/tool/scene.lua` (still shows scrap).
+
+Critique log (scratch review sheets; each was a real first draft):
+- gnasher: a thin forked tail read as an X or antennae, and a bell-shaped
+  head as an onion. Now a round head, solid tail lobes and swept fins.
+- lancer: a kite body with a toothy V-snout read as a squid; slim bodies with
+  fangs below read as legs; inward fangs read as mandibles. Now a beaked dart
+  whose teeth stay inside or splay along the beak. The squashed wind-up first
+  read as a crab, so its fins were swept back.
+- bonehelm: amber with vertical seams read as a pumpkin, amber with stripes
+  as a wasp, grey with a midline seam and thin tail as a beetle, and
+  pores as a robot face. Now bone grey with seams that run into the eyes.
+- lanternmaw: a lure stalk arching out of the head read as a bag handle,
+  then as a bomb fuse; a top-down monkfish read as a pudding. Now 3/4 front
+  view with the stalk inside the outline.
+- gulper: mottled noise read as scales, and three belly lumps as a face. Now
+  smooth shading with a bone and chunks.
+- inner jaw: a funnel on a stem read as a mouth plant. Now two jaws on a
+  ribbed neck.
+- chitin shard: a jagged bottom read as jellyfish tentacles. Now a domed
+  shield plate.
+
+Contract note for the game: the inner jaw's gape centre is about 9 art px
+(27 screen px) above its pivot. The devour area may want that offset.

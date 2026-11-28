@@ -21,7 +21,7 @@ local function replay(seed, seconds)
         end
     end
     trace[#trace + 1] = string.format("end:%s:%d:%d:%d:%d:%.4f:%d",
-        g.mode, g.score, g.shields, g.wave, #g.aliens, g.bombCharge, g.scrap)
+        g.mode, g.score, g.shields, g.wave, #g.aliens, g.bombCharge, g.meat)
     return table.concat(trace, "\n"), sawAlienShot
 end
 
@@ -42,12 +42,14 @@ return {
         end
     end,
 
-    ["starting a run uses base stats, one shield and no scrap"] = function(t)
+    ["starting a run uses base stats, one chitin layer and no meat"] = function(t)
         local g = H.started(1)
         t.eq(g.mode, "playing")
         t.eq(g.score, 0)
         t.eq(g.wave, 1)
-        t.eq(g.scrap, 0)
+        t.eq(g.meat, 0)
+        t.eq(g.level, 1); t.eq(g.levelsBanked, 0)
+        t.eq(g.rerolls, Game.REROLLS_PER_RUN)
         t.eq(g.shields, Stats.BASE.shieldMax)
         t.eq(g.bombCharge, 0)
         for k, v in pairs(Stats.BASE) do t.eq(g.stats[k], v, k) end
@@ -137,10 +139,10 @@ return {
         t.ok(H.hasEvent(g, "gameover"), "gameover event")
     end,
 
-    ["a charged bomb pressed in the rescue window saves the run"] = function(t)
+    ["a Jaw charge used in the rescue window saves the run"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharge = 0, 1
+        g.shields, g.bombCharges = 0, 1
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
@@ -149,16 +151,16 @@ return {
         t.eq(g.mode, "rescue", "window still open")
         g:update(DT, { bomb = true })
         t.eq(g.mode, "playing")
-        t.ok(H.hasEvent(g, "bomb"), "bomb event")
-        t.eq(g.bombCharge, 0)
-        t.eq(H.count(g, "alien"), 0, "enemy shots cleared")
+        t.ok(H.hasEvent(g, "jaw"), "the Jaw lashes out")
+        t.eq(g.bombCharges, 0)
+        t.eq(H.count(g, "alien"), 0, "enemy shots around the creature cleared")
         t.ok(g.player.invulnerable >= 0.9, "safe after the rescue")
     end,
 
     ["missing the rescue window ends the run"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharge = 0, 1
+        g.shields, g.bombCharges = 0, 1
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
@@ -169,7 +171,7 @@ return {
     ["the world holds still during the rescue window"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharge = 0, 1
+        g.shields, g.bombCharges = 0, 1
         g.bullets = { { x = 100, y = 100, w = 9, h = 18, owner = "player", vx = 0, vy = -640, damage = 1 } }
         H.shootPlayer(g)
         g:update(DT, {})
@@ -179,51 +181,84 @@ return {
         t.eq(g.bullets[1].y, by, "shots in flight do not move")
     end,
 
-    ["the bomb clears shots and hits only enemies in range"] = function(t)
+    ["the Jaw flies up and devours every fish around its first hit"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
         local p = g.player
-        p.y = Game.ZONE_TOP                                   -- close to the front row
-        local px, py = p.x + p.w / 2, p.y + p.h / 2
-        local r = g.stats.bombRadius
-        local inRange, outRange = {}, {}
-        for _, a in ipairs(formed) do
-            local dx, dy = a.cx - px, a.cy - py
-            if dx * dx + dy * dy <= r * r then inRange[#inRange + 1] = a else outRange[#outRange + 1] = a end
-        end
-        t.ok(#inRange > 0 and #outRange > 0, "the test needs enemies on both sides of the radius")
-        g.bullets = { { x = 500, y = 200, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 } }
-        g.bombCharge = 1
+        -- Line up under a front-row fish.
+        local target = formed[1]
+        for _, a in ipairs(formed) do if a.cy > target.cy then target = a end end
+        p.x = target.cx - p.w / 2
+        local shot = { x = target.cx - 4, y = p.y - 120, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
+        g.bullets = { shot }
+        g.bombCharges = 2
         g:update(DT, { bomb = true })
-        t.ok(H.hasEvent(g, "bomb"), "bomb event")
-        t.eq(H.count(g, "alien"), 0, "enemy shots cleared")
-        for _, a in ipairs(inRange) do t.ok(not H.contains(g.aliens, a), "enemy in range survived") end
-        for _, a in ipairs(outRange) do t.ok(H.contains(g.aliens, a), "enemy out of range died") end
-        t.eq(g.bombCharge, 0)
+        t.ok(H.hasEvent(g, "jaw"), "launched")
+        t.eq(g.bombCharges, 1, "one charge spent")
+        local strike
+        for _ = 1, 60 do
+            g:update(DT, {})
+            strike = H.hasEvent(g, "jawbite")
+            if strike then break end
+        end
+        t.ok(strike, "the Jaw struck")
+        t.ok(not H.contains(g.bullets, shot), "it swallowed the shot in its path")
+        t.ok(not H.contains(g.aliens, target), "the first fish it met is devoured")
+        local r = g.stats.jawRadius
+        local eaten, spared = 0, 0
+        for _, a in ipairs(formed) do
+            local dx, dy = a.cx - strike.x, a.cy - strike.y
+            local inside = dx * dx + dy * dy <= r * r
+            if H.contains(g.aliens, a) then
+                t.ok(not inside, "a fish inside the bite survived")
+                spared = spared + 1
+            else
+                t.ok(inside, "a fish outside the bite died")
+                eaten = eaten + 1
+            end
+        end
+        t.ok(eaten >= 2 and spared > 0, "it took a mouthful, not the whole swarm")
+        t.eq(g.run.bites, eaten, "every devoured fish counts as a bite")
     end,
 
-    ["an uncharged bomb does nothing"] = function(t)
+    ["one Jaw at a time"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.aliens = {}
+        g.bombCharges = 2
+        g:update(DT, { bomb = true })
+        g:update(DT, { bomb = true })
+        t.ok(not H.hasEvent(g, "jaw"), "no second launch while one is out")
+        t.eq(g.bombCharges, 1)
+        H.run(g, 0.6)
+        t.eq(g.jaw, nil, "it struck at the end of its reach and came back")
+        g:update(DT, { bomb = true })
+        t.ok(H.hasEvent(g, "jaw"), "then the next one")
+    end,
+
+    ["without a charge the Jaw does nothing"] = function(t)
         local g = H.started(1)
         H.calm(g)
         g.bombCharge = 0.5
         g:update(DT, { bomb = true })
-        t.ok(not H.hasEvent(g, "bomb"), "no bomb")
+        t.ok(not H.hasEvent(g, "jaw"), "no Jaw")
         t.eq(g.bombCharge, 0.5)
     end,
 
-    ["kills outside a chain charge the bomb one step each"] = function(t)
+    ["kills grow Jaw charges, which stack up to the maximum"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
-        g.stats.bombKills = 10
+        g.stats.bombKills = 2
         local ready = 0
-        for i = 1, 10 do
+        for i = 1, 8 do
             H.shootAt(g, formed[i]); g:update(DT, {})
             if H.hasEvent(g, "bombready") then ready = ready + 1 end
-            if i < 10 then t.ok(g.bombCharge < 1, "charged too early at kill " .. i) end
+            if i == 1 then t.eq(g.bombCharges, 0, "not after one kill") end
             H.run(g, Game.CHAIN_WINDOW + 0.1)               -- let the chain lapse
         end
-        t.near(g.bombCharge, 1, 1e-9)
-        t.eq(ready, 1, "one bombready event")
+        t.eq(g.bombCharges, g.stats.bombMax, "stacked to the cap")
+        t.eq(ready, g.stats.bombMax, "one bombready per charge")
+        t.eq(g.bombCharge, 0, "no progress is banked past the cap")
     end,
 
     ["a dash covers its distance, then waits for the cooldown"] = function(t)
@@ -318,6 +353,27 @@ return {
         t.eq(ghosts, 3)
     end,
 
+    ["a dash can carry the creature above its zone; it sinks back, untouchable"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.aliens = {}
+        local p = g.player
+        p.y = Game.ZONE_TOP
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, Game.DASH_TIME)
+        t.near(p.y, Game.ZONE_TOP - Stats.BASE.dashDistance, 1, "the dash went above the zone")
+        local y = p.y
+        H.run(g, 0.1, { moveY = -1 })
+        t.ok(p.y > y, "it cannot swim higher: it sinks back")
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.shields, 1, "untouchable on the way down")
+        H.run(g, 1.0)
+        t.near(p.y, Game.ZONE_TOP, 1e-9, "back at the top of its zone")
+        H.run(g, 0.2, { moveY = -1 })
+        t.near(p.y, Game.ZONE_TOP, 1e-9, "and ordinary swimming stops there again")
+    end,
+
     ["a dashing ship cannot be hit"] = function(t)
         local g = H.started(1)
         H.calm(g)
@@ -350,9 +406,7 @@ return {
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         H.run(g, 2.2)
-        t.eq(g.mode, "draft", "the draft opens after the clear")
-        g:draftSkip()
-        t.eq(g.mode, "playing")
+        t.eq(g.mode, "playing", "no levels and no trophy due: straight to the next wave")
         t.eq(g.wave, 2)
         t.eq(g.shields, 0, "no free refill")
     end,
@@ -401,8 +455,7 @@ return {
                 if g.mode == "gameover" or g.mode == "victory" then g:keypressed("r") end
                 if g.mode == "draft" then
                     -- Shop at random, then take a card (or skip when none).
-                    if pilot:random() < 0.5 then g:draftReroll() end
-                    if pilot:random() < 0.5 then g:draftBuyShield() end
+                    if pilot:random() < 0.3 then g:draftReroll() end
                     if not g:draftPick(pilot:random(1, 3)) then g:draftSkip() end
                 end
 
@@ -410,12 +463,16 @@ return {
 
                 t.ok(VALID_MODES[g.mode], "bad mode " .. tostring(g.mode))
                 t.ok(g.shields >= 0 and g.shields <= g.stats.shieldMax, "shields " .. g.shields)
-                t.ok(g.bombCharge >= 0 and g.bombCharge <= 1, "bomb charge " .. g.bombCharge)
-                t.ok(g.scrap >= 0 and g.chain >= 0, "scrap/chain")
+                t.ok(g.bombCharge >= 0 and g.bombCharge <= 1, "jaw progress " .. g.bombCharge)
+                t.ok(g.bombCharges >= 0 and g.bombCharges <= g.stats.bombMax, "jaw charges")
+                t.ok(g.meat >= 0 and g.chain >= 0 and g.levelsBanked >= 0, "meat/chain/levels")
                 local p = g.player
                 t.ok(p.x >= Game.ARENA_LEFT - 1e-9 and p.x + p.w <= Game.ARENA_RIGHT + 1e-9, "player off arena")
-                t.ok(p.y >= Game.ZONE_TOP - 1e-9 and p.y + p.h <= Game.ZONE_BOTTOM + 1e-9, "player out of zone")
-                t.ok(#g.pickups <= 80, "too many pickups")
+                t.ok(p.y >= Game.DASH_CEILING - 1e-9 and p.y + p.h <= Game.ZONE_BOTTOM + 1e-9, "player out of bounds")
+                if p.y < Game.ZONE_TOP - 1e-9 and g.mode == "playing" then
+                    t.ok(p.dashTimer > 0 or p.dashSafe > 0, "above the zone but hittable")
+                end
+                t.ok(#g.pickups <= 160, "too many pickups")
                 for _, a in ipairs(g.aliens) do
                     -- Damage is fractional with upgrades, so any HP above zero is alive.
                     t.ok(a.hp > 1e-9, "dead enemy left in the swarm")

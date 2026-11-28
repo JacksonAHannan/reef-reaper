@@ -1,13 +1,15 @@
--- Reef Reaper -- run upgrades ("mutations") and the between-wave draft.
+-- Reef Reaper -- mutations: the stacking upgrades picked with banked levels.
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
--- A run keeps stacks = { [id] = count }. Each upgrade stacks to MAX_STACKS;
--- Pierce, Spread and Hull Plating evolve when they reach it. From the stacks
--- this module derives two things, always rebuilt and never edited in place:
---   Upgrades.modifiers(stacks) -> stat modifiers for Stats.derive
---   Upgrades.weapon(stacks)    -> the shot pattern and on-hit behaviour
--- The game owns the draft flow and prices (game.lua); this module only says
--- what can be offered.
+-- A run keeps stacks = { [id] = count } and the trophies it holds
+-- (items.lua). Each mutation stacks to MAX_STACKS. Barbed Spines, Spore Sacs
+-- and Chitinous Layer evolve once they are maxed AND the run holds their
+-- partner trophy. From stacks and trophies this
+-- module derives two things, always rebuilt and never edited in place:
+--   Upgrades.modifiers(stacks)       -> stat modifiers for Stats.derive
+--   Upgrades.weapon(stacks, items)   -> the shot pattern and on-hit behaviour
+-- Internal ids keep their original names (art files are named after them);
+-- the names players see are in DEFS.
 
 local Upgrades = {}
 
@@ -15,10 +17,10 @@ Upgrades.MAX_STACKS = 5
 Upgrades.RARITY_WEIGHT = { common = 10, rare = 5, epic = 3 }
 
 -- Weapon tuning.
-Upgrades.BARREL_GAP = 14          -- px between parallel spitters (Twin Cannons)
-Upgrades.FAN_STEP = math.rad(10)  -- angle between neighbouring Spread globs
+Upgrades.BARREL_GAP = 14          -- px between parallel maws (Twin Maws)
+Upgrades.FAN_STEP = math.rad(10)  -- angle between neighbouring Spore Sac globs
 Upgrades.SKEWER_SPLASH = 0.5      -- splash damage, as a share of the glob's damage
-Upgrades.SKEWER_RADIUS = 60       -- px around each enemy a Skewer glob hits
+Upgrades.SKEWER_RADIUS = 60       -- px around each fish a Skewer glob hits
 Upgrades.SPORE_RING_EVERY = 2.5   -- seconds between Spore Storm rings
 Upgrades.SPORE_RING_GLOBS = 12
 
@@ -29,70 +31,66 @@ Upgrades.ORDER = {
     "hull_plating", "evasive", "thrusters", "magnet", "salvager",
 }
 
--- text[i] describes what taking stack i adds. The final stack of an
--- evolving upgrade describes the evolution.
+-- text[i] describes what taking stack i adds. An evolving mutation also has
+-- evolution = { id, name, item (the partner trophy), text }.
+local function same(s) return { s, s, s, s, s } end
+
 Upgrades.DEFS = {
     rapid_fire = {
-        name = "Rapid Fire", rarity = "common",
-        text = { "Spit 15% faster.", "Spit 15% faster.", "Spit 15% faster.",
-                 "Spit 15% faster.", "Spit 15% faster." },
+        name = "Frenzied Glands", rarity = "common",
+        text = same("Spit 15% faster."),
+        alt = { harpoon_eel = same("Dash regrows 12% sooner.") },
     },
     heavy_rounds = {
-        name = "Heavy Rounds", rarity = "common",
+        name = "Bone Spit", rarity = "common",
         text = { "+0.4 damage per glob.", "+0.4 damage per glob.", "+0.4 damage per glob. Globs swell.",
                  "+0.4 damage per glob.", "+0.4 damage per glob." },
+        alt = { harpoon_eel = same("Dash bursts hit 0.8 harder.") },
     },
     velocity = {
-        name = "Velocity", rarity = "common",
-        text = { "Globs fly 15% faster.", "Globs fly 15% faster.", "Globs fly 15% faster.",
-                 "Globs fly 15% faster.", "Globs fly 15% faster." },
+        name = "Jet Gills", rarity = "common",
+        text = same("Globs fly 15% faster."),
+        alt = { harpoon_eel = same("Dash bursts reach 15% wider.") },
     },
     pierce = {
-        name = "Pierce", rarity = "rare",
-        evolution = { id = "skewer", name = "Skewer" },
-        text = { "Globs pass through 1 more enemy.", "Globs pass through 1 more enemy.",
-                 "Globs pass through 1 more enemy.", "Globs pass through 1 more enemy.",
-                 "Globs pass through every enemy and splash acid on enemies nearby." },
+        name = "Barbed Spines", rarity = "rare", needs = "glob",
+        text = same("Globs pass through 1 more fish."),
+        evolution = { id = "skewer", name = "Skewer", item = "barbed_tongue",
+                      text = "Globs pass through every fish and splash acid on fish nearby." },
     },
     spread = {
-        name = "Spread", rarity = "rare",
-        evolution = { id = "spore_storm", name = "Spore Storm" },
+        name = "Spore Sacs", rarity = "rare", needs = "glob",
         text = { "Spit a 3-way fan.", "Spit 10% faster.", "Widen to a 5-way fan.", "Spit 10% faster.",
-                 "A 7-way fan, plus a ring of 12 globs every 2.5 s." },
+                 "Widen to a 7-way fan." },
+        evolution = { id = "spore_storm", name = "Spore Storm", item = "spore_pod",
+                      text = "A ring of 12 globs bursts out of you every 2.5 s." },
     },
     twin_cannons = {
-        name = "Twin Cannons", rarity = "epic",
-        text = { "Grow a second spitter.", "Spit 10% faster.", "Grow a third spitter.",
-                 "Spit 10% faster.", "Grow a fourth spitter." },
+        name = "Twin Maws", rarity = "epic", needs = "glob",
+        text = { "Grow a second spitting maw.", "Spit 10% faster.", "Grow a third maw.",
+                 "Spit 10% faster.", "Grow a fourth maw." },
     },
     hull_plating = {
-        name = "Hull Plating", rarity = "rare",
-        evolution = { id = "living_carapace", name = "Living Carapace" },
-        text = { "+1 shield layer.", "+1 shield layer.", "+1 shield layer.", "+1 shield layer.",
-                 "+1 shield layer, and every shield break sets off a free Bomb." },
+        name = "Chitinous Layer", rarity = "rare",
+        text = same("+1 chitin layer."),
+        evolution = { id = "living_carapace", name = "Living Carapace", item = "molt_husk",
+                      text = "Every time your chitin cracks, it sets off a free Bomb." },
     },
     evasive = {
-        name = "Evasive", rarity = "common",
-        text = { "+0.25 s of safety after a shield breaks.", "+0.25 s of safety after a shield breaks.",
-                 "+0.25 s of safety after a shield breaks.", "+0.25 s of safety after a shield breaks.",
-                 "+0.25 s of safety after a shield breaks." },
+        name = "Ink Sac", rarity = "common",
+        text = same("+0.25 s of safety after your chitin cracks."),
     },
     thrusters = {
-        name = "Thrusters", rarity = "common",
-        text = { "Swim 8% faster; Dash recharges 10% sooner.", "Swim 8% faster; Dash recharges 10% sooner.",
-                 "Swim 8% faster; Dash recharges 10% sooner.", "Swim 8% faster; Dash recharges 10% sooner.",
-                 "Swim 8% faster; Dash recharges 10% sooner." },
+        name = "Tail Muscle", rarity = "common",
+        text = same("Swim 8% faster; Dash regrows 10% sooner."),
     },
     magnet = {
-        name = "Magnet", rarity = "common",
-        text = { "Collect pickups from 16 px further away.", "Collect pickups from 16 px further away.",
-                 "Collect pickups from 16 px further away.", "Collect pickups from 16 px further away.",
-                 "Collect pickups from 16 px further away." },
+        name = "Blood Scent", rarity = "common",
+        text = same("Eat meat from 16 px further away."),
     },
     salvager = {
-        name = "Salvager", rarity = "common",
-        text = { "+20% scrap from pickups.", "+20% scrap from pickups.", "+20% scrap from pickups.",
-                 "+20% scrap from pickups.", "+20% scrap from pickups." },
+        name = "Gluttony", rarity = "common",
+        text = same("+20% growth from meat."),
     },
 }
 
@@ -100,35 +98,48 @@ local function count(stacks, id)
     return (stacks and stacks[id]) or 0
 end
 
--- Whether an upgrade has evolved (reached its last stack and evolves).
-function Upgrades.evolved(stacks, id)
+-- Whether a mutation has evolved: maxed, and its partner trophy is held.
+function Upgrades.evolved(stacks, items, id)
     local def = Upgrades.DEFS[id]
-    return def ~= nil and def.evolution ~= nil and count(stacks, id) >= Upgrades.MAX_STACKS
+    if not (def and def.evolution) or count(stacks, id) < Upgrades.MAX_STACKS then return false end
+    return (items and items[def.evolution.item]) and true or false
 end
 
--- Mutation art stage for a stack count: 0 none, 1 for 1-2 stacks, 2 for 3-4,
--- 3 at the maximum (the evolved look for upgrades that evolve).
-function Upgrades.stage(n)
+-- Mutation art stage: 0 none, 1 for 1-2 stacks, 2 for 3-4, 3 at the maximum.
+-- An evolving mutation keeps its stage-2 look at 5 stacks until it evolves:
+-- its stage-3 art is the evolved form.
+function Upgrades.stage(n, id, stacks, items)
     if n <= 0 then return 0 end
-    if n >= Upgrades.MAX_STACKS then return 3 end
+    if n >= Upgrades.MAX_STACKS then
+        local def = id and Upgrades.DEFS[id]
+        if def and def.evolution and not Upgrades.evolved(stacks, items, id) then return 2 end
+        return 3
+    end
     if n >= 3 then return 2 end
     return 1
 end
 
--- Stat modifiers for Stats.derive.
-function Upgrades.modifiers(stacks)
+-- Stat modifiers for Stats.derive. creature (an id from creatures.lua)
+-- picks the remapped effect of cards that have one (DEFS[id].alt).
+function Upgrades.modifiers(stacks, creature)
     local mods = {}
     local function add(stat, v) mods[#mods + 1] = { stat = stat, add = v } end
     local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
+    local eel = (creature == "harpoon_eel")
 
     local n = count(stacks, "rapid_fire")
-    if n > 0 then mul("fireCooldown", 0.87 ^ n) end
-    -- Spread and Twin Cannons speed up the spitting on their even stacks.
+    if n > 0 then
+        if eel then mul("dashCooldown", 0.88 ^ n) else mul("fireCooldown", 0.87 ^ n) end
+    end
+    -- Spore Sacs and Twin Maws speed up the spitting on their even stacks.
     local faster = math.floor(count(stacks, "spread") / 2) + math.floor(count(stacks, "twin_cannons") / 2)
     if faster > 0 then mul("fireCooldown", (1 / 1.1) ^ faster) end
 
     n = count(stacks, "heavy_rounds");  if n > 0 then add("damage", 0.4 * n) end
-    n = count(stacks, "velocity");      if n > 0 then mul("bulletSpeed", 1.15 ^ n) end
+    n = count(stacks, "velocity")
+    if n > 0 then
+        if eel then mul("burstRadius", 1.15 ^ n) else mul("bulletSpeed", 1.15 ^ n) end
+    end
     n = count(stacks, "hull_plating");  if n > 0 then add("shieldMax", n) end
     n = count(stacks, "evasive");       if n > 0 then add("invulnTime", 0.25 * n) end
     n = count(stacks, "thrusters")
@@ -137,15 +148,15 @@ function Upgrades.modifiers(stacks)
         mul("dashCooldown", 0.9 ^ n)
     end
     n = count(stacks, "magnet");        if n > 0 then add("pickupRadius", 16 * n) end
-    n = count(stacks, "salvager");      if n > 0 then add("scrapMult", 0.2 * n) end
+    n = count(stacks, "salvager");      if n > 0 then add("meatMult", 0.2 * n) end
     return mods
 end
 
--- The shot pattern. barrels are x offsets of parallel spitters that fire
+-- The shot pattern. barrels are x offsets of parallel maws that fire
 -- straight up (1, 2, 3 or 4 of them). fan holds the angles of the extra
 -- angled globs fired from the centre (radians from straight up; a 3-way fan
 -- is the straight shot plus two). look picks the art for straight globs.
-function Upgrades.weapon(stacks)
+function Upgrades.weapon(stacks, items)
     local twin = count(stacks, "twin_cannons")
     local nBarrels = 1 + math.ceil(twin / 2)              -- 2, 2, 3, 3, 4
     local barrels = {}
@@ -161,7 +172,7 @@ function Upgrades.weapon(stacks)
     end
 
     local pierce = count(stacks, "pierce")
-    local skewer = Upgrades.evolved(stacks, "pierce")
+    local skewer = Upgrades.evolved(stacks, items, "pierce")
     local look = "basic"
     if pierce > 0 then
         look = "pierce"
@@ -173,22 +184,24 @@ function Upgrades.weapon(stacks)
         fan = fan,
         pierce = skewer and math.huge or pierce,
         skewer = skewer,
-        sporeStorm = Upgrades.evolved(stacks, "spread"),
-        carapace = Upgrades.evolved(stacks, "hull_plating"),
+        sporeStorm = Upgrades.evolved(stacks, items, "spread"),
+        carapace = Upgrades.evolved(stacks, items, "hull_plating"),
         look = look,
     }
 end
 
--- Up to n distinct upgrade ids that can still stack, drawn by rarity weight
--- with the given RNG (an rng.lua stream). Ids in avoid are left out while
--- enough other choices remain, so a reroll shows new cards.
-function Upgrades.offer(rng, stacks, n, avoid)
+-- Up to n distinct mutation ids that can still stack, drawn by rarity
+-- weight with the given RNG (an rng.lua stream). Ids in avoid are left out
+-- while enough other choices remain, so a reroll shows new cards. provides
+-- (a creature's tag set) leaves out cards that need a tag it lacks.
+function Upgrades.offer(rng, stacks, n, avoid, provides)
     local avoidSet = {}
     for _, id in ipairs(avoid or {}) do avoidSet[id] = true end
 
     local open, fresh = {}, {}
     for _, id in ipairs(Upgrades.ORDER) do
-        if count(stacks, id) < Upgrades.MAX_STACKS then
+        local needs = Upgrades.DEFS[id].needs
+        if count(stacks, id) < Upgrades.MAX_STACKS and not (needs and provides and not provides[needs]) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
         end
@@ -210,17 +223,20 @@ function Upgrades.offer(rng, stacks, n, avoid)
     return picks
 end
 
--- Card text for taking the next stack of id.
-function Upgrades.nextText(stacks, id)
+-- Card text for taking the next stack of id (remapped for creature).
+function Upgrades.nextText(stacks, id, creature)
     local def = Upgrades.DEFS[id]
     local n = math.min(Upgrades.MAX_STACKS, count(stacks, id) + 1)
-    return def.text[n]
+    local text = (def.alt and def.alt[creature]) or def.text
+    return text[n]
 end
 
--- Whether taking the next stack of id evolves it.
-function Upgrades.evolvesNext(stacks, id)
+-- Whether taking the next stack of id evolves it right away (its partner
+-- trophy is already held).
+function Upgrades.evolvesNext(stacks, items, id)
     local def = Upgrades.DEFS[id]
     return def.evolution ~= nil and count(stacks, id) + 1 == Upgrades.MAX_STACKS
+        and (items and items[def.evolution.item]) and true or false
 end
 
 return Upgrades

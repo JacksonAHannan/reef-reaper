@@ -21,19 +21,27 @@
 -- dive. Reinforcement flights refill empty slots until the wave's budget is
 -- spent; the wave ends when every enemy is gone.
 --
--- Run loop: after each cleared wave the ship has a moment to catch scrap
--- ("waveclear"), then the world holds still for the draft ("draft"): take 1
--- of 3 upgrade cards (draftPick), pay scrap to reroll them (draftReroll) or
--- buy a shield layer (draftBuyShield), or skip for scrap (draftSkip). Taking
--- or skipping starts the next wave. Clearing wave LAST_WAVE wins the run
--- ("victory"). Upgrades stack and evolve (upgrades.lua); stats and the shot
--- pattern are rebuilt from the stacks after every pick.
+-- Eating: every kill drops meat. Meat eaten is growth (experience); each
+-- level gained is banked and spent at the wave's end. Dashing through a fish
+-- bites it: it dies at once and drops extra meat.
+--
+-- Run loop: after each cleared wave the creature has a moment to catch the
+-- last meat ("waveclear"), then the world holds still for the draft
+-- ("draft"). Each banked level is one mutation pick (1 of 3); every
+-- TROPHY_EVERY waves a trophy pick follows. draftPick takes a card,
+-- draftReroll spends one of the run's reroll charges, draftSkip passes. When
+-- the picks are done the next wave starts. Clearing wave LAST_WAVE wins the
+-- run ("victory"). Mutations stack (upgrades.lua), trophies are unique
+-- (items.lua), and a maxed mutation evolves once its partner trophy is held.
+-- Stats and the shot pattern are rebuilt after every pick.
 
 local RNG = require("rng")
 local Stats = require("stats")
 local Waves = require("waves")
 local Flight = require("flight")
 local Upgrades = require("upgrades")
+local Items = require("items")
+local Creatures = require("creatures")
 
 local Game = {}
 Game.WIDTH = 960
@@ -74,8 +82,26 @@ local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
 local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash
 local DASH_RECOVER_MULT = 0.65    -- move speed during that recovery
 local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
+local DASH_CEILING = 96           -- how high a dash can carry the creature (top edge, px)
+local DASH_RETURN = 360           -- px/second it sinks back into its zone afterwards
+local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster than this
+-- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
+-- BURST_DAMAGE x stats.damage within stats.burstRadius. A gorge dash (primed
+-- by spending a Jaw charge) bursts GORGE_RADIUS times wider and GORGE_DAMAGE
+-- times harder, and swallows the shots inside.
+local BURST_DAMAGE = 2
+local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 local BOMB_INVULN = 0.5
+-- The Jaw (the player-facing name of the Bomb): a second jaw launched
+-- straight up from the maw like a rocket. It flies until it meets a fish or
+-- reaches JAW_RANGE, then devours every fish within stats.jawRadius of the
+-- strike (each one a bite: double meat) and swallows enemy shots it touches
+-- on the way. Kills grow charges, which stack up to stats.bombMax.
+local JAW_SPEED = 1700            -- px/second
+local JAW_RANGE = 560             -- px from the maw
+local JAW_W, JAW_H = 33, 33       -- the striking head's hitbox
+local JAW_RETRACT = 0.16          -- seconds the jaw takes to snap back (presentation)
 -- Rescue window: the simulation holds still (the renderer plays it as slow
 -- motion) for this many real seconds after a fatal hit. Holding the world
 -- still means nothing in flight can end the wave and excuse the hit.
@@ -96,43 +122,49 @@ local RETURN_SPEED = 260
 local DIVE_TURN = 3.2
 local WARP_TIME = 0.45
 local SNIPER_CHARGE = 0.85        -- seconds of telegraph before the shot
+local SCHOOL_GAP = 0.12           -- seconds between fish launching in a school's line
 local SNIPER_RECOIL = 0.24
 local REINFORCE_START = 5         -- seconds into a wave before refills begin
 local REINFORCE_EVERY = 1.3
 local MOTHER_Y, MOTHER_SPEED = 70, 115
 
--- Kill chains: each kill within CHAIN_WINDOW of the last extends the chain;
--- longer chains multiply score, scrap and Bomb charge. Losing a shield ends it.
-local CHAIN_WINDOW = 1.6
+-- Kill chains: each kill within stats.chainWindow of the last extends the
+-- chain; longer chains multiply score, meat and Bomb charge. Losing a chitin
+-- layer ends it.
+local CHAIN_WINDOW = Stats.BASE.chainWindow
 local CHAIN_TIERS = { { 30, 3 }, { 15, 2 }, { 5, 1.5 } }   -- {kills, multiplier}
 
-local PICKUP_SINK = { scrap = 65, shield = 45 }   -- px/second, terminal sink speed
-local MAX_PICKUPS = 80
+-- Pickups: "meat", and "shield" (a chitin shard that restores one layer).
+local PICKUP_SINK = { meat = 65, shield = 45 }    -- px/second, terminal sink speed
+local MAX_PICKUPS = 160
+local SPARE_SHARD_MEAT = 5        -- a chitin shard caught at full chitin is eaten instead
 
 local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the draft
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 
--- The run and its economy. Scrap pays for rerolls and shield layers; both
--- prices rise as you use them (rerolls within one draft, shields across the
--- run). Bosses arrive in Phase 4; until then clearing wave 12 wins.
+-- Growth and the run. Level n needs LEVEL_BASE + LEVEL_STEP * (n - 1) meat.
+-- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
+-- clearing wave 12 wins.
+local LEVEL_BASE, LEVEL_STEP = 10, 6
+local DASH_MEAT_MULT = 2          -- a dash bite drops this much more meat
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3
-local REROLL_BASE, REROLL_STEP = 5, 3
-local SHIELD_BASE, SHIELD_STEP = 20, 15
-local SKIP_SCRAP = 8
+local REROLLS_PER_RUN = 3
+local TROPHY_EVERY = 2            -- a trophy pick after every 2nd wave
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).
 --   flyer: enters along a path and can dive; anchor: warps in, never dives.
---   scrap = {chance, count} dropped on death; diveShot = chance of one aimed
---   shot per dive; fireWeight = share of formation fire.
+--   meat = pieces dropped on death (times the chain multiplier);
+--   diveShot = chance of one aimed shot per dive; fireWeight = share of
+--   formation fire; shieldChance = chance of dropping a chitin shard.
 local ENEMY_TYPES = {
   drone  = { hp = 1, w = 33, h = 30, score = 50,  flyer = true, diveWeight = 1, windup = 0.15,
-             diveSpeed = 250, homing = 0.6, diveShot = 0.4, fireWeight = 1, scrap = { 0.35, 1 } },
+             diveSpeed = 250, homing = 0.6, diveShot = 0.4, fireWeight = 1, meat = 1 },
   diver  = { hp = 1, w = 33, h = 30, score = 80,  flyer = true, diveWeight = 3, windup = 0.40,
-             diveSpeed = 330, homing = 1.4, diveShot = 0.7, fireWeight = 0, scrap = { 0.5, 1 } },
-  plated = { hp = 3, w = 39, h = 33, score = 120, anchor = true, fireWeight = 3, scrap = { 1, 2 } },
-  sniper = { hp = 2, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, scrap = { 1, 2 } },
-  mothership = { hp = 4, w = 66, h = 24, score = 300, scrap = { 1, 8 }, shieldChance = 0.4 },
+             diveSpeed = 330, homing = 1.4, diveShot = 0.7, fireWeight = 0, meat = 1 },
+  plated = { hp = 3, w = 39, h = 33, score = 120, anchor = true, fireWeight = 3, meat = 2 },
+  sniper = { hp = 2, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, meat = 2 },
+  mothership = { hp = 4, w = 66, h = 24, score = 300, meat = 8, shieldChance = 0.4 },
 }
 
 Game.ARENA_LEFT, Game.ARENA_RIGHT = ARENA_LEFT, ARENA_RIGHT
@@ -141,13 +173,25 @@ Game.DASH_TIME = DASH_TIME
 Game.DASH_EXIT_SPEED = DASH_EXIT_SPEED
 Game.DASH_RECOVER_TIME, Game.DASH_RECOVER_MULT = DASH_RECOVER_TIME, DASH_RECOVER_MULT
 Game.DASH_BUFFER = DASH_BUFFER
+Game.DASH_CEILING, Game.DASH_RETURN = DASH_CEILING, DASH_RETURN
+Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
+Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
 Game.RESCUE_WINDOW = RESCUE_WINDOW
+Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
 Game.WARP_TIME = WARP_TIME
 Game.SNIPER_CHARGE = SNIPER_CHARGE
 Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
-Game.SKIP_SCRAP = SKIP_SCRAP
+Game.REROLLS_PER_RUN = REROLLS_PER_RUN
+Game.TROPHY_EVERY = TROPHY_EVERY
+Game.DASH_MEAT_MULT = DASH_MEAT_MULT
+Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
+
+-- Meat needed to go from level n to n + 1.
+function Game.levelNeed(n)
+  return LEVEL_BASE + LEVEL_STEP * (n - 1)
+end
 
 -- ---------------------------------------------------------------------------
 -- Small helpers
@@ -266,6 +310,7 @@ local function spawnWave(state, instant)
   state.snipeTimer = (spec.snipe or 0) + 2.0
   state.reinforceTimer = 0
   state.motherAt = spec.mothership and (8 + 12 * state.rng:random()) or nil
+  state.nextSchool = 0
   state.motherDone = false
 
   if instant then
@@ -357,8 +402,11 @@ local function countAlienBullets(state)
   return n
 end
 
+-- Enemy shots on screen at once. It climbs steeply so late waves become a
+-- bullet hell (8 at wave 1, 52 at wave 12); it is only a ceiling against
+-- runaway counts.
 local function maxAlienBullets(state)
-  return 6 + math.floor(state.wave / 2)
+  return 8 + 4 * (state.wave - 1)
 end
 
 -- One player glob, centred on cx with its top edge at top. Piercing globs
@@ -389,11 +437,11 @@ local function firePlayerVolley(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
 end
 
--- Spore Storm: a ring of globs bursting out of the ship in every direction.
-local function fireSporeRing(state)
+-- A ring of n globs bursting out of the creature in every direction (Spore
+-- Storm's 12, Spore Pod's 8).
+local function fireSporeRing(state, n)
   local cx, cy = playerCenter(state)
   local speed = state.stats.bulletSpeed * RING_SPEED
-  local n = Upgrades.SPORE_RING_GLOBS
   for i = 0, n - 1 do
     local a = i / n * 2 * math.pi
     addGlob(state, cx, cy - GLOB_SIZE.spread[2] / 2, math.sin(a) * speed, -math.cos(a) * speed, "spread")
@@ -425,15 +473,24 @@ local function chainMultiplier(chain)
   return 1
 end
 
+-- Kills grow Jaw charges: bombCharge is the progress (0..1) toward the next
+-- one, bombCharges the whole charges held (up to stats.bombMax).
 local function addBombCharge(state, amount)
-  if state.bombCharge >= 1 then return end
+  local max = state.stats.bombMax
+  if state.bombCharges >= max then
+    state.bombCharge = 0
+    return
+  end
   state.bombCharge = state.bombCharge + amount
   -- 30 steps of 1/30 sum to 0.9999999999999999, so snap within rounding error.
-  if state.bombCharge >= 1 - 1e-9 then
-    state.bombCharge = 1
+  while state.bombCharge >= 1 - 1e-9 and state.bombCharges < max do
+    state.bombCharge = math.max(0, state.bombCharge - 1)
+    if state.bombCharge < 1e-9 then state.bombCharge = 0 end
+    state.bombCharges = state.bombCharges + 1
     local x, y = playerCenter(state)
-    emit(state, "bombready", x, y)
+    emit(state, "bombready", x, y, { charges = state.bombCharges })
   end
+  if state.bombCharges >= max then state.bombCharge = 0 end
 end
 
 local function spawnPickup(state, kind, x, y)
@@ -446,7 +503,9 @@ local function spawnPickup(state, kind, x, y)
   }
 end
 
-local function killAlien(state, index)
+-- Remove a dead enemy and pay out: chain, score, Bomb charge and meat. bite
+-- is true for a dash kill, which drops DASH_MEAT_MULT times the meat.
+local function killAlien(state, index, bite)
   local a = state.aliens[index]
   table.remove(state.aliens, index)
   if a.slot and a.slot.occupant == a then a.slot.occupant = nil end
@@ -454,25 +513,32 @@ local function killAlien(state, index)
 
   local before = chainMultiplier(state.chain)
   state.chain = state.chain + 1
-  state.chainTimer = CHAIN_WINDOW
+  state.chainTimer = state.stats.chainWindow
   local run = state.run
   run.kills = run.kills + 1
+  if bite then run.bites = run.bites + 1 end
   if state.chain > run.bestChain then run.bestChain = state.chain end
   local mult = chainMultiplier(state.chain)
   if mult > before then emit(state, "combo", a.cx, a.cy, { mult = mult, chain = state.chain }) end
 
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
   state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult)
-  emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving })
+  emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false })
   addBombCharge(state, mult / state.stats.bombKills)
 
-  local rng = state.rng
-  if t.scrap and rng:random() < t.scrap[1] then
-    local n = math.floor(t.scrap[2] * mult + 0.5)
-    for _ = 1, n do spawnPickup(state, "scrap", a.cx, a.cy) end
-  end
-  if t.shieldChance and rng:random() < t.shieldChance then
+  local n = math.floor((t.meat or 0) * mult * (bite and DASH_MEAT_MULT or 1) + 0.5)
+  for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy) end
+  if t.shieldChance and state.rng:random() < t.shieldChance then
     spawnPickup(state, "shield", a.cx, a.cy)
+  end
+
+  -- Spore Pod: every Nth kill bursts a ring of globs.
+  if state.items.spore_pod then
+    state.sporeKills = state.sporeKills + 1
+    if state.sporeKills >= Items.SPORE_POD_EVERY then
+      state.sporeKills = 0
+      fireSporeRing(state, Items.SPORE_POD_GLOBS)
+    end
   end
 end
 
@@ -507,14 +573,22 @@ local function splashAcid(state, target, damage)
   emit(state, "splash", target.cx, target.cy)
 end
 
--- Scrap picked up, scaled by scrapMult. Fractions carry over to the next
--- pickup, so +20% pays one extra scrap every fifth pickup.
-local function gainScrap(state, amount)
-  state.scrapCarry = state.scrapCarry + amount * state.stats.scrapMult
-  local whole = math.floor(state.scrapCarry + 1e-9)
-  state.scrapCarry = math.max(0, state.scrapCarry - whole)
-  state.scrap = state.scrap + whole
-  state.run.scrapEarned = state.run.scrapEarned + whole
+-- Meat eaten, scaled by meatMult (fractions carry over to the next piece, so
+-- +20% pays one extra every fifth piece). Meat is growth: each level reached
+-- is banked for the wave's end. Returns the whole meat gained.
+local function gainMeat(state, amount)
+  state.meatCarry = state.meatCarry + amount * state.stats.meatMult
+  local whole = math.floor(state.meatCarry + 1e-9)
+  state.meatCarry = math.max(0, state.meatCarry - whole)
+  state.meat = state.meat + whole
+  state.xp = state.xp + whole
+  while state.xp >= Game.levelNeed(state.level) do
+    state.xp = state.xp - Game.levelNeed(state.level)
+    state.level = state.level + 1
+    state.levelsBanked = state.levelsBanked + 1
+    local x, y = playerCenter(state)
+    emit(state, "levelup", x, y, { level = state.level, banked = state.levelsBanked })
+  end
   return whole
 end
 
@@ -539,14 +613,15 @@ local function triggerGameover(state)
   local x, y = playerCenter(state)
   state.shields = 0
   state.bullets = {}
+  state.jaw = nil
   state.mode = "gameover"
   state.waveTimer = 0
   state.run.result = "dead"
   emit(state, "gameover", x, y)
 end
 
--- Clears every enemy shot and damages enemies near the ship. A free blast
--- (Living Carapace) leaves the Bomb's charge alone.
+-- Living Carapace's burst: clears every enemy shot and damages enemies near
+-- the creature. It never touches the Jaw's charges.
 local function detonateBomb(state, rescue, free)
   local p, stats = state.player, state.stats
   local cx, cy = playerCenter(state)
@@ -564,7 +639,6 @@ local function detonateBomb(state, rescue, free)
     end
   end
 
-  if not free then state.bombCharge = 0 end
   p.invulnerable = math.max(p.invulnerable, rescue and RESCUE_INVULN or BOMB_INVULN)
   emit(state, "bomb", cx, cy, { radius = r, rescue = rescue or false, free = free or false })
 end
@@ -579,7 +653,7 @@ local function hurtPlayer(state)
     clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS)
     emit(state, "shieldbreak", x, y, { left = state.shields })
     if state.weapon.carapace then detonateBomb(state, false, true) end
-  elseif state.bombCharge >= 1 then
+  elseif state.bombCharges >= 1 then
     state.mode = "rescue"
     state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
@@ -614,15 +688,25 @@ local function startDash(state, input)
   p.dashSafe = DASH_TIME + DASH_GRACE
   p.dashGhosts = 1
   p.recover = 0
-  state.dashCooldown = state.stats.dashCooldown
+  -- Spend a charge; the regrowth timer runs while any charge is missing.
+  state.dashCharges = state.dashCharges - 1
+  if state.dashCooldown <= 0 then state.dashCooldown = state.stats.dashCooldown end
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
+  -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
+  if state.items.ink_gland then
+    clearEnemyBullets(state, x, y, Items.INK_RADIUS)
+    emit(state, "ink", x, y, { radius = Items.INK_RADIUS })
+  end
 end
 
 local function movePlayer(state, dt, input)
   local p = state.player
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
+  -- Only a dash can take the creature above its zone; ordinary swimming
+  -- stops at ZONE_TOP.
+  local mayRise = p.dashTimer > 0 or p.y < ZONE_TOP
   if p.dashTimer > 0 then
     local u0 = 1 - p.dashTimer / DASH_TIME
     p.dashTimer = math.max(0, p.dashTimer - dt)
@@ -639,26 +723,37 @@ local function movePlayer(state, dt, input)
       local x, y = playerCenter(state)
       emit(state, "dashghost", x, y, { dirX = p.dashDirX, dirY = p.dashDirY })
     end
-    if p.dashTimer <= 0 then p.recover = DASH_RECOVER_TIME end
+    if p.dashTimer <= 0 then p.recover, p.dashEnded = DASH_RECOVER_TIME, true end
   else
     local speed = state.stats.moveSpeed
     if p.recover > 0 then
       speed = speed * DASH_RECOVER_MULT
       p.recover = math.max(0, p.recover - dt)
     end
+    -- A dash can carry the creature above its swimming zone. Up there it
+    -- can't swim higher, sinks back at DASH_RETURN, and can't be hit on the
+    -- way down (a strike-and-retreat).
+    local above = p.y < ZONE_TOP
     p.x = p.x + mx * speed * dt
-    p.y = p.y + my * speed * dt
+    p.y = p.y + (above and math.max(0, my) or my) * speed * dt
+    if above then
+      if p.y < ZONE_TOP then p.y = math.min(ZONE_TOP, p.y + DASH_RETURN * dt) end
+      p.dashSafe = math.max(p.dashSafe, 2 * dt)
+    end
     p.bank = mx
   end
   if mx ~= 0 or my ~= 0 then p.lastDirX, p.lastDirY = mx, my end
   p.x = clamp(p.x, ARENA_LEFT, ARENA_RIGHT - p.w)
-  p.y = clamp(p.y, ZONE_TOP, ZONE_BOTTOM - p.h)
+  p.y = clamp(p.y, mayRise and DASH_CEILING or ZONE_TOP, ZONE_BOTTOM - p.h)
 end
 
--- Pickups sink like debris in water; flying through one collects it.
+-- Pickups sink like debris in water; swimming through one eats it. With Lure
+-- Light, meat within a wider ring drifts toward the creature.
 local function updatePickups(state, dt)
   local px, py = playerCenter(state)
   local r2 = state.stats.pickupRadius ^ 2
+  local lure = state.items.lure_light
+  local pull2 = (state.stats.pickupRadius * Items.LURE_RANGE) ^ 2
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -668,17 +763,25 @@ local function updatePickups(state, dt)
     k.cx = k.cx + (k.vx + math.sin(k.t * 3 + k.phase) * 14) * dt
     k.cy = k.cy + k.vy * dt
     local dx, dy = k.cx - px, k.cy - py
-    if dx * dx + dy * dy <= r2 then
+    local d2 = dx * dx + dy * dy
+    if lure and k.kind == "meat" and d2 <= pull2 and d2 > 1e-6 then
+      local d = math.sqrt(d2)
+      local step = math.min(d, Items.LURE_SPEED * dt)
+      k.cx, k.cy = k.cx - dx / d * step, k.cy - dy / d * step
+      dx, dy = k.cx - px, k.cy - py
+      d2 = dx * dx + dy * dy
+    end
+    if d2 <= r2 then
       table.remove(list, i)
       if k.kind == "shield" then
         if state.shields < state.stats.shieldMax then
           state.shields = state.shields + 1
           emit(state, "shieldup", k.cx, k.cy, { shields = state.shields })
         else
-          emit(state, "pickup", k.cx, k.cy, { kind = "shield", scrap = gainScrap(state, 5) })
+          emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
         end
       else
-        emit(state, "pickup", k.cx, k.cy, { kind = "scrap", scrap = gainScrap(state, 1) })
+        emit(state, "pickup", k.cx, k.cy, { kind = "meat", meat = gainMeat(state, 1) })
       end
     elseif k.cy > ARENA_BOTTOM + 10 then
       table.remove(list, i)
@@ -710,6 +813,7 @@ local function homeToSlot(state, e, speed, dt)
   local d = math.sqrt(dx * dx + dy * dy)
   if d < 2 then
     e.state, e.cx, e.cy, e.vx, e.vy = "formation", tx, ty, 0, 0
+    e.school, e.leader, e.diveWps = nil, nil, nil
   elseif d < HOME_SNAP then
     local step = math.min(d, speed * dt)
     e.vx, e.vy = dx / d * speed, dy / d * speed
@@ -719,18 +823,32 @@ local function homeToSlot(state, e, speed, dt)
   end
 end
 
+local function copyWaypoints(list)
+  local out = {}
+  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track } end
+  return out
+end
+
+-- A dive: a hook, a swing, a run at the ship and out the bottom. A school
+-- follower flies its leader's path (as it was at launch), so the school
+-- strings out in a line behind it.
 local function startDive(state, e)
   local t = ENEMY_TYPES[e.type]
   local px = playerCenter(state)
   local side = (px < e.cx) and -1 or 1
   e.state = "diving"
   e.shot = false
-  e.wps = {
-    { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
-    { e.cx + side * 110, e.cy + 150 },
-    { px, ZONE_TOP + 50, track = true },             -- toward the ship
-    { px + side * 90, Game.HEIGHT + 60 },            -- and out the bottom
-  }
+  if e.leader and e.leader.diveWps then
+    e.wps = copyWaypoints(e.leader.diveWps)
+  else
+    e.wps = {
+      { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
+      { e.cx + side * 110, e.cy + 150 },
+      { px, ZONE_TOP + 50, track = true },             -- toward the ship
+      { px + side * 90, Game.HEIGHT + 60 },            -- and out the bottom
+    }
+    e.diveWps = copyWaypoints(e.wps)
+  end
   e.wp, e.vx, e.vy = 1, 0, 1
   e.speed = t.diveSpeed * state.spec.speed
   emit(state, "dive", e.cx, e.cy, { type = e.type })
@@ -807,28 +925,57 @@ local function updateEnemy(state, e, dt)
   place(e)
 end
 
+-- Send out a school led by leader: up to spec.school - 1 of its nearest
+-- row-mates that can dive follow it, launching SCHOOL_GAP apart.
+local function launchSchool(state, leader, inFormation)
+  state.nextSchool = state.nextSchool + 1
+  local id = state.nextSchool
+  local windup = ENEMY_TYPES[leader.type].windup
+  leader.state, leader.windup, leader.school, leader.leader = "windup", windup, id, nil
+  local mates = {}
+  for _, a in ipairs(inFormation) do
+    if a ~= leader and a.slot.row == leader.slot.row and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
+      mates[#mates + 1] = a
+    end
+  end
+  local col = leader.slot.col
+  table.sort(mates, function(x, y)
+    local dx, dy = math.abs(x.slot.col - col), math.abs(y.slot.col - col)
+    if dx ~= dy then return dx < dy end
+    return x.slot.col < y.slot.col
+  end)
+  for i = 1, math.min((state.spec.school or 1) - 1, #mates) do
+    local m = mates[i]
+    m.state, m.windup = "windup", windup + i * SCHOOL_GAP
+    m.school, m.leader = id, leader
+  end
+  emit(state, "school", leader.cx, leader.cy, { size = 1 + math.min((state.spec.school or 1) - 1, #mates) })
+end
+
 -- Pick dives, formation shots, sniper charges and the mothership.
 local function directSwarm(state, dt)
   local spec, rng = state.spec, state.rng
   local px, py = playerCenter(state)
 
-  local inFormation, divers, alive, chargingSniper = {}, 0, 0, false
+  local inFormation, alive, chargingSniper = {}, 0, false
   for _, a in ipairs(state.aliens) do
     if a.slot then
       if a.state ~= "queued" then alive = alive + 1 end
       if a.state == "formation" then inFormation[#inFormation + 1] = a end
-      if a.state == "windup" or a.state == "diving" then divers = divers + 1 end
       if a.charge then chargingSniper = true end
     end
   end
   local occupancy = alive / math.max(1, #state.slots)
 
-  -- Dives: more often as the formation thins; the last few get aggressive.
+  -- Dives go out as schools: a leader and its nearest row-mates launch one
+  -- after another and follow it in a line, then each swims back to its slot.
+  -- A school goes out every time the timer fires, however many are already
+  -- hunting (no cap: late waves swamp the screen); the timer runs faster as
+  -- the formation thins.
   state.diveTimer = state.diveTimer - dt
   if state.diveTimer <= 0 then
     state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * (0.45 + 0.55 * occupancy) / spec.speed
-    local maxDivers = spec.divers + ((state.budgetLeft == 0 and alive <= 6) and 2 or 0)
-    if divers < maxDivers then
+    do
       local total = 0
       for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].diveWeight or 0) end
       if total > 0 then
@@ -836,7 +983,7 @@ local function directSwarm(state, dt)
         for _, a in ipairs(inFormation) do
           pick = pick - (ENEMY_TYPES[a.type].diveWeight or 0)
           if (ENEMY_TYPES[a.type].diveWeight or 0) > 0 and pick <= 0 then
-            a.state, a.windup = "windup", ENEMY_TYPES[a.type].windup
+            launchSchool(state, a, inFormation)
             break
           end
         end
@@ -897,6 +1044,141 @@ local function directSwarm(state, dt)
   end
 end
 
+-- Barbed Tongue: barbs from a dash kill hurt every fish near it.
+local function sprayBarbs(state, x, y)
+  local r2 = Items.BARB_RADIUS * Items.BARB_RADIUS
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if isSolid(a) then
+      local dx, dy = a.cx - x, a.cy - y
+      if dx * dx + dy * dy <= r2 then damageAlien(state, i, Items.BARB_DAMAGE) end
+    end
+  end
+  emit(state, "barbs", x, y, { radius = Items.BARB_RADIUS })
+end
+
+-- A dashing creature bites every fish it passes through: each dies at once
+-- and drops extra meat. The bite reaches BITE_MARGIN px past the hitbox.
+local BITE_MARGIN = 6
+local function dashBite(state)
+  local p = state.player
+  if p.dashTimer <= 0 then return end
+  local box = { x = p.x - BITE_MARGIN, y = p.y - BITE_MARGIN,
+                w = p.w + 2 * BITE_MARGIN, h = p.h + 2 * BITE_MARGIN }
+  local victims = {}
+  for _, a in ipairs(state.aliens) do
+    if isSolid(a) and overlaps(box, a) then victims[#victims + 1] = a end
+  end
+  for _, v in ipairs(victims) do
+    local aliens = state.aliens
+    for i = #aliens, 1, -1 do                       -- barbs may have killed it already
+      if aliens[i] == v then
+        killAlien(state, i, true)
+        emit(state, "bite", v.cx, v.cy, { type = v.type })
+        if state.items.barbed_tongue then sprayBarbs(state, v.cx, v.cy) end
+        break
+      end
+    end
+  end
+end
+
+-- The Jaw strikes: every fish within stats.jawRadius of (x, y) is devoured
+-- (a bite: double meat), and the shots there are swallowed.
+local function jawDevour(state, x, y)
+  local r = state.stats.jawRadius
+  local r2 = r * r
+  local aliens = state.aliens
+  local eaten = 0
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if isSolid(a) then
+      local dx, dy = a.cx - x, a.cy - y
+      if dx * dx + dy * dy <= r2 then
+        killAlien(state, i, true)
+        eaten = eaten + 1
+      end
+    end
+  end
+  clearEnemyBullets(state, x, y, r)
+  emit(state, "jawbite", x, y, { radius = r, eaten = eaten })
+end
+
+-- Spend a charge and send the Jaw out of the maw. In the rescue window it
+-- also clears the shots around the creature and buys a moment of safety.
+local function launchJaw(state, rescue)
+  local p = state.player
+  local cx, cy = playerCenter(state)
+  state.bombCharges = state.bombCharges - 1
+  state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0 }
+  if rescue then
+    clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
+    p.invulnerable = math.max(p.invulnerable, RESCUE_INVULN)
+  end
+  emit(state, "jaw", cx, p.y, { rescue = rescue or false })
+end
+
+-- The Jaw flies straight up, swallowing shots it touches, and strikes at the
+-- first fish it meets or at the end of its reach; then it snaps back.
+local function updateJaw(state, dt)
+  local j = state.jaw
+  if not j then return end
+  j.t = j.t + dt
+  if j.phase ~= "out" then
+    if j.t >= JAW_RETRACT then state.jaw = nil end
+    return
+  end
+  local step = JAW_SPEED * dt
+  j.y, j.traveled = j.y - step, j.traveled + step
+  local box = { x = j.x - JAW_W / 2, y = j.y - JAW_H / 2, w = JAW_W, h = JAW_H }
+  local bullets = state.bullets
+  for i = #bullets, 1, -1 do
+    if bullets[i].owner == "alien" and overlaps(bullets[i], box) then table.remove(bullets, i) end
+  end
+  local hit = false
+  for _, a in ipairs(state.aliens) do
+    if isSolid(a) and overlaps(box, a) then hit = true; break end
+  end
+  if hit or j.traveled >= JAW_RANGE or j.y <= ARENA_TOP + JAW_H / 2 then
+    jawDevour(state, j.x, j.y)
+    j.phase, j.t = "back", 0
+  end
+end
+
+-- A dash-burst creature's burst where its dash ended. A gorge burst (or a
+-- rescue) is wider and harder and swallows the enemy shots inside it.
+local function dashBurst(state, gorge)
+  local x, y = playerCenter(state)
+  local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
+  local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1)
+  local r2 = r * r
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if isSolid(a) then
+      local dx, dy = a.cx - x, a.cy - y
+      if dx * dx + dy * dy <= r2 then damageAlien(state, i, damage) end
+    end
+  end
+  if gorge then clearEnemyBullets(state, x, y, r) end
+  emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
+end
+
+-- The Jaw button: launch the Jaw, or (for a gorge creature) prime the next
+-- dash to gorge.
+local function useJaw(state)
+  if state.bombCharges < 1 then return end
+  if Creatures.get(state.creatureId).jaw == "gorge" then
+    if state.gorgeReady then return end
+    state.bombCharges = state.bombCharges - 1
+    state.gorgeReady = true
+    local x, y = playerCenter(state)
+    emit(state, "gorge", x, y)
+  elseif not state.jaw then
+    launchJaw(state, false)
+  end
+end
+
 -- ---------------------------------------------------------------------------
 -- One tick of combat
 -- ---------------------------------------------------------------------------
@@ -909,16 +1191,26 @@ local function stepWorld(state, dt, input)
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
-  if state.dashCooldown > 0 then state.dashCooldown = math.max(0, state.dashCooldown - dt) end
+  -- Dash charges regrow one at a time.
+  if state.dashCharges < stats.dashCharges then
+    state.dashCooldown = state.dashCooldown - dt
+    if state.dashCooldown <= 0 then
+      state.dashCharges = state.dashCharges + 1
+      state.dashCooldown = (state.dashCharges < stats.dashCharges) and stats.dashCooldown or 0
+    end
+  else
+    state.dashCooldown = 0
+  end
   if state.chainTimer > 0 then
     state.chainTimer = state.chainTimer - dt
     if state.chainTimer <= 0 then state.chain, state.chainTimer = 0, 0 end
   end
 
-  -- A Dash press waits up to DASH_BUFFER for the cooldown to finish.
+  -- A Dash press waits up to DASH_BUFFER for a charge (and for the current
+  -- dash to finish).
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
-    if state.dashCooldown <= 0 then
+    if state.dashCharges >= 1 and p.dashTimer <= 0 then
       state.dashBuffer = 0
       startDash(state, input)
     else
@@ -926,17 +1218,25 @@ local function stepWorld(state, dt, input)
     end
   end
   movePlayer(state, dt, input)
-  if input.bomb and state.bombCharge >= 1 then detonateBomb(state, false) end
+  if input.bomb then useJaw(state) end
+  local creature = Creatures.get(state.creatureId)
+  if p.dashEnded then
+    p.dashEnded = false
+    if creature.dashBurst then
+      dashBurst(state, state.gorgeReady)
+      state.gorgeReady = false
+    end
+  end
 
-  -- Guns fire on their own.
-  if state.fireCooldown <= 0 then
+  -- Guns fire on their own (for a creature that has them).
+  if state.fireCooldown <= 0 and creature.weapon == "glob" then
     firePlayerVolley(state)
     state.fireCooldown = stats.fireCooldown
   end
   if state.weapon.sporeStorm then
     state.ringTimer = state.ringTimer - dt
     if state.ringTimer <= 0 then
-      fireSporeRing(state)
+      fireSporeRing(state, Upgrades.SPORE_RING_GLOBS)
       state.ringTimer = Upgrades.SPORE_RING_EVERY
     end
   end
@@ -954,6 +1254,8 @@ local function stepWorld(state, dt, input)
     end
   end
   directSwarm(state, dt)
+  dashBite(state)
+  updateJaw(state, dt)
 
   -- Advance and cull bullets.
   local bullets = state.bullets
@@ -1008,6 +1310,7 @@ local function stepWorld(state, dt, input)
     end
     if not remaining then
       for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
+      state.jaw = nil
       state.mode = "waveclear"
       state.waveTimer = WAVE_DELAY
       state.run.wavesCleared = state.wave
@@ -1040,27 +1343,50 @@ local function stepWorld(state, dt, input)
 end
 
 -- ---------------------------------------------------------------------------
--- Run loop: upgrades, draft, next wave
+-- Run loop: growth, draft, trophies, next wave
 -- ---------------------------------------------------------------------------
 -- What the run summary reports.
 local function newRun()
-  return { kills = 0, time = 0, bestChain = 0, scrapEarned = 0, wavesCleared = 0,
-           picks = {}, result = nil }
+  return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
+           picks = {}, trophies = {}, result = nil }
 end
 
--- Rebuild stats and the shot pattern from the upgrade stacks.
+-- Rebuild stats and the shot pattern from the mutation stacks and trophies.
+-- New chitin layers (Chitinous Layer, Molt Husk) and dash charges (Second
+-- Stomach) arrive filled.
 local function applyUpgrades(state)
-  state.modifiers = Upgrades.modifiers(state.upgrades)
-  state.stats = Stats.derive(Stats.BASE, state.modifiers)
-  state.weapon = Upgrades.weapon(state.upgrades)
+  local before = state.stats
+  local mods = {}
+  for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
+  for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
+  for _, m in ipairs(Items.modifiers(state.items)) do mods[#mods + 1] = m end
+  state.modifiers = mods
+  state.stats = Stats.derive(Stats.BASE, mods)
+  state.weapon = Upgrades.weapon(state.upgrades, state.items)
+  local s = state.stats
+  s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
+  if before and s.shieldMax > before.shieldMax then
+    state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)
+  end
+  if before and state.dashCharges then
+    if s.dashCharges > before.dashCharges then
+      state.dashCharges = state.dashCharges + s.dashCharges - before.dashCharges
+    end
+    state.dashCharges = math.min(state.dashCharges, s.dashCharges)
+  end
 end
 
-local function openDraft(state)
+local function offersFor(state, kind, avoid)
+  local provides = Creatures.get(state.creatureId).provides
+  if kind == "trophy" then
+    return Items.offer(state.draftRng, state.items, state.upgrades, DRAFT_CARDS, avoid, provides)
+  end
+  return Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS, avoid, provides)
+end
+
+local function openDraft(state, kind)
   state.mode = "draft"
-  state.draft = {
-    offers = Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS),
-    rerolls = 0,
-  }
+  state.draft = { kind = kind, offers = offersFor(state, kind) }
 end
 
 local function beginNextWave(state)
@@ -1069,9 +1395,23 @@ local function beginNextWave(state)
   state.wave = state.wave + 1
   state.bullets = {}
   state.dashBuffer = 0
+  p.dashEnded = false
   p.invulnerable = math.max(p.invulnerable, 0.6)
   spawnWave(state)
   state.mode = "playing"
+end
+
+-- After a wave (or a pick): spend the next banked level, then the trophy if
+-- one is due, then start the next wave.
+local function continuePicks(state)
+  if state.levelsBanked > 0 then
+    openDraft(state, "mutation")
+  elseif state.trophyDue then
+    state.trophyDue = false
+    openDraft(state, "trophy")
+  else
+    beginNextWave(state)
+  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1091,21 +1431,32 @@ function Game.new(opts)
     rng = RNG.new(seed),       -- the current run's stream; replaced by start()
     draftRng = RNG.new(seed),  -- draft cards only, so rerolls never change the swarm
     runSeed = seed,
-    upgrades = {},             -- [id] = stacks taken this run
-    modifiers = {},            -- derived from upgrades, applied through Stats.derive
+    creatureId = Creatures.DEFS[opts.creature] and opts.creature or Creatures.DEFAULT,
+    gorgeReady = false,        -- a gorge creature's next dash bursts big
+    upgrades = {},             -- [id] = mutation stacks taken this run
+    items = {},                -- [id] = true for each trophy held
+    modifiers = {},            -- derived from both, applied through Stats.derive
     stats = stats,
-    weapon = Upgrades.weapon({}),
+    weapon = Upgrades.weapon({}, {}),
     run = newRun(),
-    draft = nil,               -- { offers = {ids}, rerolls = n } while drafting
-    shieldBuys = 0,            -- shield layers bought this run (raises the price)
-    scrapCarry = 0,            -- fractional scrap owed by scrapMult
+    draft = nil,               -- { kind = "mutation"|"trophy", offers = {ids} } while drafting
+    rerolls = REROLLS_PER_RUN, -- reroll charges left this run
+    meat = 0,                  -- meat eaten this run
+    meatCarry = 0,             -- fractional meat owed by meatMult
+    xp = 0,                    -- meat toward the next level
+    level = 1,
+    levelsBanked = 0,          -- levels gained this wave, spent at its end
+    trophyDue = false,         -- a trophy pick follows this wave's levels
+    sporeKills = 0,            -- kills toward the next Spore Pod burst
     ringTimer = Upgrades.SPORE_RING_EVERY,
-    shields = stats.shieldMax,
-    bombCharge = 0,            -- 0..1; the Bomb is ready at 1
-    dashCooldown = 0,
+    shields = stats.shieldMax, -- chitin layers
+    bombCharge = 0,            -- 0..1 progress toward the next Jaw charge
+    bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
+    jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
+    dashCharges = stats.dashCharges,
+    dashCooldown = 0,          -- seconds until the next dash charge regrows
     dashBuffer = 0,            -- seconds a buffered Dash press stays valid
     rescueTimer = 0,
-    scrap = 0,
     chain = 0, chainTimer = 0, -- kill chain (see CHAIN_TIERS)
     player = { w = PLAYER_W, h = PLAYER_H },
     aliens = {},
@@ -1129,21 +1480,24 @@ function Game:start(seed)
   state.runSeed = seed or state.seedRng:random(1, 2147483646)
   state.rng = RNG.new(state.runSeed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
-  state.upgrades = {}
+  state.upgrades, state.items = {}, {}
+  state.stats = nil
   applyUpgrades(state)
   state.run = newRun()
   state.draft = nil
-  state.shieldBuys = 0
-  state.scrapCarry = 0
+  state.rerolls = REROLLS_PER_RUN
+  state.meat, state.meatCarry, state.xp = 0, 0, 0
+  state.level, state.levelsBanked, state.trophyDue = 1, 0, false
+  state.sporeKills = 0
   state.ringTimer = Upgrades.SPORE_RING_EVERY
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax
-  state.bombCharge = 0
+  state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
+  state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
   state.rescueTimer = 0
-  state.scrap = 0
   state.chain, state.chainTimer = 0, 0
   state.wave = 1
   state.waveTimer = 0
@@ -1156,69 +1510,65 @@ function Game:start(seed)
   for i = #events, 1, -1 do events[i] = nil end
 end
 
+-- Choose the creature for the next run (only between runs).
+function Game:setCreature(id)
+  local mode = self.mode
+  if not Creatures.DEFS[id] or not (mode == "title" or mode == "gameover" or mode == "victory") then
+    return false
+  end
+  self.creatureId = id
+  return true
+end
+
 -- The kill-chain multiplier right now (for the HUD).
 function Game:comboMultiplier()
   return chainMultiplier(self.chain)
 end
 
--- Draft prices right now.
-function Game:rerollCost()
-  return REROLL_BASE + REROLL_STEP * ((self.draft and self.draft.rerolls) or 0)
-end
-
-function Game:shieldCost()
-  return SHIELD_BASE + SHIELD_STEP * self.shieldBuys
-end
-
--- Take card i: add a stack, rebuild stats, then start the next wave. A new
--- shield layer from Hull Plating arrives filled. Returns true, the id and
--- its new stack count, or false when there is no such card.
+-- Take card i. A mutation card adds a stack and spends one banked level; a
+-- trophy card claims the trophy. Stats are rebuilt, then the next pick or
+-- the next wave follows. Returns true, the id and (for a mutation) its new
+-- stack count; false when there is no such card.
 function Game:draftPick(i)
   local state = self
   if state.mode ~= "draft" then return false end
-  local id = state.draft.offers[i]
+  local d = state.draft
+  local id = d.offers[i]
   if not id then return false end
-  local before = state.stats.shieldMax
-  state.upgrades[id] = (state.upgrades[id] or 0) + 1
-  state.run.picks[#state.run.picks + 1] = id
+  local n
+  if d.kind == "trophy" then
+    state.items[id] = true
+    state.run.trophies[#state.run.trophies + 1] = id
+  else
+    state.upgrades[id] = (state.upgrades[id] or 0) + 1
+    state.levelsBanked = math.max(0, state.levelsBanked - 1)
+    state.run.picks[#state.run.picks + 1] = id
+    n = state.upgrades[id]
+  end
   applyUpgrades(state)
-  local gained = state.stats.shieldMax - before
-  if gained > 0 then state.shields = math.min(state.stats.shieldMax, state.shields + gained) end
-  beginNextWave(state)
-  return true, id, state.upgrades[id]
+  continuePicks(state)
+  return true, id, n
 end
 
--- Pay scrap for three new cards (different ones while enough remain).
+-- Spend a reroll charge for three new cards (different ones while enough
+-- remain).
 function Game:draftReroll()
   local state = self
-  if state.mode ~= "draft" then return false end
-  local cost = state:rerollCost()
-  if state.scrap < cost then return false end
-  state.scrap = state.scrap - cost
+  if state.mode ~= "draft" or state.rerolls <= 0 then return false end
+  state.rerolls = state.rerolls - 1
   local d = state.draft
-  d.rerolls = d.rerolls + 1
-  d.offers = Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS, d.offers)
+  d.offers = offersFor(state, d.kind, d.offers)
   return true
 end
 
--- Pay scrap to restore one shield layer (never above the maximum).
-function Game:draftBuyShield()
-  local state = self
-  if state.mode ~= "draft" or state.shields >= state.stats.shieldMax then return false end
-  local cost = state:shieldCost()
-  if state.scrap < cost then return false end
-  state.scrap = state.scrap - cost
-  state.shieldBuys = state.shieldBuys + 1
-  state.shields = state.shields + 1
-  return true
-end
-
--- Take scrap instead of a card and start the next wave.
+-- Pass on this pick (a mutation pick still spends its level).
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
-  state.scrap = state.scrap + SKIP_SCRAP
-  beginNextWave(state)
+  if state.draft.kind ~= "trophy" then
+    state.levelsBanked = math.max(0, state.levelsBanked - 1)
+  end
+  continuePicks(state)
   return true
 end
 
@@ -1265,7 +1615,7 @@ function Game:update(dt, input)
   input = input or {}
 
   if mode == "waveclear" then
-    -- The ship can still fly and collect sinking scrap between waves.
+    -- The creature can still swim and eat sinking meat between waves.
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
@@ -1278,7 +1628,8 @@ function Game:update(dt, input)
         state.run.result = "won"
         emit(state, "victory", Game.WIDTH / 2, Game.HEIGHT / 2)
       else
-        openDraft(state)
+        state.trophyDue = (state.wave % TROPHY_EVERY == 0)
+        continuePicks(state)
       end
     end
     return
@@ -1289,7 +1640,13 @@ function Game:update(dt, input)
     if input.bomb then
       state.mode = "playing"
       state.rescueTimer = 0
-      detonateBomb(state, true)
+      if Creatures.get(state.creatureId).jaw == "gorge" then
+        state.bombCharges = state.bombCharges - 1
+        state.player.invulnerable = math.max(state.player.invulnerable, RESCUE_INVULN)
+        dashBurst(state, true)
+      else
+        launchJaw(state, true)
+      end
       return
     end
     state.rescueTimer = state.rescueTimer - dt

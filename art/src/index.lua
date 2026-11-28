@@ -16,6 +16,8 @@ return {
     { name = "shot_pierce", tier = 1, group = "projectiles" },
     { name = "shot_spread", tier = 1, group = "projectiles" },
     { name = "shot_escort", tier = 1, group = "projectiles" },
+    { name = "inner_jaw", tier = 1, group = "projectiles" },
+    { name = "jaw_tether", tier = 1, group = "projectiles" },
     { name = "enemy_pellet", tier = 1, group = "projectiles" },
     { name = "sniper_bolt", tier = 1, group = "projectiles" },
     { name = "sniper_telegraph", tier = 1, group = "projectiles" },
@@ -32,6 +34,8 @@ return {
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
+    { name = "meat", tier = 1, group = "pickups" },
+    { name = "chitin_shard", tier = 1, group = "pickups" },
 
     { name = "icons_upgrades", tier = 1, group = "ui" },
     { name = "icons_keystones", tier = 1, group = "ui" },
