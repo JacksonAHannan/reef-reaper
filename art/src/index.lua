@@ -88,6 +88,8 @@ return {
     { name = "boss_tidemother", tier = 2, group = "bosses" },
 
     { name = "lancer", tier = 2, group = "ships" },
+    { name = "moray", tier = 2, group = "ships" },
+    { name = "anglerfish", tier = 2, group = "ships" },
     { name = "hornet", tier = 2, group = "ships" },
     { name = "bulwark", tier = 2, group = "ships" },
 

@@ -214,6 +214,8 @@ wings, engines, cockpits or hull plating.
 |---|---|---|---|---|---|
 | `interceptor` | Spitfin | larval predatory fish: a gaping ring of needle teeth around a mint_light acid glow, six violet eyes, paddle pectorals and gill frills, a long finfold tail | 21x27 | 10,9 | 8,5 5x8 |
 | `lancer` | Harpoon Eel | dark eel behind a barbed bone harpoon grown from the skull; three eyes, jaw needles, glowing organs down a ribbon-finned body | 19x34 | 9,15 | 7,11 5x8 |
+| `moray` | Moray | dark moray, mouth agape: a gape ringed with needle fangs, a needle-lined throat and, deep inside, the pharyngeal jaw (a second tooth row over a glowing gullet) that shoots up into the mouth on the dash; two small violet eyes and a smaller pair; mottled flesh (violet_dark and mint_mid blotches) with the dorsal fin as a ridge down its length into a tail fin | 19x36 | 9,15 | 7,11 5x8 |
+| `anglerfish` | Anglerfish | squat, round deep-sea anglerfish: a huge dark gape with long needle fangs (haze roots, ivory tips) slanting in from both jaws and a jutting lower jaw; the esca stalk rises from the snout to a small mint tip (the code draws the orbiting lure orbs and filaments, never the sprite); tiny violet eyes, warty violet_dark skin, stubby pectorals, a short fan tail | 21x27 | 10,12 | 8,8 5x8 |
 | `hornet` | Glass Medusa | predatory jellyfish, bell first: a gut glowing through the bell, a rim of violet eyes and ivory stinging hooks, beaded stinging tentacles | 21x26 | 10,5 | 8,2 5x8 |
 | `bulwark` | Deepshell | giant isopod: four violet eyes, needle mouthparts, dark chitin tergites with glowing joints, four pairs of hooked legs, a forked tail fan | 19x27 | 9,10 | 7,5 5x8 |
 | `escort_drone` | Lumen Remora | small symbiote fish with a glowing spitter (unchanged) | 9x9 | 4,4 | 2,2 5x5 |
@@ -264,6 +266,15 @@ Idle positions:
 | tail | 11,15 (mid-tail) | 9,25 | 10,10 (tentacle root) | 9,17 (tail fan) |
 
 (Idle frame 1; the tail moves with the wave in the other frames.)
+
+Moray (idle frame 1): maw 9,3 (the gape), crest 9,10, core 9,15,
+spine 7,12 / 11,12, gill 5,11 / 13,11, fin 7,21 / 13,21 (the body's
+flanks), tail 8,28. Its spec is `specs/creature_moray.lua`.
+
+Anglerfish (idle frame 1): maw 10,3 (the snout, at the stalk's root),
+crest 10,11 (behind the gape), core 10,12, spine 7,14 / 13,14, gill
+4,12 / 16,12, fin 3,13 / 17,13 (the pectorals), tail 9,20. Its spec is
+`specs/creature_anglerfish.lua`.
 
 ### Mutations (`mut_<upgrade>`)
 
