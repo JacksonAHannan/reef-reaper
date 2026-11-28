@@ -17,10 +17,12 @@
 --   startJaw          Jaw charges held at the start of a run
 --   sting             globs sting (game.lua stingFish): { venom = s, para =
 --                     chance, frenzyAt = stings }
+--   absorbs           dashing through enemy shots, or biting, stores shell
+--                     charges; each turns the next volley into a shell
 
 local Creatures = {}
 
-Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa" }
+Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell" }
 Creatures.DEFAULT = "spitfin"
 
 Creatures.DEFS = {
@@ -62,6 +64,16 @@ Creatures.DEFS = {
         provides = { glob = true, venom = true },
         sting = { venom = 3, para = 0.2, frenzyAt = 3 },
         mods = { { stat = "damage", mul = 0.6 } },
+    },
+    -- The user's design: dash into enemy shots or fish to charge an especially
+    -- powerful basic attack. The plain spit is slow.
+    deepshell = {
+        name = "Deepshell", art = "bulwark",
+        blurb = "Dash through enemy shots or bite fish to store up to three charges. Each turns the next spit into a huge piercing shell.",
+        weapon = "glob", jaw = "launch", jawNote = "kills grow charges", spitNote = "dash in to load shells",
+        provides = { glob = true, shell = true },
+        absorbs = true,
+        mods = { { stat = "fireCooldown", mul = 1.6 } },
     },
 }
 

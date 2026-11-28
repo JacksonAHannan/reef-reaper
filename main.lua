@@ -279,6 +279,15 @@ local function handleEvent(e)
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
+    elseif kind == "absorb" then
+        -- The Deepshell swallows a shot (or a bitten fish) and loads a shell.
+        Effects.spawn(x, y, 8, AMBER, 120, 2, -30)
+        Sound.play("pickup", 1.2 + 0.15 * (e.charges or 1))
+    elseif kind == "shell" then
+        Sound.play("bomb", 1.5)
+        Effects.spawn(x, y, 14, AMBER, 200, 3, 40)
+        shake(0.12)
+        rumble(0.4, 0.6, 0.1)
     elseif kind == "frenzybite" then
         -- A frenzied fish tears into its neighbour.
         Effects.gore(x, y, 0.7)
@@ -912,6 +921,25 @@ function fx.updateDashBar(dt)
     if have > fx.lastDashCharges then fx.dashBarPop = 1 end
     fx.lastDashCharges = have
     fx.dashBarPop = math.max(0, fx.dashBarPop - dt * 4)
+end
+
+-- The Deepshell's stored shells: three amber pips over its head, just above
+-- the dash bar (filled when loaded).
+function fx.drawShellPips(state)
+    local p = state.player
+    if not (state.absorbs and p and p.w) then return end
+    local S = Sprites.SCALE
+    local above = (fx.rig and fx.rig.headDist) or p.h / 2
+    local y = math.floor(p.y + p.h / 2 - above - 8 * S + 0.5)
+    local x0 = math.floor(p.x + p.w / 2 - (3 * 2 * S + 2 * S) / 2 + 0.5)
+    for i = 1, Game.SHELL_MAX do
+        local x = x0 + (i - 1) * 3 * S
+        local loaded = i <= (state.shellCharges or 0)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5)
+        love.graphics.rectangle("fill", x - 1, y - 1, 2 * S + 2, 2 * S + 2)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], loaded and 1 or 0.25)
+        love.graphics.rectangle("fill", x, y, 2 * S, 2 * S)
+    end
 end
 
 function fx.drawDashBar(state)
@@ -1806,9 +1834,17 @@ local function drawBullets(state)
             elseif b.owner == "alien" then
                 sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
             else
-                local art = GLOB_ART[b.look or "basic"]
-                if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
-                sprites:draw(art, "fly", 1, cx, cy)
+                if b.shell and sprites:has("shot_heavy", "fly") then
+                    -- The Deepshell's shell: the heavy glob, huge, in its own glow.
+                    love.graphics.setBlendMode("add")
+                    sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4, 0.3)
+                    love.graphics.setBlendMode("alpha")
+                    sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
+                else
+                    local art = GLOB_ART[b.look or "basic"]
+                    if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
+                    sprites:draw(art, "fly", 1, cx, cy)
+                end
             end
         else
             local col = (b.owner == "alien") and CORAL or IVORY
@@ -2804,6 +2840,7 @@ local function drawWorld(state)
         drawGhosts(state)
         drawPlayer(state)
         fx.drawDashBar(state)
+        fx.drawShellPips(state)
     end
     Effects.drawSprites()
     Effects.draw()

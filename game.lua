@@ -69,7 +69,8 @@ local ZONE_TOP = 400
 local ZONE_BOTTOM = 656
 
 -- Player glob hitboxes by look: the shot_* art hitboxes at 3x.
-local GLOB_SIZE = { basic = { 9, 18 }, heavy = { 15, 21 }, pierce = { 9, 24 }, spread = { 9, 9 } }
+local GLOB_SIZE = { basic = { 9, 18 }, heavy = { 15, 21 }, pierce = { 9, 24 }, spread = { 9, 9 },
+                    shell = { 24, 36 } }
 local RING_SPEED = 0.75                          -- Spore Storm rings, share of bulletSpeed
 local PELLET_W, PELLET_H = 9, 9                  -- enemy_pellet hitbox at 3x
 local PELLET_SPEED = 300
@@ -185,6 +186,12 @@ local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult,
 local VENOM_TIME, VENOM_DPS = 3, 1
 local PARA_TIME, PARA_MEAT = 1.5, 1.5
 local FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE = 4, 0.5, 110, 1
+
+-- The Deepshell (the user's design): dashing through enemy shots swallows
+-- them, and each swallowed shot or dash bite stores a charge (up to
+-- SHELL_MAX). A stored charge turns the next volley into one shell: a huge
+-- glob that pierces everything and hits SHELL_DAMAGE times as hard.
+local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
 local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
@@ -209,6 +216,7 @@ Game.FORM_HP = FORM_HP
 Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VENOM_DPS, PARA_TIME, PARA_MEAT
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
+Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -499,6 +507,29 @@ local function firePlayerVolley(state)
     end
   end
   emit(state, "shoot", cx, p.y, { owner = "player" })
+end
+
+-- The Deepshell stores a charge (capped at SHELL_MAX).
+local function addShell(state, x, y)
+  if (state.shellCharges or 0) >= SHELL_MAX then return end
+  state.shellCharges = (state.shellCharges or 0) + 1
+  emit(state, "absorb", x, y, { charges = state.shellCharges })
+end
+
+-- One shell from the maw: huge, piercing everything, SHELL_DAMAGE x damage.
+local function fireShell(state)
+  local p = state.player
+  local cx = p.x + p.w / 2
+  local size = GLOB_SIZE.shell
+  state.shellCharges = state.shellCharges - 1
+  state.bullets[#state.bullets + 1] = {
+    x = cx - size[1] / 2, y = p.y - size[2], w = size[1], h = size[2],
+    owner = "player", look = "shell", shell = true,
+    vx = 0, vy = -state.stats.bulletSpeed * SHELL_SPEED,
+    damage = state.stats.damage * SHELL_DAMAGE,
+    pierce = math.huge, hits = {},
+  }
+  emit(state, "shell", cx, p.y, { charges = state.shellCharges })
 end
 
 -- A ring of n globs bursting out of the creature in every direction (Spore
@@ -1450,6 +1481,7 @@ local function dashBite(state)
       if aliens[i] == v then
         killAlien(state, i, true)
         emit(state, "bite", v.cx, v.cy, { type = v.type })
+        if state.absorbs then addShell(state, v.cx, v.cy) end
         if state.items.barbed_tongue then sprayBarbs(state, v.cx, v.cy) end
         break
       end
@@ -1615,7 +1647,11 @@ local function stepWorld(state, dt, input)
 
   -- Guns fire on their own (for a creature that has them).
   if state.fireCooldown <= 0 and creature.weapon == "glob" then
-    firePlayerVolley(state)
+    if (state.shellCharges or 0) > 0 then
+      fireShell(state)                              -- a stored charge: one shell instead
+    else
+      firePlayerVolley(state)
+    end
     state.fireCooldown = stats.fireCooldown
   end
   if state.weapon.sporeStorm then
@@ -1722,6 +1758,19 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  -- The Deepshell swallows the enemy shots it dashes through.
+  if state.absorbs and p.dashTimer > 0 then
+    local box = { x = p.x - BITE_MARGIN, y = p.y - BITE_MARGIN,
+                  w = p.w + 2 * BITE_MARGIN, h = p.h + 2 * BITE_MARGIN }
+    for i = #bullets, 1, -1 do
+      local b = bullets[i]
+      if b.owner == "alien" and overlaps(b, box) then
+        table.remove(bullets, i)
+        addShell(state, b.x + b.w / 2, b.y + b.h / 2)
+      end
+    end
+  end
+
   if p.invulnerable > 0 or p.dashSafe > 0 then return end
 
   -- Ramming: an enemy touching the ship dies and costs a shield.
@@ -1759,6 +1808,7 @@ end
 local function applyUpgrades(state)
   local before = state.stats
   state.sting = Creatures.get(state.creatureId).sting    -- nil unless the creature stings
+  state.absorbs = Creatures.get(state.creatureId).absorbs
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
@@ -1899,6 +1949,7 @@ function Game:start(seed)
   state.shields = state.stats.shieldMax
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
   state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
+  state.shellCharges = 0
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
