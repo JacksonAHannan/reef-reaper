@@ -895,6 +895,7 @@ fx.RIGS = {
     hornet      = { joints = 6, bend = 0.5, kind = "fish" },    -- Glass Medusa
     bulwark     = { joints = 5, bend = 0.45, kind = "fish" },   -- Deepshell
     lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- Harpoon Eel
+    moray       = { joints = 10, bend = 0.4, kind = "eel" },    -- Moray (until its art: lancer)
 }
 fx.UP = -math.pi / 2
 fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
@@ -1510,8 +1511,11 @@ end
 
 -- The sprite entity of the run's creature (the Spitfin's if its art is missing).
 playerArt = function(state)
-    local art = Creatures.get(state and state.creatureId).art
-    if sprites and sprites:has(art, "idle") then return art end
+    local c = Creatures.get(state and state.creatureId)
+    if sprites then
+        if sprites:has(c.art, "idle") then return c.art end
+        if c.fallbackArt and sprites:has(c.fallbackArt, "idle") then return c.fallbackArt end
+    end
     return "interceptor"
 end
 
@@ -2042,8 +2046,8 @@ local function drawTitle(state)
     local rows = {
         { "MOVE", p.move },
         { "DASH", p.dash, (c.weapon == "none") and "bite through fish" or nil },
-        { gorge and "GORGE" or "JAW", p.bomb, gorge and "primes a huge dash burst" or "kills grow charges, up to 3" },
-        { (c.weapon == "glob") and "GUNS" or "NO GUNS", (c.weapon == "glob") and "FIRE AUTOMATICALLY" or "EVERY DASH ENDS IN A BURST" },
+        { gorge and "GORGE" or "JAW", p.bomb, c.jawNote },
+        { (c.weapon == "glob") and "SPIT" or "NO SPIT", (c.weapon == "glob") and "AUTOMATIC" or "EVERY DASH ENDS IN A BURST", c.spitNote },
     }
     local splitX = x + 200
     local valueX, valueW = splitX + 22, x + w - 48 - (splitX + 22)

@@ -39,13 +39,13 @@ Upgrades.DEFS = {
     rapid_fire = {
         name = "Frenzied Glands", rarity = "common",
         text = same("Spit 15% faster."),
-        alt = { harpoon_eel = same("Dash regrows 12% sooner.") },
+        alt = { harpoon_eel = same("Dash regrows 12% sooner."), moray = same("The Jaw regrows 12% sooner.") },
     },
     heavy_rounds = {
         name = "Bone Spit", rarity = "common",
         text = { "+0.4 damage per glob.", "+0.4 damage per glob.", "+0.4 damage per glob. Globs swell.",
                  "+0.4 damage per glob.", "+0.4 damage per glob." },
-        alt = { harpoon_eel = same("Dash bursts hit 0.8 harder.") },
+        alt = { harpoon_eel = same("Dash bursts hit 0.8 harder."), moray = same("The Jaw bites 10% wider.") },
     },
     velocity = {
         name = "Jet Gills", rarity = "common",
@@ -126,16 +126,26 @@ function Upgrades.modifiers(stacks, creature)
     local function add(stat, v) mods[#mods + 1] = { stat = stat, add = v } end
     local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
     local eel = (creature == "harpoon_eel")
+    local moray = (creature == "moray")
 
     local n = count(stacks, "rapid_fire")
     if n > 0 then
-        if eel then mul("dashCooldown", 0.88 ^ n) else mul("fireCooldown", 0.87 ^ n) end
+        if eel then
+            mul("dashCooldown", 0.88 ^ n)
+        elseif moray then
+            mul("bombKills", 0.88 ^ n)
+        else
+            mul("fireCooldown", 0.87 ^ n)
+        end
     end
     -- Spore Sacs and Twin Maws speed up the spitting on their even stacks.
     local faster = math.floor(count(stacks, "spread") / 2) + math.floor(count(stacks, "twin_cannons") / 2)
     if faster > 0 then mul("fireCooldown", (1 / 1.1) ^ faster) end
 
-    n = count(stacks, "heavy_rounds");  if n > 0 then add("damage", 0.4 * n) end
+    n = count(stacks, "heavy_rounds")
+    if n > 0 then
+        if moray then mul("jawRadius", 1.1 ^ n) else add("damage", 0.4 * n) end
+    end
     n = count(stacks, "velocity")
     if n > 0 then
         if eel then mul("burstRadius", 1.15 ^ n) else mul("bulletSpeed", 1.15 ^ n) end

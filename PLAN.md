@@ -421,7 +421,13 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - Remaps: Frenzied Glands regrows dashes 12% sooner per stack; Bone Spit adds 0.8 burst damage; Jet Gills widens bursts 15%. Uses the existing `lancer` art.
   - Tests: 128.
   - Thin spots: only 8 mutations apply to it until dash-focused cards arrive (synergy list: razor_fins, puffer_gland, barracuda_fang, heart_of_the_eaten). Its mutation art rides the lancer sockets.
-- [ ] Then the Moray; then status effects (Medusa, VENOM); then the Deepshell and the Anglerfish.
+- [x] Step 3: the Moray (2026-11-28). The Jaw is its main weapon.
+  - **Jaw:** regrows from 12 kills instead of 30 (`bombKills` x0.4), 3 charges, a 25% wider bite.
+  - **Spit:** thin and weak (half damage, 30% slower).
+  - **Remaps:** Frenzied Glands regrows the Jaw 12% sooner per stack; Bone Spit widens the bite 10%.
+  - **Art:** draws the Eel's `lancer` art (`fallbackArt`, 10-joint eel spine) until its own `moray` art exists (queued after the adult and elder jellies).
+  - Title notes come from each creature's `jawNote` and `spitNote`. Tests: 160.
+- [ ] Then status effects (Medusa, VENOM); then the Deepshell and the Anglerfish.
 - [x] Schools (2026-11-28, user feedback "the Eel feels weak... enemies go one at a time"):
   - Dives launch a leader plus its nearest row-mates, 0.12 s apart, all flying the leader's path in a line. Each swims back to its slot, so the formation keeps reforming.
   - School size by wave: 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8. No cap on schools at once. Tests: 130.

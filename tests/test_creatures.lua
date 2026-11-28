@@ -36,12 +36,16 @@ return {
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.DEFS[id]
             t.ok(c and type(c.name) == "string" and type(c.blurb) == "string", id)
-            t.ok(manifest[c.art] and manifest[c.art].anims.idle, id .. " art " .. tostring(c.art))
+            -- Its own art, or a named stand-in until that art exists.
+            local art = manifest[c.art] and c.art or c.fallbackArt
+            t.ok(art and manifest[art] and manifest[art].anims.idle, id .. " art " .. tostring(c.art))
             t.ok(c.weapon == "glob" or c.weapon == "none", id .. " weapon")
             t.ok(c.jaw == "launch" or c.jaw == "gorge", id .. " jaw")
         end
         t.eq(Creatures.cycle("spitfin", 1), "harpoon_eel")
-        t.eq(Creatures.cycle("spitfin", -1), "harpoon_eel")
+        t.eq(Creatures.cycle("harpoon_eel", 1), "moray")
+        t.eq(Creatures.cycle("moray", 1), "spitfin", "wraps round")
+        t.eq(Creatures.cycle("spitfin", -1), "moray")
     end,
 
     ["the creature is chosen between runs only"] = function(t)
@@ -151,5 +155,43 @@ return {
         H.give(g, "rapid_fire", 5)
         H.give(g, "thrusters", 5)
         t.near(g.stats.dashCooldown, Game.DASH_COOLDOWN_FLOOR, 1e-12)
+    end,
+
+    -- The Moray: the Jaw is its main weapon.
+    ["the moray spits thin and weak, and its Jaw regrows fast and bites wide"] = function(t)
+        local g = Game.new({ seed = 3 })
+        g:setCreature("moray")
+        g:keypressed("return")
+        local B = Stats.BASE
+        t.near(g.stats.damage, B.damage * 0.5, 1e-12, "half-strength spit")
+        t.near(g.stats.fireCooldown, B.fireCooldown * 1.3, 1e-12, "spitting 30% slower")
+        t.near(g.stats.bombKills, B.bombKills * 0.4, 1e-12, "a Jaw charge from 12 kills, not 30")
+        t.near(g.stats.jawRadius, B.jawRadius * 1.25, 1e-12, "a 25% wider bite")
+        t.eq(Creatures.get("moray").jaw, "launch")
+        t.ok(Creatures.get("moray").provides.glob, "its spit takes the glob cards")
+    end,
+
+    ["a moray grows a Jaw charge from 12 kills"] = function(t)
+        local g = quiet(Game.new({ seed = 3 }))
+        g:setCreature("moray")
+        g:keypressed("return")
+        quiet(g)
+        g.bombCharges, g.bombCharge = 0, 0
+        for _ = 1, 12 do
+            drone(g, 480, 200, 0.01)
+            g.bullets = { { x = 476, y = 190, w = 9, h = 18, owner = "player", vx = 0, vy = 0, damage = 1, pierce = 0 } }
+            g:update(DT, {})
+        end
+        t.eq(g.bombCharges, 1, "12 kills grow one charge")
+    end,
+
+    ["shared cards feed the moray's Jaw instead"] = function(t)
+        local spit = Upgrades.modifiers({ rapid_fire = 2, heavy_rounds = 1 }, "moray")
+        local derived = Stats.derive(Stats.BASE, spit)
+        t.near(derived.bombKills, Stats.BASE.bombKills * 0.88 ^ 2, 1e-12, "Frenzied Glands regrow the Jaw sooner")
+        t.near(derived.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "not the spit")
+        t.near(derived.jawRadius, Stats.BASE.jawRadius * 1.1, 1e-12, "Bone Spit widens the bite")
+        t.near(derived.damage, Stats.BASE.damage, 1e-12, "not the spit's damage")
+        t.ok(Upgrades.nextText({}, "rapid_fire", "moray"):find("Jaw"), "and the cards say so")
     end,
 }
