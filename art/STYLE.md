@@ -89,6 +89,7 @@ the rare colours carry meaning*):
 | diver | Beroe-like comb jelly (mouth first) | translucent thimble (glow_deep), red gut sac, dark mouth at the leading end | four comb rows faintly lit with a prism run scrolling down each; every row flares in full rainbow on the windup |
 | plated | Periphylla-like helmet jelly (armoured anchor) | tall pointed helmet of dark red plates over a deep red stomach, coronal groove, lappets, glow_dark rim | rim and lappets glow blue, a light climbs the canals; cracked: the cracks leak blue-white; broken: plates gone, magenta pours out of the holes |
 | sniper | Malacosteus-like dragonfish (loosejaw) | long black spindle rimmed in glow_dark, a loose jaw of bone rami with ivory fangs, violet eyes, a forked tail | the ember light organ on the hitbox centre (where the bolt spawns) builds through `charge` and flashes on `recoil`; blue postorbital lights; a photophore chase down the flanks |
+| mothership | siphonophore colony (elite) | a gas float at the head, four pairs of translucent swimming bells alternating down a stem, feeding polyps swollen with meat (the jackpot) | the float burns magenta (elite signal), the stem glows, a contraction wave runs down the bell pairs; drawn up-facing and turned to lie along its travel, float first |
 
 ## Theme
 

@@ -428,5 +428,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       centre. `idle` 5 frames (150/200/250/250/250), `charge` 4
       (260/220/160/120, as before), `recoil` 2 (60/180, as before), each
       with `_glow`. A chin barbel from (7,10), n 5, spacing 2, glow, width 1.
-- [ ] mothership (siphonophore or vampire squid, tall, hitbox rotated), then
-      meat_chunks for all five.
+- [x] mothership = siphonophore colony. 12x30 (was 24x10), pivot (6,14);
+      hitbox rotated to 3,3 6x22 (was 0,2 22x6), centred on the colony's
+      middle (6,14). `fly` 4 frames of 140 ms (was 3: 180/120/120) plus
+      `fly_glow`. 3 tentacles from the stem's end (glow, glow, magenta).
+- [ ] meat_chunks for all five as jelly pieces.
