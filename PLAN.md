@@ -319,6 +319,11 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
     - **Tentacles:** `meta.tentacles` roots become Verlet chains that trail and sway, drawn as glowing pixel lines in the ramp colour.
     - **Drawing order:** three passes (tentacles, bodies, glow), so draws still batch.
     - Verified under strict globals with stand-in data on the old drone; old art draws exactly as before.
+    - **Cost, measured (wave-12 benchmark with ~127 jellies):**
+      - The first version made per-segment `love.graphics.line` calls, 27% of the frame, and swarm draw went from 0.60 to 1.75 ms.
+      - Now every tentacle segment is written into one vertex buffer through LuaJIT FFI float and int32 views and drawn in one call. Indexed writes only: pointer arithmetic and struct references allocated 45 KB per frame in the first try.
+      - Poses are cached per drawn frame.
+      - Result: swarm draw 1.16 ms, garbage 2.1 KB per frame, frame about 1.9 ms, roughly 11% of the budget. A full buffer upload costs 0.1 ms; data views were slower (0.5 ms), and the count argument is ignored.
   - [x] `fx.RAMPS` and the menu backdrops use the final palette (e814882): draft glow-blue and violet with magenta veins; pause cyan; death ember; victory cyan on teal.
   - [x] Art 7a: the glow palette (15 colours, prism from existing ones).
 - [ ] **main.lua is at 194 of Lua's 200 top-level locals.** Before the next big presentation feature, split it into modules (for example hud.lua, menus.lua, fx.lua). New helpers go in the `fx` or `ui` tables until then; the compile test catches an overflow.

@@ -1461,6 +1461,21 @@ end
 -- (meta.faces = "up", the bioluminescent redesign) turn to their heading in
 -- flight and pulse instead of bobbing; older art keeps its heading frames.
 function fx.enemyPose(a, t)
+    -- Each pass (tentacles, shadow, body, flash, glow) asks; work it out once
+    -- per drawn frame and keep it on the swimmer's state.
+    local st = fx.swim[a]
+    if st and st.poseFrame == fx.frameNo then
+        return st.pN, st.pA, st.pF, st.pX, st.pY, st.pFl, st.pR, st.pW
+    end
+    local n, an, f, x, y, fl, r, w = fx.poseOf(a, t)
+    if st then
+        st.poseFrame = fx.frameNo
+        st.pN, st.pA, st.pF, st.pX, st.pY, st.pFl, st.pR, st.pW = n, an, f, x, y, fl, r, w
+    end
+    return n, an, f, x, y, fl, r, w
+end
+
+function fx.poseOf(a, t)
     local s = a.state
     if s == "queued" then return nil end
     if s == "warping" then
@@ -1583,21 +1598,90 @@ function fx.updateTentacles(a, t, dt)
     return tents, defs
 end
 
+-- All tentacles are drawn in one call: every segment's quad is written
+-- straight into one vertex buffer through LuaJIT's FFI (plain memory writes the
+-- JIT compiles), then uploaded once. Per-segment love.graphics calls were
+-- most of a wave-12 frame: ~6000 C calls that LuaJIT cannot compile.
+fx.TENT_MAX = 8000                       -- segments per frame (48000 vertices)
+fx.tentColors = setmetatable({}, { __mode = "k" })   -- [tentacle def] = packed colour per segment
+
+-- Vertex layout: float x, float y, then r, g, b, a bytes (12 bytes), viewed as
+-- floats and int32s. Indexing a cdata pointer by number never allocates;
+-- pointer arithmetic and struct references do (45 KB of garbage per frame
+-- in the first try). The views live in this block so they stay upvalues.
+do
+    local ffi, bit = require("ffi"), require("bit")
+    local F, I
+    function fx.tentBegin()
+        if not F then
+            local count = fx.TENT_MAX * 6
+            fx.tentData = love.data.newByteData(count * 12)
+            local ptr = fx.tentData:getFFIPointer()
+            F, I = ffi.cast("float*", ptr), ffi.cast("int32_t*", ptr)
+            fx.tentMesh = love.graphics.newMesh({ { "VertexPosition", "float", 2 }, { "VertexColor", "byte", 4 } },
+                count, "triangles", "stream")
+        end
+        fx.tentUsed = 0
+    end
+
+    -- A colour (0..1 channels) as the packed bytes of one vertex.
+    function fx.packColor(r, g, b, a)
+        return bit.bor(math.floor(r * 255 + 0.5), bit.lshift(math.floor(g * 255 + 0.5), 8),
+            bit.lshift(math.floor(b * 255 + 0.5), 16), bit.lshift(math.floor(a * 255 + 0.5), 24))
+    end
+
+    -- One segment: a quad hw either side of p1 -> p2, overlapping its
+    -- neighbours by half a pixel, in one packed colour.
+    function fx.tentQuad(x1, y1, x2, y2, hw, c)
+        local i = fx.tentUsed
+        if i >= fx.TENT_MAX then return end
+        local dx, dy = x2 - x1, y2 - y1
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len < 1e-6 then return end
+        local ux, uy = dx / len, dy / len
+        local nx, ny = -uy * hw, ux * hw
+        local sx, sy, ex, ey = x1 - ux * 0.5, y1 - uy * 0.5, x2 + ux * 0.5, y2 + uy * 0.5
+        local o = i * 18
+        F[o], F[o + 1], I[o + 2] = sx + nx, sy + ny, c
+        F[o + 3], F[o + 4], I[o + 5] = sx - nx, sy - ny, c
+        F[o + 6], F[o + 7], I[o + 8] = ex + nx, ey + ny, c
+        F[o + 9], F[o + 10], I[o + 11] = ex + nx, ey + ny, c
+        F[o + 12], F[o + 13], I[o + 14] = sx - nx, sy - ny, c
+        F[o + 15], F[o + 16], I[o + 17] = ex - nx, ey - ny, c
+        fx.tentUsed = i + 1
+    end
+end
+
 function fx.drawTentacles(tents, defs)
-    love.graphics.setLineStyle("rough")
     for k, d in ipairs(defs) do
         local T = tents[k]
         local ramp = fx.RAMPS[d.ramp or "glow"] or fx.RAMPS.glow
         local n = d.n or 5
-        love.graphics.setLineWidth((d.width or 1) * Sprites.SCALE)
+        local hw = (d.width or 1) * Sprites.SCALE / 2
+        local packed = fx.tentColors[d]
+        if not packed then
+            -- Bright ramp step on the first half, mid on the rest, fading out.
+            packed = {}
+            for i = 2, n do
+                local f = (i - 2) / math.max(1, n - 2)
+                local col = (f < 0.5) and ramp[3] or ramp[2]
+                packed[i] = fx.packColor(col[1], col[2], col[3], 0.85 * (1 - 0.75 * f))
+            end
+            fx.tentColors[d] = packed
+        end
+        local X, Y = T.x, T.y
         for i = 2, n do
-            local f = (i - 2) / math.max(1, n - 2)
-            local col = (f < 0.5) and ramp[3] or ramp[2]
-            love.graphics.setColor(col[1], col[2], col[3], 0.85 * (1 - 0.75 * f))
-            love.graphics.line(T.x[i - 1], T.y[i - 1], T.x[i], T.y[i])
+            fx.tentQuad(X[i - 1], Y[i - 1], X[i], Y[i], hw, packed[i])
         end
     end
-    love.graphics.setLineWidth(1)
+end
+
+function fx.tentFlush()
+    if fx.tentUsed == 0 then return end
+    fx.tentMesh:setVertices(fx.tentData, 1)
+    fx.tentMesh:setDrawRange(1, fx.tentUsed * 6)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(fx.tentMesh)
 end
 
 local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = IVORY, sniper = CORAL, mothership = CORAL }
@@ -1660,7 +1744,7 @@ local function drawAliens(state)
     -- the bodies (with hit flashes), then the emissive layers, both added.
     local dt = math.min(1 / 30, math.max(0, t - (fx.tentT or t)))
     fx.tentT = t
-    love.graphics.setBlendMode("add")
+    fx.tentBegin()
     for i = 1, #aliens do
         local a = aliens[i]
         if a.state ~= "queued" and a.state ~= "warping" and sprites.entities[a.type]
@@ -1669,6 +1753,8 @@ local function drawAliens(state)
             if tents then fx.drawTentacles(tents, defs) end
         end
     end
+    love.graphics.setBlendMode("add")
+    fx.tentFlush()
     love.graphics.setBlendMode("alpha")
     for i = 1, #aliens do
         local a = aliens[i]
@@ -3371,6 +3457,7 @@ function love.update(dt)
 end
 
 function love.draw()
+    fx.frameNo = (fx.frameNo or 0) + 1
     renderBackground()
     if game then renderWorld(game) end
     local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
