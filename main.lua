@@ -6745,7 +6745,10 @@ function love.update(dt)
         prevMode = game.mode
     end
     -- The settings panel previews a combat song just chosen there.
-    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode))
+    -- The run's depth darkens the music (0 on the title and its previews).
+    local depth = (game and game.mode ~= "title" and game.wave and not (ui.settingsOpen and ui.musicPreview))
+        and (Waves.sector(game.wave) - 1) or 0
+    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth)
     fx.updateLight()
     fx.updateTide(dt)
     comboPop = math.max(0, comboPop - dt * 3)

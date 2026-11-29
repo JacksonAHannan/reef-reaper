@@ -48,6 +48,22 @@ local MUSIC_MIX = {
 }
 local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
+-- Depth (2026-11-29): the deeper the run, the more the music sounds heard
+-- through water, whatever song is playing. The highs fall away (a low-pass,
+-- as Shallows' own depth setting scales its filters by 1, 0.62, 0.38) and a
+-- reverb tail grows (its "space"). It glides in over a few seconds at each
+-- molt. Indexed by depth: 0 shallows, 1 twilight, 2 abyss.
+local DEPTH_MIX = {
+    [0] = { highgain = 1,    wet = 0 },
+    [1] = { highgain = 0.62, wet = 0.2 },
+    [2] = { highgain = 0.38, wet = 0.35 },
+}
+local DEPTH_GLIDE = 0.6          -- per second toward the target (about 4 s to settle)
+local DEPTH_EFFECT = "reef_depth"
+local MUFFLED_HIGHGAIN = 0.12    -- the muffled modes (title, pause, picks...)
+local depthHG, depthWet = 1, 0   -- the depth mix now, gliding
+local depthWetSet = -1           -- the reverb volume last handed to OpenAL
+
 local pools          -- [name] = { voices = {Source...}, nextVoice }, or nil
 local hum            -- the looping rumble, or nil
 local music          -- [id] = { src, gain, vol, muffled, pulse }; src nil when
@@ -201,7 +217,7 @@ local function loadMusic()
         local pulse
         local okMap, map = pcall(function() return love.filesystem.load("assets/music/" .. id .. ".pulse.lua")() end)
         if okMap and type(map) == "table" and map.rate then pulse = map end
-        out[id] = { src = src, gain = gain, vol = 0, muffled = nil, pulse = pulse }
+        out[id] = { src = src, gain = gain, vol = 0, hg = 1, wet = false, pulse = pulse }
     end
     return out
 end
@@ -263,9 +279,21 @@ function Sound.pulse()
     return digit(map.beat, i), digit(map.glow, i), digit(map.spark, i)
 end
 
+-- The depth reverb's wet level, set on OpenAL's effect slot (EFX); false
+-- when effects are unavailable, so the music simply stays dry.
+local function setDepthReverb(wet)
+    if math.abs(wet - depthWetSet) < 0.01 then return true end
+    local okSupported, supported = pcall(love.audio.isEffectsSupported)
+    if not (okSupported and supported) then return false end
+    local ok = pcall(love.audio.setEffect, DEPTH_EFFECT, { type = "reverb", volume = math.max(0.001, wet),
+        decaytime = 2.8, density = 1, diffusion = 1, gain = 0.5, highgain = 0.35, decayhighratio = 0.5 })
+    if ok then depthWetSet = wet end
+    return ok
+end
+
 -- Per frame: the hum plays only while a mothership crosses during live play;
--- the music glides toward the current mode's mix.
-function Sound.update(dt, mode)
+-- the music glides toward the current mode's mix and the run's depth (0-2).
+function Sound.update(dt, mode, depth)
     if hum then
         local want = Sound.motherActive and not Sound.muted and mode == "playing"
         if want and not hum:isPlaying() then
@@ -279,6 +307,13 @@ function Sound.update(dt, mode)
         local active = songFor(mode)
         activeSong = active
         musicPitch = musicPitch + (mix.pitch - musicPitch) * math.min(1, dt * 10)
+        local target = DEPTH_MIX[depth or 0] or DEPTH_MIX[0]
+        local k = math.min(1, dt * DEPTH_GLIDE)
+        depthHG = depthHG + (target.highgain - depthHG) * k
+        depthWet = depthWet + (target.wet - depthWet) * k
+        if math.abs(depthHG - target.highgain) < 0.002 then depthHG = target.highgain end
+        if math.abs(depthWet - target.wet) < 0.002 then depthWet = target.wet end
+        local reverb = depthWet > 0.005 and setDepthReverb(depthWet)
         for name, tr in pairs(music) do
             local src = tr.src
             if src then
@@ -292,15 +327,21 @@ function Sound.update(dt, mode)
                 end
                 src:setVolume(tr.vol)
                 src:setPitch(on and musicPitch or 1)
-                local muffled = on and mix.muffled
-                if muffled ~= tr.muffled then
-                    tr.muffled = muffled
-                    -- Filters need OpenAL EFX; without it the music just stays unfiltered.
-                    if muffled then
-                        pcall(src.setFilter, src, { type = "lowpass", volume = 1, highgain = 0.12 })
-                    else
+                -- The low-pass: the mode's muffle times the depth. Filters need
+                -- OpenAL EFX; without it the music just stays unfiltered.
+                local hg = ((on and mix.muffled) and MUFFLED_HIGHGAIN or 1) * (on and depthHG or 1)
+                if math.abs(hg - tr.hg) > 0.004 then
+                    tr.hg = hg
+                    if hg >= 0.999 then
                         pcall(src.setFilter, src)
+                    else
+                        pcall(src.setFilter, src, { type = "lowpass", volume = 1, highgain = hg })
                     end
+                end
+                local wet = (on and reverb) and true or false
+                if wet ~= tr.wet then
+                    tr.wet = wet
+                    pcall(src.setEffect, src, DEPTH_EFFECT, wet)
                 end
             end
         end

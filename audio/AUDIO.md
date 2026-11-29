@@ -133,6 +133,12 @@ In game (`sound.lua`):
 - **Volume:** 0.55 in combat, times each song's loudness-matching gain (above).
 - **Muffled modes:** on the title, pause, draft (the upgrade picks) and game-over screens, the music is quieter and low-passed.
 - **Rescue window:** its pitch drops to 0.78, like a slowing tape.
+- **Depth (2026-11-29):** the deeper the run, the more any song sounds heard through water. Rendering Strudel variants would cover only Shallows (the one song with a `depth` setting), so this is done live.
+  - The highs fall away: an OpenAL low-pass with highgain 1, 0.62 and 0.38 in the Shallows, Twilight and Abyss (Shallows' own `light` steps).
+  - A reverb tail grows: wet 0, 0.2, 0.35 (decay 2.8 s).
+  - It glides in over about 4 s at each molt, and stacks with the muffled modes.
+  - Measured in the harness (the filter and effect on the playing source): wave 1 clean, wave 5 highgain 0.62 with reverb, wave 9 0.38 with reverb, the title muffled at 0.12 and dry.
+  - Not yet heard by ear: the user's listening pass should judge it (`DEPTH_MIX` in `sound.lua`).
 
 ## Sources and licenses
 

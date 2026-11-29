@@ -599,7 +599,7 @@ Pipeline and sources: `audio/AUDIO.md`.
   - Music follows the game mode: muffled on title, pause and game over; pitch dips in the rescue window. Every run restarts the song.
 - [x] Checked in the real runtime: audio effects supported, low-pass accepted, music plus overlapping effects playing.
 - [ ] **User listening pass:** the effects were picked by measurement, not by ear. Swap any that miss.
-- [ ] Twilight and Abyss renders of the song (depth 1 and 2), crossfaded at sector changes (needs Phase 2's sectors)
+- [x] Twilight and Abyss music (2026-11-29). There are now five combat songs and only Shallows has a `depth` setting, so the depth is applied live to whatever song plays: a deeper low-pass and a growing reverb, gliding in at each molt (`DEPTH_MIX` in `sound.lua`; audio/AUDIO.md). It awaits a listening pass.
 - [ ] Note: `assets/music/shallows.wav` is 10.75 MB uncompressed. WAV loops seamlessly and needs no encoder; compressed OGG would need a new tool.
 
 ## Testing
@@ -896,4 +896,4 @@ Next, in order:
 5. **Smaller tracks:**
    - the four weak icons (Vampire Squid, Electric Organ, Blood Scent, Stinging Cells), redrawn in Pixelorama;
    - the Anglerfish against bosses (a human look);
-   - the Twilight and Abyss music, and the creatures' adult forms.
+   - the creatures' adult forms (the art agent, in progress).
