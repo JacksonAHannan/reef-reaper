@@ -970,14 +970,18 @@ function ui.heading(text, x, y, w, c, c2, amp)
     end
 end
 
+-- Fullscreen fills the screen's height; windowed, the window is maximized,
+-- so it fills the monitor above the taskbar on any screen (the user,
+-- 2026-11-29: "scale the window so that it fits the full monitor").
 function ui.applyFullscreen()
     pcall(love.window.setFullscreen, settings.fullscreen, "desktop")
+    if not settings.fullscreen then pcall(love.window.maximize) end
 end
 
 function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
     settings = Settings.parse(ok and text or nil)
-    if settings.fullscreen then ui.applyFullscreen() end
+    ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
 end
 

@@ -144,9 +144,11 @@ The order changed after the design Q&A. Movement, health and controls all change
 - [x] Fixed: the art tool wrote `break` as a bare key, so `manifest.lua` didn't load. Keys are now escaped, and the build fails if the generated manifest doesn't load.
 - [ ] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. Tuning numbers are in `stats.lua` and at the top of `game.lua`.
 - [x] Fixed (2026-11-29): on a 150%-scaled display the 960×720 window opened at 1440×1080, its footer behind the taskbar, and Windows stretched it blurry.
-  - `conf.lua` now declares the process DPI-aware (LÖVE 11.5's `highdpi` does not on Windows) and opens the largest whole multiple of the 320×240 art grid that fits the work area under the title bar.
-  - Measured on this 1920×1080 display at 150%: 1280×960 at (320, 45), its bottom at 1005 against the work area's 1008.
-  - Fullscreen fills the height (1440×1080), now drawn at the real resolution, not stretched.
+  - `conf.lua` now declares the process DPI-aware (LÖVE 11.5's `highdpi` does not on Windows).
+  - Windowed, the game opens maximized: it fills the monitor above the taskbar on any screen. The user: "scale the window so that it fits the full monitor"; an exact-4× 1280×960 window was too small for them.
+  - Measured here: client 1920×974, the 4:3 view 1299×974. It restores to the largest 4:3 window that fits.
+  - Fullscreen fills the height (1440×1080), drawn at the real resolution, not stretched.
+  - The 4:3 view keeps bars at the sides of a widescreen, as it always has.
   - Other systems keep 960×720.
 
 ### Phase 2: the formation swarm (branch `phase-2-swarm`)

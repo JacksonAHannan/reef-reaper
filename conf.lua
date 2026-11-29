@@ -4,10 +4,11 @@
 -- 150%-scaled display stretched to 1440x1080: taller than the work area (the
 -- footer hid behind the taskbar) and blurred by a non-integer 1.5x stretch.
 -- So: declare the process DPI-aware (LOVE 11.5's highdpi flag does not on
--- Windows), then open the largest whole multiple of the 320x240 art grid that
--- fits the work area under the title bar, placed just inside it. On a
--- 1920x1080 display at 150% that is 1280x960 (art at exactly 4x). Anywhere
--- this cannot run (another OS, an old Windows) the window stays 960x720.
+-- Windows), then open the largest 4:3 window that fits the work area under
+-- the title bar, placed just inside it. main.lua then maximizes it (the
+-- user: "fits the full monitor"), so this is the size it restores to. On a
+-- 1920x1080 display at 150% that is 1284x963. Anywhere this cannot run
+-- (another OS, an old Windows) the window starts at 960x720.
 local function fitWindow()
     local okJit, jit = pcall(require, "jit")
     if not (okJit and jit and jit.os == "Windows") then return nil end
@@ -29,9 +30,9 @@ local function fitWindow()
         -- The title bar: caption + sizing frame + padded border.
         local title = user32.GetSystemMetrics(4) + user32.GetSystemMetrics(33) + user32.GetSystemMetrics(92)
         local w, h = tonumber(work.right - work.left), tonumber(work.bottom - work.top)
-        local k = math.max(2, math.min(math.floor((h - title) / 240), math.floor(w / 320)))
-        return { w = 320 * k, h = 240 * k, x = tonumber(work.left) + math.floor((w - 320 * k) / 2),
-                 y = tonumber(work.top) + title }
+        local k = math.max(2 / 3, math.min((h - title) / 720, w / 960))
+        local ww, wh = math.floor(960 * k), math.floor(720 * k)
+        return { w = ww, h = wh, x = tonumber(work.left) + math.floor((w - ww) / 2), y = tonumber(work.top) + title }
     end)
     return ok and res or nil
 end
