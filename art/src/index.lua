@@ -121,6 +121,8 @@ return {
     { name = "interceptor_leviathan", tier = 2, group = "ships" },
     { name = "lancer_adult", tier = 2, group = "ships" },
     { name = "lancer_leviathan", tier = 2, group = "ships" },
+    { name = "moray_adult", tier = 2, group = "ships" },
+    { name = "moray_leviathan", tier = 2, group = "ships" },
 
     { name = "splitter", tier = 2, group = "enemies" },
     { name = "splitter_mini", tier = 2, group = "enemies" },
