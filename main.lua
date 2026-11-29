@@ -3050,14 +3050,19 @@ local function drawTitle(state, out)
 
     local top = 34 - math.floor(260 * out)
     if ui.has("logo", "drip") then
+        -- Smaller here than on the main menu (ui.LOGO_SMALL), so the creature
+        -- panel keeps its room; a layer scales about its centre, so the
+        -- layer box is set back by the scaled-away half.
         local e = sprites.entities.logo
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
+        local ls = ui.LOGO_SMALL
         local motion = not settings.reducedMotion
         local t = now()
-        ui.layer("logo", math.floor((VIEW_W - lw) / 2), top, lw, lh, ui.drawLogo, math.floor((VIEW_W - lw) / 2), top, nil,
-            motion and 0.03 * math.sin(t * 0.9) or 0, motion and (1 + 0.02 * math.sin(t * 1.3)) or 1,
+        local lx, ly = math.floor((VIEW_W - lw) / 2), top - math.floor(lh * (1 - ls) / 2)
+        ui.layer("logo", lx, ly, lw, lh, ui.drawLogo, lx, ly, nil,
+            motion and 0.03 * math.sin(t * 0.9) or 0, ls * (motion and (1 + 0.02 * math.sin(t * 1.3)) or 1),
             motion and 3 * math.sin(t * 1.7) or 0, 0.5)
-        top = top + lh
+        top = top + math.floor(lh * ls)
     else
         love.graphics.setFont(fonts.big)
         love.graphics.setColor(tint(MINT, 1))
@@ -4711,17 +4716,25 @@ local function drawPlayfield(state)
 end
 
 -- The logo with a magenta and cyan fringe (drawn inside its layer).
+-- The title logo (art/STYLE.md "Title logo", 2026-11-29: reef-rock letters,
+-- coral up the right end, the game's jellies among them): the art, then its
+-- emissive layer (drip_glow) with the baked halo, the jellies' lights
+-- breathing with the music's beat (fx.light), as the enemies' do. In its
+-- layer canvas, so the glow is plain alpha there (ui.splitBlend).
+ui.LOGO_SMALL = 0.62             -- its scale on the creature screen
 function ui.drawLogo(x, y)
     local f = sprites:frameAt("logo", "drip", ui.t())
-    local split = 3
-    love.graphics.setBlendMode(ui.splitBlend())
-    sprites.tint = ui.SPLIT_A
-    sprites:drawTopLeft("logo", "drip", f, x - split, y, false, 0.5)
-    sprites.tint = ui.SPLIT_B
-    sprites:drawTopLeft("logo", "drip", f, x + split, y, false, 0.5)
-    sprites.tint = nil
-    love.graphics.setBlendMode("alpha")
     sprites:drawTopLeft("logo", "drip", f, x, y)
+    local e = sprites.entities.logo
+    local glow = e.anims.drip.glow
+    if glow then
+        local L = fx.light
+        local s = Sprites.SCALE
+        love.graphics.setBlendMode(ui.splitBlend())
+        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.4 + 0.35 * L.beat + 0.1 * L.body)
+        sprites:drawTopLeft("logo", glow, f, x, y, false, 0.8 + 0.2 * math.max(L.beat, L.spark))
+        love.graphics.setBlendMode("alpha")
+    end
 end
 
 -- Settings: a small panel over the title or pause screen.
