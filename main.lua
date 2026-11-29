@@ -2232,15 +2232,19 @@ fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in 
 fx.SETTLE_RATE = 7       -- rad/s back to facing up, once it has rested SETTLE_AFTER s
 fx.SETTLE_AFTER = 0.35
 
--- The rig for an art name (rebuilt when the creature changes), or nil.
+-- The rig for an art name (rebuilt when the creature changes or molts into
+-- a new form), or nil. A form (<art>_adult, <art>_leviathan) bends on its
+-- base creature's spine and, where its own sockets are missing, borrows the
+-- base's (a form keeps the base's frame, pivot and pose).
 function fx.rigFor(art, cx, cy)
-    local spec = fx.RIGS[art]
+    local base = art:match("^(.-)_adult$") or art:match("^(.-)_leviathan$")
+    local spec = fx.RIGS[art] or (base and fx.RIGS[base])
     if not (spec and sprites and sprites.entities[art]) then return nil end
     local rig = fx.rig
     if rig and rig.art == art then return rig end
     local e = sprites.entities[art]
     local s = Sprites.SCALE
-    rig = { art = art, spec = spec, heading = fx.UP, kick = 0, kickSide = 1, gain = 0.6, cx = cx, cy = cy,
+    rig = { art = art, base = base, spec = spec, heading = fx.UP, kick = 0, kickSide = 1, gain = 0.6, cx = cx, cy = cy,
         headDist = e.ay * s,
         chain = Swim.new(spec.joints, e.h * s / (spec.joints - 1), spec.bend, cx, cy - e.ay * s, fx.UP),
         mesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream") }
@@ -2604,6 +2608,9 @@ function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
                     local target, mirror = key, false
                     if side == 2 then target, mirror = pair .. "_r", true end
                     local sx, sy = sprites:socket(rig.art, anim, frame, target)
+                    if not sx and rig.base and sprites.entities[rig.base] then
+                        sx, sy = sprites:socket(rig.base, anim, frame, target)
+                    end
                     if sx then
                         local x, y, rot = fx.rigPoint(rig, sx + 0.5, sy + 0.5, flip)
                         local mflip = (mirror and not flip) or (flip and not mirror) or false
@@ -3243,14 +3250,29 @@ playerPose = function(t, art)
     return "idle", sprites:frameAt(art, "idle", t), false
 end
 
--- The sprite entity of the run's creature (the Spitfin's if its art is missing).
+-- The sprite entity of the run's creature (the Spitfin's if its art is
+-- missing). In a run, once their art exists, its adult form (<art>_adult) in
+-- the Twilight and its leviathan form (<art>_leviathan) in the Abyss, as the
+-- enemies' forms do (fx.formArt). The title and the roster show the hatchling.
+fx.playerForms = {}
 playerArt = function(state)
     local c = Creatures.get(state and state.creatureId)
-    if sprites then
-        if sprites:has(c.art, "idle") then return c.art end
-        if c.fallbackArt and sprites:has(c.fallbackArt, "idle") then return c.fallbackArt end
+    if not sprites then return "interceptor" end
+    local base = (sprites:has(c.art, "idle") and c.art)
+        or (c.fallbackArt and sprites:has(c.fallbackArt, "idle") and c.fallbackArt)
+    if not base then return "interceptor" end
+    local form = (state and state.wave and state.mode and state.mode ~= "title") and Waves.sector(state.wave) or 1
+    if form > 1 then
+        local names = fx.playerForms[base]
+        if not names then
+            names = { base, base .. "_adult", base .. "_leviathan" }
+            fx.playerForms[base] = names
+        end
+        for f = form, 2, -1 do
+            if sprites:has(names[f], "idle") then return names[f] end
+        end
     end
-    return "interceptor"
+    return base
 end
 
 -- The run's mutations, split by layer. Each shows the stage for its tier
