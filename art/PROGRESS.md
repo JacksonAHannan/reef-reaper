@@ -487,3 +487,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       two far jellies, snow; calm zones checked for the lure card, creature,
       panel, stats line and corner buttons. bggen `title` retired; bg_menu
       regenerates byte for byte.
+- [x] Title card angler redrawn (2026-11-29, the user: "the angler fish part of
+      the logo sucks and is very ugly"): three concepts (house style, lurker,
+      no body); the lurker, a near-black silhouette lit only by its own lure
+      (warm jaw rim and fangs, cool eyeshine and photophores). Hand-drawn in
+      logo.pxo; letters, lure swing and light pool unchanged.

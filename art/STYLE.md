@@ -783,11 +783,19 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
   lights its prey. The word sits dark in the water and the lure's light
   reveals it.
 - **Parts:**
-  - angler: a dark Anglerfish looming in the top-left corner, in profile facing
-    right: a black warty body barely rimmed, a jutting lower jaw, a gape of
-    needle teeth, a small violet eye. Its illicium (steel) arches over the top
-    to a pivot at (96,4) and dangles the esca. The fish gives the stalk an
-    anchor; without it the line would hang from the card's top edge.
+  - angler (redrawn 2026-11-29 after the user's playtest: "the angler fish
+    part of the logo sucks and is very ugly"; the first version was a thin
+    violet outline, out of style): the lurker, picked from three concepts
+    (shaded in the house style, the lurker, no body). A near-black Anglerfish
+    silhouette (void and panel) in the top-left corner, facing right, lit only
+    where its own lure catches it: an amber rim on the snout and both jaws, a
+    gape of needle fangs (haze, ivory tips), and in `drip_glow` warm glints on
+    the teeth and lips that brighten as the lure swings nearer, plus a cool
+    eyeshine (violet_light) and a few photophores (glow_dark) that shimmer
+    with the code's cool-colour drift. Its far side fades into the water by
+    design, so `drip` sets `darkEdges`. Its illicium (steel) rises from the
+    head and arches over to a pivot at (96,4) to dangle the esca; the fish
+    anchors the stalk, so the line doesn't hang from the card's top edge.
   - esca: the Anglerfish's amber bulb (amber_mid, amber, amber_dark), swinging
     on its line across 5 poses (centre, right, far right, left, far left).
   - letters: the 5x7 caps scaled 3x and thickened by a pixel, dark in the
