@@ -505,3 +505,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       family; four allies `hatchling`, `louse`, `anemone_sprout`, `halo_jelly`
       (idle + idle_glow, facing up). The .pxo reader now survives LOVE's
       inflate quirk on large Pixelorama saves.
+- [x] Four weak phase-5 icons redrawn (2026-11-29): stinging_cells (a ring of
+      pink nettle cells round the creature, no longer like caustic_burst),
+      electric_organ (a glowing organ shocking three fish), predator_scent
+      (Blood Scent: a blood drop giving off scent trails), vampire_squid (ear
+      fins, eyes, a spiked cloak, ink).

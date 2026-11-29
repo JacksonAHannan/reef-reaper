@@ -74,8 +74,8 @@
 --   shock_coil       a jagged cyan-white ring round a charged core
 --   roe_mortar       a sac of orange roe lobbed in an arc
 --   tongue_lash      a pink segmented tongue lashing out, ivory barbed tip
---   stinging_cells   a halo of tiny acid nettles round the creature
---   electric_organ   a stack of electric plates throwing cyan-white arcs
+--   stinging_cells   a ring of pink nettle cells round the creature (an aura)
+--   electric_organ   a glowing organ shocking three fish with cyan-white bolts
 --   flare_gland      a white flash
 --   scalding_wake    a glob leaving an acid trail
 --   leech_tendrils   a dark violet tendril, hooked, drawing blood
@@ -111,10 +111,10 @@
 --   maelstrom        a whirlpool
 --   hydrothermal_vent a vent erupting acid
 --   reef_heart       a coral heart glowing at its core
---   predator_scent   a snout's nostril drawing in blood (Blood Scent)
+--   predator_scent   a blood drop giving off scent trails (Blood Scent)
 --   siphon           a siphon tube drawing in chitin flecks
 --   twin_jaw         a jaw with a second jaw inside it (Second Bite)
---   vampire_squid    a cloaked squid
+--   vampire_squid    a squid with ear fins, its spiked cloak flared, ink curling
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -1280,38 +1280,38 @@ return {
             },
             {
                 "................",
-                ".......C........",
-                "..C....B....C...",
-                "...B...A...B....",
-                "....A.....A.....",
+                ".......ts.......",
+                ".....r.sr.r.....",
+                "...ts......ts...",
+                "...sr......sr...",
+                "..r..........r..",
                 ".......ed.......",
-                "......eddc......",
-                ".CBA..dddc..ABC.",
+                ".ts...eddc...ts.",
+                ".sr...dddc...sr.",
                 ".......cb.......",
-                "................",
-                "....A.....A.....",
-                "...B...A...B....",
-                "..C....B....C...",
-                ".......C........",
-                "................",
+                "..r..........r..",
+                "...ts......ts...",
+                "...sr......sr...",
+                ".....r.ts.r.....",
+                ".......sr.......",
                 "................",
             },
             {
                 "................",
-                "........n.......",
-                ".n.....7........",
-                "..7n....n.....n.",
-                "....n.eddc..7n..",
-                ".....eddddcn....",
-                ".....bbbbbb.....",
-                ".....eddddc.....",
-                ".....bbbbbb.....",
-                ".....eddddcn....",
-                "....nbbbbbb.n7..",
-                "..7n..dccb....n.",
-                ".n..............",
-                "................",
-                "................",
+                "......lkk.......",
+                ".lkk...k....lkk.",
+                "..k....n.....k..",
+                "...n....n...n...",
+                "....n..n...n....",
+                ".....n..n.n.....",
+                "......77.7......",
+                ".....n..n.n.....",
+                "......nn.n......",
+                "......eddc......",
+                ".....edmmdc.....",
+                ".....ddmndc.....",
+                ".....cddddb.....",
+                "......cbbb......",
                 "................",
             },
             {
@@ -1946,20 +1946,20 @@ return {
             },
             {
                 "................",
-                "................",
-                "................",
-                ".........eedd...",
-                "........eddddc..",
-                "..r.r..edd1dddc.",
-                ".r.r.r.ddddddddc",
-                "..r.r..cddddddc.",
-                "........cddddcb.",
-                ".........cccbb..",
-                "................",
-                "................",
-                "................",
-                "................",
-                "................",
+                "...t...t.....t..",
+                "....s...s...s...",
+                ".....s.s...s....",
+                "....r...r...r...",
+                ".....r.r...r....",
+                "......r.r.r.....",
+                ".......t........",
+                "......tsr.......",
+                ".....tssrr......",
+                ".....tsssr......",
+                "....tssrrqr.....",
+                "....ssrrqqr.....",
+                ".....rrqqr......",
+                "......rrrr......",
                 "................",
             },
             {
@@ -2000,18 +2000,18 @@ return {
             },
             {
                 "................",
-                "......tssr......",
-                "..s..tsqqsr..s..",
-                "...ssqqqqqqrr...",
-                "....rqmqqmqr....",
-                "...rqqqqqqqqr...",
-                "..rqqqqqqqqqqr..",
-                ".rqq6qqqqqq6qqr.",
-                ".rqqqqqqqqqqqqr.",
-                ".r6qqq6qq6qqq6r.",
-                "..rrrrrrrrrrrr..",
-                "..r..r..r..r.r..",
-                "................",
+                "..ts........sr..",
+                "...ss.tssr.rr...",
+                "....sstsqqrr....",
+                "......sqqqr.....",
+                ".....sqmqmqr....",
+                "..h..sqqqqqr.h..",
+                ".g..tsqqqqqqr..g",
+                "...tsq6qqq6qqr..",
+                "..tsq6qqqqq6qqr.",
+                ".tsq6qqqqqq6qqr.",
+                ".rrrrrrrrrrrrrr.",
+                ".7...7...7...7..",
                 "................",
                 "................",
                 "................",
