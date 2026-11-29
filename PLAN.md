@@ -893,7 +893,7 @@ Updated 2026-11-29; earlier notes in this section were out of date. Pushed to `p
 
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` and `bot report`, then tune what dominates, and only then play-tune.
-2. **A new playtest build** (`v0.5`, needs the user's go-ahead). The friend's last build is v0.4, which has none of the work above. Refresh the v0.5 notes first.
+2. **Done (2026-11-29): playtest build 5** (`v0.5-playtest`, c501d26). It holds everything above plus the Spitfin's adult and leviathan forms; the other creatures' forms follow in a later build. Next: read the playtest feedback.
 3. **Split game.lua.** It is at about 193 of Lua's 200 top-level locals, so new mechanics go into tables until it is split. Do this before keystones or milestones, which will need room.
 4. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
 5. **Smaller tracks:**
