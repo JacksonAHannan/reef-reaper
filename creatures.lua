@@ -94,7 +94,10 @@ Creatures.DEFS = {
         name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
         -- A ring of lures (the user, 2026-11-29: "an orbital circle around
         -- him to damage enemies"): six, evenly round it, on the lure code.
-        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches, drawing strays in and swallowing their shots.",
+        -- It casts (the balance pass, 2026-11-29): a lure darts out at prey
+        -- beyond the ring, so it can fight a boss without hugging it.
+        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches and swallowing their shots, and it casts a lure at prey out of reach.",
+        castLure = true,
         weapon = "none", jaw = "launch", jawNote = "kills grow charges",
         weaponNote = "A RING OF LURES CIRCLES YOU",
         provides = { orbit = true },

@@ -489,6 +489,8 @@ local function handleEvent(e)
     elseif kind == "refund" then
         Effects.spawn(x, y, 8, MINT, 120, 2)
         Sound.play("bombready", 1.5)
+    elseif kind == "lurecast" then
+        Sound.play("dash", 1.45)                          -- the Anglerfish flicks a lure out
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -1844,7 +1846,7 @@ function fx.drawLures(state)
     local ring = #lures >= 3
     local nearest = 1
     if ring then
-        local orbit = math.sqrt((lures[1].x - cx) ^ 2 + (lures[1].y - cy) ^ 2)
+        local orbit = (state.stats and state.stats.lureOrbit) or math.sqrt((lures[1].x - cx) ^ 2 + (lures[1].y - cy) ^ 2)
         local best = math.huge
         for i, L in ipairs(lures) do
             local d = (L.x - ex) ^ 2 + (L.y - ey) ^ 2
@@ -1861,8 +1863,9 @@ function fx.drawLures(state)
     end
     love.graphics.setLineWidth(2)
     for i, L in ipairs(lures) do
-        if not ring or i == nearest then
-            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.22)
+        if not ring or i == nearest or L.cast then
+            -- A cast lure's filament glows brighter while it is out.
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], L.cast and 0.55 or 0.22)
             love.graphics.line(ex, ey, L.x, L.y)
         end
         local flick = settings.reducedMotion and 1

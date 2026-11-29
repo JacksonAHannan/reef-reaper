@@ -147,7 +147,9 @@ local function goal(g, creature)
         local aim = { cx = tx, cy = ty }
         -- The Anglerfish's lures circle lureOrbit out: hold the part inside
         -- that ring (it stalled 110 px below, out of the lures' reach).
-        local under = (creature == "anglerfish") and g.stats.lureOrbit * 0.7 or 110
+        -- The Anglerfish casts a lure (game.lua LURE_CAST), so it can hold
+        -- back at about 60% of the cast's range.
+        local under = (creature == "anglerfish") and Game.LURE_CAST.RANGE * 0.6 or 110
         return tx, hunter and (ty + under) or fightY(ty), aim
     end
     return W.w / 2, low, nil

@@ -117,4 +117,52 @@ return {
         t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.3, 1e-12, "Jet Gills widen its circle")
         t.near(d.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "and nothing goes to globs")
     end,
+
+    -- The balance pass (2026-11-29): with only its ring it had to hug a boss
+    -- to hurt it. Now it casts a lure at prey beyond the ring.
+    ["the Anglerfish casts a lure at a fish beyond its ring"] = function(t)
+        local g = started()
+        local x, y = center(g)
+        local far = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+            cx = x, cy = y - 200, form = 1 }                   -- beyond the 76 px ring, inside the cast's reach
+        far.x, far.y = far.cx - far.w / 2, far.cy - far.h / 2
+        g.aliens = { far }
+        local cast, bite = false, nil
+        for _ = 1, math.ceil(0.6 / DT) do
+            g:update(DT, {})
+            cast = cast or H.hasEvent(g, "lurecast") ~= nil
+            if not bite and far.hp < 50 then bite = 50 - far.hp end
+        end
+        t.ok(cast, "a lure was cast")
+        t.near(bite, g.stats.lureDamage * Game.LURE_CAST.MUL, 1e-9, "it bit for three lure bites")
+        t.eq(g.lureCast, nil, "and swam back to the ring")
+        local lx, ly = g.lures[1].x - x, g.lures[1].y - y
+        t.near(math.sqrt(lx * lx + ly * ly), g.stats.lureOrbit, 1, "the ring is whole again")
+    end,
+
+    ["a fish out of reach is not cast at, and other creatures' lures never cast"] = function(t)
+        local g = started()
+        local x, y = center(g)
+        local far = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+            cx = x, cy = y - Game.LURE_CAST.RANGE - 80, form = 1 }
+        far.x, far.y = far.cx - far.w / 2, far.cy - far.h / 2
+        g.aliens = { far }
+        H.run(g, 1.5)
+        t.eq(far.hp, 50, "beyond the cast's range")
+        local s = started("spitfin")
+        H.giveItem(s, "lantern_bulb")
+        s.fireCooldown = math.huge
+        local sx, sy = center(s)
+        local prey = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+            cx = sx, cy = sy - 200, form = 1 }
+        prey.x, prey.y = prey.cx - prey.w / 2, prey.cy - prey.h / 2
+        s.aliens = { prey }
+        local cast = false
+        for _ = 1, math.ceil(1.5 / DT) do
+            s:update(DT, {})
+            cast = cast or H.hasEvent(s, "lurecast") ~= nil
+        end
+        t.ok(not cast, "Lantern Bulb lures circle but do not cast")
+        t.eq(prey.hp, 50)
+    end,
 }

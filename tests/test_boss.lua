@@ -464,6 +464,27 @@ return {
         t.ok(arm.hp < arm.max, "the dash bit")
     end,
 
+    -- The balance pass (2026-11-29): the Anglerfish need not hug a boss; its
+    -- cast lure bites the nearest part it can hurt from up to 300 px away.
+    ["the Anglerfish's cast lure bites a boss part from range"] = function(t)
+        local g = atBoss(4, "anglerfish")
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 180            -- 180 px below the arm: far outside the ring
+        g.player.invulnerable = 99
+        local hp0 = arm.hp + b.parts.arm_r.hp + b.parts.core.hp
+        local cast = false
+        for _ = 1, math.ceil(1.0 / DT) do
+            p.x, p.y = x + w / 2 - p.w / 2, y + h + 180        -- hold still there
+            g:update(DT, {})
+            cast = cast or H.hasEvent(g, "lurecast") ~= nil
+        end
+        t.ok(cast, "it cast at the boss")
+        t.ok(arm.hp + b.parts.arm_r.hp + b.parts.core.hp < hp0, "and a part took the bite")
+    end,
+
     ["every lure bites a boss on its own timer"] = function(t)
         local g = atBoss(4, "anglerfish")
         local b = arrived(g)

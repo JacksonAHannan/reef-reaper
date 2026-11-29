@@ -1247,6 +1247,93 @@ end
 
 -- A dashing creature bites every fish it passes through: each dies at once
 -- and drops extra meat. The bite reaches stats.biteReach px past the hitbox.
+-- The Anglerfish casts (creatures.lua castLure; the balance pass, 2026-11-29:
+-- with only its 76 px ring it had to hug a boss to hurt it, and 26 of 40 bot
+-- runs died at the first boss). Every EVERY s, sooner with a faster ring,
+-- the lure nearest its prey darts OUT s to the nearest boss part or loose
+-- fish beyond the ring (within RANGE px, farther with a wider ring), bites it
+-- for MUL lure bites and swims back over BACK s.
+local LURE_CAST = { EVERY = 1.2, RANGE = 300, OUT = 0.14, BACK = 0.2, MUL = 3 }
+Game.LURE_CAST = LURE_CAST
+
+local function stepLureCast(state, dt, lures, n, px, py)
+  local stats = state.stats
+  local c = state.lureCast
+  if not c then
+    state.lureCastTimer = (state.lureCastTimer or 0) - dt
+    if state.lureCastTimer > 0 then return end
+    local range = LURE_CAST.RANGE * stats.lureOrbit / Stats.BASE.lureOrbit
+    local tx, ty, part, fish
+    local b = state.boss
+    if b and (b.entering or 0) <= 0 then
+      part = Boss.nearestVulnerable(b, px, py, range)
+      if part then
+        local bx, by, bw, bh = Boss.box(b, part)
+        tx, ty = bx + bw / 2, by + bh / 2
+      end
+    end
+    if not part then
+      local best, inner = range * range, (stats.lureOrbit + LURE_HIT) ^ 2
+      for _, e in ipairs(state.aliens) do
+        if isSolid(e) and not e.dead then
+          local d = (e.cx - px) ^ 2 + (e.cy - py) ^ 2
+          if d < best and d > inner then best, fish = d, e end
+        end
+      end
+      if fish then tx, ty = fish.cx, fish.cy end
+    end
+    if not tx then
+      state.lureCastTimer = 0.1                       -- nothing in reach: look again soon
+      return
+    end
+    local k, kd = 1, math.huge
+    for i = 1, n do
+      local d = (lures[i].x - tx) ^ 2 + (lures[i].y - ty) ^ 2
+      if d < kd then k, kd = i, d end
+    end
+    c = { k = k, t = 0, tx = tx, ty = ty, part = part, fish = fish, bitten = false }
+    state.lureCast = c
+    state.lureCastTimer = LURE_CAST.EVERY * Stats.BASE.lureSpin / stats.lureSpin
+    emit(state, "lurecast", px, py, { x = tx, y = ty })
+  end
+  if c.k > n then
+    state.lureCast = nil                               -- the ring shrank under it
+    return
+  end
+  c.t = c.t + dt
+  local L = lures[c.k]
+  local rx, ry = L.x, L.y                              -- its place on the ring
+  if c.fish and not c.bitten and not c.fish.dead then c.tx, c.ty = c.fish.cx, c.fish.cy end
+  if c.t < LURE_CAST.OUT then
+    local u = c.t / LURE_CAST.OUT
+    L.x, L.y = rx + (c.tx - rx) * u, ry + (c.ty - ry) * u
+  else
+    if not c.bitten then
+      c.bitten = true
+      local amount = stats.lureDamage * LURE_CAST.MUL * Traits.damageMul(state)
+      local hit = false
+      if c.part then
+        hit = biteBoss(state, c.tx - LURE_HIT, c.ty - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT, amount, "cast") ~= nil
+      elseif c.fish and not c.fish.dead then
+        local aliens = state.aliens
+        for i = #aliens, 1, -1 do
+          if aliens[i] == c.fish then
+            damageAlien(state, i, amount)
+            if state.sting and not c.fish.dead then stingFish(state, c.fish) end
+            hit = true
+            break
+          end
+        end
+      end
+      if hit then emit(state, "lurebite", c.tx, c.ty) end
+    end
+    local u = math.min(1, (c.t - LURE_CAST.OUT) / LURE_CAST.BACK)
+    L.x, L.y = c.tx + (rx - c.tx) * u, c.ty + (ry - c.ty) * u
+    if u >= 1 then state.lureCast = nil end
+  end
+  L.cast = state.lureCast ~= nil
+end
+
 -- The Anglerfish's lures: place them round the creature, then bite, pull and
 -- block. state.lures keeps their positions for drawing.
 local function updateLures(state, dt)
@@ -1263,9 +1350,11 @@ local function updateLures(state, dt)
     local a = state.lureAngle + 2 * math.pi * (k - 1) / n
     local L = lures[k] or {}
     L.x, L.y = px + math.cos(a) * stats.lureOrbit, py + math.sin(a) * stats.lureOrbit
+    L.cast = nil
     lures[k] = L
   end
   for i = #lures, n + 1, -1 do lures[i] = nil end
+  if Creatures.get(state.creatureId).castLure then stepLureCast(state, dt, lures, n, px, py) end
 
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
@@ -1276,7 +1365,9 @@ local function updateLures(state, dt)
         local dx, dy = L.x - e.cx, L.y - e.cy
         local reach = LURE_HIT + math.max(e.w, e.h) / 2
         local d2 = dx * dx + dy * dy
-        if d2 <= reach * reach then
+        if L.cast then
+          -- A cast lure bites once, where it lands (stepLureCast).
+        elseif d2 <= reach * reach then
           if state.waveTime >= (e.lureAt or -1) then
             e.lureAt = state.waveTime + LURE_REBITE
             emit(state, "lurebite", e.cx, e.cy, { enemy = e })
@@ -1296,7 +1387,7 @@ local function updateLures(state, dt)
 
   for k = 1, n do
     local L = lures[k]
-    if biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
+    if not L.cast and biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
         stats.lureDamage * Traits.damageMul(state), k) then
       emit(state, "lurebite", L.x, L.y)
     end
@@ -1971,6 +2062,7 @@ function Game.new(opts)
     bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
     lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
     lureAngle = 0,
+    lureCast = nil, lureCastTimer = 0,   -- the Anglerfish's cast lure (stepLureCast)
     jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
     dashCharges = stats.dashCharges,
     dashCooldown = 0,          -- seconds until the next dash charge regrows (the soonest of dashRegen)
@@ -2024,6 +2116,7 @@ function Game:start(seed)
   state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
   state.shellCharges = 0
   state.lureAngle = 0
+  state.lureCast, state.lureCastTimer = nil, 0
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")
