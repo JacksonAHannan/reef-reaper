@@ -3265,12 +3265,7 @@ end
 local function drawTitle(state, out)
     out = out or 0
     -- The blood reef (bg_title) once its art exists; until then the water, dimmed.
-    local bg = ui.firstAnim("bg_title")
-    if bg then
-        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0, false, 1 - out)
-    else
-        drawDim(0.68 * (1 - out))
-    end
+    if not ui.drawTitleReef(1 - out) then drawDim(0.68 * (1 - out)) end
 
     local top = 34 - math.floor(260 * out)
     if ui.has("logo", "drip") then
@@ -3694,12 +3689,7 @@ ui.MENU_KEYS = { left = true, right = true, up = true, down = true, a = true, d 
 
 -- The main menu ---------------------------------------------------------------
 function ui.drawMainMenu(state)
-    local bg = ui.firstAnim("bg_title")
-    if bg then
-        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0, false, 1)
-    else
-        drawDim(0.68)
-    end
+    if not ui.drawTitleReef(1) then drawDim(0.68) end
     local top = 40
     if ui.has("logo", "drip") then
         local e = sprites.entities.logo
@@ -5155,11 +5145,34 @@ local function drawPlayfield(state)
     if state.mode == "rescue" then drawRescue(state) end
 end
 
--- The logo with a magenta and cyan fringe (drawn inside its layer).
--- The title logo (art/STYLE.md "Title logo", 2026-11-29: reef-rock letters,
--- coral up the right end, the game's jellies among them): the art, then its
--- emissive layer (drip_glow) with the baked halo, the jellies' lights
--- breathing with the music's beat (fx.light), as the enemies' do. In its
+-- The title reef (bg_title, art/STYLE.md "Menu backdrops"): the flesh walls,
+-- then their living lights (drift_glow: plumes, anemone tips, polyps, jelly
+-- rims, the lure, glowing snow) with the baked halo, breathing with the
+-- music's beat as the enemies' lights do (fx.light). False without the art.
+function ui.drawTitleReef(alpha)
+    local bg = ui.firstAnim("bg_title")
+    if not bg then return false end
+    local f = sprites:frameAt("bg_title", bg, ui.t())
+    sprites:drawTopLeft("bg_title", bg, f, 0, 0, false, alpha)
+    local e = sprites.entities.bg_title
+    local glow = e.anims[bg].glow
+    if glow then
+        local L = fx.light
+        local s = Sprites.SCALE
+        love.graphics.setBlendMode(ui.splitBlend())
+        sprites:drawHalo("bg_title", glow, f, e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
+        sprites:drawTopLeft("bg_title", glow, f, 0, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+
+-- The title card (art/STYLE.md "Title logo", 2026-11-29: the title glowing
+-- mint in the throat of a deep-sea maw, an angler's lure between the words):
+-- the art, then its emissive layer (drip_glow) with the baked halo, breathing
+-- with the music's beat (fx.light). The pulse is kept small so the mint
+-- letters never blow out to white at its peak, and there is no RGB-split
+-- fringe: it would double the fangs and smear the letters' thin rims. In its
 -- layer canvas, so the glow is plain alpha there (ui.splitBlend).
 ui.LOGO_SMALL = 0.62             -- its scale on the creature screen
 function ui.drawLogo(x, y)
@@ -5171,8 +5184,8 @@ function ui.drawLogo(x, y)
         local L = fx.light
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
-        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.4 + 0.35 * L.beat + 0.1 * L.body)
-        sprites:drawTopLeft("logo", glow, f, x, y, false, 0.8 + 0.2 * math.max(L.beat, L.spark))
+        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.35 + 0.15 * L.beat + 0.05 * L.body)
+        sprites:drawTopLeft("logo", glow, f, x, y, false, 0.88 + 0.12 * math.max(L.beat, L.spark))
         love.graphics.setBlendMode("alpha")
     end
 end
