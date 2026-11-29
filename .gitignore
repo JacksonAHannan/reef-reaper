@@ -6,3 +6,6 @@ art/previews/
 
 # Raw Strudel WAV exports (regenerate from audio/music/*.strudel.js; see audio/AUDIO.md)
 audio/renders/
+
+# Release builds (Package.cmd)
+dist/

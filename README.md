@@ -1,0 +1,96 @@
+# Reef Reaper
+
+A small predator in a sea of them. Eat everything.
+
+Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
+play a small, hungry creature that swims, spits, dashes and bites through
+swelling schools of glowing jellies. Eating them grows you, and each level you
+grow is a mutation you choose. Three bosses wait at the bottom of each depth.
+Made with [LÖVE](https://love2d.org/) 11.5.
+
+**This is an early playtest build.** Expect rough edges, and please report
+anything that feels off.
+
+## Download and play
+
+Get the latest build from the **[Releases page](https://github.com/JacksonAHannan/reef-reaper/releases/latest)**.
+
+### Windows
+
+1. Download `ReefReaper-windows.zip`.
+2. Right-click it and choose **Extract All**. Running it from inside the zip won't work.
+3. Open the extracted `ReefReaper` folder and double-click `ReefReaper.exe`.
+
+The build isn't signed, so Windows may say "Windows protected your PC". Click
+**More info**, then **Run anyway**.
+
+### macOS and Linux
+
+1. Install [LÖVE 11.5](https://love2d.org/). It must be version 11.5.
+2. Download `reef-reaper.love`.
+3. Open it with LÖVE:
+   - **macOS:** drag it onto `love.app`, or run `open -a love reef-reaper.love`.
+   - **Linux:** run `love reef-reaper.love`.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Swim | Arrows or WASD | Left stick or D-pad |
+| Dash (and bite) | Shift | A or RB |
+| Jaw (a bomb that also saves you from a killing hit) | Space | B or LB |
+| Choose a creature (title) | Left / Right | D-pad |
+| Start | Enter | Start or A |
+| Pick a mutation | Arrows or 1-3, then Enter (R rerolls) | D-pad, A (Y rerolls) |
+| Pause | P | Start |
+| Settings (HUD size, reduced motion, fullscreen) | O | View |
+| Fullscreen | F11 or Alt+Enter | |
+| Mute / Quit | M / Esc | |
+
+You spit automatically. Each creature plays differently: some don't spit at
+all and kill by dashing, biting or with an orbiting lure.
+
+## Playtest cheats
+
+Press **F1** to turn on the developer cheats, and a line at the bottom lists
+them:
+
+| Key | Cheat |
+|---|---|
+| F2 | God mode |
+| F3 | Clear the wave (or kill the boss) |
+| F4 | Jump to the next boss |
+| F5 | +1 level |
+| F6 | Refill chitin, Jaw and dashes |
+| F7 | Hurt the boss |
+| F8 | Game speed |
+
+Try a run without them first. Use them to reach later depths and bosses
+quickly.
+
+## Playtest feedback
+
+The most useful notes are:
+- how the swimming and dashing feel;
+- whether any death felt unfair, and what killed you;
+- how long the boss fights take, and whether any attack was hard to read;
+- which mutations felt strong, weak or confusing;
+- crashes. If the game shows an error screen, a screenshot of the full text helps most.
+
+## Running from source
+
+- **Windows:** `Play.cmd` runs the game and `Test.cmd` runs the headless tests.
+  Both expect LÖVE 11.5 in `runtime\love-11.5-win64\`, which isn't in the repo.
+  Download it from [love2d.org](https://love2d.org/).
+- **Any OS:** with LÖVE 11.5 installed, run `love .` in the repo folder, and
+  `love tests` for the tests.
+- **Builds:** `Package.cmd` builds the release downloads into `dist\` from the
+  last commit.
+
+The design plan and progress are in [PLAN.md](PLAN.md).
+
+## Credits and licences
+
+- **Engine:** [LÖVE](https://love2d.org/), under the zlib licence. The Windows build includes its licence.
+- **Sound effects:** processed from [Kenney](https://www.kenney.nl/)'s CC0 packs; see [audio/AUDIO.md](audio/AUDIO.md).
+- **Reference photos:** the deep-sea reference images in `art/reference/` are public domain or Creative Commons. Their authors and licences are in [art/reference/deep-sea/SOURCES.md](art/reference/deep-sea/SOURCES.md).
