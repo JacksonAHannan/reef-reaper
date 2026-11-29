@@ -460,7 +460,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 3, GORE.blood, 90, 2, 80)
     elseif kind == "shieldbreak" then
         Sound.play("shieldbreak")
-        Effects.addSprite("deflector", "break", x, y)
+        Effects.addSprite("deflector", "break", x, y, false, fx.rig and (fx.rig.heading - fx.UP) or nil)
         Effects.spawn(x, y, 18, MINT, 215, 3)
         Effects.spawn(x, y, 8, IVORY, 150, 2)
         freeze(0.08)
@@ -2170,6 +2170,73 @@ function fx.fillRigMesh(rig, mesh, anim, frame, flip)
     end
 end
 
+-- The chitin shell (the user, 2026-11-29: "Can we get the chitin shield
+-- around the creatures to orient the direction the creature is facing or
+-- otherwise have it conform to the creatures body while moving?"): the
+-- deflector's frame laid along the same spine as the body, reaching
+-- SHIELD_PAD past the head and the tail (stretched for a long eel), so it
+-- turns, curls and ripples with the creature. Same swim wave and the same
+-- limit on how sharply one cross-section turns from the next as the body.
+fx.SHIELD_PAD = 14
+function fx.fillShieldMesh(rig, mesh, frame)
+    local d = sprites.entities.deflector
+    local quads = d.anims.pulse.quads
+    local qx, qy, qw, qh = (quads[frame] or quads[1]):getViewport()
+    local iw, ih = d.image:getDimensions()
+    local s = Sprites.SCALE
+    local leftW, rightW = d.ax * s, (d.w - d.ax) * s
+    local uL, uR = qx / iw, (qx + qw) / iw
+    local c = rig.chain
+    local n = c.n
+    local len = (n - 1) * c.link
+    local shellLen = math.max(d.h * s, len + 2 * fx.SHIELD_PAD)
+    local margin = (shellLen - len) / 2
+    local dmax = 0.8 * c.link / math.max(leftW, rightW)
+    local prev
+    local k = 0
+    local function section(px, py, a, along)
+        local nx, ny = -math.sin(a), math.cos(a)
+        local v = (qy + along / shellLen * qh) / ih
+        k = k + 1
+        mesh:setVertex(2 * k - 1, px - nx * leftW, py - ny * leftW, uL, v)
+        mesh:setVertex(2 * k, px + nx * rightW, py + ny * rightW, uR, v)
+    end
+    -- The body's spine with its swim wave, then smoothed twice: chitin is
+    -- stiffer than flesh, so the shell follows the body's bend without
+    -- kinking (a dash's C-start would fold the wide shell over itself).
+    local xs, ys = {}, {}
+    for i = 1, n do
+        local off = Swim.offset(c, i, rig.spec.kind, len, rig.gain)
+        local a = c.ang[i]
+        xs[i], ys[i] = c.x[i] - math.sin(a) * off, c.y[i] + math.cos(a) * off
+    end
+    for _ = 1, 2 do
+        local sx, sy = { xs[1] }, { ys[1] }
+        for i = 2, n - 1 do
+            sx[i] = (xs[i - 1] + 2 * xs[i] + xs[i + 1]) / 4
+            sy[i] = (ys[i - 1] + 2 * ys[i] + ys[i + 1]) / 4
+        end
+        sx[n], sy[n] = xs[n], ys[n]
+        xs, ys = sx, sy
+    end
+    local as = {}
+    for i = 1, n do
+        local h, tl = math.max(1, i - 1), math.min(n, i + 1)
+        local a = math.atan2(ys[h] - ys[tl], xs[h] - xs[tl])     -- toward the head
+        if h == tl then a = c.ang[i] end
+        if prev then
+            local dd = Swim.wrap(a - prev)
+            if dd > dmax then a = prev + dmax elseif dd < -dmax then a = prev - dmax end
+        end
+        prev = a
+        as[i] = a
+    end
+    -- Past the head (joint 1 faces the way it swims), the joints, past the tail.
+    section(xs[1] + math.cos(as[1]) * margin, ys[1] + math.sin(as[1]) * margin, as[1], 0)
+    for i = 1, n do section(xs[i], ys[i], as[i], margin + (i - 1) * c.link) end
+    section(xs[n] - math.cos(as[n]) * margin, ys[n] - math.sin(as[n]) * margin, as[n], shellLen)
+end
+
 -- Mutations ride the bent body: each is drawn at its socket's point on the
 -- spine, turned with it (the same placement as Sprites:drawMutation, with
 -- the pivot pixel's centre on the socket pixel's centre).
@@ -2907,8 +2974,14 @@ local function drawPlayer(state)
             love.graphics.setLineWidth(1)
         end
         fx.drawRigMutations(rig, anim, frame, flip, over, t, alpha)
-        if (state.shields or 0) > 0 then
-            sprites:draw("deflector", "pulse", sprites:frameAt("deflector", "pulse", t), mx, my, false, 0.9)
+        if (state.shields or 0) > 0 and sprites:has("deflector", "pulse") then
+            if not rig.shieldMesh then
+                rig.shieldMesh = love.graphics.newMesh((rig.chain.n + 2) * 2, "strip", "stream")
+                rig.shieldMesh:setTexture(sprites.entities.deflector.image)
+            end
+            fx.fillShieldMesh(rig, rig.shieldMesh, sprites:frameAt("deflector", "pulse", t))
+            love.graphics.setColor(1, 1, 1, 0.9)
+            love.graphics.draw(rig.shieldMesh)
         end
         return
     end

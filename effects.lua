@@ -106,11 +106,11 @@ function Effects.draw(list)
 end
 
 -- One-shot sprite animations ---------------------------------------------------
-function Effects.addSprite(name, anim, x, y, flip)
+function Effects.addSprite(name, anim, x, y, flip, rot)
     local sprites = Effects.sprites
     if not (sprites and sprites:has(name, anim)) then return end
     local list = Effects.list
-    list[#list + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip }
+    list[#list + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip, rot = rot }
 end
 
 -- A shock ring growing to radius over dur seconds.
@@ -140,7 +140,7 @@ function Effects.drawSprites()
     if sprites then
         for i = 1, #list do
             local e = list[i]
-            sprites:draw(e.name, e.anim, sprites:frameAt(e.name, e.anim, e.t), e.x, e.y, e.flip)
+            sprites:draw(e.name, e.anim, sprites:frameAt(e.name, e.anim, e.t), e.x, e.y, e.flip, nil, e.rot)
         end
     end
     local G = Effects.GORE
