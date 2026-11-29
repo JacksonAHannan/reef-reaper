@@ -513,10 +513,11 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 ### Phase 6: Depth and balance
 - [ ] Keystones; the remaining evolutions
 - [x] Threat 1-10 (2026-11-29). See "Threat" below.
-- [ ] Wave modifiers and elite-wave choice
-- [ ] Splitter
+- [x] Wave modifiers and elite-wave choice (the tides, 117b1ef; elites, d600f44)
+- [x] Splitter (the Sporepuff, d600f44)
 - [ ] Milestones
 - [ ] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs.
+  - Started: `bot/` (b5da51b) counts picks and finds crashes. Its mortal play dies in wave 1, so it can't yet measure win rates.
 
 ### After launch
 - [ ] Endless mode
@@ -795,7 +796,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - growth retuned with the bot to about 16 picks a run;
   - tests rewritten to the item rules.
   - Not needed: a save migration (the save doesn't record items).
-- [ ] **Phase 2:** the 16 new modifiers, familiars and verbs, with icons drawn in Pixelorama.
+- [x] **Phase 2:** the 16 new modifiers, familiars and verbs (c925bc6). The icons are tracked below.
 - [ ] **Phase 3:** the 5 shot types.
 - [ ] **Phase 4:** tag sets.
 
