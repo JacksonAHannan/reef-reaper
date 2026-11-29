@@ -772,6 +772,13 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **Tests:** `tests/test_tides.lua`, 5 cases (295 pass). The test helpers take Calm Waters after each pick, which is what those tests did implicitly before.
 - **Harness:** a `tides` mode in the strict harness renders the screen, a Riptide warning and surge, and Deep Dark at waves 2 and 6.
 - **Next:** milestones, then the autopilot balance bot.
+- **Then, redirected (2026-11-29):** the user wants distinct items instead of stacking upgrades. The design is in research/items-design.md, awaiting the user's review:
+  - one pool of 63 items, each once per run;
+  - 2 offers per level-up;
+  - stat cards as rare items with a twist;
+  - growth retuned to about 16 picks a run (the bot measured 41-53 level-ups today).
+  
+  The bot moves up to phase 0.
 
 ## Elites and the Splitter (2026-11-29, Phase 6)
 
