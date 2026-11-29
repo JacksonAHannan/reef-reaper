@@ -312,8 +312,8 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - **Body wave:** a travelling wave at draw time, from 1.3 Hz at rest to 4.5 Hz at full speed. The fish envelope comes from Videler's saithe fit, scaled 1.4x. The eel's is flatter and shorter.
   - **Dash:** a C-start kick toward the dash side.
   - **Drawing:** the sprite and its bubble wake are drawn bent along the spine as triangle-strip meshes. Mutations ride their sockets on the bent body, and the seabed shadow is the same mesh, darkened.
-- [ ] **Bioluminescent enemies (2026-11-28, user request: "psychedelic... bioluminescent jellyfish... biopunk deep sea eldritch cyberpunk light").** References: `art/reference/deep-sea/` (30 openly licensed images) and `research/bioluminescence-visuals.md`.
-  - [ ] Art (agent): 7a, glow palette ramps; 7b, drone (Atolla), diver (comb jelly), plated (Periphylla), sniper (dragonfish or cock-eyed squid), mothership (vampire squid or siphonophore).
+- [x] **Bioluminescent enemies (2026-11-28, user request: "psychedelic... bioluminescent jellyfish... biopunk deep sea eldritch cyberpunk light").** References: `art/reference/deep-sea/` (30 openly licensed images) and `research/bioluminescence-visuals.md`.
+  - [x] Art (agent): 7a, glow palette ramps; 7b, drone (Atolla), diver (comb jelly), plated (Periphylla), sniper (dragonfish or cock-eyed squid), mothership (vampire squid or siphonophore).
   - [x] **Code side of the art-to-code contract (ready before the art):**
     - **Facing:** `meta.faces = "up"` enemies turn to their heading in flight and pulse with the bell instead of bobbing (a quick rise in the first third of the cycle, a slow sink); schools pulse out of step.
     - **Glow:** an `X_glow` animation is drawn additively with a soft halo.
@@ -336,7 +336,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Art 7b is complete, including meat chunks torn from the new bodies. The adult and elder forms wait for a go-ahead.
   - **HUD:** the wave label and warnings sit in the bar's middle gap when they fit. The quiet row under the bar had covered the mothership's lane (y ≈ 70).
 - [x] **Dash recharge bar** (user request): a thin see-through bar over the creature's head while a dash charge regrows. It fades in, fills in mint over a pale trough, flashes when the charge returns, and fades out when all charges are full. It stays screen-up whichever way the creature faces.
-- [ ] **main.lua is at 194 of Lua's 200 top-level locals.** Before the next big presentation feature, split it into modules (for example hud.lua, menus.lua, fx.lua). New helpers go in the `fx` or `ui` tables until then; the compile test catches an overflow.
+- [ ] **Local limits (2026-11-28):** main.lua is at 143 of Lua's 200 top-level locals (after the module split), but game.lua is at 195. New game.lua state goes into tables (like `BOSS`) until game.lua is split. The compile test catches an overflow.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
@@ -370,7 +370,8 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
 - [x] Until their art exists, adults are tinted redder and elders darker.
 - [x] Tests: 141, including a new `test_growth.lua` covering the molt, the world, health per form and every trick. Renders: the molt, Twilight, the Abyss and the rescue ring under the camera, all with no undeclared globals.
 - [x] Measured at wave 12 (Abyss, 126 enemies), 40 simulated seconds: mean sim tick 0.02-0.05 ms, p99 at most 0.44 ms, against an 8.3 ms step. One 6.4 ms first-run spike (likely JIT warm-up or GC). Drawing cost not measured.
-- [ ] Art: adult and elder versions of the five enemies, and the creatures' adult and leviathan forms (with sockets).
+- [x] Art: adult and elder versions of the five enemies (all ten done 2026-11-28).
+- [ ] Art: the creatures' adult and leviathan forms (with sockets).
 - [ ] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm).
 - [ ] Playtest: whether the Abyss density (249 per wave, unlimited schools) is a fun bullet hell or a wall; mid-tween readability of the shrinking art.
 - [x] **Feel pass (2026-11-28, user request "maximize dopamine"; techniques from research/ui-feel.md):**
@@ -603,8 +604,8 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 ## Next step
 
-Phase 2 is committed on `phase-2-swarm` (`d67dffc`). Phase 3 is implemented on `phase-3-run-loop` but not yet committed. Next:
-1. The user playtests Phase 3 (art folded in and verified 2026-11-28); tune, then commit.
-2. Dash feel: the `research/dash-feel.md` changes are applied (2026-11-28); judge them in the same playtest.
-3. Phase 4 (bosses).
-4. Later, when the user wants it: a shareable build.
+As of 2026-11-28, everything is committed on `phase-3b-predator` and pushed to https://github.com/JacksonAHannan/reef-reaper. Release `v0.1-playtest` is out for a friend to playtest. Next:
+1. **Workshop panel** (Phase 5): the logic is done; the screen to spend Cores is the next step (see Phase 5).
+2. **Playtest feedback:** from the user and the friend. Tune boss HP, the Cores prices and the Anglerfish's strength.
+3. **Phase 5 rest:** the prestige reset (its multiplier still to choose), the Extra Card (a four-card draft), unlocks and records.
+4. **Phase 6** (depth and balance), then the boss extras and more enemy species.
