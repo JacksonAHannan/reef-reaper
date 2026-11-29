@@ -266,7 +266,8 @@ return {
     end,
 
     -- The user (2026-11-29): the Jaw is the Moray's signature, so it also
-    -- regrows on its own, a charge every 6 s, without a single kill.
+    -- regrows on its own, without a single kill: a charge every 20 s (6 s at
+    -- first; the balance pass found that won 72% of bot runs).
     ["a moray's Jaw regrows on its own; other creatures' do not"] = function(t)
         local function idle(creature, items)
             local g = Game.new({ seed = 3 })
@@ -279,20 +280,21 @@ return {
             return g
         end
         local g = idle("moray")
-        t.eq(g.stats.jawRegen, 6)
-        H.run(g, 5.9)
-        t.eq(g.bombCharges, 0, "not yet at 5.9 s")
+        local R = g.stats.jawRegen
+        t.eq(R, 20)
+        H.run(g, R - 0.1)
+        t.eq(g.bombCharges, 0, "not yet just before it")
         H.run(g, 0.2)
-        t.eq(g.bombCharges, 1, "a charge at 6 s, with no kills")
-        H.run(g, 12.1)
+        t.eq(g.bombCharges, 1, "a charge at the regrowth time, with no kills")
+        H.run(g, 2 * R + 0.1)
         t.eq(g.bombCharges, 3, "and on to a full Jaw")
-        H.run(g, 7)
+        H.run(g, R + 1)
         t.eq(g.bombCharges, 3, "never past the cap")
         local s = idle("spitfin")
-        H.run(s, 7)
+        H.run(s, R + 1)
         t.eq(s.bombCharges, 0, "the Spitfin's Jaw grows only from kills")
         local quick = idle("moray", { rapid_fire = 1 })
-        t.near(quick.stats.jawRegen, 6 * 0.7, 1e-9, "Frenzied Glands: the Jaw regrows 30% sooner, by time too")
+        t.near(quick.stats.jawRegen, R * 0.7, 1e-9, "Frenzied Glands: the Jaw regrows 30% sooner, by time too")
     end,
 
     ["shared cards feed the moray's Jaw instead"] = function(t)
