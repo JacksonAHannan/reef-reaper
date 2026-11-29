@@ -778,29 +778,41 @@ reef-rock letters as characterless.
 ## Menu backdrops (Reef Reaper, 2026-11-28)
 
 - **`bg_title`:** 320x240 art px, drawn at 3x to fill the 960x720 view,
-  pivot (0,0). One animation, `drift`: 3 frames, loops 900/700/800 ms.
-  - **Subject:** a blood-covered reef with mutated creatures.
-  - **Calm zones:** the logo band (x 60-241, y 13-46) and the menu panel
-    (x 57-263, y 57-227) stay dark, calm water banded BG, PANEL and VOID,
-    with sparse marine snow, so ivory text reads.
-  - **At the edges:**
-    - reef walls of dark flesh lumps, branching flesh-coral and bone coral,
-      toothed tube worms and blood running down;
-    - blood hanging in the water near the walls;
-    - far fish silhouettes;
-    - a seabed with a fish skeleton under the panel and a whale-fall
-      ribcage in the bottom-left corner;
-    - growths dripping blood in the top corners;
-    - in the left wall, a toothy maw and an angler's lure;
-    - in the right wall, a cluster of bloodshot eyes and tentacles.
-  - **Motion** (slow, few frames): the drips lengthen, the tentacles sway,
-    an eye blinks, the lure pulses and blood motes sink.
+  pivot (0,0). `drift` (3 frames, loops 900/700/800 ms) and `drift_glow`
+  (the same frames: the soft lights, drawn additively with the baked halo and
+  pulsed to the music). Remade 2026-11-29: the user kept the colour scheme
+  but not the blinking eyes ("creepy-alive is good; staring eyes aren't the
+  tone any more").
+  - **Subject:** a blood-red flesh reef alive with soft bioluminescence.
+  - **Calm zones** (dark water banded BG, PANEL and VOID, sparse snow), for
+    today's layout: the logo (top centre, y 10-70, about x 42-277 at 1.12x),
+    the creature (x 60-260, y 80-180), the button row (y 185-215, x 15-305),
+    the footer (the bottom 12 px) and the creature screen's panel
+    (x 57-263, y 80-236). Below y 182 the walls hold back and go dark
+    (deep flesh only, no coral, worms or blood), so the buttons read.
+  - **At the walls** (y 30-178): dark flesh and bone lumps; flesh and bone
+    coral; feather-duster tube worms whose crowns of plumes glow; anemones
+    with glowing tentacle tips; polyps dotted over the lumps; a big anemone
+    in the right wall where the eyes were; a toothy maw and an angler's lure
+    in the left wall; tentacles reaching out of the right wall; blood
+    running down; growths dripping blood in the top corners.
+  - **In the water:** two far jellies in the side water (a dark bell with a
+    faintly lit rim), marine snow and blood motes, a little glowing snow
+    near the walls; a low whale-fall ribcage and a fish skeleton under the
+    footer.
+  - **Light (`drift_glow`):** glow-blue and violet with a few magenta and
+    mint: the plumes, anemone tips, polyps, the jellies' rims, the lure and
+    the glowing snow.
+  - **Motion** (slow, few frames): the drips lengthen; tentacles, plumes
+    and anemones sway; the jellies pulse; a few polyps blink off in turn;
+    the lure pulses; the snow sinks.
 - **`bg_menu`:** the calm variant for the draft, pause and summary screens.
   Darker water, the walls pulled back to the edges, no creatures. One
   animation, `still` (1 frame).
 - **Source:** both are written by `art/tool/drafting/bggen` (`title` or
   `menu`), which is deterministic: rerunning it reproduces the sources byte
-  for byte. Edit the generator, not `art/src`.
+  for byte. Edit the generator, not `art/src`. (The 2026-11-29 title remake
+  changed only the title variant; `bg_menu` regenerates unchanged.)
 - **Edges:** each animation sets `darkEdges` (the frame border is the screen
   edge, not a silhouette) and `particles` (marine snow).
 

@@ -3270,6 +3270,12 @@ return {
                 durations = { 900, 700, 800 },
                 loop = true,
             },
+            drift_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 900, 700, 800 },
+                loop = true,
+            },
         },
     },
     bg_menu = {

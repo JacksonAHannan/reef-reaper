@@ -49,16 +49,22 @@ end
 
 -- ------------------------------------------------------------------ grid
 local G
+local GL  -- the title's emissive layer (drift_glow): "." is transparent
+local FRAME = 1  -- the frame being composed (the title's life sways with it)
 local function newGrid()
-    G = {}
+    G, GL = {}, {}
     for y = 0, H - 1 do
-        G[y] = {}
-        for x = 0, W - 1 do G[y][x] = "0" end
+        G[y], GL[y] = {}, {}
+        for x = 0, W - 1 do G[y][x] = "0"; GL[y][x] = "." end
     end
 end
 local function set(x, y, c)
     x, y = math.floor(x), math.floor(y)
     if x >= 0 and x < W and y >= 0 and y < H then G[y][x] = c end
+end
+local function glow(x, y, c)
+    x, y = math.floor(x), math.floor(y)
+    if x >= 0 and x < W and y >= 0 and y < H then GL[y][x] = c end
 end
 local function get(x, y)
     if x >= 0 and x < W and y >= 0 and y < H then return G[y][x] end
@@ -125,7 +131,14 @@ local function wallReach(side, y, variant)
     local s = side == "L" and 11 or 23
     local t = y / H
     local base = 22 + 46 * t * t                      -- widens toward the seabed
-    if y < 50 then base = base + (50 - y) * 0.55 end  -- the top corner growths
+    if variant == "menu" then
+        if y < 50 then base = base + (50 - y) * 0.55 end  -- the top corner growths
+    else
+        -- the title: smaller top-corner growths (the logo is wider now), and the
+        -- walls hold back at the button row and footer (y 182 and below)
+        if y < 40 then base = base + (40 - y) * 0.4 end
+        if y > 182 then base = base - (math.min(y, 228) - 182) * 0.35 end
+    end
     local n = (fbm(y * 0.05, side == "L" and 0 or 9, s) - 0.5) * 26
     local r = base + n
     if variant == "menu" then r = r * 0.55 end
@@ -169,6 +182,7 @@ local function wall(side, rnd, variant)
         local ramp
         if variant == "menu" then
             ramp = kind < 0.6 and DEEP or OLD
+        elseif y > 182 then ramp = DEEP                    -- calm and dark behind the buttons
         elseif kind < 0.62 then ramp = DEEP
         elseif kind < 0.82 then ramp = RAW
         elseif kind < 0.9 then ramp = (depth > 0.7) and FLESH or RAW
@@ -176,18 +190,57 @@ local function wall(side, rnd, variant)
         disc(x, y, size * (0.8 + 0.6 * rnd()), ramp, size * (0.5 + 0.6 * rnd()))
     end
     if variant ~= "menu" then
-        -- toothed tube worms poking out of the wall face
-        for i = 1, 10 do
-            local y = 40 + rnd() * (H - 70)
+        -- feather-duster tube worms poking out of the wall face, their crowns
+        -- of plumes softly lit (drift_glow), swaying with the frame
+        local CROWN = { "m", "l", "h", "l", "m" }
+        for i = 1, 9 do
+            local y = 34 + rnd() * 140
             local r = wallReach(side, y, variant)
             local bx = x0 + sgn * (r - 3)
-            local ex, ey = bx + sgn * (4 + rnd() * 5), y - 2 - rnd() * 4
-            capsule(bx, y, ex, ey, 1.6, DEEP)
-            set(ex, ey, "p"); set(ex - 1, ey, "7"); set(ex + 1, ey, "7"); set(ex, ey - 1, "7")
+            local ex, ey = bx + sgn * (4 + rnd() * 4), y - 2 - rnd() * 4
+            capsule(bx, y, ex, ey, 1.4, DEEP)
+            local sway = (({ 0, 0.18, -0.12 })[FRAME] + (i % 2) * 0.1) * sgn
+            local base = (side == "L") and -0.5 or (math.pi + 0.5)   -- outward and a little up
+            for k = -2, 2 do
+                local a = base + k * 0.45 + sway
+                local px, py = ex + math.cos(a) * 2.6, ey + math.sin(a) * 2.6
+                set(px, py, "g")
+                glow(px, py, CROWN[k + 3])
+            end
+            set(ex, ey, "q")
         end
-        -- blood running down the wall face
+        -- anemones on the wall face: a flesh foot and a fan of tentacles whose
+        -- tips glow; they sway with the frame
+        local TIPS = { "m", "l", "H", "m", "i", "l", "m" }
+        for i = 1, 6 do
+            local y = 38 + rnd() * 136
+            local r = wallReach(side, y, variant)
+            local fx, fy = x0 + sgn * (r - 1), y
+            disc(fx, fy, 2.2, RAW, 1.8)
+            local sway = ({ 0, 0.16, -0.1 })[FRAME]
+            for k = 0, 6 do
+                local a = -1.25 + k * 0.42 + sway
+                local len = 3 + (k % 3)
+                local tx, ty = fx, fy - 1
+                for s = 1, len do
+                    tx, ty = fx + sgn * math.cos(a) * s, fy - 1 - math.sin(a + 1.2) * s * 0.9
+                    set(tx, ty, (s == len) and "s" or "r")
+                end
+                glow(tx, ty, TIPS[k + 1])
+            end
+        end
+        -- glowing polyps dotted over the lumps near the face
+        for i = 1, 22 do
+            local y = 30 + rnd() * 148
+            local r = wallReach(side, y, variant)
+            local px = x0 + sgn * (r * (0.55 + 0.4 * rnd()))
+            set(px, y, "k"); set(px + 1, y, "k")
+            local c = ({ "l", "m", "h", "l", "d" })[1 + math.floor(rnd() * 5)]
+            if (i + FRAME) % 4 ~= 0 then glow(px, y, c) end   -- a few blink off in turn
+        end
+        -- blood running down the wall face (kept above the buttons)
         for i = 1, 14 do
-            local y = rnd() * (H - 40)
+            local y = rnd() * 170
             local r = wallReach(side, y, variant)
             local x = x0 + sgn * (r * (0.5 + 0.45 * rnd()))
             local len = 4 + math.floor(rnd() * 10)
@@ -207,7 +260,7 @@ local function wall(side, rnd, variant)
     end
     local nb = variant == "menu" and 3 or 7
     for i = 1, nb do
-        local y = 40 + rnd() * (H - 70)
+        local y = 40 + rnd() * ((variant == "menu") and (H - 70) or 135)   -- the title: above the buttons
         local r = wallReach(side, y, variant)
         local ramp = (variant == "menu") and OLD or ((rnd() < 0.5) and BONE or RAW)
         branch(x0 + sgn * (r - 3), y, 0.5 + rnd() * 0.6, 6 + rnd() * 5, 1.6, 2, ramp)
@@ -310,21 +363,39 @@ local function snow(rnd, frame, variant)
 end
 
 -- ------------------------------------------------------------------ compose
+-- a far jelly: a dark bell and trailing tentacles in the side water, its rim
+-- faintly lit (drift_glow)
+local function farJelly(cx, cy, w, frame)
+    local hw = w / 2 * ({ 1.0, 0.9, 1.05 })[frame]
+    local h = math.floor(w * 0.55)
+    for y = cy - h, cy do
+        local t = (cy + 0.5 - y) / (h + 0.5)
+        local ww = hw * math.sqrt(math.max(0, 1 - t * t)) + 0.3
+        for x = math.floor(cx - ww), math.ceil(cx + ww) do
+            if math.abs(x + 0.5 - (cx + 0.5)) <= ww then set(x, y, "3") end
+        end
+    end
+    for x = math.floor(cx - hw + 1), math.floor(cx + hw) do
+        if (x - cx) % 2 == 0 then glow(x, cy, "k") end
+    end
+    glow(cx, cy - h + 1, "l")
+    for i = -2, 2 do
+        for k = 1, 6 - math.abs(i) do
+            set(cx + i * hw / 2.5 + math.sin(frame * 1.3 + i + k * 0.7) * 0.6, cy + k, "3")
+        end
+    end
+end
+
 local function compose(variant, frame)
+    FRAME = frame
     newGrid()
     local rnd = xorshift(20261128)
     water(variant)
     blood(rnd, variant)
-    -- far silhouettes: dark fish shapes in the side water
     if variant ~= "menu" then
-        for _, f in ipairs({ { 66, 76, 1 }, { 252, 98, -1 }, { 72, 198, 1 }, { 262, 58, -1 } }) do
-            local x, y, d = f[1], f[2], f[3]
-            disc(x, y, 5.0, { "3", "3", "3", "3" }, 2.2)
-            for k = 0, 3 do  -- a forked tail
-                set(x - d * (5 + k), y - k * 0.7 - 0.5, "3"); set(x - d * (5 + k), y + k * 0.7 + 0.5, "3")
-            end
-            set(x + d * 3, y - 1, "p")  -- an eye catching the light
-        end
+        -- far jellies drifting in the side water, clear of the calm zones
+        farJelly(48, 126, 7, frame)
+        farJelly(274, 98, 6, ({ 2, 3, 1 })[frame])
     end
     wall("L", rnd, variant)
     wall("R", rnd, variant)
@@ -332,63 +403,90 @@ local function compose(variant, frame)
     if variant ~= "menu" then
         -- left wall: a gaping maw, and an angler's lure glowing in the dark above it
         maw(30, 166, 14, 1)
-        local glow = ({ LURE, { "7", "x", "w", "v" }, LURE })[frame]
+        local lureRamp = ({ LURE, { "7", "x", "w", "v" }, LURE })[frame]
         tentacle({ { 26, 112 }, { 38, 104 }, { 48, 104 }, { 52, 110 } }, 1.4, DEEP, false)
-        disc(53, 113, 2.6, glow)
+        disc(53, 113, 2.6, lureRamp)
         set(52, 112, "7")
-        -- right wall: a cluster of bloodshot eyes; one blinks on the second frame
-        eye(292, 120, 6.5, frame == 2)
-        eye(280, 132, 4.2, false)
-        eye(298, 138, 3.6, frame == 3)
-        -- tentacles reaching out of the lower right wall into the corner
+        glow(53, 113, ({ "w", "x", "w" })[frame]); glow(52, 112, "x")
+        glow(54, 113, "v"); glow(53, 114, "v"); glow(52, 113, "w")
+        -- right wall: a big glowing anemone where the eyes were, tentacles swaying
         local ph = ({ 0, 0.9, 1.8 })[frame]
-        tentacle(wave(304, 200, -46, -8, 14, 3.5, ph), 3.0, FLESH, true)
-        tentacle(wave(310, 216, -36, 6, 12, 2.5, ph + 1.3), 2.2, RAW, true)
-        -- a whale-fall ribcage in the bottom-left corner
-        capsule(2, 237, 54, 230, 1.5, BONE)
+        disc(294, 128, 6.0, FLESH, 4.6)
+        disc(295, 129, 2.6, { "q", "p", "p", "p" })
+        local TIPS = { "m", "l", "h", "H", "i", "l", "m", "l", "h" }
+        for k = 0, 8 do
+            local a = math.pi * 0.55 + k * 0.2 + math.sin(ph + k * 0.6) * 0.08
+            local tx, ty = 294, 125
+            for s = 1, 7 + (k % 3) do
+                tx, ty = 294 + math.cos(a) * s * 1.1, 125 - math.sin(a) * s * 0.8 + math.sin(ph + s * 0.5) * 0.4
+                set(tx, ty, (s % 3 == 0) and "s" or "r")
+            end
+            glow(tx, ty, TIPS[k + 1])
+        end
+        -- tentacles reaching out of the right wall, above the buttons
+        tentacle(wave(306, 160, -38, -6, 12, 3.0, ph), 2.6, FLESH, true)
+        tentacle(wave(310, 172, -30, 4, 10, 2.2, ph + 1.3), 2.0, RAW, true)
+        -- a whale-fall ribcage low in the bottom-left corner (under the footer)
+        capsule(2, 237, 54, 232, 1.5, BONE)
         for k = 0, 5 do
-            local bx, by = 6 + k * 8, 236.5 - k * 1.1
+            local bx, by = 6 + k * 8, 236.5 - k * 0.8
             local pts = {}
             for i = 0, 6 do
                 local t = i / 6
-                pts[#pts + 1] = { bx + 9 * t, by - 22 * math.sin(t * 1.9) + 4 * t * t }
+                pts[#pts + 1] = { bx + 9 * t, by - 12 * math.sin(t * 1.9) + 3 * t * t }
             end
-            tentacle(pts, 1.2, BONE, false)
+            tentacle(pts, 1.1, OLD, false)
         end
         -- top corners: hanging growths dripping blood
-        disc(22, 8, 14, FLESH, 9)
-        maw(24, 13, 6, 1)
-        disc(300, 6, 15, RAW, 8)
-        tentacle(wave(292, 10, -6, 34, 10, 2, ph), 2.0, FLESH, true)
+        disc(22, 8, 12, FLESH, 8)
+        maw(22, 12, 5, 1)
+        disc(300, 6, 13, RAW, 7)
+        tentacle(wave(294, 10, -5, 30, 10, 2, ph), 1.8, FLESH, true)
         local dl = ({ 4, 7, 10 })[frame]
-        drip(14, 17, dl); drip(33, 18, dl - 2); drip(306, 14, dl + 1); drip(286, 15, math.max(1, dl - 3))
-        drip(60, 104 + frame, 3)
+        drip(14, 16, dl); drip(31, 17, dl - 2); drip(306, 13, dl + 1); drip(288, 14, math.max(1, dl - 3))
+        drip(50, 104 + frame, 3)
     else
         disc(18, 6, 10, DEEP, 6)
         disc(302, 5, 11, DEEP, 6)
     end
     snow(xorshift(77 + 0 * frame), frame, variant)
-    local rows = {}
-    for y = 0, H - 1 do rows[y + 1] = table.concat(G[y], "", 0, W - 1) end
-    return rows
+    if variant ~= "menu" then
+        -- a little glowing marine snow near the walls
+        local r2 = xorshift(91)
+        for i = 1, 40 do
+            local x, y = r2() * W, r2() * 182
+            local edge = math.min(x, W - 1 - x)
+            if edge < 52 and r2() < 0.8 then glow(x, (y + frame * 2) % 182, (i % 3 == 0) and "l" or "k") end
+        end
+    end
+    local rows, grows = {}, {}
+    for y = 0, H - 1 do
+        rows[y + 1] = table.concat(G[y], "", 0, W - 1)
+        grows[y + 1] = table.concat(GL[y], "", 0, W - 1)
+    end
+    return rows, grows
 end
 
 function love.load(arg)
     local variant, out = arg[1], arg[2]
     assert(variant == "title" or variant == "menu", "variant must be title or menu")
-    local frames, durations = {}, {}
+    local frames, glows = {}, {}
     local n = variant == "title" and 3 or 1
-    for f = 1, n do frames[f] = compose(variant, f) end
+    for f = 1, n do frames[f], glows[f] = compose(variant, f) end
     local L = {}
     if variant == "title" then
-        L[#L + 1] = "-- Title backdrop (320x240 art px, drawn at 3x to fill 960x720): a blood-covered"
-        L[#L + 1] = "-- reef with mutated creatures. The logo band (x 60-241, y 13-46) and the menu"
-        L[#L + 1] = "-- panel (x 57-263, y 57-227) stay dark, calm water; the gore lives at the edges:"
-        L[#L + 1] = "-- reef walls of flesh and bone, a seabed with a fish skeleton, a whale-fall"
-        L[#L + 1] = "-- ribcage, growths dripping blood in the top corners, a toothy maw and an angler"
-        L[#L + 1] = "-- lure in the left wall, bloodshot eyes and tentacles in the right. `drift`"
-        L[#L + 1] = "-- loops slowly: the drips lengthen, the tentacles sway, an eye blinks, the lure"
-        L[#L + 1] = "-- pulses, and blood motes sink."
+        L[#L + 1] = "-- Title backdrop (320x240 art px, drawn at 3x to fill 960x720): a blood-red flesh"
+        L[#L + 1] = "-- reef alive with soft bioluminescence (remade 2026-11-29: the blinking eyes went;"
+        L[#L + 1] = "-- the user: creepy-alive, not staring). Calm, dark water keeps today's layout"
+        L[#L + 1] = "-- clear: the logo (top centre, y 10-70), the creature (x 60-260, y 80-180), the"
+        L[#L + 1] = "-- button row (y 185-215) and the footer (the bottom 12 px); the walls hold back"
+        L[#L + 1] = "-- and go dark below y 182. At the walls: flesh and bone lumps, bone and flesh"
+        L[#L + 1] = "-- coral, feather-duster tube worms with lit crowns, anemones with glowing tips,"
+        L[#L + 1] = "-- polyps, a big anemone in the right wall, a toothy maw and an angler lure in"
+        L[#L + 1] = "-- the left, tentacles, two far jellies, blood running down, marine snow."
+        L[#L + 1] = "-- `drift` loops slowly (900/700/800 ms): drips lengthen, tentacles, crowns and"
+        L[#L + 1] = "-- anemones sway, the jellies pulse, a few polyps blink off in turn, snow sinks."
+        L[#L + 1] = "-- `drift_glow` holds the soft lights (drawn additively with its halo)."
     else
         L[#L + 1] = "-- Menu backdrop (320x240 art px at 3x): the calm variant for the draft, pause and"
         L[#L + 1] = "-- summary screens. Darker water, the reef walls pulled back to the edges, no"
@@ -411,6 +509,16 @@ function love.load(arg)
         L[#L + 1] = "            },"
     end
     L[#L + 1] = "        } },"
+    if variant == "title" then
+        L[#L + 1] = '        { name = "drift_glow", loop = true, durations = { 900, 700, 800 },'
+            .. ' particles = "polyps, plume tips, anemone tips and glowing snow are single pixels", frames = {'
+        for _, rows in ipairs(glows) do
+            L[#L + 1] = "            {"
+            for _, r in ipairs(rows) do L[#L + 1] = '                "' .. r .. '",' end
+            L[#L + 1] = "            },"
+        end
+        L[#L + 1] = "        } },"
+    end
     L[#L + 1] = "    },"
     L[#L + 1] = "}"
     local f = assert(io.open(out, "wb"))

@@ -473,3 +473,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
 - [x] Title card, third design (2026-11-29): REEF REAPER glowing mint in the
       throat of a closing maw, bone fangs, blood gums with a rainbow of
       photophores, an amber lure; 210x60, `drip` + `drip_glow`, 6 frames.
+- [x] bg_title remade (2026-11-29): the blinking eyes replaced by soft
+      bioluminescent life (tube-worm crowns, anemones, polyps, far jellies),
+      calm zones for today's layout, a new `drift_glow`; bg_menu unchanged.
