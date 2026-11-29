@@ -53,18 +53,19 @@ Creatures.DEFS = {
     },
     -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with
     -- 3 charges, regrows twice as fast (15 kills, not 30) and on its own (a
-    -- charge every 20 s, the user's call: it is the signature; 6 s won 72% of bot runs), and bites 25%
+    -- charge every 30 s, the user's call: it is the signature; over 150 bot runs it
+    -- won 61% at 20 s, 37% at 30 s, 31% with none), and bites 25%
     -- wider; the spit is a thin glob at half rate.
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
         blurb = "Its spit is thin and slow; its second Jaw is the real weapon, regrowing fast and biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows every 20 s, and from 15 kills", spitNote = "half rate",
+        weapon = "glob", jaw = "launch", jawNote = "regrows every 30 s, and from 15 kills", spitNote = "half rate",
         provides = { glob = true, jaw = true },
         startJaw = 3,
         mods = {
             { stat = "fireCooldown", mul = 2 },
             { stat = "bombKills", mul = 0.5 },
-            { stat = "jawRegen", add = 20 },
+            { stat = "jawRegen", add = 30 },
             { stat = "jawRadius", mul = 1.25 },
         },
     },

@@ -15,6 +15,7 @@
 -- state.arsenal holds what main.lua draws.
 
 local Items = require("items")
+local Upgrades = require("upgrades")
 
 local Arsenal = {}
 local api
@@ -37,15 +38,15 @@ Arsenal.T = {
     hatchlings = { n = { 2, 3, 4 }, speed = 210, dmg = 2, bites = 3, rebite = 0.5, max = 8 },
     pack_hunter = { every = { 3, 2, 1.5 }, dmg = 2, range = 420 },
     cuttle_decoy = { delay = 0.8, r = { 70, 90, 110 }, dmg = 1.5, stun = 1 },
-    detonating_roe = { chance = { 0.25, 0.35, 0.45 }, delay = 0.5, r = 50, dmg = 2 },
+    detonating_roe = { chance = { 0.25, 0.35, 0.45 }, delay = 0.5, r = 65, dmg = 3 },   -- r 50, dmg 2 before the balance pass
     shrapnel_bones = { n = { 3, 4, 5 }, share = 0.5 },
     carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1.5, max = 12, life = 4 },
-    death_bloom = { r = { 100, 120, 140 }, dmg = 3 },
+    death_bloom = { r = { 110, 130, 150 }, dmg = { 5, 6, 8 } },   -- r 100-140, dmg 3 before the balance pass
     rending_teeth = { dps = { 0.4, 0.6, 0.8 }, time = 4, stacks = 3 },
     corrosive_bile = { mul = { 1.3, 1.45, 1.6 } },
     shock_reflex = { mul = { 2, 2.5, 3 } },
     predators_eye = { chance = { 0.1, 0.15, 0.2 }, mul = 3 },
-    wounded_prey = { mul = { 1.5, 1.75, 2 } },
+    wounded_prey = { mul = { 1.5, 1.75, 2 }, below = 0.75 },   -- below half health before the balance pass
     ambush = { mul = { 3, 4, 5 } },
     giants_bane = { mul = { 1.4, 1.6, 1.8 } },
     close_quarters = { r = 150, mul = { 1.5, 1.75, 2 } },
@@ -80,7 +81,7 @@ local function A(state)
     if not a then
         a = { timers = {}, orbit = {}, anemones = {}, hatch = {}, lice = {}, roe = {}, quills = {}, mines = {},
             decoys = {}, maelstroms = {}, vents = {}, bursts = {}, links = {}, shrapnel = {}, kills = 0,
-            ring = 0, slip = 0 }
+            ring = 0, slip = 0, wakes = {} }
         state.arsenal = a
     end
     return a
@@ -160,7 +161,7 @@ function Arsenal.hitMul(state, a)
     local n = tier(state, "corrosive_bile");  if n > 0 and a.venom then m = m * T.corrosive_bile.mul[n] end
     n = tier(state, "shock_reflex");          if n > 0 and a.para then m = m * T.shock_reflex.mul[n] end
     n = tier(state, "wounded_prey")
-    if n > 0 and a.hp < (a.maxHp or a.hp) / 2 then m = m * T.wounded_prey.mul[n] end
+    if n > 0 and a.hp < (a.maxHp or a.hp) * T.wounded_prey.below then m = m * T.wounded_prey.mul[n] end
     n = tier(state, "ambush")
     if n > 0 and not a.ambushed then
         a.ambushed = true
@@ -237,7 +238,7 @@ function Arsenal.onKill(state, a)
     end
     n = tier(state, "death_bloom")
     if n > 0 and big(a) then
-        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg * dmg(state),
+        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state),
             poison = n >= 3, kind = "bloom" }
     end
     n = tier(state, "predator_scent")
@@ -276,6 +277,10 @@ function Arsenal.onDashEnd(state)
     local S = A(state)
     local x, y = api.playerCenter(state)
     local from = S.dashFrom or { x = x, y = y }
+    -- Razor Wake (Razor Fins + Serrated Tooth): the path stays sharp.
+    if Upgrades.evolved(state.upgrades, state.items, "razor_fins") then
+        S.wakes[#S.wakes + 1] = { x1 = from.x, y1 = from.y, x2 = x, y2 = y, life = Arsenal.WAKE.life }
+    end
     local n = tier(state, "ink_mines")
     if n > 0 and T.ink_mines.ends[n] >= 2 then
         S.mines[#S.mines + 1] = { x = x, y = y, life = T.ink_mines.life, r = T.ink_mines.r[n] }
@@ -368,6 +373,32 @@ local function hunt(state, list, speed, dt, onBite)
     end
 end
 
+-- Razor Wake: a wake cuts every fish within width px of it, dps a second
+-- (times your damage), for life s.
+Arsenal.WAKE = { life = 1.5, width = 16, dps = 3 }
+local function wakes(state, dt, D)
+    local S = state.arsenal
+    if not (S and #S.wakes > 0) then return end
+    for i = #S.wakes, 1, -1 do
+        local w = S.wakes[i]
+        w.life = w.life - dt
+        if w.life <= 0 then
+            table.remove(S.wakes, i)
+        else
+            local dx, dy = w.x2 - w.x1, w.y2 - w.y1
+            local len2 = math.max(1e-6, dx * dx + dy * dy)
+            for _, a in ipairs(state.aliens) do
+                if solid(a) then
+                    local u = math.max(0, math.min(1, ((a.cx - w.x1) * dx + (a.cy - w.y1) * dy) / len2))
+                    local ex, ey = w.x1 + dx * u - a.cx, w.y1 + dy * u - a.cy
+                    local reach = Arsenal.WAKE.width + math.max(a.w, a.h) / 2
+                    if ex * ex + ey * ey <= reach * reach then a.hp = a.hp - Arsenal.WAKE.dps * D * dt end
+                end
+            end
+        end
+    end
+end
+
 -- One tick (from Traits.tick, top level).
 function Arsenal.tick(state, dt)
     if not state.items then return end
@@ -375,6 +406,7 @@ function Arsenal.tick(state, dt)
     S.dt = dt
     local px, py = api.playerCenter(state)
     local D = dmg(state)
+    wakes(state, dt, D)                              -- Razor Wake (evolution)
 
     -- Each fish's full health, the first tick it's seen (Wounded Prey, and
     -- the big fish of Giant's Bane and Death Bloom); Rending Teeth's bleeds

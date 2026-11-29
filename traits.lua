@@ -10,6 +10,7 @@
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
+local Keystones = require("keystones")      -- phase 6: rule-changing keystones
 
 local Traits = {}
 
@@ -47,6 +48,7 @@ function Traits.bind(t)
     require("familiars").bind(t)
     require("shots").bind(t)
     Arsenal.bind(t)
+    Keystones.bind(t)
 end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
@@ -58,9 +60,13 @@ local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
         dashBites = 0, still = 0, lastX = nil, lastY = nil,
-        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {} }
+        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {}, nacre = {} }
     state.familiars, state.shots, state.arsenal = nil, nil, nil
+    Keystones.reset(state)
 end
+
+-- Meat Shield (keystones.lua): true when growth took the hit instead.
+function Traits.meatShield(state) return Keystones.meatShield(state) end
 
 local function tr(state)
     if not state.trait then Traits.reset(state) end
@@ -265,6 +271,7 @@ function Traits.onKill(state, a, bite)
         end
     end
     Arsenal.onKill(state, a)
+    Keystones.onKill(state, a)                       -- Thrall
 end
 
 -- A dash bite killed a fish.
@@ -417,6 +424,21 @@ function Traits.tick(state, dt)
         t.pulseDue = false
         api.pulse(state, Traits.STORM_RADIUS, state.stats.damage * Traits.STORM_DAMAGE)
     end
+    -- Nacre Bulwark: a cracked layer regrows, and its spines fly again.
+    if #t.nacre > 0 then
+        for i = #t.nacre, 1, -1 do
+            t.nacre[i] = t.nacre[i] - dt
+            if t.nacre[i] <= 0 then
+                table.remove(t.nacre, i)
+                if state.shields < state.stats.shieldMax then
+                    state.shields = state.shields + 1
+                    local x, y = api.playerCenter(state)
+                    api.emit(state, "shieldup", x, y, { shields = state.shields })
+                    Arsenal.onCrack(state)                   -- Spined Hide's ring, again
+                end
+            end
+        end
+    end
     -- Rupture Cysts: last tick's ruptures burst now (a rupture's kills may
     -- queue more, for next tick: a chain reaction, never a loop).
     if #t.ruptures > 0 then
@@ -425,6 +447,14 @@ function Traits.tick(state, dt)
         for _, r in ipairs(list) do
             api.hurtAround(state, r.x, r.y, Traits.RUPTURE_RADIUS, state.stats.damage * Traits.RUPTURE_DAMAGE)
             api.emit(state, "rupture", r.x, r.y, { radius = Traits.RUPTURE_RADIUS })
+            -- Cascade Burst (Rupture Cysts + Puffer Gland): a ring of globs too.
+            if evolved(state, "rupture_cysts") then
+                local sp = state.stats.bulletSpeed * Traits.CASCADE_SPEED
+                for k = 1, Traits.CASCADE_GLOBS do
+                    local ang = (k - 0.5) / Traits.CASCADE_GLOBS * 2 * math.pi
+                    api.addGlob(state, r.x, r.y, math.cos(ang) * sp, math.sin(ang) * sp, "spread", Traits.CASCADE_DAMAGE)
+                end
+            end
         end
     end
     -- Plague Bloom: poison leaps to the nearest clean neighbour each second.
@@ -438,6 +468,7 @@ function Traits.tick(state, dt)
     -- Abyssal Constellation: lures eat the meat they touch.
     if evolved(state, "lantern_bulb") then api.luresEat(state) end
     Arsenal.tick(state, dt)                          -- phase 5
+    Keystones.tick(state, dt)                        -- phase 6
 end
 
 -- Phase 2 items (items.lua; research/items-design.md) ------------------------
@@ -719,8 +750,17 @@ function Traits.bossBiteMul(state)
 end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
+-- Cascade Burst's ring, and Nacre Bulwark's regrowth.
+Traits.CASCADE_GLOBS, Traits.CASCADE_SPEED, Traits.CASCADE_DAMAGE = 6, 0.7, 0.6
+Traits.NACRE_REGROW = 12
+
 function Traits.onCrack(state)
     Arsenal.onCrack(state)                               -- Spined Hide
+    -- Nacre Bulwark (Plated Hide + Spined Hide): the cracked layer regrows.
+    if evolved(state, "plated_hide") then
+        local t = tr(state)
+        t.nacre[#t.nacre + 1] = Traits.NACRE_REGROW
+    end
     if not set(state, "CHITIN") then return end
     local x, y = api.playerCenter(state)
     local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS

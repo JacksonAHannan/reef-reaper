@@ -18,6 +18,7 @@ local Threat = require("threat")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
+local Milestones = require("milestones")   -- Phase 6: goals across runs
 local Workshop = require("workshop")
 local Dev = require("dev")
 local Settings = require("settings")
@@ -309,6 +310,22 @@ local function handleEvent(e)
     elseif kind == "vent" then                       -- Hydrothermal Vent
         Effects.spawn(x, y, 14, fx.EMBER, 260, 3, -200)
         Sound.play("bomb", 1.7)
+    elseif kind == "undertow" then                   -- Undertow (keystone): a shot turns back
+        Effects.addRing(x, y, 26, 0.18)
+        Effects.spawn(x, y, 8, fx.INK, 160, 2)
+        Sound.play("pickup", 0.7)
+    elseif kind == "livingjaw" then                  -- Living Jaw (keystone): a phantom strike
+        Effects.addRing(x, y, 70, 0.25)
+        Sound.play("dash", 0.55)
+    elseif kind == "thrallrise" then                 -- Thrall (keystone): a kill rises, mint
+        Effects.spawn(x, y, 14, MINT, 150, 3)
+        Effects.addRing(x, y, 30, 0.2)
+        Sound.play("shieldup", 1.6)
+    elseif kind == "meatshield" then                 -- Meat Shield (keystone): growth takes the hit
+        Effects.gore(x, y, 1.6)
+        Effects.addRing(x, y, 120, 0.3)
+        Sound.play("shieldbreak", 1.25)
+        shake(0.25)
     elseif kind == "cloak" then                      -- Vampire Squid
         Effects.addRing(x, y, e.radius or 120, 0.35)
         Effects.spawn(x, y, 30, fx.INK, 180, 4)
@@ -995,6 +1012,8 @@ end
 function ui.loadProfile()
     local ok, p = pcall(Save.load, love.filesystem)
     ui.profile = ok and p or Save.defaults()
+    -- Milestones already reached (before they existed, or since) pay now.
+    if #Milestones.claim(ui.profile) > 0 then pcall(Save.write, love.filesystem, ui.profile) end
 end
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
@@ -1084,6 +1103,7 @@ end
 -- the dev cheat says so).
 function ui.syncUnlocks()
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
+    if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.lockedKeystones(ui.profile) or nil) end
     if game then game:setThreat(ui.threatLevel()) end
 end
 
@@ -1183,11 +1203,12 @@ function fx.bankRun()
     ui.bankedRun = game.run
     local before = Creatures.unlocked(ui.profile)
     local earned, beat = Save.record(ui.profile, game.run, game.score, game.creatureId)
+    local reached = Milestones.claim(ui.profile)
     local opened = {}
     for _, id in ipairs(Creatures.ORDER) do
         if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.get(id).name end
     end
-    ui.payout = { earned = earned, beat = beat, unlocked = opened }
+    ui.payout = { earned = earned, beat = beat, unlocked = opened, milestones = reached }
     ui.syncUnlocks()
     pcall(Save.write, love.filesystem, ui.profile)
     ui.syncUnlocks()
@@ -1700,6 +1721,33 @@ end
 fx.INK = { 0.16, 0.1, 0.24 }
 fx.BURST_COLOR = { roe = { 1, 0.6, 0.25 }, decoy = { 0.42, 0.3, 0.6 }, mine = VIOLET, bloom = VIOLET,
     scent = GORE.blood }
+-- Thrall (keystone): each risen fish is its own kind, drawn as a mint ghost
+-- of itself, facing its prey, fading as its time runs out.
+function fx.drawThralls(state)
+    local S = state.keystone
+    if not (S and sprites and #S.thralls > 0) then return end
+    -- Additive, so the dark bodies turn to light: a soft mint glow, then the
+    -- fish itself lit mint (a multiplied tint left them nearly black).
+    local tex = fx.glowTex()
+    love.graphics.setBlendMode("add")
+    for _, h in ipairs(S.thralls) do
+        local fade = math.min(1, h.life / 1.0)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * fade)
+        love.graphics.draw(tex, h.x, h.y, 0, 64 / 32, 64 / 32, 16, 16)
+    end
+    sprites.tint = MINT
+    for _, h in ipairs(S.thralls) do
+        local name = fx.formArt({ type = h.type, form = h.form })
+        if sprites.entities[name] then
+            local anim = sprites:has(name, "flight") and "flight" or "idle"
+            sprites:draw(name, anim, sprites:frameAt(name, anim, now()), h.x, h.y, false,
+                0.9 * math.min(1, h.life / 1.0), h.heading or 0)
+        end
+    end
+    sprites.tint = nil
+    love.graphics.setBlendMode("alpha")
+end
+
 function fx.drawArsenal(state, layer)
     local S = state.arsenal
     if not (S and state.player) then return end
@@ -1708,6 +1756,17 @@ function fx.drawArsenal(state, layer)
     local p = state.player
     local px, py = p.x + p.w / 2, p.y + p.h / 2
     if layer == "ground" then
+        -- Razor Wake (evolution): a pale blade-line along each dash, fading.
+        for _, w in ipairs(S.wakes or {}) do
+            local fade = math.min(1, w.life / 0.5)
+            love.graphics.setLineWidth(6)
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.18 * fade)
+            love.graphics.line(w.x1, w.y1, w.x2, w.y2)
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.75 * fade)
+            love.graphics.line(w.x1, w.y1, w.x2, w.y2)
+        end
+        love.graphics.setLineWidth(1)
         for _, an in ipairs(S.anemones) do
             local fade = math.min(1, an.life / 0.6)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.06 * fade)
@@ -4620,7 +4679,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS", "MILESTONES" }
 ui.collection = { open = false, tab = 1, index = 1 }
 
 function ui.openCollection()
@@ -4654,8 +4713,40 @@ function ui.collectionItems(tab)
             local partner = Pool.partner(id)
             local evo = Upgrades.DEFS[id] and def.evolution or (partner and Upgrades.DEFS[partner].evolution)
             local note = partner and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            if def.keystone then
+                local m = Milestones.forKeystone(id)
+                local open = m and ui.profile and Milestones.done(ui.profile, m)
+                note = "KEYSTONE: in a boss's spoils, one a run."
+                    .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
+            end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
+        end
+    elseif tab == 5 then
+        -- Milestones (Phase 6): goals across runs, their progress and reward.
+        for _, m in ipairs(Milestones.LIST) do
+            local p = ui.profile
+            local done = p and Milestones.done(p, m)
+            local have, goal = 0, m.goal
+            if p then have, goal = Milestones.progress(p, m) end
+            local reward = "+" .. m.cores .. " CORES" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Items.DEFS[m.keystone].name:upper()) or "")
+            local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
+            out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
+                icon = function(cx, cy)
+                    local k = goal > 0 and math.min(1, have / goal) or 0
+                    love.graphics.setColor(tint(RULE, 1))
+                    love.graphics.setLineWidth(4)
+                    love.graphics.circle("line", cx, cy, 18, 28)
+                    if k > 0 then
+                        love.graphics.setColor(tint(done and AMBER or MINT, 1))
+                        love.graphics.arc("line", "open", cx, cy, 18, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k, 28)
+                    end
+                    love.graphics.setLineWidth(1)
+                    if done then
+                        love.graphics.setColor(tint(AMBER, 1))
+                        love.graphics.circle("fill", cx, cy, 7, 16)
+                    end
+                end }
         end
     elseif tab == 4 then
         -- The tag sets (phase 4): what each does, and the run's progress.
@@ -4714,14 +4805,21 @@ function ui.drawCollection()
         local tx = x + 40
         local nTabs = #ui.COLLECTION_TABS
         local tw = (w - 80 - (nTabs - 1) * 10) / nTabs
+        -- One font for every tab: the small caps once any label is too wide
+        -- (five tabs since the milestones), as the cards' long names do.
+        local tabFont = fonts.hud
+        for _, name in ipairs(ui.COLLECTION_TABS) do
+            if fonts.hud:getWidth(name) > tw - 10 then tabFont = fonts.small end
+        end
         C.tabRects = {}
         for i, name in ipairs(ui.COLLECTION_TABS) do
             local bx = tx + (i - 1) * (tw + 10)
             local on = C.tab == i
             ui.button(on and "focus" or "normal", bx, y + 66, tw, 36)
-            love.graphics.setFont(fonts.hud)
+            local font = tabFont
+            love.graphics.setFont(font)
             love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
-            love.graphics.printf(name, bx, y + 66 + math.floor((36 - fonts.hud:getHeight()) / 2), tw, "center")
+            love.graphics.printf(name, bx, y + 66 + math.floor((36 - font:getHeight()) / 2), tw, "center")
             C.tabRects[i] = { bx, y + 66, tw, 36 }
         end
         -- The grid.
@@ -4925,9 +5023,17 @@ local function drawSummaryBody(state, x, y, w, h)
 
     love.graphics.setFont(fonts.small)
     local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
+    local reached = (ui.bankedRun == run and ui.payout and ui.payout.milestones) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 96, w, "center")
+    elseif #reached > 0 then
+        local m = reached[1]
+        local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " CORES"
+        if m.keystone then line = line .. "  OPENS " .. Items.DEFS[m.keystone].name:upper() end
+        if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
+        love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.printf(line, x, y + h - 96, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf("THREAT " .. ui.profile.threat .. " OPENED: " .. Threat.LEVELS[ui.profile.threat].name:upper(),
@@ -5986,6 +6092,7 @@ local function drawWorld(state)
         drawPlayer(state)
         fx.drawFamiliars(state)
         fx.drawArsenal(state)
+        fx.drawThralls(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end

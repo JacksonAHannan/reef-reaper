@@ -1,0 +1,151 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+spitfin,0,101,dead,4,6,361.9,4,1,0,lure_light:2@1 bone_shards:1@2 rending_teeth:1@1,calm riptide riptide
+spitfin,0,102,won,12,12,1054.6,11,2,2,rapid_fire:1@4 second_stomach:1@3 caustic_burst:1@4 death_roll:1@7 spine_burst:1@8 shrapnel_bones:1@6 rending_teeth:1@1 ambush:1@1 bone_crusher:2@2 predator_scent:1@5 twin_jaw:2@8,calm riptide dark calm blood riptide calm calm calm calm calm
+spitfin,0,103,dead,12,14,1146.0,13,5,2,rapid_fire:1@7 rupture_cysts:1@4 dying_breath:1@4 still_water:2@5 eel_wave:2@2 bait_ball:2@3 blood_in_the_water:1@11 stinging_cells:1@9 ambush:3@1 ink_mines:1@8,calm riptide calm riptide calm calm calm riptide calm dark calm
+spitfin,0,104,dead,12,17,525.9,14,5,2,spread:3@1 venom_glands:2@6 plated_hide:1@7 gorge:2@2 heart_of_the_eaten:2@4 barracuda_fang:1@3 numbing_barbs:1@9 carrion_lice:1@6 ink_mines:1@10 leviathans_call:1@4 reef_heart:1@4,riptide riptide blood calm riptide dark calm blood dark calm riptide
+spitfin,0,105,dead,4,6,396.9,4,1,0,razor_fins:1@2 bone_shards:2@1 ambush:1@3,blood calm calm
+spitfin,0,106,won,12,14,1435.4,13,6,2,dying_breath:2@1 puffer_gland:1@6 orbit_eggs:3@4 electric_organ:2@4 jellyfish_halo:1@8 anemone:1@3 close_quarters:1@9 slipstream:2@2 maelstrom:2@1,blood dark calm blood calm calm dark dark calm calm calm
+spitfin,0,107,dead,4,5,302.3,3,0,0,rapid_fire:1@1 electric_organ:1@1 detonating_roe:1@2,calm calm calm
+spitfin,0,108,dead,4,6,378.5,4,1,0,barbed_tongue:2@1 fat_reserves:1@2 bone_crusher:1@1,calm calm calm
+spitfin,0,109,dead,5,6,405.3,5,1,1,razor_fins:2@2 second_stomach:1@1 barracuda_fang:1@1 seeker_barbs:1@3 brood_sacs:1@4,calm blood calm calm
+spitfin,0,110,won,12,13,933.1,11,1,2,heavy_rounds:1@4 evasive:1@2 rupture_cysts:1@6 barbed_tongue:1@5 numbing_barbs:1@7 rebound:1@8 death_roll:2@1 hatchlings:1@6 shrapnel_bones:1@10 fat_reserves:1@4 jaw_volley:1@8 predator_scent:1@3,riptide blood calm calm riptide dark calm blood riptide calm riptide
+spitfin,0,111,dead,4,7,371.8,5,3,0,blood_frenzy:3@1 stinging_cells:2@2,riptide blood dark
+spitfin,0,112,dead,4,6,421.9,4,2,0,heart_of_the_eaten:1@1 hollow_bones:3@1,blood blood calm
+spitfin,0,113,won,12,16,1795.9,14,4,2,hull_plating:1@7 evasive:1@8 leech_barb:1@8 hollow_bones:1@11 bitter_bile:2@1 remora:1@8 cold_light:1@10 acid_jet:2@3 bone_shards:2@1 anemone:1@5 momentum:1@4 twin_jaw:2@9,calm calm calm riptide blood dark blood riptide calm riptide calm
+spitfin,0,114,dead,4,6,326.7,4,1,0,pierce:2@1 cleaner_shrimp:1@3 close_quarters:1@1,calm calm calm
+spitfin,0,115,dead,4,7,270.0,4,2,0,seeker_barbs:2@1 bone_crusher:2@1,calm calm blood
+spitfin,0,116,dead,6,9,340.7,7,2,1,velocity:1@5 ink_gland:1@5 bitter_bile:3@1 cold_light:1@3 spine_burst:1@4 cuttle_decoy:1@4,dark calm calm riptide calm
+spitfin,0,117,dead,6,7,514.3,6,4,1,barbed_tongue:3@1 eel_wave:3@3 stinging_cells:1@4,riptide blood calm riptide calm
+spitfin,0,118,dead,5,7,395.7,5,2,1,pilot_fish:3@1 bait_ball:1@4 spined_hide:1@3 giants_bane:1@4,riptide blood dark riptide
+spitfin,0,119,dead,7,10,544.0,9,3,1,rupture_cysts:1@5 remora:1@4 pilot_fish:1@6 stinging_cells:1@1 spined_hide:3@2 wounded_prey:2@1 predator_scent:1@4,calm dark dark dark dark calm
+spitfin,0,120,dead,8,9,720.0,8,1,1,feeding_frenzy:1@4 barbed_tongue:2@1 burst_bladder:1@4 ghostwater:1@1 bait_ball:1@5 cuttle_decoy:1@4 wounded_prey:1@3 ambush:1@2,calm dark blood calm dark calm blood
+spitfin,0,121,won,12,13,914.4,11,2,2,plated_hide:1@4 ink_gland:2@1 barracuda_fang:1@9 eel_wave:1@5 blood_in_the_water:1@8 spined_hide:1@2 shrapnel_bones:2@1 fat_reserves:1@11 ink_mines:1@8 hydrothermal_vent:1@6 predator_scent:1@3,calm calm riptide riptide blood blood calm calm calm calm blood
+spitfin,0,122,dead,5,8,383.0,6,1,1,second_stomach:1@4 eel_wave:2@2 cold_light:1@4 stinging_cells:1@4 predators_eye:1@1 twin_jaw:1@1,dark calm dark dark
+spitfin,0,123,dead,6,7,502.9,6,2,1,seeker_barbs:1@4 pilot_fish:2@2 leech_tendrils:1@5 predators_eye:2@1 giants_bane:1@4,dark calm dark calm dark
+spitfin,0,124,dead,4,7,352.7,4,1,0,blood_in_the_water:2@1 electric_organ:1@3 hatchlings:1@2,calm calm blood
+spitfin,0,125,dead,4,6,303.7,4,0,0,razor_fins:1@3 barracuda_fang:1@1 bloodlust:1@2 ink_mines:1@1,calm dark riptide
+spitfin,0,126,dead,4,6,322.9,4,1,0,rapid_fire:2@1 leech_barb:1@2 remora:1@1,calm dark dark
+spitfin,0,127,dead,8,10,646.2,8,4,1,adrenal_core:1@1 puffer_gland:2@3 leech_tendrils:1@4 shrapnel_bones:3@2 predator_scent:2@1,blood dark calm dark calm riptide blood
+spitfin,0,128,dead,4,6,241.8,4,0,0,twin_cannons:1@1 shock_coil:1@2 rending_teeth:1@3 slipstream:1@1,blood calm calm
+spitfin,0,129,dead,12,18,1614.6,15,6,2,heavy_rounds:1@7 barbed_tongue:1@8 lure_light:1@6 numbing_barbs:1@5 rebound:3@2 ghostwater:3@1 eel_wave:2@8 cold_light:1@8 cuttle_decoy:1@3 close_quarters:1@10 bloodlust:2@9,dark calm calm dark dark calm dark dark calm blood dark
+spitfin,0,130,dead,5,6,384.6,5,3,1,thrusters:1@4 dying_breath:2@2 predator_scent:3@1,calm calm calm dark
+spitfin,0,131,dead,5,6,428.1,5,3,1,lure_light:2@1 still_water:1@3 slipstream:3@2,calm calm calm calm
+spitfin,0,132,won,12,15,740.1,13,2,2,rapid_fire:1@8 velocity:1@9 pierce:1@9 adrenal_core:2@2 spore_pod:1@6 ink_gland:1@1 heart_of_the_eaten:1@10 eel_coil:2@1 puffer_gland:1@7 barracuda_fang:1@5 bitter_bile:1@3 seeker_barbs:1@5 remora:1@4,calm riptide dark calm riptide calm calm dark dark riptide blood
+spitfin,0,133,dead,4,6,412.4,4,1,0,eel_coil:1@2 barracuda_fang:1@1 blood_in_the_water:2@1,riptide riptide calm
+spitfin,0,134,dead,4,6,371.3,4,2,0,pearl_gullet:1@1 orbit_eggs:3@1,blood riptide calm
+spitfin,0,135,dead,4,6,324.4,4,1,0,pearl_gullet:1@1 momentum:2@1 maelstrom:1@3,blood riptide calm
+spitfin,0,136,dead,4,6,347.3,4,2,0,numbing_barbs:1@3 arc_nerve:3@1,calm calm blood
+spitfin,0,137,dead,4,6,333.0,4,2,0,burst_bladder:1@3 spined_hide:3@1,calm calm riptide
+spitfin,0,138,won,12,14,1113.6,12,3,2,rapid_fire:2@5 molt_husk:3@1 leech_barb:1@9 dying_breath:1@11 orbit_eggs:1@8 cleaner_shrimp:1@4 detonating_roe:1@5 carrion_lice:1@4 ink_mines:1@6 jaw_volley:1@8 leviathans_call:1@1,calm calm riptide dark calm blood calm calm riptide dark calm
+spitfin,0,139,dead,4,7,245.4,4,1,0,bitter_bile:2@1 predators_eye:1@1 fat_reserves:1@3,riptide calm dark
+spitfin,0,140,dead,4,7,331.5,5,1,0,plated_hide:2@1 barbed_tongue:1@3 scalding_wake:1@1 wounded_prey:1@3,riptide blood dark
+spitfin,0,141,dead,4,7,309.5,5,1,0,barracuda_fang:1@3 remora:1@1 anemone:2@2 shrapnel_bones:1@1,blood blood calm
+spitfin,0,142,won,12,12,1139.4,11,1,2,pierce:1@7 thrusters:1@10 barbed_tongue:1@5 eel_coil:1@3 seeker_barbs:1@3 caustic_burst:1@1 ghostwater:1@2 remora:1@4 pilot_fish:1@8 rending_teeth:2@1 ink_mines:1@4 jaw_volley:1@6,calm blood calm calm blood calm riptide blood dark dark calm
+spitfin,0,143,dead,4,6,376.4,4,1,0,arc_nerve:1@3 ambush:2@1 reef_heart:1@2,calm blood dark
+spitfin,0,144,won,12,14,1142.1,13,6,2,heavy_rounds:1@8 pierce:1@3 hull_plating:3@4 barbed_tongue:1@2 spore_pod:1@11 dying_breath:3@5 puffer_gland:2@4 spined_hide:1@7 ambush:2@1,calm calm blood dark calm riptide blood blood calm blood riptide
+spitfin,0,145,dead,4,6,404.0,4,1,0,close_quarters:2@1 quill_trail:1@1 predator_scent:1@2,dark calm blood
+spitfin,0,146,dead,5,7,403.5,5,2,1,feeding_frenzy:1@3 wounded_prey:2@2 quill_trail:1@1 slipstream:2@1,riptide calm riptide calm
+spitfin,0,147,won,12,14,773.8,12,4,2,hull_plating:1@1 lantern_bulb:1@8 puffer_gland:3@1 thrashing_jaw:1@4 spine_burst:2@4 bone_shards:1@3 carrion_lice:2@2 momentum:1@11 ink_mines:1@8 bone_crusher:1@8,riptide calm dark dark calm riptide dark riptide calm calm blood
+spitfin,0,148,dead,8,10,420.9,9,4,1,heavy_rounds:3@1 razor_fins:1@5 barbed_tongue:1@1 barracuda_fang:2@4 jellyfish_halo:2@4 quill_trail:1@2,calm dark blood dark calm calm calm
+spitfin,0,149,dead,12,16,1148.1,14,2,2,adrenal_core:2@2 lantern_bulb:1@8 barbed_tongue:1@6 blood_frenzy:1@11 gorge:1@10 ink_gland:1@11 heart_of_the_eaten:1@8 barracuda_fang:1@4 caustic_burst:1@7 stinging_cells:1@5 shrapnel_bones:1@3 slipstream:1@5 bone_crusher:2@1 hydrothermal_vent:1@4,calm dark blood calm calm calm calm calm blood calm blood
+spitfin,0,150,won,12,14,1607.0,13,2,2,hull_plating:1@5 venom_glands:1@8 barbed_tongue:1@6 spore_pod:1@8 ink_gland:1@4 heart_of_the_eaten:1@4 dying_breath:1@7 puffer_gland:1@3 seeker_barbs:1@8 eel_wave:1@11 cold_light:1@2 detonating_roe:3@1 jaw_volley:1@4,calm dark riptide calm blood calm blood calm dark riptide calm
+spitfin,0,151,dead,8,10,429.4,9,3,1,venom_glands:2@2 bitter_bile:1@3 blood_in_the_water:1@5 thrashing_jaw:1@4 rending_teeth:1@5 wounded_prey:3@1 predator_scent:1@1,dark dark calm blood dark calm calm
+spitfin,0,152,dead,6,7,545.8,6,1,1,hull_plating:1@4 feeding_frenzy:1@4 blood_frenzy:1@1 still_water:1@1 eel_wave:1@5 quill_trail:2@2,dark calm calm blood blood
+spitfin,0,153,dead,4,6,391.6,4,0,0,thrusters:1@1 barracuda_fang:1@1 rending_teeth:1@2 quill_trail:1@3,dark calm calm
+spitfin,0,154,dead,4,6,328.7,4,0,0,still_water:1@1 stinging_cells:1@2 close_quarters:1@1 jaw_volley:1@3,calm calm calm
+spitfin,0,155,won,12,13,2155.4,11,4,2,hull_plating:2@3 adrenal_core:1@10 dying_breath:2@1 rebound:1@1 ghostwater:2@5 eel_wave:1@4 hatchlings:1@8 last_stand:1@11 siphon:2@4,calm calm calm calm calm calm calm calm calm dark calm
+spitfin,0,156,dead,6,8,465.4,7,4,1,rupture_cysts:2@4 barracuda_fang:1@5 still_water:2@3 brood_sacs:3@1,calm dark dark riptide calm
+spitfin,0,157,dead,4,7,322.1,4,2,0,ghostwater:3@1 close_quarters:1@3,blood riptide calm
+spitfin,0,158,dead,4,6,333.0,4,1,0,feeding_frenzy:1@1 hatchlings:1@3 slipstream:2@1,dark riptide calm
+spitfin,0,159,dead,4,6,402.1,4,2,0,lure_light:1@1 predators_eye:3@1,calm riptide calm
+spitfin,0,160,won,12,14,1286.2,12,4,2,hull_plating:1@5 adrenal_core:1@1 spore_pod:1@10 ink_gland:1@3 cold_light:2@7 electric_organ:2@1 carrion_lice:2@5 reef_heart:1@6 predator_scent:2@4 siphon:1@4,calm calm calm blood calm dark calm calm dark riptide calm
+spitfin,0,161,dead,7,8,636.3,7,4,1,still_water:3@3 orbit_eggs:1@1 spined_hide:3@1 jellyfish_halo:1@6,calm calm calm riptide riptide blood
+spitfin,0,162,won,12,14,1255.9,12,3,2,pierce:1@8 twin_cannons:1@4 hull_plating:3@1 barbed_tongue:1@5 eel_coil:1@9 barracuda_fang:1@6 brood_sacs:1@8 pilot_fish:1@10 rending_teeth:2@3 bloodlust:1@6 quill_trail:1@8,riptide calm riptide riptide calm calm calm riptide calm calm blood
+spitfin,0,163,dead,9,12,1048.6,11,6,2,hull_plating:1@6 leech_barb:3@1 lamprey_mouth:3@7 numbing_barbs:1@5 caustic_burst:1@8 blood_in_the_water:3@2 thrashing_jaw:1@4,blood riptide dark calm calm calm riptide dark
+spitfin,0,164,dead,12,15,1019.8,13,5,2,heavy_rounds:2@3 barbed_tongue:1@10 eel_coil:1@8 barracuda_fang:1@4 still_water:1@7 numbing_barbs:3@4 electric_organ:1@8 cuttle_decoy:1@2 wounded_prey:2@1 close_quarters:2@1,blood riptide dark blood blood dark dark riptide calm calm calm
+spitfin,0,165,dead,3,4,85.5,3,0,0,close_quarters:1@1 fat_reserves:1@1 quill_trail:1@2,calm riptide
+spitfin,0,166,dead,5,7,442.8,6,1,1,barbed_tongue:1@1 ghostwater:2@3 orbit_eggs:1@4 acid_jet:1@4 detonating_roe:1@2 slipstream:1@1,calm blood riptide calm
+spitfin,0,167,won,12,16,1537.4,15,3,2,velocity:1@8 second_stomach:1@4 gorge:1@8 leech_barb:1@6 dying_breath:1@2 still_water:1@9 burst_bladder:1@11 scalding_wake:1@4 anemone:2@4 hatchlings:1@7 detonating_roe:1@1 last_stand:1@10 jaw_volley:2@5 hydrothermal_vent:2@1,calm calm calm riptide blood calm blood dark riptide calm riptide
+spitfin,0,168,won,12,14,1042.2,12,4,2,heavy_rounds:2@3 razor_fins:2@1 rupture_cysts:2@1 seeker_barbs:1@4 pilot_fish:2@2 blood_in_the_water:1@8 acid_jet:1@4 electric_organ:1@8 spined_hide:1@9 hydrothermal_vent:1@5,riptide calm dark dark calm blood calm calm calm riptide dark
+spitfin,0,169,dead,5,7,453.7,5,1,1,hull_plating:2@1 adrenal_core:1@3 barracuda_fang:1@2 bait_ball:1@4 quill_trail:1@4,riptide calm blood calm
+spitfin,0,170,dead,4,6,421.9,4,2,0,lure_light:1@2 dying_breath:3@1,riptide calm riptide
+spitfin,0,171,dead,12,13,1321.6,12,5,2,leech_barb:2@1 dying_breath:1@5 rebound:1@11 bait_ball:1@8 stinging_cells:1@10 leech_tendrils:3@3 rending_teeth:2@4 jaw_volley:2@2 predator_scent:1@1,calm blood riptide dark riptide blood calm riptide calm blood calm
+spitfin,0,172,dead,10,13,812.1,12,4,2,evasive:1@4 plated_hide:1@2 barbed_tongue:1@8 blood_frenzy:1@9 ink_gland:1@4 barracuda_fang:1@1 pilot_fish:2@5 bait_ball:1@8 electric_organ:2@1 shrapnel_bones:3@3,calm blood dark dark blood calm blood calm blood
+spitfin,0,173,won,12,14,1144.8,12,2,2,pierce:1@6 barbed_tongue:1@4 spore_pod:1@5 heart_of_the_eaten:2@1 tapeworm:1@8 barracuda_fang:2@2 spined_hide:1@6 anemone:1@1 detonating_roe:1@8 predators_eye:1@9 slipstream:1@3 bone_crusher:1@4,calm blood blood calm blood blood blood calm calm calm calm
+spitfin,0,174,dead,4,7,296.9,4,1,0,lamprey_mouth:1@1 numbing_barbs:1@1 bloodlust:2@2,dark blood riptide
+spitfin,0,175,dead,8,10,568.1,8,2,1,plated_hide:2@1 barbed_tongue:1@6 still_water:1@2 orbit_eggs:1@3 blood_in_the_water:2@4 jellyfish_halo:1@5 detonating_roe:1@7,dark calm calm dark calm calm riptide
+spitfin,0,176,dead,4,6,324.3,4,1,0,feeding_frenzy:2@1 leech_barb:1@2 cold_light:1@3,riptide calm calm
+spitfin,0,177,won,12,17,1255.5,15,5,2,thrusters:1@8 adrenal_core:1@6 ink_gland:1@8 puffer_gland:1@8 still_water:2@7 arc_nerve:3@1 orbit_eggs:2@1 pilot_fish:1@4 cleaner_shrimp:1@3 blood_in_the_water:2@5 thrashing_jaw:1@11 ambush:1@6,calm calm calm calm dark riptide dark blood dark calm dark
+spitfin,0,178,dead,6,8,235.2,7,5,1,spread:3@1 razor_fins:2@5 ghostwater:3@1,calm calm calm calm calm
+spitfin,0,179,dead,7,9,671.9,8,4,1,plated_hide:2@1 molt_husk:1@4 blood_frenzy:3@3 ink_gland:1@1 predator_scent:2@4,calm dark calm calm blood riptide
+spitfin,0,180,dead,7,10,543.4,9,3,1,spore_pod:1@3 ink_gland:2@1 bitter_bile:1@4 death_roll:1@5 stinging_cells:2@1 close_quarters:1@6 momentum:2@4,dark dark calm riptide blood blood
+spitfin,0,181,dead,7,10,485.7,8,3,1,spread:1@5 dying_breath:1@4 caustic_burst:3@1 thrashing_jaw:1@6 scalding_wake:2@1 jaw_volley:1@4,dark dark calm dark blood calm
+spitfin,0,182,dead,4,6,393.6,4,2,0,blood_in_the_water:3@1 slipstream:1@3,dark dark calm
+spitfin,0,183,dead,4,5,366.2,4,2,0,barracuda_fang:3@1 close_quarters:1@3,calm calm riptide
+spitfin,0,184,dead,5,7,288.2,5,0,1,twin_cannons:1@2 venom_glands:1@4 razor_fins:1@1 lantern_bulb:1@4 still_water:1@3 bait_ball:1@1,calm calm calm blood
+spitfin,0,185,dead,6,8,467.3,7,2,1,rapid_fire:1@5 venom_glands:1@4 death_roll:1@4 ambush:2@1 momentum:1@1 fat_reserves:2@2,calm calm calm calm calm
+spitfin,0,186,won,12,13,855.0,12,4,2,heavy_rounds:1@8 second_stomach:1@8 eel_coil:3@4 puffer_gland:1@9 pearl_gullet:1@6 arc_nerve:1@3 flare_gland:1@4 cuttle_decoy:2@2 momentum:1@1 slipstream:2@1,blood calm calm calm blood calm calm blood calm dark calm
+spitfin,0,187,dead,4,7,392.2,4,0,0,caustic_burst:1@1 shrapnel_bones:1@2 jaw_volley:1@3 predator_scent:1@1,blood riptide riptide
+spitfin,0,188,dead,7,11,463.9,9,4,1,spread:1@6 feeding_frenzy:2@3 thrashing_jaw:3@1 stinging_cells:2@5 momentum:1@4 jaw_volley:1@2,dark riptide dark blood riptide calm
+spitfin,0,189,dead,12,14,1110.0,12,5,2,velocity:3@1 feeding_frenzy:1@11 adrenal_core:1@10 plated_hide:1@4 barbed_tongue:2@2 eel_coil:1@5 flare_gland:1@7 bloodlust:1@4 ink_mines:3@5,calm riptide blood blood calm riptide calm riptide dark blood calm
+spitfin,0,190,dead,4,8,307.9,5,0,0,thrusters:1@2 razor_fins:1@1 gorge:1@1 cleaner_shrimp:1@3 stinging_cells:1@3,calm riptide blood
+spitfin,0,191,dead,8,11,769.4,9,4,1,blood_frenzy:3@4 eel_coil:2@1 death_roll:1@2 blood_in_the_water:1@1 shrapnel_bones:2@3 momentum:1@5,riptide calm riptide blood dark blood calm
+spitfin,0,192,dead,4,6,365.0,3,0,0,evasive:1@1 barracuda_fang:1@1 close_quarters:1@2,riptide calm calm
+spitfin,0,193,dead,4,7,320.3,5,1,0,gorge:1@1 bone_shards:2@2 anemone:1@1 predator_scent:1@3,blood calm calm
+spitfin,0,194,won,12,14,1174.7,12,3,2,rapid_fire:1@1 rupture_cysts:1@11 lure_light:1@9 dying_breath:3@1 still_water:1@3 arc_nerve:1@6 eel_wave:1@10 pilot_fish:1@2 jellyfish_halo:1@8 carrion_lice:1@4 close_quarters:2@5,calm riptide blood calm calm riptide riptide calm calm calm dark
+spitfin,0,195,dead,5,7,344.4,6,3,1,second_stomach:1@2 ghostwater:2@3 eel_wave:1@4 spined_hide:3@1,calm blood riptide dark
+spitfin,0,196,dead,8,10,567.8,9,5,1,barracuda_fang:2@2 pilot_fish:1@4 blood_in_the_water:3@1 stinging_cells:2@4 cuttle_decoy:2@5,calm blood dark dark calm blood calm
+spitfin,0,197,dead,4,6,391.1,4,0,0,orbit_eggs:1@1 death_roll:1@2 quill_trail:1@1 siphon:1@3,riptide blood dark
+spitfin,0,198,dead,5,7,406.5,5,1,1,heavy_rounds:1@4 venom_glands:1@3 barbed_tongue:1@2 eel_wave:2@1 cleaner_shrimp:1@1,riptide calm blood riptide
+spitfin,0,199,dead,4,6,274.9,4,1,0,venom_glands:1@1 brood_sacs:1@3 carrion_lice:2@1,riptide calm calm
+spitfin,0,200,dead,7,9,562.0,8,4,1,pierce:3@1 barbed_tongue:2@1 second_stomach:2@4 stinging_cells:1@6 detonating_roe:1@5,calm calm calm calm dark calm
+spitfin,0,201,dead,4,6,357.0,4,2,0,brood_sacs:3@1 detonating_roe:1@3,calm calm dark
+spitfin,0,202,dead,4,6,408.4,4,2,0,razor_fins:1@3 bone_shards:3@1,calm blood blood
+spitfin,0,203,dead,5,6,406.3,5,3,1,barbed_tongue:3@1 cold_light:1@4 bloodlust:2@1,dark blood calm calm
+spitfin,0,204,dead,8,10,836.4,8,5,1,lure_light:3@4 eel_wave:2@1 flare_gland:1@4 scalding_wake:3@1,dark dark calm riptide blood riptide riptide
+spitfin,0,205,dead,5,6,352.8,5,2,1,leech_barb:2@3 death_bloom:1@4 giants_bane:2@1 fat_reserves:1@1,riptide dark calm riptide
+spitfin,0,206,won,12,15,1565.5,13,4,2,adrenal_core:1@6 blood_frenzy:1@10 dying_breath:1@2 rebound:3@4 blood_in_the_water:1@9 cold_light:1@11 stinging_cells:1@8 spined_hide:2@7 bloodlust:1@1 fat_reserves:2@3 quill_trail:1@1,calm calm calm riptide blood dark calm riptide calm calm calm
+spitfin,0,207,dead,4,6,321.9,4,1,0,rending_teeth:2@2 bone_crusher:1@1 maelstrom:1@1,calm calm calm
+spitfin,0,208,dead,4,6,407.5,4,1,0,numbing_barbs:1@2 detonating_roe:2@1 quill_trail:1@3,calm calm calm
+spitfin,0,209,dead,4,5,399.9,4,1,0,leech_barb:1@2 numbing_barbs:2@1 blood_in_the_water:1@3,blood calm calm
+spitfin,0,210,dead,9,10,1055.2,9,3,2,hull_plating:1@1 thrusters:1@8 razor_fins:1@2 barbed_tongue:3@1 ink_gland:1@5 orbit_eggs:2@5 acid_jet:1@8 shrapnel_bones:1@3,dark dark calm calm calm blood dark riptide
+spitfin,0,211,dead,4,6,353.1,4,1,0,venom_glands:1@1 dying_breath:1@1 predator_scent:2@2,dark dark riptide
+spitfin,0,212,won,12,14,922.4,12,4,2,rapid_fire:1@6 exposed_nerve:3@3 barbed_tongue:2@2 heart_of_the_eaten:2@5 leech_barb:1@9 barracuda_fang:1@1 remora:1@8 spine_burst:1@4 bone_shards:1@4 close_quarters:1@1,calm dark riptide dark blood calm calm calm riptide calm riptide
+spitfin,0,213,dead,4,6,386.5,4,0,0,barracuda_fang:1@2 still_water:1@3 spined_hide:1@1 momentum:1@1,calm dark dark
+spitfin,0,214,dead,8,10,865.1,9,1,1,razor_fins:1@4 lure_light:1@7 heart_of_the_eaten:2@1 still_water:1@2 close_quarters:1@6 momentum:1@7 fat_reserves:1@4 quill_trail:1@5 jaw_volley:1@4,calm calm calm dark calm riptide calm
+spitfin,0,215,dead,12,16,1358.8,14,6,2,leech_barb:1@7 eel_coil:3@1 rebound:2@5 eel_wave:1@10 bait_ball:1@6 jellyfish_halo:2@4 rending_teeth:1@10 momentum:3@2 predator_scent:1@9 twin_jaw:1@4,blood calm blood calm dark calm blood calm blood blood blood
+spitfin,0,216,dead,4,7,306.0,4,0,0,spore_pod:1@2 anemone:1@1 slipstream:1@1 predator_scent:1@3,blood calm riptide
+spitfin,0,217,won,12,16,683.4,14,3,2,heavy_rounds:1@2 razor_fins:1@10 lantern_bulb:2@8 second_stomach:1@8 bitter_bile:1@1 seeker_barbs:1@4 ghostwater:2@1 cleaner_shrimp:1@6 rending_teeth:1@5 momentum:1@7 fat_reserves:1@3 siphon:1@5 twin_jaw:2@4,dark calm dark calm calm calm calm calm calm dark calm
+spitfin,0,218,won,12,15,1511.2,13,7,2,adrenal_core:3@5 puffer_gland:1@7 bitter_bile:1@8 caustic_burst:3@1 orbit_eggs:3@1 blood_in_the_water:1@6 stinging_cells:2@4 bloodlust:1@2,calm riptide blood calm calm blood calm calm blood calm calm
+spitfin,0,219,won,12,16,1810.6,14,7,2,spore_pod:2@4 seeker_barbs:1@2 orbit_eggs:2@1 pilot_fish:1@8 blood_in_the_water:1@9 cold_light:3@1 scalding_wake:3@3 close_quarters:1@10 slipstream:2@3,calm riptide blood calm blood riptide dark blood calm calm dark
+spitfin,0,220,dead,4,6,337.3,4,1,0,evasive:2@1 feeding_frenzy:1@1 cleaner_shrimp:1@3,calm riptide riptide
+spitfin,0,221,dead,5,7,303.0,6,3,1,heavy_rounds:2@3 plated_hide:1@4 death_roll:1@4 close_quarters:3@1,riptide riptide dark calm
+spitfin,0,222,dead,11,14,1018.3,13,4,2,ink_gland:3@3 seeker_barbs:1@9 arc_nerve:1@8 eel_wave:1@10 cleaner_shrimp:1@5 spine_burst:1@9 scalding_wake:1@6 leech_tendrils:3@1 jellyfish_halo:1@4 predator_scent:1@4 twin_jaw:1@7,blood calm riptide dark blood blood calm riptide blood calm
+spitfin,0,223,dead,4,6,303.8,4,1,0,gorge:1@3 numbing_barbs:1@1 anemone:2@1,blood calm calm
+spitfin,0,224,dead,9,12,798.8,10,4,2,velocity:1@4 razor_fins:1@7 barbed_tongue:1@1 brood_sacs:1@7 remora:3@1 cold_light:2@6 leech_tendrils:2@3 rending_teeth:1@5,calm calm calm calm calm calm calm calm
+spitfin,0,225,dead,4,8,263.6,4,2,0,tapeworm:2@1 giants_bane:2@1,calm calm calm
+spitfin,0,226,dead,7,9,646.0,7,3,1,spread:1@5 second_stomach:2@1 leech_barb:1@4 pack_hunter:2@1 quill_trail:2@3,dark blood dark calm calm blood
+spitfin,0,227,dead,4,7,337.5,4,2,0,detonating_roe:1@3 momentum:3@1,riptide blood blood
+spitfin,0,228,dead,4,6,336.3,4,1,0,leech_barb:2@1 remora:1@3 predator_scent:1@2,riptide blood calm
+spitfin,0,229,dead,4,6,348.8,4,2,0,barbed_tongue:1@2 wounded_prey:3@1,calm calm calm
+spitfin,0,230,dead,4,6,272.7,4,0,0,feeding_frenzy:1@1 lure_light:1@1 spine_burst:1@2 last_stand:1@3,calm calm calm
+spitfin,0,231,dead,5,7,462.5,5,1,1,razor_fins:2@1 feeding_frenzy:1@2 second_stomach:1@1 hollow_bones:1@4 pilot_fish:1@4,calm calm blood calm
+spitfin,0,232,won,12,12,796.3,10,0,2,feeding_frenzy:1@9 exposed_nerve:1@3 lure_light:1@6 eel_coil:1@1 numbing_barbs:1@1 eel_wave:1@5 electric_organ:1@4 bone_shards:1@7 shrapnel_bones:1@2 corrosive_bile:1@10 ink_mines:1@8 reef_heart:1@4,dark calm calm calm calm calm dark calm calm riptide dark
+spitfin,0,233,dead,4,6,283.8,5,2,0,barbed_tongue:1@1 numbing_barbs:3@1 shock_coil:1@2,dark dark calm
+spitfin,0,234,dead,4,7,326.4,4,1,0,rebound:1@2 bone_shards:2@1 death_bloom:1@3,riptide dark calm
+spitfin,0,235,dead,5,7,487.4,5,2,1,blood_frenzy:1@2 dying_breath:2@1 wounded_prey:2@3 reef_heart:1@4,calm dark blood blood
+spitfin,0,236,won,12,13,710.7,12,4,2,heavy_rounds:2@4 spread:2@5 hollow_bones:1@5 red_tide_vial:1@10 numbing_barbs:1@2 maddening_toxin:1@4 eel_wave:2@1 cuttle_decoy:1@1 giants_bane:2@8 slipstream:1@7,calm dark riptide blood blood calm riptide calm dark calm calm
+spitfin,0,237,dead,8,11,459.1,9,3,1,spread:1@1 ink_gland:3@1 eel_coil:1@5 death_roll:1@4 blood_in_the_water:2@2 hatchlings:1@6 detonating_roe:1@7,calm calm riptide blood calm riptide calm
+spitfin,0,238,dead,11,12,1265.8,11,2,2,spread:1@7 feeding_frenzy:1@10 molt_husk:1@1 heart_of_the_eaten:1@4 leech_barb:1@4 hollow_bones:1@9 orbit_eggs:2@1 stinging_cells:1@6 scalding_wake:2@3 leech_tendrils:1@8 spined_hide:1@2,blood calm dark calm riptide riptide calm calm riptide calm
+spitfin,0,239,dead,4,6,381.7,4,0,0,spore_pod:1@2 hollow_bones:1@3 eel_wave:1@1 cleaner_shrimp:1@1,dark calm blood
+spitfin,0,240,dead,5,6,472.6,5,4,1,cleaner_shrimp:3@2 cold_light:3@1,dark calm riptide calm
+spitfin,0,241,dead,6,8,419.3,7,3,1,dying_breath:1@3 bitter_bile:2@1 numbing_barbs:1@2 pilot_fish:2@5 detonating_roe:2@4,calm dark riptide calm calm
+spitfin,0,242,dead,8,11,808.1,9,3,1,razor_fins:1@4 numbing_barbs:2@3 orbit_eggs:1@7 stinging_cells:1@5 bone_shards:3@1 jellyfish_halo:1@4 fat_reserves:1@6,calm riptide dark riptide blood calm blood
+spitfin,0,243,dead,4,6,433.4,3,1,0,puffer_gland:2@1 bone_shards:1@1,calm riptide calm
+spitfin,0,244,dead,5,7,394.3,6,2,1,thrusters:1@4 feeding_frenzy:1@4 seeker_barbs:3@1 cuttle_decoy:1@1 predator_scent:1@4,blood riptide riptide dark
+spitfin,0,245,dead,8,10,608.5,9,3,1,hollow_bones:1@5 arc_nerve:1@4 ghostwater:2@1 electric_organ:2@3 hatchlings:1@4 close_quarters:2@1 momentum:1@6,blood riptide calm dark dark calm calm
+spitfin,0,246,dead,7,11,545.5,10,1,1,barbed_tongue:1@1 second_stomach:2@1 gorge:1@3 tapeworm:1@4 barracuda_fang:1@4 brood_sacs:1@4 pilot_fish:1@6 detonating_roe:1@4 wounded_prey:1@5 predator_scent:1@5,dark calm dark calm calm blood
+spitfin,0,247,dead,4,6,354.3,4,2,0,orbit_eggs:1@3 bloodlust:3@1,calm calm calm
+spitfin,0,248,dead,6,8,480.1,7,3,1,tapeworm:1@4 brood_sacs:1@5 thrashing_jaw:1@4 bone_shards:2@3 fat_reserves:3@1,calm calm riptide calm riptide
+spitfin,0,249,dead,4,6,290.2,4,0,0,velocity:1@1 barbed_tongue:1@2 blood_in_the_water:1@1 ambush:1@3,calm riptide calm
+spitfin,0,250,won,12,14,852.0,12,4,2,razor_fins:1@1 exposed_nerve:2@3 barbed_tongue:1@10 numbing_barbs:1@6 pearl_gullet:1@6 pilot_fish:1@11 thrashing_jaw:2@4 leech_tendrils:2@1 detonating_roe:1@9 predator_scent:2@2,riptide riptide calm calm calm calm calm calm calm calm calm

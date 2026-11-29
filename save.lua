@@ -37,7 +37,8 @@ end
 local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
 
 function Save.defaults()
-    local p = { best = {}, creature = {}, workshop = {}, beat = {} }   -- beat: bosses beaten, by kind
+    -- beat: bosses beaten, by kind; milestone: milestones claimed (milestones.lua)
+    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -78,6 +79,8 @@ function Save.parse(text)
                 p.beat[b] = n
             elseif a == "workshop" and b ~= "" and c == "" then
                 p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
+            elseif a == "milestone" and b ~= "" and c == "" then
+                p.milestone[b] = n
             end
         end
     end
@@ -116,6 +119,10 @@ function Save.serialize(p)
     for id in pairs(p.workshop or {}) do items[#items + 1] = id end
     table.sort(items)
     for _, id in ipairs(items) do out[#out + 1] = "workshop." .. id .. " = " .. num(p.workshop[id]) end
+    local reached = {}
+    for id in pairs(p.milestone or {}) do reached[#reached + 1] = id end
+    table.sort(reached)
+    for _, id in ipairs(reached) do out[#out + 1] = "milestone." .. id .. " = " .. num(p.milestone[id]) end
     return table.concat(out, "\n") .. "\n"
 end
 

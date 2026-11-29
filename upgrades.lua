@@ -160,6 +160,10 @@ Upgrades.DEFS = {
         text = { "Dash bites reach 15 px further; each bite kill refunds 30% of a dash.",
                  "Dash bites reach 20 px further; each bite kill refunds 40% of a dash.",
                  "Dash bites reach 25 px further; each bite kill refunds 50% of a dash." },
+        -- Phase 6 evolutions: the three left from the design (Razor Wake,
+        -- Cascade Burst, Nacre Bulwark), on partners that exist now.
+        evolution = { id = "razor_wake", name = "Razor Wake", item = "serrated_tooth",
+                      text = "Your dashes leave a razor wake for 1.5 s that cuts every fish crossing it." },
     },
     feeding_frenzy = {
         tags = { "MEAT", "FRENZY" },
@@ -184,12 +188,16 @@ Upgrades.DEFS = {
         text = { "Kills have a 21% chance to rupture, hurting fish nearby. Ruptures can chain.",
                  "Kills have a 28% chance to rupture, hurting fish nearby. Ruptures can chain.",
                  "Kills have a 35% chance to rupture, hurting fish nearby. Ruptures can chain." },
+        evolution = { id = "cascade_burst", name = "Cascade Burst", item = "puffer_gland",
+                      text = "Every rupture also throws a ring of 6 globs." },
     },
     plated_hide = {
         tags = { "CHITIN", "ACID" },
         name = "Plated Hide", rarity = "rare",
         text = { "+18% damage for every chitin layer you hold.", "+24% damage for every chitin layer you hold.",
                  "+30% damage for every chitin layer you hold." },
+        evolution = { id = "nacre_bulwark", name = "Nacre Bulwark", item = "spined_hide",
+                      text = "A cracked chitin layer regrows after 12 s, throwing its spines again." },
     },
     exposed_nerve = {
         tags = { "ACID", "FRENZY" },

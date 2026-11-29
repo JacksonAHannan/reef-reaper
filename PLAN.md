@@ -520,14 +520,59 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 - [ ] Creature restyle to the glowing psychedelic style (art agent, in progress). Creatures get `<anim>_glow`, bent on the swim rig with the baked halo.
 
 ### Phase 6: Depth and balance
-- [ ] Keystones; the remaining evolutions
+- [x] Keystones; the remaining evolutions (2026-11-29).
+  - **Keystones** (`keystones.lua`): four rare items, each changing one rule of the game.
+    - Undertow: enemy shots that come close turn back as your own.
+    - Living Jaw: the Jaw strikes the thickest school on its own, free.
+    - Thrall: kills may rise as mint allies that hunt for 8 s.
+    - Meat Shield: a hit eats growth instead of cracking the chitin.
+    - They come only in a boss's spoils, a run holds one, and each is opened by a milestone. Tiers I-III like every item; the amber keystone card frame.
+  - **Evolutions**, the three left from the design, on partners that exist now:
+    - Razor Wake (Razor Fins + Serrated Tooth): a cutting wake behind each dash.
+    - Cascade Burst (Rupture Cysts + Puffer Gland): each rupture throws a ring of 6 globs.
+    - Nacre Bulwark (Plated Hide + Spined Hide): a cracked layer regrows after 12 s and throws its spines again.
+  - Tests: `tests/test_keystones.lua`, `tests/test_evolutions6.lua`. Icons: the art agent (4 keystones in `icons_items`, 3 in `icons_evolutions`).
 - [x] Threat 1-10 (2026-11-29). See "Threat" below.
 - [x] Wave modifiers and elite-wave choice (the tides, 117b1ef; elites, d600f44)
 - [x] Splitter (the Sporepuff, d600f44)
-- [ ] Milestones
+- [x] Milestones (2026-11-29; `milestones.lua`): nine goals across runs, read from the profile. Each pays Cores once.
+  - Four open the keystones: Into the Abyss (reach wave 9) opens Undertow; Shell Breaker (beat the Shellwarden) opens Meat Shield; Devourer (eat 2,500 fish) opens Thrall; Apex (win a run) opens Living Jaw.
+  - Cores only: 50 runs, 10,000 fish, a win at Threat 3 or higher, a win with every creature, a win at Threat 10.
+  - Claimed when a run is banked (the summary names it) and once at load, so a profile gets credit for goals reached before milestones existed. Saved as `milestone.<id>`.
+  - The Collection has a MILESTONES tab with progress rings; the items tab names each keystone's milestone. F10 (dev) opens the keystones.
+  - Tests: `tests/test_milestones.lua`.
 - [ ] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs.
   - Done for now (2026-11-29): `lovec bot balance` and `lovec bot report`, with the first read in research/items-design.md, "Balance read, v0.5".
   - The bot can't match the targets (first win after 25+ runs, about 20-minute runs) directly: its wins took 13-18 minutes. The Anglerfish needs a human look against bosses.
+
+### Balance pass (2026-11-29, the 104-item pool)
+
+Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a crude player, so the numbers compare creatures and items with each other; they are not a person's win rate. 40-run samples swung by up to 20 points between seed sets, so decisions use 150 runs a creature (seeds 101-250).
+- **Creatures** (150 runs each, before the last two tunings):
+
+  | Creature | Wins | First-boss deaths |
+  |---|---|---|
+  | Moray (Jaw regrowth every 20 s) | 61% | 19 |
+  | Anglerfish (with the cast) | 46% | 10 |
+  | Spitfin | 19% | 59 |
+  | Deepshell | 14% | 45 |
+  | Glass Medusa | 7% | 82 |
+  | Harpoon Eel | 6% | 65 |
+
+- **Moray:** a Jaw charge doubles as a rescue from a killing hit, so a Jaw that regrows on its own is a regrowing extra life. Over 150 runs: no timed regrowth 31%, 30 s 37%, 20 s 61% (6 s won 72% of 40). Now 30 s.
+- **Anglerfish:** it had to hug a boss to hurt it (26 of 40 runs died at the first boss). It now casts a lure at prey out of reach (game.lua LURE_CAST). With a x3 bite it won 46%; with x2, 37%. Now x2.
+- **Items** (900 runs, each item's deaths against those expected for its creature at the same waves):
+  - What helps most is survival: Adrenal Core (its Jaw charges are rescues), Chitinous Layer, Molt Husk, Siphon, Leech Barb, Exposed Nerve. One hit is death, so they stay as they are.
+  - The clearly weakest got stronger:
+    - Shock Coil: pulses every 1.0/0.85/0.7 s, 220-300 px, 2.5-3.5 damage. It had 12 deaths where 4.6 were expected.
+    - Wounded Prey: any fish below 3/4 health, not 1/2.
+    - Death Bloom: bursts of 5/6/8, 110-150 px.
+    - Barbed Tongue: 2/3/4 damage in 90 px.
+    - Detonating Roe: 3 damage in 65 px.
+- **Next, for the deeper checks with Threat:**
+  - The Glass Medusa's poison never touches a boss (boss.lua has no venom), so a boss fight is only its 60%-damage globs: 82 of 150 runs died at the first boss.
+  - The Harpoon Eel dies at the first two bosses (65 and 47 of 150).
+  - Both need a look like the Anglerfish's.
 
 ### After launch
 - [ ] Endless mode
@@ -895,7 +940,7 @@ Next, in order:
 2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
 3. **Playtest feedback** on build 5, as it arrives.
 4. **Done (2026-11-29): game.lua split.** `swarm.lua` holds the swarm; game.lua is at 155 of 200 locals.
-5. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
+5. **Done (2026-11-29): Phase 6 content.** Keystones, the remaining evolutions and milestones (see Phase 6 above).
 6. **Smaller tracks:**
    - a listening pass on the music's depth treatment (`DEPTH_MIX` in `sound.lua`);
    - the Glass Medusa's and Harpoon Eel's adult forms read subtly at game size;

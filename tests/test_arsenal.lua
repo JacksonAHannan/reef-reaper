@@ -109,7 +109,7 @@ return {
             t.ok(has(Items.ORDER, id), id .. " is in the pool")
             t.ok(Arsenal.T[id], id .. " is tuned in arsenal.lua")
         end
-        t.eq(#Upgrades.ORDER + #Items.ORDER, 104, "the pool grows from 63 to 104")
+        t.eq(#Upgrades.ORDER + #Items.ORDER, 108, "the pool grows from 63 to 104, and 4 keystones (phase 6) make 108")
     end,
 
     -- Auras ------------------------------------------------------------------------
@@ -307,7 +307,9 @@ return {
         t.near(mul("shock_reflex", function(a) a.para = 1 end), 2, 1e-9, "Shock Reflex")
         t.near(mul("shock_reflex"), 1, 1e-9)
         t.near(mul("wounded_prey", function(a) a.hp = 4 end), 1.5, 1e-9, "Wounded Prey")
-        t.near(mul("wounded_prey", function(a) a.hp = 8 end), 1, 1e-9)
+        -- Below 3/4 health since the balance pass (it was below half).
+        t.near(mul("wounded_prey", function(a) a.hp = 7 end), 1.5, 1e-9, "a fish at 70% is wounded now")
+        t.near(mul("wounded_prey", function(a) a.hp = 8 end), 1, 1e-9, "one at 80% is not")
         t.near(mul("giants_bane", function(a) a.elite = "armoured" end), 1.4, 1e-9, "Giant's Bane")
         t.near(mul("giants_bane", function(a) a.maxHp, a.hp = 1, 1 end), 1, 1e-9, "not on a small fish")
         t.near(Traits.bossHitMul(run({ "giants_bane" })), 1.4, 1e-9, "and on bosses")

@@ -266,7 +266,7 @@ return {
     end,
 
     -- The user (2026-11-29): the Jaw is the Moray's signature, so it also
-    -- regrows on its own, without a single kill: a charge every 20 s (6 s at
+    -- regrows on its own, without a single kill: a charge every 30 s (6 s at
     -- first; the balance pass found that won 72% of bot runs).
     ["a moray's Jaw regrows on its own; other creatures' do not"] = function(t)
         local function idle(creature, items)
@@ -281,7 +281,7 @@ return {
         end
         local g = idle("moray")
         local R = g.stats.jawRegen
-        t.eq(R, 20)
+        t.eq(R, 30)
         H.run(g, R - 0.1)
         t.eq(g.bombCharges, 0, "not yet just before it")
         H.run(g, 0.2)

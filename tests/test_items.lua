@@ -4,7 +4,7 @@ local Items = require("items")
 local Stats = require("stats")
 local H = love.filesystem.load("helpers.lua")()
 
-local RARITIES = { common = true, rare = true, epic = true }
+local RARITIES = { common = true, rare = true, epic = true, keystone = true }   -- keystones: Phase 6
 
 return {
     ["every item has a name, a text and a rarity"] = function(t)

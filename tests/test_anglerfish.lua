@@ -134,7 +134,7 @@ return {
             if not bite and far.hp < 50 then bite = 50 - far.hp end
         end
         t.ok(cast, "a lure was cast")
-        t.near(bite, g.stats.lureDamage * Game.LURE_CAST.MUL, 1e-9, "it bit for three lure bites")
+        t.near(bite, g.stats.lureDamage * Game.LURE_CAST.MUL, 1e-9, "it bit for LURE_CAST.MUL lure bites")
         t.eq(g.lureCast, nil, "and swam back to the ring")
         local lx, ly = g.lures[1].x - x, g.lures[1].y - y
         t.near(math.sqrt(lx * lx + ly * ly), g.stats.lureOrbit, 1, "the ring is whole again")

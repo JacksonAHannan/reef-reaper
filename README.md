@@ -11,7 +11,8 @@ tag complete a set. Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Three bosses wait at the bottom of each depth, and
-each drops a rare pick.
+each drops a rare pick, which can hold a **keystone**: a rare item that changes
+one rule of the game, such as enemy shots turning back as your own.
 Made with [LÖVE](https://love2d.org/) 11.5.
 
 **This is an early playtest build.** Expect rough edges, and please report
@@ -69,7 +70,8 @@ the run summary) on permanent upgrades. Winning a run opens **Threat** levels
 (up/down on the creature screen): each adds one rule on top of the last, and
 pays more Cores. Max it out to prestige for permanent
 power. Four of the six creatures unlock from milestones; the title shows how to
-unlock each.
+unlock each. **Milestones** (in the Collection) are goals across runs: each
+pays Cores, and four open the keystones.
 
 ## Playtest cheats
 
@@ -86,7 +88,7 @@ them:
 | F7 | Hurt the boss |
 | F8 | Game speed |
 | F9 | +500 Cores (saved) |
-| F10 | Unlock every creature (this session) |
+| F10 | Unlock every creature and keystone (this session) |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.

@@ -25,8 +25,10 @@ local Pool = {}
 
 Pool.MAX_TIER = 3
 Pool.ROMAN = { "I", "II", "III" }
-Pool.RARITY_WEIGHT = { common = 10, rare = 4, epic = 1.5 }
-Pool.BOSS_RARITIES = { rare = true, epic = true }
+Pool.RARITY_WEIGHT = { common = 10, rare = 4, epic = 1.5, keystone = 1.5 }
+-- Keystones (Phase 6) come only in a boss's spoils, a run holds at most one,
+-- and one stays out of every offer until a milestone opens it (opts.locked).
+Pool.BOSS_RARITIES = { rare = true, epic = true, keystone = true }
 Pool.TAG_BIAS = 0.25      -- weight x(1 + this per held tag the item shares)
 Pool.TAG_CAP = 2          -- at most this many shared tags counted
 Pool.PASSED_MUL = 0.5     -- per time an item was offered and not taken
@@ -143,16 +145,19 @@ function Pool.offer(rng, state, n, opts)
     local avoidSet = {}
     for _, id in ipairs(opts.avoid or {}) do avoidSet[id] = true end
     local provides, passed = opts.provides, opts.passed or {}
-    local hasShot = false
+    local hasShot, hasKeystone = false, false
     for _, id in ipairs(Pool.ORDER) do
         if Pool.def(id).shot and Pool.held(state, id) then hasShot = true end
+        if Pool.def(id).keystone and Pool.held(state, id) then hasKeystone = true end
     end
+    local locked = opts.locked or {}
 
     local open, fresh = {}, {}
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
         local usable = not (def.needs and provides and not provides[def.needs])
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
+        if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         if usable and rarityOk and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end

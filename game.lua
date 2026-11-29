@@ -940,6 +940,7 @@ local function hurtPlayer(state)
   local p = state.player
   local x, y = playerCenter(state)
   state.chain, state.chainTimer = 0, 0
+  if Traits.meatShield(state) then return end    -- Meat Shield: growth takes the hit
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
@@ -1253,7 +1254,8 @@ end
 -- the lure nearest its prey darts OUT s to the nearest boss part or loose
 -- fish beyond the ring (within RANGE px, farther with a wider ring), bites it
 -- for MUL lure bites and swims back over BACK s.
-local LURE_CAST = { EVERY = 1.2, RANGE = 300, OUT = 0.14, BACK = 0.2, MUL = 3 }
+-- MUL was 3 at first: 46% of 150 bot runs won, far above the others; at 2, 37%.
+local LURE_CAST = { EVERY = 1.2, RANGE = 300, OUT = 0.14, BACK = 0.2, MUL = 2 }
 Game.LURE_CAST = LURE_CAST
 
 local function stepLureCast(state, dt, lures, n, px, py)
@@ -1916,6 +1918,7 @@ local function offersFor(state, kind, avoid)
   return Pool.offer(state.draftRng, state, DRAFT_CARDS + state.extraCards, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed,
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
+    locked = state.lockedItems,
   })
 end
 
@@ -2171,6 +2174,12 @@ end
 -- nil opens them all). A locked one can be looked at but not played.
 function Game:setUnlocked(set)
   self.unlocked = set
+end
+
+-- Items kept out of every offer until a milestone opens them (the keystones;
+-- milestones.lua): { [id] = true }, or nil for none (the tests and the bot).
+function Game:setLockedItems(set)
+  self.lockedItems = set
 end
 
 function Game:setCreature(id)

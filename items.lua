@@ -69,13 +69,15 @@ Items.ORDER = {
     "siphon",
     "twin_jaw",
     "vampire_squid",
+    -- Keystones (Phase 6; keystones.lua): each changes a rule of the game.
+    "undertow", "living_jaw", "thrall", "meat_shield",
 }
 
 -- Tiers (the user's idea, 2026-11-29): every item has I, II and III. A pick
 -- can upgrade a held item instead of taking a new one. items[id] holds the
 -- tier (1-3; true counts as 1), and a tuned number is a list by tier.
-Items.BARB_RADIUS = 70                 -- Barbed Tongue: px around a dash kill
-Items.BARB_DAMAGE = { 1, 2, 3 }
+Items.BARB_RADIUS = 90                 -- Barbed Tongue: px around a dash kill (was 70)
+Items.BARB_DAMAGE = { 2, 3, 4 }        -- (was 1, 2, 3: weak in the balance pass)
 Items.SPORE_POD_EVERY = { 12, 9, 6 }   -- Spore Pod: kills per burst
 Items.SPORE_POD_GLOBS = 8
 Items.LURE_RANGE = { 2, 3, 4 }         -- Lure Light: pull from this many times the pickup radius
@@ -125,9 +127,11 @@ Items.JET_DAMAGE = { 0.9, 1.1, 1.3 }                    -- per tick, a share of 
 Items.JET_WIDTH = { 20, 26, 32 }
 Items.SPINE_CYCLE, Items.SPINE_CONE, Items.SPINE_DAMAGE = 1.0, math.rad(40), 0.55   -- Spine Burst
 Items.SPINE_COUNT = { 12, 16, 20 }
-Items.COIL_CYCLE = { 1.5, 1.25, 1.0 }                   -- Shock Coil
-Items.COIL_RADIUS = { 170, 200, 230 }
-Items.COIL_DAMAGE = { 1.6, 2.0, 2.4 }
+-- Shock Coil: the weakest item in the balance pass (12 deaths where 4.6 were
+-- expected): it was about 1 damage a second per fish, and nothing at range.
+Items.COIL_CYCLE = { 1.0, 0.85, 0.7 }
+Items.COIL_RADIUS = { 220, 260, 300 }
+Items.COIL_DAMAGE = { 2.5, 3.0, 3.5 }
 Items.COIL_SPEED = 420
 Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 4   -- Roe Mortar
 Items.MORTAR_SACS = { 1, 1, 2 }
@@ -153,9 +157,9 @@ Items.DEFS = {
     barbed_tongue = {
         tags = { "BITE", "ACID" },
         name = "Barbed Tongue", partner = "pierce",
-        text = { "Dash kills spray barbs: fish near the kill take 1 damage.",
-                 "Dash kills spray barbs: fish near the kill take 2 damage.",
-                 "Dash kills spray barbs: fish near the kill take 3 damage." },
+        text = { "Dash kills spray barbs: fish near the kill take 2 damage.",
+                 "Dash kills spray barbs: fish near the kill take 3 damage.",
+                 "Dash kills spray barbs: fish near the kill take 4 damage." },
     },
     spore_pod = {
         tags = { "SPORE" },
@@ -220,7 +224,7 @@ Items.DEFS = {
         text = { "Chain 5: globs pierce 1 more fish. Chain 10: 30% faster tempo.",
                  "Chain 4: globs pierce 1 more fish. Chain 8: 30% faster tempo.",
                  "Chain 3: globs pierce 1 more fish. Chain 6: 30% faster tempo." } },
-    puffer_gland = { tags = { "SPORE", "BITE" }, name = "Puffer Gland", needs = "glob",
+    puffer_gland = { tags = { "SPORE", "BITE" }, name = "Puffer Gland", needs = "glob", partner = "rupture_cysts",
         text = { "Each dash starts with a ring of 8 globs.", "Each dash starts with a ring of 12 globs.",
                  "Each dash starts with a ring of 16 globs." } },
     hollow_bones = { rarity = "rare", tags = { "INK", "BITE" }, name = "Hollow Bones",
@@ -245,7 +249,7 @@ Items.DEFS = {
         text = { "A poisoned fish that dies poisons the fish around it.",
                  "A poisoned fish that dies poisons the fish in a wider ring around it.",
                  "A poisoned fish that dies poisons the fish in a wide ring around it." } },
-    serrated_tooth = { tags = { "BITE", "VENOM" }, name = "Serrated Tooth", needs = "burst",
+    serrated_tooth = { tags = { "BITE", "VENOM" }, name = "Serrated Tooth", needs = "burst", partner = "razor_fins",
         text = { "Your dash bursts poison every fish they hit.",
                  "Your dash bursts poison every fish they hit, and hit poisoned fish 50% harder.",
                  "Your dash bursts poison every fish they hit, and hit poisoned fish twice as hard." } },
@@ -338,7 +342,7 @@ Items.DEFS = {
     shock_coil = { rarity = "epic", tags = { "LIGHT", "FRENZY" }, name = "Shock Coil", needs = "glob", shot = true,
         text = { "Replaces your spit: an electric ring pulses out from you, shocking every fish it crosses.",
                  "Replaces your spit: a wider, faster, stronger ring.",
-                 "Replaces your spit: a huge ring, pulsing every second." } },
+                 "Replaces your spit: a huge ring, pulsing faster still." } },
     roe_mortar = { rarity = "epic", tags = { "SPORE", "MEAT" }, name = "Roe Mortar", needs = "glob", shot = true,
         text = { "Replaces your spit: lob a roe sac at the thickest school; it bursts for heavy damage.",
                  "Replaces your spit: a roe sac with a wider burst.",
@@ -369,7 +373,7 @@ Items.DEFS = {
         text = { "A tendril lashes the nearest fish within 150 px.",
                  "A tendril lashes the nearest fish within 150 px, faster.",
                  "Two tendrils lash the nearest fish within 150 px." } },
-    spined_hide = { tags = { "CHITIN", "BITE" }, name = "Spined Hide",
+    spined_hide = { tags = { "CHITIN", "BITE" }, name = "Spined Hide", partner = "plated_hide",
         text = { "When your chitin cracks, 8 spines fly out.",
                  "When your chitin cracks, 12 spines fly out.",
                  "When your chitin cracks, 16 spines fly out." } },
@@ -432,9 +436,9 @@ Items.DEFS = {
                  "Hits have a 15% chance to deal triple damage.",
                  "Hits have a 20% chance to deal triple damage." } },
     wounded_prey = { tags = { "BITE" }, name = "Wounded Prey",
-        text = { "Fish below half health take 50% more damage.",
-                 "Fish below half health take 75% more damage.",
-                 "Fish below half health take double damage." } },
+        text = { "Fish below 3/4 health take 50% more damage.",
+                 "Fish below 3/4 health take 75% more damage.",
+                 "Fish below 3/4 health take double damage." } },
     ambush = { tags = { "INK", "BITE" }, name = "Ambush",
         text = { "Your first hit on each fish deals triple damage.",
                  "Your first hit on each fish deals 4 times the damage.",
@@ -515,6 +519,26 @@ Items.DEFS = {
         text = { "Every 12 s, a cloak of ink: 2 s untouchable, poisoning every fish within 120 px.",
                  "Every 10 s, a cloak of ink: 2 s untouchable, poisoning every fish within 120 px.",
                  "Every 8 s, a cloak of ink: 3 s untouchable, poisoning every fish within 120 px." } },
+
+    -- Keystones (Phase 6; keystones.lua). Each changes one rule of the game.
+    -- Only in a boss's spoils, at most one a run (pool.lua), each opened by a
+    -- milestone (milestones.lua).
+    undertow = { rarity = "keystone", keystone = true, tags = { "INK", "LIGHT" }, name = "Undertow",
+        text = { "Enemy shots that come within 70 px turn back as your own, one every 0.6 s.",
+                 "Enemy shots that come within 85 px turn back as your own, one every 0.45 s.",
+                 "Enemy shots that come within 100 px turn back as your own, one every 0.3 s." } },
+    living_jaw = { rarity = "keystone", keystone = true, tags = { "BITE", "FRENZY" }, name = "Living Jaw",
+        text = { "Every 12 s the Jaw strikes the thickest school on its own, without a charge.",
+                 "Every 9 s the Jaw strikes the thickest school on its own, without a charge.",
+                 "Every 6 s the Jaw strikes the thickest school on its own, without a charge." } },
+    thrall = { rarity = "keystone", keystone = true, tags = { "VENOM", "MEAT" }, name = "Thrall",
+        text = { "Kills have a 10% chance to rise as your ally and hunt for 8 s.",
+                 "Kills have a 15% chance to rise as your ally and hunt for 8 s.",
+                 "Kills have a 20% chance to rise as your ally and hunt for 8 s." } },
+    meat_shield = { rarity = "keystone", keystone = true, tags = { "MEAT", "CHITIN" }, name = "Meat Shield",
+        text = { "A hit eats 40 meat of growth instead of cracking your chitin, if you have it.",
+                 "A hit eats 30 meat of growth instead of cracking your chitin, if you have it.",
+                 "A hit eats 20 meat of growth instead of cracking your chitin, if you have it." } },
 }
 
 -- Stat modifiers for Stats.derive, by tier.
