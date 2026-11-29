@@ -64,8 +64,8 @@ end
 Controls.PROMPTS = {
     keyboard = {
         move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
-        pause = "P", start = "ENTER", restart = "ENTER OR R",
-        mute = "M", quit = "ESC", settings = "O", workshop = "TAB",
+        pause = "P OR ESC", start = "ENTER", restart = "ENTER OR R",
+        mute = "M", settings = "O", workshop = "TAB",
         choose = "ARROWS / 1-3", take = "ENTER", reroll = "R",
     },
     xbox = {

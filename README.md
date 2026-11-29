@@ -39,15 +39,16 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Swim | Arrows or WASD | Left stick or D-pad |
 | Dash (and bite) | Shift | A or RB |
 | Jaw (a bomb that also saves you from a killing hit) | Space | B or LB |
-| Choose a creature (title) | Left / Right | D-pad |
-| Start | Enter | Start or A |
+| Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
+| Choose a creature (after Play), then hunt | Left / Right, then Enter (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a mutation | Arrows or 1-3, then Enter (R rerolls, C trades the level for a chitin layer) | D-pad, A (Y rerolls) |
-| Pause | P | Start |
+| Pause menu: Resume, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings (HUD size, reduced motion, fullscreen, combat music) | O | View |
+| Settings (HUD size, reduced motion, fullscreen, combat music) | O, or Options in a menu | View |
+| Collection (every creature, mutation, trophy and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
 | Workshop (spend Cores; title or run summary) | Tab | Y |
 | Fullscreen | F11 or Alt+Enter | |
-| Mute / Quit | M / Esc | |
+| Mute | M | |
 
 You spit automatically. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.

@@ -678,6 +678,28 @@ The user's notes: the dash and Jaw creatures struggle against bosses; the Jaw on
   - Reduced motion softens it to a gentle glow.
 - **Next:** the user's listening pass to pick a song. Then a stylized start screen (PLAY, OPTIONS, COLLECTION, QUIT) and a pause screen with settings (user request, 2026-11-29).
 
+## Start, pause and collection menus (2026-11-29, user request)
+
+The user asked for a proper start screen and a pause screen with settings to select from, the start screen with big stylized PLAY, OPTIONS, QUIT and COLLECTION buttons.
+
+- **Buttons:** chunky colour buttons (a darker underside, a lit top edge, a shadowed caps label) drawn in tilted layers. They bob and lean, swell, lift and wear the rainbow rim when focused, and a glow in their colour breathes with the music's beat (`ui.placeButton`). Keys, pad and mouse all drive them.
+- **Main menu** (the title's first screen):
+  - The logo, the chosen creature swimming the open water, and PLAY, OPTIONS, QUIT, COLLECTION in a row (PLAY the biggest).
+  - PLAY opens the creature screen (the old title panel), with "< MENU" and WORKSHOP buttons in the corner.
+  - Esc on the main menu moves the focus to QUIT; it does not press it.
+- **Pause menu:**
+  - RESUME, OPTIONS, MAIN MENU, QUIT GAME, over the run's wave, level and creature.
+  - Leaving the run asks first: the button turns into "ABANDON RUN?" or "QUIT? THE RUN ENDS", and a second press confirms. Esc takes the question back. An abandoned run is not banked.
+- **Collection:** four tabs (creatures, mutations, trophies, evolutions). Each has an icon grid and the focused entry's card: name, tags, text, and evolution or unlock notes. It shows everything; discovery tracking (unseen entries shown as "?") is a possible next step.
+- **Esc no longer quits outright** (it quit the game mid-run and from the draft). It pauses a run, steps back from the creature screen, and closes overlays; quitting is a menu choice.
+- **Verified (strict-globals harness):**
+  - main menu, then collection tabs, then back;
+  - PLAY, then the creature screen, then Esc back to the menu;
+  - a hunt, then Esc pauses, then MAIN MENU arms, then a confirm returns to the title;
+  - Esc on the main menu keeps the game running;
+  - the summary's input lock still holds for pad A.
+  - Screenshots of each screen were checked.
+
 ## Title swimmer (2026-11-28, user request)
 
 - **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.

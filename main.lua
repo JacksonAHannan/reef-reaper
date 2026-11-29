@@ -910,6 +910,8 @@ function ui.updateTitleSwim(dt)
             s.dart = s.dart - dt
             if s.dart <= 0 then s.dart = nil end
         end
+        local outside = math.abs(s.x - r.x) > r.hw + 1 or math.abs(s.y - r.y) > r.hh + 1
+        if outside then s.tx, s.ty, s.dart = r.x, r.y, 0.1 end   -- the window moved: swim to it
         local dx, dy = s.tx - s.x, s.ty - s.y
         local d = math.sqrt(dx * dx + dy * dy)
         if d > 1 then
@@ -919,8 +921,11 @@ function ui.updateTitleSwim(dt)
         local cap = s.dart and 380 or math.min(115, d * 2.2 + 25)
         local sp = math.sqrt(s.vx * s.vx + s.vy * s.vy)
         if sp > cap then s.vx, s.vy = s.vx / sp * cap, s.vy / sp * cap end
-        s.x = math.max(r.x - r.hw, math.min(r.x + r.hw, s.x + s.vx * dt))
-        s.y = math.max(r.y - r.hh, math.min(r.y + r.hh, s.y + s.vy * dt))
+        s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+        if not outside then
+            s.x = math.max(r.x - r.hw, math.min(r.x + r.hw, s.x))
+            s.y = math.max(r.y - r.hh, math.min(r.y + r.hh, s.y))
+        end
     end
     game:placePlayer(s.x, s.y)
 end
@@ -2949,13 +2954,25 @@ local function drawFooter(state)
     local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
     local cards = (draft and state.draft) and #state.draft.offers or 3
     local summary = state.mode == "gameover" or state.mode == "victory"
-    local key = tostring(p) .. (draft and "d" or summary and "s" or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+    local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
+    local key = tostring(p) .. (draft and "d" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
     if key ~= ui.footerKey then
         local list
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. math.max(3, cards))
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+        elseif menu then
+            local kb = lastDevice == "keyboard"
+            if state.mode == "paused" then
+                list = { { kb and "UP/DOWN" or "D-PAD", "CHOOSE" }, { p.take, "SELECT" }, { kb and "ESC" or p.pause, "RESUME" } }
+            elseif ui.menu == "main" then
+                list = { { kb and "ARROWS" or "D-PAD", "CHOOSE" }, { kb and "ENTER" or "A", "SELECT" }, { p.workshop, "WORKSHOP" } }
+            else
+                list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "WORKSHOP" },
+                         { kb and "ESC" or "B", "MENU" } }
+            end
+            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         elseif summary then
             -- The run summary's own keys (ui.summaryKey); Esc is MAIN MENU here.
             list = { { p.restart, "HUNT AGAIN" }, { (p == Controls.PROMPTS.keyboard) and "ESC" or p.settings, "MAIN MENU" },
@@ -2964,7 +2981,6 @@ local function drawFooter(state)
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" }, { p.bomb, jawWord }, { p.pause, "PAUSE" } }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
-            if p.quit then list[#list + 1] = { p.quit, "QUIT" } end
         end
         if Sound.muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
         -- At larger scales the least needed prompts drop off the end (QUIT,
@@ -3140,7 +3156,6 @@ local function drawTitle(state, out)
     end
     local more = "PAUSE  " .. p.pause
     if p.mute then more = more .. "      MUTE  " .. p.mute end
-    if p.quit then more = more .. "      QUIT  " .. p.quit end
     more = more .. "      SETTINGS  " .. p.settings
     love.graphics.setColor(tint(IVORY, 0.66))
     love.graphics.printf(more, x, ry + 8, w, "center")
@@ -3150,28 +3165,6 @@ local function drawTitle(state, out)
     local _, warnLines = fonts.small:getWrap(warn, w - 80)
     love.graphics.setColor(tint(CORAL, 0.95))
     love.graphics.printf(warn, x + 40, y + h - 24 - #warnLines * fonts.small:getHeight(), w - 80, "center")
-end
-
-local function drawPauseBody(x, y, w, h)
-    drawPanel(x, y, w, h)
-    love.graphics.setFont(fonts.big)
-    ui.heading("PAUSED", x, y + 44, w, IVORY, MINT, 3)
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("PRESS " .. prompts().pause .. " TO RESUME", x, y + 116, w, "center")
-    love.graphics.setColor(tint(IVORY, 0.7))
-    local hint = prompts().settings .. "  SETTINGS"
-    if lastDevice == "keyboard" then hint = hint .. "      F11  FULLSCREEN" end
-    love.graphics.printf(hint, x, y + 142, w, "center")
-end
-
-local function drawPause()
-    ui.backdrop("pause", 0.86)
-    local w, h = 460, 190
-    local x, y = (VIEW_W - w) / 2, 250
-    local motion = not settings.reducedMotion
-    ui.layer("pause", x, y, w, h, function() drawPauseBody(x, y, w, h) end, nil, nil, nil,
-        motion and 0.012 * math.sin(now() * 1.2) or 0, ui.pop(ui.modeT0), 0, 0.6)
 end
 
 -- Icons: a mutation (or its evolution, once evolved) and trophies.
@@ -3249,6 +3242,477 @@ end
 local function formatTime(s)
     s = math.max(0, math.floor(s or 0))
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
+end
+
+-- Menus (the user's request, 2026-11-29: a proper start screen and pause
+-- screen with settings to select from, the start screen with big stylized
+-- PLAY, OPTIONS, QUIT and COLLECTION buttons). Chunky glowing buttons that bob and lean (ui.layer), swell
+-- and wear the rainbow rim when focused, and breathe with the music's light
+-- (fx.light). Keys, pad and mouse all work; Esc steps back.
+ui.MAIN_MENU = {
+    { id = "play",       label = "PLAY",       color = hex("#1FA0E6") },
+    { id = "options",    label = "OPTIONS",    color = hex("#E8962E") },
+    { id = "quit",       label = "QUIT",       color = hex("#D93A4A") },
+    { id = "collection", label = "COLLECTION", color = hex("#27B07E") },
+}
+ui.PAUSE_MENU = {
+    { id = "resume",  label = "RESUME",    color = hex("#1FA0E6") },
+    { id = "options", label = "OPTIONS",   color = hex("#E8962E") },
+    { id = "menu",    label = "MAIN MENU", color = hex("#7A5BD6"), confirm = "ABANDON RUN?" },
+    { id = "quit",    label = "QUIT GAME", color = hex("#D93A4A"), confirm = "QUIT? THE RUN ENDS" },
+}
+-- On the title: "main" (the four buttons) or "play" (choose a creature).
+ui.menu, ui.menuFocus, ui.pauseFocus = "main", 1, 1
+ui.menuLift = {}          -- [key] = 0..1, eased toward focused
+ui.menuRects = {}         -- [key] = { cx, cy, hw, hh } on screen, for the mouse
+
+-- One chunky button in its layer (unscaled, at x, y, w, h): a darker
+-- underside, the colour face with a lit top edge, the label with a shadow.
+-- armed: a confirm is waiting (the label asks, in coral, shaking).
+function ui.drawBigButton(b, x, y, w, h, focused, armed)
+    local c = b.color
+    love.graphics.setColor(c[1] * 0.4, c[2] * 0.4, c[3] * 0.5, 1)
+    love.graphics.rectangle("fill", x, y + 4, w, h, 8, 8)
+    love.graphics.setColor(c[1], c[2], c[3], 1)
+    love.graphics.rectangle("fill", x, y, w, h, 8, 8)
+    love.graphics.setColor(1, 1, 1, 0.25)
+    love.graphics.rectangle("fill", x + 6, y + 3, w - 12, 3, 2, 2)
+    local label = armed and b.confirm or b.label
+    love.graphics.setFont(fonts.mid)
+    local ty = math.floor(y + (h - fonts.mid:getHeight()) / 2) + (fonts.pixel and 3 or 0)
+    local shake = (armed and not settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.printf(label, x + shake, ty + 2, w, "center")
+    love.graphics.setColor(tint(armed and IVORY or IVORY, 1))
+    love.graphics.printf(label, x + shake, ty, w, "center")
+    if focused then ui.rainbowRim(x + w / 2, y + h / 2, w, h, 0, 1, 0.9) end
+end
+
+-- A button drawn at its centre: the glow under it (its colour, swelling with
+-- the music's beat), then its layer, leaning and bobbing unless focused.
+-- key names its focus easing and its rect for the mouse.
+function ui.placeButton(key, b, cx, cy, w, h, focused, base, armed, seed)
+    local L = fx.light
+    local f = ui.menuLift[key] or 0
+    local motion = not settings.reducedMotion
+    local t = now()
+    local sc = base * (1 + 0.12 * f)
+    local rot = motion and (0.022 * math.sin(t * 1.1 + seed * 1.7) * (1 - f)) or 0
+    local dy = (motion and 3 * math.sin(t * 1.6 + seed * 0.9) or 0) - 5 * f
+    love.graphics.setBlendMode(ui.splitBlend())
+    local c = b.color
+    local tex = fx.glowTex()
+    love.graphics.setColor(c[1], c[2], c[3], 0.12 + 0.18 * f + (motion and 0.22 or 0.06) * L.beat)
+    love.graphics.draw(tex, cx, cy + dy, 0, w * sc * 1.5 / 32, h * sc * 2.6 / 32, 16, 16)
+    love.graphics.setBlendMode("alpha")
+    local x, y = cx - w / 2, cy - h / 2
+    ui.layer(key, x, y, w, h, function() ui.drawBigButton(b, x, y, w, h, focused, armed) end, nil, nil, nil,
+        rot, sc, dy, 0.35 + 0.35 * f)
+    ui.menuRects[key] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
+end
+
+-- Per frame: each button eases toward focused (1) or not (0).
+function ui.updateMenus(dt)
+    local function ease(key, on)
+        local v = ui.menuLift[key] or 0
+        ui.menuLift[key] = v + ((on and 1 or 0) - v) * math.min(1, dt * 12)
+    end
+    for i = 1, #ui.MAIN_MENU do ease("main" .. i, ui.menuFocus == i) end
+    for i = 1, #ui.PAUSE_MENU do ease("pause" .. i, ui.pauseFocus == i) end
+    for i = 1, 2 do ease("corner" .. i, ui.cornerFocus == i) end
+end
+
+-- The button (key prefix and index) under a window point, if any.
+function ui.buttonAt(mx, my, prefix, n)
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for i = 1, n do
+        local r = ui.menuRects[prefix .. i]
+        if r and math.abs(vx - r.cx) <= r.hw and math.abs(vy - r.cy) <= r.hh then return i end
+    end
+    return nil
+end
+
+-- The keys the main and pause menus take (the rest keep their usual jobs).
+ui.MENU_KEYS = { left = true, right = true, up = true, down = true, a = true, d = true, w = true, s = true,
+    ["return"] = true, kpenter = true, space = true, escape = true, backspace = true, p = true }
+
+-- The main menu ---------------------------------------------------------------
+function ui.drawMainMenu(state)
+    local bg = ui.firstAnim("bg_title")
+    if bg then
+        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0, false, 1)
+    else
+        drawDim(0.68)
+    end
+    local top = 40
+    if ui.has("logo", "drip") then
+        local e = sprites.entities.logo
+        local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
+        local motion = not settings.reducedMotion
+        local t = now()
+        local lx = math.floor((VIEW_W - lw) / 2)
+        ui.layer("logo", lx, top, lw, lh, ui.drawLogo, lx, top, nil,
+            motion and 0.03 * math.sin(t * 0.9) or 0, motion and (1.12 + 0.02 * math.sin(t * 1.3)) or 1.12,
+            motion and 3 * math.sin(t * 1.7) or 0, 0.5)
+        top = top + math.floor(lh * 1.12)
+    else
+        love.graphics.setFont(fonts.big)
+        love.graphics.setColor(tint(MINT, 1))
+        love.graphics.printf("REEF REAPER", 0, top, VIEW_W, "center")
+        top = top + fonts.big:getHeight()
+    end
+    love.graphics.setFont(fonts.small)
+    ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 6, VIEW_W, "center", IVORY, 0.8)
+    local prof = ui.profile
+    if prof and prof.runs > 0 then
+        ui.shadowPrintf(string.format("CORES %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
+            prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
+    end
+
+    -- The chosen creature swims the open water between the logo and buttons.
+    local rowY = 606
+    local waterTop, waterBottom = top + 40, rowY - 70
+    ui.titleRegion = { x = VIEW_W / 2, y = (waterTop + waterBottom) / 2, hw = 300,
+        hh = math.max(10, (waterBottom - waterTop) / 2 - 30) }
+    local locked = state.unlocked and not state.unlocked[state.creatureId]
+    if sprites then
+        if locked then
+            local art = playerArt(state)
+            sprites.tint = ui.LOCKED_TINT
+            sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), ui.titleRegion.x, ui.titleRegion.y, false, 0.85)
+            sprites.tint = nil
+        else
+            drawPlayer(state)
+        end
+    end
+
+    -- The four buttons in a row, sized to their labels; PLAY the biggest.
+    local base, gap = 1.35, 16
+    local sizes, total = {}, 0
+    for i, b in ipairs(ui.MAIN_MENU) do
+        local w = math.max(i == 1 and 150 or 104, fonts.mid:getWidth(b.label) + 40)
+        local h = (i == 1) and 50 or 42
+        sizes[i] = { w, h }
+        total = total + w * base + ((i > 1) and gap or 0)
+    end
+    local x = (VIEW_W - total) / 2
+    local order = {}
+    for i = 1, #ui.MAIN_MENU do
+        if i ~= ui.menuFocus then order[#order + 1] = i end
+    end
+    order[#order + 1] = ui.menuFocus                     -- the focused one on top
+    local centres = {}
+    for i, s in ipairs(sizes) do
+        centres[i] = x + s[1] * base / 2
+        x = x + s[1] * base + gap
+    end
+    for _, i in ipairs(order) do
+        ui.placeButton("main" .. i, ui.MAIN_MENU[i], centres[i], rowY, sizes[i][1], sizes[i][2],
+            ui.menuFocus == i, base, false, i)
+    end
+end
+
+function ui.menuActivate(id)
+    if id == "play" then
+        ui.menu, ui.cornerFocus = "play", nil
+        Sound.play("pickup")
+    elseif id == "options" then
+        ui.openSettings()
+    elseif id == "quit" then
+        love.event.quit()
+    elseif id == "collection" then
+        ui.openCollection()
+    end
+end
+
+function ui.menuKey(key)
+    local n = #ui.MAIN_MENU
+    if key == "left" or key == "a" or key == "up" or key == "w" then
+        ui.menuFocus = (ui.menuFocus - 2) % n + 1
+        Sound.play("hit", 1.6)
+    elseif key == "right" or key == "d" or key == "down" or key == "s" then
+        ui.menuFocus = ui.menuFocus % n + 1
+        Sound.play("hit", 1.6)
+    elseif key == "return" or key == "kpenter" or key == "space" then
+        ui.menuActivate(ui.MAIN_MENU[ui.menuFocus].id)
+    elseif key == "escape" or key == "backspace" then
+        if ui.menuFocus ~= 3 then Sound.play("hit", 1.6) end
+        ui.menuFocus = 3                                  -- Esc finds QUIT, it does not press it
+    end
+end
+
+-- The creature screen's corner buttons: back to the menu, and the Workshop.
+ui.CORNER = {
+    { id = "back",     label = "< MENU",   color = hex("#3B3F6E") },
+    { id = "workshop", label = "WORKSHOP", color = hex("#B5802A") },
+}
+function ui.drawCorners()
+    -- Stacked in the left margin, clear of the logo.
+    local w = 0
+    for _, b in ipairs(ui.CORNER) do w = math.max(w, fonts.mid:getWidth(b.label) + 24) end
+    for i, b in ipairs(ui.CORNER) do
+        ui.placeButton("corner" .. i, b, 16 + w * 0.8 / 2, 30 + (i - 1) * 40, w, 34, ui.cornerFocus == i, 0.8, false, i + 4)
+    end
+end
+
+function ui.cornerActivate(i)
+    if i == 1 then
+        ui.menu = "main"
+        Sound.play("pickup")
+    else
+        ui.openWorkshop()
+    end
+end
+
+-- The pause menu ----------------------------------------------------------------
+function ui.drawPauseMenu(state)
+    ui.backdrop("pause", 0.86)
+    love.graphics.setFont(fonts.big)
+    ui.heading("PAUSED", 0, 112, VIEW_W, IVORY, MINT, 3)
+    love.graphics.setFont(fonts.small)
+    local info = string.format("WAVE %d   LEVEL %d   %s", state.wave or 1, state.level or 1,
+        Creatures.get(state.creatureId).name:upper())
+    ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
+    local w, h, base = 0, 42, 1.3
+    for _, b in ipairs(ui.PAUSE_MENU) do
+        w = math.max(w, fonts.mid:getWidth(b.label) + 48, b.confirm and fonts.mid:getWidth(b.confirm) + 48 or 0)
+    end
+    local order = {}
+    for i = 1, #ui.PAUSE_MENU do
+        if i ~= ui.pauseFocus then order[#order + 1] = i end
+    end
+    order[#order + 1] = ui.pauseFocus
+    for _, i in ipairs(order) do
+        ui.placeButton("pause" .. i, ui.PAUSE_MENU[i], VIEW_W / 2, 262 + (i - 1) * 76, w, h,
+            ui.pauseFocus == i, base, ui.pauseArmed == i, i)
+    end
+end
+
+function ui.openPause()
+    ui.pauseFocus, ui.pauseArmed = 1, nil
+end
+
+-- A choice: resume, options, or (pressed twice: it asks first) leave the run.
+function ui.pauseActivate(i)
+    local b = ui.PAUSE_MENU[i]
+    if b.confirm and ui.pauseArmed ~= i then
+        ui.pauseArmed = i
+        Sound.play("hit", 0.9)
+        return
+    end
+    ui.pauseArmed = nil
+    if b.id == "resume" then
+        Game.keypressed(game, "p")
+        Sound.play("pickup")
+    elseif b.id == "options" then
+        ui.openSettings()
+    elseif b.id == "menu" then
+        ui.toMenu()
+    elseif b.id == "quit" then
+        love.event.quit()
+    end
+end
+
+function ui.pauseKey(key)
+    local n = #ui.PAUSE_MENU
+    if key == "up" or key == "w" then
+        ui.pauseFocus, ui.pauseArmed = (ui.pauseFocus - 2) % n + 1, nil
+        Sound.play("hit", 1.6)
+    elseif key == "down" or key == "s" or key == "tab" then
+        ui.pauseFocus, ui.pauseArmed = ui.pauseFocus % n + 1, nil
+        Sound.play("hit", 1.6)
+    elseif key == "return" or key == "kpenter" or key == "space" then
+        ui.pauseActivate(ui.pauseFocus)
+    elseif key == "escape" or key == "p" or key == "backspace" then
+        if ui.pauseArmed then
+            ui.pauseArmed = nil                           -- Esc first takes back a confirm
+        else
+            ui.pauseActivate(1)
+        end
+    end
+end
+
+-- The collection ------------------------------------------------------------------
+-- Every creature, mutation, trophy and evolution, browsable: a grid of icons
+-- and the focused one's card. Locked creatures show as silhouettes with how
+-- to earn them.
+ui.COLLECTION_TABS = { "CREATURES", "MUTATIONS", "TROPHIES", "EVOLUTIONS" }
+ui.collection = { open = false, tab = 1, index = 1 }
+
+function ui.openCollection()
+    ui.collection.open, ui.collection.t0 = true, now()
+    Sound.play("pickup")
+end
+
+-- The entries of a tab: { name, text, note, tags, icon = function(cx, cy) }.
+function ui.collectionItems(tab)
+    local out = {}
+    if tab == 1 then
+        for _, id in ipairs(Creatures.ORDER) do
+            local c = Creatures.get(id)
+            local locked = game and game.unlocked and not game.unlocked[id]
+            out[#out + 1] = { name = c.name:upper(), text = c.blurb,
+                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or nil, locked = locked,
+                icon = function(cx, cy)
+                    local art = c.art
+                    if not sprites:has(art, "idle") then art = c.fallbackArt or "interceptor" end
+                    if locked then sprites.tint = ui.LOCKED_TINT end
+                    sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, locked and 0.85 or 1)
+                    sprites.tint = nil
+                end }
+        end
+    elseif tab == 2 then
+        for _, id in ipairs(Upgrades.ORDER) do
+            local def = Upgrades.DEFS[id]
+            local evo = def.evolution
+            local note = evo and ("EVOLVES: max it while holding " .. Items.DEFS[evo.item].name .. " to become " .. evo.name .. ".") or nil
+            local first, last = def.text[1], def.text[#def.text]
+            out[#out + 1] = { name = def.name:upper(), text = (last ~= first) and (first .. "\nAt V: " .. last) or first,
+                note = note, tags = def.tags, icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, false) end }
+        end
+    elseif tab == 3 then
+        for _, id in ipairs(Items.ORDER) do
+            local def = Items.DEFS[id]
+            local partner = def.partner and Upgrades.DEFS[def.partner]
+            out[#out + 1] = { name = def.name:upper(), text = def.text,
+                note = partner and ("PARTNER: evolves a maxed " .. partner.name .. ".") or nil, tags = def.tags,
+                icon = function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end }
+        end
+    else
+        for _, id in ipairs(Upgrades.ORDER) do
+            local def = Upgrades.DEFS[id]
+            local evo = def.evolution
+            if evo then
+                out[#out + 1] = { name = evo.name:upper(), text = evo.text,
+                    note = "FROM: " .. def.name .. " at V, with " .. Items.DEFS[evo.item].name .. ".",
+                    icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, true) end }
+            end
+        end
+    end
+    return out
+end
+
+ui.COLL_COLS, ui.COLL_CELL = 6, 72
+function ui.collectionRect()
+    local w, h = 880, 560
+    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2) - 8, w, h
+end
+
+function ui.drawCollection()
+    ui.backdrop("draft", 0.93)
+    local x, y, w, h = ui.collectionRect()
+    local C = ui.collection
+    ui.layer("collection", x, y, w, h, function()
+        drawPanel(x, y, w, h)
+        love.graphics.setFont(fonts.mid)
+        ui.heading("COLLECTION", x, y + 26, w, AMBER, CORAL, 3)
+        -- Tabs.
+        local tx = x + 40
+        local tw = (w - 80 - 3 * 10) / 4
+        C.tabRects = {}
+        for i, name in ipairs(ui.COLLECTION_TABS) do
+            local bx = tx + (i - 1) * (tw + 10)
+            local on = C.tab == i
+            ui.button(on and "focus" or "normal", bx, y + 66, tw, 36)
+            love.graphics.setFont(fonts.hud)
+            love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
+            love.graphics.printf(name, bx, y + 66 + math.floor((36 - fonts.hud:getHeight()) / 2), tw, "center")
+            C.tabRects[i] = { bx, y + 66, tw, 36 }
+        end
+        -- The grid.
+        local items = ui.collectionItems(C.tab)
+        C.index = math.max(1, math.min(#items, C.index))
+        local gx, gy, cell = x + 40, y + 124, ui.COLL_CELL
+        C.cellRects = {}
+        for i, it in ipairs(items) do
+            local col, row = (i - 1) % ui.COLL_COLS, math.floor((i - 1) / ui.COLL_COLS)
+            local cx, cy = gx + col * cell + cell / 2, gy + row * cell + cell / 2
+            if cy + cell / 2 <= y + h - 60 then
+                local on = C.index == i
+                love.graphics.setColor(1, 1, 1, on and 0.12 or 0.04)
+                love.graphics.rectangle("fill", cx - cell / 2 + 3, cy - cell / 2 + 3, cell - 6, cell - 6, 6, 6)
+                it.icon(cx, cy)
+                if on then ui.rainbowRim(cx, cy, cell - 6, cell - 6, 0, 1, 0.8) end
+                C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
+            end
+        end
+        -- The focused entry's card.
+        local it = items[C.index]
+        local px, pw = gx + ui.COLL_COLS * cell + 24, x + w - 40 - (gx + ui.COLL_COLS * cell + 24)
+        love.graphics.setColor(0, 0, 0, 0.25)
+        love.graphics.rectangle("fill", px, y + 124, pw, h - 124 - 60, 8, 8)
+        if it then
+            love.graphics.push()
+            love.graphics.translate(px + pw / 2, y + 190)
+            love.graphics.scale(2, 2)
+            it.icon(0, 0)
+            love.graphics.pop()
+            love.graphics.setFont(fonts.mid)
+            love.graphics.setColor(tint(it.locked and IVORY or AMBER, 1))
+            love.graphics.printf(it.name, px + 10, y + 262, pw - 20, "center")
+            local ty = y + 262 + fonts.mid:getHeight() + 6
+            if it.tags then
+                ui.drawCardLabel(px, ty, pw, "", IVORY, it.tags)
+                ty = ty + fonts.small:getHeight() + 8
+            end
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(IVORY, 0.88))
+            love.graphics.printf(it.text or "", px + 16, ty, pw - 32, "center")
+            local _, lines = fonts.small:getWrap(it.text or "", pw - 32)
+            ty = ty + #lines * fonts.small:getHeight() + 12
+            if it.note then
+                love.graphics.setColor(tint(it.locked and CORAL or MINT, 0.95))
+                love.graphics.printf(it.note, px + 16, ty, pw - 32, "center")
+            end
+        end
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.6))
+        local p = prompts()
+        love.graphics.printf(string.format("%d / %d      ARROWS  BROWSE   TAB  NEXT GROUP   %s  BACK",
+            C.index, #items, (lastDevice == "keyboard") and "ESC" or p.bombShort), x + 20, y + h - 40, w - 40, "center")
+    end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
+end
+
+function ui.collectionKey(key)
+    local C = ui.collection
+    local n = #ui.collectionItems(C.tab)
+    local cols = ui.COLL_COLS
+    local moved = true
+    if key == "left" or key == "a" then
+        C.index = (C.index - 2) % n + 1
+    elseif key == "right" or key == "d" then
+        C.index = C.index % n + 1
+    elseif key == "up" or key == "w" then
+        if C.index - cols >= 1 then C.index = C.index - cols end
+    elseif key == "down" or key == "s" then
+        if C.index + cols <= n then C.index = C.index + cols end
+    elseif key == "tab" or key == "e" or key == "pagedown" then
+        C.tab, C.index = C.tab % #ui.COLLECTION_TABS + 1, 1
+    elseif key == "q" or key == "pageup" then
+        C.tab, C.index = (C.tab - 2) % #ui.COLLECTION_TABS + 1, 1
+    elseif key == "escape" or key == "backspace" or key == "return" then
+        C.open = false
+        Sound.play("pickup")
+        return
+    else
+        moved = false
+    end
+    if moved then Sound.play("hit", 1.6) end
+end
+
+-- The collection under the mouse: a tab or a cell.
+function ui.collectionHit(mx, my)
+    local C = ui.collection
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for i, r in pairs(C.tabRects or {}) do
+        if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "tab", i end
+    end
+    for i, r in pairs(C.cellRects or {}) do
+        if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "cell", i end
+    end
+    return nil
 end
 
 -- Game over and victory share one summary of the run: a wide, short panel
@@ -3411,6 +3875,7 @@ function ui.toMenu()
     Effects.clear()
     toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
     fx.levelTexts, fx.chunks = {}, {}
+    ui.menu, ui.menuFocus = "main", 1
     Sound.play("pickup")
 end
 
@@ -3438,20 +3903,62 @@ end
 
 -- The summary's buttons take the mouse: hovering focuses, a left click
 -- presses (after the same SUMMARY_LOCK as the keys).
-function love.mousemoved(mx, my)
-    local i = ui.summaryHit(mx, my)
-    if i and i ~= ui.summaryFocus then
-        ui.summaryFocus = i
-        Sound.play("hit", 1.6)
+-- Hovering focuses, a left click presses: the summary, the main and pause
+-- menus, the creature screen's corner buttons and the collection.
+function ui.mouseTarget(mx, my)
+    if not game or ui.settingsOpen or ui.workshopOpen then return nil end
+    if ui.collection.open then
+        local what, i = ui.collectionHit(mx, my)
+        return what and ("coll" .. what), i
     end
+    if game.mode == "title" and ui.menu == "main" then
+        local i = ui.buttonAt(mx, my, "main", #ui.MAIN_MENU)
+        return i and "main", i
+    elseif game.mode == "title" then
+        local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
+        return i and "corner", i
+    elseif game.mode == "paused" then
+        local i = ui.buttonAt(mx, my, "pause", #ui.PAUSE_MENU)
+        return i and "pause", i
+    end
+    local i = ui.summaryHit(mx, my)
+    return i and "summary", i
+end
+
+function love.mousemoved(mx, my)
+    local what, i = ui.mouseTarget(mx, my)
+    if not what then
+        if ui.cornerFocus and game and game.mode == "title" then ui.cornerFocus = nil end
+        return
+    end
+    local changed = false
+    if what == "summary" and i ~= ui.summaryFocus then ui.summaryFocus, changed = i, true end
+    if what == "main" and i ~= ui.menuFocus then ui.menuFocus, changed = i, true end
+    if what == "pause" and i ~= ui.pauseFocus then ui.pauseFocus, ui.pauseArmed, changed = i, nil, true end
+    if what == "corner" and i ~= ui.cornerFocus then ui.cornerFocus, changed = i, true end
+    if what == "collcell" and i ~= ui.collection.index then ui.collection.index, changed = i, true end
+    if changed then Sound.play("hit", 1.6) end
 end
 
 function love.mousepressed(mx, my, button)
     if button ~= 1 then return end
-    local i = ui.summaryHit(mx, my)
-    if i then
+    local what, i = ui.mouseTarget(mx, my)
+    if what == "summary" then
         ui.summaryFocus = i
         ui.summaryKey("return")
+    elseif what == "main" then
+        ui.menuFocus = i
+        ui.menuActivate(ui.MAIN_MENU[i].id)
+    elseif what == "pause" then
+        ui.pauseFocus = i
+        ui.pauseActivate(i)
+    elseif what == "corner" then
+        ui.cornerActivate(i)
+    elseif what == "colltab" then
+        ui.collection.tab, ui.collection.index = i, 1
+        Sound.play("hit", 1.6)
+    elseif what == "collcell" then
+        ui.collection.index = i
     end
 end
 
@@ -4465,7 +4972,12 @@ end
 local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
-        drawTitle(state)
+        if ui.menu == "main" then
+            ui.drawMainMenu(state)
+        else
+            drawTitle(state)
+            ui.drawCorners()
+        end
     elseif mode == "playing" and ui.titleOutT0 then
         -- The first moments of a run from the title: the title slides away.
         local k = (now() - ui.titleOutT0) / ui.TITLE_OUT
@@ -4476,7 +4988,7 @@ local function drawOverlay(state)
             drawPlayer(state)                    -- the creature stays in front as the title goes
         end
     elseif mode == "paused" then
-        drawPause()
+        ui.drawPauseMenu(state)
     elseif mode == "gameover" or mode == "victory" then
         drawSummary(state)
     elseif mode == "waveclear" then
@@ -4485,6 +4997,7 @@ local function drawOverlay(state)
     elseif mode == "draft" then
         drawDraft(state)
     end
+    if ui.collection.open then ui.drawCollection() end
     if ui.settingsOpen then ui.drawSettings() end
     if ui.workshopOpen then ui.drawWorkshop() end
 end
@@ -4543,6 +5056,7 @@ function love.update(dt)
         -- Every summary opens on HUNT AGAIN (a MAIN MENU picked last time
         -- must not stay focused).
         if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
+        if game.mode == "paused" then ui.openPause() end
     end
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
     if game then
@@ -4564,6 +5078,7 @@ function love.update(dt)
     if background then background:update(dt, fxDt) end
     updateGhosts(fxDt)
     ui.updateTitleSwim(dt)
+    ui.updateMenus(dt)
     fx.updateSwim(dt)
     fx.updateMotes(dt)
     fx.updateDashBar(dt)
@@ -4759,6 +5274,10 @@ function love.keypressed(key, scancode, isrepeat)
         ui.workshopKey(key)
         return
     end
+    if ui.collection.open then
+        ui.collectionKey(key)
+        return
+    end
     if key == "o" and game and (game.mode == "title" or game.mode == "paused") then
         ui.openSettings()
         return
@@ -4775,8 +5294,23 @@ function love.keypressed(key, scancode, isrepeat)
             return
         end
     end
-    if key == "escape" then
-        love.event.quit()
+    -- The menus. Esc never quits outright: it pauses a run, steps back from
+    -- the creature screen, and on the main menu finds QUIT.
+    if game and game.mode == "title" and ui.menu == "main" and ui.MENU_KEYS[key] then
+        ui.menuKey(key)
+        return
+    end
+    if game and game.mode == "paused" and ui.MENU_KEYS[key] then
+        ui.pauseKey(key)
+        return
+    end
+    if key == "escape" or key == "backspace" then
+        if game and game.mode == "title" then
+            ui.menu = "main"
+            Sound.play("pickup")
+        elseif game and (game.mode == "playing" or game.mode == "waveclear") then
+            Game.keypressed(game, "p")
+        end
         return
     end
     if key == "m" then
@@ -4819,6 +5353,28 @@ function love.gamepadpressed(joystick, button)
     if ui.workshopOpen then
         local k = ui.PAD_SETTINGS[button]
         if k then ui.workshopKey(k) end
+        return
+    end
+    if ui.collection.open then
+        local k = ui.PAD_SETTINGS[button] or ((button == "rightshoulder") and "tab")
+            or ((button == "leftshoulder") and "q")
+        if k then ui.collectionKey(k) end
+        return
+    end
+    -- The main and pause menus: D-pad to choose, A to take, B to step back.
+    local menuPad = { dpleft = "left", dpright = "right", dpup = "up", dpdown = "down",
+        a = "return", b = "escape" }
+    if game.mode == "title" and ui.menu == "main" and (menuPad[button] or button == "start") then
+        ui.menuKey(menuPad[button] or "return")
+        return
+    end
+    if game.mode == "paused" and (menuPad[button] or button == "start") then
+        ui.pauseKey(menuPad[button] or "escape")
+        return
+    end
+    if game.mode == "title" and button == "b" then
+        ui.menu = "main"
+        Sound.play("pickup")
         return
     end
     if game.mode == "gameover" or game.mode == "victory" then
