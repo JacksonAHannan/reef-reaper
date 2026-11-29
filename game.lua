@@ -2308,6 +2308,25 @@ function Game:draftReroll()
   return true
 end
 
+-- Whether this pick's level could regrow a chitin layer instead (a mutation
+-- pick, with a layer missing).
+function Game:canDraftChitin()
+  return self.mode == "draft" and self.draft.kind ~= "trophy" and self.shields < self.stats.shieldMax
+end
+
+-- Sacrifice this pick's level to regrow one chitin layer (the user's
+-- request, 2026-11-28: a level for a layer).
+function Game:draftChitin()
+  local state = self
+  if not state:canDraftChitin() then return false end
+  state.levelsBanked = math.max(0, state.levelsBanked - 1)
+  state.shields = state.shields + 1
+  local x, y = playerCenter(state)
+  emit(state, "shieldup", x, y, { shields = state.shields })
+  continuePicks(state)
+  return true
+end
+
 -- Pass on this pick (a mutation pick still spends its level).
 function Game:draftSkip()
   local state = self

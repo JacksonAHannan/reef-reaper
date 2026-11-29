@@ -41,7 +41,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (a bomb that also saves you from a killing hit) | Space | B or LB |
 | Choose a creature (title) | Left / Right | D-pad |
 | Start | Enter | Start or A |
-| Pick a mutation | Arrows or 1-3, then Enter (R rerolls) | D-pad, A (Y rerolls) |
+| Pick a mutation | Arrows or 1-3, then Enter (R rerolls, C trades the level for a chitin layer) | D-pad, A (Y rerolls) |
 | Pause | P | Start |
 | Settings (HUD size, reduced motion, fullscreen) | O | View |
 | Workshop (spend Cores; title or run summary) | Tab | Y |

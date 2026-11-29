@@ -145,6 +145,21 @@ return {
         t.eq(g.stats.shieldMax, 3); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
+    ["a level can be sacrificed to regrow a chitin layer"] = function(t)
+        local g = H.toDraft(H.started(1), nil, 2)
+        t.ok(not g:canDraftChitin(), "not while every layer is whole")
+        t.ok(not g:draftChitin())
+        g.shields = 0
+        t.ok(g:canDraftChitin())
+        t.ok(g:draftChitin())
+        t.eq(g.shields, 1, "one layer back")
+        t.eq(g.levelsBanked, 1, "for one level")
+        t.eq(g.mode, "draft", "the next banked level is still a pick")
+        t.ok(H.hasEvent(g, "shieldup"))
+        g:draftChitin()
+        t.eq(g.shields, 1, "never past the maximum")
+    end,
+
     ["a run can start from where the title's creature was swimming"] = function(t)
         local g = Game.new({ seed = 1 })
         g:placePlayer(300, 280)                  -- swimming in the title's window

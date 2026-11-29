@@ -3065,15 +3065,15 @@ end
 local DRAFT_LOCK = 0.45
 local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
 -- The buttons' focus slots come after the cards (up to four, with the Third
--- Eye from the Workshop).
-local DRAFT_REROLL, DRAFT_SKIP = 5, 6
+-- Eye from the Workshop), left to right: reroll, regrow chitin, skip.
+local DRAFT_REROLL, DRAFT_CHITIN, DRAFT_SKIP = 5, 6, 7
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9, -9 },
+    lift = { 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9, -9, -9 },
     cards = 3, cardW = CARD_W, gap = CARD_GAP }
 
 -- Three cards at full width, or four narrower ones (the Third Eye).
@@ -3084,7 +3084,8 @@ local function cardX(i)
 end
 
 local function buttonX(which)
-    return (which == DRAFT_REROLL) and (VIEW_W / 2 - 15 - CARD_W) or (VIEW_W / 2 + 15)
+    -- Three buttons in a row, centred.
+    return math.floor(VIEW_W / 2 - CARD_W * 1.5 - 24) + (which - DRAFT_REROLL) * (CARD_W + 24)
 end
 
 -- Reset the focus when a new draft opens (each draft is a new table).
@@ -3117,14 +3118,15 @@ draftMoveInner = function(dx, dy)
     local f = draftUI.focus
     if f < DRAFT_REROLL then
         if dy > 0 then
-            -- Down from the left half of the cards to REROLL, the right to SKIP.
-            draftUI.focus = (f <= math.ceil(n / 2)) and DRAFT_REROLL or DRAFT_SKIP
+            -- Down to the button under the card: left third REROLL, middle
+            -- CHITIN, right SKIP.
+            draftUI.focus = DRAFT_REROLL + math.min(2, math.floor((f - 1) / math.max(1, n) * 3))
         elseif dx ~= 0 and n > 0 then
             draftUI.focus = math.max(1, math.min(n, f + dx))
         end
     else
         if dy < 0 and n > 0 then
-            draftUI.focus = (f == DRAFT_REROLL) and 1 or n
+            draftUI.focus = (f == DRAFT_REROLL) and 1 or ((f == DRAFT_SKIP) and n or math.ceil(n / 2))
         elseif dx ~= 0 then
             draftUI.focus = math.max(DRAFT_REROLL, math.min(DRAFT_SKIP, f + dx))
         end
@@ -3191,6 +3193,14 @@ local function draftActivate(which)
         else
             deny(DRAFT_REROLL)
         end
+    elseif which == DRAFT_CHITIN then
+        if game:draftChitin() then
+            draftUI.pressAt[DRAFT_CHITIN] = now()
+            ui.spin = 1.0
+            toast = { text = "A LEVEL FOR A LAYER OF CHITIN", color = MINT, t0 = now() }
+        else
+            deny(DRAFT_CHITIN)
+        end
     elseif which == DRAFT_SKIP then
         draftUI.pressAt[DRAFT_SKIP] = now()
         game:draftSkip()
@@ -3206,6 +3216,7 @@ local function draftKey(key)
     elseif key == "return" then draftActivate()
     elseif key == "1" or key == "2" or key == "3" or key == "4" then draftActivate(tonumber(key))
     elseif key == "r" then draftActivate(DRAFT_REROLL)
+    elseif key == "c" then draftActivate(DRAFT_CHITIN)
     end
 end
 
@@ -3439,6 +3450,9 @@ local function drawDraft(state)
 
     local rr = state.rerolls or 0
     drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    local chitinOk = game:canDraftChitin()
+    local chitinDetail = trophy and "NOT ON A TROPHY" or (chitinOk and "-1 LEVEL, +1 LAYER" or "CHITIN IS WHOLE")
+    drawButton(DRAFT_CHITIN, "REGROW CHITIN", chitinDetail, chitinOk, chitinOk and MINT or IVORY)
     drawButton(DRAFT_SKIP, "SKIP", trophy and "NO TROPHY" or "FORFEIT THIS LEVEL", true, IVORY)
 
     love.graphics.setFont(fonts.small)
