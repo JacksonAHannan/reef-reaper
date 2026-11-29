@@ -1,6 +1,6 @@
 # Reef Reaper audio
 
-Music is composed in [Strudel](https://strudel.cc), and sound effects are processed from CC0 sources. A small Lua tool turns both into game assets. It runs on the bundled LÖVE, with no other dependencies.
+Music is composed in [Strudel](https://strudel.cc), and sound effects are processed from CC0 sources. Two (the level-up bell and the pounce growl) are synthesised by the tool itself. A small Lua tool turns both into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
 | What | Source of truth | Built asset |
 |---|---|---|

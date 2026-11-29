@@ -3,6 +3,8 @@
 -- Each effect mixes one or more layers into a mono 44.1 kHz WAV in assets/sfx/.
 -- Layer fields:
 --   src       file under audio/src/ (all Kenney, CC0; see audio/AUDIO.md)
+--   synth     instead of src: a synthesised layer (audio/tool: "bell" or
+--             "growl"), for sounds no sample covers
 --   trim      {from, to} seconds, after leading silence is removed
 --   pitch     playback-rate factor (0.8 = lower and longer)
 --   lowpass   Hz, 24 dB/octave. Underwater sounds lose their highs first.
@@ -72,6 +74,33 @@ return {
         },
         reverb = { mix = 0.3, size = 0.85, tail = 1.0 },
         fadeOut = 0.4, level = -3,
+    },
+
+    -- Level up from eating: a small, bright bell through water, struck
+    -- twice (the second a fifth higher and softer). Synthesised.
+    levelup = {
+        layers = {
+            { synth = { kind = "bell", freq = 1318.5, length = 1.1, decay = 0.5 }, lowpass = 6500 },
+            { synth = { kind = "bell", freq = 1975.5, length = 0.9, decay = 0.35 }, lowpass = 6500,
+              gain = -8, offset = 0.07 },
+        },
+        reverb = { mix = 0.28, size = 0.55, tail = 0.7 },
+        fadeOut = 0.2, level = -9,
+    },
+
+    -- A dash kill: an 8-bit growl as the creature pounces, then its jaws close
+    -- with a crunch and a snap (the user's request: it should feel like a
+    -- predator biting into its prey).
+    pounce = {
+        layers = {
+            { synth = { kind = "growl", from = 150, to = 70, length = 0.3, rasp = 26, bits = 4 }, lowpass = 3200 },
+            { src = K .. "sci-fi-sounds/explosionCrunch_004.ogg", trim = { 0, 0.2 }, pitch = 1.5,
+              highpass = 250, lowpass = 5000, gain = -1, offset = 0.17 },
+            { src = K .. "impact-sounds/impactSoft_medium_000.ogg", pitch = 1.8, lowpass = 4000,
+              gain = -4, offset = 0.165 },
+        },
+        reverb = { mix = 0.15, size = 0.3, tail = 0.25 },
+        fadeOut = 0.08, level = -8,
     },
 
     -- Bomb charged: a gentle three-note chime.

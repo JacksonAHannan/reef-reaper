@@ -166,7 +166,8 @@ return {
         -- Mirrors SFX_NAMES in main.lua, plus the looped mothership rumble.
         for _, name in ipairs({ "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
             "bomb", "bombready", "rescue", "wave", "gameover",
-            "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "mothership" }) do
+            "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce",
+            "mothership" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
@@ -181,9 +182,14 @@ return {
         local root = repoRoot()
         for name, r in pairs(assert(loadfile(root .. "/audio/sfx.lua"))()) do
             for _, layer in ipairs(r.layers) do
-                local f = io.open(root .. "/audio/src/" .. layer.src, "rb")
-                t.ok(f, name .. ": missing audio/src/" .. layer.src)
-                if f then f:close() end
+                if layer.synth then
+                    local k = layer.synth.kind
+                    t.ok(k == "bell" or k == "growl", name .. ": unknown synth kind " .. tostring(k))
+                else
+                    local f = io.open(root .. "/audio/src/" .. layer.src, "rb")
+                    t.ok(f, name .. ": missing audio/src/" .. layer.src)
+                    if f then f:close() end
+                end
             end
         end
     end,

@@ -211,9 +211,57 @@ local function trimSilence(s, thresholdDb)
 end
 
 -- Recipes -----------------------------------------------------------------------
+-- Synthesised layers (layer.synth instead of layer.src), for sounds no CC0
+-- sample covers. Deterministic, so a rebuild gives the same file.
+--   bell   { freq, length, decay }: inharmonic partials, the high ones dying
+--          first, after a 4 ms strike
+--   growl  { from, to, length, rasp, bits }: an 8-bit growl. A narrow pulse
+--          wave falls from `from` to `to` Hz, chopped by a `rasp` Hz flutter
+--          with a little breath noise, then crushed to `bits` bits.
+local BELL = { { 1, 1, 1 }, { 2.0, 0.55, 0.7 }, { 2.76, 0.35, 0.5 }, { 5.4, 0.18, 0.3 }, { 8.93, 0.08, 0.2 } }
+
+local function synth(o)
+    local n = math.floor((o.length or 1) * RATE)
+    local s = {}
+    if o.kind == "bell" then
+        local decay = o.decay or 0.6
+        for i = 1, n do
+            local t = (i - 1) / RATE
+            local v = 0
+            for _, p in ipairs(BELL) do
+                v = v + p[2] * math.sin(2 * math.pi * o.freq * p[1] * t) * math.exp(-t / (decay * p[3]))
+            end
+            s[i] = v * math.min(1, t / 0.004)
+        end
+    elseif o.kind == "growl" then
+        local phase, seed = 0, 12345
+        local half = 2 ^ ((o.bits or 4) - 1)
+        for i = 1, n do
+            local t = (i - 1) / RATE
+            local p = (i - 1) / n
+            local f = (o.from + (o.to - o.from) * p) * (1 + 0.06 * math.sin(2 * math.pi * 7 * t))
+            phase = (phase + f / RATE) % 1
+            local pulse = (phase < 0.3) and 1 or -1
+            local flutter = (math.floor(t * (o.rasp or 28) * 2) % 2 == 0) and 1 or 0.35
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            local breath = (seed / 1073741824 - 1) * 0.25
+            local env = math.min(1, t / 0.015) * (1 - p) ^ 0.7
+            local v = (pulse * 0.75 + breath) * flutter * env
+            s[i] = math.floor(v * half + 0.5) / half
+        end
+    else
+        error("unknown synth kind " .. tostring(o.kind))
+    end
+    return s
+end
+
 local function renderLayer(root, layer)
-    local s = toMono(decode(root .. "/audio/src/" .. layer.src))
-    s = trimSilence(s, -50)
+    local s
+    if layer.synth then
+        s = synth(layer.synth)
+    else
+        s = trimSilence(toMono(decode(root .. "/audio/src/" .. layer.src)), -50)
+    end
     if layer.trim then s = trim(s, layer.trim[1], layer.trim[2]) end
     s = repitch(s, layer.pitch)
     if layer.highpass then biquad(s, "highpass", layer.highpass) end

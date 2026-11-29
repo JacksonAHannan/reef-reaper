@@ -151,7 +151,10 @@ local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 -- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
 -- clearing wave 12 wins.
 local LEVEL_BASE, LEVEL_STEP = 10, 6
-local DASH_MEAT_MULT = 2          -- a dash bite drops this much more meat
+-- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
+-- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
+-- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
+local BITE = { JAW_MEAT = 2, DASH_XP = 4 }
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3
 local REROLLS_PER_RUN = 3
@@ -262,7 +265,7 @@ Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
 Game.TROPHY_EVERY = TROPHY_EVERY
-Game.DASH_MEAT_MULT = DASH_MEAT_MULT
+Game.DASH_MEAT_MULT, Game.BITE_XP = BITE.JAW_MEAT, BITE.DASH_XP
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
 -- Meat needed to go from level n to n + 1.
@@ -631,7 +634,9 @@ local function spawnPickup(state, kind, x, y, src)
 end
 
 -- Remove a dead enemy and pay out: chain, score, Bomb charge and meat. bite
--- is true for a dash kill, which drops DASH_MEAT_MULT times the meat.
+-- is true for a Jaw kill (BITE.JAW_MEAT times the meat drops) or "dash" for a
+-- dash bite: then nothing drops, and this returns the fish's meat for the
+-- caller to feed to the creature whole.
 local function killAlien(state, index, bite)
   local a = state.aliens[index]
   table.remove(state.aliens, index)
@@ -655,8 +660,11 @@ local function killAlien(state, index, bite)
   addBombCharge(state, mult / state.stats.bombKills)
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
-  local n = math.floor((t.meat or 0) * mult * (bite and DASH_MEAT_MULT or 1) * held + 0.5)
-  for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
+  local worth = (t.meat or 0) * mult * held
+  if bite ~= "dash" then
+    local n = math.floor(worth * (bite and BITE.JAW_MEAT or 1) + 0.5)
+    for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
+  end
   if t.shieldChance and state.rng:random() < t.shieldChance then
     spawnPickup(state, "shield", a.cx, a.cy)
   end
@@ -678,6 +686,7 @@ local function killAlien(state, index, bite)
       fireSporeRing(state, Items.SPORE_POD_GLOBS)
     end
   end
+  return worth
 end
 
 -- Apply damage; the enemy dies once its HP reaches zero. Damage can be
@@ -1686,8 +1695,9 @@ local function dashBite(state)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
       if aliens[i] == v then
-        killAlien(state, i, true)
-        emit(state, "bite", v.cx, v.cy, { type = v.type })
+        local worth = killAlien(state, i, "dash")
+        local meat = gainMeat(state, worth * BITE.DASH_XP)      -- eaten whole
+        emit(state, "bite", v.cx, v.cy, { type = v.type, meat = meat })
         if state.absorbs then addShell(state, v.cx, v.cy) end
         if state.items.barbed_tongue then sprayBarbs(state, v.cx, v.cy) end
         break

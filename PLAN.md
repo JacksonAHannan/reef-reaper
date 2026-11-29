@@ -597,6 +597,13 @@ Pipeline and sources: `audio/AUDIO.md`.
   - F8: game speed x1, x3 or x0.25.
   - Tests: `tests/test_dev.lua`.
 
+## Feel additions (2026-11-28, user requests)
+
+- **Level-up:** a synthesised bell ding (`levelup`). A "+1 LVL" pops where the level came, glows cyan, drifts up and fades; levels gained at once merge into "+2 LVL". The creature ripples harder while a band of internal light runs from head to tail over its own pixels (`fx.drawBodyLight`). With reduced motion there's no ripple or drift.
+- **Dash eating:** a dash bite eats the fish whole. Nothing drops, and 4x its meat (`BITE.DASH_XP`) goes straight to growth, streaming into the bar as morsels; a paralysed fish gives 1.5x on top. The Jaw still drops double meat. Balance note: this speeds the Harpoon Eel and Deepshell, which bite often.
+- **Pounce:** a dash kill plays an 8-bit growl, then a crunch and a jaw snap (`pounce`).
+- **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
+
 ## Draft focus (2026-11-28, user request: no jaws on the choices)
 
 - **The focused card comes forward:** 8% bigger, a deeper shadow, and drawn over its neighbours. The other cards shrink 5% and darken. The REROLL and SKIP buttons get the same rim when focused.

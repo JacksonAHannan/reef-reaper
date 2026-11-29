@@ -51,7 +51,7 @@ return {
         t.eq(g.meat, 10)
     end,
 
-    ["every kill drops meat; a dash bite drops double"] = function(t)
+    ["every kill drops meat; a dash bite eats the fish whole for four times its meat"] = function(t)
         local g = quiet(H.started(1))
         local p = g.player
         local a = drone(g, 300, 200)
@@ -61,9 +61,8 @@ return {
         drone(g, p.x + p.w / 2 - 60, p.y + p.h / 2)
         g:update(DT, { moveX = -1, dash = true })
         H.run(g, Game.DASH_TIME)
-        -- The bite happens where the creature is, so some meat is eaten at once.
-        local dropped = count(g.pickups, function(k) return k.kind == "meat" end) + g.meat
-        t.eq(dropped, Game.DASH_MEAT_MULT, "a bite drops double")
+        t.eq(count(g.pickups, function(k) return k.kind == "meat" end), 0, "nothing drops")
+        t.eq(g.meat, Game.BITE_XP, "four times the drone's meat, eaten at once")
         t.eq(g.run.bites, 1)
         t.eq(#g.aliens, 0)
     end,

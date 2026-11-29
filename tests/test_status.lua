@@ -77,6 +77,17 @@ return {
         t.eq(#g2.pickups, math.floor(#g1.pickups * Game.PARA_MEAT + 0.5))
     end,
 
+    ["a paralysed fish eaten by a dash feeds half again as much"] = function(t)
+        local g = started()
+        local p = g.player
+        local a = fish(g, p.x + p.w / 2 - 60, p.y + p.h / 2, 1)
+        a.para = 1
+        g:update(H.DT, { moveX = -1, dash = true })
+        H.run(g, Game.DASH_TIME)
+        t.ok(a.dead, "eaten")
+        t.eq(g.meat, math.floor(1 * Game.PARA_MEAT * Game.BITE_XP + 0.5), "1 meat x 1.5 x 4")
+    end,
+
     ["a frenzied fish bites its nearest neighbour, and those kills pay the player"] = function(t)
         local g = started()
         local mad = fish(g, 300, 200, 50)

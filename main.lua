@@ -266,15 +266,41 @@ local function handleEvent(e)
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
     elseif kind == "levelup" then
-        Sound.play("bombready")
+        -- A bell, a "+1 LVL" that glows and drifts off, and a wave of light
+        -- down the creature's body as it ripples (fx.levelGlow).
+        Sound.play("levelup")
         fx.lvPop, fx.barPop = 1, 1
-        Effects.spawn(x, y, 12, GORE.blood, 150, 3, -60)
-        Effects.spawn(x, y, 6, IVORY, 120, 2, -80)
+        fx.levelGlow = 1
+        local last = fx.levelTexts[#fx.levelTexts]
+        if last and now() - last.t0 < 0.25 then
+            last.n = last.n + 1                         -- several levels at once: one "+2 LVL"
+        else
+            fx.levelTexts[#fx.levelTexts + 1] = { wx = x, wy = y, t0 = now(), n = 1 }
+        end
+        Effects.spawn(x, y, 14, MINT, 140, 2, -60)
+        Effects.spawn(x, y, 8, IVORY, 110, 2, -80)
     elseif kind == "bite" then
-        -- A dash bite: torn apart in passing.
+        -- A dash bite: a growl as it pounces, the prey torn apart, and the
+        -- meat (four times a pickup's) streaming into the growth bar.
+        if now() - (fx.lastPounce or -1) > 0.08 then
+            Sound.play("pounce")
+            fx.lastPounce = now()
+        end
         Effects.gore(x, y, 1.8)
         freeze(0.03)
         shake(0.12)
+        local m = e.meat or 0
+        if m > 0 then
+            if settings.reducedMotion then
+                fx.barPop = math.min(1, fx.barPop + 0.5)
+            else
+                for k = 1, math.min(m, 8) do
+                    if #fx.morsels >= 40 then break end
+                    fx.morsels[#fx.morsels + 1] = { wx = x + (k - 4) * 5, wy = y + ((k % 2) * 2 - 1) * 4,
+                        t = -0.03 * k }
+                end
+            end
+        end
     elseif kind == "barbs" then
         Effects.spawn(x, y, 10, IVORY, 220, 2)
     elseif kind == "ink" then
@@ -980,6 +1006,10 @@ function fx.stepSwim(st, x, y, dt, leanMax, speedRef)
     st.lean = st.lean + (target - st.lean) * math.min(1, dt * 7)
 end
 
+fx.levelGlow = 0          -- 1 at a level-up, fading: the body ripples and lights up
+fx.levelTexts = {}        -- the "+1 LVL" texts drifting off: { wx, wy, t0, n }
+fx.LEVEL_TEXT_TIME = 1.3
+
 function fx.updateSwim(dt)
     if not game or dt <= 0 then return end
     local p = game.player
@@ -1369,8 +1399,9 @@ function fx.stepRig(rig, st, cx, cy, dt)
     Swim.translate(c, dx, dy, 0.1)
     Swim.resolve(c, hx, hy, rig.heading, dt, (rig.kick > 0) and 2 or 12)
     local effort = math.min(1, speed / 340)
-    rig.gain = 0.55 + 0.45 * effort + ((rig.kick > 0) and 0.4 or 0)
-    Swim.advance(c, dt, 1.3 + 3.2 * math.min(1, speed / 520))
+    local lv = settings.reducedMotion and 0 or fx.levelGlow       -- a level-up ripples the body
+    rig.gain = 0.55 + 0.45 * effort + ((rig.kick > 0) and 0.4 or 0) + 1.1 * lv
+    Swim.advance(c, dt, 1.3 + 3.2 * math.min(1, speed / 520) + 5 * lv)
 end
 
 -- A point of the creature's art (pixel centre col, row, unflipped) on the
@@ -1392,6 +1423,88 @@ function fx.rigPoint(rig, col, row, flip)
     local x = c.x[i] + (c.x[i + 1] - c.x[i]) * f + nx * (off + lat)
     local y = c.y[i] + (c.y[i + 1] - c.y[i]) * f + ny * (off + lat)
     return x, y, a - fx.UP
+end
+
+-- A level-up lights the creature from inside: a band of light runs from the
+-- head down to the tail over its own pixels (the paler organs brightest),
+-- with a soft glow round it, both fading with fx.levelGlow.
+fx.BODY_LIGHT_SHADER = [[
+extern number head;
+extern number span;
+extern number front;
+extern number power;
+extern vec3 tint;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 px = Texel(tex, tc);
+    float along = (tc.y - head) / span;
+    float band = exp(-pow((along - front) / 0.18, 2.0));
+    float lum = dot(px.rgb, vec3(0.3, 0.59, 0.11));
+    float a = px.a * power * (band * (0.6 + lum) + 0.18);
+    return vec4(tint * a, a) * color;
+}
+]]
+
+function fx.drawBodyLight(rig, art, anim, frame, mx, my)
+    local g = fx.levelGlow
+    local k = 1 - g                                       -- 0 at the level-up, 1 when done
+    if fx.bodyLight == nil then
+        local ok, sh = pcall(love.graphics.newShader, fx.BODY_LIGHT_SHADER)
+        fx.bodyLight = ok and sh or false
+    end
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(0.31, 0.85, 1, 0.22 * g)       -- glow #4FD8FF round the body
+    love.graphics.circle("fill", mx, my, 30 + 18 * k, 28)
+    if fx.bodyLight then
+        local e = sprites.entities[art]
+        local _, qy, _, qh = (e.anims[anim].quads[frame] or e.anims[anim].quads[1]):getViewport()
+        local ih = e.image:getHeight()
+        local sh = fx.bodyLight
+        sh:send("head", qy / ih)
+        sh:send("span", qh / ih)
+        sh:send("front", -0.2 + 1.5 * k)
+        sh:send("power", math.min(1, g * 1.6))
+        sh:send("tint", { 0.45, 0.95, 0.85 })             -- between glow cyan and mint
+        love.graphics.setShader(sh)
+        love.graphics.setBlendMode("add", "premultiplied")
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(rig.mesh)
+        love.graphics.setShader()
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+-- "+1 LVL" where the level came: it pops, glows, drifts up and fades (in
+-- screen pixels, so it stays crisp under the depth camera).
+function fx.drawLevelTexts(state)
+    if #fx.levelTexts == 0 then return end
+    local motion = not settings.reducedMotion
+    love.graphics.setFont(fonts.hud)
+    local fh = fonts.hud:getHeight()
+    for _, L in ipairs(fx.levelTexts) do
+        local k = (now() - L.t0) / fx.LEVEL_TEXT_TIME
+        local sx, sy = fx.toScreen(state, L.wx, L.wy)
+        local ease = 1 - (1 - k) ^ 2
+        local x = sx + (motion and 8 * math.sin(k * 5) or 0)
+        local y = sy - 34 - (motion and 50 * ease or 0)
+        local a = (k < 0.55) and 1 or math.max(0, 1 - (k - 0.55) / 0.45)
+        local pop = motion and (1 + 0.45 * math.max(0, 1 - k * 7)) or 1
+        local text = "+" .. L.n .. " LVL"
+        local w = fonts.hud:getWidth(text)
+        love.graphics.push()
+        love.graphics.translate(math.floor(x + 0.5), math.floor(y + 0.5))
+        love.graphics.scale(pop, pop)
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(0.31, 0.85, 1, 0.28 * a)    -- the glow: cyan copies around it
+        for _, o in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 } }) do
+            love.graphics.print(text, -w / 2 + o[1], -fh / 2 + o[2])
+        end
+        love.graphics.setBlendMode("alpha")
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
+        love.graphics.print(text, -w / 2 + 2, -fh / 2 + 2)
+        love.graphics.setColor(MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5, a)
+        love.graphics.print(text, -w / 2, -fh / 2)
+        love.graphics.pop()
+    end
 end
 
 -- Fill a strip mesh with one frame of the creature bent along its spine.
@@ -2015,6 +2128,7 @@ local function drawPlayer(state)
         love.graphics.draw(rig.mesh)
         local e = sprites.entities[art]
         local mx, my = fx.rigPoint(rig, e.ax, e.ay, flip)
+        if fx.levelGlow > 0 then fx.drawBodyLight(rig, art, anim, frame, mx, my) end
         if state.gorgeReady then
             local pulse = 0.5 + 0.5 * math.sin(t * 10)
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.4 * pulse)
@@ -3752,6 +3866,10 @@ function love.update(dt)
     fx.hitstopCool = math.max(0, fx.hitstopCool - dt)
     fx.barPop = math.max(0, fx.barPop - dt * 3)
     fx.lvPop = math.max(0, fx.lvPop - dt * 2.5)
+    fx.levelGlow = math.max(0, fx.levelGlow - dt / 1.1)
+    for i = #fx.levelTexts, 1, -1 do
+        if now() - fx.levelTexts[i].t0 > fx.LEVEL_TEXT_TIME then table.remove(fx.levelTexts, i) end
+    end
     for a, f in pairs(fx.hitFlash) do
         f = f - dt
         fx.hitFlash[a] = (f > 0) and f or nil
@@ -3889,6 +4007,7 @@ function love.draw()
 
     if game then
         drawPlayfield(game)
+        fx.drawLevelTexts(game)
         drawHUD(game)
         fx.drawBossBar(game)
         fx.drawMorsels(game)
