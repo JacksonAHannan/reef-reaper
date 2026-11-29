@@ -1106,6 +1106,7 @@ end
 function ui.syncUnlocks()
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
     if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.lockedKeystones(ui.profile) or nil) end
+    if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
     if game then game:setThreat(ui.threatLevel()) end
 end
 
@@ -3645,8 +3646,21 @@ local function drawBullets(state)
                 sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
             else
                 if b.harpoon then
+                    -- Reel Line: the line runs back to the creature, and a
+                    -- harpoon reeled home comes back tail first.
+                    local reel = b.mods and b.mods.reel
+                    local hx, hy = b.vx or 0, b.vy
+                    if reel then
+                        local p = state.player
+                        love.graphics.setLineWidth(2)
+                        love.graphics.setColor(MINT[1], MINT[2], MINT[3], reel.back and 0.6 or 0.35)
+                        love.graphics.line(p.x + p.w / 2, p.y + p.h / 2, cx, cy)
+                        love.graphics.setLineWidth(1)
+                        love.graphics.setColor(1, 1, 1, 1)
+                        if reel.back then hx, hy = -hx, -hy end
+                    end
                     if sprites:has("harpoon_shot", "fly") then
-                        local frame, rot = Sprites.heading(b.vx or 0, b.vy)
+                        local frame, rot = Sprites.heading(hx, hy)
                         sprites:draw("harpoon_shot", "fly", frame, cx, cy, false, 1, rot)
                     else
                         sprites:draw("shot_pierce", "fly", 1, cx, cy, false, 1, math.atan2(b.vy, b.vx or 0) + math.pi / 2)
@@ -4741,6 +4755,10 @@ function ui.collectionItems(tab)
                 local open = m and ui.profile and Milestones.done(ui.profile, m)
                 note = "KEYSTONE: in a boss's spoils, one a run."
                     .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
+            elseif def.needs == "harpoon" then
+                note = "HARPOON: only the Harpoon Eel is offered it."
+            elseif def.orNeeds == "harpoon" then
+                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
@@ -4753,6 +4771,7 @@ function ui.collectionItems(tab)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
             local reward = "+" .. m.cores .. " CORES" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Items.DEFS[m.keystone].name:upper()) or "")
+                .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
             local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
             out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
                 icon = function(cx, cy)
@@ -5054,6 +5073,7 @@ local function drawSummaryBody(state, x, y, w, h)
         local m = reached[1]
         local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " CORES"
         if m.keystone then line = line .. "  OPENS " .. Items.DEFS[m.keystone].name:upper() end
+        if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf(line, x, y + h - 96, w, "center")

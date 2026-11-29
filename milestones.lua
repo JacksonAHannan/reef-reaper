@@ -1,6 +1,8 @@
 -- Reef Reaper -- milestones (Phase 6): goals across runs, read from the
 -- profile (save.lua). Each pays Cores once when it is reached, and four open
 -- the keystones (keystones.lua), which stay out of every offer until then.
+-- A milestone can open a perk instead: a lasting change to a creature's kit
+-- (Milestones.PERKS; the game reads them with Game:setPerks).
 -- Pure Lua: no LOVE calls.
 
 local Milestones = {}
@@ -23,6 +25,9 @@ Milestones.LIST = {
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
     { id = "apex", name = "Apex", text = "Win a run.", goal = 1,
       value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw" },
+    { id = "whaler", name = "Whaler", text = "Clear wave 8 with the Harpoon Eel.", goal = 8,
+      value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 80,
+      perk = "harpoon_tip" },
     { id = "veteran", name = "Old Hunter", text = "Play 50 runs.", goal = 50,
       value = function(p) return p.runs or 0 end, cores = 120 },
     { id = "bottomless", name = "Bottomless", text = "Eat 10,000 fish across all runs.", goal = 10000,
@@ -34,6 +39,12 @@ Milestones.LIST = {
     { id = "deep_wakes", name = "The Deep Wakes", text = "Win at Threat 10.", goal = 1,
       value = function(p) return creatureWins(p, 10) end, cores = 500 },
 }
+-- The perks a milestone can open (harpoon.lua reads harpoon_tip).
+Milestones.PERKS = {
+    harpoon_tip = { name = "Explosive Harpoon",
+        text = "The Harpoon Eel's harpoon bursts on every fish it hits." },
+}
+
 Milestones.BY_ID = {}
 for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
 
@@ -68,6 +79,15 @@ function Milestones.lockedKeystones(p)
     local out = {}
     for _, m in ipairs(Milestones.LIST) do
         if m.keystone and not (p and Milestones.done(p, m)) then out[m.keystone] = true end
+    end
+    return out
+end
+
+-- The perks p has opened: { [id] = true }. all: every perk (the dev cheat).
+function Milestones.perks(p, all)
+    local out = {}
+    for _, m in ipairs(Milestones.LIST) do
+        if m.perk and (all or (p and Milestones.done(p, m))) then out[m.perk] = true end
     end
     return out
 end

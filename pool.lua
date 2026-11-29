@@ -155,7 +155,9 @@ function Pool.offer(rng, state, n, opts)
     local open, fresh = {}, {}
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
-        local usable = not (def.needs and provides and not provides[def.needs])
+        -- orNeeds: a second way in (the spit items the harpoon carries).
+        local usable = not (def.needs and provides and not provides[def.needs]
+            and not (def.orNeeds and provides[def.orNeeds]))
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         if usable and rarityOk and not Pool.held(state, id) and not (def.shot and hasShot) then
@@ -183,6 +185,30 @@ function Pool.offer(rng, state, n, opts)
             if roll < 0 then chosen = i; break end
         end
         picks[#picks + 1] = table.remove(pool, chosen)
+    end
+    -- opts.guarantee (a creature's first pick, creatures.lua firstPick): when
+    -- no offer is one of its items, the last becomes one, drawn by weight.
+    local g = opts.guarantee
+    if g and #picks > 0 then
+        local function fits(id)
+            local def = Pool.def(id)
+            return def.needs == g or def.orNeeds == g
+        end
+        local have = false
+        for _, id in ipairs(picks) do if fits(id) then have = true end end
+        local cands, total = {}, 0
+        for _, id in ipairs(pool) do
+            if fits(id) then cands[#cands + 1] = id; total = total + weight(id) end
+        end
+        if not have and #cands > 0 then
+            local roll = rng:random() * total
+            local chosen = cands[#cands]
+            for _, id in ipairs(cands) do
+                roll = roll - weight(id)
+                if roll < 0 then chosen = id; break end
+            end
+            picks[#picks] = chosen
+        end
     end
     return picks
 end

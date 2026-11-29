@@ -109,7 +109,8 @@ return {
             t.ok(has(Items.ORDER, id), id .. " is in the pool")
             t.ok(Arsenal.T[id], id .. " is tuned in arsenal.lua")
         end
-        t.eq(#Upgrades.ORDER + #Items.ORDER, 108, "the pool grows from 63 to 104, and 4 keystones (phase 6) make 108")
+        t.eq(#Upgrades.ORDER + #Items.ORDER, 112,
+            "the pool grows from 63 to 104, 4 keystones (phase 6) make 108, and 4 harpoon items 112")
     end,
 
     -- Auras ------------------------------------------------------------------------

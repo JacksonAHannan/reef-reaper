@@ -47,6 +47,7 @@ local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
 local Swarm = require("swarm")
+local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
 
 local Game = {}
 Game.WIDTH = 960
@@ -103,11 +104,6 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- times harder, and swallows the shots inside.
 local BURST_DAMAGE = 2
 local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
--- The Harpoon Eel's harpoon (the balance pass: it could only hurt a boss by
--- touching it, and died at the first boss in 65 of 150 bot runs). Every dash
--- ends by throwing it straight on along the dash, at SPEED px/s; it hits for
--- DAMAGE x stats.damage and runs on through PIERCE more fish (or boss parts).
-local HARPOON = { SPEED = 950, DAMAGE = 3, PIERCE = 2, SIZE = 15 }
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 local BOMB_INVULN = 0.5
 -- The Jaw (the player-facing name of the Bomb): a second jaw launched
@@ -278,7 +274,7 @@ Game.DASH_CHAIN = DASH_CHAIN
 Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
-Game.HARPOON = HARPOON
+Game.HARPOON = Harpoon.T
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
 Game.WARP_TIME = Swarm.WARP_TIME
@@ -1449,25 +1445,6 @@ local function updateLures(state, dt)
   end
 end
 
--- The Harpoon Eel's harpoon (HARPOON), thrown from the creature along the
--- way its dash was aimed. A player shot like a glob, but no glob item
--- decorates it (the Eel has no spit).
-local function throwHarpoon(state)
-  local p = state.player
-  local x, y = playerCenter(state)
-  local dx, dy = p.dashAimX or 0, p.dashAimY or -1
-  local s = HARPOON.SIZE
-  state.bullets[#state.bullets + 1] = {
-    x = x - s / 2, y = y - s / 2, w = s, h = s,
-    owner = "player", look = "harpoon", harpoon = true,
-    vx = dx * HARPOON.SPEED, vy = dy * HARPOON.SPEED,
-    damage = state.stats.damage * HARPOON.DAMAGE * Traits.damageMul(state),
-    pierce = HARPOON.PIERCE, hits = {},
-  }
-  emit(state, "harpoon", x, y, { dirX = dx, dirY = dy })
-end
-Game.throwHarpoon = throwHarpoon
-
 local dashBurst                     -- below; a dash bite on a boss bursts on contact
 
 local function dashBite(state)
@@ -1514,7 +1491,7 @@ local function dashBite(state)
       dashBurst(state, state.gorgeReady)
       state.gorgeReady = false
     end
-    if state.harpoon then throwHarpoon(state) end
+    if state.harpoon then Harpoon.throw(state) end
   end
 end
 
@@ -1738,7 +1715,7 @@ local function stepWorld(state, dt, input)
           dashBurst(state, state.gorgeReady)
           state.gorgeReady = false
         end
-        if state.harpoon and not p.rebound then throwHarpoon(state) end
+        if state.harpoon and not p.rebound then Harpoon.throw(state) end
         p.rebound = nil
         Traits.onDashCut(state)
       end
@@ -1757,7 +1734,7 @@ local function stepWorld(state, dt, input)
       dashBurst(state, state.gorgeReady)
       state.gorgeReady = false
     end
-    if state.harpoon then throwHarpoon(state) end
+    if state.harpoon then Harpoon.throw(state) end
   end
 
   -- Guns fire on their own (for a creature that has them).
@@ -1830,7 +1807,7 @@ local function stepWorld(state, dt, input)
         if b.pierce and b.pierce > 0 then
           b.pierce = b.pierce - 1
           b.hits[target] = true
-        else
+        elseif not Harpoon.keep(b, target) then     -- Reel Line turns it for home instead
           b.spent, anySpent = true, true
         end
         damageAlien(state, index, b.damage or 1)
@@ -1844,7 +1821,7 @@ local function stepWorld(state, dt, input)
           if b.pierce and b.pierce > 0 then
             b.pierce = b.pierce - 1
             b.hits[part] = true
-          else
+          elseif not Harpoon.keep(b, part) then
             b.spent, anySpent = true, true
           end
           local r = hitBoss(state, part, b.damage or 1)
@@ -1981,6 +1958,9 @@ local function offersFor(state, kind, avoid)
     avoid = avoid, boss = (kind == "boss"), passed = state.passed,
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
     locked = state.lockedItems,
+    -- Until the run's first item is taken, its offers hold one the creature
+    -- builds on (the Harpoon Eel: a harpoon item).
+    guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0) and c.firstPick or nil,
   })
 end
 
@@ -2244,6 +2224,12 @@ function Game:setLockedItems(set)
   self.lockedItems = set
 end
 
+-- Lasting perks the milestones opened (milestones.lua): { [id] = true }, or
+-- nil for none (the tests and the bot).
+function Game:setPerks(set)
+  self.perks = set
+end
+
 function Game:setCreature(id)
   local mode = self.mode
   if not Creatures.DEFS[id] or not (mode == "title" or mode == "gameover" or mode == "victory") then
@@ -2463,14 +2449,15 @@ Traits.bind({
   sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
   onHit = function(state, a) Traits.onHit(state, a) end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
-  -- The centre of the boss's nearest open part, to aim at; nil without one.
+  -- The centre of the boss's nearest open part, to aim at, and the part;
+  -- nil without one.
   bossAim = function(state, x, y)
     local b = state.boss
     if not (b and b.entering and b.entering <= 0) then return nil end
     local part = Boss.nearestVulnerable(b, x, y, 4000)
     if not part then return nil end
     local bx, by, bw, bh = Boss.box(b, part)
-    return bx + bw / 2, by + bh / 2
+    return bx + bw / 2, by + bh / 2, part
   end,
   -- Hit the boss's nearest open part within r of (x, y), if any.
   hitBossNear = function(state, x, y, r, amount)

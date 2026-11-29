@@ -172,7 +172,9 @@ local function decide(g, creature, god)
     if god then
         local function dir(d) return (d > 6) and 1 or ((d < -6) and -1 or 0) end
         local fd = (target and target.cx) and ((target.cx - px) ^ 2 + (target.cy - py) ^ 2) or math.huge
-        local eelDash = creature == "harpoon_eel" and fd < 160 * 160
+        -- From range at a boss part (no hp field), as the mortal Eel does.
+        local reach = (target and not target.hp) and 340 or 160
+        local eelDash = creature == "harpoon_eel" and fd < reach * reach
         local mx, my = dir(gx - px), dir(gy - py)
         -- The Eel dashes at the fish, not along its walk to the spot below it
         -- (it stalled under a back row, dashing sideways forever).

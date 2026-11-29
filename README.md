@@ -71,7 +71,8 @@ the run summary) on permanent upgrades. Winning a run opens **Threat** levels
 pays more Cores. Max it out to prestige for permanent
 power. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
-pays Cores, and four open the keystones.
+pays Cores, four open the keystones, and one gives the Harpoon Eel's harpoon an
+explosive tip.
 
 ## Playtest cheats
 
@@ -88,7 +89,7 @@ them:
 | F7 | Hurt the boss |
 | F8 | Game speed |
 | F9 | +500 Cores (saved) |
-| F10 | Unlock every creature and keystone (this session) |
+| F10 | Unlock every creature, keystone and milestone perk (this session) |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.

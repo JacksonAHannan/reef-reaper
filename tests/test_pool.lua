@@ -74,7 +74,8 @@ return {
         local eel = Creatures.DEFS.harpoon_eel.provides
         for _ = 1, 400 do
             for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = eel })) do
-                t.ok(Pool.def(id).needs ~= "glob", "the eel was offered " .. id)
+                local def = Pool.def(id)
+                t.ok(def.needs ~= "glob" or def.orNeeds == "harpoon", "the eel was offered " .. id)
             end
         end
         local seen = {}

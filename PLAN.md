@@ -573,6 +573,33 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
   - **Glass Medusa:** its poison never touched a boss (boss.lua had no venom), so a boss fight was only its 60%-damage globs. Now a stinging glob poisons a boss part, stacking up to 5 times (game.lua `BOSS.VENOM_STACKS`), and the part shows an acid wash and drips. Wins went from 9% to 28%, and first-boss deaths from 80 to 20.
   - **Harpoon Eel:** it could hurt a boss only by touching it. Now every dash ends by throwing its harpoon on along the dash (game.lua `HARPOON`: 3x damage, through 2 more targets; sprite `harpoon_shot`). Against the same bot, wins went from 5% to 11%.
   - **The bot played the Eel badly at bosses.** It hovered 110 px under the boss. Now it holds back 300 px and dashes in, as a person would with the harpoon. That bot change alone took the old Eel from 5% to 19% (first-boss deaths 66 to 8). With both changes the Eel wins 30% (second-boss deaths 52 to 31).
+- **The harpoon's kit and items** (the user, 2026-11-29; harpoon.lua):
+  - **Base kit:** the harpoon homes a little (2 rad/s) on the nearest fish, else the boss's nearest open part.
+  - **Milestone perk:** Whaler (clear wave 8 with the Harpoon Eel; +80 Cores) gives it an explosive tip for good: a burst of 75% of its damage in 60 px on every fish it hits. A milestone can now open a perk (milestones.lua PERKS; Game:setPerks).
+  - **Carried items:** Seeker Barbs, Caustic Burst, Arc Nerve, Brood Sacs, Rebound and Ghostwater work on the harpoon too (items.lua `orNeeds = "harpoon"`), with the Eel's own wording on their cards. The Eel is offered them; Eel Wave, Orbit Eggs and the shot types stay spit-only.
+  - **Its own items** (`needs = "harpoon"`):
+    - Reel Line: the harpoon swims home on a line, hitting fish again for 50/75/100%.
+    - Twin Barbs: a fan of 2/3/3 harpoons, the third tier each piercing one more.
+    - Pinning Barb: pins the fish it hits for 0.6/1/1.4 s, and opens the freeze items.
+    - Blood Line: a harpoon that kills 3/2/1 fish gives the dash back.
+  - **First pick:** until the run's first item is taken, the Eel's offers always hold a harpoon item (creatures.lua `firstPick`, pool.lua `guarantee`).
+  - **Fixes it needed:**
+    - A homing shot that pierces no longer turns back toward a fish it already went through (Seeker Barbs on piercing globs did this too).
+    - Every homing shot (the harpoon and Seeker Barbs globs) homes on a boss's open part when it is nearer than any fish, never on one it already went through (the user's playtest note).
+  - **Measured** (bot, 150 Eel runs each, seeds 101-250; `bot/reports/p6eel-*.csv`). The bot picks cards at random and dashes straight at its targets, so homing gives it little:
+
+    | Build | Wins |
+    |---|---|
+    | Before the kit (last commit) | 30% |
+    | The kit | 25% |
+    | The kit with the explosive tip | 24% |
+    | The kit, homing fixed | 21% |
+    | The kit, homing off | 24% |
+
+    - One rate's sampling error is about 3.6 points, so none of these differ clearly.
+    - Within the kit runs, most harpoon items carry fewer deaths than expected at the waves they were held: Rebound (0.56), Caustic Burst, Twin Barbs, Arc Nerve, Blood Line. Reel Line, Ghostwater, Seeker Barbs and Brood Sacs show no effect.
+    - A likely drag for a random picker: ten more items in the Eel's pool push out the survival items (chitin) that decide most runs.
+    - A person's play is the real test.
 - **Next, for the deeper checks with Threat:**
   - The Spitfin (19%) and Deepshell (14%) are now the weakest at Threat 0.
   - Keystones are not yet in any measured batch.

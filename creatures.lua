@@ -39,12 +39,14 @@ Creatures.DEFS = {
     },
     harpoon_eel = {
         name = "Harpoon Eel", art = "lancer",
-        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a burst and throws its harpoon on ahead. Two dash charges; the Jaw primes a gorging dash.",
+        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a burst and throws its homing harpoon on ahead. Two dash charges; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
         -- The harpoon (game.lua HARPOON; the balance pass): reach for a boss.
         harpoon = true,
         weaponNote = "EVERY DASH ENDS IN A BURST AND A HARPOON",
-        provides = { burst = true },
+        -- harpoon: the harpoon items (harpoon.lua) and the spit items it carries.
+        provides = { burst = true, harpoon = true },
+        firstPick = "harpoon",           -- its first pick of a run offers a harpoon item
         -- Its dash is its only weapon, so it is longer (155 -> 217 px in the
         -- same 0.17 s) and more forgiving: untouchable 0.37 s, not 0.23 s.
         mods = {

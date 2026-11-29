@@ -11,6 +11,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 local Keystones = require("keystones")      -- phase 6: rule-changing keystones
+local Harpoon = require("harpoon")          -- the Harpoon Eel's harpoon and its items
 
 local Traits = {}
 
@@ -49,6 +50,7 @@ function Traits.bind(t)
     require("shots").bind(t)
     Arsenal.bind(t)
     Keystones.bind(t)
+    Harpoon.bind(t)
 end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
@@ -98,7 +100,7 @@ end
 -- (a.para): Numbing Barbs, Cold Light, the Cuttle Decoy's stun.
 Traits.VENOM_SOURCES = { numbing_barbs = 1, maddening_toxin = 1, serrated_tooth = 1, jellyfish_halo = 1,
     vampire_squid = 1, death_bloom = 3 }
-Traits.FREEZE_SOURCES = { numbing_barbs = 1, cold_light = 1, cuttle_decoy = 1 }
+Traits.FREEZE_SOURCES = { numbing_barbs = 1, cold_light = 1, cuttle_decoy = 1, pinning_barb = 1 }
 
 -- What the run provides (the creature's provides, plus what its cards grant),
 -- for gating cards that need a mechanic ("needs").
@@ -289,16 +291,21 @@ function Traits.onBite(state, a)
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
     if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
-        state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
-        -- The charge given back stops the regrowth furthest off.
-        local regen = state.dashRegen
-        if regen and #regen > 0 and state.dashCharges + #regen > state.stats.dashCharges then
-            local at = 1
-            for i, s in ipairs(regen) do if s > regen[at] then at = i end end
-            table.remove(regen, at)
-        end
-        api.emit(state, "refund", a.cx, a.cy)
+        Traits.refundDash(state, a.cx, a.cy)
     end
+end
+
+-- Give a dash charge back (Barracuda Fang, Blood Line), at (x, y).
+function Traits.refundDash(state, x, y)
+    state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
+    -- The charge given back stops the regrowth furthest off.
+    local regen = state.dashRegen
+    if regen and #regen > 0 and state.dashCharges + #regen > state.stats.dashCharges then
+        local at = 1
+        for i, s in ipairs(regen) do if s > regen[at] then at = i end end
+        table.remove(regen, at)
+    end
+    api.emit(state, "refund", x, y)
 end
 
 -- A running dash was cut short by the next one (game.lua DASH_CHAIN): its
@@ -511,11 +518,32 @@ function Traits.moveGlob(state, b, dt)
         b.y = py + math.sin(m.angle) * Items.EGG_ORBIT - b.h / 2
         return false
     end
+    if m.reel then
+        -- Reel Line (harpoon.lua): homebound, it swims back on its own.
+        local gone = Harpoon.reel(state, b, dt)
+        if gone ~= nil then return gone end
+    end
     if m.seek then
         -- Seeker Barbs: turn toward the nearest fish, at most m.seek rad/s.
+        -- Not one a piercing shot already went through (it circled back to
+        -- them). Every homing shot homes on a boss's open part too (the user,
+        -- playtest 2026-11-29: "Homing shots should home onto the vulnerable
+        -- parts of a boss").
         m.seekT = (m.seekT or 0) - dt
-        if m.seekT <= 0 or (m.target and m.target.dead) then
-            m.target = api.nearestFish(state, b.x + b.w / 2, b.y + b.h / 2, Items.SEEKER_RANGE)
+        if m.seekT <= 0 or (m.target and m.target.dead) or (m.target and b.hits and b.hits[m.target]) then
+            local x, y = b.x + b.w / 2, b.y + b.h / 2
+            m.target = api.nearestFish(state, x, y, Items.SEEKER_RANGE, b.hits)
+            do
+                -- The boss's open part when it is nearer than any fish (small
+                -- fish beside a boss pulled the harpoon off it), and never one
+                -- this harpoon already went through (it circled back to it).
+                local bx, by, part = api.bossAim(state, x, y)
+                local f = m.target
+                local df = f and ((f.cx - x) ^ 2 + (f.cy - y) ^ 2) or math.huge
+                if bx and not (b.hits and b.hits[part]) and (bx - x) ^ 2 + (by - y) ^ 2 < df then
+                    m.target = { cx = bx, cy = by }
+                end
+            end
             m.seekT = 0.15
         end
         local tg = m.target
@@ -586,14 +614,16 @@ function Traits.onGlobHit(state, b, a)
         -- Brood Sacs: a fan of small globs out of the kill (they do not split).
         local n = m.brood
         local speed = math.sqrt(b.vx * b.vx + b.vy * b.vy)
+        local heading = b.harpoon and math.atan2(b.vy, b.vx) or -math.pi / 2
         for k = 1, n do
-            local ang = (k - (n + 1) / 2) * 0.5
-            local c = api.addGlob(state, a.cx, a.cy - 6, math.sin(ang) * speed, -math.cos(ang) * speed, "spread",
+            local ang = heading + (k - (n + 1) / 2) * 0.5
+            local c = api.addGlob(state, a.cx, a.cy - 6, math.cos(ang) * speed, math.sin(ang) * speed, "spread",
                 Items.BROOD_SHARE * damage / math.max(1e-9, state.stats.damage))
             if c.mods then c.mods.brood = nil end
         end
         api.emit(state, "brood", a.cx, a.cy, { fish = "glob" })
     end
+    if b.harpoon then Harpoon.onFishHit(state, b, a) end
 end
 
 -- After the shots move: Ghostwater globs and Orbit Eggs erase the enemy shots

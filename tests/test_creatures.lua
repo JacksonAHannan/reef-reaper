@@ -213,7 +213,8 @@ return {
         local provides = Creatures.DEFS.harpoon_eel.provides
         for _ = 1, 400 do
             for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
-                t.ok(Pool.def(id).needs ~= "glob", "offered " .. id)
+                local def = Pool.def(id)
+                t.ok(def.needs ~= "glob" or def.orNeeds == "harpoon", "offered " .. id)
             end
         end
     end,

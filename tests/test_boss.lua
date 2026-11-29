@@ -446,6 +446,61 @@ return {
 
     -- The balance pass (2026-11-29): the Eel could hurt a boss only by
     -- touching it. Its harpoon reaches from where its dash ends.
+    -- The harpoon's homing at a boss (harpoon.lua; traits.lua moveGlob): the
+    -- nearer of a fish and an open part, and never back to a part it already
+    -- went through (it circled back to it).
+    ["a harpoon homes on the nearer of a fish and an open part, not on a part it went through"] = function(t)
+        local Traits = require("traits")
+        local g = atBoss(4, "harpoon_eel")
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local ax, ay = x + w / 2, y + h / 2
+        local function target(hits, fishAt)
+            g.aliens = {}
+            if fishAt then
+                local a = { type = "drone", hp = 10, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+                    cx = fishAt[1], cy = fishAt[2], form = 1 }
+                a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+                g.aliens[1] = a
+            end
+            local s = { x = ax - 7, y = ay + 120, w = 15, h = 15, owner = "player", harpoon = true,
+                vx = 0, vy = -950, damage = 1, pierce = 2, hits = hits or {},
+                mods = { seek = 2 } }
+            Traits.moveGlob(g, s, DT)
+            return s.mods.target
+        end
+        local tg = target()
+        t.ok(tg and math.abs(tg.cx - ax) < 1 and math.abs(tg.cy - ay) < 1, "the nearest open part")
+        tg = target(nil, { ax + 250, ay + 120 })
+        t.ok(tg and math.abs(tg.cx - ax) < 1, "a part nearer than the fish wins")
+        tg = target(nil, { ax + 30, ay + 100 })
+        t.ok(tg and tg.hp, "a fish nearer than the part wins")
+        tg = target({ [arm] = true })
+        t.ok(not (tg and math.abs(tg.cx - ax) < 1 and math.abs(tg.cy - ay) < 1), "not the part it went through")
+    end,
+
+    -- The user's playtest notes (2026-11-29): every homing shot, not only
+    -- the harpoon, homes on a boss's open parts.
+    ["a Seeker Barbs glob homes on a boss's open part"] = function(t)
+        local g = atBoss(4, "spitfin")
+        H.give(g, "seeker_barbs")
+        g.aliens, g.bullets = {}, {}
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        -- Off to the outer side, where this arm is the nearest open part: a
+        -- straight glob misses it.
+        p.x, p.y = x + w / 2 - p.w / 2 - 90, y + h + 260
+        g.fireCooldown = 0
+        g:update(DT, {})
+        g.fireCooldown = math.huge
+        H.run(g, 0.8, {})
+        t.ok(arm.hp < arm.max, "it curved onto the arm")
+    end,
+
     ["the Harpoon Eel's harpoon hurts a boss from beyond the dash's reach"] = function(t)
         local g = atBoss(4, "harpoon_eel")
         local b = arrived(g)
