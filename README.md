@@ -6,8 +6,10 @@ Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. Eating them grows you, and each level you
 grow is an item you choose: one of two, or an upgrade to one you hold. Every
-item has three tiers, and two that belong together evolve. Three bosses wait at
-the bottom of each depth, and each drops a rare pick.
+item has three tiers, two that belong together evolve, and three that share a
+tag complete a set. Some items replace your spit outright: a beam, a shock
+ring, a lashing tongue. Three bosses wait at the bottom of each depth, and
+each drops a rare pick.
 Made with [LÖVE](https://love2d.org/) 11.5.
 
 **This is an early playtest build.** Expect rough edges, and please report

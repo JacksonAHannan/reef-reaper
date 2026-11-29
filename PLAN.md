@@ -797,8 +797,9 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - tests rewritten to the item rules.
   - Not needed: a save migration (the save doesn't record items).
 - [x] **Phase 2:** the 16 new modifiers, familiars and verbs (c925bc6). The icons are tracked below.
-- [ ] **Phase 3:** the 5 shot types.
-- [ ] **Phase 4:** tag sets.
+- [x] **Phase 3:** the 5 shot types (9a6450d).
+- [x] **Phase 4:** tag sets (2f5a5d0).
+- [x] **The bot plays mortal runs** and reports per-creature and per-item balance: `lovec bot balance` and `lovec bot report`, writing research/balance-report.md.
 
 - [x] **Tiers** (the user's idea, 2026-11-29): every item has I, II and III, and a pick can upgrade a held item instead.
   - The upgrade row on the pick screen; see research/items-design.md, "Tiers".

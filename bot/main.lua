@@ -1,81 +1,191 @@
 -- Reef Reaper -- the balance bot: plays whole runs headless and reports.
 -- (research/items-design.md, "Proof: the bot".)
 --
---   runtime\love-11.5-win64\lovec.exe bot levels [creature|all] [seeds] [threat]
+--   runtime\love-11.5-win64\lovec.exe bot levels [creature|all] [seeds] [threat] [mortal]
 --       Level-ups and picks per run: tunes the growth curve (the target is
---       about 16 item picks a run).
+--       about 16 item picks a run). Invulnerable unless "mortal".
 --   runtime\love-11.5-win64\lovec.exe bot sweep [seeds]
---       Every creature at Threat 0, 5 and 10: reports any crash with its
---       stack and keeps going. Exit code 1 if anything crashed.
+--       Every creature at Threat 0, 5 and 10, invulnerable and mortal:
+--       reports any crash with its stack and keeps going. Exit 1 on a crash.
+--   runtime\love-11.5-win64\lovec.exe bot balance <label> [creature|all] [runs] [threat] [firstSeed]
+--       Mortal runs, played as well as the bot can, with random picks and
+--       tides; one CSV line per run in bot/reports/<label>.csv (the raw data).
+--   runtime\love-11.5-win64\lovec.exe bot report [label ...]
+--       Reads those CSVs and writes research/balance-report.md: win rate,
+--       waves reached and run length per creature, and each item's lift
+--       (waves reached and wins with it held against without).
 --
--- The bot is a crude player, not a good one: by default it is invulnerable
--- (add "mortal" to let it die), chases meat, sits under the nearest fish
--- (spitters), swims at fish and dashes into them (the Harpoon Eel and the
--- Anglerfish), uses the Jaw when it holds charges, at every pick upgrades a
--- held item a third of the time (when one is below III) and otherwise takes
--- a random offer, and always picks the safe tide. Its meat counts are an upper
--- bound on a person's: it never misses a piece.
+-- How it plays (mortal): every few ticks it tries nine moves (eight ways and
+-- staying put) and, for each, projects every enemy shot and moving fish at
+-- four short horizons; a move that would touch one scores badly, a near miss
+-- a little. Then a pull: spitters line up under a fish low in the zone, the
+-- Harpoon Eel and the Anglerfish close in (the Eel dashes into fish), meat
+-- draws it when the way is safe. It dashes away when no move is safe (a
+-- dash is untouchable), uses the Jaw in the rescue window and on big
+-- schools, upgrades a held item a third of the time and otherwise takes a
+-- random offer (random picks spread the samples over every item), and
+-- takes a random tide.
 --
--- It found two crashes in its first runs (df5f479, 762c8d3).
+-- It has found five crashes and a softlock so far (df5f479, 762c8d3,
+-- b5da51b, 9bd1c63; c925bc6's fuzz).
 
-local function addRepoRootToPath()
+local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
-    local root = src:match("^(.*)[/\\][^/\\]+$") or "."
-    package.path = root .. "/?.lua;" .. package.path
+    return src:match("^(.*)[/\\][^/\\]+$") or "."
 end
 
 local DT = 1 / 120
 local MAX_GAME_TIME = 3600         -- seconds of game time before a run is called stuck
+local DECIDE_EVERY = 3             -- ticks between decisions (40 a second)
+local HORIZONS = { 0.08, 0.18, 0.32, 0.5 }
+local MARGIN = 7                   -- px of room it wants around a threat
+local DIRS = { { 0, 0 } }
+for k = 0, 7 do
+    local a = k * math.pi / 4
+    DIRS[#DIRS + 1] = { math.cos(a), math.sin(a) }
+end
 
-local Game, Creatures, RNG
+local Game, Creatures, RNG, Pool, Boss
 
--- The bot's input for one tick.
-local function steer(g, creature)
-    local p = g.player
-    local px, py = p.x + p.w / 2, p.y + p.h / 2
-    local hunter = creature == "harpoon_eel" or creature == "anglerfish"
-    local tx, ty, best = nil, nil, math.huge
-    for _, k in ipairs(g.pickups or {}) do
-        if k.kind == "meat" then
-            local d = (k.cx - px) ^ 2 + (k.cy - py) ^ 2
-            if d < best then best, tx, ty = d, k.cx, k.cy end
-        end
-    end
-    local fishD = math.huge
-    if not tx then
-        for _, a in ipairs(g.aliens or {}) do
-            if a.state ~= "queued" and a.state ~= "warping" and a.cx then
-                local d = hunter and ((a.cx - px) ^ 2 + (a.cy - py) ^ 2) or (a.cx - px) ^ 2
-                if d < best then
-                    best, fishD = d, d
-                    tx, ty = a.cx, hunter and a.cy or g.world.h * 0.85
+local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+-- How dangerous moving along (dx, dy) is now: hits at short horizons count
+-- most, near misses a little.
+local function danger(g, dx, dy)
+    local p, W = g.player, g.world
+    local speed = g.stats.moveSpeed
+    local pcx, pcy = p.x + p.w / 2, p.y + p.h / 2
+    local total = 0
+    for _, tau in ipairs(HORIZONS) do
+        local x = clamp(pcx + dx * speed * tau, W.left + p.w / 2, W.right - p.w / 2)
+        local y = clamp(pcy + dy * speed * tau, W.ceiling + p.h / 2, W.zoneBottom - p.h / 2)
+        local weight = 1 / tau
+        for _, b in ipairs(g.bullets) do
+            if b.owner == "alien" then
+                local bx = b.x + b.w / 2 + (b.vx or 0) * tau
+                local by = b.y + b.h / 2 + (b.vy or 0) * tau
+                local rx, ry = (p.w + b.w) / 2 + MARGIN, (p.h + b.h) / 2 + MARGIN
+                local ax, ay = math.abs(bx - x), math.abs(by - y)
+                if ax < rx and ay < ry then
+                    total = total + 10 * weight
+                elseif ax < rx * 2.2 and ay < ry * 2.2 then
+                    total = total + 0.6 * weight
                 end
             end
         end
-        if not tx and g.boss and g.boss.cx then
-            tx, ty = g.boss.cx, hunter and (g.boss.cy + 60) or g.world.h * 0.85
-            if hunter then fishD = (tx - px) ^ 2 + (g.boss.cy - py) ^ 2 end
+        for _, a in ipairs(g.aliens) do
+            if a.cx and a.state ~= "queued" and a.state ~= "warping" then
+                local moving = a.state ~= "formation"
+                local ax = a.cx + (moving and (a.vx or 0) * tau or 0)
+                local ay = a.cy + (moving and (a.vy or 0) * tau or 0)
+                local rx, ry = (p.w + a.w) / 2 + MARGIN, (p.h + a.h) / 2 + MARGIN
+                local ex, ey = math.abs(ax - x), math.abs(ay - y)
+                if ex < rx and ey < ry then
+                    total = total + 10 * weight
+                elseif ex < rx * 2 and ey < ry * 2 then
+                    total = total + 0.5 * weight
+                end
+            end
+        end
+        if g.boss and g.boss.entering and g.boss.entering <= 0
+           and Boss.hitTest(g.boss, x - p.w / 2 - MARGIN, y - p.h / 2 - MARGIN, p.w + 2 * MARGIN, p.h + 2 * MARGIN) then
+            total = total + 10 * weight
         end
     end
-    if not tx then tx, ty = g.world.w / 2, g.world.h * 0.85 end
-    local function dir(d) return (d > 6) and 1 or ((d < -6) and -1 or 0) end
-    return {
-        moveX = dir(tx - px), moveY = dir(ty - py),
-        dash = hunter and fishD < 150 * 150,
-        bomb = (g.bombCharges or 0) >= 1 and #(g.aliens or {}) > 8,
-    }
+    return total
+end
+
+-- Where it wants to be: meat when it is near and the way is safe, else a
+-- fighting spot for its creature.
+local function goal(g, creature)
+    local p, W = g.player, g.world
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    local hunter = creature == "harpoon_eel" or creature == "anglerfish"
+    local low = W.zoneBottom - p.h - 40
+    local best, bx, by = 260 * 260, nil, nil
+    for _, k in ipairs(g.pickups or {}) do
+        if k.kind == "meat" or k.kind == "shield" then
+            local d = (k.cx - px) ^ 2 + (k.cy - py) ^ 2
+            if d < best then best, bx, by = d, k.cx, k.cy end
+        end
+    end
+    if bx then return bx, by, nil end
+    local target, td = nil, math.huge
+    for _, a in ipairs(g.aliens) do
+        if a.cx and a.state ~= "queued" and a.state ~= "warping" then
+            local d = hunter and ((a.cx - px) ^ 2 + (a.cy - py) ^ 2) or (a.cx - px) ^ 2 + 0.2 * (a.cy - py) ^ 2
+            if d < td then target, td = a, d end
+        end
+    end
+    if target then
+        if creature == "harpoon_eel" then return target.cx, target.cy + 110, target end
+        if creature == "anglerfish" then return target.cx, target.cy + 70, target end
+        return target.cx, low, target
+    end
+    if g.boss and g.boss.cx then
+        return g.boss.cx, hunter and (g.boss.cy + 130) or low, g.boss
+    end
+    return W.w / 2, low, nil
+end
+
+local function axis(v)
+    if v > 0.38 then return 1 elseif v < -0.38 then return -1 end
+    return 0
+end
+
+-- One decision: the input for the next few ticks.
+local function decide(g, creature, god)
+    local p = g.player
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    if g.mode == "rescue" then return { bomb = true } end
+    local gx, gy, target = goal(g, creature)
+    if god then
+        local function dir(d) return (d > 6) and 1 or ((d < -6) and -1 or 0) end
+        local fd = (target and target.cx) and ((target.cx - px) ^ 2 + (target.cy - py) ^ 2) or math.huge
+        return { moveX = dir(gx - px), moveY = dir(gy - py),
+            dash = creature == "harpoon_eel" and fd < 150 * 150,
+            bomb = (g.bombCharges or 0) >= 1 and #g.aliens > 8 }
+    end
+    local bestScore, best, bestDanger = math.huge, DIRS[1], 0
+    for _, d in ipairs(DIRS) do
+        local dz = danger(g, d[1], d[2])
+        local nx = px + d[1] * g.stats.moveSpeed * 0.2
+        local ny = py + d[2] * g.stats.moveSpeed * 0.2
+        local dist = math.sqrt((gx - nx) ^ 2 + (gy - ny) ^ 2)
+        local score = dz * 4 + dist * 0.02
+        if score < bestScore then bestScore, best, bestDanger = score, d, dz end
+    end
+    local input = { moveX = axis(best[1]), moveY = axis(best[2]) }
+    -- No safe move: dash (untouchable while it lasts) the least bad way.
+    if bestDanger >= 10 / HORIZONS[2] and (g.dashCharges or 0) >= 1 then input.dash = true end
+    -- The Eel kills by dashing: into the fish when it is close.
+    if creature == "harpoon_eel" and target and target.cx and (g.dashCharges or 0) >= 1 then
+        local dx, dy = target.cx - px, target.cy - py
+        local d2 = dx * dx + dy * dy
+        if d2 < 160 * 160 then
+            local l = math.max(1, math.sqrt(d2))
+            input.moveX, input.moveY = axis(dx / l), axis(dy / l)
+            input.dash = true
+        end
+    end
+    -- The Jaw on a big school, or when only it can save the next hit.
+    if (g.bombCharges or 0) >= 1 and (#g.aliens > 10 or ((g.shields or 0) == 0 and bestDanger > 5)) then
+        input.bomb = true
+    end
+    return input
 end
 
 -- One whole run. Returns a report table; errors propagate to the caller.
-local function playRun(creature, seed, threat, mortal)
+local function playRun(creature, seed, threat, mortal, opts)
+    opts = opts or {}
     local g = Game.new({ seed = seed })
     g:setThreat(threat or 0)
     g:setCreature(creature)
     g:keypressed("return")
     local rng = RNG.new(seed * 7919 + 17)
     local r = { creature = creature, seed = seed, threat = threat or 0, picks = 0, bossPicks = 0, upgrades = 0,
-        perWave = {}, taken = {}, meatAt = {} }
-    local t = 0
+        perWave = {}, taken = {}, meatAt = {}, tides = {}, takenAt = {} }
+    local t, tick, input = 0, 0, {}
     while t < MAX_GAME_TIME do
         local m = g.mode
         if m == "victory" or m == "gameover" then break end
@@ -84,9 +194,9 @@ local function playRun(creature, seed, threat, mortal)
             local kind = d.kind
             local n = #d.offers
             local ok, id = false, nil
-            local up = g.canDraftUpgrade and g:canDraftUpgrade() and rng:random() < 1 / 3
+            local up = g:canDraftUpgrade() and rng:random() < 1 / 3
             if up then
-                local list = require("pool").upgradeable(g)
+                local list = Pool.upgradeable(g)
                 ok, id = g:draftUpgrade(list[math.floor(rng:random() * #list) + 1])
                 if ok then r.upgrades = r.upgrades + 1 end
             elseif n > 0 then
@@ -96,23 +206,34 @@ local function playRun(creature, seed, threat, mortal)
                 if kind == "boss" then r.bossPicks = r.bossPicks + 1 else r.picks = r.picks + 1 end
                 r.perWave[g.wave] = (r.perWave[g.wave] or 0) + 1
                 r.taken[#r.taken + 1] = id
+                r.takenAt[id] = r.takenAt[id] or g.wave          -- held from the next wave on
             else
                 g:draftSkip()
             end
         elseif m == "tide" then
             r.meatAt[g.wave] = g.meat
-            g:chooseTide(1)
+            local choice = opts.randomTides and (math.floor(rng:random() * #g.tideOffer) + 1) or 1
+            r.tides[#r.tides + 1] = g.tideOffer[choice]
+            g:chooseTide(choice)
         elseif m == "paused" then
             g:keypressed("p")
         else
             if not mortal then g.player.invulnerable = 999 end
-            g:update(DT, steer(g, creature))
+            if tick % DECIDE_EVERY == 0 or m == "rescue" then input = decide(g, creature, not mortal) end
+            tick = tick + 1
+            g:update(DT, input)
+            input.dash, input.bomb = false, false      -- presses, not holds
             t = t + DT
         end
     end
-    r.result = (t >= MAX_GAME_TIME) and "stuck" or g.mode
+    r.result = (t >= MAX_GAME_TIME) and "stuck" or ((g.mode == "victory") and "won" or "dead")
     r.wave, r.level, r.time, r.meat = g.wave, g.level, t, g.meat
     r.meatAt[g.wave] = g.meat
+    r.held = {}
+    for _, id in ipairs(Pool.ORDER) do
+        local tier = Pool.tier(g, id)
+        if tier > 0 then r.held[#r.held + 1] = id .. ":" .. tier .. "@" .. (r.takenAt[id] or 0) end
+    end
     return r
 end
 
@@ -166,7 +287,8 @@ function MODES.sweep(args)
         for _, threat in ipairs({ 0, 5, 10 }) do
             for seed = 1, seeds do
                 for _, mortal in ipairs({ false, true }) do
-                    local ok, res = xpcall(function() return playRun(c, seed, threat, mortal) end, debug.traceback)
+                    local ok, res = xpcall(function() return playRun(c, seed, threat, mortal, { randomTides = true }) end,
+                        debug.traceback)
                     if ok then
                         print(string.format("ok    %-12s threat %2d seed %d %-6s %s at wave %d",
                             c, threat, seed, mortal and "mortal" or "god", res.result, res.wave))
@@ -183,12 +305,156 @@ function MODES.sweep(args)
     return crashes == 0 and 0 or 1
 end
 
+-- Raw data: one CSV line per run.
+local CSV_HEAD = "creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides"
+
+function MODES.balance(args)
+    local label = args[2] or "balance"
+    local list = creatureList(args[3])
+    local runs = tonumber(args[4] or 10)
+    local threat = tonumber(args[5] or 0)
+    local first = tonumber(args[6] or 1)
+    local dir = repoRoot() .. "/bot/reports"
+    os.execute('mkdir "' .. dir:gsub("/", "\\") .. '" 2>nul')
+    local path = dir .. "/" .. label .. ".csv"
+    local existing = io.open(path, "r")
+    local f = assert(io.open(path, "a"))
+    if not existing then f:write(CSV_HEAD, "\n") else existing:close() end
+    for _, c in ipairs(list) do
+        for seed = first, first + runs - 1 do
+            local ok, r = xpcall(function() return playRun(c, seed, threat, true, { randomTides = true }) end,
+                debug.traceback)
+            if ok then
+                f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
+                    r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " ")))
+                f:flush()
+                print(string.format("%-12s seed %3d: %-5s wave %2d  %4.0f s  %d items", c, seed, r.result, r.wave, r.time, #r.held))
+            else
+                f:write(string.format("%s,%d,%d,crash,0,0,0,0,0,0,,\n", c, threat, seed))
+                f:flush()
+                print("CRASH " .. c .. " seed " .. seed)
+                print(r)
+            end
+        end
+    end
+    f:close()
+    return 0
+end
+
+-- The derived report, from every CSV named (default: all in bot/reports).
+function MODES.report(args)
+    local dir = repoRoot() .. "/bot/reports"
+    local labels = {}
+    for i = 2, #args do labels[#labels + 1] = args[i] end
+    if #labels == 0 then
+        local p = io.popen('dir /b "' .. dir:gsub("/", "\\") .. '\\*.csv" 2>nul')
+        for name in p:lines() do labels[#labels + 1] = (name:gsub("%.csv$", "")) end
+        p:close()
+    end
+    local runs = {}
+    for _, label in ipairs(labels) do
+        local f = io.open(dir .. "/" .. label .. ".csv", "r")
+        if f then
+            local head = true
+            for line in f:lines() do
+                if head then
+                    head = false
+                else
+                    local c = {}
+                    for field in (line .. ","):gmatch("([^,]*),") do c[#c + 1] = field end
+                    local held, at = {}, {}
+                    for item in (c[11] or ""):gmatch("(%S+)") do
+                        local id = item:match("^([^:]+)")
+                        held[id] = true
+                        at[id] = tonumber(item:match("@(%d+)$"))     -- the wave it was taken after
+                    end
+                    runs[#runs + 1] = { creature = c[1], threat = tonumber(c[2]), result = c[4], wave = tonumber(c[5]) or 0,
+                        time = tonumber(c[7]) or 0, held = held, at = at, label = label }
+                end
+            end
+            f:close()
+        end
+    end
+    local out = {}
+    local function w(s) out[#out + 1] = s end
+    w("# Balance report (derived)")
+    w("")
+    w("Made by `lovec bot report " .. table.concat(labels, " ") .. "` from the raw runs in `bot/reports/` ("
+        .. #runs .. " runs). The bot is a crude player, so its numbers compare creatures and items with each"
+        .. " other; they are not a person's win rate. Regenerate this file rather than editing it.")
+    w("")
+    w("## Creatures")
+    w("")
+    w("| Creature | Runs | Wins | Win rate | Mean wave reached | Median win length (min) | Crashes |")
+    w("|---|---|---|---|---|---|---|")
+    for _, c in ipairs(Creatures.ORDER) do
+        local n, wins, waves, crashes, wt = 0, 0, 0, 0, {}
+        for _, r in ipairs(runs) do
+            if r.creature == c then
+                n = n + 1
+                if r.result == "crash" then crashes = crashes + 1 end
+                if r.result == "won" then wins = wins + 1; wt[#wt + 1] = r.time end
+                waves = waves + r.wave
+            end
+        end
+        if n > 0 then
+            table.sort(wt)
+            local med = (#wt > 0) and string.format("%.1f", wt[math.ceil(#wt / 2)] / 60) or "-"
+            w(string.format("| %s | %d | %d | %.0f%% | %.1f | %s | %d |", c, n, wins, 100 * wins / n, waves / n, med, crashes))
+        end
+    end
+    w("")
+    w("## Items: deaths while held, against those expected")
+    w("")
+    w("A run lives through waves 1 to the wave it reached and, if it died, dies in that last one. For each item,"
+        .. " O counts the deaths in waves played while holding it (taken after an earlier wave), and E the deaths"
+        .. " expected in those same waves at every run's death rate for each wave. O/E below 1: runs died less"
+        .. " than usual while holding it, so it helps; above 1, it does not. Comparing at the same waves removes"
+        .. " the bias toward items taken late. Items held for fewer than 20 waves in all are left out; small O"
+        .. " and E are noisy.")
+    w("")
+    w("| Item | Waves held | Deaths while held (O) | Expected (E) | O/E |")
+    w("|---|---|---|---|---|")
+    local expo, dead = {}, {}
+    for _, r in ipairs(runs) do
+        if r.result ~= "crash" then
+            for wv = 1, r.wave do expo[wv] = (expo[wv] or 0) + 1 end
+            if r.result == "dead" then dead[r.wave] = (dead[r.wave] or 0) + 1 end
+        end
+    end
+    local rows = {}
+    for _, id in ipairs(Pool.ORDER) do
+        local waves, O, E = 0, 0, 0
+        for _, r in ipairs(runs) do
+            local from = r.at and r.at[id]
+            if r.result ~= "crash" and from then
+                for wv = from + 1, r.wave do
+                    waves = waves + 1
+                    E = E + (dead[wv] or 0) / expo[wv]
+                end
+                if r.result == "dead" and r.wave >= from + 1 then O = O + 1 end
+            end
+        end
+        if waves >= 20 then rows[#rows + 1] = { id = id, waves = waves, O = O, E = E } end
+    end
+    table.sort(rows, function(a, b) return (a.O / math.max(1e-9, a.E)) < (b.O / math.max(1e-9, b.E)) end)
+    for _, r in ipairs(rows) do
+        w(string.format("| %s | %d | %d | %.1f | %.2f |", Pool.def(r.id).name, r.waves, r.O, r.E, r.O / math.max(1e-9, r.E)))
+    end
+    local path = repoRoot() .. "/research/balance-report.md"
+    local f = assert(io.open(path, "w"))
+    f:write(table.concat(out, "\n"), "\n")
+    f:close()
+    print("wrote " .. path .. " from " .. #runs .. " runs")
+    return 0
+end
+
 function love.load(args)
-    addRepoRootToPath()
-    Game, Creatures, RNG = require("game"), require("creatures"), require("rng")
+    package.path = repoRoot() .. "/?.lua;" .. package.path
+    Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
     local mode = MODES[args[1] or "levels"]
     if not mode then
-        print("usage: lovec bot levels [creature|all] [seeds] [threat] [mortal] | lovec bot sweep [seeds]")
+        print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")
         love.event.quit(2)
         return
     end
