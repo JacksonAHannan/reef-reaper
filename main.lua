@@ -3737,8 +3737,10 @@ local function drawUpgradeIcon(id, cx, cy, alpha, evolved)
             return
         end
     end
-    local f = sprites:named("icons_upgrades", "icons", Upgrades.icon(id))
-    if f then sprites:draw("icons_upgrades", "icons", f, cx, cy, false, alpha) end
+    -- Every item's icon is in icons_items (redrawn by hand, 2026-11-29;
+    -- icons_upgrades is retired).
+    local f = sprites:named("icons_items", "icons", Upgrades.icon(id))
+    if f then sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
 end
 
 -- Trophy icons come with their art (icons_items). Until then a trophy shows

@@ -39,7 +39,6 @@ local REQUIRED = {
     shot_pierce      = { "fly" },
     shot_spread      = { "fly" },
     card_frames      = { "common", "rare", "epic", "trophy", "evolution" },
-    icons_upgrades   = { "icons" },
     icons_items      = { "icons" },
     -- The UI kit (art/STYLE.md, "UI standard").
     ui_panel         = { "panel" },
@@ -100,15 +99,18 @@ return {
         end
     end,
 
-    ["every draftable upgrade has an icon and a mutation to grow"] = function(t)
-        local Upgrades = require("upgrades")
+    ["every item has its icon, and every former mutation a mutation to grow"] = function(t)
+        local Upgrades, Pool = require("upgrades"), require("pool")
         local m = loadManifest()
         local icons = {}
-        for _, n in ipairs(m.icons_upgrades.anims.icons.names) do icons[n] = true end
-        -- The art each card draws: its own, or the one it borrows until then.
+        for _, n in ipairs(m.icons_items.anims.icons.names) do icons[n] = true end
+        -- One sheet names every item (the hand-drawn redo, 2026-11-29).
+        for _, id in ipairs(Pool.ORDER) do
+            t.ok(icons[Upgrades.DEFS[id] and Upgrades.icon(id) or id], "icons_items has no '" .. id .. "'")
+        end
+        -- The mutation sprite each former mutation grows on the creature.
         for _, id in ipairs(Upgrades.ORDER) do
-            local icon, art = Upgrades.icon(id), Upgrades.art(id)
-            t.ok(icons[icon], "icons_upgrades has no '" .. icon .. "' (for " .. id .. ")")
+            local art = Upgrades.art(id)
             local mut = m["mut_" .. art]
             t.ok(mut, "missing mutation sprite mut_" .. art .. " (for " .. id .. ")")
             t.ok(mut and mut.anims.stage1, "mut_" .. art .. " has no stage1")

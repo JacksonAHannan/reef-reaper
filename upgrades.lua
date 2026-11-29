@@ -43,7 +43,7 @@ Upgrades.SPORE_RING_GLOBS = 12
 Upgrades.TWIN_DAMAGE = 0.6        -- Twin Maws: each glob's share of your damage
 Upgrades.SPINES_DAMAGE = { 0.7, 0.85, 1 }   -- Barbed Spines by tier: globs that pierce every fish
 
--- Display order. Every id has art: an icon in icons_upgrades and a mutation
+-- Display order. Every id has art: an icon in icons_items and a mutation
 -- sprite mut_<id> (a card may borrow another's sprite with art = until its
 -- own is drawn). Blood Scent (magnet) and Gluttony (salvager) are gone: Lure
 -- Light and Gorge do the same things (research/items-design.md).
