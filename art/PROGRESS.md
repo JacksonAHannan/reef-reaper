@@ -481,4 +481,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       dangles its lure over the word and the light pool moves with the swing;
       210x60, `drip` + `drip_glow`, 8 frames. Standing rule recorded in
       STYLE.md "How art is made": all art is drawn by hand in Pixelorama.
-- [ ] Next: the title reef (bg_title), redrawn by hand in Pixelorama.
+- [x] Title reef (bg_title, 2026-11-29): redrawn by hand in Pixelorama
+      (art/pxo/bg_title.pxo is the master) in the 8fe559c design: flesh walls,
+      flesh and bone coral, three tube worms, two anemones, polyps, a tentacle,
+      two far jellies, snow; calm zones checked for the lure card, creature,
+      panel, stats line and corner buttons. bggen `title` retired; bg_menu
+      regenerates byte for byte.

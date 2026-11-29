@@ -22,11 +22,13 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   both write the `.pxo` from `art/src` and would overwrite the drawing.
 - **If Pixelorama isn't reachable, stop** and say so. Never fall back to a
   script.
-- **Hand-drawn so far:** `logo` (the lure title card).
+- **Hand-drawn so far:** `logo` (the lure title card), `bg_title` (the title
+  reef).
 - **Retired generators:** the scratch logo generators (never in the repo);
-  the boss specs and the ship specs (stubs). Existing generated art, such as
-  `bg_menu` (bggen `menu`), the creatures (creaturegen) and the icons, stays
-  as it is until someone asks for it to be redrawn by hand.
+  bggen `title` (it now stops with an error); the boss specs and the ship
+  specs (stubs). Existing generated art, such as `bg_menu` (bggen `menu`),
+  the creatures (creaturegen) and the icons, stays as it is until someone
+  asks for it to be redrawn by hand.
 
 ## Rebuild
 
@@ -808,39 +810,42 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
 - **`bg_title`:** 320x240 art px, drawn at 3x to fill the 960x720 view,
   pivot (0,0). `drift` (3 frames, loops 900/700/800 ms) and `drift_glow`
   (the same frames: the soft lights, drawn additively with the baked halo and
-  pulsed to the music). Remade 2026-11-29: the user kept the colour scheme
-  but not the blinking eyes ("creepy-alive is good; staring eyes aren't the
-  tone any more").
+  pulsed to the music). Redrawn by hand in Pixelorama 2026-11-29 ("redraw
+  the reef as well"), keeping the 8fe559c design: the user kept the colour
+  scheme but not the blinking eyes ("creepy-alive is good; staring eyes
+  aren't the tone any more"). `art/pxo/bg_title.pxo` is the master copy.
   - **Subject:** a blood-red flesh reef alive with soft bioluminescence.
-  - **Calm zones** (dark water banded BG, PANEL and VOID, sparse snow), for
-    today's layout: the logo (top centre, y 10-70, about x 42-277 at 1.12x),
-    the creature (x 60-260, y 80-180), the button row (y 185-215, x 15-305),
-    the footer (the bottom 12 px) and the creature screen's panel
-    (x 57-263, y 80-236). Below y 182 the walls hold back and go dark
-    (deep flesh only, no coral, worms or blood), so the buttons read.
-  - **At the walls** (y 30-178): dark flesh and bone lumps; flesh and bone
-    coral; feather-duster tube worms whose crowns of plumes glow; anemones
-    with glowing tentacle tips; polyps dotted over the lumps; a big anemone
-    in the right wall where the eyes were; a toothy maw and an angler's lure
-    in the left wall; tentacles reaching out of the right wall; blood
-    running down; growths dripping blood in the top corners.
-  - **In the water:** two far jellies in the side water (a dark bell with a
-    faintly lit rim), marine snow and blood motes, a little glowing snow
-    near the walls; a low whale-fall ribcage and a fish skeleton under the
-    footer.
-  - **Light (`drift_glow`):** glow-blue and violet with a few magenta and
-    mint: the plumes, anemone tips, polyps, the jellies' rims, the lure and
-    the glowing snow.
-  - **Motion** (slow, few frames): the drips lengthen; tentacles, plumes
-    and anemones sway; the jellies pulse; a few polyps blink off in turn;
-    the lure pulses; the snow sinks.
+  - **Calm zones** (dark water banded BG, PANEL and VOID, sparse snow), in
+    art px: the title card at 1.12x, centred (x 42-277, y 10-77); the
+    creature (x 60-260, y 80-180); the creature screen's panel (x 57-263,
+    y 80-236); the stats line (x 150-319, y 0-12); the corner buttons
+    (x 4-62, y 4-30). Below y 182 the walls are deep flesh only (coral_deep),
+    so the buttons and the footer read. A scratch check confirmed every
+    drift and glow frame is clean inside these zones.
+  - **At the walls** (y 31-181): stacked flesh lumps (lit on the water side,
+    a darker rank behind); a red flesh-coral fan (top left) and bone coral
+    (top right, left middle, right low); three feather-duster tube worms
+    whose crowns glow (violet, blue, magenta); two violet anemones growing
+    sideways out of the walls with glowing tips; polyps dotted over the
+    lumps; a flesh tentacle reaching out of the right wall.
+  - **In the water:** two far jellies at the sides (a dark bell with a
+    faintly lit rim), marine snow, a little glowing snow near the walls.
+  - **Dropped from the generated version:** the wall's angler lure (the lure
+    card owns that motif now), the toothy maw, the blood drips and the
+    bones under the footer (the area below y 182 is deep flesh only).
+  - **Light (`drift_glow`):** violet-light, glow and magenta crowns; glow and
+    magenta anemone tips; mint and glow-mid polyps; glow-dark jelly rims;
+    glow-mid snow.
+  - **Motion** (slow, three frames): crowns, anemones and the tentacle sway,
+    the jellies pulse, a few polyps blink off in turn, the snow sinks.
 - **`bg_menu`:** the calm variant for the draft, pause and summary screens.
   Darker water, the walls pulled back to the edges, no creatures. One
   animation, `still` (1 frame).
-- **Source:** both are written by `art/tool/drafting/bggen` (`title` or
-  `menu`), which is deterministic: rerunning it reproduces the sources byte
-  for byte. Edit the generator, not `art/src`. (The 2026-11-29 title remake
-  changed only the title variant; `bg_menu` regenerates unchanged.)
+- **Source:** `bg_title` is hand-drawn (see "How art is made"): re-import
+  it with `--from-pxo=bg_title`, never `--pxo-only` or `--pxo-force`.
+  `bg_menu` is still written by `art/tool/drafting/bggen menu`, which is
+  deterministic: rerunning it reproduces the source byte for byte (checked
+  when `title` was retired).
 - **Edges:** each animation sets `darkEdges` (the frame border is the screen
   edge, not a silhouette) and `particles` (marine snow).
 
@@ -1012,7 +1017,7 @@ hand-editable. Each tool is run with
 | `fxsrc` | shape compositor that writes whole sources (bosses, splitter, mini); shapes include `ball`, `disc`, `ellipse`, `poly`, `ring`, `ray`, `dot`, `cut` |
 | `shipgen` | retired for the four creatures: their `ship_*.lua` specs are stubs that stop it with an error |
 | `creaturegen` | derives creature frames (idle wave, bank lean, dash lunge) and sockets from one base pose; specs `creature_<entity>.lua` |
-| `bggen` | writes the menu backdrops `bg_title` (`title`) and `bg_menu` (`menu`), deterministically (its own RNG and noise) |
+| `bggen` | writes the menu backdrop `bg_menu` (`menu`), deterministically (its own RNG and noise); `title` is retired (bg_title is hand-drawn) |
 | `fontgen` | builds the glyph strip |
 
 - **Specs** live in `art/tool/drafting/specs/`.

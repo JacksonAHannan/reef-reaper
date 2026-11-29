@@ -1,5 +1,6 @@
 -- Menu backdrop generator (scratch helper, not shipped).
--- usage: lovec bggen <title|menu> <out.lua>
+-- usage: lovec bggen menu <out.lua>
+-- (`title` is retired: bg_title is hand-drawn in Pixelorama, art/pxo/bg_title.pxo.)
 --
 -- Builds a 320x240 full-screen backdrop (drawn at 3x) as a char-grid source,
 -- deterministically: its own xorshift RNG and hash noise, so the same
@@ -469,6 +470,11 @@ end
 
 function love.load(arg)
     local variant, out = arg[1], arg[2]
+    if variant == "title" then
+        -- Retired 2026-11-29: the title reef is hand-drawn in Pixelorama.
+        error("bggen title is retired: art/pxo/bg_title.pxo is the hand-drawn master; "
+            .. "bring it in with `lovec art/tool --from-pxo=bg_title` (see art/STYLE.md)", 0)
+    end
     assert(variant == "title" or variant == "menu", "variant must be title or menu")
     local frames, glows = {}, {}
     local n = variant == "title" and 3 or 1
