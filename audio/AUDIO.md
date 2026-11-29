@@ -1,12 +1,18 @@
 # Reef Reaper audio
 
-The title music is composed in [Strudel](https://strudel.cc). The fight theme is written as data and rendered by the tool's own chiptune renderer. Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
+All music is composed in [Strudel](https://strudel.cc). Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
 | What | Source of truth | Built asset |
 |---|---|---|
-| Title music "Shallows" | `audio/music/shallows.strudel.js` | `assets/music/shallows.wav` (44.1 kHz stereo, 60.95 s seamless loop) |
-| Fight theme "Feeding Frenzy" | `audio/music/frenzy.chip.lua`, rendered by `audio/tool/chip.lua` | `assets/music/frenzy.wav` (44.1 kHz stereo, 51.2 s seamless loop) |
+| Title music, and a combat option: "Shallows" | `audio/music/shallows.strudel.js` | `assets/music/shallows.wav` (126 BPM, 60.95 s) |
+| Combat: "Feeding Frenzy" | `audio/music/frenzy.strudel.js` | `assets/music/frenzy.wav` (140 BPM, 54.86 s) |
+| Combat: "Neon Abyss" | `audio/music/neon.strudel.js` | `assets/music/neon.wav` (138 BPM, 55.65 s) |
+| Combat: "Lumen Drift" | `audio/music/lumen.strudel.js` | `assets/music/lumen.wav` (172 BPM, 44.65 s) |
+| Combat: "Tidal Rave" | `audio/music/tidal.strudel.js` | `assets/music/tidal.wav` (140 BPM, 54.86 s) |
+| Light-sync maps | each song's WAV, via `audio\tool pulse` | `assets/music/<id>.pulse.lua` |
 | Sound effects | `audio/sfx.lua` recipes + `audio/src/` | `assets/sfx/*.wav` (44.1 kHz mono) |
+
+Every song is a 32-cycle (32-bar) seamless loop, 44.1 kHz stereo.
 
 ## Aesthetic
 
@@ -16,45 +22,65 @@ The run descends from the sunlit shallows into the deep sea, so audio reads as h
 - soft attacks
 - short, dark reverb tails
 
-The music has a `depth` setting (0 shallows, 1 twilight, 2 abyss) that darkens its filters and deepens its reverb, so the same song can be rendered for each sector.
+Shallows has a `depth` setting (0 shallows, 1 twilight, 2 abyss) that darkens its filters and deepens its reverb, so the same song can be rendered for each sector.
+
+## Combat songs (2026-11-29)
+
+The user asked for several fast-paced, vaguely futuristic combat themes to compare, picked in the settings. The aesthetic is bioluminescent rainbow light and a futuristic ocean. An 8-bit theme came first, but the user found it too harsh ("it sounds better in the mellower Strudel sound"), so every option uses Shallows' palette:
+- TR-909 drums;
+- filtered saw basses and pads;
+- triangle bells and arpeggios through echo;
+- warm low-passed leads with vibrato;
+- Shallows' bubble blips and sonar pings.
+
+| Song | Style | Shape (32 bars) |
+|---|---|---|
+| Feeding Frenzy | Triumphant synth anthem, D minor | fanfare intro 4, verse 8, chorus 8 (resolves to D major), half-time bridge 4 (bass climbing G-A-Bb-B), chorus a whole step up 8 |
+| Neon Abyss | Darksynth, E minor | kick-and-bass intro 4, gated stabs and arpeggio 8, the lead 8, beatless "deep" 4, everything with the lead an octave up 8 |
+| Lumen Drift | Liquid drum & bass, D minor / F major | beatless glow 4, breakbeat drop 8, the floating lead 8, still 4, drop with shimmer 8 |
+| Tidal Rave | Euphoric trance, A minor | kick and offbeat bass 4, pumping chords build 8, breakdown 4, drop 8, peak with a doubled lead 8 |
+| Shallows | The original dreamy techno, B minor | groove 8, full 8, hook 8, bridge 8 |
+
+- **Feeding Frenzy keeps the 8-bit theme's composition.** `frenzy.strudel.js` was generated from its note data (the harmony lines and the transposed chorus come out exact). The file is the source of truth; edit it directly.
+- **In-game loudness is matched:** each song's gain in `sound.lua` brings its loudness (RMS above 100 Hz) to Shallows' −18.5 dBFS:
+  - Frenzy −18.9 dBFS, gain 1.05;
+  - Neon −19.6, gain 1.14;
+  - Lumen −20.6, gain 1.27;
+  - Tidal −19.9, gain 1.17.
+- **Loop checks:** no clipping, peaks −1.6 to −3.5 dBFS, and every seam jump smaller than a typical sample step.
+
+### Light sync
+
+The enemies' and bosses' bioluminescence follows whatever song is playing (the user's idea, 2026-11-29).
+
+- **The map:** `audio\tool pulse <id>` analyses a loop into `<id>.pulse.lua`. It holds 60 frames a second, with a base-36 digit per frame for each channel:
+  - **beat:** kick onsets below 150 Hz, a flash fading in 0.12 s;
+  - **glow:** the music's body, 300-3000 Hz loudness, smoothed;
+  - **spark:** hat onsets above 5 kHz, fading in 0.06 s.
+- **Playback:** `Sound.pulse()` reads the map at the playing song's position.
+- **In `main.lua`:**
+  - `fx.updateLight` turns the pulse into halo and glow strengths;
+  - each kick steps the hue one seventh round the rainbow, washing across the screen by position;
+  - `fx.drawAura` adds a beat-swelling bloom behind each glowing fish and each boss.
+- **Reduced motion:** a gentle glow and one hue.
+- **Verified:** in the harness, beat flashes land on the kicks (4 in 3 s of the intro's half-time kick at 140 BPM). A frame drawn on a kick is visibly brighter than the same frame between kicks.
 
 ## Rebuilding
 
-From the repo root:
+From the repo root (each song: export 64 cycles from Strudel as below, then cut and map it):
 
 ```
 runtime\love-11.5-win64\lovec.exe audio\tool sfx
-runtime\love-11.5-win64\lovec.exe audio\tool music audio\renders\shallows-x2.wav
-runtime\love-11.5-win64\lovec.exe audio\tool chip frenzy
+runtime\love-11.5-win64\lovec.exe audio\tool music audio\renders\shallows-x2.wav shallows 126
+runtime\love-11.5-win64\lovec.exe audio\tool music audio\renders\frenzy-x2.wav frenzy 140
+runtime\love-11.5-win64\lovec.exe audio\tool pulse frenzy
 ```
 
-### The fight theme
+The `music` command keeps cycles 32-64 at the given tempo. A render can end a sample or two early (Strudel rounds its length), which the cutter allows.
 
-"Feeding Frenzy" answers the user's request (2026-11-29): a bangin 8-bit theme with high intensity and triumphant, soaring vibes. It plays in combat and is muffled while the upgrades are picked. No samples and no browser step are involved, and a render is byte-identical every time.
-
-- **Voices** (NES-flavoured):
-  - band-limited pulse waves (PolyBLEP) with a duty, for the leads, harmony and arpeggio;
-  - a 32-step triangle for the bass;
-  - LFSR noise for the snare, hats, crash and riser;
-  - a pitch-swept triangle-and-sine kick.
-- **Song:** D minor, 150 BPM, 32 bars, one chord per bar.
-  - A fanfare intro.
-  - A driving verse, with a riser and snare roll into the chorus.
-  - A four-on-the-floor chorus: a soaring detuned lead, a harmony under it, and a resolve to D major.
-  - A half-time bridge, its bass climbing G-A-Bb-B.
-  - The chorus a whole step up (E), the arpeggio an octave higher.
-- **Mix:** a ping-pong echo on the leads. The music bus ducks under every kick (the sidechain pump), then a soft clip and a gentle top cut, normalised to a −1 dBFS peak.
-- **Seamless loop:** the song renders twice and the tool keeps the second pass, so the loop's opening already carries the first pass's ringing notes and echo.
-- **Mix checks:** `chip frenzy <stem>` renders one stem alone to `audio/renders/`.
-  - Stem RMS (dBFS): lead −12.5, drums −13.2, bass −14.7, harmony −20.7, arpeggio −21.0.
-  - Bar loudness rises about 1.5 dB from verse to chorus and dips in the bridge.
-  - Held lead notes are 99.5% harmonic: no audible aliasing.
-  - No clipping, and no DC offset.
-- **Test:** `tests/test_assets.lua` checks that the WAV is exactly its bars at its tempo.
-
-`tests/test_assets.lua` checks two things:
-- every effect the game plays has a recipe, a source file and a built WAV
-- the music file exists
+`tests/test_assets.lua` checks:
+- every effect the game plays has a recipe, a source file and a built WAV;
+- every combat song has its `.strudel.js`, a WAV of exactly 32 cycles at the tempo in its `setcps`, and a pulse map as long as the loop.
 
 ### Exporting the music from Strudel
 
@@ -103,8 +129,8 @@ Each effect's final peak (`level` in `audio/sfx.lua`) is the game's mix:
 | mothership | −15 | Deep rumble, looped while one crosses (recipe `loop`, seam crossfaded). |
 
 In game (`sound.lua`):
-- **Which song:** the title plays "Shallows"; every other mode plays "Feeding Frenzy", and they crossfade. Each run starts the fight theme from its top.
-- **Volume:** the fight theme is mastered about 6 dB hotter than Shallows (RMS above 100 Hz −12.8 against −18.5 dBFS), so it plays at 0.7 of each mode's volume (0.55 in combat). That is about 2.5 dB above where Shallows sat, still under the effects.
+- **Which song:** the title plays "Shallows"; every other mode plays the combat song chosen in the settings (COMBAT MUSIC), and they crossfade. Each run starts its song from the top. Changing the option previews the song, unmuffled, while the panel is open.
+- **Volume:** 0.55 in combat, times each song's loudness-matching gain (above).
 - **Muffled modes:** on the title, pause, draft (the upgrade picks) and game-over screens, the music is quieter and low-passed.
 - **Rescue window:** its pitch drops to 0.78, like a slowing tape.
 

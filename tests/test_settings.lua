@@ -27,4 +27,21 @@ return {
         t.eq(Settings.stepScale(1.5, 1), 1, "wraps to the smallest")
         t.eq(Settings.stepScale(1, -1), 1.5, "and backwards to the largest")
     end,
+
+    -- The combat song (the user compares several, 2026-11-29).
+    ["the combat song is saved, cycles through every song, and falls back"] = function(t)
+        t.eq(Settings.defaults().music, Settings.MUSIC[1].id, "the first song by default")
+        local back = Settings.parse(Settings.serialize({ hudScale = 1, music = "lumen" }))
+        t.eq(back.music, "lumen", "survives a save and load")
+        t.eq(Settings.parse("music = nosuchsong\n").music, Settings.MUSIC[1].id, "an unknown song is ignored")
+        local seen, id = {}, Settings.MUSIC[1].id
+        for _ = 1, #Settings.MUSIC do
+            seen[id] = true
+            id = Settings.stepMusic(id, 1)
+        end
+        t.eq(id, Settings.MUSIC[1].id, "wraps round")
+        for _, m in ipairs(Settings.MUSIC) do t.ok(seen[m.id], "visits " .. m.id) end
+        t.eq(Settings.stepMusic(Settings.MUSIC[1].id, -1), Settings.MUSIC[#Settings.MUSIC].id, "and backwards")
+        t.ok(#Settings.musicName("neon") > 0 and #Settings.musicStyle("neon") > 0, "each has a name and a style")
+    end,
 }

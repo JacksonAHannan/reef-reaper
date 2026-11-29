@@ -19,14 +19,18 @@ local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.
     pickup = 0.08, dive = 0.06, warp = 0.05 }
 -- The mothership's rumble loops while one is crossing (see Sound.update).
 local HUM_PATH = "assets/sfx/mothership.wav"
--- Two songs: the calm "Shallows" on the title, and the fight theme "Feeding
--- Frenzy" (audio/music/frenzy.chip.lua) everywhere else, crossfading. The
--- fight theme is mastered about 6 dB hotter, so it plays at 0.7 of the mix
--- (a little above where Shallows sat, under the effects).
+-- Songs (assets/music/<id>.wav, made from audio/music/<id>.strudel.js). The
+-- title plays "Shallows"; combat plays the song chosen in the settings
+-- (Settings.MUSIC), crossfading. Each gain brings its loudness (RMS above
+-- 100 Hz) to Shallows' -18.5 dBFS, so comparing them is fair.
 local TRACKS = {
-    title = { path = "assets/music/shallows.wav", gain = 1.0 },
-    fight = { path = "assets/music/frenzy.wav", gain = 0.7 },
+    shallows = 1.0,     -- -18.5 dBFS
+    frenzy   = 1.05,    -- -18.9
+    neon     = 1.14,    -- -19.6
+    lumen    = 1.27,    -- -20.6
+    tidal    = 1.17,    -- -19.9
 }
+local TITLE_SONG = "shallows"
 -- How the music sits in each game mode. Muffled = low-pass, as if heard from
 -- further away; the rescue window also drops the pitch like a slowing tape.
 local MUSIC_MIX = {
@@ -38,14 +42,18 @@ local MUSIC_MIX = {
     gameover  = { vol = 0.22, pitch = 1.0,  muffled = true },
     draft     = { vol = 0.40, pitch = 1.0,  muffled = true },
     victory   = { vol = 0.50, pitch = 1.0,  muffled = false },
+    -- The settings panel previews the combat song chosen there.
+    preview   = { vol = 0.55, pitch = 1.0,  muffled = false },
 }
 local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
 local pools          -- [name] = { voices = {Source...}, nextVoice }, or nil
 local hum            -- the looping rumble, or nil
-local music          -- { title = track, fight = track }; a track is
-                     -- { src, gain, vol, muffled }, its src nil when unavailable
+local music          -- [id] = { src, gain, vol, muffled, pulse }; src nil when
+                     -- unavailable, pulse its light-sync map (or nil)
 local musicPitch = 1
+local combatSong = "frenzy"   -- the settings' choice (Sound.setCombatSong)
+local activeSong             -- the id playing now
 
 -- Synthesised fallbacks ------------------------------------------------------
 local noiseSeed = 98765
@@ -177,24 +185,29 @@ end
 
 local function loadMusic()
     local out = {}
-    for name, def in pairs(TRACKS) do
+    for id, gain in pairs(TRACKS) do
+        local path = "assets/music/" .. id .. ".wav"
         local src
-        if love.audio and love.filesystem.getInfo(def.path) then
-            local ok, s = pcall(love.audio.newSource, def.path, "stream")
+        if love.audio and love.filesystem.getInfo(path) then
+            local ok, s = pcall(love.audio.newSource, path, "stream")
             if ok then
                 s:setLooping(true)
                 s:setVolume(0)
                 src = s
             end
         end
-        out[name] = { src = src, gain = def.gain, vol = 0, muffled = nil }
+        -- The light-sync map (audio/tool pulse): see Sound.pulse.
+        local pulse
+        local okMap, map = pcall(function() return love.filesystem.load("assets/music/" .. id .. ".pulse.lua")() end)
+        if okMap and type(map) == "table" and map.rate then pulse = map end
+        out[id] = { src = src, gain = gain, vol = 0, muffled = nil, pulse = pulse }
     end
     return out
 end
 
 -- The song a mode plays.
-local function trackFor(mode)
-    return (mode == nil or mode == "title") and "title" or "fight"
+local function songFor(mode)
+    return (mode == nil or mode == "title") and TITLE_SONG or combatSong
 end
 
 -- API --------------------------------------------------------------------------
@@ -220,10 +233,33 @@ function Sound.stopHum()
     if hum then hum:stop() end
 end
 
--- Every run starts the fight theme fresh.
+-- Every run starts its combat song fresh.
 function Sound.restartMusic()
-    local fight = music and music.fight.src
-    if fight then fight:seek(0) end
+    local tr = music and music[combatSong]
+    if tr and tr.src then tr.src:seek(0) end
+end
+
+-- The combat song (a Settings.MUSIC id); an unknown id is ignored.
+function Sound.setCombatSong(id)
+    if TRACKS[id] then combatSong = id end
+end
+
+-- The music's pulse right now, for the lights (each 0..1): beat (kicks, a
+-- flash fading in 0.12 s), glow (the music's body, slow) and spark (hats).
+-- From the playing song's map at its playback position; quiet without one.
+local function digit(str, i)
+    local b = str:byte(i) or 48
+    return ((b >= 97) and (b - 87) or (b - 48)) / 35
+end
+function Sound.pulse()
+    local tr = music and activeSong and music[activeSong]
+    local map = tr and tr.pulse
+    if not (map and tr.src and tr.src:isPlaying()) then return 0, 0.5, 0 end
+    local okT, t = pcall(tr.src.tell, tr.src, "seconds")
+    if not okT then return 0, 0.5, 0 end
+    local n = #map.beat
+    local i = math.floor(t * map.rate) % n + 1
+    return digit(map.beat, i), digit(map.glow, i), digit(map.spark, i)
 end
 
 -- Per frame: the hum plays only while a mothership crosses during live play;
@@ -239,7 +275,8 @@ function Sound.update(dt, mode)
     end
     if music then
         local mix = MUSIC_MIX[mode or "title"] or MUSIC_MIX.playing
-        local active = trackFor(mode)
+        local active = songFor(mode)
+        activeSong = active
         musicPitch = musicPitch + (mix.pitch - musicPitch) * math.min(1, dt * 10)
         for name, tr in pairs(music) do
             local src = tr.src

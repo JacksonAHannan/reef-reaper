@@ -659,19 +659,24 @@ The user's notes: the dash and Jaw creatures struggle against bosses; the Jaw on
 - **Tests:** 8 new boss cases (270 pass). The stale-timer case fails with the fix removed. A strict-globals render checked the break-up (Bloom, Shellwarden) and the shots at waves 2 and 10.
 - **Unverified:** the `bossdeath` sound needs the user's listening pass. Its envelope was checked (4.6 s, peak -2 dBFS).
 
-## Fight theme "Feeding Frenzy" (2026-11-29, user request)
+## Combat songs and music-synced light (2026-11-29, user requests)
 
-The user asked for "a bangin 8-bit theme with high intensity and triumphant soaring vibes" in combat, muffled while upgrades are picked, and to keep iterating until it is "fucking awesome".
+- **The 8-bit theme is gone.** The user: "I kind of hate it. The 8-bit is too harsh. It sounds better in the mellower Strudel sound." The chip renderer and its song were removed; they are in git history at 475467a.
+- **Several combat themes to compare** (the user: "several different possible fast-paced vaguely futuristic sounding combat themes... bioluminescent rainbow lights and futuristic ocean"). All are in Strudel, in Shallows' palette:
+  - Feeding Frenzy: the 8-bit theme's composition re-voiced, a triumphant synth anthem at 140 BPM;
+  - Neon Abyss: darksynth, 138 BPM;
+  - Lumen Drift: liquid drum & bass, 172 BPM;
+  - Tidal Rave: euphoric trance, 140 BPM;
+  - Shallows, the original.
 
-- **Renderer:** a chiptune renderer in the audio tool (`audio/tool/chip.lua`, command `chip`). It has PolyBLEP pulses, a 32-step triangle, LFSR noise drums and a swept kick, two buses with a kick sidechain, a ping-pong echo, a soft clip, and a seamless two-pass loop. Renders are byte-identical; drum lanes draw noise in a fixed order.
-- **Song:** `audio/music/frenzy.chip.lua`, D minor, 150 BPM, 32 bars (51.2 s): intro fanfare, verse, chorus (resolves to D major), half-time bridge (G-A-Bb-B), and the chorus up a step. Details are in `audio/AUDIO.md`.
-- **In game:** the title keeps "Shallows". Every other mode plays the fight theme, crossfading, at 0.7 of the mode's volume. The draft, pause and game-over screens muffle it; this was already wired per mode.
-- **Iteration (by measurement; the agent cannot listen):**
-  - Draft 1 was flat: every bar at -10 dBFS, the bass louder than the lead, the arpeggio at -31 dB, nearly mono.
-  - Draft 2 added the arrangement arc, the sidechain pump, the modulation and a rebalance.
-  - Draft 3 lifted the final chorus and the arpeggio.
-  - Final stems (dBFS): lead -12.5, drums -13.2, bass -14.7, harmony -20.7, arpeggio -21.0. Held notes are 99.5% harmonic. No clipping, no DC offset, and the seam is smooth.
-- **Next:** the user's listening pass. The knobs are named in the song file: tempo, the instruments' vol, duty and echo, `drumVol`, `duck`, `drive`.
+  Details, loudness matching and checks are in `audio/AUDIO.md`. They were exported from strudel.cc with playwright-cli as before; a Strudel gotcha is that double-quoted strings are patterns, so build patterns with literals only.
+- **Settings:** COMBAT MUSIC (`settings.music`, saved) cycles the songs. Changing it plays the song unmuffled while the panel is open, from its top. The title keeps Shallows; combat plays the choice; the draft, pause and game-over screens muffle it.
+- **Music-synced bioluminescence** (the user's idea):
+  - Each song has a pulse map (`audio\tool pulse`): kick flashes, body loudness and hat glints at 60 fps.
+  - The enemies' and bosses' halos and glow follow whatever song plays: kicks flare them, and each kick steps their colour round the rainbow across the school.
+  - A beat aura blooms behind each glowing fish and each boss.
+  - Reduced motion softens it to a gentle glow.
+- **Next:** the user's listening pass to pick a song. Then a stylized start screen (PLAY, OPTIONS, COLLECTION, QUIT) and a pause screen with settings (user request, 2026-11-29).
 
 ## Title swimmer (2026-11-28, user request)
 

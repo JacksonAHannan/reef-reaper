@@ -7,14 +7,46 @@
 --   reducedMotion  no screen shake or flashes, no camera glide, still menus
 --                  and steady (not pulsing) highlights.
 --   fullscreen     desktop fullscreen; the whole game scales with the window.
+--   music          the combat song, an id from MUSIC (the user compares them,
+--                  2026-11-29); the title always plays Shallows.
 
 local Settings = {}
 
 Settings.FILE = "settings.txt"
 Settings.HUD_SCALES = { 1, 1.25, 1.5 }
 
+-- The combat songs (assets/music/<id>.wav), in the order the option cycles.
+Settings.MUSIC = {
+    { id = "frenzy",   name = "FEEDING FRENZY", style = "Triumphant synth anthem, 140 BPM" },
+    { id = "neon",     name = "NEON ABYSS",     style = "Darksynth drive, 138 BPM" },
+    { id = "lumen",    name = "LUMEN DRIFT",    style = "Liquid drum & bass, 172 BPM" },
+    { id = "tidal",    name = "TIDAL RAVE",     style = "Euphoric trance, 140 BPM" },
+    { id = "shallows", name = "SHALLOWS",       style = "The original dreamy techno, 126 BPM" },
+}
+
+local function musicIndex(id)
+    for i, m in ipairs(Settings.MUSIC) do
+        if m.id == id then return i end
+    end
+    return nil
+end
+
+function Settings.musicName(id)
+    return Settings.MUSIC[musicIndex(id) or 1].name
+end
+
+function Settings.musicStyle(id)
+    return Settings.MUSIC[musicIndex(id) or 1].style
+end
+
+-- The song dir steps away in MUSIC (1 = next), wrapping round.
+function Settings.stepMusic(id, dir)
+    local list = Settings.MUSIC
+    return list[((musicIndex(id) or 1) - 1 + dir) % #list + 1].id
+end
+
 function Settings.defaults()
-    return { hudScale = 1, reducedMotion = false, fullscreen = false }
+    return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id }
 end
 
 local function validScale(n)
@@ -38,14 +70,17 @@ function Settings.parse(text)
             elseif v == "false" then
                 s[k] = false
             end
+        elseif k == "music" and musicIndex(v) then
+            s.music = v
         end
     end
     return s
 end
 
 function Settings.serialize(s)
-    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\n",
-        s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true))
+    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\n",
+        s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
+        musicIndex(s.music) and s.music or Settings.MUSIC[1].id)
 end
 
 -- The HUD scale dir steps away (1 = larger, -1 = smaller), wrapping round.

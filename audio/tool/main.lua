@@ -1,12 +1,12 @@
 -- Reef Reaper audio build tool (runs on the bundled LOVE, no other deps).
 --
 --   lovec.exe audio\tool sfx                 build assets/sfx/*.wav from audio/sfx.lua
---   lovec.exe audio\tool music <render.wav>  cut assets/music/shallows.wav from a
---                                            64-cycle Strudel export (see audio/AUDIO.md)
---   lovec.exe audio\tool chip <song> [stem]  render audio/music/<song>.chip.lua (chip.lua)
---                                            to assets/music/<song>.wav; with a stem
---                                            (lead harm arp bass drums), that stem
---                                            alone to audio/renders/ for mix checks
+--   lovec.exe audio\tool music <render.wav> [name] [bpm]
+--                                            cut assets/music/<name>.wav (default
+--                                            shallows at 126 BPM) from a 64-cycle
+--                                            Strudel export (see audio/AUDIO.md)
+--   lovec.exe audio\tool pulse <name>        the light-sync map of a music loop:
+--                                            assets/music/<name>.pulse.lua
 --   lovec.exe audio\tool decode <in> <out>   decode any OGG/WAV/MP3 to 16-bit WAV
 --
 -- Exit code 0 on success, 1 on any error.
@@ -329,13 +329,15 @@ end
 -- Music loop: keep cycles [loopFrom, loopTo) of the render and crossfade the
 -- last `xfade` seconds with the audio just before loopFrom, so the end flows
 -- into the start exactly as it did in the render.
-local function cmdMusic(root, renderPath, outName)
-    local cps = 126 / 60 / 4
+local function cmdMusic(root, renderPath, outName, bpm)
+    local cps = (tonumber(bpm) or 126) / 60 / 4
     local loopFrom, loopTo, xfade = 32, 64, 0.06
     local sd = decode(renderPath)
     local rate, ch = sd:getSampleRate(), sd:getChannelCount()
     local a = math.floor(loopFrom / cps * rate + 0.5)
     local b = math.floor(loopTo / cps * rate + 0.5)
+    -- Strudel rounds its render length, so it can end a sample or two early.
+    if b > sd:getSampleCount() and b - sd:getSampleCount() <= 64 then b = sd:getSampleCount() end
     assert(b <= sd:getSampleCount(), "render is shorter than " .. loopTo .. " cycles")
     local len, xf = b - a, math.floor(xfade * rate)
     local out = love.sound.newSoundData(len, rate, 16, ch)
@@ -355,29 +357,85 @@ local function cmdMusic(root, renderPath, outName)
     print(string.format("music  %s  %.2fs  %d Hz  %d ch", path, len / rate, rate, ch))
 end
 
--- A chiptune song (audio/music/<name>.chip.lua) rendered by chip.lua to a
--- seamless stereo loop: assets/music/<name>.wav. With a stem name, that stem
--- alone goes to audio/renders/<name>-<stem>.wav (git-ignored) for mix checks.
-local function cmdChip(root, name, stem)
-    local Chip = require("chip")
-    local song = assert(loadfile(root .. "/audio/music/" .. name .. ".chip.lua"))()
-    local t0 = love.timer.getTime()
-    local L, R, loopLen = Chip.render(song, stem)
-    local n = #L
-    local pk = 0
-    for i = 1, n do pk = math.max(pk, math.abs(L[i]), math.abs(R[i])) end
-    local gain = stem and 1 or (db(-1) / math.max(pk, 1e-9))         -- the song peaks at -1 dBFS
-    local sd = love.sound.newSoundData(n, RATE, 16, 2)
-    for i = 1, n do
-        local l, r = L[i] * gain, R[i] * gain
-        sd:setSample(i - 1, 1, math.max(-1, math.min(1, l)))
-        sd:setSample(i - 1, 2, math.max(-1, math.min(1, r)))
+-- The light-sync map of a music loop: assets/music/<name>.wav ->
+-- <name>.pulse.lua, which the game's lights follow (the user's idea,
+-- 2026-11-29: the enemies' bioluminescence in sync with whatever track plays).
+-- PULSE_RATE frames a second; per frame, one base-36 digit (0..35) for each of
+--   beat   kicks: low-band (< 150 Hz) onsets, a flash fading in 0.12 s
+--   glow   the music's body (300-3000 Hz loudness), smoothed: sections breathe
+--   spark  hats and sparkle: high-band (> 5 kHz) onsets, fading in 0.06 s
+-- The loop wraps, so onsets and fades carry across its seam.
+local PULSE_RATE = 60
+local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+local function cmdPulse(root, name)
+    local mono = toMono(decode(root .. "/assets/music/" .. name .. ".wav"))
+    local hop = math.floor(RATE / PULSE_RATE + 0.5)
+    local frames = math.floor(#mono / hop)
+    -- Per-frame RMS of the samples through the given filters.
+    local function band(filters)
+        local s = {}
+        for i = 1, #mono do s[i] = mono[i] end
+        for _, f in ipairs(filters) do biquad(s, f[1], f[2], 0.707) end
+        local e = {}
+        for f = 1, frames do
+            local sum = 0
+            for i = (f - 1) * hop + 1, f * hop do sum = sum + s[i] * s[i] end
+            e[f] = math.sqrt(sum / hop)
+        end
+        return e
     end
-    local out = stem and (root .. "/audio/renders/" .. name .. "-" .. stem .. ".wav")
-        or (root .. "/assets/music/" .. name .. ".wav")
-    writeSoundData(out, sd)
-    print(("chip  %s%s  %.2fs  peak before gain %.3f  rendered in %.1fs -> %s"):format(name,
-        stem and (" [" .. stem .. "]") or "", loopLen / RATE, pk, love.timer.getTime() - t0, out))
+    -- The value a share q of the way up the sorted values.
+    local function pct(list, q)
+        local c = {}
+        for i, v in ipairs(list) do c[i] = v end
+        table.sort(c)
+        return math.max(c[math.max(1, math.floor(#c * q))], 1e-9)
+    end
+    -- Onsets (rises in energy, wrapping round), normalised, held as fading flashes.
+    local function flashes(e, tau)
+        local flux = {}
+        for f = 1, frames do flux[f] = math.max(0, e[f] - e[(f - 2) % frames + 1]) end
+        local top = pct(flux, 0.98)
+        local decay = math.exp(-1 / (PULSE_RATE * tau))
+        local out, env = {}, 0
+        for pass = 1, 2 do                                  -- twice round: the seam is warm
+            for f = 1, frames do
+                env = math.max(math.min(1, flux[f] / top), env * decay)
+                if pass == 2 then out[f] = env end
+            end
+        end
+        return out
+    end
+    local function smooth(e, tau)
+        local top = pct(e, 0.95)
+        local k = 1 - math.exp(-1 / (PULSE_RATE * tau))
+        local out, y = {}, 0
+        for pass = 1, 2 do
+            for f = 1, frames do
+                y = y + k * (math.min(1, e[f] / top) - y)
+                if pass == 2 then out[f] = y end
+            end
+        end
+        return out
+    end
+    local function digits(list)
+        local t = {}
+        for f = 1, frames do
+            local d = math.floor(math.max(0, math.min(1, list[f])) * 35 + 0.5)
+            t[f] = DIGITS:sub(d + 1, d + 1)
+        end
+        return table.concat(t)
+    end
+    local beat = flashes(band({ { "lowpass", 150 } }), 0.12)
+    local glow = smooth(band({ { "highpass", 300 }, { "lowpass", 3000 } }), 0.15)
+    local spark = flashes(band({ { "highpass", 5000 } }), 0.06)
+    local out = root .. "/assets/music/" .. name .. ".pulse.lua"
+    writeFile(out, ("-- Generated by: lovec.exe audio\\tool pulse %s (do not edit).\n"
+        .. "-- %d frames a second; one base-36 digit (0..35) per frame per channel.\n"
+        .. "return { rate = %d,\n  beat = %q,\n  glow = %q,\n  spark = %q }\n"):format(
+        name, PULSE_RATE, PULSE_RATE, digits(beat), digits(glow), digits(spark)))
+    print(("pulse  %s  %d frames (%.2fs) -> %s"):format(name, frames, frames / PULSE_RATE, out))
 end
 
 local function cmdDecode(inPath, outPath)
@@ -398,13 +456,13 @@ function love.load(args)
         if cmd == "sfx" then
             cmdSfx(repoRoot())
         elseif cmd == "music" then
-            cmdMusic(repoRoot(), assert(args[2], "music needs the render path"), args[3])
-        elseif cmd == "chip" then
-            cmdChip(repoRoot(), assert(args[2], "chip needs a song name"), args[3])
+            cmdMusic(repoRoot(), assert(args[2], "music needs the render path"), args[3], args[4])
+        elseif cmd == "pulse" then
+            cmdPulse(repoRoot(), assert(args[2], "pulse needs a song name"))
         elseif cmd == "decode" then
             cmdDecode(assert(args[2]), assert(args[3]))
         else
-            error("usage: lovec.exe audio\\tool sfx | music <render.wav> | chip <song> [stem] | decode <in> <out>", 0)
+            error("usage: lovec.exe audio\\tool sfx | music <render.wav> [name] [bpm] | pulse <name> | decode <in> <out>", 0)
         end
     end)
     if not ok then print("ERROR: " .. tostring(err)) end

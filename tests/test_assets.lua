@@ -196,34 +196,43 @@ return {
         end
     end,
 
-    ["the music loops exist (the title's and the fight theme)"] = function(t)
-        for _, name in ipairs({ "shallows", "frenzy" }) do
-            local f = io.open(repoRoot() .. "/assets/music/" .. name .. ".wav", "rb")
-            t.ok(f, "missing assets/music/" .. name .. ".wav")
-            if f then f:close() end
+    -- Every combat song (Settings.MUSIC): its Strudel source, a loop of
+    -- exactly 32 cycles at that source's tempo (16-bit stereo, 44.1 kHz), and
+    -- a light-sync map as long as the loop (audio/tool pulse).
+    ["every combat song has its source, a 32-cycle loop and a pulse map"] = function(t)
+        local Settings = require("settings")
+        local root = repoRoot()
+        for _, m in ipairs(Settings.MUSIC) do
+            local src = io.open(root .. "/audio/music/" .. m.id .. ".strudel.js", "rb")
+            t.ok(src, m.id .. ": missing its .strudel.js")
+            local code = src and src:read("*a") or ""
+            if src then src:close() end
+            local bpm = tonumber(code:match("setcps%(%s*(%d+)%s*/%s*60%s*/%s*4%s*%)"))
+            t.ok(bpm, m.id .. ": setcps(<bpm> / 60 / 4) in its source")
+            local f = io.open(root .. "/assets/music/" .. m.id .. ".wav", "rb")
+            t.ok(f, m.id .. ": missing its .wav")
+            if f and bpm then
+                local head = f:read(44)
+                f:close()
+                local function u(i, n)
+                    local v = 0
+                    for k = n, 1, -1 do v = v * 256 + head:byte(i + k - 1) end
+                    return v
+                end
+                t.eq(u(23, 2), 2, m.id .. ": stereo")
+                t.eq(u(25, 4), 44100, m.id .. ": 44.1 kHz")
+                t.eq(u(35, 2), 16, m.id .. ": 16-bit")
+                local frames = u(41, 4) / 4
+                t.near(frames, 32 * 4 * 60 / bpm * 44100, 64, m.id .. ": 32 cycles at its tempo")
+                local map = assert(loadfile(root .. "/assets/music/" .. m.id .. ".pulse.lua"))()
+                for _, ch in ipairs({ "beat", "glow", "spark" }) do
+                    t.near(#map[ch], frames / 44100 * map.rate, 1, m.id .. ": " .. ch .. " spans the loop")
+                    t.ok(not map[ch]:find("[^0-9a-z]"), m.id .. ": " .. ch .. " is base-36 digits")
+                end
+            elseif f then
+                f:close()
+            end
         end
-    end,
-
-    -- The fight theme is rendered from its song file (audio/tool chip):
-    -- a seamless stereo loop of exactly its bars at its tempo.
-    ["the fight theme is a whole number of bars, stereo, 44.1 kHz"] = function(t)
-        local f = io.open(repoRoot() .. "/assets/music/frenzy.wav", "rb")
-        t.ok(f, "missing frenzy.wav")
-        if not f then return end
-        local head = f:read(44)
-        f:close()
-        local function u(i, n)
-            local v = 0
-            for k = n, 1, -1 do v = v * 256 + head:byte(i + k - 1) end
-            return v
-        end
-        t.eq(u(23, 2), 2, "stereo")
-        t.eq(u(25, 4), 44100, "44.1 kHz")
-        t.eq(u(35, 2), 16, "16-bit")
-        local frames = u(41, 4) / 4
-        local song = assert(loadfile(repoRoot() .. "/audio/music/frenzy.chip.lua"))()
-        local expect = #song.bars * 16 * 60 / song.bpm / 4 * 44100
-        t.near(frames, expect, 1, "frames = bars at the tempo")
     end,
 
     ["every sheet image exists"] = function(t)

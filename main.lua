@@ -866,6 +866,7 @@ function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
     settings = Settings.parse(ok and text or nil)
     if settings.fullscreen then ui.applyFullscreen() end
+    Sound.setCombatSong(settings.music)
 end
 
 function ui.saveSettings()
@@ -1317,6 +1318,12 @@ function fx.drawBoss(state, ox, oy, alpha)
     if not (b and sprites and sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil
+    if not shadow then
+        -- Its beat aura, behind it (music-synced light).
+        love.graphics.setBlendMode(ui.splitBlend())
+        fx.drawAura(b.cx, b.cy, b.def.frameW * b.S * 0.7)
+        love.graphics.setBlendMode("alpha")
+    end
     love.graphics.push()
     love.graphics.translate(b.cx + (ox or 0), b.cy + (oy or 0))
     love.graphics.scale(b.k, b.k)
@@ -1348,9 +1355,11 @@ function fx.drawBoss(state, ox, oy, alpha)
                 if glow then
                     local flip = b.parts[id].flip
                     if pass == 1 then
-                        sprites:drawHalo(name, glow, poseFrame[slot], 0, 0, flip, 0.5)
+                        sprites.tint = fx.lightTint(b.cx)
+                        sprites:drawHalo(name, glow, poseFrame[slot], 0, 0, flip, fx.light.halo)
+                        sprites.tint = nil
                     else
-                        sprites:draw(name, glow, poseFrame[slot], 0, 0, flip, 0.95)
+                        sprites:draw(name, glow, poseFrame[slot], 0, 0, flip, fx.light.glow)
                     end
                 end
             end
@@ -2026,11 +2035,58 @@ function fx.drawEnemyGlow(a, t, part)
     if not name or warp then return end
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
+    local L = fx.light
     if part == "halo" then
-        sprites:drawHalo(name, glow, frame, cx, cy, flip, 0.5, rot)
+        sprites.tint = fx.lightTint(cx)
+        sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo, rot)
+        sprites.tint = nil
     else
-        sprites:draw(name, glow, frame, cx, cy, flip, 0.95, rot)
+        sprites:draw(name, glow, frame, cx, cy, flip, L.glow, rot)
     end
+end
+
+-- Music-synced light (the user's idea, 2026-11-29): the enemies' and the
+-- bosses' bioluminescence follows the playing song's pulse map
+-- (Sound.pulse), whichever song it is. Each kick flares their halos, the
+-- song's body sets how bright they breathe, hats glint in their glow, and
+-- each kick turns their colour one step round the rainbow, washing across
+-- the school by position. Reduced motion keeps a gentle glow and one hue.
+fx.light = { beat = 0, body = 0.5, spark = 0, hue = 0, halo = 0.5, glow = 0.95 }
+fx.lightTintBuf = { 1, 1, 1 }
+
+function fx.updateLight()
+    local beat, body, spark = Sound.pulse()
+    local L = fx.light
+    local calm = settings.reducedMotion
+    if beat > 0.6 and L.beat <= 0.6 and not calm then L.hue = (L.hue + 1 / 7) % 1 end
+    L.beat, L.body, L.spark = beat, body, spark
+    local k = calm and 0.25 or 1
+    L.halo = 0.3 + 0.12 * body + k * 0.55 * beat
+    L.glow = 0.7 + 0.15 * body + k * 0.3 * math.max(beat, 0.6 * spark)
+end
+
+-- The beat aura: a soft bloom of the current hue behind something glowing,
+-- swelling and brightening on each kick. Callers draw every aura in one pass
+-- (one texture, so the draws batch), in the canvas-safe blend.
+function fx.drawAura(x, y, size)
+    local L = fx.light
+    local tex = fx.glowTex()
+    local calm = settings.reducedMotion
+    local r, g, b = fx.rainbow(L.hue + x / 900)
+    local a = calm and (0.07 + 0.06 * L.beat) or (0.06 + 0.1 * L.body + 0.34 * L.beat)
+    local d = size * (calm and 1.4 or (1.3 + 0.45 * L.beat)) / 32
+    love.graphics.setColor(r, g, b, a)
+    love.graphics.draw(tex, x, y, 0, d, d, 16, 16)
+end
+
+-- The halo's colour for something at x: white, washed toward the current
+-- hue (shifted along the screen) as much as the kick is strong. Reused table.
+function fx.lightTint(x)
+    local L, c = fx.light, fx.lightTintBuf
+    local r, g, b = fx.rainbow(L.hue + x / 900)
+    local w = settings.reducedMotion and 0.15 or (0.2 + 0.6 * L.beat)
+    c[1], c[2], c[3] = 1 + (r - 1) * w, 1 + (g - 1) * w, 1 + (b - 1) * w
+    return c
 end
 
 -- Tentacles: Verlet chains (research/swim-animation.md 3) hung from the
@@ -2242,6 +2298,12 @@ local function drawAliens(state)
     end
     love.graphics.setBlendMode("add")
     fx.tentFlush()
+    -- Under the bodies, each glowing fish's beat aura (music-synced light).
+    love.graphics.setBlendMode(ui.splitBlend())
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.state ~= "queued" and a.state ~= "warping" then fx.drawAura(a.cx, a.cy, math.max(a.w, a.h)) end
+    end
     love.graphics.setBlendMode("alpha")
     for i = 1, #aliens do
         local a = aliens[i]
@@ -4038,18 +4100,29 @@ function ui.drawLogo(x, y)
 end
 
 -- Settings: a small panel over the title or pause screen.
-ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "BACK" }
+ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "COMBAT MUSIC", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
     "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
+    "",       -- the combat song's style (ui.settingHelp)
     "",
 }
+ui.SETTINGS_W, ui.SETTINGS_H = 640, 428
+
+-- The help line under the rows; the music row names the song's style and
+-- says it is playing (changing it previews the song, ui.musicPreview).
+function ui.settingHelp(i)
+    if i == 4 then
+        return Settings.musicStyle(settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
+    end
+    return ui.SETTINGS_HELP[i]
+end
 ui.PAD_SETTINGS = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
     a = "return", b = "escape", back = "escape", start = "escape" }
 
 function ui.openSettings()
-    ui.settingsOpen, ui.settingsFocus = true, 1
+    ui.settingsOpen, ui.settingsFocus, ui.musicPreview = true, 1, false
     ui.settingsT0 = now()
     Sound.play("pickup")
 end
@@ -4058,6 +4131,7 @@ function ui.settingValue(i)
     if i == 1 then return string.format("%d%%", math.floor(settings.hudScale * 100 + 0.5)) end
     if i == 2 then return settings.reducedMotion and "ON" or "OFF" end
     if i == 3 then return settings.fullscreen and "ON" or "OFF" end
+    if i == 4 then return Settings.musicName(settings.music) end
     return ""
 end
 
@@ -4069,8 +4143,14 @@ function ui.changeSetting(i, dir)
     elseif i == 3 then
         settings.fullscreen = not settings.fullscreen
         ui.applyFullscreen()
+    elseif i == 4 then
+        -- The next combat song, previewed (unmuffled) while the panel is open.
+        settings.music = Settings.stepMusic(settings.music, dir)
+        Sound.setCombatSong(settings.music)
+        Sound.restartMusic()
+        ui.musicPreview = true
     else
-        ui.settingsOpen = false
+        ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
         return
     end
@@ -4093,20 +4173,20 @@ function ui.settingsKey(key)
     elseif key == "return" or key == "kpenter" or key == "space" then
         ui.changeSetting(ui.settingsFocus, 1)
     elseif key == "escape" or key == "o" or key == "backspace" then
-        ui.settingsOpen = false
+        ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
     end
 end
 
 function ui.drawSettings()
     ui.backdrop("pause", 0.93)
-    local w, h = 640, 380
+    local w, h = ui.SETTINGS_W, ui.SETTINGS_H
     local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
     ui.layer("settings", x, y, w, h, ui.drawSettingsBody, x, y, nil, 0, ui.pop(ui.settingsT0), 0, 0.6)
 end
 
 function ui.drawSettingsBody(x, y)
-    local w, h = 640, 380
+    local w, h = ui.SETTINGS_W, ui.SETTINGS_H
     drawPanel(x, y, w, h)
     love.graphics.setFont(fonts.mid)
     ui.heading("SETTINGS", x, y + 34, w, AMBER, CORAL, 3)
@@ -4135,7 +4215,7 @@ function ui.drawSettingsBody(x, y)
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.75))
-    love.graphics.printf(ui.SETTINGS_HELP[ui.settingsFocus], x + 20, y + h - 96, w - 40, "center")
+    love.graphics.printf(ui.settingHelp(ui.settingsFocus), x + 20, y + h - 96, w - 40, "center")
     local p = prompts()
     local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
     love.graphics.setColor(tint(IVORY, 0.6))
@@ -4537,7 +4617,9 @@ function love.update(dt)
         end
         prevMode = game.mode
     end
-    Sound.update(dt, game and game.mode)
+    -- The settings panel previews a combat song just chosen there.
+    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode))
+    fx.updateLight()
     comboPop = math.max(0, comboPop - dt * 3)
 
     if game.mode == "paused" then
