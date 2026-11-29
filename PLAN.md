@@ -569,10 +569,13 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
     - Death Bloom: bursts of 5/6/8, 110-150 px.
     - Barbed Tongue: 2/3/4 damage in 90 px.
     - Detonating Roe: 3 damage in 65 px.
+- **Boss fixes** (150 runs each on the same seeds; raw runs in `bot/reports/p6boss-*.csv`):
+  - **Glass Medusa:** its poison never touched a boss (boss.lua had no venom), so a boss fight was only its 60%-damage globs. Now a stinging glob poisons a boss part, stacking up to 5 times (game.lua `BOSS.VENOM_STACKS`), and the part shows an acid wash and drips. Wins went from 9% to 28%, and first-boss deaths from 80 to 20.
+  - **Harpoon Eel:** it could hurt a boss only by touching it. Now every dash ends by throwing its harpoon on along the dash (game.lua `HARPOON`: 3x damage, through 2 more targets; sprite `harpoon_shot`). Against the same bot, wins went from 5% to 11%.
+  - **The bot played the Eel badly at bosses.** It hovered 110 px under the boss. Now it holds back 300 px and dashes in, as a person would with the harpoon. That bot change alone took the old Eel from 5% to 19% (first-boss deaths 66 to 8). With both changes the Eel wins 30% (second-boss deaths 52 to 31).
 - **Next, for the deeper checks with Threat:**
-  - The Glass Medusa's poison never touches a boss (boss.lua has no venom), so a boss fight is only its 60%-damage globs: 82 of 150 runs died at the first boss.
-  - The Harpoon Eel dies at the first two bosses (65 and 47 of 150).
-  - Both need a look like the Anglerfish's.
+  - The Spitfin (19%) and Deepshell (14%) are now the weakest at Threat 0.
+  - Keystones are not yet in any measured batch.
 
 ### After launch
 - [ ] Endless mode

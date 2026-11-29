@@ -508,6 +508,8 @@ local function handleEvent(e)
         Sound.play("bombready", 1.5)
     elseif kind == "lurecast" then
         Sound.play("dash", 1.45)                          -- the Anglerfish flicks a lure out
+    elseif kind == "harpoon" then
+        Sound.play("dash", 0.8)                           -- the Harpoon Eel throws its harpoon
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -1390,6 +1392,13 @@ function fx.updateSwim(dt)
             Effects.spawn(a.cx + (love.math.random() - 0.5) * 16, a.cy, 1, fx.ACID, 20, 2, 70)
         end
     end
+    local boss = game.boss
+    for _, part in ipairs((boss and boss.list) or {}) do
+        if part.venom and not part.dead and love.math.random() < dt * 3 * (part.venomStacks or 1) then
+            local px, py, pw, ph = Boss.box(boss, part)
+            Effects.spawn(px + love.math.random() * pw, py + ph * 0.8, 1, fx.ACID, 20, 2, 70)
+        end
+    end
 end
 
 -- A swimmer's hover and lean: (bob px, rotation). Idle fish bob and sway;
@@ -1989,6 +1998,13 @@ function fx.drawBoss(state, ox, oy, alpha)
                 love.graphics.setBlendMode("add")
                 sprites.tint = IVORY
                 sprites:draw(name, anim, frame, 0, 0, part.flip, 0.85)
+                sprites.tint = nil
+                love.graphics.setBlendMode("alpha")
+            elseif not shadow and part.venom then
+                -- Poisoned (the Glass Medusa): an acid wash, deeper per stack.
+                love.graphics.setBlendMode("add")
+                sprites.tint = fx.ACID
+                sprites:draw(name, anim, frame, 0, 0, part.flip, 0.12 + 0.07 * (part.venomStacks or 1))
                 sprites.tint = nil
                 love.graphics.setBlendMode("alpha")
             end
@@ -3628,7 +3644,14 @@ local function drawBullets(state)
             elseif b.owner == "alien" then
                 sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
             else
-                if b.shell and sprites:has("shot_heavy", "fly") then
+                if b.harpoon then
+                    if sprites:has("harpoon_shot", "fly") then
+                        local frame, rot = Sprites.heading(b.vx or 0, b.vy)
+                        sprites:draw("harpoon_shot", "fly", frame, cx, cy, false, 1, rot)
+                    else
+                        sprites:draw("shot_pierce", "fly", 1, cx, cy, false, 1, math.atan2(b.vy, b.vx or 0) + math.pi / 2)
+                    end
+                elseif b.shell and sprites:has("shot_heavy", "fly") then
                     -- The Deepshell's shell: the heavy glob, huge, in its own glow.
                     love.graphics.setBlendMode("add")
                     sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4, 0.3)

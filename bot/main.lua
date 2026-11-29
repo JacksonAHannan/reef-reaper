@@ -149,7 +149,10 @@ local function goal(g, creature)
         -- that ring (it stalled 110 px below, out of the lures' reach).
         -- The Anglerfish casts a lure (game.lua LURE_CAST), so it can hold
         -- back at about 60% of the cast's range.
-        local under = (creature == "anglerfish") and Game.LURE_CAST.RANGE * 0.6 or 110
+        -- The Harpoon Eel's harpoon (game.lua HARPOON) reaches: it holds back
+        -- past its dash's length and dashes in from there.
+        local under = (creature == "anglerfish") and Game.LURE_CAST.RANGE * 0.6
+            or ((creature == "harpoon_eel") and 300 or 110)
         return tx, hunter and (ty + under) or fightY(ty), aim
     end
     return W.w / 2, low, nil
@@ -193,7 +196,8 @@ local function decide(g, creature, god)
     if creature == "harpoon_eel" and target and target.cx and (g.dashCharges or 0) >= 1 then
         local dx, dy = target.cx - px, target.cy - py
         local d2 = dx * dx + dy * dy
-        if d2 < 160 * 160 then
+        local reach = target.hp and 160 or 340          -- a boss part (no hp field): from range
+        if d2 < reach * reach then
             local l = math.max(1, math.sqrt(d2))
             input.moveX, input.moveY = axis(dx / l), axis(dy / l)
             input.dash = true

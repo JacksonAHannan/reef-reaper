@@ -103,6 +103,11 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- times harder, and swallows the shots inside.
 local BURST_DAMAGE = 2
 local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
+-- The Harpoon Eel's harpoon (the balance pass: it could only hurt a boss by
+-- touching it, and died at the first boss in 65 of 150 bot runs). Every dash
+-- ends by throwing it straight on along the dash, at SPEED px/s; it hits for
+-- DAMAGE x stats.damage and runs on through PIERCE more fish (or boss parts).
+local HARPOON = { SPEED = 950, DAMAGE = 3, PIERCE = 2, SIZE = 15 }
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 local BOMB_INVULN = 0.5
 -- The Jaw (the player-facing name of the Bomb): a second jaw launched
@@ -229,7 +234,13 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
                -- Second Molt (Workshop): a killing blow sheds the skin
                -- instead, once per level per run; the creature is then
                -- untouchable this long.
-               MOLT_INVULN = 2.0 }
+               MOLT_INVULN = 2.0,
+               -- A stinging glob poisons a boss part (the Glass Medusa: the
+               -- balance pass found its poison never touched a boss). The
+               -- venom stacks with each sting, up to VENOM_STACKS, each stack
+               -- eating what venom eats from a fish; all of it falls away
+               -- VENOM_TIME s after the last sting.
+               VENOM_STACKS = 5 }
 local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
 
 -- The world's bounds at a scale (1 = the screen).
@@ -267,6 +278,7 @@ Game.DASH_CHAIN = DASH_CHAIN
 Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
+Game.HARPOON = HARPOON
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
 Game.WARP_TIME = Swarm.WARP_TIME
@@ -1023,19 +1035,21 @@ local function bossDefeated(state)
 end
 
 -- Hurt one boss part. Returns Boss.damage's result.
-local function hitBoss(state, part, amount)
+-- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
+-- venom on a fish takes no hit multiplier).
+local function hitBoss(state, part, amount, quiet)
   local b = state.boss
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
-  local r = Boss.damage(b, part, amount * Traits.bossHitMul(state))   -- Giant's Bane
+  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state)), quiet)   -- Giant's Bane
   if r ~= "blocked" then
     addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
   end
   if r == "blocked" then
-    emit(state, "bossblock", x, y)
+    if not quiet then emit(state, "bossblock", x, y) end
   elseif r == "hit" then
-    emit(state, "bosshit", x, y, { part = part.id })
+    if not quiet then emit(state, "bosshit", x, y, { part = part.id }) end
   elseif r == "part" then
     state.score = state.score + BOSS.PART_SCORE
     for _ = 1, BOSS.PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
@@ -1075,6 +1089,28 @@ local function updateBoss(state, dt)
   if state.bossShots > 0 then
     emit(state, "bossfire", b.cx, b.cy, { n = state.bossShots })
   end
+  -- Venom on its parts (BOSS.VENOM_STACKS). Outside every shot loop: it can
+  -- beat the boss, which clears the enemy shots.
+  for _, part in ipairs(b.list) do
+    if part.venom then
+      part.venom = part.venom - dt
+      if part.dead or part.venom <= 0 then
+        part.venom, part.venomStacks, part.venomDps = nil, nil, nil
+      else
+        hitBoss(state, part, part.venomDps * part.venomStacks * dt, true)
+        if not state.boss then return end
+      end
+    end
+  end
+end
+
+-- A sting on a boss part: one more stack of venom (BOSS.VENOM_STACKS), and the
+-- venom's time starts again.
+local function stingPart(state, part)
+  local s = state.sting
+  part.venom = s.venom or VENOM_TIME
+  part.venomDps = VENOM_DPS * state.stats.damage * (s.dpsMul or 1)
+  part.venomStacks = math.min(BOSS.VENOM_STACKS, (part.venomStacks or 0) + 1)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1098,6 +1134,7 @@ local function startDash(state, input)
   if len < 1e-9 then dx, dy, len = 0, -1, 1 end
   dx, dy = dx / len, dy / len
   p.dashDirX, p.dashDirY = dx, dy
+  p.dashAimX, p.dashAimY = dx, dy              -- the harpoon flies this way, rebound or not
   p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
   p.dashSafe = DASH_TIME + state.stats.dashGrace
@@ -1412,6 +1449,25 @@ local function updateLures(state, dt)
   end
 end
 
+-- The Harpoon Eel's harpoon (HARPOON), thrown from the creature along the
+-- way its dash was aimed. A player shot like a glob, but no glob item
+-- decorates it (the Eel has no spit).
+local function throwHarpoon(state)
+  local p = state.player
+  local x, y = playerCenter(state)
+  local dx, dy = p.dashAimX or 0, p.dashAimY or -1
+  local s = HARPOON.SIZE
+  state.bullets[#state.bullets + 1] = {
+    x = x - s / 2, y = y - s / 2, w = s, h = s,
+    owner = "player", look = "harpoon", harpoon = true,
+    vx = dx * HARPOON.SPEED, vy = dy * HARPOON.SPEED,
+    damage = state.stats.damage * HARPOON.DAMAGE * Traits.damageMul(state),
+    pierce = HARPOON.PIERCE, hits = {},
+  }
+  emit(state, "harpoon", x, y, { dirX = dx, dirY = dy })
+end
+Game.throwHarpoon = throwHarpoon
+
 local dashBurst                     -- below; a dash bite on a boss bursts on contact
 
 local function dashBite(state)
@@ -1452,11 +1508,13 @@ local function dashBite(state)
     p.dashDist, p.dashTimer, p.dashGhosts, p.rebound = BOSS.REBOUND, DASH_TIME, 1, true
     p.dashSafe = math.max(p.dashSafe, DASH_TIME + BOSS.REBOUND_SAFE)
     emit(state, "rebound", x, y, { dirX = dx, dirY = dy })
-    -- A burst creature bursts on contact, not where the bounce ends.
+    -- A burst creature bursts on contact, not where the bounce ends (and
+    -- the Eel throws its harpoon then).
     if state.dashBurst then
       dashBurst(state, state.gorgeReady)
       state.gorgeReady = false
     end
+    if state.harpoon then throwHarpoon(state) end
   end
 end
 
@@ -1680,6 +1738,7 @@ local function stepWorld(state, dt, input)
           dashBurst(state, state.gorgeReady)
           state.gorgeReady = false
         end
+        if state.harpoon and not p.rebound then throwHarpoon(state) end
         p.rebound = nil
         Traits.onDashCut(state)
       end
@@ -1698,6 +1757,7 @@ local function stepWorld(state, dt, input)
       dashBurst(state, state.gorgeReady)
       state.gorgeReady = false
     end
+    if state.harpoon then throwHarpoon(state) end
   end
 
   -- Guns fire on their own (for a creature that has them).
@@ -1787,10 +1847,11 @@ local function stepWorld(state, dt, input)
           else
             b.spent, anySpent = true, true
           end
-          hitBoss(state, part, b.damage or 1)
+          local r = hitBoss(state, part, b.damage or 1)
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
+          if state.sting and r == "hit" then stingPart(state, part) end
         end
       end
     end
@@ -1886,6 +1947,7 @@ local function applyUpgrades(state)
   state.sting = Traits.sting(state, creatureDef.sting)
   state.absorbs = Traits.absorbs(state, creatureDef.absorbs)
   state.dashBurst = Traits.dashBurst(state, creatureDef.dashBurst)
+  state.harpoon = creatureDef.harpoon or false
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Workshop.mods(state.workshop, state.prestige)) do mods[#mods + 1] = m end

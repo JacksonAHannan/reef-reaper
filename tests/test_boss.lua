@@ -437,9 +437,65 @@ return {
         g:update(DT, { moveY = -1, dash = true })
         H.run(g, 0.03, {})
         local d = g.stats.damage
-        t.near(arm.max - arm.hp, d * (Game.BOSS.BITE_DAMAGE + 2), 1e-6, "the bite and its burst")
+        -- Its harpoon (the balance pass) is thrown on contact too, into the arm.
+        local hit = d * (Game.BOSS.BITE_DAMAGE + 2 + Game.HARPOON.DAMAGE)
+        t.near(arm.max - arm.hp, hit, 1e-6, "the bite, its burst and its harpoon")
         H.run(g, 0.5, {})
-        t.near(arm.max - arm.hp, d * (Game.BOSS.BITE_DAMAGE + 2), 1e-6, "no second burst where it bounced to")
+        t.near(arm.max - arm.hp, hit, 1e-6, "no second burst or harpoon where it bounced to")
+    end,
+
+    -- The balance pass (2026-11-29): the Eel could hurt a boss only by
+    -- touching it. Its harpoon reaches from where its dash ends.
+    ["the Harpoon Eel's harpoon hurts a boss from beyond the dash's reach"] = function(t)
+        local g = atBoss(4, "harpoon_eel")
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 380
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, 0.7, {})
+        t.eq(p.rebound, nil, "the dash never touched the boss")
+        t.near(arm.max - arm.hp, g.stats.damage * Game.HARPOON.DAMAGE, 1e-6, "the harpoon alone hit the arm")
+    end,
+
+    -- The balance pass (2026-11-29): the Glass Medusa's poison never touched
+    -- a boss, so a boss fight was only its 60%-damage globs.
+    ["a stinging glob poisons a boss part: the venom stacks, eats at it, then falls away"] = function(t)
+        local g = atBoss(4, "glass_medusa")
+        local b = arrived(g)
+        g.fireCooldown = math.huge                    -- only the globs placed here
+        local arm = b.parts.arm_l
+        local d = g.stats.damage
+        globOn(g, arm, 1)
+        g:update(DT, {})
+        t.eq(arm.venomStacks, 1, "one sting, one stack")
+        local hp = arm.hp
+        H.run(g, 1, {})
+        t.near(hp - arm.hp, Game.VENOM_DPS * d, 0.02, "a stack eats what venom eats from a fish")
+        for _ = 1, Game.BOSS.VENOM_STACKS + 2 do
+            globOn(g, arm, 0.001)
+            g:update(DT, {})
+        end
+        t.eq(arm.venomStacks, Game.BOSS.VENOM_STACKS, "stacks up to VENOM_STACKS")
+        hp = arm.hp
+        H.run(g, 1, {})
+        t.near(hp - arm.hp, Game.VENOM_DPS * d * Game.BOSS.VENOM_STACKS, 0.05, "each stack eats")
+        H.run(g, Game.VENOM_TIME, {})
+        t.eq(arm.venom, nil, "it falls away after the last sting")
+        hp = arm.hp
+        H.run(g, 0.5, {})
+        t.eq(arm.hp, hp, "and eats no more")
+        -- The shielded core takes no venom, and other creatures' globs carry none.
+        globOn(g, b.parts.core, 1)
+        g:update(DT, {})
+        t.eq(b.parts.core.venom, nil, "the core is shielded while its guards live")
+        local s = atBoss(4, "spitfin")
+        local sb = arrived(s)
+        s.fireCooldown = math.huge
+        globOn(s, sb.parts.arm_l, 1)
+        s:update(DT, {})
+        t.eq(sb.parts.arm_l.venom, nil, "a Spitfin's glob does not poison")
     end,
 
     -- Regression: the re-bite timers count in waveTime, which each wave

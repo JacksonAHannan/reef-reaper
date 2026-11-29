@@ -189,12 +189,12 @@ function Boss.nearestVulnerable(b, x, y, range)
 end
 
 -- Damage a part. Returns "blocked", "hit", "part" (it broke) or "dead" (the
--- core broke: the boss is beaten).
-function Boss.damage(b, part, amount)
+-- core broke: the boss is beaten). quiet: no hit flash (venom eating at it).
+function Boss.damage(b, part, amount, quiet)
     if part.dead then return "blocked" end
     if Boss.shielded(b, part) then return "blocked" end
     part.hp = part.hp - amount
-    part.flash = 0.08
+    if not quiet then part.flash = 0.08 end
     if part.hp > 1e-9 then return "hit" end
     part.hp, part.dead, part.tell = 0, true, false
     return part.core and "dead" or "part"
