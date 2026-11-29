@@ -517,7 +517,8 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 - [x] Splitter (the Sporepuff, d600f44)
 - [ ] Milestones
 - [ ] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs.
-  - Started: `bot/` (b5da51b) counts picks and finds crashes. Its mortal play dies in wave 1, so it can't yet measure win rates.
+  - Done for now (2026-11-29): `lovec bot balance` and `lovec bot report`, with the first read in research/items-design.md, "Balance read, v0.5".
+  - The bot can't match the targets (first win after 25+ runs, about 20-minute runs) directly: its wins took 13-18 minutes. The Anglerfish needs a human look against bosses.
 
 ### After launch
 - [ ] Endless mode

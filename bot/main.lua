@@ -142,7 +142,10 @@ local function goal(g, creature)
             tx, ty = bx + bw / 2, by + bh / 2
         end
         local aim = { cx = tx, cy = ty }
-        return tx, hunter and (ty + 110) or fightY(ty), aim
+        -- The Anglerfish's lures circle lureOrbit out: hold the part inside
+        -- that ring (it stalled 110 px below, out of the lures' reach).
+        local under = (creature == "anglerfish") and g.stats.lureOrbit * 0.7 or 110
+        return tx, hunter and (ty + under) or fightY(ty), aim
     end
     return W.w / 2, low, nil
 end

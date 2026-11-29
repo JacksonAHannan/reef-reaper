@@ -1,0 +1,21 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+spitfin,0,1,dead,5,7,414.2,6,2,1,venom_glands:2 second_stomach:1 blood_frenzy:1 puffer_gland:2 ghostwater:1,dark blood blood blood
+spitfin,0,2,dead,9,10,895.3,9,5,2,rapid_fire:3 brood_sacs:1 rebound:1 orbit_eggs:2 pilot_fish:3 bait_ball:1,calm blood blood blood calm blood calm riptide
+spitfin,0,3,dead,10,14,942.9,12,5,2,spread:1 adrenal_core:3 plated_hide:2 heart_of_the_eaten:1 hollow_bones:1 bitter_bile:1 brood_sacs:3 pilot_fish:1 cleaner_shrimp:1,calm riptide blood calm calm calm dark riptide blood
+spitfin,0,4,dead,6,8,551.8,6,2,1,thrusters:3 second_stomach:1 brood_sacs:1 cleaner_shrimp:1 blood_in_the_water:1,calm calm blood riptide dark
+spitfin,0,5,dead,5,7,358.2,6,4,1,pierce:1 plated_hide:3 dying_breath:3,blood calm dark calm
+spitfin,0,6,dead,7,9,590.5,7,3,1,plated_hide:1 brood_sacs:2 orbit_eggs:1 cleaner_shrimp:1 thrashing_jaw:3,riptide calm dark calm calm dark
+spitfin,0,7,dead,4,6,352.3,4,2,0,razor_fins:3 spore_pod:1,riptide calm dark
+spitfin,0,8,won,12,18,831.5,16,6,2,heavy_rounds:2 velocity:3 spread:1 feeding_frenzy:1 adrenal_core:3 spore_pod:1 heart_of_the_eaten:1 eel_coil:1 tapeworm:1 eel_wave:1 orbit_eggs:2 pilot_fish:1,calm blood dark calm calm blood calm calm dark calm calm
+spitfin,0,9,dead,5,7,428.1,5,2,1,rapid_fire:1 thrusters:1 plated_hide:1 lure_light:3,calm riptide calm calm
+spitfin,0,10,dead,6,8,545.1,7,3,1,evasive:2 second_stomach:2 eel_coil:2 ghostwater:1 eel_wave:1,calm dark calm blood calm
+spitfin,0,11,dead,4,6,451.2,4,0,0,pierce:1 second_stomach:1 lure_light:1 heart_of_the_eaten:1,dark dark calm
+spitfin,0,12,dead,6,8,520.3,7,3,1,blood_frenzy:3 heart_of_the_eaten:1 still_water:1 arc_nerve:1 cold_light:2,dark calm calm calm calm
+spitfin,0,13,dead,5,6,372.9,5,2,1,evasive:1 lure_light:1 leech_barb:2 ghostwater:2,blood calm calm blood
+spitfin,0,14,dead,8,13,644.1,11,1,1,pierce:1 adrenal_core:1 barbed_tongue:1 gorge:1 leech_barb:1 eel_coil:1 numbing_barbs:2 seeker_barbs:1 eel_wave:1 pilot_fish:1 blood_in_the_water:1,calm calm calm blood calm calm riptide
+spitfin,0,15,dead,5,7,398.8,5,1,1,hull_plating:1 adrenal_core:1 puffer_gland:2 barracuda_fang:1 eel_wave:1,calm calm calm calm
+spitfin,0,16,dead,10,18,1015.8,16,8,2,rapid_fire:3 venom_glands:1 rupture_cysts:1 gorge:3 dying_breath:1 puffer_gland:3 tapeworm:3 bitter_bile:1 lamprey_mouth:1 pearl_gullet:1,calm dark riptide calm calm riptide blood calm dark
+spitfin,0,17,dead,6,8,506.0,7,2,1,rapid_fire:1 barbed_tongue:1 leech_barb:2 dying_breath:1 eel_coil:1 cleaner_shrimp:2,riptide dark riptide dark blood
+spitfin,0,18,won,12,16,1476.8,14,4,2,heavy_rounds:1 pierce:1 razor_fins:1 adrenal_core:1 spore_pod:2 molt_husk:3 second_stomach:1 blood_frenzy:2 ink_gland:1 eel_coil:1 tapeworm:1 rebound:1,riptide blood calm dark riptide calm calm calm riptide blood calm
+spitfin,0,19,dead,4,7,360.3,4,1,0,heart_of_the_eaten:1 brood_sacs:2 remora:1,dark blood riptide
+spitfin,0,20,dead,8,14,737.3,12,6,1,evasive:2 adrenal_core:3 rupture_cysts:2 barbed_tongue:1 tapeworm:1 arc_nerve:3 eel_wave:1,calm calm riptide calm calm blood dark

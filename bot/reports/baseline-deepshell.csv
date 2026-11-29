@@ -1,0 +1,21 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+deepshell,0,1,dead,6,8,562.9,6,2,1,venom_glands:1 rupture_cysts:1 blood_frenzy:1 puffer_gland:2 ghostwater:2,dark blood blood calm calm
+deepshell,0,2,dead,7,8,690.7,7,3,1,rapid_fire:2 rebound:1 orbit_eggs:2 pilot_fish:2 bait_ball:1,calm blood blood blood calm dark
+deepshell,0,3,dead,6,8,730.5,7,4,1,adrenal_core:3 brood_sacs:3 pilot_fish:1 cleaner_shrimp:1,calm riptide blood riptide calm
+deepshell,0,4,dead,4,5,654.9,3,1,0,thrusters:2 blood_in_the_water:1,calm calm calm
+deepshell,0,5,dead,5,7,597.4,5,4,1,plated_hide:3 dying_breath:3,blood calm dark riptide
+deepshell,0,6,dead,4,6,370.1,4,2,0,brood_sacs:1 thrashing_jaw:3,riptide calm dark
+deepshell,0,7,won,12,14,1580.8,12,4,2,spread:1 razor_fins:3 spore_pod:1 molt_husk:1 ink_gland:2 hollow_bones:1 bitter_bile:1 rebound:1 bait_ball:2 cleaner_shrimp:1,riptide calm dark calm calm calm dark dark riptide riptide dark
+deepshell,0,8,dead,6,8,591.6,7,2,1,velocity:2 thrusters:1 feeding_frenzy:1 adrenal_core:2 orbit_eggs:1 pilot_fish:1,calm blood dark calm blood
+deepshell,0,9,dead,5,6,541.1,5,2,1,rapid_fire:1 thrusters:1 plated_hide:1 lure_light:3,calm riptide calm calm
+deepshell,0,10,dead,5,6,648.4,5,2,1,evasive:3 second_stomach:1 gorge:1 eel_wave:1,calm dark calm calm
+deepshell,0,11,dead,4,6,648.8,4,0,0,pierce:1 second_stomach:1 lure_light:1 heart_of_the_eaten:1,dark dark calm
+deepshell,0,12,dead,5,7,655.3,5,2,1,blood_frenzy:3 heart_of_the_eaten:1 still_water:1 cold_light:1,dark calm calm blood
+deepshell,0,13,dead,6,7,759.7,6,3,1,evasive:1 lure_light:1 leech_barb:2 ghostwater:3,blood calm calm blood blood
+deepshell,0,14,dead,4,6,463.1,4,0,0,adrenal_core:1 seeker_barbs:1 eel_wave:1 blood_in_the_water:1,calm calm calm
+deepshell,0,15,dead,5,7,498.9,6,1,1,adrenal_core:1 plated_hide:1 puffer_gland:2 barracuda_fang:1 eel_wave:1 cold_light:1,calm calm calm calm
+deepshell,0,16,dead,4,8,537.2,5,2,0,gorge:1 puffer_gland:2 tapeworm:2,calm dark riptide
+deepshell,0,17,dead,6,7,740.3,6,0,1,rapid_fire:1 barbed_tongue:1 leech_barb:1 eel_coil:1 seeker_barbs:1 ghostwater:1 cleaner_shrimp:1,riptide dark calm calm calm
+deepshell,0,18,dead,8,10,1057.3,8,3,1,spore_pod:1 molt_husk:3 second_stomach:1 lure_light:1 blood_frenzy:2 eel_coil:1,riptide blood calm calm calm blood riptide
+deepshell,0,19,dead,5,6,563.6,5,2,1,heart_of_the_eaten:1 barracuda_fang:2 brood_sacs:2 remora:1,dark blood calm dark
+deepshell,0,20,dead,6,10,557.5,8,5,1,evasive:2 adrenal_core:3 tapeworm:1 arc_nerve:3,calm calm riptide calm calm

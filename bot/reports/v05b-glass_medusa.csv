@@ -1,0 +1,26 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+glass_medusa,0,101,dead,4,7,419.4,4,1,0,adrenal_core:2@1 puffer_gland:1@2 seeker_barbs:1@1,calm riptide riptide
+glass_medusa,0,102,dead,4,7,518.4,4,0,0,still_water:1@1 maddening_toxin:1@2 caustic_burst:1@1 blood_in_the_water:1@3,calm dark riptide
+glass_medusa,0,103,won,12,20,1079.9,18,4,2,heavy_rounds:1@6 pierce:1@4 razor_fins:1@4 feeding_frenzy:1@5 adrenal_core:1@3 rupture_cysts:1@11 barbed_tongue:2@7 molt_husk:1@9 dying_breath:1@3 puffer_gland:1@9 tapeworm:2@2 serrated_tooth:1@7 burst_bladder:1@5 eel_wave:2@1 orbit_eggs:2@4 remora:1@8,calm blood riptide calm calm calm calm dark calm riptide riptide
+glass_medusa,0,104,won,12,14,1540.4,13,5,2,velocity:3@1 hull_plating:2@5 plated_hide:1@4 heart_of_the_eaten:1@8 leech_barb:2@2 puffer_gland:2@5 brood_sacs:1@8 eel_wave:1@11 cleaner_shrimp:1@10 death_roll:1@7,dark blood calm blood calm calm dark calm calm calm calm
+glass_medusa,0,105,stuck,8,17,3600.0,9,2,1,pierce:1@5 barbed_tongue:1@2 second_stomach:1@7 puffer_gland:1@3 hollow_bones:1@4 red_tide_vial:1@4 ghostwater:3@1 orbit_eggs:1@5,dark calm calm blood calm blood calm
+glass_medusa,0,106,dead,4,7,236.5,4,0,0,plated_hide:1@2 blood_in_the_water:1@1 cold_light:1@3 roe_mortar:1@1,blood calm calm
+glass_medusa,0,107,won,12,15,961.2,13,3,2,rapid_fire:2@1 pierce:1@4 spread:2@1 spore_pod:1@6 blood_frenzy:2@4 heart_of_the_eaten:1@8 lamprey_mouth:1@2 red_tide_vial:1@5 brood_sacs:1@8 rebound:1@10 ghostwater:1@3 eel_wave:1@9,calm calm calm blood calm dark calm riptide calm calm calm
+glass_medusa,0,108,dead,4,6,486.2,4,1,0,venom_glands:2@1 feeding_frenzy:1@1 blood_in_the_water:1@2,calm calm calm
+glass_medusa,0,109,dead,7,9,694.4,8,2,1,feeding_frenzy:2@1 barbed_tongue:1@6 blood_frenzy:2@2 leech_barb:1@4 bitter_bile:1@3 eel_wave:1@5 cleaner_shrimp:1@1,calm blood calm calm dark calm
+glass_medusa,0,110,dead,4,6,406.6,4,1,0,lure_light:1@3 bitter_bile:1@2 seeker_barbs:2@1,riptide blood calm
+glass_medusa,0,111,dead,6,9,412.2,7,3,1,velocity:1@5 pierce:1@4 exposed_nerve:3@1 dying_breath:2@2 ghostwater:1@5,riptide riptide calm dark blood
+glass_medusa,0,112,dead,4,6,596.9,4,2,0,spore_pod:1@1 lure_light:3@1,riptide riptide calm
+glass_medusa,0,113,dead,4,6,326.5,4,1,0,heavy_rounds:1@1 maddening_toxin:2@1 remora:1@3,calm calm calm
+glass_medusa,0,114,dead,8,11,594.1,9,3,1,heavy_rounds:2@1 leech_barb:1@5 hollow_bones:1@6 tapeworm:1@7 seeker_barbs:3@3 eel_wave:1@1 bait_ball:1@4,calm calm calm blood calm calm riptide
+glass_medusa,0,115,dead,4,6,474.6,4,2,0,leech_barb:2@1 eel_coil:2@1,calm calm blood
+glass_medusa,0,116,dead,8,10,798.6,9,3,1,razor_fins:1@3 heart_of_the_eaten:2@4 eel_coil:3@1 hollow_bones:1@6 caustic_burst:1@5 cleaner_shrimp:1@7 thrashing_jaw:1@4,blood calm calm dark calm blood calm
+glass_medusa,0,117,dead,4,5,514.4,4,2,0,razor_fins:3@1 maddening_toxin:1@3,blood riptide calm
+glass_medusa,0,118,dead,4,6,551.9,4,2,0,thrusters:1@3 bait_ball:3@1,blood riptide blood
+glass_medusa,0,119,stuck,9,13,3600.0,11,2,2,velocity:1@6 venom_glands:1@8 plated_hide:1@4 lure_light:1@2 leech_barb:1@4 lamprey_mouth:2@1 red_tide_vial:2@1 pilot_fish:1@6 blood_in_the_water:1@5 cold_light:1@3 roe_mortar:1@4,calm dark dark dark dark calm dark riptide
+glass_medusa,0,120,dead,8,9,844.9,7,0,1,venom_glands:1@6 exposed_nerve:1@2 barbed_tongue:1@4 numbing_barbs:1@1 seeker_barbs:1@1 ghostwater:1@3 eel_wave:1@3 roe_mortar:1@4,calm blood blood calm blood calm calm
+glass_medusa,0,121,dead,4,6,564.2,4,0,0,pierce:1@2 barbed_tongue:1@1 red_tide_vial:1@1 seeker_barbs:1@3,calm calm dark
+glass_medusa,0,122,dead,4,6,1888.8,4,1,0,remora:1@2 cold_light:2@1 tongue_lash:1@1,riptide calm dark
+glass_medusa,0,123,dead,5,6,464.3,5,2,1,rupture_cysts:2@2 numbing_barbs:1@4 caustic_burst:1@4 ghostwater:2@1,dark calm dark calm
+glass_medusa,0,124,dead,4,6,552.4,4,1,0,barbed_tongue:1@3 hollow_bones:1@2 orbit_eggs:2@1,calm calm dark
+glass_medusa,0,125,dead,4,7,432.1,4,0,0,razor_fins:1@1 blood_frenzy:1@1 rebound:1@3 bait_ball:1@2,calm dark dark

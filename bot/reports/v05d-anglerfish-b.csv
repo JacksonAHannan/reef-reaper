@@ -1,0 +1,9 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+anglerfish,0,110,dead,4,5,396.1,3,1,0,plated_hide:1@3 bitter_bile:2@1,calm calm blood
+anglerfish,0,111,dead,4,6,285.6,4,2,0,adrenal_core:3@1 ink_gland:1@2,riptide riptide calm
+anglerfish,0,112,dead,4,5,272.0,4,2,0,plated_hide:1@1 barbed_tongue:3@1,riptide riptide calm
+anglerfish,0,113,dead,3,4,91.1,3,1,0,rapid_fire:1@1 barracuda_fang:2@1,calm calm
+anglerfish,0,114,dead,4,5,343.7,3,1,0,heavy_rounds:2@1 burst_bladder:1@1,calm calm dark
+anglerfish,0,115,dead,4,7,380.7,4,2,0,blood_frenzy:2@1 gorge:2@2,riptide calm blood
+anglerfish,0,116,dead,4,5,319.5,4,2,0,venom_glands:1@3 ink_gland:3@1,blood calm calm
+anglerfish,0,117,dead,4,5,316.1,4,2,0,razor_fins:3@1 barracuda_fang:1@3,blood riptide calm

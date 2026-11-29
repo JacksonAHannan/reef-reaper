@@ -1,0 +1,18 @@
+# Balance bot: raw runs
+
+One CSV per batch, one line per run (`lovec bot balance`). The derived summary
+is `research/balance-report.md` (`lovec bot report <labels>`); regenerate it
+rather than editing it. Every batch is mortal play at Threat 0, with random
+picks, upgrades a third of the time, and random tides.
+
+| Label | Build | Notes |
+|---|---|---|
+| `baseline-*` | after phase 2 (c925bc6), before the shot types and sets | 20 runs per creature, seeds 1-20. The held-items field has no take wave. |
+| `v05-*` | phases 3-4 (2f5a5d0 / 4f17fa3) | 25 runs, seeds 101-125. 8 stalls showed the Roe Mortar boss bug. |
+| `v05b-*` | after d841d65 (Roe Mortar aims at bosses; the bot plays short-range shots) | 25 runs, seeds 101-125. |
+| `v05c-*` | after 95db03b (Roe Mortar aims anywhere; the bot aims at a boss's open parts) | 25 runs, seeds 101-125. The basis of the current report. |
+| `v05d-anglerfish-a/b/c` | 95db03b plus the bot holding a boss part inside the Anglerfish's lure ring | seeds 101-125, split across three processes. Replaces `v05c-anglerfish` in the current report. |
+
+The current report: `lovec bot report v05c-spitfin v05c-harpoon_eel v05c-moray v05c-glass_medusa v05c-deepshell v05d-anglerfish-a v05d-anglerfish-b v05d-anglerfish-c`.
+
+"stuck" means the run hit the bot's one-hour game-time cap; it is not by itself a softlock (the remaining one, Glass Medusa with Roe Mortar on seed 119, was still progressing).

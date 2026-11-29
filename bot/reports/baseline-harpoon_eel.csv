@@ -1,0 +1,21 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides
+harpoon_eel,0,1,dead,4,9,122.3,6,0,0,venom_glands:1 razor_fins:1 feeding_frenzy:1 maddening_toxin:1 burst_bladder:1 death_roll:1,riptide calm blood
+harpoon_eel,0,2,dead,6,9,290.3,8,4,1,rapid_fire:2 velocity:1 still_water:2 pilot_fish:2 cleaner_shrimp:2,calm calm calm blood calm
+harpoon_eel,0,3,dead,4,9,152.5,7,2,0,heavy_rounds:1 eel_coil:1 serrated_tooth:2 numbing_barbs:1 death_roll:2,calm blood calm
+harpoon_eel,0,4,dead,6,9,349.8,8,4,1,venom_glands:3 molt_husk:1 heart_of_the_eaten:2 serrated_tooth:1 thrashing_jaw:2,calm dark dark blood riptide
+harpoon_eel,0,5,dead,4,7,225.9,5,1,0,adrenal_core:2 lure_light:1 leech_barb:1 thrashing_jaw:1,calm calm blood
+harpoon_eel,0,6,dead,3,6,77.2,4,2,0,blood_frenzy:1 thrashing_jaw:3,dark dark
+harpoon_eel,0,7,dead,4,8,173.5,6,1,0,rapid_fire:1 razor_fins:2 barbed_tongue:1 dying_breath:1 tapeworm:1,dark blood calm
+harpoon_eel,0,8,dead,8,13,711.2,11,3,1,venom_glands:1 feeding_frenzy:2 adrenal_core:2 barbed_tongue:1 blood_frenzy:2 dying_breath:1 tapeworm:1 still_water:1 remora:1,riptide calm blood calm blood dark calm
+harpoon_eel,0,9,dead,12,16,792.9,15,5,2,rapid_fire:1 velocity:1 hull_plating:1 rupture_cysts:3 plated_hide:1 exposed_nerve:2 lure_light:2 ink_gland:1 leech_barb:2 eel_coil:1 cleaner_shrimp:1 thrashing_jaw:1,riptide riptide blood calm dark blood dark blood dark dark calm
+harpoon_eel,0,10,dead,4,7,227.4,5,1,0,thrusters:2 barbed_tongue:1 eel_coil:1 burst_bladder:1,calm dark calm
+harpoon_eel,0,11,dead,8,10,828.7,8,1,1,velocity:1 razor_fins:1 barbed_tongue:1 molt_husk:2 blood_frenzy:1 serrated_tooth:1 numbing_barbs:1 cold_light:1,calm calm calm calm calm calm calm
+harpoon_eel,0,12,dead,8,18,503.1,15,7,1,razor_fins:2 adrenal_core:1 barbed_tongue:1 lure_light:3 gorge:3 eel_coil:2 bitter_bile:1 cleaner_shrimp:1 death_roll:2,calm blood dark calm calm calm calm
+harpoon_eel,0,13,dead,4,8,192.6,6,3,0,blood_frenzy:3 leech_barb:1 numbing_barbs:2,calm blood blood
+harpoon_eel,0,14,dead,4,7,213.0,5,2,0,thrusters:1 adrenal_core:1 remora:3,dark calm calm
+harpoon_eel,0,15,dead,8,11,654.0,9,3,1,feeding_frenzy:3 adrenal_core:1 barbed_tongue:1 leech_barb:2 hollow_bones:1 cleaner_shrimp:1 cold_light:1,riptide calm calm calm blood calm dark
+harpoon_eel,0,16,dead,4,8,213.2,6,2,0,thrusters:1 leech_barb:1 eel_coil:3 still_water:1,riptide dark calm
+harpoon_eel,0,17,dead,4,9,168.0,7,1,0,rapid_fire:2 razor_fins:1 lure_light:1 ink_gland:1 leech_barb:1 blood_in_the_water:1,blood blood dark
+harpoon_eel,0,18,dead,4,7,175.3,5,1,0,barbed_tongue:1 second_stomach:2 lure_light:1 leech_barb:1,calm calm calm
+harpoon_eel,0,19,dead,2,4,36.2,3,1,0,still_water:2 pilot_fish:1,calm
+harpoon_eel,0,20,dead,4,7,163.6,5,2,0,feeding_frenzy:2 ink_gland:1 serrated_tooth:2,calm calm blood
