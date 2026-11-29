@@ -1905,6 +1905,36 @@ end
 -- ---------------------------------------------------------------------------
 -- One tick of combat
 -- ---------------------------------------------------------------------------
+-- Advance and cull the shots in flight, compacting the list in one pass;
+-- returns how many player globs remain. Also run between waves, so globs
+-- still flying when a wave ends fly on and away instead of freezing
+-- (playtest, 2026-11-29). On Game, not a local: the main chunk is near Lua's
+-- 200-local limit.
+function Game.advanceShots(state, dt)
+  local W = state.world
+  local bullets = state.bullets
+  local nb, kept, globs = #bullets, 0, 0
+  for i = 1, nb do
+    local b = bullets[i]
+    b.x = b.x + (b.vx or 0) * dt
+    b.y = b.y + b.vy * dt
+    local gone
+    if b.owner == "player" then
+      -- Angled and ring globs can leave by any edge.
+      gone = b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
+    else
+      gone = b.y > W.bottom or b.y + b.h < 0 or b.x + b.w < 0 or b.x > W.w
+    end
+    if not gone then
+      kept = kept + 1
+      bullets[kept] = b
+      if b.owner == "player" then globs = globs + 1 end
+    end
+  end
+  for i = kept + 1, nb do bullets[i] = nil end
+  return globs
+end
+
 local function stepWorld(state, dt, input)
   local p = state.player
   local stats = state.stats
@@ -1992,28 +2022,8 @@ local function stepWorld(state, dt, input)
   updateLures(state, dt)
   updateJaw(state, dt)
 
-  -- Advance and cull bullets, compacting the list in one pass.
-  local W = state.world
   local bullets = state.bullets
-  local nb, kept, globs = #bullets, 0, 0
-  for i = 1, nb do
-    local b = bullets[i]
-    b.x = b.x + (b.vx or 0) * dt
-    b.y = b.y + b.vy * dt
-    local gone
-    if b.owner == "player" then
-      -- Angled and ring globs can leave by any edge.
-      gone = b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
-    else
-      gone = b.y > W.bottom or b.y + b.h < 0 or b.x + b.w < 0 or b.x > W.w
-    end
-    if not gone then
-      kept = kept + 1
-      bullets[kept] = b
-      if b.owner == "player" then globs = globs + 1 end
-    end
-  end
-  for i = kept + 1, nb do bullets[i] = nil end
+  local globs = Game.advanceShots(state, dt)
 
   -- Player shots vs enemies. A piercing glob carries on through its target.
   -- Many globs use the grid (Skewer's splash always does); a few scan the
@@ -2472,11 +2482,13 @@ function Game:update(dt, input)
   input = input or {}
 
   if mode == "waveclear" then
-    -- The creature can still swim and eat sinking meat between waves.
+    -- The creature can still swim and eat sinking meat between waves, and
+    -- its globs still in flight fly on out of the water.
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
     updatePickups(state, dt)
+    Game.advanceShots(state, dt)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0

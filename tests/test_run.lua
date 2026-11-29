@@ -93,6 +93,25 @@ return {
         t.eq(#g.run.picks, 2)
     end,
 
+    -- Regression (playtest, 2026-11-29: "when a wave ends and you have a
+    -- chance to get the meat ... the projectiles are frozen on the screen").
+    ["globs still flying when a wave ends fly on and away, not freeze"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.fireCooldown = math.huge
+        g.budgetLeft, g.aliens = 0, {}
+        local glob = { x = 470, y = 400, w = 8, h = 8, owner = "player", vx = 0, vy = -640, damage = 1 }
+        g.bullets = { glob }
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear", "the wave ended")
+        local y0 = glob.y
+        H.run(g, 0.1)
+        t.eq(g.mode, "waveclear")
+        t.ok(glob.y < y0 - 40, "the glob flew on (" .. math.floor(y0 - glob.y) .. " px)")
+        H.run(g, 1.0)
+        t.eq(#g.bullets, 0, "and left the water")
+    end,
+
     ["every other wave ends with a trophy pick"] = function(t)
         local g = H.startAtWave(2)
         H.toDraft(g, nil, 1)
