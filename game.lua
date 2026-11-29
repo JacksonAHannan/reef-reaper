@@ -212,7 +212,16 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- beaten boss spills its own meat and a chitin shard, and the world holds
 -- BOSS.CLEAR_DELAY s so the creature can eat before the picks.
 -- (One table, not locals: the main chunk is near Lua's 200-local limit.)
+-- The Jaw strikes the first boss part its flight meets. Its bite there is
+-- BOSS.JAW_DAMAGE times its width (stats.jawRadius over the base: the Moray's
+-- and Heavy Rounds' wider jaw bites harder). A boss fight has no fish to grow
+-- Jaw charges, so every BOSS.HP_PER_KILL damage to a boss counts as a kill.
+-- A dash bite rebounds the creature BOSS.REBOUND px off the boss (it never
+-- ends a dash inside the body), untouchable BOSS.REBOUND_SAFE s past the
+-- rebound; a burst creature bursts on contact. The beaten boss bursts into a
+-- cloud of BOSS.CLOUD times its meat, flung out at up to BOSS.CLOUD_SPEED.
 local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
+               HP_PER_KILL = 4, REBOUND = 95, REBOUND_SAFE = 0.35, CLOUD = 3, CLOUD_SPEED = 420,
                PART_MEAT = 4, PART_SCORE = 250, CLEAR_DELAY = 4.0,
                -- Second Molt (Workshop): a killing blow sheds the skin
                -- instead, once per level per run; the creature is then
@@ -245,6 +254,7 @@ Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE 
 Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
+Game.BOSS = BOSS
 Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
 Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
 
@@ -1055,6 +1065,9 @@ local function startBoss(state)
   local kind = Boss.forDepth(Waves.sector(state.wave))
   local b = Boss.new(kind, state.world)
   state.boss, state.bossWave, state.bossShots = b, state.wave, 0
+  -- Fresh re-bite timers: they count in waveTime, which the next wave resets,
+  -- so a long earlier fight's timers must not lock this boss's bites.
+  state.bossBiteAt = {}
   state.aliens, state.bullets = {}, {}
   state.budgetLeft, state.motherAt, state.motherDone = 0, nil, true
   state.dashBuffer = 0
@@ -1081,14 +1094,22 @@ local function bossDefeated(state)
   state.run.bosses = (state.run.bosses or 0) + 1
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
-  for _ = 1, b.def.meat do spawnPickup(state, "meat", x, y, "mothership") end
+  -- A big cloud of meat bursts out of it in every direction.
+  local rng = state.rng
+  for _ = 1, b.def.meat * BOSS.CLOUD do
+    if #state.pickups >= MAX_PICKUPS then break end
+    spawnPickup(state, "meat", x + (rng:random() * 2 - 1) * 40, y + (rng:random() * 2 - 1) * 30, "mothership")
+    local k = state.pickups[#state.pickups]
+    local ang, v = rng:random() * 2 * math.pi, BOSS.CLOUD_SPEED * (0.25 + 0.75 * rng:random())
+    k.vx, k.vy = math.cos(ang) * v, math.sin(ang) * v
+  end
   spawnPickup(state, "shield", x, y)
   addBombCharge(state, 1)
   state.jaw = nil
   clearEnemyBullets(state)
   state.mode = "waveclear"
   state.waveTimer = BOSS.CLEAR_DELAY
-  emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name })
+  emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name, boss = b })
 end
 
 -- Hurt one boss part. Returns Boss.damage's result.
@@ -1096,7 +1117,11 @@ local function hitBoss(state, part, amount)
   local b = state.boss
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
+  local hp0 = part.hp
   local r = Boss.damage(b, part, amount)
+  if r ~= "blocked" then
+    addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
+  end
   if r == "blocked" then
     emit(state, "bossblock", x, y)
   elseif r == "hit" then
@@ -1104,23 +1129,29 @@ local function hitBoss(state, part, amount)
   elseif r == "part" then
     state.score = state.score + BOSS.PART_SCORE
     for _ = 1, BOSS.PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
-    emit(state, "bosspart", x, y, { part = part.id })
+    emit(state, "bosspart", x, y, { part = part.id, boss = b })
   else
     bossDefeated(state)
   end
   return r
 end
 
--- A bite (dash or lure) on whatever boss part the box touches, at most every
--- BOSS.REBITE s. Returns true when it bit.
-local function biteBoss(state, x, y, w, h, amount)
+-- A bite on whatever boss part the box touches, at most every BOSS.REBITE s
+-- per biter (key: "dash", or a lure's number, so more lures bite more).
+-- Returns the part it bit and that part's centre (taken before the bite,
+-- which may beat the boss), or nil.
+local function biteBoss(state, x, y, w, h, amount, key)
   local b = state.boss
-  if not b or state.waveTime < (state.bossBiteAt or -1) then return false end
+  if not b then return nil end
+  local at = state.bossBiteAt or {}
+  state.bossBiteAt = at
+  if state.waveTime < (at[key] or -1) then return nil end
   local part = Boss.hitTest(b, x, y, w, h)
-  if not part then return false end
-  state.bossBiteAt = state.waveTime + BOSS.REBITE
+  if not part then return nil end
+  at[key] = state.waveTime + BOSS.REBITE
+  local px, py, pw, ph = Boss.box(b, part)
   hitBoss(state, part, amount)
-  return true
+  return part, px + pw / 2, py + ph / 2
 end
 
 -- One tick of the boss: move, telegraph and fire.
@@ -1196,7 +1227,10 @@ local function movePlayer(state, dt, input)
       local x, y = playerCenter(state)
       emit(state, "dashghost", x, y, { dirX = p.dashDirX, dirY = p.dashDirY })
     end
-    if p.dashTimer <= 0 then p.recover, p.dashEnded = DASH_RECOVER_TIME, true end
+    if p.dashTimer <= 0 then
+      -- A rebound already burst on contact, so its end does not.
+      p.recover, p.dashEnded, p.rebound = DASH_RECOVER_TIME, not p.rebound, nil
+    end
   else
     local speed = state.stats.moveSpeed
     if p.recover > 0 then
@@ -1665,9 +1699,9 @@ local function updateLures(state, dt)
 
   for k = 1, n do
     local L = lures[k]
-    if biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT, stats.lureDamage * Traits.damageMul(state)) then
+    if biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
+        stats.lureDamage * Traits.damageMul(state), k) then
       emit(state, "lurebite", L.x, L.y)
-      break
     end
   end
 
@@ -1687,6 +1721,8 @@ local function updateLures(state, dt)
     end
   end
 end
+
+local dashBurst                     -- below; a dash bite on a boss bursts on contact
 
 local function dashBite(state)
   local p = state.player
@@ -1712,15 +1748,33 @@ local function dashBite(state)
       end
     end
   end
-  if biteBoss(state, box.x, box.y, box.w, box.h, state.stats.damage * BOSS.BITE_DAMAGE) then
+  if p.rebound then return end                     -- bouncing off: no second bite
+  local part, cx, cy = biteBoss(state, box.x, box.y, box.w, box.h,
+    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state), "dash")
+  if part then
     local x, y = playerCenter(state)
     emit(state, "bite", x, y - p.h / 2, { type = "boss" })
+    -- Rebound away from the bitten part (and a little down, away from the
+    -- boss's row): the rest of the dash becomes a short bounce back out.
+    local dx, dy = normalize(x - cx, y - cy)
+    dx, dy = normalize(dx, dy + 0.6)
+    p.dashDirX, p.dashDirY = dx, dy
+    p.dashDist, p.dashTimer, p.dashGhosts, p.rebound = BOSS.REBOUND, DASH_TIME, 1, true
+    p.dashSafe = math.max(p.dashSafe, DASH_TIME + BOSS.REBOUND_SAFE)
+    emit(state, "rebound", x, y, { dirX = dx, dirY = dy })
+    -- A burst creature bursts on contact, not where the bounce ends.
+    if state.dashBurst then
+      dashBurst(state, state.gorgeReady)
+      state.gorgeReady = false
+    end
   end
 end
 
 -- The Jaw strikes: every fish within stats.jawRadius of (x, y) is devoured
--- (a bite: double meat), and the shots there are swallowed.
-local function jawDevour(state, x, y)
+-- (a bite: double meat), and the shots there are swallowed. struck is the
+-- boss part its flight hit, if any: it bites that part, or (if the part is
+-- shielded) the nearest part in reach it can hurt.
+local function jawDevour(state, x, y, struck)
   local r = state.stats.jawRadius
   local r2 = r * r
   local aliens = state.aliens
@@ -1735,9 +1789,13 @@ local function jawDevour(state, x, y)
       end
     end
   end
-  if state.boss then
-    local part = Boss.nearestVulnerable(state.boss, x, y, r)
-    if part then hitBoss(state, part, BOSS.JAW_DAMAGE) end
+  local b = state.boss
+  if b then
+    local part = (struck and not Boss.shielded(b, struck)) and struck
+      or Boss.nearestVulnerable(b, x, y, r) or struck
+    if part then
+      hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state))
+    end
   end
   clearEnemyBullets(state, x, y, r)
   -- It swallows the meat there too, including what its own kills dropped.
@@ -1789,15 +1847,18 @@ local function updateJaw(state, dt)
   for _, a in ipairs(state.aliens) do
     if isSolid(a) and overlaps(box, a) then hit = true; break end
   end
-  if hit or j.traveled >= JAW_RANGE or j.y <= state.world.top + JAW_H / 2 then
-    jawDevour(state, j.x, j.y)
+  -- It strikes a boss where it meets it, not at the wall behind.
+  local b, struck = state.boss, nil
+  if not hit and b and b.entering <= 0 then struck = Boss.hitTest(b, box.x, box.y, box.w, box.h) end
+  if hit or struck or j.traveled >= JAW_RANGE or j.y <= state.world.top + JAW_H / 2 then
+    jawDevour(state, j.x, j.y, struck)
     j.phase, j.t = "back", 0
   end
 end
 
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a
 -- rescue) is wider and harder and swallows the enemy shots inside it.
-local function dashBurst(state, gorge)
+dashBurst = function(state, gorge)
   local x, y = playerCenter(state)
   local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
   local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)

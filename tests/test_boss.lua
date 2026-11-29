@@ -351,6 +351,158 @@ return {
         t.ok(arm3.hp < arm3.max, "the lure bit the arm")
     end,
 
+    -- Playtest (2026-11-29): "the jaws attack should hit the boss directly
+    -- instead of just hitting them with the blast from the back wall".
+    ["the Jaw strikes the boss part its flight meets, not the wall behind"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x = x + w / 2 - p.w / 2
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        local strikeY
+        for _ = 1, 600 do
+            if not g.jaw or g.jaw.phase ~= "out" then break end
+            g:update(DT, {})
+            if g.jaw and g.jaw.phase == "back" and not strikeY then strikeY = g.jaw.y end
+        end
+        t.ok(strikeY ~= nil, "it struck")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE, 1e-6, "a full Jaw bite on the arm")
+        t.ok(strikeY > y, "at the arm, below its top (struck at " .. tostring(strikeY) .. ")")
+        t.ok(strikeY > g.world.top + 60, "not at the wall")
+    end,
+
+    ["a wider Jaw (the Moray's) bites a boss harder"] = function(t)
+        local g = atBoss(4, "moray")
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, _, w = Boss.box(b, arm)
+        g.player.x = x + w / 2 - g.player.w / 2
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        for _ = 1, 600 do
+            if not g.jaw then break end
+            g:update(DT, {})
+        end
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 1.25, 1e-6, "its 25% wider jaw")
+    end,
+
+    -- A boss fight has no fish, and kills were the only way Jaw charges grew.
+    ["hurting a boss grows Jaw charges"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        g.bombCharges, g.bombCharge = 0, 0
+        globOn(g, b.parts.arm_l, 8)
+        g:update(DT, {})
+        t.near(g.bombCharge, 8 / Game.BOSS.HP_PER_KILL / g.stats.bombKills, 1e-9, "8 damage, as kills")
+        -- A whole guard's worth fills charges.
+        globOn(g, b.parts.arm_r, b.parts.arm_r.hp)
+        g:update(DT, {})
+        t.ok(g.bombCharges + g.bombCharge > 0.3, "a guard grows a good part of a charge")
+    end,
+
+    ["a dash bite on a boss rebounds the creature out of reach, untouchable"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.invulnerable = 0
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+        local shields = g.shields
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, 0.06, {})
+        t.near(arm.max - arm.hp, g.stats.damage * Game.BOSS.BITE_DAMAGE, 1e-6, "bitten once")
+        t.ok(H.hasEvent(g, "rebound") or p.rebound or p.dashDirY > 0, "bouncing back")
+        H.run(g, 0.6, {})
+        t.near(arm.max - arm.hp, g.stats.damage * Game.BOSS.BITE_DAMAGE, 1e-6, "no second bite on the way out")
+        t.eq(g.shields, shields, "no chitin lost")
+        t.eq(Boss.hitTest(b, p.x, p.y, p.w, p.h), nil, "it ended clear of the boss")
+        t.ok(p.y > y + h, "below the arm")
+    end,
+
+    ["the Harpoon Eel bursts on contact when its dash bites a boss"] = function(t)
+        local g = atBoss(4, "harpoon_eel")
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, 0.03, {})
+        local d = g.stats.damage
+        t.near(arm.max - arm.hp, d * (Game.BOSS.BITE_DAMAGE + 2), 1e-6, "the bite and its burst")
+        H.run(g, 0.5, {})
+        t.near(arm.max - arm.hp, d * (Game.BOSS.BITE_DAMAGE + 2), 1e-6, "no second burst where it bounced to")
+    end,
+
+    -- Regression: the re-bite timers count in waveTime, which each wave
+    -- resets; a timer left from a long earlier fight locked the next boss's
+    -- bites for the difference.
+    ["each boss fight starts with fresh bite timers"] = function(t)
+        local g = H.startAtWave(4)
+        g.bossBiteAt = { dash = 999 }                 -- left over from an earlier fight
+        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+        g:update(DT, {})
+        g.waveTimer = 0
+        g:update(DT, {})
+        g.player.invulnerable = 999
+        g.fireCooldown = math.huge
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, 0.06, {})
+        t.ok(arm.hp < arm.max, "the dash bit")
+    end,
+
+    ["every lure bites a boss on its own timer"] = function(t)
+        local g = atBoss(4, "anglerfish")
+        local b = arrived(g)
+        local al, ar = b.parts.arm_l, b.parts.arm_r
+        local lx, ly, lw, lh = Boss.box(b, al)
+        local rx, _, rw = Boss.box(b, ar)
+        g.stats.lureCount, g.stats.lureSpin = 2, 0
+        g.stats.lureOrbit = ((rx + rw / 2) - (lx + lw / 2)) / 2
+        g.lureAngle = 0
+        local p = g.player
+        p.x = (lx + lw / 2 + rx + rw / 2) / 2 - p.w / 2
+        p.y = ly + lh / 2 - p.h / 2
+        H.run(g, 0.02)
+        t.ok(al.hp < al.max and ar.hp < ar.max, "both lures bit, one arm each")
+    end,
+
+    -- Playtest (2026-11-29): "killing the boss should release a BIG cloud of meat".
+    ["the beaten boss bursts into a big cloud of meat"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        breakGuards(b)
+        b.parts.core.hp = 0.5
+        local bx, by = b.cx, b.cy
+        g.pickups = {}
+        globOn(g, b.parts.core, 1)
+        g:update(DT, {})
+        local meat = 0
+        for _, k in ipairs(g.pickups) do if k.kind == "meat" then meat = meat + 1 end end
+        t.ok(meat >= Boss.DEFS.bloom.meat * Game.BOSS.CLOUD, "three times its meat (" .. meat .. ")")
+        g.player.x, g.player.y = 10, g.world.zoneBottom - g.player.h     -- out of the way
+        H.run(g, 0.5, {})
+        local far = 0
+        for _, k in ipairs(g.pickups) do
+            far = math.max(far, math.sqrt((k.cx - bx) ^ 2 + (k.cy - by) ^ 2))
+        end
+        t.ok(far > 120, "flung wide (" .. math.floor(far) .. " px)")
+    end,
+
     ["the next run starts without a boss"] = function(t)
         local g = atBoss(4)
         g.mode = "gameover"
