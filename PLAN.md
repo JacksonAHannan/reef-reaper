@@ -342,7 +342,10 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Art 7b is complete, including meat chunks torn from the new bodies. The adult and elder forms wait for a go-ahead.
   - **HUD:** the wave label and warnings sit in the bar's middle gap when they fit. The quiet row under the bar had covered the mothership's lane (y ≈ 70).
 - [x] **Dash recharge bar** (user request): a thin see-through bar over the creature's head while a dash charge regrows. It fades in, fills in mint over a pale trough, flashes when the charge returns, and fades out when all charges are full. It stays screen-up whichever way the creature faces.
-- [ ] **Local limits (2026-11-28):** main.lua is at 143 of Lua's 200 top-level locals (after the module split), but game.lua is at 195. New game.lua state goes into tables (like `BOSS`) until game.lua is split. The compile test catches an overflow.
+- [x] **Local limits:** game.lua was at 193 of Lua's 200 top-level locals.
+  - Split (2026-11-29): the swarm moved to `swarm.lua` (formation and waves, every fish's flight and dives, the director), with its constants, bound like traits.lua. game.lua is now at 155; main.lua is at 154.
+  - The split changes no behaviour: replaying bot seeds 1-6 for every creature gives byte-identical results before and after.
+  - The compile test catches an overflow.
 - [x] Synergy research (2026-11-28, Sonnet): `research/upgrade-synergy.md`.
   - Proposes 8 tags (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK), 20 mutations (11 existing + 9 new; 6 of them reuse unused `mut_*` art), 26 trophies (including 4 tradeoffs), 10 evolutions, 5 tag duos and offer rules.
   - Build-first list: a tag registry plus 11 items on existing systems. Poison (VENOM) is the first new system after that.
@@ -891,7 +894,7 @@ Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.
 2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
 3. **Playtest feedback** on build 5, as it arrives.
-4. **Split game.lua.** It is at about 193 of Lua's 200 top-level locals, so new mechanics go into tables until it is split. Do this before keystones or milestones, which need room.
+4. **Done (2026-11-29): game.lua split.** `swarm.lua` holds the swarm; game.lua is at 155 of 200 locals.
 5. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
 6. **Smaller tracks:**
    - a listening pass on the music's depth treatment (`DEPTH_MIX` in `sound.lua`);

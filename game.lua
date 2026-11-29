@@ -39,7 +39,6 @@
 local RNG = require("rng")
 local Stats = require("stats")
 local Waves = require("waves")
-local Flight = require("flight")
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Pool = require("pool")
@@ -47,6 +46,7 @@ local Creatures = require("creatures")
 local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
+local Swarm = require("swarm")
 
 local Game = {}
 Game.WIDTH = 960
@@ -122,25 +122,8 @@ local RESCUE_INVULN = 1.0
 
 -- Formation motion.
 local FORMATION_X = Game.WIDTH / 2
-local SWAY, SWAY_RATE = 28, 0.55          -- px, radians/second
-local BREATHE, BREATHE_RATE = 0.06, 1.7   -- fraction, radians/second
 
--- Flight.
-local ENTRY_SPEED = 300
-local ENTRY_TURN = 3.6            -- radians/second
-local HOME_TURN = 6
-local HOME_SNAP = 40              -- px: inside this, glide straight to the slot
-local RETURN_SPEED = 260
-local DIVE_TURN = 3.2
-local WARP_TIME = 0.45
-local SNIPER_CHARGE = 0.85        -- seconds of telegraph before the shot
-local SCHOOL_GAP = 0.12           -- seconds between fish launching in a school's line
-local SNIPER_RECOIL = 0.24
--- Refills (reinforce): from `start` s into a wave, every `every` s, about
--- `share` of the empty slots (at least 4) fly in, as flights of at most
--- `flight` fish `gap` s apart, each on its own path.
-local REINFORCE = { start = 5, every = 1.3, share = 0.5, flight = 8, gap = 0.35 }
-local MOTHER_Y, MOTHER_SPEED = 70, 115
+local MOTHER_Y = 70                -- the mothership's height (its speed: swarm.lua)
 
 -- Kill chains: each kill within stats.chainWindow of the last extends the
 -- chain; longer chains multiply score, meat and Bomb charge. Losing a chitin
@@ -247,11 +230,6 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
                -- instead, once per level per run; the creature is then
                -- untouchable this long.
                MOLT_INVULN = 2.0 }
-local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
-local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
-local SECOND_BOLT = 0.2                   -- adult lanternmaws fire a second bolt this much later
-local PLATED_FAN = math.rad(15)           -- adult bonehelms fire a 3-pellet fan
-local WAKE_EVERY, WAKE_PELLETS, WAKE_SPEED = 0.3, 3, 140   -- elder lancers' pellet wake
 local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
 
 -- The world's bounds at a scale (1 = the screen).
@@ -275,8 +253,9 @@ Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
 Game.BOSS = BOSS
-Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = SNIPER_CHARGE_ELDER, SECOND_BOLT
-Game.WAKE_PELLETS, Game.DEATH_RING = WAKE_PELLETS, DEATH_RING
+Game.SNIPER_CHARGE_ELDER, Game.SECOND_BOLT = Swarm.SNIPER_CHARGE_ELDER, Swarm.SECOND_BOLT
+Game.WAKE_PELLETS, Game.DEATH_RING = Swarm.WAKE_PELLETS, DEATH_RING
+Game.makeElites, Game.nearestFreeSlot, Game.spawnBrood = Swarm.makeElites, Swarm.nearestFreeSlot, Swarm.spawnBrood
 
 Game.ARENA_LEFT, Game.ARENA_RIGHT = ARENA_LEFT, ARENA_RIGHT
 Game.ZONE_TOP, Game.ZONE_BOTTOM = ZONE_TOP, ZONE_BOTTOM
@@ -290,8 +269,8 @@ Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
-Game.WARP_TIME = WARP_TIME
-Game.SNIPER_CHARGE = SNIPER_CHARGE
+Game.WARP_TIME = Swarm.WARP_TIME
+Game.SNIPER_CHARGE = Swarm.SNIPER_CHARGE
 Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
@@ -369,227 +348,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Formation and waves
 -- ---------------------------------------------------------------------------
-local function slotPos(state, slot)
-  local f = state.formation
-  return f.cx + slot.x0 * f.k, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
-end
-
-local function updateFormation(state, dt)
-  local f = state.formation
-  f.t = f.t + dt
-  f.cx = state.world.formationX + SWAY * math.sin(f.t * SWAY_RATE)
-  f.k = 1 + BREATHE * math.sin(f.t * BREATHE_RATE)
-end
-
-local function newEnemy(state, kind, slot)
-  local t = ENEMY_TYPES[kind]
-  local form = Waves.sector(state.wave)
-  local older = state.threatRules.older
-  if older > 0 and form < #FORM_HP and state.rng:random() < older then form = form + 1 end
-  local e = { type = kind, hp = t.hp * FORM_HP[form], w = t.w, h = t.h, slot = slot,
-              form = form, state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
-  place(e)
-  if slot then slot.occupant = e end
-  state.aliens[#state.aliens + 1] = e
-  return e
-end
-
--- Queue a flight of flyers into their slots along one entry path.
-local function queueFlight(state, slots, pathName, side, at)
-  for i, slot in ipairs(slots) do
-    local e = newEnemy(state, slot.type, slot)
-    e.launchAt = at + (i - 1) * 0.13
-    e.entry, e.side = pathName, side
-  end
-end
-
-local function queueWarp(state, slot, at)
-  local e = newEnemy(state, slot.type, slot)
-  e.launchAt = at
-  e.entry = "warp"
-end
-
-local function spawnWave(state, instant)
-  local spec = Waves.build(state.wave)
-  local R = state.threatRules
-  spec.budget = math.max(#spec.slots, math.floor(spec.budget * R.budget + 0.5))
-  spec.dive = spec.dive * R.dive
-  spec.speed = spec.speed * R.speed
-  state.spec = spec
-  state.aliens = {}
-  state.slots = {}
-  for i, s in ipairs(spec.slots) do
-    state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type }
-  end
-  -- A new depth: the world grows. The creature and any sinking meat shift so
-  -- they keep their place on screen (the camera pulls back around the
-  -- bottom centre), and the creature molts.
-  local old = state.world
-  if old.scale ~= spec.scale then
-    state.world = makeWorld(spec.scale)
-    if not instant then
-      local dx, dy = (state.world.w - old.w) / 2, state.world.h - old.h
-      local p = state.player
-      p.x, p.y = p.x + dx, p.y + dy
-      for _, k in ipairs(state.pickups) do k.cx, k.cy = k.cx + dx, k.cy + dy end
-      if spec.scale > old.scale then
-        emit(state, "molt", p.x + p.w / 2, p.y + p.h / 2, { form = Waves.sector(state.wave), scale = spec.scale })
-        -- Molt Husk: a lost chitin layer regrows with the new depth.
-        if state.items.molt_husk and state.shields < state.stats.shieldMax then
-          state.shields = state.shields + 1
-          emit(state, "shieldup", p.x + p.w / 2, p.y + p.h / 2, { shields = state.shields })
-        end
-      end
-    end
-  end
-  state.formation = { t = 0, cx = state.world.formationX, k = 1 }
-  state.waveTime = 0
-  state.budgetLeft = spec.budget - #state.slots
-  state.diveTimer = spec.dive
-  state.fireTimer = spec.fire + 1.0
-  state.snipeTimer = (spec.snipe or 0) + 2.0
-  state.reinforceTimer = 0
-  state.motherAt = spec.mothership and (8 + 12 * state.rng:random()) or nil
-  state.nextSchool = 0
-  state.motherDone = false
-
-  if instant then
-    -- Title backdrop: everyone already in formation.
-    for _, slot in ipairs(state.slots) do
-      local e = newEnemy(state, slot.type, slot)
-      e.state = "formation"
-      e.cx, e.cy = slotPos(state, slot)
-      place(e)
-    end
-    state.budgetLeft = 0
-    return
-  end
-
-  -- Anchors warp in first; flyers arrive in flights, back rows first, each
-  -- row split into a left flight and a right flight.
-  local anchors, rows = {}, {}
-  for _, slot in ipairs(state.slots) do
-    if ENEMY_TYPES[slot.type].anchor then
-      anchors[#anchors + 1] = slot
-    else
-      rows[slot.row] = rows[slot.row] or { left = {}, right = {} }
-      local cols = 0
-      for _, s in ipairs(spec.slots) do if s.row == slot.row and s.col > cols then cols = s.col end end
-      local half = (slot.col <= cols / 2) and "left" or "right"
-      table.insert(rows[slot.row][half], slot)
-    end
-  end
-  for i, slot in ipairs(anchors) do queueWarp(state, slot, 0.5 + (i - 1) * 0.06) end
-
-  local group = 0
-  local rowNumbers = {}
-  for r in pairs(rows) do rowNumbers[#rowNumbers + 1] = r end
-  table.sort(rowNumbers)
-  for _, r in ipairs(rowNumbers) do
-    local left, right = rows[r].left, rows[r].right
-    table.sort(left, function(a, b) return a.col < b.col end)    -- outermost first
-    table.sort(right, function(a, b) return a.col > b.col end)
-    local path = Flight.ENTRY_NAMES[group % #Flight.ENTRY_NAMES + 1]
-    if #left > 0 then queueFlight(state, left, path, 1, 1.0 + group * 0.85) end
-    if #right > 0 then queueFlight(state, right, path, -1, 1.0 + group * 0.85 + 0.4) end
-    group = group + 1
-  end
-  Game.makeElites(state)
-end
-
--- The wave's elites (elites.lua): its cap, plus any a tide adds, among its
--- formation fish. The rng is drawn only when the wave has elites.
-function Game.makeElites(state)
-  local Elites = require("elites")
-  local n = Elites.cap(state.wave, state.eliteBonus)
-  if n <= 0 then return end
-  local pool = {}
-  for _, a in ipairs(state.aliens) do
-    if a.slot and Elites.CAN[a.type] then pool[#pool + 1] = a end
-  end
-  local rng = state.rng
-  for _ = 1, math.min(n, #pool) do
-    local a = table.remove(pool, math.floor(rng:random() * #pool) + 1)
-    Elites.apply(a, Elites.roll(rng, a.type))
-  end
-end
-
--- A free formation slot nearest (x, y), or nil.
-function Game.nearestFreeSlot(state, x, y)
-  local best, bestD
-  for _, slot in ipairs(state.slots or {}) do
-    if not slot.occupant then
-      local sx, sy = slotPos(state, slot)
-      local d = (sx - x) ^ 2 + (sy - y) ^ 2
-      if not bestD or d < bestD then best, bestD = slot, d end
-    end
-  end
-  return best
-end
-
--- A death spawn: brood.n fish of brood.kind burst from where a died. Fry
--- swim to the nearest free slots and join the formation; the rest (and
--- parasites) crawl at the creature.
-function Game.spawnBrood(state, a, brood)
-  local rng = state.rng
-  for i = 1, brood.n do
-    local e = newEnemy(state, brood.kind, nil)
-    local ang = i / brood.n * 2 * math.pi + rng:random()
-    e.cx, e.cy = a.cx + math.cos(ang) * 14, a.cy + math.sin(ang) * 14
-    e.vx, e.vy = math.cos(ang) * 120, math.sin(ang) * 120
-    local slot = (brood.kind == "fry") and Game.nearestFreeSlot(state, e.cx, e.cy) or nil
-    if slot then
-      e.slot, slot.occupant, e.state = slot, e, "returning"
-    else
-      e.state, e.crawl = "crawling", ENEMY_TYPES[brood.kind].crawl or 80
-    end
-    place(e)
-  end
-  emit(state, "brood", a.cx, a.cy, { fish = brood.kind, n = brood.n })
-end
-
--- Refill empty slots with flights (or warp-ins) while the budget lasts. Each
--- beat sends about half the gap, so the swarm refills as fast as it is
--- emptied: a strong build is held up by its own kill rate, never by spawns
--- (deep waves took 45 s at the least, even killing every fish on arrival).
--- It never holds more fish than the formation's slots.
-local function reinforce(state, dt)
-  if state.budgetLeft <= 0 or state.waveTime < REINFORCE.start then return end
-  state.reinforceTimer = state.reinforceTimer - dt
-  if state.reinforceTimer > 0 then return end
-  state.reinforceTimer = REINFORCE.every
-
-  local empty = {}
-  for _, slot in ipairs(state.slots) do
-    if not slot.occupant then empty[#empty + 1] = slot end
-  end
-  if #empty == 0 then return end
-  for i = #empty, 2, -1 do                       -- seeded shuffle
-    local j = state.rng:random(i)
-    empty[i], empty[j] = empty[j], empty[i]
-  end
-  local n = math.min(math.max(4, math.ceil(#empty * REINFORCE.share)), #empty, state.budgetLeft)
-  local flyers = {}
-  for i = 1, n do
-    local slot = empty[i]
-    if ENEMY_TYPES[slot.type].anchor then
-      queueWarp(state, slot, state.waveTime + (i - 1) * 0.1)
-    else
-      flyers[#flyers + 1] = slot
-    end
-  end
-  if #flyers > 0 then
-    local side = (state.rng:random(2) == 1) and 1 or -1
-    for k = 0, math.ceil(#flyers / REINFORCE.flight) - 1 do
-      local flight = {}
-      for j = k * REINFORCE.flight + 1, math.min(#flyers, (k + 1) * REINFORCE.flight) do flight[#flight + 1] = flyers[j] end
-      local path = Flight.ENTRY_NAMES[state.rng:random(#Flight.ENTRY_NAMES)]
-      queueFlight(state, flight, path, side, state.waveTime + k * REINFORCE.gap)
-      side = -side
-    end
-  end
-  state.budgetLeft = state.budgetLeft - n
-end
+-- (Formation, waves and refills live in swarm.lua.)
 
 -- ---------------------------------------------------------------------------
 -- Combat helpers
@@ -790,7 +549,7 @@ local function killAlien(state, index, bite)
   end
 
   local brood = a.deathSpawn or t.deathSpawn
-  if brood then Game.spawnBrood(state, a, brood) end
+  if brood then Swarm.spawnBrood(state, a, brood) end
 
   -- Spore Pod: every Nth kill bursts a ring of globs.
   if state.items.spore_pod then
@@ -1470,362 +1229,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Enemies
 -- ---------------------------------------------------------------------------
-local function beginEntry(state, e)
-  if e.entry == "warp" then
-    e.state, e.warp = "warping", WARP_TIME
-    e.cx, e.cy = slotPos(state, e.slot)
-    emit(state, "warp", e.cx, e.cy, { type = e.type })
-  else
-    local sx, sy, wps = Flight.ENTRY[e.entry](e.side)
-    local k = state.world.scale                       -- entry paths are drawn for the screen
-    for _, wp in ipairs(wps) do wp[1], wp[2] = wp[1] * k, wp[2] * k end
-    e.state = "entering"
-    e.cx, e.cy, e.vx, e.vy = sx * k, sy * k, 0, 0
-    e.wps, e.wp = wps, 1
-  end
-  place(e)
-end
-
--- Steer home to the slot, then settle into formation.
-local function homeToSlot(state, e, speed, dt)
-  local tx, ty = slotPos(state, e.slot)
-  local dx, dy = tx - e.cx, ty - e.cy
-  local d = math.sqrt(dx * dx + dy * dy)
-  if d < 2 then
-    e.state, e.cx, e.cy, e.vx, e.vy = "formation", tx, ty, 0, 0
-    e.school, e.leader, e.diveWps = nil, nil, nil
-  elseif d < HOME_SNAP then
-    local step = math.min(d, speed * dt)
-    e.vx, e.vy = dx / d * speed, dy / d * speed
-    e.cx, e.cy = e.cx + dx / d * step, e.cy + dy / d * step
-  else
-    Flight.steer(e, tx, ty, speed, HOME_TURN, dt)
-  end
-end
-
-local function copyWaypoints(list)
-  local out = {}
-  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track } end
-  return out
-end
-
--- A dive: a hook, a swing, a run at the ship and out the bottom. A school
--- follower flies its leader's path (as it was at launch), so the school
--- strings out in a line behind it.
-local function startDive(state, e)
-  local t = ENEMY_TYPES[e.type]
-  local px, py = playerCenter(state)
-  local side = (px < e.cx) and -1 or 1
-  e.state = "diving"
-  e.shot = false
-  e.looped, e.wakes, e.wakeTimer = false, 0, WAKE_EVERY
-  if e.leader and e.leader.diveWps then
-    e.wps = copyWaypoints(e.leader.diveWps)
-  else
-    e.wps = {
-      { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
-      { e.cx + side * 110, e.cy + 150 },
-      { px, math.max(py, e.cy + 80), track = true },  -- toward the creature, at its height
-      { px + side * 90, state.world.h + 60 },          -- and out the bottom
-    }
-    e.diveWps = copyWaypoints(e.wps)
-  end
-  e.wp, e.vx, e.vy = 1, 0, 1
-  e.speed = t.diveSpeed * state.spec.speed * (e.diveSpeedMul or 1)
-  emit(state, "dive", e.cx, e.cy, { type = e.type })
-end
-
-local function updateEnemy(state, e, dt)
-  if e.slowT then                          -- Blood in the Water: half speed in a pool
-    e.slowT = e.slowT - dt
-    if e.slowT <= 0 then e.slowT = nil end
-    dt = dt * Items.BLOOD_SLOW
-  end
-  local s = e.state
-  if s == "queued" then
-    if state.waveTime >= e.launchAt then beginEntry(state, e) end
-    return
-  elseif s == "warping" then
-    e.cx, e.cy = slotPos(state, e.slot)
-    e.warp = e.warp - dt
-    if e.warp <= 0 then e.state = "formation" end
-  elseif s == "entering" then
-    local speed = ENTRY_SPEED * state.spec.speed
-    local wp = e.wps[e.wp]
-    if wp then
-      Flight.steer(e, wp[1], wp[2], speed, ENTRY_TURN, dt)
-      if Flight.reached(e, wp[1], wp[2], speed, ENTRY_TURN) then e.wp = e.wp + 1 end
-    else
-      homeToSlot(state, e, speed, dt)
-    end
-  elseif s == "formation" then
-    e.cx, e.cy = slotPos(state, e.slot)
-    if e.recoil then
-      e.recoil = e.recoil - dt
-      if e.recoil <= 0 then e.recoil = nil end
-    end
-    if e.charge then
-      e.charge = e.charge - dt
-      if e.charge <= 0 then
-        e.charge = nil
-        e.recoil = SNIPER_RECOIL
-        local x, y = e.cx, e.cy + e.h / 2
-        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt")
-        if e.fan then
-          for _, ang in ipairs({ -SNIPER_FAN, SNIPER_FAN }) do
-            local tx, ty = rotateAim(x, y, e.aimX, e.aimY, ang)
-            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt")
-          end
-        elseif e.form >= 2 then
-          e.secondBolt = SECOND_BOLT
-        end
-      end
-    end
-    if e.secondBolt then
-      e.secondBolt = e.secondBolt - dt
-      if e.secondBolt <= 0 then
-        e.secondBolt = nil
-        fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt")
-      end
-    end
-  elseif s == "windup" then
-    e.cx, e.cy = slotPos(state, e.slot)
-    e.windup = e.windup - dt
-    if e.windup <= 0 then startDive(state, e) end
-  elseif s == "diving" then
-    local t = ENEMY_TYPES[e.type]
-    local wp = e.wps[e.wp]
-    if wp and wp.track then
-      local px = playerCenter(state)
-      wp[1] = wp[1] + (px - wp[1]) * math.min(1, dt * t.homing)
-    end
-    if wp then
-      Flight.steer(e, wp[1], wp[2], e.speed, DIVE_TURN, dt)
-      if Flight.reached(e, wp[1], wp[2], e.speed, DIVE_TURN) then e.wp = e.wp + 1 end
-    else
-      e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
-    end
-    -- Elder lancers leave a short wake of slow pellets.
-    if e.type == "diver" and e.form >= 3 and e.wakes < WAKE_PELLETS
-       and e.cy > 0 and e.cy < state.world.zoneBottom then
-      e.wakeTimer = e.wakeTimer - dt
-      if e.wakeTimer <= 0 then
-        e.wakeTimer, e.wakes = WAKE_EVERY, e.wakes + 1
-        if countAlienBullets(state) < maxAlienBullets(state) then
-          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED)
-        end
-      end
-    end
-    if not e.shot and e.cy >= 300 * state.world.scale and e.vy > 0 then
-      e.shot = true
-      if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
-        local px, py = playerCenter(state)
-        fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED)
-      end
-    end
-    local outBottom = e.cy > state.world.h + 40
-    if outBottom and e.type == "diver" and e.form >= 2 and not e.looped then
-      -- Adult lancers loop back for one more pass, up through the zone.
-      e.looped = true
-      local px, py = playerCenter(state)
-      e.wps, e.wp = { { px, py, track = true }, { px, -60 } }, 1
-      e.vx, e.vy = 0, -e.speed
-    elseif outBottom or (e.looped and e.cy < -50)
-        or e.cx < -100 or e.cx > state.world.w + 100 or e.cy < -100 then
-      -- Out of the water: re-enter from the top and fly home. Out of the
-      -- sides or the top too: a fast diver can count its last waypoint
-      -- reached mid-turn and fly on heading away (a softlock the balance
-      -- bot found at Threat 10: the wave could never end).
-      e.state = "returning"
-      e.cx, e.cy = slotPos(state, e.slot)
-      e.cy = -40
-      e.vx, e.vy = 0, RETURN_SPEED
-    end
-  elseif s == "returning" then
-    homeToSlot(state, e, RETURN_SPEED * state.spec.speed, dt)
-  elseif s == "crawling" then
-    local px, py = playerCenter(state)
-    local dx, dy = px - e.cx, py - e.cy
-    local d = math.sqrt(dx * dx + dy * dy)
-    if d > 1 then
-      local sp, k = e.crawl * state.spec.speed, math.min(1, dt * 2.5)
-      e.vx = e.vx + (dx / d * sp - e.vx) * k
-      e.vy = e.vy + (dy / d * sp - e.vy) * k
-    end
-    e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
-  elseif s == "cruise" then
-    e.cx = e.cx + e.vx * dt
-  end
-  place(e)
-end
-
--- Send out a school led by leader: up to spec.school - 1 of its nearest
--- row-mates that can dive follow it, launching SCHOOL_GAP apart.
-local launchSchool
-launchSchool = function(state, leader, inFormation, extra)
-  state.nextSchool = state.nextSchool + 1
-  local id = state.nextSchool
-  local windup = ENEMY_TYPES[leader.type].windup
-  leader.state, leader.windup, leader.school, leader.leader = "windup", windup, id, nil
-  local mates = {}
-  for _, a in ipairs(inFormation) do
-    if a ~= leader and a.state == "formation" and a.slot.row == leader.slot.row
-       and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
-      mates[#mates + 1] = a
-    end
-  end
-  local col = leader.slot.col
-  table.sort(mates, function(x, y)
-    local dx, dy = math.abs(x.slot.col - col), math.abs(y.slot.col - col)
-    if dx ~= dy then return dx < dy end
-    return x.slot.col < y.slot.col
-  end)
-  for i = 1, math.min((state.spec.school or 1) - 1, #mates) do
-    local m = mates[i]
-    m.state, m.windup = "windup", windup + i * SCHOOL_GAP
-    m.school, m.leader = id, leader
-  end
-  emit(state, "school", leader.cx, leader.cy, { size = 1 + math.min((state.spec.school or 1) - 1, #mates) })
-
-  -- Adult gnashers dive as a mirrored pair of schools; elders add a third
-  -- from the middle of the row.
-  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra then
-    local lo, hi = math.huge, -math.huge
-    for _, sl in ipairs(state.slots) do
-      if sl.row == leader.slot.row then lo, hi = math.min(lo, sl.col), math.max(hi, sl.col) end
-    end
-    local cols = { lo + hi - leader.slot.col }
-    if leader.form >= 3 then cols[2] = math.floor((lo + hi) / 2 + 0.5) end
-    -- Each extra school is led by the fish still in formation nearest that
-    -- column that can dive (a fry settled in the row cannot: no windup).
-    for _, c in ipairs(cols) do
-      local best, bestD
-      for _, a in ipairs(inFormation) do
-        if a.state == "formation" and a.slot.row == leader.slot.row
-           and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
-          local d = math.abs(a.slot.col - c)
-          if not bestD or d < bestD then best, bestD = a, d end
-        end
-      end
-      if best then launchSchool(state, best, inFormation, true) end
-    end
-  end
-end
-
--- Pick dives, formation shots, sniper charges and the mothership.
-local formationScratch = {}       -- reused each tick (read only within it)
-local PLATED_FAN_ANGLES = { -PLATED_FAN, 0, PLATED_FAN }
-
-local function directSwarm(state, dt)
-  local spec, rng = state.spec, state.rng
-  local px, py = playerCenter(state)
-
-  local inFormation, nForm, alive, chargingSniper = formationScratch, 0, 0, false
-  for _, a in ipairs(state.aliens) do
-    if a.slot then
-      if a.state ~= "queued" then alive = alive + 1 end
-      if a.state == "formation" and not a.para then
-        nForm = nForm + 1
-        inFormation[nForm] = a
-      end
-      if a.charge then chargingSniper = true end
-    end
-  end
-  local stale = nForm + 1
-  while inFormation[stale] ~= nil do
-    inFormation[stale] = nil
-    stale = stale + 1
-  end
-  local occupancy = alive / math.max(1, #state.slots)
-
-  -- Dives go out as schools: a leader and its nearest row-mates launch one
-  -- after another and follow it in a line, then each swims back to its slot.
-  -- A school goes out every time the timer fires, however many are already
-  -- hunting (no cap: late waves swamp the screen); the timer runs faster as
-  -- the formation thins.
-  state.diveTimer = state.diveTimer - dt
-  if state.diveTimer <= 0 then
-    state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * (0.45 + 0.55 * occupancy) / spec.speed
-    do
-      local total = 0
-      for _, a in ipairs(inFormation) do
-        total = total + (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
-      end
-      if total > 0 then
-        local pick = rng:random() * total
-        for _, a in ipairs(inFormation) do
-          pick = pick - (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
-          if (ENEMY_TYPES[a.type].diveWeight or 0) > 0 and pick <= 0 then
-            launchSchool(state, a, inFormation)
-            break
-          end
-        end
-      end
-    end
-  end
-
-  -- Formation fire: straight down, mostly from Plated.
-  state.fireTimer = state.fireTimer - dt
-  if state.fireTimer <= 0 then
-    state.fireTimer = spec.fire * (0.7 + 0.6 * rng:random())
-    if countAlienBullets(state) < maxAlienBullets(state) then
-      local total = 0
-      -- Fish with no fireWeight (fry settled in a slot) never fire.
-      for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].fireWeight or 0) end
-      if total > 0 then
-        local pick = rng:random() * total
-        for _, a in ipairs(inFormation) do
-          local w = ENEMY_TYPES[a.type].fireWeight or 0
-          pick = pick - w
-          if w > 0 and pick <= 0 then
-            if a.type == "plated" and a.form >= 2 then
-              for _, ang in ipairs(PLATED_FAN_ANGLES) do
-                fireAlien(state, a.cx, a.cy + a.h / 2,
-                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED)
-              end
-            else
-              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED)
-            end
-            break
-          end
-        end
-      end
-    end
-  end
-
-  -- Snipers: one at a time, aim locked at the start of a visible charge.
-  if spec.snipe then
-    state.snipeTimer = state.snipeTimer - dt
-    if state.snipeTimer <= 0 then
-      state.snipeTimer = spec.snipe * (0.7 + 0.6 * rng:random())
-      if not chargingSniper then
-        local snipers = {}
-        for _, a in ipairs(inFormation) do
-          if a.type == "sniper" and not a.recoil then snipers[#snipers + 1] = a end
-        end
-        if #snipers > 0 then
-          local a = snipers[rng:random(#snipers)]
-          local charge = (a.form >= 3) and SNIPER_CHARGE_ELDER or SNIPER_CHARGE
-          a.charge, a.chargeTotal, a.aimX, a.aimY = charge, charge, px, py
-          a.fan = (a.form >= 3)
-          emit(state, "snipercharge", a.cx, a.cy, { aimX = px, aimY = py })
-        end
-      end
-    end
-  end
-
-  -- Mothership: once per wave, crossing the top.
-  if state.motherAt and not state.motherDone and state.waveTime >= state.motherAt then
-    state.motherDone = true
-    local dir = (rng:random(2) == 1) and 1 or -1
-    local m = newEnemy(state, "mothership", nil)
-    m.state = "cruise"
-    m.cx = (dir == 1) and -50 or (state.world.w + 50)
-    m.cy, m.vx = state.world.motherY, dir * MOTHER_SPEED
-    place(m)
-    emit(state, "mothership", m.cx, m.cy, { dir = dir })
-  end
-end
+-- (Fish flight, dives and the swarm director live in swarm.lua.)
 
 -- Barbed Tongue: barbs from a dash kill hurt every fish near it.
 local function sprayBarbs(state, x, y)
@@ -2224,12 +1628,12 @@ local function stepWorld(state, dt, input)
   end
 
   -- Formation, enemies, reinforcements.
-  updateFormation(state, dt)
-  reinforce(state, dt)
+  Swarm.updateFormation(state, dt)
+  Swarm.reinforce(state, dt)
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
-    if not tickStatus(state, a, dt) then updateEnemy(state, a, dt) end
+    if not tickStatus(state, a, dt) then Swarm.updateEnemy(state, a, dt) end
     if a.state == "cruise" and (a.cx < -80 or a.cx > state.world.w + 80) then
       table.remove(aliens, i)                       -- the mothership got away
       emit(state, "mothergone", a.cx, a.cy)
@@ -2240,7 +1644,7 @@ local function stepWorld(state, dt, input)
   for i = #aliens, 1, -1 do
     if aliens[i].hp <= 1e-9 then killAlien(state, i) end
   end
-  directSwarm(state, dt)
+  Swarm.directSwarm(state, dt)
   updateBoss(state, dt)
   dashBite(state)
   updateLures(state, dt)
@@ -2444,7 +1848,7 @@ local function beginNextWave(state)
   state.dashBuffer = 0
   p.dashEnded = false
   p.invulnerable = math.max(p.invulnerable, 0.6)
-  spawnWave(state)
+  Swarm.spawnWave(state)
   Traits.onWaveStart(state)
   state.mode = "playing"
 end
@@ -2587,7 +1991,7 @@ function Game.new(opts)
   resetPlayer(state.player)
   setmetatable(state, { __index = Game })
   -- A formation is present from the start so the title screen has a backdrop.
-  spawnWave(state, true)
+  Swarm.spawnWave(state, true)
   return state
 end
 
@@ -2636,7 +2040,7 @@ function Game:start(seed)
   state.world = makeWorld(1)
   state.bullets = {}
   state.pickups = {}
-  spawnWave(state)
+  Swarm.spawnWave(state)
   local events = state.events
   for i = #events, 1, -1 do events[i] = nil end
 end
@@ -2878,6 +2282,13 @@ function Game.poison(state, e)
 end
 
 -- What traits.lua may do to the world (research/build-design.md).
+Swarm.bind({
+  place = place, emit = emit, makeWorld = makeWorld, playerCenter = playerCenter,
+  fireAlien = fireAlien, rotateAim = rotateAim,
+  countAlienBullets = countAlienBullets, maxAlienBullets = maxAlienBullets,
+  ENEMY_TYPES = ENEMY_TYPES, FORM_HP = FORM_HP, BOLT_SPEED = BOLT_SPEED, PELLET_SPEED = PELLET_SPEED,
+})
+
 Traits.bind({
   emit = emit,
   playerCenter = playerCenter,
