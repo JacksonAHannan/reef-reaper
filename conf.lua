@@ -1,5 +1,41 @@
 -- Reef Reaper -- LOVE configuration.
 
+-- On Windows the window used to open at 960x720 logical pixels, which a
+-- 150%-scaled display stretched to 1440x1080: taller than the work area (the
+-- footer hid behind the taskbar) and blurred by a non-integer 1.5x stretch.
+-- So: declare the process DPI-aware (LOVE 11.5's highdpi flag does not on
+-- Windows), then open the largest whole multiple of the 320x240 art grid that
+-- fits the work area under the title bar, placed just inside it. On a
+-- 1920x1080 display at 150% that is 1280x960 (art at exactly 4x). Anywhere
+-- this cannot run (another OS, an old Windows) the window stays 960x720.
+local function fitWindow()
+    local okJit, jit = pcall(require, "jit")
+    if not (okJit and jit and jit.os == "Windows") then return nil end
+    local ok, res = pcall(function()
+        local ffi = require("ffi")
+        ffi.cdef[[
+            typedef struct { long left, top, right, bottom; } ReefRect;
+            int SetProcessDpiAwarenessContext(void *value);
+            int SetProcessDPIAware(void);
+            int SystemParametersInfoW(unsigned int action, unsigned int param, void *pv, unsigned int winini);
+            int GetSystemMetrics(int index);
+        ]]
+        local user32 = ffi.load("user32")
+        -- Per-monitor aware v2 (-4), else the older system-wide call.
+        local okCtx, set = pcall(function() return user32.SetProcessDpiAwarenessContext(ffi.cast("void *", -4)) end)
+        if not (okCtx and set ~= 0) then user32.SetProcessDPIAware() end
+        local work = ffi.new("ReefRect")
+        if user32.SystemParametersInfoW(0x0030, 0, work, 0) == 0 then return nil end   -- SPI_GETWORKAREA
+        -- The title bar: caption + sizing frame + padded border.
+        local title = user32.GetSystemMetrics(4) + user32.GetSystemMetrics(33) + user32.GetSystemMetrics(92)
+        local w, h = tonumber(work.right - work.left), tonumber(work.bottom - work.top)
+        local k = math.max(2, math.min(math.floor((h - title) / 240), math.floor(w / 320)))
+        return { w = 320 * k, h = 240 * k, x = tonumber(work.left) + math.floor((w - 320 * k) / 2),
+                 y = tonumber(work.top) + title }
+    end)
+    return ok and res or nil
+end
+
 function love.conf(t)
     t.identity = "reef-reaper"
     t.version = "11.5"
@@ -11,6 +47,11 @@ function love.conf(t)
     t.window.resizable = true
     t.window.minwidth = 640
     t.window.minheight = 480
+    local fit = fitWindow()
+    if fit then
+        t.window.width, t.window.height = fit.w, fit.h
+        t.window.x, t.window.y = fit.x, fit.y
+    end
 
     -- Unused modules. The joystick module stays on for gamepad support.
     t.modules.physics = false

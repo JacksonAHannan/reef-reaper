@@ -143,7 +143,11 @@ The order changed after the design Q&A. Movement, health and controls all change
 - [x] Tests: 40 headless (dash, Bomb, rescue, ramming, zone limits, assets). A forced-state render check covered title, shield break, rescue, bomb, wave clear, pause and game over.
 - [x] Fixed: the art tool wrote `break` as a bare key, so `manifest.lua` didn't load. Keys are now escaped, and the build fails if the generated manifest doesn't load.
 - [ ] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. Tuning numbers are in `stats.lua` and at the top of `game.lua`.
-- [ ] Noted, not changed: on a 150%-scaled display the 960×720 window opens at 1440×1080, so the footer hides behind the taskbar and sprites scale by a non-integer 1.5× factor. Options: a smaller default window or a fit-to-screen start.
+- [x] Fixed (2026-11-29): on a 150%-scaled display the 960×720 window opened at 1440×1080, its footer behind the taskbar, and Windows stretched it blurry.
+  - `conf.lua` now declares the process DPI-aware (LÖVE 11.5's `highdpi` does not on Windows) and opens the largest whole multiple of the 320×240 art grid that fits the work area under the title bar.
+  - Measured on this 1920×1080 display at 150%: 1280×960 at (320, 45), its bottom at 1005 against the work area's 1008.
+  - Fullscreen fills the height (1440×1080), now drawn at the real resolution, not stretched.
+  - Other systems keep 960×720.
 
 ### Phase 2: the formation swarm (branch `phase-2-swarm`)
 - [x] Flight (`flight.lua`): constant-speed, turn-limited steering through waypoints gives smooth arcs.
@@ -893,5 +897,4 @@ Next, in order:
    - the four weak icons (Vampire Squid, Electric Organ, Blood Scent, Stinging Cells), redrawn in Pixelorama;
    - mouse support on the item-pick screen;
    - the Anglerfish against bosses (a human look);
-   - the 150%-scaled display window size;
    - the Twilight and Abyss music, and the creatures' adult forms.
