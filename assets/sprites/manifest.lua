@@ -3241,19 +3241,19 @@ return {
     logo = {
         image = "logo.png",
         frameW = 210,
-        frameH = 56,
+        frameH = 60,
         pivot = { 0, 0 },
         anims = {
             drip = {
                 row = 0,
-                frames = 5,
-                durations = { 140, 160, 220, 260, 300 },
+                frames = 6,
+                durations = { 320, 220, 160, 280, 200, 300 },
                 loop = true,
             },
             drip_glow = {
                 row = 1,
-                frames = 5,
-                durations = { 140, 160, 220, 260, 300 },
+                frames = 6,
+                durations = { 320, 220, 160, 280, 200, 300 },
                 loop = true,
             },
         },

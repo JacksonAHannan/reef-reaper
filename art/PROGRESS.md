@@ -470,3 +470,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       `drip` + `drip_glow`, 5 frames (STYLE.md "Title logo").
 - [x] Phase 6 enemies (2026-11-29): `sporepuff` (idle, puff), `fry` and
       `parasite` (idle), each with `_glow`, facing up (STYLE.md roster).
+- [x] Title card, third design (2026-11-29): REEF REAPER glowing mint in the
+      throat of a closing maw, bone fangs, blood gums with a rainbow of
+      photophores, an amber lure; 210x60, `drip` + `drip_glow`, 6 frames.

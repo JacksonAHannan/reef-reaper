@@ -714,7 +714,7 @@ follows it.
   - `ui_focus` [point], pivot at the jaw tip
   - `ui_bar` [frame, fill_meat, fill_jaw]
   - `ui_pips` [empty, filled, next]
-  - `logo` [drip, drip_glow] (redesigned 2026-11-29, see "Title logo")
+  - `logo` [drip, drip_glow] (the title card, see "Title logo")
   - fonts `font_pixel`, `font_pixel_small`, `font_pixel_large`
 - **Text:**
   - `font_pixel` for HUD and labels (caps only, upper-case the text);
@@ -745,31 +745,34 @@ The menus' big buttons (main menu, pause, corner buttons) follow the kit; the us
 - **Focus, on every button and row** (the user: "more like the bioluminescent lights of the jellyfish"): a ring of photophores 3 art px outside the rim, in the glow blue. Two lights chase round it like an Atolla's pinwheel, shifting through the prism like a comb row; they are 2 art px where the light is and carry a soft halo. The ring flares on the beat. Reduced motion keeps it still and even.
 - **Draft cards** keep the rainbow rim.
 
-## Title logo (Reef Reaper, 2026-11-29)
+## Title logo (Reef Reaper, 2026-11-29, third design)
 
-The user: "something that resembles an undersea formation, perhaps with coral
-grown on one side ... the same kind of jellyfish". It replaced the drippy bone
-logo.
-- **Slot:** `logo`, 210x56 art px, drawn at 3x (630x168), pivot (0,0).
-  Animations `drip` (the old name, which the code and the asset test read) and
-  `drip_glow`, 5 looping frames at 140/160/220/260/300 ms (the jellies'
-  pulse: a quick squeeze, a slow release).
-- **Letters:** REEF REAPER in the 5x7 caps scaled 3x and thickened by a pixel,
-  as eroded reef rock: dark slate and violet stone, top surfaces lit glow-blue
-  from the water above, shadowed sides violet; corners worn round, a few
-  notches and knobs, pits, slanting cracks (two hold a faint light seam),
-  barnacles on the tops and violet sponge low down. The letters rise from an
-  uneven reef shelf, with a dark crevice where each meets it, so every letter
-  keeps its shape. The letters never move.
-- **Coral (right end):** the bg_title walls' vocabulary: dark flesh lumps on
-  the shelf and climbing the last R, a bone staghorn, and a red sea fan
-  leaning over E and R with glowing polyps on its tips. The tips sway.
-- **Jellies:** two small Atolla-like drones (dark red dome, glow_dark rim,
-  lappets, tentacles) over REEF's first E and over AP, and a comb jelly
-  drifting between the words. The bells pulse and the tentacles sway.
-- **Glow (`drip_glow`):** the drones' rim rings and pinwheel lights, the comb
-  rows' prism runs, the polyps, photophores on the coral, and the two crack
-  seams. The code adds it with the baked halo and pulses it to the music.
+The user: "think about the character of the game we've made and create a
+fitting title card that has some personality but isn't incongruous with the
+rest of the game." The drippy blood letters read as generic horror and the
+reef-rock letters as characterless.
+- **The idea:** you are a small predator in a sea of them, so the title glows
+  mint in the throat of a deep-sea maw, the way the Spitfin's acid glows in its
+  own. The jaws close on the word slowly, and a lure dangles in to light it.
+  Chosen from three concepts (the maw, the lure, the predator weaving through
+  the letters): the maw says "eat everything" at a glance, keeps the word clean
+  in the middle, and is built from the game's own parts.
+- **Parts:**
+  - letters: the 5x7 caps scaled 3x and thickened by a pixel; dark glass with
+    a thin mint rim, lit from inside like the jellies (a glowing core in
+    `drip_glow`, brightest near the lure). They never move.
+  - jaws: blood gums (the UI kit's blood) arcing above and below and pinching
+    to lip corners; ivory needle fangs (the UI kit's bone) curving in, drawn
+    behind the letters so they can be long without hiding the word; small
+    teeth packed along both lips.
+  - photophores in the gums carry a deep-sea rainbow round the mouth (the focus
+    ring's prism).
+  - an amber lure (the Anglerfish's) on a bone stalk from the upper jaw,
+    swaying in the gap between the words and flickering.
+- **Slot:** `logo`, 210x60 art px, drawn at 3x, pivot (0,0). `drip` and
+  `drip_glow` (the names the code and the asset test read): 6 looping frames,
+  320/220/160/280/200/300 ms. The jaws close 2 px on the word and open again,
+  the lure sways, the rainbow runs round.
 - **Source:** a scratch generator; `art/src` is the master copy.
 
 ## Menu backdrops (Reef Reaper, 2026-11-28)
