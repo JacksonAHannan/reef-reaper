@@ -1705,11 +1705,12 @@ local function directSwarm(state, dt)
     state.fireTimer = spec.fire * (0.7 + 0.6 * rng:random())
     if countAlienBullets(state) < maxAlienBullets(state) then
       local total = 0
-      for _, a in ipairs(inFormation) do total = total + ENEMY_TYPES[a.type].fireWeight end
+      -- Fish with no fireWeight (fry settled in a slot) never fire.
+      for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].fireWeight or 0) end
       if total > 0 then
         local pick = rng:random() * total
         for _, a in ipairs(inFormation) do
-          local w = ENEMY_TYPES[a.type].fireWeight
+          local w = ENEMY_TYPES[a.type].fireWeight or 0
           pick = pick - w
           if w > 0 and pick <= 0 then
             if a.type == "plated" and a.form >= 2 then

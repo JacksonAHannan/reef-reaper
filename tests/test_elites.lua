@@ -32,6 +32,26 @@ local function byState(g, kind, state)
 end
 
 return {
+    -- A crash the balance bot found (2026-11-29): fry that settle into a free
+    -- formation slot have no fire weight, and the formation's fire roll
+    -- summed nil. They hold their slot and never fire or dive.
+    ["fry settled in the formation: the formation still fires"] = function(t)
+        local g = H.startAtWave(4)
+        local fry = 0
+        for _, a in ipairs(H.settle(g)) do
+            if not a.elite and fry < 3 then a.type, fry = "fry", fry + 1 end
+        end
+        t.eq(fry, 3)
+        g.player.invulnerable = 999
+        for _ = 1, 20 do
+            g.fireTimer = 0
+            g:update(H.DT, {})
+        end
+        local shots = 0
+        for _, b in ipairs(g.bullets) do if b.owner == "alien" then shots = shots + 1 end end
+        t.ok(shots > 0, "the formation fired")
+    end,
+
     ["elites come by wave: none early, then one, two, three"] = function(t)
         t.eq(elites(H.started(1)), 0, "wave 1")
         t.eq(elites(H.startAtWave(3)), 0, "wave 3")
