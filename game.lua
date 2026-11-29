@@ -2832,6 +2832,15 @@ Traits.bind({
   sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
   onHit = function(state, a) Traits.onHit(state, a) end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
+  -- The centre of the boss's nearest open part, to aim at; nil without one.
+  bossAim = function(state, x, y)
+    local b = state.boss
+    if not (b and b.entering and b.entering <= 0) then return nil end
+    local part = Boss.nearestVulnerable(b, x, y, 4000)
+    if not part then return nil end
+    local bx, by, bw, bh = Boss.box(b, part)
+    return bx + bw / 2, by + bh / 2
+  end,
   -- Hit the boss's nearest open part within r of (x, y), if any.
   hitBossNear = function(state, x, y, r, amount)
     local b = state.boss

@@ -124,6 +124,35 @@ return {
         t.eq(aside.hp, 50)
     end,
 
+-- A bug the balance bot found (2026-11-29): with no fish to aim at, a
+    -- sac flew 300 px above you, so in a boss fight it mostly missed the
+    -- boss and a run holding Roe Mortar could stall there. It aims at the
+    -- boss's nearest open part instead.
+    ["Roe Mortar: in a boss fight, the sac aims at the boss"] = function(t)
+        local g = H.startAtWave(4)
+        H.give(g, "roe_mortar")
+        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+        g:update(DT, {})
+        g.waveTimer = 0
+        g:update(DT, {})
+        t.ok(g.boss, "the boss arrived")
+        g.player.invulnerable = 999
+        g.boss.entering, g.boss.cy = 0, g.boss.targetY      -- arrived (as test_boss.lua does)
+        H.calm(g)
+        g.fireCooldown = math.huge
+        local function hp()
+            local n = 0
+            for _, p in pairs(g.boss.parts) do n = n + p.hp end
+            return n
+        end
+        local before = hp()
+        g.fireCooldown = 0
+        g:update(DT, {})
+        g.fireCooldown = math.huge
+        H.run(g, Items.MORTAR_FLIGHT + 0.1)
+        t.ok(g.boss and hp() < before, "it hurt the boss")
+    end,
+
     ["a shot type's cycle runs at the creature's spit rate"] = function(t)
         local g = run({ "tongue_lash" })
         fireOnce(g)

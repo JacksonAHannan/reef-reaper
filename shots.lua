@@ -115,6 +115,11 @@ function Shots.fire(state)
             if target then
                 skip[target] = true
                 tx, ty = target.cx, target.cy
+            else
+                -- No school to aim at: the boss's nearest open part (a bug
+                -- the balance bot found: sacs flew past the boss).
+                local bx, by = api.bossAim(state, px, py)
+                if bx then tx, ty = bx, by end
             end
             S.sacs[#S.sacs + 1] = { x0 = px, y0 = p.y, x1 = tx, y1 = ty, t = 0, r = Items.MORTAR_RADIUS[t],
                 hurt = Items.MORTAR_DAMAGE * damage(state) }

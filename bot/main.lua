@@ -45,7 +45,7 @@ for k = 0, 7 do
     DIRS[#DIRS + 1] = { math.cos(a), math.sin(a) }
 end
 
-local Game, Creatures, RNG, Pool, Boss
+local Game, Creatures, RNG, Pool, Boss, Items
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
@@ -102,6 +102,16 @@ local function goal(g, creature)
     local px, py = p.x + p.w / 2, p.y + p.h / 2
     local hunter = creature == "harpoon_eel" or creature == "anglerfish"
     local low = W.zoneBottom - p.h - 40
+    -- A short-range shot type wants to be within reach of its target (a
+    -- stall the bot hit: Tongue Lash from the bottom of the zone).
+    local reach
+    local tongue, coil = Items.tier(g.items, "tongue_lash"), Items.tier(g.items, "shock_coil")
+    if tongue > 0 then reach = Items.TONGUE_REACH[tongue] * 0.6 end
+    if coil > 0 then reach = Items.COIL_RADIUS[coil] * 0.6 end
+    local function fightY(ty)
+        if reach then return math.max(W.ceiling + p.h, math.min(low, ty + reach)) end
+        return low
+    end
     local best, bx, by = 260 * 260, nil, nil
     for _, k in ipairs(g.pickups or {}) do
         if k.kind == "meat" or k.kind == "shield" then
@@ -120,10 +130,10 @@ local function goal(g, creature)
     if target then
         if creature == "harpoon_eel" then return target.cx, target.cy + 110, target end
         if creature == "anglerfish" then return target.cx, target.cy + 70, target end
-        return target.cx, low, target
+        return target.cx, fightY(target.cy), target
     end
     if g.boss and g.boss.cx then
-        return g.boss.cx, hunter and (g.boss.cy + 130) or low, g.boss
+        return g.boss.cx, hunter and (g.boss.cy + 130) or fightY(g.boss.cy + 60), g.boss
     end
     return W.w / 2, low, nil
 end
@@ -168,8 +178,8 @@ local function decide(g, creature, god)
             input.dash = true
         end
     end
-    -- The Jaw on a big school, or when only it can save the next hit.
-    if (g.bombCharges or 0) >= 1 and (#g.aliens > 10 or ((g.shields or 0) == 0 and bestDanger > 5)) then
+    -- The Jaw on a big school, on a boss, or when only it can save the next hit.
+    if (g.bombCharges or 0) >= 1 and (#g.aliens > 10 or g.boss or ((g.shields or 0) == 0 and bestDanger > 5)) then
         input.bomb = true
     end
     return input
@@ -452,6 +462,7 @@ end
 function love.load(args)
     package.path = repoRoot() .. "/?.lua;" .. package.path
     Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
+    Items = require("items")
     local mode = MODES[args[1] or "levels"]
     if not mode then
         print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")
