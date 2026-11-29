@@ -485,7 +485,8 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Dropped:** the planned scrap conversion, since scrap became meat (experience).
   - **On screen:** banked at game over or victory. The summary shows the Cores earned and held, and tags each new record "NEW" in amber; the title shows Cores, best wave, runs and wins.
 - [x] Workshop (finite) + prestige reset (2026-11-28).
-  - **Items:** seven (`workshop.lua`), renamed from the plan's ship items: Thick Chitin (+1 starting layer), Serrated Teeth (+8% damage), Spit Glands (6% faster spit and lure), Strong Fins (+5% speed, dashes regrow 5% sooner), Deep Gut (+8% meat), Old Instinct (+1 reroll) and Second Molt (once a run, survive a killing blow). Everything costs 1,382 Cores. Prices are estimates.
+  - **Items:** eight (`workshop.lua`), renamed from the plan's ship items: Thick Chitin (+1 starting layer), Serrated Teeth (+8% damage), Spit Glands (6% faster spit and lure), Strong Fins (+5% speed, dashes regrow 5% sooner), Deep Gut (+8% meat), Old Instinct (+1 reroll), Third Eye (the Extra Card: four cards in every pick) and Second Molt (once a run, survive a killing blow). Everything costs 1,532 Cores. Prices are estimates.
+  - **Four-card draft:** the draft lays out four narrower cards (210 px) when the Third Eye is bought. REROLL and SKIP have their own focus slots, and the number keys and footer go to 1-4.
   - **Panel:** opens with TAB (gamepad Y) on the title and the run summary. Each row shows level pips and the next price or MAXED; purchases save at once and apply from the next run.
   - **Prestige** (the user's choice: a stronger creature): once every item is maxed, PRESTIGE empties the Workshop for a permanent +10% damage and meat, stacking. It asks for a second press because it is destructive.
   - **Saving:** levels save as `workshop.<id>` and the count as `prestige`.
@@ -605,8 +606,7 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 ## Next step
 
-As of 2026-11-28, everything is committed on `phase-3b-predator` and pushed to https://github.com/JacksonAHannan/reef-reaper. Release `v0.1-playtest` is out for a friend to playtest. Next:
-1. **Workshop panel** (Phase 5): the logic is done; the screen to spend Cores is the next step (see Phase 5).
-2. **Playtest feedback:** from the user and the friend. Tune boss HP, the Cores prices and the Anglerfish's strength.
-3. **Phase 5 rest:** the prestige reset (its multiplier still to choose), the Extra Card (a four-card draft), unlocks and records.
-4. **Phase 6** (depth and balance), then the boss extras and more enemy species.
+Phase 5 is complete (2026-11-28): profile, Cores, Workshop with prestige, creature unlocks and the four-card draft. All of it is committed on `phase-3b-predator`; the playtest release `v0.1-playtest` predates it (push and re-release on request). Next:
+1. **Playtest feedback:** from the user and the friend. Tune boss HP, Workshop prices, the Cores payout and the Anglerfish.
+2. **Phase 6** (depth and balance): keystones and the remaining evolutions, Threat 1-10, wave modifiers, the Splitter, milestones, and the autopilot balance bot.
+3. **Smaller tracks:** the boss extras, more enemy species, the VENOM and ORBIT cards, the creatures' adult forms, and the Twilight and Abyss music.

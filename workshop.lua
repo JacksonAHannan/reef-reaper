@@ -5,16 +5,16 @@
 -- has a last level. A full Workshop can be reset to nothing for a prestige:
 -- each one makes the creature permanently PRESTIGE_POWER stronger (damage
 -- and meat; the user's choice, 2026-11-28), stacking. Items are the planned Hull, Cannons, Reactor,
--- Engines, Salvage Bay, Reroll Stock and Revive, renamed for a creature.
--- (Extra Card waits for a four-card draft screen.) Prices and effects are
--- estimates, to tune toward the first win after 25+ runs.
+-- Engines, Salvage Bay, Reroll Stock, Extra Card and Revive, renamed for a
+-- creature. Prices and effects are estimates, to tune toward the first win
+-- after 25+ runs.
 --
 -- Levels live in the profile (save.lua) as { [id] = level }; unknown ids
 -- are ignored, so a renamed or removed item never breaks a save.
 
 local Workshop = {}
 
-Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "molt" }
+Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye", "molt" }
 
 -- costs[n] is the price of level n. stats(n) lists the stat modifiers
 -- (stats.lua format) that n levels grant.
@@ -53,6 +53,10 @@ Workshop.DEFS = {
     instinct = {
         name = "Old Instinct", text = "One more reroll in every run.",
         costs = { 20, 40, 70 },
+    },
+    eye = {
+        name = "Third Eye", text = "Every pick offers a fourth card.",
+        costs = { 150 },
     },
     molt = {
         name = "Second Molt", text = "Once a run, a killing blow only sheds your skin.",
@@ -123,6 +127,10 @@ end
 
 function Workshop.rerolls(levels)
     return Workshop.level(levels, "instinct")
+end
+
+function Workshop.extraCards(levels)
+    return Workshop.level(levels, "eye")
 end
 
 function Workshop.revives(levels)

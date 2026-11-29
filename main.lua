@@ -2366,11 +2366,14 @@ local function drawFooter(state)
     local p = prompts()
     local draft = state.mode == "draft"
     local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
-    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(Sound.muted) .. S
+    local cards = (draft and state.draft) and #state.draft.offers or 3
+    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
     if key ~= ui.footerKey then
         local list
         if draft then
-            list = { { p.choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+            -- Number keys reach every card: 1-4 with the Third Eye.
+            local choose = p.choose:gsub("1%-3", "1-" .. math.max(3, cards))
+            list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" }, { p.bomb, jawWord }, { p.pause, "PAUSE" } }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
@@ -2755,22 +2758,28 @@ end
 -- moment after a draft opens, so a Dash or Bomb press meant for the last
 -- fish never takes a card by accident.
 local DRAFT_LOCK = 0.45
-local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130
+local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
+-- The buttons' focus slots come after the cards (up to four, with the Third
+-- Eye from the Workshop).
+local DRAFT_REROLL, DRAFT_SKIP = 5, 6
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9 } }
+    lift = { 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9, -9 },
+    cards = 3, cardW = CARD_W, gap = CARD_GAP }
 
+-- Three cards at full width, or four narrower ones (the Third Eye).
 local function cardX(i)
-    local total = 3 * CARD_W + 2 * CARD_GAP
-    return math.floor((VIEW_W - total) / 2) + (i - 1) * (CARD_W + CARD_GAP)
+    local n, w, gap = draftUI.cards, draftUI.cardW, draftUI.gap
+    local total = n * w + (n - 1) * gap
+    return math.floor((VIEW_W - total) / 2) + (i - 1) * (w + gap)
 end
 
 local function buttonX(which)
-    return (which == 4) and (VIEW_W / 2 - 15 - CARD_W) or (VIEW_W / 2 + 15)
+    return (which == DRAFT_REROLL) and (VIEW_W / 2 - 15 - CARD_W) or (VIEW_W / 2 + 15)
 end
 
 -- Reset the focus when a new draft opens (each draft is a new table).
@@ -2778,8 +2787,12 @@ local function syncDraftUI()
     if game.draft ~= draftUI.draft then
         draftUI.draft = game.draft
         draftUI.age = 0                       -- seconds open, counted in love.update
-        draftUI.focus = (game.draft and #game.draft.offers > 0) and 1 or 5
+        local n = game.draft and #game.draft.offers or 0
+        draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
         draftUI.denied = nil
+        draftUI.cards = math.max(3, n)
+        draftUI.cardW = (n >= 4) and 210 or CARD_W
+        draftUI.gap = (n >= 4) and 18 or CARD_GAP
     end
 end
 
@@ -2797,17 +2810,18 @@ draftMoveInner = function(dx, dy)
     syncDraftUI()
     local n = #game.draft.offers
     local f = draftUI.focus
-    if f <= 3 then
+    if f < DRAFT_REROLL then
         if dy > 0 then
-            draftUI.focus = (f <= 2) and 4 or 5
+            -- Down from the left half of the cards to REROLL, the right to SKIP.
+            draftUI.focus = (f <= math.ceil(n / 2)) and DRAFT_REROLL or DRAFT_SKIP
         elseif dx ~= 0 and n > 0 then
             draftUI.focus = math.max(1, math.min(n, f + dx))
         end
     else
         if dy < 0 and n > 0 then
-            draftUI.focus = (f == 4) and 1 or math.min(3, n)
+            draftUI.focus = (f == DRAFT_REROLL) and 1 or n
         elseif dx ~= 0 then
-            draftUI.focus = math.max(4, math.min(5, f + dx))
+            draftUI.focus = math.max(DRAFT_REROLL, math.min(DRAFT_SKIP, f + dx))
         end
     end
 end
@@ -2831,12 +2845,12 @@ local function draftActivate(which)
     syncDraftUI()
     if draftUI.age < DRAFT_LOCK then return end
     which = which or draftUI.focus
-    if which <= 3 then
+    if which < DRAFT_REROLL then
         local kind = game.draft.kind
         local before = evolvedSet()
         local ok, id, n = game:draftPick(which)
         if not ok then return end
-        local ccx, ccy = cardX(which) + CARD_W / 2, CARD_Y + CARD_H / 2
+        local ccx, ccy = cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2
         Effects.gore(ccx, ccy, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
         local p = game.player
@@ -2864,16 +2878,16 @@ local function draftActivate(which)
             Sound.play("shieldup")
             Effects.spawn(px, py, 18, MINT, 180, 3)
         end
-    elseif which == 4 then
+    elseif which == DRAFT_REROLL then
         if game:draftReroll() then
             Sound.play("pickup")
-            draftUI.pressAt[4] = now()
+            draftUI.pressAt[DRAFT_REROLL] = now()
             ui.spin = 1.0
         else
-            deny(4)
+            deny(DRAFT_REROLL)
         end
-    elseif which == 5 then
-        draftUI.pressAt[5] = now()
+    elseif which == DRAFT_SKIP then
+        draftUI.pressAt[DRAFT_SKIP] = now()
         game:draftSkip()
         Sound.play("pickup")
     end
@@ -2885,8 +2899,8 @@ local function draftKey(key)
     elseif key == "up" or key == "w" then draftMove(0, -1)
     elseif key == "down" or key == "s" then draftMove(0, 1)
     elseif key == "return" then draftActivate()
-    elseif key == "1" or key == "2" or key == "3" then draftActivate(tonumber(key))
-    elseif key == "r" then draftActivate(4)
+    elseif key == "1" or key == "2" or key == "3" or key == "4" then draftActivate(tonumber(key))
+    elseif key == "r" then draftActivate(DRAFT_REROLL)
     end
 end
 
@@ -2931,7 +2945,7 @@ function ui.recedeCard(i, frame, x, y)
     local r = draftUI.recede[i] or 0
     if r <= 0.01 or not sprites then return end
     sprites.tint = VOID
-    drawFrame(frame, x, y, CARD_W, CARD_H, 0.32 * r)
+    drawFrame(frame, x, y, draftUI.cardW, CARD_H, 0.32 * r)
     sprites.tint = nil
 end
 
@@ -2956,21 +2970,21 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y
-    drawFrame(frame, x, y, CARD_W, CARD_H, 1)
+    drawFrame(frame, x, y, draftUI.cardW, CARD_H, 1)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(labelColor, 1))
-    love.graphics.printf(label, x, y + 24, CARD_W, "center")
-    drawIcon(x + CARD_W / 2, y + 74)
+    love.graphics.printf(label, x, y + 24, draftUI.cardW, "center")
+    drawIcon(x + draftUI.cardW / 2, y + 74)
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
-    local fits = fonts.mid:getWidth(title) <= CARD_W - 24
+    local fits = fonts.mid:getWidth(title) <= draftUI.cardW - 24
     local font = fits and fonts.mid or fonts.small
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(title, x + 10, y + 108 + ((fits or not fonts.pixel) and 0 or 3), CARD_W - 20, "center")
+    love.graphics.printf(title, x + 10, y + 108 + ((fits or not fonts.pixel) and 0 or 3), draftUI.cardW - 20, "center")
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(text, x + 18, y + 170, CARD_W - 36, "center")
+    love.graphics.printf(text, x + 18, y + 170, draftUI.cardW - 36, "center")
     return x, y
 end
 
@@ -2978,8 +2992,8 @@ local function footnote(x, y, text, color, alpha)
     -- Anchored to the card's foot; long ones take two lines.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
-    local _, lines = fonts.small:getWrap(text, CARD_W - 36)
-    love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), CARD_W - 36, "center")
+    local _, lines = fonts.small:getWrap(text, draftUI.cardW - 36)
+    love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), draftUI.cardW - 36, "center")
 end
 
 local function drawMutationCard(state, i, id)
@@ -2993,7 +3007,7 @@ local function drawMutationCard(state, i, id)
     -- Level pips: taken stacks filled, the one this card adds pulsing.
     local pip, gap = 21, 6
     local count = Upgrades.MAX_STACKS
-    local px0 = x + CARD_W / 2 - (count * pip + (count - 1) * gap) / 2 + pip / 2
+    local px0 = x + draftUI.cardW / 2 - (count * pip + (count - 1) * gap) / 2 + pip / 2
     for k = 1, count do
         ui.pip((k <= n) and "filled" or ((k == n + 1) and "next" or "empty"), px0 + (k - 1) * (pip + gap), y + 150)
     end
@@ -3109,18 +3123,18 @@ local function drawDraft(state)
             offY, rot = 0, 0
             sc = (cardFocus and i == f) and 1.08 or ((recede > 0) and 0.95 or 1)
         end
-        ui.layer("card" .. i, cardX(i), CARD_Y, CARD_W, CARD_H,
+        ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
             trophy and drawTrophyCard or drawMutationCard, state, i, id,
             rot, sc, offY, 0.25 + lift)
         if cardFocus and i == f then
-            ui.rainbowRim(cardX(i) + CARD_W / 2, CARD_Y + CARD_H / 2 + offY, CARD_W, CARD_H, rot, sc,
+            ui.rainbowRim(cardX(i) + draftUI.cardW / 2, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H, rot, sc,
                 settings.reducedMotion and 1 or lift)
         end
     end
 
     local rr = state.rerolls or 0
-    drawButton(4, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
-    drawButton(5, "SKIP", trophy and "NO TROPHY" or "FORFEIT THIS LEVEL", true, IVORY)
+    drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    drawButton(DRAFT_SKIP, "SKIP", trophy and "NO TROPHY" or "FORFEIT THIS LEVEL", true, IVORY)
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
@@ -3470,7 +3484,7 @@ end
 -- every item is maxed; it asks for a second press, since it empties the
 -- Workshop), then BACK. A purchase saves at once and applies from the next
 -- run.
-ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 590
+ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 636
 
 function ui.openWorkshop()
     ui.workshopOpen, ui.workshopFocus = true, 1
@@ -3750,7 +3764,7 @@ function love.update(dt)
             fx.barPop = math.min(1, fx.barPop + 0.35)
         end
     end
-    for i = 1, 5 do
+    for i = 1, DRAFT_SKIP do
         local target = (draftUI.focus == i) and 1 or 0
         draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)

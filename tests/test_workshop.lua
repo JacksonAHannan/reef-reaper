@@ -65,6 +65,17 @@ return {
         t.eq(startedWith({}).rerolls, Game.REROLLS_PER_RUN)
     end,
 
+    ["the Third Eye puts a fourth card in every pick"] = function(t)
+        local g = startedWith({ eye = 1 })
+        H.toDraft(g)
+        t.eq(#g.draft.offers, 4)
+        g:draftReroll()
+        t.eq(#g.draft.offers, 4, "rerolls too")
+        local plain = startedWith({})
+        H.toDraft(plain)
+        t.eq(#plain.draft.offers, 3)
+    end,
+
     ["Second Molt survives one killing blow a run"] = function(t)
         local g = startedWith({ molt = 1 })
         H.calm(g)

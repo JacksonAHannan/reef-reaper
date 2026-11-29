@@ -2078,9 +2078,9 @@ end
 local function offersFor(state, kind, avoid)
   local provides = Creatures.get(state.creatureId).provides
   if kind == "trophy" then
-    return Items.offer(state.draftRng, state.items, state.upgrades, DRAFT_CARDS, avoid, provides)
+    return Items.offer(state.draftRng, state.items, state.upgrades, DRAFT_CARDS + state.extraCards, avoid, provides)
   end
-  return Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS, avoid, provides)
+  return Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS + state.extraCards, avoid, provides)
 end
 
 local function openDraft(state, kind)
@@ -2133,6 +2133,7 @@ function Game.new(opts)
     creatureId = Creatures.DEFS[opts.creature] and opts.creature or Creatures.DEFAULT,
     workshop = opts.workshop or {},   -- Workshop levels (workshop.lua), applied at each run's start
     molts = 0,                 -- Second Molts left this run
+    extraCards = 0,            -- Third Eye: cards added to every pick
     gorgeReady = false,        -- a gorge creature's next dash bursts big
     upgrades = {},             -- [id] = mutation stacks taken this run
     items = {},                -- [id] = true for each trophy held
@@ -2191,6 +2192,7 @@ function Game:start(seed)
   state.draft = nil
   state.rerolls = REROLLS_PER_RUN + Workshop.rerolls(state.workshop)
   state.molts = Workshop.revives(state.workshop)
+  state.extraCards = Workshop.extraCards(state.workshop)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.sporeKills = 0
