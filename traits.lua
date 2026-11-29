@@ -282,6 +282,12 @@ function Traits.onBite(state, a)
     end
 end
 
+-- A running dash was cut short by the next one (game.lua DASH_CHAIN): its
+-- end effects (Ink Mines, Quill Trail) land where it was cut.
+function Traits.onDashCut(state)
+    if state.arsenal and state.arsenal.dashFrom then Arsenal.onDashEnd(state) end
+end
+
 -- A dash began.
 function Traits.onDash(state)
     local t = tr(state)

@@ -96,6 +96,39 @@ return {
         t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.14, 2 * DT, "the Eel: 0.37 s")
     end,
 
+    -- The user (2026-11-29): double-dashing had a delay (the second press
+    -- waited for the first dash to finish, or was lost if made early). Now,
+    -- it cuts in once the first dash is Game.DASH_CHAIN old.
+    ["a second dash cuts into the first at 0.05 s, and the cut dash still ends"] = function(t)
+        local g = quiet(eel())
+        H.giveItem(g, "quill_trail")
+        g:update(DT, { moveX = -1, dash = true })
+        t.eq(g.dashCharges, 1)
+        local input = { moveX = 1, dash = true }          -- pressed straight away: held, not lost
+        local secondAt, burstAtCut
+        for i = 1, 60 do
+            g:update(DT, input)
+            input = { moveX = 1 }
+            if not secondAt and H.hasEvent(g, "dash") then
+                secondAt, burstAtCut = i * DT, H.hasEvent(g, "dashburst") ~= nil
+            end
+        end
+        t.ok(secondAt, "the early press fired")
+        t.near(secondAt, Game.DASH_CHAIN, 1e-9, "at 0.05 s, not after the 0.17 s dash")
+        t.ok(burstAtCut, "the cut-short dash still bursts")
+        t.eq(g.dashCharges, 0, "both charges spent")
+        t.eq(#g.arsenal.quills, 2 * 4, "Quill Trail: both dashes dropped their quills")
+        -- One charge: a press mid-dash waits for the cooldown, as before.
+        local s = Game.new({ seed = 1 }); s:setCreature("spitfin"); s:keypressed("return"); quiet(s)
+        s:update(DT, { moveX = -1, dash = true })
+        local again = false
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) do
+            s:update(DT, { moveX = 1, dash = true })
+            again = again or H.hasEvent(s, "dash") ~= nil
+        end
+        t.ok(not again, "with no charge left there is nothing to chain")
+    end,
+
     ["every eel dash ends in a burst"] = function(t)
         local g = quiet(eel())
         local p = g.player

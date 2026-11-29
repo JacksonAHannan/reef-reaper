@@ -91,6 +91,10 @@ local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
 local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash
 local DASH_RECOVER_MULT = 0.65    -- move speed during that recovery
 local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
+-- With a charge left, the next dash cuts into the running one once it is this
+-- old (research/dash-feel.md): back-to-back
+-- dashes chain at once instead of waiting out the first (the user, 2026-11-29).
+local DASH_CHAIN = 0.05
 local DASH_CEILING = 96           -- how high the creature can go (top edge, px), just under the HUD
 local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster than this
 -- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
@@ -280,6 +284,7 @@ Game.DASH_TIME = DASH_TIME
 Game.DASH_EXIT_SPEED = DASH_EXIT_SPEED
 Game.DASH_RECOVER_TIME, Game.DASH_RECOVER_MULT = DASH_RECOVER_TIME, DASH_RECOVER_MULT
 Game.DASH_BUFFER = DASH_BUFFER
+Game.DASH_CHAIN = DASH_CHAIN
 Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
@@ -2142,12 +2147,22 @@ local function stepWorld(state, dt, input)
   end
   Traits.tick(state, dt)
 
-  -- A Dash press waits up to DASH_BUFFER for a charge (and for the current
-  -- dash to finish).
+  -- A Dash press waits up to DASH_BUFFER for a charge, and for the running
+  -- dash to be DASH_CHAIN old: then it cuts in (a press made sooner is held,
+  -- not lost). The cut-short dash still ends: its burst, its mines and quills.
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
-    if state.dashCharges >= 1 and p.dashTimer <= 0 then
+    local running = p.dashTimer > 0
+    if state.dashCharges >= 1 and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
       state.dashBuffer = 0
+      if running then
+        if state.dashBurst and not p.rebound then
+          dashBurst(state, state.gorgeReady)
+          state.gorgeReady = false
+        end
+        p.rebound = nil
+        Traits.onDashCut(state)
+      end
       startDash(state, input)
     else
       state.dashBuffer = math.max(0, state.dashBuffer - dt)

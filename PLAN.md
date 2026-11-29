@@ -822,6 +822,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - The call to hunt and the one-hit warning sit below. Everything is measured first and the panel fits it; the warning gives way when the ladder needs the room.
 - [x] **The Harpoon Eel's dash** (the user, 2026-11-29): 40% farther (217 px) and untouchable for 0.37 s instead of 0.23 s (`stats.dashGrace`). Other creatures keep the base dash.
 - [x] **No more downsides, status gates, the Moray's Jaw** (the user, 2026-11-29; research/items-design.md, "Built: no more downsides"). Thirteen old items lost their downsides; Hollow Bones keeps its lost layer, which the user likes. Corrosive Bile and Shock Reflex wait until the run can poison or freeze. The Moray's Jaw regrows a charge every 6 s on its own.
+- [x] **Chained dashes** (the user, 2026-11-29: double-dashing felt delayed). With a charge left, the next dash cuts in 0.05 s into the running one, and an early press is held, not lost (`DASH_CHAIN` in game.lua; research/dash-feel.md).
 - [ ] **Phase 5, balance:** a bot balance run over the 104 items.
 
 **Next step:** the bot balance on the 104-item pool, then play-tuning.
