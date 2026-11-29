@@ -492,3 +492,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       no body); the lurker, a near-black silhouette lit only by its own lure
       (warm jaw rim and fangs, cool eyeshine and photophores). Hand-drawn in
       logo.pxo; letters, lure swing and light pool unchanged.
+- [x] Item icons redrawn by hand (2026-11-29, the user: "I wanted to redo the
+      icons for the items anyway"): `icons_items` now holds all 63 items (25
+      former trophies, 17 former mutations, 16 phase-2 items, 5 shot types)
+      in one hand-drawn family, after an 8-icon concept pass; `icons_evolutions`
+      redrawn to match. icons_upgrades is now only a code fallback.
+- [x] Familiars (2026-11-29): `remora`, `pilot_fish`, `bait_fish`,
+      `cleaner_shrimp`, hand-drawn, facing up, `idle` + `idle_glow`, in the
+      player's mint/ivory/amber so allies read apart from enemies.

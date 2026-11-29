@@ -4,6 +4,11 @@ return {
     -- Tier 1 ---------------------------------------------------------------
     { name = "interceptor", tier = 1, group = "ships" },
     { name = "escort_drone", tier = 1, group = "ships" },
+    -- Familiars (phase 2 items): allies that swim with the creature; hand-drawn.
+    { name = "remora", tier = 1, group = "ships" },
+    { name = "pilot_fish", tier = 1, group = "ships" },
+    { name = "bait_fish", tier = 1, group = "ships" },
+    { name = "cleaner_shrimp", tier = 1, group = "ships" },
 
     { name = "drone", tier = 1, group = "enemies" },
     { name = "diver", tier = 1, group = "enemies" },

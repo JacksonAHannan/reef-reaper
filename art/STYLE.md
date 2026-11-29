@@ -23,12 +23,14 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
 - **If Pixelorama isn't reachable, stop** and say so. Never fall back to a
   script.
 - **Hand-drawn so far:** `logo` (the lure title card), `bg_title` (the title
-  reef).
+  reef), `icons_items` (all 63 item icons), `icons_evolutions`, and the
+  familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`.
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
-  specs (stubs). Existing generated art, such as `bg_menu` (bggen `menu`),
-  the creatures (creaturegen) and the icons, stays as it is until someone
-  asks for it to be redrawn by hand.
+  specs (stubs); the scratch icon compositor (never in the repo). Existing
+  generated art, such as `bg_menu` (bggen `menu`), the creatures
+  (creaturegen), `icons_upgrades` and `icons_keystones`, stays as it is until
+  someone asks for it to be redrawn by hand.
 
 ## Rebuild
 
@@ -212,6 +214,16 @@ The player family is now living bio-weapons from the abyss: deep-sea animals
 grown into acid artillery. They are still mint and ivory, so they read
 against the coral/amber reef; violet appears only as small eyes, ink and
 veins.
+
+### Familiars (2026-11-29)
+
+Allies that swim with the creature (phase-2 items), hand-drawn in Pixelorama:
+`remora` (11x13), `pilot_fish` (9x12, banded), `bait_fish` (7x7; the Bait
+Ball draws 3-5) and `cleaner_shrimp` (11x13, long antennae). They face up
+like the fish (`meta.faces`) and have `idle` (3 frames, a tail scull or an
+antenna wave) plus `idle_glow` (amber eyes). To read apart from the enemies
+at a glance they use the player's own family, mint and ivory with a little
+amber light, never the enemies' blue and magenta.
 
 ### Eldritch creatures (2026-11-28)
 
@@ -637,47 +649,58 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 ## UI
 
 **Icon grammar** (*Saint11: repeating patterns read faster*), organic since
-2026-11-28:
-- **One subject per icon:** a body part or organ, never a gun, machine or
-  tool.
-  - Mutation icons (`icons_upgrades`) show the organ the mutation grows:
-    glands, a bone spit, a barbed thorn, maws, a spore sac, gills, chitin
-    plates, an ink sac, a tail, blood scent, a gluttonous maw.
-  - Trophy icons (`icons_items`, named by item id) show the part taken from
-    a kill: a tongue, a pod, a husk, stomachs, a lure, an eye, a belly, ink.
-- **How they're drawn:** a 16x16 frame with a 1 px margin. Each form is a
-  shaded volume lit from the upper left on a 4-step ramp. Any shadow-rim
-  pixel that would be an interior-only colour is lifted one step, so there
-  are no black outlines.
+2026-11-28; every item icon redrawn by hand in Pixelorama 2026-11-29 (the
+user: "I wanted to redo the icons for the items anyway"):
+- **One sheet, one family:** `icons_items` holds all 63 items, one named
+  frame per item id (the 25 former trophies first, in `items.lua` order, so
+  their old frame numbers stand; then the 17 former mutations in
+  `Upgrades.ORDER`, the 16 phase-2 items and the 5 shot types).
+  `art/pxo/icons_items.pxo` is the master. The concept pass (8 icons) set
+  the style before the rest were drawn.
+- **One subject per icon** that shows what the item does, never a gun,
+  machine or tool: an organ, a creature part, or the creature's own glob
+  doing the thing. Twin Maws is two maws, Spore Sacs a fan, Seeker Barbs a
+  barbed spine on a curving arc, Remora the little fish, Rebound a glob off a
+  wall. Fish an item acts on are drawn in enemy blue; enemy shots in magenta.
+- **How they're drawn:** a 16x16 frame with a 1 px margin. One bold
+  silhouette fills about 14 px, with main forms at least 2 px thick, so it
+  reads at 1x. Each form is a shaded volume lit from the upper left (light
+  step, mid, edge-safe dark step); no black outlines, and interior-only
+  colours only inside a form. One lit accent per icon: a glint, spores,
+  droplets, sparks, teeth.
+- **They read in four places:** the pick card at 3x, the collection's 54 px
+  cells, the 76 px held-item row and the run summary. Rarity is the card
+  frame's job and tiers are the pips', so neither is baked in.
 - **Colour roles:**
-  - mint and ivory: the creature's own (acid, chitin, glands);
+  - mint and ivory: the creature's own (acid, chitin, glands) and its allies;
   - coral: flesh and blood;
   - haze and ivory: bone;
-  - violet: ink and eyes;
-  - amber: lures and keystones only.
-- **Extending the set:** one organ, one ramp, one accent (a glint, droplets
-  or teeth). New trophies follow the same recipe.
+  - violet: ink;
+  - amber: lures (and keystones);
+  - glow cyan: electricity and light;
+  - acid green: venom and bile; frost white (glow_light): paralysis and cold;
+  - the shot types match their in-game look: a green beam (Acid Jet), a
+    jagged cyan-white ring (Shock Coil), an orange roe cluster (Roe Mortar), a
+    pink segmented tongue with an ivory barbed tip (Tongue Lash).
+- **Extending the set:** draw the new icon in `icons_items.pxo` by hand,
+  append its frame and name, re-import with `--from-pxo=icons_items`.
+- `icons_upgrades` (the old generated mutation icons) is only a fallback in
+  the code now; every id it served has a frame in `icons_items`.
 - Keystones (`icons_keystones`) are bolder and hotter (amber, coral,
   ivory), still one organ each:
   - `overcharge`: a straining heart with veins running amber-hot;
   - `glass_cannon`: a thin, cracked glassy sac holding a fierce acid core;
   - `chain_reaction`: cysts on a sinew chain, the first bursting.
-- Evolution icons (`icons_evolutions`) escalate their base icon:
-  - Skewer runs the barbed thorn through two chunks of flesh, with acid
-    splashing.
-  - Spore Storm rings the spore sac with spores.
+- Evolution icons (`icons_evolutions`, redrawn by hand in the same style
+  2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon:
+  - Skewer runs the barbed spine through two fish, acid splashing.
+  - Spore Storm rings the spore sac with a full ring of globs.
   - Living Carapace spikes the chitin plates and bursts an inner jaw out of
     them.
-  - Plague Bloom rings the venom glands with blooming venom; Storm Heart
-    crackles the adrenal core with lightning; Abyssal Constellation strings
-    lantern bulbs together with threads of light; Endless Hunger is a fanged
-    maw that never closes, meat spiralling in.
-- **Pool expansion (2026-11-28):** the 8 new mutations, 17 new trophies and
-  4 new evolutions were appended to their sets (existing frames unchanged,
-  so existing names keep their frame numbers). Two signal colours joined
-  the icon roles there: acid green for venom and bile (`venom_glands`,
-  `bitter_bile`, `serrated_tooth`), and frost white for paralysis
-  (`numbing_barbs`).
+  - Plague Bloom blooms venom into green petals round a dripping fang; Storm
+    Heart crackles the adrenal core with lightning; Abyssal Constellation
+    strings amber lures together with threads of light; Endless Hunger is a
+    toothy maw that never closes, meat spiralling in.
 - HUD icons are the same motifs at 8x8: `meat` is the meat chunk, `chitin`
   the chitin plate, and `jaw` the inner jaw gaping on its stalk (the charge
   pips). New icon names are appended to `hud_icons`, so existing names keep
