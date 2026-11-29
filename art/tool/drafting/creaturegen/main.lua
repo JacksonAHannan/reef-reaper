@@ -20,8 +20,13 @@
 --   bank     = { durations = {...}, frames = { {head=, tail=, edits=} } },
 --   dash     = { durations = {...}, frames = { {head=, tail=, stretch={rows}, lift=, edits=} } },
 --   flame    = { durations = {...}, particles = "why", frames = { {rows} } },  -- optional
+--   glow     = { rows },      -- optional emissive base pose, the body's size;
+--                             -- bent exactly like the body into <anim>_glow
+--   glowParticles = "why",    -- the particles note for the _glow animations
 -- }
 -- edits = { {x, y, "c"}, ... } in body coordinates, applied before bending.
+-- A frame's glowEdits do the same to the glow pose (a travelling light).
+-- flame_glow copies the flame frames (the wake is drawn by code in play).
 -- Offsets: idle   amp * flex(r) * sin(phase + wave * r)
 --          bank   -head * lean(r) + tail * flex(r)   (negative = left)
 -- stretch repeats the listed body rows (the rows below move down); lift
@@ -125,7 +130,10 @@ function love.load(arg)
     local n = #spec.body
     local anims, sock = {}, {}
 
-    local idle = {}
+    if spec.glow then assert(#spec.glow == n, "glow must have as many rows as body") end
+    local glowAnims = {}
+
+    local idle, idleGlow = {}, {}
     sock.idle = {}
     for _, f in ipairs(spec.idle.frames) do
         local off = {}
@@ -134,13 +142,18 @@ function love.load(arg)
         end
         local rows = rowsFor(n)
         idle[#idle + 1] = place(spec, applyEdits(spec.body, f.edits), off, rows)
+        if spec.glow then idleGlow[#idleGlow + 1] = place(spec, applyEdits(spec.glow, f.glowEdits), off, rows) end
         sock.idle[#sock.idle + 1] = sockets(spec, off, rows)
     end
     anims[#anims + 1] = { name = "idle", loop = true, durations = spec.idle.durations, frames = idle }
+    if spec.glow then
+        glowAnims[#glowAnims + 1] = { name = "idle_glow", loop = true, durations = spec.idle.durations,
+            particles = spec.glowParticles, frames = idleGlow }
+    end
 
     for _, key in ipairs({ "bank", "dash" }) do
         local name = key .. "_left"
-        local frames = {}
+        local frames, glows = {}, {}
         sock[name] = {}
         for _, f in ipairs(spec[key].frames) do
             local off = {}
@@ -149,15 +162,25 @@ function love.load(arg)
             end
             local rows = rowsFor(n, f.stretch)
             frames[#frames + 1] = place(spec, applyEdits(spec.body, f.edits), off, rows, f.lift)
+            if spec.glow then glows[#glows + 1] = place(spec, applyEdits(spec.glow, f.glowEdits), off, rows, f.lift) end
             sock[name][#sock[name] + 1] = sockets(spec, off, rows, f.lift)
         end
         anims[#anims + 1] = { name = name, durations = spec[key].durations, frames = frames }
+        if spec.glow then
+            glowAnims[#glowAnims + 1] = { name = name .. "_glow", durations = spec[key].durations,
+                particles = spec.glowParticles, frames = glows }
+        end
     end
 
     if spec.flame then
         anims[#anims + 1] = { name = "flame", loop = true, durations = spec.flame.durations,
             particles = spec.flame.particles, frames = spec.flame.frames }
+        if spec.glow then
+            glowAnims[#glowAnims + 1] = { name = "flame_glow", loop = true, durations = spec.flame.durations,
+                particles = spec.flame.particles, frames = spec.flame.frames }
+        end
     end
+    for _, a in ipairs(glowAnims) do anims[#anims + 1] = a end
 
     local L = {}
     for _, h in ipairs(spec.header) do L[#L + 1] = "-- " .. h end

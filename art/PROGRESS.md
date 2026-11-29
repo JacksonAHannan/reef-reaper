@@ -453,3 +453,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       part animation with a `_glow` twin. Their fxsrc specs are retired
       stubs; `art/src/boss_*.lua` is the master copy.
 - [ ] Next, on the coordinator's word: the engine's boss glow pass (code).
+- Creature restyle (bioluminescent, with `_glow` twins; contract and sockets
+  unchanged; `creaturegen` bends a `glow` pose):
+  - [x] interceptor (Spitfin)
+  - [x] lancer (Harpoon Eel)
+  - [ ] moray, hornet (Glass Medusa), bulwark (Deepshell), anglerfish

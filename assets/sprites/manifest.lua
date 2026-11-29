@@ -16,8 +16,18 @@ return {
                 frames = 2,
                 durations = { 70, 90 },
             },
+            bank_left_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 70, 90 },
+            },
             dash_left = {
                 row = 2,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_glow = {
+                row = 6,
                 frames = 2,
                 durations = { 67, 103 },
             },
@@ -27,8 +37,20 @@ return {
                 durations = { 150, 120, 160 },
                 loop = true,
             },
+            flame_glow = {
+                row = 7,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
             idle = {
                 row = 0,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 4,
                 frames = 3,
                 durations = { 150, 120, 160 },
                 loop = true,
@@ -2099,8 +2121,18 @@ return {
                 frames = 2,
                 durations = { 70, 90 },
             },
+            bank_left_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 70, 90 },
+            },
             dash_left = {
                 row = 2,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_glow = {
+                row = 6,
                 frames = 2,
                 durations = { 67, 103 },
             },
@@ -2110,8 +2142,20 @@ return {
                 durations = { 160, 130, 170 },
                 loop = true,
             },
+            flame_glow = {
+                row = 7,
+                frames = 3,
+                durations = { 160, 130, 170 },
+                loop = true,
+            },
             idle = {
                 row = 0,
+                frames = 3,
+                durations = { 160, 130, 170 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 4,
                 frames = 3,
                 durations = { 160, 130, 170 },
                 loop = true,

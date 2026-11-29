@@ -223,6 +223,28 @@ wings, engines, cockpits or hull plating.
 The Spitfin's reference creature stays an archetype only: no legs, no tongue,
 no purple void spikes, no likeness.
 
+**Bioluminescent restyle (2026-11-28).** The creatures share the enemies'
+glowing, dark look, but stay the player: mint is still their light.
+- **Contract kept:** frame sizes, pivots, hitboxes, every animation and frame
+  count, and every socket position (the restyle only recolours the base pose,
+  so `creaturegen` moves the sockets exactly as before).
+- **Glow:** `creaturegen` bends an optional `glow` pose (the body's size)
+  with the body into `idle_glow`, `bank_left_glow` and `dash_left_glow`; a
+  frame's `glowEdits` move a travelling light. `flame_glow` copies the wake
+  (the game draws the wake itself).
+- **Dark body:** black and deep violet inside, a thin teal rim lit on the
+  edges facing up or left; the inner rim layer stays edge-safe (violet_dark),
+  because bending exposes it.
+- **Sparse light:** the glow sits on dark pixels, in mid steps (mint_mid,
+  glow_mid, violet, magenta_mid, coral_mid, amber_mid) so the additive pass and
+  its halo don't wash the body out; only the signature organ uses the light
+  steps. An iridescent rainbow runs down fin "comb plates" and scrolls in idle.
+
+| Creature | Body | Signature light |
+|---|---|---|
+| Spitfin | violet body, teal rim, dark eye sockets | the acid-mint maw; six violet eyes; the gut line and ivory core; a bead down the tail's nerve cord; rainbow plates on the paddles and finfold |
+| Harpoon Eel | black body in a teal rim, teal vertebrae | the harpoon: a mint-white tip and a light down the shaft, flaring white on the lunge; three violet eyes; separate organs and the ivory core; rainbow plates down the ribbon finfold and tail; a light sliding down the spine |
+
 **Critique record:**
 - The first Spitfin had separate fin spikes on its body and tail, which read
   as legs; now its fins are solid paddles and the tail has a continuous
