@@ -302,6 +302,35 @@ return {
         t.eq(g.xp, 5)
     end,
 
+    -- Every creature, random builds of the new cards, real waves, random play:
+    -- no combination may error, and every run still plays.
+    ["fuzz: random builds on every creature play without error"] = function(t)
+        local Creatures = require("creatures")
+        local newMuts = { "venom_glands", "razor_fins", "feeding_frenzy", "adrenal_core", "rupture_cysts",
+            "plated_hide", "exposed_nerve", "lantern_bulb", "spread", "twin_cannons", "pierce" }
+        local r = RNG.new(99)
+        for _, id in ipairs(Creatures.ORDER) do
+            for seed = 1, 2 do
+                local g = Game.new({ seed = seed * 13, creature = id })
+                g:keypressed("return")
+                for _ = 1, 6 do H.give(g, newMuts[r:random(#newMuts)], r:random(1, 5)) end
+                for _ = 1, 6 do H.giveItem(g, Items.ORDER[r:random(#Items.ORDER)]) end
+                g.shields, g.bombCharges = 9, 3
+                local ok, err = pcall(function()
+                    for step = 1, 8 * 120 do
+                        g.player.invulnerable = 1
+                        local input = { moveX = r:random(-1, 1), moveY = r:random(-1, 1),
+                            dash = (step % 50 == 0), bomb = (step % 400 == 0) }
+                        g:update(DT, input)
+                        if g.mode == "draft" then g:draftPick(1) end
+                        if g.mode ~= "playing" and g.mode ~= "waveclear" and g.mode ~= "draft" then break end
+                    end
+                end)
+                t.ok(ok, id .. " seed " .. seed .. ": " .. tostring(err))
+            end
+        end
+    end,
+
     -- Offers ---------------------------------------------------------------------
     ["offers lean toward the tags a run holds"] = function(t)
         local held = { VENOM = 2 }
