@@ -78,7 +78,7 @@ return {
             end
         end
         local seen = {}
-        for _ = 1, 400 do
+        for _ = 1, 2000 do                     -- 58 items: the epic Twin Maws needs more draws to show
             for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = SPITFIN })) do seen[id] = true end
         end
         t.ok(seen.pierce and seen.spread and seen.twin_cannons, "the Spitfin still gets the spit items")

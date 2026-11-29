@@ -1,4 +1,5 @@
--- Reef Reaper -- the former trophies, now items (research/items-design.md).
+-- Reef Reaper -- the flag items: the former trophies and the phase 2 items
+-- (research/items-design.md).
 -- Pure Lua 5.1 / LuaJIT: no LOVE calls.
 --
 -- A run holds items = { [id] = true }; each is taken at most once (pool.lua
@@ -18,6 +19,11 @@ Items.ORDER = {
     "hollow_bones", "tapeworm", "barracuda_fang", "bitter_bile", "still_water",
     "lamprey_mouth", "red_tide_vial", "serrated_tooth", "numbing_barbs", "maddening_toxin",
     "pearl_gullet", "burst_bladder",
+    -- Phase 2 (research/items-design.md): glob modifiers, familiars and verbs.
+    -- traits.lua and familiars.lua do their work.
+    "seeker_barbs", "brood_sacs", "rebound", "arc_nerve", "caustic_burst", "ghostwater", "eel_wave", "orbit_eggs",
+    "remora", "pilot_fish", "bait_ball", "cleaner_shrimp",
+    "death_roll", "blood_in_the_water", "thrashing_jaw", "cold_light",
 }
 
 -- Tiers (the user's idea, 2026-11-29): every item has I, II and III. A pick
@@ -33,6 +39,38 @@ Items.INK_RADIUS = { 120, 170, 220 }   -- Ink Gland: px of enemy shots wiped whe
 Items.SERRATED_HIT = { 1, 1.5, 2 }     -- Serrated Tooth: burst damage on a poisoned fish
 Items.PEARL_HIT = { 1, 1.3, 1.6 }      -- Pearl Gullet: shell damage
 Items.BURST_REACH = { 1, 1.25, 1.5 }   -- Burst Bladder: burst radius
+
+-- Phase 2, by tier.
+Items.SEEKER_TURN = { 2.5, 4, 6 }      -- Seeker Barbs: rad/s a glob turns toward its fish
+Items.SEEKER_RANGE = 420               -- px it looks for one
+Items.BROOD_SPLIT = { 2, 3, 4 }        -- Brood Sacs: globs a kill splits into
+Items.BROOD_SHARE = 0.5                -- each child's share of the glob's damage
+Items.REBOUNDS = { 1, 2, 3 }           -- Rebound: bounces off the sides and top
+Items.ARC_JUMPS = { 1, 2, 3 }          -- Arc Nerve: fish a hit jumps to, one after another
+Items.ARC_RANGE, Items.ARC_SHARE = 100, 0.5
+Items.CAUSTIC_SHARE = { 0.6, 0.8, 1 }  -- Caustic Burst: splash damage share
+Items.CAUSTIC_RADIUS = { 40, 50, 60 }
+Items.GHOST_REACH = { 1, 1.6, 1.6 }    -- Ghostwater: how far past the glob it erases shots
+Items.WAVE_WIDTH = { 1.5, 1.75, 2 }    -- Eel Wave: the glob's hit, wider
+Items.WAVE_AMP, Items.WAVE_FREQ = 16, 12
+Items.EGG_TIME = { 2, 3, 4 }           -- Orbit Eggs: seconds an egg circles you
+Items.EGG_ORBIT, Items.EGG_SPIN, Items.EGG_MAX = 56, 3.2, 8
+Items.REMORA_EVERY = { 0.8, 0.6, 0.45 } -- Remora: seconds between its globs
+Items.REMORA_DAMAGE = 0.75             -- its globs' share of your damage
+Items.PILOT_EVERY = { 3, 2, 1.25 }     -- Pilot Fish: seconds between blocked shots
+Items.PILOT_REACH = 26
+Items.BAIT_FISH = { 3, 4, 5 }          -- Bait Ball: fish circling you
+Items.BAIT_DAMAGE = { 0.5, 0.5, 0.75 } -- their nip, as a share of your damage
+Items.BAIT_ORBIT, Items.BAIT_SPIN, Items.BAIT_HIT, Items.BAIT_REBITE = 44, 4.2, 9, 0.5
+Items.SHRIMP_SPEED = { 240, 300, 360 } -- Cleaner Shrimp
+Items.SHRIMP_RANGE = 320               -- px from you it fetches meat
+Items.ROLL_REACH = { 40, 55, 70 }      -- Death Roll: px round the dash it bites
+Items.BLOOD_TIME = { 2, 3, 4 }         -- Blood in the Water: seconds a pool lasts
+Items.BLOOD_DPS = { 0.5, 0.75, 1 }     -- its damage a second, as a share of your damage
+Items.BLOOD_RADIUS, Items.BLOOD_SLOW, Items.BLOOD_MAX = 36, 0.5, 12
+Items.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
+Items.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
+Items.COLD_FREEZE = { 1, 1.5, 2 }      -- Cold Light: seconds every fish freezes
 
 -- An item's tier in a run's items table: 0 when not held.
 function Items.tier(items, id)
@@ -161,6 +199,67 @@ Items.DEFS = {
         text = { "Every dash ends in a burst that hurts the fish around you.",
                  "Every dash ends in a wider burst that hurts the fish around you.",
                  "Every dash ends in a huge burst that hurts the fish around you." } },
+
+    -- Phase 2: glob modifiers.
+    seeker_barbs = { tags = { "ACID", "LIGHT" }, name = "Seeker Barbs", needs = "glob",
+        text = { "Globs curve toward the nearest fish.", "Globs curve sharply toward the nearest fish.",
+                 "Globs hunt the nearest fish, turning hard." } },
+    brood_sacs = { rarity = "rare", tags = { "SPORE", "MEAT" }, name = "Brood Sacs", needs = "glob",
+        text = { "A glob that kills splits into 2 small globs.", "A glob that kills splits into 3 small globs.",
+                 "A glob that kills splits into 4 small globs." } },
+    rebound = { tags = { "ACID", "INK" }, name = "Rebound", needs = "glob",
+        text = { "Globs bounce once off the walls and the top.", "Globs bounce twice off the walls and the top.",
+                 "Globs bounce three times off the walls and the top." } },
+    arc_nerve = { rarity = "rare", tags = { "FRENZY", "LIGHT" }, name = "Arc Nerve", needs = "glob",
+        text = { "A glob's hit arcs to a fish nearby for half damage.",
+                 "A glob's hit arcs on through 2 fish nearby for half damage.",
+                 "A glob's hit arcs on through 3 fish nearby for half damage." } },
+    caustic_burst = { rarity = "rare", tags = { "SPORE", "ACID" }, name = "Caustic Burst", needs = "glob",
+        text = { "Globs burst on a hit, splashing fish nearby for 60%, but spit 20% slower.",
+                 "Globs burst on a hit, splashing fish nearby for 80%, but spit 20% slower.",
+                 "Globs burst wide on a hit, splashing fish nearby for full damage, but spit 20% slower." } },
+    ghostwater = { tags = { "INK" }, name = "Ghostwater", needs = "glob",
+        text = { "Globs erase the enemy shots they cross.", "Globs erase the enemy shots they pass near.",
+                 "Globs erase the enemy shots they pass near, and the shots turn to meat." } },
+    eel_wave = { tags = { "BITE", "ACID" }, name = "Eel Wave", needs = "glob",
+        text = { "Globs swim a wave path and hit 50% wider.", "Globs swim a wave path and hit 75% wider.",
+                 "Globs swim a wave path and hit twice as wide." } },
+    orbit_eggs = { tags = { "SPORE", "CHITIN" }, name = "Orbit Eggs", needs = "glob",
+        text = { "Globs that reach the top come back and circle you for 2 s, blocking shots.",
+                 "Globs that reach the top come back and circle you for 3 s, blocking shots.",
+                 "Globs that reach the top come back and circle you for 4 s, blocking shots." } },
+
+    -- Phase 2: familiars (familiars.lua), for every creature.
+    remora = { rarity = "rare", tags = { "ACID", "MEAT" }, name = "Remora",
+        text = { "A remora clings to you and spits at the nearest fish.", "A remora clings to you and spits faster.",
+                 "A remora clings to you and spits very fast." } },
+    pilot_fish = { tags = { "CHITIN", "INK" }, name = "Pilot Fish",
+        text = { "A pilot fish swims ahead of you and blocks a shot every 3 s.",
+                 "A pilot fish swims ahead of you and blocks a shot every 2 s.",
+                 "A pilot fish swims ahead of you and blocks a shot every 1.25 s." } },
+    bait_ball = { rarity = "rare", tags = { "BITE", "SPORE" }, name = "Bait Ball",
+        text = { "Three little fish circle you and nip what they touch.",
+                 "Four little fish circle you and nip what they touch.",
+                 "Five little fish circle you and nip hard." } },
+    cleaner_shrimp = { tags = { "MEAT" }, name = "Cleaner Shrimp",
+        text = { "A shrimp fetches the meat around you.", "A quicker shrimp fetches the meat around you.",
+                 "A darting shrimp fetches the meat around you." } },
+
+    -- Phase 2: verbs, for every creature.
+    death_roll = { rarity = "rare", tags = { "BITE" }, name = "Death Roll",
+        text = { "Your dash spins, biting fish within 40 px of its path.",
+                 "Your dash spins, biting fish within 55 px of its path.",
+                 "Your dash spins, biting fish within 70 px of its path." } },
+    blood_in_the_water = { tags = { "MEAT", "VENOM" }, name = "Blood in the Water",
+        text = { "Kills leave blood for 2 s; fish in it slow and take damage.",
+                 "Kills leave blood for 3 s; fish in it slow and take damage.",
+                 "Kills leave blood for 4 s; fish in it slow and take more damage." } },
+    thrashing_jaw = { rarity = "rare", tags = { "FRENZY", "BITE" }, name = "Thrashing Jaw",
+        text = { "The Jaw strikes twice.", "The Jaw strikes twice, the second time wider.",
+                 "The Jaw strikes three times." } },
+    cold_light = { rarity = "rare", tags = { "LIGHT", "INK" }, name = "Cold Light",
+        text = { "Each Jaw flashes: every fish freezes for 1 s.", "Each Jaw flashes: every fish freezes for 1.5 s.",
+                 "Each Jaw flashes: every fish freezes for 2 s." } },
 }
 
 -- Stat modifiers for Stats.derive, by tier.
@@ -197,6 +296,7 @@ function Items.modifiers(items)
         mul("fireCooldown", 1.25)
     end
     n = tier("burst_bladder");        if n > 0 then mul("burstRadius", Items.BURST_REACH[n]) end
+    if tier("caustic_burst") > 0 then mul("fireCooldown", 1.25) end
     return mods
 end
 

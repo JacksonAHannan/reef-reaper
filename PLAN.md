@@ -803,7 +803,13 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - The upgrade row on the pick screen; see research/items-design.md, "Tiers".
 - **Growth** is now 6 n^2: 14-18 level picks a run per creature with the bot, plus 2 boss picks.
 
-**Next step:** the user plays the items and tiers, and the twists are tuned from play. Then phase 2: the new items, with icons drawn in Pixelorama.
+- [x] **Phase 2, code:** the 16 new items, with tiers, tests and visuals (2026-11-29).
+- [ ] **Phase 2, art** (the art agent, Pixelorama):
+  - every item icon redrawn (the user's request) into one `icons_items` sheet, plus `icons_evolutions`;
+  - the four companion sprites (remora, pilot_fish, bait_fish, cleaner_shrimp);
+  - then retire `icons_upgrades` in code.
+
+**Next step:** integrate the art when it lands. Then phase 3 (shot types) or play-tuning, whichever the user wants first.
 
 ## Elites and the Splitter (2026-11-29, Phase 6)
 

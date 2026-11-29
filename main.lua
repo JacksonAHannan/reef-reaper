@@ -240,10 +240,28 @@ local function handleEvent(e)
         Sound.play("dash", 0.55)
         shake(0.2)
     elseif kind == "brood" then
-        local c = (e.kind == "parasite") and hex("#CFF5A6") or hex("#9BFF3C")
+        -- (e.kind is the event's own kind; the fish that burst out is e.fish.)
+        local c = (e.fish == "parasite") and hex("#CFF5A6") or hex("#9BFF3C")
         Effects.spawn(x, y, 12, c, 150, 2)
         Effects.gore(x, y, 0.6)
         Sound.play("hit", 0.7)
+    elseif kind == "arc" then
+        fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now() }
+        Sound.play("hit", 1.9)
+    elseif kind == "caustic" then
+        Effects.spawn(x, y, 10, MINT, 140, 2)
+    elseif kind == "ghost" then
+        Effects.spawn(x, y, 5, IVORY, 90, 2)
+    elseif kind == "rebound" then
+        Effects.spawn(x, y, 3, MINT, 70, 2)
+    elseif kind == "pilotblock" then
+        Effects.spawn(x, y, 8, IVORY, 120, 2)
+        Sound.play("hit", 1.3)
+    elseif kind == "baitnip" then
+        Effects.gore(x, y, 0.25)
+    elseif kind == "coldlight" then
+        fx.coldFlash = now()
+        Sound.play("bombready", 0.7)
     elseif kind == "kill" then
         -- The chain climbs the kill sound up to an octave.
         Sound.play("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
@@ -1359,6 +1377,125 @@ end
 
 -- The Anglerfish's lures: bioluminescent orbs on a faint filament, flickering
 -- irregularly (research/bioluminescence-visuals.md: lures pulse unevenly).
+-- Phase 2 (research/items-design.md) -----------------------------------------
+fx.arcs, fx.coldFlash = {}, -9
+
+-- Arc Nerve: a jagged bolt from fish to fish, gone in 0.15 s.
+function fx.drawArcs()
+    local t = now()
+    for i = #fx.arcs, 1, -1 do
+        local a = fx.arcs[i]
+        local k = (t - a.t0) / 0.15
+        if k >= 1 then
+            table.remove(fx.arcs, i)
+        else
+            local pts = { a.x1, a.y1 }
+            for s = 1, 4 do
+                local u = s / 5
+                local jx = (math.sin(a.t0 * 97 + s * 13.1) * 10)
+                local jy = (math.sin(a.t0 * 71 + s * 7.3) * 10)
+                pts[#pts + 1] = a.x1 + (a.x2 - a.x1) * u + jx
+                pts[#pts + 1] = a.y1 + (a.y2 - a.y1) * u + jy
+            end
+            pts[#pts + 1], pts[#pts + 2] = a.x2, a.y2
+            love.graphics.setBlendMode("add")
+            love.graphics.setLineWidth(5)
+            love.graphics.setColor(0.31, 0.85, 1, 0.35 * (1 - k))
+            love.graphics.line(pts)
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(0.9, 0.97, 1, 0.95 * (1 - k))
+            love.graphics.line(pts)
+            love.graphics.setLineWidth(1)
+            love.graphics.setBlendMode("alpha")
+        end
+    end
+end
+
+-- Blood in the Water: dark pools, fading as they thin.
+function fx.drawBlood(state)
+    local pools = state.trait and state.trait.pools
+    if not pools or #pools == 0 then return end
+    local c = GORE.blood
+    for _, p in ipairs(pools) do
+        local a = math.min(1, p.t / 0.6)
+        love.graphics.setColor(c[1] * 0.6, c[2] * 0.2, c[3] * 0.2, 0.32 * a)
+        love.graphics.circle("fill", p.x, p.y, Items.BLOOD_RADIUS, 28)
+        love.graphics.setColor(c[1], c[2], c[3], 0.22 * a)
+        love.graphics.circle("fill", p.x + 6, p.y - 4, Items.BLOOD_RADIUS * 0.55, 20)
+    end
+end
+
+-- Death Roll: the dash spins, a ring of teeth round its bite.
+function fx.drawRoll(state)
+    local p = state.player
+    if not (p and p.dashTimer and p.dashTimer > 0) then return end
+    local n = Items.tier(state.items, "death_roll")
+    if n <= 0 then return end
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local r = math.max(p.w, p.h) / 2 + Items.ROLL_REACH[n]
+    local spin = settings.reducedMotion and 0 or now() * 18
+    for k = 0, 7 do
+        local a = spin + k * math.pi / 4
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55)
+        love.graphics.polygon("fill", cx + math.cos(a) * r, cy + math.sin(a) * r,
+            cx + math.cos(a + 0.18) * (r - 12), cy + math.sin(a + 0.18) * (r - 12),
+            cx + math.cos(a - 0.12) * (r - 10), cy + math.sin(a - 0.12) * (r - 10))
+    end
+end
+
+-- One familiar: its own art (the art agent's), turned to its heading, with
+-- its glow; until that art exists, a fry tinted in the creature's mint.
+local function drawFamiliar(name, x, y, heading, small)
+    local t = now()
+    local art = (sprites and sprites:has(name, "idle")) and name or nil
+    if art then
+        local f = sprites:frameAt(art, "idle", t)
+        sprites:draw(art, "idle", f, x, y, false, 1, heading)
+        if sprites:has(art, "idle_glow") then
+            love.graphics.setBlendMode(ui.splitBlend())
+            sprites:draw(art, "idle_glow", f, x, y, false, 0.9, heading)
+            love.graphics.setBlendMode("alpha")
+        end
+    elseif sprites and sprites:has("fry", "idle") then
+        sprites.tint = MINT
+        local f = sprites:frameAt("fry", "idle", t)
+        love.graphics.push()
+        love.graphics.translate(x, y)
+        love.graphics.scale(small and 0.8 or 1.2)
+        sprites:draw("fry", "idle", f, 0, 0, false, 1, heading)
+        if sprites:has("fry", "idle_glow") then            -- lit, so it reads as a friend, not a shadow
+            love.graphics.setBlendMode(ui.splitBlend())
+            sprites.tint = IVORY
+            sprites:draw("fry", "idle_glow", f, 0, 0, false, 1, heading)
+            love.graphics.setBlendMode("alpha")
+        end
+        love.graphics.pop()
+        sprites.tint = nil
+    else
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+        love.graphics.circle("fill", x, y, small and 5 or 8, 12)
+    end
+end
+
+function fx.drawFamiliars(state)
+    local f = state.familiars
+    if not f then return end
+    if f.remora then drawFamiliar("remora", f.remora.x, f.remora.y, f.remora.aim + math.pi / 2) end
+    if f.pilot then
+        drawFamiliar("pilot_fish", f.pilot.x, f.pilot.y, 0)
+        if f.pilot.t <= 0 then                      -- ready: a small light over it
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.25 + 0.15 * fx.light.beat)
+            love.graphics.circle("fill", f.pilot.x, f.pilot.y, 16, 16)
+            love.graphics.setBlendMode("alpha")
+        end
+    end
+    if f.bait then
+        for _, fish in ipairs(f.bait.fish) do drawFamiliar("bait_fish", fish.x, fish.y, fish.heading or 0, true) end
+    end
+    if f.shrimp then drawFamiliar("cleaner_shrimp", f.shrimp.x, f.shrimp.y, f.shrimp.heading or 0) end
+end
+
 function fx.drawLures(state)
     local lures = state.lures
     if not (lures and #lures > 0 and state.player) then return end
@@ -3442,8 +3579,16 @@ end
 -- An item's icon: a former mutation's (or its evolution's, once evolved) or
 -- a former trophy's.
 local function drawItemIcon(state, id, cx, cy, alpha)
+    local evolved = state and Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
+    if evolved then return drawUpgradeIcon(id, cx, cy, alpha, true) end
+    -- The redrawn sheet (art agent, 2026-11-29) names every item in
+    -- icons_items; until an id is in it, the older sheets stand in.
+    if sprites and sprites:has("icons_items", "icons") then
+        local f = sprites:named("icons_items", "icons", id)
+        if f then return sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
+    end
     if Pool.source(id) == "mutation" then
-        drawUpgradeIcon(id, cx, cy, alpha, state and Upgrades.evolved(state.upgrades, state.items, id))
+        drawUpgradeIcon(id, cx, cy, alpha, false)
     else
         drawTrophyIcon(id, cx, cy, alpha)
     end
@@ -3944,10 +4089,11 @@ function ui.collectionItems(tab)
 end
 
 ui.COLL_COLS, ui.COLL_CELL = 6, 72
--- A tab's grid: the items tab (42) packs 7 smaller cells a row so all fit.
+-- A tab's grid: columns, cell size and icon scale. The items tab (58) packs
+-- 9 smaller cells a row, icons at 2x (crisp pixels), so all fit.
 function ui.collGrid(tab)
-    if tab == 2 then return 7, 54 end
-    return ui.COLL_COLS, ui.COLL_CELL
+    if tab == 2 then return 9, 44, 2 / 3 end
+    return ui.COLL_COLS, ui.COLL_CELL, 1
 end
 function ui.collectionRect()
     local w, h = 880, 560
@@ -3979,7 +4125,7 @@ function ui.drawCollection()
         -- The grid.
         local items = ui.collectionItems(C.tab)
         C.index = math.max(1, math.min(#items, C.index))
-        local cols, cell = ui.collGrid(C.tab)
+        local cols, cell, iconScale = ui.collGrid(C.tab)
         local gx, gy = x + 40, y + 124
         C.cellRects = {}
         for i, it in ipairs(items) do
@@ -3989,7 +4135,15 @@ function ui.drawCollection()
                 local on = C.index == i
                 love.graphics.setColor(1, 1, 1, on and 0.12 or 0.04)
                 love.graphics.rectangle("fill", cx - cell / 2 + 3, cy - cell / 2 + 3, cell - 6, cell - 6, 6, 6)
-                it.icon(cx, cy)
+                if iconScale ~= 1 then
+                    love.graphics.push()
+                    love.graphics.translate(cx, cy)
+                    love.graphics.scale(iconScale, iconScale)
+                    it.icon(0, 0)
+                    love.graphics.pop()
+                else
+                    it.icon(cx, cy)
+                end
                 if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
@@ -5131,11 +5285,13 @@ end
 -- 1, or into the world canvas when the camera has pulled back.
 local function drawWorld(state)
     drawShadows(state)
+    fx.drawBlood(state)
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
     drawAliens(state)
     drawBullets(state)
+    fx.drawArcs()
     fx.drawChunks()
 
     -- Hidden behind the draft, where it would sit under the mutation row.
@@ -5144,7 +5300,9 @@ local function drawWorld(state)
         drawJaw(state)
         drawGhosts(state)
         fx.drawLures(state)
+        fx.drawRoll(state)
         drawPlayer(state)
+        fx.drawFamiliars(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end
@@ -5203,6 +5361,13 @@ local function drawPlayfield(state)
     if flash > 0 and not settings.reducedMotion then
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], flash)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
+    local cold = 1 - (now() - fx.coldFlash) / 0.5
+    if cold > 0 then
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(0.31, 0.85, 1, (settings.reducedMotion and 0.08 or 0.22) * cold)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+        love.graphics.setBlendMode("alpha")
     end
     if state.mode == "rescue" then drawRescue(state) end
 end

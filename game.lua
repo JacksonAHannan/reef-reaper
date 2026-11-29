@@ -538,7 +538,7 @@ function Game.spawnBrood(state, a, brood)
     end
     place(e)
   end
-  emit(state, "brood", a.cx, a.cy, { kind = brood.kind, n = brood.n })
+  emit(state, "brood", a.cx, a.cy, { fish = brood.kind, n = brood.n })
 end
 
 -- Refill empty slots with a flight (or warp-ins) while the budget lasts.
@@ -596,16 +596,19 @@ end
 
 -- One player glob, centred on cx with its top edge at top. Piercing globs
 -- remember whom they hit so they never hit the same enemy twice.
-local function addGlob(state, cx, top, vx, vy, look)
+local function addGlob(state, cx, top, vx, vy, look, damageMul)
   local size = GLOB_SIZE[look]
   local pierce = state.weapon.pierce + Traits.extraPierce(state)
-  state.bullets[#state.bullets + 1] = {
+  local b = {
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
     owner = "player", look = look,
     vx = vx, vy = vy,
-    damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1),
+    damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1),
     pierce = pierce, hits = (pierce > 0) and {} or nil,
   }
+  Traits.decorateGlob(state, b)               -- the phase 2 glob items (b.mods)
+  state.bullets[#state.bullets + 1] = b
+  return b
 end
 
 -- Every maw spits straight up, and Spore Sacs' angled globs leave once from
@@ -1496,6 +1499,11 @@ local function startDive(state, e)
 end
 
 local function updateEnemy(state, e, dt)
+  if e.slowT then                          -- Blood in the Water: half speed in a pool
+    e.slowT = e.slowT - dt
+    if e.slowT <= 0 then e.slowT = nil end
+    dt = dt * Items.BLOOD_SLOW
+  end
   local s = e.state
   if s == "queued" then
     if state.waveTime >= e.launchAt then beginEntry(state, e) end
@@ -1875,8 +1883,8 @@ local dashBurst                     -- below; a dash bite on a boss bursts on co
 local function dashBite(state)
   local p = state.player
   if p.dashTimer <= 0 then return end
-  local box = { x = p.x - state.stats.biteReach, y = p.y - state.stats.biteReach,
-                w = p.w + 2 * state.stats.biteReach, h = p.h + 2 * state.stats.biteReach }
+  local reach = state.stats.biteReach + Traits.rollReach(state)      -- Death Roll spins the bite wider
+  local box = { x = p.x - reach, y = p.y - reach, w = p.w + 2 * reach, h = p.h + 2 * reach }
   local victims = {}
   for _, a in ipairs(state.aliens) do
     if isSolid(a) and overlaps(box, a) then victims[#victims + 1] = a end
@@ -1922,8 +1930,8 @@ end
 -- (a bite: double meat), and the shots there are swallowed. struck is the
 -- boss part its flight hit, if any: it bites that part, or (if the part is
 -- shielded) the nearest part in reach it can hurt.
-local function jawDevour(state, x, y, struck)
-  local r = state.stats.jawRadius
+local function jawDevour(state, x, y, struck, radius, echo)
+  local r = radius or state.stats.jawRadius
   local r2 = r * r
   local aliens = state.aliens
   local eaten = 0
@@ -1953,6 +1961,7 @@ local function jawDevour(state, x, y, struck)
     if dx * dx + dy * dy <= r2 then eatPickup(state, i) end
   end
   emit(state, "jawbite", x, y, { radius = r, eaten = eaten })
+  if not echo then Traits.onJawStrike(state, x, y, r, "jaw") end
 end
 
 -- Spend a charge and send the Jaw out of the maw. In the rescue window it
@@ -1962,6 +1971,7 @@ local function launchJaw(state, rescue)
   local cx, cy = playerCenter(state)
   state.bombCharges = state.bombCharges - 1
   state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0 }
+  Traits.onJaw(state)                          -- Cold Light
   if rescue then
     clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
     p.invulnerable = math.max(p.invulnerable, RESCUE_INVULN + Traits.rescueSafety(state))
@@ -2006,8 +2016,8 @@ end
 
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a
 -- rescue) is wider and harder and swallows the enemy shots inside it.
-dashBurst = function(state, gorge)
-  local x, y = playerCenter(state)
+dashBurst = function(state, gorge, x, y, echo)
+  if not x then x, y = playerCenter(state) end
   local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
   local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
   Traits.spent(state)
@@ -2034,6 +2044,7 @@ dashBurst = function(state, gorge)
   end
   if gorge then clearEnemyBullets(state, x, y, r) end
   emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
+  if gorge and not echo then Traits.onJawStrike(state, x, y, r, "gorge") end
 end
 
 -- The Jaw button: launch the Jaw, or (for a gorge creature) prime the next
@@ -2046,6 +2057,7 @@ local function useJaw(state)
     state.gorgeReady = true
     local x, y = playerCenter(state)
     emit(state, "gorge", x, y)
+    Traits.onJaw(state)                        -- Cold Light
   elseif not state.jaw then
     launchJaw(state, false)
   end
@@ -2065,10 +2077,16 @@ function Game.advanceShots(state, dt)
   local nb, kept, globs = #bullets, 0, 0
   for i = 1, nb do
     local b = bullets[i]
-    b.x = b.x + (b.vx or 0) * dt
-    b.y = b.y + b.vy * dt
     local gone
-    if b.owner == "player" then
+    if b.mods and b.owner == "player" then
+      gone = Traits.moveGlob(state, b, dt)       -- homing, weaving, bouncing, eggs
+    else
+      b.x = b.x + (b.vx or 0) * dt
+      b.y = b.y + b.vy * dt
+    end
+    if gone ~= nil then
+      -- moveGlob decided.
+    elseif b.owner == "player" then
       -- Angled and ring globs can leave by any edge.
       gone = b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
     else
@@ -2170,10 +2188,12 @@ local function stepWorld(state, dt, input)
   updateBoss(state, dt)
   dashBite(state)
   updateLures(state, dt)
+  Traits.familiars(state, dt)
   updateJaw(state, dt)
 
   local bullets = state.bullets
   local globs = Game.advanceShots(state, dt)
+  Traits.shotPass(state)                       -- Ghostwater and Orbit Eggs erase shots
 
   -- Player shots vs enemies. A piercing glob carries on through its target.
   -- Many globs use the grid (Skewer's splash always does); a few scan the
@@ -2201,6 +2221,7 @@ local function stepWorld(state, dt, input)
         end
         damageAlien(state, index, b.damage or 1)
         if state.sting and not target.dead then stingFish(state, target) end
+        if b.mods then Traits.onGlobHit(state, b, target) end
         if skewer then splashAcid(state, target, b.damage or 1) end
       elseif state.boss then
         local part = Boss.hitTest(state.boss, b.x, b.y, b.w, b.h)
@@ -2791,15 +2812,52 @@ end
 Traits.bind({
   emit = emit,
   playerCenter = playerCenter,
+  isSolid = isSolid,
+  addGlob = addGlob,
+  eatPickup = function(state, i) eatPickup(state, i) end,
+  -- Damage fish a, found afresh by identity (it may have moved in the list;
+  -- the grid's index exists only when the grid was built this tick).
+  damageFish = function(state, a, amount)
+    if a.dead then return end
+    local aliens = state.aliens
+    for i = #aliens, 1, -1 do
+      if aliens[i] == a then
+        damageAlien(state, i, amount)
+        return
+      end
+    end
+  end,
+  damageAt = function(state, i, amount) damageAlien(state, i, amount) end,
+  -- The nearest solid, living fish within range of (x, y), skipping those in
+  -- skip; or nil.
+  nearestFish = function(state, x, y, range, skip)
+    local best, bestD = nil, range * range
+    for _, a in ipairs(state.aliens) do
+      if isSolid(a) and not a.dead and a.hp > 1e-9 and not (skip and skip[a]) then
+        local dx, dy = a.cx - x, a.cy - y
+        local d = dx * dx + dy * dy
+        if d < bestD then best, bestD = a, d end
+      end
+    end
+    return best
+  end,
+  -- Thrashing Jaw's extra strikes (Traits.tick).
+  jawEcho = function(state, x, y, r, kind)
+    if kind == "gorge" then
+      dashBurst(state, true, x, y, true)
+    else
+      jawDevour(state, x, y, nil, r, true)
+    end
+  end,
   addBombCharge = addBombCharge,
   fireRing = fireSporeRing,
   spawnMeat = function(state, x, y, src) spawnPickup(state, "meat", x, y, src) end,
-  -- Hurt every solid fish within r of (x, y).
-  hurtAround = function(state, x, y, r, damage)
+  -- Hurt every solid fish within r of (x, y) (but except).
+  hurtAround = function(state, x, y, r, damage, except)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do
       local a = aliens[i]
-      if a and isSolid(a) and not a.dead then
+      if a and a ~= except and isSolid(a) and not a.dead then
         local dx, dy = a.cx - x, a.cy - y
         if dx * dx + dy * dy <= r * r then damageAlien(state, i, damage) end
       end

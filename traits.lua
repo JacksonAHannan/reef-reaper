@@ -44,6 +44,7 @@ local api = nil
 -- r, damage), poison(state, e), pulse(state, r, damage).
 function Traits.bind(t)
     api = t
+    require("familiars").bind(t)
 end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
@@ -55,7 +56,8 @@ local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
         sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
-        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false }
+        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {} }
+    state.familiars = nil
 end
 
 local function tr(state)
@@ -202,6 +204,10 @@ function Traits.onKill(state, a, bite)
             api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
         end
     end
+    local blood = tier(state, "blood_in_the_water")
+    if blood > 0 and #t.pools < Items.BLOOD_MAX then
+        t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Items.BLOOD_TIME[blood], dps = Items.BLOOD_DPS[blood] }
+    end
     if evolved(state, "adrenal_core") then
         t.stormKills = t.stormKills + 1
         if t.stormKills >= Traits.STORM_EVERY then
@@ -265,6 +271,7 @@ function Traits.onWaveStart(state)
     t.leechUsed = false
     t.ruptures = {}
     t.pulseDue = false
+    t.pools, t.echoes = {}, {}
 end
 
 -- Each simulation tick while playing.
@@ -295,6 +302,37 @@ function Traits.tick(state, dt)
             end
         end
     end
+    -- Blood in the Water: fish in a pool slow (game.lua updateEnemy) and bleed;
+    -- like venom, the HP goes now and the deaths resolve after the enemy loop.
+    if #t.pools > 0 then
+        local r2 = Items.BLOOD_RADIUS * Items.BLOOD_RADIUS
+        for i = #t.pools, 1, -1 do
+            local pool = t.pools[i]
+            pool.t = pool.t - dt
+            if pool.t <= 0 then
+                table.remove(t.pools, i)
+            else
+                for _, a in ipairs(state.aliens) do
+                    if api.isSolid(a) and not a.dead then
+                        local dx, dy = a.cx - pool.x, a.cy - pool.y
+                        if dx * dx + dy * dy <= r2 then
+                            a.slowT = 0.2
+                            a.hp = a.hp - pool.dps * state.stats.damage * dt
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- Thrashing Jaw: the Jaw's extra strikes, each in its turn.
+    for i = #t.echoes, 1, -1 do
+        local e = t.echoes[i]
+        e.t = e.t - dt
+        if e.t <= 0 then
+            table.remove(t.echoes, i)
+            api.jawEcho(state, e.x, e.y, e.r, e.kind)
+        end
+    end
     -- Storm Heart: a pulse set off last tick goes off now.
     if t.pulseDue then
         t.pulseDue = false
@@ -320,6 +358,213 @@ function Traits.tick(state, dt)
     end
     -- Abyssal Constellation: lures eat the meat they touch.
     if evolved(state, "lantern_bulb") then api.luresEat(state) end
+end
+
+-- Phase 2 items (items.lua; research/items-design.md) ------------------------
+
+-- Tag a new glob with what the held glob items do to it (b.mods; nil when
+-- none). Called by game.lua addGlob.
+function Traits.decorateGlob(state, b)
+    local m
+    local function mods()
+        m = m or {}
+        return m
+    end
+    local n = tier(state, "seeker_barbs");  if n > 0 then mods().seek = Items.SEEKER_TURN[n] end
+    n = tier(state, "eel_wave")
+    if n > 0 then
+        local w = b.w * Items.WAVE_WIDTH[n]
+        b.x, b.w = b.x - (w - b.w) / 2, w
+        mods().wave = { cx = b.x + b.w / 2, t = 0 }
+    end
+    n = tier(state, "rebound");        if n > 0 then mods().bounces = Items.REBOUNDS[n] end
+    n = tier(state, "brood_sacs");     if n > 0 then mods().brood = Items.BROOD_SPLIT[n] end
+    n = tier(state, "arc_nerve");      if n > 0 then mods().arc = Items.ARC_JUMPS[n] end
+    n = tier(state, "caustic_burst");  if n > 0 then mods().caustic = n end
+    n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
+    n = tier(state, "orbit_eggs");     if n > 0 then mods().eggs = Items.EGG_TIME[n] end
+    b.mods = m
+end
+
+-- Move a glob that carries mods one tick (game.lua advanceShots). Returns true
+-- once it has left the water.
+function Traits.moveGlob(state, b, dt)
+    local m, W = b.mods, state.world
+    if m.egg then
+        -- Orbit Eggs: circling the creature until its time runs out.
+        m.egg = m.egg - dt
+        if m.egg <= 0 then return true end
+        local px, py = api.playerCenter(state)
+        m.angle = m.angle + Items.EGG_SPIN * dt
+        b.x = px + math.cos(m.angle) * Items.EGG_ORBIT - b.w / 2
+        b.y = py + math.sin(m.angle) * Items.EGG_ORBIT - b.h / 2
+        return false
+    end
+    if m.seek then
+        -- Seeker Barbs: turn toward the nearest fish, at most m.seek rad/s.
+        m.seekT = (m.seekT or 0) - dt
+        if m.seekT <= 0 or (m.target and m.target.dead) then
+            m.target = api.nearestFish(state, b.x + b.w / 2, b.y + b.h / 2, Items.SEEKER_RANGE)
+            m.seekT = 0.15
+        end
+        local tg = m.target
+        if tg and not tg.dead then
+            local speed = math.sqrt(b.vx * b.vx + b.vy * b.vy)
+            local cur = math.atan2(b.vy, b.vx)
+            local want = math.atan2(tg.cy - (b.y + b.h / 2), tg.cx - (b.x + b.w / 2))
+            local diff = (want - cur + math.pi) % (2 * math.pi) - math.pi
+            local turn = m.seek * dt
+            if diff > turn then diff = turn elseif diff < -turn then diff = -turn end
+            b.vx, b.vy = math.cos(cur + diff) * speed, math.sin(cur + diff) * speed
+        end
+    end
+    if m.wave then
+        -- Eel Wave: weave about a centre line that flies on.
+        m.wave.cx = m.wave.cx + b.vx * dt
+        m.wave.t = m.wave.t + dt
+        b.x = m.wave.cx + math.sin(m.wave.t * Items.WAVE_FREQ) * Items.WAVE_AMP - b.w / 2
+    else
+        b.x = b.x + b.vx * dt
+    end
+    b.y = b.y + b.vy * dt
+    if m.bounces and m.bounces > 0 then
+        -- Rebound: off the side walls and the top.
+        if (b.x < 0 and b.vx < 0) or (b.x + b.w > W.w and b.vx > 0) then
+            b.vx, m.bounces = -b.vx, m.bounces - 1
+            if m.wave then m.wave.cx = math.max(0, math.min(W.w, m.wave.cx)) end
+            api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
+        elseif b.y < W.top and b.vy < 0 then
+            b.vy, m.bounces = -b.vy, m.bounces - 1
+            api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
+        end
+    end
+    if m.eggs and b.y + b.h < W.top and b.vy < 0 and (state.eggCount or 0) < Items.EGG_MAX then
+        -- Orbit Eggs: off the top, it comes back to circle the creature.
+        m.egg, m.eggs, m.angle = m.eggs, nil, state.rng:random() * 2 * math.pi
+        state.eggCount = (state.eggCount or 0) + 1
+        api.emit(state, "egg", b.x + b.w / 2, W.top)
+        return false
+    end
+    return b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
+end
+
+-- A glob with mods hit fish a (game.lua's shot pass, after its damage). What
+-- this damages it finds afresh by identity (api.damageFish), as Skewer's
+-- splash does; it never removes a shot, so the pass over the shots holds.
+function Traits.onGlobHit(state, b, a)
+    local m = b.mods
+    local damage = b.damage or 1
+    if m.arc then
+        -- Arc Nerve: the hit jumps on, fish to fish.
+        local from, hit = a, { [a] = true }
+        for _ = 1, m.arc do
+            local nxt = api.nearestFish(state, from.cx, from.cy, Items.ARC_RANGE, hit)
+            if not nxt then break end
+            hit[nxt] = true
+            api.emit(state, "arc", from.cx, from.cy, { tx = nxt.cx, ty = nxt.cy })
+            api.damageFish(state, nxt, damage * Items.ARC_SHARE)
+            from = nxt
+        end
+    end
+    if m.caustic then
+        local r = Items.CAUSTIC_RADIUS[m.caustic]
+        api.hurtAround(state, a.cx, a.cy, r, damage * Items.CAUSTIC_SHARE[m.caustic], a)
+        api.emit(state, "caustic", a.cx, a.cy, { radius = r })
+    end
+    if m.brood and a.dead then
+        -- Brood Sacs: a fan of small globs out of the kill (they do not split).
+        local n = m.brood
+        local speed = math.sqrt(b.vx * b.vx + b.vy * b.vy)
+        for k = 1, n do
+            local ang = (k - (n + 1) / 2) * 0.5
+            local c = api.addGlob(state, a.cx, a.cy - 6, math.sin(ang) * speed, -math.cos(ang) * speed, "spread",
+                Items.BROOD_SHARE * damage / math.max(1e-9, state.stats.damage))
+            if c.mods then c.mods.brood = nil end
+        end
+        api.emit(state, "brood", a.cx, a.cy, { fish = "glob" })
+    end
+end
+
+-- After the shots move: Ghostwater globs and Orbit Eggs erase the enemy shots
+-- they touch (Ghostwater III turns them to meat). Removes in one pass after
+-- the scan, so no list is walked while it shrinks.
+function Traits.shotPass(state)
+    local bullets = state.bullets
+    local erasers, eggs = nil, 0
+    for _, b in ipairs(bullets) do
+        local m = b.owner == "player" and b.mods
+        if m then
+            if m.egg then eggs = eggs + 1 end
+            if m.ghost or m.egg then
+                erasers = erasers or {}
+                erasers[#erasers + 1] = b
+            end
+        end
+    end
+    state.eggCount = eggs
+    if not erasers then return end
+    local any = false
+    for _, e in ipairs(bullets) do
+        if e.owner == "alien" and not e.erased then
+            for _, g in ipairs(erasers) do
+                local grow = g.mods.ghost and (Items.GHOST_REACH[g.mods.ghost] - 1) * g.w or 0
+                if e.x < g.x + g.w + grow and e.x + e.w > g.x - grow
+                   and e.y < g.y + g.h + grow and e.y + e.h > g.y - grow then
+                    e.erased, any = true, true
+                    local x, y = e.x + e.w / 2, e.y + e.h / 2
+                    api.emit(state, "ghost", x, y)
+                    if g.mods.ghost == 3 then api.spawnMeat(state, x, y, "drone") end
+                    break
+                end
+            end
+        end
+    end
+    if not any then return end
+    local kept = 0
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if not b.erased then
+            kept = kept + 1
+            bullets[kept] = b
+        end
+    end
+    for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+end
+
+-- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge" for a gorge
+-- burst): Thrashing Jaw queues its extra strikes (Traits.tick runs them).
+function Traits.onJawStrike(state, x, y, r, kind)
+    local n = tier(state, "thrashing_jaw")
+    if n <= 0 then return end
+    local t = tr(state)
+    for k, mul in ipairs(Items.THRASH[n]) do
+        t.echoes[#t.echoes + 1] = { t = Items.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind }
+    end
+end
+
+-- The Jaw was used: Cold Light freezes every fish (bosses and the
+-- mothership shrug it off).
+function Traits.onJaw(state)
+    local n = tier(state, "cold_light")
+    if n <= 0 then return end
+    for _, a in ipairs(state.aliens) do
+        if api.isSolid(a) and not a.dead and a.type ~= "mothership" then
+            a.para = math.max(a.para or 0, Items.COLD_FREEZE[n])
+        end
+    end
+    local x, y = api.playerCenter(state)
+    api.emit(state, "coldlight", x, y)
+end
+
+-- Death Roll: how much further a dash bites.
+function Traits.rollReach(state)
+    local n = tier(state, "death_roll")
+    return (n > 0) and Items.ROLL_REACH[n] or 0
+end
+
+-- The familiars, once a tick (familiars.lua).
+function Traits.familiars(state, dt)
+    require("familiars").update(state, dt)
 end
 
 return Traits
