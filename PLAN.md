@@ -506,7 +506,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **`traits.lua`:** a pure trigger module, called on kill, bite, dash, eat, wave start and each tick. It also answers the damage, tempo and pierce multipliers at the moment of a hit. Game.lua binds a small API for it.
   - **Tags:** nine (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK, LIGHT). Offers lean toward held tags, and cards show their tags, bright when held.
   - **Gating:** `provides` is now derived from the run (Venom Glands provides venom), and bite reach is a stat. Tests: `tests/test_traits.lua`.
-  - **Art:** the new mutations borrow existing sprites and icons (`art`, `icon` fields), and the new trophies have no icons yet; both are queued for the art agent.
+  - **Art:** every new card has its own icon (29, 2026-11-28), and every new mutation its own 3-stage sprite. Cards can still borrow art with `art =` and `icon =`.
 - [ ] Batch 2: duos (two tags held twice each), summons (Remora, Roe Clutch), homing (Ricochet Spit), wake (Razor Wake), keystones and curses, banish.
 - [ ] Creature restyle to the glowing psychedelic style (art agent, in progress). Creatures get `<anim>_glow`, bent on the swim rig with the baked halo.
 
@@ -562,7 +562,10 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - Several first drafts read as legs at game scale and were redrawn (velocity comet tail, salvager tendrils, thrusters membrane fin).
   - `--check`: 60 entities, 0 warnings. Verified in a render: idle, bank, evolved fire, summary.
 - [ ] Stages 2-3 for the 6 not yet draftable: ricochet, deflector, escort_drone, overcharge, glass_cannon, chain_reaction.
-- [ ] **Spec drift:** the 8 new stage 2-3 sets live only in `art/src/mut_*.lua`. `art/tool/drafting/specs/mutations.lua` is behind, so rerunning `mutgen` would erase them. Port them into the spec before using `mutgen` again.
+- [ ] **Spec drift:** `art/tool/drafting/specs/mutations.lua` is behind, so rerunning `mutgen` would erase hand-drawn work. Port both into the spec before using `mutgen` again:
+  - the 8 stage 2-3 sets that live only in `art/src/mut_*.lua`;
+  - since 2026-11-28, the 8 hand-drawn pool-expansion sprites (`mut_venom_glands`, `mut_razor_fins`, `mut_feeding_frenzy`, `mut_adrenal_core`, `mut_rupture_cysts`, `mut_plated_hide`, `mut_exposed_nerve`, `mut_lantern_bulb`).
+- [ ] **Shared sockets:** `spine_l` carries hull_plating, twin_cannons and plated_hide; `fin_l` carries razor_fins (under) and rupture_cysts (over). A build with all eight new mutations at stage 3 looks crowded; a realistic 4-mutation build reads well. Review in play.
 - [ ] **Style rule to settle:** STYLE.md says mutations never cover the hitbox, but several stage-1 sprites already overlap its edge pixels in some frames (twin_cannons, hull_plating, chain_reaction, overcharge, magnet, glass_cannon, rapid_fire). The art agent suggests "never cover the core organ or eyes" instead. Nothing covers the core or eyes today.
 - [ ] Weak spots to review in play:
   - rapid_fire and salvager change modestly from stage 2 to 3;

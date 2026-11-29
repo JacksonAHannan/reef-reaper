@@ -81,6 +81,14 @@ return {
     { name = "mut_overcharge", tier = 1, group = "mutations", lineup = false },
     { name = "mut_glass_cannon", tier = 1, group = "mutations", lineup = false },
     { name = "mut_chain_reaction", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_venom_glands", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_razor_fins", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_feeding_frenzy", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_adrenal_core", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_rupture_cysts", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_plated_hide", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_exposed_nerve", tier = 1, group = "mutations", lineup = false },
+    { name = "mut_lantern_bulb", tier = 1, group = "mutations", lineup = false },
 
     -- Tier 2 ---------------------------------------------------------------
     { name = "boss_bloom", tier = 2, group = "bosses" },

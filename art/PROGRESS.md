@@ -461,5 +461,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
 - Pool expansion art (research/build-design.md):
   - [x] icons: 8 mutations (`icons_upgrades`), 17 trophies (`icons_items`),
         4 evolutions (`icons_evolutions`), appended to the existing sets
-  - [ ] mutation sprites: `mut_venom_glands`, `mut_razor_fins`,
-        `mut_feeding_frenzy` (the other five borrow spare sprites)
+  - [x] mutation sprites, all eight with three stages: `mut_venom_glands`,
+        `mut_razor_fins`, `mut_feeding_frenzy`, `mut_adrenal_core`,
+        `mut_rupture_cysts`, `mut_plated_hide`, `mut_exposed_nerve`,
+        `mut_lantern_bulb` (hand-drawn; not in the mutgen spec)

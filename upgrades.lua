@@ -25,8 +25,8 @@ Upgrades.SPORE_RING_EVERY = 2.5   -- seconds between Spore Storm rings
 Upgrades.SPORE_RING_GLOBS = 12
 
 -- Display order (draft ties, summaries). Every id has art: an icon in
--- icons_upgrades and a mutation sprite mut_<id>; a new mutation borrows
--- another's sprite (art =) until its own is drawn.
+-- icons_upgrades and a mutation sprite mut_<id> (a card may borrow another's
+-- sprite with art = until its own is drawn).
 Upgrades.ORDER = {
     "rapid_fire", "heavy_rounds", "velocity", "pierce", "spread", "twin_cannons",
     "hull_plating", "evasive", "thrusters", "magnet", "salvager",
@@ -116,7 +116,7 @@ Upgrades.DEFS = {
 
     -- Batch 1 (traits.lua does the work beyond stats).
     venom_glands = {
-        tags = { "VENOM", "ACID" }, art = "ricochet",
+        tags = { "VENOM", "ACID" },
         name = "Venom Glands", rarity = "rare",
         text = { "Every hit poisons the fish for 3 s.", "Poison 50% stronger.", "Poison 50% stronger.",
                  "Poison 50% stronger.", "Poison 50% stronger." },
@@ -124,41 +124,41 @@ Upgrades.DEFS = {
                       text = "Each second, poison leaps from every poisoned fish to its nearest clean neighbour." },
     },
     razor_fins = {
-        tags = { "BITE", "FRENZY" }, art = "thrusters",
+        tags = { "BITE", "FRENZY" },
         name = "Razor Fins", rarity = "rare",
         text = same("Dash bites reach 5 px further; each bite kill refunds 10% of a dash."),
     },
     feeding_frenzy = {
-        tags = { "MEAT", "FRENZY" }, art = "salvager",
+        tags = { "MEAT", "FRENZY" },
         name = "Feeding Frenzy", rarity = "rare",
         text = same("Each meat eaten: +4% tempo for 2 s, up to +12% per stack."),
         evolution = { id = "endless_hunger", name = "Endless Hunger", item = "tapeworm",
                       text = "Tapeworm stops draining you, and the frenzy can climb twice as high." },
     },
     adrenal_core = {
-        tags = { "FRENZY", "MEAT" }, art = "overcharge",
+        tags = { "FRENZY", "MEAT" },
         name = "Adrenal Core", rarity = "rare",
         text = same("The Jaw regrows 12% sooner; every meat eaten feeds it."),
         evolution = { id = "storm_heart", name = "Storm Heart", item = "eel_coil",
                       text = "Every 10th kill in a chain sets off a pulse that tears the fish around you." },
     },
     rupture_cysts = {
-        tags = { "SPORE", "FRENZY" }, art = "chain_reaction",
+        tags = { "SPORE", "FRENZY" },
         name = "Rupture Cysts", rarity = "rare",
         text = same("Kills have a 7% chance to rupture, hurting fish nearby. Ruptures can chain."),
     },
     plated_hide = {
-        tags = { "CHITIN", "ACID" }, art = "deflector",
+        tags = { "CHITIN", "ACID" },
         name = "Plated Hide", rarity = "rare",
         text = same("+6% damage for every chitin layer you hold."),
     },
     exposed_nerve = {
-        tags = { "ACID", "FRENZY" }, art = "glass_cannon",
+        tags = { "ACID", "FRENZY" },
         name = "Exposed Nerve", rarity = "epic",
         text = same("+20% damage, but 0.15 s less safety after a crack."),
     },
     lantern_bulb = {
-        tags = { "LIGHT", "SPORE" }, art = "escort_drone",
+        tags = { "LIGHT", "SPORE" },
         name = "Lantern Bulb", rarity = "rare",
         text = { "A glowing lure circles you, biting fish and swallowing shots.", "Lures bite 0.5 harder.",
                  "A second lure.", "Lures bite 0.5 harder.", "A third lure." },

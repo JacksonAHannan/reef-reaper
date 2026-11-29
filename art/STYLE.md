@@ -314,6 +314,12 @@ Each upgrade visibly grows onto the creature. One entity per upgrade, with:
 An `_l` sprite is authored for the left side; the engine mirrors it onto
 `_r`.
 
+**Pool expansion (2026-11-28):** the 8 new mutations (`venom_glands`,
+`razor_fins`, `feeding_frenzy`, `adrenal_core`, `rupture_cysts`,
+`plated_hide`, `exposed_nerve`, `lantern_bulb`) are hand-drawn in `art/src`
+(all three stages), not in `specs/mutations.lua`; they too would be lost by a
+mutgen rerun. Each first draft that splayed off the body was redrawn to hug it.
+
 **Where the grids come from:** stage 1 of every mutation, and stages 2-3 of
 pierce, spread and hull_plating, come from `art/tool/drafting/mutgen` and
 `specs/mutations.lua`. Stages 2-3 of rapid_fire, heavy_rounds, twin_cannons,
@@ -364,6 +370,14 @@ relative to the pivot.
 | overcharge | violet veins along both flanks, outside the hitbox | core | over |
 | glass_cannon | brittle glassy crystal shards | gill_l | over |
 | chain_reaction | volatile glowing spore pods | spine_l | over |
+| venom_glands | acid-green venom glands on a bone duct (stage 2: two, dripping; stage 3: a cluster of three, venom running off in turn) | gill_l | over |
+| razor_fins | a fin running back down the flank, slanting in, its edge serrated with ivory razor teeth (stage 3: four teeth, blood at the tip, the lit tooth running back) | fin_l | under |
+| feeding_frenzy | hooked ivory mandibles at the corners of the maw, curling inward (stage 3: big, bloodied, gnashing). Kept low and wide: tall hooks read as ears on the Glass Medusa | maw | over |
+| adrenal_core | two amber adrenal glands beating on the flanks either side of the core, outside the hitbox (stages 2-3: red veins, a faster beat) | core | over |
+| rupture_cysts | flesh cysts climbing the flank from the rear (stage 2: a mint cyst swelling; stage 3: it ruptures in a puff of spores and swells again) | fin_l | over |
+| plated_hide | bony scales down the shoulder over the body's edge, an acid sheen (stage 3: spiked). Narrow: scales sticking out read as wings | spine_l | over |
+| exposed_nerve | a tear in the skin of the head bares a glowing nerve knot (stages 2-3: fibres crawl out and spark). Kept low: tall branches read as antlers | crest | over |
+| lantern_bulb | violet glass bulbs lit amber hanging off the tail on flesh stalks (stage 2: a second, off to one side; stage 3: three, flickering) | tail | under |
 
 `art/previews/mutations.png` shows each mutation at stage 1, the stage
 progressions, and fully mutated builds at 3x on BG.
