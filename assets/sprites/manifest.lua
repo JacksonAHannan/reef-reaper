@@ -1459,7 +1459,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 7,
+                frames = 10,
                 names = {
                     "skewer",
                     "spore_storm",
@@ -1468,6 +1468,9 @@ return {
                     "storm_heart",
                     "constellation",
                     "endless_hunger",
+                    "razor_wake",
+                    "cascade_burst",
+                    "nacre_bulwark",
                 },
             },
         },
@@ -1479,7 +1482,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 104,
+                frames = 108,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -1585,6 +1588,10 @@ return {
                     "siphon",
                     "twin_jaw",
                     "vampire_squid",
+                    "undertow",
+                    "living_jaw",
+                    "thrall",
+                    "meat_shield",
                 },
             },
         },

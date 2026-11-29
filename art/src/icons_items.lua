@@ -1,16 +1,18 @@
--- Item icons (16x16), one named frame per item id, all 104 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 108 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
--- phase-2 items, 59-63 the shot types and 64-104 the 41 phase-5 items ("more
--- sources of damage", research/items-design.md). One family: creature parts and organs,
--- bioluminescence on dark water. Each icon is one bold silhouette filling about
--- 14 px inside a 1 px margin, shaded volumes lit from the upper left with no
--- black rim, and one lit accent; rarity is left to the card frame, tiers to the
--- pips. Colour roles: mint and ivory are the creature's own (acid, chitin,
--- glands, allies); coral is flesh and blood; haze and ivory bone; violet ink;
--- amber lures; glow cyan electricity and light; acid green venom and bile; enemy
--- blue the fish an item acts on; magenta enemy shots.
+-- phase-2 items, 59-63 the shot types, 64-104 the 41 phase-5 items ("more
+-- sources of damage") and 105-108 the four keystones (keystones.lua). One
+-- family: creature parts and organs, bioluminescence on dark water. Each icon
+-- is one bold silhouette filling about 14 px inside a 1 px margin, shaded
+-- volumes lit from the upper left with no black rim, and one lit accent;
+-- rarity is left to the card frame, tiers to the pips. Keystones each change
+-- one rule, so theirs are fuller: the rule shown happening, inside the amber
+-- keystone frame. Colour roles: mint and ivory are the creature's own (acid,
+-- chitin, glands, allies); coral is flesh and blood; haze and ivory bone;
+-- violet ink; amber lures; glow cyan electricity and light; acid green venom
+-- and bile; enemy blue the fish an item acts on; magenta enemy shots.
 --   barbed_tongue    a pink tongue lined with ivory barbs
 --   spore_pod        a split flesh pod packed with glowing spores
 --   molt_husk        a pale segmented husk split down the back
@@ -115,6 +117,13 @@
 --   siphon           a siphon tube drawing in chitin flecks
 --   twin_jaw         a jaw with a second jaw inside it (Second Bite)
 --   vampire_squid    a squid with ear fins, its spiked cloak flared, ink curling
+--   undertow         a curling current turning a magenta enemy shot back up as
+--                    a mint glob
+--   living_jaw       a phantom bone jaw biting down on a fish by itself,
+--                    glowing, a ghost wisp for a stalk
+--   thrall           a fish skeleton rising, mint light in its eye sockets
+--   meat_shield      a meat chunk braced against a cracked chitin wall, taking
+--                    an enemy shot
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -142,7 +151,8 @@ return {
             "ambush", "giants_bane", "close_quarters", "bloodlust", "momentum", "last_stand",
             "fat_reserves", "ink_mines", "quill_trail", "slipstream", "jaw_volley", "bone_crusher",
             "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart", "predator_scent",
-            "siphon", "twin_jaw", "vampire_squid",
+            "siphon", "twin_jaw", "vampire_squid", "undertow", "living_jaw", "thrall",
+            "meat_shield",
         }, frames = {
             {
                 "................",
@@ -2013,6 +2023,78 @@ return {
                 ".rrrrrrrrrrrrrr.",
                 ".7...7...7...7..",
                 "................",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "...H.......ed...",
+                "..HIH.....e7dc..",
+                "..GHG.....ddcb..",
+                "...G.....n.cb...",
+                "........nmm.l...",
+                ".n.....nmllmml..",
+                ".ml.....kllmml..",
+                ".mlk.....klmml..",
+                ".mlk.....klmml..",
+                ".nmlk...kllmml..",
+                "..nmllkkllmmml..",
+                "...nmmlllmmmn...",
+                ".....nnnnnn.....",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "......nnnn......",
+                ".....777777665..",
+                "....7666666655..",
+                "...76.7.7.7.7...",
+                "..n76...........",
+                "...76...ml......",
+                "...76..kllm.....",
+                "..n76...ml......",
+                ".n.76.7.7.7.7...",
+                ".m..7666666655..",
+                ".m...555555555..",
+                "..l.............",
+                "...lk...........",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                ".......76.......",
+                "......7766......",
+                ".....7e76e6.....",
+                ".....7d76d5.....",
+                "......7765......",
+                ".......76.......",
+                ".....777666.....",
+                "....76.76.65....",
+                "...6...76...5.d.",
+                ".....777666.....",
+                ".c..76.76.65....",
+                "...6...76...5...",
+                "......7765...c..",
+                "..d..76..65.....",
+                "................",
+            },
+            {
+                "................",
+                "......77...ec...",
+                "......67..edcb..",
+                ".....ttss..edcb.",
+                "....ttsstsredcb.",
+                ".s.tssrsssrdd1b.",
+                ".HItsssrssrbbbb.",
+                "..7rpqssrsredcb.",
+                ".s.srssrsrrd1cb.",
+                "....rsrrrrredcb.",
+                "..r..rrqrrrbbbb.",
+                "......rrr.edcb..",
+                "..........edb...",
+                "...........b....",
                 "................",
                 "................",
             },

@@ -519,3 +519,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       STYLE.md "Creature forms". Checked in game at waves 1, 5 and 9: each
       form draws, bends on the swim rig, carries its mutations at the sockets
       and mirrors on right turns.
+- [x] Keystone and evolution icons (2026-11-29): four keystones appended to
+      `icons_items` (frames 105-108: undertow, living_jaw, thrall,
+      meat_shield) and three evolutions to `icons_evolutions` (razor_wake,
+      cascade_burst, nacre_bulwark), hand-drawn in Pixelorama in the icon
+      family; every earlier frame is unchanged. The asset test (every item
+      has its icon) passes again.

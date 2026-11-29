@@ -746,8 +746,31 @@ user: "I wanted to redo the icons for the items anyway"):
   - `overcharge`: a straining heart with veins running amber-hot;
   - `glass_cannon`: a thin, cracked glassy sac holding a fierce acid core;
   - `chain_reaction`: cysts on a sinew chain, the first bursting.
+- Keystone items (2026-11-29, `keystones.lua`) are frames 105-108 of
+  `icons_items`, hand-drawn. Each changes one rule, so its icon is fuller
+  than an ordinary item's: the rule shown happening, in the same style,
+  inside the amber keystone frame.
+  - `undertow`: a curling current turns a magenta enemy shot back upward as
+    a mint glob.
+  - `living_jaw`: a phantom jaw of glowing bone, the Jaw with a ghost wisp
+    for a stalk, bites down on a fish by itself.
+  - `thrall`: a fish skeleton rises, mint light in its eye sockets.
+  - `meat_shield`: a marbled meat chunk with a bone knob is braced against a
+    cracked chitin wall and takes the enemy shot. Meat layered on a mint
+    shell read as a watermelon slice, so the shell stands beside the meat as
+    a seamed wall.
 - Evolution icons (`icons_evolutions`, redrawn by hand in the same style
-  2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon:
+  2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon. The
+  two-parent evolutions echo both parents:
+  - Razor Wake (Razor Fins + Serrated Tooth): a dash's wake streams back from
+    a bright point. Its mint streaks are the fin's rays; both edges are
+    serrated with bone teeth, venom flecking off.
+  - Cascade Burst (Rupture Cysts + Puffer Gland): a cyst torn open and
+    spraying, ringed by the puffer's bone spines, flings a ring of globs.
+  - Nacre Bulwark (Plated Hide + Spined Hide): a dome of pearly nacre scales
+    (the hide's diamonds, lit ivory, violet_light, glow_light and mint_light)
+    sits on the spined hide's mint slab. Spines stand up and one is thrown;
+    a crack heals with mint light.
   - Skewer runs the barbed spine through two fish, acid splashing.
   - Spore Storm rings the spore sac with a full ring of globs.
   - Living Carapace spikes the chitin plates and bursts an inner jaw out of
