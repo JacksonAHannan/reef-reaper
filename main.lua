@@ -13,6 +13,7 @@ local Waves = require("waves")
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Traits = require("traits")
+local Threat = require("threat")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
@@ -970,6 +971,69 @@ end
 -- the dev cheat says so).
 function ui.syncUnlocks()
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
+    if game then game:setThreat(ui.threatLevel()) end
+end
+
+-- Threat (threat.lua): the level the next run is played at, chosen on the
+-- creature screen with up/down among the levels the profile has opened
+-- (all of them with the F10 cheat). The choice is kept for the session.
+function ui.threatOpen()
+    if ui.devAllCreatures then return Threat.MAX end
+    return (ui.profile and ui.profile.threat) or 0
+end
+
+function ui.threatLevel()
+    local open = ui.threatOpen()
+    if ui.threatChoice == nil then ui.threatChoice = open end
+    return math.max(0, math.min(ui.threatChoice, open))
+end
+
+function ui.stepThreat(dir)
+    local open = ui.threatOpen()
+    if open <= 0 then return false end
+    local before = ui.threatLevel()
+    ui.threatChoice = math.max(0, math.min(open, before + dir))
+    if game then game:setThreat(ui.threatChoice) end
+    if ui.threatChoice ~= before then Sound.play("hit", 1.5 - 0.06 * ui.threatChoice) end
+    return true
+end
+
+-- The ladder on the creature screen (in place of the controls table once a
+-- level is open): the level chosen, its Cores bonus, every rule (those in
+-- force lit in coral, open ones dim, unopened fainter) and the newest rule.
+-- Returns the y under it.
+function ui.drawThreatLadder(x, y, w)
+    local open, level = ui.threatOpen(), ui.threatLevel()
+    local kb = lastDevice == "keyboard"
+    love.graphics.setFont(fonts.mid)
+    local title = "THREAT " .. level
+    love.graphics.setColor(tint(level > 0 and CORAL or IVORY, 1))
+    love.graphics.printf(title, x, y, w, "center")
+    love.graphics.setFont(fonts.small)
+    local tw = fonts.mid:getWidth(title)
+    love.graphics.setColor(tint(AMBER, 0.8))
+    love.graphics.print(kb and "UP / DOWN" or "D-PAD UP / DOWN", x + w / 2 + tw / 2 + 18, y + (fonts.pixel and 6 or 2))
+    y = y + fonts.mid:getHeight() + 2
+    love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.6))
+    love.graphics.printf(level > 0 and string.format("+%d%% CORES", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
+        or "THE BASE GAME", x, y, w, "center")
+    y = y + fonts.small:getHeight() + 8
+    local lineH = fonts.small:getHeight() + 1
+    local colW = (w - 80) / 2
+    for i, lv in ipairs(Threat.LEVELS) do
+        local col, row = math.floor((i - 1) / 5), (i - 1) % 5
+        local c, a = IVORY, 0.3
+        if i <= level then c, a = CORAL, 1 elseif i <= open then a = 0.6 end
+        love.graphics.setColor(tint(c, a))
+        love.graphics.print(string.format("%2d  %s", i, lv.name:upper()), x + 40 + col * colW, y + row * lineH)
+    end
+    y = y + 5 * lineH + 6
+    if level > 0 then
+        love.graphics.setColor(tint(IVORY, 0.85))
+        love.graphics.printf(Threat.LEVELS[level].text, x + 30, y, w - 60, "center")   -- its name is lit above
+        y = y + fonts.small:getHeight()
+    end
+    return y
 end
 
 -- Bank a finished run once (on its gameover or victory event) and keep what
@@ -985,6 +1049,7 @@ function fx.bankRun()
         if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.get(id).name end
     end
     ui.payout = { earned = earned, beat = beat, unlocked = opened }
+    ui.syncUnlocks()
     pcall(Save.write, love.filesystem, ui.profile)
     ui.syncUnlocks()
     if #opened > 0 then Sound.play("bombready") end
@@ -2912,6 +2977,8 @@ local function drawHUD(state)
     -- not fit drops to the quiet row under the bar's right end.
     love.graphics.setFont(fonts.small)
     local waveText = state.boss and state.boss.def.name:upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
+    local runThreat = state.run and state.run.threat or 0
+    if runThreat > 0 and state.mode ~= "title" then waveText = waveText .. "   THREAT " .. runThreat end
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
     if live and shields == 0 then
@@ -3141,8 +3208,11 @@ local function drawTitle(state, out)
         .. "      " .. p.workshop .. "   WORKSHOP", x, ry, w, "center")
     ry = ry + fonts.small:getHeight() + 18
 
-    -- Controls as a table: action on the left, keys (and a note) on the right.
+    -- Controls as a table: action on the left, keys (and a note) on the right;
+    -- once a Threat level is open, the Threat ladder takes their place.
     local gorge = (c.jaw == "gorge")
+    if ui.threatOpen() > 0 then ry = ui.drawThreatLadder(x, ry - 8, w) end
+    if ui.threatOpen() == 0 then
     local rows = {
         { "MOVE", p.move },
         { "DASH", p.dash, (c.weapon == "none") and "bite through fish" or nil },
@@ -3168,6 +3238,7 @@ local function drawTitle(state, out)
     more = more .. "      SETTINGS  " .. p.settings
     love.graphics.setColor(tint(IVORY, 0.66))
     love.graphics.printf(more, x, ry + 8, w, "center")
+    end
 
     local warn = "One hit with no chitin left ends the run.\n" ..
         (gorge and "A Gorge charge used as you're hit can save you." or "A Jaw charge used as you're hit can save you.")
@@ -3599,6 +3670,7 @@ function ui.drawPauseMenu(state)
     love.graphics.setFont(fonts.small)
     local info = string.format("WAVE %d   LEVEL %d   %s", state.wave or 1, state.level or 1,
         Creatures.get(state.creatureId).name:upper())
+    if state.run and (state.run.threat or 0) > 0 then info = info .. "   THREAT " .. state.run.threat end
     ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
     local w, h, base = 0, 42, 1.3
     for _, b in ipairs(ui.PAUSE_MENU) do w = math.max(w, ui.bigButtonW(b)) end
@@ -3676,8 +3748,10 @@ function ui.collectionItems(tab)
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.get(id)
             local locked = game and game.unlocked and not game.unlocked[id]
+            local rec = ui.profile and ui.profile.creature[id]
+            local best = (rec and rec.wins > 0) and ("BEST WIN: THREAT " .. rec.threat .. ".") or nil
             out[#out + 1] = { name = c.name:upper(), text = c.blurb,
-                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or nil, locked = locked,
+                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or best, locked = locked,
                 icon = function(cx, cy)
                     local art = c.art
                     if not sprites:has(art, "idle") then art = c.fallbackArt or "interceptor" end
@@ -3867,6 +3941,7 @@ local function drawSummaryBody(state, x, y, w, h)
     love.graphics.setColor(tint(IVORY, 0.78))
     local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
         or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
+    if (run.threat or 0) > 0 then sub = sub .. "  At Threat " .. run.threat .. "." end
     love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
     local _, subLines = fonts.small:getWrap(sub, w - 48)
     local top = y + 76 + #subLines * fonts.small:getHeight() + 12
@@ -3935,6 +4010,10 @@ local function drawSummaryBody(state, x, y, w, h)
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 96, w, "center")
+    elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
+        love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.printf("THREAT " .. ui.profile.threat .. " OPENED: " .. Threat.LEVELS[ui.profile.threat].name:upper(),
+            x, y + h - 96, w, "center")
     end
 
     -- Two buttons: hunt again, or back to the title (ui.summaryKey). The
@@ -4882,7 +4961,7 @@ function ui.devKey(key)
     elseif key == "f10" then
         ui.devAllCreatures = not ui.devAllCreatures
         ui.syncUnlocks()
-        label = ui.devAllCreatures and "ALL CREATURES OPEN" or "CREATURE LOCKS BACK"
+        label = ui.devAllCreatures and "ALL CREATURES AND THREATS OPEN" or "CREATURE AND THREAT LOCKS BACK"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)
@@ -5437,6 +5516,11 @@ function love.keypressed(key, scancode, isrepeat)
         ui.pauseKey(key)
         return
     end
+    -- The creature screen: up and down choose the Threat level (once open).
+    if game and game.mode == "title" and (key == "up" or key == "down" or key == "w" or key == "s")
+        and ui.stepThreat((key == "up" or key == "w") and 1 or -1) then
+        return
+    end
     if key == "escape" or key == "backspace" then
         if game and game.mode == "title" then
             ui.menu = "main"
@@ -5503,6 +5587,10 @@ function love.gamepadpressed(joystick, button)
     end
     if game.mode == "paused" and (menuPad[button] or button == "start") then
         ui.pauseKey(menuPad[button] or "escape")
+        return
+    end
+    if game.mode == "title" and (button == "dpup" or button == "dpdown")
+        and ui.stepThreat(button == "dpup" and 1 or -1) then
         return
     end
     if game.mode == "title" and button == "b" then

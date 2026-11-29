@@ -512,7 +512,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 
 ### Phase 6: Depth and balance
 - [ ] Keystones; the remaining evolutions
-- [ ] Threat 1-10
+- [x] Threat 1-10 (2026-11-29). See "Threat" below.
 - [ ] Wave modifiers and elite-wave choice
 - [ ] Splitter
 - [ ] Milestones
@@ -712,6 +712,35 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - Menu buttons are now the kit's bone-and-gristle `ui_button` with a pixel photophore naming each action. Every button and row focus wears a jellyfish photophore ring (`ui.lumenRim`); the draft cards keep the rainbow rim.
   - Recorded in art/STYLE.md, "Button theme". The main-menu row scale dropped to 1.2 so the wider buttons fit, and the settings panel widened to 720 for the music row.
 - **The main menu shows its footer of key prompts** (it was drawn under the menu's backdrop).
+
+## Threat (2026-11-29, Phase 6)
+
+- **The ladder** (`threat.lua`): Threat 0 is the base game, and each level adds one rule on top of those below. Most rules sharpen the swarm, since regular waves pressure you by diving and ramming; one is the bosses'. All numbers are first guesses.
+
+  | Threat | Name | Rule |
+  |---|---|---|
+  | 1 | Hungry Schools | dives 20% more often |
+  | 2 | Sharper Spit | enemy shots 15% faster, the boss's too |
+  | 3 | Older Blood | a quarter of the fish one form older, with that form's health and attacks |
+  | 4 | Lean Hunting | meat feeds 20% less growth (the pieces dropped are too few to scale evenly) |
+  | 5 | Brittle Shell | chitin shards half as often |
+  | 6 | Bigger Shoals | 20% more fish |
+  | 7 | Boss Fury | bosses +30% health and a 15% faster clock |
+  | 8 | Fewer Second Looks | one reroll fewer |
+  | 9 | Swift Predators | fish 15% faster |
+  | 10 | The Deep Wakes | half the fish older |
+
+- **Unlocks and rewards:**
+  - A win at a level opens the next (`profile.threat`; the summary announces it).
+  - Each creature keeps its highest Threat won (shown in the collection).
+  - Cores pay +15% a level.
+- **In game:**
+  - Up/down on the creature screen chooses the level once one is open. The Threat ladder then replaces the controls table: the chosen level, its Cores bonus, every rule (those in force in coral) and the chosen rule's text.
+  - The HUD, the pause screen and the summary name the run's level.
+  - The game reads the run's rules from `state.threatRules`, so `game.lua` gains no local. Threat 0 is unchanged.
+- **Testing:** F10 (dev cheats) opens every level. Tests: `tests/test_threat.lua` (10 cases: each rule measured in a real run, plus the profile's unlocks and payout).
+- **Fix found on the way:** globs in flight when a wave ended froze in place during the meat pickup. They now fly on (`Game.advanceShots` runs between waves too).
+- **Next for Phase 6:** wave modifiers and elite-wave choice, the Splitter, milestones, and the autopilot balance bot, which should tune Threat too.
 
 ## Title swimmer (2026-11-28, user request)
 

@@ -54,7 +54,9 @@ You spit automatically. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
 
 Every run earns **Cores**. Spend them in the **Workshop** (Tab on the title or
-the run summary) on permanent upgrades. Max it out to prestige for permanent
+the run summary) on permanent upgrades. Winning a run opens **Threat** levels
+(up/down on the creature screen): each adds one rule on top of the last, and
+pays more Cores. Max it out to prestige for permanent
 power. Four of the six creatures unlock from milestones; the title shows how to
 unlock each.
 
