@@ -742,6 +742,37 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **Fix found on the way:** globs in flight when a wave ended froze in place during the meat pickup. They now fly on (`Game.advanceShots` runs between waves too).
 - **Next for Phase 6:** wave modifiers and elite-wave choice, the Splitter, milestones, and the autopilot balance bot, which should tune Threat too.
 
+## Tides: the choice before each wave (2026-11-29, Phase 6)
+
+- **The choice** (`tides.lua`; research/enemy-design.md 2.5-2.6, "wave modifiers and elite-wave choice"):
+  - After the picks, before every wave from the second, a screen offers Calm Waters beside one riskier tide.
+  - Each card states its danger and its reward.
+  - A tide lasts its wave. Waves 1 and the start of a run are calm.
+- **The tides:**
+
+  | Tide | Danger | Reward |
+  |---|---|---|
+  | Calm Waters | the wave as it comes | nothing extra |
+  | Blood Tide | 2 more elites (`state.eliteBonus`) | meat feeds 50% more growth |
+  | Riptide | a current pushing the creature and the enemy shots sideways | meat feeds 30% more growth, plus a reroll |
+  | Deep Dark | the water goes dark; only living light shows | meat feeds 40% more growth |
+
+- **Riptide** (`Game.stepCurrent`):
+  - Each surge is warned 2 s ahead (a toast, blinking chevrons at both edges, streaks stirring in the water).
+  - Then it pushes for 6 s at 55 px/s, well under the creature's swim speed. Surges come every 9-13 s.
+  - The creature's own globs hold their line.
+- **Deep Dark** (`fx.drawDark`, the end of `drawWorld`, so it works with and without the camera canvas):
+  - A darkness with a soft pool of light round the creature.
+  - The enemies' glow, every shot and the snipers' aim lines are drawn again over it, so nothing that can hurt you is hidden.
+- **The screen** (`ui.drawTide`; design library, forms.md "choose controls by the decision": a small exclusive set stays visible):
+  - Two cards side by side, with name, DANGER and REWARD in the same place on both so they compare straight across.
+  - Focus is shown by lift, size and the jellyfish ring, and defaults to Calm Waters.
+  - Input waits 0.45 s so a press left over from the draft can't choose.
+  - Keys: arrows/A-D and 1-2, Enter; D-pad and A; the mouse.
+- **Tests:** `tests/test_tides.lua`, 5 cases (295 pass). The test helpers take Calm Waters after each pick, which is what those tests did implicitly before.
+- **Harness:** a `tides` mode in the strict harness renders the screen, a Riptide warning and surge, and Deep Dark at waves 2 and 6.
+- **Next:** milestones, then the autopilot balance bot.
+
 ## Elites and the Splitter (2026-11-29, Phase 6)
 
 - **Elite fish** (`elites.lua`; research/enemy-design.md 2.5, the first three affixes):
@@ -756,7 +787,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - The Sporepuff swells (its `puff` tell) before it dives.
 - **Art:** `sporepuff`, `fry` and `parasite` by the art agent (4b530fd). The small fish swim in their idle when a pose asks for a flight anim; a fish without art shows the drone.
 - **Tests:** `tests/test_elites.lua`, 7 cases (290 pass). A strict-harness render at wave 6 checked the rings, tells and broods, and caught a crash before it shipped: a Sporepuff entering the screen asked for a flight anim it doesn't have.
-- **Next:** the tide choice before each wave (calm, or a riskier wave for more reward: Blood Tide with more elites, Riptide with a current, Deep Dark), then milestones and the balance bot.
+- **Next:** done: see Tides above.
 
 ## Death: the body breaks and the swarm feeds (2026-11-29, user idea)
 

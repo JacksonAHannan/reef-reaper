@@ -64,7 +64,8 @@ function Dev.nextBoss(g, every, last)
         g.mode, g.wave, g.bullets = "draft", target - 1, {}
         g.levelsBanked, g.trophyDue = 0, false
         g.draft = { kind = "trophy", offers = {} }
-        g:draftSkip()                                   -- starts wave `target`
+        g:draftSkip()                                   -- the picks end: the tide is chosen
+        if g.mode == "tide" then g:chooseTide(1) end    -- Calm Waters: starts wave `target`
         g.levelsBanked, g.trophyDue = banked, due
     end
     if g.mode == "playing" then Dev.clearWave(g) end

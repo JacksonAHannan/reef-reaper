@@ -26,7 +26,7 @@ local function atBoss(n, creature)
         g = (function() g.mode, g.wave, g.bullets = "draft", n - 1, {}
             g.levelsBanked, g.trophyDue = 0, false
             g.draft = { kind = "trophy", offers = {} }
-            g:draftSkip(); return g end)()
+            g:draftSkip(); H.calmTide(g); return g end)()
     end
     g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
     g:update(DT, {})                          -- the wave ends

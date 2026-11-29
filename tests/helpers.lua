@@ -17,6 +17,14 @@ function H.startAtWave(n, seed)
     g.levelsBanked, g.trophyDue = 0, false
     g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
+    H.calmTide(g)
+    return g
+end
+
+-- After the picks the next wave's tide is chosen (tides.lua): take Calm
+-- Waters, the wave as it comes, when that screen is up.
+function H.calmTide(g)
+    if g.mode == "tide" then g:chooseTide(1) end
     return g
 end
 
@@ -43,6 +51,7 @@ function H.give(g, id, n)
         g.draft = { kind = "mutation", offers = { id } }
         g.wave = g.wave - 1                  -- the pick starts the next wave; stay on this one
         g:draftPick(1)
+        H.calmTide(g)
     end
     return g
 end
@@ -54,6 +63,7 @@ function H.giveItem(g, id)
     g.draft = { kind = "trophy", offers = { id } }
     g.wave = g.wave - 1
     g:draftPick(1)
+    H.calmTide(g)
     return g
 end
 

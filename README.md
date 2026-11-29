@@ -53,6 +53,11 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 You spit automatically. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
 
+Before each wave you choose the **tide**: Calm Waters, or a riskier tide that
+pays more growth. Blood Tide brings extra elites, Riptide brings a current
+that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
+light to see by.
+
 Every run earns **Cores**. Spend them in the **Workshop** (Tab on the title or
 the run summary) on permanent upgrades. Winning a run opens **Threat** levels
 (up/down on the creature screen): each adds one rule on top of the last, and

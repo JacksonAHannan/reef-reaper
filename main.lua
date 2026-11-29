@@ -223,6 +223,21 @@ local function handleEvent(e)
             Sound.play("enemyshoot")
         end
         if e.owner == "player" then Effects.spawn(x, y, 2, MINT, 60, 2, -40) end
+    elseif kind == "tide" then
+        -- A risky tide named in its lamp's colour as the wave begins.
+        local def = ui.TIDES.DEFS[e.tide]
+        if e.tide ~= "calm" then
+            toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now() }
+            Sound.play("bombready")
+        else
+            Sound.play("pickup")
+        end
+    elseif kind == "currentwarn" then
+        toast = { text = (e.dir > 0) and "THE CURRENT TURNS  >>>" or "<<<  THE CURRENT TURNS", color = AMBER, t0 = now() }
+        Sound.play("wave", 0.6)
+    elseif kind == "currentflow" then
+        Sound.play("dash", 0.55)
+        shake(0.2)
     elseif kind == "brood" then
         local c = (e.kind == "parasite") and hex("#CFF5A6") or hex("#9BFF3C")
         Effects.spawn(x, y, 12, c, 150, 2)
@@ -3165,13 +3180,16 @@ local function drawFooter(state)
     local cards = (draft and state.draft) and #state.draft.offers or 3
     local summary = state.mode == "gameover" or state.mode == "victory"
     local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
-    local key = tostring(p) .. (draft and "d" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+    local tide = state.mode == "tide"
+    local key = tostring(p) .. (draft and "d" or tide and "w" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
     if key ~= ui.footerKey then
         local list
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. math.max(3, cards))
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+        elseif tide then
+            list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif menu then
             local kb = lastDevice == "keyboard"
             if state.mode == "paused" then
@@ -3656,6 +3674,7 @@ function ui.updateMenus(dt)
     for i = 1, #ui.MAIN_MENU do ease("main" .. i, ui.menuFocus == i) end
     for i = 1, #ui.PAUSE_MENU do ease("pause" .. i, ui.pauseFocus == i) end
     for i = 1, 2 do ease("corner" .. i, ui.cornerFocus == i) end
+    for i = 1, 2 do ease("tide" .. i, ui.tideFocus == i) end
 end
 
 -- The button (key prefix and index) under a window point, if any.
@@ -4247,6 +4266,91 @@ end
 -- presses (after the same SUMMARY_LOCK as the keys).
 -- Hovering focuses, a left click presses: the summary, the main and pause
 -- menus, the creature screen's corner buttons and the collection.
+-- The tide before each wave (tides.lua; Phase 6): Calm Waters beside one
+-- riskier tide, both in full view with every row in the same place (name,
+-- DANGER, REWARD) so they compare straight across (design library,
+-- forms.md: a small exclusive set stays visible). Focus is a lift, a larger
+-- card and the jellyfish lights, as on the menus, never colour alone. The
+-- cards deal up from below; input waits TIDE_LOCK so a press left over from
+-- the draft cannot choose a tide.
+ui.TIDES = require("tides")
+ui.tideFocus = 1
+ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP, ui.TIDE_Y, ui.TIDE_LOCK = 330, 330, 56, 390, 0.45
+
+function ui.tideAge() return now() - (ui.modeT0 or 0) end
+
+function ui.drawTideCard(id, x, y, w, h, focused)
+    local def = ui.TIDES.DEFS[id]
+    local ramp = ui.LUMEN[def.lamp]
+    ui.button(focused and "focus" or "normal", x, y, w, h)
+    ui.drawOrb(ramp, math.floor(x + w / 2 - 7.5), y + 20)
+    love.graphics.setFont(fonts.mid)
+    ui.shadowPrintf(def.name, x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
+    love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
+    love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
+    for _, r in ipairs({ { "DANGER", def.danger, CORAL, 112 }, { "REWARD", def.reward, MINT, 222 } }) do
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(r[3], 0.95))
+        love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
+        love.graphics.setFont(fonts.body)
+        love.graphics.setColor(tint(IVORY, 0.88))
+        love.graphics.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+    end
+end
+
+function ui.drawTide(state)
+    ui.backdrop("draft", 0.9)
+    love.graphics.setFont(fonts.mid)
+    ui.heading("THE TIDE TURNS", 0, 58, VIEW_W, AMBER, CORAL, 4)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.8))
+    love.graphics.printf("CHOOSE THE WATER FOR WAVE " .. (state.wave + 1), 0, 92, VIEW_W, "center")
+    local w, h, gap = ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP
+    local motion = not settings.reducedMotion
+    local age, t = ui.tideAge(), now()
+    for i, id in ipairs(state.tideOffer or {}) do
+        local focused = ui.tideFocus == i
+        local f = ui.menuLift["tide" .. i] or 0
+        local back = motion and ui.back((age - (i - 1) * 0.08) / 0.32) or 1
+        local cx = VIEW_W / 2 + (i - 1.5) * (w + gap)
+        local cy = ui.TIDE_Y + (1 - back) * 340
+        local sc = motion and (1 + 0.06 * f) or (focused and 1.06 or 1)
+        local rot = motion and (0.018 * math.sin(t * 1.1 + i * 2.1) * (1 - f) + (1 - back) * 0.3 * (i - 1.5)) or 0
+        local dy = motion and -6 * f or 0
+        local ramp = ui.LUMEN[ui.TIDES.DEFS[id].lamp]
+        love.graphics.setBlendMode(ui.splitBlend())
+        love.graphics.setColor(ramp[2][1], ramp[2][2], ramp[2][3], (0.1 + 0.16 * f + 0.12 * fx.light.beat) * back)
+        love.graphics.draw(fx.glowTex(), cx, cy + dy, 0, (w + 120) / 32, (h + 120) / 32, 16, 16)
+        love.graphics.setBlendMode("alpha")
+        local x, y = cx - w / 2, cy - h / 2
+        ui.layer("tide" .. i, x, y, w, h, function() ui.drawTideCard(id, x, y, w, h, focused) end, nil, nil, nil,
+            rot, sc, dy, 0.35 + 0.35 * f)
+        if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
+        ui.menuRects["tide" .. i] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
+    end
+end
+
+function ui.tideActivate(i)
+    if not game or game.mode ~= "tide" or ui.tideAge() < ui.TIDE_LOCK then return end
+    ui.tideFocus = i
+    if game:chooseTide(i) then ui.spin = 1.0 end
+end
+
+function ui.tideKey(key)
+    local n = #(game.tideOffer or {})
+    if key == "left" or key == "a" or key == "right" or key == "d" then
+        local f = math.max(1, math.min(n, ui.tideFocus + ((key == "left" or key == "a") and -1 or 1)))
+        if f ~= ui.tideFocus then
+            ui.tideFocus = f
+            Sound.play("hit", 1.6)
+        end
+    elseif tonumber(key) and tonumber(key) >= 1 and tonumber(key) <= n then
+        ui.tideActivate(tonumber(key))
+    elseif key == "return" then
+        ui.tideActivate(ui.tideFocus)
+    end
+end
+
 function ui.mouseTarget(mx, my)
     if not game or ui.settingsOpen or ui.workshopOpen then return nil end
     if ui.collection.open then
@@ -4262,6 +4366,9 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "paused" then
         local i = ui.buttonAt(mx, my, "pause", #ui.PAUSE_MENU)
         return i and "pause", i
+    elseif game.mode == "tide" then
+        local i = ui.buttonAt(mx, my, "tide", #(game.tideOffer or {}))
+        return i and "tide", i
     end
     local i = ui.summaryHit(mx, my)
     return i and "summary", i
@@ -4278,6 +4385,7 @@ function love.mousemoved(mx, my)
     if what == "main" and i ~= ui.menuFocus then ui.menuFocus, changed = i, true end
     if what == "pause" and i ~= ui.pauseFocus then ui.pauseFocus, ui.pauseArmed, changed = i, nil, true end
     if what == "corner" and i ~= ui.cornerFocus then ui.cornerFocus, changed = i, true end
+    if what == "tide" and i ~= ui.tideFocus then ui.tideFocus, changed = i, true end
     if what == "collcell" and i ~= ui.collection.index then ui.collection.index, changed = i, true end
     if changed then Sound.play("hit", 1.6) end
 end
@@ -4296,6 +4404,8 @@ function love.mousepressed(mx, my, button)
         ui.pauseActivate(i)
     elseif what == "corner" then
         ui.cornerActivate(i)
+    elseif what == "tide" then
+        ui.tideActivate(i)
     elseif what == "colltab" then
         ui.collection.tab, ui.collection.index = i, 1
         Sound.play("hit", 1.6)
@@ -4864,6 +4974,107 @@ local function drawRescue(state)
     end
 end
 
+-- Tides on screen (tides.lua). fx.current and fx.dark ease 0..1 toward the
+-- tide's state, so nothing pops in or out.
+fx.current, fx.currentDir, fx.dark, fx.streaks = 0, 1, 0, {}
+local TIDE_LIVE = { playing = true, waveclear = true, rescue = true }
+function fx.updateTide(dt)
+    local c = game and TIDE_LIVE[game.mode] and game.current
+    local target = c and ((c.phase == "flow") and 1 or ((c.phase == "warn") and 0.35 or 0)) or 0
+    if c then fx.currentDir = c.dir end
+    fx.current = fx.current + (target - fx.current) * math.min(1, dt * 3)
+    local dark = game and game.tideRules and game.tideRules.dark
+        and (TIDE_LIVE[game.mode] or game.mode == "paused")
+    fx.dark = fx.dark + ((dark and 1 or 0) - fx.dark) * math.min(1, dt * 1.5)
+    if #fx.streaks == 0 then
+        local rnd = lcg(5113)
+        for i = 1, 40 do
+            fx.streaks[i] = { x = rnd() * VIEW_W, y = HUD_H + rnd() * (VIEW_H - HUD_H - FOOT_H),
+                len = 24 + rnd() * 56, speed = 0.6 + rnd() * 0.8, a = 0.4 + rnd() * 0.6 }
+        end
+    end
+    if fx.current > 0.01 and not settings.reducedMotion then
+        for _, s in ipairs(fx.streaks) do
+            s.x = s.x + fx.currentDir * (60 + 300 * fx.current) * s.speed * dt
+            if s.x < -s.len then s.x = s.x + VIEW_W + s.len elseif s.x > VIEW_W then s.x = s.x - VIEW_W - s.len end
+        end
+    end
+end
+
+-- Riptide: streaks in the water (behind the world) that stir in the warning
+-- and stream in the surge.
+function fx.drawCurrent()
+    if fx.current < 0.01 then return end
+    for _, s in ipairs(fx.streaks) do
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.16 * fx.current * s.a)
+        love.graphics.rectangle("fill", math.floor(s.x), math.floor(s.y), math.floor(s.len), 3)
+    end
+end
+
+-- Chevrons down both edges pointing with the current: blinking while it is
+-- warned, steady while it flows. Shape and motion carry it, not colour.
+function fx.drawCurrentEdge()
+    local c = game and TIDE_LIVE[game.mode] and game.current
+    if not c or c.phase == "calm" then return end
+    local warn = c.phase == "warn"
+    local on = warn and (settings.reducedMotion and 0.8 or ((math.floor(now() * 6) % 2 == 0) and 1 or 0.25)) or 0.45
+    local d = c.dir
+    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85 * on)
+    for _, ex in ipairs({ 30, VIEW_W - 30 }) do
+        for row = 0, 2 do
+            local cy = VIEW_H / 2 - 90 + row * 90
+            for k = -1, 1 do
+                local cx = ex + k * 16 * d
+                love.graphics.polygon("fill", cx - 6 * d, cy - 16, cx + 6 * d, cy, cx - 6 * d, cy + 16,
+                    cx - 12 * d, cy + 16, cx, cy, cx - 12 * d, cy - 16)
+            end
+        end
+    end
+end
+
+-- Deep Dark: the water goes dark but for a soft pool round the creature. The
+-- living light is drawn again over it (the enemies' glow, every shot, the
+-- snipers' aim lines), so nothing that can hurt you is hidden.
+fx.DARK_ALPHA, fx.DARK_R = 0.88, 150
+function fx.darkTex()
+    if not fx.darkImg then
+        local n = 128
+        local d = love.image.newImageData(n, n)
+        d:mapPixel(function(x, y)
+            local dx, dy = (x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1
+            local k = math.max(0, math.min(1, (math.sqrt(dx * dx + dy * dy) - 0.45) / 0.55))
+            return 1, 1, 1, k * k * (3 - 2 * k)
+        end)
+        fx.darkImg = love.graphics.newImage(d)
+        fx.darkImg:setFilter("linear", "linear")
+    end
+    return fx.darkImg
+end
+function fx.drawDark(state)
+    local p, W = state.player, state.world
+    if not (p and p.w) then return end
+    local R = math.floor(fx.DARK_R * (W.scale or 1))
+    local px, py = math.floor(p.x + p.w / 2), math.floor(p.y + p.h / 2)
+    local x0, y0, x1, y1 = -400, -400, math.ceil(W.w) + 400, math.ceil(W.h) + 400
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], fx.DARK_ALPHA * fx.dark)
+    love.graphics.draw(fx.darkTex(), px - R, py - R, 0, 2 * R / 128, 2 * R / 128)
+    love.graphics.rectangle("fill", x0, y0, x1 - x0, py - R - y0)
+    love.graphics.rectangle("fill", x0, py + R, x1 - x0, y1 - py - R)
+    love.graphics.rectangle("fill", x0, py - R, px - R - x0, 2 * R)
+    love.graphics.rectangle("fill", px + R, py - R, x1 - px - R, 2 * R)
+    local t = now()
+    love.graphics.setBlendMode("add")
+    for _, a in ipairs(state.aliens or {}) do
+        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "halo") end
+    end
+    for _, a in ipairs(state.aliens or {}) do
+        if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
+    end
+    love.graphics.setBlendMode("alpha")
+    drawTelegraphs(state)
+    drawBullets(state)
+end
+
 -- Everything that lives in the world: drawn straight to the screen at scale
 -- 1, or into the world canvas when the camera has pulled back.
 local function drawWorld(state)
@@ -4887,6 +5098,7 @@ local function drawWorld(state)
     end
     Effects.drawSprites()
     Effects.draw()
+    if fx.dark > 0.01 then fx.drawDark(state) end
 end
 
 -- Draw the world into its canvas (before the screen transform is set).
@@ -4919,6 +5131,7 @@ local function drawPlayfield(state)
     local tt = now()
     local sx = m * (math.sin(tt * 47) + 0.5 * math.sin(tt * 83)) / 1.5
     local sy = m * (math.sin(tt * 53 + 1.3) + 0.5 * math.sin(tt * 71)) / 1.5
+    fx.drawCurrent()
     love.graphics.push()
     love.graphics.translate(math.floor(sx + 0.5), math.floor(sy + 0.5))
     if cameraActive(state) and fx.worldCanvas then
@@ -4932,6 +5145,7 @@ local function drawPlayfield(state)
     end
     love.graphics.pop()
     fx.drawMotes()
+    fx.drawCurrentEdge()
     if state.mode == "playing" then drawToast() end
 
     if flash > 0 and not settings.reducedMotion then
@@ -5353,6 +5567,8 @@ local function drawOverlay(state)
         if now() - (fx.bossFellAt or -9) >= fx.BOSS_PANEL_DELAY then drawWaveClear(state) end
     elseif mode == "draft" then
         drawDraft(state)
+    elseif mode == "tide" then
+        ui.drawTide(state)
     end
     if ui.collection.open then ui.drawCollection() end
     if ui.settingsOpen then ui.drawSettings() end
@@ -5414,6 +5630,7 @@ function love.update(dt)
         -- must not stay focused).
         if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
         if game.mode == "paused" then ui.openPause() end
+        if game.mode == "tide" then ui.tideFocus = 1 end           -- Calm Waters, the safe default
     end
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
     if game then
@@ -5492,6 +5709,7 @@ function love.update(dt)
     -- The settings panel previews a combat song just chosen there.
     Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode))
     fx.updateLight()
+    fx.updateTide(dt)
     comboPop = math.max(0, comboPop - dt * 3)
 
     if game.mode == "paused" then
@@ -5698,6 +5916,8 @@ function love.keypressed(key, scancode, isrepeat)
     end
     if game and game.mode == "draft" then
         draftKey(key)
+    elseif game and game.mode == "tide" then
+        ui.tideKey(key)
     elseif game and Game.keypressed then
         Game.keypressed(game, key)
     end
@@ -5736,6 +5956,10 @@ function love.gamepadpressed(joystick, button)
     end
     if game.mode == "paused" and (menuPad[button] or button == "start") then
         ui.pauseKey(menuPad[button] or "escape")
+        return
+    end
+    if game.mode == "tide" then
+        if menuPad[button] then ui.tideKey(menuPad[button]) end
         return
     end
     if game.mode == "title" and (button == "dpup" or button == "dpdown")

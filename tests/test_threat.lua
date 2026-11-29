@@ -130,6 +130,7 @@ return {
         g.levelsBanked, g.trophyDue = 0, false
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
+        H.calmTide(g)
         g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
         g:update(DT, {})
         g.waveTimer = 0

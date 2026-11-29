@@ -41,6 +41,7 @@ local MUSIC_MIX = {
     rescue    = { vol = 0.45, pitch = 0.78, muffled = true },
     gameover  = { vol = 0.22, pitch = 1.0,  muffled = true },
     draft     = { vol = 0.40, pitch = 1.0,  muffled = true },
+    tide      = { vol = 0.40, pitch = 1.0,  muffled = true },
     victory   = { vol = 0.50, pitch = 1.0,  muffled = false },
     -- The settings panel previews the combat song chosen there.
     preview   = { vol = 0.55, pitch = 1.0,  muffled = false },

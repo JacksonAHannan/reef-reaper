@@ -88,7 +88,9 @@ return {
         t.eq(g.mode, "draft", "a second level, a second pick")
         t.eq(g.levelsBanked, 1)
         g:draftPick(1)
-        t.eq(g.mode, "playing", "wave 1 earns no trophy: on to wave 2")
+        t.eq(g.mode, "tide", "wave 1 earns no trophy: the tide for wave 2")
+        H.calmTide(g)
+        t.eq(g.mode, "playing", "then wave 2")
         t.eq(g.wave, 2)
         t.eq(#g.run.picks, 2)
     end,
@@ -121,9 +123,11 @@ return {
         local ok, id = g:draftPick(1)
         t.ok(ok); t.ok(g.items[id], "the trophy is held")
         t.eq(g.run.trophies[1], id)
+        H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 3)
         H.toDraft(g, nil, 0)
-        t.eq(g.mode, "playing", "no levels and an odd wave: no picks at all")
+        t.eq(g.mode, "tide", "no levels and an odd wave: no picks at all, just the tide")
+        H.calmTide(g)
         t.eq(g.wave, 4)
     end,
 
@@ -151,6 +155,7 @@ return {
         local g = H.toDraft(H.started(1), nil, 1)
         t.ok(g:draftSkip())
         t.eq(g.levelsBanked, 0)
+        H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 2)
         t.eq(next(g.upgrades), nil)
     end,

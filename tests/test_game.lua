@@ -461,7 +461,9 @@ return {
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         H.run(g, 2.2)
-        t.eq(g.mode, "playing", "no levels and no trophy due: straight to the next wave")
+        t.eq(g.mode, "tide", "no levels and no trophy due: the next wave's tide comes first")
+        H.calmTide(g)
+        t.eq(g.mode, "playing", "then the next wave")
         t.eq(g.wave, 2)
         t.eq(g.shields, 0, "no free refill")
     end,

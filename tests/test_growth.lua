@@ -30,7 +30,8 @@ return {
         local fromCentre, fromBottom = p.x - g.world.w / 2, g.world.h - p.y
         g.mode, g.levelsBanked, g.trophyDue = "draft", 0, false
         g.draft = { kind = "trophy", offers = {} }
-        g:draftSkip()                                     -- on to wave 5
+        g:draftSkip()
+        H.calmTide(g)                                     -- on to wave 5
         t.eq(g.wave, 5)
         t.eq(g.world.scale, Waves.WORLD_SCALE[2])
         t.ok(H.hasEvent(g, "molt"), "molt event")

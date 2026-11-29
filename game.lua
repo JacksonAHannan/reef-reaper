@@ -1020,7 +1020,7 @@ end
 -- +20% pays one extra every fifth piece). Meat is growth: each level reached
 -- is banked for the wave's end. Returns the whole meat gained.
 local function gainMeat(state, amount)
-  state.meatCarry = state.meatCarry + amount * state.stats.meatMult * state.threatRules.meat
+  state.meatCarry = state.meatCarry + amount * state.stats.meatMult * state.threatRules.meat * state.tideRules.meat
   local whole = math.floor(state.meatCarry + 1e-9)
   state.meatCarry = math.max(0, state.meatCarry - whole)
   state.meat = state.meat + whole
@@ -2100,6 +2100,7 @@ local function stepWorld(state, dt, input)
   end
   movePlayer(state, dt, input)
   if input.bomb then useJaw(state) end
+  if state.current then Game.stepCurrent(state, dt) end
   local creature = Creatures.get(state.creatureId)
   if p.dashEnded then
     p.dashEnded = false
@@ -2342,7 +2343,62 @@ local function continuePicks(state)
     state.trophyDue = false
     openDraft(state, "trophy")
   else
-    beginNextWave(state)
+    -- The tide for the next wave (tides.lua): Calm Waters or a riskier one.
+    -- From the draft's rng, so the swarm's stream is untouched.
+    state.mode = "tide"
+    state.tideOffer = require("tides").offer(state.draftRng)
+    emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
+  end
+end
+
+-- Choose the next wave's tide (index into state.tideOffer) and begin it.
+function Game:chooseTide(i)
+  local state = self
+  if state.mode ~= "tide" then return false end
+  local id = state.tideOffer and state.tideOffer[i]
+  if not id then return false end
+  Game.setTide(state, id)
+  state.rerolls = state.rerolls + state.tideRules.rerolls
+  state.tideOffer = nil
+  emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id })
+  beginNextWave(state)
+  return true
+end
+
+function Game.setTide(state, id)
+  state.tide = id
+  state.tideRules = require("tides").rules(id)
+  state.eliteBonus = state.tideRules.eliteBonus
+  state.current = state.tideRules.current
+    and { phase = "calm", timer = require("tides").CURRENT.gap[1], dir = 1 } or nil
+end
+
+-- Riptide's current: calm, a warning, then a surge pushing the creature and
+-- the enemy shots sideways; never faster than the creature swims.
+function Game.stepCurrent(state, dt)
+  local c = state.current
+  if not c then return end
+  local C = require("tides").CURRENT
+  c.timer = c.timer - dt
+  if c.phase == "calm" and c.timer <= 0 then
+    c.phase, c.timer = "warn", C.warn
+    c.dir = (state.rng:random() < 0.5) and -1 or 1
+    emit(state, "currentwarn", state.world.w / 2, state.world.h / 2, { dir = c.dir })
+  elseif c.phase == "warn" and c.timer <= 0 then
+    c.phase, c.timer = "flow", C.flow
+    emit(state, "currentflow", state.world.w / 2, state.world.h / 2, { dir = c.dir })
+  elseif c.phase == "flow" then
+    local push = c.dir * C.push * dt
+    local p, W = state.player, state.world
+    p.x = clamp(p.x + push, W.left, W.right - p.w)
+    for _, b in ipairs(state.bullets) do
+      if b.owner == "alien" then b.x = b.x + push end
+    end
+    if c.timer <= 0 then
+      c.phase = "calm"
+      c.timer = C.gap[1] + state.rng:random() * (C.gap[2] - C.gap[1])
+      emit(state, "currentend", state.world.w / 2, state.world.h / 2)
+    end
   end
 end
 
@@ -2367,6 +2423,8 @@ function Game.new(opts)
     workshop = opts.workshop or {},   -- Workshop levels (workshop.lua), applied at each run's start
     threat = 0,                -- the Threat level (threat.lua) the next run is played at
     threatRules = require("threat").rules(0),   -- the rules in force this run
+    tide = "calm",             -- this wave's tide (tides.lua)
+    tideRules = require("tides").rules("calm"),
     molts = 0,                 -- Second Molts left this run
     extraCards = 0,            -- Third Eye: cards added to every pick
     gorgeReady = false,        -- a gorge creature's next dash bursts big
@@ -2444,6 +2502,7 @@ function Game:start(seed)
   state.lureAngle = 0
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
+  Game.setTide(state, "calm")
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
@@ -2617,7 +2676,7 @@ function Game:update(dt, input)
 
   local mode = state.mode
   if mode == "title" or mode == "paused" or mode == "gameover"
-     or mode == "draft" or mode == "victory" then
+     or mode == "draft" or mode == "tide" or mode == "victory" then
     if mode == "gameover" and state.deathT and state.deathT < Game.DEATH_TIME then
       Game.stepFeeding(state, dt)                    -- the swarm feeds on the corpse
     end
