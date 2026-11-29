@@ -65,15 +65,15 @@ return {
         t.eq(startedWith({}).rerolls, Game.REROLLS_PER_RUN)
     end,
 
-    ["the Third Eye puts a third card in every pick"] = function(t)
+    ["the Third Eye puts a fourth card in every pick"] = function(t)
         local g = startedWith({ eye = 1 })
         H.toDraft(g)
-        t.eq(#g.draft.offers, 3)
+        t.eq(#g.draft.offers, 4)
         g:draftReroll()
-        t.eq(#g.draft.offers, 3, "rerolls too")
+        t.eq(#g.draft.offers, 4, "rerolls too")
         local plain = startedWith({})
         H.toDraft(plain)
-        t.eq(#plain.draft.offers, 2, "two without it")
+        t.eq(#plain.draft.offers, 3, "three without it")
     end,
 
     ["Second Molt survives one killing blow a run"] = function(t)

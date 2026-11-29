@@ -1,5 +1,6 @@
--- The Anglerfish: no globs; a glowing lure orbits it, biting fish, drawing
--- loose ones in and swallowing enemy shots.
+-- The Anglerfish: no globs; a ring of glowing lures orbits it (the user,
+-- 2026-11-29: "an orbital circle around him to damage enemies"), biting
+-- fish, drawing loose ones in and swallowing enemy shots.
 local Game = require("game")
 local Upgrades = require("upgrades")
 local Stats = require("stats")
@@ -33,14 +34,20 @@ local function fishOnLure(g, hp, state)
 end
 
 return {
-    ["one lure orbits the creature"] = function(t)
+    ["a ring of six lures orbits the creature, evenly spaced"] = function(t)
         local g = started()
         g:update(DT, {})
-        t.eq(#g.lures, 1)
+        t.eq(#g.lures, 6)
         local cx, cy = center(g)
+        for k, L in ipairs(g.lures) do
+            local d = math.sqrt((L.x - cx) ^ 2 + (L.y - cy) ^ 2)
+            t.near(d, g.stats.lureOrbit, 1e-6, "lure " .. k .. " at lureOrbit from the centre")
+        end
+        local a1 = math.atan2(g.lures[1].y - cy, g.lures[1].x - cx)
+        local a2 = math.atan2(g.lures[2].y - cy, g.lures[2].x - cx)
+        local gap = (a2 - a1) % (2 * math.pi)
+        t.near(gap, 2 * math.pi / 6, 1e-6, "a sixth of the circle apart")
         local L = g.lures[1]
-        local d = math.sqrt((L.x - cx) ^ 2 + (L.y - cy) ^ 2)
-        t.near(d, g.stats.lureOrbit, 1e-6, "at lureOrbit from the centre")
         local x0, y0 = L.x, L.y
         H.run(g, 0.2)
         t.ok(math.abs(g.lures[1].x - x0) + math.abs(g.lures[1].y - y0) > 5, "and it circles")

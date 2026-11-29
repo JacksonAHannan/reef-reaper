@@ -84,7 +84,7 @@ return {
 
     ["Lantern Bulb: lures for any creature"] = function(t)
         t.eq(run("spitfin", { lantern_bulb = true }).stats.lureCount, 2, "two lures")
-        t.eq(run("anglerfish", { lantern_bulb = true }).stats.lureCount, 3, "the Anglerfish's own plus two")
+        t.eq(run("anglerfish", { lantern_bulb = true }).stats.lureCount, 8, "the Anglerfish's ring of six plus two")
         local g = run("harpoon_eel", { lantern_bulb = true })
         t.near(g.stats.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-9, "biting 0.5 harder")
     end,

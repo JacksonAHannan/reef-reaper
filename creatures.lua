@@ -84,11 +84,13 @@ Creatures.DEFS = {
     -- and swallowing the shots it meets.
     anglerfish = {
         name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
-        blurb = "Spits nothing. A glowing lure circles it, biting the fish it touches, drawing strays in and swallowing their shots.",
+        -- A ring of lures (the user, 2026-11-29: "an orbital circle around
+        -- him to damage enemies"): six, evenly round it, on the lure code.
+        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches, drawing strays in and swallowing their shots.",
         weapon = "none", jaw = "launch", jawNote = "kills grow charges",
-        weaponNote = "A LURE CIRCLES YOU",
+        weaponNote = "A RING OF LURES CIRCLES YOU",
         provides = { orbit = true },
-        mods = { { stat = "lureCount", add = 1 } },
+        mods = { { stat = "lureCount", add = 6 } },
     },
 }
 

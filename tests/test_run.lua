@@ -84,7 +84,8 @@ return {
         local g = H.started(1)
         H.toDraft(g, nil, 2)
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "item")
-        t.eq(#g.draft.offers, Game.DRAFT_CARDS, "2 offers (research/items-design.md)")
+        t.eq(#g.draft.offers, Game.DRAFT_CARDS, "3 offers (the user: pick three, 2026-11-29)")
+        t.eq(Game.DRAFT_CARDS, 3)
         g.draft.offers = { "heavy_rounds", "velocity" }
         local ok, id = g:draftPick(1)
         t.ok(ok); t.eq(id, "heavy_rounds")

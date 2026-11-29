@@ -27,7 +27,7 @@
 --
 -- Run loop: after each cleared wave the creature has a moment to catch the
 -- last meat ("waveclear"), then the world holds still for the draft
--- ("draft"). Each banked level is one item pick, 1 of DRAFT_CARDS (2); after
+-- ("draft"). Each banked level is one item pick, 1 of DRAFT_CARDS (3); after
 -- a boss falls, one more pick offers rare and epic items only. Every item is
 -- taken at most once a run (pool.lua; research/items-design.md). draftPick
 -- takes a card, draftReroll spends one of the run's reroll charges,
@@ -163,7 +163,7 @@ local LEVEL_K = 6
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
 local BITE = { JAW_MEAT = 2, DASH_XP = 4 }
 local LAST_WAVE = Waves.LAST_DEFINED
-local DRAFT_CARDS = 2             -- items offered per pick (the user's call, 2026-11-29)
+local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
 local REROLLS_PER_RUN = 3
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).

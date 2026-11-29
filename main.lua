@@ -1613,10 +1613,33 @@ function fx.drawLures(state)
     local heading = (fx.rig and fx.rig.heading) or fx.UP
     local ex, ey = cx + math.cos(heading) * 33, cy + math.sin(heading) * 33
     local t = now()
+    -- Three or more lures make a ring (the Anglerfish's: the user, 2026-11-29,
+    -- "an orbital circle around him"): a glowing circle through them, and
+    -- one filament from the esca to the nearest. Fewer hang on filaments.
+    local ring = #lures >= 3
+    local nearest = 1
+    if ring then
+        local orbit = math.sqrt((lures[1].x - cx) ^ 2 + (lures[1].y - cy) ^ 2)
+        local best = math.huge
+        for i, L in ipairs(lures) do
+            local d = (L.x - ex) ^ 2 + (L.y - ey) ^ 2
+            if d < best then best, nearest = d, i end
+        end
+        love.graphics.setBlendMode("add")
+        love.graphics.setLineWidth(8)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.08 + 0.06 * fx.light.beat)
+        love.graphics.circle("line", cx, cy, orbit, 48)
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.28 + 0.12 * fx.light.beat)
+        love.graphics.circle("line", cx, cy, orbit, 48)
+        love.graphics.setBlendMode("alpha")
+    end
     love.graphics.setLineWidth(2)
     for i, L in ipairs(lures) do
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.22)
-        love.graphics.line(ex, ey, L.x, L.y)
+        if not ring or i == nearest then
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.22)
+            love.graphics.line(ex, ey, L.x, L.y)
+        end
         local flick = settings.reducedMotion and 1
             or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
         love.graphics.setBlendMode("add")
