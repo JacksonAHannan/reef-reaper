@@ -526,6 +526,8 @@ local function handleEvent(e)
         Sound.motherActive = false
         Sound.stopHum()
         Sound.play("gameover")
+        Sound.play("shieldbreak", 0.7)
+        fx.shatterCreature(game, x, y)
         Effects.addSprite("hurt_burst", "burst", x, y)
         Effects.addSprite("explosion_medium", "burst", x, y)
         Effects.gore(x, y, 3)
@@ -1542,8 +1544,16 @@ function fx.updateChunks(dt)
     for i = #list, 1, -1 do
         local c = list[i]
         c.t = c.t + dt
-        if c.t >= c.life then
+        if c.t >= c.life or (c.corpse and fx.eatChunk(c)) then
             table.remove(list, i)
+        elseif c.corpse then
+            -- A piece of the dead creature drifts, slowing, sinking a little.
+            local drag = math.min(1, dt * 2.4)
+            c.vx = c.vx * (1 - drag)
+            c.vy = c.vy * (1 - drag) + 40 * dt
+            c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
+            c.rot = c.rot + c.spin * dt
+            c.spin = c.spin * (1 - math.min(1, dt * 1.5))
         else
             local drag = math.min(1, dt * 1.3)
             c.vx = c.vx * (1 - drag)
@@ -1555,6 +1565,62 @@ function fx.updateChunks(dt)
             end
         end
     end
+end
+
+-- The dead creature breaks apart (the user's idea, 2026-11-29): its body,
+-- with its glow, cut into chunks of about 4 art px that burst gently apart
+-- and hang in the water for the swarm (Game.stepFeeding) to eat.
+function fx.shatterCreature(state, x, y)
+    if not (sprites and state) then return end
+    local name = playerArt(state)
+    local e = sprites.entities[name]
+    local a = e and e.anims.idle
+    if not a then return end
+    local qx, qy = a.quads[1]:getViewport()
+    local glow = a.glow and e.anims[a.glow]
+    local gx, gy = 0, 0
+    if glow then gx, gy = glow.quads[1]:getViewport() end
+    local iw, ih = e.image:getDimensions()
+    local S, cell = Sprites.SCALE, 4
+    for sx = 0, e.w - 1, cell do
+        for sy = 0, e.h - 1, cell do
+            local sw, sh = math.min(cell, e.w - sx), math.min(cell, e.h - sy)
+            if fx.opaqueShare(e, qx + sx, qy + sy, sw, sh) > 0.2 then
+                local cx = x + (sx + sw / 2 - e.ax) * S
+                local cy = y + (sy + sh / 2 - e.ay) * S
+                local ang = math.atan2(cy - y, cx - x) + (love.math.random() - 0.5) * 1.2
+                local v = 40 + love.math.random() * 110
+                fx.chunks[#fx.chunks + 1] = {
+                    image = e.image, quad = love.graphics.newQuad(qx + sx, qy + sy, sw, sh, iw, ih),
+                    glow = glow and love.graphics.newQuad(gx + sx, gy + sy, sw, sh, iw, ih),
+                    x = cx, y = cy, vx = math.cos(ang) * v, vy = math.sin(ang) * v,
+                    rot = 0, spin = (love.math.random() * 2 - 1) * 4, S = S, flip = false,
+                    ox = sw / 2, oy = sh / 2, t = 0, life = 3.4 + love.math.random() * 0.8,
+                    hue = love.math.random(), corpse = true,
+                }
+            end
+        end
+    end
+end
+
+-- A feeding fish within reach of a corpse chunk eats it: a puff of blood and
+-- a crunch (the crunches thinned so a frenzy does not roar). True if eaten.
+function fx.eatChunk(c)
+    if not game then return false end
+    for _, a in ipairs(game.aliens) do
+        if a.state == "feeding" then
+            local dx, dy = a.cx - c.x, a.cy - c.y
+            if dx * dx + dy * dy < 24 * 24 then
+                Effects.gore(c.x, c.y, 0.45)
+                if now() - (fx.lastChomp or -1) > 0.06 then
+                    Sound.play("kill", 0.85 + love.math.random() * 0.4)
+                    fx.lastChomp = now()
+                end
+                return true
+            end
+        end
+    end
+    return false
 end
 
 -- Each chunk, then (added) its glow and, as it breaks off, a white-hot flash.
@@ -3947,7 +4013,7 @@ local function drawSummaryBody(state, x, y, w, h)
     local top = y + 76 + #subLines * fonts.small:getHeight() + 12
 
     -- The numbers count up as the summary opens.
-    local k = settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - (ui.modeT0 or 0) - 0.35) / 0.9))
+    local k = settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - ui.summaryT0() - 0.35) / 0.9))
     k = 1 - (1 - k) ^ 3
     local function up(n) return math.floor((n or 0) * k + 0.5) end
     local depth = Waves.SECTORS[Waves.sector(state.wave)] or "shallows"
@@ -4019,7 +4085,7 @@ local function drawSummaryBody(state, x, y, w, h)
     -- Two buttons: hunt again, or back to the title (ui.summaryKey). The
     -- Workshop's key is in the footer.
     local p = prompts()
-    local ready = (now() - (ui.modeT0 or 0)) >= ui.SUMMARY_LOCK
+    local ready = (now() - ui.summaryT0()) >= ui.SUMMARY_LOCK
     for i, b in ipairs({ { "HUNT AGAIN", p.restart }, { "MAIN MENU", (lastDevice == "keyboard") and "ESC" or p.settings } }) do
         local bx, by, bw, bh = ui.summaryButton(i)
         local focused = ui.summaryFocus == i
@@ -4045,7 +4111,7 @@ ui.SUMMARY_LOCK = 0.6
 ui.summaryFocus = 1
 
 function ui.summaryKey(key)
-    local ready = (now() - (ui.modeT0 or 0)) >= ui.SUMMARY_LOCK
+    local ready = (now() - ui.summaryT0()) >= ui.SUMMARY_LOCK
     if key == "left" or key == "right" or key == "a" or key == "d" or key == "up" or key == "down" then
         ui.summaryFocus = 3 - ui.summaryFocus
         Sound.play("hit", 1.6)
@@ -4165,12 +4231,20 @@ function love.mousepressed(mx, my, button)
     end
 end
 
+-- When the summary shows: at once after a win; after a death, once the swarm
+-- has fed (Game.DEATH_TIME), so the body's end plays uncovered.
+function ui.summaryT0()
+    local died = game and game.mode == "gameover"
+    return (ui.modeT0 or 0) + (died and Game.DEATH_TIME or 0)
+end
+
 local function drawSummary(state)
+    if now() < ui.summaryT0() then return end
     local won = state.mode == "victory"
     ui.backdrop(won and "victory" or "death", 0.9)
     local x, y, w, h = ui.summaryRect()
     ui.layer("summary", x, y, w, h, function() drawSummaryBody(state, x, y, w, h) end, nil, nil, nil,
-        0, ui.pop(ui.modeT0), 0, 0.6)
+        0, ui.pop(ui.summaryT0()), 0, 0.6)
 end
 
 local function drawWaveClear(state)
@@ -5446,9 +5520,11 @@ function love.draw()
         -- panel covers that strip, so there it goes underneath).
         -- (On the main menu nothing covers the strip, so it goes on top.)
         local footerUnder = game.mode == "title" and ui.menu ~= "main"
+        -- (While the swarm feeds on a dead creature, the summary's keys are not live yet.)
+        local feeding = game.mode == "gameover" and now() < ui.summaryT0()
         if footerUnder then drawFooter(game) end
         drawOverlay(game)
-        if not footerUnder then drawFooter(game) end
+        if not footerUnder and not feeding then drawFooter(game) end
         Effects.draw(Effects.ui)
         ui.drawDev()
     end

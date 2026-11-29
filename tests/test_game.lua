@@ -130,6 +130,39 @@ return {
         t.eq(g.mode, "playing", "invulnerable ship ignores the second shot")
     end,
 
+    -- The user's idea (2026-11-29): the body breaks apart and the enemies
+    -- swarm in to eat it (main.lua draws the chunks and the bites).
+    ["when the creature dies, the fish swarm in to feed on it"] = function(t)
+        local g = H.started(1)
+        local fish = H.settle(g)
+        t.ok(#fish > 10, "a school in formation")
+        g.shields, g.molts = 0, 0
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.mode, "gameover", "the run ends at once")
+        local c = g.corpse
+        t.ok(c, "where the body lies")
+        local function mean()
+            local sum = 0
+            for _, a in ipairs(fish) do sum = sum + math.sqrt((a.cx - c.x) ^ 2 + (a.cy - c.y) ^ 2) end
+            return sum / #fish
+        end
+        local before = mean()
+        H.run(g, Game.DEATH_TIME)
+        local after = mean()
+        t.ok(after < before * 0.35, string.format("they closed in (%.0f px to %.0f px)", before, after))
+        local near = 0
+        for _, a in ipairs(fish) do
+            if math.sqrt((a.cx - c.x) ^ 2 + (a.cy - c.y) ^ 2) < 60 then near = near + 1 end
+        end
+        t.ok(near >= #fish / 2, "most mill around the corpse (" .. near .. " of " .. #fish .. ")")
+        H.run(g, 0.05)                 -- past the end (DEATH_TIME's steps sum to a hair under it)
+        local x0 = fish[1].cx
+        H.run(g, 0.5)
+        t.eq(fish[1].cx, x0, "then the world holds still under the summary")
+        t.eq(g.mode, "gameover")
+    end,
+
     ["a hit with no shield and no bomb ends the run"] = function(t)
         local g = H.started(1)
         H.calm(g)

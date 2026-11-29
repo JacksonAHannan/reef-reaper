@@ -742,6 +742,16 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **Fix found on the way:** globs in flight when a wave ended froze in place during the meat pickup. They now fly on (`Game.advanceShots` runs between waves too).
 - **Next for Phase 6:** wave modifiers and elite-wave choice, the Splitter, milestones, and the autopilot balance bot, which should tune Threat too.
 
+## Death: the body breaks and the swarm feeds (2026-11-29, user idea)
+
+- **The body:** when the creature dies, its body, with its glow, cracks into chunks of about 4 art px that burst gently apart and hang in the water (`fx.shatterCreature`).
+- **The swarm:**
+  - For `Game.DEATH_TIME` (2.4 s), every fish in the water darts to its own spot circling the corpse and mills there, feeding (`Game.stepFeeding`, run while the game is over).
+  - A feeding fish that reaches a chunk eats it: a puff of blood and a crunch, the crunches thinned.
+  - Then the world holds still under the summary.
+- **The run still ends at the fatal hit** (banking and events unchanged). The summary, its count-up and its input lock wait for the feeding (`ui.summaryT0`); the footer hides until then.
+- **Tests and checks:** a test checks the fish close in (mean distance to about a third, most within 60 px) and then hold still. A real-time render at 1504x1051 shows the burst, the convergence, the frenzy and the summary.
+
 ## Title swimmer (2026-11-28, user request)
 
 - **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.

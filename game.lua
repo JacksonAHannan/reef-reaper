@@ -996,7 +996,47 @@ local function triggerGameover(state)
   state.mode = "gameover"
   state.waveTimer = 0
   state.run.result = "dead"
+  state.corpse, state.deathT = { x = x, y = y }, 0
   emit(state, "gameover", x, y)
+end
+
+-- The fish swarm in to eat the dead creature (the user's idea, 2026-11-29).
+-- For Game.DEATH_TIME after a death (the run is already over), every fish in
+-- the water darts to its own spot circling the corpse and mills there,
+-- feeding; then the world holds still under the summary. A crossing
+-- mothership keeps going. (main.lua breaks the body into chunks that the
+-- feeders eat, and holds the summary back until the feeding ends.)
+Game.DEATH_TIME = 2.4
+function Game.stepFeeding(state, dt)
+  state.deathT = state.deathT + dt
+  local c, rng, t = state.corpse, state.rng, state.deathT
+  for _, a in ipairs(state.aliens) do
+    if a.type == "mothership" then
+      a.cx = a.cx + (a.vx or 0) * dt
+      place(a)
+    elseif isSolid(a) then
+      local f = a.feed
+      if not f then
+        f = { ang = rng:random() * 2 * math.pi, rad = 14 + rng:random() * 26, speed = 230 + rng:random() * 170,
+              spin = ((rng:random() < 0.5) and -1 or 1) * (1.5 + rng:random()) }
+        a.feed, a.state = f, "feeding"
+      end
+      local ang = f.ang + f.spin * t
+      local dx = c.x + math.cos(ang) * f.rad - a.cx
+      local dy = c.y + math.sin(ang) * f.rad * 0.7 - a.cy
+      local d = math.sqrt(dx * dx + dy * dy)
+      local vx, vy = 0, 0
+      if d > 1e-6 and dt > 0 then
+        local sp = math.min(f.speed, d / dt)
+        vx, vy = dx / d * sp, dy / d * sp
+      end
+      local k = math.min(1, dt * 6)
+      a.vx = (a.vx or 0) + (vx - (a.vx or 0)) * k
+      a.vy = (a.vy or 0) + (vy - (a.vy or 0)) * k
+      a.cx, a.cy = a.cx + a.vx * dt, a.cy + a.vy * dt
+      place(a)
+    end
+  end
 end
 
 -- A killing blow: a Second Molt sheds the skin and the creature lives on
@@ -2327,6 +2367,7 @@ function Game:start(seed)
   state.shellCharges = 0
   state.lureAngle = 0
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
+  state.corpse, state.deathT = nil, nil
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
   state.dashBuffer = 0
@@ -2501,6 +2542,9 @@ function Game:update(dt, input)
   local mode = state.mode
   if mode == "title" or mode == "paused" or mode == "gameover"
      or mode == "draft" or mode == "victory" then
+    if mode == "gameover" and state.deathT and state.deathT < Game.DEATH_TIME then
+      Game.stepFeeding(state, dt)                    -- the swarm feeds on the corpse
+    end
     return
   end
   input = input or {}
