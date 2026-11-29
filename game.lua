@@ -1672,6 +1672,36 @@ function Game.advanceShots(state, dt)
   return globs
 end
 
+-- Each spent dash charge regrows on its own timer, started with its dash,
+-- so spent charges regrow side by side, not one after another (the user,
+-- 2026-11-29).
+local function regrowDashes(state, dt)
+  local regen = state.dashRegen
+  if #regen > 0 then
+    local step = dt * Traits.tempo(state)
+    for i = #regen, 1, -1 do
+      regen[i] = regen[i] - step
+      if regen[i] <= 0 then
+        table.remove(regen, i)
+        state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
+      end
+    end
+  end
+  state.dashCooldown = Game.nextDashRegen(state)
+end
+
+-- A dash that ran to its end: its burst, and the Eel's harpoon.
+local function endDash(state)
+  local p = state.player
+  if not p.dashEnded then return end
+  p.dashEnded = false
+  if state.dashBurst then
+    dashBurst(state, state.gorgeReady)
+    state.gorgeReady = false
+  end
+  if state.harpoon then Harpoon.throw(state) end
+end
+
 local function stepWorld(state, dt, input)
   local p = state.player
   local stats = state.stats
@@ -1681,21 +1711,7 @@ local function stepWorld(state, dt, input)
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
-  -- Each spent dash charge regrows on its own timer, started with its dash,
-  -- so spent charges regrow side by side, not one after another (the user,
-  -- 2026-11-29).
-  local regen = state.dashRegen
-  if #regen > 0 then
-    local step = dt * Traits.tempo(state)
-    for i = #regen, 1, -1 do
-      regen[i] = regen[i] - step
-      if regen[i] <= 0 then
-        table.remove(regen, i)
-        state.dashCharges = math.min(stats.dashCharges, state.dashCharges + 1)
-      end
-    end
-  end
-  state.dashCooldown = Game.nextDashRegen(state)
+  regrowDashes(state, dt)
   if state.chainTimer > 0 then
     state.chainTimer = state.chainTimer - dt
     if state.chainTimer <= 0 then state.chain, state.chainTimer = Traits.chainFloor(state), 0 end
@@ -1728,14 +1744,7 @@ local function stepWorld(state, dt, input)
   if input.bomb then useJaw(state) end
   if state.current then Game.stepCurrent(state, dt) end
   local creature = Creatures.get(state.creatureId)
-  if p.dashEnded then
-    p.dashEnded = false
-    if state.dashBurst then
-      dashBurst(state, state.gorgeReady)
-      state.gorgeReady = false
-    end
-    if state.harpoon then Harpoon.throw(state) end
-  end
+  endDash(state)
 
   -- Guns fire on their own (for a creature that has them).
   if state.fireCooldown <= 0 and creature.weapon == "glob" then
@@ -2379,12 +2388,27 @@ function Game:update(dt, input)
 
   if mode == "waveclear" then
     -- The creature can still swim and eat sinking meat between waves, and
-    -- its globs still in flight fly on out of the water.
+    -- its globs still in flight fly on out of the water. Everything else
+    -- that moves or counts down keeps going too: a phase that skips one
+    -- leaves it frozen on screen (the user's playtest, 2026-11-29: lure
+    -- orbitals and poison clouds froze here). Dash recharge and a dash's
+    -- end, the per-tick traits (pools, wakes, thralls, timers), the lures,
+    -- the familiars and the shot types. (A Jaw in flight is called back as
+    -- the wave ends.) No fish spawn here, so their attacks find nothing.
+    -- tests/test_clear.lua holds this.
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
+    if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
+    regrowDashes(state, dt)
+    endDash(state)
+    Traits.tick(state, dt)
+    updateLures(state, dt)
+    Traits.familiars(state, dt)
+    Traits.shotsTick(state, dt)
     updatePickups(state, dt)
     Game.advanceShots(state, dt)
+    Traits.shotPass(state)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0

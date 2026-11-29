@@ -965,6 +965,32 @@ Updated 2026-11-29. Commit IDs from before the history rewrite (2026-11-29) no l
   - the research notes leave the public repo;
   - every other game's name is gone from the repo's history (rewritten and force-pushed).
 
+### Playtest notes (2026-11-29): checklist
+
+The user's notes, with their decisions. Done items are ticked when committed.
+
+**Bugs first**
+- [x] The freeze class: during the meat collection after a clear ("waveclear"), only movement, meat and shots in flight updated. Lure orbitals, familiars, pools, wakes, timers and dash recharge froze in place ("Orbitals stay as paused projectiles", "Poison clouds also have the freeze"). Now the clear runs them all; `tests/test_clear.lua` holds it. **Rule for new effects:** anything with its own update runs in the clear too, with a case in that test.
+- [ ] Some enemies still drop the old meat art.
+- [ ] Adult fish look wrong when they rush in to feed after a game over.
+
+**Small changes**
+- [ ] Poison clouds (Corrosive Maw's green acid pools: 36 px, 1 s) bigger and lingering longer.
+- [ ] Tapeworm gets its old downside back.
+- [ ] Meat: a bigger pickup radius and a light pull when near; an item can grow it.
+- [ ] Lure Light's lures also light the Deep Dark.
+- [ ] Anglerfish: orbitals do not one-shot early fish (two bites); they grow while a boss is up (the user: yes).
+- [x] Homing shots home on a boss's open parts (5a5fb36).
+
+**Larger**
+- [ ] Frenzy: a fish turned on its school attacks one fish until it dies; one frenzied bite does not one-shot, except a bigger fish's bite on a small one.
+- [ ] A toggled view of what the held items and upgrades do.
+- [ ] More precision in the dash's direction (the user, 2026-11-29).
+- [ ] The currency is renamed Pearls (the user's choice), on screen and in the README.
+- [ ] The Jaw becomes the Moray's alone (the user's choice). The others lose it and its rescue from a killing hit; the Eel keeps its gorging dash on that button. The Moray's Jaw starts much weaker, and its own upgrade tree restores it.
+- [ ] Each creature gets its own Workshop tree, on one shared currency (the user's choice). Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
+- [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).
+
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.
 2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
