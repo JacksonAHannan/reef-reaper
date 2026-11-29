@@ -132,8 +132,10 @@ local WARP_TIME = 0.45
 local SNIPER_CHARGE = 0.85        -- seconds of telegraph before the shot
 local SCHOOL_GAP = 0.12           -- seconds between fish launching in a school's line
 local SNIPER_RECOIL = 0.24
-local REINFORCE_START = 5         -- seconds into a wave before refills begin
-local REINFORCE_EVERY = 1.3
+-- Refills (reinforce): from `start` s into a wave, every `every` s, about
+-- `share` of the empty slots (at least 4) fly in, as flights of at most
+-- `flight` fish `gap` s apart, each on its own path.
+local REINFORCE = { start = 5, every = 1.3, share = 0.5, flight = 8, gap = 0.35 }
 local MOTHER_Y, MOTHER_SPEED = 70, 115
 
 -- Kill chains: each kill within stats.chainWindow of the last extends the
@@ -541,12 +543,16 @@ function Game.spawnBrood(state, a, brood)
   emit(state, "brood", a.cx, a.cy, { fish = brood.kind, n = brood.n })
 end
 
--- Refill empty slots with a flight (or warp-ins) while the budget lasts.
+-- Refill empty slots with flights (or warp-ins) while the budget lasts. Each
+-- beat sends about half the gap, so the swarm refills as fast as it is
+-- emptied: a strong build is held up by its own kill rate, never by spawns
+-- (deep waves took 45 s at the least, even killing every fish on arrival).
+-- It never holds more fish than the formation's slots.
 local function reinforce(state, dt)
-  if state.budgetLeft <= 0 or state.waveTime < REINFORCE_START then return end
+  if state.budgetLeft <= 0 or state.waveTime < REINFORCE.start then return end
   state.reinforceTimer = state.reinforceTimer - dt
   if state.reinforceTimer > 0 then return end
-  state.reinforceTimer = REINFORCE_EVERY
+  state.reinforceTimer = REINFORCE.every
 
   local empty = {}
   for _, slot in ipairs(state.slots) do
@@ -557,7 +563,7 @@ local function reinforce(state, dt)
     local j = state.rng:random(i)
     empty[i], empty[j] = empty[j], empty[i]
   end
-  local n = math.min(4, #empty, state.budgetLeft)
+  local n = math.min(math.max(4, math.ceil(#empty * REINFORCE.share)), #empty, state.budgetLeft)
   local flyers = {}
   for i = 1, n do
     local slot = empty[i]
@@ -569,8 +575,13 @@ local function reinforce(state, dt)
   end
   if #flyers > 0 then
     local side = (state.rng:random(2) == 1) and 1 or -1
-    local path = Flight.ENTRY_NAMES[state.rng:random(#Flight.ENTRY_NAMES)]
-    queueFlight(state, flyers, path, side, state.waveTime)
+    for k = 0, math.ceil(#flyers / REINFORCE.flight) - 1 do
+      local flight = {}
+      for j = k * REINFORCE.flight + 1, math.min(#flyers, (k + 1) * REINFORCE.flight) do flight[#flight + 1] = flyers[j] end
+      local path = Flight.ENTRY_NAMES[state.rng:random(#Flight.ENTRY_NAMES)]
+      queueFlight(state, flight, path, side, state.waveTime + k * REINFORCE.gap)
+      side = -side
+    end
   end
   state.budgetLeft = state.budgetLeft - n
 end

@@ -10,6 +10,9 @@
 --   runtime\love-11.5-win64\lovec.exe bot balance <label> [creature|all] [runs] [threat] [firstSeed]
 --       Mortal runs, played as well as the bot can, with random picks and
 --       tides; one CSV line per run in bot/reports/<label>.csv (the raw data).
+--   runtime\love-11.5-win64\lovec.exe bot pace [creature|all] [seeds] [floor]
+--       Invulnerable runs: seconds per fish wave and how long the swarm sat
+--       thin waiting on spawns; "floor" kills each fish on arrival.
 --   runtime\love-11.5-win64\lovec.exe bot report [label ...]
 --       Reads those CSVs and writes research/balance-report.md: win rate,
 --       waves reached and run length per creature, and each item's lift
@@ -164,8 +167,12 @@ local function decide(g, creature, god)
     if god then
         local function dir(d) return (d > 6) and 1 or ((d < -6) and -1 or 0) end
         local fd = (target and target.cx) and ((target.cx - px) ^ 2 + (target.cy - py) ^ 2) or math.huge
-        return { moveX = dir(gx - px), moveY = dir(gy - py),
-            dash = creature == "harpoon_eel" and fd < 150 * 150,
+        local eelDash = creature == "harpoon_eel" and fd < 160 * 160
+        local mx, my = dir(gx - px), dir(gy - py)
+        -- The Eel dashes at the fish, not along its walk to the spot below it
+        -- (it stalled under a back row, dashing sideways forever).
+        if eelDash then mx, my = dir(target.cx - px), dir(target.cy - py) end
+        return { moveX = mx, moveY = my, dash = eelDash,
             bomb = (g.bombCharges or 0) >= 1 and #g.aliens > 8 }
     end
     local bestScore, best, bestDanger = math.huge, DIRS[1], 0
@@ -246,6 +253,7 @@ local function playRun(creature, seed, threat, mortal, opts)
             g:update(DT, input)
             input.dash, input.bomb = false, false      -- presses, not holds
             t = t + DT
+            if opts.tick then opts.tick(g, DT) end
         end
     end
     r.result = (t >= MAX_GAME_TIME) and "stuck" or ((g.mode == "victory") and "won" or "dead")
@@ -360,6 +368,58 @@ function MODES.balance(args)
         end
     end
     f:close()
+    return 0
+end
+
+-- Wave pacing: invulnerable runs, timing each fish wave (boss fights left
+-- out) and how much of it the swarm sat thin (under a quarter of its slots
+-- on screen) while fish were still held in reserve: time spent waiting on
+-- spawns. "floor" kills every fish the moment it is on screen, so its times
+-- are the fastest any build could clear each wave: the spawn-bound floor.
+function MODES.pace(args)
+    local list = creatureList(args[2])
+    local seeds = tonumber(args[3] or 2)
+    local floor = args[4] == "floor"
+    local secs, thin, n = {}, {}, {}
+    for _, c in ipairs(list) do
+        for seed = 1, seeds do
+            local cur = {}
+            playRun(c, seed, 0, false, { tick = function(g, dt)
+                if g.mode ~= "playing" or g.boss then return end
+                local w = g.wave
+                if floor then
+                    local W = g.world
+                    for i = #g.aliens, 1, -1 do
+                        local a = g.aliens[i]
+                        if a.slot and a.state ~= "queued" and a.state ~= "warping"
+                            and a.cx > W.left and a.cx < W.right and a.cy > 0 and a.cy < W.h then
+                            Game.killAlienForTest(g, i)
+                        end
+                    end
+                end
+                local live = 0
+                for _, a in ipairs(g.aliens) do
+                    if a.slot and a.state ~= "queued" then live = live + 1 end
+                end
+                cur[w] = cur[w] or { s = 0, thin = 0 }
+                cur[w].s = cur[w].s + dt
+                if g.budgetLeft > 0 and live < #g.slots / 4 then cur[w].thin = cur[w].thin + dt end
+            end })
+            for w, v in pairs(cur) do
+                secs[w], thin[w], n[w] = (secs[w] or 0) + v.s, (thin[w] or 0) + v.thin, (n[w] or 0) + 1
+                if v.s > 120 then print(string.format("slow: %s seed %d wave %d took %.0f s", c, seed, w, v.s)) end
+            end
+        end
+    end
+    print(floor and "spawn-bound floor (every fish dies on arrival)" or "invulnerable bot, random picks")
+    print("wave  budget  slots  mean s  thin s  thin %")
+    for w = 1, Game.LAST_WAVE do
+        if n[w] then
+            local spec = require("waves").build(w)
+            local s, th = secs[w] / n[w], thin[w] / n[w]
+            print(string.format("%4d  %6d  %5d  %6.1f  %6.1f  %5.0f%%", w, spec.budget, #spec.slots, s, th, 100 * th / s))
+        end
+    end
     return 0
 end
 

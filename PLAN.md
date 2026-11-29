@@ -815,6 +815,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - [x] **Pick three, and the Anglerfish's ring** (the user, 2026-11-29): picks offer 3 cards (4 with the Third Eye); the Anglerfish starts with a ring of six lures (19afe0a).
 - [x] **Phase 5, code:** 41 more items, all new sources of damage (`arsenal.lua`; research/items-design.md, "Phase 5"), with tiers, tests (`tests/test_arsenal.lua`) and visuals. The pool is 104.
 - [x] **Phase 5, art** (the art agent, Pixelorama, a786be4): 41 icons in `icons_items` (104 in all), and four ally sprites (`hatchling`, `louse`, `anemone_sprout`, `halo_jelly`). Weaker icons to revisit: Vampire Squid, Electric Organ, Blood Scent, Stinging Cells.
+- [x] **Refills keep up with strong builds** (the user's playtest, 2026-11-29: late waves "take forever... just waiting on the enemies to spawn"). A refill beat sent at most 4 fish every 1.3 s, so the deep waves (98-123 fish in reserve) took 37-45 s even when every fish died the moment it arrived. Each beat now sends half the empty slots (at least 4), in flights of up to 8 from alternating sides (`REINFORCE` in game.lua). The swarm is never larger than its formation. `lovec bot pace` measures it: wave 12 at the floor (every fish killed on arrival) went from 45 s to 11 s, and with the bot from 61 s to 34 s. Mortal bot runs show no clear change in danger. See research/enemy-design.md 2.6, "Built: refill pacing".
 - [ ] **Phase 5, balance:** a bot balance run over the 104 items.
 
 **Next step:** the bot balance on the 104-item pool, then play-tuning.

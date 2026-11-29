@@ -139,6 +139,28 @@ return {
         t.eq(occupied, 24, "every slot is claimed again")
     end,
 
+    -- A strong build empties a deep formation faster than 4 fish a beat could
+    -- refill it (deep waves took 45 s at the least): a beat sends half the gap.
+    ["a thinned deep swarm refills half its gap at once, in flights from both sides"] = function(t)
+        local g = H.startAtWave(9)
+        H.settle(g)
+        local before, gone = g.budgetLeft, 0
+        for i = #g.aliens, 1, -1 do
+            local a = g.aliens[i]
+            if gone < 40 and a.slot then a.slot.occupant = nil; table.remove(g.aliens, i); gone = gone + 1 end
+        end
+        g.reinforceTimer = 0
+        local wt = g.waveTime
+        g:update(DT, {})
+        t.eq(before - g.budgetLeft, 20, "half the 40-slot gap flies in at one beat")
+        local sides, flyers = {}, 0
+        for _, a in ipairs(g.aliens) do
+            if a.launchAt and a.launchAt >= wt and a.entry ~= "warp" then flyers = flyers + 1; sides[a.side] = true end
+        end
+        t.ok(flyers > 8, "more flyers than one flight holds (" .. flyers .. ")")
+        t.ok(sides[1] and sides[-1], "split into flights from both sides")
+    end,
+
     ["the wave ends when the budget is spent and the swarm is gone"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
