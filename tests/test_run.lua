@@ -284,7 +284,7 @@ return {
         t.eq(maws, 2, "from two maws")
         for _, b in ipairs(g.bullets) do
             if b.owner == "player" then
-                t.near(b.damage, g.stats.damage * Upgrades.TWIN_DAMAGE, 1e-9, "each glob at 60%")
+                t.near(b.damage, g.stats.damage * Upgrades.TWIN_DAMAGE, 1e-9, "each glob at your full damage")
             end
         end
     end,

@@ -193,8 +193,7 @@ Items.DEFS = {
         rarity = "rare",
         tags = { "MEAT" },
         name = "Gorge",
-        text = { "+50% growth from meat, but swim 8% slower.", "+75% growth from meat, but swim 8% slower.",
-                 "Double growth from meat, but swim 8% slower." },
+        text = { "+50% growth from meat.", "+75% growth from meat.", "Double growth from meat." },
     },
     ink_gland = {
         tags = { "INK" },
@@ -229,15 +228,12 @@ Items.DEFS = {
                  "-1 chitin layer, but swim 35% faster and dashes regrow 35% sooner.",
                  "-1 chitin layer, but swim 45% faster and dashes regrow 45% sooner." } },
     tapeworm = { rarity = "rare", tags = { "MEAT" }, name = "Tapeworm", partner = "feeding_frenzy",
-        text = { "+60% growth, but after 3 s without a kill you lose 1 meat a second.",
-                 "+90% growth, but after 3 s without a kill you lose 1 meat a second.",
-                 "+120% growth, but after 3 s without a kill you lose 1 meat a second." } },
+        text = { "+60% growth.", "+90% growth.", "+120% growth." } },
     barracuda_fang = { tags = { "BITE", "FRENZY" }, name = "Barracuda Fang",
         text = { "A dash that bites 3 fish gives the dash back.", "A dash that bites 2 fish gives the dash back.",
                  "A dash that bites a fish gives the dash back." } },
     bitter_bile = { rarity = "rare", tags = { "ACID" }, name = "Bitter Bile",
-        text = { "+50% damage, but spit 20% slower.", "+75% damage, but spit 20% slower.",
-                 "Double damage, but spit 20% slower." } },
+        text = { "+50% damage.", "+75% damage.", "Double damage." } },
     still_water = { tags = { "INK", "ACID" }, name = "Still Water",
         text = { "Hold still for 1 s: +50% damage and 20% faster tempo until you move.",
                  "Hold still for 1 s: +75% damage and 30% faster tempo until you move.",
@@ -283,9 +279,9 @@ Items.DEFS = {
                  "A glob's hit arcs on through 2 fish nearby for half damage.",
                  "A glob's hit arcs on through 3 fish nearby for half damage." } },
     caustic_burst = { rarity = "rare", tags = { "SPORE", "ACID" }, name = "Caustic Burst", needs = "glob",
-        text = { "Globs burst on a hit, splashing fish nearby for 60%, but spit 20% slower.",
-                 "Globs burst on a hit, splashing fish nearby for 80%, but spit 20% slower.",
-                 "Globs burst wide on a hit, splashing fish nearby for full damage, but spit 20% slower." } },
+        text = { "Globs burst on a hit, splashing fish nearby for 60%.",
+                 "Globs burst on a hit, splashing fish nearby for 80%.",
+                 "Globs burst wide on a hit, splashing fish nearby for full damage." } },
     ghostwater = { tags = { "INK" }, name = "Ghostwater", needs = "glob",
         text = { "Globs erase the enemy shots they cross.", "Globs erase the enemy shots they pass near.",
                  "Globs erase the enemy shots they pass near, and the shots turn to meat." } },
@@ -421,14 +417,16 @@ Items.DEFS = {
         text = { "Your hits make fish bleed; bleeding stacks three deep.",
                  "Your hits make fish bleed harder; it stacks three deep.",
                  "Your hits make fish bleed much harder; it stacks three deep." } },
-    corrosive_bile = { rarity = "rare", tags = { "ACID", "VENOM" }, name = "Corrosive Bile",
+    -- These two pay off only against a status, so they wait until the run
+    -- can cause it (needs; Traits.VENOM_SOURCES, Traits.FREEZE_SOURCES).
+    corrosive_bile = { rarity = "rare", tags = { "ACID", "VENOM" }, name = "Corrosive Bile", needs = "venom",
         text = { "Poisoned fish take 30% more damage.",
                  "Poisoned fish take 45% more damage.",
                  "Poisoned fish take 60% more damage." } },
-    shock_reflex = { tags = { "LIGHT", "INK" }, name = "Shock Reflex",
-        text = { "Frozen fish take double damage.",
-                 "Frozen fish take 2.5 times the damage.",
-                 "Frozen fish take triple damage." } },
+    shock_reflex = { tags = { "LIGHT", "INK" }, name = "Shock Reflex", needs = "freeze",
+        text = { "Frozen, stunned or paralysed fish take double damage.",
+                 "Frozen, stunned or paralysed fish take 2.5 times the damage.",
+                 "Frozen, stunned or paralysed fish take triple damage." } },
     predators_eye = { tags = { "LIGHT", "ACID" }, name = "Predator's Eye",
         text = { "Hits have a 10% chance to deal triple damage.",
                  "Hits have a 15% chance to deal triple damage.",
@@ -536,7 +534,6 @@ function Items.modifiers(items)
     n = tier("gorge")
     if n > 0 then
         add("meatMult", ({ 0.5, 0.75, 1 })[n])
-        mul("moveSpeed", 0.92)
     end
     n = tier("hollow_bones")
     if n > 0 then
@@ -550,10 +547,8 @@ function Items.modifiers(items)
         local m = ({ 1.5, 1.75, 2 })[n]
         mul("damage", m)
         mul("lureDamage", m)
-        mul("fireCooldown", 1.25)
     end
     n = tier("burst_bladder");        if n > 0 then mul("burstRadius", Items.BURST_REACH[n]) end
-    if tier("caustic_burst") > 0 then mul("fireCooldown", 1.25) end
     n = tier("twin_jaw");             if n > 0 then mul("jawRadius", ({ 1.25, 1.4, 1.55 })[n]) end
     return mods
 end

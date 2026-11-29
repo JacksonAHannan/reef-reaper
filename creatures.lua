@@ -52,17 +52,19 @@ Creatures.DEFS = {
         },
     },
     -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with
-    -- 3 charges, regrows twice as fast (15 kills, not 30) and bites 25%
+    -- 3 charges, regrows twice as fast (15 kills, not 30) and on its own (a
+    -- charge every 6 s, the user's call: it is the signature), and bites 25%
     -- wider; the spit is a thin glob at half rate.
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
         blurb = "Its spit is thin and slow; its second Jaw is the real weapon, regrowing fast and biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows from 15 kills", spitNote = "half rate",
+        weapon = "glob", jaw = "launch", jawNote = "regrows every 6 s, and from 15 kills", spitNote = "half rate",
         provides = { glob = true, jaw = true },
         startJaw = 3,
         mods = {
             { stat = "fireCooldown", mul = 2 },
             { stat = "bombKills", mul = 0.5 },
+            { stat = "jawRegen", add = 6 },
             { stat = "jawRadius", mul = 1.25 },
         },
     },
@@ -72,7 +74,7 @@ Creatures.DEFS = {
         name = "Glass Medusa", art = "hornet",
         blurb = "Weak stinging globs. Venom eats at fish, some freeze, and thrice-stung fish frenzy and eat their neighbours.",
         weapon = "glob", jaw = "launch", jawNote = "kills grow charges", spitNote = "stings",
-        provides = { glob = true, venom = true },
+        provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
         sting = { venom = 3, para = 0.2, frenzyAt = 3 },
         mods = { { stat = "damage", mul = 0.6 } },
     },

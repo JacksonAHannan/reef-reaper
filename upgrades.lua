@@ -40,8 +40,10 @@ Upgrades.SKEWER_SPLASH = 0.5      -- splash damage, as a share of the glob's dam
 Upgrades.SKEWER_RADIUS = 60       -- px around each fish a Skewer glob hits
 Upgrades.SPORE_RING_EVERY = 2.5   -- seconds between Spore Storm rings
 Upgrades.SPORE_RING_GLOBS = 12
-Upgrades.TWIN_DAMAGE = 0.6        -- Twin Maws: each glob's share of your damage
-Upgrades.SPINES_DAMAGE = { 0.7, 0.85, 1 }   -- Barbed Spines by tier: globs that pierce every fish
+-- The old items' downsides are gone (the user, 2026-11-29): every maw's glob
+-- hits for your full damage, and Barbed Spines' tiers now add damage.
+Upgrades.TWIN_DAMAGE = 1          -- Twin Maws: each glob's share of your damage
+Upgrades.SPINES_DAMAGE = { 1, 1.15, 1.3 }   -- Barbed Spines by tier: globs that pierce every fish
 
 -- Display order. Every id has art: an icon in icons_items and a mutation
 -- sprite mut_<id> (a card may borrow another's sprite with art = until its
@@ -72,79 +74,59 @@ Upgrades.DEFS = {
                  "Spit 75% faster while you swim; normal speed while you hold still.",
                  "Spit twice as fast while you swim; normal speed while you hold still." },
         alt = {
-            moray = { "The Jaw regrows 30% sooner, but you spit 20% slower.",
-                      "The Jaw regrows 40% sooner, but you spit 20% slower.",
-                      "The Jaw regrows 50% sooner, but you spit 20% slower." },
-            harpoon_eel = { "Dashes regrow 30% sooner, but your bursts hit 20% softer.",
-                            "Dashes regrow 40% sooner, but your bursts hit 20% softer.",
-                            "Dashes regrow 50% sooner, but your bursts hit 20% softer." },
-            anglerfish = { "The lure ring spins 35% faster, but bites 15% softer.",
-                           "The lure ring spins 55% faster, but bites 15% softer.",
-                           "The lure ring spins 75% faster, but bites 15% softer." },
+            moray = { "The Jaw regrows 30% sooner.", "The Jaw regrows 40% sooner.", "The Jaw regrows 50% sooner." },
+            harpoon_eel = { "Dashes regrow 30% sooner.", "Dashes regrow 40% sooner.", "Dashes regrow 50% sooner." },
+            anglerfish = { "The lure ring spins 35% faster.", "The lure ring spins 55% faster.",
+                           "The lure ring spins 75% faster." },
         },
     },
     heavy_rounds = {
         tags = { "ACID", "BITE" },
         name = "Bone Spit", rarity = "rare",
-        text = { "+1.5 damage per glob and globs swell, but spit 25% slower.",
-                 "+2.25 damage per glob and globs swell, but spit 25% slower.",
-                 "+3 damage per glob and globs swell, but spit 25% slower." },
+        text = { "+1.5 damage per glob and globs swell.", "+2.25 damage per glob and globs swell.",
+                 "+3 damage per glob and globs swell." },
         alt = {
-            moray = { "The Jaw bites 30% wider, but regrows 15% slower.",
-                      "The Jaw bites 45% wider, but regrows 15% slower.",
-                      "The Jaw bites 60% wider, but regrows 15% slower." },
-            harpoon_eel = { "Dash bursts hit 60% harder, but dashes regrow 20% slower.",
-                            "Dash bursts hit 90% harder, but dashes regrow 20% slower.",
-                            "Dash bursts hit 120% harder, but dashes regrow 20% slower." },
-            anglerfish = { "The lure ring bites 1.5 harder, but spins 20% slower.",
-                           "The lure ring bites 2.25 harder, but spins 20% slower.",
-                           "The lure ring bites 3 harder, but spins 20% slower." },
+            moray = { "The Jaw bites 30% wider.", "The Jaw bites 45% wider.", "The Jaw bites 60% wider." },
+            harpoon_eel = { "Dash bursts hit 60% harder.", "Dash bursts hit 90% harder.", "Dash bursts hit 120% harder." },
+            anglerfish = { "The lure ring bites 1.5 harder.", "The lure ring bites 2.25 harder.",
+                           "The lure ring bites 3 harder." },
         },
     },
     velocity = {
         tags = { "ACID", "INK" },
         name = "Jet Gills", rarity = "rare",
-        text = { "Globs fly twice as fast and hit 20% harder, but you swim 10% slower.",
-                 "Globs fly twice as fast and hit 35% harder, but you swim 10% slower.",
-                 "Globs fly twice as fast and hit 50% harder, but you swim 10% slower." },
+        text = { "Globs fly twice as fast and hit 20% harder.", "Globs fly twice as fast and hit 35% harder.",
+                 "Globs fly twice as fast and hit 50% harder." },
         alt = {
-            harpoon_eel = { "Dash bursts reach 40% wider, but you swim 10% slower.",
-                            "Dash bursts reach 60% wider, but you swim 10% slower.",
-                            "Dash bursts reach 80% wider, but you swim 10% slower." },
-            anglerfish = { "The lure ring circles 30% wider, but you swim 10% slower.",
-                           "The lure ring circles 45% wider, but you swim 10% slower.",
-                           "The lure ring circles 60% wider, but you swim 10% slower." },
+            harpoon_eel = { "Dash bursts reach 40% wider.", "Dash bursts reach 60% wider.", "Dash bursts reach 80% wider." },
+            anglerfish = { "The lure ring circles 30% wider.", "The lure ring circles 45% wider.",
+                           "The lure ring circles 60% wider." },
         },
     },
     pierce = {
         tags = { "ACID", "BITE" },
         name = "Barbed Spines", rarity = "rare", needs = "glob",
-        text = { "Globs pass through every fish, but deal 30% less damage.",
-                 "Globs pass through every fish, but deal 15% less damage.",
-                 "Globs pass through every fish at full damage." },
+        text = { "Globs pass through every fish.", "Globs pass through every fish and hit 15% harder.",
+                 "Globs pass through every fish and hit 30% harder." },
         evolution = { id = "skewer", name = "Skewer", item = "barbed_tongue",
                       text = "Globs pass through every fish and splash acid on fish nearby." },
     },
     spread = {
         tags = { "SPORE", "ACID" },
         name = "Spore Sacs", rarity = "rare", needs = "glob",
-        text = { "Spit a 3-way fan, but spit 30% slower.", "Spit a 5-way fan, but spit 30% slower.",
-                 "Spit a 7-way fan, but spit 30% slower." },
+        text = { "Spit a 3-way fan.", "Spit a 5-way fan.", "Spit a 7-way fan." },
         evolution = { id = "spore_storm", name = "Spore Storm", item = "spore_pod",
                       text = "A ring of 12 globs bursts out of you every 2.5 s." },
     },
     twin_cannons = {
         tags = { "ACID", "BITE" },
         name = "Twin Maws", rarity = "epic", needs = "glob",
-        text = { "Grow a second maw beside the first, but each glob deals 60% damage.",
-                 "Grow a third maw, but each glob deals 60% damage.",
-                 "Grow a fourth maw, but each glob deals 60% damage." },
+        text = { "Grow a second maw beside the first.", "Grow a third maw.", "Grow a fourth maw." },
     },
     hull_plating = {
         tags = { "CHITIN" },
         name = "Chitinous Layer", rarity = "rare",
-        text = { "+2 chitin layers, but swim 10% slower.", "+3 chitin layers, but swim 10% slower.",
-                 "+4 chitin layers, but swim 10% slower." },
+        text = { "+2 chitin layers.", "+3 chitin layers.", "+4 chitin layers." },
         evolution = { id = "living_carapace", name = "Living Carapace", item = "molt_husk",
                       text = "Every time your chitin cracks, it sets off a free Bomb." },
     },
@@ -158,9 +140,8 @@ Upgrades.DEFS = {
     thrusters = {
         tags = { "BITE", "INK" },
         name = "Tail Muscle", rarity = "rare",
-        text = { "Swim 20% faster and dashes regrow 20% sooner, but dashes go 20% shorter.",
-                 "Swim 30% faster and dashes regrow 30% sooner, but dashes go 20% shorter.",
-                 "Swim 40% faster and dashes regrow 40% sooner, but dashes go 20% shorter." },
+        text = { "Swim 20% faster and dashes regrow 20% sooner.", "Swim 30% faster and dashes regrow 30% sooner.",
+                 "Swim 40% faster and dashes regrow 40% sooner." },
     },
 
     -- Batch 1 (traits.lua does the work beyond stats).
@@ -186,7 +167,7 @@ Upgrades.DEFS = {
         text = { "Each meat eaten: +4% tempo for 2 s, up to +36%.", "Each meat eaten: +4% tempo for 2 s, up to +48%.",
                  "Each meat eaten: +4% tempo for 2 s, up to +60%." },
         evolution = { id = "endless_hunger", name = "Endless Hunger", item = "tapeworm",
-                      text = "Tapeworm stops draining you, and the frenzy can climb twice as high." },
+                      text = "The frenzy can climb twice as high." },
     },
     adrenal_core = {
         tags = { "FRENZY", "MEAT" },
@@ -213,9 +194,7 @@ Upgrades.DEFS = {
     exposed_nerve = {
         tags = { "ACID", "FRENZY" },
         name = "Exposed Nerve", rarity = "epic",
-        text = { "+73% damage, but 0.45 s less safety after a crack.",
-                 "+107% damage, but 0.6 s less safety after a crack.",
-                 "+149% damage, but 0.75 s less safety after a crack." },
+        text = { "+73% damage.", "+107% damage.", "+149% damage." },
     },
     lantern_bulb = {
         tags = { "LIGHT", "SPORE" },
@@ -295,29 +274,23 @@ function Upgrades.modifiers(stacks, creature)
     if n > 0 then
         if eel then
             mul("dashCooldown", ({ 0.7, 0.6, 0.5 })[n])
-            mul("damage", 0.8)
         elseif moray then
             mul("bombKills", ({ 0.7, 0.6, 0.5 })[n])
-            mul("fireCooldown", 1.2)
+            mul("jawRegen", ({ 0.7, 0.6, 0.5 })[n])
         elseif angler then
             mul("lureSpin", ({ 1.35, 1.55, 1.75 })[n])
-            mul("lureDamage", 0.85)
         end                                   -- spitters: Traits.spitRate
     end
     n = count(stacks, "heavy_rounds")
     if n > 0 then
         if eel then
             mul("damage", ({ 1.6, 1.9, 2.2 })[n])
-            mul("dashCooldown", 1.2)
         elseif moray then
             mul("jawRadius", ({ 1.3, 1.45, 1.6 })[n])
-            mul("bombKills", 1.15)
         elseif angler then
             add("lureDamage", ({ 1.5, 2.25, 3 })[n])
-            mul("lureSpin", 0.8)
         else
             add("damage", ({ 1.5, 2.25, 3 })[n])
-            mul("fireCooldown", 1.25)
         end
     end
     n = count(stacks, "velocity")
@@ -330,29 +303,25 @@ function Upgrades.modifiers(stacks, creature)
             mul("bulletSpeed", 2)
             mul("damage", ({ 1.2, 1.35, 1.5 })[n])
         end
-        mul("moveSpeed", 0.9)
     end
-    if has("spread") then mul("fireCooldown", 1.3) end
-    n = count(stacks, "hull_plating")
-    if n > 0 then
-        add("shieldMax", n + 1)
-        mul("moveSpeed", 0.9)
-    end
+    n = count(stacks, "hull_plating");  if n > 0 then add("shieldMax", n + 1) end
     n = count(stacks, "evasive");   if n > 0 then add("invulnTime", 0.25 * n) end
     n = count(stacks, "thrusters")
     if n > 0 then
         mul("moveSpeed", ({ 1.2, 1.3, 1.4 })[n])
         mul("dashCooldown", ({ 0.8, 0.7, 0.6 })[n])
-        mul("dashDistance", 0.8)
     end
     -- Batch 1's stat parts (the rest is in traits.lua).
     n = count(stacks, "razor_fins");    if n > 0 then add("biteReach", 5 * n) end
-    n = count(stacks, "adrenal_core");  if n > 0 then mul("bombKills", 0.88 ^ n) end
+    n = count(stacks, "adrenal_core")
+    if n > 0 then
+        mul("bombKills", 0.88 ^ n)
+        mul("jawRegen", 0.88 ^ n)                       -- a Jaw that regrows on its own, sooner too
+    end
     n = count(stacks, "exposed_nerve")
     if n > 0 then
         mul("damage", 1.2 ^ n)
         mul("lureDamage", 1.2 ^ n)
-        add("invulnTime", -0.15 * n)
     end
     n = count(stacks, "lantern_bulb")
     if n > 0 then

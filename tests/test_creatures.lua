@@ -167,7 +167,7 @@ return {
         local B = Stats.BASE
         local s = Stats.derive(B, Upgrades.modifiers({ rapid_fire = 1, velocity = 1 }, "harpoon_eel"))
         t.near(s.dashCooldown, B.dashCooldown * 0.7, 1e-12, "Frenzied Glands: faster dash regrowth")
-        t.near(s.damage, B.damage * 0.8, 1e-12, "the twist: softer bursts")
+        t.near(s.damage, B.damage, 1e-12, "no softer bursts")
         t.eq(s.fireCooldown, B.fireCooldown, "not fire rate")
         t.near(s.burstRadius, B.burstRadius * 1.4, 1e-9, "Jet Gills: wider bursts")
         t.eq(Pool.text("rapid_fire", "harpoon_eel"), Upgrades.DEFS.rapid_fire.alt.harpoon_eel[1])
@@ -210,12 +210,42 @@ return {
         t.eq(g.bombCharges, 1, "15 kills grow one charge")
     end,
 
+    -- The user (2026-11-29): the Jaw is the Moray's signature, so it also
+    -- regrows on its own, a charge every 6 s, without a single kill.
+    ["a moray's Jaw regrows on its own; other creatures' do not"] = function(t)
+        local function idle(creature, items)
+            local g = Game.new({ seed = 3 })
+            g:setCreature(creature)
+            g:keypressed("return")
+            for id, n in pairs(items or {}) do H.give(g, id, n) end
+            quiet(g)
+            g.fireCooldown = math.huge
+            g.bombCharges, g.bombCharge = 0, 0
+            return g
+        end
+        local g = idle("moray")
+        t.eq(g.stats.jawRegen, 6)
+        H.run(g, 5.9)
+        t.eq(g.bombCharges, 0, "not yet at 5.9 s")
+        H.run(g, 0.2)
+        t.eq(g.bombCharges, 1, "a charge at 6 s, with no kills")
+        H.run(g, 12.1)
+        t.eq(g.bombCharges, 3, "and on to a full Jaw")
+        H.run(g, 7)
+        t.eq(g.bombCharges, 3, "never past the cap")
+        local s = idle("spitfin")
+        H.run(s, 7)
+        t.eq(s.bombCharges, 0, "the Spitfin's Jaw grows only from kills")
+        local quick = idle("moray", { rapid_fire = 1 })
+        t.near(quick.stats.jawRegen, 6 * 0.7, 1e-9, "Frenzied Glands: the Jaw regrows 30% sooner, by time too")
+    end,
+
     ["shared cards feed the moray's Jaw instead"] = function(t)
         local spit = Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1 }, "moray")
         local derived = Stats.derive(Stats.BASE, spit)
-        t.near(derived.bombKills, Stats.BASE.bombKills * 0.7 * 1.15, 1e-9,
-            "Frenzied Glands regrow the Jaw sooner; Bone Spit's twist slows it a little")
-        t.near(derived.fireCooldown, Stats.BASE.fireCooldown * 1.2, 1e-12, "Frenzied Glands' twist: slower spit")
+        t.near(derived.bombKills, Stats.BASE.bombKills * 0.7, 1e-9,
+            "Frenzied Glands regrow the Jaw sooner, and Bone Spit no longer slows it")
+        t.near(derived.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "no slower spit")
         t.near(derived.jawRadius, Stats.BASE.jawRadius * 1.3, 1e-12, "Bone Spit widens the bite")
         t.near(derived.damage, Stats.BASE.damage, 1e-12, "not the spit's damage")
         t.ok(Pool.text("rapid_fire", "moray"):find("Jaw"), "and the cards say so")

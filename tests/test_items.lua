@@ -26,7 +26,7 @@ return {
         t.eq(s.dashCharges, B.dashCharges + 1, "Second Stomach")
         t.near(s.chainWindow, B.chainWindow + 0.8, 1e-12, "Blood Frenzy")
         t.near(s.meatMult, B.meatMult + 0.5, 1e-12, "Gorge: more growth (it took in Gluttony)")
-        t.near(s.moveSpeed, B.moveSpeed * 0.92, 1e-9, "Gorge: slower")
+        t.near(s.moveSpeed, B.moveSpeed, 1e-9, "Gorge: no slower swim")
     end,
 
     ["Molt Husk: a lost layer regrows at each new depth"] = function(t)

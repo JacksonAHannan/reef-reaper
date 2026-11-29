@@ -150,10 +150,10 @@ return {
         t.near(Traits.damageMul(g), 1, 1e-9)
     end,
 
-    ["Exposed Nerve: harder hits, shorter safety"] = function(t)
+    ["Exposed Nerve: harder hits, and no less safety"] = function(t)
         local g = run("spitfin", { exposed_nerve = true })
         t.near(g.stats.damage, Stats.BASE.damage * 1.2 ^ 3, 1e-9, "+73%")
-        t.near(g.stats.invulnTime, Stats.BASE.invulnTime - 0.45, 1e-9, "0.45 s less safety")
+        t.near(g.stats.invulnTime, Stats.BASE.invulnTime, 1e-9, "the same safety")
     end,
 
     -- Trophies -------------------------------------------------------------------
@@ -205,21 +205,25 @@ return {
         t.ok(H.count(g, "player") >= Traits.PUFFER_GLOBS[1])
     end,
 
-    ["Hollow Bones and Bitter Bile trade"] = function(t)
+    -- Hollow Bones keeps its lost layer (the user likes that trade); Bitter
+    -- Bile's slower spit is gone.
+    ["Hollow Bones trades a layer; Bitter Bile no longer does"] = function(t)
         local g = run("spitfin", {}, { "hollow_bones" })
-        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax - 1)
+        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax - 1, "Hollow Bones still costs a layer")
         t.near(g.stats.moveSpeed, Stats.BASE.moveSpeed * 1.25, 1e-9)
         local b = run("spitfin", {}, { "bitter_bile" })
         t.near(b.stats.damage, Stats.BASE.damage * 1.5, 1e-9)
-        t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown * 1.25, 1e-9)
+        t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9, "no slower spit")
     end,
 
-    ["Tapeworm: growth, but a drain without kills"] = function(t)
+    -- Its drain without kills is gone (the user, 2026-11-29: the old items'
+    -- downsides are removed).
+    ["Tapeworm: growth, and no drain without kills"] = function(t)
         local g = run("spitfin", {}, { "tapeworm" })
         t.near(g.stats.meatMult, Stats.BASE.meatMult + 0.6, 1e-9)
         g.xp = 5
-        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
-        t.eq(g.xp, 3, "two seconds of drain")
+        H.run(g, 6)
+        t.eq(g.xp, 5, "six seconds without a kill cost nothing")
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)
@@ -316,12 +320,11 @@ return {
         t.ok(g.meat > meat, "the lure ate it")
     end,
 
-    ["Endless Hunger: Tapeworm stops draining"] = function(t)
+    ["Endless Hunger: the frenzy climbs twice as high"] = function(t)
         local g = run("spitfin", { feeding_frenzy = true }, { "tapeworm" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "feeding_frenzy"))
-        g.xp = 5
-        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
-        t.eq(g.xp, 5)
+        Traits.onEat(g, 40)
+        t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3 * 2, 1e-9, "capped at +72%, not +36%")
     end,
 
     -- Every creature, random builds of the new cards, real waves, random play:
@@ -380,5 +383,45 @@ return {
         t.ok(p2.venom, "Venom Glands provides venom")
         t.ok(p2.burst, "Burst Bladder provides bursts")
         t.ok(Traits.provides(run("harpoon_eel"), {}, true).burst, "the Eel provides bursts")
+    end,
+
+    -- The user (2026-11-29): an item that pays off against a status waits
+    -- until the run can cause that status.
+    ["status items wait for a way to cause the status"] = function(t)
+        local Pool = require("pool")
+        local Creatures = require("creatures")
+        t.eq(Items.DEFS.corrosive_bile.needs, "venom")
+        t.eq(Items.DEFS.shock_reflex.needs, "freeze")
+        local function offered(g, provides, id)
+            local r = RNG.new(5)
+            for _ = 1, 400 do
+                for _, o in ipairs(Pool.offer(r, g, 3, { provides = provides })) do
+                    if o == id then return true end
+                end
+            end
+            return false
+        end
+        local g = run("spitfin")
+        local p = Traits.provides(g, Creatures.DEFS.spitfin.provides, false)
+        t.ok(not p.venom and not p.freeze, "a bare Spitfin can neither poison nor freeze")
+        t.ok(not offered(g, p, "corrosive_bile"), "so Corrosive Bile never shows")
+        t.ok(not offered(g, p, "shock_reflex"), "nor Shock Reflex")
+        local halo = run("spitfin", {}, { "jellyfish_halo" })
+        local ph = Traits.provides(halo, Creatures.DEFS.spitfin.provides, false)
+        t.ok(ph.venom and not ph.freeze, "Jellyfish Halo poisons, it does not freeze")
+        t.ok(offered(halo, ph, "corrosive_bile"), "Corrosive Bile opens")
+        t.ok(not offered(halo, ph, "shock_reflex"), "Shock Reflex still waits")
+        local cold = run("spitfin", {}, { "cold_light" })
+        local pc = Traits.provides(cold, Creatures.DEFS.spitfin.provides, false)
+        t.ok(pc.freeze, "Cold Light freezes")
+        t.ok(offered(cold, pc, "shock_reflex"), "so Shock Reflex opens")
+        local numb = Traits.provides(run("spitfin", {}, { "numbing_barbs" }), Creatures.DEFS.spitfin.provides, false)
+        t.ok(numb.venom and numb.freeze, "Numbing Barbs' sting poisons and paralyses")
+        local bloom = run("spitfin", {}, { "death_bloom" })
+        t.ok(not Traits.provides(bloom, {}, false).venom, "Death Bloom poisons only at III")
+        H.upgrade(bloom, "death_bloom"); H.upgrade(bloom, "death_bloom")
+        t.ok(Traits.provides(bloom, {}, false).venom, "at III it does")
+        local med = Traits.provides(run("glass_medusa"), Creatures.DEFS.glass_medusa.provides, false)
+        t.ok(med.venom and med.freeze, "the Glass Medusa's sting does both from the start")
     end,
 }

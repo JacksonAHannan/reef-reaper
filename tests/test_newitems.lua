@@ -129,9 +129,9 @@ return {
         t.eq(far.hp, 10, "out of reach")
     end,
 
-    ["Caustic Burst: a hit splashes fish nearby; you spit slower"] = function(t)
+    ["Caustic Burst: a hit splashes fish nearby, with no slower spit"] = function(t)
         local g = run({ "caustic_burst" })
-        t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown * 1.25, 1e-9)
+        t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9)
         local x, y = center(g)
         local a = fish(g, x, y - 220, 10)
         local near = fish(g, x + 30, y - 220, 10)
