@@ -2233,6 +2233,14 @@ function Game:start(seed)
 end
 
 -- Choose the creature for the next run (only between runs).
+-- Put the creature's centre at (x, y), kept where it may swim. The title's
+-- swimmer drives it, so a run starts from wherever it was swimming.
+function Game:placePlayer(x, y)
+  local p, W = self.player, self.world
+  p.x = clamp(x - p.w / 2, W.left, W.right - p.w)
+  p.y = clamp(y - p.h / 2, W.ceiling, W.zoneBottom - p.h)
+end
+
 -- The Workshop levels and prestiges the next run starts with (from the
 -- profile), outside a run only.
 function Game:setWorkshop(levels, prestige)

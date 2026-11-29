@@ -145,6 +145,18 @@ return {
         t.eq(g.stats.shieldMax, 3); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
+    ["a run can start from where the title's creature was swimming"] = function(t)
+        local g = Game.new({ seed = 1 })
+        g:placePlayer(300, 280)                  -- swimming in the title's window
+        g:keypressed("return")
+        g:placePlayer(300, 280)                  -- main.lua hands the position over
+        local p = g.player
+        t.near(p.x + p.w / 2, 300, 1e-9); t.near(p.y + p.h / 2, 280, 1e-9)
+        g:placePlayer(-50, 5000)
+        t.near(p.x, g.world.left, 1e-9, "kept inside the arena")
+        t.near(p.y + p.h, g.world.zoneBottom, 1e-9, "and above the floor")
+    end,
+
     ["beating the last wave's boss wins the run without picks"] = function(t)
         local Boss = require("boss")
         local g = H.startAtWave(Game.LAST_WAVE)

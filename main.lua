@@ -847,6 +847,82 @@ end
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
 
+-- The title's swimmer: the chosen creature wanders its window in the title
+-- panel, eased toward random points with now and then a dart. It drives the
+-- game's real player (Game:placePlayer), whose swim rig follows as in play,
+-- so when a run starts the same creature, bent the same way, is yours.
+-- ui.titleRegion (the window, in screen pixels) is set by drawTitle.
+function ui.updateTitleSwim(dt)
+    local r = ui.titleRegion
+    if not (r and game and game.mode == "title" and game.player and game.player.w) then return end
+    local s = ui.swim
+    if not s then
+        s = { x = r.x, y = r.y, vx = 0, vy = 0, retarget = 0 }
+        ui.swim = s
+    end
+    local locked = game.unlocked and not game.unlocked[game.creatureId]
+    if settings.reducedMotion or locked then
+        s.x, s.y, s.vx, s.vy = r.x, r.y, 0, 0           -- still menus, or a locked silhouette: it holds
+    else
+        local rnd = love.math.random
+        s.retarget = s.retarget - dt
+        if s.retarget <= 0 then
+            s.tx = r.x + (rnd() * 2 - 1) * r.hw
+            s.ty = r.y + (rnd() * 2 - 1) * r.hh
+            s.retarget = 1.1 + rnd() * 1.9
+            s.dart = (rnd() < 0.22) and 0.22 or nil      -- now and then a dash-quick dart
+        end
+        if s.dart then
+            s.dart = s.dart - dt
+            if s.dart <= 0 then s.dart = nil end
+        end
+        local dx, dy = s.tx - s.x, s.ty - s.y
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d > 1 then
+            s.vx, s.vy = s.vx + dx / d * 420 * dt, s.vy + dy / d * 420 * dt
+        end
+        -- Glide in to the point: the closer, the slower (a dart overrides).
+        local cap = s.dart and 380 or math.min(115, d * 2.2 + 25)
+        local sp = math.sqrt(s.vx * s.vx + s.vy * s.vy)
+        if sp > cap then s.vx, s.vy = s.vx / sp * cap, s.vy / sp * cap end
+        s.x = math.max(r.x - r.hw, math.min(r.x + r.hw, s.x + s.vx * dt))
+        s.y = math.max(r.y - r.hh, math.min(r.y + r.hh, s.y + s.vy * dt))
+    end
+    game:placePlayer(s.x, s.y)
+end
+
+-- A run began from the title. The title slides away around the creature
+-- (ui.TITLE_OUT seconds) while it swims from where it was down to its home
+-- band (the spawn point the game just chose), out of the incoming school's
+-- path; then the controls are yours. With reduced motion the title simply
+-- goes and the run starts at the spawn point.
+ui.TITLE_OUT = 0.65
+
+function ui.titleToRun()
+    local s = ui.swim
+    ui.swim = nil
+    if settings.reducedMotion or not s then return end
+    local p = game.player
+    local hx, hy = p.x + p.w / 2, p.y + p.h / 2
+    game:placePlayer(s.x, s.y)
+    ui.handoff = { x0 = s.x, y0 = s.y, x1 = hx, y1 = hy, t0 = now() }
+    ui.titleOutT0 = now()
+end
+
+-- During the handoff: steer the creature home and hold the controls back.
+function ui.steerHandoff(input)
+    local h = ui.handoff
+    if not h then return end
+    local k = (now() - h.t0) / ui.TITLE_OUT
+    if k >= 1 or game.mode ~= "playing" then
+        ui.handoff = nil
+        return
+    end
+    local e = k * k * (3 - 2 * k)
+    game:placePlayer(h.x0 + (h.x1 - h.x0) * e, h.y0 + (h.y1 - h.y0) * e)
+    input.moveX, input.moveY, input.dash, input.bomb = 0, 0, false, false
+end
+
 -- Hand the game the creatures the profile has unlocked (all of them while
 -- the dev cheat says so).
 function ui.syncUnlocks()
@@ -2543,16 +2619,19 @@ local function drawDim(alpha)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
 end
 
-local function drawTitle(state)
+-- out (0..1): the title sliding away as a run starts (the reef fades, the
+-- logo rises and the panel drops); the creature is in play by then.
+local function drawTitle(state, out)
+    out = out or 0
     -- The blood reef (bg_title) once its art exists; until then the water, dimmed.
     local bg = ui.firstAnim("bg_title")
     if bg then
-        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0)
+        sprites:drawTopLeft("bg_title", bg, sprites:frameAt("bg_title", bg, ui.t()), 0, 0, false, 1 - out)
     else
-        drawDim(0.68)
+        drawDim(0.68 * (1 - out))
     end
 
-    local top = 34
+    local top = 34 - math.floor(260 * out)
     if ui.has("logo", "drip") then
         local e = sprites.entities.logo
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
@@ -2579,6 +2658,11 @@ local function drawTitle(state)
     local w = 640
     local x, y = (VIEW_W - w) / 2, top + 40
     local h = VIEW_H - 14 - y
+    if out > 0 then
+        -- The logo rose by 260 above; the panel keeps its size and drops away.
+        y = y + 260 * out + math.floor(VIEW_H * out * out)
+        h = VIEW_H - 14 - (top + 40 + 260 * out)
+    end
     drawPanel(x, y, w, h)
 
     -- The creature pick: its sprite between arrows, its name and mechanic.
@@ -2586,12 +2670,20 @@ local function drawTitle(state)
     local cx, cy = VIEW_W / 2, y + 80
     local motion = not settings.reducedMotion
     local locked = state.unlocked and not state.unlocked[state.creatureId]
-    if sprites then
-        local art = playerArt(state)
-        local bob = motion and math.floor(4 * math.sin(now() * 2.1) + 0.5) or 0
-        if locked then sprites.tint = ui.LOCKED_TINT end  -- a silhouette until it is earned
-        sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy + bob, false, locked and 0.85 or 1)
-        sprites.tint = nil
+    -- The creature swims its window (ui.updateTitleSwim) as itself, drawn
+    -- like in play; a locked one is a still silhouette in the middle.
+    -- The window it swims: between the arrows, clear of the panel's edge
+    -- and the name (its body reaches about 40 px from its centre).
+    if out == 0 then ui.titleRegion = { x = cx - 6, y = cy + 2, hw = 80, hh = 11 } end
+    if sprites and out == 0 then
+        if locked then
+            local art = playerArt(state)
+            sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
+            sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
+            sprites.tint = nil
+        else
+            drawPlayer(state)
+        end
     end
     love.graphics.setFont(fonts.mid)
     local arrowAlpha = 0.6 + 0.4 * ui.wave(4)
@@ -3778,6 +3870,15 @@ local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
         drawTitle(state)
+    elseif mode == "playing" and ui.titleOutT0 then
+        -- The first moments of a run from the title: the title slides away.
+        local k = (now() - ui.titleOutT0) / ui.TITLE_OUT
+        if k >= 1 then
+            ui.titleOutT0 = nil
+        else
+            drawTitle(state, 1 - (1 - k) ^ 3)
+            drawPlayer(state)                    -- the creature stays in front as the title goes
+        end
     elseif mode == "paused" then
         drawPause()
     elseif mode == "gameover" or mode == "victory" then
@@ -3839,7 +3940,10 @@ end
 
 function love.update(dt)
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
-    if game and game.mode ~= ui.lastMode then ui.lastMode, ui.modeT0 = game.mode, now() end
+    if game and game.mode ~= ui.lastMode then
+        if ui.lastMode == "title" and game.mode == "playing" then ui.titleToRun() end
+        ui.lastMode, ui.modeT0 = game.mode, now()
+    end
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
     if game then
         -- The HUD score rolls up to the real one.
@@ -3858,6 +3962,7 @@ function love.update(dt)
     flash = math.max(0, flash - dt * 2.0)
     if background then background:update(dt, fxDt) end
     updateGhosts(fxDt)
+    ui.updateTitleSwim(dt)
     fx.updateSwim(dt)
     fx.updateMotes(dt)
     fx.updateDashBar(dt)
@@ -3950,6 +4055,7 @@ function love.update(dt)
         acc = acc - FIXED_DT
         steps = steps + 1
 
+        ui.steerHandoff(input)
         Game.update(game, FIXED_DT, input)
         -- Presses are consumed by the first tick that sees them.
         input.dash, input.bomb = false, false

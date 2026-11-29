@@ -604,6 +604,12 @@ Pipeline and sources: `audio/AUDIO.md`.
 - **Pounce:** a dash kill plays an 8-bit growl, then a crunch and a jaw snap (`pounce`).
 - **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
 
+## Title swimmer (2026-11-28, user request)
+
+- **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.
+- **Run start:** the reef art fades, the logo rises and the panel drops away (0.65 s). Meanwhile the creature swims from where it was down to its home band, out of the incoming school's lanes, with the controls held back; then it is yours.
+- **Reduced motion, or a locked creature:** it holds still in the middle; with reduced motion the title goes at once.
+
 ## Draft focus (2026-11-28, user request: no jaws on the choices)
 
 - **The focused card comes forward:** 8% bigger, a deeper shadow, and drawn over its neighbours. The other cards shrink 5% and darken. The REROLL and SKIP buttons get the same rim when focused.
