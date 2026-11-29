@@ -12,6 +12,7 @@ local Controls = require("controls")
 local Waves = require("waves")
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Traits = require("traits")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
@@ -353,6 +354,21 @@ local function handleEvent(e)
     elseif kind == "locked" then
         fx.lockedAt = now()
         Sound.play("hit", 0.6)
+    elseif kind == "rupture" then
+        Effects.gore(x, y, 1.2)
+        Effects.addRing(x, y, e.radius or 60, 0.2)
+        Sound.play("kill", 0.7)
+    elseif kind == "plague" then
+        Effects.spawn(x, y, 6, VIOLET, 60, 2, -20)
+    elseif kind == "pulse" then
+        Effects.addRing(x, y, e.radius or 150, 0.3)
+        Effects.spawn(x, y, 24, { 1, 0.45, 0.8 }, 260, 3)
+        Sound.play("bomb", 1.3)
+        flash = math.max(flash, 0.1)
+        shake(0.3)
+    elseif kind == "refund" then
+        Effects.spawn(x, y, 8, MINT, 120, 2)
+        Sound.play("bombready", 1.5)
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -1444,6 +1460,16 @@ function fx.rigFor(art, cx, cy)
         chain = Swim.new(spec.joints, e.h * s / (spec.joints - 1), spec.bend, cx, cy - e.ay * s, fx.UP),
         mesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream") }
     rig.mesh:setTexture(e.image)
+    -- The glowing creatures' light (<anim>_glow) and its baked halo bend on
+    -- the same spine as the body, so the light stays on its organs.
+    if e.anims.idle and e.anims.idle.glow then
+        rig.glowMesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream")
+        rig.glowMesh:setTexture(e.image)
+        if e.halo then
+            rig.haloMesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream")
+            rig.haloMesh:setTexture(e.halo)
+        end
+    end
     fx.rig = rig
     return rig
 end
@@ -2260,7 +2286,7 @@ local function mutationLayers(state)
     local under, over = {}, {}
     for _, id in ipairs(Upgrades.ORDER) do
         local n = (state.upgrades and state.upgrades[id]) or 0
-        local name = "mut_" .. id
+        local name = "mut_" .. Upgrades.art(id)       -- its own, or borrowed until drawn
         if n > 0 and sprites:has(name) then
             local anim
             for s = Upgrades.stage(n, id, state.upgrades, state.items), 1, -1 do
@@ -2301,6 +2327,20 @@ local function drawPlayer(state)
         love.graphics.setColor(1, 1, 1, alpha)
         love.graphics.draw(rig.mesh)
         local e = sprites.entities[art]
+        local glow = e.anims[anim] and e.anims[anim].glow
+        if glow and rig.glowMesh then
+            -- Its light, added: the halo first, then the glow itself.
+            love.graphics.setBlendMode("add")
+            if rig.haloMesh then
+                fx.fillRigMesh(rig, rig.haloMesh, glow, frame, flip)
+                love.graphics.setColor(1, 1, 1, 0.5 * alpha)
+                love.graphics.draw(rig.haloMesh)
+            end
+            fx.fillRigMesh(rig, rig.glowMesh, glow, frame, flip)
+            love.graphics.setColor(1, 1, 1, 0.95 * alpha)
+            love.graphics.draw(rig.glowMesh)
+            love.graphics.setBlendMode("alpha")
+        end
         local mx, my = fx.rigPoint(rig, e.ax, e.ay, flip)
         if fx.levelGlow > 0 then fx.drawBodyLight(rig, art, anim, frame, mx, my) end
         if state.gorgeReady then
@@ -2897,7 +2937,7 @@ local function drawUpgradeIcon(id, cx, cy, alpha, evolved)
             return
         end
     end
-    local f = sprites:named("icons_upgrades", "icons", id)
+    local f = sprites:named("icons_upgrades", "icons", Upgrades.icon(id))
     if f then sprites:draw("icons_upgrades", "icons", f, cx, cy, false, alpha) end
 end
 
@@ -3347,14 +3387,40 @@ local function shake(which)
 end
 
 -- The card's shared parts: frame, focus, label, icon, name, text, footnote.
-local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text)
+-- Each tag's colour (research/build-design.md).
+ui.TAG_COLOR = {
+    ACID = MINT, BITE = CORAL, CHITIN = IVORY, MEAT = { 0.85, 0.32, 0.32 }, FRENZY = { 1, 0.45, 0.8 },
+    SPORE = { 0.62, 0.9, 0.42 }, VENOM = VIOLET, INK = { 0.38, 0.78, 1 }, LIGHT = AMBER,
+}
+
+-- The card's label line: its rarity, then its tags. A tag the run already
+-- holds is bright (the synergy shows), one it does not is dim.
+function ui.drawCardLabel(x, y, w, label, labelColor, tags)
+    love.graphics.setFont(fonts.small)
+    local font = fonts.small
+    local parts = { { label, labelColor, 1 } }
+    for _, tag in ipairs(tags or {}) do
+        local held = (draftUI.held and (draftUI.held[tag] or 0) > 0)
+        parts[#parts + 1] = { tag, ui.TAG_COLOR[tag] or IVORY, held and 1 or 0.5 }
+    end
+    local gap = font:getWidth("  ")
+    local total = 0
+    for k, p in ipairs(parts) do total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) end
+    local px = math.floor(x + (w - total) / 2)
+    for k, p in ipairs(parts) do
+        if k > 1 then px = px + gap end
+        love.graphics.setColor(tint(p[2], p[3]))
+        love.graphics.print(p[1], px, y)
+        px = px + font:getWidth(p[1])
+    end
+end
+
+local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y
     drawFrame(frame, x, y, draftUI.cardW, CARD_H, 1)
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(labelColor, 1))
-    love.graphics.printf(label, x, y + 24, draftUI.cardW, "center")
+    ui.drawCardLabel(x, y + 24, draftUI.cardW, label, labelColor, tags)
     drawIcon(x + draftUI.cardW / 2, y + 74)
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
@@ -3383,7 +3449,7 @@ local function drawMutationCard(state, i, id)
     local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
     local x, y = drawCardShell(i, evolves and "evolution" or def.rarity, RARITY_TEXT[def.rarity] or "", RARITY_COLOR[def.rarity] or IVORY,
         function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, evolves) end,
-        def.name, Upgrades.nextText(state.upgrades, id, state.creatureId))
+        def.name, Upgrades.nextText(state.upgrades, id, state.creatureId), def.tags)
 
     -- Level pips: taken stacks filled, the one this card adds pulsing.
     local pip, gap = 21, 6
@@ -3406,7 +3472,7 @@ end
 local function drawTrophyCard(state, i, id)
     local def = Items.DEFS[id]
     local x, y = drawCardShell(i, "trophy", "TROPHY", AMBER,
-        function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end, def.name, def.text)
+        function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end, def.name, def.text, def.tags)
     local partner = def.partner and Upgrades.DEFS[def.partner]
     if partner then
         local maxed = (state.upgrades[def.partner] or 0) >= Upgrades.MAX_STACKS
@@ -3456,6 +3522,7 @@ end
 
 local function drawDraft(state)
     syncDraftUI()
+    draftUI.held = Traits.tagCounts(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
     local trophy = d.kind == "trophy"

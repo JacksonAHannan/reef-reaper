@@ -10,7 +10,7 @@ end
 
 return {
     ["every upgrade has a name, a rarity and a card text per stack"] = function(t)
-        t.eq(#Upgrades.ORDER, 11)
+        t.eq(#Upgrades.ORDER, 19, "11 original and 8 from the pool expansion's batch 1")
         for _, id in ipairs(Upgrades.ORDER) do
             local def = Upgrades.DEFS[id]
             t.ok(def, "no definition for " .. id)

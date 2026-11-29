@@ -25,11 +25,19 @@ Upgrades.SPORE_RING_EVERY = 2.5   -- seconds between Spore Storm rings
 Upgrades.SPORE_RING_GLOBS = 12
 
 -- Display order (draft ties, summaries). Every id has art: an icon in
--- icons_upgrades and a mutation sprite mut_<id>.
+-- icons_upgrades and a mutation sprite mut_<id>; a new mutation borrows
+-- another's (art = its sprite, icon = its icon) until its own is drawn.
 Upgrades.ORDER = {
     "rapid_fire", "heavy_rounds", "velocity", "pierce", "spread", "twin_cannons",
     "hull_plating", "evasive", "thrusters", "magnet", "salvager",
+    -- Batch 1 of the pool expansion (research/build-design.md).
+    "venom_glands", "razor_fins", "feeding_frenzy", "adrenal_core", "rupture_cysts",
+    "plated_hide", "exposed_nerve", "lantern_bulb",
 }
+
+-- The tags (research/build-design.md). Every card has one or two; offers
+-- lean toward tags the run already holds, and cards show them.
+Upgrades.TAGS = { "ACID", "BITE", "CHITIN", "MEAT", "FRENZY", "SPORE", "VENOM", "INK", "LIGHT" }
 
 -- text[i] describes what taking stack i adds. An evolving mutation also has
 -- evolution = { id, name, item (the partner trophy), text }.
@@ -37,12 +45,14 @@ local function same(s) return { s, s, s, s, s } end
 
 Upgrades.DEFS = {
     rapid_fire = {
+        tags = { "ACID", "FRENZY" },
         name = "Frenzied Glands", rarity = "common",
         text = same("Spit 15% faster."),
         alt = { harpoon_eel = same("Dash regrows 12% sooner."), moray = same("The Jaw regrows 12% sooner."),
                 anglerfish = same("The lure circles 12% faster.") },
     },
     heavy_rounds = {
+        tags = { "ACID", "BITE" },
         name = "Bone Spit", rarity = "common",
         text = { "+0.4 damage per glob.", "+0.4 damage per glob.", "+0.4 damage per glob. Globs swell.",
                  "+0.4 damage per glob.", "+0.4 damage per glob." },
@@ -50,17 +60,20 @@ Upgrades.DEFS = {
                 anglerfish = same("The lure bites 0.5 harder.") },
     },
     velocity = {
+        tags = { "ACID", "INK" },
         name = "Jet Gills", rarity = "common",
         text = same("Globs fly 15% faster."),
         alt = { harpoon_eel = same("Dash bursts reach 15% wider."), anglerfish = same("The lure circles 10% wider.") },
     },
     pierce = {
+        tags = { "ACID", "BITE" },
         name = "Barbed Spines", rarity = "rare", needs = "glob",
         text = same("Globs pass through 1 more fish."),
         evolution = { id = "skewer", name = "Skewer", item = "barbed_tongue",
                       text = "Globs pass through every fish and splash acid on fish nearby." },
     },
     spread = {
+        tags = { "SPORE", "ACID" },
         name = "Spore Sacs", rarity = "rare", needs = "glob",
         text = { "Spit a 3-way fan.", "Spit 10% faster.", "Widen to a 5-way fan.", "Spit 10% faster.",
                  "Widen to a 7-way fan." },
@@ -68,33 +81,102 @@ Upgrades.DEFS = {
                       text = "A ring of 12 globs bursts out of you every 2.5 s." },
     },
     twin_cannons = {
+        tags = { "ACID", "BITE" },
         name = "Twin Maws", rarity = "epic", needs = "glob",
         text = { "Grow a second spitting maw. Each maw spits your whole fan.", "Spit 10% faster.",
                  "Grow a third maw.", "Spit 10% faster.", "Grow a fourth maw." },
     },
     hull_plating = {
+        tags = { "CHITIN" },
         name = "Chitinous Layer", rarity = "rare",
         text = same("+1 chitin layer."),
         evolution = { id = "living_carapace", name = "Living Carapace", item = "molt_husk",
                       text = "Every time your chitin cracks, it sets off a free Bomb." },
     },
     evasive = {
+        tags = { "INK", "CHITIN" },
         name = "Ink Sac", rarity = "common",
         text = same("+0.25 s of safety after your chitin cracks."),
     },
     thrusters = {
+        tags = { "BITE", "INK" },
         name = "Tail Muscle", rarity = "common",
         text = same("Swim 8% faster; Dash regrows 10% sooner."),
     },
     magnet = {
+        tags = { "MEAT" },
         name = "Blood Scent", rarity = "common",
         text = same("Eat meat from 16 px further away."),
     },
     salvager = {
+        tags = { "MEAT" },
         name = "Gluttony", rarity = "common",
         text = same("+20% growth from meat."),
     },
+
+    -- Batch 1 (traits.lua does the work beyond stats).
+    venom_glands = {
+        tags = { "VENOM", "ACID" }, art = "ricochet",
+        name = "Venom Glands", rarity = "rare",
+        text = { "Every hit poisons the fish for 3 s.", "Poison 50% stronger.", "Poison 50% stronger.",
+                 "Poison 50% stronger.", "Poison 50% stronger." },
+        evolution = { id = "plague_bloom", name = "Plague Bloom", item = "red_tide_vial",
+                      text = "Each second, poison leaps from every poisoned fish to its nearest clean neighbour." },
+    },
+    razor_fins = {
+        tags = { "BITE", "FRENZY" }, art = "thrusters",
+        name = "Razor Fins", rarity = "rare",
+        text = same("Dash bites reach 5 px further; each bite kill refunds 10% of a dash."),
+    },
+    feeding_frenzy = {
+        tags = { "MEAT", "FRENZY" }, art = "salvager",
+        name = "Feeding Frenzy", rarity = "rare",
+        text = same("Each meat eaten: +4% tempo for 2 s, up to +12% per stack."),
+        evolution = { id = "endless_hunger", name = "Endless Hunger", item = "tapeworm",
+                      text = "Tapeworm stops draining you, and the frenzy can climb twice as high." },
+    },
+    adrenal_core = {
+        tags = { "FRENZY", "MEAT" }, art = "overcharge", icon = "rapid_fire",
+        name = "Adrenal Core", rarity = "rare",
+        text = same("The Jaw regrows 12% sooner; every meat eaten feeds it."),
+        evolution = { id = "storm_heart", name = "Storm Heart", item = "eel_coil",
+                      text = "Every 10th kill in a chain sets off a pulse that tears the fish around you." },
+    },
+    rupture_cysts = {
+        tags = { "SPORE", "FRENZY" }, art = "chain_reaction", icon = "spread",
+        name = "Rupture Cysts", rarity = "rare",
+        text = same("Kills have a 7% chance to rupture, hurting fish nearby. Ruptures can chain."),
+    },
+    plated_hide = {
+        tags = { "CHITIN", "ACID" }, art = "deflector",
+        name = "Plated Hide", rarity = "rare",
+        text = same("+6% damage for every chitin layer you hold."),
+    },
+    exposed_nerve = {
+        tags = { "ACID", "FRENZY" }, art = "glass_cannon", icon = "heavy_rounds",
+        name = "Exposed Nerve", rarity = "epic",
+        text = same("+20% damage, but 0.15 s less safety after a crack."),
+    },
+    lantern_bulb = {
+        tags = { "LIGHT", "SPORE" }, art = "escort_drone",
+        name = "Lantern Bulb", rarity = "rare",
+        text = { "A glowing lure circles you, biting fish and swallowing shots.", "Lures bite 0.5 harder.",
+                 "A second lure.", "Lures bite 0.5 harder.", "A third lure." },
+        evolution = { id = "constellation", name = "Abyssal Constellation", item = "lure_light",
+                      text = "Lures bite twice as hard and eat the meat they touch." },
+    },
 }
+
+-- The art a mutation shows: its own, or the one it borrows until then.
+function Upgrades.art(id)
+    local def = Upgrades.DEFS[id]
+    return (def and def.art) or id
+end
+
+function Upgrades.icon(id)
+    local def = Upgrades.DEFS[id]
+    return (def and (def.icon or def.art)) or id
+end
 
 local function count(stacks, id)
     return (stacks and stacks[id]) or 0
@@ -176,6 +258,20 @@ function Upgrades.modifiers(stacks, creature)
     end
     n = count(stacks, "magnet");        if n > 0 then add("pickupRadius", 16 * n) end
     n = count(stacks, "salvager");      if n > 0 then add("meatMult", 0.2 * n) end
+    -- Batch 1's stat parts (the rest is in traits.lua).
+    n = count(stacks, "razor_fins");    if n > 0 then add("biteReach", 5 * n) end
+    n = count(stacks, "adrenal_core");  if n > 0 then mul("bombKills", 0.88 ^ n) end
+    n = count(stacks, "exposed_nerve")
+    if n > 0 then
+        mul("damage", 1.2 ^ n)
+        mul("lureDamage", 1.2 ^ n)
+        add("invulnTime", -0.15 * n)
+    end
+    n = count(stacks, "lantern_bulb")
+    if n > 0 then
+        add("lureCount", math.floor((n + 1) / 2))       -- stacks 1, 3, 5
+        add("lureDamage", 0.5 * math.floor(n / 2))      -- stacks 2, 4
+    end
     return mods
 end
 
@@ -222,7 +318,21 @@ end
 -- weight with the given RNG (an rng.lua stream). Ids in avoid are left out
 -- while enough other choices remain, so a reroll shows new cards. provides
 -- (a creature's tag set) leaves out cards that need a tag it lacks.
-function Upgrades.offer(rng, stacks, n, avoid, provides)
+-- How strongly an offer leans toward tags the run holds: weight x(1 + this
+-- per shared tag), at most 3 tags counted.
+Upgrades.TAG_BIAS = 0.5
+
+-- A card's weight boost from the tags it shares with held (a count by tag).
+function Upgrades.tagBoost(tags, held)
+    if not (tags and held) then return 1 end
+    local shared = 0
+    for _, t in ipairs(tags) do
+        if (held[t] or 0) > 0 then shared = shared + 1 end
+    end
+    return 1 + Upgrades.TAG_BIAS * math.min(3, shared)
+end
+
+function Upgrades.offer(rng, stacks, n, avoid, provides, held)
     local avoidSet = {}
     for _, id in ipairs(avoid or {}) do avoidSet[id] = true end
 
@@ -236,14 +346,18 @@ function Upgrades.offer(rng, stacks, n, avoid, provides)
     end
     local pool = (#fresh >= n) and fresh or open
 
+    local function weight(id)
+        local def = Upgrades.DEFS[id]
+        return Upgrades.RARITY_WEIGHT[def.rarity] * Upgrades.tagBoost(def.tags, held)
+    end
     local picks = {}
     while #picks < n and #pool > 0 do
         local total = 0
-        for _, id in ipairs(pool) do total = total + Upgrades.RARITY_WEIGHT[Upgrades.DEFS[id].rarity] end
+        for _, id in ipairs(pool) do total = total + weight(id) end
         local roll = rng:random() * total
         local chosen = #pool
         for i, id in ipairs(pool) do
-            roll = roll - Upgrades.RARITY_WEIGHT[Upgrades.DEFS[id].rarity]
+            roll = roll - weight(id)
             if roll < 0 then chosen = i; break end
         end
         picks[#picks + 1] = table.remove(pool, chosen)

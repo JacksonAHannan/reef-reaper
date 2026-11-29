@@ -500,6 +500,16 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Profile:** now counts fish eaten in total and bosses beaten by kind. Older profiles are credited with the Bloom if they beat any boss, and with their best run's fish.
   - **Testing:** F10 (dev cheats) opens every creature for the session. Records came with `save.lua`. Tests: `tests/test_unlocks.lua`.
 
+### Pool expansion (2026-11-28, user priority: "a lot of different builds that are viable for each character")
+- [x] Batch 1 (`research/build-design.md`): the pool grows from 11 mutations and 8 trophies to 19 mutations and 25 trophies, with 7 evolutions (4 new).
+  - **Shared mechanics:** each creature's signature mechanic is now an item any creature can take: Venom Glands (venom on every hit), Lantern Bulb (lures), Pearl Gullet (shells), Burst Bladder (dash bursts), Numbing Barbs (paralysis) and Maddening Toxin (frenzy).
+  - **`traits.lua`:** a pure trigger module, called on kill, bite, dash, eat, wave start and each tick. It also answers the damage, tempo and pierce multipliers at the moment of a hit. Game.lua binds a small API for it.
+  - **Tags:** nine (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK, LIGHT). Offers lean toward held tags, and cards show their tags, bright when held.
+  - **Gating:** `provides` is now derived from the run (Venom Glands provides venom), and bite reach is a stat. Tests: `tests/test_traits.lua`.
+  - **Art:** the new mutations borrow existing sprites and icons (`art`, `icon` fields), and the new trophies have no icons yet; both are queued for the art agent.
+- [ ] Batch 2: duos (two tags held twice each), summons (Remora, Roe Clutch), homing (Ricochet Spit), wake (Razor Wake), keystones and curses, banish.
+- [ ] Creature restyle to the glowing psychedelic style (art agent, in progress). Creatures get `<anim>_glow`, bent on the swim rig with the baked halo.
+
 ### Phase 6: Depth and balance
 - [ ] Keystones; the remaining evolutions
 - [ ] Threat 1-10

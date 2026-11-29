@@ -14,6 +14,12 @@ local Items = {}
 Items.ORDER = {
     "barbed_tongue", "spore_pod", "molt_husk",
     "second_stomach", "lure_light", "blood_frenzy", "gorge", "ink_gland",
+    -- Batch 1 of the pool expansion (research/build-design.md); traits.lua
+    -- does their work.
+    "heart_of_the_eaten", "leech_barb", "dying_breath", "eel_coil", "puffer_gland",
+    "hollow_bones", "tapeworm", "barracuda_fang", "bitter_bile", "still_water",
+    "lamprey_mouth", "red_tide_vial", "serrated_tooth", "numbing_barbs", "maddening_toxin",
+    "pearl_gullet", "burst_bladder",
 }
 
 -- Tuning for the flag trophies.
@@ -28,37 +34,81 @@ Items.INK_RADIUS = 120        -- Ink Gland: px of enemy shots wiped where a dash
 -- partner = the mutation this trophy lets evolve.
 Items.DEFS = {
     barbed_tongue = {
+        tags = { "BITE", "ACID" },
         name = "Barbed Tongue", partner = "pierce",
         text = "Dash kills spray barbs: fish near the kill take 1 damage.",
     },
     spore_pod = {
+        tags = { "SPORE" },
         name = "Spore Pod", partner = "spread", needs = "glob",
         text = "Every 12th kill bursts 8 globs out of you.",
     },
     molt_husk = {
+        tags = { "CHITIN" },
         name = "Molt Husk", partner = "hull_plating",
         text = "+1 chitin layer.",
     },
     second_stomach = {
+        tags = { "BITE", "INK" },
         name = "Second Stomach",
         text = "+1 dash charge: dash twice in a row.",
     },
     lure_light = {
-        name = "Lure Light",
+        tags = { "MEAT", "LIGHT" },
+        name = "Lure Light", partner = "lantern_bulb",
         text = "Meat drifts to you from twice as far.",
     },
     blood_frenzy = {
+        tags = { "FRENZY" },
         name = "Blood Frenzy",
         text = "Kill chains last 0.8 s longer.",
     },
     gorge = {
+        tags = { "MEAT" },
         name = "Gorge",
         text = "+40% growth from meat, but swim 8% slower.",
     },
     ink_gland = {
+        tags = { "INK" },
         name = "Ink Gland",
         text = "Each dash leaves an ink cloud that wipes enemy shots around where you started.",
     },
+
+    -- Batch 1.
+    heart_of_the_eaten = { tags = { "BITE", "ACID" }, name = "Heart of the Eaten",
+        text = "After a dash-bite kill, your next 5 attacks deal double damage." },
+    leech_barb = { tags = { "MEAT", "CHITIN" }, name = "Leech Barb",
+        text = "Eating 40 meat regrows a chitin layer, once a wave." },
+    dying_breath = { tags = { "INK", "CHITIN" }, name = "Dying Breath",
+        text = "The rescue window lasts twice as long, and a rescue keeps you safe 0.5 s longer." },
+    eel_coil = { tags = { "FRENZY", "ACID" }, name = "Eel Coil", partner = "adrenal_core",
+        text = "Chain 5: globs pierce 1 more fish. Chain 10: 30% faster tempo." },
+    puffer_gland = { tags = { "SPORE", "BITE" }, name = "Puffer Gland", needs = "glob",
+        text = "Each dash starts with a ring of 8 globs." },
+    hollow_bones = { tags = { "INK", "BITE" }, name = "Hollow Bones",
+        text = "-1 chitin layer, but swim 25% faster and dashes regrow 25% sooner." },
+    tapeworm = { tags = { "MEAT" }, name = "Tapeworm", partner = "feeding_frenzy",
+        text = "+60% growth, but after 3 s without a kill you lose 1 meat a second." },
+    barracuda_fang = { tags = { "BITE", "FRENZY" }, name = "Barracuda Fang",
+        text = "A dash that bites 3 fish gives the dash back." },
+    bitter_bile = { tags = { "ACID" }, name = "Bitter Bile",
+        text = "+50% damage, but spit 20% slower." },
+    still_water = { tags = { "INK", "ACID" }, name = "Still Water",
+        text = "Hold still for 1 s: +50% damage and 20% faster tempo until you move." },
+    lamprey_mouth = { tags = { "MEAT", "VENOM" }, name = "Lamprey Mouth", needs = "venom",
+        text = "Poisoned fish drop 1 more meat." },
+    red_tide_vial = { tags = { "VENOM", "FRENZY" }, name = "Red Tide Vial", needs = "venom", partner = "venom_glands",
+        text = "A poisoned fish that dies poisons the fish around it." },
+    serrated_tooth = { tags = { "BITE", "VENOM" }, name = "Serrated Tooth", needs = "burst",
+        text = "Your dash bursts poison every fish they hit." },
+    numbing_barbs = { tags = { "VENOM", "INK" }, name = "Numbing Barbs",
+        text = "Every hit has a 12% chance to paralyse the fish." },
+    maddening_toxin = { tags = { "VENOM", "FRENZY" }, name = "Maddening Toxin", needs = "venom",
+        text = "A fish stung 3 times turns on its own school." },
+    pearl_gullet = { tags = { "CHITIN", "ACID" }, name = "Pearl Gullet", needs = "glob",
+        text = "Dash through enemy shots to swallow them: each stores a huge piercing shell." },
+    burst_bladder = { tags = { "BITE", "SPORE" }, name = "Burst Bladder",
+        text = "Every dash ends in a burst that hurts the fish around you." },
 }
 
 -- Stat modifiers for Stats.derive.
@@ -72,6 +122,17 @@ function Items.modifiers(items)
         mods[#mods + 1] = { stat = "meatMult", add = 0.4 }
         mods[#mods + 1] = { stat = "moveSpeed", mul = 0.92 }
     end
+    if items.hollow_bones then
+        mods[#mods + 1] = { stat = "shieldMax", add = -1 }
+        mods[#mods + 1] = { stat = "moveSpeed", mul = 1.25 }
+        mods[#mods + 1] = { stat = "dashCooldown", mul = 0.75 }
+    end
+    if items.tapeworm then mods[#mods + 1] = { stat = "meatMult", add = 0.6 } end
+    if items.bitter_bile then
+        mods[#mods + 1] = { stat = "damage", mul = 1.5 }
+        mods[#mods + 1] = { stat = "lureDamage", mul = 1.5 }
+        mods[#mods + 1] = { stat = "fireCooldown", mul = 1.25 }
+    end
     return mods
 end
 
@@ -79,7 +140,7 @@ end
 -- RNG. A partner trophy whose mutation the run already has is twice as
 -- likely, so evolutions come within reach. Ids in avoid are left out while
 -- enough others remain (rerolls).
-function Items.offer(rng, items, stacks, n, avoid, provides)
+function Items.offer(rng, items, stacks, n, avoid, provides, held, tagBoost)
     local avoidSet = {}
     for _, id in ipairs(avoid or {}) do avoidSet[id] = true end
     local open, fresh = {}, {}
@@ -93,8 +154,10 @@ function Items.offer(rng, items, stacks, n, avoid, provides)
     local pool = (#fresh >= n) and fresh or open
 
     local function weight(id)
-        local partner = Items.DEFS[id].partner
-        return (partner and stacks and (stacks[partner] or 0) > 0) and 2 or 1
+        local def = Items.DEFS[id]
+        local partner = def.partner
+        local w = (partner and stacks and (stacks[partner] or 0) > 0) and 2 or 1
+        return w * (tagBoost and tagBoost(def.tags, held) or 1)
     end
     local picks = {}
     while #picks < n and #pool > 0 do

@@ -1,0 +1,333 @@
+-- The pool expansion's batch 1 (research/build-design.md): what each new
+-- mutation and trophy does, its evolutions, the shared creature mechanics
+-- and the tag-weighted offers.
+local Game = require("game")
+local Traits = require("traits")
+local Upgrades = require("upgrades")
+local Items = require("items")
+local Stats = require("stats")
+local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+-- A started run on a creature, with cards given, then a quiet scene.
+local function run(creature, mutations, items)
+    local g = Game.new({ seed = 7, creature = creature })
+    g:keypressed("return")
+    for id, n in pairs(mutations or {}) do H.give(g, id, n) end
+    for _, id in ipairs(items or {}) do H.giveItem(g, id) end
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 99
+    g.fireCooldown = math.huge
+    return g
+end
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 10, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+        cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+-- A glob sitting on a fish (with the run's damage at this moment).
+local function hit(g, a)
+    g.bullets[#g.bullets + 1] = { x = a.cx - 2, y = a.cy - 2, w = 4, h = 4, owner = "player", vx = 0, vy = 0,
+        damage = g.stats.damage * Traits.damageMul(g) }
+    g:update(DT, {})
+end
+
+local function dash(g, dx)
+    g:update(DT, { moveX = dx or 0, moveY = (dx and 0) or -1, dash = true })
+    H.run(g, Game.DASH_TIME + DT, {})
+end
+
+return {
+    ["every new card is defined, tagged and listed"] = function(t)
+        local tags = {}
+        for _, tag in ipairs(Upgrades.TAGS) do tags[tag] = true end
+        for _, id in ipairs(Upgrades.ORDER) do
+            local d = Upgrades.DEFS[id]
+            t.ok(d.tags and #d.tags >= 1, id .. " has tags")
+            for _, tag in ipairs(d.tags) do t.ok(tags[tag], id .. ": unknown tag " .. tag) end
+        end
+        for _, id in ipairs(Items.ORDER) do
+            local d = Items.DEFS[id]
+            t.ok(d and d.name and d.text, id .. " defined")
+            t.ok(d.tags and #d.tags >= 1, id .. " has tags")
+            for _, tag in ipairs(d.tags) do t.ok(tags[tag], id .. ": unknown tag " .. tag) end
+        end
+        t.eq(#Items.ORDER, 25)
+    end,
+
+    -- Shared creature mechanics ------------------------------------------------
+    ["Venom Glands: any creature's hits poison"] = function(t)
+        local g = run("spitfin", { venom_glands = 1 })
+        local a = fish(g, 300, 200)
+        hit(g, a)
+        t.ok(a.venom, "a glob poisons")
+        local e = run("harpoon_eel", { venom_glands = 1 })
+        local x, y = center(e)
+        local b = fish(e, x, y - 215, 50)     -- past the dash (155 px), inside the burst
+        e.player.dashSafe = 0
+        dash(e)                                      -- the Eel's burst at the dash's end
+        t.ok(b.venom, "the Eel's dash burst poisons")
+        local g3 = run("spitfin", { venom_glands = 3 })
+        t.near(g3.sting.dpsMul, 2, 1e-9, "stacks strengthen it")
+    end,
+
+    ["Lantern Bulb: lures for any creature"] = function(t)
+        t.eq(run("spitfin", { lantern_bulb = 1 }).stats.lureCount, 1)
+        t.eq(run("spitfin", { lantern_bulb = 3 }).stats.lureCount, 2)
+        t.eq(run("anglerfish", { lantern_bulb = 5 }).stats.lureCount, 4, "the Anglerfish's own plus three")
+        local g = run("harpoon_eel", { lantern_bulb = 2 })
+        t.near(g.stats.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-9)
+    end,
+
+    ["Pearl Gullet and Burst Bladder grant the Deepshell's and the Eel's mechanics"] = function(t)
+        t.ok(run("spitfin", {}, { "pearl_gullet" }).absorbs, "shells for the Spitfin")
+        t.ok(run("spitfin", {}, { "burst_bladder" }).dashBurst, "bursts for the Spitfin")
+        t.ok(not run("spitfin").dashBurst)
+    end,
+
+    ["Numbing Barbs and Maddening Toxin add to the sting"] = function(t)
+        local g = run("spitfin", {}, { "numbing_barbs" })
+        t.near(g.sting.para, Traits.NUMB_CHANCE, 1e-9)
+        local m = run("spitfin", { venom_glands = 1 }, { "maddening_toxin" })
+        t.eq(m.sting.frenzyAt, Traits.MADDEN_AT)
+    end,
+
+    -- Mutations ----------------------------------------------------------------
+    ["Razor Fins: a longer bite that refunds the dash"] = function(t)
+        local g = run("spitfin", { razor_fins = 2 })
+        t.eq(g.stats.biteReach, Stats.BASE.biteReach + 10)
+        g.dashCooldown = 0.5
+        Traits.onBite(g, { cx = 0, cy = 0 })
+        t.near(g.dashCooldown, 0.5 - g.stats.dashCooldown * 0.2, 1e-9)
+    end,
+
+    ["Feeding Frenzy: eating quickens the tempo, then it fades"] = function(t)
+        local g = run("spitfin", { feeding_frenzy = 1 })
+        Traits.onEat(g, 2)
+        t.near(Traits.tempo(g), 1.08, 1e-9)
+        Traits.onEat(g, 10)
+        t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP, 1e-9, "capped")
+        H.run(g, Traits.HUNGER_TIME + 0.05)
+        t.near(Traits.tempo(g), 1, 1e-9)
+    end,
+
+    ["Adrenal Core: the Jaw grows faster, and from meat"] = function(t)
+        local g = run("spitfin", { adrenal_core = 1 })
+        t.near(g.stats.bombKills, Stats.BASE.bombKills * 0.88, 1e-9)
+        g.bombCharge = 0
+        Traits.onEat(g, 10)
+        t.near(g.bombCharge, 0.1, 1e-9)
+    end,
+
+    ["Rupture Cysts: a kill ruptures next tick and hurts fish nearby"] = function(t)
+        local keep = Traits.RUPTURE_CHANCE
+        Traits.RUPTURE_CHANCE = 1
+        local g = run("spitfin", { rupture_cysts = 1 })
+        local a = fish(g, 300, 200, 1)
+        local b = fish(g, 340, 200, 10)
+        hit(g, a)
+        t.ok(a.dead)
+        g:update(DT, {})
+        t.ok(b.hp < 10, "the rupture hurt its neighbour")
+        Traits.RUPTURE_CHANCE = keep
+    end,
+
+    ["Plated Hide: damage grows with chitin held"] = function(t)
+        local g = run("spitfin", { plated_hide = 2 })
+        g.shields = 3
+        t.near(Traits.damageMul(g), 1 + 0.06 * 2 * 3, 1e-9)
+        g.shields = 0
+        t.near(Traits.damageMul(g), 1, 1e-9)
+    end,
+
+    ["Exposed Nerve: harder hits, shorter safety"] = function(t)
+        local g = run("spitfin", { exposed_nerve = 1 })
+        t.near(g.stats.damage, Stats.BASE.damage * 1.2, 1e-9)
+        t.near(g.stats.invulnTime, Stats.BASE.invulnTime - 0.15, 1e-9)
+    end,
+
+    -- Trophies -------------------------------------------------------------------
+    ["Heart of the Eaten: a bite kill doubles the next 5 attacks"] = function(t)
+        local g = run("spitfin", {}, { "heart_of_the_eaten" })
+        Traits.onBite(g, { cx = 0, cy = 0 })
+        t.eq(Traits.damageMul(g), 2)
+        for _ = 1, 5 do Traits.spent(g) end
+        t.eq(Traits.damageMul(g), 1)
+    end,
+
+    ["Leech Barb: 40 meat regrows a layer, once a wave"] = function(t)
+        local g = run("spitfin", {}, { "leech_barb" })
+        g.shields = 0
+        Traits.onEat(g, 39)
+        t.eq(g.shields, 0)
+        Traits.onEat(g, 1)
+        t.eq(g.shields, 1)
+        g.shields = 0
+        Traits.onEat(g, 80)
+        t.eq(g.shields, 0, "once a wave")
+        Traits.onWaveStart(g)
+        Traits.onEat(g, 40)
+        t.eq(g.shields, 1)
+    end,
+
+    ["Dying Breath: a longer rescue window"] = function(t)
+        local g = run("spitfin", {}, { "dying_breath" })
+        g.shields, g.bombCharges = 0, 1
+        g.player.invulnerable, g.player.dashSafe = 0, 0
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.mode, "rescue")
+        t.near(g.rescueTimer, Game.RESCUE_WINDOW * 2, 1e-6)
+    end,
+
+    ["Eel Coil: chains pierce and quicken"] = function(t)
+        local g = run("spitfin", {}, { "eel_coil" })
+        g.chain = 5
+        t.eq(Traits.extraPierce(g), 1)
+        t.near(Traits.tempo(g), 1, 1e-9)
+        g.chain = 10
+        t.near(Traits.tempo(g), Traits.COIL_RATE, 1e-9)
+    end,
+
+    ["Puffer Gland: each dash starts with a ring of globs"] = function(t)
+        local g = run("spitfin", {}, { "puffer_gland" })
+        g:update(DT, { moveY = -1, dash = true })
+        t.ok(H.count(g, "player") >= Traits.PUFFER_GLOBS)
+    end,
+
+    ["Hollow Bones and Bitter Bile trade"] = function(t)
+        local g = run("spitfin", {}, { "hollow_bones" })
+        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax - 1)
+        t.near(g.stats.moveSpeed, Stats.BASE.moveSpeed * 1.25, 1e-9)
+        local b = run("spitfin", {}, { "bitter_bile" })
+        t.near(b.stats.damage, Stats.BASE.damage * 1.5, 1e-9)
+        t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown * 1.25, 1e-9)
+    end,
+
+    ["Tapeworm: growth, but a drain without kills"] = function(t)
+        local g = run("spitfin", {}, { "tapeworm" })
+        t.near(g.stats.meatMult, Stats.BASE.meatMult + 0.6, 1e-9)
+        g.xp = 5
+        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
+        t.eq(g.xp, 3, "two seconds of drain")
+    end,
+
+    ["Barracuda Fang: three bites in one dash give it back"] = function(t)
+        local g = run("spitfin", {}, { "barracuda_fang" })
+        g.dashCharges = 0
+        Traits.onDash(g)
+        for _ = 1, 3 do Traits.onBite(g, { cx = 0, cy = 0 }) end
+        t.eq(g.dashCharges, 1)
+    end,
+
+    ["Still Water: holding still hits harder"] = function(t)
+        local g = run("spitfin", {}, { "still_water" })
+        H.run(g, Traits.STILL_AFTER + 0.05)
+        t.near(Traits.damageMul(g), Traits.STILL_DAMAGE, 1e-9)
+        H.run(g, 0.1, { moveX = 1 })
+        t.near(Traits.damageMul(g), 1, 1e-9, "moving ends it")
+    end,
+
+    ["Lamprey Mouth and Red Tide: poisoned fish pay and spread it"] = function(t)
+        local g = run("spitfin", { venom_glands = 1 }, { "lamprey_mouth", "red_tide_vial" })
+        local a = fish(g, 300, 200, 1)
+        local near = fish(g, 340, 200, 50)
+        a.venom = 2
+        hit(g, a)
+        t.ok(a.dead)
+        local meat = 0
+        for _, k in ipairs(g.pickups) do if k.kind == "meat" then meat = meat + 1 end end
+        t.eq(meat, 2, "its own meat and Lamprey's")
+        t.ok(near.venom, "the Red Tide reached its neighbour")
+    end,
+
+    ["Serrated Tooth: dash bursts poison"] = function(t)
+        local g = run("harpoon_eel", {}, { "serrated_tooth" })
+        local x, y = center(g)
+        local b = fish(g, x, y - 215, 50)     -- past the dash (155 px), inside the burst
+        dash(g)
+        t.ok(b.venom)
+    end,
+
+    -- Evolutions -----------------------------------------------------------------
+    ["Plague Bloom: poison leaps to clean neighbours"] = function(t)
+        local g = run("spitfin", { venom_glands = 5 }, { "red_tide_vial" })
+        t.ok(Upgrades.evolved(g.upgrades, g.items, "venom_glands"))
+        local a = fish(g, 300, 200, 50)
+        local b = fish(g, 360, 200, 50)
+        a.venom, a.venomDps = 3, 0.01
+        H.run(g, Traits.PLAGUE_EVERY + 0.05)
+        t.ok(b.venom, "spread")
+    end,
+
+    ["Storm Heart: every 10th kill pulses"] = function(t)
+        local g = run("spitfin", { adrenal_core = 5 }, { "eel_coil" })
+        t.ok(Upgrades.evolved(g.upgrades, g.items, "adrenal_core"))
+        local x, y = center(g)
+        local near = fish(g, x + 60, y, 50)
+        for _ = 1, Traits.STORM_EVERY do Traits.onKill(g, { cx = 0, cy = 0 }) end
+        t.ok(near.hp < 50, "the pulse hurt it")
+        t.ok(H.hasEvent(g, "pulse"))
+    end,
+
+    ["Abyssal Constellation: lures bite twice as hard and eat meat"] = function(t)
+        local g = run("spitfin", { lantern_bulb = 5 }, { "lure_light" })
+        t.ok(Upgrades.evolved(g.upgrades, g.items, "lantern_bulb"))
+        t.near(g.stats.lureDamage, (Stats.BASE.lureDamage + 1.0) * 2, 1e-9)
+        g.stats.lureSpin = 0
+        g:update(DT, {})
+        local L = g.lures[1]
+        g.pickups = { { kind = "meat", cx = L.x, cy = L.y, vx = 0, vy = 0, t = 0, phase = 0 } }
+        local meat = g.meat
+        g:update(DT, {})
+        t.ok(g.meat > meat, "the lure ate it")
+    end,
+
+    ["Endless Hunger: Tapeworm stops draining"] = function(t)
+        local g = run("spitfin", { feeding_frenzy = 5 }, { "tapeworm" })
+        t.ok(Upgrades.evolved(g.upgrades, g.items, "feeding_frenzy"))
+        g.xp = 5
+        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
+        t.eq(g.xp, 5)
+    end,
+
+    -- Offers ---------------------------------------------------------------------
+    ["offers lean toward the tags a run holds"] = function(t)
+        local held = { VENOM = 2 }
+        local function share(h)
+            local r, venom, total = RNG.new(5), 0, 0
+            for _ = 1, 400 do
+                for _, id in ipairs(Upgrades.offer(r, {}, 3, nil, { glob = true }, h)) do
+                    total = total + 1
+                    for _, tag in ipairs(Upgrades.DEFS[id].tags) do
+                        if tag == "VENOM" then venom = venom + 1 end
+                    end
+                end
+            end
+            return venom / total
+        end
+        t.ok(share(held) > share(nil) * 1.2, "VENOM cards come up more once VENOM is held")
+    end,
+
+    ["cards that need a mechanic wait until the run has it"] = function(t)
+        local g = run("spitfin")
+        local p = Traits.provides(g, { glob = true }, false)
+        t.ok(not p.venom and not p.burst)
+        local v = run("spitfin", { venom_glands = 1 }, { "burst_bladder" })
+        local p2 = Traits.provides(v, { glob = true }, false)
+        t.ok(p2.venom, "Venom Glands provides venom")
+        t.ok(p2.burst, "Burst Bladder provides bursts")
+        t.ok(Traits.provides(run("harpoon_eel"), {}, true).burst, "the Eel provides bursts")
+    end,
+}

@@ -105,12 +105,14 @@ return {
         local m = loadManifest()
         local icons = {}
         for _, n in ipairs(m.icons_upgrades.anims.icons.names) do icons[n] = true end
+        -- The art each card draws: its own, or the one it borrows until then.
         for _, id in ipairs(Upgrades.ORDER) do
-            t.ok(icons[id], "icons_upgrades has no '" .. id .. "'")
-            local mut = m["mut_" .. id]
-            t.ok(mut, "missing mutation sprite mut_" .. id)
-            t.ok(mut.anims.stage1, "mut_" .. id .. " has no stage1")
-            t.ok(mut.pivot and mut.sockets and #mut.sockets > 0, "mut_" .. id .. " needs a pivot and sockets")
+            local icon, art = Upgrades.icon(id), Upgrades.art(id)
+            t.ok(icons[icon], "icons_upgrades has no '" .. icon .. "' (for " .. id .. ")")
+            local mut = m["mut_" .. art]
+            t.ok(mut, "missing mutation sprite mut_" .. art .. " (for " .. id .. ")")
+            t.ok(mut and mut.anims.stage1, "mut_" .. art .. " has no stage1")
+            t.ok(mut and mut.pivot and mut.sockets and #mut.sockets > 0, "mut_" .. art .. " needs a pivot and sockets")
         end
         t.ok(m.card_frames.nineSlice, "card_frames needs nine-slice margins")
         t.ok(m.interceptor.sockets and m.interceptor.sockets.idle, "the Spitfin needs sockets")

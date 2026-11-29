@@ -1,0 +1,293 @@
+-- Reef Reaper -- traits: what mutations and trophies do beyond stat
+-- modifiers (research/build-design.md). Pure Lua 5.1 / LuaJIT.
+--
+-- game.lua calls the hooks (on kill, bite, dash, eat, wave start, each tick)
+-- and asks for the multipliers at the moment a hit is made. It hands this
+-- module a small API once (Traits.bind) for the few things a trait does to
+-- the world: rings of globs, area damage, meat, the Jaw pulse. Per-run
+-- scratch lives in state.trait (Traits.reset at each run's start).
+
+local Upgrades = require("upgrades")
+local Items = require("items")
+
+local Traits = {}
+
+-- Tuning (estimates; research/build-design.md).
+Traits.VENOM_PER_STACK = 0.5        -- Venom Glands: +50% poison per stack after the first
+Traits.RAZOR_REFUND = 0.10          -- Razor Fins: share of a dash's regrowth refunded per bite kill, per stack
+Traits.HUNGER_STEP, Traits.HUNGER_TIME, Traits.HUNGER_CAP = 0.04, 2.0, 0.12   -- Feeding Frenzy (cap per stack)
+Traits.ADRENAL_EAT = 0.01           -- Adrenal Core: Jaw charge per meat eaten, per stack
+Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.07, 60, 2
+Traits.PLATED_PER_LAYER = 0.06      -- Plated Hide: damage per chitin layer held, per stack
+Traits.HEART_CHARGES = 5            -- Heart of the Eaten: doubled attacks after a dash-bite kill
+Traits.LEECH_MEAT = 40              -- Leech Barb: meat per regrown layer (once per wave)
+Traits.RESCUE_MUL, Traits.RESCUE_SAFETY = 2, 0.5   -- Dying Breath
+Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = 5, 10, 1.3      -- Eel Coil
+Traits.PUFFER_GLOBS = 8             -- Puffer Gland
+Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- s without a kill, meat a second
+Traits.BARRACUDA_BITES = 3          -- Barracuda Fang: bites in one dash that refund it
+Traits.STILL_AFTER, Traits.STILL_DAMAGE, Traits.STILL_RATE = 1.0, 1.5, 1.2     -- Still Water
+Traits.RED_TIDE_RADIUS = 70         -- Red Tide Vial
+Traits.NUMB_CHANCE = 0.12           -- Numbing Barbs
+Traits.MADDEN_AT = 3                -- Maddening Toxin: stings to frenzy
+Traits.PLAGUE_EVERY, Traits.PLAGUE_RANGE = 1.0, 90  -- Plague Bloom
+Traits.STORM_EVERY, Traits.STORM_RADIUS, Traits.STORM_DAMAGE = 10, 150, 4      -- Storm Heart
+
+local api = nil
+
+-- game.lua's helpers, bound once: emit, playerCenter, spawnMeat(state, x, y),
+-- addBombCharge(state, amount), fireRing(state, n), hurtAround(state, x, y,
+-- r, damage), poison(state, e), pulse(state, r, damage).
+function Traits.bind(t)
+    api = t
+end
+
+local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
+local function has(state, id) return state.items and state.items[id] end
+local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.items, id) end
+
+function Traits.reset(state)
+    state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
+        sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
+        ruptures = {}, plagueT = 0, stormKills = 0 }
+end
+
+local function tr(state)
+    if not state.trait then Traits.reset(state) end
+    return state.trait
+end
+
+-- How many held cards carry each tag (mutations and trophies), for offer
+-- weighting and for lighting held tags on cards.
+function Traits.tagCounts(state)
+    local held = {}
+    for id, n in pairs(state.upgrades or {}) do
+        local def = Upgrades.DEFS[id]
+        if n > 0 and def and def.tags then
+            for _, t in ipairs(def.tags) do held[t] = (held[t] or 0) + 1 end
+        end
+    end
+    for id in pairs(state.items or {}) do
+        local def = Items.DEFS[id]
+        if def and def.tags then
+            for _, t in ipairs(def.tags) do held[t] = (held[t] or 0) + 1 end
+        end
+    end
+    return held
+end
+
+-- What the run provides (the creature's provides, plus what its cards grant),
+-- for gating cards that need a mechanic ("needs").
+function Traits.provides(state, creatureProvides, creatureBurst)
+    local p = {}
+    for k, v in pairs(creatureProvides or {}) do p[k] = v end
+    if creatureBurst or has(state, "burst_bladder") then p.burst = true end
+    if stacks(state, "venom_glands") > 0 then p.venom = true end
+    if stacks(state, "lantern_bulb") > 0 then p.orbit = true end
+    if has(state, "pearl_gullet") then p.shell = true end
+    return p
+end
+
+-- The sting every hit carries: the creature's own (Glass Medusa) merged with
+-- what the cards add. nil when nothing stings.
+function Traits.sting(state, creatureSting)
+    local v = stacks(state, "venom_glands")
+    local numb, madden = has(state, "numbing_barbs"), has(state, "maddening_toxin")
+    if not (creatureSting or v > 0 or numb or madden) then return nil end
+    local s = {}
+    for k, val in pairs(creatureSting or {}) do s[k] = val end
+    if v > 0 then
+        s.venom = s.venom or 3
+        s.dpsMul = (s.dpsMul or 1) * (1 + Traits.VENOM_PER_STACK * (v - 1)) * ((creatureSting and creatureSting.venom) and 1.5 or 1)
+    end
+    if numb then s.para = (s.para or 0) + Traits.NUMB_CHANCE end
+    if madden then s.frenzyAt = math.min(s.frenzyAt or math.huge, Traits.MADDEN_AT) end
+    return s
+end
+
+-- Whether dashing swallows shots for shells (the Deepshell, or Pearl Gullet).
+function Traits.absorbs(state, creatureAbsorbs)
+    return creatureAbsorbs or has(state, "pearl_gullet") or false
+end
+
+-- Whether every dash ends in a burst (the Harpoon Eel, or Burst Bladder).
+function Traits.dashBurst(state, creatureBurst)
+    return creatureBurst or has(state, "burst_bladder") or false
+end
+
+-- Stat modifiers that depend on evolutions (stats.lua format).
+function Traits.mods(state)
+    local out = {}
+    if evolved(state, "lantern_bulb") then
+        out[#out + 1] = { stat = "lureDamage", mul = 2 }
+    end
+    return out
+end
+
+-- Multipliers asked for at the moment of a hit or a shot --------------------
+
+-- Damage of an attack made now (globs, bursts, lure bites, shells).
+function Traits.damageMul(state)
+    local t = tr(state)
+    local m = 1
+    local plated = stacks(state, "plated_hide")
+    if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
+    if t.heart > 0 then m = m * 2 end
+    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_DAMAGE end
+    return m
+end
+
+-- Tempo: how much faster spit and dash regrowth run (cooldowns divide by it).
+function Traits.tempo(state)
+    local t = tr(state)
+    local m = 1 + t.hunger
+    if has(state, "eel_coil") and (state.chain or 0) >= Traits.COIL_RATE_AT then m = m * Traits.COIL_RATE end
+    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE end
+    return m
+end
+
+function Traits.extraPierce(state)
+    if has(state, "eel_coil") and (state.chain or 0) >= Traits.COIL_PIERCE_AT then return 1 end
+    return 0
+end
+
+-- An attack used one of Heart of the Eaten's doubled charges.
+function Traits.spent(state)
+    local t = tr(state)
+    if t.heart > 0 then t.heart = t.heart - 1 end
+end
+
+function Traits.rescueWindow(state, base)
+    return has(state, "dying_breath") and base * Traits.RESCUE_MUL or base
+end
+
+function Traits.rescueSafety(state)
+    return has(state, "dying_breath") and Traits.RESCUE_SAFETY or 0
+end
+
+-- Hooks -----------------------------------------------------------------------
+
+-- A fish died (a = the fish, bite = true for the Jaw, "dash" for a dash bite).
+function Traits.onKill(state, a, bite)
+    local t = tr(state)
+    t.sinceKill, t.drainT = 0, 0
+    local cysts = stacks(state, "rupture_cysts")
+    if cysts > 0 and state.rng:random() < Traits.RUPTURE_CHANCE * cysts then
+        t.ruptures[#t.ruptures + 1] = { x = a.cx, y = a.cy }        -- burst next tick (it can chain)
+    end
+    if a.venom then
+        if has(state, "lamprey_mouth") then api.spawnMeat(state, a.cx, a.cy, a.type) end
+        if has(state, "red_tide_vial") then api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS) end
+    end
+    if evolved(state, "adrenal_core") then
+        t.stormKills = t.stormKills + 1
+        if t.stormKills >= Traits.STORM_EVERY then
+            t.stormKills = 0
+            api.pulse(state, Traits.STORM_RADIUS, state.stats.damage * Traits.STORM_DAMAGE)
+        end
+    end
+end
+
+-- A dash bite killed a fish.
+function Traits.onBite(state, a)
+    local t = tr(state)
+    local razor = stacks(state, "razor_fins")
+    if razor > 0 and state.dashCooldown > 0 then
+        state.dashCooldown = math.max(0, state.dashCooldown - state.stats.dashCooldown * Traits.RAZOR_REFUND * razor)
+    end
+    if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES end
+    t.dashBites = t.dashBites + 1
+    if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES then
+        state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
+        api.emit(state, "refund", a.cx, a.cy)
+    end
+end
+
+-- A dash began.
+function Traits.onDash(state)
+    local t = tr(state)
+    t.dashBites = 0
+    t.still = 0
+    if has(state, "puffer_gland") and state.weapon then api.fireRing(state, Traits.PUFFER_GLOBS) end
+end
+
+-- Meat was eaten (n whole pieces of growth).
+function Traits.onEat(state, n)
+    if n <= 0 then return end
+    local t = tr(state)
+    local hunger = stacks(state, "feeding_frenzy")
+    if hunger > 0 then
+        local cap = Traits.HUNGER_CAP * hunger * (evolved(state, "feeding_frenzy") and 2 or 1)
+        t.hunger = math.min(cap, t.hunger + Traits.HUNGER_STEP * n)
+        t.hungerT = Traits.HUNGER_TIME
+    end
+    local adrenal = stacks(state, "adrenal_core")
+    if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
+    if has(state, "leech_barb") and not t.leechUsed then
+        t.leechMeat = t.leechMeat + n
+        if t.leechMeat >= Traits.LEECH_MEAT and state.shields < state.stats.shieldMax then
+            t.leechMeat, t.leechUsed = 0, true
+            state.shields = state.shields + 1
+            local x, y = api.playerCenter(state)
+            api.emit(state, "shieldup", x, y, { shields = state.shields })
+        end
+    end
+end
+
+function Traits.onWaveStart(state)
+    local t = tr(state)
+    t.leechUsed = false
+    t.ruptures = {}
+end
+
+-- Each simulation tick while playing.
+function Traits.tick(state, dt)
+    local t = tr(state)
+    if t.hungerT > 0 then
+        t.hungerT = t.hungerT - dt
+        if t.hungerT <= 0 then t.hunger = 0 end
+    end
+    -- Still Water: stillness since the creature last moved (or dashed).
+    local p = state.player
+    if p and p.x then
+        if t.lastX and math.abs(p.x - t.lastX) + math.abs(p.y - t.lastY) > 0.5 then
+            t.still = 0
+        else
+            t.still = t.still + dt
+        end
+        t.lastX, t.lastY = p.x, p.y
+    end
+    -- Tapeworm: after a while without a kill, growth drains.
+    if has(state, "tapeworm") and not evolved(state, "feeding_frenzy") then
+        t.sinceKill = t.sinceKill + dt
+        if t.sinceKill >= Traits.TAPEWORM_GRACE then
+            t.drainT = t.drainT + dt
+            while t.drainT >= 1 / Traits.TAPEWORM_DRAIN do
+                t.drainT = t.drainT - 1 / Traits.TAPEWORM_DRAIN
+                if state.xp > 0 then state.xp = state.xp - 1 end
+            end
+        end
+    end
+    -- Rupture Cysts: last tick's ruptures burst now (a rupture's kills may
+    -- queue more, for next tick: a chain reaction, never a loop).
+    if #t.ruptures > 0 then
+        local list = t.ruptures
+        t.ruptures = {}
+        for _, r in ipairs(list) do
+            api.hurtAround(state, r.x, r.y, Traits.RUPTURE_RADIUS, state.stats.damage * Traits.RUPTURE_DAMAGE)
+            api.emit(state, "rupture", r.x, r.y, { radius = Traits.RUPTURE_RADIUS })
+        end
+    end
+    -- Plague Bloom: poison leaps to the nearest clean neighbour each second.
+    if evolved(state, "venom_glands") then
+        t.plagueT = t.plagueT + dt
+        if t.plagueT >= Traits.PLAGUE_EVERY then
+            t.plagueT = 0
+            api.spreadPoison(state, Traits.PLAGUE_RANGE)
+        end
+    end
+    -- Abyssal Constellation: lures eat the meat they touch.
+    if evolved(state, "lantern_bulb") then api.luresEat(state) end
+end
+
+return Traits

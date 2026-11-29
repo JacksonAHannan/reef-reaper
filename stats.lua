@@ -37,6 +37,9 @@ Stats.BASE = {
   -- Phase 3b: each piece of meat eaten is worth this much growth.
   meatMult     = 1,
 
+  -- Dash bites reach this many px past the hitbox (Razor Fins adds).
+  biteReach    = 6,
+
   -- Phase 3c: the Anglerfish's lures orbit the creature (none for the rest).
   lureCount    = 0,      -- lures orbiting
   lureOrbit    = 76,     -- px from the creature's centre
