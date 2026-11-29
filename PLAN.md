@@ -630,6 +630,35 @@ Pipeline and sources: `audio/AUDIO.md`.
     - Known limit: a dev-cheat build holding all 25 trophies overlaps its icon row. A real run holds at most 6 (one every 2nd wave), which sit apart; all 19 mutations just touch.
 - **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
 
+## Bosses for every creature, and their fall (2026-11-29, playtest)
+
+The user's notes: the dash and Jaw creatures struggle against bosses; the Jaw only hit a boss with the blast from the back wall; killing a boss should release a BIG cloud of meat and break it apart into chunks, with an animation and sound; enemy shots blend in with meat at depth.
+
+- **The Jaw strikes a boss directly:**
+  - It strikes the first part its flight meets.
+  - If that part is shielded, the bite goes to the nearest part in reach it can hurt.
+- **Jaw damage scales with its width:** its boss bite is `BOSS.JAW_DAMAGE` (20) times `jawRadius` over the base. The Moray's bites 25% harder, and Heavy Rounds on the Moray add 10% a stack.
+- **Boss damage grows Jaw charges:** every `BOSS.HP_PER_KILL` (4) damage to a boss counts as a kill. Kills were the only source, and a boss fight has no fish, so the Moray's main weapon and the Eel's gorge never refilled mid-fight.
+- **Bite and bounce:**
+  - A dash bite on a boss rebounds the creature `BOSS.REBOUND` (95 px) off it, away from the bitten part and a little down.
+  - The creature is untouchable `BOSS.REBOUND_SAFE` (0.35 s) past the bounce, so a dash never ends inside the body.
+  - A burst creature (the Eel) bursts on contact, not where the bounce ends.
+- **Lures:** each lure bites a boss on its own timer; all lures shared one.
+- **Fix:**
+  - The re-bite timers count in `waveTime`, which each wave resets.
+  - A long earlier fight's timers therefore locked the next boss's bites for the difference, up to most of a minute.
+  - Each fight now starts with fresh timers.
+- **The fall:**
+  - The boss bursts into a cloud of `BOSS.CLOUD` (3) times its meat, flung outward at up to 420 px/s. The extra growth this gives is a guess to check in playtest.
+  - Each breaking part (a guard when it breaks; the core and any armour at the end) is cut into chunks of about 7 art px. Each chunk is a piece of its frame and its glow, flung from the centre to tumble, sink and shed rainbow motes; fully transparent cells are skipped (`fx.breakPart`).
+  - The death adds a white-hot flash, two shockwaves, a rainbow burst, a 0.2 s freeze, and a new `bossdeath` sound: a boom under a dying 8-bit roar, three crunches and a shatter, then a rising bell fanfare.
+  - The wave-clear panel waits 1.2 s so the break-up plays uncovered.
+- **Enemy shots vs meat:**
+  - Each enemy shot gets a pulsing hot-magenta halo, a streak back along its flight, and a white-hot core (`fx.drawShotGlow`). Meat stays matte, so luminance and motion separate them, not hue alone.
+  - The shot sprites themselves are unchanged; a recolour would go to the art agent if this is not enough.
+- **Tests:** 8 new boss cases (270 pass). The stale-timer case fails with the fix removed. A strict-globals render checked the break-up (Bloom, Shellwarden) and the shots at waves 2 and 10.
+- **Unverified:** the `bossdeath` sound needs the user's listening pass. Its envelope was checked (4.6 s, peak -2 dBFS).
+
 ## Title swimmer (2026-11-28, user request)
 
 - **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.

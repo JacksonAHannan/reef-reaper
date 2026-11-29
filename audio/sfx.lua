@@ -121,6 +121,33 @@ return {
         fadeOut = 0.08, level = -8,
     },
 
+    -- A boss breaks apart (playtest 2026-11-29: "some kind of cool animation
+    -- and sound effect"): a deep boom under a dying 8-bit roar, the shell
+    -- cracking in three crunches and a heavy shatter, then a rising bell
+    -- fanfare (C5 E5 G5, a ringing C6) as its meat bursts out.
+    bossdeath = {
+        layers = {
+            { src = K .. "sci-fi-sounds/lowFrequency_explosion_000.ogg", pitch = 0.7, lowpass = 700 },
+            { synth = { kind = "growl", from = 120, to = 38, length = 0.95, rasp = 22, bits = 4 }, lowpass = 2200,
+              gain = -3 },
+            { src = K .. "sci-fi-sounds/explosionCrunch_004.ogg", pitch = 0.8, lowpass = 2600, gain = -2, offset = 0.04 },
+            { src = K .. "impact-sounds/impactGlass_heavy_001.ogg", pitch = 0.55, lowpass = 3200, gain = -5,
+              offset = 0.12 },
+            { src = K .. "sci-fi-sounds/explosionCrunch_004.ogg", pitch = 0.65, lowpass = 2200, gain = -4, offset = 0.26 },
+            { src = K .. "sci-fi-sounds/explosionCrunch_004.ogg", pitch = 0.95, lowpass = 3000, gain = -6, offset = 0.42 },
+            { synth = { kind = "bell", freq = 523.25, length = 0.5, decay = 0.2 }, lowpass = 6000, gain = -6,
+              offset = 0.62 },
+            { synth = { kind = "bell", freq = 659.25, length = 0.5, decay = 0.2 }, lowpass = 6000, gain = -6,
+              offset = 0.72 },
+            { synth = { kind = "bell", freq = 783.99, length = 0.5, decay = 0.2 }, lowpass = 6000, gain = -6,
+              offset = 0.82 },
+            { synth = { kind = "bell", freq = 1046.5, length = 1.4, decay = 0.6 }, lowpass = 6500, gain = -4,
+              offset = 0.92 },
+        },
+        reverb = { mix = 0.35, size = 0.9, tail = 1.3 },
+        fadeOut = 0.5, level = -2,
+    },
+
     -- Bomb charged: a gentle three-note chime.
     bombready = {
         layers = { { src = K .. "digital-audio/threeTone1.ogg", lowpass = 5000 } },

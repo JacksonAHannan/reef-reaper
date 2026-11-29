@@ -331,6 +331,7 @@ local function handleEvent(e)
         Sound.play("hit", 1.9)
     elseif kind == "bosspart" then
         Sound.play("bomb")
+        if e.boss then fx.breakPart(e.boss, e.boss.parts[e.part], 1) end
         Effects.addSprite("explosion_medium", "burst", x, y)
         Effects.gore(x, y, 3)
         freeze(0.06)
@@ -341,16 +342,29 @@ local function handleEvent(e)
         flash = math.max(flash, 0.12)
         shake(0.3)
     elseif kind == "bossdead" then
+        -- It breaks apart (playtest 2026-11-29): every part still on it
+        -- (the core, any armour) shatters into chunks, under a white flash,
+        -- two shockwaves and a rainbow burst, as its meat cloud bursts out.
         toast = { text = (e.name or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
-        Sound.play("bomb", 0.7)
+        Sound.play("bossdeath")
+        fx.bossFellAt = now()
+        local b = e.boss
+        if b then
+            for _, part in ipairs(b.list) do
+                if part.core or not part.dead then fx.breakPart(b, part, 1.5) end
+            end
+        end
         Effects.gore(x, y, 5)
         Effects.gore(x - 50, y + 10, 3)
         Effects.gore(x + 50, y + 10, 3)
         Effects.spawn(x, y, 40, IVORY, 320, 3)
-        flash = math.max(flash, 0.25)
-        freeze(0.14)
-        shake(0.8)
-        rumble(1, 1, 0.5)
+        for k = 0, 11 do Effects.spawn(x, y, 5, { fx.rainbow(k / 12) }, 460, 3, 40) end
+        Effects.addRing(x, y, 300, 0.55)
+        Effects.addRing(x, y, 160, 0.3)
+        flash = math.max(flash, 0.45)
+        freeze(0.2)
+        shake(1.0)
+        rumble(1, 1, 0.8)
     elseif kind == "locked" then
         fx.lockedAt = now()
         Sound.play("hit", 0.6)
@@ -1366,6 +1380,119 @@ function fx.drawBoss(state, ox, oy, alpha)
             love.graphics.setLineWidth(2)
             love.graphics.circle("line", x, y, math.max(pw, ph) * 0.62, 32)
             love.graphics.setLineWidth(1)
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+-- Boss break-up (playtest 2026-11-29: "the boss would literally break apart
+-- into different chunks"). A breaking part's art is cut into chunks of about
+-- 7 art px, each a piece of its frame and of its glow, flung outward from
+-- the boss's centre to tumble and sink. They hang through the freeze frame.
+fx.chunks, fx.chunkMasks = {}, {}
+fx.BOSS_PANEL_DELAY = 1.2         -- s the wave-clear panel waits after a boss falls
+
+-- The share (0..1) of an art rect on a sheet that is opaque.
+function fx.opaqueShare(e, x, y, w, h)
+    local d = fx.chunkMasks[e.file]
+    if d == nil then
+        local ok, img = pcall(love.image.newImageData, e.file)
+        d = ok and img or false
+        fx.chunkMasks[e.file] = d
+    end
+    if not d then return 1 end
+    local n = 0
+    for j = y, y + h - 1 do
+        for i = x, x + w - 1 do
+            local _, _, _, a = d:getPixel(i, j)
+            if a > 0.1 then n = n + 1 end
+        end
+    end
+    return n / math.max(1, w * h)
+end
+
+function fx.breakPart(b, part, power)
+    local name = b and b.def.art
+    if not (sprites and part and sprites.entities[name]) then return end
+    local e = sprites.entities[name]
+    local anim = part.art .. "_damaged"
+    if not sprites:has(name, anim) then anim = part.art .. "_idle" end
+    if not sprites:has(name, anim) then return end
+    local a = e.anims[anim]
+    local qx, qy = a.quads[1]:getViewport()
+    local glow = a.glow and e.anims[a.glow]
+    local gx, gy = 0, 0
+    if glow then gx, gy = glow.quads[1]:getViewport() end
+    local iw, ih = e.image:getDimensions()
+    local bx = part.flip and (e.w - part.bx - part.bw) or part.bx    -- a mirror part's art is its twin's
+    local S = Sprites.SCALE * (b.k or 1)
+    local cols = math.max(1, math.floor(part.bw / 7 + 0.5))
+    local rows = math.max(1, math.floor(part.bh / 7 + 0.5))
+    for i = 0, cols - 1 do
+        for j = 0, rows - 1 do
+            local sx = math.floor(bx + i * part.bw / cols)
+            local sy = math.floor(part.by + j * part.bh / rows)
+            local sw = math.floor(bx + (i + 1) * part.bw / cols) - sx
+            local sh = math.floor(part.by + (j + 1) * part.bh / rows) - sy
+            if sw > 0 and sh > 0 and fx.opaqueShare(e, qx + sx, qy + sy, sw, sh) > 0.15 then
+                local mid = sx + sw / 2
+                local x = part.flip and (b.cx + (e.ax - mid) * S) or (b.cx + (mid - e.ax) * S)
+                local y = b.cy + (sy + sh / 2 - e.ay) * S
+                local ang = math.atan2(y - b.cy, x - b.cx) + (love.math.random() - 0.5) * 0.9
+                local v = (130 + love.math.random() * 230) * power
+                fx.chunks[#fx.chunks + 1] = {
+                    image = e.image, quad = love.graphics.newQuad(qx + sx, qy + sy, sw, sh, iw, ih),
+                    glow = glow and love.graphics.newQuad(gx + sx, gy + sy, sw, sh, iw, ih),
+                    x = x, y = y, vx = math.cos(ang) * v, vy = math.sin(ang) * v - 60 * power,
+                    rot = 0, spin = (love.math.random() * 2 - 1) * 7, S = S, flip = part.flip,
+                    ox = sw / 2, oy = sh / 2, t = 0, life = 1.5 + love.math.random() * 0.9,
+                    hue = love.math.random(),
+                }
+            end
+        end
+    end
+end
+
+function fx.updateChunks(dt)
+    if fx.hitstop > 0 then return end
+    local list = fx.chunks
+    for i = #list, 1, -1 do
+        local c = list[i]
+        c.t = c.t + dt
+        if c.t >= c.life then
+            table.remove(list, i)
+        else
+            local drag = math.min(1, dt * 1.3)
+            c.vx = c.vx * (1 - drag)
+            c.vy = c.vy * (1 - drag) + 170 * dt                -- sinking through the water
+            c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
+            c.rot = c.rot + c.spin * dt
+            if not settings.reducedMotion and love.math.random() < dt * 14 then
+                Effects.spawn(c.x, c.y, 1, { fx.rainbow(c.hue + c.t * 0.5) }, 40, 2, 30)   -- shed glowing motes
+            end
+        end
+    end
+end
+
+-- Each chunk, then (added) its glow and, as it breaks off, a white-hot flash.
+function fx.drawChunks()
+    local list = fx.chunks
+    if #list == 0 then return end
+    for _, c in ipairs(list) do
+        love.graphics.setColor(1, 1, 1, math.min(1, (c.life - c.t) / 0.5))
+        love.graphics.draw(c.image, c.quad, c.x, c.y, c.rot, c.flip and -c.S or c.S, c.S, c.ox, c.oy)
+    end
+    love.graphics.setBlendMode(ui.splitBlend())
+    for _, c in ipairs(list) do
+        local fade = math.min(1, (c.life - c.t) / 0.5)
+        local sx = c.flip and -c.S or c.S
+        if c.glow then
+            love.graphics.setColor(1, 1, 1, 0.95 * fade)
+            love.graphics.draw(c.image, c.glow, c.x, c.y, c.rot, sx, c.S, c.ox, c.oy)
+        end
+        if c.t < 0.18 then
+            love.graphics.setColor(1, 1, 1, 0.9 * (1 - c.t / 0.18))
+            love.graphics.draw(c.image, c.quad, c.x, c.y, c.rot, sx, c.S, c.ox, c.oy)
         end
     end
     love.graphics.setBlendMode("alpha")
@@ -2475,9 +2602,69 @@ end
 
 local GLOB_ART = { basic = "shot_basic", heavy = "shot_heavy", pierce = "shot_pierce", spread = "shot_spread" }
 
+-- Enemy shots must never read as meat (playtest 2026-11-29: they blended in
+-- with it at depth). Meat is matte and drifts; a shot glows hot magenta (no
+-- meat or pickup glows that colour), has a white-hot core and streaks back
+-- along its flight, so luminance and motion set it apart, not hue alone.
+fx.SHOT_GLOW = { 1, 0.28, 0.62 }
+
+-- A soft round glow (white, its alpha falling off to the rim), made once.
+function fx.glowTex()
+    if not fx.glowImage then
+        local n = 32
+        local d = love.image.newImageData(n, n)
+        for y = 0, n - 1 do
+            for x = 0, n - 1 do
+                local dx, dy = (x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1
+                local a = math.max(0, 1 - math.sqrt(dx * dx + dy * dy))
+                d:setPixel(x, y, 1, 1, 1, a * a)
+            end
+        end
+        fx.glowImage = love.graphics.newImage(d)
+        fx.glowImage:setFilter("linear", "linear")
+    end
+    return fx.glowImage
+end
+
+-- Under the enemy shots: a streak back along each one's flight, then a
+-- pulsing halo (pass "glow"); over them, the white-hot core (pass "core").
+function fx.drawShotGlow(bullets, pass)
+    local tex = fx.glowTex()
+    local c = fx.SHOT_GLOW
+    local t = now()
+    local motion = not settings.reducedMotion
+    love.graphics.setBlendMode(ui.splitBlend())
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if b.owner == "alien" then
+            local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+            local bolt = b.kind == "bolt"
+            if pass == "core" then
+                love.graphics.setColor(1, 1, 1, 0.9)
+                love.graphics.draw(tex, cx, cy, 0, 11 / 32, 11 / 32, 16, 16)
+            else
+                local vx, vy = b.vx or 0, b.vy or 0
+                local speed = math.sqrt(vx * vx + vy * vy)
+                if speed > 1 then
+                    local len = math.max(12, math.min(bolt and 64 or 38, speed * (bolt and 0.13 or 0.1)))
+                    love.graphics.setColor(c[1], c[2], c[3], 0.75)
+                    love.graphics.draw(tex, cx - vx / speed * len * 0.55, cy - vy / speed * len * 0.55,
+                        math.atan2(vy, vx), len * 1.5 / 32, (bolt and 12 or 15) / 32, 16, 16)
+                end
+                local pulse = motion and (0.5 + 0.5 * math.sin(t * 11 + i * 1.7)) or 0.5
+                local r = (bolt and 40 or 38) + 7 * pulse
+                love.graphics.setColor(c[1], c[2], c[3], 0.55 + 0.25 * pulse)
+                love.graphics.draw(tex, cx, cy, 0, r / 32, r / 32, 16, 16)
+            end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
+    fx.drawShotGlow(bullets, "glow")
     local pelletFrame = sprites and sprites:frameAt("enemy_pellet", "fly", now())
     for i = 1, #bullets do
         local b = bullets[i]
@@ -2507,6 +2694,7 @@ local function drawBullets(state)
             love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
         end
     end
+    fx.drawShotGlow(bullets, "core")
 end
 
 -- HUD ----------------------------------------------------------------------
@@ -3160,7 +3348,7 @@ function ui.toMenu()
     ui.syncUnlocks()
     Effects.clear()
     toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
-    fx.levelTexts = {}
+    fx.levelTexts, fx.chunks = {}, {}
     Sound.play("pickup")
 end
 
@@ -3767,6 +3955,7 @@ local function drawWorld(state)
     fx.drawBoss(state)
     drawAliens(state)
     drawBullets(state)
+    fx.drawChunks()
 
     -- Hidden behind the draft, where it would sit under the mutation row.
     local m = state.mode
@@ -4211,7 +4400,8 @@ local function drawOverlay(state)
     elseif mode == "gameover" or mode == "victory" then
         drawSummary(state)
     elseif mode == "waveclear" then
-        drawWaveClear(state)
+        -- After a boss falls the panel waits, so its break-up plays uncovered.
+        if now() - (fx.bossFellAt or -9) >= fx.BOSS_PANEL_DELAY then drawWaveClear(state) end
     elseif mode == "draft" then
         drawDraft(state)
     end
@@ -4289,6 +4479,7 @@ function love.update(dt)
     local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
     Effects.update(fxDt)
     if sprites then Effects.updateSprites(fxDt) end
+    fx.updateChunks(fxDt)
     flash = math.max(0, flash - dt * 2.0)
     if background then background:update(dt, fxDt) end
     updateGhosts(fxDt)
@@ -4341,7 +4532,7 @@ function love.update(dt)
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
             Effects.clear()
-            flash, dashFx, fx.ghosts = 0, nil, {}
+            flash, dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
             Sound.restartMusic()
         end
         prevMode = game.mode
