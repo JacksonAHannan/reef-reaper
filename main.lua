@@ -611,9 +611,13 @@ function ui.layer(key, x, y, w, h, fn, a, b, c, rot, sc, dy, lift, alpha)
     local previous = love.graphics.getCanvas()
     love.graphics.push("all")
     love.graphics.setCanvas(L.canvas)
+    -- Drop the screen's letterbox scissor before clearing: a clear obeys the
+    -- scissor, and the letterbox's offset left the canvas's first offX
+    -- columns (and offY rows) uncleared, so old frames piled up there (a
+    -- stale rainbow strip beside a menu button in a wide window).
+    love.graphics.setScissor()
     love.graphics.clear(0, 0, 0, 0)
     love.graphics.origin()
-    love.graphics.setScissor()
     love.graphics.scale(k, k)
     love.graphics.translate(m - x, m - y)
     fn(a, b, c)
@@ -3246,51 +3250,165 @@ end
 
 -- Menus (the user's request, 2026-11-29: a proper start screen and pause
 -- screen with settings to select from, the start screen with big stylized
--- PLAY, OPTIONS, QUIT and COLLECTION buttons). Chunky glowing buttons that bob and lean (ui.layer), swell
--- and wear the rainbow rim when focused, and breathe with the music's light
--- (fx.light). Keys, pad and mouse all work; Esc steps back.
+-- PLAY, OPTIONS, QUIT and COLLECTION buttons). Big buttons that bob and lean (ui.layer) and swell when
+-- focused, in the button theme below. Keys, pad and mouse all work; Esc
+-- steps back.
+--
+-- The button theme, "bone and lumen" (the user: "the buttons need to be in
+-- the colors and visual language of the rest of the game", and "the
+-- highlights around the selected button should be more like the
+-- bioluminescent lights of the jellyfish"):
+--   body       the UI kit's own button (ui_button, art/STYLE.md "UI
+--              standard"): a bone rim over gristle and flesh; focus lights
+--              the bone and bloods the lining.
+--   photophore a pixel light organ beside the label, in one of the palette's
+--              bioluminescence ramps, naming the action (ui.LUMEN): glow for
+--              going on, amber for options, mint for the player's own
+--              collection, violet for Cores and leaving, ember (the only red
+--              light, danger) for quitting. Its halo breathes with the music.
+--   label      ivory caps over a VOID shadow, as all UI text.
+--   focus      a jellyfish's lights round the button (ui.lumenRim).
+ui.LUMEN = {                       -- dark rim, body, core (art/palette.lua)
+    glow   = { hex("#0F5A99"), hex("#4FD8FF"), hex("#A8E6FF") },
+    amber  = { hex("#94453B"), hex("#F1C66A"), hex("#FDF0A6") },
+    mint   = { hex("#1E6A71"), hex("#80E0A2"), hex("#CFF5A6") },
+    violet = { hex("#5A3FB0"), hex("#9D7FF2"), hex("#E9CCFA") },
+    ember  = { hex("#7A0F22"), hex("#FF2E3F"), hex("#FFC4CC") },
+}
 ui.MAIN_MENU = {
-    { id = "play",       label = "PLAY",       color = hex("#1FA0E6") },
-    { id = "options",    label = "OPTIONS",    color = hex("#E8962E") },
-    { id = "quit",       label = "QUIT",       color = hex("#D93A4A") },
-    { id = "collection", label = "COLLECTION", color = hex("#27B07E") },
+    { id = "play",       label = "PLAY",       lamp = "glow" },
+    { id = "options",    label = "OPTIONS",    lamp = "amber" },
+    { id = "quit",       label = "QUIT",       lamp = "ember" },
+    { id = "collection", label = "COLLECTION", lamp = "mint" },
 }
 ui.PAUSE_MENU = {
-    { id = "resume",  label = "RESUME",    color = hex("#1FA0E6") },
-    { id = "options", label = "OPTIONS",   color = hex("#E8962E") },
-    { id = "menu",    label = "MAIN MENU", color = hex("#7A5BD6"), confirm = "ABANDON RUN?" },
-    { id = "quit",    label = "QUIT GAME", color = hex("#D93A4A"), confirm = "QUIT? THE RUN ENDS" },
+    { id = "resume",  label = "RESUME",    lamp = "glow" },
+    { id = "options", label = "OPTIONS",   lamp = "amber" },
+    { id = "menu",    label = "MAIN MENU", lamp = "violet", confirm = "ABANDON RUN?" },
+    { id = "quit",    label = "QUIT GAME", lamp = "ember", confirm = "QUIT? THE RUN ENDS" },
 }
+
+-- The photophore: a 5x5 art-px orb (dark rim, lit body, bright core) drawn
+-- at 3x with its top-left at x, y.
+ui.ORB = { ".ddd.", "dmmmd", "dmcmd", "dmmmd", ".ddd." }
+function ui.drawOrb(ramp, x, y)
+    for r = 1, 5 do
+        local row = ui.ORB[r]
+        for c = 1, 5 do
+            local ch = row:sub(c, c)
+            if ch ~= "." then
+                local col = (ch == "d") and ramp[1] or ((ch == "m") and ramp[2] or ramp[3])
+                love.graphics.setColor(col[1], col[2], col[3], 1)
+                love.graphics.rectangle("fill", x + (c - 1) * 3, y + (r - 1) * 3, 3, 3)
+            end
+        end
+    end
+end
+
+-- The focus: a jellyfish's lights round a button (centre cx, cy; size w, h).
+-- A ring of photophores 3 art px outside its rim, in the enemies' glow blue,
+-- with two lights chasing round it like an Atolla's pinwheel, each shifting
+-- through the prism like a comb jelly's row; a soft halo under them; the
+-- whole ring flares on the music's beat. Additive on screen, plain alpha in a
+-- layer canvas (ui.splitBlend). power 0..1 dims it (a disabled button).
+function ui.lumenRim(cx, cy, w, h, power)
+    power = power or 1
+    local L = fx.light
+    local calm = settings.reducedMotion
+    local t = calm and 0 or now()
+    local tex = fx.glowTex()
+    local g = ui.LUMEN.glow
+    love.graphics.setBlendMode(ui.splitBlend())
+    love.graphics.setColor(g[2][1], g[2][2], g[2][3], (0.16 + 0.12 * L.beat) * power)
+    love.graphics.draw(tex, cx, cy, 0, (w + 70) / 32 * 1.1, (h + 70) / 32 * 1.25, 16, 16)
+    -- The ring: dots every 9 px round a rounded rectangle 9 px outside.
+    local hw, hh, r = w / 2 + 9, h / 2 + 9, 12
+    local sx, sy = 2 * (hw - r), 2 * (hh - r)
+    local per = 2 * sx + 2 * sy + 2 * math.pi * r
+    local n = math.max(8, math.floor(per / 9))
+    local head = (t * 0.42) % 1
+    -- The perimeter clockwise from the top-left: each edge is { length,
+    -- start x, start y, dx, dy }; each corner arc { length, centre x,
+    -- centre y, start angle }.
+    local q = math.pi * r / 2
+    local segs = {
+        { sx, cx - hw + r, cy - hh, 1, 0 }, { q, cx + hw - r, cy - hh + r, -math.pi / 2 },
+        { sy, cx + hw, cy - hh + r, 0, 1 }, { q, cx + hw - r, cy + hh - r, 0 },
+        { sx, cx + hw - r, cy + hh, -1, 0 }, { q, cx - hw + r, cy + hh - r, math.pi / 2 },
+        { sy, cx - hw, cy + hh - r, 0, -1 }, { q, cx - hw + r, cy - hh + r, math.pi },
+    }
+    for i = 0, n - 1 do
+        local s = i / n * per
+        local px, py
+        for _, sg in ipairs(segs) do
+            if s <= sg[1] then
+                if sg[5] then
+                    px, py = sg[2] + sg[4] * s, sg[3] + sg[5] * s
+                else
+                    local a = sg[4] + s / r
+                    px, py = sg[2] + math.cos(a) * r, sg[3] + math.sin(a) * r
+                end
+                break
+            end
+            s = s - sg[1]
+        end
+        px, py = px or cx, py or cy - hh
+        local u = i / n
+        local d = math.min((head - u) % 1, (head + 0.5 - u) % 1)     -- behind the nearer chase light
+        local chase = calm and 0.3 or math.exp(-d * 16)
+        local a = (0.38 + 0.62 * chase + (calm and 0 or 0.35 * L.beat)) * power
+        local cr, cg, cb = g[2][1], g[2][2], g[2][3]
+        if chase > 0.35 then                                 -- the chase lights run the prism
+            local pr, pg, pb = fx.rainbow(u * 2 + t * 0.15)
+            local k = (chase - 0.35) / 0.65
+            cr, cg, cb = cr + (pr - cr) * k, cg + (pg - cg) * k, cb + (pb - cb) * k
+        end
+        -- Each photophore: a bloom, then a lit pixel (two art px where the
+        -- chase light is, like a jelly's brightest rim lights).
+        local bloom = 18 + 16 * chase
+        love.graphics.setColor(cr, cg, cb, a * 0.55)
+        love.graphics.draw(tex, px, py, 0, bloom / 32, bloom / 32, 16, 16)
+        local core = g[3]
+        love.graphics.setColor(core[1] + (cr - core[1]) * 0.4, core[2] + (cg - core[2]) * 0.4,
+            core[3] + (cb - core[3]) * 0.4, a)
+        local dot = (chase > 0.5) and 6 or 3
+        love.graphics.rectangle("fill", math.floor(px - dot / 2), math.floor(py - dot / 2), dot, dot)
+    end
+    love.graphics.setBlendMode("alpha")
+end
 -- On the title: "main" (the four buttons) or "play" (choose a creature).
 ui.menu, ui.menuFocus, ui.pauseFocus = "main", 1, 1
 ui.menuLift = {}          -- [key] = 0..1, eased toward focused
 ui.menuRects = {}         -- [key] = { cx, cy, hw, hh } on screen, for the mouse
 
--- One chunky button in its layer (unscaled, at x, y, w, h): a darker
--- underside, the colour face with a lit top edge, the label with a shadow.
--- armed: a confirm is waiting (the label asks, in coral, shaking).
-function ui.drawBigButton(b, x, y, w, h, focused, armed)
-    local c = b.color
-    love.graphics.setColor(c[1] * 0.4, c[2] * 0.4, c[3] * 0.5, 1)
-    love.graphics.rectangle("fill", x, y + 4, w, h, 8, 8)
-    love.graphics.setColor(c[1], c[2], c[3], 1)
-    love.graphics.rectangle("fill", x, y, w, h, 8, 8)
-    love.graphics.setColor(1, 1, 1, 0.25)
-    love.graphics.rectangle("fill", x + 6, y + 3, w - 12, 3, 2, 2)
-    local label = armed and b.confirm or b.label
-    love.graphics.setFont(fonts.mid)
-    local ty = math.floor(y + (h - fonts.mid:getHeight()) / 2) + (fonts.pixel and 3 or 0)
-    local shake = (armed and not settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
-    love.graphics.setColor(0, 0, 0, 0.5)
-    love.graphics.printf(label, x + shake, ty + 2, w, "center")
-    love.graphics.setColor(tint(armed and IVORY or IVORY, 1))
-    love.graphics.printf(label, x + shake, ty, w, "center")
-    if focused then ui.rainbowRim(x + w / 2, y + h / 2, w, h, 0, 1, 0.9) end
+-- A button's width for its label (and its confirm question): the lamp,
+-- the label and margins.
+function ui.bigButtonW(b, min)
+    local w = fonts.mid:getWidth(b.label)
+    if b.confirm then w = math.max(w, fonts.mid:getWidth(b.confirm)) end
+    return math.max(min or 0, w + 62)
 end
 
--- A button drawn at its centre: the glow under it (its colour, swelling with
--- the music's beat), then its layer, leaning and bobbing unless focused.
--- key names its focus easing and its rect for the mouse.
+-- One button in its layer (unscaled, at x, y, w, h), in the theme above.
+-- armed: a confirm is waiting (the question, shaking, its lamp turned ember).
+function ui.drawBigButton(b, x, y, w, h, focused, armed)
+    ui.button(focused and "focus" or "normal", x, y, w, h)
+    ui.drawOrb(ui.LUMEN[armed and "ember" or b.lamp], x + 15, math.floor(y + h / 2 - 7.5))
+    local label = armed and b.confirm or b.label
+    love.graphics.setFont(fonts.mid)
+    local lx, lw = x + 34, w - 46
+    local ty = math.floor(y + (h - fonts.mid:getHeight()) / 2) + (fonts.pixel and 3 or 0)
+    local shake = (armed and not settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
+    love.graphics.printf(label, lx + shake + 3, ty + 3, lw, "center")
+    love.graphics.setColor(tint(IVORY, 1))
+    love.graphics.printf(label, lx + shake, ty, lw, "center")
+end
+
+-- A button drawn at its centre: its lamp's halo (breathing with the music,
+-- brighter when focused), its layer (leaning and bobbing unless focused),
+-- and, focused, the jellyfish lights round it. key names its focus easing
+-- and its rect for the mouse.
 function ui.placeButton(key, b, cx, cy, w, h, focused, base, armed, seed)
     local L = fx.light
     local f = ui.menuLift[key] or 0
@@ -3299,15 +3417,18 @@ function ui.placeButton(key, b, cx, cy, w, h, focused, base, armed, seed)
     local sc = base * (1 + 0.12 * f)
     local rot = motion and (0.022 * math.sin(t * 1.1 + seed * 1.7) * (1 - f)) or 0
     local dy = (motion and 3 * math.sin(t * 1.6 + seed * 0.9) or 0) - 5 * f
+    local ramp = ui.LUMEN[armed and "ember" or b.lamp]
+    local lampX = cx + (15 + 7.5 - w / 2) * sc               -- the orb's centre, scaled about the button's
     love.graphics.setBlendMode(ui.splitBlend())
-    local c = b.color
     local tex = fx.glowTex()
-    love.graphics.setColor(c[1], c[2], c[3], 0.12 + 0.18 * f + (motion and 0.22 or 0.06) * L.beat)
-    love.graphics.draw(tex, cx, cy + dy, 0, w * sc * 1.5 / 32, h * sc * 2.6 / 32, 16, 16)
+    love.graphics.setColor(ramp[2][1], ramp[2][2], ramp[2][3],
+        0.22 + 0.3 * f + (motion and 0.3 or 0.08) * L.beat)
+    love.graphics.draw(tex, lampX, cy + dy, 0, 62 * sc / 32, 62 * sc / 32, 16, 16)
     love.graphics.setBlendMode("alpha")
     local x, y = cx - w / 2, cy - h / 2
     ui.layer(key, x, y, w, h, function() ui.drawBigButton(b, x, y, w, h, focused, armed) end, nil, nil, nil,
         rot, sc, dy, 0.35 + 0.35 * f)
+    if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
     ui.menuRects[key] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
 end
 
@@ -3388,10 +3509,10 @@ function ui.drawMainMenu(state)
     end
 
     -- The four buttons in a row, sized to their labels; PLAY the biggest.
-    local base, gap = 1.35, 16
+    local base, gap = 1.2, 14
     local sizes, total = {}, 0
     for i, b in ipairs(ui.MAIN_MENU) do
-        local w = math.max(i == 1 and 150 or 104, fonts.mid:getWidth(b.label) + 40)
+        local w = ui.bigButtonW(b, i == 1 and 170 or 110)
         local h = (i == 1) and 50 or 42
         sizes[i] = { w, h }
         total = total + w * base + ((i > 1) and gap or 0)
@@ -3444,13 +3565,13 @@ end
 
 -- The creature screen's corner buttons: back to the menu, and the Workshop.
 ui.CORNER = {
-    { id = "back",     label = "< MENU",   color = hex("#3B3F6E") },
-    { id = "workshop", label = "WORKSHOP", color = hex("#B5802A") },
+    { id = "back",     label = "< MENU",   lamp = "glow" },
+    { id = "workshop", label = "WORKSHOP", lamp = "violet" },
 }
 function ui.drawCorners()
     -- Stacked in the left margin, clear of the logo.
     local w = 0
-    for _, b in ipairs(ui.CORNER) do w = math.max(w, fonts.mid:getWidth(b.label) + 24) end
+    for _, b in ipairs(ui.CORNER) do w = math.max(w, ui.bigButtonW(b)) end
     for i, b in ipairs(ui.CORNER) do
         ui.placeButton("corner" .. i, b, 16 + w * 0.8 / 2, 30 + (i - 1) * 40, w, 34, ui.cornerFocus == i, 0.8, false, i + 4)
     end
@@ -3475,9 +3596,7 @@ function ui.drawPauseMenu(state)
         Creatures.get(state.creatureId).name:upper())
     ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
     local w, h, base = 0, 42, 1.3
-    for _, b in ipairs(ui.PAUSE_MENU) do
-        w = math.max(w, fonts.mid:getWidth(b.label) + 48, b.confirm and fonts.mid:getWidth(b.confirm) + 48 or 0)
-    end
+    for _, b in ipairs(ui.PAUSE_MENU) do w = math.max(w, ui.bigButtonW(b)) end
     local order = {}
     for i = 1, #ui.PAUSE_MENU do
         if i ~= ui.pauseFocus then order[#order + 1] = i end
@@ -3633,7 +3752,7 @@ function ui.drawCollection()
                 love.graphics.setColor(1, 1, 1, on and 0.12 or 0.04)
                 love.graphics.rectangle("fill", cx - cell / 2 + 3, cy - cell / 2 + 3, cell - 6, cell - 6, 6, 6)
                 it.icon(cx, cy)
-                if on then ui.rainbowRim(cx, cy, cell - 6, cell - 6, 0, 1, 0.8) end
+                if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
         end
@@ -3831,7 +3950,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, ready and 0.9 or 0.6))
         love.graphics.printf(b[2], bx, by + 29, bw, "center")
-        if focused then ui.rainbowRim(bx + bw / 2, by + bh / 2, bw, bh, 0, 1, 0.85) end   -- (drawFocus comes later)
+        if focused then ui.lumenRim(bx + bw / 2, by + bh / 2, bw, bh, 1) end
     end
 end
 
@@ -4201,11 +4320,10 @@ function ui.recedeCard(i, frame, x, y)
 end
 
 local function drawFocus(x, y, w, h)
-    -- The focused row or button: the deep-sea rainbow rim (the user turned
-    -- the jaw cursor down on the draft, 2026-11-28; menus share the look).
-    -- Shape and light mark it, not colour alone: the row's face also turns
-    -- to its focus style.
-    ui.rainbowRim(x + w / 2, y + h / 2, w, h, 0, 1, 0.85)
+    -- The focused row or button wears the jellyfish lights (ui.lumenRim, the
+    -- button theme); the draft's cards keep the rainbow rim. Shape and light
+    -- mark it, not colour alone: the row's face also turns to its focus style.
+    ui.lumenRim(x + w / 2, y + h / 2, w, h, 0.9)
 end
 
 -- A small horizontal shake for a refused button.
@@ -4354,7 +4472,7 @@ local function drawButton(which, label, detail, enabled, detailColor)
         function() drawButtonFace(which, label, detail, enabled, detailColor, x) end, nil, nil, nil,
         rot, sc, dy, lift)
     if focused then
-        ui.rainbowRim(x + CARD_W / 2, BTN_Y + BTN_H / 2 + dy, CARD_W, BTN_H, rot, sc, enabled and 0.85 or 0.4)
+        ui.lumenRim(x + CARD_W / 2, BTN_Y + BTN_H / 2 + dy, CARD_W * sc, BTN_H * sc, enabled and 1 or 0.45)
     end
 end
 
@@ -4615,7 +4733,7 @@ ui.SETTINGS_HELP = {
     "",       -- the combat song's style (ui.settingHelp)
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 640, 428
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 428
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -5234,9 +5352,11 @@ function love.draw()
         fx.drawMorsels(game)
         -- The footer's prompts stay on top of menu backdrops (the title's
         -- panel covers that strip, so there it goes underneath).
-        if game.mode == "title" then drawFooter(game) end
+        -- (On the main menu nothing covers the strip, so it goes on top.)
+        local footerUnder = game.mode == "title" and ui.menu ~= "main"
+        if footerUnder then drawFooter(game) end
         drawOverlay(game)
-        if game.mode ~= "title" then drawFooter(game) end
+        if not footerUnder then drawFooter(game) end
         Effects.draw(Effects.ui)
         ui.drawDev()
     end

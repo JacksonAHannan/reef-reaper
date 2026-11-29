@@ -700,6 +700,19 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - the summary's input lock still holds for pad A.
   - Screenshots of each screen were checked.
 
+## Button theme and a layer fix (2026-11-29, user report and requests)
+
+- **Fix (the user's screenshot: a rainbow block beside a menu button, on all buttons):**
+  - `ui.layer` cleared each layer canvas while the screen's letterbox scissor was still set, and a clear obeys the scissor.
+  - In a window wider than 4:3, every layer canvas's first columns (and rows, if taller) were never cleared, so old frames piled up there. Any tilted layer could show it: cards, panels, buttons.
+  - The harness ran at exactly 960x720 (no letterbox), so it never showed. It was reproduced at the user's 1504x1051, drawn to the screen, with the layer canvas dumped; it is now verified clean.
+  - The scissor is reset before the clear.
+- **Button theme, "bone and lumen":**
+  - The user asked for the buttons "in the colors and visual language of the rest of the game", and for the focus highlight "more like the bioluminescent lights of the jellyfish".
+  - Menu buttons are now the kit's bone-and-gristle `ui_button` with a pixel photophore naming each action. Every button and row focus wears a jellyfish photophore ring (`ui.lumenRim`); the draft cards keep the rainbow rim.
+  - Recorded in art/STYLE.md, "Button theme". The main-menu row scale dropped to 1.2 so the wider buttons fit, and the settings panel widened to 720 for the music row.
+- **The main menu shows its footer of key prompts** (it was drawn under the menu's backdrop).
+
 ## Title swimmer (2026-11-28, user request)
 
 - **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.

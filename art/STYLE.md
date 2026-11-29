@@ -725,6 +725,23 @@ follows it.
   pixel by its depth from the border (square, round, chamfer or notch
   corners), then adds corner ornaments. `art/src` is the master copy.
 
+### Button theme: bone and lumen (2026-11-29)
+
+The menus' big buttons (main menu, pause, corner buttons) follow the kit; the user asked for "the buttons ... in the colors and visual language of the rest of the game".
+
+- **Body:** `ui_button` itself, `normal` or `focus`.
+- **Photophore:** a 5x5 art-px light organ beside the label (dark rim, lit body, bright core), from one of the bioluminescence ramps, naming the action:
+  - glow: go on (PLAY, RESUME, < MENU);
+  - amber: options;
+  - mint: the player's own (COLLECTION);
+  - violet: Cores and ink (WORKSHOP, MAIN MENU);
+  - ember: danger (QUIT, and any armed confirm).
+
+  Its halo breathes with the music's beat.
+- **Label:** ivory caps over a VOID shadow 1 art px down-right.
+- **Focus, on every button and row** (the user: "more like the bioluminescent lights of the jellyfish"): a ring of photophores 3 art px outside the rim, in the glow blue. Two lights chase round it like an Atolla's pinwheel, shifting through the prism like a comb row; they are 2 art px where the light is and carry a soft halo. The ring flares on the beat. Reduced motion keeps it still and even.
+- **Draft cards** keep the rainbow rim.
+
 ## Menu backdrops (Reef Reaper, 2026-11-28)
 
 - **`bg_title`:** 320x240 art px, drawn at 3x to fill the 960x720 view,
