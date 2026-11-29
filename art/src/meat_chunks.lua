@@ -10,6 +10,14 @@
 -- of fading light, so meat never outshines a living enemy. 9x9 frames, pivot
 -- (4,4), no hitbox (drawn at the centre). The tumbling `meat` entity stays as
 -- the fallback.
+--
+-- 2026-11-29: chunks for the sporepuff, fry and parasite (a spore-bladder
+-- shred, spine and tail; a fry's head, tail and belly; a parasite's plate,
+-- head and gut), hand-drawn in Pixelorama in the same raw palette.
+-- art/pxo/meat_chunks.pxo is the master; this file is derived with
+-- `lovec art/tool --from-pxo=meat_chunks` (rows copied unchanged; the header,
+-- comments, names lists and particles flags added). Never run `--pxo-only` or
+-- `--pxo-force` on it.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -191,6 +199,114 @@ return {
                 "..uRqRu..",
                 "...uqu...",
                 "....u....",
+                ".........",
+            },
+        } },
+        -- spore bladder: a shred of the bladder with a spore spot, a bone spine with bladder torn at its root, the torn fan tail
+        { name = "sporepuff", names = { "bladder_shred", "spine", "tail" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "...kkk...",
+                "..kjAjk..",
+                ".kjpjjpk.",
+                ".kjjjAjk.",
+                ".kpjBjju.",
+                "..uqRqu..",
+                "...uuu...",
+                ".........",
+            },
+            {
+                ".........",
+                "......6..",
+                ".....65..",
+                "....65...",
+                "...u5....",
+                "..kjpu...",
+                "..kpjk...",
+                "...kk....",
+                ".........",
+            },
+            {
+                ".........",
+                "...uuu...",
+                "..uqRqu..",
+                "...kjk...",
+                "..kjjjk..",
+                ".k.kjk.k.",
+                ".k..k..k.",
+                ".l.....l.",
+                ".........",
+            },
+        } },
+        -- fry: the head with its two eye glints, the forked tail, the belly with the spore it carried
+        { name = "fry", names = { "head", "tail", "belly" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                ".........",
+                "...kkk...",
+                "..kljlk..",
+                "..kjjjk..",
+                "..uqRqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "...uuu...",
+                "..uqRqu..",
+                "...kkk...",
+                "..kk.kk..",
+                ".kk...kk.",
+                ".l.....l.",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..kkku...",
+                ".kjjjqu..",
+                ".kjBjRu..",
+                ".kjjjqu..",
+                "..kkku...",
+                ".........",
+                ".........",
+            },
+        } },
+        -- parasite: a pale segment plate on its legs, the head with its eye pits, the torn gut with a dim acid glint
+        { name = "parasite", names = { "plate", "head", "gut" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                ".........",
+                "..56665..",
+                ".5444445.",
+                "..55555..",
+                ".5.uqu.5.",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "...565...",
+                "..56665..",
+                "..5A4A5..",
+                "..55455..",
+                "...uqu...",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "..55.....",
+                ".5665u...",
+                ".5uqpqu..",
+                "..uqAqu..",
+                "..uqpqu..",
+                "...uuu...",
+                ".........",
                 ".........",
             },
         } },

@@ -1010,8 +1010,10 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
 - **Meat chunks** (`meat_chunks`): what a kill drops, a piece torn off that
   creature (the user wants meat to be clearly chunks of what was killed).
   - One animation per enemy type (`drone`, `diver`, `plated`, `sniper`,
-    `mothership`). Its 3 frames are static variants labelled with `names`;
-    the game keeps one per piece and never cycles them.
+    `mothership`, `sporepuff`, `fry`, `parasite`). Its 3 frames are static
+    variants labelled with `names`; the game keeps one per piece and never
+    cycles them. A fish type with no anim falls back to the old `meat`
+    sprite, so every new fish type needs its own chunks.
   - Redrawn 2026-11-28 for the bioluminescent enemies:
     - drone: a bell wedge, a lappet with its tentacle root, the stomach disk;
     - diver: a comb-row strip, the gut sac in jelly, a lip fragment;
@@ -1019,6 +1021,14 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
     - sniper: the dying ember organ, the loose jaw bone, a flank strip with
       photophores;
     - mothership: a swimming bell, the deflated float, a meat-swollen polyp.
+  - Added 2026-11-29, hand-drawn in Pixelorama (`art/pxo/meat_chunks.pxo`
+    is now the master):
+    - sporepuff: a shred of the spore bladder with a spore spot, a bone
+      spine with bladder torn at its root, the torn fan tail;
+    - fry: the head with two eye glints, the forked tail, the belly with
+      the spore it carried;
+    - parasite: a pale segment plate on its legs, the head with its eye
+      pits, the torn gut with a dim acid glint.
   - Raw and dark: torn rims in amber_dark for flesh and glow_dark for jelly,
     and at most one to three pixels of fading light, so meat never outshines
     a living enemy.

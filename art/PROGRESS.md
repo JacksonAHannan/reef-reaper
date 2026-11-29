@@ -534,3 +534,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       `pinning_barb` and `blood_line` appended to `icons_items` (frames
       109-112), hand-drawn round the same bone harpoon and mint collar; every
       earlier frame is unchanged.
+- [x] Meat chunks for the Phase 6 fish (2026-11-29, playtest: "some enemies
+      are still using the old meat asset"): `sporepuff`, `fry` and
+      `parasite` anims added to `meat_chunks`, three torn pieces each,
+      hand-drawn in the same raw palette; the five existing anims are
+      unchanged.

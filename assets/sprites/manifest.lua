@@ -1386,10 +1386,20 @@ return {
                 frames = 3,
                 names = { "bell_wedge", "lappet", "stomach" },
             },
+            fry = {
+                row = 6,
+                frames = 3,
+                names = { "head", "tail", "belly" },
+            },
             mothership = {
                 row = 4,
                 frames = 3,
                 names = { "swim_bell", "float", "feeding_polyp" },
+            },
+            parasite = {
+                row = 7,
+                frames = 3,
+                names = { "plate", "head", "gut" },
             },
             plated = {
                 row = 2,
@@ -1400,6 +1410,11 @@ return {
                 row = 3,
                 frames = 3,
                 names = { "ember_organ", "jaw", "flank" },
+            },
+            sporepuff = {
+                row = 5,
+                frames = 3,
+                names = { "bladder_shred", "spine", "tail" },
             },
         },
     },
