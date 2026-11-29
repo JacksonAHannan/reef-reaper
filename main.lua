@@ -15,6 +15,7 @@ local Items = require("items")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
+local Dev = require("dev")
 local Settings = require("settings")
 local Swim = require("swim")
 local Sound = require("sound")
@@ -617,6 +618,93 @@ ui.BACKDROPS = {
     victory = { c1 = hex("#03121A"), c2 = hex("#0A2E5C"), c3 = hex("#183A55"), glow = hex("#4FD8FF") },  -- glow_deep, mint_deep; glow
 }
 ui.spin = 0.4
+
+-- The draft's focus: a deep-sea rainbow rim, like the iridescent comb rows
+-- of a comb jelly, with light travelling round it. It hugs a rounded box of
+-- size w x h (the card) in the card's own transform, sampled in art pixels
+-- so it stays pixel art. Drawn additively. With reduced motion the colours
+-- hold still.
+ui.RIM_MARGIN = 30
+ui.RIM_SHADER = [[
+extern vec2 size;
+extern vec2 halfSize;
+extern number radius;
+extern number time;
+extern number power;
+const vec3 C0 = vec3(0.310, 0.847, 1.000);   // glow #4FD8FF
+const vec3 C1 = vec3(0.502, 0.878, 0.635);   // mint #80E0A2
+const vec3 C2 = vec3(0.945, 0.776, 0.416);   // amber #F1C66A
+const vec3 C3 = vec3(0.839, 0.231, 0.816);   // magenta #D63BD0
+const vec3 C4 = vec3(0.616, 0.498, 0.949);   // violet #9D7FF2
+vec3 rainbow(float u) {
+    u = fract(u) * 5.0;
+    float f = fract(u);
+    if (u < 1.0) return mix(C0, C1, f);
+    if (u < 2.0) return mix(C1, C2, f);
+    if (u < 3.0) return mix(C2, C3, f);
+    if (u < 4.0) return mix(C3, C4, f);
+    return mix(C4, C0, f);
+}
+float sdRound(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + vec2(r);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec2 p = (tc - 0.5) * size;
+    p = (floor(p / 3.0) + 0.5) * 3.0;
+    float d = sdRound(p, halfSize, radius);
+    float u = atan(p.y / halfSize.y, p.x / halfSize.x) / 6.2831853;
+    vec3 c = rainbow(u + time * 0.12) * 1.1;
+    // A band of light two art px outside the frame (clear of its pale
+    // border, so the colours stay saturated), in a glow that pulses along
+    // the rows like beating comb plates.
+    float rim = 1.0 - smoothstep(1.5, 4.5, abs(d - 6.0));
+    float halo = (d > 0.0) ? exp(-d / 12.0) : 0.0;
+    float combs = 0.55 + 0.45 * sin(u * 6.2831853 * 16.0 - time * 6.0);
+    float a = (rim * 1.0 + halo * 1.0 * combs) * power;
+    return vec4(c * a, a) * color;
+}
+]]
+
+function ui.rainbowRim(cx, cy, w, h, rot, sc, power)
+    if power <= 0.01 then return end
+    if ui.rimShader == nil then
+        local ok, shader = pcall(love.graphics.newShader, ui.RIM_SHADER)
+        ui.rimShader = ok and shader or false
+        local d = love.image.newImageData(1, 1)
+        d:setPixel(0, 0, 1, 1, 1, 1)
+        ui.whitePixel = love.graphics.newImage(d)
+    end
+    local m = ui.RIM_MARGIN
+    local sw, sh = w + 2 * m, h + 2 * m
+    if ui.rimShader then
+        local s = ui.rimShader
+        s:send("size", { sw, sh })
+        s:send("halfSize", { w / 2, h / 2 })
+        s:send("radius", 9)
+        s:send("time", settings.reducedMotion and 0 or now())
+        s:send("power", power)
+        love.graphics.setShader(s)
+        love.graphics.setBlendMode("add", "premultiplied")
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(ui.whitePixel, cx, cy, rot or 0, sw * (sc or 1), sh * (sc or 1), 0.5, 0.5)
+        love.graphics.setBlendMode("alpha")
+        love.graphics.setShader()
+        return
+    end
+    -- Without shaders: an outline whose colour cycles.
+    local k = settings.reducedMotion and 0 or (now() * 0.5) % 1
+    local c = (k < 0.33) and MINT or ((k < 0.66) and AMBER or VIOLET)
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.rotate(rot or 0)
+    love.graphics.scale(sc or 1, sc or 1)
+    love.graphics.setColor(c[1], c[2], c[3], power)
+    love.graphics.setLineWidth(3)
+    love.graphics.rectangle("line", -w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 9, 9)
+    love.graphics.setLineWidth(1)
+    love.graphics.pop()
+end
 
 function ui.backdrop(kind, alpha)
     if ui.backdropShader == nil then
@@ -2594,7 +2682,7 @@ local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
 
-local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0,
+local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
     lift = { 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9 } }
 
@@ -2759,6 +2847,16 @@ local function drawFrame(rarity, x, y, w, h, alpha)
     end
 end
 
+-- A card pushed back while another holds the focus: darkened over its
+-- frame's own shape (the art's rounded corners stay clear).
+function ui.recedeCard(i, frame, x, y)
+    local r = draftUI.recede[i] or 0
+    if r <= 0.01 or not sprites then return end
+    sprites.tint = VOID
+    drawFrame(frame, x, y, CARD_W, CARD_H, 0.32 * r)
+    sprites.tint = nil
+end
+
 local function drawFocus(x, y, w, h)
     -- The jaw cursor bites the item from both sides: shape and motion mark
     -- focus, not colour alone. An outline stands in without the art.
@@ -2790,7 +2888,6 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text)
     local x = cardX(i)
     local y = CARD_Y
     drawFrame(frame, x, y, CARD_W, CARD_H, 1)
-    if focused then drawFocus(x, y, CARD_W, CARD_H) end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(labelColor, 1))
     love.graphics.printf(label, x, y + 24, CARD_W, "center")
@@ -2839,6 +2936,7 @@ local function drawMutationCard(state, i, id)
     elseif n == 0 then
         footnote(x, y, "NEW", IVORY, 0.6)
     end
+    ui.recedeCard(i, evolves and "evolution" or def.rarity, x, y)
 end
 
 local function drawTrophyCard(state, i, id)
@@ -2854,13 +2952,13 @@ local function drawTrophyCard(state, i, id)
             footnote(x, y, "EVOLVES " .. partner.name:upper() .. " AT V", AMBER, 0.6)
         end
     end
+    ui.recedeCard(i, "trophy", x, y)
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
     local focused = draftUI.focus == which
     -- Disabled differs in shape and colour (steel, no blood), not just dimming.
     ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, BTN_Y, CARD_W, BTN_H)
-    if focused then drawFocus(x, BTN_Y, CARD_W, BTN_H) end
     love.graphics.setFont(fonts.hud)
     if focused and enabled then
         ui.heading(label, x, BTN_Y + 7, CARD_W, IVORY, AMBER, 2)
@@ -2887,6 +2985,9 @@ local function drawButton(which, label, detail, enabled, detailColor)
     ui.layer("button" .. which, x, BTN_Y, CARD_W, BTN_H,
         function() drawButtonFace(which, label, detail, enabled, detailColor, x) end, nil, nil, nil,
         rot, sc, dy, lift)
+    if focused then
+        ui.rainbowRim(x + CARD_W / 2, BTN_Y + BTN_H / 2 + dy, CARD_W, BTN_H, rot, sc, enabled and 0.85 or 0.4)
+    end
 end
 
 local function drawDraft(state)
@@ -2908,23 +3009,44 @@ local function drawDraft(state)
     love.graphics.printf(sub, 0, 92, VIEW_W, "center")
 
     local t = now()
-    for i, id in ipairs(d.offers) do
+    -- The focused card is brought forward: bigger, higher, a deeper shadow
+    -- and a rainbow rim; the others shrink back and darken. Size, position,
+    -- shadow and light all mark it, so focus never rests on colour alone.
+    -- It draws last, over its neighbours.
+    local f = draftUI.focus
+    local cardFocus = f <= #d.offers
+    local order = {}
+    for i = 1, #d.offers do
+        if i ~= f then order[#order + 1] = i end
+    end
+    if cardFocus then order[#order + 1] = f end
+    for _, i in ipairs(order) do
+        local id = d.offers[i]
         -- Each card is dealt up from below a beat after the one before,
         -- leaning as it flies; then it sways. Taking focus gives it a
         -- pop: a squash and a wobble at two frequencies that die away.
         local back = ui.back((draftUI.age - (i - 1) * 0.07) / 0.32)
         local lift = draftUI.lift[i]
-        local offY = (1 - back) * 300 - 12 * lift
+        local recede = (cardFocus and i ~= f) and (1 - lift) or 0
+        draftUI.recede[i] = recede
+        local offY = (1 - back) * 300 - 4 * lift + 8 * recede
         local pulse = draftUI.pulse[i]
         local e = (1 - pulse) / 3.5                    -- seconds since focus landed
-        local sc = 1 + 0.04 * lift + 0.07 * math.sin(50.8 * e) * pulse ^ 3
+        local sc = 1 + 0.08 * lift - 0.05 * recede + 0.07 * math.sin(50.8 * e) * pulse ^ 3
         local rot = 0.022 * math.sin(t * 1.1 + i * 2.1)
             + (1 - back) * 0.35 * (i - 2 + 0.5)
             + 0.06 * math.sin(40.8 * e) * pulse ^ 2 * ((i % 2 == 0) and 1 or -1)
-        if settings.reducedMotion then offY, sc, rot = 0, 1, 0 end
+        if settings.reducedMotion then
+            offY, rot = 0, 0
+            sc = (cardFocus and i == f) and 1.08 or ((recede > 0) and 0.95 or 1)
+        end
         ui.layer("card" .. i, cardX(i), CARD_Y, CARD_W, CARD_H,
             trophy and drawTrophyCard or drawMutationCard, state, i, id,
-            rot, sc, offY, 0.25 + 0.75 * lift)
+            rot, sc, offY, 0.25 + lift)
+        if cardFocus and i == f then
+            ui.rainbowRim(cardX(i) + CARD_W / 2, CARD_Y + CARD_H / 2 + offY, CARD_W, CARD_H, rot, sc,
+                settings.reducedMotion and 1 or lift)
+        end
     end
 
     local rr = state.rerolls or 0
@@ -3215,6 +3337,57 @@ function ui.drawSettingsBody(x, y)
     love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. back .. "  BACK", x + 20, y + h - 56, w - 40, "center")
 end
 
+-- Developer cheats (dev.lua): F1 toggles them; F2-F8 act while they are on,
+-- and a legend in the lower left lists them.
+function ui.devKey(key)
+    local label
+    if key == "f2" then
+        label = Dev.toggleGod(game)
+    elseif key == "f3" then
+        label = Dev.clearWave(game)
+    elseif key == "f4" then
+        label = Dev.nextBoss(game, Game.BOSS_EVERY, Game.LAST_WAVE)
+    elseif key == "f5" then
+        label = Dev.levelUp(game)
+    elseif key == "f6" then
+        label = Dev.refill(game)
+    elseif key == "f7" then
+        label = Dev.hurtBoss(game)
+    elseif key == "f8" then
+        ui.devSpeed = Dev.nextSpeed(ui.devSpeed or 1)
+        label = "SPEED X" .. ui.devSpeed
+    else
+        return false
+    end
+    ui.devNote = { text = label or "NOT NOW", t0 = now() }
+    Sound.play("pickup", label and 1.4 or 0.7)
+    return true
+end
+
+function ui.drawDev()
+    if not ui.dev then return end
+    -- One quiet line just above the footer, clear of the draft's buttons.
+    local parts = { "DEV" }
+    for _, k in ipairs(Dev.KEYS) do
+        local v = ""
+        if k.key == "f2" and game.devGod then v = " ON" end
+        if k.key == "f8" then v = " X" .. (ui.devSpeed or 1) end
+        parts[#parts + 1] = k.key:upper() .. " " .. k.short .. v
+    end
+    local line = table.concat(parts, "   ")
+    love.graphics.setFont(fonts.small)
+    local w, lh = fonts.small:getWidth(line), fonts.small:getHeight()
+    local x, y = math.floor((VIEW_W - w) / 2), VIEW_H - 52
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
+    love.graphics.rectangle("fill", x - 8, y - 4, w + 16, lh + 8)
+    love.graphics.setColor(tint(VIOLET, 1))
+    love.graphics.print(line, x, y)
+    local n = ui.devNote
+    if n and now() - n.t0 < 1.6 then
+        ui.shadowPrintf(n.text, 0, y - lh - 12, VIEW_W, "center", VIOLET, 1)
+    end
+end
+
 local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
@@ -3361,7 +3534,7 @@ function love.update(dt)
         return
     end
 
-    acc = acc + dt
+    acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat
     -- Keyboard wins when both are in use; otherwise the gamepad steers.
     local padX, padY = pollGamepads()
     if game.mode == "draft" then
@@ -3450,6 +3623,7 @@ function love.draw()
         drawOverlay(game)
         if game.mode ~= "title" then drawFooter(game) end
         Effects.draw(Effects.ui)
+        ui.drawDev()
     end
 
     love.graphics.pop()
@@ -3468,6 +3642,15 @@ function love.keypressed(key, scancode, isrepeat)
         ui.saveSettings()
         return
     end
+    -- Developer cheats: F1 toggles them, then F2-F8 (ui.devKey).
+    if key == "f1" then
+        ui.dev = not ui.dev
+        if not ui.dev then ui.devSpeed = 1 end
+        ui.devNote = { text = ui.dev and "DEV CHEATS ON" or "DEV CHEATS OFF", t0 = now() }
+        Sound.play("pickup")
+        return
+    end
+    if ui.dev and game and ui.devKey(key) then return end
     if ui.settingsOpen then
         ui.settingsKey(key)
         return

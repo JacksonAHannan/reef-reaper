@@ -339,7 +339,7 @@ function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
         end
         e.sliceQuads[animName] = cache
     end
-    love.graphics.setColor(1, 1, 1, alpha or 1)
+    setDrawColor(self, alpha)                -- honours Sprites.tint, like every draw
     local k = 0
     for j = 1, 3 do
         local _, sh, dy, dh = sliceSpan(j, T, B, e.h, y, h, s)

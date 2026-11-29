@@ -1,0 +1,96 @@
+-- Developer cheats (dev.lua): each one sets up what play would.
+local Game = require("game")
+local Dev = require("dev")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+return {
+    ["god mode ignores every hit"] = function(t)
+        local g = H.started(2)
+        H.calm(g)
+        g.aliens, g.bullets = {}, {}
+        g.shields, g.bombCharges = 0, 0
+        g.player.invulnerable, g.player.dashSafe = 0, 0
+        Dev.toggleGod(g)
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.mode, "playing")
+        Dev.toggleGod(g)
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.mode, "gameover", "off again")
+    end,
+
+    ["clearing a wave leads to its picks"] = function(t)
+        local g = H.started(2)
+        g.levelsBanked = 1
+        t.ok(Dev.clearWave(g))
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        H.run(g, 2.1)
+        t.eq(g.mode, "draft")
+    end,
+
+    ["next boss jumps to the depth's boss and keeps the build"] = function(t)
+        local g = H.started(2)
+        g.upgrades.rapid_fire = 2
+        g.levelsBanked = 2
+        t.ok(Dev.nextBoss(g))
+        t.eq(g.wave, 4)
+        t.eq(g.levelsBanked, 2, "banked levels kept")
+        t.eq(g.upgrades.rapid_fire, 2, "mutations kept")
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.ok(g.boss, "the boss arrives")
+        t.eq(g.boss.kind, "bloom")
+        t.eq(Dev.nextBoss(g), nil, "not during a fight")
+    end,
+
+    ["after a beaten boss, next boss goes a depth deeper"] = function(t)
+        local g = H.started(2)
+        Dev.nextBoss(g)
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.ok(Dev.clearWave(g), "kills the boss")
+        g:update(DT, {})
+        t.eq(g.boss, nil)
+        t.eq(g.mode, "waveclear")
+        t.ok(Dev.nextBoss(g))
+        t.eq(g.wave, 8)
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.eq(g.boss and g.boss.kind, "shellwarden")
+    end,
+
+    ["hurt boss breaks the guards, then takes the core down by quarters"] = function(t)
+        local g = H.started(2)
+        Dev.nextBoss(g)
+        g:update(DT, {})
+        H.run(g, 2.1)
+        g.player.invulnerable = 99
+        local b = g.boss
+        t.eq(Dev.hurtBoss(g), "BOSS GUARDS BROKEN")
+        for _, p in ipairs(b.list) do if not p.core then t.ok(p.dead) end end
+        local core = b.parts.core
+        Dev.hurtBoss(g)
+        g:update(DT, {})
+        t.near(core.hp, core.max * 0.75, 1e-6)
+        for _ = 1, 3 do Dev.hurtBoss(g); g:update(DT, {}) end
+        t.eq(g.boss, nil, "four quarters kill it")
+    end,
+
+    ["levels and refills"] = function(t)
+        local g = H.started(2)
+        Dev.levelUp(g)
+        t.eq(g.levelsBanked, 1)
+        g.shields, g.bombCharges, g.dashCharges = 0, 0, 0
+        Dev.refill(g)
+        t.eq(g.shields, g.stats.shieldMax); t.eq(g.bombCharges, g.stats.bombMax)
+        t.eq(g.dashCharges, g.stats.dashCharges)
+    end,
+
+    ["speeds cycle"] = function(t)
+        t.eq(Dev.nextSpeed(1), 3); t.eq(Dev.nextSpeed(3), 0.25); t.eq(Dev.nextSpeed(0.25), 1)
+        t.eq(Dev.nextSpeed(7), 1)
+    end,
+}

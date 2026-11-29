@@ -268,7 +268,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - Committed as 64a5791 (kit and fonts), af7e07b (icons) and d428496 (backdrops). Not done: `icons_keystones` still uses the old energy imagery; the game doesn't draw it.
 - [x] **UI kit wired in (2026-11-28).**
   - **Fonts:** `Sprites:font(name)` builds each ImageFont from a 3x nearest-neighbour upscale of its strip, so text measures and wraps in screen pixels. Roles: the caps font for the HUD, labels, buttons and minor headings; the small mixed-case font for body copy and small print; the large font for headings. Vector fonts remain the fallback when the art can't load.
-  - **Kit:** bone panels (title, pause, wave clear, summary); bone buttons (normal, focus, disabled); the jaw cursor biting the focused card or button from both sides; `ui_bar` for the growth and Jaw bars (fills clipped through the transform); `ui_pips` on cards. The trophy and evolution card frames mark trophies and evolving mutations by shape. The logo and the `bg_title` reef are on the title. A shadow under text over the playfield.
+  - **Kit:** bone panels (title, pause, wave clear, summary); bone buttons (normal, focus, disabled); the jaw cursor biting the focused card or button from both sides (on the draft screen replaced 2026-11-28, user request, by the rainbow focus below); `ui_bar` for the growth and Jaw bars (fills clipped through the transform); `ui_pips` on cards. The trophy and evolution card frames mark trophies and evolving mutations by shape. The logo and the `bg_title` reef are on the title. A shadow under text over the playfield.
   - **Layout:**
     - **HUD:** live state stays in the bar. The wave moves to a quiet row under it, mirroring the chain, and warnings (NO CHITIN, GORGE PRIMED) appear there only during play.
     - **Cards:** 330 px tall, holding 4-line bodies and 2-line footnotes.
@@ -580,6 +580,22 @@ Pipeline and sources: `audio/AUDIO.md`.
 
 - `Test.cmd` (or `runtime\love-11.5-win64\lovec.exe tests`) runs the headless tests and exits non-zero if any fail.
 - Feel and balance still need a human playtest after each phase.
+- **Developer cheats** (`dev.lua`, 2026-11-28, for playtests). F1 toggles them, and a line above the footer lists the keys:
+  - F2: god mode.
+  - F3: clear the wave (or kill the boss).
+  - F4: jump to the next boss, keeping the build.
+  - F5: bank +1 level.
+  - F6: refill chitin, Jaw and dashes.
+  - F7: break the boss's guards, then take a quarter of its core per press.
+  - F8: game speed x1, x3 or x0.25.
+  - Tests: `tests/test_dev.lua`.
+
+## Draft focus (2026-11-28, user request: no jaws on the choices)
+
+- **The focused card comes forward:** 8% bigger, a deeper shadow, and drawn over its neighbours. The other cards shrink 5% and darken. The REROLL and SKIP buttons get the same rim when focused.
+- **The rim:** a deep-sea rainbow round the focused card, like a comb jelly's iridescent rows. Light travels round it, with pulses along it like beating comb plates. It's a shader (`ui.RIM_SHADER`), sampled in art pixels so it stays pixel art.
+- **Accessibility:** size, position, shadow and light all mark focus, so it never rests on colour alone (design library: hierarchy, coordinated cues; accessibility, multiple channels). With reduced motion the sizes hold and the colours stand still.
+- **Not changed:** the settings rows still use the jaw cursor. Change them too if the jaws should go everywhere.
 
 ## Next step
 

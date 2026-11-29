@@ -1011,6 +1011,7 @@ local function detonateBomb(state, rescue, free)
 end
 
 local function hurtPlayer(state)
+  if state.devGod then return end              -- the dev cheat (dev.lua)
   local p = state.player
   local x, y = playerCenter(state)
   state.chain, state.chainTimer = 0, 0
