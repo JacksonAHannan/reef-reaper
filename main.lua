@@ -1109,36 +1109,62 @@ end
 -- level is open): the level chosen, its Cores bonus, every rule (those in
 -- force lit in coral, open ones dim, unopened fainter) and the newest rule.
 -- Returns the y under it.
+-- The ladder's height at width w, to lay out around it (mirrors the drawing).
+function ui.threatLadderHeight(w)
+    local level, narrow = ui.threatLevel(), w < 520
+    local perCol = math.ceil(#Threat.LEVELS / (narrow and 1 or 2))
+    local h = fonts.mid:getHeight() + 2 + fonts.small:getHeight() + 8 + perCol * (fonts.small:getHeight() + 1) + 6
+    if level > 0 then
+        local _, lines = fonts.small:getWrap(Threat.LEVELS[level].text, narrow and w or w - 60)
+        h = h + #lines * fonts.small:getHeight()
+    end
+    return h
+end
+
 function ui.drawThreatLadder(x, y, w)
     local open, level = ui.threatOpen(), ui.threatLevel()
     local kb = lastDevice == "keyboard"
+    -- Two columns of rules when there is room, else one (the creature
+    -- screen's right column), with the title and hint on one left-aligned line.
+    local narrow = w < 520
     love.graphics.setFont(fonts.mid)
     local title = "THREAT " .. level
     love.graphics.setColor(tint(level > 0 and CORAL or IVORY, 1))
-    love.graphics.printf(title, x, y, w, "center")
+    love.graphics.printf(title, x, y, w, narrow and "left" or "center")
     love.graphics.setFont(fonts.small)
     local tw = fonts.mid:getWidth(title)
     love.graphics.setColor(tint(AMBER, 0.8))
-    love.graphics.print(kb and "UP / DOWN" or "D-PAD UP / DOWN", x + w / 2 + tw / 2 + 18, y + (fonts.pixel and 6 or 2))
+    local hint = kb and "UP / DOWN" or "D-PAD UP / DOWN"
+    if narrow then
+        love.graphics.printf(hint, x, y + (fonts.pixel and 6 or 2), w, "right")
+    else
+        love.graphics.print(hint, x + w / 2 + tw / 2 + 18, y + (fonts.pixel and 6 or 2))
+    end
     y = y + fonts.mid:getHeight() + 2
     love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.6))
     love.graphics.printf(level > 0 and string.format("+%d%% CORES", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
-        or "THE BASE GAME", x, y, w, "center")
+        or "THE BASE GAME", x, y, w, narrow and "left" or "center")
     y = y + fonts.small:getHeight() + 8
     local lineH = fonts.small:getHeight() + 1
+    local cols = narrow and 1 or 2
+    local perCol = math.ceil(#Threat.LEVELS / cols)
+    local left = narrow and x or x + 40
     local colW = (w - 80) / 2
     for i, lv in ipairs(Threat.LEVELS) do
-        local col, row = math.floor((i - 1) / 5), (i - 1) % 5
+        local col, row = math.floor((i - 1) / perCol), (i - 1) % perCol
         local c, a = IVORY, 0.3
         if i <= level then c, a = CORAL, 1 elseif i <= open then a = 0.6 end
         love.graphics.setColor(tint(c, a))
-        love.graphics.print(string.format("%2d  %s", i, lv.name:upper()), x + 40 + col * colW, y + row * lineH)
+        love.graphics.print(string.format("%2d  %s", i, lv.name:upper()), left + col * colW, y + row * lineH)
     end
-    y = y + 5 * lineH + 6
+    y = y + perCol * lineH + 6
     if level > 0 then
         love.graphics.setColor(tint(IVORY, 0.85))
-        love.graphics.printf(Threat.LEVELS[level].text, x + 30, y, w - 60, "center")   -- its name is lit above
-        y = y + fonts.small:getHeight()
+        local text = Threat.LEVELS[level].text                      -- its name is lit above
+        local tx, tw2 = narrow and x or x + 30, narrow and w or w - 60
+        love.graphics.printf(text, tx, y, tw2, narrow and "left" or "center")
+        local _, lines = fonts.small:getWrap(text, tw2)
+        y = y + #lines * fonts.small:getHeight()
     end
     return y
 end
@@ -3825,115 +3851,232 @@ local function drawTitle(state, out)
         love.graphics.printf("REEF REAPER", 0, top, VIEW_W, "center")
         top = top + fonts.big:getHeight()
     end
-    love.graphics.setFont(fonts.small)
-    ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 8, VIEW_W, "center", IVORY, 0.8)
     local prof = ui.profile
     if prof and prof.runs > 0 then
         ui.shadowPrintf(string.format("CORES %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
             prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
-    local w = 640
-    local x, y = (VIEW_W - w) / 2, top + 40
-    local h = VIEW_H - 14 - y
+    -- The creature screen (reworked for clarity, 2026-11-29): the roster of
+    -- every creature across the top (where you are, which are locked); the
+    -- chosen one's name, description and what sets it apart on the left; the
+    -- controls (or, once a level is open, the Threat ladder) on the right; the
+    -- call to hunt under them. Everything is measured first and the panel
+    -- fits it, so nothing overlaps whatever the text.
+    local c = Creatures.get(state.creatureId)
+    local locked = state.unlocked and not state.unlocked[state.creatureId]
+    local p = prompts()
+    local gorge = (c.jaw == "gorge")
+    local glob = (c.weapon == "glob")
+    local smallH, midH = fonts.small:getHeight(), fonts.mid:getHeight()
+    local lineH = smallH + 2
+    local w = 800
+    local lw = 440                                   -- the left column
+    local rw = w - 48 - lw - 24                      -- the right column
+    local labelW, keyW = 96, 118
+
+    -- Measure: the left column (name, description, traits)...
+    local nameFont = (fonts.big:getWidth(c.name:upper()) <= lw) and fonts.big or fonts.mid
+    local _, blurbLines = fonts.small:getWrap(c.blurb, lw)
+    local traits = {
+        { glob and "SPIT" or "NO SPIT",
+          glob and ("automatic" .. (c.spitNote and (", " .. c.spitNote) or "")) or (c.weaponNote or ""):lower() },
+        { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
+        { gorge and "GORGE" or "JAW", c.jawNote or "" },
+    }
+    local leftH = nameFont:getHeight() + 4 + #blurbLines * smallH + 12
+    for _, r in ipairs(traits) do
+        local _, lines = fonts.small:getWrap(r[2], lw - labelW)
+        leftH = leftH + #lines * lineH
+    end
+    -- ...the right column (the controls, or the Threat ladder in their place)...
+    local keys = {
+        { "CHOOSE", (lastDevice == "keyboard") and "LEFT / RIGHT" or "D-PAD" },
+        { "MOVE", p.move },
+        { "DASH", p.dash },
+        { gorge and "GORGE" or "JAW", p.bomb },
+        { "PAUSE", p.pause },
+        { "SETTINGS", p.settings },
+        { "WORKSHOP", p.workshop },
+    }
+    if p.mute then table.insert(keys, 6, { "MUTE", p.mute }) end
+    local threat = ui.threatOpen() > 0
+    local rightH
+    if threat then
+        rightH = ui.threatLadderHeight(rw)
+    else
+        rightH = midH + 6
+        for _, r in ipairs(keys) do
+            local _, lines = fonts.small:getWrap(r[2], rw - keyW)
+            rightH = rightH + #lines * lineH
+        end
+    end
+    local bodyH = math.max(leftH, rightH)
+    -- ...and the foot: the call to hunt (or the lock), then the warning,
+    -- which gives way when the screen has no room for it.
+    local inner = w - 48
+    local warn = "One hit with no chitin left ends the run. " ..
+        (gorge and "A Gorge charge used as you're hit can save you." or "A Jaw charge used as you're hit can save you.")
+    local _, warnLines = fonts.small:getWrap(warn, inner)
+    local warnH = #warnLines * smallH
+    local ctaH = midH + (locked and (smallH + 4) or 0)
+    local y0 = top + 12
+    local h = 12 + ui.ROSTER_H + 16 + bodyH + 20 + ctaH + 26     -- the foot clears the frame
+    local showWarn = y0 + h + 10 + warnH <= VIEW_H - 14
+    if showWarn then h = h + 10 + warnH end
+
+    local x, y = (VIEW_W - w) / 2, y0
     if out > 0 then
         -- The logo rose by 260 above; the panel keeps its size and drops away.
         y = y + 260 * out + math.floor(VIEW_H * out * out)
-        h = VIEW_H - 14 - (top + 40 + 260 * out)
     end
     drawPanel(x, y, w, h)
 
-    -- The creature pick: its sprite between arrows, its name and mechanic.
-    local c = Creatures.get(state.creatureId)
-    local cx, cy = VIEW_W / 2, y + 80
-    local motion = not settings.reducedMotion
-    local locked = state.unlocked and not state.unlocked[state.creatureId]
-    -- The creature swims its window (ui.updateTitleSwim) as itself, drawn
-    -- like in play; a locked one is a still silhouette in the middle.
-    -- The window it swims: between the arrows, clear of the panel's edge
-    -- and the name (its body reaches about 40 px from its centre).
-    if out == 0 then ui.titleRegion = { x = cx - 6, y = cy + 2, hw = 80, hh = 11 } end
-    if sprites and out == 0 then
-        if locked then
-            local art = playerArt(state)
-            sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
-            sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
-            sprites.tint = nil
-        else
-            drawPlayer(state)
+    local bodyY = ui.drawRoster(state, x, y + 12, w, out) + 16
+    local lx, rx = x + 24, x + 24 + lw + 24
+
+    -- The left column.
+    local ly = bodyY
+    love.graphics.setFont(nameFont)
+    love.graphics.setColor(tint(IVORY, locked and 0.55 or 1))
+    love.graphics.print(c.name:upper(), lx, ly)
+    ly = ly + nameFont:getHeight() + 4
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.85))
+    love.graphics.printf(c.blurb, lx, ly, lw, "left")
+    ly = ly + #blurbLines * smallH + 12
+    for _, r in ipairs(traits) do
+        love.graphics.setColor(tint(AMBER, 0.9))
+        love.graphics.print(r[1], lx, ly)
+        love.graphics.setColor(tint(IVORY, 1))
+        love.graphics.printf(r[2], lx + labelW, ly, lw - labelW, "left")
+        local _, lines = fonts.small:getWrap(r[2], lw - labelW)
+        ly = ly + #lines * lineH
+    end
+
+    -- The right column, behind a bone seam.
+    love.graphics.setColor(tint(RULE, 1))
+    love.graphics.rectangle("fill", rx - 13, bodyY + 4, 2, bodyH - 8)
+    local ry = bodyY
+    if threat then
+        ui.drawThreatLadder(rx, ry, rw)
+    else
+        love.graphics.setFont(fonts.mid)
+        love.graphics.setColor(tint(AMBER, 0.9))
+        love.graphics.print("CONTROLS", rx, ry)
+        ry = ry + midH + 6
+        love.graphics.setFont(fonts.small)
+        for _, r in ipairs(keys) do
+            love.graphics.setColor(tint(IVORY, 0.6))
+            love.graphics.print(r[1], rx, ry)
+            love.graphics.setColor(tint(IVORY, 0.95))
+            love.graphics.printf(r[2], rx + keyW, ry, rw - keyW, "left")
+            local _, lines = fonts.small:getWrap(r[2], rw - keyW)
+            ry = ry + #lines * lineH
         end
     end
-    love.graphics.setFont(fonts.mid)
-    local arrowAlpha = 0.6 + 0.4 * ui.wave(4)
-    local nudge = motion and math.floor(5 * math.max(0, math.sin(now() * 4)) + 0.5) or 0
-    love.graphics.setColor(tint(AMBER, arrowAlpha))
-    love.graphics.print("<", cx - 150 - nudge, cy - fonts.mid:getHeight() / 2)
-    love.graphics.print(">", cx + 136 + nudge, cy - fonts.mid:getHeight() / 2)
-    love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(c.name:upper(), x, y + 140, w, "center")
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.78))
-    love.graphics.printf(c.blurb, x + 60, y + 172, w - 120, "center")
-    local _, blurbLines = fonts.small:getWrap(c.blurb, w - 120)
-    local ry = y + 172 + #blurbLines * fonts.small:getHeight() + 16
 
-    local p = prompts()
+    -- The foot.
+    local ctaY = bodyY + bodyH + 20
     love.graphics.setFont(fonts.mid)
     if locked then
         local denied = fx.lockedAt and now() - fx.lockedAt < 0.4
-        ui.heading("LOCKED", x, ry, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
-        ry = ry + fonts.mid:getHeight() + 4
+        ui.heading("LOCKED", x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ry, w, "center")
-        ry = ry + fonts.small:getHeight() - fonts.mid:getHeight() - 8     -- tight: the panel has little slack
+        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + 4, w, "center")
     else
-        ui.heading("PRESS " .. p.start .. " TO HUNT", x, ry, w, AMBER, CORAL, 3)
+        ui.heading("PRESS " .. p.start .. " TO HUNT", x, ctaY, w, AMBER, CORAL, 3)
     end
-    ry = ry + fonts.mid:getHeight() + 10
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(((lastDevice == "keyboard") and "LEFT / RIGHT   CHOOSE A CREATURE" or "D-PAD   CHOOSE A CREATURE")
-        .. "      " .. p.workshop .. "   WORKSHOP", x, ry, w, "center")
-    ry = ry + fonts.small:getHeight() + 18
+    if showWarn then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(CORAL, 0.95))
+        love.graphics.printf(warn, x + 24, ctaY + ctaH + 10, inner, "center")
+    end
+end
 
-    -- Controls as a table: action on the left, keys (and a note) on the right;
-    -- once a Threat level is open, the Threat ladder takes their place.
-    local gorge = (c.jaw == "gorge")
-    if ui.threatOpen() > 0 then ry = ui.drawThreatLadder(x, ry - 8, w) end
-    if ui.threatOpen() == 0 then
-    local rows = {
-        { "MOVE", p.move },
-        { "DASH", p.dash, (c.weapon == "none") and "bite through fish" or nil },
-        { gorge and "GORGE" or "JAW", p.bomb, c.jawNote },
-        { (c.weapon == "glob") and "SPIT" or "NO SPIT", (c.weapon == "glob") and "AUTOMATIC" or (c.weaponNote or ""), c.spitNote },
-    }
-    local splitX = x + 200
-    local valueX, valueW = splitX + 22, x + w - 48 - (splitX + 22)
-    local lineH = fonts.small:getHeight() + 2
-    for _, r in ipairs(rows) do
-        love.graphics.setColor(tint(AMBER, 0.85))
-        love.graphics.printf(r[1], x, ry, splitX - x, "right")
-        local text = r[3] and { { IVORY[1], IVORY[2], IVORY[3], 1 }, r[2] .. "   ",
-            { IVORY[1], IVORY[2], IVORY[3], 0.66 }, r[3] } or r[2]
-        love.graphics.setColor(1, 1, 1, 1)
-        if not r[3] then love.graphics.setColor(tint(IVORY, 1)) end
-        love.graphics.printf(text, valueX, ry, valueW, "left")
-        local _, lines = fonts.small:getWrap(r[3] and (r[2] .. "   " .. r[3]) or r[2], valueW)
-        ry = ry + #lines * lineH
+-- The roster on the creature screen: one well per creature, in
+-- Creatures.ORDER. The chosen one is lit and alive (the real player swims in
+-- its well at full size, clipped to it); the rest hold their idle pose at
+-- two thirds (2x, so every pixel stays whole), a locked one as a slate
+-- silhouette. Arrows at the ends; a click on a well chooses it (ui.rosterAt).
+-- Returns the y under the row.
+ui.ROSTER_H = 116
+function ui.drawRoster(state, x, y, w, out)
+    local n = #Creatures.ORDER
+    local arrowW, gap, pad = 28, 8, 24
+    local slotW = math.floor((w - 2 * pad - 2 * arrowW - (n - 1) * gap) / n)
+    local rowW = n * slotW + (n - 1) * gap
+    local x0 = math.floor(x + (w - rowW) / 2)
+    local h = ui.ROSTER_H
+    ui.rosterRects = {}
+    for i, id in ipairs(Creatures.ORDER) do
+        local sx = x0 + (i - 1) * (slotW + gap)
+        local chosen = (id == state.creatureId)
+        local isLocked = state.unlocked and not state.unlocked[id]
+        local cx, cy = sx + slotW / 2, y + h / 2
+        if chosen then
+            ui.button("focus", sx, y, slotW, h)
+        elseif ui.has("ui_panel", "inset") then
+            sprites:drawNineSlice("ui_panel", "inset", sx, y, slotW, h, 1)
+        else
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
+            love.graphics.rectangle("fill", sx, y, slotW, h)
+        end
+        local art = playerArt({ creatureId = id })
+        if sprites and chosen and out == 0 then
+            -- The real player swims a small window in the well. A newly
+            -- chosen well takes it at once (no swim over from the last one).
+            local prev = ui.titleRegion
+            ui.titleRegion = { x = cx, y = cy, hw = 8, hh = 5, roster = id }
+            if not (prev and prev.roster == id) then
+                if ui.swim then ui.swim.x, ui.swim.y, ui.swim.vx, ui.swim.vy, ui.swim.retarget = cx, cy, 0, 0, 0 end
+                state:placePlayer(cx, cy)
+                fx.rig = nil                                 -- its spine regrows here, not trailing in
+            end
+            local px, py, pw, ph = love.graphics.getScissor()
+            local x1, y1 = love.graphics.transformPoint(sx + 4, y + 4)
+            local x2, y2 = love.graphics.transformPoint(sx + slotW - 4, y + h - 4)
+            love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
+                math.max(0, math.floor(x2 - x1)), math.max(0, math.floor(y2 - y1)))
+            if isLocked then
+                sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
+                sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
+                sprites.tint = nil
+            else
+                drawPlayer(state)
+            end
+            love.graphics.setScissor(px, py, pw, ph)
+        elseif sprites and not chosen then
+            love.graphics.push()
+            love.graphics.translate(math.floor(cx), math.floor(cy))
+            love.graphics.scale(2 / 3, 2 / 3)
+            if isLocked then sprites.tint = ui.LOCKED_TINT end
+            sprites:draw(art, "idle", 1, 0, 0, false, isLocked and 0.85 or 0.7)
+            sprites.tint = nil
+            love.graphics.pop()
+        end
+        ui.rosterRects[i] = { cx = cx, cy = cy, hw = slotW / 2, hh = h / 2 }
     end
-    local more = "PAUSE  " .. p.pause
-    if p.mute then more = more .. "      MUTE  " .. p.mute end
-    more = more .. "      SETTINGS  " .. p.settings
-    love.graphics.setColor(tint(IVORY, 0.66))
-    love.graphics.printf(more, x, ry + 8, w, "center")
-    end
+    -- The arrows: left/right (or the D-pad) step through the roster.
+    love.graphics.setFont(fonts.mid)
+    local motion = not settings.reducedMotion
+    local nudge = motion and math.floor(4 * math.max(0, math.sin(now() * 4)) + 0.5) or 0
+    local ay = y + (h - fonts.mid:getHeight()) / 2
+    love.graphics.setColor(tint(AMBER, 0.6 + 0.4 * ui.wave(4)))
+    love.graphics.print("<", x0 - arrowW + 4 - nudge, ay)
+    love.graphics.print(">", x0 + rowW + arrowW - 4 - fonts.mid:getWidth(">") + nudge, ay)
+    return y + h
+end
 
-    local warn = "One hit with no chitin left ends the run.\n" ..
-        (gorge and "A Gorge charge used as you're hit can save you." or "A Jaw charge used as you're hit can save you.")
-    local _, warnLines = fonts.small:getWrap(warn, w - 80)
-    love.graphics.setColor(tint(CORAL, 0.95))
-    love.graphics.printf(warn, x + 40, y + h - 24 - #warnLines * fonts.small:getHeight(), w - 80, "center")
+-- The roster well under a window point (index into Creatures.ORDER), if any.
+function ui.rosterAt(mx, my)
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for i, r in pairs(ui.rosterRects or {}) do
+        if math.abs(vx - r.cx) <= r.hw and math.abs(vy - r.cy) <= r.hh then return i end
+    end
+    return nil
 end
 
 -- Icons: a mutation (or its evolution, once evolved) and trophies.
@@ -4939,7 +5082,9 @@ function ui.mouseTarget(mx, my)
         return i and "main", i
     elseif game.mode == "title" then
         local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
-        return i and "corner", i
+        if i then return "corner", i end
+        i = ui.rosterAt(mx, my)
+        return i and "roster", i
     elseif game.mode == "paused" then
         local i = ui.buttonAt(mx, my, "pause", #ui.PAUSE_MENU)
         return i and "pause", i
@@ -4981,6 +5126,14 @@ function love.mousepressed(mx, my, button)
         ui.pauseActivate(i)
     elseif what == "corner" then
         ui.cornerActivate(i)
+    elseif what == "roster" then
+        -- A click chooses a creature; a click on the chosen one hunts (as Enter).
+        local id = Creatures.ORDER[i]
+        if id == game.creatureId then
+            Game.keypressed(game, "return")
+        elseif game:setCreature(id) then
+            Sound.play("pickup")
+        end
     elseif what == "tide" then
         ui.tideActivate(i)
     elseif what == "colltab" then

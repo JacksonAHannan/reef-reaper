@@ -46,7 +46,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Dash (and bite) | Shift | A or RB |
 | Jaw (a bomb that also saves you from a killing hit) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
-| Choose a creature (after Play), then hunt | Left / Right, then Enter (Esc: back to the menu) | D-pad, then A or Start (B: back) |
+| Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick an item | Arrows or 1-3, then Enter (R rerolls, C trades the level for a chitin layer; Down or U to upgrade a held item instead) | D-pad, A (Y rerolls; Down to upgrade) |
 | Pause menu: Resume, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |

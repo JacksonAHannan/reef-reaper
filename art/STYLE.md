@@ -863,7 +863,7 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
   - **Calm zones** (dark water banded BG, PANEL and VOID, sparse snow), in
     art px: the title card at 1.12x, centred (x 42-277, y 10-77); the
     creature (x 60-260, y 80-180); the creature screen's panel (x 57-263,
-    y 80-236); the stats line (x 150-319, y 0-12); the corner buttons
+    y 80-236; since 2026-11-29 it is wider and covers x 27-293, y 53-215); the stats line (x 150-319, y 0-12); the corner buttons
     (x 4-62, y 4-30). Below y 182 the walls are deep flesh only (coral_deep),
     so the buttons and the footer read. A scratch check confirmed every
     drift and glow frame is clean inside these zones.
