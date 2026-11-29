@@ -5167,13 +5167,13 @@ function ui.drawTitleReef(alpha)
     return true
 end
 
--- The title card (art/STYLE.md "Title logo", 2026-11-29: the title glowing
--- mint in the throat of a deep-sea maw, an angler's lure between the words):
--- the art, then its emissive layer (drip_glow) with the baked halo, breathing
--- with the music's beat (fx.light). The pulse is kept small so the mint
--- letters never blow out to white at its peak, and there is no RGB-split
--- fringe: it would double the fangs and smear the letters' thin rims. In its
--- layer canvas, so the glow is plain alpha there (ui.splitBlend).
+-- The title card (art/STYLE.md "Title logo", 2026-11-29, drawn by hand in
+-- Pixelorama: an anglerfish dangles its lure over the word, and the lure's
+-- moving pool of light, baked into drip_glow, lights the letters like prey):
+-- the art, then its emissive layer with the baked halo, breathing with the
+-- music's beat (fx.light). The halo is kept low (0.25-0.35) so the letters
+-- away from the lure stay dark and the pool reads; no RGB-split fringe. In
+-- its layer canvas, so the glow is plain alpha there (ui.splitBlend).
 ui.LOGO_SMALL = 0.62             -- its scale on the creature screen
 function ui.drawLogo(x, y)
     local f = sprites:frameAt("logo", "drip", ui.t())
@@ -5184,7 +5184,7 @@ function ui.drawLogo(x, y)
         local L = fx.light
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
-        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.35 + 0.15 * L.beat + 0.05 * L.body)
+        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.25 + 0.10 * L.beat)
         sprites:drawTopLeft("logo", glow, f, x, y, false, 0.88 + 0.12 * math.max(L.beat, L.spark))
         love.graphics.setBlendMode("alpha")
     end
