@@ -5113,13 +5113,20 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "tide" then
         local i = ui.buttonAt(mx, my, "tide", #(game.tideOffer or {}))
         return i and "tide", i
+    elseif game.mode == "draft" then
+        local i, id = ui.draftHit(mx, my)
+        return i and "draft", i, id
     end
     local i = ui.summaryHit(mx, my)
     return i and "summary", i
 end
 
 function love.mousemoved(mx, my)
-    local what, i = ui.mouseTarget(mx, my)
+    local what, i, id = ui.mouseTarget(mx, my)
+    if what == "draft" then
+        ui.draftHover(i, id)
+        return
+    end
     if not what then
         if ui.cornerFocus and game and game.mode == "title" then ui.cornerFocus = nil end
         return
@@ -5136,8 +5143,10 @@ end
 
 function love.mousepressed(mx, my, button)
     if button ~= 1 then return end
-    local what, i = ui.mouseTarget(mx, my)
-    if what == "summary" then
+    local what, i, id = ui.mouseTarget(mx, my)
+    if what == "draft" then
+        ui.draftClick(i, id)
+    elseif what == "summary" then
         ui.summaryFocus = i
         ui.summaryKey("return")
     elseif what == "main" then
@@ -5692,6 +5701,54 @@ local function drawDraft(state)
         love.graphics.printf(hint, 0, 548, VIEW_W, "center")
     end
     drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil)
+end
+
+-- The mouse on the draft (2026-11-29; the menus already took it): hovering
+-- a card, a button or a held item focuses it, as the arrows do; a click takes
+-- it, held back for DRAFT_LOCK like the keys. ui.draftHit mirrors the layout
+-- of drawDraft and drawIconRow, unscaled (a focused card's swell is small).
+function ui.draftHit(mx, my)
+    local d = game and game.draft
+    if not d then return nil end
+    syncDraftUI()
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for i = 1, #d.offers do
+        local x = cardX(i)
+        if vx >= x and vx <= x + draftUI.cardW and vy >= CARD_Y and vy <= CARD_Y + CARD_H then return i end
+    end
+    for which = DRAFT_REROLL, DRAFT_SKIP do
+        local x = buttonX(which)
+        if vx >= x and vx <= x + CARD_W and vy >= BTN_Y and vy <= BTN_Y + BTN_H then return which end
+    end
+    local ids = ui.heldItems(game)
+    if #ids > 0 and vy >= ROW_Y - 30 and vy <= ROW_Y + 44 then
+        local step = math.min(76, (VIEW_W - 120) / #ids)
+        local x0 = VIEW_W / 2 - step * (#ids - 1) / 2
+        for i, id in ipairs(ids) do
+            if math.abs(vx - (x0 + (i - 1) * step)) <= step / 2 then
+                -- Only an item below III can be upgraded.
+                if game:canDraftUpgrade() and Pool.tier(game, id) < Pool.MAX_TIER then return DRAFT_ROW, id end
+                return nil
+            end
+        end
+    end
+    return nil
+end
+
+function ui.draftHover(which, id)
+    local changed = draftUI.focus ~= which or (which == DRAFT_ROW and draftUI.rowId ~= id)
+    draftUI.focus = which
+    if which == DRAFT_ROW then draftUI.rowId = id end
+    if changed then
+        draftUI.pulse[which] = 1
+        Sound.play("hit", 1.6)
+    end
+end
+
+function ui.draftClick(which, id)
+    ui.draftHover(which, id)
+    draftActivate(which)
 end
 
 -- A short line after a pick ("RAPID FIRE II", or an evolution).

@@ -895,6 +895,5 @@ Next, in order:
 4. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
 5. **Smaller tracks:**
    - the four weak icons (Vampire Squid, Electric Organ, Blood Scent, Stinging Cells), redrawn in Pixelorama;
-   - mouse support on the item-pick screen;
    - the Anglerfish against bosses (a human look);
    - the Twilight and Abyss music, and the creatures' adult forms.
