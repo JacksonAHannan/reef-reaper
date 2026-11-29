@@ -21,6 +21,10 @@ return {
     { name = "sniper_elder", tier = 1, group = "enemies" },
     { name = "mothership_adult", tier = 1, group = "enemies" },
     { name = "mothership_elder", tier = 1, group = "enemies" },
+    -- Phase 6: the splitter, its fry, and the Parasite elite's parasites
+    { name = "sporepuff", tier = 1, group = "enemies" },
+    { name = "fry", tier = 1, group = "enemies" },
+    { name = "parasite", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

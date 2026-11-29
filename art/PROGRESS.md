@@ -468,3 +468,5 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
 - [x] Title logo redesigned (2026-11-29): REEF REAPER as eroded reef rock on a
       shelf, coral up the right end, two drones and a comb jelly; 210x56,
       `drip` + `drip_glow`, 5 frames (STYLE.md "Title logo").
+- [x] Phase 6 enemies (2026-11-29): `sporepuff` (idle, puff), `fry` and
+      `parasite` (idle), each with `_glow`, facing up (STYLE.md roster).

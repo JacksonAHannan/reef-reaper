@@ -813,6 +813,82 @@ return {
             { x = 7, y = 27, n = 8, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    sporepuff = {
+        image = "sporepuff.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 7 },
+        hitbox = { x = 3, y = 3, w = 9, h = 9 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 380, 320, 420, 320 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 380, 320, 420, 320 },
+                loop = true,
+            },
+            puff = {
+                row = 2,
+                frames = 3,
+                durations = { 80, 100, 120 },
+            },
+            puff_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 80, 100, 120 },
+            },
+        },
+        faces = "up",
+    },
+    fry = {
+        image = "fry.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        hitbox = { x = 1, y = 1, w = 5, h = 5 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 110, 110, 110 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 110, 110, 110 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    parasite = {
+        image = "parasite.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        hitbox = { x = 1, y = 1, w = 5, h = 5 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 130, 110, 130 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 130, 110, 130 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
