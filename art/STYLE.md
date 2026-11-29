@@ -23,8 +23,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
 - **If Pixelorama isn't reachable, stop** and say so. Never fall back to a
   script.
 - **Hand-drawn so far:** `logo` (the lure title card), `bg_title` (the title
-  reef), `icons_items` (all 63 item icons), `icons_evolutions`, and the
-  familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`.
+  reef), `icons_items` (all 104 item icons), `icons_evolutions`, the
+  familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, and the
+  phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`.
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo). Existing
@@ -224,6 +225,13 @@ like the fish (`meta.faces`) and have `idle` (3 frames, a tail scull or an
 antenna wave) plus `idle_glow` (amber eyes). To read apart from the enemies
 at a glance they use the player's own family, mint and ivory with a little
 amber light, never the enemies' blue and magenta.
+
+The phase-5 allies (2026-11-29) follow the same rules: `hatchling` (7x7, a
+tiny hunting fish with an ivory jaw), `louse` (6x6, a pale scuttling carrion
+louse with a mint stripe), `anemone_sprout` (13x13, a planted mint anemone
+that stays put; idle sways its crown, idle_glow lights the tentacle tips
+amber) and `halo_jelly` (9x9, a violet bell with a mint rim and tentacles that
+circles the creature; idle pulses).
 
 ### Eldritch creatures (2026-11-28)
 
@@ -651,10 +659,15 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
 **Icon grammar** (*Saint11: repeating patterns read faster*), organic since
 2026-11-28; every item icon redrawn by hand in Pixelorama 2026-11-29 (the
 user: "I wanted to redo the icons for the items anyway"):
-- **One sheet, one family:** `icons_items` holds all 63 items, one named
+- **One sheet, one family:** `icons_items` holds all 104 items, one named
   frame per item id (the 25 former trophies first, in `items.lua` order, so
   their old frame numbers stand; then the 17 former mutations in
-  `Upgrades.ORDER`, the 16 phase-2 items and the 5 shot types).
+  `Upgrades.ORDER`, the 16 phase-2 items, the 5 shot types and the 41
+  phase-5 items, "more sources of damage", appended 2026-11-29 in the order
+  of research/items-design.md). New icons match the colours the game draws
+  their effects in (Electric Organ's cyan-white arcs, Flare Gland's white
+  flash, Detonating Roe's orange roe, Corrosive Bile's green, Jellyfish
+  Halo's violet jelly).
   `art/pxo/icons_items.pxo` is the master. The concept pass (8 icons) set
   the style before the rest were drawn.
 - **One subject per icon** that shows what the item does, never a gun,
@@ -1157,6 +1170,11 @@ surface and the place for hand touch-ups.
 - **Off-palette pixels:** any pixel that is not fully transparent or an exact
   palette color stops it with exit 1. The error lists the frame, layer,
   position and color, for example `#FF0000 alpha 255 is not a palette colour`.
+- **LOVE's inflate quirk:** LOVE 11 guesses an entry's inflated size from its
+  compressed size and fails on some valid streams Pixelorama writes (seen on
+  one cel of the 104-frame `icons_items.pxo`). The reader pads the stream with
+  trailing bytes, which inflate ignores, and retries until the size matches
+  the zip's own record; `logo` and `bg_title` re-import identically.
 - **Merging:** paste the changed frames into `art/src/<entity>.lua` and run the
   normal build. The build re-validates everything and fails loudly on anything
   outside the palette.

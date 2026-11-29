@@ -1,4 +1,4 @@
--- cleaner_shrimp: a familiar, an ally that swims with the creature.
+-- cleaner_shrimp: an ally, an item's companion of the creature.
 -- The cleaner shrimp (the Cleaner Shrimp item): an ivory shrimp seen from above,
 -- a mint stripe down its back, a mint tail fan, amber eyes. idle waves the long
 -- antennae (3 frames, 160 ms); idle_glow lights the eyes.

@@ -1,4 +1,4 @@
--- bait_fish: a familiar, an ally that swims with the creature.
+-- bait_fish: an ally, an item's companion of the creature.
 -- One bait fish (the Bait Ball item draws 3-5 of them): a tiny mint fish, amber
 -- eyes. idle flicks the tail (3 frames, 120 ms); idle_glow lights the eyes.
 -- Allies read apart from the enemies: the player's own mint, ivory and amber

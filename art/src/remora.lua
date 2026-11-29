@@ -1,4 +1,4 @@
--- remora: a familiar, an ally that swims with the creature.
+-- remora: an ally, an item's companion of the creature.
 -- The remora (the Remora item): a mint fish seen from above, the striped ivory
 -- sucker disc on its head, amber eyes. idle sculls the forked tail (3 frames,
 -- 140 ms); idle_glow lights the eyes amber and the disc's ridges.

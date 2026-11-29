@@ -28,7 +28,20 @@ local function unzip(blob)
         local name = blob:sub(p + 46, p + 45 + nlen)
         local dataStart = lho + 30 + le(blob, lho + 26, 2) + le(blob, lho + 28, 2)
         local data = blob:sub(dataStart, dataStart + csize - 1)
-        if method == 8 then data = love.data.decompress("string", "deflate", data)
+        if method == 8 then
+            -- LOVE 11 guesses the inflated size from the compressed size and
+            -- fails on some valid streams Pixelorama writes (seen on one cel of
+            -- a 104-frame sheet). Inflate ignores bytes after the final block,
+            -- so pad and retry until the size matches the zip's own record.
+            local usize = le(blob, p + 24, 4)
+            local ok, out = pcall(love.data.decompress, "string", "deflate", data)
+            local pad = 0
+            while not (ok and #out == usize) and pad < 16 do
+                pad = pad + 1
+                ok, out = pcall(love.data.decompress, "string", "deflate", data .. string.rep("\0", pad))
+            end
+            if not (ok and #out == usize) then error("could not inflate " .. name .. ": " .. tostring(out)) end
+            data = out
         elseif method ~= 0 then error("unsupported zip method " .. method .. " for " .. name) end
         files[name] = data
         p = p + 46 + nlen + xlen + clen

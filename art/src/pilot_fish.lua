@@ -1,4 +1,4 @@
--- pilot_fish: a familiar, an ally that swims with the creature.
+-- pilot_fish: an ally, an item's companion of the creature.
 -- The pilot fish (the Pilot Fish item): a mint fish banded with dark stripes,
 -- amber eyes. idle sculls the tail (3 frames, 140 ms); idle_glow lights the eyes
 -- and the snout.

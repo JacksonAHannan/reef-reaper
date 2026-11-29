@@ -9,6 +9,11 @@ return {
     { name = "pilot_fish", tier = 1, group = "ships" },
     { name = "bait_fish", tier = 1, group = "ships" },
     { name = "cleaner_shrimp", tier = 1, group = "ships" },
+    -- Phase 5 allies (hand-drawn): hatchlings, lice, the planted anemone, the halo jelly.
+    { name = "hatchling", tier = 1, group = "ships" },
+    { name = "louse", tier = 1, group = "ships" },
+    { name = "anemone_sprout", tier = 1, group = "ships" },
+    { name = "halo_jelly", tier = 1, group = "ships" },
 
     { name = "drone", tier = 1, group = "enemies" },
     { name = "diver", tier = 1, group = "enemies" },

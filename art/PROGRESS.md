@@ -500,3 +500,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
 - [x] Familiars (2026-11-29): `remora`, `pilot_fish`, `bait_fish`,
       `cleaner_shrimp`, hand-drawn, facing up, `idle` + `idle_glow`, in the
       player's mint/ivory/amber so allies read apart from enemies.
+- [x] Phase 5 (2026-11-29, "more sources of damage... pick three"): 41 new item
+      icons appended to `icons_items` (104 in all), hand-drawn in the same
+      family; four allies `hatchling`, `louse`, `anemone_sprout`, `halo_jelly`
+      (idle + idle_glow, facing up). The .pxo reader now survives LOVE's
+      inflate quirk on large Pixelorama saves.
