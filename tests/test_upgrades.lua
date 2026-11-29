@@ -1,128 +1,142 @@
--- Phase 3: upgrade definitions, stacking, evolutions and draft offers.
+-- The former mutations as items (research/items-design.md): definitions,
+-- each item's fixed effect and twist, the shot pattern, evolutions as pairs.
+-- The offers are tests/test_pool.lua.
 local Upgrades = require("upgrades")
 local Stats = require("stats")
-local RNG = require("rng")
 local Items = require("items")
 
-local function derive(stacks)
-    return Stats.derive(Stats.BASE, Upgrades.modifiers(stacks))
+local RARITIES = { common = true, rare = true, epic = true }
+
+local function derive(held, creature)
+    local stacks = {}
+    for _, id in ipairs(held) do stacks[id] = Upgrades.power(id) end
+    return Stats.derive(Stats.BASE, Upgrades.modifiers(stacks, creature))
 end
 
 return {
-    ["every upgrade has a name, a rarity and a card text per stack"] = function(t)
-        t.eq(#Upgrades.ORDER, 19, "11 original and 8 from the pool expansion's batch 1")
+    ["every item has a name, a rarity and one text"] = function(t)
+        t.eq(#Upgrades.ORDER, 17, "19 mutations, less Blood Scent and Gluttony")
         for _, id in ipairs(Upgrades.ORDER) do
             local def = Upgrades.DEFS[id]
             t.ok(def, "no definition for " .. id)
             t.ok(type(def.name) == "string", id .. " name")
-            t.ok(Upgrades.RARITY_WEIGHT[def.rarity], id .. " rarity " .. tostring(def.rarity))
-            t.eq(#def.text, Upgrades.MAX_STACKS, id .. " card texts")
+            t.ok(RARITIES[def.rarity], id .. " rarity " .. tostring(def.rarity))
+            t.eq(#def.text, 3, id .. ": a text for each tier")
+            for c, alt in pairs(def.alt or {}) do t.eq(#alt, 3, id .. " alt for " .. c) end
+        end
+        t.eq(Upgrades.DEFS.magnet, nil, "Blood Scent folded into Lure Light")
+        t.eq(Upgrades.DEFS.salvager, nil, "Gluttony folded into Gorge")
+    end,
+
+    ["an item's power by tier is the old stack count its effects read"] = function(t)
+        t.eq(Upgrades.power("rapid_fire", 1), 1); t.eq(Upgrades.power("rapid_fire", 3), 3)
+        t.eq(Upgrades.power("venom_glands", 1), 3); t.eq(Upgrades.power("venom_glands", 3), 5)
+        t.eq(Upgrades.power("evasive", 2), 6)
+    end,
+
+    ["tiers strengthen the stat items; the twist stays"] = function(t)
+        local B = Stats.BASE
+        local function at(id, tier)
+            return Stats.derive(Stats.BASE, Upgrades.modifiers({ [id] = Upgrades.power(id, tier) }))
+        end
+        t.near(at("heavy_rounds", 3).damage, B.damage + 3, 1e-12, "Bone Spit III")
+        t.near(at("heavy_rounds", 3).fireCooldown, B.fireCooldown * 1.25, 1e-12, "the same twist")
+        t.eq(at("hull_plating", 3).shieldMax, B.shieldMax + 4, "Chitinous Layer III")
+        t.near(at("evasive", 3).invulnTime, B.invulnTime + 2, 1e-12, "Ink Sac III")
+        t.near(at("thrusters", 2).moveSpeed, B.moveSpeed * 1.3, 1e-9, "Tail Muscle II")
+        local w = Upgrades.weapon({ twin_cannons = 3, spread = 3 })
+        t.eq(#w.barrels, 4, "Twin Maws III: four maws")
+        t.eq(#w.fan, 6, "Spore Sacs III: a 7-way fan")
+        t.eq(#w.barrels + #w.fan, 10, "both at III spit 10: still added")
+        t.near(Upgrades.weapon({ pierce = 3 }).globDamage, 1, 1e-12, "Barbed Spines III at full damage")
+    end,
+
+    ["the stat items: a strong effect and a twist"] = function(t)
+        local B = Stats.BASE
+        local s = derive({ "heavy_rounds" })
+        t.near(s.damage, B.damage + 1.5, 1e-12, "Bone Spit: +1.5 damage")
+        t.near(s.fireCooldown, B.fireCooldown * 1.25, 1e-12, "but spit 25% slower")
+        s = derive({ "velocity" })
+        t.near(s.bulletSpeed, B.bulletSpeed * 2, 1e-9, "Jet Gills: twice as fast")
+        t.near(s.damage, B.damage * 1.2, 1e-12, "and 20% harder")
+        t.near(s.moveSpeed, B.moveSpeed * 0.9, 1e-9, "but you swim slower")
+        s = derive({ "spread" })
+        t.near(s.fireCooldown, B.fireCooldown * 1.3, 1e-12, "Spore Sacs: spit 30% slower")
+        s = derive({ "hull_plating" })
+        t.eq(s.shieldMax, B.shieldMax + 2, "Chitinous Layer: +2 layers")
+        t.near(s.moveSpeed, B.moveSpeed * 0.9, 1e-9, "but swim slower")
+        s = derive({ "evasive" })
+        t.near(s.invulnTime, B.invulnTime + 1, 1e-12, "Ink Sac: 1 s more safety")
+        s = derive({ "thrusters" })
+        t.near(s.moveSpeed, B.moveSpeed * 1.2, 1e-9, "Tail Muscle: faster")
+        t.near(s.dashCooldown, B.dashCooldown * 0.8, 1e-12, "dashes regrow sooner")
+        t.near(s.dashDistance, B.dashDistance * 0.8, 1e-9, "but go shorter")
+        s = derive({ "exposed_nerve" })
+        t.near(s.damage, B.damage * 1.2 ^ 3, 1e-12, "Exposed Nerve")
+        t.near(s.invulnTime, B.invulnTime - 0.45, 1e-12, "less safety")
+        t.near(derive({ "rapid_fire" }).fireCooldown, B.fireCooldown, 1e-12,
+            "Frenzied Glands work while swimming (Traits.spitRate), not as a stat")
+    end,
+
+    ["the spit stat items feed the Eel, the Moray and the Anglerfish instead"] = function(t)
+        local B = Stats.BASE
+        local s = derive({ "rapid_fire", "velocity" }, "harpoon_eel")
+        t.near(s.dashCooldown, B.dashCooldown * 0.7, 1e-12, "Eel: Glands regrow the dash")
+        t.near(s.damage, B.damage * 0.8, 1e-12, "but bursts hit softer")
+        t.near(s.burstRadius, B.burstRadius * 1.4, 1e-9, "Jet Gills widen the bursts")
+        t.near(s.bulletSpeed, B.bulletSpeed, 1e-9, "not the globs")
+        s = derive({ "rapid_fire", "heavy_rounds" }, "moray")
+        t.near(s.bombKills, B.bombKills * 0.7 * 1.15, 1e-9, "Moray: Glands and Bone Spit work on the Jaw")
+        t.near(s.jawRadius, B.jawRadius * 1.3, 1e-9)
+        t.near(s.damage, B.damage, 1e-12, "not the spit's damage")
+        s = derive({ "heavy_rounds" }, "anglerfish")
+        t.near(s.lureDamage, B.lureDamage + 1.5, 1e-12, "Anglerfish: Bone Spit bites harder")
+        t.near(s.lureSpin, B.lureSpin * 0.8, 1e-12, "but circles slower")
+        for _, id in ipairs({ "rapid_fire", "heavy_rounds", "velocity" }) do
+            t.ok(Upgrades.DEFS[id].alt.harpoon_eel and Upgrades.DEFS[id].alt.anglerfish, id .. " says so for both")
         end
     end,
 
-    ["mutation stages follow the stacks"] = function(t)
-        local expect = { [0] = 0, 1, 1, 2, 2, 3 }
-        for n = 0, 5 do t.eq(Upgrades.stage(n), expect[n], n .. " stacks") end
+    ["extra shots add: Twin Maws and Spore Sacs"] = function(t)
+        local w = Upgrades.weapon({})
+        t.eq(#w.barrels, 1); t.eq(#w.fan, 0); t.eq(w.globDamage, 1); t.eq(w.pierce, 0)
+        w = Upgrades.weapon({ twin_cannons = 1 })
+        t.eq(#w.barrels, 2, "Twin Maws: a second maw")
+        t.eq(w.barrels[1] + w.barrels[2], 0, "the maws sit symmetrically")
+        t.near(w.globDamage, 0.6, 1e-12, "each glob deals 60%")
+        w = Upgrades.weapon({ spread = 1 })
+        t.eq(#w.fan, 2, "Spore Sacs: a 3-way fan")
+        w = Upgrades.weapon({ pierce = 1 })
+        t.eq(w.pierce, math.huge, "Barbed Spines: through every fish")
+        t.near(w.globDamage, 0.7, 1e-12, "at 70%")
+        w = Upgrades.weapon({ twin_cannons = 1, spread = 1, pierce = 1 })
+        t.eq(#w.barrels + #w.fan, 4, "two maws and a fan: 4 globs, not 6 (game.lua firePlayerVolley)")
+        t.near(w.globDamage, 0.42, 1e-12, "the two twists multiply")
     end,
 
-    ["stat upgrades scale per stack"] = function(t)
-        local s = derive({ rapid_fire = 2, heavy_rounds = 3, velocity = 1, magnet = 5,
-            evasive = 2, thrusters = 1, salvager = 2, hull_plating = 3 })
-        local B = Stats.BASE
-        t.near(s.fireCooldown, B.fireCooldown * 0.87 ^ 2, 1e-12, "rapid fire")
-        t.near(s.damage, B.damage + 1.2, 1e-12, "heavy rounds")
-        t.near(s.bulletSpeed, B.bulletSpeed * 1.15, 1e-9, "velocity")
-        t.eq(s.pickupRadius, B.pickupRadius + 80, "magnet")
-        t.near(s.invulnTime, B.invulnTime + 0.5, 1e-12, "evasive")
-        t.near(s.moveSpeed, B.moveSpeed * 1.08, 1e-9, "thrusters: speed")
-        t.near(s.dashCooldown, B.dashCooldown * 0.9, 1e-12, "thrusters: dash")
-        t.near(s.meatMult, 1.4, 1e-12, "gluttony")
-        t.eq(s.shieldMax, B.shieldMax + 3, "hull plating")
-    end,
-
-    ["spread and twin cannons spit faster on their even stacks"] = function(t)
-        local B = Stats.BASE
-        t.near(derive({ spread = 1 }).fireCooldown, B.fireCooldown, 1e-12, "odd stack: no change")
-        t.near(derive({ spread = 2 }).fireCooldown, B.fireCooldown / 1.1, 1e-12)
-        t.near(derive({ spread = 4, twin_cannons = 2 }).fireCooldown, B.fireCooldown / 1.1 ^ 3, 1e-12)
-    end,
-
-    ["twin cannons grow spitters and spread widens the fan"] = function(t)
-        local barrels = { [0] = 1, 2, 2, 3, 3, 4 }
-        local fan = { [0] = 0, 2, 2, 4, 4, 6 }       -- angled globs beside the straight shot
-        for n = 0, 5 do
-            t.eq(#Upgrades.weapon({ twin_cannons = n }).barrels, barrels[n], "twin " .. n)
-            t.eq(#Upgrades.weapon({ spread = n }).fan, fan[n], "spread " .. n)
-        end
-        local w = Upgrades.weapon({ twin_cannons = 1 })
-        t.eq(w.barrels[1] + w.barrels[2], 0, "spitters sit symmetrically")
-    end,
-
-    ["evolutions need the maxed mutation and its partner trophy"] = function(t)
-        local stacks = { pierce = 5, spread = 5, hull_plating = 5 }
+    ["evolutions need both halves held"] = function(t)
+        local stacks = { pierce = 1, spread = 1, hull_plating = 1 }
         local w = Upgrades.weapon(stacks, {})
-        t.ok(not (w.skewer or w.sporeStorm or w.carapace), "maxed alone does not evolve")
-        t.eq(w.pierce, 5)
-        t.eq(#w.fan, 6, "Spore Sacs V is a 7-way fan even unevolved")
+        t.ok(not (w.skewer or w.sporeStorm or w.carapace), "one half alone does not evolve")
         local items = { barbed_tongue = true, spore_pod = true, molt_husk = true }
-        local w5 = Upgrades.weapon(stacks, items)
-        t.ok(w5.skewer and w5.sporeStorm and w5.carapace, "with their partners all three evolve")
-        t.eq(w5.pierce, math.huge, "Skewer pierces everything")
-        t.ok(not Upgrades.weapon({ pierce = 4 }, items).skewer, "the trophy alone does not evolve a 4-stack")
-        t.ok(Upgrades.evolvesNext({ pierce = 4 }, items, "pierce"), "the 5th card evolves with the trophy held")
-        t.ok(not Upgrades.evolvesNext({ pierce = 4 }, {}, "pierce"), "but not without it")
-        t.ok(not Upgrades.evolvesNext({ rapid_fire = 4 }, items, "rapid_fire"), "Frenzied Glands never evolves")
-        t.eq(Upgrades.stage(5, "pierce", stacks, {}), 2, "an unevolved max keeps its stage-2 look")
-        t.eq(Upgrades.stage(5, "pierce", stacks, items), 3, "the evolved look")
-        t.eq(Upgrades.stage(5, "rapid_fire", { rapid_fire = 5 }, {}), 3)
+        w = Upgrades.weapon(stacks, items)
+        t.ok(w.skewer and w.sporeStorm and w.carapace, "with their partners all three evolve")
+        t.ok(not Upgrades.weapon({}, items).skewer, "the partner alone does not")
+        t.ok(Upgrades.evolvesNext({}, items, "pierce"), "taking Barbed Spines with Barbed Tongue held evolves it")
+        t.ok(Upgrades.evolvesNext({ pierce = 1 }, {}, "barbed_tongue"), "and the other way round")
+        t.ok(not Upgrades.evolvesNext({}, {}, "pierce"), "not without the partner")
+        t.ok(not Upgrades.evolvesNext({}, items, "rapid_fire"), "Frenzied Glands never evolves")
+        t.eq(Upgrades.stage(1, "rapid_fire", {}, {}), 1, "the art stage is the tier")
+        t.eq(Upgrades.stage(3, "rapid_fire", {}, {}), 3)
+        t.eq(Upgrades.stage(0, "rapid_fire", {}, {}), 0)
+        t.eq(Upgrades.stage(3, "pierce", stacks, {}), 2, "an unevolved item keeps its stage-2 look at III")
+        t.eq(Upgrades.stage(1, "pierce", stacks, items), 3, "the evolved look")
         for id, def in pairs(Upgrades.DEFS) do
             if def.evolution then
                 local partner = Items.DEFS[def.evolution.item]
-                t.ok(partner, id .. " has no partner trophy")
+                t.ok(partner, id .. " has no partner")
                 t.eq(partner.partner, id, id .. " partner points back")
             end
         end
-    end,
-
-    ["offers are distinct, skip maxed upgrades and replay by seed"] = function(t)
-        local stacks = { rapid_fire = 5, pierce = 5 }
-        local a, b = RNG.new(9), RNG.new(9)
-        for _ = 1, 200 do
-            local o = Upgrades.offer(a, stacks, 3)
-            t.eq(#o, 3)
-            t.ok(o[1] ~= o[2] and o[1] ~= o[3] and o[2] ~= o[3], "duplicate card")
-            for _, id in ipairs(o) do
-                t.ok(id ~= "rapid_fire" and id ~= "pierce", "offered a maxed upgrade: " .. id)
-            end
-            local o2 = Upgrades.offer(b, stacks, 3)
-            t.eq(table.concat(o, ","), table.concat(o2, ","), "same seed, same cards")
-        end
-    end,
-
-    ["a reroll shows new cards while others remain"] = function(t)
-        local rng = RNG.new(3)
-        for _ = 1, 100 do
-            local first = Upgrades.offer(rng, {}, 3)
-            local second = Upgrades.offer(rng, {}, 3, first)
-            for _, id in ipairs(second) do
-                for _, old in ipairs(first) do t.ok(id ~= old, "reroll repeated " .. id) end
-            end
-        end
-        -- With only two upgrades left, both still come back.
-        local stacks = {}
-        for _, id in ipairs(Upgrades.ORDER) do stacks[id] = 5 end
-        stacks.magnet, stacks.evasive = 2, 0
-        local o = Upgrades.offer(rng, stacks, 3, { "magnet", "evasive" })
-        t.eq(#o, 2, "only two cards can be offered")
-    end,
-
-    ["rarer upgrades come up less often"] = function(t)
-        local rng = RNG.new(77)
-        local seen = {}
-        for _ = 1, 3000 do
-            for _, id in ipairs(Upgrades.offer(rng, {}, 3)) do seen[id] = (seen[id] or 0) + 1 end
-        end
-        t.ok(seen.rapid_fire > seen.pierce, "common beats rare")
-        t.ok(seen.pierce > seen.twin_cannons, "rare beats epic")
     end,
 }

@@ -4,6 +4,7 @@
 local Game = require("game")
 local Stats = require("stats")
 local Upgrades = require("upgrades")
+local Pool = require("pool")
 local Items = require("items")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -40,15 +41,16 @@ end
 return {
     ["meat is growth: levels bank up during a wave"] = function(t)
         local g = quiet(H.started(1))
-        t.eq(Game.levelNeed(1), 10); t.eq(Game.levelNeed(2), 16)
-        for _ = 1, 9 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
-        t.eq(g.level, 1); t.eq(g.xp, 9)
+        t.eq(Game.levelNeed(1), 6); t.eq(Game.levelNeed(2), 24); t.eq(Game.levelNeed(4), 96,
+            "level n costs 6 n^2: an even 1-2 picks a wave as waves grow")
+        for _ = 1, 5 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
+        t.eq(g.level, 1); t.eq(g.xp, 5)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
-        t.eq(g.level, 2, "the 10th piece levels up")
+        t.eq(g.level, 2, "the 6th piece levels up")
         t.eq(g.levelsBanked, 1)
         t.ok(H.hasEvent(g, "levelup"), "levelup event")
         t.eq(g.mode, "playing", "the level waits for the wave's end")
-        t.eq(g.meat, 10)
+        t.eq(g.meat, 6)
     end,
 
     ["every kill drops meat; a dash bite eats the fish whole for four times its meat"] = function(t)
@@ -78,17 +80,21 @@ return {
         t.eq(g.mode, "playing")
     end,
 
-    ["a cleared wave spends its banked levels, one mutation pick each"] = function(t)
+    ["a cleared wave spends its banked levels, one item pick each, 2 offers"] = function(t)
         local g = H.started(1)
-        H.toDraft(g, { "rapid_fire", "heavy_rounds", "velocity" }, 2)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "mutation")
-        local ok, id, n = g:draftPick(1)
-        t.ok(ok); t.eq(id, "rapid_fire"); t.eq(n, 1)
-        t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown * 0.87, 1e-12)
+        H.toDraft(g, nil, 2)
+        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "item")
+        t.eq(#g.draft.offers, Game.DRAFT_CARDS, "2 offers (research/items-design.md)")
+        g.draft.offers = { "heavy_rounds", "velocity" }
+        local ok, id = g:draftPick(1)
+        t.ok(ok); t.eq(id, "heavy_rounds")
+        t.near(g.stats.damage, Stats.BASE.damage + 1.5, 1e-12)
+        t.eq(g.passed.velocity, 1, "the other was passed over")
         t.eq(g.mode, "draft", "a second level, a second pick")
         t.eq(g.levelsBanked, 1)
+        for _, other in ipairs(g.draft.offers) do t.ok(other ~= "heavy_rounds", "a held item is never offered") end
         g:draftPick(1)
-        t.eq(g.mode, "tide", "wave 1 earns no trophy: the tide for wave 2")
+        t.eq(g.mode, "tide", "no boss fell: the tide for wave 2")
         H.calmTide(g)
         t.eq(g.mode, "playing", "then wave 2")
         t.eq(g.wave, 2)
@@ -114,19 +120,24 @@ return {
         t.eq(#g.bullets, 0, "and left the water")
     end,
 
-    ["every other wave ends with a trophy pick"] = function(t)
+    ["a boss's fall adds a rare-or-epic pick after the levels"] = function(t)
         local g = H.startAtWave(2)
+        g.bossPickDue = true                   -- as bossDefeated sets it (test_boss.lua)
         H.toDraft(g, nil, 1)
-        t.eq(g.draft.kind, "mutation", "levels first")
+        t.eq(g.draft.kind, "item", "levels first")
         g:draftPick(1)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "trophy", "then the trophy")
+        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "boss", "then the boss's pick")
+        for _, id in ipairs(g.draft.offers) do
+            t.ok(Pool.rarity(id) ~= "common", "rare or epic only: " .. id)
+        end
         local ok, id = g:draftPick(1)
-        t.ok(ok); t.ok(g.items[id], "the trophy is held")
-        t.eq(g.run.trophies[1], id)
+        t.ok(ok); t.ok(Pool.held(g, id), "the item is held")
+        t.eq(g.run.picks[#g.run.picks], id)
+        t.eq(g.levelsBanked, 0, "the boss's pick spends no level")
         H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 3)
         H.toDraft(g, nil, 0)
-        t.eq(g.mode, "tide", "no levels and an odd wave: no picks at all, just the tide")
+        t.eq(g.mode, "tide", "no levels and no boss: no picks at all, just the tide")
         H.calmTide(g)
         t.eq(g.wave, 4)
     end,
@@ -151,7 +162,33 @@ return {
         t.eq(a.rng.state, b.rng.state, "enemy randomness is untouched by the draft")
     end,
 
-    ["skipping a mutation pick spends its level"] = function(t)
+-- The user's idea (2026-11-29): "All items should have two upgraded
+    -- versions of themselves. If you don't like your choice of items, you can
+    -- choose to upgrade an existing item instead."
+    ["a pick can upgrade a held item instead of taking an offer"] = function(t)
+        local g = H.give(H.started(1), "heavy_rounds")
+        local d1 = g.stats.damage
+        H.toDraft(g, { "velocity", "gorge" }, 2)
+        t.ok(g:canDraftUpgrade())
+        local ok, id, tier = g:draftUpgrade("heavy_rounds")
+        t.ok(ok); t.eq(id, "heavy_rounds"); t.eq(tier, 2)
+        t.near(g.stats.damage, d1 + 0.75, 1e-9, "Bone Spit II: +2.25 instead of +1.5")
+        t.eq(g.levelsBanked, 1, "it used up the pick's level")
+        t.eq(g.passed.velocity, 1, "the offers were passed over")
+        t.ok(not Pool.held(g, "velocity") and not Pool.held(g, "gorge"))
+        t.eq(g.mode, "draft", "the second level's pick")
+        t.ok(g:draftUpgrade("heavy_rounds"), "up to III")
+        t.eq(Pool.tier(g, "heavy_rounds"), 3)
+        t.eq(g.mode, "tide")
+        t.eq(#g.run.upgrades, 2)
+        H.calmTide(g)
+        H.toDraft(g, nil, 1)
+        t.ok(not g:draftUpgrade("heavy_rounds"), "nothing past III")
+        t.ok(not g:canDraftUpgrade(), "nothing else to upgrade")
+        t.ok(not g:draftUpgrade("velocity"), "only held items")
+    end,
+
+    ["skipping an item pick spends its level"] = function(t)
         local g = H.toDraft(H.started(1), nil, 1)
         t.ok(g:draftSkip())
         t.eq(g.levelsBanked, 0)
@@ -163,10 +200,10 @@ return {
     ["new chitin layers arrive filled"] = function(t)
         local g = H.toDraft(H.started(1), { "hull_plating" })
         g:draftPick(1)
-        t.eq(g.stats.shieldMax, 2); t.eq(g.shields, 2)
+        t.eq(g.stats.shieldMax, 3, "Chitinous Layer: +2"); t.eq(g.shields, 3)
         g.shields = 0
         H.giveItem(g, "molt_husk")
-        t.eq(g.stats.shieldMax, 3); t.eq(g.shields, 1, "only the new layer is filled")
+        t.eq(g.stats.shieldMax, 4); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
     ["a level can be sacrificed to regrow a chitin layer"] = function(t)
@@ -227,31 +264,28 @@ return {
         t.eq(g.level, 1); t.eq(g.meat, 0); t.eq(g.rerolls, Game.REROLLS_PER_RUN)
     end,
 
-    ["every maw spits the whole fan: Twin Maws and Spore Sacs multiply"] = function(t)
-        local g = H.give(H.started(1), "twin_cannons", 1)     -- 2 maws
-        H.give(g, "spread", 1)                                -- a 3-way fan
+    -- The user's diagnosis (2026-11-29): "The triple and double shot were just
+    -- always going to be the strongest build". Extra shots now add.
+    ["extra shots add: Twin Maws and Spore Sacs spit 4, not 6"] = function(t)
+        local g = H.give(H.started(1), "twin_cannons")        -- a second maw
+        H.give(g, "spread")                                   -- a 3-way fan
         H.calm(g)
         g.bullets, g.fireCooldown = {}, 0
         g:update(DT, {})
-        t.eq(playerGlobs(g), 6, "two maws with a 3-way fan spit six")
-
-        g = H.give(H.started(1), "twin_cannons", 3)           -- 3 maws
-        H.give(g, "spread", 3)                                -- a 5-way fan
-        H.calm(g)
-        g.bullets, g.fireCooldown = {}, 0
-        g:update(DT, {})
-        t.eq(playerGlobs(g), 15)
-        t.eq(count(g.bullets, function(b) return b.owner == "player" and b.vx ~= 0 end), 12, "four angled per maw")
+        t.eq(playerGlobs(g), 4, "two straight from the maws, two angled from the centre")
+        t.eq(count(g.bullets, function(b) return b.owner == "player" and b.vx ~= 0 end), 2, "one fan")
         local xs = {}
         for _, b in ipairs(g.bullets) do
+            if b.owner == "player" and b.vx == 0 then xs[math.floor(b.x + b.w / 2 + 0.5)] = true end
+        end
+        local maws = 0
+        for _ in pairs(xs) do maws = maws + 1 end
+        t.eq(maws, 2, "from two maws")
+        for _, b in ipairs(g.bullets) do
             if b.owner == "player" then
-                local x0 = math.floor(b.x + b.w / 2 - b.vx * DT + 0.5)   -- where it left the maw
-                xs[x0] = (xs[x0] or 0) + 1
+                t.near(b.damage, g.stats.damage * Upgrades.TWIN_DAMAGE, 1e-9, "each glob at 60%")
             end
         end
-        local origins = 0
-        for _, n in pairs(xs) do origins = origins + 1; t.eq(n, 5, "each maw fires straight plus four") end
-        t.eq(origins, 3, "from three maws")
     end,
 
     ["a piercing glob hits each fish in its path once"] = function(t)
@@ -265,9 +299,9 @@ return {
         t.eq(playerGlobs(g), 0, "and stops there")
     end,
 
-    ["Skewer: maxed Barbed Spines plus Barbed Tongue splash acid"] = function(t)
-        local g = H.give(H.started(1), "pierce", 5)
-        t.ok(not g.weapon.skewer, "no evolution without the trophy")
+    ["Skewer: Barbed Spines plus Barbed Tongue splash acid"] = function(t)
+        local g = H.give(H.started(1), "pierce")
+        t.ok(not g.weapon.skewer, "no evolution without its partner")
         H.giveItem(g, "barbed_tongue")
         t.ok(g.weapon.skewer, "evolved")
         quiet(g)
@@ -280,8 +314,8 @@ return {
         t.eq(far.hp, 5, "fish out of range are not")
     end,
 
-    ["Spore Storm: maxed Spore Sacs plus Spore Pod burst rings"] = function(t)
-        local g = H.give(H.started(1), "spread", 5)
+    ["Spore Storm: Spore Sacs plus Spore Pod burst rings"] = function(t)
+        local g = H.give(H.started(1), "spread")
         H.giveItem(g, "spore_pod")
         t.ok(g.weapon.sporeStorm)
         quiet(g)
@@ -293,27 +327,29 @@ return {
     end,
 
     ["Living Carapace: a chitin crack sets off a free Bomb"] = function(t)
-        local g = H.give(H.started(1), "hull_plating", 5)
+        local g = H.give(H.started(1), "hull_plating")
         H.giveItem(g, "molt_husk")
         t.ok(g.weapon.carapace)
-        t.eq(g.shields, 7, "1 + 5 layers + Molt Husk")
+        t.eq(g.shields, 4, "1 + 2 (Chitinous Layer) + 1 (Molt Husk)")
         quiet(g)
         local p = g.player
         local victim = drone(g, p.x + p.w / 2 + 150, p.y - 60)
         g.bombCharge = 0.5
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, 6)
+        t.eq(g.shields, 3)
         local bomb = H.hasEvent(g, "bomb")
         t.ok(bomb and bomb.free, "a free bomb went off")
         t.ok(g.bombCharge >= 0.5, "the Bomb's own charge is not spent")
         t.ok(not H.contains(g.aliens, victim), "it hits fish in range")
     end,
 
-    ["Gluttony's fractions carry over to later pieces"] = function(t)
-        local g = quiet(H.give(H.started(1), "salvager", 1))
-        for _ = 1, 5 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
-        t.eq(g.meat, 6, "five pieces at +20% are six")
+    ["Gorge's fractions carry over to later pieces"] = function(t)
+        local g = quiet(H.give(H.started(1), "gorge"))
+        g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
+        t.eq(g.meat, 1, "one piece at +50% is one and a half: one now")
+        g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
+        t.eq(g.meat, 3, "the half carries over: two pieces are three")
     end,
 
     ["Barbed Tongue: dash kills spray barbs at fish nearby"] = function(t)
@@ -324,15 +360,15 @@ return {
         local bystander = drone(g, px + 70, py - 60, 3)
         g:update(DT, { moveX = 1, dash = true })
         H.run(g, Game.DASH_TIME)
-        t.eq(bystander.hp, 3 - Items.BARB_DAMAGE)
+        t.eq(bystander.hp, 3 - Items.BARB_DAMAGE[1])
     end,
 
     ["Spore Pod: every 12th kill bursts globs"] = function(t)
         local g = quiet(H.giveItem(H.started(1), "spore_pod"))
-        for i = 1, Items.SPORE_POD_EVERY do
+        for i = 1, Items.SPORE_POD_EVERY[1] do
             local a = drone(g, 100 + i * 10, 150)
             H.shootAt(g, a); g:update(DT, {})
-            if i < Items.SPORE_POD_EVERY then t.eq(playerGlobs(g), 0, "no burst yet at kill " .. i) end
+            if i < Items.SPORE_POD_EVERY[1] then t.eq(playerGlobs(g), 0, "no burst yet at kill " .. i) end
         end
         t.eq(playerGlobs(g), Items.SPORE_POD_GLOBS)
     end,

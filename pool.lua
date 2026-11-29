@@ -1,0 +1,180 @@
+-- Reef Reaper -- the item pool (research/items-design.md): one pool of
+-- distinct items, each taken at most once a run. Pure Lua: no LOVE calls.
+--
+-- Every item is either a former mutation (upgrades.lua) or a former trophy
+-- (items.lua), and keeps its effects there. Every item has three tiers, I to
+-- III (the user's idea, 2026-11-29): instead of taking an offer, a pick can
+-- upgrade a held item. state.tiers[id] is a held item's tier, and:
+--   a mutation item sets state.upgrades[id] to its power at that tier
+--     (Upgrades.power), the stack count its effects read;
+--   a trophy item sets state.items[id] to its tier.
+-- Pool merges the two lists and decides what a pick offers:
+--   * each level-up offers 2 items (game.lua DRAFT_CARDS); a boss's pick
+--     offers rare and epic items only;
+--   * an item held is never offered again, and an item a creature cannot use
+--     (needs = "glob", "venom", "burst") is never offered to it;
+--   * weight = rarity x a lean toward tags the run holds x 2 when the run
+--     holds its evolution partner (so evolutions come within reach) x a
+--     halving for each time the item was passed over, so new items surface.
+
+local Upgrades = require("upgrades")
+local Items = require("items")
+
+local Pool = {}
+
+Pool.MAX_TIER = 3
+Pool.ROMAN = { "I", "II", "III" }
+Pool.RARITY_WEIGHT = { common = 10, rare = 4, epic = 1.5 }
+Pool.BOSS_RARITIES = { rare = true, epic = true }
+Pool.TAG_BIAS = 0.25      -- weight x(1 + this per held tag the item shares)
+Pool.TAG_CAP = 2          -- at most this many shared tags counted
+Pool.PASSED_MUL = 0.5     -- per time an item was offered and not taken
+Pool.PARTNER_MUL = 2      -- the run holds the other half of its evolution
+
+-- Display order: the former mutations, then the former trophies.
+Pool.ORDER = {}
+for _, id in ipairs(Upgrades.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
+for _, id in ipairs(Items.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
+
+-- "mutation" or "trophy" (which module holds its effects and art), or nil.
+function Pool.source(id)
+    if Upgrades.DEFS[id] then return "mutation" end
+    if Items.DEFS[id] then return "trophy" end
+    return nil
+end
+
+function Pool.def(id)
+    return Upgrades.DEFS[id] or Items.DEFS[id]
+end
+
+function Pool.rarity(id)
+    return Pool.def(id).rarity or "common"
+end
+
+-- The text of item id at a tier (default I) for a creature (the Eel, the
+-- Moray and the Anglerfish read their own for a few).
+function Pool.text(id, creature, tier)
+    local def = Pool.def(id)
+    local list = (def.alt and creature and def.alt[creature]) or def.text
+    return list[tier or 1]
+end
+
+-- A held item's tier: 1-3, or 0 when not held.
+function Pool.tier(state, id)
+    local t = state.tiers and state.tiers[id]
+    if t then return t end
+    return Pool.held(state, id) and 1 or 0
+end
+
+-- Set a held item's effects to its tier.
+local function apply(state, id, tier)
+    state.tiers = state.tiers or {}
+    state.tiers[id] = tier
+    if Upgrades.DEFS[id] then
+        state.upgrades[id] = Upgrades.power(id, tier)
+    else
+        state.items[id] = tier
+    end
+end
+
+function Pool.held(state, id)
+    if Upgrades.DEFS[id] then return ((state.upgrades and state.upgrades[id]) or 0) > 0 end
+    return (state.items and state.items[id]) and true or false
+end
+
+-- Take an item into the run, at tier I.
+function Pool.take(state, id)
+    apply(state, id, 1)
+end
+
+-- Raise a held item one tier. False when it is not held or already III.
+function Pool.upgrade(state, id)
+    local t = Pool.tier(state, id)
+    if t < 1 or t >= Pool.MAX_TIER then return false end
+    apply(state, id, t + 1)
+    return true
+end
+
+-- The held items a pick could upgrade (below III), in display order.
+function Pool.upgradeable(state)
+    local out = {}
+    for _, id in ipairs(Pool.ORDER) do
+        local t = Pool.tier(state, id)
+        if t >= 1 and t < Pool.MAX_TIER then out[#out + 1] = id end
+    end
+    return out
+end
+
+-- How many items the run holds.
+function Pool.count(state)
+    local n = 0
+    for _, id in ipairs(Pool.ORDER) do
+        if Pool.held(state, id) then n = n + 1 end
+    end
+    return n
+end
+
+-- The other half of item id's evolution, or nil.
+function Pool.partner(id)
+    local def = Upgrades.DEFS[id]
+    if def then return def.evolution and def.evolution.item end
+    def = Items.DEFS[id]
+    return def and def.partner
+end
+
+-- An item's weight boost from the tags it shares with held (a count by tag).
+function Pool.tagBoost(tags, held)
+    if not (tags and held) then return 1 end
+    local shared = 0
+    for _, t in ipairs(tags) do
+        if (held[t] or 0) > 0 then shared = shared + 1 end
+    end
+    return 1 + Pool.TAG_BIAS * math.min(Pool.TAG_CAP, shared)
+end
+
+-- Up to n distinct items for a pick, drawn with rng (an rng.lua stream).
+-- opts: avoid (ids left out while enough others remain: a reroll shows new
+-- items), provides (what the run can use, Traits.provides), held (tag
+-- counts, Traits.tagCounts), passed ({ [id] = times passed over }), boss
+-- (rare and epic only).
+function Pool.offer(rng, state, n, opts)
+    opts = opts or {}
+    local avoidSet = {}
+    for _, id in ipairs(opts.avoid or {}) do avoidSet[id] = true end
+    local provides, passed = opts.provides, opts.passed or {}
+
+    local open, fresh = {}, {}
+    for _, id in ipairs(Pool.ORDER) do
+        local def = Pool.def(id)
+        local usable = not (def.needs and provides and not provides[def.needs])
+        local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
+        if usable and rarityOk and not Pool.held(state, id) then
+            open[#open + 1] = id
+            if not avoidSet[id] then fresh[#fresh + 1] = id end
+        end
+    end
+    local pool = (#fresh >= n) and fresh or open
+
+    local function weight(id)
+        local def = Pool.def(id)
+        local partner = Pool.partner(id)
+        return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.tagBoost(def.tags, opts.held)
+            * ((partner and Pool.held(state, partner)) and Pool.PARTNER_MUL or 1)
+            * Pool.PASSED_MUL ^ (passed[id] or 0)
+    end
+    local picks = {}
+    while #picks < n and #pool > 0 do
+        local total = 0
+        for _, id in ipairs(pool) do total = total + weight(id) end
+        local roll = rng:random() * total
+        local chosen = #pool
+        for i, id in ipairs(pool) do
+            roll = roll - weight(id)
+            if roll < 0 then chosen = i; break end
+        end
+        picks[#picks + 1] = table.remove(pool, chosen)
+    end
+    return picks
+end
+
+return Pool

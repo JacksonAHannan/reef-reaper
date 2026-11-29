@@ -780,6 +780,31 @@ The user asked for a proper start screen and a pause screen with settings to sel
   
   The bot moves up to phase 0.
 
+### Items build: checklist (started 2026-11-29; the user: "Start building the items.")
+
+- [x] **Phase 0, the bot** (`bot/`): levels per run per creature; a crash sweep over creatures and Threat levels.
+  - Still to come: pick and win rates per item.
+- [x] **Phase 1, one pool:**
+  - `pool.lua` merges the mutations and trophies;
+  - each item once per run, with 2 offers per level-up;
+  - the boss pick (rare or epic) replaces trophies every other wave;
+  - stat items with twists, an item's "power" in `state.upgrades`, and additive multi-shot;
+  - evolutions as pairs;
+  - Blood Scent and Gluttony fold into Lure Light and Gorge;
+  - the draft screen (2 cards, item and boss headings), the collection (creatures, items, evolutions) and the HUD row;
+  - growth retuned with the bot to about 16 picks a run;
+  - tests rewritten to the item rules.
+  - Not needed: a save migration (the save doesn't record items).
+- [ ] **Phase 2:** the 16 new modifiers, familiars and verbs, with icons drawn in Pixelorama.
+- [ ] **Phase 3:** the 5 shot types.
+- [ ] **Phase 4:** tag sets.
+
+- [x] **Tiers** (the user's idea, 2026-11-29): every item has I, II and III, and a pick can upgrade a held item instead.
+  - The upgrade row on the pick screen; see research/items-design.md, "Tiers".
+- **Growth** is now 6 n^2: 14-18 level picks a run per creature with the bot, plus 2 boss picks.
+
+**Next step:** the user plays the items and tiers, and the twists are tuned from play. Then phase 2: the new items, with icons drawn in Pixelorama.
+
 ## Elites and the Splitter (2026-11-29, Phase 6)
 
 - **Elite fish** (`elites.lua`; research/enemy-design.md 2.5, the first three affixes):

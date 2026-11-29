@@ -55,7 +55,7 @@ Workshop.DEFS = {
         costs = { 20, 40, 70 },
     },
     eye = {
-        name = "Third Eye", text = "Every pick offers a fourth card.",
+        name = "Third Eye", text = "Every pick offers a third card.",
         costs = { 150 },
     },
     molt = {

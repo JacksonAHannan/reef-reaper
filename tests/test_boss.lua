@@ -24,7 +24,7 @@ local function atBoss(n, creature)
         g:setCreature(creature)
         g:keypressed("return")
         g = (function() g.mode, g.wave, g.bullets = "draft", n - 1, {}
-            g.levelsBanked, g.trophyDue = 0, false
+            g.levelsBanked, g.bossPickDue = 0, false
             g.draft = { kind = "trophy", offers = {} }
             g:draftSkip(); H.calmTide(g); return g end)()
     end

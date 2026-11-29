@@ -5,7 +5,9 @@ A small predator in a sea of them. Eat everything.
 Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. Eating them grows you, and each level you
-grow is a mutation you choose. Three bosses wait at the bottom of each depth.
+grow is an item you choose: one of two, or an upgrade to one you hold. Every
+item has three tiers, and two that belong together evolve. Three bosses wait at
+the bottom of each depth, and each drops a rare pick.
 Made with [LÖVE](https://love2d.org/) 11.5.
 
 **This is an early playtest build.** Expect rough edges, and please report
@@ -41,11 +43,11 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (a bomb that also saves you from a killing hit) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter (Esc: back to the menu) | D-pad, then A or Start (B: back) |
-| Pick a mutation | Arrows or 1-3, then Enter (R rerolls, C trades the level for a chitin layer) | D-pad, A (Y rerolls) |
+| Pick an item | Arrows or 1-2, then Enter (R rerolls, C trades the level for a chitin layer; Down or U to upgrade a held item instead) | D-pad, A (Y rerolls; Down to upgrade) |
 | Pause menu: Resume, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, fullscreen, combat music) | O, or Options in a menu | View |
-| Collection (every creature, mutation, trophy and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
+| Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
 | Workshop (spend Cores; title or run summary) | Tab | Y |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |

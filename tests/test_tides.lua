@@ -8,7 +8,7 @@ local DT = H.DT
 -- A run at the tide screen before wave n + 1 (n >= 1), the offer forced.
 local function atTide(n, risky)
     local g = H.startAtWave(n)
-    g.mode, g.levelsBanked, g.trophyDue = "draft", 0, false
+    g.mode, g.levelsBanked, g.bossPickDue = "draft", 0, false
     g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
     if risky then g.tideOffer = { "calm", risky } end
@@ -91,7 +91,7 @@ return {
         local g = atTide(1, "dark")
         g:chooseTide(2)
         t.eq(g.tide, "dark"); t.ok(g.tideRules.dark)
-        g.mode, g.levelsBanked, g.trophyDue = "draft", 0, false
+        g.mode, g.levelsBanked, g.bossPickDue = "draft", 0, false
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
         t.eq(g.mode, "tide", "the next wave asks again")

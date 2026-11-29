@@ -335,9 +335,10 @@ crest 10,11 (behind the gape), core 10,12, spine 7,14 / 13,14, gill
 ### Mutations (`mut_<upgrade>`)
 
 Each upgrade visibly grows onto the creature. One entity per upgrade, with:
-- animations `stage1` (1-2 stacks), `stage2` (3-4) and `stage3` (5 stacks:
-  the evolved form for upgrades that evolve, otherwise the fullest growth of
-  the same mutation)
+- animations `stage1`, `stage2` and `stage3`, shown at the item's tier I, II
+  and III (research/items-design.md, "Tiers"); `stage3` is the evolved form
+  for items that evolve (they hold `stage2` until then), otherwise the
+  fullest growth of the same mutation
 - `pivot` as the attachment point
 - `meta = { upgrade, sockets = {name}, layer = "under"|"over" }`
 

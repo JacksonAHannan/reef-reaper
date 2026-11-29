@@ -127,7 +127,7 @@ return {
         g:setThreat(7)
         g:keypressed("return")
         g.mode, g.wave, g.bullets = "draft", 3, {}
-        g.levelsBanked, g.trophyDue = 0, false
+        g.levelsBanked, g.bossPickDue = 0, false
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
         H.calmTide(g)

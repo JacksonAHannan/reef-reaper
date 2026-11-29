@@ -14,7 +14,7 @@ end
 function H.startAtWave(n, seed)
     local g = H.started(seed)
     g.mode, g.wave, g.bullets = "draft", n - 1, {}
-    g.levelsBanked, g.trophyDue = 0, false
+    g.levelsBanked, g.bossPickDue = 0, false
     g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
     H.calmTide(g)
@@ -41,28 +41,29 @@ function H.toDraft(g, offers, levels)
     return g
 end
 
--- Give a run n stacks of a mutation through draftPick, without moving on a
--- wave. Each pick respawns the current wave, so call this before setting up
--- a scene.
-function H.give(g, id, n)
-    for _ = 1, n do
-        g.mode = "draft"
-        g.levelsBanked, g.trophyDue = 1, false
-        g.draft = { kind = "mutation", offers = { id } }
-        g.wave = g.wave - 1                  -- the pick starts the next wave; stay on this one
-        g:draftPick(1)
-        H.calmTide(g)
-    end
+-- Give a run an item through draftPick, without moving on a wave
+-- (research/items-design.md: one copy of each, so there is no count). Each
+-- pick respawns the current wave, so call this before setting up a scene.
+-- giveItem is the same: former mutations and trophies are one pool now.
+function H.give(g, id)
+    g.mode = "draft"
+    g.levelsBanked, g.bossPickDue = 1, false
+    g.draft = { kind = "item", offers = { id } }
+    g.wave = g.wave - 1                      -- the pick starts the next wave; stay on this one
+    g:draftPick(1)
+    H.calmTide(g)
     return g
 end
+H.giveItem = H.give
 
--- Give a run a trophy through draftPick, the same way.
-function H.giveItem(g, id)
+-- Upgrade a held item one tier through draftUpgrade, without moving on a
+-- wave (like H.give).
+function H.upgrade(g, id)
     g.mode = "draft"
-    g.levelsBanked, g.trophyDue = 0, false
-    g.draft = { kind = "trophy", offers = { id } }
+    g.levelsBanked, g.bossPickDue = 1, false
+    g.draft = { kind = "item", offers = {} }
     g.wave = g.wave - 1
-    g:draftPick(1)
+    assert(g:draftUpgrade(id), "could not upgrade " .. id)
     H.calmTide(g)
     return g
 end

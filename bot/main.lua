@@ -11,8 +11,9 @@
 -- The bot is a crude player, not a good one: by default it is invulnerable
 -- (add "mortal" to let it die), chases meat, sits under the nearest fish
 -- (spitters), swims at fish and dashes into them (the Harpoon Eel and the
--- Anglerfish), uses the Jaw when it holds charges, takes a random offer at
--- every pick and always picks the safe tide. Its meat counts are an upper
+-- Anglerfish), uses the Jaw when it holds charges, at every pick upgrades a
+-- held item a third of the time (when one is below III) and otherwise takes
+-- a random offer, and always picks the safe tide. Its meat counts are an upper
 -- bound on a person's: it never misses a piece.
 --
 -- It found two crashes in its first runs (df5f479, 762c8d3).
@@ -72,8 +73,8 @@ local function playRun(creature, seed, threat, mortal)
     g:setCreature(creature)
     g:keypressed("return")
     local rng = RNG.new(seed * 7919 + 17)
-    local r = { creature = creature, seed = seed, threat = threat or 0, picks = 0, bossPicks = 0,
-        perWave = {}, taken = {} }
+    local r = { creature = creature, seed = seed, threat = threat or 0, picks = 0, bossPicks = 0, upgrades = 0,
+        perWave = {}, taken = {}, meatAt = {} }
     local t = 0
     while t < MAX_GAME_TIME do
         local m = g.mode
@@ -83,7 +84,14 @@ local function playRun(creature, seed, threat, mortal)
             local kind = d.kind
             local n = #d.offers
             local ok, id = false, nil
-            if n > 0 then ok, id = g:draftPick(math.floor(rng:random() * n) + 1) end
+            local up = g.canDraftUpgrade and g:canDraftUpgrade() and rng:random() < 1 / 3
+            if up then
+                local list = require("pool").upgradeable(g)
+                ok, id = g:draftUpgrade(list[math.floor(rng:random() * #list) + 1])
+                if ok then r.upgrades = r.upgrades + 1 end
+            elseif n > 0 then
+                ok, id = g:draftPick(math.floor(rng:random() * n) + 1)
+            end
             if ok then
                 if kind == "boss" then r.bossPicks = r.bossPicks + 1 else r.picks = r.picks + 1 end
                 r.perWave[g.wave] = (r.perWave[g.wave] or 0) + 1
@@ -92,6 +100,7 @@ local function playRun(creature, seed, threat, mortal)
                 g:draftSkip()
             end
         elseif m == "tide" then
+            r.meatAt[g.wave] = g.meat
             g:chooseTide(1)
         elseif m == "paused" then
             g:keypressed("p")
@@ -102,7 +111,8 @@ local function playRun(creature, seed, threat, mortal)
         end
     end
     r.result = (t >= MAX_GAME_TIME) and "stuck" or g.mode
-    r.wave, r.level, r.time = g.wave, g.level, t
+    r.wave, r.level, r.time, r.meat = g.wave, g.level, t, g.meat
+    r.meatAt[g.wave] = g.meat
     return r
 end
 
@@ -113,9 +123,16 @@ local function waveRow(r)
 end
 
 local function report(r)
-    print(string.format("%-12s seed %2d threat %2d: %-8s wave %2d  level %2d  picks %2d  boss picks %d  %4.0f s",
-        r.creature, r.seed, r.threat, r.result, r.wave, r.level, r.picks, r.bossPicks, r.time))
+    print(string.format("%-12s seed %2d threat %2d: %-8s wave %2d  level %2d  picks %2d (%d upgrades)  boss picks %d  meat %d  %4.0f s",
+        r.creature, r.seed, r.threat, r.result, r.wave, r.level, r.picks, r.upgrades, r.bossPicks, r.meat, r.time))
     print("    picks per wave: " .. waveRow(r))
+    local row, last = {}, 0
+    for w = 1, 12 do
+        local m = r.meatAt[w]
+        row[#row + 1] = m and tostring(m - last) or "-"
+        last = m or last
+    end
+    print("    meat per wave:  " .. table.concat(row, " "))
 end
 
 local function creatureList(arg)

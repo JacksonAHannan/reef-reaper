@@ -11,6 +11,7 @@ local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
 local Upgrades = require("upgrades")
+local Pool = require("pool")
 local Items = require("items")
 local Traits = require("traits")
 local Threat = require("threat")
@@ -2697,12 +2698,13 @@ playerArt = function(state)
     return "interceptor"
 end
 
--- The run's mutations, split by layer. Each shows the stage for its stack
--- count, or the highest stage drawn so far if that art is still missing.
+-- The run's mutations, split by layer. Each shows the stage for its tier
+-- (Upgrades.stage), or the highest stage drawn so far if that art is still
+-- missing.
 local function mutationLayers(state)
     local under, over = {}, {}
     for _, id in ipairs(Upgrades.ORDER) do
-        local n = (state.upgrades and state.upgrades[id]) or 0
+        local n = state.upgrades and Pool.tier(state, id) or 0
         local name = "mut_" .. Upgrades.art(id)       -- its own, or borrowed until drawn
         if n > 0 and sprites:has(name) then
             local anim
@@ -3186,7 +3188,7 @@ local function drawFooter(state)
         local list
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
-            local choose = p.choose:gsub("1%-3", "1-" .. math.max(3, cards))
+            local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
@@ -3437,37 +3439,46 @@ local function drawTrophyIcon(id, cx, cy, alpha)
     drawFallbackIcon(cx, cy, alpha, AMBER)
 end
 
--- The run's mutations (with their level) or trophies as a centred row.
-local function drawIconRow(state, cy, maxW, trophies)
-    local ids = {}
-    if trophies then
-        for _, id in ipairs(Items.ORDER) do
-            if state.items[id] then ids[#ids + 1] = id end
-        end
+-- An item's icon: a former mutation's (or its evolution's, once evolved) or
+-- a former trophy's.
+local function drawItemIcon(state, id, cx, cy, alpha)
+    if Pool.source(id) == "mutation" then
+        drawUpgradeIcon(id, cx, cy, alpha, state and Upgrades.evolved(state.upgrades, state.items, id))
     else
-        for _, id in ipairs(Upgrades.ORDER) do
-            if (state.upgrades[id] or 0) > 0 then ids[#ids + 1] = id end
-        end
+        drawTrophyIcon(id, cx, cy, alpha)
     end
+end
+
+-- The items the run holds, in display order.
+function ui.heldItems(state)
+    local ids = {}
+    for _, id in ipairs(Pool.ORDER) do
+        if Pool.held(state, id) then ids[#ids + 1] = id end
+    end
+    return ids
+end
+
+-- Held items as a centred row, each with its tier (I, II, III; amber once
+-- evolved). focusId marks the one the draft's upgrade row has in focus;
+-- while it does, items already at III are dimmed (they cannot be upgraded).
+local function drawIconRow(state, cy, maxW, ids, focusId)
     love.graphics.setFont(fonts.small)
     if #ids == 0 then
         love.graphics.setColor(tint(IVORY, 0.6))
-        love.graphics.printf(trophies and "NO TROPHIES YET" or "NO MUTATIONS YET", 0, cy - 8, VIEW_W, "center")
+        love.graphics.printf("NO ITEMS YET", 0, cy - 8, VIEW_W, "center")
         return
     end
     local step = math.min(76, maxW / #ids)
     local x0 = VIEW_W / 2 - step * (#ids - 1) / 2
     for i, id in ipairs(ids) do
         local cx = x0 + (i - 1) * step
-        if trophies then
-            drawTrophyIcon(id, cx, cy, 1)
-        else
-            local n = state.upgrades[id]
-            local evolved = Upgrades.evolved(state.upgrades, state.items, id)
-            drawUpgradeIcon(id, cx, cy, 1, evolved)
-            love.graphics.setColor(tint(evolved and AMBER or IVORY, evolved and 1 or 0.75))
-            love.graphics.printf(ROMAN[n] or tostring(n), cx - 30, cy + 28, 60, "center")
-        end
+        local tier = Pool.tier(state, id)
+        local maxed = focusId and tier >= Pool.MAX_TIER
+        drawItemIcon(state, id, cx, cy, maxed and 0.35 or 1)
+        local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
+        love.graphics.setColor(tint(evolved and AMBER or IVORY, maxed and 0.35 or (evolved and 1 or 0.75)))
+        love.graphics.printf(ROMAN[tier] or "", cx - 30, cy + 28, 60, "center")
+        if id == focusId then ui.lumenRim(cx, cy + 6, math.max(40, step - 8), 64, 0.9) end
     end
 end
 
@@ -3878,10 +3889,10 @@ function ui.pauseKey(key)
 end
 
 -- The collection ------------------------------------------------------------------
--- Every creature, mutation, trophy and evolution, browsable: a grid of icons
--- and the focused one's card. Locked creatures show as silhouettes with how
--- to earn them.
-ui.COLLECTION_TABS = { "CREATURES", "MUTATIONS", "TROPHIES", "EVOLUTIONS" }
+-- Every creature, item and evolution, browsable: a grid of icons and the
+-- focused one's card. Locked creatures show as silhouettes with how to earn
+-- them.
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS" }
 ui.collection = { open = false, tab = 1, index = 1 }
 
 function ui.openCollection()
@@ -3909,21 +3920,14 @@ function ui.collectionItems(tab)
                 end }
         end
     elseif tab == 2 then
-        for _, id in ipairs(Upgrades.ORDER) do
-            local def = Upgrades.DEFS[id]
-            local evo = def.evolution
-            local note = evo and ("EVOLVES: max it while holding " .. Items.DEFS[evo.item].name .. " to become " .. evo.name .. ".") or nil
-            local first, last = def.text[1], def.text[#def.text]
-            out[#out + 1] = { name = def.name:upper(), text = (last ~= first) and (first .. "\nAt V: " .. last) or first,
-                note = note, tags = def.tags, icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, false) end }
-        end
-    elseif tab == 3 then
-        for _, id in ipairs(Items.ORDER) do
-            local def = Items.DEFS[id]
-            local partner = def.partner and Upgrades.DEFS[def.partner]
-            out[#out + 1] = { name = def.name:upper(), text = def.text,
-                note = partner and ("PARTNER: evolves a maxed " .. partner.name .. ".") or nil, tags = def.tags,
-                icon = function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end }
+        -- Every item: its tier I, what III does, and its evolution partner.
+        for _, id in ipairs(Pool.ORDER) do
+            local def = Pool.def(id)
+            local partner = Pool.partner(id)
+            local evo = Upgrades.DEFS[id] and def.evolution or (partner and Upgrades.DEFS[partner].evolution)
+            local note = partner and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
+                note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
         end
     else
         for _, id in ipairs(Upgrades.ORDER) do
@@ -3931,7 +3935,7 @@ function ui.collectionItems(tab)
             local evo = def.evolution
             if evo then
                 out[#out + 1] = { name = evo.name:upper(), text = evo.text,
-                    note = "FROM: " .. def.name .. " at V, with " .. Items.DEFS[evo.item].name .. ".",
+                    note = "FROM: " .. def.name .. ", held with " .. Items.DEFS[evo.item].name .. ".",
                     icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, true) end }
             end
         end
@@ -3940,6 +3944,11 @@ function ui.collectionItems(tab)
 end
 
 ui.COLL_COLS, ui.COLL_CELL = 6, 72
+-- A tab's grid: the items tab (42) packs 7 smaller cells a row so all fit.
+function ui.collGrid(tab)
+    if tab == 2 then return 7, 54 end
+    return ui.COLL_COLS, ui.COLL_CELL
+end
 function ui.collectionRect()
     local w, h = 880, 560
     return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2) - 8, w, h
@@ -3955,7 +3964,8 @@ function ui.drawCollection()
         ui.heading("COLLECTION", x, y + 26, w, AMBER, CORAL, 3)
         -- Tabs.
         local tx = x + 40
-        local tw = (w - 80 - 3 * 10) / 4
+        local nTabs = #ui.COLLECTION_TABS
+        local tw = (w - 80 - (nTabs - 1) * 10) / nTabs
         C.tabRects = {}
         for i, name in ipairs(ui.COLLECTION_TABS) do
             local bx = tx + (i - 1) * (tw + 10)
@@ -3969,10 +3979,11 @@ function ui.drawCollection()
         -- The grid.
         local items = ui.collectionItems(C.tab)
         C.index = math.max(1, math.min(#items, C.index))
-        local gx, gy, cell = x + 40, y + 124, ui.COLL_CELL
+        local cols, cell = ui.collGrid(C.tab)
+        local gx, gy = x + 40, y + 124
         C.cellRects = {}
         for i, it in ipairs(items) do
-            local col, row = (i - 1) % ui.COLL_COLS, math.floor((i - 1) / ui.COLL_COLS)
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
             local cx, cy = gx + col * cell + cell / 2, gy + row * cell + cell / 2
             if cy + cell / 2 <= y + h - 60 then
                 local on = C.index == i
@@ -3985,7 +3996,7 @@ function ui.drawCollection()
         end
         -- The focused entry's card.
         local it = items[C.index]
-        local px, pw = gx + ui.COLL_COLS * cell + 24, x + w - 40 - (gx + ui.COLL_COLS * cell + 24)
+        local px, pw = gx + cols * cell + 24, x + w - 40 - (gx + cols * cell + 24)
         love.graphics.setColor(0, 0, 0, 0.25)
         love.graphics.rectangle("fill", px, y + 124, pw, h - 124 - 60, 8, 8)
         if it then
@@ -4023,7 +4034,7 @@ end
 function ui.collectionKey(key)
     local C = ui.collection
     local n = #ui.collectionItems(C.tab)
-    local cols = ui.COLL_COLS
+    local cols = ui.collGrid(C.tab)
     local moved = true
     if key == "left" or key == "a" then
         C.index = (C.index - 2) % n + 1
@@ -4146,12 +4157,15 @@ local function drawSummaryBody(state, x, y, w, h)
     local my = top + 5 * 26 + 16
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("MUTATIONS", x, my, w, "center")
-    drawIconRow(state, my + 44, w - 80, false)
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("TROPHIES", x, my + 104, w, "center")
-    drawIconRow(state, my + 148, w - 80, true)
+    love.graphics.printf("ITEMS", x, my, w, "center")
+    local held = ui.heldItems(state)
+    if #held > 10 then
+        local half = math.ceil(#held / 2)
+        drawIconRow(state, my + 44, w - 80, { unpack(held, 1, half) })
+        drawIconRow(state, my + 148, w - 80, { unpack(held, half + 1) })
+    else
+        drawIconRow(state, my + 70, w - 80, held)
+    end
 
     love.graphics.setFont(fonts.small)
     local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
@@ -4442,26 +4456,31 @@ local function drawWaveClear(state)
 end
 
 -- Draft screen -------------------------------------------------------------
--- After a wave: one mutation pick per banked level, then (every other wave)
--- a trophy pick. Three cards, then two buttons: reroll (a per-run supply)
--- and skip. Focus 1-3 is a card, 4 reroll, 5 skip. Choices are refused for a
--- moment after a draft opens, so a Dash or Bomb press meant for the last
--- fish never takes a card by accident.
+-- After a wave: one item pick per banked level, then (after a boss) one
+-- from its rare and epic spoils (research/items-design.md). Two cards (three
+-- with the Third Eye), three buttons (reroll from a per-run supply, a level
+-- for a chitin layer, skip), and under them the row of held items: pick one
+-- there to upgrade it a tier instead (the user's idea, 2026-11-29). Focus
+-- 1-4 is a card, 5-7 a button, 8 the row. Choices are refused for a moment
+-- after a draft opens, so a Dash or Bomb press meant for the last fish never
+-- takes a card by accident.
 local DRAFT_LOCK = 0.45
 local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
 -- The buttons' focus slots come after the cards (up to four, with the Third
 -- Eye from the Workshop), left to right: reroll, regrow chitin, skip.
-local DRAFT_REROLL, DRAFT_CHITIN, DRAFT_SKIP = 5, 6, 7
+local DRAFT_REROLL, DRAFT_CHITIN, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
+local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0 }, pressAt = { -9, -9, -9, -9, -9, -9, -9 },
-    cards = 3, cardW = CARD_W, gap = CARD_GAP }
+    lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
+    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
+    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil }
 
--- Three cards at full width, or four narrower ones (the Third Eye).
+-- Two or three cards at full width, or four narrower ones.
 local function cardX(i)
     local n, w, gap = draftUI.cards, draftUI.cardW, draftUI.gap
     local total = n * w + (n - 1) * gap
@@ -4481,7 +4500,8 @@ local function syncDraftUI()
         local n = game.draft and #game.draft.offers or 0
         draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
         draftUI.denied = nil
-        draftUI.cards = math.max(3, n)
+        draftUI.cards = math.max(2, n)
+        draftUI.rowId = nil
         draftUI.cardW = (n >= 4) and 210 or CARD_W
         draftUI.gap = (n >= 4) and 18 or CARD_GAP
     end
@@ -4497,10 +4517,35 @@ local function draftMove(dx, dy)
     end
 end
 
+-- The upgrade row: the held items below III, and the one dx steps from id.
+local function rowStep(id, dx)
+    local list = Pool.upgradeable(game)
+    if #list == 0 then return nil end
+    local at = 1
+    for i, other in ipairs(list) do if other == id then at = i end end
+    if not id then return list[1] end
+    return list[math.max(1, math.min(#list, at + dx))]
+end
+
 draftMoveInner = function(dx, dy)
     syncDraftUI()
     local n = #game.draft.offers
     local f = draftUI.focus
+    if f == DRAFT_ROW then
+        if dy < 0 then
+            draftUI.focus = DRAFT_CHITIN
+        elseif dx ~= 0 then
+            draftUI.rowId = rowStep(draftUI.rowId, dx)
+            draftUI.pulse[DRAFT_ROW] = 1
+            Sound.play("hit", 1.6)
+        end
+        return
+    end
+    if f >= DRAFT_REROLL and dy > 0 and game:canDraftUpgrade() then
+        draftUI.focus = DRAFT_ROW
+        draftUI.rowId = rowStep(draftUI.rowId, 0)
+        return
+    end
     if f < DRAFT_REROLL then
         if dy > 0 then
             -- Down to the button under the card: left third REROLL, middle
@@ -4537,12 +4582,21 @@ local function draftActivate(which)
     syncDraftUI()
     if draftUI.age < DRAFT_LOCK then return end
     which = which or draftUI.focus
-    if which < DRAFT_REROLL then
-        local kind = game.draft.kind
+    if which < DRAFT_REROLL or which == DRAFT_ROW then
         local before = evolvedSet()
-        local ok, id, n = game:draftPick(which)
-        if not ok then return end
-        local ccx, ccy = cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2
+        local ok, id, tier
+        local ccx, ccy
+        if which == DRAFT_ROW then
+            if not draftUI.rowId then return end
+            ok, id, tier = game:draftUpgrade(draftUI.rowId)
+            if not ok then deny(DRAFT_ROW); return end
+            ccx, ccy = VIEW_W / 2, ROW_Y
+        else
+            ok, id = game:draftPick(which)
+            if not ok then return end
+            tier = 1
+            ccx, ccy = cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2
+        end
         Effects.gore(ccx, ccy, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
         local p = game.player
@@ -4561,14 +4615,12 @@ local function draftActivate(which)
             Effects.spawn(px, py, 24, MINT, 200, 3)
             freeze(0.12)
             shake(0.5)
-        elseif kind == "trophy" then
-            toast = { text = "TROPHY: " .. Items.DEFS[id].name:upper(), color = AMBER, t0 = now() }
-            Sound.play("shieldup")
-            Effects.spawn(px, py, 18, IVORY, 180, 3)
         else
-            toast = { text = Upgrades.DEFS[id].name:upper() .. " " .. (ROMAN[n] or n), color = MINT, t0 = now() }
-            Sound.play("shieldup")
-            Effects.spawn(px, py, 18, MINT, 180, 3)
+            -- A new item, or one upgraded: its name and tier.
+            local up = tier > 1
+            toast = { text = Pool.def(id).name:upper() .. " " .. ROMAN[tier], color = up and AMBER or MINT, t0 = now() }
+            Sound.play(up and "bombready" or "shieldup")
+            Effects.spawn(px, py, up and 28 or 18, up and AMBER or MINT, 180, 3)
         end
     elseif which == DRAFT_REROLL then
         if game:draftReroll() then
@@ -4599,7 +4651,10 @@ local function draftKey(key)
     elseif key == "up" or key == "w" then draftMove(0, -1)
     elseif key == "down" or key == "s" then draftMove(0, 1)
     elseif key == "return" then draftActivate()
-    elseif key == "1" or key == "2" or key == "3" or key == "4" then draftActivate(tonumber(key))
+    elseif key == "1" or key == "2" or key == "3" or key == "4" then
+        if tonumber(key) <= #game.draft.offers then draftActivate(tonumber(key)) end
+    elseif key == "u" and game:canDraftUpgrade() then
+        draftUI.focus, draftUI.rowId = DRAFT_ROW, rowStep(draftUI.rowId, 0)
     elseif key == "r" then draftActivate(DRAFT_REROLL)
     elseif key == "c" then draftActivate(DRAFT_CHITIN)
     end
@@ -4730,46 +4785,38 @@ local function footnote(x, y, text, color, alpha)
     love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), draftUI.cardW - 36, "center")
 end
 
-local function drawMutationCard(state, i, id)
-    local def = Upgrades.DEFS[id]
-    local n = state.upgrades[id] or 0
-    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
-    local x, y = drawCardShell(i, evolves and "evolution" or def.rarity, RARITY_TEXT[def.rarity] or "", RARITY_COLOR[def.rarity] or IVORY,
-        function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, evolves) end,
-        def.name, Upgrades.nextText(state.upgrades, id, state.creatureId), def.tags)
-
-    -- Level pips: taken stacks filled, the one this card adds pulsing.
+-- Tier pips under the name: the tier this card gives pulsing, the rest empty.
+local function drawTierPips(x, y, tier)
     local pip, gap = 21, 6
-    local count = Upgrades.MAX_STACKS
-    local px0 = x + draftUI.cardW / 2 - (count * pip + (count - 1) * gap) / 2 + pip / 2
-    for k = 1, count do
-        ui.pip((k <= n) and "filled" or ((k == n + 1) and "next" or "empty"), px0 + (k - 1) * (pip + gap), y + 150)
+    local px0 = x + draftUI.cardW / 2 - (Pool.MAX_TIER * pip + (Pool.MAX_TIER - 1) * gap) / 2 + pip / 2
+    for k = 1, Pool.MAX_TIER do
+        ui.pip((k < tier) and "filled" or ((k == tier) and "next" or "empty"), px0 + (k - 1) * (pip + gap), y + 150)
     end
-
-    if evolves then
-        footnote(x, y, "EVOLVES INTO " .. def.evolution.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5))
-    elseif def.evolution and n >= 3 then
-        footnote(x, y, "EVOLVES AT V WITH " .. Items.DEFS[def.evolution.item].name:upper(), AMBER, 0.6)
-    elseif n == 0 then
-        footnote(x, y, "NEW", IVORY, 0.6)
-    end
-    ui.recedeCard(i, evolves and "evolution" or def.rarity, x, y)
 end
 
-local function drawTrophyCard(state, i, id)
-    local def = Items.DEFS[id]
-    local x, y = drawCardShell(i, "trophy", "TROPHY", AMBER,
-        function(cx, cy) drawTrophyIcon(id, cx, cy, 1) end, def.name, def.text, def.tags)
-    local partner = def.partner and Upgrades.DEFS[def.partner]
+-- An offered item: its rarity and tags, icon, name, tier I pips and text,
+-- and its evolution (now, when its partner is held; or with which item).
+local function drawItemCard(state, i, id)
+    local def = Pool.def(id)
+    local rarity = def.rarity or "common"
+    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
+    local frame = evolves and "evolution" or rarity
+    local x, y = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
+        function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
+        def.name, Pool.text(id, state.creatureId, 1), def.tags)
+    drawTierPips(x, y, 1)
+    local partner = Pool.partner(id)
     if partner then
-        local maxed = (state.upgrades[def.partner] or 0) >= Upgrades.MAX_STACKS
-        if maxed then
-            footnote(x, y, partner.name:upper() .. " EVOLVES NOW", AMBER, 0.75 + 0.25 * ui.wave(5))
+        local evo = (Upgrades.DEFS[id] and def.evolution) or Upgrades.DEFS[partner].evolution
+        if evolves then
+            footnote(x, y, "EVOLVES INTO " .. evo.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5))
         else
-            footnote(x, y, "EVOLVES " .. partner.name:upper() .. " AT V", AMBER, 0.6)
+            footnote(x, y, "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6)
         end
+    else
+        footnote(x, y, "NEW", IVORY, 0.6)
     end
-    ui.recedeCard(i, "trophy", x, y)
+    ui.recedeCard(i, frame, x, y)
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
@@ -4812,17 +4859,17 @@ local function drawDraft(state)
     draftUI.held = Traits.tagCounts(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
-    local trophy = d.kind == "trophy"
+    local boss = d.kind == "boss"
 
     love.graphics.setFont(fonts.mid)
     ui.heading("WAVE " .. state.wave .. " DEVOURED", 0, 58, VIEW_W, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    local sub = "CLAIM A TROPHY"
-    if not trophy then
+    local sub = "THE BOSS'S SPOILS: A RARE OR EPIC ITEM"
+    if not boss then
         local left = state.levelsBanked or 1
-        sub = (left > 1) and string.format("GROW: CHOOSE A MUTATION  (%d LEVELS TO SPEND)", left)
-            or "GROW: CHOOSE A MUTATION"
+        sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
+            or "GROW: CHOOSE AN ITEM"
     end
     love.graphics.printf(sub, 0, 92, VIEW_W, "center")
 
@@ -4859,7 +4906,7 @@ local function drawDraft(state)
             sc = (cardFocus and i == f) and 1.08 or ((recede > 0) and 0.95 or 1)
         end
         ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
-            trophy and drawTrophyCard or drawMutationCard, state, i, id,
+            drawItemCard, state, i, id,
             rot, sc, offY, 0.25 + lift)
         if cardFocus and i == f then
             ui.rainbowRim(cardX(i) + draftUI.cardW / 2, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H, rot, sc,
@@ -4870,14 +4917,29 @@ local function drawDraft(state)
     local rr = state.rerolls or 0
     drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
     local chitinOk = game:canDraftChitin()
-    local chitinDetail = trophy and "NOT ON A TROPHY" or (chitinOk and "-1 LEVEL, +1 LAYER" or "CHITIN IS WHOLE")
+    local chitinDetail = boss and "NOT ON A BOSS PICK" or (chitinOk and "-1 LEVEL, +1 LAYER" or "CHITIN IS WHOLE")
     drawButton(DRAFT_CHITIN, "REGROW CHITIN", chitinDetail, chitinOk, chitinOk and MINT or IVORY)
-    drawButton(DRAFT_SKIP, "SKIP", trophy and "NO TROPHY" or "FORFEIT THIS LEVEL", true, IVORY)
+    drawButton(DRAFT_SKIP, "SKIP", boss and "NO ITEM" or "FORFEIT THIS LEVEL", true, IVORY)
 
+    -- The held items: the upgrade row. In focus, the item's next tier shows
+    -- above it; out of focus, how to get there.
+    local rowFocus = draftUI.focus == DRAFT_ROW and draftUI.rowId
     love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(trophy and "YOUR TROPHIES" or "YOUR MUTATIONS", 0, 548, VIEW_W, "center")
-    drawIconRow(state, 600, VIEW_W - 120, trophy)
+    if rowFocus then
+        local id = draftUI.rowId
+        local next = Pool.tier(state, id) + 1
+        love.graphics.setColor(tint(AMBER, 1))
+        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. " INSTEAD",
+            0, 544, VIEW_W, "center")
+        love.graphics.setFont(fonts.body)
+        love.graphics.setColor(tint(IVORY, 0.9))
+        love.graphics.printf(Pool.text(id, state.creatureId, next), 60, 566, VIEW_W - 120, "center")
+    else
+        love.graphics.setColor(tint(IVORY, 0.6))
+        local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"
+        love.graphics.printf(hint, 0, 548, VIEW_W, "center")
+    end
+    drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil)
 end
 
 -- A short line after a pick ("RAPID FIRE II", or an evolution).
@@ -5690,7 +5752,7 @@ function love.update(dt)
             fx.barPop = math.min(1, fx.barPop + 0.35)
         end
     end
-    for i = 1, DRAFT_SKIP do
+    for i = 1, DRAFT_ROW do
         local target = (draftUI.focus == i) and 1 or 0
         draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)

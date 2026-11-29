@@ -3,6 +3,7 @@ local Game = require("game")
 local Creatures = require("creatures")
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Pool = require("pool")
 local Stats = require("stats")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
@@ -125,38 +126,33 @@ return {
         t.eq(g.bombCharges, 0)
     end,
 
-    ["the eel is never offered cards that need guns"] = function(t)
-        local provides = Creatures.DEFS.harpoon_eel.provides
+    ["the eel is never offered items that need guns"] = function(t)
+        local g = eel()
         local rng = RNG.new(3)
-        for _ = 1, 300 do
-            for _, id in ipairs(Upgrades.offer(rng, {}, 3, nil, provides)) do
-                t.ok(Upgrades.DEFS[id].needs ~= "glob", "offered " .. id)
-            end
-            for _, id in ipairs(Items.offer(rng, {}, {}, 3, nil, provides)) do
-                t.ok(Items.DEFS[id].needs ~= "glob", "offered trophy " .. id)
+        local provides = Creatures.DEFS.harpoon_eel.provides
+        for _ = 1, 400 do
+            for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
+                t.ok(Pool.def(id).needs ~= "glob", "offered " .. id)
             end
         end
-        local seen = {}
-        for _ = 1, 300 do
-            for _, id in ipairs(Upgrades.offer(rng, {}, 3, nil, Creatures.DEFS.spitfin.provides)) do seen[id] = true end
-        end
-        t.ok(seen.pierce and seen.spread and seen.twin_cannons, "the Spitfin still gets them")
     end,
 
     ["shared cards are remapped for the eel"] = function(t)
         local B = Stats.BASE
-        local s = Stats.derive(B, Upgrades.modifiers({ rapid_fire = 2, velocity = 1 }, "harpoon_eel"))
-        t.near(s.dashCooldown, B.dashCooldown * 0.88 ^ 2, 1e-12, "Frenzied Glands: faster dash regrowth")
+        local s = Stats.derive(B, Upgrades.modifiers({ rapid_fire = 1, velocity = 1 }, "harpoon_eel"))
+        t.near(s.dashCooldown, B.dashCooldown * 0.7, 1e-12, "Frenzied Glands: faster dash regrowth")
+        t.near(s.damage, B.damage * 0.8, 1e-12, "the twist: softer bursts")
         t.eq(s.fireCooldown, B.fireCooldown, "not fire rate")
-        t.near(s.burstRadius, B.burstRadius * 1.15, 1e-9, "Jet Gills: wider bursts")
-        t.eq(Upgrades.nextText({}, "rapid_fire", "harpoon_eel"), Upgrades.DEFS.rapid_fire.alt.harpoon_eel[1])
-        t.eq(Upgrades.nextText({}, "rapid_fire", "spitfin"), Upgrades.DEFS.rapid_fire.text[1])
+        t.near(s.burstRadius, B.burstRadius * 1.4, 1e-9, "Jet Gills: wider bursts")
+        t.eq(Pool.text("rapid_fire", "harpoon_eel"), Upgrades.DEFS.rapid_fire.alt.harpoon_eel[1])
+        t.eq(Pool.text("rapid_fire", "spitfin"), Upgrades.DEFS.rapid_fire.text[1])
     end,
 
-    ["no stack of upgrades regrows a dash faster than the floor"] = function(t)
+    ["no set of items regrows a dash faster than the floor"] = function(t)
         local g = eel()
-        H.give(g, "rapid_fire", 5)
-        H.give(g, "thrusters", 5)
+        for _, id in ipairs({ "rapid_fire", "thrusters", "hollow_bones" }) do
+            H.give(g, id); H.upgrade(g, id); H.upgrade(g, id)      -- each at III
+        end
         t.near(g.stats.dashCooldown, Game.DASH_COOLDOWN_FLOOR, 1e-12)
     end,
 
@@ -189,12 +185,13 @@ return {
     end,
 
     ["shared cards feed the moray's Jaw instead"] = function(t)
-        local spit = Upgrades.modifiers({ rapid_fire = 2, heavy_rounds = 1 }, "moray")
+        local spit = Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1 }, "moray")
         local derived = Stats.derive(Stats.BASE, spit)
-        t.near(derived.bombKills, Stats.BASE.bombKills * 0.88 ^ 2, 1e-12, "Frenzied Glands regrow the Jaw sooner")
-        t.near(derived.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "not the spit")
-        t.near(derived.jawRadius, Stats.BASE.jawRadius * 1.1, 1e-12, "Bone Spit widens the bite")
+        t.near(derived.bombKills, Stats.BASE.bombKills * 0.7 * 1.15, 1e-9,
+            "Frenzied Glands regrow the Jaw sooner; Bone Spit's twist slows it a little")
+        t.near(derived.fireCooldown, Stats.BASE.fireCooldown * 1.2, 1e-12, "Frenzied Glands' twist: slower spit")
+        t.near(derived.jawRadius, Stats.BASE.jawRadius * 1.3, 1e-12, "Bone Spit widens the bite")
         t.near(derived.damage, Stats.BASE.damage, 1e-12, "not the spit's damage")
-        t.ok(Upgrades.nextText({}, "rapid_fire", "moray"):find("Jaw"), "and the cards say so")
+        t.ok(Pool.text("rapid_fire", "moray"):find("Jaw"), "and the cards say so")
     end,
 }

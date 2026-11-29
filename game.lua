@@ -27,13 +27,14 @@
 --
 -- Run loop: after each cleared wave the creature has a moment to catch the
 -- last meat ("waveclear"), then the world holds still for the draft
--- ("draft"). Each banked level is one mutation pick (1 of 3); every
--- TROPHY_EVERY waves a trophy pick follows. draftPick takes a card,
--- draftReroll spends one of the run's reroll charges, draftSkip passes. When
--- the picks are done the next wave starts. Clearing wave LAST_WAVE wins the
--- run ("victory"). Mutations stack (upgrades.lua), trophies are unique
--- (items.lua), and a maxed mutation evolves once its partner trophy is held.
--- Stats and the shot pattern are rebuilt after every pick.
+-- ("draft"). Each banked level is one item pick, 1 of DRAFT_CARDS (2); after
+-- a boss falls, one more pick offers rare and epic items only. Every item is
+-- taken at most once a run (pool.lua; research/items-design.md). draftPick
+-- takes a card, draftReroll spends one of the run's reroll charges,
+-- draftSkip passes. When the picks are done the next wave's tide is chosen,
+-- then it starts. Clearing wave LAST_WAVE wins the run ("victory"). A former
+-- mutation evolves once its partner is held too. Stats and the shot pattern
+-- are rebuilt after every pick.
 
 local RNG = require("rng")
 local Stats = require("stats")
@@ -41,6 +42,7 @@ local Waves = require("waves")
 local Flight = require("flight")
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Pool = require("pool")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Workshop = require("workshop")
@@ -148,18 +150,21 @@ local SPARE_SHARD_MEAT = 5        -- a chitin shard caught at full chitin is eat
 local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the draft
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 
--- Growth and the run. Level n needs LEVEL_BASE + LEVEL_STEP * (n - 1) meat.
+-- Growth and the run. Level n needs LEVEL_K * n^2 meat. Meat per wave grows
+-- roughly with the square of the wave, so total meat grows like the cube of
+-- the wave, as does the total cost of levels: picks come at an even 1-2 a
+-- wave, about 16 a run (research/items-design.md; measured with the bot,
+-- which reached level 44-60 under the old linear 10 + 6(n - 1)).
 -- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
 -- clearing wave 12 wins.
-local LEVEL_BASE, LEVEL_STEP = 10, 6
+local LEVEL_K = 6
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
 local BITE = { JAW_MEAT = 2, DASH_XP = 4 }
 local LAST_WAVE = Waves.LAST_DEFINED
-local DRAFT_CARDS = 3
+local DRAFT_CARDS = 2             -- items offered per pick (the user's call, 2026-11-29)
 local REROLLS_PER_RUN = 3
-local TROPHY_EVERY = 2            -- a trophy pick after every 2nd wave
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).
 --   flyer: enters along a path and can dive; anchor: warps in, never dives.
@@ -284,13 +289,13 @@ Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
-Game.TROPHY_EVERY = TROPHY_EVERY
+Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP = BITE.JAW_MEAT, BITE.DASH_XP
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
 -- Meat needed to go from level n to n + 1.
 function Game.levelNeed(n)
-  return LEVEL_BASE + LEVEL_STEP * (n - 1)
+  return LEVEL_K * n * n
 end
 
 -- ---------------------------------------------------------------------------
@@ -422,6 +427,11 @@ local function spawnWave(state, instant)
       for _, k in ipairs(state.pickups) do k.cx, k.cy = k.cx + dx, k.cy + dy end
       if spec.scale > old.scale then
         emit(state, "molt", p.x + p.w / 2, p.y + p.h / 2, { form = Waves.sector(state.wave), scale = spec.scale })
+        -- Molt Husk: a lost chitin layer regrows with the new depth.
+        if state.items.molt_husk and state.shields < state.stats.shieldMax then
+          state.shields = state.shields + 1
+          emit(state, "shieldup", p.x + p.w / 2, p.y + p.h / 2, { shields = state.shields })
+        end
       end
     end
   end
@@ -593,13 +603,14 @@ local function addGlob(state, cx, top, vx, vy, look)
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
     owner = "player", look = look,
     vx = vx, vy = vy,
-    damage = state.stats.damage * Traits.damageMul(state),
+    damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1),
     pierce = pierce, hits = (pierce > 0) and {} or nil,
   }
 end
 
--- Every maw spits straight up, plus Spore Sacs' angled globs beside it: the
--- two multiply (2 maws with a 3-way fan spit 6; 4 maws with a 7-way fan, 28).
+-- Every maw spits straight up, and Spore Sacs' angled globs leave once from
+-- the centre: extra shots add, never multiply (Twin Maws plus Spore Sacs
+-- spit 4; research/items-design.md).
 local function firePlayerVolley(state)
   local p, w = state.player, state.weapon
   local cx = p.x + p.w / 2
@@ -607,9 +618,9 @@ local function firePlayerVolley(state)
   local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
   for _, dx in ipairs(w.barrels) do
     addGlob(state, cx + dx, straightTop, 0, -speed, w.look)
-    for _, a in ipairs(w.fan) do
-      addGlob(state, cx + dx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread")
-    end
+  end
+  for _, a in ipairs(w.fan) do
+    addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread")
   end
   Traits.spent(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
@@ -632,7 +643,8 @@ local function fireShell(state)
     x = cx - size[1] / 2, y = p.y - size[2], w = size[1], h = size[2],
     owner = "player", look = "shell", shell = true,
     vx = 0, vy = -state.stats.bulletSpeed * SHELL_SPEED,
-    damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state),
+    damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state)
+      * (Items.PEARL_HIT[Items.tier(state.items, "pearl_gullet")] or 1),
     pierce = math.huge, hits = {},
   }
   emit(state, "shell", cx, p.y, { charges = state.shellCharges })
@@ -764,7 +776,7 @@ local function killAlien(state, index, bite)
   -- Spore Pod: every Nth kill bursts a ring of globs.
   if state.items.spore_pod then
     state.sporeKills = state.sporeKills + 1
-    if state.sporeKills >= Items.SPORE_POD_EVERY then
+    if state.sporeKills >= Items.SPORE_POD_EVERY[Items.tier(state.items, "spore_pod")] then
       state.sporeKills = 0
       fireSporeRing(state, Items.SPORE_POD_GLOBS)
     end
@@ -1151,7 +1163,7 @@ local function hurtPlayer(state)
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
-    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS)
+    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (((state.upgrades.evasive or 0) > 0) and 2 or 1))
     emit(state, "shieldbreak", x, y, { left = state.shields })
     if state.weapon.carapace then detonateBomb(state, false, true) end
   elseif state.bombCharges >= 1 then
@@ -1207,6 +1219,7 @@ local function bossDefeated(state)
   state.boss, state.bossCtx = nil, nil
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
+  state.bossPickDue = true                 -- its pick: rare and epic items only
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
   -- A big cloud of meat bursts out of it in every direction.
@@ -1316,8 +1329,9 @@ local function startDash(state, input)
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
-    clearEnemyBullets(state, x, y, Items.INK_RADIUS)
-    emit(state, "ink", x, y, { radius = Items.INK_RADIUS })
+    local r = Items.INK_RADIUS[Items.tier(state.items, "ink_gland")]
+    clearEnemyBullets(state, x, y, r)
+    emit(state, "ink", x, y, { radius = r })
   end
   Traits.onDash(state)
 end
@@ -1387,7 +1401,7 @@ local function updatePickups(state, dt)
   local px, py = playerCenter(state)
   local r2 = state.stats.pickupRadius ^ 2
   local lure = state.items.lure_light
-  local pull2 = (state.stats.pickupRadius * Items.LURE_RANGE) ^ 2
+  local pull2 = (state.stats.pickupRadius * (Items.LURE_RANGE[Items.tier(state.items, "lure_light")] or 1)) ^ 2
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -1772,7 +1786,7 @@ local function sprayBarbs(state, x, y)
     local a = aliens[i]
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
-      if dx * dx + dy * dy <= r2 then damageAlien(state, i, Items.BARB_DAMAGE) end
+      if dx * dx + dy * dy <= r2 then damageAlien(state, i, Items.BARB_DAMAGE[Items.tier(state.items, "barbed_tongue")]) end
     end
   end
   emit(state, "barbs", x, y, { radius = Items.BARB_RADIUS })
@@ -2001,7 +2015,8 @@ dashBurst = function(state, gorge)
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then
-        damageAlien(state, i, damage)
+        -- Serrated Tooth II and III: poisoned fish take more.
+        damageAlien(state, i, damage * ((serrated and a.venom) and Items.SERRATED_HIT[Items.tier(state.items, "serrated_tooth")] or 1))
         if not a.dead then
           if state.sting then stingFish(state, a) end
           if serrated then Game.poison(state, a) end
@@ -2120,7 +2135,7 @@ local function stepWorld(state, dt, input)
     else
       firePlayerVolley(state)
     end
-    state.fireCooldown = stats.fireCooldown / Traits.tempo(state)
+    state.fireCooldown = stats.fireCooldown / Traits.tempo(state) / Traits.spitRate(state)
   end
   if state.weapon.sporeStorm then
     state.ringTimer = state.ringTimer - dt
@@ -2273,7 +2288,7 @@ end
 -- What the run summary reports.
 local function newRun()
   return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
-           picks = {}, trophies = {}, result = nil }
+           picks = {}, upgrades = {}, result = nil }
 end
 
 -- Rebuild stats and the shot pattern from the mutation stacks and trophies.
@@ -2308,15 +2323,20 @@ local function applyUpgrades(state)
   end
 end
 
+-- A pick's offers (kind "item" for a level, "boss" after a boss falls).
 local function offersFor(state, kind, avoid)
   local c = Creatures.get(state.creatureId)
-  local provides = Traits.provides(state, c.provides, c.dashBurst)
-  local held = Traits.tagCounts(state)
-  if kind == "trophy" then
-    return Items.offer(state.draftRng, state.items, state.upgrades, DRAFT_CARDS + state.extraCards, avoid,
-      provides, held, Upgrades.tagBoost)
+  return Pool.offer(state.draftRng, state, DRAFT_CARDS + state.extraCards, {
+    avoid = avoid, boss = (kind == "boss"), passed = state.passed,
+    provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
+  })
+end
+
+-- The offers not taken were passed over: each weighs half as much next time.
+local function markPassed(state, offers, taken)
+  for _, id in ipairs(offers or {}) do
+    if id ~= taken then state.passed[id] = (state.passed[id] or 0) + 1 end
   end
-  return Upgrades.offer(state.draftRng, state.upgrades, DRAFT_CARDS + state.extraCards, avoid, provides, held)
 end
 
 local function openDraft(state, kind)
@@ -2341,10 +2361,10 @@ end
 -- one is due, then start the next wave.
 local function continuePicks(state)
   if state.levelsBanked > 0 then
-    openDraft(state, "mutation")
-  elseif state.trophyDue then
-    state.trophyDue = false
-    openDraft(state, "trophy")
+    openDraft(state, "item")
+  elseif state.bossPickDue then
+    state.bossPickDue = false
+    openDraft(state, "boss")
   else
     -- The tide for the next wave (tides.lua): Calm Waters or a riskier one.
     -- From the draft's rng, so the swarm's stream is untouched.
@@ -2431,13 +2451,16 @@ function Game.new(opts)
     molts = 0,                 -- Second Molts left this run
     extraCards = 0,            -- Third Eye: cards added to every pick
     gorgeReady = false,        -- a gorge creature's next dash bursts big
-    upgrades = {},             -- [id] = mutation stacks taken this run
-    items = {},                -- [id] = true for each trophy held
+    upgrades = {},             -- [id] = power of each former mutation held (pool.lua)
+    items = {},                -- [id] = true for each former trophy held
+    passed = {},               -- [id] = times an item was offered and not taken
+    tiers = {},                -- [id] = tier (1-3) of each item held
+    bossPickDue = false,       -- a rare-or-epic pick follows this wave's levels
     modifiers = {},            -- derived from both, applied through Stats.derive
     stats = stats,
     weapon = Upgrades.weapon({}, {}),
     run = newRun(),
-    draft = nil,               -- { kind = "mutation"|"trophy", offers = {ids} } while drafting
+    draft = nil,               -- { kind = "item"|"boss", offers = {ids} } while drafting
     rerolls = REROLLS_PER_RUN, -- reroll charges left this run
     meat = 0,                  -- meat eaten this run
     meatCarry = 0,             -- fractional meat owed by meatMult
@@ -2482,7 +2505,8 @@ function Game:start(seed)
   state.runSeed = seed or state.seedRng:random(1, 2147483646)
   state.rng = RNG.new(state.runSeed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
-  state.upgrades, state.items = {}, {}
+  state.upgrades, state.items, state.passed, state.bossPickDue = {}, {}, {}, false
+  state.tiers = {}
   state.stats = nil
   applyUpgrades(state)
   state.threatRules = require("threat").rules(state.threat)
@@ -2572,46 +2596,62 @@ function Game:comboMultiplier()
   return chainMultiplier(self.chain)
 end
 
--- Take card i. A mutation card adds a stack and spends one banked level; a
--- trophy card claims the trophy. Stats are rebuilt, then the next pick or
--- the next wave follows. Returns true, the id and (for a mutation) its new
--- stack count; false when there is no such card.
+-- Take card i: the item joins the run (Pool.take) and a level pick spends
+-- one banked level. Stats are rebuilt, then the next pick or the next wave
+-- follows. Returns true and the id; false when there is no such card.
 function Game:draftPick(i)
   local state = self
   if state.mode ~= "draft" then return false end
   local d = state.draft
   local id = d.offers[i]
   if not id then return false end
-  local n
-  if d.kind == "trophy" then
-    state.items[id] = true
-    state.run.trophies[#state.run.trophies + 1] = id
-  else
-    state.upgrades[id] = (state.upgrades[id] or 0) + 1
-    state.levelsBanked = math.max(0, state.levelsBanked - 1)
-    state.run.picks[#state.run.picks + 1] = id
-    n = state.upgrades[id]
-  end
+  Pool.take(state, id)
+  markPassed(state, d.offers, id)
+  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
+  state.run.picks[#state.run.picks + 1] = id
   applyUpgrades(state)
   continuePicks(state)
-  return true, id, n
+  return true, id
 end
 
--- Spend a reroll charge for three new cards (different ones while enough
--- remain).
+-- Upgrade a held item instead of taking an offer (the user's idea,
+-- 2026-11-29: "If you don't like your choice of items, you can choose to
+-- upgrade an existing item instead"). It uses up the pick: a level pick
+-- spends its level, and the offers count as passed over. Returns true, the
+-- id and its new tier; false when id is not held or is already III.
+function Game:draftUpgrade(id)
+  local state = self
+  if state.mode ~= "draft" then return false end
+  if not Pool.upgrade(state, id) then return false end
+  local d = state.draft
+  markPassed(state, d.offers)
+  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
+  state.run.upgrades[#state.run.upgrades + 1] = id
+  applyUpgrades(state)
+  continuePicks(state)
+  return true, id, Pool.tier(state, id)
+end
+
+-- Whether this pick could upgrade an item (one is held below III).
+function Game:canDraftUpgrade()
+  return self.mode == "draft" and #Pool.upgradeable(self) > 0
+end
+
+-- Spend a reroll charge for new cards (different ones while enough remain).
 function Game:draftReroll()
   local state = self
   if state.mode ~= "draft" or state.rerolls <= 0 then return false end
   state.rerolls = state.rerolls - 1
   local d = state.draft
+  markPassed(state, d.offers)
   d.offers = offersFor(state, d.kind, d.offers)
   return true
 end
 
--- Whether this pick's level could regrow a chitin layer instead (a mutation
+-- Whether this pick's level could regrow a chitin layer instead (a level
 -- pick, with a layer missing).
 function Game:canDraftChitin()
-  return self.mode == "draft" and self.draft.kind ~= "trophy" and self.shields < self.stats.shieldMax
+  return self.mode == "draft" and self.draft.kind == "item" and self.shields < self.stats.shieldMax
 end
 
 -- Sacrifice this pick's level to regrow one chitin layer (the user's
@@ -2620,6 +2660,7 @@ function Game:draftChitin()
   local state = self
   if not state:canDraftChitin() then return false end
   state.levelsBanked = math.max(0, state.levelsBanked - 1)
+  markPassed(state, state.draft.offers)
   state.shields = state.shields + 1
   local x, y = playerCenter(state)
   emit(state, "shieldup", x, y, { shields = state.shields })
@@ -2627,11 +2668,12 @@ function Game:draftChitin()
   return true
 end
 
--- Pass on this pick (a mutation pick still spends its level).
+-- Pass on this pick (a level pick still spends its level).
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
-  if state.draft.kind ~= "trophy" then
+  markPassed(state, state.draft.offers)
+  if state.draft.kind == "item" then
     state.levelsBanked = math.max(0, state.levelsBanked - 1)
   end
   continuePicks(state)
@@ -2705,7 +2747,6 @@ function Game:update(dt, input)
         state.run.result = "won"
         emit(state, "victory", state.world.w / 2, state.world.h / 2)
       else
-        state.trophyDue = (state.wave % TROPHY_EVERY == 0)
         continuePicks(state)
       end
     end

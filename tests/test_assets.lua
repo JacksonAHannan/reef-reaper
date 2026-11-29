@@ -138,7 +138,7 @@ return {
         end
         for _, def in pairs(Items.DEFS) do
             names[#names + 1] = def.name
-            texts[#texts + 1] = def.text
+            for _, line in ipairs(def.text) do texts[#texts + 1] = line end
         end
         for _, def in pairs(Creatures.DEFS) do
             names[#names + 1] = def.name

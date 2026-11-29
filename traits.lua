@@ -19,17 +19,21 @@ Traits.HUNGER_STEP, Traits.HUNGER_TIME, Traits.HUNGER_CAP = 0.04, 2.0, 0.12   --
 Traits.ADRENAL_EAT = 0.01           -- Adrenal Core: Jaw charge per meat eaten, per stack
 Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.07, 60, 2
 Traits.PLATED_PER_LAYER = 0.06      -- Plated Hide: damage per chitin layer held, per stack
-Traits.HEART_CHARGES = 5            -- Heart of the Eaten: doubled attacks after a dash-bite kill
-Traits.LEECH_MEAT = 40              -- Leech Barb: meat per regrown layer (once per wave)
-Traits.RESCUE_MUL, Traits.RESCUE_SAFETY = 2, 0.5   -- Dying Breath
-Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = 5, 10, 1.3      -- Eel Coil
-Traits.PUFFER_GLOBS = 8             -- Puffer Gland
+-- The former trophies' numbers are lists by tier (items.lua: I, II, III).
+Traits.HEART_CHARGES = { 5, 8, 12 } -- Heart of the Eaten: doubled attacks after a dash-bite kill
+Traits.LEECH_MEAT = { 40, 30, 20 }  -- Leech Barb: meat per regrown layer (once per wave)
+Traits.RESCUE_MUL = { 2, 2.5, 3 }   -- Dying Breath
+Traits.RESCUE_SAFETY = { 0.5, 0.75, 1 }
+Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = { 5, 4, 3 }, { 10, 8, 6 }, 1.3   -- Eel Coil
+Traits.PUFFER_GLOBS = { 8, 12, 16 } -- Puffer Gland
 Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- s without a kill, meat a second
-Traits.BARRACUDA_BITES = 3          -- Barracuda Fang: bites in one dash that refund it
-Traits.STILL_AFTER, Traits.STILL_DAMAGE, Traits.STILL_RATE = 1.0, 1.5, 1.2     -- Still Water
-Traits.RED_TIDE_RADIUS = 70         -- Red Tide Vial
-Traits.NUMB_CHANCE = 0.12           -- Numbing Barbs
-Traits.MADDEN_AT = 3                -- Maddening Toxin: stings to frenzy
+Traits.BARRACUDA_BITES = { 3, 2, 1 } -- Barracuda Fang: bites in one dash that refund it
+Traits.STILL_AFTER = 1.0            -- Still Water
+Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.5, 1.75, 2 }, { 1.2, 1.3, 1.4 }
+Traits.RED_TIDE_RADIUS = { 70, 105, 140 }   -- Red Tide Vial
+Traits.NUMB_CHANCE = { 0.12, 0.18, 0.24 }   -- Numbing Barbs
+Traits.MADDEN_AT = { 3, 2, 1 }      -- Maddening Toxin: stings to frenzy
+Traits.LAMPREY_MEAT = { 1, 2, 3 }   -- Lamprey Mouth: extra meat from a poisoned fish
 Traits.PLAGUE_EVERY, Traits.PLAGUE_RANGE = 1.0, 90  -- Plague Bloom
 Traits.STORM_EVERY, Traits.STORM_RADIUS, Traits.STORM_DAMAGE = 10, 150, 4      -- Storm Heart
 
@@ -44,6 +48,8 @@ end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
 local function has(state, id) return state.items and state.items[id] end
+-- A former trophy's tier (0 when not held).
+local function tier(state, id) return Items.tier(state.items, id) end
 local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.items, id) end
 
 function Traits.reset(state)
@@ -100,8 +106,8 @@ function Traits.sting(state, creatureSting)
         s.venom = s.venom or 3
         s.dpsMul = (s.dpsMul or 1) * (1 + Traits.VENOM_PER_STACK * (v - 1)) * ((creatureSting and creatureSting.venom) and 1.5 or 1)
     end
-    if numb then s.para = (s.para or 0) + Traits.NUMB_CHANCE end
-    if madden then s.frenzyAt = math.min(s.frenzyAt or math.huge, Traits.MADDEN_AT) end
+    if numb then s.para = (s.para or 0) + Traits.NUMB_CHANCE[tier(state, "numbing_barbs")] end
+    if madden then s.frenzyAt = math.min(s.frenzyAt or math.huge, Traits.MADDEN_AT[tier(state, "maddening_toxin")]) end
     return s
 end
 
@@ -133,21 +139,36 @@ function Traits.damageMul(state)
     local plated = stacks(state, "plated_hide")
     if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
     if t.heart > 0 then m = m * 2 end
-    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_DAMAGE end
+    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_DAMAGE[tier(state, "still_water")] end
     return m
+end
+
+-- Frenzied Glands: how much faster you spit right now, 1.5x while swimming
+-- (a spitter's; the Eel, Moray and Anglerfish read their own, alt in
+-- upgrades.lua, through Upgrades.modifiers).
+Traits.GLANDS_RATE = { 1.5, 1.75, 2 }       -- by tier
+function Traits.spitRate(state)
+    local alt = Upgrades.DEFS.rapid_fire.alt
+    local n = stacks(state, "rapid_fire")
+    if n > 0 and not alt[state.creatureId] and tr(state).still == 0 then
+        return Traits.GLANDS_RATE[n]
+    end
+    return 1
 end
 
 -- Tempo: how much faster spit and dash regrowth run (cooldowns divide by it).
 function Traits.tempo(state)
     local t = tr(state)
     local m = 1 + t.hunger
-    if has(state, "eel_coil") and (state.chain or 0) >= Traits.COIL_RATE_AT then m = m * Traits.COIL_RATE end
-    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE end
+    local coil = tier(state, "eel_coil")
+    if coil > 0 and (state.chain or 0) >= Traits.COIL_RATE_AT[coil] then m = m * Traits.COIL_RATE end
+    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE[tier(state, "still_water")] end
     return m
 end
 
 function Traits.extraPierce(state)
-    if has(state, "eel_coil") and (state.chain or 0) >= Traits.COIL_PIERCE_AT then return 1 end
+    local coil = tier(state, "eel_coil")
+    if coil > 0 and (state.chain or 0) >= Traits.COIL_PIERCE_AT[coil] then return 1 end
     return 0
 end
 
@@ -158,11 +179,11 @@ function Traits.spent(state)
 end
 
 function Traits.rescueWindow(state, base)
-    return has(state, "dying_breath") and base * Traits.RESCUE_MUL or base
+    return has(state, "dying_breath") and base * Traits.RESCUE_MUL[tier(state, "dying_breath")] or base
 end
 
 function Traits.rescueSafety(state)
-    return has(state, "dying_breath") and Traits.RESCUE_SAFETY or 0
+    return has(state, "dying_breath") and Traits.RESCUE_SAFETY[tier(state, "dying_breath")] or 0
 end
 
 -- Hooks -----------------------------------------------------------------------
@@ -176,8 +197,10 @@ function Traits.onKill(state, a, bite)
         t.ruptures[#t.ruptures + 1] = { x = a.cx, y = a.cy }        -- burst next tick (it can chain)
     end
     if a.venom then
-        if has(state, "lamprey_mouth") then api.spawnMeat(state, a.cx, a.cy, a.type) end
-        if has(state, "red_tide_vial") then api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS) end
+        for _ = 1, Traits.LAMPREY_MEAT[tier(state, "lamprey_mouth")] or 0 do api.spawnMeat(state, a.cx, a.cy, a.type) end
+        if has(state, "red_tide_vial") then
+            api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
+        end
     end
     if evolved(state, "adrenal_core") then
         t.stormKills = t.stormKills + 1
@@ -198,9 +221,9 @@ function Traits.onBite(state, a)
     if razor > 0 and state.dashCooldown > 0 then
         state.dashCooldown = math.max(0, state.dashCooldown - state.stats.dashCooldown * Traits.RAZOR_REFUND * razor)
     end
-    if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES end
+    if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
-    if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES then
+    if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
         state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
         api.emit(state, "refund", a.cx, a.cy)
     end
@@ -211,7 +234,7 @@ function Traits.onDash(state)
     local t = tr(state)
     t.dashBites = 0
     t.still = 0
-    if has(state, "puffer_gland") and state.weapon then api.fireRing(state, Traits.PUFFER_GLOBS) end
+    if has(state, "puffer_gland") and state.weapon then api.fireRing(state, Traits.PUFFER_GLOBS[tier(state, "puffer_gland")]) end
 end
 
 -- Meat was eaten (n whole pieces of growth).
@@ -228,7 +251,7 @@ function Traits.onEat(state, n)
     if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
-        if t.leechMeat >= Traits.LEECH_MEAT and state.shields < state.stats.shieldMax then
+        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and state.shields < state.stats.shieldMax then
             t.leechMeat, t.leechUsed = 0, true
             state.shields = state.shields + 1
             local x, y = api.playerCenter(state)

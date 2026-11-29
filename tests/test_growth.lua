@@ -28,7 +28,7 @@ return {
         t.eq(g.world.scale, 1)
         local p = g.player
         local fromCentre, fromBottom = p.x - g.world.w / 2, g.world.h - p.y
-        g.mode, g.levelsBanked, g.trophyDue = "draft", 0, false
+        g.mode, g.levelsBanked, g.bossPickDue = "draft", 0, false
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
         H.calmTide(g)                                     -- on to wave 5
