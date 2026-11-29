@@ -223,6 +223,11 @@ local function handleEvent(e)
             Sound.play("enemyshoot")
         end
         if e.owner == "player" then Effects.spawn(x, y, 2, MINT, 60, 2, -40) end
+    elseif kind == "brood" then
+        local c = (e.kind == "parasite") and hex("#CFF5A6") or hex("#9BFF3C")
+        Effects.spawn(x, y, 12, c, 150, 2)
+        Effects.gore(x, y, 0.6)
+        Sound.play("hit", 0.7)
     elseif kind == "kill" then
         -- The chain climbs the kill sound up to an octave.
         Sound.play("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
@@ -1164,7 +1169,7 @@ local function drawShipShape(cx, cy, a)
 end
 
 -- Entities -----------------------------------------------------------------
-local FLIGHT_STATES = { entering = true, diving = true, returning = true }
+local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -2072,6 +2077,12 @@ function fx.enemyPose(a, t)
         return st.pN, st.pA, st.pF, st.pX, st.pY, st.pFl, st.pR, st.pW
     end
     local n, an, f, x, y, fl, r, w = fx.poseOf(a, t)
+    if n and not sprites.entities[n] then
+        n = "drone"
+        an, f = "idle", sprites:frameAt("drone", "idle", t)
+    elseif n and not sprites:has(n, an) then
+        an, f = "idle", sprites:frameAt(n, "idle", t)
+    end
     if st then
         st.poseFrame = fx.frameNo
         st.pN, st.pA, st.pF, st.pX, st.pY, st.pFl, st.pR, st.pW = n, an, f, x, y, fl, r, w
@@ -2140,13 +2151,18 @@ function fx.poseOf(a, t)
         return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
     elseif FLIGHT_STATES[s] then
         if up then
-            -- Swimming free: the art turns to its heading, crown first.
-            return name, "flight", sprites:frameAt(name, "flight", tt), a.cx, a.cy, false,
+            -- Swimming free: the art turns to its heading, crown first. (The
+            -- small fish have no flight animation: they swim in their idle.)
+            local fly = sprites:has(name, "flight") and "flight" or "idle"
+            return name, fly, sprites:frameAt(name, fly, tt), a.cx, a.cy, false,
                 math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2
         end
         -- Older art: one of its drawn headings, no bob.
         local frame, rot = Sprites.heading(a.vx, a.vy)
         return name, "flight", frame, a.cx, a.cy, false, rot
+    elseif s == "windup" and kind == "sporepuff" and sprites:has(name, "puff") then
+        local el = Game.ENEMY_TYPES.sporepuff.windup - (a.windup or 0)
+        return name, "puff", sprites:frameAt(name, "puff", el), cx, cy, false, lean
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
         return name, "windup", sprites:frameAt(name, "windup", el), cx, cy, false, lean
@@ -2178,10 +2194,61 @@ function fx.drawEnemyGlow(a, t, part)
     local L = fx.light
     if part == "halo" then
         sprites.tint = fx.lightTint(cx)
-        sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo, rot)
+        sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo + ((a.type == "parasite") and 0.35 or 0), rot)
         sprites.tint = nil
     else
         sprites:draw(name, glow, frame, cx, cy, flip, L.glow, rot)
+    end
+end
+
+-- Elite tells (elites.lua; research/enemy-design.md 2.5: each affix has a
+-- visible tell, read by shape and light, not colour alone).
+fx.CRUST = hex("#A3ABC6")                    -- haze: bone
+fx.EMBER = hex("#FF2E3F")
+fx.SICK = hex("#CFF5A6")                     -- mint_light: pale, sickly
+function fx.drawEliteCrust(a, t)
+    -- Armoured: a barnacled bone rim, the body drawn in bone one step out.
+    sprites.tint = fx.CRUST
+    for _, o in ipairs({ { 3, 0 }, { -3, 0 }, { 0, 3 }, { 0, -3 } }) do drawEnemy(a, t, o[1], o[2], 1) end
+    sprites.tint = nil
+end
+-- Every elite also wears a ring in its affix's colour, pulsing, so it is
+-- picked out of a dense school at a glance (drawn under the bodies).
+fx.ELITE_RING = { armoured = fx.CRUST, frenzied = fx.EMBER, parasitic = fx.SICK }
+function fx.drawEliteRing(a, t)
+    local c = fx.ELITE_RING[a.elite]
+    if not c then return end
+    local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 5 + a.cx * 0.05))
+    local r = math.max(a.w, a.h) * (0.72 + 0.08 * pulse)
+    love.graphics.setColor(c[1], c[2], c[3], 0.25 + 0.2 * pulse)
+    love.graphics.circle("fill", a.cx, a.cy, r, 24)
+    love.graphics.setColor(c[1], c[2], c[3], 0.65 + 0.3 * pulse)
+    love.graphics.setLineWidth(3)
+    love.graphics.circle("line", a.cx, a.cy, r, 24)
+    love.graphics.setLineWidth(1)
+end
+function fx.drawEliteTell(a, t)
+    local calm = settings.reducedMotion
+    if a.elite == "frenzied" then
+        -- An ember flicker over the body.
+        local on = calm and 0.5 or ((math.floor(t * 12) % 2 == 0) and 0.85 or 0.35)
+        love.graphics.setBlendMode(ui.splitBlend())
+        sprites.tint = fx.EMBER
+        drawEnemy(a, t, 0, 0, on)
+        sprites.tint = nil
+        love.graphics.setBlendMode("alpha")
+    elseif a.elite == "parasitic" then
+        -- Pale growths creeping round it.
+        local k = calm and 0 or t * 0.8
+        for i = 0, 3 do
+            local ang = k + i * 1.57
+            local gx = math.floor(a.cx + math.cos(ang) * a.w * 0.42)
+            local gy = math.floor(a.cy + math.sin(ang) * a.h * 0.42)
+            love.graphics.setColor(fx.SICK[1], fx.SICK[2], fx.SICK[3], 1)
+            love.graphics.rectangle("fill", gx - 4, gy - 4, 9, 9)
+            love.graphics.setColor(fx.CRUST[1], fx.CRUST[2], fx.CRUST[3], 1)
+            love.graphics.rectangle("fill", gx - 4, gy + 5, 9, 3)
+        end
     end
 end
 
@@ -2447,10 +2514,16 @@ local function drawAliens(state)
     love.graphics.setBlendMode("alpha")
     for i = 1, #aliens do
         local a = aliens[i]
+        if a.elite and a.state ~= "queued" and a.state ~= "warping" then fx.drawEliteRing(a, t) end
+    end
+    for i = 1, #aliens do
+        local a = aliens[i]
         if a.state ~= "queued" then
             local _, tinted = fx.formArt(a)
+            if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
             sprites.tint = fx.statusTint(a) or (tinted and fx.FORM_TINT[a.form]) or nil
             drawEnemy(a, t)
+            if a.elite then fx.drawEliteTell(a, t) end
             local f = fx.hitFlash[a]
             if f and f > 0 then
                 love.graphics.setBlendMode("add")

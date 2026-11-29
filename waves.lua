@@ -2,7 +2,7 @@
 --
 -- A wave is a formation layout plus pacing. Layout rows run back (top) to
 -- front, one letter per column:
---   D drone   V diver   P plated   S sniper   . empty slot
+--   D drone   V diver   P plated   S sniper   U sporepuff (splitter)   . empty slot
 -- budget is the total number of enemies in the wave. When it is larger than
 -- the number of slots, reinforcement flights refill empty slots until the
 -- budget is spent; that is how later waves swell toward 120 enemies.
@@ -20,7 +20,7 @@ Waves.ROW_PITCH = 44
 Waves.TOP = 100            -- centre y of the back row
 Waves.LAST_DEFINED = 12
 
-local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper" }
+local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "sporepuff" }
 
 local TABLE = {
     { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
@@ -30,15 +30,15 @@ local TABLE = {
     { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true,
       layout = { ".P.P.P.P.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
     { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true,
-      layout = { "..S...S..", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
+      layout = { "..S...S..", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" } },
     { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true,
-      layout = { "..S....S..", "PP..PP..PP", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+      layout = { "..S....S..", "PP..PP..PP", "VVVVVVVVVV", "DDDDDDDDDD", "DDUDDDDUDD" } },
     { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true,
-      layout = { "..S.SS.S..", ".PPP..PPP.", "VVVVVVVVVV", "VVDDDDDDVV", "DDDDDDDDDD" } },
+      layout = { "..S.SS.S..", ".PPP..PPP.", "VVVVVVVVVV", "VVDDDDDDVV", "DUDDUUDDUD" } },
     { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true,
-      layout = { ".S..SS..S.", "PPPP..PPPP", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD", "DD.DDDD.DD" } },
+      layout = { ".S..SS..S.", "PPPP..PPPP", "VVVVVVVVVV", "DDDDDDDDDD", "DUDDUUDDUD", "DD.DDDD.DD" } },
     { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true,
-      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DUDUDDUDUD", "DDDDDDDDDD" } },
     { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true,
       layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
     { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true,

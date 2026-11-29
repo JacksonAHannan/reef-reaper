@@ -742,6 +742,22 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **Fix found on the way:** globs in flight when a wave ended froze in place during the meat pickup. They now fly on (`Game.advanceShots` runs between waves too).
 - **Next for Phase 6:** wave modifiers and elite-wave choice, the Splitter, milestones, and the autopilot balance bot, which should tune Threat too.
 
+## Elites and the Splitter (2026-11-29, Phase 6)
+
+- **Elite fish** (`elites.lua`; research/enemy-design.md 2.5, the first three affixes):
+  - A wave turns some formation fish elite: none in waves 1-3, then 1 (waves 4-6), 2 (7-9), 3 (10-12).
+  - **Armoured:** twice the health and half damage taken; a dash bite or the Jaw still kills it. Tell: a bone crust.
+  - **Frenzied:** dives 1.5x as fast and leads dives twice as often. Tell: an ember flicker. Anchors roll Armoured instead.
+  - **Parasitic:** on death, three parasites crawl out at the creature. Tell: pale growths.
+  - Every elite wears a pulsing ring in its affix colour, so it reads in a dense school, and pays double meat and score.
+- **Death spawns** (`Game.spawnBrood`):
+  - **The Sporepuff (the Splitter):** from wave 4, two to five per wave. It bursts into three fry that swim to the nearest free formation slots.
+  - Fry without a slot, and parasites, crawl at the creature ("crawling"): they die to any hit and cost a chitin layer if they reach you.
+  - The Sporepuff swells (its `puff` tell) before it dives.
+- **Art:** `sporepuff`, `fry` and `parasite` by the art agent (4b530fd). The small fish swim in their idle when a pose asks for a flight anim; a fish without art shows the drone.
+- **Tests:** `tests/test_elites.lua`, 7 cases (290 pass). A strict-harness render at wave 6 checked the rings, tells and broods, and caught a crash before it shipped: a Sporepuff entering the screen asked for a flight anim it doesn't have.
+- **Next:** the tide choice before each wave (calm, or a riskier wave for more reward: Blood Tide with more elites, Riptide with a current, Deep Dark), then milestones and the balance bot.
+
 ## Death: the body breaks and the swarm feeds (2026-11-29, user idea)
 
 - **The body:** when the creature dies, its body, with its glow, cracks into chunks of about 4 art px that burst gently apart and hang in the water (`fx.shatterCreature`).

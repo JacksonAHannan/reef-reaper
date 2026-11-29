@@ -174,6 +174,15 @@ local ENEMY_TYPES = {
   plated = { hp = 3, w = 39, h = 33, score = 120, anchor = true, fireWeight = 3, meat = 2 },
   sniper = { hp = 2, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, meat = 2 },
   mothership = { hp = 4, w = 66, h = 24, score = 300, meat = 8, shieldChance = 0.4 },
+  -- Phase 6. The Sporepuff is the Splitter (research/enemy-design.md 2.1 #6):
+  -- a formation fish that bursts into fry when it dies. Fry swim to free
+  -- slots; parasites crawl out of a parasitic elite (elites.lua). Both crawl
+  -- at the creature (crawl px/s) when they have no slot, never dive or shoot.
+  sporepuff = { hp = 1, w = 33, h = 33, score = 70, flyer = true, diveWeight = 1, windup = 0.3,
+                diveSpeed = 220, homing = 0.5, diveShot = 0.2, fireWeight = 1, meat = 1,
+                deathSpawn = { kind = "fry", n = 3 } },
+  fry      = { hp = 1, w = 21, h = 21, score = 20, meat = 1, crawl = 115 },
+  parasite = { hp = 1, w = 18, h = 18, score = 15, meat = 0, crawl = 80 },
 }
 
 -- Growth (Stage B). At each new depth the creature molts, the camera pulls
@@ -468,6 +477,58 @@ local function spawnWave(state, instant)
     if #right > 0 then queueFlight(state, right, path, -1, 1.0 + group * 0.85 + 0.4) end
     group = group + 1
   end
+  Game.makeElites(state)
+end
+
+-- The wave's elites (elites.lua): its cap, plus any a tide adds, among its
+-- formation fish. The rng is drawn only when the wave has elites.
+function Game.makeElites(state)
+  local Elites = require("elites")
+  local n = Elites.cap(state.wave, state.eliteBonus)
+  if n <= 0 then return end
+  local pool = {}
+  for _, a in ipairs(state.aliens) do
+    if a.slot and Elites.CAN[a.type] then pool[#pool + 1] = a end
+  end
+  local rng = state.rng
+  for _ = 1, math.min(n, #pool) do
+    local a = table.remove(pool, math.floor(rng:random() * #pool) + 1)
+    Elites.apply(a, Elites.roll(rng, a.type))
+  end
+end
+
+-- A free formation slot nearest (x, y), or nil.
+function Game.nearestFreeSlot(state, x, y)
+  local best, bestD
+  for _, slot in ipairs(state.slots or {}) do
+    if not slot.occupant then
+      local sx, sy = slotPos(state, slot)
+      local d = (sx - x) ^ 2 + (sy - y) ^ 2
+      if not bestD or d < bestD then best, bestD = slot, d end
+    end
+  end
+  return best
+end
+
+-- A death spawn: brood.n fish of brood.kind burst from where a died. Fry
+-- swim to the nearest free slots and join the formation; the rest (and
+-- parasites) crawl at the creature.
+function Game.spawnBrood(state, a, brood)
+  local rng = state.rng
+  for i = 1, brood.n do
+    local e = newEnemy(state, brood.kind, nil)
+    local ang = i / brood.n * 2 * math.pi + rng:random()
+    e.cx, e.cy = a.cx + math.cos(ang) * 14, a.cy + math.sin(ang) * 14
+    e.vx, e.vy = math.cos(ang) * 120, math.sin(ang) * 120
+    local slot = (brood.kind == "fry") and Game.nearestFreeSlot(state, e.cx, e.cy) or nil
+    if slot then
+      e.slot, slot.occupant, e.state = slot, e, "returning"
+    else
+      e.state, e.crawl = "crawling", ENEMY_TYPES[brood.kind].crawl or 80
+    end
+    place(e)
+  end
+  emit(state, "brood", a.cx, a.cy, { kind = brood.kind, n = brood.n })
 end
 
 -- Refill empty slots with a flight (or warp-ins) while the budget lasts.
@@ -674,12 +735,12 @@ local function killAlien(state, index, bite)
   if mult > before then emit(state, "combo", a.cx, a.cy, { mult = mult, chain = state.chain }) end
 
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
-  state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult)
+  state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult * (a.worthMul or 1))
   emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false })
   addBombCharge(state, mult / state.stats.bombKills)
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
-  local worth = (t.meat or 0) * mult * held
+  local worth = (t.meat or 0) * mult * held * (a.worthMul or 1)
   if bite ~= "dash" then
     local n = math.floor(worth * (bite and BITE.JAW_MEAT or 1) + 0.5)
     for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
@@ -697,6 +758,9 @@ local function killAlien(state, index, bite)
     end
   end
 
+  local brood = a.deathSpawn or t.deathSpawn
+  if brood then Game.spawnBrood(state, a, brood) end
+
   -- Spore Pod: every Nth kill bursts a ring of globs.
   if state.items.spore_pod then
     state.sporeKills = state.sporeKills + 1
@@ -713,7 +777,7 @@ end
 -- fractional, so a rounding-error sliver of HP counts as zero.
 local function damageAlien(state, index, amount)
   local a = state.aliens[index]
-  a.hp = a.hp - amount
+  a.hp = a.hp - amount * (a.taken or 1)
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
@@ -1413,7 +1477,7 @@ local function startDive(state, e)
     e.diveWps = copyWaypoints(e.wps)
   end
   e.wp, e.vx, e.vy = 1, 0, 1
-  e.speed = t.diveSpeed * state.spec.speed
+  e.speed = t.diveSpeed * state.spec.speed * (e.diveSpeedMul or 1)
   emit(state, "dive", e.cx, e.cy, { type = e.type })
 end
 
@@ -1516,6 +1580,16 @@ local function updateEnemy(state, e, dt)
     end
   elseif s == "returning" then
     homeToSlot(state, e, RETURN_SPEED * state.spec.speed, dt)
+  elseif s == "crawling" then
+    local px, py = playerCenter(state)
+    local dx, dy = px - e.cx, py - e.cy
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d > 1 then
+      local sp, k = e.crawl * state.spec.speed, math.min(1, dt * 2.5)
+      e.vx = e.vx + (dx / d * sp - e.vx) * k
+      e.vy = e.vy + (dy / d * sp - e.vy) * k
+    end
+    e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
   elseif s == "cruise" then
     e.cx = e.cx + e.vx * dt
   end
@@ -1609,11 +1683,13 @@ local function directSwarm(state, dt)
     state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * (0.45 + 0.55 * occupancy) / spec.speed
     do
       local total = 0
-      for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].diveWeight or 0) end
+      for _, a in ipairs(inFormation) do
+        total = total + (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
+      end
       if total > 0 then
         local pick = rng:random() * total
         for _, a in ipairs(inFormation) do
-          pick = pick - (ENEMY_TYPES[a.type].diveWeight or 0)
+          pick = pick - (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
           if (ENEMY_TYPES[a.type].diveWeight or 0) > 0 and pick <= 0 then
             launchSchool(state, a, inFormation)
             break
