@@ -1,0 +1,222 @@
+-- Reef Reaper -- shot types: the items that replace the spit (Phase 3,
+-- research/items-design.md; research/creatures-and-shots.md part A). Pure Lua.
+--
+-- A run holds one at most (pool.lua). When the spit is due (game.lua
+-- stepWorld), Shots.fire starts the attack instead of a volley, and the next
+-- is due Shots.cycle(state) seconds later, scaled like the spit (the
+-- creature's own rate, Frenzied Glands, tempo). Shots.update runs once a
+-- tick at top level, outside every loop over fish or shots, so its kills
+-- cannot upset one.
+--   acid_jet    a beam up from the maw for JET_TIME s, ticking every fish in
+--               its column (and the boss)
+--   spine_burst a cone of spines: real globs, so the spit items still apply
+--   shock_coil  a ring growing out from you, hitting each fish it crosses once
+--   roe_mortar  a sac lobbed at the thickest school, bursting where it lands
+--   tongue_lash a tongue out and back up the screen, hitting each fish once
+--               each way
+-- state.shots holds what main.lua draws: beam, coils, sacs, tongue.
+
+local Items = require("items")
+
+local Shots = {}
+local api
+
+function Shots.bind(t)
+    api = t
+end
+
+local function tier(state, id) return Items.tier(state.items, id) end
+
+-- The shot type the run holds, and its tier; nil when none.
+function Shots.held(state)
+    for id in pairs(Items.SHOTS) do
+        local t = tier(state, id)
+        if t > 0 then return id, t end
+    end
+    return nil
+end
+
+-- Seconds between attacks at the base spit rate.
+function Shots.cycle(state)
+    local id, t = Shots.held(state)
+    if id == "acid_jet" then return Items.JET_CYCLE + Items.JET_TIME[t] end
+    if id == "spine_burst" then return Items.SPINE_CYCLE end
+    if id == "shock_coil" then return Items.COIL_CYCLE[t] end
+    if id == "roe_mortar" then return Items.MORTAR_CYCLE end
+    if id == "tongue_lash" then return Items.TONGUE_CYCLE[t] end
+    return 1
+end
+
+local function shots(state)
+    state.shots = state.shots or { coils = {}, sacs = {}, nextId = 0 }
+    return state.shots
+end
+
+local function damage(state)
+    return state.stats.damage * api.damageMul(state)
+end
+
+-- Hit fish a for amount, with the run's sting.
+local function hit(state, a, amount)
+    api.damageFish(state, a, amount)
+    api.sting(state, a)
+end
+
+-- The thickest school within range above (x, y): the fish with the most
+-- others within radius r of it.
+local function thickest(state, x, y, r, skip)
+    local best, bestN = nil, -1
+    local aliens = state.aliens
+    for _, a in ipairs(aliens) do
+        if api.isSolid(a) and not a.dead and not (skip and skip[a]) and a.cy < y
+           and (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= Items.MORTAR_RANGE ^ 2 then
+            local n = 0
+            for _, o in ipairs(aliens) do
+                if o ~= a and api.isSolid(o) and (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2 <= r * r then n = n + 1 end
+            end
+            if n > bestN then best, bestN = a, n end
+        end
+    end
+    return best
+end
+
+-- The attack, when the spit is due.
+function Shots.fire(state)
+    local id, t = Shots.held(state)
+    if not id then return false end
+    local S = shots(state)
+    local px, py = api.playerCenter(state)
+    local p = state.player
+    if id == "acid_jet" then
+        S.beam = { t = Items.JET_TIME[t], tick = 0, width = Items.JET_WIDTH[t], hurt = Items.JET_DAMAGE[t] * damage(state) }
+        api.emit(state, "jet", px, p.y)
+    elseif id == "spine_burst" then
+        local n = Items.SPINE_COUNT[t]
+        local speed = state.stats.bulletSpeed
+        for k = 1, n do
+            local ang = (k - (n + 1) / 2) / math.max(1, n - 1) * Items.SPINE_CONE
+            local g = api.addGlob(state, px, p.y - 24, math.sin(ang) * speed, -math.cos(ang) * speed, "pierce",
+                Items.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
+            g.pierce = math.max(g.pierce or 0, 1)
+            g.hits = g.hits or {}
+        end
+        api.emit(state, "spines", px, p.y)
+    elseif id == "shock_coil" then
+        S.nextId = S.nextId + 1
+        S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t], hurt = Items.COIL_DAMAGE[t] * damage(state),
+            hit = {} }
+        api.emit(state, "coil", px, py)
+    elseif id == "roe_mortar" then
+        local skip = {}
+        for _ = 1, Items.MORTAR_SACS[t] do
+            local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip)
+            local tx, ty = px, py - 300
+            if target then
+                skip[target] = true
+                tx, ty = target.cx, target.cy
+            end
+            S.sacs[#S.sacs + 1] = { x0 = px, y0 = p.y, x1 = tx, y1 = ty, t = 0, r = Items.MORTAR_RADIUS[t],
+                hurt = Items.MORTAR_DAMAGE * damage(state) }
+        end
+        api.emit(state, "lob", px, p.y)
+    elseif id == "tongue_lash" then
+        S.nextId = S.nextId + 1
+        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0, hurt = Items.TONGUE_DAMAGE * damage(state),
+            out = {}, back = {} }
+        api.emit(state, "lash", px, p.y)
+    end
+    api.spent(state)
+    return true
+end
+
+-- One tick of whatever is in flight.
+function Shots.update(state, dt)
+    local S = state.shots
+    if not S then return end
+    local p = state.player
+    local px, py = api.playerCenter(state)
+    local aliens = state.aliens
+    -- Acid Jet: the beam follows the maw; every JET_TICK s it burns its column.
+    local beam = S.beam
+    if beam then
+        beam.t = beam.t - dt
+        beam.x, beam.bottom = px, p.y
+        beam.tick = beam.tick - dt
+        if beam.tick <= 0 then
+            beam.tick = Items.JET_TICK
+            local x0, x1 = px - beam.width / 2, px + beam.width / 2
+            for i = #aliens, 1, -1 do
+                local a = aliens[i]
+                if a and api.isSolid(a) and not a.dead and a.cy < p.y
+                   and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1 then
+                    hit(state, a, beam.hurt)
+                end
+            end
+            api.biteBoss(state, x0, state.world.top, beam.width, p.y - state.world.top, beam.hurt, "jet")
+        end
+        if beam.t <= 0 then S.beam = nil end
+    end
+    -- Shock Coil: rings grow out from you; each fish they cross is hit once.
+    for k = #S.coils, 1, -1 do
+        local c = S.coils[k]
+        local r0 = c.r
+        c.r = c.r + Items.COIL_SPEED * dt
+        c.x, c.y = px, py
+        for i = #aliens, 1, -1 do
+            local a = aliens[i]
+            if a and api.isSolid(a) and not a.dead and not c.hit[a] then
+                local d = math.sqrt((a.cx - px) ^ 2 + (a.cy - py) ^ 2)
+                if d <= c.r + math.max(a.w, a.h) / 2 and d >= r0 - math.max(a.w, a.h) / 2 then
+                    c.hit[a] = true
+                    hit(state, a, c.hurt)
+                end
+            end
+        end
+        if not c.bossHit and state.boss and state.boss.cx then
+            local d = math.sqrt((state.boss.cx - px) ^ 2 + (state.boss.cy - py) ^ 2)
+            if d <= c.r then
+                c.bossHit = true
+                api.hitBossNear(state, px, py, c.r + 60, c.hurt)
+            end
+        end
+        if c.r >= c.max then table.remove(S.coils, k) end
+    end
+    -- Roe Mortar: sacs arc to their mark and burst there.
+    for k = #S.sacs, 1, -1 do
+        local s = S.sacs[k]
+        s.t = s.t + dt
+        if s.t >= Items.MORTAR_FLIGHT then
+            table.remove(S.sacs, k)
+            api.hurtAround(state, s.x1, s.y1, s.r, s.hurt)
+            api.hitBossNear(state, s.x1, s.y1, s.r, s.hurt)
+            api.emit(state, "mortar", s.x1, s.y1, { radius = s.r })
+        end
+    end
+    -- Tongue Lash: out, a moment held, back; each fish is hit once each way.
+    local tg = S.tongue
+    if tg then
+        tg.t = tg.t + dt
+        local outT, hold = Items.TONGUE_OUT, Items.TONGUE_HOLD
+        local going = tg.t < outT
+        local u
+        if going then u = tg.t / outT
+        elseif tg.t < outT + hold then u = 1
+        else u = math.max(0, 1 - (tg.t - outT - hold) / outT) end
+        tg.len, tg.x, tg.y = tg.reach * u, px, p.y
+        local set = (tg.t < outT + hold) and tg.out or tg.back
+        local x0, x1 = px - Items.TONGUE_WIDTH / 2, px + Items.TONGUE_WIDTH / 2
+        local top = p.y - tg.len
+        for i = #aliens, 1, -1 do
+            local a = aliens[i]
+            if a and api.isSolid(a) and not a.dead and not set[a] and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1
+               and a.cy + a.h / 2 > top and a.cy - a.h / 2 < p.y then
+                set[a] = true
+                hit(state, a, tg.hurt)
+            end
+        end
+        api.biteBoss(state, x0, top, Items.TONGUE_WIDTH, tg.len, tg.hurt, "tongue" .. tg.id .. (going and "o" or "b"))
+        if tg.t >= 2 * outT + hold then S.tongue = nil end
+    end
+end
+
+return Shots

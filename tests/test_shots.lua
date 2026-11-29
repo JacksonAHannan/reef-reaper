@@ -1,0 +1,132 @@
+-- Phase 3 (research/items-design.md): the shot types, which replace the spit.
+local Game = require("game")
+local Items = require("items")
+local Pool = require("pool")
+local Stats = require("stats")
+local Creatures = require("creatures")
+local Traits = require("traits")
+local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function run(items, creature)
+    local g = Game.new({ seed = 7, creature = creature })
+    g:keypressed("return")
+    for _, id in ipairs(items or {}) do H.give(g, id) end
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 99
+    g.fireCooldown = math.huge
+    return g
+end
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 10, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+local function fireOnce(g)
+    g.fireCooldown = 0
+    g:update(DT, {})
+end
+
+local function globs(g)
+    local n = 0
+    for _, b in ipairs(g.bullets) do if b.owner == "player" then n = n + 1 end end
+    return n
+end
+
+return {
+    ["one shot type at a time; the non-glob ones end the spit items"] = function(t)
+        local g = run({ "acid_jet" })
+        local c = Creatures.get("spitfin")
+        local provides = Traits.provides(g, c.provides, c.dashBurst)
+        t.ok(not provides.glob, "no glob any more")
+        local rng = RNG.new(4)
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
+                t.ok(not Pool.def(id).shot, "a second shot type: " .. id)
+                t.ok(Pool.def(id).needs ~= "glob", "a spit item: " .. id)
+            end
+        end
+        local s = run({ "spine_burst" })
+        t.ok(Traits.provides(s, c.provides, c.dashBurst).glob, "Spine Burst still fires globs")
+    end,
+
+    ["Acid Jet: a beam instead of a volley, burning its column"] = function(t)
+        local g = run({ "acid_jet" })
+        local x, y = center(g)
+        local inLine, aside = fish(g, x, y - 250, 50), fish(g, x + 120, y - 250, 50)
+        fireOnce(g)
+        t.eq(globs(g), 0, "no globs")
+        t.ok(g.shots and g.shots.beam, "a beam")
+        H.run(g, Items.JET_TIME[1])
+        t.ok(inLine.hp < 50, "it burns the fish in its line")
+        t.eq(aside.hp, 50, "not the one aside")
+        t.ok(not g.shots.beam, "and stops")
+    end,
+
+    ["Spine Burst: a cone of real globs"] = function(t)
+        local g = run({ "spine_burst" })
+        fireOnce(g)
+        t.eq(globs(g), Items.SPINE_COUNT[1])
+        local left, right = 0, 0
+        for _, b in ipairs(g.bullets) do
+            if b.vx < 0 then left = left + 1 elseif b.vx > 0 then right = right + 1 end
+            t.ok((b.pierce or 0) >= 1, "each spine pierces a fish")
+        end
+        t.eq(left, right, "a symmetric cone")
+    end,
+
+    ["Shock Coil: a ring that hits each fish it crosses once"] = function(t)
+        local g = run({ "shock_coil" })
+        local x, y = center(g)
+        local near, far = fish(g, x + 100, y - 60, 50), fish(g, x + 320, y - 200, 50)
+        fireOnce(g)
+        H.run(g, 0.8)
+        t.near(near.hp, 50 - Items.COIL_DAMAGE[1] * g.stats.damage, 1e-6, "hit once")
+        t.eq(far.hp, 50, "out of reach")
+        t.eq(#g.shots.coils, 0, "the ring fades")
+    end,
+
+    ["Roe Mortar: a sac lands on the thickest school and bursts"] = function(t)
+        local g = run({ "roe_mortar" })
+        local x, y = center(g)
+        local lone = fish(g, x - 200, y - 250, 50)
+        local a, b, c = fish(g, x + 150, y - 300, 50), fish(g, x + 180, y - 310, 50), fish(g, x + 160, y - 280, 50)
+        fireOnce(g)
+        t.eq(#g.shots.sacs, 1)
+        local events = 0
+        for _ = 1, math.floor((Items.MORTAR_FLIGHT + 0.1) / DT) do
+            g:update(DT, {})
+            if H.hasEvent(g, "mortar") then events = events + 1 end
+        end
+        t.eq(events, 1, "it burst")
+        local d = Items.MORTAR_DAMAGE * g.stats.damage
+        t.ok(a.hp <= 50 - d + 1e-6 and b.hp <= 50 - d + 1e-6 and c.hp <= 50 - d + 1e-6, "the school took it")
+        t.eq(lone.hp, 50, "not the lone fish")
+    end,
+
+    ["Tongue Lash: out and back, hitting a fish in its line twice"] = function(t)
+        local g = run({ "tongue_lash" })
+        local x, y = center(g)
+        local a, aside = fish(g, x, y - 150, 50), fish(g, x + 90, y - 150, 50)
+        fireOnce(g)
+        H.run(g, 2 * Items.TONGUE_OUT + Items.TONGUE_HOLD + 0.05)
+        t.near(a.hp, 50 - 2 * Items.TONGUE_DAMAGE * g.stats.damage, 1e-6, "once each way")
+        t.eq(aside.hp, 50)
+    end,
+
+    ["a shot type's cycle runs at the creature's spit rate"] = function(t)
+        local g = run({ "tongue_lash" })
+        fireOnce(g)
+        t.near(g.fireCooldown, g.stats.fireCooldown * Items.TONGUE_CYCLE[1] / Stats.BASE.fireCooldown - DT, 0.02)
+    end,
+}

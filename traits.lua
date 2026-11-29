@@ -45,6 +45,7 @@ local api = nil
 function Traits.bind(t)
     api = t
     require("familiars").bind(t)
+    require("shots").bind(t)
 end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
@@ -57,7 +58,7 @@ function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
         sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
         ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {} }
-    state.familiars = nil
+    state.familiars, state.shots = nil, nil
 end
 
 local function tr(state)
@@ -93,6 +94,9 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     if stacks(state, "venom_glands") > 0 then p.venom = true end
     if stacks(state, "lantern_bulb") > 0 then p.orbit = true end
     if has(state, "pearl_gullet") then p.shell = true end
+    for id in pairs(Items.NOT_GLOB) do
+        if has(state, id) then p.glob = nil end      -- the shot type replaced the spit
+    end
     return p
 end
 
@@ -565,6 +569,18 @@ end
 -- The familiars, once a tick (familiars.lua).
 function Traits.familiars(state, dt)
     require("familiars").update(state, dt)
+end
+
+-- The shot types (shots.lua): the attack instead of a volley when one is
+-- held (returns true), its cycle, and its tick.
+function Traits.fireShot(state)
+    return require("shots").fire(state)
+end
+function Traits.shotCycle(state)
+    return require("shots").cycle(state)
+end
+function Traits.shotsTick(state, dt)
+    require("shots").update(state, dt)
 end
 
 return Traits

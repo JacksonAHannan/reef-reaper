@@ -24,6 +24,8 @@ Items.ORDER = {
     "seeker_barbs", "brood_sacs", "rebound", "arc_nerve", "caustic_burst", "ghostwater", "eel_wave", "orbit_eggs",
     "remora", "pilot_fish", "bait_ball", "cleaner_shrimp",
     "death_roll", "blood_in_the_water", "thrashing_jaw", "cold_light",
+    -- Phase 3: shot types (shots.lua). Each replaces the spit; one at a time.
+    "acid_jet", "spine_burst", "shock_coil", "roe_mortar", "tongue_lash",
 }
 
 -- Tiers (the user's idea, 2026-11-29): every item has I, II and III. A pick
@@ -71,6 +73,30 @@ Items.BLOOD_RADIUS, Items.BLOOD_SLOW, Items.BLOOD_MAX = 36, 0.5, 12
 Items.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
 Items.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
 Items.COLD_FREEZE = { 1, 1.5, 2 }      -- Cold Light: seconds every fish freezes
+
+-- Phase 3, the shot types (shots.lua), by tier. A cycle is in seconds at the
+-- base spit rate; the creature's own rate and the spit-rate items scale it.
+Items.JET_CYCLE, Items.JET_TICK = 1.2, 0.15             -- Acid Jet
+Items.JET_TIME = { 0.6, 0.75, 0.9 }
+Items.JET_DAMAGE = { 0.9, 1.1, 1.3 }                    -- per tick, a share of your damage
+Items.JET_WIDTH = { 20, 26, 32 }
+Items.SPINE_CYCLE, Items.SPINE_CONE, Items.SPINE_DAMAGE = 1.0, math.rad(40), 0.55   -- Spine Burst
+Items.SPINE_COUNT = { 12, 16, 20 }
+Items.COIL_CYCLE = { 1.5, 1.25, 1.0 }                   -- Shock Coil
+Items.COIL_RADIUS = { 170, 200, 230 }
+Items.COIL_DAMAGE = { 1.6, 2.0, 2.4 }
+Items.COIL_SPEED = 420
+Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 4   -- Roe Mortar
+Items.MORTAR_SACS = { 1, 1, 2 }
+Items.MORTAR_RADIUS = { 70, 85, 85 }
+Items.MORTAR_RANGE = 520
+Items.TONGUE_CYCLE = { 0.8, 0.7, 0.6 }                  -- Tongue Lash
+Items.TONGUE_REACH = { 220, 260, 300 }
+Items.TONGUE_OUT, Items.TONGUE_HOLD, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.16, 0.04, 16, 1.5
+-- The shot types that replace the glob altogether (Spine Burst still fires
+-- globs, so the spit items keep working with it).
+Items.SHOTS = { acid_jet = true, spine_burst = true, shock_coil = true, roe_mortar = true, tongue_lash = true }
+Items.NOT_GLOB = { acid_jet = true, shock_coil = true, roe_mortar = true, tongue_lash = true }
 
 -- An item's tier in a run's items table: 0 when not held.
 function Items.tier(items, id)
@@ -260,6 +286,29 @@ Items.DEFS = {
     cold_light = { rarity = "rare", tags = { "LIGHT", "INK" }, name = "Cold Light",
         text = { "Each Jaw flashes: every fish freezes for 1 s.", "Each Jaw flashes: every fish freezes for 1.5 s.",
                  "Each Jaw flashes: every fish freezes for 2 s." } },
+
+    -- Phase 3: shot types. Each replaces your spit (shots.lua); only one at a
+    -- time. Taking one that is not Spine Burst ends the spit items' work.
+    acid_jet = { rarity = "epic", tags = { "ACID" }, name = "Acid Jet", needs = "glob", shot = true,
+        text = { "Replaces your spit: an acid beam pours up from your maw, burning every fish in its line.",
+                 "Replaces your spit: a longer, stronger acid beam.",
+                 "Replaces your spit: a wide, long, searing acid beam." } },
+    spine_burst = { rarity = "epic", tags = { "BITE", "SPORE" }, name = "Spine Burst", needs = "glob", shot = true,
+        text = { "Replaces your spit: every second, a cone of 12 spines. Spit items still apply.",
+                 "Replaces your spit: every second, a cone of 16 spines. Spit items still apply.",
+                 "Replaces your spit: every second, a cone of 20 spines. Spit items still apply." } },
+    shock_coil = { rarity = "epic", tags = { "LIGHT", "FRENZY" }, name = "Shock Coil", needs = "glob", shot = true,
+        text = { "Replaces your spit: an electric ring pulses out from you, shocking every fish it crosses.",
+                 "Replaces your spit: a wider, faster, stronger ring.",
+                 "Replaces your spit: a huge ring, pulsing every second." } },
+    roe_mortar = { rarity = "epic", tags = { "SPORE", "MEAT" }, name = "Roe Mortar", needs = "glob", shot = true,
+        text = { "Replaces your spit: lob a roe sac at the thickest school; it bursts for heavy damage.",
+                 "Replaces your spit: a roe sac with a wider burst.",
+                 "Replaces your spit: two roe sacs at a time, wide bursts." } },
+    tongue_lash = { rarity = "epic", tags = { "BITE" }, name = "Tongue Lash", needs = "glob", shot = true,
+        text = { "Replaces your spit: your tongue lashes up and back, hitting every fish both ways.",
+                 "Replaces your spit: a longer, faster tongue.",
+                 "Replaces your spit: a very long, very fast tongue." } },
 }
 
 -- Stat modifiers for Stats.derive, by tier.

@@ -2152,12 +2152,15 @@ local function stepWorld(state, dt, input)
 
   -- Guns fire on their own (for a creature that has them).
   if state.fireCooldown <= 0 and creature.weapon == "glob" then
+    local cycle = 1
     if (state.shellCharges or 0) > 0 then
       fireShell(state)                              -- a stored charge: one shell instead
+    elseif Traits.fireShot(state) then
+      cycle = Traits.shotCycle(state) / Stats.BASE.fireCooldown   -- a shot type's attack (shots.lua)
     else
       firePlayerVolley(state)
     end
-    state.fireCooldown = stats.fireCooldown / Traits.tempo(state) / Traits.spitRate(state)
+    state.fireCooldown = stats.fireCooldown * cycle / Traits.tempo(state) / Traits.spitRate(state)
   end
   if state.weapon.sporeStorm then
     state.ringTimer = state.ringTimer - dt
@@ -2189,6 +2192,7 @@ local function stepWorld(state, dt, input)
   dashBite(state)
   updateLures(state, dt)
   Traits.familiars(state, dt)
+  Traits.shotsTick(state, dt)
   updateJaw(state, dt)
 
   local bullets = state.bullets
@@ -2814,6 +2818,17 @@ Traits.bind({
   playerCenter = playerCenter,
   isSolid = isSolid,
   addGlob = addGlob,
+  damageMul = function(state) return Traits.damageMul(state) end,
+  spent = function(state) Traits.spent(state) end,
+  sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
+  biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
+  -- Hit the boss's nearest open part within r of (x, y), if any.
+  hitBossNear = function(state, x, y, r, amount)
+    local b = state.boss
+    if not b then return end
+    local part = Boss.nearestVulnerable(b, x, y, r)
+    if part then hitBoss(state, part, amount) end
+  end,
   eatPickup = function(state, i) eatPickup(state, i) end,
   -- Damage fish a, found afresh by identity (it may have moved in the list;
   -- the grid's index exists only when the grid was built this tick).

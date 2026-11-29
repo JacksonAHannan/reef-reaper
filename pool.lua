@@ -12,7 +12,8 @@
 --   * each level-up offers 2 items (game.lua DRAFT_CARDS); a boss's pick
 --     offers rare and epic items only;
 --   * an item held is never offered again, and an item a creature cannot use
---     (needs = "glob", "venom", "burst") is never offered to it;
+--     (needs = "glob", "venom", "burst") is never offered to it; a run holds
+--     one shot type at most (def.shot: a creature has one maw);
 --   * weight = rarity x a lean toward tags the run holds x 2 when the run
 --     holds its evolution partner (so evolutions come within reach) x a
 --     halving for each time the item was passed over, so new items surface.
@@ -142,13 +143,17 @@ function Pool.offer(rng, state, n, opts)
     local avoidSet = {}
     for _, id in ipairs(opts.avoid or {}) do avoidSet[id] = true end
     local provides, passed = opts.provides, opts.passed or {}
+    local hasShot = false
+    for _, id in ipairs(Pool.ORDER) do
+        if Pool.def(id).shot and Pool.held(state, id) then hasShot = true end
+    end
 
     local open, fresh = {}, {}
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
         local usable = not (def.needs and provides and not provides[def.needs])
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
-        if usable and rarityOk and not Pool.held(state, id) then
+        if usable and rarityOk and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
         end

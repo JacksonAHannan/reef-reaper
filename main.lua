@@ -245,6 +245,22 @@ local function handleEvent(e)
         Effects.spawn(x, y, 12, c, 150, 2)
         Effects.gore(x, y, 0.6)
         Sound.play("hit", 0.7)
+    elseif kind == "jet" then
+        Sound.play("snipershot", 1.4)
+    elseif kind == "spines" then
+        Sound.play("shoot", 0.8)
+    elseif kind == "coil" then
+        Sound.play("snipercharge", 1.6)
+    elseif kind == "lob" then
+        Sound.play("pounce", 1.3)
+    elseif kind == "lash" then
+        Sound.play("dash", 1.5)
+    elseif kind == "mortar" then
+        Effects.addRing(x, y, e.radius or 70, 0.3)
+        Effects.spawn(x, y, 16, hex("#FFB35C"), 220, 3)
+        Effects.gore(x, y, 1.2)
+        Sound.play("bomb", 1.3)
+        shake(0.25)
     elseif kind == "arc" then
         fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now() }
         Sound.play("hit", 1.9)
@@ -1379,6 +1395,84 @@ end
 -- irregularly (research/bioluminescence-visuals.md: lures pulse unevenly).
 -- Phase 2 (research/items-design.md) -----------------------------------------
 fx.arcs, fx.coldFlash = {}, -9
+
+-- Phase 3, the shot types (shots.lua): the beam, the rings, the roe sacs and
+-- the tongue, drawn in the world.
+fx.ACID_BEAM = hex("#9BFF3C")
+function fx.drawShots(state)
+    local S = state.shots
+    if not S then return end
+    local t = now()
+    local calm = settings.reducedMotion
+    love.graphics.setBlendMode("add")
+    -- Acid Jet: a flickering column with a bright core.
+    local beam = S.beam
+    if beam and beam.x then
+        local top = state.world.top
+        local flick = calm and 1 or (0.85 + 0.15 * math.sin(t * 47))
+        local c = fx.ACID_BEAM
+        love.graphics.setColor(c[1], c[2], c[3], 0.22 * flick)
+        love.graphics.rectangle("fill", beam.x - beam.width, top, beam.width * 2, beam.bottom - top)
+        love.graphics.setColor(c[1], c[2], c[3], 0.55 * flick)
+        love.graphics.rectangle("fill", beam.x - beam.width / 2, top, beam.width, beam.bottom - top)
+        love.graphics.setColor(MINT[1], 1, MINT[3], 0.9)
+        love.graphics.rectangle("fill", beam.x - beam.width / 6, top, beam.width / 3, beam.bottom - top)
+    end
+    -- Shock Coil: a jagged electric ring.
+    for _, c in ipairs(S.coils) do
+        if c.x then
+            local fade = 1 - c.r / c.max
+            local pts = {}
+            local n = 40
+            for k = 0, n do
+                local a = k / n * 2 * math.pi
+                local jag = calm and 0 or (math.sin(a * 9 + t * 30) * 4 + math.sin(a * 17 - t * 41) * 3)
+                pts[#pts + 1] = c.x + math.cos(a) * (c.r + jag)
+                pts[#pts + 1] = c.y + math.sin(a) * (c.r + jag)
+            end
+            love.graphics.setLineWidth(6)
+            love.graphics.setColor(0.31, 0.85, 1, 0.3 * fade)
+            love.graphics.line(pts)
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(0.9, 0.97, 1, 0.9 * fade)
+            love.graphics.line(pts)
+            love.graphics.setLineWidth(1)
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+    -- Roe Mortar: a cluster of roe arcing to its mark, its shadow on the mark.
+    for _, sac in ipairs(S.sacs) do
+        local u = math.min(1, sac.t / Items.MORTAR_FLIGHT)
+        local x = sac.x0 + (sac.x1 - sac.x0) * u
+        local y = sac.y0 + (sac.y1 - sac.y0) * u - math.sin(u * math.pi) * 140
+        love.graphics.setColor(0, 0, 0, 0.25 + 0.25 * u)
+        love.graphics.ellipse("fill", sac.x1, sac.y1, 8 + 10 * u, 4 + 5 * u)
+        local roe = hex("#FFB35C")
+        for k = 0, 2 do
+            local a = k * 2.1 + t * 6
+            love.graphics.setColor(roe[1], roe[2], roe[3], 1)
+            love.graphics.circle("fill", x + math.cos(a) * 5, y + math.sin(a) * 5, 6, 10)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9)
+            love.graphics.circle("fill", x + math.cos(a) * 5 - 2, y + math.sin(a) * 5 - 2, 2, 6)
+        end
+    end
+    -- Tongue Lash: a pink, segmented tongue with a barbed tip.
+    local tg = S.tongue
+    if tg and tg.x and tg.len > 2 then
+        local pink = hex("#FF6FA8")
+        local top = tg.y - tg.len
+        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 1)
+        love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2, top, Items.TONGUE_WIDTH, tg.len)
+        love.graphics.setColor(pink[1], pink[2], pink[3], 1)
+        love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2 + 3, top, Items.TONGUE_WIDTH - 6, tg.len)
+        for yy = top + 10, tg.y - 6, 18 do
+            love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 0.7)
+            love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2 + 3, yy, Items.TONGUE_WIDTH - 6, 3)
+        end
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+        love.graphics.polygon("fill", tg.x - 12, top + 8, tg.x, top - 10, tg.x + 12, top + 8, tg.x, top + 2)
+    end
+end
 
 -- Arc Nerve: a jagged bolt from fish to fish, gone in 0.15 s.
 function fx.drawArcs()
@@ -5364,6 +5458,7 @@ local function drawWorld(state)
     fx.drawBoss(state)
     drawAliens(state)
     drawBullets(state)
+    fx.drawShots(state)
     fx.drawArcs()
     fx.drawChunks()
 
