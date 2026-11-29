@@ -45,6 +45,7 @@ return {
     { name = "jaw_tether", tier = 1, group = "projectiles" },
     { name = "enemy_pellet", tier = 1, group = "projectiles" },
     { name = "sniper_bolt", tier = 1, group = "projectiles" },
+    { name = "harpoon_shot", tier = 1, group = "projectiles" },
     { name = "sniper_telegraph", tier = 1, group = "projectiles" },
     { name = "boss_orb", tier = 1, group = "projectiles" },
 

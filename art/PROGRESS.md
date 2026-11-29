@@ -525,3 +525,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       cascade_burst, nacre_bulwark), hand-drawn in Pixelorama in the icon
       family; every earlier frame is unchanged. The asset test (every item
       has its icon) passes again.
+- [x] Harpoon shot (2026-11-29): `harpoon_shot`, the Harpoon Eel's thrown
+      harpoon (every Eel dash ends by throwing it), hand-drawn in Pixelorama:
+      15x15, `fly` with headings S, SSW, SW and WSW, in ivory, bone and
+      mint. Checked through the game's own heading and draw path in eight
+      directions.

@@ -583,7 +583,16 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
    between a hot frame and a cool frame. *Saint11 Bullets.* Projectiles are
    organic, never energy: acid globs (player), venom globs with an ivory wet
    glint (`enemy_pellet`), a barbed bone needle with a blood trail
-   (`sniper_bolt`).
+   (`sniper_bolt`), the Harpoon Eel's thrown harpoon (`harpoon_shot`).
+   - `harpoon_shot` (2026-11-29, hand-drawn, `art/pxo/harpoon_shot.pxo`) is
+     clearly the player's: ivory and bone with mint, never magenta. It is
+     heavier than the sniper's needle: an ivory shaft, a broad bone spade
+     head with a mint glint and two barbs swept back past a notch, the
+     Eel's mint collar on the shaft and a short mint wake. It is 15x15 with
+     its pivot at the centre. Like `sniper_bolt` it draws the headings S,
+     SSW, SW and WSW, one frame each, which the game turns in 90-degree
+     steps. Every heading is lit on the harpoon's own left flank, so the
+     turned frames agree.
 
 ## Animation rules
 
