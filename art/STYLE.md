@@ -310,6 +310,48 @@ glowing, dark look, but stay the player: mint is still their light.
 - The isopod's first legs were ivory dots that read as studs; now they are
   hooks.
 
+### Creature forms (2026-11-29)
+
+Each creature molts twice: `<art>_adult` for the Twilight (waves 5-8) and
+`<art>_leviathan` for the Abyss (waves 9-12). `main.lua`'s `playerArt` picks
+the form by `Waves.sector(state.wave)` once the art exists. All twelve are
+hand-drawn in Pixelorama, so each `art/pxo/<form>.pxo` is the master.
+- **Contract:** same frame, pivot, 5x8 hitbox, animation names, frame counts
+  and durations as the base, every `_glow` too; the same pose and outline
+  footprint (only small spines and spikes stand outside it). `meta.sockets`
+  is the base's, copied verbatim, so mutations land where they did.
+  `flame`/`flame_glow` are the base's wake.
+- **Making one:** open the base `.pxo`, save it as the form, and draw over
+  the base frames by hand. The leviathan is drawn over the adult. Then run
+  `--from-pxo=<form>`. The source's rows come from the import unchanged; the
+  header is new; frame, pivot, hitbox, sockets and each animation's opening
+  line (durations, loop, particles) are copied from the base source.
+- **Adult:** the same creature grown up. A brighter, larger signature organ;
+  bone spines or barbs; magenta begins (one pair of eyes).
+- **Leviathan:** the apex. Heavier plating (steel plates), longer fangs, a
+  crown or ridge of spines, the signature organ blazing, the darkest body
+  (inner flesh deepened to violet_deep, mint_deep or panel), every eye
+  magenta.
+- **Rainbow lights step up to saturated shades only:** glow_mid to glow,
+  magenta_mid to magenta, coral_mid to ember. Violet, amber and mint keep
+  the base's shade. The pale steps (violet_light, coral, amber, mint) washed
+  the Moray's ridge to white under the additive glow at game scale, and the
+  rainbow stopped reading.
+- **Edges:** a darkened pixel must stay off the silhouette edge in every
+  frame; the bank and dash rows shift, so check each frame.
+- **Mint stays the player's light**, and each creature keeps its signature.
+  The Anglerfish's esca stays at row 1, where `fx.drawLures` hangs the
+  filament (33 px ahead of the hitbox centre), so its stalk never grows.
+
+| Creature | Adult (Twilight) | Leviathan (Abyss) |
+|---|---|---|
+| Spitfin (`interceptor`) | bone spikes at the shoulders and fin tips; a larger, brighter acid-mint maw; magenta front eyes; a brighter core | darkest body (violet_deep), a bone helmet plate, a crown of spines, longer fangs, heavier spikes; the maw blazes; every eye and fin light magenta |
+| Harpoon Eel (`lancer`) | barbs beside the harpoon tip, on the gill flare and shoulders; the harpoon burns hotter (ivory point); magenta gill eyes | a longer harpoon with a bone collar, a crown of ivory spines, bone plates banding the neck, inner flesh mint_deep head to tail; the harpoon blazes; magenta eyes and shoulder lights |
+| Moray (`moray`) | longer corner fangs, spines at the jaw hinge and gills; a brighter, deeper gullet; magenta front eyes | tusks, steel cheek plates, a spine ridge down the neck, blotches violet_deep; the gullet blazes ivory; all four eyes magenta; the dorsal rainbow blazes (saturated steps) |
+| Glass Medusa (`hornet`) | spikes at the bell's shoulders, longer rim hooks; a brighter gut; magenta inner eyes | a crown of spines, steel rim plates between the eyes, near-black glass inside a violet_deep band; the gut blazes; every eye magenta; the comb rows blaze (saturated steps); brighter beads |
+| Deepshell (`bulwark`) | spines on the head plate and pleon; a brighter joint line with an ivory pulse; magenta front eyes | a crown of spikes, mandible fangs, a steel head shield and tail plate, tail flesh mint_deep; the joint line blazes; every eye magenta; the sheen blazes (saturated steps) |
+| Anglerfish (`anglerfish`) | a three-pixel esca bulb; spines at the jaw corners and tail; magenta eyes | a crown of spines, steel jaw plates, longer fangs, warts violet_deep; a four-pixel esca that blazes amber round an amber_light/ivory flicker; magenta eyes; the lateral-line rainbow blazes (saturated steps) |
+
 ### Sockets (mutation attachment points)
 
 `meta.sockets[anim][frame] = { name = {x, y} }` for `idle`, `bank_left` and

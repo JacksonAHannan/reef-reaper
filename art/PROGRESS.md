@@ -510,3 +510,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       electric_organ (a glowing organ shocking three fish), predator_scent
       (Blood Scent: a blood drop giving off scent trails), vampire_squid (ear
       fins, eyes, a spiked cloak, ink).
+- [x] Creature forms (2026-11-29): an adult (the Twilight, waves 5-8) and a
+      leviathan (the Abyss, waves 9-12) for all six creatures:
+      `interceptor`, `lancer`, `moray`, `hornet`, `bulwark` and `anglerfish`
+      `_adult`/`_leviathan`, 12 in all, hand-drawn in Pixelorama over the base
+      frames. Each keeps the base's frame, pivot, hitbox, animations, frame
+      counts, pose and sockets; rules and a per-creature table are in
+      STYLE.md "Creature forms". Checked in game at waves 1, 5 and 9: each
+      form draws, bends on the swim rig, carries its mutations at the sockets
+      and mirrors on right turns.
