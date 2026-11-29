@@ -623,6 +623,16 @@ contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
   - Spore Storm rings the spore sac with spores.
   - Living Carapace spikes the chitin plates and bursts an inner jaw out of
     them.
+  - Plague Bloom rings the venom glands with blooming venom; Storm Heart
+    crackles the adrenal core with lightning; Abyssal Constellation strings
+    lantern bulbs together with threads of light; Endless Hunger is a fanged
+    maw that never closes, meat spiralling in.
+- **Pool expansion (2026-11-28):** the 8 new mutations, 17 new trophies and
+  4 new evolutions were appended to their sets (existing frames unchanged,
+  so existing names keep their frame numbers). Two signal colours joined
+  the icon roles there: acid green for venom and bile (`venom_glands`,
+  `bitter_bile`, `serrated_tooth`), and frost white for paralysis
+  (`numbing_barbs`).
 - HUD icons are the same motifs at 8x8: `meat` is the meat chunk, `chitin`
   the chitin plate, and `jaw` the inner jaw gaping on its stalk (the charge
   pips). New icon names are appended to `hud_icons`, so existing names keep

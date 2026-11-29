@@ -26,7 +26,7 @@ Upgrades.SPORE_RING_GLOBS = 12
 
 -- Display order (draft ties, summaries). Every id has art: an icon in
 -- icons_upgrades and a mutation sprite mut_<id>; a new mutation borrows
--- another's (art = its sprite, icon = its icon) until its own is drawn.
+-- another's sprite (art =) until its own is drawn.
 Upgrades.ORDER = {
     "rapid_fire", "heavy_rounds", "velocity", "pierce", "spread", "twin_cannons",
     "hull_plating", "evasive", "thrusters", "magnet", "salvager",
@@ -136,14 +136,14 @@ Upgrades.DEFS = {
                       text = "Tapeworm stops draining you, and the frenzy can climb twice as high." },
     },
     adrenal_core = {
-        tags = { "FRENZY", "MEAT" }, art = "overcharge", icon = "rapid_fire",
+        tags = { "FRENZY", "MEAT" }, art = "overcharge",
         name = "Adrenal Core", rarity = "rare",
         text = same("The Jaw regrows 12% sooner; every meat eaten feeds it."),
         evolution = { id = "storm_heart", name = "Storm Heart", item = "eel_coil",
                       text = "Every 10th kill in a chain sets off a pulse that tears the fish around you." },
     },
     rupture_cysts = {
-        tags = { "SPORE", "FRENZY" }, art = "chain_reaction", icon = "spread",
+        tags = { "SPORE", "FRENZY" }, art = "chain_reaction",
         name = "Rupture Cysts", rarity = "rare",
         text = same("Kills have a 7% chance to rupture, hurting fish nearby. Ruptures can chain."),
     },
@@ -153,7 +153,7 @@ Upgrades.DEFS = {
         text = same("+6% damage for every chitin layer you hold."),
     },
     exposed_nerve = {
-        tags = { "ACID", "FRENZY" }, art = "glass_cannon", icon = "heavy_rounds",
+        tags = { "ACID", "FRENZY" }, art = "glass_cannon",
         name = "Exposed Nerve", rarity = "epic",
         text = same("+20% damage, but 0.15 s less safety after a crack."),
     },
@@ -173,9 +173,10 @@ function Upgrades.art(id)
     return (def and def.art) or id
 end
 
+-- Every mutation has its own icon (a card may name another with icon =).
 function Upgrades.icon(id)
     local def = Upgrades.DEFS[id]
-    return (def and (def.icon or def.art)) or id
+    return (def and def.icon) or id
 end
 
 local function count(stacks, id)

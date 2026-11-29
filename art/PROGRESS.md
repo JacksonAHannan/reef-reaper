@@ -458,5 +458,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] interceptor (Spitfin)
   - [x] lancer (Harpoon Eel)
   - [x] moray, hornet (Glass Medusa), bulwark (Deepshell), anglerfish
-- [ ] Next, when the coordinator sends it: icons for the 8 new mutations and
-      17 new trophies (research/build-design.md).
+- Pool expansion art (research/build-design.md):
+  - [x] icons: 8 mutations (`icons_upgrades`), 17 trophies (`icons_items`),
+        4 evolutions (`icons_evolutions`), appended to the existing sets
+  - [ ] mutation sprites: `mut_venom_glands`, `mut_razor_fins`,
+        `mut_feeding_frenzy` (the other five borrow spare sprites)

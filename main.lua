@@ -3403,9 +3403,17 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
         local held = (draftUI.held and (draftUI.held[tag] or 0) > 0)
         parts[#parts + 1] = { tag, ui.TAG_COLOR[tag] or IVORY, held and 1 or 0.5 }
     end
+    -- Too wide for the card (two long tags, or the narrow four-card draft):
+    -- tighten the gaps, then drop the rarity word (the frame shows it too).
+    local function width(gap)
+        local total = 0
+        for k, p in ipairs(parts) do total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) end
+        return total
+    end
     local gap = font:getWidth("  ")
-    local total = 0
-    for k, p in ipairs(parts) do total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) end
+    if width(gap) > w - 48 then gap = font:getWidth(" ") end           -- clear of the frame's border
+    if width(gap) > w - 48 and #parts > 1 then table.remove(parts, 1) end
+    local total = width(gap)
     local px = math.floor(x + (w - total) / 2)
     for k, p in ipairs(parts) do
         if k > 1 then px = px + gap end
