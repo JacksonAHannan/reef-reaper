@@ -133,7 +133,16 @@ local function goal(g, creature)
         return target.cx, fightY(target.cy), target
     end
     if g.boss and g.boss.cx then
-        return g.boss.cx, hunter and (g.boss.cy + 130) or fightY(g.boss.cy + 60), g.boss
+        -- The nearest part that can be hurt (a shielded core waits for its
+        -- guards: the bot stalled on the Tidemother aiming at its centre).
+        local part = (g.boss.entering or 0) <= 0 and Boss.nearestVulnerable(g.boss, px, py, 4000)
+        local tx, ty = g.boss.cx, g.boss.cy
+        if part then
+            local bx, by, bw, bh = Boss.box(g.boss, part)
+            tx, ty = bx + bw / 2, by + bh / 2
+        end
+        local aim = { cx = tx, cy = ty }
+        return tx, hunter and (ty + 110) or fightY(ty), aim
     end
     return W.w / 2, low, nil
 end

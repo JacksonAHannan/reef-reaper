@@ -153,6 +153,18 @@ return {
         t.ok(g.boss and hp() < before, "it hurt the boss")
     end,
 
+-- The bot's stalls (2026-11-29): the sac only aimed at fish above you
+    -- and within 520 px, so fry crawling up from below, or a school far
+    -- across the screen, were never hit. A lob can land anywhere.
+    ["Roe Mortar: it aims at fish anywhere, even below you"] = function(t)
+        local g = run({ "roe_mortar" })
+        local x, y = center(g)
+        local below = fish(g, x + 60, y + 30, 50)
+        fireOnce(g)
+        local sac = g.shots.sacs[1]
+        t.ok(sac and math.abs(sac.x1 - below.cx) < 1 and math.abs(sac.y1 - below.cy) < 1, "aimed at the fish below")
+    end,
+
     ["a shot type's cycle runs at the creature's spit rate"] = function(t)
         local g = run({ "tongue_lash" })
         fireOnce(g)

@@ -89,7 +89,6 @@ Items.COIL_SPEED = 420
 Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 4   -- Roe Mortar
 Items.MORTAR_SACS = { 1, 1, 2 }
 Items.MORTAR_RADIUS = { 70, 85, 85 }
-Items.MORTAR_RANGE = 520
 Items.TONGUE_CYCLE = { 0.8, 0.7, 0.6 }                  -- Tongue Lash
 Items.TONGUE_REACH = { 220, 260, 300 }
 Items.TONGUE_OUT, Items.TONGUE_HOLD, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.16, 0.04, 16, 1.5

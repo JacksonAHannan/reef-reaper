@@ -63,19 +63,21 @@ local function hit(state, a, amount)
     api.onHit(state, a)
 end
 
--- The thickest school within range above (x, y): the fish with the most
--- others within radius r of it.
+-- The thickest school anywhere: the fish with the most others within
+-- radius r of it (ties: the nearest). A lob can land anywhere, so a school
+-- far across the screen or fry crawling up from below are fair game (the
+-- balance bot found runs stalled on fish the sac would not aim at).
 local function thickest(state, x, y, r, skip)
-    local best, bestN = nil, -1
+    local best, bestN, bestD = nil, -1, math.huge
     local aliens = state.aliens
     for _, a in ipairs(aliens) do
-        if api.isSolid(a) and not a.dead and not (skip and skip[a]) and a.cy < y
-           and (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= Items.MORTAR_RANGE ^ 2 then
+        if api.isSolid(a) and not a.dead and not (skip and skip[a]) then
             local n = 0
             for _, o in ipairs(aliens) do
                 if o ~= a and api.isSolid(o) and (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2 <= r * r then n = n + 1 end
             end
-            if n > bestN then best, bestN = a, n end
+            local d = (a.cx - x) ^ 2 + (a.cy - y) ^ 2
+            if n > bestN or (n == bestN and d < bestD) then best, bestN, bestD = a, n, d end
         end
     end
     return best
