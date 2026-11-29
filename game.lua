@@ -1585,8 +1585,12 @@ local function updateEnemy(state, e, dt)
       local px, py = playerCenter(state)
       e.wps, e.wp = { { px, py, track = true }, { px, -60 } }, 1
       e.vx, e.vy = 0, -e.speed
-    elseif outBottom or (e.looped and e.cy < -50) then
-      -- Out of the water: re-enter from the top and fly home.
+    elseif outBottom or (e.looped and e.cy < -50)
+        or e.cx < -100 or e.cx > state.world.w + 100 or e.cy < -100 then
+      -- Out of the water: re-enter from the top and fly home. Out of the
+      -- sides or the top too: a fast diver can count its last waypoint
+      -- reached mid-turn and fly on heading away (a softlock the balance
+      -- bot found at Threat 10: the wave could never end).
       e.state = "returning"
       e.cx, e.cy = slotPos(state, e.slot)
       e.cy = -40

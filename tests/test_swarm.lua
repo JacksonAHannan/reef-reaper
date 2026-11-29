@@ -4,6 +4,23 @@ local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
 return {
+    -- A softlock the balance bot found (2026-11-29, the Deepshell at Threat
+    -- 10): a diver whose last waypoint counted as reached while it still
+    -- headed up and away flew on in a straight line (it only came home out
+    -- of the bottom), 38,000 px out of the world, and the wave never ended.
+    ["a diving fish that leaves by the side or the top comes home"] = function(t)
+        local g = H.startAtWave(4)
+        local formed = H.settle(g)
+        local a = formed[1]
+        a.state, a.wps, a.wp = "diving", {}, 1
+        a.cx, a.cy = 40, 120
+        a.vx, a.vy = -300, -200                -- up and to the left, no waypoints left
+        g.player.invulnerable = 999
+        H.run(g, 2)
+        t.ok(a.state == "returning" or a.state == "formation", "it came home (" .. a.state .. ")")
+        t.ok(a.cx > -200 and a.cy > -200, string.format("it is not lost at %.0f, %.0f", a.cx, a.cy))
+    end,
+
     ["wave 1 flies in and settles into formation"] = function(t)
         local g = H.started(1)
         H.calm(g); g.fireCooldown = math.huge
