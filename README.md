@@ -44,11 +44,17 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Pick a mutation | Arrows or 1-3, then Enter (R rerolls) | D-pad, A (Y rerolls) |
 | Pause | P | Start |
 | Settings (HUD size, reduced motion, fullscreen) | O | View |
+| Workshop (spend Cores; title or run summary) | Tab | Y |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute / Quit | M / Esc | |
 
 You spit automatically. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
+
+Every run earns **Cores**. Spend them in the **Workshop** (Tab on the title or
+the run summary) on permanent upgrades. Max it out to prestige for permanent
+power. Four of the six creatures unlock from milestones; the title shows how to
+unlock each.
 
 ## Playtest cheats
 
@@ -64,6 +70,8 @@ them:
 | F6 | Refill chitin, Jaw and dashes |
 | F7 | Hurt the boss |
 | F8 | Game speed |
+| F9 | +500 Cores (saved) |
+| F10 | Unlock every creature (this session) |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.
