@@ -3,6 +3,10 @@
 --   lovec.exe audio\tool sfx                 build assets/sfx/*.wav from audio/sfx.lua
 --   lovec.exe audio\tool music <render.wav>  cut assets/music/shallows.wav from a
 --                                            64-cycle Strudel export (see audio/AUDIO.md)
+--   lovec.exe audio\tool chip <song> [stem]  render audio/music/<song>.chip.lua (chip.lua)
+--                                            to assets/music/<song>.wav; with a stem
+--                                            (lead harm arp bass drums), that stem
+--                                            alone to audio/renders/ for mix checks
 --   lovec.exe audio\tool decode <in> <out>   decode any OGG/WAV/MP3 to 16-bit WAV
 --
 -- Exit code 0 on success, 1 on any error.
@@ -351,6 +355,31 @@ local function cmdMusic(root, renderPath, outName)
     print(string.format("music  %s  %.2fs  %d Hz  %d ch", path, len / rate, rate, ch))
 end
 
+-- A chiptune song (audio/music/<name>.chip.lua) rendered by chip.lua to a
+-- seamless stereo loop: assets/music/<name>.wav. With a stem name, that stem
+-- alone goes to audio/renders/<name>-<stem>.wav (git-ignored) for mix checks.
+local function cmdChip(root, name, stem)
+    local Chip = require("chip")
+    local song = assert(loadfile(root .. "/audio/music/" .. name .. ".chip.lua"))()
+    local t0 = love.timer.getTime()
+    local L, R, loopLen = Chip.render(song, stem)
+    local n = #L
+    local pk = 0
+    for i = 1, n do pk = math.max(pk, math.abs(L[i]), math.abs(R[i])) end
+    local gain = stem and 1 or (db(-1) / math.max(pk, 1e-9))         -- the song peaks at -1 dBFS
+    local sd = love.sound.newSoundData(n, RATE, 16, 2)
+    for i = 1, n do
+        local l, r = L[i] * gain, R[i] * gain
+        sd:setSample(i - 1, 1, math.max(-1, math.min(1, l)))
+        sd:setSample(i - 1, 2, math.max(-1, math.min(1, r)))
+    end
+    local out = stem and (root .. "/audio/renders/" .. name .. "-" .. stem .. ".wav")
+        or (root .. "/assets/music/" .. name .. ".wav")
+    writeSoundData(out, sd)
+    print(("chip  %s%s  %.2fs  peak before gain %.3f  rendered in %.1fs -> %s"):format(name,
+        stem and (" [" .. stem .. "]") or "", loopLen / RATE, pk, love.timer.getTime() - t0, out))
+end
+
 local function cmdDecode(inPath, outPath)
     writeSoundData(outPath, (function()
         local sd = decode(inPath)
@@ -370,10 +399,12 @@ function love.load(args)
             cmdSfx(repoRoot())
         elseif cmd == "music" then
             cmdMusic(repoRoot(), assert(args[2], "music needs the render path"), args[3])
+        elseif cmd == "chip" then
+            cmdChip(repoRoot(), assert(args[2], "chip needs a song name"), args[3])
         elseif cmd == "decode" then
             cmdDecode(assert(args[2]), assert(args[3]))
         else
-            error("usage: lovec.exe audio\\tool sfx | music <render.wav> | decode <in> <out>", 0)
+            error("usage: lovec.exe audio\\tool sfx | music <render.wav> | chip <song> [stem] | decode <in> <out>", 0)
         end
     end)
     if not ok then print("ERROR: " .. tostring(err)) end

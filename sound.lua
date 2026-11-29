@@ -19,7 +19,14 @@ local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.
     pickup = 0.08, dive = 0.06, warp = 0.05 }
 -- The mothership's rumble loops while one is crossing (see Sound.update).
 local HUM_PATH = "assets/sfx/mothership.wav"
-local MUSIC_PATH = "assets/music/shallows.wav"
+-- Two songs: the calm "Shallows" on the title, and the fight theme "Feeding
+-- Frenzy" (audio/music/frenzy.chip.lua) everywhere else, crossfading. The
+-- fight theme is mastered about 6 dB hotter, so it plays at 0.7 of the mix
+-- (a little above where Shallows sat, under the effects).
+local TRACKS = {
+    title = { path = "assets/music/shallows.wav", gain = 1.0 },
+    fight = { path = "assets/music/frenzy.wav", gain = 0.7 },
+}
 -- How the music sits in each game mode. Muffled = low-pass, as if heard from
 -- further away; the rescue window also drops the pitch like a slowing tape.
 local MUSIC_MIX = {
@@ -36,8 +43,9 @@ local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
 local pools          -- [name] = { voices = {Source...}, nextVoice }, or nil
 local hum            -- the looping rumble, or nil
-local music          -- looping streamed Source, or nil when unavailable
-local musicVol, musicPitch, musicMuffled = 0, 1, nil
+local music          -- { title = track, fight = track }; a track is
+                     -- { src, gain, vol, muffled }, its src nil when unavailable
+local musicPitch = 1
 
 -- Synthesised fallbacks ------------------------------------------------------
 local noiseSeed = 98765
@@ -168,13 +176,25 @@ local function loadHum()
 end
 
 local function loadMusic()
-    if not (love.audio and love.filesystem.getInfo(MUSIC_PATH)) then return nil end
-    local ok, src = pcall(love.audio.newSource, MUSIC_PATH, "stream")
-    if not ok then return nil end
-    src:setLooping(true)
-    src:setVolume(0)
-    src:play()
-    return src
+    local out = {}
+    for name, def in pairs(TRACKS) do
+        local src
+        if love.audio and love.filesystem.getInfo(def.path) then
+            local ok, s = pcall(love.audio.newSource, def.path, "stream")
+            if ok then
+                s:setLooping(true)
+                s:setVolume(0)
+                src = s
+            end
+        end
+        out[name] = { src = src, gain = def.gain, vol = 0, muffled = nil }
+    end
+    return out
+end
+
+-- The song a mode plays.
+local function trackFor(mode)
+    return (mode == nil or mode == "title") and "title" or "fight"
 end
 
 -- API --------------------------------------------------------------------------
@@ -200,9 +220,10 @@ function Sound.stopHum()
     if hum then hum:stop() end
 end
 
--- Every run starts the song fresh.
+-- Every run starts the fight theme fresh.
 function Sound.restartMusic()
-    if music then music:seek(0) end
+    local fight = music and music.fight.src
+    if fight then fight:seek(0) end
 end
 
 -- Per frame: the hum plays only while a mothership crosses during live play;
@@ -218,17 +239,31 @@ function Sound.update(dt, mode)
     end
     if music then
         local mix = MUSIC_MIX[mode or "title"] or MUSIC_MIX.playing
-        musicVol = musicVol + (mix.vol - musicVol) * math.min(1, dt * 4)
+        local active = trackFor(mode)
         musicPitch = musicPitch + (mix.pitch - musicPitch) * math.min(1, dt * 10)
-        music:setVolume(musicVol)
-        music:setPitch(musicPitch)
-        if mix.muffled ~= musicMuffled then
-            musicMuffled = mix.muffled
-            -- Filters need OpenAL EFX; without it the music just stays unfiltered.
-            if musicMuffled then
-                pcall(music.setFilter, music, { type = "lowpass", volume = 1, highgain = 0.12 })
-            else
-                pcall(music.setFilter, music)
+        for name, tr in pairs(music) do
+            local src = tr.src
+            if src then
+                local on = name == active
+                local want = on and mix.vol * tr.gain or 0
+                tr.vol = tr.vol + (want - tr.vol) * math.min(1, dt * (on and 4 or 3))
+                if on and not src:isPlaying() then
+                    src:play()
+                elseif not on and tr.vol < 0.002 and src:isPlaying() then
+                    src:pause()
+                end
+                src:setVolume(tr.vol)
+                src:setPitch(on and musicPitch or 1)
+                local muffled = on and mix.muffled
+                if muffled ~= tr.muffled then
+                    tr.muffled = muffled
+                    -- Filters need OpenAL EFX; without it the music just stays unfiltered.
+                    if muffled then
+                        pcall(src.setFilter, src, { type = "lowpass", volume = 1, highgain = 0.12 })
+                    else
+                        pcall(src.setFilter, src)
+                    end
+                end
             end
         end
     end

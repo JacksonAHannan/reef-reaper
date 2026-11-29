@@ -1,10 +1,11 @@
 # Reef Reaper audio
 
-Music is composed in [Strudel](https://strudel.cc), and sound effects are processed from CC0 sources. Two (the level-up bell and the pounce growl) are synthesised by the tool itself. A small Lua tool turns both into game assets. It runs on the bundled LÖVE, with no other dependencies.
+The title music is composed in [Strudel](https://strudel.cc). The fight theme is written as data and rendered by the tool's own chiptune renderer. Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
 | What | Source of truth | Built asset |
 |---|---|---|
-| Combat music "Shallows" | `audio/music/shallows.strudel.js` | `assets/music/shallows.wav` (44.1 kHz stereo, 60.95 s seamless loop) |
+| Title music "Shallows" | `audio/music/shallows.strudel.js` | `assets/music/shallows.wav` (44.1 kHz stereo, 60.95 s seamless loop) |
+| Fight theme "Feeding Frenzy" | `audio/music/frenzy.chip.lua`, rendered by `audio/tool/chip.lua` | `assets/music/frenzy.wav` (44.1 kHz stereo, 51.2 s seamless loop) |
 | Sound effects | `audio/sfx.lua` recipes + `audio/src/` | `assets/sfx/*.wav` (44.1 kHz mono) |
 
 ## Aesthetic
@@ -24,7 +25,32 @@ From the repo root:
 ```
 runtime\love-11.5-win64\lovec.exe audio\tool sfx
 runtime\love-11.5-win64\lovec.exe audio\tool music audio\renders\shallows-x2.wav
+runtime\love-11.5-win64\lovec.exe audio\tool chip frenzy
 ```
+
+### The fight theme
+
+"Feeding Frenzy" answers the user's request (2026-11-29): a bangin 8-bit theme with high intensity and triumphant, soaring vibes. It plays in combat and is muffled while the upgrades are picked. No samples and no browser step are involved, and a render is byte-identical every time.
+
+- **Voices** (NES-flavoured):
+  - band-limited pulse waves (PolyBLEP) with a duty, for the leads, harmony and arpeggio;
+  - a 32-step triangle for the bass;
+  - LFSR noise for the snare, hats, crash and riser;
+  - a pitch-swept triangle-and-sine kick.
+- **Song:** D minor, 150 BPM, 32 bars, one chord per bar.
+  - A fanfare intro.
+  - A driving verse, with a riser and snare roll into the chorus.
+  - A four-on-the-floor chorus: a soaring detuned lead, a harmony under it, and a resolve to D major.
+  - A half-time bridge, its bass climbing G-A-Bb-B.
+  - The chorus a whole step up (E), the arpeggio an octave higher.
+- **Mix:** a ping-pong echo on the leads. The music bus ducks under every kick (the sidechain pump), then a soft clip and a gentle top cut, normalised to a −1 dBFS peak.
+- **Seamless loop:** the song renders twice and the tool keeps the second pass, so the loop's opening already carries the first pass's ringing notes and echo.
+- **Mix checks:** `chip frenzy <stem>` renders one stem alone to `audio/renders/`.
+  - Stem RMS (dBFS): lead −12.5, drums −13.2, bass −14.7, harmony −20.7, arpeggio −21.0.
+  - Bar loudness rises about 1.5 dB from verse to chorus and dips in the bridge.
+  - Held lead notes are 99.5% harmonic: no audible aliasing.
+  - No clipping, and no DC offset.
+- **Test:** `tests/test_assets.lua` checks that the WAV is exactly its bars at its tempo.
 
 `tests/test_assets.lua` checks two things:
 - every effect the game plays has a recipe, a source file and a built WAV
@@ -76,7 +102,11 @@ Each effect's final peak (`level` in `audio/sfx.lua`) is the game's mix:
 | shieldup | −9 | A shield cell restores a layer. |
 | mothership | −15 | Deep rumble, looped while one crosses (recipe `loop`, seam crossfaded). |
 
-In game (`main.lua`), the music plays at 0.55 volume during combat. On the title, pause and game-over screens it is quieter and low-passed. During the rescue window its pitch drops to 0.78, like a slowing tape.
+In game (`sound.lua`):
+- **Which song:** the title plays "Shallows"; every other mode plays "Feeding Frenzy", and they crossfade. Each run starts the fight theme from its top.
+- **Volume:** the fight theme is mastered about 6 dB hotter than Shallows (RMS above 100 Hz −12.8 against −18.5 dBFS), so it plays at 0.7 of each mode's volume (0.55 in combat). That is about 2.5 dB above where Shallows sat, still under the effects.
+- **Muffled modes:** on the title, pause, draft (the upgrade picks) and game-over screens, the music is quieter and low-passed.
+- **Rescue window:** its pitch drops to 0.78, like a slowing tape.
 
 ## Sources and licenses
 

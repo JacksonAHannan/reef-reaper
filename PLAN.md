@@ -659,6 +659,20 @@ The user's notes: the dash and Jaw creatures struggle against bosses; the Jaw on
 - **Tests:** 8 new boss cases (270 pass). The stale-timer case fails with the fix removed. A strict-globals render checked the break-up (Bloom, Shellwarden) and the shots at waves 2 and 10.
 - **Unverified:** the `bossdeath` sound needs the user's listening pass. Its envelope was checked (4.6 s, peak -2 dBFS).
 
+## Fight theme "Feeding Frenzy" (2026-11-29, user request)
+
+The user asked for "a bangin 8-bit theme with high intensity and triumphant soaring vibes" in combat, muffled while upgrades are picked, and to keep iterating until it is "fucking awesome".
+
+- **Renderer:** a chiptune renderer in the audio tool (`audio/tool/chip.lua`, command `chip`). It has PolyBLEP pulses, a 32-step triangle, LFSR noise drums and a swept kick, two buses with a kick sidechain, a ping-pong echo, a soft clip, and a seamless two-pass loop. Renders are byte-identical; drum lanes draw noise in a fixed order.
+- **Song:** `audio/music/frenzy.chip.lua`, D minor, 150 BPM, 32 bars (51.2 s): intro fanfare, verse, chorus (resolves to D major), half-time bridge (G-A-Bb-B), and the chorus up a step. Details are in `audio/AUDIO.md`.
+- **In game:** the title keeps "Shallows". Every other mode plays the fight theme, crossfading, at 0.7 of the mode's volume. The draft, pause and game-over screens muffle it; this was already wired per mode.
+- **Iteration (by measurement; the agent cannot listen):**
+  - Draft 1 was flat: every bar at -10 dBFS, the bass louder than the lead, the arpeggio at -31 dB, nearly mono.
+  - Draft 2 added the arrangement arc, the sidechain pump, the modulation and a rebalance.
+  - Draft 3 lifted the final chorus and the arpeggio.
+  - Final stems (dBFS): lead -12.5, drums -13.2, bass -14.7, harmony -20.7, arpeggio -21.0. Held notes are 99.5% harmonic. No clipping, no DC offset, and the seam is smooth.
+- **Next:** the user's listening pass. The knobs are named in the song file: tempo, the instruments' vol, duty and echo, `drumVol`, `duck`, `drive`.
+
 ## Title swimmer (2026-11-28, user request)
 
 - **The title creature swims:** the chosen creature wanders its window in the title panel, easing toward random points with now and then a dart, bending on its swim rig as in play. It drives the game's real player (`Game:placePlayer`), so it is the same creature that plays.

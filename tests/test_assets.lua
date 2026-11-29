@@ -196,10 +196,34 @@ return {
         end
     end,
 
-    ["the music loop exists"] = function(t)
-        local f = io.open(repoRoot() .. "/assets/music/shallows.wav", "rb")
-        t.ok(f, "missing assets/music/shallows.wav")
-        if f then f:close() end
+    ["the music loops exist (the title's and the fight theme)"] = function(t)
+        for _, name in ipairs({ "shallows", "frenzy" }) do
+            local f = io.open(repoRoot() .. "/assets/music/" .. name .. ".wav", "rb")
+            t.ok(f, "missing assets/music/" .. name .. ".wav")
+            if f then f:close() end
+        end
+    end,
+
+    -- The fight theme is rendered from its song file (audio/tool chip):
+    -- a seamless stereo loop of exactly its bars at its tempo.
+    ["the fight theme is a whole number of bars, stereo, 44.1 kHz"] = function(t)
+        local f = io.open(repoRoot() .. "/assets/music/frenzy.wav", "rb")
+        t.ok(f, "missing frenzy.wav")
+        if not f then return end
+        local head = f:read(44)
+        f:close()
+        local function u(i, n)
+            local v = 0
+            for k = n, 1, -1 do v = v * 256 + head:byte(i + k - 1) end
+            return v
+        end
+        t.eq(u(23, 2), 2, "stereo")
+        t.eq(u(25, 4), 44100, "44.1 kHz")
+        t.eq(u(35, 2), 16, "16-bit")
+        local frames = u(41, 4) / 4
+        local song = assert(loadfile(repoRoot() .. "/audio/music/frenzy.chip.lua"))()
+        local expect = #song.bars * 16 * 60 / song.bpm / 4 * 44100
+        t.near(frames, expect, 1, "frames = bars at the tempo")
     end,
 
     ["every sheet image exists"] = function(t)
