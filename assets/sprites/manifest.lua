@@ -3246,14 +3246,14 @@ return {
         anims = {
             drip = {
                 row = 0,
-                frames = 6,
-                durations = { 320, 220, 160, 280, 200, 300 },
+                frames = 8,
+                durations = { 220, 200, 180, 200, 220, 200, 180, 200 },
                 loop = true,
             },
             drip_glow = {
                 row = 1,
-                frames = 6,
-                durations = { 320, 220, 160, 280, 200, 300 },
+                frames = 8,
+                durations = { 220, 200, 180, 200, 220, 200, 180, 200 },
                 loop = true,
             },
         },

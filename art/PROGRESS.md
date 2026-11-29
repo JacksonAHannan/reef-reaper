@@ -476,3 +476,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
 - [x] bg_title remade (2026-11-29): the blinking eyes replaced by soft
       bioluminescent life (tube-worm crowns, anemones, polyps, far jellies),
       calm zones for today's layout, a new `drift_glow`; bg_menu unchanged.
+- [x] Title card, the lure (2026-11-29, the user's pick of three concepts):
+      hand-drawn in Pixelorama (art/pxo/logo.pxo is the master); an Anglerfish
+      dangles its lure over the word and the light pool moves with the swing;
+      210x60, `drip` + `drip_glow`, 8 frames. Standing rule recorded in
+      STYLE.md "How art is made": all art is drawn by hand in Pixelorama.
+- [ ] Next: the title reef (bg_title), redrawn by hand in Pixelorama.
