@@ -610,6 +610,11 @@ Pipeline and sources: `audio/AUDIO.md`.
 - **Run start:** the reef art fades, the logo rises and the panel drops away (0.65 s). Meanwhile the creature swims from where it was down to its home band, out of the incoming school's lanes, with the controls held back; then it is yours.
 - **Reduced motion, or a locked creature:** it holds still in the middle; with reduced motion the title goes at once.
 
+## Swim rig fixes (2026-11-28, playtest: "part of the Spitfin's tail separates")
+
+- **Wake:** the art's wake specks were bent along the spine past the tail and read as a torn-off piece. Every creature now sheds pale bubbles (an `Effects` "bubble" kind) from its tail tip while it swims; the wake meshes are gone.
+- **Creases:** on a tight bend (a full reversal, a dash's C-start), the body's cross-sections crossed and its texture folded over, the tail looking detached. Each cross-section now turns at most 0.8 x link / half-width from the one before it. This is drawing only; the spine and the controls are unchanged.
+
 ## Draft focus (2026-11-28, user request: no jaws on the choices)
 
 - **The focused card comes forward:** 8% bigger, a deeper shadow, and drawn over its neighbours. The other cards shrink 5% and darken. The REROLL and SKIP buttons get the same rim when focused.

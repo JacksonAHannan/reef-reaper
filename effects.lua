@@ -33,6 +33,7 @@ function Effects.spawn(x, y, count, color, speed, size, gravity, kind, list)
         local spd = speed * (0.35 + love.math.random() * 0.65)
         local life = 0.22 + love.math.random() * 0.32
         if kind == "mist" then life = 0.55 + love.math.random() * 0.45 end
+        if kind == "bubble" then life = 0.6 + love.math.random() * 0.5 end
         local np = #pool
         local p = pool[np]
         if p then pool[np] = nil else p = {} end
@@ -93,6 +94,10 @@ function Effects.draw(list)
             local r = p.size * (1 + 2.2 * (1 - a))
             love.graphics.setColor(p.c[1], p.c[2], p.c[3], 0.55 * a)
             love.graphics.circle("fill", p.x, p.y, r)
+        elseif p.kind == "bubble" then
+            -- A bubble: a thin pale ring that grows a little as it rises.
+            love.graphics.setColor(p.c[1], p.c[2], p.c[3], 0.6 * a)
+            love.graphics.circle("line", p.x, p.y, p.size * (1 + 0.5 * (1 - a)), 10)
         else
             love.graphics.setColor(p.c[1], p.c[2], p.c[3], a)
             love.graphics.rectangle("fill", p.x, p.y, p.size, p.size)

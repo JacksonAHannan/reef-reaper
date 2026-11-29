@@ -1094,7 +1094,18 @@ function fx.updateSwim(dt)
         local st = fx.swimOf(p, x, y)
         fx.stepSwim(st, x, y, dt, 0.42, 520)
         local rig = fx.rigFor(playerArt(game), x, y)
-        if rig then fx.stepRig(rig, st, x, y, dt) end
+        if rig then
+            fx.stepRig(rig, st, x, y, dt)
+            -- The wake: bubbles shed from the tail tip while it swims (the
+            -- art's wake specks, bent past the tail, read as a torn-off piece).
+            fx.wakeT = (fx.wakeT or 0) + dt * math.min(1, (rig.speed or 0) / 300)
+            if (rig.speed or 0) > 60 and fx.wakeT > 0.05 and game.mode ~= "title" then
+                fx.wakeT = 0
+                local e = sprites.entities[rig.art]
+                local tx, ty = fx.rigPoint(rig, e.ax, e.h - 2, false)
+                Effects.spawn(tx, ty, 1, IVORY, 30, 2 + love.math.random(0, 2), -45, "bubble")
+            end
+        end
         -- Parallax follows the creature's place on screen, eased.
         local sx, sy = fx.toScreen(game, x, y)
         local tx, ty = sx - VIEW_W / 2, sy - VIEW_H * 0.72
@@ -1428,10 +1439,8 @@ function fx.rigFor(art, cx, cy)
     rig = { art = art, spec = spec, heading = fx.UP, kick = 0, kickSide = 1, gain = 0.6, cx = cx, cy = cy,
         headDist = e.ay * s,
         chain = Swim.new(spec.joints, e.h * s / (spec.joints - 1), spec.bend, cx, cy - e.ay * s, fx.UP),
-        mesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream"),
-        wake = love.graphics.newMesh(spec.joints * 2, "strip", "stream") }
+        mesh = love.graphics.newMesh(spec.joints * 2, "strip", "stream") }
     rig.mesh:setTexture(e.image)
-    rig.wake:setTexture(e.image)
     fx.rig = rig
     return rig
 end
@@ -1596,8 +1605,19 @@ function fx.fillRigMesh(rig, mesh, anim, frame, flip)
     local c = rig.chain
     local n = c.n
     local len = (n - 1) * c.link
+    -- Each cross-section turns at most dmax from the one before it, so on a
+    -- tight bend (a full reversal, a dash's C-start) the inner edges never
+    -- cross: the texture would fold over itself and the tail look torn off.
+    -- Drawing only; the spine bends as before.
+    local dmax = 0.8 * c.link / math.max(leftW, rightW)
+    local prev
     for i = 1, n do
         local a = c.ang[i]
+        if prev then
+            local d = Swim.wrap(a - prev)
+            if d > dmax then a = prev + dmax elseif d < -dmax then a = prev - dmax end
+        end
+        prev = a
         local nx, ny = -math.sin(a), math.cos(a)
         local off = Swim.offset(c, i, rig.spec.kind, len, rig.gain)
         local px, py = c.x[i] + nx * off, c.y[i] + ny * off
@@ -2193,11 +2213,6 @@ local function drawPlayer(state)
         -- upright creature; the spine does that work now).
         anim, frame, flip = "idle", sprites:frameAt(art, "idle", t), false
         local under, over = mutationLayers(state)
-        if (rig.speed or 0) > 30 and sprites:has(art, "flame") then
-            fx.fillRigMesh(rig, rig.wake, "flame", sprites:frameAt(art, "flame", t), flip)
-            love.graphics.setColor(1, 1, 1, alpha)
-            love.graphics.draw(rig.wake)
-        end
         fx.drawRigMutations(rig, anim, frame, flip, under, t, alpha)
         fx.fillRigMesh(rig, rig.mesh, anim, frame, flip)
         love.graphics.setColor(1, 1, 1, alpha)
