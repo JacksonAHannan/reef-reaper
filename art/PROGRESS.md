@@ -465,3 +465,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         `mut_razor_fins`, `mut_feeding_frenzy`, `mut_adrenal_core`,
         `mut_rupture_cysts`, `mut_plated_hide`, `mut_exposed_nerve`,
         `mut_lantern_bulb` (hand-drawn; not in the mutgen spec)
+- [x] Title logo redesigned (2026-11-29): REEF REAPER as eroded reef rock on a
+      shelf, coral up the right end, two drones and a comb jelly; 210x56,
+      `drip` + `drip_glow`, 5 frames (STYLE.md "Title logo").
