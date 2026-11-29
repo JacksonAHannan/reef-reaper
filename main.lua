@@ -291,13 +291,21 @@ local function handleEvent(e)
         shake(0.12)
         local m = e.meat or 0
         if m > 0 then
-            if settings.reducedMotion then
-                fx.barPop = math.min(1, fx.barPop + 0.5)
+            -- Make the bonus plain: "+N MEAT / X4 FEAST" pops at the bite
+            -- (bites in one dash add up), and big amber morsels stream into
+            -- the bar.
+            local last = fx.levelTexts[#fx.levelTexts]
+            if last and last.feast and now() - last.t0 < 0.3 then
+                last.n = last.n + m
             else
+                fx.levelTexts[#fx.levelTexts + 1] = { wx = x, wy = y, t0 = now(), n = m, feast = true }
+            end
+            fx.barPop = 1
+            if not settings.reducedMotion then
                 for k = 1, math.min(m, 8) do
                     if #fx.morsels >= 40 then break end
                     fx.morsels[#fx.morsels + 1] = { wx = x + (k - 4) * 5, wy = y + ((k % 2) * 2 - 1) * 4,
-                        t = -0.03 * k }
+                        t = -0.03 * k, feast = true }
                 end
             end
         end
@@ -1573,21 +1581,34 @@ function fx.drawLevelTexts(state)
         local y = sy - 34 - (motion and 50 * ease or 0)
         local a = (k < 0.55) and 1 or math.max(0, 1 - (k - 0.55) / 0.45)
         local pop = motion and (1 + 0.45 * math.max(0, 1 - k * 7)) or 1
-        local text = "+" .. L.n .. " LVL"
+        local text = L.feast and ("+" .. L.n .. " MEAT") or ("+" .. L.n .. " LVL")
+        local glow = L.feast and AMBER or { 0.31, 0.85, 1 }
+        local face = L.feast and { 1, 0.9, 0.6 } or { MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5 }
+        love.graphics.setFont(fonts.hud)
         local w = fonts.hud:getWidth(text)
         love.graphics.push()
         love.graphics.translate(math.floor(x + 0.5), math.floor(y + 0.5))
         love.graphics.scale(pop, pop)
         love.graphics.setBlendMode("add")
-        love.graphics.setColor(0.31, 0.85, 1, 0.28 * a)    -- the glow: cyan copies around it
+        love.graphics.setColor(glow[1], glow[2], glow[3], 0.28 * a)    -- the glow: copies around it
         for _, o in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 } }) do
             love.graphics.print(text, -w / 2 + o[1], -fh / 2 + o[2])
         end
         love.graphics.setBlendMode("alpha")
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
         love.graphics.print(text, -w / 2 + 2, -fh / 2 + 2)
-        love.graphics.setColor(MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5, a)
+        love.graphics.setColor(face[1], face[2], face[3], a)
         love.graphics.print(text, -w / 2, -fh / 2)
+        if L.feast then
+            -- The tag that names the bonus.
+            love.graphics.setFont(fonts.small)
+            local tag = "X" .. Game.BITE_XP .. " FEAST"
+            local tw = fonts.small:getWidth(tag)
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
+            love.graphics.print(tag, -tw / 2 + 2, fh / 2 + 2)
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], a)
+            love.graphics.print(tag, -tw / 2, fh / 2)
+        end
         love.graphics.pop()
     end
 end
@@ -2934,19 +2955,82 @@ local function drawSummaryBody(state, x, y, w, h)
     local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 106, w, "center")
+        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 104, w, "center")
     end
     love.graphics.setColor(tint(IVORY, 0.7))
-    love.graphics.printf(prompts().workshop .. "  WORKSHOP", x, y + h - 84, w, "center")
-    love.graphics.setFont(fonts.mid)
-    ui.heading("PRESS " .. prompts().restart .. " TO HUNT AGAIN", x, y + h - 52, w, AMBER, CORAL, 2)
+    love.graphics.printf(prompts().workshop .. "  WORKSHOP", x, y + h - 82, w, "center")
+
+    -- Two buttons: hunt again, or back to the title (ui.summaryKey).
+    local p = prompts()
+    local bw, bh, gap = 230, 46, 24
+    local bx0, by = x + (w - 2 * bw - gap) / 2, y + h - 60
+    local ready = (now() - (ui.modeT0 or 0)) >= ui.SUMMARY_LOCK
+    for i, b in ipairs({ { "HUNT AGAIN", p.restart }, { "MAIN MENU", (lastDevice == "keyboard") and "ESC" or p.settings } }) do
+        local bx = bx0 + (i - 1) * (bw + gap)
+        local focused = ui.summaryFocus == i
+        ui.button(focused and "focus" or "normal", bx, by, bw, bh)
+        love.graphics.setFont(fonts.hud)
+        if focused and ready then
+            ui.heading(b[1], bx, by + 5, bw, IVORY, AMBER, 2)
+        else
+            love.graphics.setColor(tint(IVORY, ready and 0.85 or 0.6))
+            love.graphics.printf(b[1], bx, by + 5, bw, "center")
+        end
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(AMBER, ready and 0.9 or 0.6))
+        love.graphics.printf(b[2], bx, by + 29, bw, "center")
+        if focused then ui.rainbowRim(bx + bw / 2, by + bh / 2, bw, bh, 0, 1, 0.85) end   -- (drawFocus comes later)
+    end
+end
+
+-- The run summary's choices. Activation waits SUMMARY_LOCK s after it opens,
+-- so a Dash or Enter mashed as the run ends never skips it. Enter (or Start)
+-- takes the focused button; R hunts again; Esc or Backspace goes to the menu.
+ui.SUMMARY_LOCK = 0.6
+ui.summaryFocus = 1
+
+function ui.summaryKey(key)
+    local ready = (now() - (ui.modeT0 or 0)) >= ui.SUMMARY_LOCK
+    if key == "left" or key == "right" or key == "a" or key == "d" or key == "up" or key == "down" then
+        ui.summaryFocus = 3 - ui.summaryFocus
+        Sound.play("hit", 1.6)
+        return true
+    elseif key == "return" or key == "kpenter" then
+        if ready then
+            if ui.summaryFocus == 1 then ui.huntAgain() else ui.toMenu() end
+        end
+        return true
+    elseif key == "r" then
+        if ready then ui.huntAgain() end
+        return true
+    elseif key == "escape" or key == "backspace" then
+        if ready then ui.toMenu() end
+        return true
+    end
+    return false
+end
+
+function ui.huntAgain()
+    Game.keypressed(game, "return")
+end
+
+-- Back to the title: a fresh game on the same creature (the run is banked).
+function ui.toMenu()
+    local id = game.creatureId
+    game = Game.new({ creature = id })
+    game:setWorkshop(ui.profile.workshop, ui.profile.prestige)
+    ui.syncUnlocks()
+    Effects.clear()
+    toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
+    fx.levelTexts = {}
+    Sound.play("pickup")
 end
 
 local function drawSummary(state)
     local won = state.mode == "victory"
     ui.backdrop(won and "victory" or "death", 0.9)
-    local w, h = 600, 640
-    local x, y = (VIEW_W - w) / 2, 40
+    local w, h = 600, 672
+    local x, y = (VIEW_W - w) / 2, 38
     ui.layer("summary", x, y, w, h, function() drawSummaryBody(state, x, y, w, h) end, nil, nil, nil,
         0, ui.pop(ui.modeT0), 0, 0.6)
 end
@@ -3412,8 +3496,9 @@ fx.drawMorsels = function(state)
         local e = k * k                                     -- ease in: it snaps into the bar
         local x = sx + (fx.hudBarX - sx) * e
         local y = sy + (fx.hudBarY - sy) * e
-        local size = 6 - 3 * k
-        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 1)
+        local size = (mo.feast and 9 or 6) - 3 * k          -- a feast's morsels: bigger, amber
+        local c = mo.feast and AMBER or GORE.blood
+        love.graphics.setColor(c[1], c[2], c[3], 1)
         love.graphics.rectangle("fill", x - size / 2, y - size / 2, size, size)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
         love.graphics.rectangle("fill", x - size / 2, y - size / 2, size / 2, size / 2)
@@ -4183,6 +4268,13 @@ function love.keypressed(key, scancode, isrepeat)
         return
     end
 
+    if game and (game.mode == "gameover" or game.mode == "victory") then
+        if key == "return" or key == "kpenter" or key == "r" or key == "escape" or key == "backspace"
+            or key == "left" or key == "right" or key == "up" or key == "down" or key == "a" or key == "d" then
+            ui.summaryKey(key)
+            return
+        end
+    end
     if key == "escape" then
         love.event.quit()
         return
@@ -4228,6 +4320,14 @@ function love.gamepadpressed(joystick, button)
         local k = ui.PAD_SETTINGS[button]
         if k then ui.workshopKey(k) end
         return
+    end
+    if game.mode == "gameover" or game.mode == "victory" then
+        local k = (button == "dpleft" and "left") or (button == "dpright" and "right")
+            or (button == "start" and "return") or (button == "back" and "escape")
+        if k then
+            ui.summaryKey(k)
+            return
+        end
     end
     local key, dash, bomb = Controls.button(button, game.mode)
     if key == "o" then

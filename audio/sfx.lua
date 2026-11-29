@@ -76,16 +76,22 @@ return {
         fadeOut = 0.4, level = -3,
     },
 
-    -- Level up from eating: a small, bright bell through water, struck
-    -- twice (the second a fifth higher and softer). Synthesised.
+    -- Level up from eating: a quick rising jingle of bells (C6 E6 G6, then
+    -- a ringing C7) with a glassy sparkle as it lands (the user asked for
+    -- more of a reward: "a chaching or a little jingle"). Synthesised bells.
     levelup = {
         layers = {
-            { synth = { kind = "bell", freq = 1318.5, length = 1.1, decay = 0.5 }, lowpass = 6500 },
-            { synth = { kind = "bell", freq = 1975.5, length = 0.9, decay = 0.35 }, lowpass = 6500,
-              gain = -8, offset = 0.07 },
+            { synth = { kind = "bell", freq = 1046.5, length = 0.35, decay = 0.12 }, lowpass = 7000, gain = -3 },
+            { synth = { kind = "bell", freq = 1318.5, length = 0.35, decay = 0.12 }, lowpass = 7000, gain = -3,
+              offset = 0.06 },
+            { synth = { kind = "bell", freq = 1568.0, length = 0.35, decay = 0.12 }, lowpass = 7000, gain = -3,
+              offset = 0.12 },
+            { synth = { kind = "bell", freq = 2093.0, length = 1.1, decay = 0.45 }, lowpass = 7500,
+              offset = 0.18 },
+            { src = K .. "interface-sounds/glass_006.ogg", pitch = 1.6, lowpass = 9000, gain = -10, offset = 0.18 },
         },
-        reverb = { mix = 0.28, size = 0.55, tail = 0.7 },
-        fadeOut = 0.2, level = -9,
+        reverb = { mix = 0.25, size = 0.5, tail = 0.6 },
+        fadeOut = 0.2, level = -8,
     },
 
     -- A dash kill: an 8-bit growl as the creature pounces, then its jaws close

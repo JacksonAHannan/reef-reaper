@@ -602,6 +602,10 @@ Pipeline and sources: `audio/AUDIO.md`.
 - **Level-up:** a synthesised bell ding (`levelup`). A "+1 LVL" pops where the level came, glows cyan, drifts up and fades; levels gained at once merge into "+2 LVL". The creature ripples harder while a band of internal light runs from head to tail over its own pixels (`fx.drawBodyLight`). With reduced motion there's no ripple or drift.
 - **Dash eating:** a dash bite eats the fish whole. Nothing drops, and 4x its meat (`BITE.DASH_XP`) goes straight to growth, streaming into the bar as morsels; a paralysed fish gives 1.5x on top. The Jaw still drops double meat. Balance note: this speeds the Harpoon Eel and Deepshell, which bite often.
 - **Pounce:** a dash kill plays an 8-bit growl, then a crunch and a jaw snap (`pounce`).
+- **Playtest follow-ups (2026-11-28):**
+  - **Level-up:** the bell became a rising jingle (C6 E6 G6, a ringing C7 and a glass sparkle).
+  - **Dash feast:** a dash bite pops "+N MEAT / X4 FEAST" in amber (bites in one dash add up), and its morsels fly bigger and in amber.
+  - **Run summary:** two buttons, HUNT AGAIN and MAIN MENU (back to the title on the same creature). Arrows or D-pad choose; Enter or Start takes; R hunts again; Esc or Back goes to the menu. A 0.6 s lock keeps mashing from skipping the screen.
 - **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
 
 ## Title swimmer (2026-11-28, user request)
