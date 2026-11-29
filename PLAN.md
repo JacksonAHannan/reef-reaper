@@ -825,7 +825,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - [x] **Chained dashes** (the user, 2026-11-29: double-dashing felt delayed). With a charge left, the next dash cuts in 0.05 s into the running one, and an early press is held, not lost (`DASH_CHAIN` in game.lua; research/dash-feel.md).
 - [ ] **Phase 5, balance:** a bot balance run over the 104 items.
 
-**Next step:** the bot balance on the 104-item pool, then play-tuning.
+**Next step:** see "Next step" at the end of this file.
 
 ## Elites and the Splitter (2026-11-29, Phase 6)
 
@@ -873,7 +873,25 @@ The user asked for a proper start screen and a pause screen with settings to sel
 
 ## Next step
 
-Phase 5 is complete (2026-11-28): profile, Cores, Workshop with prestige, creature unlocks and the four-card draft. All of it is committed on `phase-3b-predator`; the playtest release `v0.1-playtest` predates it (push and re-release on request). Next:
-1. **Playtest feedback:** from the user and the friend. Tune boss HP, Workshop prices, the Cores payout and the Anglerfish.
-2. **Phase 6** (depth and balance): keystones and the remaining evolutions, Threat 1-10, wave modifiers, the Splitter, milestones, and the autopilot balance bot.
-3. **Smaller tracks:** the boss extras, more enemy species, the VENOM and ORBIT cards, the creatures' adult forms, and the Twilight and Abyss music.
+Updated 2026-11-29; earlier notes in this section were out of date. Pushed to `phase-3b-predator` through a0e0066.
+- **Built since the last public build (`v0.4-playtest`):**
+  - pick three, and the Anglerfish's ring;
+  - phase 5's 41 damage items (104 in the pool);
+  - refills that keep up with strong builds;
+  - the Eel's longer dash, and chained dashes;
+  - the creature screen;
+  - no more item downsides, the status gates, and the Moray's Jaw regrowing on its own.
+- **Still open from Phase 6:** keystones and the remaining evolutions, and milestones.
+- **Already done from Phase 6:** Threat 1-10, tides, elites, the Splitter and the balance bot.
+
+Next, in order:
+1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` and `bot report`, then tune what dominates, and only then play-tune.
+2. **A new playtest build** (`v0.5`, needs the user's go-ahead). The friend's last build is v0.4, which has none of the work above. Refresh the v0.5 notes first.
+3. **Split game.lua.** It is at about 193 of Lua's 200 top-level locals, so new mechanics go into tables until it is split. Do this before keystones or milestones, which will need room.
+4. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
+5. **Smaller tracks:**
+   - the four weak icons (Vampire Squid, Electric Organ, Blood Scent, Stinging Cells), redrawn in Pixelorama;
+   - mouse support on the item-pick screen;
+   - the Anglerfish against bosses (a human look);
+   - the 150%-scaled display window size;
+   - the Twilight and Abyss music, and the creatures' adult forms.
