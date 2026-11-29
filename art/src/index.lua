@@ -114,6 +114,11 @@ return {
     { name = "anglerfish", tier = 2, group = "ships" },
     { name = "hornet", tier = 2, group = "ships" },
     { name = "bulwark", tier = 2, group = "ships" },
+    -- Creature forms (hand-drawn): <art>_adult in the Twilight (waves 5-8),
+    -- <art>_leviathan in the Abyss (waves 9-12); main.lua's playerArt picks
+    -- them once they exist.
+    { name = "interceptor_adult", tier = 2, group = "ships" },
+    { name = "interceptor_leviathan", tier = 2, group = "ships" },
 
     { name = "splitter", tier = 2, group = "enemies" },
     { name = "splitter_mini", tier = 2, group = "enemies" },
