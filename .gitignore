@@ -9,3 +9,6 @@ audio/renders/
 
 # Release builds (Package.cmd)
 dist/
+
+# Research notes: kept locally, not published (the user, 2026-11-29)
+research/
