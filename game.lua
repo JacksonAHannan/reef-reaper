@@ -792,10 +792,11 @@ end
 -- fractional, so a rounding-error sliver of HP counts as zero.
 local function damageAlien(state, index, amount)
   local a = state.aliens[index]
-  a.hp = a.hp - amount * (a.taken or 1)
+  a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a)   -- phase 5 (arsenal.lua)
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
+    Traits.onAnyHit(state, a)                  -- Rending Teeth
     emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a })
   end
 end
@@ -1251,7 +1252,7 @@ local function hitBoss(state, part, amount)
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
-  local r = Boss.damage(b, part, amount)
+  local r = Boss.damage(b, part, amount * Traits.bossHitMul(state))   -- Giant's Bane
   if r ~= "blocked" then
     addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
   end
@@ -2885,6 +2886,8 @@ Traits.bind({
   end,
   addBombCharge = addBombCharge,
   fireRing = fireSporeRing,
+  poison = function(state, a) if not a.dead then Game.poison(state, a) end end,
+  clearShots = function(state, x, y, r) clearEnemyBullets(state, x, y, r) end,
   spawnMeat = function(state, x, y, src) spawnPickup(state, "meat", x, y, src) end,
   -- Hurt every solid fish within r of (x, y) (but except).
   hurtAround = function(state, x, y, r, damage, except)

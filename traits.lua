@@ -9,6 +9,7 @@
 
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 
 local Traits = {}
 
@@ -46,6 +47,7 @@ function Traits.bind(t)
     api = t
     require("familiars").bind(t)
     require("shots").bind(t)
+    Arsenal.bind(t)
 end
 
 local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
@@ -58,7 +60,7 @@ function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
         sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
         ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {} }
-    state.familiars, state.shots = nil, nil
+    state.familiars, state.shots, state.arsenal = nil, nil, nil
 end
 
 local function tr(state)
@@ -148,8 +150,14 @@ function Traits.damageMul(state)
     if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
     if t.heart > 0 then m = m * 2 end
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_DAMAGE[tier(state, "still_water")] end
-    return m
+    return m * Arsenal.attackMul(state, t.still, state.arsenal and state.arsenal.slip)
 end
+
+-- Phase 5 (arsenal.lua): what fish a makes a hit on it worth (game.lua
+-- damageAlien); a hit's bleed; a hit on a boss.
+function Traits.hitMul(state, a) return Arsenal.hitMul(state, a) end
+function Traits.onAnyHit(state, a) Arsenal.onHit(state, a) end
+function Traits.bossHitMul(state) return Arsenal.bossMul(state) end
 
 -- Frenzied Glands: how much faster you spit right now, 1.5x while swimming
 -- (a spitter's; the Eel, Moray and Anglerfish read their own, alt in
@@ -171,19 +179,21 @@ function Traits.tempo(state)
     local coil = tier(state, "eel_coil")
     if coil > 0 and (state.chain or 0) >= Traits.COIL_RATE_AT[coil] then m = m * Traits.COIL_RATE end
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE[tier(state, "still_water")] end
-    return m
+    return m * Arsenal.tempo(state)
 end
 
 function Traits.extraPierce(state)
     local coil = tier(state, "eel_coil")
-    if coil > 0 and (state.chain or 0) >= Traits.COIL_PIERCE_AT[coil] then return 1 end
-    return 0
+    local slip = Arsenal.extraPierce(state)           -- Slipstream
+    if coil > 0 and (state.chain or 0) >= Traits.COIL_PIERCE_AT[coil] then return 1 + slip end
+    return slip
 end
 
 -- An attack used one of Heart of the Eaten's doubled charges.
 function Traits.spent(state)
     local t = tr(state)
     if t.heart > 0 then t.heart = t.heart - 1 end
+    Arsenal.spent(state)
 end
 
 function Traits.rescueWindow(state, base)
@@ -239,6 +249,7 @@ function Traits.onKill(state, a, bite)
             t.pulseDue = true
         end
     end
+    Arsenal.onKill(state, a)
 end
 
 -- A dash bite killed a fish.
@@ -262,6 +273,7 @@ function Traits.onDash(state)
     t.dashBites = 0
     t.still = 0
     if has(state, "puffer_gland") and state.weapon then api.fireRing(state, Traits.PUFFER_GLOBS[tier(state, "puffer_gland")]) end
+    Arsenal.onDash(state, api.playerCenter(state))
 end
 
 -- Meat was eaten (n whole pieces of growth).
@@ -305,6 +317,7 @@ function Traits.onWaveStart(state)
     t.pulseDue = false
     t.pools, t.echoes = {}, {}
     t.phantomUsed = false
+    Arsenal.onWaveStart(state)
 end
 
 -- Each simulation tick while playing.
@@ -338,9 +351,9 @@ function Traits.tick(state, dt)
     -- Blood in the Water: fish in a pool slow (game.lua updateEnemy) and bleed;
     -- like venom, the HP goes now and the deaths resolve after the enemy loop.
     if #t.pools > 0 then
-        local r2 = Items.BLOOD_RADIUS * Items.BLOOD_RADIUS
         for i = #t.pools, 1, -1 do
             local pool = t.pools[i]
+            local r2 = (pool.r or Items.BLOOD_RADIUS) ^ 2
             pool.t = pool.t - dt
             if pool.t <= 0 then
                 table.remove(t.pools, i)
@@ -399,6 +412,7 @@ function Traits.tick(state, dt)
     end
     -- Abyssal Constellation: lures eat the meat they touch.
     if evolved(state, "lantern_bulb") then api.luresEat(state) end
+    Arsenal.tick(state, dt)                          -- phase 5
 end
 
 -- Phase 2 items (items.lua; research/items-design.md) ------------------------
@@ -575,6 +589,7 @@ end
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge" for a gorge
 -- burst): Thrashing Jaw queues its extra strikes (Traits.tick runs them).
 function Traits.onJawStrike(state, x, y, r, kind)
+    Arsenal.onJawStrike(state, x, y, r)                  -- Bone Crusher
     local n = tier(state, "thrashing_jaw")
     if n <= 0 then return end
     local t = tr(state)
@@ -586,6 +601,7 @@ end
 -- The Jaw was used: Cold Light freezes every fish (bosses and the
 -- mothership shrug it off).
 function Traits.onJaw(state)
+    Arsenal.onJaw(state)                                 -- Jaw Volley
     local n = tier(state, "cold_light")
     if n <= 0 then return end
     for _, a in ipairs(state.aliens) do
@@ -679,6 +695,7 @@ end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
 function Traits.onCrack(state)
+    Arsenal.onCrack(state)                               -- Spined Hide
     if not set(state, "CHITIN") then return end
     local x, y = api.playerCenter(state)
     local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS

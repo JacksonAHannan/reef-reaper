@@ -812,7 +812,12 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - the four companion sprites (remora, pilot_fish, bait_fish, cleaner_shrimp);
   - then retire `icons_upgrades` in code.
 
-**Next step:** integrate the art when it lands. Then phase 3 (shot types) or play-tuning, whichever the user wants first.
+- [x] **Pick three, and the Anglerfish's ring** (the user, 2026-11-29): picks offer 3 cards (4 with the Third Eye); the Anglerfish starts with a ring of six lures (19afe0a).
+- [x] **Phase 5, code:** 41 more items, all new sources of damage (`arsenal.lua`; research/items-design.md, "Phase 5"), with tiers, tests (`tests/test_arsenal.lua`) and visuals. The pool is 104.
+- [x] **Phase 5, art** (the art agent, Pixelorama, a786be4): 41 icons in `icons_items` (104 in all), and four ally sprites (`hatchling`, `louse`, `anemone_sprout`, `halo_jelly`). Weaker icons to revisit: Vampire Squid, Electric Organ, Blood Scent, Stinging Cells.
+- [ ] **Phase 5, balance:** a bot balance run over the 104 items.
+
+**Next step:** the bot balance on the 104-item pool, then play-tuning.
 
 ## Elites and the Splitter (2026-11-29, Phase 6)
 

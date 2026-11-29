@@ -8,7 +8,9 @@ swelling schools of glowing jellies. Eating them grows you, and each level you
 grow is an item you choose: one of three, or an upgrade to one you hold. Every
 item has three tiers, two that belong together evolve, and three that share a
 tag complete a set. Some items replace your spit outright: a beam, a shock
-ring, a lashing tongue. Three bosses wait at the bottom of each depth, and
+ring, a lashing tongue. Others give any creature new ways to kill: bone shards
+that circle you, an electric organ, hatchlings that hunt, a leviathan that
+rises from below. Three bosses wait at the bottom of each depth, and
 each drops a rare pick.
 Made with [LÖVE](https://love2d.org/) 11.5.
 

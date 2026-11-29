@@ -275,6 +275,44 @@ local function handleEvent(e)
         shake(0.25)
     elseif kind == "arc" then
         fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now() }
+    -- Phase 5 (arsenal.lua): more sources of damage.
+    elseif kind == "crit" then                       -- Predator's Eye
+        Effects.spawn(x, y, 7, AMBER, 150, 2, -30)
+        Sound.play("hit", 1.45)
+    elseif kind == "arsenalburst" then
+        local c = fx.BURST_COLOR[e.burst] or AMBER
+        Effects.addRing(x, y, e.radius or 60, 0.22)
+        Effects.spawn(x, y, 12, c, 200, 3)
+        if e.burst == "bloom" or e.burst == "scent" then Effects.gore(x, y, 1.2) end
+        Sound.play("kill", e.burst == "bloom" and 0.6 or 0.85)
+        if e.burst == "bloom" then shake(0.2) end
+    elseif kind == "flare" then                      -- Flare Gland: kept faint (photosensitivity)
+        flash = math.max(flash, 0.06)
+        Sound.play("shieldup", 0.7)
+    elseif kind == "reefheart" then
+        Effects.addRing(x, y, e.radius or 160, 0.3)
+        Effects.spawn(x, y, 20, CORAL, 230, 3)
+        Sound.play("bomb", 1.4)
+        shake(0.15)
+    elseif kind == "plant" then                      -- Anemone Seed
+        Effects.spawn(x, y, 8, MINT, 80, 2, -20)
+        Sound.play("pickup", 0.8)
+    elseif kind == "shadow" then                     -- Pack Hunter
+        fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now(), shadow = true }
+        Effects.gore(e.tx, e.ty, 0.8)
+        Sound.play("dash", 1.3)
+    elseif kind == "leviathan" then                  -- Leviathan's Call
+        fx.leviathan = { x = x, y = y, width = e.width or 110, t0 = now() }
+        Sound.play("bomb", 0.55)
+        shake(0.5)
+        rumble(0.8, 1, 0.3)
+    elseif kind == "vent" then                       -- Hydrothermal Vent
+        Effects.spawn(x, y, 14, fx.EMBER, 260, 3, -200)
+        Sound.play("bomb", 1.7)
+    elseif kind == "cloak" then                      -- Vampire Squid
+        Effects.addRing(x, y, e.radius or 120, 0.35)
+        Effects.spawn(x, y, 30, fx.INK, 180, 4)
+        Sound.play("dash", 0.6)
         Sound.play("hit", 1.9)
     elseif kind == "caustic" then
         Effects.spawn(x, y, 10, MINT, 140, 2)
@@ -1504,15 +1542,25 @@ function fx.drawArcs()
                 pts[#pts + 1] = a.y1 + (a.y2 - a.y1) * u + jy
             end
             pts[#pts + 1], pts[#pts + 2] = a.x2, a.y2
-            love.graphics.setBlendMode("add")
-            love.graphics.setLineWidth(5)
-            love.graphics.setColor(0.31, 0.85, 1, 0.35 * (1 - k))
-            love.graphics.line(pts)
-            love.graphics.setLineWidth(2)
-            love.graphics.setColor(0.9, 0.97, 1, 0.95 * (1 - k))
-            love.graphics.line(pts)
-            love.graphics.setLineWidth(1)
-            love.graphics.setBlendMode("alpha")
+            if a.shadow then
+                love.graphics.setLineWidth(9)
+                love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.55 * (1 - k))
+                love.graphics.line(a.x1, a.y1, a.x2, a.y2)
+                love.graphics.setLineWidth(2)
+                love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.7 * (1 - k))
+                love.graphics.line(a.x1, a.y1, a.x2, a.y2)
+                love.graphics.setLineWidth(1)
+            else
+                love.graphics.setBlendMode("add")
+                love.graphics.setLineWidth(5)
+                love.graphics.setColor(0.31, 0.85, 1, 0.35 * (1 - k))
+                love.graphics.line(pts)
+                love.graphics.setLineWidth(2)
+                love.graphics.setColor(0.9, 0.97, 1, 0.95 * (1 - k))
+                love.graphics.line(pts)
+                love.graphics.setLineWidth(1)
+                love.graphics.setBlendMode("alpha")
+            end
         end
     end
 end
@@ -1523,12 +1571,23 @@ function fx.drawBlood(state)
     if not pools or #pools == 0 then return end
     for _, p in ipairs(pools) do
         -- Blood dark red; Corrosive Maw's acid sickly green (phase 4).
-        local c = p.acid and fx.ACID or GORE.blood
+        -- Scalding Wake's are small acid; Bone Crusher's cracked water ivory.
+        local c = (p.crush and IVORY) or (p.acid and fx.ACID) or GORE.blood
+        local r = p.r or Items.BLOOD_RADIUS
         local a = math.min(1, p.t / 0.6)
         love.graphics.setColor(c[1] * 0.6, c[2] * 0.4, c[3] * 0.3, 0.32 * a)
-        love.graphics.circle("fill", p.x, p.y, Items.BLOOD_RADIUS, 28)
+        love.graphics.circle("fill", p.x, p.y, r, 28)
         love.graphics.setColor(c[1], c[2], c[3], 0.22 * a)
-        love.graphics.circle("fill", p.x + 6, p.y - 4, Items.BLOOD_RADIUS * 0.55, 20)
+        love.graphics.circle("fill", p.x + r / 6, p.y - r / 9, r * 0.55, 20)
+        if p.crush then
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5 * a)
+            for k = 0, 5 do
+                local ang = k * math.pi / 3 + 0.4
+                love.graphics.line(p.x, p.y, p.x + math.cos(ang) * r * 0.9, p.y + math.sin(ang) * r * 0.9)
+            end
+            love.graphics.setLineWidth(1)
+        end
     end
 end
 
@@ -1601,6 +1660,142 @@ function fx.drawFamiliars(state)
         for _, fish in ipairs(f.bait.fish) do drawFamiliar("bait_fish", fish.x, fish.y, fish.heading or 0, true) end
     end
     if f.shrimp then drawFamiliar("cleaner_shrimp", f.shrimp.x, f.shrimp.y, f.shrimp.heading or 0) end
+end
+
+-- Phase 5 (arsenal.lua). On the sea floor ("ground", under the fish):
+-- anemones, mines, quills, decoys, vents, whirlpools. Over the creature:
+-- auras, orbiters, hatchlings, lice, tendrils, the cloak and the Leviathan.
+fx.INK = { 0.16, 0.1, 0.24 }
+fx.BURST_COLOR = { roe = { 1, 0.6, 0.25 }, decoy = { 0.42, 0.3, 0.6 }, mine = VIOLET, bloom = VIOLET,
+    scent = GORE.blood }
+function fx.drawArsenal(state, layer)
+    local S = state.arsenal
+    if not (S and state.player) then return end
+    local t = now()
+    local spin = settings.reducedMotion and 0 or t
+    local p = state.player
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    if layer == "ground" then
+        for _, an in ipairs(S.anemones) do
+            local fade = math.min(1, an.life / 0.6)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.06 * fade)
+            love.graphics.circle("fill", an.x, an.y, 90, 32)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.16 * fade)
+            love.graphics.circle("line", an.x, an.y, 90, 32)
+            drawFamiliar("anemone_sprout", an.x, an.y, 0)
+        end
+        for _, m in ipairs(S.mines) do
+            local pulse = 0.5 + 0.5 * math.sin(spin * 6)
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.9)
+            love.graphics.circle("fill", m.x, m.y, 9, 14)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.5 + 0.4 * pulse)
+            for k = 0, 5 do
+                local ang = k * math.pi / 3 + spin
+                love.graphics.line(m.x + math.cos(ang) * 8, m.y + math.sin(ang) * 8,
+                    m.x + math.cos(ang) * 14, m.y + math.sin(ang) * 14)
+            end
+            love.graphics.circle("line", m.x, m.y, 9, 14)
+        end
+        love.graphics.setLineWidth(2)
+        for _, q in ipairs(S.quills) do
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], math.min(1, q.life / 0.4))
+            love.graphics.line(q.x, q.y + 6, q.x, q.y - 8)
+        end
+        for _, d in ipairs(S.decoys) do
+            local u = 1 - d.t / 0.8
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.5 + 0.3 * u)
+            love.graphics.circle("fill", d.x, d.y, 14 + 6 * u, 16)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.3 * u)
+            love.graphics.circle("line", d.x, d.y, d.r * u, 24)
+        end
+        local W = state.world
+        for _, v in ipairs(S.vents) do
+            local a = math.min(1, v.life / 0.3)
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.22 * a)
+            love.graphics.rectangle("fill", v.x - 22, W.top, 44, W.zoneBottom - W.top)
+            love.graphics.setColor(1, 0.85, 0.5, 0.3 * a)
+            love.graphics.rectangle("fill", v.x - 7, W.top, 14, W.zoneBottom - W.top)
+            love.graphics.setBlendMode("alpha")
+        end
+        for _, m in ipairs(S.maelstroms) do
+            local a = math.min(1, m.life / 0.5, (m.max - m.life) / 0.3)
+            for k = 0, 2 do
+                love.graphics.setColor(fx.INK[1] + 0.2, fx.INK[2] + 0.3, fx.INK[3] + 0.4, 0.35 * a)
+                local pts = {}
+                for s = 0, 24 do
+                    local u = s / 24
+                    local ang = -spin * 4 + k * 2 * math.pi / 3 + u * 5
+                    pts[#pts + 1] = m.x + math.cos(ang) * 110 * u
+                    pts[#pts + 1] = m.y + math.sin(ang) * 110 * u
+                end
+                love.graphics.line(pts)
+            end
+        end
+        love.graphics.setLineWidth(1)
+        return
+    end
+    -- Stinging Cells: a faint, twitching halo of nettles.
+    local n = Items.tier(state.items, "stinging_cells")
+    if n > 0 then
+        local r = require("arsenal").T.stinging_cells.r[n]
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.08)
+        love.graphics.circle("fill", px, py, r, 28)
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.4)
+        for k = 0, 11 do
+            local ang = k * math.pi / 6 + spin * 0.7
+            love.graphics.points(px + math.cos(ang) * r, py + math.sin(ang) * r)
+        end
+    end
+    -- Leech Tendrils.
+    love.graphics.setLineWidth(3)
+    for _, l in ipairs(S.links) do
+        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], math.min(1, l.t / 0.1))
+        local mx, my = (px + l.x) / 2 + math.sin(t * 20) * 10, (py + l.y) / 2
+        love.graphics.line(love.math.newBezierCurve(px, py, mx, my, l.x, l.y):render(3))
+    end
+    love.graphics.setLineWidth(1)
+    -- Orbiters: Bone Shards (ivory splinters), the Jellyfish Halo.
+    for _, o in ipairs(S.orbit) do
+        if o.kind == "shard" then
+            love.graphics.push()
+            love.graphics.translate(o.x, o.y)
+            love.graphics.rotate(o.ang + math.pi / 2)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.polygon("fill", 0, -8, 3, 0, 0, 8, -3, 0)
+            love.graphics.pop()
+        else
+            drawFamiliar("halo_jelly", o.x, o.y, 0, true)
+        end
+    end
+    for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end
+    for _, l in ipairs(S.lice) do drawFamiliar("louse", l.x, l.y, l.heading or 0, true) end
+    -- Vampire Squid: the ink cloak.
+    if S.cloak then
+        love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.35 * math.min(1, S.cloak / 0.4))
+        love.graphics.circle("fill", px, py, 40, 24)
+    end
+    -- Leviathan's Call: a huge jaw rises through the column above you.
+    local L = fx.leviathan
+    if L then
+        local k = (t - L.t0) / 0.5
+        if k >= 1 then
+            fx.leviathan = nil
+        else
+            local top = state.world.top
+            local h = (L.y - top) * math.min(1, k * 2.5)
+            local w = L.width
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.45 * (1 - k))
+            love.graphics.rectangle("fill", L.x - w / 2, L.y - h, w, h)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9 * (1 - k))
+            local close = math.min(1, k * 3)
+            for yy = L.y - h, L.y - 20, 34 do
+                local gap = (1 - close) * w * 0.4
+                love.graphics.polygon("fill", L.x - w / 2, yy, L.x - gap, yy + 8, L.x - w / 2, yy + 16)
+                love.graphics.polygon("fill", L.x + w / 2, yy, L.x + gap, yy + 8, L.x + w / 2, yy + 16)
+            end
+        end
+    end
 end
 
 function fx.drawLures(state)
@@ -5521,6 +5716,7 @@ end
 local function drawWorld(state)
     drawShadows(state)
     fx.drawBlood(state)
+    fx.drawArsenal(state, "ground")
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
@@ -5539,6 +5735,7 @@ local function drawWorld(state)
         fx.drawRoll(state)
         drawPlayer(state)
         fx.drawFamiliars(state)
+        fx.drawArsenal(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end
