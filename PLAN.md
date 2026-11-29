@@ -468,7 +468,11 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Contact:** touching a boss costs a chitin layer.
   - **Payout:** a broken part spills 4 meat. A beaten boss spills its meat and a chitin shard and grows a Jaw charge; the world then holds 4 s for eating before the picks.
   - **On screen:** the HUD names the boss, with a health bar under the bar. Tests: `tests/test_boss.lua`.
-- [ ] The boss art restyle to the bioluminescent direction (art agent, queued after the creatures), keeping each sheet's contract.
+- [x] The boss art restyle to the bioluminescent direction (2026-11-28, art agent), keeping each sheet's contract.
+  - **The bosses:** the Bloom Matriarch is a teal anemone mother; the Shellwarden a violet nautilus with photophores in its plate seams (its turrets are now claws); the Tidemother a black manta with a bone lure.
+  - **Glow:** every part animation has an `_glow` layer, drawn additively with baked halos like the jellies (`fx.drawBoss`).
+  - **Tells:** each ends on its fullest frame.
+  - **Flag to judge in play:** the Tidemother's wing tells light a large area of cyan just before its ring fires.
 - [ ] The designed extras above, once the core fights are playtested.
 
 ### Phase 5: Meta-progression

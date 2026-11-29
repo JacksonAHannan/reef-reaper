@@ -1125,6 +1125,8 @@ function fx.bossPose(b, part, t, slot)
     return anim, (sprites:frameAt(name, anim, t + slot * 0.37))
 end
 
+fx.bossAnims, fx.bossFrames = {}, {}          -- per draw slot, reused each frame
+
 -- The boss (art/STYLE.md, "Bosses (part-based)"): every part's frame at the
 -- shared origin, back to front, mirrored parts flipped about the centre
 -- column. ox, oy and alpha draw its shadow instead.
@@ -1136,9 +1138,11 @@ function fx.drawBoss(state, ox, oy, alpha)
     love.graphics.push()
     love.graphics.translate(b.cx + (ox or 0), b.cy + (oy or 0))
     love.graphics.scale(b.k, b.k)
+    local poseAnim, poseFrame = fx.bossAnims, fx.bossFrames
     for slot, id in ipairs(b.def.draw) do
         local part = b.parts[id]
         local anim, frame = fx.bossPose(b, part, t, slot)
+        poseAnim[slot], poseFrame[slot] = anim or false, frame
         if anim then
             sprites:draw(name, anim, frame, 0, 0, part.flip, alpha or 1)
             if not shadow and part.flash then
@@ -1149,6 +1153,27 @@ function fx.drawBoss(state, ox, oy, alpha)
                 love.graphics.setBlendMode("alpha")
             end
         end
+    end
+    if not shadow then
+        -- The emissive layer (each part's X_glow): every halo, then every
+        -- glow, so each texture's draws stay consecutive; added.
+        local anims = sprites.entities[name].anims
+        love.graphics.setBlendMode("add")
+        for pass = 1, 2 do
+            for slot, id in ipairs(b.def.draw) do
+                local anim = poseAnim[slot]
+                local glow = anim and anims[anim].glow
+                if glow then
+                    local flip = b.parts[id].flip
+                    if pass == 1 then
+                        sprites:drawHalo(name, glow, poseFrame[slot], 0, 0, flip, 0.5)
+                    else
+                        sprites:draw(name, glow, poseFrame[slot], 0, 0, flip, 0.95)
+                    end
+                end
+            end
+        end
+        love.graphics.setBlendMode("alpha")
     end
     love.graphics.pop()
     if shadow then return end
