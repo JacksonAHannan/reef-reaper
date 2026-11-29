@@ -2202,15 +2202,26 @@ function fx.drawDashBar(state)
     local x = math.floor(p.x + p.w / 2 - w / 2 + 0.5)
     local y = math.floor(p.y + p.h / 2 - above - 4 * S + 0.5)
     local total = math.max(1e-6, state.stats.dashCooldown or 1)
-    local recharging = (state.dashCharges or 0) < (state.stats.dashCharges or 1)
-    local fill = recharging and math.max(0, math.min(1, 1 - (state.dashCooldown or 0) / total)) or 1
+    -- One segment per charge: the charges held are full; each spent one
+    -- fills with its own timer (they regrow side by side), soonest first.
+    local n = math.max(1, state.stats.dashCharges or 1)
+    local have = state.dashCharges or 0
+    local regen = {}
+    for i, s in ipairs(state.dashRegen or {}) do regen[i] = s end
+    table.sort(regen)
+    local gap = (n > 1) and S or 0
+    local segW = (w - gap * (n - 1)) / n
     -- A dark edge and a pale trough keep the empty part visible on any water.
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5 * a)
     love.graphics.rectangle("fill", x - 2, y - 2, w + 4, h + 4)
-    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.22 * a)
-    love.graphics.rectangle("fill", x, y, w, h)
-    love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9 * a)
-    love.graphics.rectangle("fill", x, y, math.floor(w * fill), h)
+    for k = 1, n do
+        local sx = math.floor(x + (k - 1) * (segW + gap))
+        local fill = (k <= have) and 1 or math.max(0, math.min(1, 1 - (regen[k - have] or total) / total))
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.22 * a)
+        love.graphics.rectangle("fill", sx, y, math.floor(segW), h)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9 * a)
+        love.graphics.rectangle("fill", sx, y, math.floor(segW * fill), h)
+    end
     if pop > 0 then
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.85 * pop)
         love.graphics.rectangle("fill", x, y, w, h)

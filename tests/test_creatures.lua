@@ -129,6 +129,28 @@ return {
         t.ok(not again, "with no charge left there is nothing to chain")
     end,
 
+    -- The user (2026-11-29): each dash starts regrowing as it begins, and
+    -- spent charges regrow side by side instead of one after another.
+    ["spent dash charges regrow side by side, each from its own dash"] = function(t)
+        local g = quiet(eel())
+        local cd = g.stats.dashCooldown
+        g:update(DT, { moveX = -1, dash = true })
+        t.eq(#g.dashRegen, 1, "the first dash's charge starts regrowing at once")
+        local elapsed = DT
+        local input = { moveX = 1, dash = true }
+        while g.dashCharges > 0 do                              -- the second, chained in
+            g:update(DT, input); input = { moveX = 1 }; elapsed = elapsed + DT
+        end
+        local second = elapsed
+        t.eq(#g.dashRegen, 2, "both regrowing together")
+        while g.dashCharges < 1 do g:update(DT, {}); elapsed = elapsed + DT end
+        t.near(elapsed, cd, 2 * DT, "the first is back one cooldown after its dash")
+        while g.dashCharges < 2 do g:update(DT, {}); elapsed = elapsed + DT end
+        t.near(elapsed, second + cd - DT, 2 * DT, "the second one cooldown after its own dash, not two")
+        t.eq(#g.dashRegen, 0)
+        t.eq(g.dashCooldown, 0)
+    end,
+
     ["every eel dash ends in a burst"] = function(t)
         local g = quiet(eel())
         local p = g.player

@@ -106,9 +106,11 @@ return {
     ["Razor Fins: a longer bite that refunds the dash"] = function(t)
         local g = run("spitfin", { razor_fins = true })
         t.eq(g.stats.biteReach, Stats.BASE.biteReach + 15, "15 px further")
-        g.dashCooldown = 0.5
+        g.dashRegen = { 0.8, 0.5 }                     -- two spent charges regrowing
         Traits.onBite(g, { cx = 0, cy = 0 })
         t.near(g.dashCooldown, 0.5 - g.stats.dashCooldown * 0.3, 1e-9, "30% of a dash back")
+        t.near(g.dashRegen[2], 0.5 - g.stats.dashCooldown * 0.3, 1e-9, "on the charge nearest done")
+        t.near(g.dashRegen[1], 0.8, 1e-9, "the other keeps its time")
     end,
 
     ["Feeding Frenzy: eating quickens the tempo, then it fades"] = function(t)

@@ -1343,9 +1343,10 @@ local function startDash(state, input)
   p.dashSafe = DASH_TIME + state.stats.dashGrace
   p.dashGhosts = 1
   p.recover = 0
-  -- Spend a charge; the regrowth timer runs while any charge is missing.
+  -- Spend a charge; it starts regrowing at once, on its own timer.
   state.dashCharges = state.dashCharges - 1
-  if state.dashCooldown <= 0 then state.dashCooldown = state.stats.dashCooldown end
+  state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
+  state.dashCooldown = Game.nextDashRegen(state)
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
@@ -1356,6 +1357,23 @@ local function startDash(state, input)
     emit(state, "ink", x, y, { radius = r })
   end
   Traits.onDash(state)
+end
+
+-- The soonest a spent dash charge regrows (0 when none is regrowing), and
+-- the index of the one furthest off.
+function Game.nextDashRegen(state)
+  local soonest
+  for _, t in ipairs(state.dashRegen) do
+    if not soonest or t < soonest then soonest = t end
+  end
+  return soonest or 0
+end
+function Game.slowestDashRegen(state)
+  local at, most = nil, -1
+  for i, t in ipairs(state.dashRegen) do
+    if t > most then at, most = i, t end
+  end
+  return at
 end
 
 local function movePlayer(state, dt, input)
@@ -2131,16 +2149,21 @@ local function stepWorld(state, dt, input)
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
-  -- Dash charges regrow one at a time.
-  if state.dashCharges < stats.dashCharges then
-    state.dashCooldown = state.dashCooldown - dt * Traits.tempo(state)
-    if state.dashCooldown <= 0 then
-      state.dashCharges = state.dashCharges + 1
-      state.dashCooldown = (state.dashCharges < stats.dashCharges) and stats.dashCooldown or 0
+  -- Each spent dash charge regrows on its own timer, started with its dash,
+  -- so spent charges regrow side by side, not one after another (the user,
+  -- 2026-11-29).
+  local regen = state.dashRegen
+  if #regen > 0 then
+    local step = dt * Traits.tempo(state)
+    for i = #regen, 1, -1 do
+      regen[i] = regen[i] - step
+      if regen[i] <= 0 then
+        table.remove(regen, i)
+        state.dashCharges = math.min(stats.dashCharges, state.dashCharges + 1)
+      end
     end
-  else
-    state.dashCooldown = 0
   end
+  state.dashCooldown = Game.nextDashRegen(state)
   if state.chainTimer > 0 then
     state.chainTimer = state.chainTimer - dt
     if state.chainTimer <= 0 then state.chain, state.chainTimer = Traits.chainFloor(state), 0 end
@@ -2385,6 +2408,10 @@ local function applyUpgrades(state)
       state.dashCharges = state.dashCharges + s.dashCharges - before.dashCharges
     end
     state.dashCharges = math.min(state.dashCharges, s.dashCharges)
+    local regen = state.dashRegen
+    while regen and #regen > 0 and state.dashCharges + #regen > s.dashCharges do
+      table.remove(regen, Game.slowestDashRegen(state))
+    end
   end
 end
 
@@ -2542,7 +2569,8 @@ function Game.new(opts)
     lureAngle = 0,
     jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
     dashCharges = stats.dashCharges,
-    dashCooldown = 0,          -- seconds until the next dash charge regrows
+    dashCooldown = 0,          -- seconds until the next dash charge regrows (the soonest of dashRegen)
+    dashRegen = {},            -- seconds left for each spent charge, regrowing side by side
     dashBuffer = 0,            -- seconds a buffered Dash press stays valid
     rescueTimer = 0,
     chain = 0, chainTimer = 0, -- kill chain (see CHAIN_TIERS)
@@ -2597,6 +2625,7 @@ function Game:start(seed)
   Game.setTide(state, "calm")
   state.dashCharges = state.stats.dashCharges
   state.dashCooldown = 0
+  state.dashRegen = {}
   state.dashBuffer = 0
   state.rescueTimer = 0
   state.chain, state.chainTimer = 0, 0

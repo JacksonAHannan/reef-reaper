@@ -271,13 +271,25 @@ end
 function Traits.onBite(state, a)
     local t = tr(state)
     local razor = stacks(state, "razor_fins")
-    if razor > 0 and state.dashCooldown > 0 then
-        state.dashCooldown = math.max(0, state.dashCooldown - state.stats.dashCooldown * Traits.RAZOR_REFUND * razor)
+    -- Razor Fins: the regrowing charge nearest done gets its refund.
+    local regen = state.dashRegen
+    if razor > 0 and regen and #regen > 0 then
+        local at = 1
+        for i, s in ipairs(regen) do if s < regen[at] then at = i end end
+        regen[at] = math.max(0, regen[at] - state.stats.dashCooldown * Traits.RAZOR_REFUND * razor)
+        state.dashCooldown = regen[at]
     end
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
     if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
         state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
+        -- The charge given back stops the regrowth furthest off.
+        local regen = state.dashRegen
+        if regen and #regen > 0 and state.dashCharges + #regen > state.stats.dashCharges then
+            local at = 1
+            for i, s in ipairs(regen) do if s > regen[at] then at = i end end
+            table.remove(regen, at)
+        end
         api.emit(state, "refund", a.cx, a.cy)
     end
 end
