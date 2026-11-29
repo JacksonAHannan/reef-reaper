@@ -332,7 +332,7 @@ return {
         local arm2 = b2.parts.arm_l
         local x2, y2, w2, h2 = Boss.box(b2, arm2)
         local p2 = g2.player
-        p2.x, p2.y = x2 + w2 / 2 - p2.w / 2 - 130, y2 + h2 + 40
+        p2.x, p2.y = x2 + w2 / 2 - p2.w / 2 - (g2.stats.dashDistance - 25), y2 + h2 + 40   -- ends 25 px past it
         g2:update(DT, { moveX = 1, moveY = 0, dash = true })
         H.run(g2, 0.3, {})
         t.ok(arm2.hp < arm2.max, "the burst hurt the arm")

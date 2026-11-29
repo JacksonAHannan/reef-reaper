@@ -23,6 +23,7 @@ Stats.BASE = {
   dashCooldown = 0.9,    -- seconds to regrow one dash charge
   dashDistance = 155,    -- px covered by one dash (research/dash-feel.md)
   dashCharges  = 1,      -- dashes available back to back
+  dashGrace    = 0.06,   -- seconds still untouchable after a dash ends
   bombKills    = 30,     -- kills to grow one Jaw charge (the player-facing name of the Bomb)
   bombMax      = 3,      -- Jaw charges that can be held at once
   jawRadius    = 120,    -- px around the Jaw's strike: every fish inside is devoured

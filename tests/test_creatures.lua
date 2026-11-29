@@ -70,10 +70,36 @@ return {
         t.eq(H.count(g, "player"), 0, "it never fires")
     end,
 
+    -- The user (2026-11-29): the dash-only creature gets a longer dash and a
+    -- more forgiving untouchable window. Every other creature keeps the
+    -- approved base dash.
+    ["the Harpoon Eel dashes farther and stays untouchable longer"] = function(t)
+        local function dashFrom(g)
+            quiet(g)
+            local p = g.player
+            local x0 = p.x
+            g:update(DT, { moveX = -1, dash = true })
+            local t0, safeAt = 0, nil
+            for _ = 1, math.ceil(0.6 / DT) do
+                g:update(DT, {})
+                t0 = t0 + DT
+                if p.dashSafe <= 0 and not safeAt then safeAt = t0 end
+            end
+            return x0 - p.x, safeAt
+        end
+        local eelDist, eelSafe = dashFrom(eel())
+        local spit = Game.new({ seed = 1 }); spit:setCreature("spitfin"); spit:keypressed("return")
+        local baseDist, baseSafe = dashFrom(spit)
+        t.near(baseDist, Stats.BASE.dashDistance, 1, "the Spitfin keeps the base dash")
+        t.near(eelDist, Stats.BASE.dashDistance * 1.4, 1, "the Eel's dash runs 40% farther")
+        t.near(baseSafe, Game.DASH_TIME + Stats.BASE.dashGrace, 2 * DT, "base: untouchable 0.23 s")
+        t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.14, 2 * DT, "the Eel: 0.37 s")
+    end,
+
     ["every eel dash ends in a burst"] = function(t)
         local g = quiet(eel())
         local p = g.player
-        local endX = p.x + p.w / 2 - Stats.BASE.dashDistance
+        local endX = p.x + p.w / 2 - g.stats.dashDistance
         local cy = p.y + p.h / 2
         local nearEnd = drone(g, endX, cy - 70, 2)                -- off the path, inside the burst
         local farAway = drone(g, endX - 300, cy - 70, 2)
@@ -98,7 +124,7 @@ return {
         g:update(DT, { bomb = true })
         t.eq(g.bombCharges, 0, "a second press does nothing")
         local p = g.player
-        local endX = p.x + p.w / 2 - Stats.BASE.dashDistance
+        local endX = p.x + p.w / 2 - g.stats.dashDistance
         local wide = drone(g, endX, p.y + p.h / 2 - g.stats.burstRadius * 1.8, 5)
         g:update(DT, { moveX = -1, dash = true })
         local burst

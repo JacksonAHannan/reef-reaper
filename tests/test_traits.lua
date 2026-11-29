@@ -75,7 +75,7 @@ return {
         t.ok(a.venom, "a glob poisons")
         local e = run("harpoon_eel", { venom_glands = true })
         local x, y = center(e)
-        local b = fish(e, x, y - 215, 50)     -- past the dash (155 px), inside the burst
+        local b = fish(e, x, y - e.stats.dashDistance - 60, 50)   -- past the dash, inside the burst
         e.player.dashSafe = 0
         dash(e)                                      -- the Eel's burst at the dash's end
         t.ok(b.venom, "the Eel's dash burst poisons")
@@ -254,7 +254,7 @@ return {
     ["Serrated Tooth: dash bursts poison"] = function(t)
         local g = run("harpoon_eel", {}, { "serrated_tooth" })
         local x, y = center(g)
-        local b = fish(g, x, y - 215, 50)     -- past the dash (155 px), inside the burst
+        local b = fish(g, x, y - g.stats.dashDistance - 60, 50)   -- past the dash, inside the burst
         dash(g)
         t.ok(b.venom)
     end,

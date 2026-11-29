@@ -86,7 +86,7 @@ local BOLT_SPEED = 540                           -- sniper bolts
 -- for DASH_BUFFER seconds, so one made just before the cooldown ends still
 -- fires when it does.
 local DASH_TIME = 0.17            -- seconds a dash takes
-local DASH_GRACE = 0.06           -- extra untouchable time after a dash
+-- (The untouchable time after a dash is stats.dashGrace: longer for the Eel.)
 local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
 local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash
 local DASH_RECOVER_MULT = 0.65    -- move speed during that recovery
@@ -1335,7 +1335,7 @@ local function startDash(state, input)
   p.dashDirX, p.dashDirY = dx, dy
   p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
-  p.dashSafe = DASH_TIME + DASH_GRACE
+  p.dashSafe = DASH_TIME + state.stats.dashGrace
   p.dashGhosts = 1
   p.recover = 0
   -- Spend a charge; the regrowth timer runs while any charge is missing.

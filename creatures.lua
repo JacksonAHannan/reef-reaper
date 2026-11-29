@@ -39,11 +39,17 @@ Creatures.DEFS = {
     },
     harpoon_eel = {
         name = "Harpoon Eel", art = "lancer",
-        blurb = "Kills only by dashing. Every dash ends in a burst. Two dash charges; the Jaw primes a gorging dash.",
+        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a burst. Two dash charges; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
         weaponNote = "EVERY DASH ENDS IN A BURST",
         provides = { burst = true },
-        mods = { { stat = "dashCharges", add = 1 } },
+        -- Its dash is its only weapon, so it is longer (155 -> 217 px in the
+        -- same 0.17 s) and more forgiving: untouchable 0.37 s, not 0.23 s.
+        mods = {
+            { stat = "dashCharges", add = 1 },
+            { stat = "dashDistance", mul = 1.4 },
+            { stat = "dashGrace", add = 0.14 },
+        },
     },
     -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with
     -- 3 charges, regrows twice as fast (15 kills, not 30) and bites 25%
