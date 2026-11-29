@@ -35,6 +35,32 @@ return {
     -- A crash the balance bot found (2026-11-29): fry that settle into a free
     -- formation slot have no fire weight, and the formation's fire roll
     -- summed nil. They hold their slot and never fire or dive.
+-- The second crash the bot found: an adult gnasher's mirrored school was
+    -- led by whatever fish sat nearest the mirrored column, a settled fry
+    -- included, and fry have no windup. Only fish that can dive lead.
+    ["an adult gnasher's mirrored school never picks a fry to lead"] = function(t)
+        local g = H.startAtWave(4)
+        local formed = H.settle(g)
+        local lead
+        for _, a in ipairs(formed) do
+            if a.type == "drone" and not a.elite then lead = a; break end
+        end
+        t.ok(lead, "a gnasher in formation")
+        lead.form = 2
+        for _, a in ipairs(formed) do
+            if a ~= lead then a.type, a.elite = "fry", nil end
+        end
+        g.player.invulnerable = 999
+        for _ = 1, 30 do
+            g.diveTimer = 0
+            g:update(H.DT, {})
+        end
+        t.ok(lead.state == "windup" or lead.state == "diving", "the gnasher dived (" .. lead.state .. ")")
+        for _, a in ipairs(formed) do
+            if a.type == "fry" then t.eq(a.state, "formation", "a fry never leaves to lead") end
+        end
+    end,
+
     ["fry settled in the formation: the formation still fires"] = function(t)
         local g = H.startAtWave(4)
         local fry = 0

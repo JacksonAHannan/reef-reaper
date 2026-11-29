@@ -1633,11 +1633,13 @@ launchSchool = function(state, leader, inFormation, extra)
     end
     local cols = { lo + hi - leader.slot.col }
     if leader.form >= 3 then cols[2] = math.floor((lo + hi) / 2 + 0.5) end
-    -- Each extra school is led by the fish still in formation nearest that column.
+    -- Each extra school is led by the fish still in formation nearest that
+    -- column that can dive (a fry settled in the row cannot: no windup).
     for _, c in ipairs(cols) do
       local best, bestD
       for _, a in ipairs(inFormation) do
-        if a.state == "formation" and a.slot.row == leader.slot.row then
+        if a.state == "formation" and a.slot.row == leader.slot.row
+           and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
           local d = math.abs(a.slot.col - c)
           if not bestD or d < bestD then best, bestD = a, d end
         end
