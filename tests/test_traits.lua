@@ -218,14 +218,26 @@ return {
         t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9, "no slower spit")
     end,
 
-    -- Its drain without kills is gone (the user, 2026-11-29: the old items'
-    -- downsides are removed).
-    ["Tapeworm: growth, and no drain without kills"] = function(t)
+    -- Its drain without kills is back (the user's playtest notes,
+    -- 2026-11-29), but only while there are fish to kill.
+    ["Tapeworm: growth, but a drain without kills"] = function(t)
         local g = run("spitfin", {}, { "tapeworm" })
         t.near(g.stats.meatMult, Stats.BASE.meatMult + 0.6, 1e-9)
         g.xp = 5
-        H.run(g, 6)
-        t.eq(g.xp, 5, "six seconds without a kill cost nothing")
+        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
+        t.eq(g.xp, 3, "two seconds of drain")
+        -- A boss fight has no kills to be had: no drain there.
+        local b = H.startAtWave(4)
+        H.give(b, "tapeworm")
+        b.budgetLeft, b.aliens, b.bullets = 0, {}, {}
+        b:update(H.DT, {})                              -- the wave ends
+        b.waveTimer = 0
+        b:update(H.DT, {})                              -- the boss arrives
+        t.ok(b.boss, "a boss fight")
+        b.player.invulnerable, b.fireCooldown = 999, math.huge
+        b.xp = 5
+        H.run(b, Traits.TAPEWORM_GRACE + 2.05)
+        t.eq(b.xp, 5, "no drain while a boss is up")
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)
@@ -322,9 +334,12 @@ return {
         t.ok(g.meat > meat, "the lure ate it")
     end,
 
-    ["Endless Hunger: the frenzy climbs twice as high"] = function(t)
+    ["Endless Hunger: the frenzy climbs twice as high, and Tapeworm stops draining"] = function(t)
         local g = run("spitfin", { feeding_frenzy = true }, { "tapeworm" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "feeding_frenzy"))
+        g.xp = 5
+        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
+        t.eq(g.xp, 5, "no drain")
         Traits.onEat(g, 40)
         t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3 * 2, 1e-9, "capped at +72%, not +36%")
     end,

@@ -975,8 +975,8 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [ ] Adult fish look wrong when they rush in to feed after a game over.
 
 **Small changes**
-- [ ] Poison clouds (Corrosive Maw's green acid pools: 36 px, 1 s) bigger and lingering longer.
-- [ ] Tapeworm gets its old downside back.
+- [x] Poison clouds (Corrosive Maw's green acid pools) bigger and lingering longer: 56 px and 2.5 s, from 36 px and 1 s.
+- [x] Tapeworm gets its old downside back: after 3 s without a kill, 1 meat a second drains. It no longer drains in a boss fight or in the meat collection, where there is nothing to kill.
 - [ ] Meat: a bigger pickup radius and a light pull when near; an item can grow it.
 - [ ] Lure Light's lures also light the Deep Dark.
 - [ ] Anglerfish: orbitals do not one-shot early fish (two bites); they grow while a boss is up (the user: yes).

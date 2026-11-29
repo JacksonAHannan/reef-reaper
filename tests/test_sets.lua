@@ -2,6 +2,7 @@
 -- grant the tag's set bonus.
 local Game = require("game")
 local Traits = require("traits")
+local Items = require("items")
 local Stats = require("stats")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -64,13 +65,20 @@ return {
         g:update(DT, {})
         g.fireCooldown = math.huge
         H.run(g, 0.4)
-        local acid = false
-        for _, p in ipairs(g.trait.pools) do if p.acid then acid = true end end
+        local acid = nil
+        for _, p in ipairs(g.trait.pools) do if p.acid then acid = p end end
         t.ok(acid, "a pool")
+        -- Bigger and longer since the user's playtest notes (2026-11-29).
+        t.eq(acid.r, Traits.ACID_POOL_RADIUS, "56 px wide, not the blood pool's 36")
+        t.ok(Traits.ACID_POOL_RADIUS > Items.BLOOD_RADIUS and Traits.ACID_POOL_TIME >= 2.5)
         local hp = a.hp
         H.run(g, 0.3)
         t.ok(a.hp < hp, "it burns")
         t.ok(not a.slowT, "but does not slow")
+        H.run(g, 1.5)
+        local still = false
+        for _, p in ipairs(g.trait.pools) do if p == acid then still = true end end
+        t.ok(still, "and still burns 2 s on")
     end,
 
     ["Apex Jaws: dash bites and the Jaw hit bosses twice as hard"] = function(t)

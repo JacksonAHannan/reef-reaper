@@ -30,6 +30,7 @@ Traits.RESCUE_SAFETY = { 0.5, 0.75, 1 }
 Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = { 5, 4, 3 }, { 10, 8, 6 }, 1.3   -- Eel Coil
 Traits.PUFFER_GLOBS = { 8, 12, 16 } -- Puffer Gland
 Traits.BARRACUDA_BITES = { 3, 2, 1 } -- Barracuda Fang: bites in one dash that refund it
+Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- Tapeworm: s without a kill, meat a second
 Traits.STILL_AFTER = 1.0            -- Still Water
 Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.5, 1.75, 2 }, { 1.2, 1.3, 1.4 }
 Traits.RED_TIDE_RADIUS = { 70, 105, 140 }   -- Red Tide Vial
@@ -61,7 +62,7 @@ local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.
 
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
-        dashBites = 0, still = 0, lastX = nil, lastY = nil,
+        sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
         ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {}, nacre = {} }
     state.familiars, state.shots, state.arsenal = nil, nil, nil
     Keystones.reset(state)
@@ -233,6 +234,7 @@ end
 -- A fish died (a = the fish, bite = true for the Jaw, "dash" for a dash bite).
 function Traits.onKill(state, a, bite)
     local t = tr(state)
+    t.sinceKill, t.drainT = 0, 0                    -- Tapeworm
     local cysts = stacks(state, "rupture_cysts")
     if cysts > 0 and state.rng:random() < Traits.RUPTURE_CHANCE * cysts then
         t.ruptures[#t.ruptures + 1] = { x = a.cx, y = a.cy }        -- burst next tick (it can chain)
@@ -376,6 +378,21 @@ function Traits.tick(state, dt)
     if t.hungerT > 0 then
         t.hungerT = t.hungerT - dt
         if t.hungerT <= 0 then t.hunger = 0 end
+    end
+    -- Tapeworm (its downside back, the user's playtest notes): after a while
+    -- without a kill, growth drains, unless Endless Hunger has evolved. Only
+    -- while fish are there to kill: not in a boss fight (no kills there) nor
+    -- in the meat collection after a clear.
+    if has(state, "tapeworm") and not evolved(state, "feeding_frenzy")
+       and state.mode == "playing" and not state.boss then
+        t.sinceKill = t.sinceKill + dt
+        if t.sinceKill >= Traits.TAPEWORM_GRACE then
+            t.drainT = t.drainT + dt
+            while t.drainT >= 1 / Traits.TAPEWORM_DRAIN do
+                t.drainT = t.drainT - 1 / Traits.TAPEWORM_DRAIN
+                if state.xp > 0 then state.xp = state.xp - 1 end
+            end
+        end
     end
     -- Still Water: stillness since the creature last moved (or dashed).
     local p = state.player
@@ -729,7 +746,7 @@ end
 Traits.SET_AT = 3
 Traits.SET_ORDER = { "ACID", "BITE", "CHITIN", "MEAT", "FRENZY", "SPORE", "VENOM", "INK", "LIGHT" }
 Traits.SETS = {
-    ACID = { name = "Corrosive Maw", text = "Your hits splash acid: a pool on the fish that burns for 1 s." },
+    ACID = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool on the fish that burns for 2.5 s." },
     BITE = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard." },
     CHITIN = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
     MEAT = { name = "Glutton", text = "Every 60 meat eaten regrows a chitin layer." },
@@ -739,7 +756,10 @@ Traits.SETS = {
     INK = { name = "Phantom", text = "The first hit each wave passes through you." },
     LIGHT = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
 }
-Traits.ACID_POOL_TIME, Traits.ACID_POOL_DPS = 1, 1      -- Corrosive Maw: s, damage a second (share)
+-- Corrosive Maw: s, damage a second (share), px. Bigger and longer since the
+-- user's playtest notes (2026-11-29: "Poison clouds need to be bigger and
+-- linger longer"); it was 1 s in 36 px.
+Traits.ACID_POOL_TIME, Traits.ACID_POOL_DPS, Traits.ACID_POOL_RADIUS = 2.5, 1, 56
 Traits.APEX_BOSS = 2                                     -- Apex Jaws
 Traits.REEF_STUN, Traits.REEF_RADIUS = 1, 220            -- Living Reef
 Traits.GLUTTON_MEAT = 60                                 -- Glutton
@@ -771,7 +791,8 @@ function Traits.onHit(state, a)
     if not set(state, "ACID") then return end
     local t = tr(state)
     if #t.pools >= Items.BLOOD_MAX then return end
-    t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, dps = Traits.ACID_POOL_DPS, acid = true }
+    t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, dps = Traits.ACID_POOL_DPS, acid = true,
+        r = Traits.ACID_POOL_RADIUS }
 end
 
 -- Apex Jaws: how much harder dash bites and the Jaw hit bosses.

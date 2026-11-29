@@ -233,8 +233,11 @@ Items.DEFS = {
         text = { "-1 chitin layer, but swim 25% faster and dashes regrow 25% sooner.",
                  "-1 chitin layer, but swim 35% faster and dashes regrow 35% sooner.",
                  "-1 chitin layer, but swim 45% faster and dashes regrow 45% sooner." } },
+    -- Its downside is back (the user's playtest notes, 2026-11-29).
     tapeworm = { rarity = "rare", tags = { "MEAT" }, name = "Tapeworm", partner = "feeding_frenzy",
-        text = { "+60% growth.", "+90% growth.", "+120% growth." } },
+        text = { "+60% growth, but after 3 s without a kill you lose 1 meat a second.",
+                 "+90% growth, but after 3 s without a kill you lose 1 meat a second.",
+                 "+120% growth, but after 3 s without a kill you lose 1 meat a second." } },
     barracuda_fang = { tags = { "BITE", "FRENZY" }, name = "Barracuda Fang",
         text = { "A dash that bites 3 fish gives the dash back.", "A dash that bites 2 fish gives the dash back.",
                  "A dash that bites a fish gives the dash back." } },
