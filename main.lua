@@ -5376,21 +5376,152 @@ end
 -- then their living lights (drift_glow: plumes, anemone tips, polyps, jelly
 -- rims, the lure, glowing snow) with the baked halo, breathing with the
 -- music's beat as the enemies' lights do (fx.light). False without the art.
+-- The reef's water (the user, 2026-11-29: "use some of the shading and
+-- filter tricks for the reef part of the main menu"): in one pass over the
+-- reef art, caustic light ripples across it (brightest near the surface)
+-- and the water sways it sideways a whole art pixel at a time, both worked
+-- out per art pixel (pix screen px each, from origin) so it stays pixel
+-- art. Reduced motion holds both still.
+ui.REEF_SHADER = [[
+extern number time;
+extern number pix;
+extern vec2 origin;
+extern number caustic;
+extern number warp;
+extern vec2 texel;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec2 a = floor((sc - origin) / pix);
+    float off = floor(warp * sin(a.y * 0.21 + time * 1.1) * step(0.0, a.y) + 0.5);
+    vec4 px = Texel(tex, tc + vec2(off * texel.x, 0.0));
+    vec2 p = a * 0.085;
+    float w = sin(p.x * 1.1 + time * 0.55) + sin(p.y * 1.4 - time * 0.4) + sin((p.x - p.y) * 0.8 + time * 0.7);
+    float c = pow(max(0.0, 1.0 - abs(w) * 0.85), 3.0);
+    c = floor(c * 4.0) / 4.0;
+    float depth = clamp(1.0 - a.y / 240.0, 0.15, 1.0);
+    px.rgb += px.rgb * c * caustic * depth;
+    return px * color;
+}
+]]
+
+-- Living light (the user: "bioluminescent color changes on parts of the
+-- menu to make it feel extra alive"): the cool lights (cyan through violet to
+-- magenta) drift through that range in a slow wave that travels across the
+-- screen, as a comb jelly's colour runs along its rows, and swell on the
+-- music's beat. Warm lights (the angler's amber lure, the flesh's reds) keep
+-- their colour, and so do the buttons' lamps, whose colour names their
+-- action (design library, color.md: colour that carries meaning stays put).
+ui.LIVING_SHADER = [[
+extern number time;
+extern number beat;
+extern number amount;
+extern number res;
+vec3 rgb2hsv(vec3 c) {
+    vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+    vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+    vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+    float d = q.x - min(q.w, q.y);
+    float e = 1.0e-10;
+    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+vec3 hsv2rgb(vec3 c) {
+    vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 px = Texel(tex, tc);
+    vec3 hsv = rgb2hsv(px.rgb);
+    float cool = smoothstep(0.40, 0.46, hsv.x) * (1.0 - smoothstep(0.93, 0.98, hsv.x)) * step(0.15, hsv.y);
+    vec2 u = sc / res;
+    float wave = 0.5 + 0.5 * sin(u.x * 5.0 - u.y * 3.0 + time * 0.8);
+    float shift = amount * cool * (0.16 * wave + 0.10 * sin(time * 0.31 + u.y * 2.0));
+    hsv.x = fract(hsv.x + shift);
+    hsv.z = min(1.0, hsv.z * (1.0 + 0.3 * beat * cool));
+    return vec4(hsv2rgb(hsv), px.a) * color;
+}
+]]
+
+function ui.shader(key, src)
+    ui.shaders = ui.shaders or {}
+    if ui.shaders[key] == nil then
+        local ok, sh = pcall(love.graphics.newShader, src)
+        ui.shaders[key] = ok and sh or false
+    end
+    return ui.shaders[key] or nil
+end
+
+-- Set the living-light shader for the draws that follow (nil when shaders
+-- are unavailable). res is the height the wave is measured against.
+function ui.livingLight(res)
+    local sh = ui.shader("living", ui.LIVING_SHADER)
+    if not sh then return nil end
+    local calm = settings.reducedMotion
+    sh:send("time", calm and 0 or now())
+    sh:send("beat", calm and 0 or fx.light.beat)
+    sh:send("amount", 1)
+    sh:send("res", res or love.graphics.getHeight())
+    love.graphics.setShader(sh)
+    return sh
+end
+
+-- Light rays slanting down through the water from the surface, swaying
+-- slowly (as in the Shallows: background.lua), and drawn additive.
+ui.REEF_RAYS = { { 250, 42, 0.07 }, { 470, 30, 0.05 }, { 690, 52, 0.06 }, { 860, 26, 0.04 } }
+function ui.drawReefRays(alpha)
+    local t = settings.reducedMotion and 0 or now()
+    local c = hex("#CFF5A6")
+    love.graphics.setBlendMode("add")
+    for i, r in ipairs(ui.REEF_RAYS) do
+        local x0 = r[1] + 40 * math.sin(t * 0.13 + i * 2.1)
+        local w = r[2]
+        local a = r[3] * (0.75 + 0.25 * math.sin(t * 0.4 + i)) * alpha
+        love.graphics.setColor(c[1], c[2], c[3], a)
+        love.graphics.polygon("fill", x0, 0, x0 + w, 0, x0 + w - 190, 560, x0 - 190 - w * 0.6, 560)
+        love.graphics.setColor(c[1], c[2], c[3], a * 0.5)
+        love.graphics.polygon("fill", x0 + w * 0.25, 0, x0 + w * 0.75, 0, x0 + w * 0.6 - 120, 360, x0 - 120, 360)
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+-- The reef: the art in its water (REEF_SHADER), rays through it, then its
+-- living lights (drift_glow, halo and all) through LIVING_SHADER on the
+-- music's beat, then a vignette and the near motes for depth.
 function ui.drawTitleReef(alpha)
     local bg = ui.firstAnim("bg_title")
     if not bg then return false end
     local f = sprites:frameAt("bg_title", bg, ui.t())
-    sprites:drawTopLeft("bg_title", bg, f, 0, 0, false, alpha)
     local e = sprites.entities.bg_title
+    local calm = settings.reducedMotion
+    local sh = ui.shader("reef", ui.REEF_SHADER)
+    if sh then
+        local scale, offX, offY = ui.letterbox()
+        local img = e.image
+        sh:send("time", calm and 0 or now())
+        sh:send("pix", Sprites.SCALE * scale)
+        sh:send("origin", { offX, offY })
+        sh:send("caustic", 0.45)
+        sh:send("warp", calm and 0 or 1)
+        sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
+        love.graphics.setShader(sh)
+    end
+    sprites:drawTopLeft("bg_title", bg, f, 0, 0, false, alpha)
+    love.graphics.setShader()
+    ui.drawReefRays(alpha)
     local glow = e.anims[bg].glow
     if glow then
         local L = fx.light
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
+        ui.livingLight()
         sprites:drawHalo("bg_title", glow, f, e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
         sprites:drawTopLeft("bg_title", glow, f, 0, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
+        love.graphics.setShader()
         love.graphics.setBlendMode("alpha")
     end
+    -- Depth: the edges fall away into the dark.
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.4 * alpha)
+    love.graphics.draw(fx.darkTex(), -VIEW_W * 0.25, -VIEW_H * 0.3, 0, VIEW_W * 1.5 / 128, VIEW_H * 1.6 / 128)
+    fx.drawMotes()
     return true
 end
 
@@ -5411,8 +5542,10 @@ function ui.drawLogo(x, y)
         local L = fx.light
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
+        ui.livingLight()
         sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.25 + 0.10 * L.beat)
         sprites:drawTopLeft("logo", glow, f, x, y, false, 0.88 + 0.12 * math.max(L.beat, L.spark))
+        love.graphics.setShader()
         love.graphics.setBlendMode("alpha")
     end
 end
