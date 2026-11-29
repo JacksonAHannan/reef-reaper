@@ -245,6 +245,18 @@ local function handleEvent(e)
         Effects.spawn(x, y, 12, c, 150, 2)
         Effects.gore(x, y, 0.6)
         Sound.play("hit", 0.7)
+    elseif kind == "set" then
+        toast = { text = "SET: " .. e.name:upper(), color = AMBER, t0 = now() }
+        Sound.play("bombready")
+        Sound.play("wave", 1.2)
+        Effects.spawn(x, y, 30, AMBER, 240, 3)
+    elseif kind == "phantom" then
+        Effects.spawn(x, y, 16, hex("#9D7FF2"), 160, 3)
+        Sound.play("shieldup", 1.4)
+    elseif kind == "reefstun" then
+        Effects.addRing(x, y, e.radius or 200, 0.35)
+    elseif kind == "sporemother" then
+        Effects.spawn(x, y, 10, hex("#9BFF3C"), 120, 2)
     elseif kind == "jet" then
         Sound.play("snipershot", 1.4)
     elseif kind == "spines" then
@@ -1509,10 +1521,11 @@ end
 function fx.drawBlood(state)
     local pools = state.trait and state.trait.pools
     if not pools or #pools == 0 then return end
-    local c = GORE.blood
     for _, p in ipairs(pools) do
+        -- Blood dark red; Corrosive Maw's acid sickly green (phase 4).
+        local c = p.acid and fx.ACID or GORE.blood
         local a = math.min(1, p.t / 0.6)
-        love.graphics.setColor(c[1] * 0.6, c[2] * 0.2, c[3] * 0.2, 0.32 * a)
+        love.graphics.setColor(c[1] * 0.6, c[2] * 0.4, c[3] * 0.3, 0.32 * a)
         love.graphics.circle("fill", p.x, p.y, Items.BLOOD_RADIUS, 28)
         love.graphics.setColor(c[1], c[2], c[3], 0.22 * a)
         love.graphics.circle("fill", p.x + 6, p.y - 4, Items.BLOOD_RADIUS * 0.55, 20)
@@ -4204,7 +4217,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS" }
 ui.collection = { open = false, tab = 1, index = 1 }
 
 function ui.openCollection()
@@ -4240,6 +4253,25 @@ function ui.collectionItems(tab)
             local note = partner and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
+        end
+    elseif tab == 4 then
+        -- The tag sets (phase 4): what each does, and the run's progress.
+        local held = game and Traits.tagCounts(game) or {}
+        for _, tag in ipairs(Traits.SET_ORDER) do
+            local set = Traits.SETS[tag]
+            local n = held[tag] or 0
+            local note = "HOLD " .. Traits.SET_AT .. " ITEMS WITH THE " .. tag .. " TAG."
+            if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. math.min(n, Traits.SET_AT) .. "/" .. Traits.SET_AT end
+            out[#out + 1] = { name = set.name:upper(), text = set.text, note = note, tags = { tag },
+                icon = function(cx, cy)
+                    local c = ui.TAG_COLOR[tag] or IVORY
+                    love.graphics.setColor(c[1], c[2], c[3], 0.35)
+                    love.graphics.circle("fill", cx, cy, 20, 20)
+                    love.graphics.setColor(c[1], c[2], c[3], 1)
+                    love.graphics.circle("line", cx, cy, 20, 20)
+                    love.graphics.setFont(fonts.small)
+                    love.graphics.printf(tag:sub(1, 1), cx - 20, cy - fonts.small:getHeight() / 2, 40, "center")
+                end }
         end
     else
         for _, id in ipairs(Upgrades.ORDER) do
@@ -5055,8 +5087,12 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     local font = fonts.small
     local parts = { { label, labelColor, 1 } }
     for _, tag in ipairs(tags or {}) do
-        local held = (draftUI.held and (draftUI.held[tag] or 0) > 0)
-        parts[#parts + 1] = { tag, ui.TAG_COLOR[tag] or IVORY, held and 1 or 0.5 }
+        -- A held tag shows its set's progress (phase 4: 3 make a set); a
+        -- completed set's tag is amber.
+        local n = draftUI.held and draftUI.held[tag] or 0
+        local done = n >= Traits.SET_AT
+        local text = (n > 0 and not done) and (tag .. " " .. n .. "/" .. Traits.SET_AT) or tag
+        parts[#parts + 1] = { text, done and AMBER or (ui.TAG_COLOR[tag] or IVORY), (n > 0) and 1 or 0.5 }
     end
     -- Too wide for the card (two long tags, or the narrow four-card draft):
     -- tighten the gaps, then drop the rarity word (the frame shows it too).
@@ -5442,6 +5478,13 @@ function fx.drawDark(state)
     end
     for _, a in ipairs(state.aliens or {}) do
         if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
+    end
+    if state.sets and state.sets.LIGHT then              -- Abyssal Lantern: the lures cast light
+        local tex = fx.glowTex()
+        for _, L in ipairs(state.lures or {}) do
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35)
+            love.graphics.draw(tex, L.x, L.y, 0, 220 / 32, 220 / 32, 16, 16)
+        end
     end
     love.graphics.setBlendMode("alpha")
     drawTelegraphs(state)

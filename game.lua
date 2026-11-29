@@ -1160,6 +1160,7 @@ end
 
 local function hurtPlayer(state)
   if state.devGod then return end              -- the dev cheat (dev.lua)
+  if Traits.phantom(state) then return end     -- Phantom: the wave's first hit passes through
   local p = state.player
   local x, y = playerCenter(state)
   state.chain, state.chainTimer = 0, 0
@@ -1168,6 +1169,7 @@ local function hurtPlayer(state)
     p.invulnerable = state.stats.invulnTime
     clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (((state.upgrades.evasive or 0) > 0) and 2 or 1))
     emit(state, "shieldbreak", x, y, { left = state.shields })
+    Traits.onCrack(state)                       -- Living Reef
     if state.weapon.carapace then detonateBomb(state, false, true) end
   elseif state.bombCharges >= 1 then
     state.mode = "rescue"
@@ -1906,7 +1908,7 @@ local function dashBite(state)
   end
   if p.rebound then return end                     -- bouncing off: no second bite
   local part, cx, cy = biteBoss(state, box.x, box.y, box.w, box.h,
-    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state), "dash")
+    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state), "dash")
   if part then
     local x, y = playerCenter(state)
     emit(state, "bite", x, y - p.h / 2, { type = "boss" })
@@ -1950,7 +1952,8 @@ local function jawDevour(state, x, y, struck, radius, echo)
     local part = (struck and not Boss.shielded(b, struck)) and struck
       or Boss.nearestVulnerable(b, x, y, r) or struck
     if part then
-      hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state))
+      hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)
+        * Traits.bossBiteMul(state))
     end
   end
   clearEnemyBullets(state, x, y, r)
@@ -2123,7 +2126,7 @@ local function stepWorld(state, dt, input)
   end
   if state.chainTimer > 0 then
     state.chainTimer = state.chainTimer - dt
-    if state.chainTimer <= 0 then state.chain, state.chainTimer = 0, 0 end
+    if state.chainTimer <= 0 then state.chain, state.chainTimer = Traits.chainFloor(state), 0 end
   end
   Traits.tick(state, dt)
 
@@ -2225,6 +2228,7 @@ local function stepWorld(state, dt, input)
         end
         damageAlien(state, index, b.damage or 1)
         if state.sting and not target.dead then stingFish(state, target) end
+        Traits.onHit(state, target)                -- Corrosive Maw
         if b.mods then Traits.onGlobHit(state, b, target) end
         if skewer then splashAcid(state, target, b.damage or 1) end
       elseif state.boss then
@@ -2326,6 +2330,11 @@ end
 local function applyUpgrades(state)
   local before = state.stats
   local creatureDef = Creatures.get(state.creatureId)
+  -- Tag sets (traits.lua, phase 4) first: two of them change stats.
+  for _, tag in ipairs(Traits.refreshSets(state)) do
+    local x, y = playerCenter(state)
+    emit(state, "set", x, y, { tag = tag, name = Traits.SETS[tag].name })
+  end
   -- The creature's mechanics, plus what the cards grant (traits.lua).
   state.sting = Traits.sting(state, creatureDef.sting)
   state.absorbs = Traits.absorbs(state, creatureDef.absorbs)
@@ -2821,6 +2830,7 @@ Traits.bind({
   damageMul = function(state) return Traits.damageMul(state) end,
   spent = function(state) Traits.spent(state) end,
   sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
+  onHit = function(state, a) Traits.onHit(state, a) end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
   -- Hit the boss's nearest open part within r of (x, y), if any.
   hitBossNear = function(state, x, y, r, amount)

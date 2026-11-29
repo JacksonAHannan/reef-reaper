@@ -130,6 +130,8 @@ end
 -- Stat modifiers that depend on evolutions (stats.lua format).
 function Traits.mods(state)
     local out = {}
+    if state.sets and state.sets.CHITIN then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
+    if state.sets and state.sets.LIGHT then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
     if evolved(state, "lantern_bulb") then
         out[#out + 1] = { stat = "lureDamage", mul = 2 }
     end
@@ -208,6 +210,21 @@ function Traits.onKill(state, a, bite)
             api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
         end
     end
+    if state.sets and state.sets.SPORE then              -- Spore Mother
+        t.sporeKills = (t.sporeKills or 0) + 1
+        if t.sporeKills >= Traits.SPORE_EVERY then
+            t.sporeKills = 0
+            local x, y = api.playerCenter(state)
+            local speed = state.stats.bulletSpeed * 0.7
+            for k = 1, Traits.SPORE_COUNT do
+                local ang = (k - (Traits.SPORE_COUNT + 1) / 2) * 0.6
+                local g = api.addGlob(state, x, y - 16, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", 1)
+                g.mods = g.mods or {}
+                g.mods.seek, g.mods.eggs = Traits.SPORE_SEEK, nil
+            end
+            api.emit(state, "sporemother", x, y)
+        end
+    end
     local blood = tier(state, "blood_in_the_water")
     if blood > 0 and #t.pools < Items.BLOOD_MAX then
         t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Items.BLOOD_TIME[blood], dps = Items.BLOOD_DPS[blood] }
@@ -259,6 +276,17 @@ function Traits.onEat(state, n)
     end
     local adrenal = stacks(state, "adrenal_core")
     if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
+    if state.sets and state.sets.MEAT then             -- Glutton
+        t.gluttonMeat = (t.gluttonMeat or 0) + n
+        if t.gluttonMeat >= Traits.GLUTTON_MEAT then
+            t.gluttonMeat = t.gluttonMeat - Traits.GLUTTON_MEAT
+            if state.shields < state.stats.shieldMax then
+                state.shields = state.shields + 1
+                local x, y = api.playerCenter(state)
+                api.emit(state, "shieldup", x, y, { shields = state.shields })
+            end
+        end
+    end
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
         if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and state.shields < state.stats.shieldMax then
@@ -276,6 +304,7 @@ function Traits.onWaveStart(state)
     t.ruptures = {}
     t.pulseDue = false
     t.pools, t.echoes = {}, {}
+    t.phantomUsed = false
 end
 
 -- Each simulation tick while playing.
@@ -320,12 +349,20 @@ function Traits.tick(state, dt)
                     if api.isSolid(a) and not a.dead then
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
                         if dx * dx + dy * dy <= r2 then
-                            a.slowT = 0.2
+                            if not pool.acid then a.slowT = 0.2 end       -- blood slows; acid only burns
                             a.hp = a.hp - pool.dps * state.stats.damage * dt
                         end
                     end
                 end
             end
+        end
+    end
+    -- Plague Carrier: the VENOM set spreads poison on its own.
+    if state.sets and state.sets.VENOM then
+        t.plagueSetT = (t.plagueSetT or 0) + dt
+        if t.plagueSetT >= Traits.PLAGUE_SET_EVERY then
+            t.plagueSetT = 0
+            api.spreadPoison(state, Traits.PLAGUE_RANGE)
         end
     end
     -- Thrashing Jaw: the Jaw's extra strikes, each in its turn.
@@ -581,6 +618,94 @@ function Traits.shotCycle(state)
 end
 function Traits.shotsTick(state, dt)
     require("shots").update(state, dt)
+end
+
+-- Phase 4: tag sets (research/items-design.md) ------
+-- Hold SET_AT items that share a tag and the tag's set bonus is yours.
+-- state.sets ({ [tag] = true }) is rebuilt with the stats (game.lua
+-- applyUpgrades), and a set just completed is announced ("set").
+Traits.SET_AT = 3
+Traits.SET_ORDER = { "ACID", "BITE", "CHITIN", "MEAT", "FRENZY", "SPORE", "VENOM", "INK", "LIGHT" }
+Traits.SETS = {
+    ACID = { name = "Corrosive Maw", text = "Your hits splash acid: a pool on the fish that burns for 1 s." },
+    BITE = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard." },
+    CHITIN = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
+    MEAT = { name = "Glutton", text = "Every 60 meat eaten regrows a chitin layer." },
+    FRENZY = { name = "Bloodrush", text = "Once a kill chain reaches 3, it never drops below 3." },
+    SPORE = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
+    VENOM = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
+    INK = { name = "Phantom", text = "The first hit each wave passes through you." },
+    LIGHT = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
+}
+Traits.ACID_POOL_TIME, Traits.ACID_POOL_DPS = 1, 1      -- Corrosive Maw: s, damage a second (share)
+Traits.APEX_BOSS = 2                                     -- Apex Jaws
+Traits.REEF_STUN, Traits.REEF_RADIUS = 1, 220            -- Living Reef
+Traits.GLUTTON_MEAT = 60                                 -- Glutton
+Traits.BLOODRUSH_FLOOR = 3                               -- Bloodrush
+Traits.SPORE_EVERY, Traits.SPORE_COUNT, Traits.SPORE_SEEK = 8, 3, 6   -- Spore Mother
+Traits.PLAGUE_SET_EVERY = 2                              -- Plague Carrier
+
+local function set(state, tag) return state.sets and state.sets[tag] end
+Traits.hasSet = set
+
+-- Rebuild state.sets; returns the tags whose set was just completed.
+function Traits.refreshSets(state)
+    local held = Traits.tagCounts(state)
+    local before = state.sets or {}
+    local now, fresh = {}, {}
+    for _, tag in ipairs(Traits.SET_ORDER) do
+        if (held[tag] or 0) >= Traits.SET_AT then
+            now[tag] = true
+            if not before[tag] then fresh[#fresh + 1] = tag end
+        end
+    end
+    state.sets = now
+    return fresh
+end
+
+-- Any hit of yours on fish a (globs, and the shot types): Corrosive Maw's
+-- acid pool.
+function Traits.onHit(state, a)
+    if not set(state, "ACID") then return end
+    local t = tr(state)
+    if #t.pools >= Items.BLOOD_MAX then return end
+    t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, dps = Traits.ACID_POOL_DPS, acid = true }
+end
+
+-- Apex Jaws: how much harder dash bites and the Jaw hit bosses.
+function Traits.bossBiteMul(state)
+    return set(state, "BITE") and Traits.APEX_BOSS or 1
+end
+
+-- A chitin layer cracked: Living Reef stuns the fish around you.
+function Traits.onCrack(state)
+    if not set(state, "CHITIN") then return end
+    local x, y = api.playerCenter(state)
+    local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS
+    for _, a in ipairs(state.aliens) do
+        if api.isSolid(a) and not a.dead and a.type ~= "mothership" and (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= r2 then
+            a.para = math.max(a.para or 0, Traits.REEF_STUN)
+        end
+    end
+    api.emit(state, "reefstun", x, y, { radius = Traits.REEF_RADIUS })
+end
+
+-- Bloodrush: where a lapsed kill chain falls to.
+function Traits.chainFloor(state)
+    if set(state, "FRENZY") and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
+    return 0
+end
+
+-- Phantom: the first hit each wave passes through you. True when it did.
+function Traits.phantom(state)
+    if not set(state, "INK") then return false end
+    local t = tr(state)
+    if t.phantomUsed then return false end
+    t.phantomUsed = true
+    local x, y = api.playerCenter(state)
+    state.player.invulnerable = math.max(state.player.invulnerable, 0.6)
+    api.emit(state, "phantom", x, y)
+    return true
 end
 
 return Traits

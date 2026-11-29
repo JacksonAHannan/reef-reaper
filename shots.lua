@@ -60,6 +60,7 @@ end
 local function hit(state, a, amount)
     api.damageFish(state, a, amount)
     api.sting(state, a)
+    api.onHit(state, a)
 end
 
 -- The thickest school within range above (x, y): the fish with the most
