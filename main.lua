@@ -743,6 +743,16 @@ end
 -- A wave heading in the current font: each letter rides a wave, the
 -- colour swings between c and c2, and magenta and cyan ghosts split either
 -- side. Centred in [x, x + w].
+-- How the split copies blend: added (they glow) when drawn straight to the
+-- screen, but plain alpha inside a layer canvas. An added copy leaves colour
+-- with no alpha in the canvas, and when the layer is drawn tilted and scaled
+-- with smooth sampling those pixels smear into bright outlines that drift
+-- with the sway (the white outline seen on the logo's first letters, which
+-- came and went too fast for screenshots).
+function ui.splitBlend()
+    return love.graphics.getCanvas() and "alpha" or "add"
+end
+
 ui.SPLIT_A = { 1, 0.25, 0.7 }
 ui.SPLIT_B = { 0.25, 0.95, 1 }
 function ui.heading(text, x, y, w, c, c2, amp)
@@ -755,9 +765,10 @@ function ui.heading(text, x, y, w, c, c2, amp)
     amp = amp or 4
     local x0 = math.floor(x + (w - font:getWidth(text)) / 2)
     local split = motion and (2 + math.floor(1.5 + 1.5 * math.sin(t * 3.7))) or 3
+    local splitBlend = ui.splitBlend()
     for pass = 1, 4 do
         local cx = x0
-        if pass == 2 or pass == 3 then love.graphics.setBlendMode("add") end
+        if pass == 2 or pass == 3 then love.graphics.setBlendMode(splitBlend) end
         for i = 1, #text do
             local ch = text:sub(i, i)
             local dy = motion and math.floor(math.sin(t * 5 + i * 0.55) * amp + 0.5) or 0
@@ -3247,7 +3258,7 @@ end
 function ui.drawLogo(x, y)
     local f = sprites:frameAt("logo", "drip", ui.t())
     local split = 3
-    love.graphics.setBlendMode("add")
+    love.graphics.setBlendMode(ui.splitBlend())
     sprites.tint = ui.SPLIT_A
     sprites:drawTopLeft("logo", "drip", f, x - split, y, false, 0.5)
     sprites.tint = ui.SPLIT_B
