@@ -2698,13 +2698,19 @@ local function drawFooter(state)
     local draft = state.mode == "draft"
     local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
     local cards = (draft and state.draft) and #state.draft.offers or 3
-    local key = tostring(p) .. (draft and "d" or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+    local summary = state.mode == "gameover" or state.mode == "victory"
+    local key = tostring(p) .. (draft and "d" or summary and "s" or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
     if key ~= ui.footerKey then
         local list
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. math.max(3, cards))
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+        elseif summary then
+            -- The run summary's own keys (ui.summaryKey); Esc is MAIN MENU here.
+            list = { { p.restart, "HUNT AGAIN" }, { (p == Controls.PROMPTS.keyboard) and "ESC" or p.settings, "MAIN MENU" },
+                     { p.workshop, "WORKSHOP" } }
+            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" }, { p.bomb, jawWord }, { p.pause, "PAUSE" } }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
@@ -2995,21 +3001,37 @@ local function formatTime(s)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
--- Game over and victory share one summary of the run.
+-- Game over and victory share one summary of the run: a wide, short panel
+-- centred between the HUD and the footer, its stats in two columns.
+ui.SUMMARY_W, ui.SUMMARY_H = 820, 548
+
+function ui.summaryRect()
+    local w, h = ui.SUMMARY_W, ui.SUMMARY_H
+    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2), w, h
+end
+
+-- The summary's buttons, 1 HUNT AGAIN and 2 MAIN MENU: where they are drawn
+-- and where a click lands.
+function ui.summaryButton(i)
+    local x, y, w, h = ui.summaryRect()
+    local bw, bh, gap = 230, 46, 24
+    return x + (w - 2 * bw - gap) / 2 + (i - 1) * (bw + gap), y + h - 62, bw, bh
+end
+
 local function drawSummaryBody(state, x, y, w, h)
     local won = state.mode == "victory"
     local run = state.run
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
-    ui.heading(won and "VICTORY" or "DEVOURED", x, y + 26, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
+    ui.heading(won and "VICTORY" or "DEVOURED", x, y + 22, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
     local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
         or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
-    love.graphics.printf(sub, x + 24, y + 82, w - 48, "center")
+    love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
     local _, subLines = fonts.small:getWrap(sub, w - 48)
-    local top = y + 82 + #subLines * fonts.small:getHeight() + 14
+    local top = y + 76 + #subLines * fonts.small:getHeight() + 12
 
     -- The numbers count up as the summary opens.
     local k = settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - (ui.modeT0 or 0) - 0.35) / 0.9))
@@ -3018,60 +3040,71 @@ local function drawSummaryBody(state, x, y, w, h)
     local depth = Waves.SECTORS[Waves.sector(state.wave)] or "shallows"
     local pay = (ui.bankedRun == run and ui.payout) or { earned = 0, beat = {} }
     local beat = pay.beat
-    local rows = {
-        { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
-        { "DEPTH REACHED", depth:upper() },
-        { "TIME", formatTime(run.time), beat.winTime },
-        { "FISH EATEN", string.format("%d  (%d BITTEN)", up(run.kills), up(run.bites)), beat.kills },
-        { "BEST CHAIN", tostring(up(run.bestChain)), beat.chain },
-        { "MEAT EATEN", tostring(up(state.meat)) },
-        { "LEVEL REACHED", tostring(state.level or 1) },
-        { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
-        { "CORES EARNED", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
-          nil, AMBER },
+    -- The hunt on the left, the feeding on the right. A new record is tagged
+    -- NEW right after its label, its value in amber.
+    local cols = {
+        {
+            { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
+            { "DEPTH REACHED", depth:upper() },
+            { "TIME", formatTime(run.time), beat.winTime },
+            { "LEVEL REACHED", tostring(state.level or 1) },
+            { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
+        },
+        {
+            { "FISH EATEN", tostring(up(run.kills)), beat.kills },
+            { "FISH BITTEN", tostring(up(run.bites)) },
+            { "BEST CHAIN", tostring(up(run.bestChain)), beat.chain },
+            { "MEAT EATEN", tostring(up(state.meat)) },
+            { "CORES", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
+              nil, AMBER, string.format("+%d (%d)", up(pay.earned), ui.profile and ui.profile.cores or 0) },
+        },
     }
     local labelDrop = fonts.pixel and 6 or 2          -- small caps on the caps font's baseline
-    for i, r in ipairs(rows) do
-        local ry = top + (i - 1) * 26
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(IVORY, 0.66))
-        love.graphics.print(r[1], x + 70, ry + labelDrop)
-        if r[3] then
-            -- A new record: tagged in the margin, its value in amber.
-            love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-            love.graphics.printf("NEW", x + 16, ry + labelDrop, 48, "right")
+    local margin = 60                                 -- at both edges and between the columns
+    local colW = (w - 3 * margin) / 2
+    for c, rows in ipairs(cols) do
+        local cx = x + margin + (c - 1) * (colW + margin)
+        for i, r in ipairs(rows) do
+            local ry = top + (i - 1) * 26
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(IVORY, 0.66))
+            love.graphics.print(r[1], cx, ry + labelDrop)
+            if r[3] then
+                love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+                love.graphics.print("NEW", cx + fonts.small:getWidth(r[1]) + 10, ry + labelDrop)
+            end
+            -- A value too long for its row falls back to its short form.
+            local value = r[2]
+            if r[5] and fonts.small:getWidth(r[1]) + 12 + fonts.hud:getWidth(value) > colW then value = r[5] end
+            love.graphics.setFont(fonts.hud)
+            love.graphics.setColor(tint(r[4] or (r[3] and AMBER) or IVORY, 1))
+            love.graphics.printf(value, cx, ry, colW, "right")
         end
-        love.graphics.setFont(fonts.hud)
-        love.graphics.setColor(tint(r[4] or (r[3] and AMBER) or IVORY, 1))
-        love.graphics.printf(r[2], x + 70, ry, w - 140, "right")
     end
 
-    local my = top + #rows * 26 + 10
+    local my = top + 5 * 26 + 16
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf("MUTATIONS", x, my, w, "center")
-    drawIconRow(state, my + 50, w - 80, false)
+    drawIconRow(state, my + 44, w - 80, false)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf("TROPHIES", x, my + 104, w, "center")
-    drawIconRow(state, my + 150, w - 80, true)
+    drawIconRow(state, my + 148, w - 80, true)
 
     love.graphics.setFont(fonts.small)
     local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 104, w, "center")
+        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 96, w, "center")
     end
-    love.graphics.setColor(tint(IVORY, 0.7))
-    love.graphics.printf(prompts().workshop .. "  WORKSHOP", x, y + h - 82, w, "center")
 
-    -- Two buttons: hunt again, or back to the title (ui.summaryKey).
+    -- Two buttons: hunt again, or back to the title (ui.summaryKey). The
+    -- Workshop's key is in the footer.
     local p = prompts()
-    local bw, bh, gap = 230, 46, 24
-    local bx0, by = x + (w - 2 * bw - gap) / 2, y + h - 60
     local ready = (now() - (ui.modeT0 or 0)) >= ui.SUMMARY_LOCK
     for i, b in ipairs({ { "HUNT AGAIN", p.restart }, { "MAIN MENU", (lastDevice == "keyboard") and "ESC" or p.settings } }) do
-        local bx = bx0 + (i - 1) * (bw + gap)
+        local bx, by, bw, bh = ui.summaryButton(i)
         local focused = ui.summaryFocus == i
         ui.button(focused and "focus" or "normal", bx, by, bw, bh)
         love.graphics.setFont(fonts.hud)
@@ -3131,11 +3164,51 @@ function ui.toMenu()
     Sound.play("pickup")
 end
 
+-- The view's letterbox in the window: its scale and top-left offset.
+function ui.letterbox()
+    local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
+    local scale = math.min(winW / VIEW_W, winH / VIEW_H)
+    return scale, math.floor((winW - VIEW_W * scale) / 2), math.floor((winH - VIEW_H * scale) / 2)
+end
+
+-- Which summary button (1 or 2) is under a window point, if any.
+function ui.summaryHit(mx, my)
+    if not (game and (game.mode == "gameover" or game.mode == "victory"))
+        or ui.settingsOpen or ui.workshopOpen then
+        return nil
+    end
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for i = 1, 2 do
+        local bx, by, bw, bh = ui.summaryButton(i)
+        if vx >= bx and vx <= bx + bw and vy >= by and vy <= by + bh then return i end
+    end
+    return nil
+end
+
+-- The summary's buttons take the mouse: hovering focuses, a left click
+-- presses (after the same SUMMARY_LOCK as the keys).
+function love.mousemoved(mx, my)
+    local i = ui.summaryHit(mx, my)
+    if i and i ~= ui.summaryFocus then
+        ui.summaryFocus = i
+        Sound.play("hit", 1.6)
+    end
+end
+
+function love.mousepressed(mx, my, button)
+    if button ~= 1 then return end
+    local i = ui.summaryHit(mx, my)
+    if i then
+        ui.summaryFocus = i
+        ui.summaryKey("return")
+    end
+end
+
 local function drawSummary(state)
     local won = state.mode == "victory"
     ui.backdrop(won and "victory" or "death", 0.9)
-    local w, h = 600, 672
-    local x, y = (VIEW_W - w) / 2, 38
+    local x, y, w, h = ui.summaryRect()
     ui.layer("summary", x, y, w, h, function() drawSummaryBody(state, x, y, w, h) end, nil, nil, nil,
         0, ui.pop(ui.modeT0), 0, 0.6)
 end
@@ -4197,6 +4270,9 @@ function love.update(dt)
     if game and game.mode ~= ui.lastMode then
         if ui.lastMode == "title" and game.mode == "playing" then ui.titleToRun() end
         ui.lastMode, ui.modeT0 = game.mode, now()
+        -- Every summary opens on HUNT AGAIN (a MAIN MENU picked last time
+        -- must not stay focused).
+        if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
     end
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
     if game then
@@ -4354,11 +4430,8 @@ function love.draw()
     fx.frameNo = (fx.frameNo or 0) + 1
     if background then background:render() end
     if game then renderWorld(game) end
-    local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
-    local scale = math.min(winW / VIEW_W, winH / VIEW_H)
+    local scale, offX, offY = ui.letterbox()
     ui.screenScale = scale
-    local offX = math.floor((winW - VIEW_W * scale) / 2)
-    local offY = math.floor((winH - VIEW_H * scale) / 2)
 
     love.graphics.setScissor(offX, offY, math.floor(VIEW_W * scale), math.floor(VIEW_H * scale))
     love.graphics.push()
@@ -4476,8 +4549,10 @@ function love.gamepadpressed(joystick, button)
         return
     end
     if game.mode == "gameover" or game.mode == "victory" then
+        -- A (Cross) presses the focused button, B (Circle) is MAIN MENU.
         local k = (button == "dpleft" and "left") or (button == "dpright" and "right")
-            or (button == "start" and "return") or (button == "back" and "escape")
+            or ((button == "start" or button == "a") and "return")
+            or ((button == "back" or button == "b") and "escape")
         if k then
             ui.summaryKey(k)
             return

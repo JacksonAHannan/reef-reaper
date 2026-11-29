@@ -43,6 +43,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Start | Enter | Start or A |
 | Pick a mutation | Arrows or 1-3, then Enter (R rerolls, C trades the level for a chitin layer) | D-pad, A (Y rerolls) |
 | Pause | P | Start |
+| Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, fullscreen) | O | View |
 | Workshop (spend Cores; title or run summary) | Tab | Y |
 | Fullscreen | F11 or Alt+Enter | |

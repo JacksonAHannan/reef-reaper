@@ -622,7 +622,12 @@ Pipeline and sources: `audio/AUDIO.md`.
     - **Stacking:** newer entries push older ones down (at most 4), each fading after 1.8 s; bites within 0.3 s add up. In a boss fight the stream sits below the boss bar.
     - **Morsels:** still fly into the bar, bigger and in amber.
   - **Regrow chitin:** the draft gains a third button, REGROW CHITIN (key C), between REROLL and SKIP. It sacrifices the pick's level to restore one chitin layer, on a mutation pick with a layer missing (`Game:draftChitin`).
-  - **Run summary:** two buttons, HUNT AGAIN and MAIN MENU (back to the title on the same creature). Arrows or D-pad choose; Enter or Start takes; R hunts again; Esc or Back goes to the menu. A 0.6 s lock keeps mashing from skipping the screen.
+  - **Run summary:** two buttons, HUNT AGAIN and MAIN MENU (back to the title on the same creature). Arrows or D-pad choose; Enter, Start or A takes; R hunts again; Esc, Back or B goes to the menu. A 0.6 s lock keeps mashing from skipping the screen.
+  - **Summary fix (2026-11-28, playtest: HUNT AGAIN seemed dead, box too tall):**
+    - The buttons take the mouse (hover focuses, a click presses), and pad A presses the focused button. Neither worked before, and the mouse did nothing anywhere in the game.
+    - Each summary opens focused on HUNT AGAIN; a MAIN MENU pick used to stay focused into the next summary.
+    - The panel is 820x548 (was 600x672, which ran under the footer), centred between HUD and footer, its stats in two columns; NEW sits after its label. The footer lists the summary's own keys (it said ESC QUIT, but Esc is MAIN MENU there).
+    - Known limit: a dev-cheat build holding all 25 trophies overlaps its icon row. A real run holds at most 6 (one every 2nd wave), which sit apart; all 19 mutations just touch.
 - **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
 
 ## Title swimmer (2026-11-28, user request)
