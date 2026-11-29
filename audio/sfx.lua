@@ -94,6 +94,18 @@ return {
         fadeOut = 0.2, level = -8,
     },
 
+    -- A feast lands in the stream under the growth bar: a quick bright
+    -- two-note bling (E7, then A7). Synthesised.
+    feast = {
+        layers = {
+            { synth = { kind = "bell", freq = 2637.0, length = 0.25, decay = 0.07 }, lowpass = 8000 },
+            { synth = { kind = "bell", freq = 3520.0, length = 0.45, decay = 0.15 }, lowpass = 8000,
+              offset = 0.05 },
+        },
+        reverb = { mix = 0.2, size = 0.4, tail = 0.35 },
+        fadeOut = 0.1, level = -13,
+    },
+
     -- A dash kill: an 8-bit growl as the creature pounces, then its jaws close
     -- with a crunch and a snap (the user's request: it should feel like a
     -- predator biting into its prey).

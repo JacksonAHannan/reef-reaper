@@ -166,7 +166,7 @@ return {
         -- Mirrors SFX_NAMES in main.lua, plus the looped mothership rumble.
         for _, name in ipairs({ "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
             "bomb", "bombready", "rescue", "wave", "gameover",
-            "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce",
+            "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce", "feast",
             "mothership" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")

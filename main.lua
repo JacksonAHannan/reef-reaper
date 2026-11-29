@@ -291,15 +291,10 @@ local function handleEvent(e)
         shake(0.12)
         local m = e.meat or 0
         if m > 0 then
-            -- Make the bonus plain: "+N MEAT / X4 FEAST" pops at the bite
-            -- (bites in one dash add up), and big amber morsels stream into
-            -- the bar.
-            local last = fx.levelTexts[#fx.levelTexts]
-            if last and last.feast and now() - last.t0 < 0.3 then
-                last.n = last.n + m
-            else
-                fx.levelTexts[#fx.levelTexts + 1] = { wx = x, wy = y, t0 = now(), n = m, feast = true }
-            end
+            -- Make the bonus plain: "+N MEAT  X4 FEAST" joins the stream under
+            -- the growth bar with a bling (bites in one dash add up), and
+            -- big amber morsels fly into the bar.
+            fx.addFeast(m)
             fx.barPop = 1
             if not settings.reducedMotion then
                 for k = 1, math.min(m, 8) do
@@ -1566,6 +1561,83 @@ function fx.drawBodyLight(rig, art, anim, frame, mx, my)
     love.graphics.setBlendMode("alpha")
 end
 
+-- The feast stream: under the growth bar, each dash bite's "+N MEAT  X4
+-- FEAST" slides in at the top with a bling, the newer ones pushing the older
+-- down, and fades after FEAST_TIME. The tag strobes through a rainbow (held
+-- still with reduced motion). Bites within FEAST_MERGE s add up.
+fx.feastStream = {}
+fx.FEAST_TIME, fx.FEAST_MERGE, fx.FEAST_MAX = 1.8, 0.3, 4
+
+function fx.addFeast(meat)
+    local top = fx.feastStream[1]
+    if top and now() - top.t0 < fx.FEAST_MERGE then
+        top.n, top.t0 = top.n + meat, now()
+    else
+        table.insert(fx.feastStream, 1, { n = meat, t0 = now() })
+        fx.feastStream[fx.FEAST_MAX + 1] = nil
+    end
+    Sound.play("feast")
+end
+
+-- A colour round the hue wheel (h in 0..1), bright and a little pale.
+function fx.rainbow(h)
+    h = (h % 1) * 6
+    local i, f = math.floor(h), h % 1
+    local r, g, b
+    if i == 0 then r, g, b = 1, f, 0
+    elseif i == 1 then r, g, b = 1 - f, 1, 0
+    elseif i == 2 then r, g, b = 0, 1, f
+    elseif i == 3 then r, g, b = 0, 1 - f, 1
+    elseif i == 4 then r, g, b = f, 0, 1
+    else r, g, b = 1, 0, 1 - f end
+    return 0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b
+end
+
+-- Drawn inside the HUD's transform, from (x, y) down.
+function fx.drawFeastStream(x, y)
+    local list = fx.feastStream
+    for i = #list, 1, -1 do
+        if now() - list[i].t0 > fx.FEAST_TIME then table.remove(list, i) end
+    end
+    if #list == 0 then return end
+    local motion = not settings.reducedMotion
+    local t = now()
+    local rowH = fonts.hud:getHeight() + 4
+    local tag = "X" .. Game.BITE_XP .. " FEAST"
+    for i, e in ipairs(list) do
+        local age = t - e.t0
+        local a = (age < fx.FEAST_TIME - 0.45) and 1 or math.max(0, (fx.FEAST_TIME - age) / 0.45)
+        local slide = motion and math.max(0, 1 - age / 0.12) or 0
+        local pop = motion and (1 + 0.35 * math.max(0, 1 - age / 0.15)) or 1
+        local ex = x - 40 * slide
+        local ey = y + (i - 1) * rowH
+        love.graphics.push()
+        love.graphics.translate(math.floor(ex + 0.5), math.floor(ey + 0.5))
+        love.graphics.scale(pop, pop)
+        -- "+N MEAT" in amber on a shadow.
+        love.graphics.setFont(fonts.hud)
+        local text = "+" .. e.n .. " MEAT"
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.8 * a)
+        love.graphics.print(text, 2, 2)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], a)
+        love.graphics.print(text, 0, 0)
+        -- The tag, each letter its own colour, strobing round the wheel.
+        love.graphics.setFont(fonts.small)
+        local tx = fonts.hud:getWidth(text) + 10
+        local ty = math.floor((fonts.hud:getHeight() - fonts.small:getHeight()) / 2) + (fonts.pixel and 3 or 0)
+        for k = 1, #tag do
+            local ch = tag:sub(k, k)
+            local r, g, b = fx.rainbow((motion and t * 2.5 or 0) + k * 0.09 + i * 0.3)
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.8 * a)
+            love.graphics.print(ch, tx + 2, ty + 2)
+            love.graphics.setColor(r, g, b, a)
+            love.graphics.print(ch, tx, ty)
+            tx = tx + fonts.small:getWidth(ch)
+        end
+        love.graphics.pop()
+    end
+end
+
 -- "+1 LVL" where the level came: it pops, glows, drifts up and fades (in
 -- screen pixels, so it stays crisp under the depth camera).
 function fx.drawLevelTexts(state)
@@ -1581,9 +1653,9 @@ function fx.drawLevelTexts(state)
         local y = sy - 34 - (motion and 50 * ease or 0)
         local a = (k < 0.55) and 1 or math.max(0, 1 - (k - 0.55) / 0.45)
         local pop = motion and (1 + 0.45 * math.max(0, 1 - k * 7)) or 1
-        local text = L.feast and ("+" .. L.n .. " MEAT") or ("+" .. L.n .. " LVL")
-        local glow = L.feast and AMBER or { 0.31, 0.85, 1 }
-        local face = L.feast and { 1, 0.9, 0.6 } or { MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5 }
+        local text = "+" .. L.n .. " LVL"
+        local glow = { 0.31, 0.85, 1 }
+        local face = { MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5 }
         love.graphics.setFont(fonts.hud)
         local w = fonts.hud:getWidth(text)
         love.graphics.push()
@@ -1599,16 +1671,6 @@ function fx.drawLevelTexts(state)
         love.graphics.print(text, -w / 2 + 2, -fh / 2 + 2)
         love.graphics.setColor(face[1], face[2], face[3], a)
         love.graphics.print(text, -w / 2, -fh / 2)
-        if L.feast then
-            -- The tag that names the bonus.
-            love.graphics.setFont(fonts.small)
-            local tag = "X" .. Game.BITE_XP .. " FEAST"
-            local tw = fonts.small:getWidth(tag)
-            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
-            love.graphics.print(tag, -tw / 2 + 2, fh / 2 + 2)
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], a)
-            love.graphics.print(tag, -tw / 2, fh / 2)
-        end
         love.graphics.pop()
     end
 end
@@ -2482,6 +2544,7 @@ local function drawHUD(state)
     local barW = 72
     ui.bar(fx.barShown, x, midY, barW, "fill_meat", fx.barPop)
     fx.hudBarX, fx.hudBarY = (x + math.floor(barW * fx.barShown)) * S, midY * S   -- in view pixels
+    local feastX = x
     x = x + barW + 10
     if (state.levelsBanked or 0) > 0 then
         love.graphics.setFont(fonts.small)
@@ -2575,6 +2638,8 @@ local function drawHUD(state)
     else
         ui.shadowPrintf(waveText, 0, subY, below, "right", IVORY, 0.75)
     end
+    -- The feast stream, under the growth bar (below the boss bar in a fight).
+    fx.drawFeastStream(feastX - 4, HUD_H + 8 + (state.boss and 34 or 0))
     love.graphics.pop()
 end
 

@@ -10,7 +10,7 @@ local Sound = {
 -- Every effect the game plays.
 local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
     "bomb", "bombready", "rescue", "wave", "gameover",
-    "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce" }
+    "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce", "feast" }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
 local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.
@@ -109,6 +109,11 @@ local function buildSounds()
         levelup = buildSound(0.8, function(t, p)
             return (math.sin(2 * math.pi * 1318.5 * t) + 0.4 * math.sin(2 * math.pi * 3637 * t))
                 * math.exp(-t * 5) * 0.3
+        end),
+        -- feast: a quick bright bling
+        feast = buildSound(0.25, function(t, p)
+            local f = (t < 0.05) and 2637 or 3520
+            return math.sin(2 * math.pi * f * t) * math.exp(-t * 14) * 0.25
         end),
         -- dash kill: a falling square growl, then a noise crunch
         pounce = buildSound(0.4, function(t, p)

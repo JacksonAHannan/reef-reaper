@@ -604,7 +604,10 @@ Pipeline and sources: `audio/AUDIO.md`.
 - **Pounce:** a dash kill plays an 8-bit growl, then a crunch and a jaw snap (`pounce`).
 - **Playtest follow-ups (2026-11-28):**
   - **Level-up:** the bell became a rising jingle (C6 E6 G6, a ringing C7 and a glass sparkle).
-  - **Dash feast:** a dash bite pops "+N MEAT / X4 FEAST" in amber (bites in one dash add up), and its morsels fly bigger and in amber.
+  - **Dash feast:** the user asked for it in a stream instead of over the fish. Each dash bite's "+N MEAT  X4 FEAST" slides into a stream under the growth bar, with a short bling (`feast`).
+    - **The tag:** "X4 FEAST" strobes through the rainbow letter by letter, and is still with reduced motion.
+    - **Stacking:** newer entries push older ones down (at most 4), each fading after 1.8 s; bites within 0.3 s add up. In a boss fight the stream sits below the boss bar.
+    - **Morsels:** still fly into the bar, bigger and in amber.
   - **Regrow chitin:** the draft gains a third button, REGROW CHITIN (key C), between REROLL and SKIP. It sacrifices the pick's level to restore one chitin layer, on a mutation pick with a layer missing (`Game:draftChitin`).
   - **Run summary:** two buttons, HUNT AGAIN and MAIN MENU (back to the title on the same creature). Arrows or D-pad choose; Enter or Start takes; R hunts again; Esc or Back goes to the menu. A 0.6 s lock keeps mashing from skipping the screen.
 - **Audio:** the build tool can synthesise layers (`synth = { kind = "bell" | "growl" }`) for sounds no CC0 sample covers. A rebuild leaves the other effects byte-identical. Both sounds need the user's listening pass.
