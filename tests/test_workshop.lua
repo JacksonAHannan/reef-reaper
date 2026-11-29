@@ -103,6 +103,35 @@ return {
         t.ok(not g:setWorkshop({}), "refused during a run")
     end,
 
+    ["a full Workshop resets for a prestige: permanently stronger"] = function(t)
+        local p = Save.defaults()
+        p.cores = Workshop.total()
+        local ok, why = Workshop.prestige(p)
+        t.ok(not ok); t.eq(why, "incomplete", "only a full Workshop")
+        for _, id in ipairs(Workshop.ORDER) do
+            while Workshop.nextCost(p.workshop, id) do t.ok(Workshop.buy(p, id)) end
+        end
+        t.eq(p.cores, 0, "everything costs exactly the total")
+        t.ok(Workshop.complete(p.workshop))
+        t.ok(Workshop.prestige(p))
+        t.eq(p.prestige, 1)
+        t.eq(next(p.workshop), nil, "the Workshop starts over")
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.prestige, 1, "and the prestige is saved")
+
+        local g = Game.new({ seed = 3 })
+        g:setWorkshop(q.workshop, q.prestige)
+        g:keypressed("return")
+        local B = Stats.BASE
+        t.near(g.stats.damage, B.damage * 1.1, 1e-12, "+10% damage")
+        t.near(g.stats.meatMult, B.meatMult * 1.1, 1e-12, "+10% meat")
+        t.near(g.stats.lureDamage, B.lureDamage * 1.1, 1e-12, "the lure too")
+        local g2 = Game.new({ seed = 3 })
+        g2:setWorkshop({}, 3)
+        g2:keypressed("return")
+        t.near(g2.stats.damage, B.damage * 1.1 ^ 3, 1e-12, "stacking")
+    end,
+
     ["Workshop levels survive a save"] = function(t)
         local p = Save.defaults()
         p.cores = 500

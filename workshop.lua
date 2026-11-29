@@ -2,8 +2,9 @@
 -- between runs. Pure Lua 5.1 / LuaJIT.
 --
 -- A finite track (PLAN.md decision: "Finite + prestige reset"): every item
--- has a last level, and a full Workshop can later be reset for a permanent
--- multiplier (not built yet). Items are the planned Hull, Cannons, Reactor,
+-- has a last level. A full Workshop can be reset to nothing for a prestige:
+-- each one makes the creature permanently PRESTIGE_POWER stronger (damage
+-- and meat; the user's choice, 2026-11-28), stacking. Items are the planned Hull, Cannons, Reactor,
 -- Engines, Salvage Bay, Reroll Stock and Revive, renamed for a creature.
 -- (Extra Card waits for a four-card draft screen.) Prices and effects are
 -- estimates, to tune toward the first win after 25+ runs.
@@ -59,6 +60,25 @@ Workshop.DEFS = {
     },
 }
 
+Workshop.PRESTIGE_POWER = 0.10
+
+-- The stat modifiers n prestiges grant: damage (globs, bites, bursts and the
+-- lure) and meat, each (1 + PRESTIGE_POWER)^n.
+function Workshop.prestigeMods(n)
+    if not n or n <= 0 then return {} end
+    local k = (1 + Workshop.PRESTIGE_POWER) ^ n
+    return { { stat = "damage", mul = k }, { stat = "lureDamage", mul = k }, { stat = "meatMult", mul = k } }
+end
+
+-- Reset a full Workshop for a prestige. Returns true, or false and
+-- "incomplete".
+function Workshop.prestige(profile)
+    if not Workshop.complete(profile.workshop) then return false, "incomplete" end
+    profile.workshop = {}
+    profile.prestige = (profile.prestige or 0) + 1
+    return true
+end
+
 function Workshop.max(id)
     return #Workshop.DEFS[id].costs
 end
@@ -88,9 +108,9 @@ function Workshop.buy(profile, id)
     return true
 end
 
--- The stat modifiers all bought levels grant.
-function Workshop.mods(levels)
-    local out = {}
+-- The stat modifiers all bought levels (and any prestiges) grant.
+function Workshop.mods(levels, prestige)
+    local out = Workshop.prestigeMods(prestige)
     for _, id in ipairs(Workshop.ORDER) do
         local n = Workshop.level(levels, id)
         local f = Workshop.DEFS[id].stats

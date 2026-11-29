@@ -484,17 +484,13 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 - [x] Cores payout (2026-11-28): 2 per cleared wave, 8 per boss, 1 per 25 fish and 20 for a win. These are estimates, to price once the Workshop exists.
   - **Dropped:** the planned scrap conversion, since scrap became meat (experience).
   - **On screen:** banked at game over or victory. The summary shows the Cores earned and held, and tags each new record "NEW" in amber; the title shows Cores, best wave, runs and wins.
-- [ ] Workshop (finite) + prestige reset. **In progress (2026-11-28):**
-  - **Done:** the logic (`workshop.lua`, tested in `tests/test_workshop.lua`).
-    - **Items:** seven, renamed from the plan's ship items: Thick Chitin (+1 starting layer), Serrated Teeth (+8% damage), Spit Glands (6% faster spit and lure), Strong Fins (+5% speed, dashes regrow 5% sooner), Deep Gut (+8% meat), Old Instinct (+1 reroll) and Second Molt (once a run, survive a killing blow).
-    - **Cost:** 1,382 Cores for everything. Prices are estimates.
-    - **Saving and runs:** levels save as `workshop.<id>`. `Game:setWorkshop(levels)` applies them at the next run's start.
-  - **Next:** the Workshop panel in `main.lua`.
-    - It opens with TAB (gamepad Y) on the title and run summary, styled like the settings panel. Rows show pips, the next cost or MAXED, and the focused item's text.
-    - Enter buys, then `Save.write` and `game:setWorkshop(ui.profile.workshop)`.
-    - Also call `game:setWorkshop` after `ui.loadProfile()` at load, and add `workshop` prompts in `controls.lua`. In `Controls.button`, return "tab" for Y on the title and summary.
-  - **Later:** Extra Card (needs a four-card draft screen); the prestige reset (its multiplier still to choose).
-  - **Watch:** `game.lua` is at 195 of Lua's 200 main-chunk locals. New state goes into tables (like `BOSS`) or a module split.
+- [x] Workshop (finite) + prestige reset (2026-11-28).
+  - **Items:** seven (`workshop.lua`), renamed from the plan's ship items: Thick Chitin (+1 starting layer), Serrated Teeth (+8% damage), Spit Glands (6% faster spit and lure), Strong Fins (+5% speed, dashes regrow 5% sooner), Deep Gut (+8% meat), Old Instinct (+1 reroll) and Second Molt (once a run, survive a killing blow). Everything costs 1,382 Cores. Prices are estimates.
+  - **Panel:** opens with TAB (gamepad Y) on the title and the run summary. Each row shows level pips and the next price or MAXED; purchases save at once and apply from the next run.
+  - **Prestige** (the user's choice: a stronger creature): once every item is maxed, PRESTIGE empties the Workshop for a permanent +10% damage and meat, stacking. It asks for a second press because it is destructive.
+  - **Saving:** levels save as `workshop.<id>` and the count as `prestige`.
+  - **Focus:** the shared menu focus (`drawFocus`: settings and Workshop rows) is now the rainbow rim too, not the jaw cursor.
+  - **Testing:** F9 (dev cheats) gives +500 Cores. Tests: `tests/test_workshop.lua`.
 - [ ] Ships with their own weapons and exclusive upgrades
 - [ ] Armory unlocks; records
 

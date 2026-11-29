@@ -2054,7 +2054,7 @@ local function applyUpgrades(state)
   state.absorbs = Creatures.get(state.creatureId).absorbs
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
-  for _, m in ipairs(Workshop.mods(state.workshop)) do mods[#mods + 1] = m end
+  for _, m in ipairs(Workshop.mods(state.workshop, state.prestige)) do mods[#mods + 1] = m end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
   for _, m in ipairs(Items.modifiers(state.items)) do mods[#mods + 1] = m end
   state.modifiers = mods
@@ -2219,14 +2219,14 @@ function Game:start(seed)
 end
 
 -- Choose the creature for the next run (only between runs).
--- The Workshop levels the next run starts with (from the profile), outside a
--- run only.
-function Game:setWorkshop(levels)
+-- The Workshop levels and prestiges the next run starts with (from the
+-- profile), outside a run only.
+function Game:setWorkshop(levels, prestige)
   local mode = self.mode
   if not (mode == "title" or mode == "gameover" or mode == "victory") then return false end
   local copy = {}
   for id, n in pairs(levels or {}) do copy[id] = n end
-  self.workshop = copy
+  self.workshop, self.prestige = copy, prestige or 0
   return true
 end
 

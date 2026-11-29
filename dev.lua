@@ -106,6 +106,7 @@ Dev.KEYS = {
     { key = "f6", short = "REFILL", label = "REFILL" },
     { key = "f7", short = "HURT", label = "HURT BOSS" },
     { key = "f8", short = "SPEED", label = "SPEED" },
+    { key = "f9", short = "+500 CORES", label = "+500 CORES (saved to the profile)" },
 }
 
 return Dev

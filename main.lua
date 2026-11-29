@@ -15,6 +15,7 @@ local Items = require("items")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
+local Workshop = require("workshop")
 local Dev = require("dev")
 local Settings = require("settings")
 local Swim = require("swim")
@@ -685,7 +686,9 @@ function ui.rainbowRim(cx, cy, w, h, rot, sc, power)
         s:send("time", settings.reducedMotion and 0 or now())
         s:send("power", power)
         love.graphics.setShader(s)
-        love.graphics.setBlendMode("add", "premultiplied")
+        -- Added on screen; inside a layer canvas, plain (premultiplied) alpha,
+        -- so the layer never holds colour without alpha (see ui.splitBlend).
+        love.graphics.setBlendMode(love.graphics.getCanvas() and "alpha" or "add", "premultiplied")
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(ui.whitePixel, cx, cy, rot or 0, sw * (sc or 1), sh * (sc or 1), 0.5, 0.5)
         love.graphics.setBlendMode("alpha")
@@ -2501,7 +2504,7 @@ local function drawTitle(state)
     local more = "PAUSE  " .. p.pause
     if p.mute then more = more .. "      MUTE  " .. p.mute end
     if p.quit then more = more .. "      QUIT  " .. p.quit end
-    more = more .. "      SETTINGS  " .. p.settings
+    more = more .. "      SETTINGS  " .. p.settings .. "      WORKSHOP  " .. p.workshop
     love.graphics.setColor(tint(IVORY, 0.66))
     love.graphics.printf(more, x, ry + 8, w, "center")
 
@@ -2672,6 +2675,9 @@ local function drawSummaryBody(state, x, y, w, h)
     love.graphics.printf("TROPHIES", x, my + 104, w, "center")
     drawIconRow(state, my + 150, w - 80, true)
 
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.7))
+    love.graphics.printf(prompts().workshop .. "  WORKSHOP", x, y + h - 84, w, "center")
     love.graphics.setFont(fonts.mid)
     ui.heading("PRESS " .. prompts().restart .. " TO HUNT AGAIN", x, y + h - 52, w, AMBER, CORAL, 2)
 end
@@ -2894,20 +2900,11 @@ function ui.recedeCard(i, frame, x, y)
 end
 
 local function drawFocus(x, y, w, h)
-    -- The jaw cursor bites the item from both sides: shape and motion mark
-    -- focus, not colour alone. An outline stands in without the art.
-    if ui.has("ui_focus", "point") then
-        local f = sprites:frameAt("ui_focus", "point", ui.t())
-        local cy = y + h / 2
-        sprites:draw("ui_focus", "point", f, x + 6, cy, false)
-        sprites:draw("ui_focus", "point", f, x + w - 6, cy, true)
-        return
-    end
-    local pulse = 0.7 + 0.3 * ui.wave(6)
-    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], pulse)
-    love.graphics.setLineWidth(3)
-    love.graphics.rectangle("line", x - 6, y - 6, w + 12, h + 12)
-    love.graphics.setLineWidth(1)
+    -- The focused row or button: the deep-sea rainbow rim (the user turned
+    -- the jaw cursor down on the draft, 2026-11-28; menus share the look).
+    -- Shape and light mark it, not colour alone: the row's face also turns
+    -- to its focus style.
+    ui.rainbowRim(x + w / 2, y + h / 2, w, h, 0, 1, 0.85)
 end
 
 -- A small horizontal shake for a refused button.
@@ -3392,6 +3389,10 @@ function ui.devKey(key)
     elseif key == "f8" then
         ui.devSpeed = Dev.nextSpeed(ui.devSpeed or 1)
         label = "SPEED X" .. ui.devSpeed
+    elseif key == "f9" then
+        ui.profile.cores = ui.profile.cores + 500
+        pcall(Save.write, love.filesystem, ui.profile)
+        label = "+500 CORES (" .. ui.profile.cores .. ")"
     else
         return false
     end
@@ -3424,6 +3425,187 @@ function ui.drawDev()
     end
 end
 
+-- Workshop: spend Cores on permanent power (workshop.lua) between runs, from
+-- the title or a run's summary. One row per item, then PRESTIGE (open once
+-- every item is maxed; it asks for a second press, since it empties the
+-- Workshop), then BACK. A purchase saves at once and applies from the next
+-- run.
+ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 590
+
+function ui.openWorkshop()
+    ui.workshopOpen, ui.workshopFocus = true, 1
+    ui.workshopT0, ui.workshopBought, ui.workshopDenied, ui.workshopArmed = now(), nil, nil, nil
+    Sound.play("pickup")
+end
+
+-- The profile changed: save it and hand the next run its Workshop.
+function ui.workshopChanged()
+    pcall(Save.write, love.filesystem, ui.profile)
+    if game then game:setWorkshop(ui.profile.workshop, ui.profile.prestige) end
+end
+
+function ui.buyWorkshop(i)
+    local ok, why = Workshop.buy(ui.profile, Workshop.ORDER[i])
+    if ok then
+        ui.workshopChanged()
+        ui.workshopBought, ui.workshopDenied = { row = i, t0 = now() }, nil
+        Sound.play("bombready")
+    else
+        ui.workshopDenied = { row = i, t0 = now(), why = why }
+        Sound.play("hit", 0.6)
+    end
+end
+
+function ui.prestigeWorkshop(row)
+    if not Workshop.complete(ui.profile.workshop) then
+        ui.workshopDenied = { row = row, t0 = now(), why = "incomplete" }
+        Sound.play("hit", 0.6)
+        return
+    end
+    local armed = ui.workshopArmed
+    if not (armed and now() - armed < 3) then
+        ui.workshopArmed = now()                 -- the first press only asks
+        Sound.play("snipercharge")
+        return
+    end
+    ui.workshopArmed = nil
+    Workshop.prestige(ui.profile)
+    ui.workshopChanged()
+    ui.workshopBought = { row = row, t0 = now() }
+    flash = math.max(flash, 0.25)
+    Sound.play("wave")
+end
+
+function ui.workshopKey(key)
+    local n = #Workshop.ORDER
+    local rows = n + 2                           -- the items, PRESTIGE, BACK
+    if key == "up" or key == "w" or key == "down" or key == "s" then
+        local d = (key == "up" or key == "w") and -1 or 1
+        ui.workshopFocus = (ui.workshopFocus - 1 + d) % rows + 1
+        ui.workshopArmed = nil
+        Sound.play("hit", 1.6)
+    elseif key == "return" or key == "kpenter" or key == "space" then
+        local f = ui.workshopFocus
+        if f <= n then
+            ui.buyWorkshop(f)
+        elseif f == n + 1 then
+            ui.prestigeWorkshop(f)
+        else
+            ui.workshopOpen = false
+            Sound.play("pickup")
+        end
+    elseif key == "escape" or key == "tab" or key == "backspace" then
+        ui.workshopOpen = false
+        Sound.play("pickup")
+    end
+end
+
+function ui.drawWorkshop()
+    ui.backdrop("pause", 0.93)
+    local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
+    local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    ui.layer("workshop", x, y, w, h, ui.drawWorkshopBody, x, y, nil, 0, ui.pop(ui.workshopT0), 0, 0.6)
+end
+
+-- A short colour wash over a row that fades over 0.5 s (a purchase, a refusal).
+function ui.rowWash(mark, i, c, rx, ry, rw, rh)
+    if not (mark and mark.row == i) then return end
+    local k = (now() - mark.t0) / 0.5
+    if k >= 1 then return end
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(c[1], c[2], c[3], 0.4 * (1 - k))
+    love.graphics.rectangle("fill", rx, ry, rw, rh)
+    love.graphics.setBlendMode("alpha")
+end
+
+function ui.drawWorkshopBody(x, y)
+    local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
+    drawPanel(x, y, w, h)
+    love.graphics.setFont(fonts.mid)
+    ui.heading("WORKSHOP", x, y + 34, w, AMBER, CORAL, 3)
+    local prof = ui.profile
+    local levels = prof.workshop
+    local prestige = prof.prestige or 0
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(AMBER, 1))
+    local head = string.format("%d CORES", prof.cores)
+    if prestige > 0 then
+        head = head .. string.format("      PRESTIGE %d  (+%d%% POWER)", prestige,
+            math.floor(((1 + Workshop.PRESTIGE_POWER) ^ prestige - 1) * 100 + 0.5))
+    end
+    love.graphics.printf(head, x, y + 70, w, "center")
+
+    local rowW, rowH, gap = w - 100, 38, 6
+    local rx = x + 50
+    local n = #Workshop.ORDER
+    local complete = Workshop.complete(levels)
+    local armed = ui.workshopArmed and now() - ui.workshopArmed < 3
+    local labelDrop = fonts.pixel and 6 or 2
+    for i = 1, n + 2 do
+        local ry = y + 96 + (i - 1) * (rowH + gap)
+        local focused = ui.workshopFocus == i
+        local enabled = (i ~= n + 1) or complete
+        ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), rx, ry, rowW, rowH)
+        if focused then drawFocus(rx, ry, rowW, rowH) end
+        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
+        if i == n + 2 then
+            love.graphics.printf("BACK", rx, ty, rowW, "center")
+        elseif i == n + 1 then
+            local label = armed and "PRESS AGAIN TO RESET" or "PRESTIGE"
+            love.graphics.setColor(tint(armed and CORAL or (complete and AMBER or IVORY), enabled and 1 or 0.6))
+            love.graphics.printf(label, rx, ty, rowW, "center")
+            ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
+            ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
+        else
+            local id = Workshop.ORDER[i]
+            local lv, max = Workshop.level(levels, id), Workshop.max(id)
+            local cost = Workshop.nextCost(levels, id)
+            local afford = cost and prof.cores >= cost
+            love.graphics.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
+            -- Levels as pips, right to left from the price; the next one
+            -- pulses when it is affordable.
+            for k = 1, max do
+                local kind = (k <= lv) and "filled" or ((k == lv + 1 and afford) and "next" or "empty")
+                ui.pip(kind, rx + rowW - 150 - (max - k) * 24, ry + rowH / 2)
+            end
+            love.graphics.setFont(fonts.small)
+            if not cost then
+                love.graphics.setColor(tint(MINT, 0.85))
+                love.graphics.printf("MAXED", rx, ty + labelDrop, rowW - 18, "right")
+            else
+                love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
+                love.graphics.printf(cost .. " CORES", rx, ty + labelDrop, rowW - 18, "right")
+            end
+            ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
+            ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
+        end
+    end
+
+    -- The focused row's effect, or why it was refused.
+    local f = ui.workshopFocus
+    local help, hc = "", IVORY
+    local denied = ui.workshopDenied
+    if denied and denied.row == f and now() - denied.t0 < 1.2 then
+        help, hc = (denied.why == "maxed") and "FULLY GROWN."
+            or ((denied.why == "incomplete") and "MAX EVERY ITEM FIRST." or "NOT ENOUGH CORES."), CORAL
+    elseif f <= n then
+        help = Workshop.DEFS[Workshop.ORDER[f]].text
+    elseif f == n + 1 then
+        local pct = math.floor(Workshop.PRESTIGE_POWER * 100 + 0.5)
+        help = complete and ("Empty the Workshop for a permanent +" .. pct .. "% damage and meat. It stacks.")
+            or ("Max every item, then empty the Workshop for a permanent +" .. pct .. "% damage and meat.")
+    end
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(hc, 0.8))
+    love.graphics.printf(help, x + 20, y + 96 + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    local p = prompts()
+    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf("UP/DOWN  CHOOSE   " .. p.take .. "  BUY   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+end
+
 local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
@@ -3438,6 +3620,7 @@ local function drawOverlay(state)
         drawDraft(state)
     end
     if ui.settingsOpen then ui.drawSettings() end
+    if ui.workshopOpen then ui.drawWorkshop() end
 end
 
 -- LOVE callbacks -----------------------------------------------------------
@@ -3469,6 +3652,7 @@ function love.load()
     end
 
     game = Game.new()
+    game:setWorkshop(ui.profile.workshop, ui.profile.prestige)
     prevMode = game.mode
     acc = 0
 end
@@ -3691,8 +3875,16 @@ function love.keypressed(key, scancode, isrepeat)
         ui.settingsKey(key)
         return
     end
+    if ui.workshopOpen then
+        ui.workshopKey(key)
+        return
+    end
     if key == "o" and game and (game.mode == "title" or game.mode == "paused") then
         ui.openSettings()
+        return
+    end
+    if key == "tab" and game and (game.mode == "title" or game.mode == "gameover" or game.mode == "victory") then
+        ui.openWorkshop()
         return
     end
 
@@ -3737,9 +3929,18 @@ function love.gamepadpressed(joystick, button)
         if k then ui.settingsKey(k) end
         return
     end
+    if ui.workshopOpen then
+        local k = ui.PAD_SETTINGS[button]
+        if k then ui.workshopKey(k) end
+        return
+    end
     local key, dash, bomb = Controls.button(button, game.mode)
     if key == "o" then
         ui.openSettings()
+        return
+    end
+    if key == "tab" then
+        ui.openWorkshop()
         return
     end
     if dash then pending.dash = true end

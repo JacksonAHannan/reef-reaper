@@ -21,7 +21,7 @@ Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 -- the original plan has no counterpart now that meat is experience.)
 Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
 
-local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses" }
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige" }
 local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
 local PER_CREATURE = { "runs", "wins", "bestWave" }
 
