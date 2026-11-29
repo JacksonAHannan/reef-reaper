@@ -11,6 +11,8 @@
 -- first copies the last good file to a backup, and loading falls back to the
 -- backup when the main file is missing or unreadable.
 
+local Threat = require("threat")
+
 local Save = {}
 Save.VERSION = 1
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
@@ -21,9 +23,11 @@ Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 -- the original plan has no counterpart now that meat is experience.)
 Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
 
-local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish" }
+-- threat: the highest Threat level open (a win at a level opens the next).
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat" }
 local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
-local PER_CREATURE = { "runs", "wins", "bestWave" }
+-- threat: the highest Threat level the creature has won at (when wins > 0).
+local PER_CREATURE = { "runs", "wins", "bestWave", "threat" }
 
 local function set(list)
     local s = {}
@@ -115,16 +119,18 @@ function Save.serialize(p)
     return table.concat(out, "\n") .. "\n"
 end
 
--- The Cores a finished run earns.
+-- The Cores a finished run earns, more at a higher Threat (threat.lua).
 function Save.payout(run)
-    return (run.wavesCleared or 0) * Save.CORES_PER_WAVE
+    local base = (run.wavesCleared or 0) * Save.CORES_PER_WAVE
         + (run.bosses or 0) * Save.CORES_PER_BOSS
         + math.floor((run.kills or 0) / Save.KILLS_PER_CORE)
         + ((run.result == "won") and Save.CORES_FOR_WIN or 0)
+    return math.floor(base * Threat.coreMul(run.threat) + 0.5)
 end
 
 -- Bank a finished run into the profile: Cores, counts, records. Returns the
--- Cores earned and the records it beat ({ wave = true, ... }).
+-- Cores earned and the records it beat ({ wave = true, ... }); a win that
+-- opens the next Threat level reports beat.threat.
 function Save.record(p, run, score, creatureId)
     local earned = Save.payout(run)
     local won = run.result == "won"
@@ -147,11 +153,18 @@ function Save.record(p, run, score, creatureId)
     if won and (p.best.winTime == 0 or run.time < p.best.winTime) then
         p.best.winTime, beat.winTime = run.time, true
     end
+    local level = Threat.clamp(run.threat)
+    if won and level + 1 > p.threat and level < Threat.MAX then
+        p.threat, beat.threat = level + 1, true
+    end
 
     if creatureId then
         local c = creatureEntry(p, creatureId)
         c.runs = c.runs + 1
-        if won then c.wins = c.wins + 1 end
+        if won then
+            c.threat = (c.wins > 0) and math.max(c.threat, level) or level
+            c.wins = c.wins + 1
+        end
         if (run.wavesCleared or 0) > c.bestWave then c.bestWave = run.wavesCleared end
     end
     return earned, beat

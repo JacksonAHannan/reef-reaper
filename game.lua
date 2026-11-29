@@ -363,6 +363,8 @@ end
 local function newEnemy(state, kind, slot)
   local t = ENEMY_TYPES[kind]
   local form = Waves.sector(state.wave)
+  local older = state.threatRules.older
+  if older > 0 and form < #FORM_HP and state.rng:random() < older then form = form + 1 end
   local e = { type = kind, hp = t.hp * FORM_HP[form], w = t.w, h = t.h, slot = slot,
               form = form, state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
   place(e)
@@ -388,6 +390,10 @@ end
 
 local function spawnWave(state, instant)
   local spec = Waves.build(state.wave)
+  local R = state.threatRules
+  spec.budget = math.max(#spec.slots, math.floor(spec.budget * R.budget + 0.5))
+  spec.dive = spec.dive * R.dive
+  spec.speed = spec.speed * R.speed
   state.spec = spec
   state.aliens = {}
   state.slots = {}
@@ -592,6 +598,7 @@ end
 
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
 local function fireAlien(state, x, y, tx, ty, speed, kind)
+  speed = speed * state.threatRules.shotSpeed
   local dx, dy = 0, 1
   if tx then
     dx, dy = tx - x, ty - y
@@ -677,7 +684,7 @@ local function killAlien(state, index, bite)
     local n = math.floor(worth * (bite and BITE.JAW_MEAT or 1) + 0.5)
     for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
   end
-  if t.shieldChance and state.rng:random() < t.shieldChance then
+  if t.shieldChance and state.rng:random() < t.shieldChance * state.threatRules.shard then
     spawnPickup(state, "shield", a.cx, a.cy)
   end
 
@@ -949,7 +956,7 @@ end
 -- +20% pays one extra every fifth piece). Meat is growth: each level reached
 -- is banked for the wave's end. Returns the whole meat gained.
 local function gainMeat(state, amount)
-  state.meatCarry = state.meatCarry + amount * state.stats.meatMult
+  state.meatCarry = state.meatCarry + amount * state.stats.meatMult * state.threatRules.meat
   local whole = math.floor(state.meatCarry + 1e-9)
   state.meatCarry = math.max(0, state.meatCarry - whole)
   state.meat = state.meat + whole
@@ -1064,6 +1071,10 @@ end
 local function startBoss(state)
   local kind = Boss.forDepth(Waves.sector(state.wave))
   local b = Boss.new(kind, state.world)
+  for _, part in ipairs(b.list) do
+    part.hp = part.hp * state.threatRules.bossHp
+    part.max = part.hp
+  end
   state.boss, state.bossWave, state.bossShots = b, state.wave, 0
   -- Fresh re-bite timers: they count in waveTime, which the next wave resets,
   -- so a long earlier fight's timers must not lock this boss's bites.
@@ -1074,7 +1085,7 @@ local function startBoss(state)
   state.mode = "playing"
   -- What the boss sees and does (made once per fight).
   state.bossCtx = {
-    world = state.world, pelletSpeed = PELLET_SPEED, px = 0, py = 0,
+    world = state.world, pelletSpeed = PELLET_SPEED * state.threatRules.shotSpeed, px = 0, py = 0,
     fire = function(x, y, ang, speed)
       local bs = state.bullets
       bs[#bs + 1] = { x = x - PELLET_W / 2, y = y - PELLET_H / 2, w = PELLET_W, h = PELLET_H,
@@ -1161,7 +1172,7 @@ local function updateBoss(state, dt)
   local ctx = state.bossCtx
   ctx.px, ctx.py = playerCenter(state)
   state.bossShots = 0
-  Boss.update(b, dt, ctx)
+  Boss.update(b, dt * state.threatRules.bossTempo, ctx)
   if state.bossShots > 0 then
     emit(state, "bossfire", b.cx, b.cy, { n = state.bossShots })
   end
@@ -2238,6 +2249,8 @@ function Game.new(opts)
     runSeed = seed,
     creatureId = Creatures.DEFS[opts.creature] and opts.creature or Creatures.DEFAULT,
     workshop = opts.workshop or {},   -- Workshop levels (workshop.lua), applied at each run's start
+    threat = 0,                -- the Threat level (threat.lua) the next run is played at
+    threatRules = require("threat").rules(0),   -- the rules in force this run
     molts = 0,                 -- Second Molts left this run
     extraCards = 0,            -- Third Eye: cards added to every pick
     gorgeReady = false,        -- a gorge creature's next dash bursts big
@@ -2295,9 +2308,11 @@ function Game:start(seed)
   state.upgrades, state.items = {}, {}
   state.stats = nil
   applyUpgrades(state)
+  state.threatRules = require("threat").rules(state.threat)
   state.run = newRun()
+  state.run.threat = state.threat
   state.draft = nil
-  state.rerolls = REROLLS_PER_RUN + Workshop.rerolls(state.workshop)
+  state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(state.workshop) + state.threatRules.rerolls)
   state.molts = Workshop.revives(state.workshop)
   state.extraCards = Workshop.extraCards(state.workshop)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
@@ -2346,6 +2361,15 @@ function Game:setWorkshop(levels, prestige)
   local copy = {}
   for id, n in pairs(levels or {}) do copy[id] = n end
   self.workshop, self.prestige = copy, prestige or 0
+  return true
+end
+
+-- The Threat level the next run is played at (0..threat.lua's MAX), outside
+-- a run only. The profile decides which levels are open (main.lua).
+function Game:setThreat(level)
+  local mode = self.mode
+  if not (mode == "title" or mode == "gameover" or mode == "victory") then return false end
+  self.threat = require("threat").clamp(level)
   return true
 end
 
