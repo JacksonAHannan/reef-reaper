@@ -880,23 +880,21 @@ The user asked for a proper start screen and a pause screen with settings to sel
 
 ## Next step
 
-Updated 2026-11-29; earlier notes in this section were out of date. Pushed to `phase-3b-predator` through a0e0066.
-- **Built since the last public build (`v0.4-playtest`):**
-  - pick three, and the Anglerfish's ring;
-  - phase 5's 41 damage items (104 in the pool);
-  - refills that keep up with strong builds;
-  - the Eel's longer dash, and chained dashes;
-  - the creature screen;
-  - no more item downsides, the status gates, and the Moray's Jaw regrowing on its own.
-- **Still open from Phase 6:** keystones and the remaining evolutions, and milestones.
-- **Already done from Phase 6:** Threat 1-10, tides, elites, the Splitter and the balance bot.
+Updated 2026-11-29. Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
+- **Shipped:** playtest build 5 (`v0.5-playtest`).
+- **Since then:**
+  - all six creatures' adult and leviathan forms (the art agent, hand-drawn in Pixelorama);
+  - the research notes leave the public repo;
+  - every other game's name is gone from the repo's history (rewritten and force-pushed).
 
 Next, in order:
-1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` and `bot report`, then tune what dominates, and only then play-tune.
-2. **Done (2026-11-29): playtest build 5** (`v0.5-playtest`, c501d26). It holds everything above plus the Spitfin's adult and leviathan forms; the other creatures' forms follow in a later build. Next: read the playtest feedback.
-3. **Split game.lua.** It is at about 193 of Lua's 200 top-level locals, so new mechanics go into tables until it is split. Do this before keystones or milestones, which will need room.
-4. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
-5. **Smaller tracks:**
-   - the four weak icons (Vampire Squid, Electric Organ, Blood Scent, Stinging Cells), redrawn in Pixelorama;
-   - the Anglerfish against bosses (a human look);
-   - the creatures' adult forms (the art agent, in progress).
+1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.
+2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
+3. **Playtest feedback** on build 5, as it arrives.
+4. **Split game.lua.** It is at about 193 of Lua's 200 top-level locals, so new mechanics go into tables until it is split. Do this before keystones or milestones, which need room.
+5. **Phase 6 content:** keystones and the remaining evolutions, then milestones.
+6. **Smaller tracks:**
+   - a listening pass on the music's depth treatment (`DEPTH_MIX` in `sound.lua`);
+   - the Glass Medusa's and Harpoon Eel's adult forms read subtly at game size;
+   - the release downloads still hold the pre-rewrite comments; rebuilt copies are verified and waiting for the user's go-ahead;
+   - the local-only branches (`main`, `phase-0` to `phase-3-run-loop`, `art-set`) still carry the old history, so they must not be pushed as they are.
