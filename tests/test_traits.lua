@@ -277,8 +277,31 @@ return {
         local x, y = center(g)
         local near = fish(g, x + 60, y, 50)
         for _ = 1, Traits.STORM_EVERY do Traits.onKill(g, { cx = 0, cy = 0 }) end
+        g:update(DT, {})                  -- the pulse goes off on the next tick
         t.ok(near.hp < 50, "the pulse hurt it")
         t.ok(H.hasEvent(g, "pulse"))
+    end,
+
+-- A crash the balance bot found (2026-11-29, Threat 10): the pulse went
+    -- off inside the kill that set it off, mid-way through the loop over the
+    -- shots, and wiped shots that loop still meant to visit (the same in the
+    -- lures' loop over fish). Like Rupture Cysts' bursts, it now waits for
+    -- the next tick.
+    ["Storm Heart: a pulse set off mid-loop waits a tick"] = function(t)
+        local g = run("spitfin", { adrenal_core = 5 }, { "eel_coil" })
+        local x, y = center(g)
+        g.trait.stormKills = Traits.STORM_EVERY - 1
+        for k = 1, 6 do
+            g.bullets[#g.bullets + 1] = { x = x - 40 + k * 10, y = y - 60, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
+        end
+        local near = fish(g, x + 60, y, 50)
+        local target = fish(g, x, y - 240, 1)
+        hit(g, target)                     -- its glob is last: the shot loop visits it first
+        g:update(DT, {})
+        t.ok(near.hp < 50, "the pulse went off")
+        local shots = 0
+        for _, b in ipairs(g.bullets) do if b.owner == "alien" then shots = shots + 1 end end
+        t.eq(shots, 0, "and wiped the shots round you")
     end,
 
     ["Abyssal Constellation: lures bite twice as hard and eat meat"] = function(t)

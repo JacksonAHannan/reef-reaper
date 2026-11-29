@@ -49,7 +49,7 @@ local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
         sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
-        ruptures = {}, plagueT = 0, stormKills = 0 }
+        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false }
 end
 
 local function tr(state)
@@ -182,8 +182,11 @@ function Traits.onKill(state, a, bite)
     if evolved(state, "adrenal_core") then
         t.stormKills = t.stormKills + 1
         if t.stormKills >= Traits.STORM_EVERY then
+            -- The pulse goes off next tick (Traits.tick): it kills fish and
+            -- wipes shots, and this kill may be mid-way through a loop over
+            -- either (a crash the balance bot found).
             t.stormKills = 0
-            api.pulse(state, Traits.STORM_RADIUS, state.stats.damage * Traits.STORM_DAMAGE)
+            t.pulseDue = true
         end
     end
 end
@@ -238,6 +241,7 @@ function Traits.onWaveStart(state)
     local t = tr(state)
     t.leechUsed = false
     t.ruptures = {}
+    t.pulseDue = false
 end
 
 -- Each simulation tick while playing.
@@ -267,6 +271,11 @@ function Traits.tick(state, dt)
                 if state.xp > 0 then state.xp = state.xp - 1 end
             end
         end
+    end
+    -- Storm Heart: a pulse set off last tick goes off now.
+    if t.pulseDue then
+        t.pulseDue = false
+        api.pulse(state, Traits.STORM_RADIUS, state.stats.damage * Traits.STORM_DAMAGE)
     end
     -- Rupture Cysts: last tick's ruptures burst now (a rupture's kills may
     -- queue more, for next tick: a chain reaction, never a loop).
