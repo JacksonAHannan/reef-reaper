@@ -321,6 +321,9 @@ local function handleEvent(e)
         freeze(0.14)
         shake(0.8)
         rumble(1, 1, 0.5)
+    elseif kind == "locked" then
+        fx.lockedAt = now()
+        Sound.play("hit", 0.6)
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -816,15 +819,30 @@ function ui.loadProfile()
     ui.profile = ok and p or Save.defaults()
 end
 
+ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
+
+-- Hand the game the creatures the profile has unlocked (all of them while
+-- the dev cheat says so).
+function ui.syncUnlocks()
+    if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
+end
+
 -- Bank a finished run once (on its gameover or victory event) and keep what
--- it earned for the summary. On fx, not ui: handleEvent, which calls it, is
+-- it earned for the summary, including any creature it unlocked. On fx, not ui: handleEvent, which calls it, is
 -- defined above ui.
 function fx.bankRun()
     if not (game and game.run) or ui.bankedRun == game.run then return end
     ui.bankedRun = game.run
+    local before = Creatures.unlocked(ui.profile)
     local earned, beat = Save.record(ui.profile, game.run, game.score, game.creatureId)
-    ui.payout = { earned = earned, beat = beat }
+    local opened = {}
+    for _, id in ipairs(Creatures.ORDER) do
+        if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.get(id).name end
+    end
+    ui.payout = { earned = earned, beat = beat, unlocked = opened }
     pcall(Save.write, love.filesystem, ui.profile)
+    ui.syncUnlocks()
+    if #opened > 0 then Sound.play("bombready") end
 end
 
 function ui.has(name, anim)
@@ -2450,10 +2468,13 @@ local function drawTitle(state)
     local c = Creatures.get(state.creatureId)
     local cx, cy = VIEW_W / 2, y + 80
     local motion = not settings.reducedMotion
+    local locked = state.unlocked and not state.unlocked[state.creatureId]
     if sprites then
         local art = playerArt(state)
         local bob = motion and math.floor(4 * math.sin(now() * 2.1) + 0.5) or 0
-        sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy + bob)
+        if locked then sprites.tint = ui.LOCKED_TINT end  -- a silhouette until it is earned
+        sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy + bob, false, locked and 0.85 or 1)
+        sprites.tint = nil
     end
     love.graphics.setFont(fonts.mid)
     local arrowAlpha = 0.6 + 0.4 * ui.wave(4)
@@ -2471,12 +2492,22 @@ local function drawTitle(state)
 
     local p = prompts()
     love.graphics.setFont(fonts.mid)
-    ui.heading("PRESS " .. p.start .. " TO HUNT", x, ry, w, AMBER, CORAL, 3)
+    if locked then
+        local denied = fx.lockedAt and now() - fx.lockedAt < 0.4
+        ui.heading("LOCKED", x, ry, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
+        ry = ry + fonts.mid:getHeight() + 4
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(AMBER, 1))
+        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ry, w, "center")
+        ry = ry + fonts.small:getHeight() - fonts.mid:getHeight() - 8     -- tight: the panel has little slack
+    else
+        ui.heading("PRESS " .. p.start .. " TO HUNT", x, ry, w, AMBER, CORAL, 3)
+    end
     ry = ry + fonts.mid:getHeight() + 10
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf((lastDevice == "keyboard") and "LEFT / RIGHT   CHOOSE A CREATURE" or "D-PAD   CHOOSE A CREATURE",
-        x, ry, w, "center")
+    love.graphics.printf(((lastDevice == "keyboard") and "LEFT / RIGHT   CHOOSE A CREATURE" or "D-PAD   CHOOSE A CREATURE")
+        .. "      " .. p.workshop .. "   WORKSHOP", x, ry, w, "center")
     ry = ry + fonts.small:getHeight() + 18
 
     -- Controls as a table: action on the left, keys (and a note) on the right.
@@ -2504,7 +2535,7 @@ local function drawTitle(state)
     local more = "PAUSE  " .. p.pause
     if p.mute then more = more .. "      MUTE  " .. p.mute end
     if p.quit then more = more .. "      QUIT  " .. p.quit end
-    more = more .. "      SETTINGS  " .. p.settings .. "      WORKSHOP  " .. p.workshop
+    more = more .. "      SETTINGS  " .. p.settings
     love.graphics.setColor(tint(IVORY, 0.66))
     love.graphics.printf(more, x, ry + 8, w, "center")
 
@@ -2676,6 +2707,11 @@ local function drawSummaryBody(state, x, y, w, h)
     drawIconRow(state, my + 150, w - 80, true)
 
     love.graphics.setFont(fonts.small)
+    local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
+    if #opened > 0 then
+        love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 106, w, "center")
+    end
     love.graphics.setColor(tint(IVORY, 0.7))
     love.graphics.printf(prompts().workshop .. "  WORKSHOP", x, y + h - 84, w, "center")
     love.graphics.setFont(fonts.mid)
@@ -3389,6 +3425,10 @@ function ui.devKey(key)
     elseif key == "f8" then
         ui.devSpeed = Dev.nextSpeed(ui.devSpeed or 1)
         label = "SPEED X" .. ui.devSpeed
+    elseif key == "f10" then
+        ui.devAllCreatures = not ui.devAllCreatures
+        ui.syncUnlocks()
+        label = ui.devAllCreatures and "ALL CREATURES OPEN" or "CREATURE LOCKS BACK"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)
@@ -3653,6 +3693,7 @@ function love.load()
 
     game = Game.new()
     game:setWorkshop(ui.profile.workshop, ui.profile.prestige)
+    ui.syncUnlocks()
     prevMode = game.mode
     acc = 0
 end

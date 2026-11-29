@@ -107,6 +107,7 @@ Dev.KEYS = {
     { key = "f7", short = "HURT", label = "HURT BOSS" },
     { key = "f8", short = "SPEED", label = "SPEED" },
     { key = "f9", short = "+500 CORES", label = "+500 CORES (saved to the profile)" },
+    { key = "f10", short = "ALL CREATURES", label = "UNLOCK EVERY CREATURE (this session)" },
 }
 
 return Dev

@@ -15,6 +15,9 @@
 --   fallbackArt       art to draw until the creature's own art exists
 --   jawNote, spitNote short notes for the title screen's controls
 --   weaponNote        what it does instead, when it has no spit
+--   unlock            how it is earned (Phase 5, the user's choice: milestones):
+--                     { text = shown on the title, test = function(profile) };
+--                     none means it is open from the first run
 --   startJaw          Jaw charges held at the start of a run
 --   sting             globs sting (game.lua stingFish): { venom = s, para =
 --                     chance, frenzyAt = stings }
@@ -100,6 +103,29 @@ function Creatures.cycle(id, step)
         if c == id then return Creatures.ORDER[(i - 1 + step) % n + 1] end
     end
     return Creatures.DEFAULT
+end
+
+-- Milestones that open the later creatures (save.lua's profile fields).
+local UNLOCKS = {
+    moray = { text = "BEAT THE BLOOM MATRIARCH",
+        test = function(p) return ((p.beat or {}).bloom or 0) >= 1 end },
+    glass_medusa = { text = "EAT 1,000 FISH ACROSS YOUR RUNS",
+        test = function(p) return (p.fish or 0) >= 1000 end },
+    deepshell = { text = "CLEAR WAVE 6",
+        test = function(p) return ((p.best or {}).wave or 0) >= 6 end },
+    anglerfish = { text = "BEAT THE SHELLWARDEN",
+        test = function(p) return ((p.beat or {}).shellwarden or 0) >= 1 end },
+}
+for id, u in pairs(UNLOCKS) do Creatures.DEFS[id].unlock = u end
+
+-- The creatures a profile has open: { [id] = true }. No profile: all of them.
+function Creatures.unlocked(profile)
+    local set = {}
+    for _, id in ipairs(Creatures.ORDER) do
+        local u = Creatures.DEFS[id].unlock
+        set[id] = (not profile) or (not u) or u.test(profile)
+    end
+    return set
 end
 
 return Creatures

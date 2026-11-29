@@ -21,7 +21,7 @@ Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 -- the original plan has no counterpart now that meat is experience.)
 Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
 
-local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige" }
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish" }
 local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
 local PER_CREATURE = { "runs", "wins", "bestWave" }
 
@@ -33,7 +33,7 @@ end
 local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
 
 function Save.defaults()
-    local p = { best = {}, creature = {}, workshop = {} }
+    local p = { best = {}, creature = {}, workshop = {}, beat = {} }   -- beat: bosses beaten, by kind
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -55,6 +55,7 @@ end
 function Save.parse(text)
     local p = Save.defaults()
     local valid = false
+    local seen = {}
     for line in (text or ""):gmatch("[^\r\n]+") do
         local key, v = line:match("^%s*([%w_%.]+)%s*=%s*(%S+)%s*$")
         local n = tonumber(v)
@@ -63,15 +64,25 @@ function Save.parse(text)
             local a, b, c = key:match("^([%w_]+)%.?([%w_]*)%.?([%w_]*)$")
             if a and b == "" and TOP_SET[a] then
                 p[a] = n
+                seen[a] = true
                 if a == "version" then valid = true end
             elseif a == "best" and BEST_SET[b] and c == "" then
                 p.best[b] = n
             elseif a == "creature" and b ~= "" and CREATURE_SET[c] then
                 creatureEntry(p, b)[c] = n
+            elseif a == "beat" and b ~= "" and c == "" then
+                p.beat[b] = n
             elseif a == "workshop" and b ~= "" and c == "" then
                 p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
             end
         end
+    end
+    -- Profiles from before the fish total and the bosses-by-kind counters:
+    -- the first boss is always the Bloom Matriarch, and the best run's fish
+    -- are a floor for the total.
+    if valid and not seen.fish then
+        p.fish = math.max(p.fish, p.best.kills)
+        if p.bosses >= 1 and not p.beat.bloom then p.beat.bloom = 1 end
     end
     return p, valid
 end
@@ -93,6 +104,10 @@ function Save.serialize(p)
             out[#out + 1] = "creature." .. id .. "." .. k .. " = " .. num(p.creature[id][k] or 0)
         end
     end
+    local kinds = {}
+    for k in pairs(p.beat or {}) do kinds[#kinds + 1] = k end
+    table.sort(kinds)
+    for _, k in ipairs(kinds) do out[#out + 1] = "beat." .. k .. " = " .. num(p.beat[k]) end
     local items = {}
     for id in pairs(p.workshop or {}) do items[#items + 1] = id end
     table.sort(items)
@@ -117,6 +132,8 @@ function Save.record(p, run, score, creatureId)
     p.coresEarned = p.coresEarned + earned
     p.runs = p.runs + 1
     p.bosses = p.bosses + (run.bosses or 0)
+    p.fish = p.fish + (run.kills or 0)
+    for kind in pairs(run.beaten or {}) do p.beat[kind] = (p.beat[kind] or 0) + 1 end
     if won then p.wins = p.wins + 1 end
 
     local beat = {}

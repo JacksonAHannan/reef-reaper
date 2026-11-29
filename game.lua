@@ -1067,6 +1067,8 @@ local function bossDefeated(state)
   state.boss, state.bossCtx = nil, nil
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
+  state.run.beaten = state.run.beaten or {}
+  state.run.beaten[b.kind] = true
   for _ = 1, b.def.meat do spawnPickup(state, "meat", x, y, "mothership") end
   spawnPickup(state, "shield", x, y)
   addBombCharge(state, 1)
@@ -2230,6 +2232,12 @@ function Game:setWorkshop(levels, prestige)
   return true
 end
 
+-- The creatures the player has unlocked ({ [id] = true }, from the profile;
+-- nil opens them all). A locked one can be looked at but not played.
+function Game:setUnlocked(set)
+  self.unlocked = set
+end
+
 function Game:setCreature(id)
   local mode = self.mode
   if not Creatures.DEFS[id] or not (mode == "title" or mode == "gameover" or mode == "victory") then
@@ -2297,7 +2305,11 @@ function Game:keypressed(key)
 
   if mode == "title" then
     if key == "return" or key == "enter" or key == "kpenter" or key == "space" then
-      state:start()
+      if state.unlocked and not state.unlocked[state.creatureId] then
+        emit(state, "locked", 0, 0, { creature = state.creatureId })
+      else
+        state:start()
+      end
     end
   elseif mode == "playing" or mode == "waveclear" or mode == "rescue" then
     if key == "p" then
