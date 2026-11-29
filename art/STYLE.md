@@ -244,6 +244,10 @@ glowing, dark look, but stay the player: mint is still their light.
 |---|---|---|
 | Spitfin | violet body, teal rim, dark eye sockets | the acid-mint maw; six violet eyes; the gut line and ivory core; a bead down the tail's nerve cord; rainbow plates on the paddles and finfold |
 | Harpoon Eel | black body in a teal rim, teal vertebrae | the harpoon: a mint-white tip and a light down the shaft, flaring white on the lunge; three violet eyes; separate organs and the ivory core; rainbow plates down the ribbon finfold and tail; a light sliding down the spine |
+| Moray | black flesh mottled violet_dark, teal rim | a rainbow scrolling down the dorsal ridge; the mint gullet under the pharyngeal jaw, blazing on the lunge; four violet eyes; a small cross of light round the ivory core |
+| Glass Medusa | dark violet glass bell in a teal rim, mint tentacles | four comb rows of iridescent plates scrolling down the bell; the gut glowing mint through the glass; the ring of violet eyes; glowing nematocyst beads, a row brightening as it walks down |
+| Deepshell | black armour plates in a teal rim | an iridescent rainbow sheen sliding across every tergite; one mint light per joint down the middle, a pulse walking down them (every joint blazes on the dash); four violet eyes |
+| Anglerfish | black warty body (violet_dark bumps), teal rim | the amber esca at the stalk's tip, flickering unevenly (the code hangs the lure orbs there); tiny violet eyes; the ivory core; a rainbow lateral line and tail rays; the throat lights on the lunge |
 
 **Critique record:**
 - The first Spitfin had separate fin spikes on its body and tail, which read

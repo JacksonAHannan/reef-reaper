@@ -457,4 +457,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   unchanged; `creaturegen` bends a `glow` pose):
   - [x] interceptor (Spitfin)
   - [x] lancer (Harpoon Eel)
-  - [ ] moray, hornet (Glass Medusa), bulwark (Deepshell), anglerfish
+  - [x] moray, hornet (Glass Medusa), bulwark (Deepshell), anglerfish
+- [ ] Next, when the coordinator sends it: icons for the 8 new mutations and
+      17 new trophies (research/build-design.md).
