@@ -1496,7 +1496,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 108,
+                frames = 112,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -1606,6 +1606,10 @@ return {
                     "living_jaw",
                     "thrall",
                     "meat_shield",
+                    "reel_line",
+                    "twin_barbs",
+                    "pinning_barb",
+                    "blood_line",
                 },
             },
         },

@@ -530,3 +530,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       15x15, `fly` with headings S, SSW, SW and WSW, in ivory, bone and
       mint. Checked through the game's own heading and draw path in eight
       directions.
+- [x] Harpoon item icons (2026-11-29): `reel_line`, `twin_barbs`,
+      `pinning_barb` and `blood_line` appended to `icons_items` (frames
+      109-112), hand-drawn round the same bone harpoon and mint collar; every
+      earlier frame is unchanged.

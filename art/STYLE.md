@@ -768,6 +768,19 @@ user: "I wanted to redo the icons for the items anyway"):
     cracked chitin wall and takes the enemy shot. Meat layered on a mint
     shell read as a watermelon slice, so the shell stands beside the meat as
     a seamed wall.
+- Harpoon items (2026-11-29, the Harpoon Eel's alone) are frames 109-112 of
+  `icons_items`, hand-drawn as ordinary items, one subject each. Every one is
+  drawn round the same bone harpoon, so the four read as a family: a 2 px
+  ivory shaft, a bone spade head with a mint glint and barbs swept back past
+  a notch, and the mint collar. At 45 degrees the head is the standard
+  corner arrow; upright it is the 6-wide spade.
+  - `reel_line`: the harpoon flying out on a mint line paid out from a coil.
+  - `twin_barbs`: two harpoons thrown together from one point, a narrow fan,
+    with a mint launch flash.
+  - `pinning_barb`: the harpoon driven down through a blue fish into the
+    seabed, with pale frost (glow_light) motes for the stun.
+  - `blood_line`: the harpoon trails a blood line that runs along the
+    bottom and turns into two mint dash chevrons (the dash given back).
 - Evolution icons (`icons_evolutions`, redrawn by hand in the same style
   2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon. The
   two-parent evolutions echo both parents:

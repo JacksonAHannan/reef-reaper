@@ -1,12 +1,14 @@
--- Item icons (16x16), one named frame per item id, all 108 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 112 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
 -- phase-2 items, 59-63 the shot types, 64-104 the 41 phase-5 items ("more
--- sources of damage") and 105-108 the four keystones (keystones.lua). One
--- family: creature parts and organs, bioluminescence on dark water. Each icon
--- is one bold silhouette filling about 14 px inside a 1 px margin, shaded
--- volumes lit from the upper left with no black rim, and one lit accent;
+-- sources of damage"), 105-108 the four keystones (keystones.lua) and
+-- 109-112 the four harpoon items (the Harpoon Eel's alone, each drawn round
+-- the same bone harpoon and mint collar). One family: creature parts and
+-- organs, bioluminescence on dark water. Each icon is one bold silhouette
+-- filling about 14 px inside a 1 px margin, shaded volumes lit from the
+-- upper left with no black rim, and one lit accent;
 -- rarity is left to the card frame, tiers to the pips. Keystones each change
 -- one rule, so theirs are fuller: the rule shown happening, inside the amber
 -- keystone frame. Colour roles: mint and ivory are the creature's own (acid,
@@ -124,6 +126,14 @@
 --   thrall           a fish skeleton rising, mint light in its eye sockets
 --   meat_shield      a meat chunk braced against a cracked chitin wall, taking
 --                    an enemy shot
+--   reel_line        the harpoon flying out on a mint line paid out from a
+--                    coil
+--   twin_barbs       two harpoons thrown together from one point in a narrow
+--                    fan
+--   pinning_barb     the harpoon driven through a fish into the seabed, pale
+--                    frost motes round it
+--   blood_line       the harpoon trailing a blood line that turns into mint
+--                    dash chevrons
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -152,7 +162,7 @@ return {
             "fat_reserves", "ink_mines", "quill_trail", "slipstream", "jaw_volley", "bone_crusher",
             "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart", "predator_scent",
             "siphon", "twin_jaw", "vampire_squid", "undertow", "living_jaw", "thrall",
-            "meat_shield",
+            "meat_shield", "reel_line", "twin_barbs", "pinning_barb", "blood_line",
         }, frames = {
             {
                 "................",
@@ -2096,6 +2106,78 @@ return {
                 "..........edb...",
                 "...........b....",
                 "................",
+                "................",
+            },
+            {
+                "................",
+                "..........77777.",
+                ".........6.77e6.",
+                "............665.",
+                "...........7665.",
+                "..........76..5.",
+                ".........76..5..",
+                ".......cedb.....",
+                ".......76.......",
+                "......66........",
+                "..ddde..........",
+                ".d.cc...........",
+                ".dc..c..........",
+                ".c.b.c..........",
+                "..ccc...........",
+                "................",
+            },
+            {
+                "................",
+                "...77.....77777.",
+                "..77e6...6.77e6.",
+                ".776665.....665.",
+                ".6.76.5....7665.",
+                "...76.....76..5.",
+                "...76....76..5..",
+                "..cedb.cedb.....",
+                "...76..76.......",
+                "...76.76........",
+                "...7676.........",
+                "...776..........",
+                "..e766e.........",
+                "..deed..........",
+                "...cc...........",
+                "................",
+            },
+            {
+                "................",
+                ".......76.......",
+                ".......76...n...",
+                "..n...cedb......",
+                ".......76...k...",
+                "...nmmm76ml.k...",
+                "..ml7ll76llklk..",
+                "..llllr76rkklk..",
+                "...kkkk76kk.k...",
+                ".......76.......",
+                ".....6.76.5..n..",
+                "..n..776665.....",
+                "......77e6......",
+                ".......77.......",
+                "...5555555555...",
+                "................",
+            },
+            {
+                "................",
+                "..........77777.",
+                ".........6.77e6.",
+                "............665.",
+                "...........7665.",
+                "..........76..5.",
+                ".........76..5..",
+                ".......cedb.....",
+                ".......76.......",
+                "......66........",
+                ".....s..........",
+                "....r...........",
+                "....r....d..c...",
+                ".....rrrr.e..d..",
+                ".........d..c...",
                 "................",
             },
         } },
