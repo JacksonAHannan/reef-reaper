@@ -3,7 +3,10 @@
 -- One character = one named color from art/palette.lua; "." is transparent.
 -- Within each hue family a later character is a lighter step, so a grid can
 -- be read as a value map: digits are the neutral ramp, a-e mint, f-i violet,
--- p-t coral, u-x amber; j-n glow, F-I magenta, A-C acid, R-T ember. A source may add or override entries in its own
+-- p-t coral, u-x amber; j-n glow, F-I magenta, A-C acid, R-T ember; the
+-- card-art steps (2026-11-30) sit beside their families: 9 shaft (between
+-- bg 2 and rule 3), 8 bone_warm (between haze 6 and ivory 7), @ acid_deep
+-- (before A, as in ASCII). A source may add or override entries in its own
 -- `key` table, but the shared key keeps every sprite speaking one language.
 
 return {
@@ -58,4 +61,10 @@ return {
     R = "ember_dark",     -- R-T ember, like r-t coral
     S = "ember",
     T = "ember_light",
+
+    -- card-art steps (2026-11-30, the owner approved): each sits beside its
+    -- family, out of strict character order
+    ["9"] = "shaft",      -- light shafts: between bg (2) and rule (3)
+    ["8"] = "bone_warm",  -- the emblems' warm bone: between haze (6) and ivory (7)
+    ["@"] = "acid_deep",  -- acid's shadow: before A (acid_dark), as in ASCII
 }

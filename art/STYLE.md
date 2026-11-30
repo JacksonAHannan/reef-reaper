@@ -480,7 +480,7 @@ relative to the pivot.
 `art/previews/mutations.png` shows each mutation at stage 1, the stage
 progressions, and fully mutated builds at 3x on BG.
 
-## Palette (41 colors, `art/palette.lua`)
+## Palette (44 colors, `art/palette.lua`)
 
 | Ramp | Dark to light |
 |---|---|
@@ -489,10 +489,11 @@ progressions, and fully mutated builds at 3x on BG.
 | coral (enemy) | `coral_deep #3D1A47`, `coral_dark #79264F`, `coral_mid #C63F5B`, `coral #FF847C`\*, `coral_light #FFC7A1` |
 | amber (enemy, rewards) | `amber_dark #94453B`, `amber_mid #D47F42`, `amber #F1C66A`\*, `amber_light #FDF0A6` |
 | violet (Cores, epic) | `violet_deep #2C2466`, `violet_dark #5A3FB0`, `violet #9D7FF2`, `violet_light #E9CCFA` |
-| glow (enemy light: home) | `glow_deep #0A2E5C`\*, `glow_dark #0F5A99`, `glow_mid #1FA0E6`, `glow #4FD8FF`, `glow_light #A8E6FF` |
+| glow (enemy light: home) | `shaft #12223F` (card art), `glow_deep #0A2E5C`\*, `glow_dark #0F5A99`, `glow_mid #1FA0E6`, `glow #4FD8FF`, `glow_light #A8E6FF` |
 | magenta (signal: lures, wind-ups, elites) | `magenta_dark #7A1A7E`\*, `magenta_mid #D63BD0`, `magenta #FF5FE0`, `magenta_light #FFB8F0` |
-| acid (signal: toxic, bombers) | `acid_dark #2E6A1E`, `acid_mid #5FC22A`, `acid #9BFF3C` |
+| acid (signal: toxic, bombers) | `acid_deep #183A2A` (card art), `acid_dark #2E6A1E`, `acid_mid #5FC22A`, `acid #9BFF3C` |
 | ember (signal: danger, the only red light) | `ember_dark #7A0F22`\*, `ember #FF2E3F`, `ember_light #FFC4CC` |
+| bone (card emblems; shared colours plus one) | `slate`, `steel`, `haze`, `bone_warm #D9D2BC` (card art), `ivory` |
 | prism (comb rows only; shared colours) | `ember`, `amber_mid`, `amber`, `acid`, `glow`, `glow_mid`, `violet`, `magenta` |
 
 \* = anchor color from the original game.
@@ -523,12 +524,22 @@ Pixelblog 1; Saint11 Shading.*
 No colours were added for the predator pass: blood is coral_mid and
 coral_dark, gullets coral_deep, raw flesh coral and coral_light.
 
+**Card-art steps (2026-11-30, the owner approved the three the round-2 style
+frames proposed):** `shaft #12223F`, a navy step between `bg` and
+`glow_deep` for light shafts and the lit side of dark water; `acid_deep
+#183A2A`, a deep acid green for the shadow side of acid and teal flesh; and
+`bone_warm #D9D2BC`, a warm bone mid-tone between `haze` and `ivory`, so an
+emblem's bone can turn warm in the light (the bone ramp above). `shaft` and
+`acid_deep` are interior-only. Their key characters are `9`, `@` and `8`
+(see "Source format").
+
 **Edge contrast (enforced):** every pixel on a silhouette edge must reach at
 least 2.3:1 contrast against BG. The darker colors are interior-only:
 `void`, `panel`, `bg`, `rule`, `slate`, `mint_deep`, `coral_deep`,
-`coral_dark` and `violet_deep`. *Source: skeddles, "an outline should always
-increase contrast". On a near-black field that means the edge itself must be
-lit.*
+`coral_dark` and `violet_deep` (and the glow, magenta, acid and ember steps
+marked interior in `art/palette.lua`, among them `shaft` and `acid_deep`).
+*Source: skeddles, "an outline should always increase contrast". On a
+near-black field that means the edge itself must be lit.*
 
 **Swatch:** `art/palette/orbit-defender-swatch.png` shows each chip with its
 contrast against BG. Other formats: `.gpl` (GIMP and Pixelorama), `.hex`
@@ -1584,6 +1595,9 @@ hand-editable. Each tool is run with
   - `F`-`I`: magenta (dark, mid, magenta, light), mirroring `f`-`i`
   - `A`-`C`: acid (dark, mid, acid)
   - `R`-`T`: ember (dark, ember, light), mirroring `r`-`t`
+  - the card-art steps (2026-11-30), each beside its family and out of strict
+    order: `9` shaft (between `2` bg and `3` rule), `8` bone_warm (between
+    `6` haze and `7` ivory), `@` acid_deep (before `A`, as in ASCII)
 - **Validation:**
   - rows have equal width and match `frameW`
   - frame row count matches `frameH`
@@ -1631,7 +1645,8 @@ surface and the place for hand touch-ups.
   - one frame per animation frame, in manifest order
   - per-frame durations from the source (stored as fps multipliers)
   - one tag per animation
-  - the 26-color "Orbit Defender" project palette, in RGBA mode
+  - the "Orbit Defender" project palette (every colour of `art/palette.lua`,
+    in its order), in RGBA mode
 - **Overwriting:** an existing `.pxo` is never overwritten, because it may hold
   hand edits. Use `--pxo-force` to regenerate everything.
 - **Format source:** replicated from a project saved by Pixelorama v1.2.4

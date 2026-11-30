@@ -10,6 +10,7 @@ Columns: 8
 102 113 154	steel
 163 171 198	haze
 237 240 223	ivory
+217 210 188	bone_warm
  24  58  85	mint_deep
  30 106 113	mint_dark
  54 166 138	mint_mid
@@ -28,6 +29,7 @@ Columns: 8
  90  63 176	violet_dark
 157 127 242	violet
 233 204 250	violet_light
+ 18  34  63	shaft
  10  46  92	glow_deep
  15  90 153	glow_dark
  31 160 230	glow_mid
@@ -37,6 +39,7 @@ Columns: 8
 214  59 208	magenta_mid
 255  95 224	magenta
 255 184 240	magenta_light
+ 24  58  42	acid_deep
  46 106  30	acid_dark
  95 194  42	acid_mid
 155 255  60	acid
