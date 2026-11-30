@@ -2060,6 +2060,29 @@ return {
             },
         },
     },
+    card_hd_05 = {
+        image = "card_hd_05.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "shock_reflex",
+                    "reel_line",
+                    "pinning_barb",
+                    "glow_swarm",
+                    "venom_bulb",
+                    "warding_lights",
+                    "seeker_barbs",
+                    "rebound",
+                    "ghostwater",
+                    "eel_wave",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

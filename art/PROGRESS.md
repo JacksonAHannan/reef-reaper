@@ -608,7 +608,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 4 (`card_hd_04`, batch 4): fat_reserves, quill_trail,
         slipstream, predator_scent, adrenal_core, spore_pod, puffer_gland,
         lamprey_mouth, red_tide_vial, serrated_tooth (40 of 118).
-  - [ ] Sheets 5-12 (batches 5-12), fixing the weak reads on the way:
+  - [x] Sheet 5 (`card_hd_05`, batch 5's first ten): shock_reflex,
+        reel_line, pinning_barb, glow_swarm, venom_bulb, warding_lights,
+        seeker_barbs, rebound, ghostwater, eel_wave (50 of 118; orbit_eggs
+        goes on sheet 12).
+  - [ ] Sheets 6-12 (batches 6-12, plus orbit_eggs on 12), fixing the weak
+        reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.
 - [x] New species and hazards (2026-11-29, the user asked for new species and

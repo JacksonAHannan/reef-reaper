@@ -1019,6 +1019,28 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     poison rippling to two fish, dinoflagellate cells drifting.
   - serrated_tooth: a serrated shark tooth edged with venom slashing a fish
     as the dash streaks through.
+- Sheet 5 (batch 5's first ten; orbit_eggs, the eleventh, goes on sheet
+  12, which has room):
+  - shock_reflex: a marbled electric ray (reticulate disc, eyes on top)
+    striking a fish frozen in a block of ice, a double burst.
+  - reel_line: a cone snail (tented shell) reeling its harpoon tooth back
+    on a mint line through the fish it already hit.
+  - pinning_barb: a long serrated stingray spine pinning a fish to the
+    seabed, frost stars holding it still.
+  - glow_swarm: a ring of lanternfish lures (glowing photophores) round a
+    mint core, the newest sparkling.
+  - venom_bulb: a man o' war float trailing tentacles, a fish caught in one
+    and poisoned.
+  - warding_lights: a hatchetfish lure (deep keel, tubular eye, a row of
+    belly lights) in its ring of light, swallowing an enemy shot.
+  - seeker_barbs: a cone snail's two barbed globs on cyan trails curving
+    apart, each homing on a fish.
+  - rebound: a flying fish (wing pectorals spread) bouncing off the surface
+    in a springing amber ring, at a fish.
+  - ghostwater: a glass-clear eel larva (leptocephalus) gliding with fading
+    afterimages; the shots behind it erased, more ahead.
+  - eel_wave: a glob weaving a wide eel-like wave that hits a fish above
+    and one below.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
