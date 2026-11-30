@@ -89,7 +89,9 @@ end
 -- Riftworms: a lane at the creature's x, at most RIFT_LIVE at once.
 local function updateRifts(state, dt)
     local spec = state.spec
-    if not spec.rift then return end
+    -- Not in a boss fight (it keeps the last wave's spec): Riftworms there
+    -- drew the spit's aim off the Tidemother for a fifth of the fight.
+    if not spec.rift or state.boss then return end
     state.riftTimer = (state.riftTimer or 3) - dt
     if state.riftTimer > 0 then return end
     state.riftTimer = spec.rift * (0.7 + 0.6 * state.rng:random())

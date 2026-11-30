@@ -2492,11 +2492,8 @@ local function applyUpgrades(state)
   -- The variants (items.lua VARIANTS): each item's power, and the foil's and
   -- holographic's run-wide bonuses.
   local power = {}
-  for id, v in pairs(state.variants or {}) do
+  for id in pairs(state.variants or {}) do
     power[id] = Items.VARIANT_POWER
-    local V = Items.VARIANTS[v]
-    if V.damage then mods[#mods + 1] = { stat = "damageBonus", add = V.damage - 1 } end   -- adds (the damage law)
-    if V.growth then mods[#mods + 1] = { stat = "meatMult", mul = V.growth } end
   end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Items.modifiers(state.items, power)) do mods[#mods + 1] = m end
@@ -2536,6 +2533,10 @@ local function offersFor(state, kind, avoid, n)
     -- the Wild card is one (the item overhaul, section 6).
     pity = (kind == "item") and (state.pityCount or 0) >= Pool.PITY_AFTER,
     locked = state.lockedItems,
+    -- The body (body.lua): a run's first picks are slot cards, and the molt
+    -- pick offers cards for the slot it just opened.
+    slotOnly = (kind == "item") and #state.run.picks < require("body").FIRST_PICKS,
+    slot = (kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0] or nil,
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Harpoon Eel: a harpoon item).
     guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and not n) and c.firstPick or nil,
@@ -2556,7 +2557,9 @@ local function dressOffers(state, d)
   for i, id in ipairs(d.offers) do
     d.variants[i] = Pool.rollVariant(state.draftRng)
     -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
-    d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0))
+    -- (A foil card arrives a tier up: its job in the body.)
+    local V = d.variants[i] and Items.VARIANTS[d.variants[i]]
+    d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0) + ((V and V.tierUp) or 0))
   end
 end
 Game.dressOffers = dressOffers
@@ -2946,6 +2949,17 @@ function Game:draftPick(i)
   if not id then return false end
   local variant = d.variants and d.variants[i]
   local tier = (d.tiers and d.tiers[i]) or 1
+  -- A full slot: the old card goes, and the new one inherits its tier
+  -- (body.lua; a higher tier it came at is kept).
+  local old = require("body").replaces(state, id, variant)
+  if old then
+    tier = math.max(tier, Pool.tier(state, old))
+    Pool.remove(state, old)
+    state.run.swaps = state.run.swaps or {}
+    state.run.swaps[#state.run.swaps + 1] = { from = old, to = id, wave = state.wave }
+    local x, y = playerCenter(state)
+    emit(state, "swap", x, y, { from = old, to = id, tier = tier })
+  end
   Pool.take(state, id)
   for _ = 2, tier do Pool.upgrade(state, id) end   -- it came levelled up
   markPassed(state, d.offers, id)
@@ -2953,12 +2967,7 @@ function Game:draftPick(i)
     state.variants[id] = variant
     state.run.variants[#state.run.variants + 1] = { id = id, variant = variant }
   end
-  -- A negative card is free: the pick is not spent (a boss pick comes again).
-  local free = variant and Items.VARIANTS[variant].free
-  if d.kind == "item" and not free then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
-  if d.kind == "boss" and free then state.bossPickDue = true end
-  if d.kind == "molt" and free then state.moltPickDue = true end
-  if d.kind == "spoils" and free then state.spoilsPickDue = true end
+  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
   state.tierUp = 0                                  -- the Deep Dark's gift is spent
   state.run.picks[#state.run.picks + 1] = id
   applyUpgrades(state)

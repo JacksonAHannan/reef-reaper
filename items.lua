@@ -646,11 +646,16 @@ Items.DEFS = {
 -- damage; Items.power); foil also adds FOIL_DAMAGE to all damage while held,
 -- holographic HOLO_GROWTH to growth, and a negative card is free: taking it
 -- does not spend the pick (game.lua draftPick).
+-- Each variant's job (the item overhaul 4.9; the owner, "Yes, all three"):
+-- a foil card arrives a tier up (tierUp), a holographic one counts twice
+-- toward its family's rank (families.lua), a negative one takes no slot
+-- (body.lua). (Were: foil +10% damage, holographic +15% growth, negative a
+-- free pick.) Each is VARIANT_POWER stronger besides.
 Items.VARIANTS = {
     shiny = { name = "SHINY", rank = 1 },
-    foil = { name = "FOIL", rank = 2, damage = 1.10 },
-    holo = { name = "HOLOGRAPHIC", rank = 3, growth = 1.15 },
-    negative = { name = "NEGATIVE", rank = 4, free = true },
+    foil = { name = "FOIL", rank = 2, tierUp = 1 },
+    holo = { name = "HOLOGRAPHIC", rank = 3, doubleRank = true },
+    negative = { name = "NEGATIVE", rank = 4, noSlot = true },
 }
 Items.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
 Items.VARIANT_POWER = 1.25

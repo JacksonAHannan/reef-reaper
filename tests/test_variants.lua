@@ -75,27 +75,49 @@ return {
         t.eq(Items.power(g, "molt_husk"), 1, "only the variant item")
     end,
 
-    ["foil adds damage, holographic growth, while held"] = function(t)
-        local function stats(v)
-            local g = offered("lure_light", v)
-            g:draftPick(1)
-            return g.stats
-        end
-        local plain, foil, holo = stats(nil), stats("foil"), stats("holo")
-        t.near(foil.damage, plain.damage * Items.VARIANTS.foil.damage, 1e-9, "foil: +10% damage")
-        t.near(holo.meatMult, plain.meatMult * Items.VARIANTS.holo.growth, 1e-9, "holographic: +15% growth")
+    -- Each variant's job in the body (the item overhaul 4.9; the owner,
+    -- all three): foil arrives a tier up, holographic counts twice toward
+    -- its family's rank, negative takes no slot.
+    ["a foil card arrives a tier higher"] = function(t)
+        local g = Game.new({ seed = 3 })
+        g:keypressed("return")
+        local rollVariant, rollTier = Pool.rollVariant, Pool.rollTier
+        Pool.rollTier = function() return 1 end
+        Pool.rollVariant = function() return "foil" end
+        local d = { offers = { "bitter_bile" } }
+        Game.dressOffers(g, d)
+        Pool.rollVariant = function() return nil end
+        local plain = { offers = { "bitter_bile" } }
+        Game.dressOffers(g, plain)
+        Pool.rollVariant, Pool.rollTier = rollVariant, rollTier
+        t.eq(d.tiers[1], 2, "foil: II")
+        t.eq(plain.tiers[1], 1, "plain: I")
+        t.ok(not Items.VARIANTS.foil.damage and not Items.VARIANTS.holo.growth, "the old run-wide bonuses are gone")
     end,
 
-    ["a negative card is free: the pick is not spent"] = function(t)
-        local g = offered("bitter_bile", "negative")
-        local banked = g.levelsBanked
+    ["a holographic card counts twice toward its family's rank"] = function(t)
+        local g = offered("bitter_bile", "holo")
         g:draftPick(1)
-        t.ok(g.items.bitter_bile, "taken")
-        t.eq(g.levelsBanked, banked, "the level is still banked")
-        t.eq(g.mode, "draft", "and another pick opens")
-        local p = offered("bitter_bile")
+        t.eq(g.ranks.ACID, 2, "one Acid card, rank 2")
+    end,
+
+    ["a negative card takes no slot: it grows beside the slot's card"] = function(t)
+        local function second(g, v)
+            H.calmTide(g)
+            g.mode, g.levelsBanked, g.bossPickDue = "draft", 1, false
+            g.draft = { kind = "item", offers = { "quill_trail" }, variants = { v }, tiers = { 1 } }
+            g.wave = g.wave - 1
+            g:draftPick(1)
+            return g
+        end
+        local g = offered("ink_mines")
+        g:draftPick(1)
+        second(g, "negative")
+        t.ok(Pool.held(g, "ink_mines") and Pool.held(g, "quill_trail"), "both Fins grown")
+        local p = offered("ink_mines")
         p:draftPick(1)
-        t.eq(p.levelsBanked, banked - 1, "an ordinary card spends it")
+        second(p, nil)
+        t.ok(Pool.held(p, "quill_trail") and not Pool.held(p, "ink_mines"), "an ordinary one replaces")
     end,
 
     ["the run keeps what variants it took"] = function(t)

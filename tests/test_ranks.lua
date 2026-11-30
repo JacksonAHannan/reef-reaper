@@ -218,7 +218,8 @@ return {
     end,
 
     ["Return to Sender (Shell 6): a swallowed shot is spat back at the nearest fish"] = function(t)
-        local g = run({ "hull_plating", "molt_husk", "plated_hide", "spined_hide", "leech_barb", "still_water" }, "deepshell")
+        -- (Six Shell passives: two Hide cards would share one slot, body.lua.)
+        local g = run({ "hull_plating", "plated_hide", "leech_barb", "still_water", "rebound", "orbit_eggs" }, "deepshell")
         t.ok(Traits.rank(g, "SHELL", 6))
         local x, y = center(g)
         local a = fish(g, x + 200, y, 50)

@@ -8,6 +8,7 @@ local Arsenal = require("arsenal")
 local Stats = require("stats")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
+local Pool = require("pool")
 local DT = H.DT
 
 local PHASE5 = {
@@ -415,12 +416,15 @@ return {
     end,
 
     -- Dash and Jaw ------------------------------------------------------------------
+    -- (Both are Fins cards: one Fins slot holds one, body.lua; each alone.)
     ["a dash lays Ink Mines and a Quill Trail"] = function(t)
-        local g = run({ "ink_mines", "quill_trail" })
+        local g = run({ "ink_mines" })
         g:update(DT, { moveX = 1, dash = true })
         t.eq(#g.arsenal.mines, 1, "a mine where it began")
-        H.run(g, 0.3)
-        t.eq(#g.arsenal.quills, 4, "quills along it")
+        local q = run({ "quill_trail" })
+        q:update(DT, { moveX = 1, dash = true })
+        H.run(q, 0.3)
+        t.eq(#q.arsenal.quills, 4, "quills along it")
         local g2 = run({ "ink_mines" }, 2)
         g2:update(DT, { moveX = 1, dash = true })
         H.run(g2, 0.3)
@@ -535,7 +539,10 @@ return {
                         local item = PHASE5[r:random(#PHASE5)]
                         if not (g.items and g.items[item]) then
                             H.give(g, item)
-                            for _ = 2, r:random(1, 3) do H.upgrade(g, item) end
+                            -- (A card that replaced a slot's card may have come at III.)
+                            for _ = 2, r:random(1, 3) do
+                                if Pool.held(g, item) and Pool.tier(g, item) < 3 then H.upgrade(g, item) end
+                            end
                         end
                     end
                     g.shields, g.bombCharges = 9, 3
@@ -552,14 +559,18 @@ return {
                 t.ok(ok, id .. " seed " .. seed .. ": " .. tostring(err))
             end
         end
-        -- And all 41 at once, at III.
+        -- And all 41 at once, at III: as negative cards, which take no slot
+        -- (body.lua), so every one is grown together.
         local g = Game.new({ seed = 3, creature = "spitfin" })
         g:keypressed("return")
         local ok, err = pcall(function()
             for _, item in ipairs(PHASE5) do
-                H.give(g, item)
-                H.upgrade(g, item)
-                H.upgrade(g, item)
+                g.mode, g.levelsBanked, g.bossPickDue = "draft", 1, false
+                g.draft = { kind = "item", offers = { item }, variants = { "negative" }, tiers = { 3 } }
+                g.wave = g.wave - 1
+                g:draftPick(1)
+                H.calmTide(g)
+                assert(Pool.tier(g, item) == 3, item .. " at III")
             end
             for step = 1, 10 * 120 do
                 g.player.invulnerable = 1

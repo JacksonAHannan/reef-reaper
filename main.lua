@@ -373,6 +373,10 @@ local function handleEvent(e)
         Effects.spawn(x, y, 12, c, 150, 2)
         Effects.gore(x, y, 0.6)
         Sound.play("hit", 0.7)
+    elseif kind == "swap" then
+        -- An organ swapped (body.lua): the new card took the old one's slot and tier.
+        toast = { text = Pool.def(e.to).name:upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.def(e.from).name:upper(),
+            color = AMBER, t0 = now() }
     elseif kind == "rank" then
         -- A family rank reached (the item overhaul: families.lua).
         toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
@@ -1963,9 +1967,9 @@ function fx.variantText(v)
     local V = Items.VARIANTS[v]
     if not V then return "" end
     local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
-    local extra = (V.damage and ("; +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage while grown"))
-        or (V.growth and ("; +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth while grown"))
-        or (V.free and "; free: your pick is not spent") or ""
+    local extra = (V.tierUp and "; it arrives a tier higher")
+        or (V.doubleRank and "; it counts twice toward its family's rank")
+        or (V.noSlot and "; it takes no slot: it grows beside the card there") or ""
     return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
 end
 
@@ -1974,9 +1978,9 @@ function fx.variantShort(v)
     local V = Items.VARIANTS[v]
     if not V then return "" end
     local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
-    local extra = (V.damage and (", +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage"))
-        or (V.growth and (", +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth"))
-        or (V.free and ", a free pick") or ""
+    local extra = (V.tierUp and ", a tier higher")
+        or (V.doubleRank and ", counts twice for its family")
+        or (V.noSlot and ", takes no slot") or ""
     return V.name .. ": the item +" .. pct .. "%" .. extra .. "."
 end
 
@@ -7657,6 +7661,15 @@ local function drawItemCard(state, i, id)
         else
             note, noteColor, noteAlpha = "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6
         end
+    end
+    -- A slot card names its slot, or what it replaces (body.lua).
+    local Body = require("body")
+    local slot = Body.slot(id)
+    if slot and note == "NEW" then note, noteColor, noteAlpha = Body.NAME[slot]:upper(), IVORY, 0.7 end
+    local v0 = state.draft and state.draft.variants and state.draft.variants[i]
+    local old = Body.replaces(state, id, v0)
+    if old then
+        note, noteColor, noteAlpha = "REPLACES " .. Pool.def(old).name:upper() .. " " .. ROMAN[Pool.tier(state, old)], CORAL, 0.9
     end
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE". An evolution it completes says so first.

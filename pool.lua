@@ -21,6 +21,7 @@
 local Upgrades = require("upgrades")
 local Items = require("items")
 local Families = require("families")
+local Body = require("body")
 
 local Pool = {}
 
@@ -100,6 +101,17 @@ function Pool.take(state, id)
     apply(state, id, 1)
 end
 
+-- Let a held item go (a slot card replaced by another: body.lua).
+function Pool.remove(state, id)
+    if state.tiers then state.tiers[id] = nil end
+    if Upgrades.DEFS[id] then
+        if state.upgrades then state.upgrades[id] = nil end
+    elseif state.items then
+        state.items[id] = nil
+    end
+    if state.variants then state.variants[id] = nil end
+end
+
 -- Raise a held item one tier. False when it is not held or already III.
 function Pool.upgrade(state, id)
     local t = Pool.tier(state, id)
@@ -166,7 +178,9 @@ end
 -- counts, Traits.familyCounts), natives (the creature's native families),
 -- passed ({ [id] = times passed over }), boss (rare and epic only),
 -- banished ({ [id] = true }: never offered), pity (the first Wild card is
--- rare or better).
+-- rare or better), slotOnly (Maw, Fins and Gills cards only: a run's first
+-- picks), slot (cards for that slot, while there are enough: the molt
+-- pick). A card for a slot not yet open (body.lua) is never offered.
 function Pool.offer(rng, state, n, opts)
     opts = opts or {}
     local avoidSet = {}
@@ -188,12 +202,21 @@ function Pool.offer(rng, state, n, opts)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id]
-        if usable and rarityOk and not banished and not Pool.held(state, id) and not (def.shot and hasShot) then
+        local slot = Body.slot(id)
+        local fits = Body.isOpen(state, slot)
+            and not (opts.slotOnly and not (slot == "MAW" or slot == "FINS" or slot == "GILLS"))
+        if usable and rarityOk and fits and not banished and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
         end
     end
     local pool = (#fresh >= n) and fresh or open
+    -- The molt pick: cards for the slot just opened, while there are enough.
+    if opts.slot then
+        local only = {}
+        for _, id in ipairs(pool) do if Body.slot(id) == opts.slot then only[#only + 1] = id end end
+        if #only >= n then pool = only end
+    end
 
     local function weight(id)
         local def = Pool.def(id)

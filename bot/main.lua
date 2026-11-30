@@ -360,7 +360,7 @@ local function playRun(creature, seed, threat, mortal, opts)
         end
     end
     r.result = (t >= MAX_GAME_TIME) and "stuck" or ((g.mode == "victory") and "won" or "dead")
-    r.wave, r.level, r.time, r.meat = g.wave, g.level, t, g.meat
+    r.wave, r.level, r.time, r.meat, r.mode = g.wave, g.level, t, g.meat, g.mode
     r.cause = (r.result == "dead") and Game.causeCode(g.run.cause) or ""   -- what landed the killing hit
     -- Damage by source ("src=amount", most first): the run, and waves 1-3.
     local function fmt(d)
@@ -377,6 +377,14 @@ local function playRun(creature, seed, threat, mortal, opts)
     for _, id in ipairs(Pool.ORDER) do
         local tier = Pool.tier(g, id)
         if tier > 0 then r.held[#r.held + 1] = id .. ":" .. tier .. "@" .. (r.takenAt[id] or 0) end
+    end
+    -- A stuck run's boss: its parts' health, for the sweep's report.
+    if r.result == "stuck" and g.boss then
+        local parts = {}
+        for _, part in ipairs(g.boss.list) do
+            parts[#parts + 1] = string.format("%s=%.0f%s", part.id or "?", part.hp, part.dead and "x" or "")
+        end
+        r.stuckBoss = (g.boss.kind or "?") .. " " .. table.concat(parts, " ")
     end
     return r
 end
@@ -436,6 +444,11 @@ function MODES.sweep(args)
                     if ok then
                         print(string.format("ok    %-12s threat %2d seed %d %-6s %s at wave %d",
                             c, threat, seed, mortal and "mortal" or "god", res.result, res.wave))
+                        if res.result == "stuck" then
+                            print("      boss: " .. (res.stuckBoss or "none") .. "  mode: " .. tostring(res.mode))
+                            print("      held: " .. table.concat(res.held, " "))
+                            print("      damage: " .. (res.damage or ""))
+                        end
                     else
                         crashes = crashes + 1
                         print(string.format("CRASH %-12s threat %2d seed %d %s", c, threat, seed, mortal and "mortal" or "god"))

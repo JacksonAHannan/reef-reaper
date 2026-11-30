@@ -1,0 +1,111 @@
+-- The body (the item overhaul, phase 3; body.lua): organ slots. A slot holds
+-- one card, and a new card for a full slot replaces the old one and takes
+-- its tier; Hide opens after the first boss and Heart after the second, the
+-- molt pick offering cards for the slot just opened; Twin Maws grows a
+-- second Maw; a run's first two picks are slot cards; a card never replaces
+-- its own evolution partner.
+local Game = require("game")
+local Body = require("body")
+local Pool = require("pool")
+local Creatures = require("creatures")
+local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
+
+local SPITFIN = Creatures.DEFS.spitfin.provides
+
+-- A run with ids taken through the pick (so slots and tiers apply).
+local function grown(ids, tiers)
+    local g = H.started(1)
+    for k, id in ipairs(ids) do
+        g.mode, g.levelsBanked, g.bossPickDue = "draft", 1, false
+        g.draft = { kind = "item", offers = { id }, variants = {}, tiers = { (tiers and tiers[k]) or 1 } }
+        g.wave = g.wave - 1
+        g:draftPick(1)
+        H.calmTide(g)
+    end
+    return g
+end
+
+return {
+    ["every slot card is an item; the slots hold what the design says"] = function(t)
+        local want = { MAW = 9, FINS = 11, GILLS = 10, HIDE = 5, HEART = 7, CREST = 4 }
+        for slot, n in pairs(want) do
+            t.eq(#Body.MEMBERS[slot], n, slot)
+            for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end
+        end
+        for _, id in ipairs(Pool.ORDER) do
+            if Pool.def(id).shot then t.eq(Body.slot(id), "MAW", id .. ": a shot type is a Maw") end
+            if Pool.def(id).keystone then t.eq(Body.slot(id), "CREST", id .. ": a keystone is a Crest") end
+        end
+        t.eq(Body.slot("heavy_rounds"), nil, "a passive has no slot")
+    end,
+
+    ["a new card for a full slot replaces the old one and takes its tier"] = function(t)
+        local g = grown({ "ink_gland", "razor_fins" }, { 3, 1 })
+        t.ok(not Pool.held(g, "ink_gland"), "Ink Gland let go")
+        t.ok(Pool.held(g, "razor_fins"), "Razor Fins in its place")
+        t.eq(Pool.tier(g, "razor_fins"), 3, "at Ink Gland's III")
+        t.eq(#g.run.swaps, 1)
+        t.eq(g.run.swaps[1].from, "ink_gland")
+        local passives = grown({ "heavy_rounds", "velocity" })
+        t.ok(Pool.held(passives, "heavy_rounds") and Pool.held(passives, "velocity"), "passives have no limit")
+    end,
+
+    ["Twin Maws grows a second Maw"] = function(t)
+        local one = grown({ "venom_glands", "caustic_burst" })
+        t.ok(not Pool.held(one, "venom_glands"), "one Maw: replaced")
+        local two = grown({ "twin_cannons", "venom_glands", "caustic_burst" })
+        t.ok(Pool.held(two, "venom_glands") and Pool.held(two, "caustic_burst"), "two Maws")
+        local three = grown({ "twin_cannons", "venom_glands", "caustic_burst", "rending_teeth" })
+        t.eq(#Body.occupants(three, "MAW"), 2, "still two")
+    end,
+
+    ["a card never replaces its own evolution partner"] = function(t)
+        local g = grown({ "razor_fins", "serrated_tooth" })
+        t.ok(Pool.held(g, "razor_fins") and Pool.held(g, "serrated_tooth"), "both halves of Razor Wake grown")
+    end,
+
+    ["Hide opens after the first boss, Heart after the second"] = function(t)
+        local s = { upgrades = {}, items = {}, run = { bosses = 0 } }
+        t.ok(Body.isOpen(s, "MAW") and Body.isOpen(s, "FINS") and Body.isOpen(s, "GILLS"))
+        t.ok(not Body.isOpen(s, "HIDE") and not Body.isOpen(s, "HEART"))
+        local rng = RNG.new(4)
+        for _ = 1, 300 do
+            for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN })) do
+                local slot = Body.slot(id)
+                t.ok(slot ~= "HIDE" and slot ~= "HEART", "not offered while closed: " .. id)
+            end
+        end
+        s.run.bosses = 1
+        t.ok(Body.isOpen(s, "HIDE") and not Body.isOpen(s, "HEART"))
+        s.run.bosses = 2
+        t.ok(Body.isOpen(s, "HEART"))
+    end,
+
+    ["the molt pick offers cards for the slot it just opened"] = function(t)
+        local g = H.started(1)
+        g.run.bosses = 1
+        g.mode, g.levelsBanked, g.bossPickDue, g.moltPickDue = "draft", 0, false, true
+        g.draft = { kind = "trophy", offers = {} }
+        g:draftSkip()
+        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "molt")
+        for _, id in ipairs(g.draft.offers) do t.eq(Body.slot(id), "HIDE", id) end
+    end,
+
+    ["a run's first two picks are slot cards"] = function(t)
+        local rng = RNG.new(9)
+        local s = { upgrades = {}, items = {} }
+        for _ = 1, 300 do
+            for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN, slotOnly = true })) do
+                local slot = Body.slot(id)
+                t.ok(slot == "MAW" or slot == "FINS" or slot == "GILLS", "a slot card: " .. id)
+            end
+        end
+        local g = H.started(1)
+        H.toDraft(g)
+        for _, id in ipairs(g.draft.offers) do
+            local slot = Body.slot(id)
+            t.ok(slot == "MAW" or slot == "FINS" or slot == "GILLS", "the run's first pick: " .. id)
+        end
+    end,
+}

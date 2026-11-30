@@ -8,7 +8,9 @@ swelling schools of glowing jellies. Eating them grows you, and each level you
 grow is an item you choose: one of three, or an upgrade to one you've grown.
 Every item has three tiers, two that belong together evolve, and each belongs
 to one of seven families: grow two, four or six of a family and it gains a new
-rule. Some items replace your spit outright: a beam, a shock
+rule. Most items grow in a part of your body (maw, fins, gills, hide, heart,
+crest): each part holds one, and a new one replaces the old, keeping its tier.
+Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
@@ -79,8 +81,9 @@ prestige it for permanent power. Winning a run opens **Threat** levels
 pays more Pearls. A win earns a numbered, coloured **badge** for its Threat, on
 the creature and on every item taken that run (the creature screen and the
 Collection show the best). A card can also come **shiny, foil, holographic or
-negative**: each makes its item stronger (foil adds damage, holographic growth,
-and a negative card doesn't spend your pick). The Collection shows every item's
+negative**: each makes its item stronger, and each has a job: a foil card
+arrives a tier higher, a holographic one counts twice toward its family, and
+a negative one takes no slot, growing beside the card already there. The Collection shows every item's
 card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an

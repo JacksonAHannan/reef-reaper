@@ -87,16 +87,18 @@ return {
 
     ["Dying Breath is offered only to a creature with a Jaw"] = function(t)
         local rng = RNG.new(5)
+        -- (A Hide card: offered once the Hide opens, after the first boss.)
+        local function afterBoss() local s = run(); s.run = { bosses = 1 }; return s end
         for _, cid in ipairs({ "spitfin", "glass_medusa", "deepshell", "anglerfish" }) do
             for _ = 1, 600 do
-                for _, id in ipairs(Pool.offer(rng, run(), 3, { provides = Creatures.DEFS[cid].provides })) do
+                for _, id in ipairs(Pool.offer(rng, afterBoss(), 3, { provides = Creatures.DEFS[cid].provides })) do
                     t.ok(id ~= "dying_breath", "Dying Breath offered to the " .. cid)
                 end
             end
         end
         local seen = false
         for _ = 1, 3000 do
-            for _, id in ipairs(Pool.offer(rng, run(), 3, { provides = Creatures.DEFS.moray.provides })) do
+            for _, id in ipairs(Pool.offer(rng, afterBoss(), 3, { provides = Creatures.DEFS.moray.provides })) do
                 if id == "dying_breath" then seen = true end
             end
         end
