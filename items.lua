@@ -71,6 +71,9 @@ Items.ORDER = {
     "vampire_squid",
     -- The Harpoon Eel's own (harpoon.lua): only it throws a harpoon.
     "reel_line", "twin_barbs", "pinning_barb", "blood_line",
+    -- The lures' own (game.lua updateLures): for the Anglerfish, and anyone
+    -- with Lantern Bulb's lures.
+    "glow_swarm", "venom_bulb", "king_esca", "storm_lure",
     -- Keystones (Phase 6; keystones.lua): each changes a rule of the game.
     "undertow", "living_jaw", "thrall", "meat_shield",
 }
@@ -87,6 +90,14 @@ Items.SPORE_POD_GLOBS = 8
 Items.LURE_RANGE = { 3, 4, 5 }
 Items.LURE_SPEED = 260                 -- px/second the meat drifts toward you
 Items.LURE_DARK = { 1.4, 1.7, 2.0 }     -- Lure Light: the Deep Dark's pool of light, times this
+-- The lures' items (the user's playtest notes, 2026-11-29: "lots of ways to
+-- upgrade the orbitals, and possibly special items for individual powerful
+-- orbs"). Venom Bulb: s its bite poisons. Kingly Esca: the first lure's size
+-- and bite, times. Storm Lure: s between its arcs, px it reaches, fish it
+-- strikes and its damage (times a lure bite).
+Items.VENOM_BULB_TIME = { 2, 3, 4 }
+Items.KING_SIZE, Items.KING_BITE = 2, { 3, 4, 5 }
+Items.STORM_EVERY, Items.STORM_RANGE, Items.STORM_JUMPS, Items.STORM_DAMAGE = { 1.2, 1.0, 0.8 }, 150, 3, 2
 -- Without Lure Light, meat near you drifts in slowly (the user's playtest
 -- notes, 2026-11-29: "light attraction when nearby"): from this many times
 -- the pickup radius, at this speed.
@@ -570,6 +581,21 @@ Items.DEFS = {
                  "A harpoon that kills 2 fish gives the dash back.",
                  "A harpoon that kills a fish gives the dash back." } },
 
+    -- The lures' own items (needs = "orbit": the Anglerfish, or Lantern Bulb).
+    glow_swarm = { tags = { "LIGHT", "SPORE" }, name = "Glow Swarm", needs = "orbit",
+        text = { "One more lure in the ring.", "Two more lures in the ring.", "Three more lures in the ring." } },
+    venom_bulb = { tags = { "VENOM", "LIGHT" }, name = "Venom Bulb", needs = "orbit",
+        text = { "Your lures poison what they bite for 2 s.", "Your lures poison what they bite for 3 s.",
+                 "Your lures poison what they bite for 4 s." } },
+    king_esca = { rarity = "epic", tags = { "LIGHT", "BITE" }, name = "Kingly Esca", needs = "orbit",
+        text = { "One lure grows into a great orb: twice the size, biting 3 times as hard.",
+                 "One lure grows into a great orb: twice the size, biting 4 times as hard.",
+                 "One lure grows into a great orb: twice the size, biting 5 times as hard." } },
+    storm_lure = { rarity = "rare", tags = { "LIGHT", "FRENZY" }, name = "Storm Lure", needs = "orbit",
+        text = { "One lure crackles: every 1.2 s it arcs to the 3 nearest fish for double a lure's bite.",
+                 "One lure crackles: every 1 s it arcs to the 3 nearest fish for double a lure's bite.",
+                 "One lure crackles: every 0.8 s it arcs to the 3 nearest fish for double a lure's bite." } },
+
     -- Keystones (Phase 6; keystones.lua). Each changes one rule of the game.
     -- Only in a boss's spoils, at most one a run (pool.lua), each opened by a
     -- milestone (milestones.lua).
@@ -599,6 +625,7 @@ function Items.modifiers(items)
     local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
     local function tier(id) return Items.tier(items, id) end
     local n = tier("molt_husk");      if n > 0 then add("shieldMax", n) end
+    n = tier("glow_swarm");           if n > 0 then add("lureCount", n) end
     n = tier("second_stomach")
     if n > 0 then
         add("dashCharges", (n >= 3) and 2 or 1)

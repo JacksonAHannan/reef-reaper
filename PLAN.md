@@ -1006,7 +1006,18 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - The old shared levels and prestige carried over to every creature once (`Workshop.migrate`).
   - The panel shows one creature's tree; left/right switches.
 - [x] Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it). A numbered pill in a cool-to-hot ramp (ivory at 0 to gold at 10; the number keeps colour from being the only cue) on the roster's creature cards and the Collection's creature and item cells, with "BEST WIN: THREAT N" on the card. Saved as `badge.<id>`; a creature's is its `threat`.
-- [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).
+- [x] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs. Glow Swarm (+1/2/3 lures), Venom Bulb (lure bites poison; opens the venom items), Kingly Esca (epic: the first lure is a great orb, twice the size, biting 3/4/5 times as hard) and Storm Lure (rare: a lure arcs to the 3 nearest fish every 1.2/1/0.8 s for two lure bites, or a boss's open part). Offered with lures (`needs = "orbit"`: the Anglerfish, Lantern Bulb). Icons bb8b3db. More orbital synergies are in round 2.
+- [ ] Compensation for losing the Jaw (measured, 150 bot runs each; awaiting the user): +1 chitin layer for the four takes Spitfin 9 to 14%, Medusa 15 to 24%, Deepshell 8 to 13%, Anglerfish 23 to 41%.
+
+**Playtest notes, round 2 (2026-11-29)**
+- [ ] Homing shots don't turn toward fish on screen: the glob art stays pointing up.
+- [ ] Only the first boss bursts into meat.
+- [ ] Spend the banked levels (picks) before a boss arrives, not after.
+- [ ] Carrion Lice are too strong for chaining kills.
+- [ ] Anglerfish: lures no longer block shots in the base kit; an item does it. Brainstorm and add orbital synergies.
+- [ ] Tongue Lash sweeps across in an arc, like a sword swing.
+- [ ] Every glob effect gets its own visual (shaders, filters), and so does everything on screen.
+- [ ] Bosses: dynamic attackers with complex bullet patterns, not samey.
 
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.

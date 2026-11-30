@@ -100,7 +100,7 @@ end
 -- Numbing Barbs and Maddening Toxin count; "freeze" is any paralysis
 -- (a.para): Numbing Barbs, Cold Light, the Cuttle Decoy's stun.
 Traits.VENOM_SOURCES = { numbing_barbs = 1, maddening_toxin = 1, serrated_tooth = 1, jellyfish_halo = 1,
-    vampire_squid = 1, death_bloom = 3 }
+    vampire_squid = 1, death_bloom = 3, venom_bulb = 1 }
 Traits.FREEZE_SOURCES = { numbing_barbs = 1, cold_light = 1, cuttle_decoy = 1, pinning_barb = 1 }
 
 -- What the run provides (the creature's provides, plus what its cards grant),

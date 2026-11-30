@@ -1499,6 +1499,16 @@ local function updateLures(state, dt)
     lures[k] = L
   end
   for i = #lures, n + 1, -1 do lures[i] = nil end
+  -- The lures' items: the first is Kingly Esca's great orb; the second (or
+  -- the only one) the Storm Lure.
+  local king = Items.tier(state.items, "king_esca")
+  local storm = Items.tier(state.items, "storm_lure")
+  for k = 1, n do
+    local L = lures[k]
+    L.size = (king > 0 and k == 1) and Items.KING_SIZE or 1
+    L.bite = (king > 0 and k == 1) and Items.KING_BITE[king] or 1
+    L.storm = storm > 0 and k == math.min(2, n)
+  end
   if Creatures.get(state.creatureId).castLure then stepLureCast(state, dt, lures, n, px, py) end
 
   local aliens = state.aliens
@@ -1508,7 +1518,7 @@ local function updateLures(state, dt)
       for k = 1, n do
         local L = lures[k]
         local dx, dy = L.x - e.cx, L.y - e.cy
-        local reach = LURE_HIT + math.max(e.w, e.h) / 2
+        local reach = LURE_HIT * L.size + math.max(e.w, e.h) / 2
         local d2 = dx * dx + dy * dy
         if L.cast then
           -- A cast lure bites once, where it lands (stepLureCast).
@@ -1516,8 +1526,13 @@ local function updateLures(state, dt)
           if state.waveTime >= (e.lureAt or -1) then
             e.lureAt = state.waveTime + LURE_REBITE
             emit(state, "lurebite", e.cx, e.cy, { enemy = e })
-            damageAlien(state, i, stats.lureDamage * Traits.damageMul(state))
+            damageAlien(state, i, stats.lureDamage * L.bite * Traits.damageMul(state))
             if state.sting and not e.dead then stingFish(state, e) end
+            local bulb = Items.tier(state.items, "venom_bulb")        -- Venom Bulb
+            if bulb > 0 and not e.dead then
+              Game.poison(state, e)
+              e.venom = math.max(e.venom or 0, Items.VENOM_BULB_TIME[bulb])
+            end
             break
           end
         elseif e.state ~= "formation" and e.state ~= "cruise" and d2 <= LURE_PULL_RANGE * LURE_PULL_RANGE then
@@ -1532,9 +1547,51 @@ local function updateLures(state, dt)
 
   for k = 1, n do
     local L = lures[k]
-    if not L.cast and biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
-        stats.lureDamage * BOSS.LURE_BITE * Traits.damageMul(state), k) then
+    local h = LURE_HIT * L.size
+    if not L.cast and biteBoss(state, L.x - h, L.y - h, 2 * h, 2 * h,
+        stats.lureDamage * L.bite * BOSS.LURE_BITE * Traits.damageMul(state), k) then
       emit(state, "lurebite", L.x, L.y)
+    end
+  end
+
+  -- The Storm Lure: every STORM_EVERY s it arcs to the nearest fish (or a
+  -- boss's nearest open part). Targets are found first, then hurt.
+  if storm > 0 then
+    state.stormT = (state.stormT or 0) - dt
+    if state.stormT <= 0 then
+      state.stormT = Items.STORM_EVERY[storm]
+      local L
+      for k = 1, n do if lures[k].storm then L = lures[k] end end
+      local amount = stats.lureDamage * Items.STORM_DAMAGE * Traits.damageMul(state)
+      local picked, r2 = {}, Items.STORM_RANGE * Items.STORM_RANGE
+      for _ = 1, Items.STORM_JUMPS do
+        local best, bestD = nil, r2
+        for _, e in ipairs(aliens) do
+          if isSolid(e) and not e.dead and e.hp > 1e-9 and not picked[e] then
+            local d = (e.cx - L.x) ^ 2 + (e.cy - L.y) ^ 2
+            if d < bestD then best, bestD = e, d end
+          end
+        end
+        if not best then break end
+        picked[best] = true
+        picked[#picked + 1] = best
+      end
+      for _, e in ipairs(picked) do
+        emit(state, "arc", L.x, L.y, { tx = e.cx, ty = e.cy })
+        for i = #aliens, 1, -1 do
+          if aliens[i] == e then damageAlien(state, i, amount); break end
+        end
+      end
+      local b = state.boss
+      if #picked == 0 and b and (b.entering or 0) <= 0 then
+        local part = Boss.nearestVulnerable(b, L.x, L.y, Items.STORM_RANGE * 1.5)
+        if part then
+          local bx, by, bw, bh = Boss.box(b, part)
+          emit(state, "arc", L.x, L.y, { tx = bx + bw / 2, ty = by + bh / 2 })
+          hitBoss(state, part, amount * BOSS.LURE_BITE)
+          if not state.boss then return end
+        end
+      end
     end
   end
 
@@ -1545,7 +1602,8 @@ local function updateLures(state, dt)
       local bx, by = b.x + b.w / 2, b.y + b.h / 2
       for k = 1, n do
         local dx, dy = lures[k].x - bx, lures[k].y - by
-        if dx * dx + dy * dy <= LURE_HIT * LURE_HIT then
+        local h = LURE_HIT * lures[k].size
+        if dx * dx + dy * dy <= h * h then
           table.remove(bullets, i)
           emit(state, "lureblock", bx, by)
           break
