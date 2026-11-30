@@ -584,4 +584,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         jaw_volley, bone_crusher, twin_jaw, twin_barbs, blood_line,
         storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter
         (101 of 118).
-  - [ ] The other epics (13), then the keystones (4).
+  - [x] Batch 11, the last ungated epics and the first gated ones:
+        death_bloom, leviathans_call, maelstrom, hydrothermal_vent,
+        vampire_squid, twin_cannons, pearl_gullet, acid_jet, spine_burst,
+        shock_coil (111 of 118).
+  - [ ] The last epics (3), then the keystones (4).

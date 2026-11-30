@@ -893,7 +893,10 @@ across the upper part of its pick card, under the rarity/tags line.
   brood_sacs, arc_nerve, caustic_burst, thrashing_jaw, cold_light,
   corrosive_bile. Batch 10 (the last gated rares, then the first ungated
   epics): jaw_volley, bone_crusher, twin_jaw, twin_barbs, blood_line,
-  storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter.
+  storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter. Batch 11
+  (the last ungated epics, then the first gated ones): death_bloom,
+  leviathans_call, maelstrom, hydrothermal_vent, vampire_squid, twin_cannons,
+  pearl_gullet, acid_jet, spine_burst, shock_coil.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
