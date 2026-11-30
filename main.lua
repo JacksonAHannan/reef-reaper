@@ -645,6 +645,12 @@ local function handleEvent(e)
         shake(0.2)
     elseif kind == "sweepwarn" then
         Sound.play("warp", 0.8)
+    elseif kind == "pilferin" or kind == "pilfer" then
+        Sound.play("dive", kind == "pilfer" and 1.6 or 1.2)
+    elseif kind == "pilferescape" then
+        if (e.loot or 0) > 0 then Sound.play("hit", 0.5) end
+    elseif kind == "broodswell" then
+        Sound.play("snipercharge", 1.4)
     elseif kind == "cloud" then
         Sound.play("hit", 0.6)
     elseif kind == "shadow" or kind == "gapetell" then
@@ -1576,7 +1582,8 @@ end
 
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
-    frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true }
+    frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true,
+    pilfering = true, fleeing = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -3450,7 +3457,8 @@ fx.formNames = {}
 -- A new fish's art not yet drawn: an older fish's, tinted (game.lua
 -- Game.ART_STANDIN). The third return is the stand-in, when one is used.
 fx.STANDIN_TINT = { bombardier = { 1, 0.72, 0.42 }, pulsejelly = { 0.78, 0.56, 1 },
-                    torchfin = { 1, 0.95, 0.55 }, shadowfin = { 0.42, 0.44, 0.62 } }
+                    torchfin = { 1, 0.95, 0.55 }, shadowfin = { 0.42, 0.44, 0.62 },
+                    bellshell = { 0.7, 0.85, 1 }, brooder = { 0.55, 1, 0.6 }, pilferer = { 1, 0.5, 0.45 } }
 function fx.formArt(a)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
@@ -4081,6 +4089,29 @@ function fx.drawAttackTells(state, a, t)
             love.graphics.ellipse("line", a.spotX, a.spotY, rx + 4, rx * 0.62 + 3)
             love.graphics.setLineWidth(1)
         end
+    elseif a.type == "bellshell" and a.state ~= "warping" then
+        -- Its ward: the ring the fish inside take half within.
+        local r = A.WARD.RADIUS
+        love.graphics.setColor(0.7, 0.85, 1, 0.12 + 0.06 * math.sin(t * 3))
+        love.graphics.circle("fill", a.cx, a.cy, r, 32)
+        love.graphics.setColor(0.7, 0.85, 1, 0.5)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", a.cx, a.cy, r, 32)
+        love.graphics.setLineWidth(1)
+    elseif a.type == "brooder" and a.swellT then
+        local k = 1 - a.swellT / A.BROOD.SWELL
+        love.graphics.setColor(0.55, 1, 0.6, (0.3 + 0.55 * k) * flashing(a.swellT, t))
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", a.cx, a.cy, a.w * (1.8 - 1.0 * k), 24)
+        love.graphics.setLineWidth(1)
+    elseif a.type == "pilferer" and (a.loot or 0) > 0 then
+        -- Carrying meat: catch it.
+        for k = 1, math.min(3, a.loot) do
+            love.graphics.setColor(0.85, 0.25, 0.25, 1)
+            love.graphics.circle("fill", a.cx - 8 + (k - 1) * 8, a.cy + a.h / 2 + 4, 3, 8)
+        end
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.6 + 0.4 * math.sin(t * 12))
+        love.graphics.circle("line", a.cx, a.cy, a.w * 0.9, 20)
     elseif a.state == "sweepwind" then
         -- The lane it will sweep, across the water at its height.
         local W = state.world

@@ -222,11 +222,18 @@ local ENEMY_TYPES = {
   pulsejelly  = { hp = 3, w = 33, h = 33, score = 90, anchor = true, fireWeight = 0, meat = 1 },
   torchfin    = { hp = 4, w = 33, h = 36, score = 130, anchor = true, fireWeight = 0, meat = 2 },
   shadowfin   = { hp = 3, w = 36, h = 33, score = 120, anchor = true, fireWeight = 0, meat = 2 },
+  -- The support fish (the design review, batch 6; research/review-combat.md
+  -- I7; attackers.lua): the Bellshell wards the fish around it, the Brooder
+  -- lays fry, the Pilferer steals meat (no slot: the wave does not wait).
+  bellshell   = { hp = 5, w = 36, h = 36, score = 140, anchor = true, fireWeight = 0, meat = 2 },
+  brooder     = { hp = 8, w = 42, h = 39, score = 160, anchor = true, fireWeight = 0, meat = 3 },
+  pilferer    = { hp = 2, w = 27, h = 24, score = 100, meat = 1 },
 }
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = { bombardier = "sporepuff", pulsejelly = "drone", torchfin = "sniper", shadowfin = "hookfang" }
+Game.ART_STANDIN = { bombardier = "sporepuff", pulsejelly = "drone", torchfin = "sniper", shadowfin = "hookfang",
+                     bellshell = "spineburr", brooder = "drone", pilferer = "lanternfish" }
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {
@@ -234,6 +241,7 @@ local FISH_NAMES = {
   mothership = "Siphon Colony", sporepuff = "Sporepuff", fry = "Fry", parasite = "Parasite",
   spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
   bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
+  bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer",
 }
 for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 

@@ -5,7 +5,8 @@
 --   D drone   V diver   P plated   S sniper   U sporepuff (splitter)
 --   B spineburr (mine)   L lanternfish (Lantern Shoal)   H hookfang (lane rush)
 --   O bombardier (lob)   J pulse jelly (rings)   T torchfin (beam)
---   A shadowfin (ambush)  (attackers.lua)
+--   A shadowfin (ambush)  W bellshell (wards)  Y brooder (lays fry)
+--   (attackers.lua)
 --   . empty slot
 -- mine / hook are mean seconds between a Spineburr's drift and a Hookfang's
 -- rush; rift is the mean seconds between Riftworms; shadow is when the giant
@@ -24,7 +25,8 @@
 -- Bombardier's sac, a Pulse Jelly's ring, a Torchfin's beam, a Shadowfin's
 -- ambush and a flank column's sweep (attackers.lua). New attacks arrive
 -- wave by wave: the sacs at 2, rings at 3, sweeps at 4, beams at 5,
--- ambushes at 7.
+-- ambushes at 7. pilfer is the mean s between Pilferers (from wave 4);
+-- brood, when set, makes the wave's Brooders lay (from wave 8).
 -- dive / fire / snipe are mean seconds between dives, formation shots and
 -- sniper charges. Dives go out as schools: a leader and its row-mates
 -- following in a line (school = fish per school). There is deliberately no
@@ -41,7 +43,8 @@ Waves.LAST_DEFINED = 12
 
 local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "sporepuff",
                  B = "spineburr", L = "lanternfish", H = "hookfang",
-                 O = "bombardier", J = "pulsejelly", T = "torchfin", A = "shadowfin" }
+                 O = "bombardier", J = "pulsejelly", T = "torchfin", A = "shadowfin",
+                 W = "bellshell", Y = "brooder" }
 
 local TABLE = {
     { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
@@ -52,41 +55,41 @@ local TABLE = {
     { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true, mine = 7.0, lob = 4.8, pulse = 6.0,
       layout = { ".PBJ.JBP.", "VVOVVVOVV", "DDDDDDDDD", "DDDDDDDDD" }, flank = { "DD", "VV", "DD", "DD" } },
     { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true, mine = 6.5,
-      lob = 4.6, pulse = 5.5, sweep = 9.0,
+      lob = 4.6, pulse = 5.5, sweep = 9.0, pilfer = 12,
       layout = { ".BSO.OSB.", ".PPJ.JPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" }, flank = { "PD", "VV", "DD", "UD" } },
     -- Wave 5, the Twilight: the first Lantern Shoal and Hookfangs.
     { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true, mine = 6.5, hook = 6.0,
-      lob = 4.4, pulse = 5.2, beam = 7.0, sweep = 8.5,
+      lob = 4.4, pulse = 5.2, beam = 7.0, sweep = 8.5, pilfer = 11,
       layout = { ".HST..TSH.", "PPOBPJBOPP", "VVVVVVVVVV", "LLLLLLLLLL", "DDUDDDDUDD" }, flank = { "PD", "VV", "LL", "DD" } },
     { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true, mine = 6.0, hook = 5.5,
-      lob = 4.2, pulse = 5.0, beam = 6.6, sweep = 8.0,
-      layout = { ".HSTSSTSH.", "OPPJBBJPPO", "VVVVVVVVVV", "VVDDDDDDVV", "LLLLLLLLLL", "DUDDUUDDUD" },
+      lob = 4.2, pulse = 5.0, beam = 6.6, sweep = 8.0, pilfer = 10.5,
+      layout = { ".HSTSSTSH.", "OPWJBBJWPO", "VVVVVVVVVV", "VVDDDDDDVV", "LLLLLLLLLL", "DUDDUUDDUD" },
       flank = { "PP", "VV", "LL", "DD", "VV" } },
     { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true, mine = 5.5, hook = 5.2,
-      lob = 4.0, pulse = 4.8, beam = 6.3, ambush = 8.0, sweep = 7.5,
-      layout = { "AS.HSSHTSA", "PPOJBBJOPP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" },
+      lob = 4.0, pulse = 4.8, beam = 6.3, ambush = 8.0, sweep = 7.5, pilfer = 10,
+      layout = { "AS.HSSHTSA", "PWOJBBJOWP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" },
       flank = { "PP", "VV", "LL", "DD", "VV" } },
     { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true, mine = 5.0, hook = 5.0,
-      lob = 3.9, pulse = 4.6, beam = 6.0, ambush = 7.5, sweep = 7.2,
-      layout = { "SATHSSHTAS", "POPJBBJPOP", "VVVVVVVVVV", "VVVLLLLVVV", "DUDUDDUDUD", "LLLLLLLLLL" },
+      lob = 3.9, pulse = 4.6, beam = 6.0, ambush = 7.5, sweep = 7.2, pilfer = 9.5, brood = true,
+      layout = { "SATHSSHTAS", "POWJBBJWOP", "VVVVVVVVVV", "VVYLLLLYVV", "DUDUDDUDUD", "LLLLLLLLLL" },
       flank = { "PP", "VV", "LL", "DD", "VV" } },
     -- The Abyss: every species, the Riftworms from wave 10, the giant shadow
     -- on 11 and 12 (its gape on 12).
     { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true, mine = 5.0, hook = 4.8,
-      lob = 3.8, pulse = 4.5, beam = 5.8, ambush = 7.0, sweep = 7.0,
-      layout = { "SATHSSHTAS", "POJBPPBJOP", "VVVVVVVVVV", "VVVLLLLVVV", "DDDDDDDDDD", "LLLLLLLLLL" },
+      lob = 3.8, pulse = 4.5, beam = 5.8, ambush = 7.0, sweep = 7.0, pilfer = 9, brood = true,
+      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYLLLLYVV", "DDDDDDDDDD", "LLLLLLLLLL" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true, mine = 4.8, hook = 4.6, rift = 7,
-      lob = 3.7, pulse = 4.4, beam = 5.6, ambush = 6.6, sweep = 6.8,
-      layout = { "SATHSSHTAS", "POJBPPBJOP", "VVVVVVVVVV", "VVVVLLVVVV", "DDDDDDDDDD", "LLLLLLLLLL" },
+      lob = 3.7, pulse = 4.4, beam = 5.6, ambush = 6.6, sweep = 6.8, pilfer = 8.5, brood = true,
+      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYVLLVYVV", "DDDDDDDDDD", "LLLLLLLLLL" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 116, dive = 1.4, fire = 1.4, divers = 5, snipe = 3.1, mothership = true, mine = 4.6, hook = 4.4, rift = 6.5,
-      shadow = 14, lob = 3.6, pulse = 4.3, beam = 5.4, ambush = 6.3, sweep = 6.6,
-      layout = { "SATHSSHTAS", "POJBPPBJOP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" },
+      shadow = 14, lob = 3.6, pulse = 4.3, beam = 5.4, ambush = 6.3, sweep = 6.6, pilfer = 8, brood = true,
+      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYVVVVYVV", "LLLLLLLLLL", "DDDDDDDDDD" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true, mine = 4.4, hook = 4.2, rift = 6,
-      shadow = 12, gape = true, lob = 3.5, pulse = 4.2, beam = 5.2, ambush = 6.0, sweep = 6.4,
-      layout = { "SATHSSHTAS", "POJBPPBJOP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" },
+      shadow = 12, gape = true, lob = 3.5, pulse = 4.2, beam = 5.2, ambush = 6.0, sweep = 6.4, pilfer = 8, brood = true,
+      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYVVVVYVV", "LLLLLLLLLL", "DDDDDDDDDD" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
 }
 
@@ -170,6 +173,8 @@ function Waves.build(n)
         beam = src.beam and src.beam * 0.95 ^ extra or nil,
         ambush = src.ambush and src.ambush * 0.95 ^ extra or nil,
         sweep = src.sweep and src.sweep * 0.95 ^ extra or nil,
+        pilfer = src.pilfer and src.pilfer * 0.95 ^ extra or nil,
+        brood = src.brood,
         -- Past wave 12 (endless) the shadow crosses every other wave and gapes
         -- every fourth.
         shadow = (extra == 0 or n % 2 == 0) and src.shadow or nil,

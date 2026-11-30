@@ -184,6 +184,7 @@ end
 function Traits.hitMul(state, a)
     local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
     if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
+    if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
     return m
 end
 function Traits.onAnyHit(state, a) Arsenal.onHit(state, a) end

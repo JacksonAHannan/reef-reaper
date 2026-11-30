@@ -37,6 +37,19 @@ Attackers.BEAM = { CHARGE = 1.0, LOCK = 0.3, SWEEP = math.rad(70), ADULT_SWEEP =
                    WIDTH = 16, LEN = 1600 }
 Attackers.AMBUSH = { RISE = 420, TELL = 1.0, ELDER_TELL = 0.8, TRACK = 0.6, STRIKE = 0.3, EXPOSED = 1.0 }
 Attackers.SWEEP = { WINDUP = 0.6, SPEED = 400, GAP = 2 }
+-- The support fish (research/review-combat.md I7; the owner: Bellshell from
+-- wave 6, Pilferer from 4, Brooder from 8):
+--   Bellshell  every fish within RADIUS px of it takes TAKEN of the damage
+--              while it lives (a ring shows the ward): kill the bell first.
+--   Pilferer   when MIN_MEAT pieces lie in the water, one at a time swims in
+--              at SPEED to the thickest meat, grabs up to LOOT pieces within
+--              GRAB px and swims off at FLEE: kill it and the meat comes
+--              back doubled (and its own); let it go and the meat is lost.
+--   Brooder    every EVERY s each one swells SWELL s, then lays N fry, while
+--              fewer than CAP fry swim.
+Attackers.WARD = { RADIUS = 90, TAKEN = 0.5 }
+Attackers.PILFER = { SPEED = 380, GRAB = 70, LOOT = 6, MIN_MEAT = 4, FLEE = 200 }
+Attackers.BROOD = { EVERY = 4, SWELL = 0.6, N = 2, CAP = 12 }
 
 -- Bound helpers (swarm.lua and hazards.lua: Attackers.bind).
 local B = {}
@@ -270,6 +283,54 @@ function Attackers.direct(state, dt, inFormation)
         end
     end
     if due(state, "sweepTimer", spec.sweep, dt) then Attackers.sweep(state, inFormation) end
+    if due(state, "pilferTimer", spec.pilfer, dt)
+       and not any(state, function(a) return a.type == "pilferer" end) then
+        Attackers.pilfer(state)
+    end
+    if due(state, "broodTimer", spec.brood and Attackers.BROOD.EVERY, dt) then
+        for _, a in ipairs(inFormation) do
+            if a.type == "brooder" and not a.para and not a.swellT then
+                a.swellT = Attackers.BROOD.SWELL
+                B.emit(state, "broodswell", a.cx, a.cy)
+            end
+        end
+    end
+end
+
+-- The meat in the water, and the piece with the most others within GRAB px
+-- of it (where a Pilferer goes).
+local function meatPieces(state)
+    local out = {}
+    for _, k in ipairs(state.pickups or {}) do if k.kind == "meat" then out[#out + 1] = k end end
+    return out
+end
+local function thickestMeat(pieces)
+    local best, bestN, r2 = nil, -1, Attackers.PILFER.GRAB ^ 2
+    for _, k in ipairs(pieces) do
+        local n = 0
+        for _, o in ipairs(pieces) do
+            if (o.cx - k.cx) ^ 2 + (o.cy - k.cy) ^ 2 <= r2 then n = n + 1 end
+        end
+        if n > bestN then best, bestN = k, n end
+    end
+    return best
+end
+
+-- A Pilferer swims in from the top or a side, when there is meat to take.
+-- Returns it, or nil.
+function Attackers.pilfer(state)
+    local pieces = meatPieces(state)
+    if #pieces < Attackers.PILFER.MIN_MEAT then return nil end
+    local W = state.world
+    local e = B.newEnemy(state, "pilferer", nil)
+    local edge = state.rng:random(3)
+    if edge == 1 then e.cx, e.cy = W.left + state.rng:random() * (W.right - W.left), -30
+    elseif edge == 2 then e.cx, e.cy = -30, W.top + state.rng:random() * (W.zoneBottom - W.top) * 0.6
+    else e.cx, e.cy = W.w + 30, W.top + state.rng:random() * (W.zoneBottom - W.top) * 0.6 end
+    e.state, e.vx, e.vy, e.loot = "pilfering", 0, 0, 0
+    B.place(e)
+    B.emit(state, "pilferin", e.cx, e.cy)
+    return e
 end
 
 -- A flank column sweeps across: every fish in formation there but a gap of
@@ -365,6 +426,46 @@ function Attackers.updateEnemy(state, e, dt)
         e.exposedT = e.exposedT - dt
         if e.exposedT <= 0 then e.state = "returning" end
         return true
+    elseif s == "pilfering" then
+        -- To the thickest meat; there, it grabs what lies within GRAB px.
+        local P = Attackers.PILFER
+        local pieces = meatPieces(state)
+        local k = thickestMeat(pieces)
+        if not k then
+            e.state = "fleeing"                         -- nothing left to take
+            return true
+        end
+        local dx, dy = k.cx - e.cx, k.cy - e.cy
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d <= P.GRAB / 2 then
+            local taken = 0
+            for i = #state.pickups, 1, -1 do
+                local o = state.pickups[i]
+                if taken < P.LOOT and o.kind == "meat" and (o.cx - e.cx) ^ 2 + (o.cy - e.cy) ^ 2 <= P.GRAB ^ 2 then
+                    table.remove(state.pickups, i)
+                    taken = taken + 1
+                end
+            end
+            e.loot = (e.loot or 0) + taken
+            e.worthMul = 1 + 2 * e.loot                 -- its meat, and the loot doubled, if it is caught
+            e.state = "fleeing"
+            B.emit(state, "pilfer", e.cx, e.cy, { loot = taken })
+        else
+            local sp = P.SPEED * state.spec.speed
+            e.vx, e.vy = dx / d * sp, dy / d * sp
+            e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+        end
+        return true
+    elseif s == "fleeing" then
+        -- Up and out of the water with the loot.
+        local sp = Attackers.PILFER.FLEE * state.spec.speed
+        e.vx, e.vy = 0, -sp
+        e.cy = e.cy + e.vy * dt
+        if e.cy < -40 then
+            e.gone = true                               -- away with it: the meat is lost
+            B.emit(state, "pilferescape", e.cx, 0, { loot = e.loot or 0 })
+        end
+        return true
     end
     return false
 end
@@ -375,9 +476,34 @@ end
 -- ---------------------------------------------------------------------------
 function Attackers.update(state, dt)
     updateLobs(state, dt, false)
+    local bells = {}
     for _, a in ipairs(state.aliens) do
+        a.warded = nil
         if a.type == "pulsejelly" then updatePulse(state, a, dt)
-        elseif a.type == "torchfin" then updateBeam(state, a, dt) end
+        elseif a.type == "torchfin" then updateBeam(state, a, dt)
+        elseif a.type == "bellshell" and not a.dead and a.state ~= "queued" and a.state ~= "warping" then
+            bells[#bells + 1] = a
+        elseif a.type == "brooder" and a.swellT then
+            -- It swells, then lays its fry (while the brood is small).
+            a.swellT = a.swellT - dt
+            if a.state ~= "formation" or a.para then
+                a.swellT = nil
+            elseif a.swellT <= 0 then
+                a.swellT = nil
+                local fry = 0
+                for _, f in ipairs(state.aliens) do if f.type == "fry" then fry = fry + 1 end end
+                if fry < Attackers.BROOD.CAP then
+                    B.spawnBrood(state, a, { kind = "fry", n = math.min(Attackers.BROOD.N, Attackers.BROOD.CAP - fry) })
+                end
+            end
+        end
+    end
+    -- A Bellshell's ward: the fish around it take half.
+    local r2 = Attackers.WARD.RADIUS ^ 2
+    for _, b in ipairs(bells) do
+        for _, a in ipairs(state.aliens) do
+            if a ~= b and a.type ~= "bellshell" and (a.cx - b.cx) ^ 2 + (a.cy - b.cy) ^ 2 <= r2 then a.warded = true end
+        end
     end
 end
 
@@ -390,6 +516,7 @@ end
 function Attackers.reset(state)
     state.lobs = {}
     state.lobTimer, state.pulseTimer, state.beamTimer, state.ambushTimer, state.sweepTimer = nil, nil, nil, nil, nil
+    state.pilferTimer, state.broodTimer = nil, nil
 end
 
 return Attackers
