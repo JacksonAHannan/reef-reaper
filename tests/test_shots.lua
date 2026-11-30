@@ -130,7 +130,7 @@ return {
         local x, y = center(g)
         local near, far = fish(g, x + 100, y - 60, 50), fish(g, x + 320, y - 200, 50)
         fireOnce(g)
-        H.run(g, 0.8)
+        H.run(g, 0.7)                        -- the ring is spent by 0.53 s; the next comes at 0.75
         t.near(near.hp, 50 - Items.COIL_DAMAGE[1] * g.stats.damage, 1e-6, "hit once")
         t.eq(far.hp, 50, "out of reach")
         t.eq(#g.shots.coils, 0, "the ring fades")
@@ -142,7 +142,7 @@ return {
         local lone = fish(g, x - 200, y - 250, 50)
         local a, b, c = fish(g, x + 150, y - 300, 50), fish(g, x + 180, y - 310, 50), fish(g, x + 160, y - 280, 50)
         fireOnce(g)
-        t.eq(#g.shots.sacs, 1)
+        t.eq(#g.shots.sacs, Items.MORTAR_SACS[1])
         local events = 0
         for _ = 1, math.floor((Items.MORTAR_FLIGHT + 0.1) / DT) do
             g:update(DT, {})

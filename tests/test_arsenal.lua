@@ -475,7 +475,7 @@ return {
         local above, aside = fish(g, 0, -400, 20), fish(g, 250, -400, 20)
         soon(g, "leviathans_call")
         g:update(DT, {})
-        t.near(above.hp, 20 - 6 * g.stats.damage, 1e-6)
+        t.near(above.hp, 20 - Arsenal.T.leviathans_call.dmg * g.stats.damage, 1e-6)
         t.eq(aside.hp, 20)
     end,
 

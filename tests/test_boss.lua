@@ -611,7 +611,7 @@ return {
         t.eq(arm.venomStacks, 1, "one sting, one stack")
         local hp = arm.hp
         H.run(g, 1, {})
-        t.near(hp - arm.hp, Game.VENOM_DPS * d, 0.02, "a stack eats what venom eats from a fish")
+        t.near(hp - arm.hp, Game.VENOM_DPS * d * g.stats.venomMul, 0.02, "a stack eats what venom eats from a fish")
         for _ = 1, Game.BOSS.VENOM_STACKS + 2 do
             globOn(g, arm, 0.001)
             g:update(DT, {})
@@ -619,7 +619,7 @@ return {
         t.eq(arm.venomStacks, Game.BOSS.VENOM_STACKS, "stacks up to VENOM_STACKS")
         hp = arm.hp
         H.run(g, 1, {})
-        t.near(hp - arm.hp, Game.VENOM_DPS * d * Game.BOSS.VENOM_STACKS, 0.05, "each stack eats")
+        t.near(hp - arm.hp, Game.VENOM_DPS * d * g.stats.venomMul * Game.BOSS.VENOM_STACKS, 0.05, "each stack eats")
         H.run(g, Game.VENOM_TIME, {})
         t.eq(arm.venom, nil, "it falls away after the last sting")
         hp = arm.hp

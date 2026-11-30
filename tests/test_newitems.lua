@@ -97,11 +97,13 @@ return {
         fish(g, x, y - 200, 0.5)
         volley(g)
         local damage = globs(g)[1].damage
+        local globsVolley = globs(g)[1].volley
         H.run(g, 0.4)
         local kids = globs(g)
         t.eq(#kids, 2, "two children")
         for _, c in ipairs(kids) do
-            t.near(c.damage, damage * Items.BROOD_SHARE, 1e-9, "at half damage")
+            -- Half the glob's damage without the Spitfin's volley x (procs are area: R1).
+            t.near(c.damage, damage / (globsVolley or 1) * Items.BROOD_SHARE, 1e-9, "at half damage")
             t.ok(not (c.mods and c.mods.brood), "children never split")
         end
     end,
@@ -124,8 +126,9 @@ return {
         volley(g)
         H.run(g, 0.5)
         local d = g.stats.damage
-        t.near(a.hp, 10 - d, 1e-9)
-        t.near(near.hp, 10 - d * Items.ARC_SHARE, 1e-9, "the arc")
+        local v = require("creatures").DEFS.spitfin.volley
+        t.near(a.hp, 10 - d * v, 1e-9, "the spit's own hit, x its volley")
+        t.near(near.hp, 10 - d * Items.ARC_SHARE, 1e-9, "the arc: half the base, not the volley")
         t.eq(far.hp, 10, "out of reach")
     end,
 
@@ -139,8 +142,9 @@ return {
         volley(g)
         H.run(g, 0.5)
         local d = g.stats.damage
-        t.near(a.hp, 10 - d, 1e-9)
-        t.near(near.hp, 10 - d * Items.CAUSTIC_SHARE[1], 1e-9, "splashed")
+        local v = require("creatures").DEFS.spitfin.volley
+        t.near(a.hp, 10 - d * v, 1e-9, "the spit's own hit, x its volley")
+        t.near(near.hp, 10 - d * Items.CAUSTIC_SHARE[1], 1e-9, "splashed: from the base, not the volley")
         t.eq(far.hp, 10)
     end,
 

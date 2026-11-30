@@ -28,20 +28,20 @@ end
 Arsenal.T = {
     stinging_cells = { r = { 50, 60, 70 }, dps = { 1, 1.5, 2 } },
     electric_organ = { every = { 2, 2, 1.6 }, n = { 3, 4, 5 }, range = 220, dmg = 1.5 },
-    flare_gland = { every = { 6, 6, 5 }, dmg = { 1, 1.5, 2 } },
+    flare_gland = { every = { 6, 6, 5 }, dmg = { 1, 1.25, 1.5 } },
     scalding_wake = { step = 36, time = { 0.8, 1.2, 1.2 }, dps = { 0.8, 0.8, 1.2 }, r = 22 },
     leech_tendrils = { every = { 0.7, 0.55, 0.55 }, n = { 1, 1, 2 }, range = 150, dmg = 1 },
     spined_hide = { n = { 8, 12, 16 } },
     bone_shards = { n = { 2, 3, 4 }, r = 42, spin = 5, dmg = 1, rebite = 0.4, hit = 8 },
     jellyfish_halo = { n = { 1, 2, 3 }, r = 110, spin = 2.2, rebite = 0.6, hit = 12, dmg = 0.5 },
     anemone = { every = 12, life = { 8, 10, 12 }, r = 90, dmg = { 1, 1, 1.5 }, rebite = 0.5 },
-    hatchlings = { n = { 2, 3, 4 }, speed = 210, dmg = 2, bites = 3, rebite = 0.5, max = 8 },
+    hatchlings = { n = { 2, 3, 4 }, speed = 210, dmg = 1, bites = 5, rebite = 0.5, max = 8 },   -- R3: two bites a fish (was 2 dmg, 3 bites)
     pack_hunter = { every = { 3, 2, 1.5 }, dmg = 2, range = 420 },
-    cuttle_decoy = { delay = 0.8, r = { 70, 90, 110 }, dmg = 1.5, stun = 1 },
-    detonating_roe = { chance = { 0.25, 0.35, 0.45 }, delay = 0.5, r = 65, dmg = 3 },   -- r 50, dmg 2 before the balance pass
+    cuttle_decoy = { delay = 0.8, r = { 70, 90, 110 }, dmg = 1, stun = 1 },   -- area cap (damage-scaling R2): was 1.5
+    detonating_roe = { chance = { 0.25, 0.35, 0.45 }, delay = 0.5, r = 65, dmg = 1 },   -- area cap (damage-scaling R2): was 3   -- r 50, dmg 2 before the balance pass
     shrapnel_bones = { n = { 3, 4, 5 }, share = 0.5 },
-    carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1.5, max = 12, life = 4 },
-    death_bloom = { r = { 110, 130, 150 }, dmg = { 5, 6, 8 } },   -- r 100-140, dmg 3 before the balance pass
+    carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
+    death_bloom = { r = { 110, 130, 150 }, dmg = { 1, 1.25, 1.5 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
     rending_teeth = { dps = { 0.4, 0.6, 0.8 }, time = 4, stacks = 3 },
     corrosive_bile = { mul = { 1.3, 1.45, 1.6 } },
     shock_reflex = { mul = { 2, 2.5, 3 } },
@@ -54,16 +54,16 @@ Arsenal.T = {
     momentum = { mul = { 1.3, 1.45, 1.6 } },
     last_stand = { mul = { 1.6, 1.9, 2.2 }, tempo = { 1.2, 1.3, 1.4 } },
     fat_reserves = { per = { 0.02, 0.03, 0.04 } },
-    ink_mines = { ends = { 1, 2, 2 }, r = { 60, 60, 80 }, dmg = 2, trigger = 40, life = 6 },
+    ink_mines = { ends = { 1, 2, 2 }, r = { 60, 60, 80 }, dmg = 1, trigger = 40, life = 6 },   -- area cap (damage-scaling R2): was 2
     quill_trail = { n = { 4, 6, 8 }, life = 2, dmg = 1, hit = 10 },
     slipstream = { n = { 3, 4, 5 }, mul = 1.5, window = 2 },   -- window: s (a creature that never spits can't spend them)
     jaw_volley = { n = { 12, 18, 24 } },
     bone_crusher = { time = { 2, 3, 4 }, dps = 2 },
-    leviathans_call = { every = { 20, 16, 12 }, width = 110, dmg = 6 },
+    leviathans_call = { every = { 10, 8, 6 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
     maelstrom = { every = { 10, 9, 8 }, life = { 3, 4, 5 }, r = 110, dps = 2, pull = 120 },
     hydrothermal_vent = { every = { 8, 6, 5 }, life = 1, width = 44, dps = 3 },
-    reef_heart = { every = { 15, 12, 10 }, r = 160, dmg = 2 },
-    predator_scent = { chain = { 5, 4, 3 }, r = 60, dmg = { 1, 1, 1.5 } },
+    reef_heart = { every = { 10, 8, 6.5 }, r = 160, dmg = 1 },   -- area cap (damage-scaling R2): was 2, every 15/12/10
+    predator_scent = { chain = { 5, 4, 3 }, r = 60, dmg = { 1, 1.25, 1.5 } },
     siphon = { kills = { 25, 20, 15 } },
     twin_jaw = { mul = { 1.25, 1.4, 1.55 } },
     vampire_squid = { every = { 12, 10, 8 }, safe = { 2, 2, 3 }, r = 120 },

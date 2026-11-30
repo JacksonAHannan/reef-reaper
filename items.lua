@@ -82,7 +82,7 @@ Items.ORDER = {
 -- can upgrade a held item instead of taking a new one. items[id] holds the
 -- tier (1-3; true counts as 1), and a tuned number is a list by tier.
 Items.BARB_RADIUS = 90                 -- Barbed Tongue: px around a dash kill (was 70)
-Items.BARB_DAMAGE = { 2, 3, 4 }        -- (was 1, 2, 3: weak in the balance pass)
+Items.BARB_DAMAGE = { 1, 1.25, 1.5 }   -- area cap (damage-scaling R2; was 2, 3, 4)
 Items.SPORE_POD_EVERY = { 12, 9, 6 }   -- Spore Pod: kills per burst
 Items.SPORE_POD_GLOBS = 8
 -- Lure Light: pull from this many times the pickup radius (2/3/4 before every
@@ -97,7 +97,7 @@ Items.LURE_DARK = { 1.4, 1.7, 2.0 }     -- Lure Light: the Deep Dark's pool of l
 -- strikes and its damage (times a lure bite).
 Items.VENOM_BULB_TIME = { 2, 3, 4 }
 Items.KING_SIZE, Items.KING_BITE = 2, { 3, 4, 5 }
-Items.STORM_EVERY, Items.STORM_RANGE, Items.STORM_JUMPS, Items.STORM_DAMAGE = { 1.2, 1.0, 0.8 }, 150, 3, 2
+Items.STORM_EVERY, Items.STORM_RANGE, Items.STORM_JUMPS, Items.STORM_DAMAGE = { 0.9, 0.75, 0.6 }, 150, 3, 1   -- R2: was 2 every 1.2/1/0.8
 -- The lures' pull and their shot-swallowing were the base kit's; they shred
 -- everything that early (the user's playtest notes, 2026-11-29: "I like that
 -- as an end state, but it's an instant win right now"), so items give them.
@@ -156,21 +156,21 @@ Items.SPINE_CYCLE, Items.SPINE_CONE, Items.SPINE_DAMAGE = 1.0, math.rad(40), 0.5
 Items.SPINE_COUNT = { 12, 16, 20 }
 -- Shock Coil: the weakest item in the balance pass (12 deaths where 4.6 were
 -- expected): it was about 1 damage a second per fish, and nothing at range.
-Items.COIL_CYCLE = { 1.0, 0.85, 0.7 }
+Items.COIL_CYCLE = { 0.75, 0.65, 0.55 }          -- faster: its hit is capped (damage-scaling R2)
 Items.COIL_RADIUS = { 220, 260, 300 }
-Items.COIL_DAMAGE = { 2.5, 3.0, 3.5 }
+Items.COIL_DAMAGE = { 1, 1.25, 1.5 }            -- was 2.5, 3, 3.5
 Items.COIL_SPEED = 420
-Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 4   -- Roe Mortar
-Items.MORTAR_SACS = { 1, 1, 2 }
+Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 1   -- Roe Mortar (damage was 4: R2)
+Items.MORTAR_SACS = { 2, 2, 3 }                 -- more sacs for the capped hit (was 1, 1, 2)
 Items.MORTAR_RADIUS = { 70, 85, 85 }
-Items.TONGUE_CYCLE = { 0.8, 0.7, 0.6 }                  -- Tongue Lash
+Items.TONGUE_CYCLE = { 0.6, 0.53, 0.45 }                -- Tongue Lash (faster: its hit is capped, R2)
 Items.TONGUE_REACH = { 220, 260, 300 }
 -- The tongue snaps out (TONGUE_OUT s), sweeps across an arc of TONGUE_ARC
 -- radians in front of you (TONGUE_SWEEP s), and snaps back (the user's
 -- playtest notes, 2026-11-29: "the tongue should sweep across in an arc,
 -- like a sword"); each lash sweeps the other way. A fish it crosses takes one
 -- hit each lash.
-Items.TONGUE_OUT, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.07, 16, 1.5
+Items.TONGUE_OUT, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.07, 16, 1   -- was 1.5 (R2)
 Items.TONGUE_SWEEP, Items.TONGUE_ARC = { 0.26, 0.23, 0.2 }, math.rad(200)
 -- The shot types that replace the glob altogether (Spine Burst still fires
 -- globs, so the spit items keep working with it).

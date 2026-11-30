@@ -30,7 +30,7 @@ Stats.BASE = {
   jawRadius    = 120,    -- px around the Jaw's strike: every fish inside is devoured
   burstRadius  = 80,     -- px; a dash-burst creature's burst at the end of each dash
   bombRadius   = 260,    -- px; Living Carapace's burst hits enemies inside for bombDamage
-  bombDamage   = 6,
+  bombDamage   = 1.5,    -- Living Carapace's burst: an area hit (damage-scaling R2; was 6)
 
   -- Phase 2: pickups are collected within this distance of the ship's centre.
   pickupRadius = 48,     -- px; 36 before the user's playtest notes (2026-11-29)
@@ -49,7 +49,7 @@ Stats.BASE = {
   -- per bite on a fish (each fish at most every LURE_REBITE s). 1.5 one-bit an
   -- early fish (1 HP); the user (playtest, 2026-11-29): "it should take two
   -- ticks". A boss's parts take double (game.lua BOSS.LURE_BITE).
-  lureDamage   = 0.75,
+  lureDamage   = 1.0,    -- orbitals hit like direct fire, re-biting a fish slowly (research/damage-scaling.md R3)
 
   -- Each creature's own Workshop tree (workshop.lua SIGNATURE) tunes these.
   spitDamage    = 1,     -- the Spitfin: its globs' damage, times

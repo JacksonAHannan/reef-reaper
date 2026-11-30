@@ -234,7 +234,11 @@ local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult,
 -- a fish still (no moving, diving, firing or charging; a bite pays +50%
 -- meat); a frenzied fish bites its nearest neighbour, and those kills still
 -- pay the player.
-local VENOM_TIME, VENOM_DPS = 3, 1
+-- Venom stacks (research/damage-scaling.md R4, the user's rule: poison
+-- starts below a direct shot and passes it after a few seconds): each sting
+-- adds a stack, up to VENOM_STACKS; every stack burns VENOM_DPS x damage a
+-- second; a new sting refreshes the VENOM_TIME s for all of them.
+local VENOM_TIME, VENOM_DPS, VENOM_STACKS = 4, 0.5, 8
 local PARA_TIME, PARA_MEAT = 1.5, 1.5
 -- A frenzy (the user's playtest notes, 2026-11-29: a fish turned on its
 -- school "aggressively attacking an enemy until it dies"): it leaves the
@@ -261,7 +265,7 @@ local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
 -- bite halved (stats.lua) and so did the wait. Its damage over time is the
 -- same, and a diving fish still takes both bites as it crosses a lure (at
 -- 0.3 s, 85 of 150 bot runs died in waves 1-5; at 0.15 s, 37).
-local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.15, 140, 120
+local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
 -- Globs, dash bites, dash bursts, the Jaw and the lure all hurt its parts.
@@ -320,6 +324,7 @@ end
 Game.makeWorld = makeWorld
 Game.FORM_HP = FORM_HP
 Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VENOM_DPS, PARA_TIME, PARA_MEAT
+Game.VENOM_STACKS = VENOM_STACKS
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.FRENZY_SPEED = FRENZY_SPEED
@@ -473,11 +478,12 @@ local function firePlayerVolley(state)
   local cx = p.x + p.w / 2
   local speed = state.stats.bulletSpeed
   local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
+  local vm = state.volleyMul or 1                -- the Spitfin's x2.4 (creatures.lua volley)
   for _, dx in ipairs(w.barrels) do
-    addGlob(state, cx + dx, straightTop, 0, -speed, w.look)
+    addGlob(state, cx + dx, straightTop, 0, -speed, w.look, vm).volley = vm
   end
   for _, a in ipairs(w.fan) do
-    addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread")
+    addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread", vm).volley = vm
   end
   Traits.spent(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
@@ -736,9 +742,9 @@ local function tickStatus(state, a, dt)
   if a.venom then
     a.venom = a.venom - dt
     local hp0 = math.max(0, a.hp)
-    a.hp = a.hp - (a.venomDps or VENOM_DPS) * dt
+    a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
     credit(state, "poison", hp0 - math.max(0, a.hp))
-    if a.venom <= 0 then a.venom, a.venomDps = nil, nil end
+    if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
   end
   if a.frenzy then
     if a.state ~= "frenzied" then a.frenzyFrom, a.state = a.state, "frenzied" end
@@ -795,7 +801,8 @@ end
 local function stingFish(state, e)
   local s, stats = state.sting, state.stats
   e.venom = (s.venom or VENOM_TIME) + stats.venomTime
-  e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul
+  e.venomStacks = math.min(VENOM_STACKS, (e.venomStacks or 0) + 1)
+  e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul   -- a stack's
   e.stings = (e.stings or 0) + 1
   if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
     e.stings = 0
@@ -2210,7 +2217,7 @@ local function stepWorld(state, dt, input)
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw
         if b.mods then Traits.onGlobHit(state, b, target) end
-        if skewer then splashAcid(state, target, b.damage or 1) end
+        if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
       elseif state.boss then
         local part = Boss.hitTest(state.boss, b.x, b.y, b.w, b.h)
         if part and not (b.hits and b.hits[part]) then
@@ -2327,6 +2334,7 @@ local function applyUpgrades(state)
   state.absorbs = Traits.absorbs(state, creatureDef.absorbs)
   state.dashBurst = Traits.dashBurst(state, creatureDef.dashBurst)
   state.harpoon = creatureDef.harpoon or false
+  state.volleyMul = creatureDef.volley or 1
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
@@ -2995,7 +3003,8 @@ end
 function Game.poison(state, e)
   if e.dead or e.type == "mothership" and false then return end
   local s = state.sting
-  e.venom = VENOM_TIME
+  e.venom = math.max(e.venom or 0, VENOM_TIME)
+  e.venomStacks = math.min(VENOM_STACKS, (e.venomStacks or 0) + 1)   -- every poisoning adds a stack
   e.venomDps = math.max(e.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
 end
 

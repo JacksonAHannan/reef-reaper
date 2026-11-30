@@ -20,7 +20,7 @@ Traits.VENOM_PER_STACK = 0.5        -- Venom Glands: +50% poison per stack after
 Traits.RAZOR_REFUND = 0.10          -- Razor Fins: share of a dash's regrowth refunded per bite kill, per stack
 Traits.HUNGER_STEP, Traits.HUNGER_TIME, Traits.HUNGER_CAP = 0.04, 2.0, 0.12   -- Feeding Frenzy (cap per stack)
 Traits.ADRENAL_EAT = 0.01           -- Adrenal Core: Jaw charge per meat eaten, per stack
-Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.07, 60, 2
+Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.1, 60, 1   -- R2: was 0.07 and 2
 Traits.PLATED_PER_LAYER = 0.06      -- Plated Hide: damage per chitin layer held, per stack
 -- The former trophies' numbers are lists by tier (items.lua: I, II, III).
 Traits.HEART_CHARGES = { 5, 8, 12 } -- Heart of the Eaten: doubled attacks after a dash-bite kill
@@ -625,7 +625,9 @@ end
 -- splash does; it never removes a shot, so the pass over the shots holds.
 function Traits.onGlobHit(state, b, a)
     local m = b.mods
-    local damage = b.damage or 1
+    -- What the glob's procs (arcs, splashes, brood) key off: its damage
+    -- without the Spitfin's volley x (direct fire only; research/damage-scaling.md R1).
+    local damage = (b.damage or 1) / (b.volley or 1)
     if m.arc then
         -- Arc Nerve: the hit jumps on, fish to fish.
         local from, hit = a, { [a] = true }

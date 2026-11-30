@@ -37,6 +37,10 @@ Creatures.DEFS = {
         blurb = "Spits acid globs.",
         weapon = "glob",
         provides = { glob = true },
+        -- Its spit kills a Shallows fish in one (research/damage-scaling.md
+        -- R1, the user's rule, 2026-11-30): the volley's globs hit x2.4.
+        -- Area damage that keys off a glob (splashes, arcs) leaves it out.
+        volley = 2.4,
         mods = {},
     },
     harpoon_eel = {
@@ -87,8 +91,11 @@ Creatures.DEFS = {
         blurb = "Weak stinging globs. Venom eats at fish, some freeze, and thrice-stung fish frenzy and eat their neighbours.",
         weapon = "glob", spitNote = "stings",
         provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
-        sting = { venom = 3, para = 0.2, frenzyAt = 3 },
-        mods = { { stat = "damage", mul = 0.6 } },
+        sting = { venom = 4, para = 0.2, frenzyAt = 3 },   -- venom: s a stack lasts (game.lua VENOM_*)
+        -- Its venom stacks (game.lua VENOM_*) and bites x4.5: with its x0.6 damage a stack burns about
+        -- 1.35 a second, so on one fish it trails the Spitfin's spit at first and passes it after
+        -- about 3 s (research/damage-scaling.md R4; tests/test_damage_model.lua).
+        mods = { { stat = "damage", mul = 0.6 }, { stat = "venomMul", mul = 4.5 } },
     },
     -- The user's design: dash into enemy shots or fish to charge an especially
     -- powerful basic attack. The plain spit is slow.

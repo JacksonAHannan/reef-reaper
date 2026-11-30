@@ -67,7 +67,8 @@ return {
         t.eq(H.count(g, "player"), 1, "first shot with no input")
         local b = g.bullets[1]
         t.eq(b.vy, -Stats.BASE.bulletSpeed)
-        t.eq(b.damage, Stats.BASE.damage)
+        -- The Spitfin's volley hits x its volley (research/damage-scaling.md R1).
+        t.near(b.damage, Stats.BASE.damage * require("creatures").DEFS.spitfin.volley, 1e-9)
         for _ = 2, 20 do g:update(DT, {}) end
         t.eq(H.count(g, "player"), 1, "still cooling down at ~0.17s")
         for _ = 21, 40 do g:update(DT, {}) end

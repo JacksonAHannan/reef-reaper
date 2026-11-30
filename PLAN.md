@@ -997,7 +997,13 @@ The user went through every recommendation of the design review and the item ove
 **The swarm presses harder** (the user, 2026-11-30, mid-playtest: "You should constantly be getting swarmed with enemies. AOE items still completely one shot and clear early waves."):
 - [x] Checked first: nothing in the attack patterns had changed since build 8 (the only fish change was the per-wave health growth, 5fb038b); dives per second in waves 1-5 were the same with or without it.
 - [x] All four of the user's picks (waves.lua `Waves.PRESSURE`, swarm.lua `Swarm.DIVE_PACE`): the school dives at the fast pace from the start instead of half pace while full; one more fish in every dive; every wave's dive and fire intervals x0.7; wave budgets x1.3. Measured (invulnerable, plain spit, 6 seeds): dives a second in waves 1-5 from 0.86 / 0.97 / 1.45 / 1.68 / 2.31 to 2.51 / 3.47 / 3.61 / 3.65 / 4.87.
-- [ ] AOE: the user's rule is that area damage takes at least two ticks to kill an early fish while the Spitfin's direct spit kills in one, and poison starts below a direct shot but out-damages it after a few seconds. Researching enemy health and damage scaling and the AOE / direct / orbital / poison ratios in four genre games first (research/scaling-*.md, local), then measuring with the damage log.
+- [x] The damage model (research/damage-scaling.md, from verified data on four genre games; the user approved each rule; tests/test_damage_model.lua holds them):
+  - R1 direct: the Spitfin's volley hits x2.4 (creatures.lua `volley`), one-shotting fish through the Shallows; procs that key off a glob (arcs, splashes, brood) use its damage without that x.
+  - R2 area: every area hit at tier I is at most half a wave-1 fish (1.0), +25%/+50% at II/III; cards that lost damage gained rhythm or reach (Reef Heart every 10/8/6.5 s, Roe Mortar 2/2/3 sacs, Shock Coil and Tongue Lash faster, Leviathan's Call every 10/8/6 s, Rupture Cysts 10% chance). Death Bloom 5 to 1, Living Carapace's burst 6 to 1.5, and the rest in the commit.
+  - R3 orbitals: lure bite 1.0, re-bite 0.3 s; Hatchlings and Carrion Lice bite 1.0. **Caution:** lure re-bite 0.3 s was measured once before (2026-11-29) and a diving fish crossing a lure then took one bite: 85 of 150 Anglerfish bot runs died in waves 1-5, against 37 at 0.15 s. Playtest the Anglerfish early waves.
+  - R4 poison: venom stacks (8 at most, 4 s, refreshed by each sting); the Glass Medusa's venom bites x4.5 (a stack 1.35 a second), so on one fish it trails the Spitfin's spit at 1 s and passes it by 4 s (measured in the test: about level at 2 s).
+  - [ ] R5: general damage bonuses add; each family's payoff multiplies (the overhaul's damage law).
+  - The Moray's Jaw (it devours whole) and the Eel's dash burst (2) are the creatures' own verbs and are left as they are.
 
 **Wait for a playtest (no change until then):** the Diver's last-second turn, the Bloom's spiral, the Shellwarden.
 
