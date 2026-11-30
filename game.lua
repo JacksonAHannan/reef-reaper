@@ -1057,16 +1057,24 @@ local function startBoss(state)
   state.dashBuffer = 0
   state.mode = "playing"
   -- What the boss sees and does (made once per fight).
-  state.bossCtx = {
-    world = state.world, pelletSpeed = PELLET_SPEED * state.threatRules.shotSpeed, px = 0, py = 0,
-    fire = function(x, y, ang, speed)
+  -- Its shots may carry a pattern (pat: they curve, brake and re-aim, weave
+  -- or burst; Boss.moveShot); a heavy orb (pat.big) is twice the size. At
+  -- most Boss.SHOT_CAP in the water at once (live: counted each tick).
+  local ctx
+  ctx = {
+    world = state.world, pelletSpeed = PELLET_SPEED * state.threatRules.shotSpeed, px = 0, py = 0, live = 0,
+    fire = function(x, y, ang, speed, pat)
+      if ctx.live >= Boss.SHOT_CAP then return end
+      ctx.live = ctx.live + 1
       local bs = state.bullets
-      bs[#bs + 1] = { x = x - PELLET_W / 2, y = y - PELLET_H / 2, w = PELLET_W, h = PELLET_H,
+      local w = (pat and pat.big) and PELLET_W * 2 or PELLET_W
+      bs[#bs + 1] = { x = x - w / 2, y = y - w / 2, w = w, h = w, pat = pat,
         owner = "alien", kind = "pellet", vx = math.cos(ang) * speed, vy = math.sin(ang) * speed }
       state.bossShots = state.bossShots + 1
     end,
     emit = function(kind2, x, y, extra) emit(state, kind2, x, y, extra) end,
   }
+  state.bossCtx = ctx
   emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
 end
 
@@ -1147,6 +1155,7 @@ local function updateBoss(state, dt)
   if not b then return end
   local ctx = state.bossCtx
   ctx.px, ctx.py = playerCenter(state)
+  ctx.live = countAlienBullets(state)
   state.bossShots = 0
   Boss.update(b, dt * state.threatRules.bossTempo, ctx)
   if state.bossShots > 0 then
@@ -1840,12 +1849,22 @@ function Game.advanceShots(state, dt)
   local W = state.world
   local bullets = state.bullets
   local nb, kept, globs = #bullets, 0, 0
+  -- A boss's pattern shots (Boss.moveShot); a burst's shots join once the
+  -- list is compacted.
+  local ctx, spawned = state.bossCtx, nil
+  local tx, ty
+  if ctx then tx, ty = ctx.px, ctx.py else tx, ty = playerCenter(state) end
+  local function burst(x, y, ang, speed, pat)
+    spawned = spawned or {}
+    spawned[#spawned + 1] = { x, y, ang, speed, pat }
+  end
   for i = 1, nb do
     local b = bullets[i]
     local gone
     if b.mods and b.owner == "player" then
       gone = Traits.moveGlob(state, b, dt)       -- homing, weaving, bouncing, eggs
     else
+      if b.pat and Boss.moveShot(b, dt, tx, ty, burst) then gone = true end
       b.x = b.x + (b.vx or 0) * dt
       b.y = b.y + b.vy * dt
     end
@@ -1864,6 +1883,9 @@ function Game.advanceShots(state, dt)
     end
   end
   for i = kept + 1, nb do bullets[i] = nil end
+  if spawned and ctx then
+    for _, s in ipairs(spawned) do ctx.fire(s[1], s[2], s[3], s[4], s[5]) end
+  end
   return globs
 end
 

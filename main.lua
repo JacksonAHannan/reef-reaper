@@ -257,7 +257,7 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
 }
 ]]
 fx.shocks = {}
-fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4 }
+fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4, bossslam = 0.6 }
 fx.SHOCK_LIFE = 0.65
 function fx.shock(x, y, k)
     if settings.reducedMotion or not (x and y) then return end
@@ -588,6 +588,13 @@ local function handleEvent(e)
         Sound.play("bombready", 0.7)
         flash = math.max(flash, 0.12)
         shake(0.3)
+    elseif kind == "bosscharge" then
+        Sound.play("pounce", 0.8)
+        shake(0.2)
+    elseif kind == "bossslam" then
+        Sound.play("bomb", 0.8)
+        shake(0.45)
+        Effects.spawn(x, y, 22, CORAL, 260, 3)
     elseif kind == "bossdead" then
         -- It breaks apart (playtest 2026-11-29): every part still on it
         -- (the core, any armour) shatters into chunks, under a white flash,
@@ -2435,6 +2442,32 @@ function fx.drawBoss(state, ox, oy, alpha)
     if not (b and sprites and sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil
+    if not shadow and b.lane then
+        -- A charge's lane (boss.lua): a band from the boss to where the
+        -- creature was, brightening through the tell, chevrons running down
+        -- it toward the end.
+        local L = b.lane
+        local dx, dy = L.x1 - L.x0, L.y1 - L.y0
+        local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+        local ux, uy = dx / len, dy / len
+        local nx, ny = -uy * L.w / 2, ux * L.w / 2
+        local lu = b.lunge
+        local k = (lu and lu.stage == "tell") and math.min(1, lu.t / math.max(lu.tell, 0.01)) or 1
+        local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 14))
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.1 * k) * (0.7 + 0.3 * pulse))
+        love.graphics.polygon("fill", L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny, L.x1 - nx, L.y1 - ny, L.x0 - nx, L.y0 - ny)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny)
+        love.graphics.line(L.x0 - nx, L.y0 - ny, L.x1 - nx, L.y1 - ny)
+        local step, run = 46, settings.reducedMotion and 0 or (t * 120) % 46
+        for d = run, len - 10, step do
+            local px, py = L.x0 + ux * d, L.y0 + uy * d
+            local cw = L.w * 0.22
+            love.graphics.line(px - uy * cw - ux * 10, py + ux * cw - uy * 10, px, py, px + uy * cw - ux * 10, py - ux * cw - uy * 10)
+        end
+        love.graphics.setLineWidth(1)
+    end
     if not shadow then
         -- Its beat aura, behind it (music-synced light).
         love.graphics.setBlendMode(ui.splitBlend())
@@ -4261,6 +4294,38 @@ function fx.drawGlobsUnder(state, bullets)
     end
 end
 
+-- A boss's pattern shots (boss.lua: pat), in one pass through the recolor
+-- shader: each in its boss's colour (petal pink, shell amber, abyss violet),
+-- a heavy orb twice the size, and a hanging pollen shot pulsing before it
+-- turns on the creature. Shape and size tell them apart as well as colour.
+fx.patShots = {}
+fx.PAT_TINT = { bloom = hex("#FF8FC8"), shellwarden = AMBER, tidemother = hex("#B48CFF") }
+function fx.drawPatShots(frame)
+    local list = fx.patShots
+    if #list == 0 then return end
+    local sh = fx.recolor()
+    if sh then love.graphics.setShader(sh) end
+    local t = now()
+    for i = 1, #list do
+        local b = list[i]
+        local p = b.pat
+        sprites.tint = fx.PAT_TINT[p.tint] or CORAL
+        local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+        local k = p.big and 2 or 1
+        if p.wait and not p.waited and (p.t or 0) >= (p.stop or 0) then
+            k = k * (1.15 + (settings.reducedMotion and 0 or 0.2 * math.sin(t * 18)))
+        end
+        if k ~= 1 then
+            sprites:drawScaled("enemy_pellet", "fly", frame, cx, cy, 0, k, 1)
+        else
+            sprites:draw("enemy_pellet", "fly", frame, cx, cy)
+        end
+        list[i] = nil
+    end
+    sprites.tint = nil
+    if sh then love.graphics.setShader() end
+end
+
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
@@ -4274,6 +4339,8 @@ local function drawBullets(state)
             if b.kind == "bolt" then
                 local frame, rot = Sprites.heading(b.vx or 0, b.vy)
                 sprites:draw("sniper_bolt", "fly", frame, cx, cy, false, 1, rot)
+            elseif b.owner == "alien" and b.pat then
+                fx.patShots[#fx.patShots + 1] = b       -- drawn below, in their boss's colour
             elseif b.owner == "alien" then
                 sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
             else
@@ -4314,6 +4381,7 @@ local function drawBullets(state)
             love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
         end
     end
+    fx.drawPatShots(pelletFrame)
     fx.drawShotGlow(bullets, "core")
 end
 

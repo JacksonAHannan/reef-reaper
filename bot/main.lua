@@ -67,6 +67,22 @@ local function danger(g, dx, dy)
             if b.owner == "alien" then
                 local bx = b.x + b.w / 2 + (b.vx or 0) * tau
                 local by = b.y + b.h / 2 + (b.vy or 0) * tau
+                -- A boss's curving shot along its arc, as a person sees it
+                -- bend (boss.lua pat.turn); a braking pollen shot where it
+                -- will hang.
+                local pat = b.pat
+                if pat and pat.turn and pat.turn ~= 0 then
+                    local v = math.sqrt((b.vx or 0) ^ 2 + b.vy ^ 2)
+                    local a0 = math.atan2(b.vy, b.vx or 0)
+                    local r = v / pat.turn
+                    bx = b.x + b.w / 2 + r * (math.sin(a0 + pat.turn * tau) - math.sin(a0))
+                    by = b.y + b.h / 2 - r * (math.cos(a0 + pat.turn * tau) - math.cos(a0))
+                elseif pat and pat.wait and not pat.waited then
+                    local left = math.max(0, (pat.stop or 0) - (pat.t or 0))
+                    local k = math.min(tau, left) * 0.5
+                    bx = b.x + b.w / 2 + (b.vx or 0) * k
+                    by = b.y + b.h / 2 + (b.vy or 0) * k
+                end
                 local rx, ry = (p.w + b.w) / 2 + MARGIN, (p.h + b.h) / 2 + MARGIN
                 local ax, ay = math.abs(bx - x), math.abs(by - y)
                 if ax < rx and ay < ry then
@@ -93,6 +109,17 @@ local function danger(g, dx, dy)
         if g.boss and g.boss.entering and g.boss.entering <= 0
            and Boss.hitTest(g.boss, x - p.w / 2 - MARGIN, y - p.h / 2 - MARGIN, p.w + 2 * MARGIN, p.h + 2 * MARGIN) then
             total = total + 10 * weight
+        end
+        -- A boss's charge lane (boss.lua b.lane), as a person sees it drawn:
+        -- the band from the boss to where it will lunge.
+        local L = g.boss and g.boss.lane
+        if L then
+            local dx, dy = L.x1 - L.x0, L.y1 - L.y0
+            local len2 = math.max(1, dx * dx + dy * dy)
+            local u = math.max(0, math.min(1, ((x - L.x0) * dx + (y - L.y0) * dy) / len2))
+            local qx, qy = L.x0 + dx * u - x, L.y0 + dy * u - y
+            local r = L.w / 2 + p.w / 2 + MARGIN
+            if qx * qx + qy * qy < r * r then total = total + 10 * weight end
         end
     end
     return total

@@ -69,6 +69,13 @@ local function recorder(world)
     return log
 end
 
+-- The core HP fraction in the middle of phase n (bosses have three phases
+-- since the rework: Boss.DEFS[kind].core[n].above).
+local function phaseFrac(def, n)
+    local hi = (n > 1) and def.core[n - 1].above or 1
+    return (def.core[n].above + hi) / 2
+end
+
 local function step(b, log, seconds)
     for _ = 1, math.floor(seconds / DT + 0.5) do
         log.t = log.t + DT
@@ -186,27 +193,37 @@ return {
         step(b, log, 12)
         t.ok(#log.fires > 0, "the core fires once the guards are gone")
         t.eq(b.phase, 1)
-        b.parts.core.hp = b.parts.core.max * 0.3
+        b.parts.core.hp = b.parts.core.max * phaseFrac(Boss.DEFS.bloom, 2)
         step(b, log, DT)
-        t.eq(b.phase, 2, "phase 2 below a third")
+        t.eq(b.phase, 2, "phase 2 below its fraction")
         local switched = false
         for _, e in ipairs(log.events) do if e.kind == "bossphase" then switched = true end end
         t.ok(switched, "announced")
-        -- The first phase-2 move is a wall: it tells before its first volley.
+        -- The first phase-2 move tells before its first volley.
         local before = #log.fires
         step(b, log, Boss.DEFS.bloom.core[2].moves[1].tell - 0.05)
         t.eq(#log.fires, before, "nothing during the tell")
         t.ok(b.parts.core.tell, "the core shows its tell")
+        b.parts.core.hp = b.parts.core.max * phaseFrac(Boss.DEFS.bloom, 3)
+        step(b, log, DT)
+        t.eq(b.phase, 3, "phase 3 below its fraction")
     end,
 
     ["a wall of shots always leaves a gap to swim through"] = function(t)
         local world = Game.makeWorld(1)
-        local b = Boss.new("bloom", world)
+        local b = Boss.new("shellwarden", world)
         b.entering = 0
         breakGuards(b)
-        b.parts.core.hp = b.parts.core.max * 0.3
+        -- The Shellwarden's wall, wherever it sits in its phases.
+        local def, ph, mi = Boss.DEFS.shellwarden, nil, nil
+        for i, P in ipairs(def.core) do
+            for j, mv in ipairs(P.moves) do if mv.kind == "wall" then ph, mi = i, j end end
+        end
+        t.ok(ph, "the Shellwarden has a wall")
+        b.parts.core.hp = b.parts.core.max * phaseFrac(def, ph)
+        b.phase, b.move, b.moveT, b.fired = ph, mi, 0, 0
         local log = recorder(world)
-        local m = Boss.DEFS.bloom.core[2].moves[1]
+        local m = def.core[ph].moves[mi]
         t.eq(m.kind, "wall")
         step(b, log, m.tell + (m.volleys - 1) * m.every + 0.1)
         -- Group the shots by volley time and find each volley's widest gap.
@@ -708,5 +725,155 @@ return {
         g:keypressed("return")
         t.eq(g.boss, nil)
         t.eq(g.mode, "playing")
+    end,
+
+    -- The rework (the user's playtest notes, 2026-11-29: dynamic attackers,
+    -- complex patterns). Every one of every boss's core moves tells first.
+    ["every core move of every boss tells before it fires"] = function(t)
+        for _, kind in ipairs(Boss.ORDER) do
+            local def = Boss.DEFS[kind]
+            for ph = 1, #def.core do
+                for mi, m in ipairs(def.core[ph].moves) do
+                    local world = Game.makeWorld(1)
+                    local b = Boss.new(kind, world)
+                    b.entering = 0
+                    breakGuards(b)
+                    b.parts.core.hp = b.parts.core.max * phaseFrac(def, ph)
+                    b.phase, b.move, b.moveT, b.fired = ph, mi, 0, 0
+                    local log = recorder(world)
+                    step(b, log, m.tell - 0.05)
+                    local what = kind .. " phase " .. ph .. " move " .. mi .. " (" .. m.kind .. ")"
+                    t.eq(#log.fires, 0, what .. ": nothing during its tell")
+                    t.ok(b.parts.core.tell, what .. ": the core shows its tell")
+                end
+            end
+        end
+    end,
+
+    ["a pollen shot brakes to a stop, hangs, then turns on the creature"] = function(t)
+        local s = { x = 100, y = 100, w = 9, h = 9, vx = 300, vy = 0,
+            pat = { stop = 0.5, wait = 1.0, go = 320 } }
+        local px, py = 0, 600
+        local function run(sec)
+            for _ = 1, math.floor(sec / DT + 0.5) do
+                Boss.moveShot(s, DT, px, py, function() end)
+                s.x, s.y = s.x + s.vx * DT, s.y + s.vy * DT
+            end
+        end
+        run(0.6)
+        px = s.x + s.w / 2                          -- the creature, straight below where it stopped
+        t.near(math.sqrt(s.vx ^ 2 + s.vy ^ 2), 0, 1e-6, "stopped")
+        local x, y = s.x, s.y
+        run(0.3)
+        t.near(s.x, x, 1e-6, "hanging")
+        run(0.2)
+        t.near(math.sqrt(s.vx ^ 2 + s.vy ^ 2), 320, 1e-6, "away again at its go speed")
+        t.ok(s.vy > 300 and math.abs(s.vx) < 30, "at the creature")
+    end,
+
+    ["a shell bursts into a ring at its time"] = function(t)
+        local s = { x = 200, y = 200, w = 18, h = 18, vx = 0, vy = 200,
+            pat = { big = true, split = { t = 0.8, n = 10, speed = 250 } } }
+        local kids = {}
+        local burst = false
+        for _ = 1, math.floor(1.0 / DT) do
+            if Boss.moveShot(s, DT, 0, 0, function(x, y, a, v) kids[#kids + 1] = { a = a, v = v } end) then
+                burst = true
+                break
+            end
+        end
+        t.ok(burst, "it burst")
+        t.eq(#kids, 10)
+        t.eq(kids[1].v, 250)
+    end,
+
+    ["a charge draws its lane at the creature, lunges down it, bursts and swims home"] = function(t)
+        local world = Game.makeWorld(1)
+        local b = Boss.new("bloom", world)
+        b.entering = 0
+        breakGuards(b)
+        local def = Boss.DEFS.bloom
+        b.parts.core.hp = b.parts.core.max * phaseFrac(def, 3)
+        local ci
+        for i, m in ipairs(def.core[3].moves) do if m.kind == "charge" then ci = i end end
+        b.phase, b.move, b.moveT, b.fired = 3, ci, 0, 0
+        b.cy = b.targetY                            -- arrived
+        local log = recorder(world)
+        log.ctx.px, log.ctx.py = world.w * 0.3, 560
+        local homeY = b.cy
+        step(b, log, DT)
+        t.ok(b.lane, "a lane is drawn")
+        t.near(b.lane.x1, world.w * 0.3, 1, "at the creature")
+        step(b, log, def.core[3].moves[ci].tell - 2 * DT)
+        t.near(b.cy, homeY, 1, "it waits out its tell")
+        local deepest, bursts = b.cy, 0
+        for _ = 1, math.floor(3 / DT) do
+            step(b, log, DT)
+            deepest = math.max(deepest, b.cy)
+        end
+        t.ok(deepest > homeY + 200, "it lunged down (" .. math.floor(deepest - homeY) .. " px)")
+        t.ok(deepest <= world.zoneBottom, "its body stays in the water")
+        for _, e in ipairs(log.events) do if e.kind == "bossslam" then bursts = bursts + 1 end end
+        t.eq(bursts, 1, "it burst once")
+        t.ok(#log.fires >= def.core[3].moves[ci].burst, "the burst's shots")
+        t.ok(math.abs(b.cy - b.homeY) < 12, "home again")
+        t.eq(b.lane, nil)
+    end,
+
+    ["a dive takes the Tidemother out of sight; it rises across the water"] = function(t)
+        local world = Game.makeWorld(1)
+        local b = Boss.new("tidemother", world)
+        b.entering = 0
+        breakGuards(b)
+        local def = Boss.DEFS.tidemother
+        local di
+        for i, m in ipairs(def.core[1].moves) do if m.kind == "dive" then di = i end end
+        b.phase, b.move, b.moveT, b.fired = 1, di, 0, 0
+        local log = recorder(world)
+        log.ctx.px = world.w * 0.25
+        local x0 = b.cx
+        local hidden = false
+        for _ = 1, math.floor(3.5 / DT) do
+            step(b, log, DT)
+            if b.cy < 0 then hidden = true end
+        end
+        t.ok(hidden, "out of sight")
+        t.ok(b.cx > world.w / 2, "it rose on the creature's far side")
+        t.ok(math.abs(b.cx - x0) > 60, "somewhere else")
+        t.ok(b.move ~= di, "and moved on")
+    end,
+
+    ["every boss roams and stays in the water"] = function(t)
+        for _, kind in ipairs(Boss.ORDER) do
+            local world = Game.makeWorld(1)
+            local b = Boss.new(kind, world)
+            b.entering = 0
+            local log = recorder(world)
+            local lo, hi = math.huge, -math.huge
+            for _ = 1, math.floor(14 / DT) do
+                step(b, log, DT)
+                lo, hi = math.min(lo, b.cx), math.max(hi, b.cx)
+            end
+            local half = Boss.DEFS[kind].frameW * b.S / 2
+            t.ok(hi - lo > 150, kind .. " roams (" .. math.floor(hi - lo) .. " px)")
+            t.ok(lo - half >= 0 and hi + half <= world.w, kind .. " stays in the water")
+        end
+    end,
+
+    ["a boss fight never holds more than the cap of enemy shots"] = function(t)
+        local g = atBoss(12)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        breakGuards(b)
+        local most = 0
+        for _ = 1, math.floor(20 / DT) do
+            g:update(DT, {})
+            if not g.boss then break end
+            local n = 0
+            for _, s in ipairs(g.bullets) do if s.owner == "alien" then n = n + 1 end end
+            most = math.max(most, n)
+        end
+        t.ok(most > 30, "it fired (" .. most .. ")")
+        t.ok(most <= Boss.SHOT_CAP, "at most " .. Boss.SHOT_CAP .. " (" .. most .. ")")
     end,
 }

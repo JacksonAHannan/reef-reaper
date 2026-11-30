@@ -12,6 +12,8 @@ picks, upgrades a third of the time, and random tides.
 | `v05b-*` | after d841d65 (Roe Mortar aims at bosses; the bot plays short-range shots) | 25 runs, seeds 101-125. |
 | `v05c-*` | after 95db03b (Roe Mortar aims anywhere; the bot aims at a boss's open parts) | 25 runs, seeds 101-125. The basis of the current report. |
 | `v05d-anglerfish-a/b/c` | 95db03b plus the bot holding a boss part inside the Anglerfish's lure ring | seeds 101-125, split across three processes. Replaces `v05c-anglerfish` in the current report. |
+| `boss0-*` | 0435138, the bosses before the rework | 60 runs per creature, seeds 1-60. The baseline for the boss rework. |
+| `boss12-*` | the boss rework (boss.lua patterns, roaming, charges, dives), after 11 rounds of tuning; the bot reads a charge's lane and a curving shot's arc | 60 runs, seeds 1-60. Same seeds, so each run matches its `boss0` twin until the first boss. |
 
 The current report: `lovec bot report v05c-spitfin v05c-harpoon_eel v05c-moray v05c-glass_medusa v05c-deepshell v05d-anglerfish-a v05d-anglerfish-b v05d-anglerfish-c`.
 

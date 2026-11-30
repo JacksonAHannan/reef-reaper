@@ -9,6 +9,16 @@
 -- cycling through one list per phase (phases switch at core HP fractions).
 -- Every attack has a tell first. Mirrored parts (`mirror`) reuse a left
 -- part's box flipped about the sheet's centre column.
+--
+-- The rework (the user's playtest notes, 2026-11-29: "bosses are samey and
+-- boring... rework them into dynamic attackers with complex bullet hell
+-- patterns"): each boss moves with purpose (roaming between places, a
+-- telegraphed charge down a lane, a dive and re-emergence), and fires
+-- layered patterns whose shots curve, brake and re-aim, weave and split
+-- (a shot's `pat`, moved by Boss.moveShot). Each boss has its own voice:
+-- the Bloom Matriarch petals and pollen, the Shellwarden turret streams,
+-- rotating beams and splitting shells, the Tidemother vortices, tides and
+-- dives. Three phases each, faster and denser as the core weakens.
 
 local Boss = {}
 -- Art px to world px. A boss also grows with its depth's world (world.scale):
@@ -17,83 +27,144 @@ local Boss = {}
 Boss.SCALE = 3
 Boss.ENTER_TIME = 2.0
 Boss.ORDER = { "bloom", "shellwarden", "tidemother" }   -- by depth
+Boss.SHOT_CAP = 220            -- enemy shots in the water at once, at most, in a boss fight
 
 -- Part boxes are art px on the sheet (they mirror the manifest's meta.parts;
 -- tests/test_boss.lua keeps them in step). Attack speeds multiply the base
 -- pellet speed game.lua passes in. HP is sized for fights of roughly 45-70 s
 -- at the damage a run usually has by each depth: an estimate to playtest.
 -- `draw` is the manifest's layer order (back to front).
+--
+-- Patterns (a guard's `attack`, a core move): every one tells first (`tell`
+-- s), then fires. Volleyed ones fire `volleys` volleys `every` s apart;
+-- streamed ones fire every `every` s for `time` s.
+--   fan      n aimed shots `spread` rad apart
+--   ring     n shots all round, turning with time
+--   petals   a fan of n slow shots that curve (`curve` rad/s) as they fly
+--   flower   `arms` shots all round in `layers` rings, each layer a little
+--            slower and curving the other way: petals unfolding
+--   pollen   a ring of n that brakes to a stop (`stop` s), hangs, and at
+--            `wait` s turns on the creature and flies (`go` x speed)
+--   shells   n big aimed orbs that burst into rings of `into` at `split` s
+--   wall     a row across the water with one gap (`gap` px) `shift` px
+--            beside the creature, on alternate sides volley by volley
+--   spiral   (streamed) `arms` shots turning `spin` rad/s; `curve` bends them
+--   vortex   (streamed) two spirals turning opposite ways, curving apart
+--   stream   (streamed) shots at the creature, swaying `sweep` rad
+--   rain     (streamed) shots falling from the top across the water,
+--            weaving (`wave` = { px, rad/s })
+--   charge   the boss draws a lane at the creature (`tell` s), lunges down
+--            it, bursts (`burst` shots all round) and swims home
+--   dive     the boss sinks out of sight, crosses, and rises elsewhere,
+--            bursting as it arrives
+-- A boss roams between its `roam` anchors (fractions of the water's width,
+-- px below its place) every `every` s, or `orbit`s, when not charging or
+-- diving.
 Boss.DEFS = {
-    -- Shallows: a coral-anemone mother; two petal arms guard the bulb.
+    -- Shallows: a coral-anemone mother; two petal arms guard the bulb. It
+    -- drifts between three places, petals crossing from its arms; the bulb
+    -- unfolds flowers, spirals and pollen, and at the last uproots and
+    -- lunges. (No walls: the first boss teaches the curving shots.)
     bloom = {
         name = "Bloom Matriarch", art = "boss_bloom", frameW = 47, frameH = 32, pivot = { 23, 13 },
         draw = { "arm_l", "arm_r", "core" },
         meat = 18, score = 2000,
+        roam = { every = 4.5, glide = 1.3, anchors = { { 0.5, 0 }, { 0.3, 14 }, { 0.7, 14 }, { 0.5, -4 } } },
         parts = {
             { id = "arm_l", art = "arm", box = { 0, 17, 11, 10 }, hp = 35, guard = true,
-              attack = { kind = "fan", n = 3, spread = 0.26, every = 2.6, offset = 0, tell = 0.6, speed = 1 } },
+              attack = { kind = "petals", n = 4, spread = 0.34, curve = 0.55, every = 2.8, offset = 0, tell = 0.6, speed = 0.85 } },
             { id = "arm_r", art = "arm", mirror = "arm_l", hp = 35, guard = true,
-              attack = { kind = "fan", n = 3, spread = 0.26, every = 2.6, offset = 1.3, tell = 0.6, speed = 1 } },
+              attack = { kind = "petals", n = 4, spread = 0.34, curve = -0.55, every = 2.8, offset = 1.4, tell = 0.6, speed = 0.85 } },
             { id = "core", art = "core", box = { 14, 4, 19, 19 }, hp = 140, core = true },
         },
         core = {
-            { above = 0.34, moves = {
-                { kind = "spiral", arms = 2, spin = 1.7, every = 0.12, time = 5, speed = 0.75 },
-                { kind = "ring", n = 16, tell = 0.8, speed = 0.9 } } },
+            { above = 0.66, moves = {
+                { kind = "flower", arms = 5, layers = 2, curve = 0.6, tell = 0.7, volleys = 3, every = 1.0, speed = 0.72 },
+                { kind = "pollen", n = 12, tell = 0.7, speed = 1.0, stop = 0.55, wait = 1.15, go = 1.0 } } },
+            { above = 0.33, moves = {
+                { kind = "spiral", arms = 3, spin = 1.5, every = 0.17, time = 4, speed = 0.7, curve = 0.3, tell = 0.6 },
+                { kind = "pollen", n = 14, tell = 0.7, speed = 1.0, stop = 0.5, wait = 1.05, go = 1.0 },
+                { kind = "flower", arms = 5, layers = 2, curve = -0.55, tell = 0.6, volleys = 2, every = 1.1, speed = 0.72 } } },
             { above = 0, moves = {
-                { kind = "wall", gap = 140, tell = 0.5, volleys = 4, every = 1.4, speed = 0.8 },
-                { kind = "spiral", arms = 2, spin = -1.4, every = 0.16, time = 3, speed = 0.7 } } },
+                { kind = "charge", tell = 0.9, speed = 820, burst = 10 },
+                { kind = "pollen", n = 16, tell = 0.6, speed = 1.0, stop = 0.5, wait = 1.0, go = 1.05 },
+                { kind = "flower", arms = 6, layers = 2, curve = 0.8, tell = 0.6, volleys = 2, every = 1.0, speed = 0.78 },
+                { kind = "spiral", arms = 2, spin = -1.9, every = 0.13, time = 3.5, speed = 0.78, curve = -0.4, tell = 0.5 } } },
         },
     },
     -- Twilight: an armoured hermit-nautilus; claws guard, plates soak hits.
+    -- It rolls from side to side, a turret raking streams at the creature and
+    -- the other spitting fans; the shell sweeps rotating beams, lobs shells
+    -- that burst, rams, and at the last spins crossing beams.
     shellwarden = {
         name = "Shellwarden", art = "boss_shellwarden", frameW = 55, frameH = 40, pivot = { 27, 17 },
         draw = { "turret_l", "turret_r", "core", "plate_l", "plate_r" },
         meat = 26, score = 4000,
+        roam = { every = 4.0, glide = 1.3, anchors = { { 0.3, 0 }, { 0.7, 0 } } },
         parts = {
             { id = "plate_l", art = "plate", box = { 11, 2, 10, 12 }, hp = 40, armor = true },
             { id = "plate_r", art = "plate", mirror = "plate_l", hp = 40, armor = true },
             { id = "turret_l", art = "turret", box = { 7, 12, 9, 16 }, hp = 50, guard = true,
-              attack = { kind = "fan", n = 5, spread = 0.2, every = 2.2, offset = 0, tell = 0.7, speed = 1.05 } },
+              attack = { kind = "stream", every = 2.4, offset = 0, tell = 0.6, time = 0.6, rate = 0.08, speed = 1.1, sweep = 0.1 } },
             { id = "turret_r", art = "turret", mirror = "turret_l", hp = 50, guard = true,
-              attack = { kind = "fan", n = 5, spread = 0.2, every = 2.2, offset = 1.1, tell = 0.7, speed = 1.05 } },
+              attack = { kind = "fan", n = 5, spread = 0.2, every = 2.4, offset = 1.2, tell = 0.7, speed = 1.05 } },
             { id = "core", art = "core", box = { 14, 4, 27, 26 }, hp = 220, core = true },
         },
         core = {
-            { above = 0.34, moves = {
-                { kind = "fan", n = 7, spread = 0.17, tell = 0.6, speed = 1.0, volleys = 3, every = 0.9 },
-                { kind = "ring", n = 14, tell = 0.8, speed = 0.8 } } },
+            { above = 0.66, moves = {
+                { kind = "spiral", arms = 3, spin = 0.7, every = 0.15, time = 3, speed = 0.9, tell = 0.6 },
+                { kind = "fan", n = 7, spread = 0.17, tell = 0.6, volleys = 2, every = 0.9, speed = 1.0 } } },
+            { above = 0.33, moves = {
+                { kind = "shells", n = 3, spread = 0.45, tell = 0.7, volleys = 2, every = 1.3, speed = 0.65, split = 0.9, into = 8, intoSpeed = 0.8 },
+                { kind = "charge", tell = 0.8, speed = 900, burst = 10 },
+                { kind = "stream", tell = 0.5, time = 1.6, rate = 0.06, speed = 1.2, sweep = 0.35 } } },
             { above = 0, moves = {
-                { kind = "spiral", arms = 3, spin = 1.2, every = 0.14, time = 4, speed = 0.8 },
-                { kind = "wall", gap = 130, tell = 0.5, volleys = 3, every = 1.2, speed = 0.9 } } },
+                { kind = "vortex", arms = 3, spin = 1.0, every = 0.18, time = 4, speed = 0.8, curve = 0, tell = 0.6 },
+                { kind = "wall", gap = 210, shift = 70, tell = 0.6, volleys = 2, every = 1.4, speed = 0.75 },
+                { kind = "charge", tell = 0.7, speed = 950, burst = 12 },
+                { kind = "shells", n = 4, spread = 0.4, tell = 0.6, volleys = 2, every = 1.2, speed = 0.7, split = 0.8, into = 10, intoSpeed = 0.85 } } },
         },
     },
-    -- Abyss: a leviathan angler-siphon; wings and tendrils guard the core.
+    -- Abyss: a leviathan angler-siphon; wings and tendrils guard the core. It
+    -- circles the deep, its wings casting pollen-like spores and its tendrils
+    -- whipping streams; the core spins vortices, sends tides of weaving shots,
+    -- lobs shells, and dives to rise somewhere else.
     tidemother = {
         name = "Tidemother", art = "boss_tidemother", frameW = 63, frameH = 48, pivot = { 31, 20 },
         draw = { "wing_l", "wing_r", "tendril_l", "tendril_r", "core" },
         meat = 36, score = 7000,
+        roam = { orbit = true, rx = 0.2, ry = 18, rate = 0.45 },
         parts = {
             { id = "wing_l", art = "wing", box = { 2, 9, 23, 28 }, hp = 70, guard = true,
-              attack = { kind = "ring", n = 10, every = 3.4, offset = 0, tell = 0.8, speed = 0.8 } },
+              attack = { kind = "pollen", n = 10, every = 3.6, offset = 0, tell = 0.8, speed = 0.9, stop = 0.5, wait = 1.0, go = 1.0 } },
             { id = "wing_r", art = "wing", mirror = "wing_l", hp = 70, guard = true,
-              attack = { kind = "ring", n = 10, every = 3.4, offset = 1.7, tell = 0.8, speed = 0.8 } },
+              attack = { kind = "pollen", n = 10, every = 3.6, offset = 1.8, tell = 0.8, speed = 0.9, stop = 0.5, wait = 1.0, go = 1.0 } },
             { id = "tendril_l", art = "tendril", box = { 13, 5, 13, 12 }, hp = 50, guard = true,
-              attack = { kind = "fan", n = 3, spread = 0.12, every = 1.6, offset = 0.4, tell = 0.5, speed = 1.3 } },
+              attack = { kind = "stream", every = 1.9, offset = 0.4, tell = 0.5, time = 0.5, rate = 0.06, speed = 1.3, sweep = 0.25 } },
             { id = "tendril_r", art = "tendril", mirror = "tendril_l", hp = 50, guard = true,
-              attack = { kind = "fan", n = 3, spread = 0.12, every = 1.6, offset = 1.2, tell = 0.5, speed = 1.3 } },
+              attack = { kind = "stream", every = 1.9, offset = 1.35, tell = 0.5, time = 0.5, rate = 0.06, speed = 1.3, sweep = -0.25 } },
             { id = "core", art = "core", box = { 22, 8, 19, 30 }, hp = 380, core = true },
         },
         core = {
-            { above = 0.34, moves = {
-                { kind = "spiral", arms = 3, spin = 1.5, every = 0.1, time = 5, speed = 0.8 },
-                { kind = "ring", n = 18, tell = 0.8, speed = 0.85 } } },
+            { above = 0.66, moves = {
+                { kind = "vortex", arms = 2, spin = 1.1, every = 0.13, time = 4.5, speed = 0.8, curve = 0.4, tell = 0.6 },
+                { kind = "dive", tell = 0.6, burst = 16 },
+                { kind = "ring", n = 18, tell = 0.8, speed = 0.85, volleys = 2, every = 0.6 } } },
+            { above = 0.33, moves = {
+                { kind = "rain", tell = 0.6, time = 4, every = 0.11, speed = 0.65, wave = { 34, 3.2 } },
+                { kind = "shells", n = 4, spread = 0.38, tell = 0.6, volleys = 2, every = 1.2, speed = 0.7, split = 0.85, into = 12, intoSpeed = 0.85 },
+                { kind = "dive", tell = 0.5, burst = 18 } } },
             { above = 0, moves = {
-                { kind = "fan", n = 9, spread = 0.15, tell = 0.6, speed = 1.0, volleys = 3, every = 0.8 },
-                { kind = "wall", gap = 120, tell = 0.45, volleys = 4, every = 1.1, speed = 1.0 } } },
+                { kind = "flower", arms = 8, layers = 3, curve = 1.0, tell = 0.5, volleys = 3, every = 0.85, speed = 0.85 },
+                { kind = "pollen", n = 22, tell = 0.6, speed = 1.0, stop = 0.5, wait = 1.0, go = 1.1 },
+                { kind = "vortex", arms = 3, spin = -1.3, every = 0.12, time = 4, speed = 0.85, curve = -0.45, tell = 0.5 },
+                { kind = "dive", tell = 0.45, burst = 20 } } },
         },
     },
 }
+
+-- The kinds that fire as a stream for `time` s (the rest fire volleys).
+local STREAMED = { spiral = true, vortex = true, stream = true, rain = true }
 
 -- The boss for a depth (1-3).
 function Boss.forDepth(depth)
@@ -117,10 +188,12 @@ function Boss.new(kind, world)
     local def = assert(Boss.DEFS[kind], "unknown boss " .. tostring(kind))
     local k = world.scale or 1
     local S = Boss.SCALE * k
+    local targetY = world.top + 56 + def.pivot[2] * S
     local b = { kind = kind, def = def, k = k, S = S, t = 0, sway = 0, cx = world.w / 2,
-        cy = -def.frameH * S, targetY = world.top + 56 + def.pivot[2] * S,
+        cy = -def.frameH * S, targetY = targetY,
         entering = Boss.ENTER_TIME, parts = {}, list = {},
-        move = 1, moveT = 0, phase = 1, fired = 0, spin = 0, wallX = world.w / 2, wallDir = 1 }
+        move = 1, moveT = 0, phase = 1, fired = 0, spin = 0, wallX = world.w / 2, wallDir = 1,
+        homeX = world.w / 2, homeY = targetY, roamT = 0, anchor = 1 }
     for _, p in ipairs(def.parts) do
         local bx, by, bw, bh = Boss.artBox(def, p)
         local part = { id = p.id, art = p.art, hp = p.hp, max = p.hp, guard = p.guard, armor = p.armor,
@@ -200,9 +273,18 @@ function Boss.damage(b, part, amount, quiet)
     return part.core and "dead" or "part"
 end
 
--- Attacks ---------------------------------------------------------------------
--- ctx: { px, py (the creature's centre), world, pelletSpeed,
---        fire(x, y, angle, speed), emit(kind, x, y, extra) }
+-- Shots -------------------------------------------------------------------------
+-- ctx: { px, py (the creature's centre), world, pelletSpeed, live (enemy
+--        shots in the water), fire(x, y, angle, speed, pat),
+--        emit(kind, x, y, extra) }
+-- A shot's pat (its pattern's behaviour, moved by Boss.moveShot):
+--   turn   rad/s it curves
+--   stop   s to brake to a stop; wait: s until it turns on the creature and
+--          flies at go px/s
+--   wave   { px, rad/s }: it weaves across its line
+--   split  { t, n, speed }: at t s it bursts into a ring of n
+--   big    a heavy orb (drawn and sized larger)
+--   tint   its boss (main.lua colours it)
 
 local function partCentre(b, part)
     local x, y, w, h = Boss.box(b, part)
@@ -213,35 +295,238 @@ local function aimAt(x, y, ctx)
     return math.atan2(ctx.py - y, ctx.px - x)
 end
 
-local function fan(ctx, x, y, n, spread, speed)
+local function shoot(b, ctx, x, y, ang, speed, pat)
+    pat = pat or {}
+    pat.tint = b.kind
+    ctx.fire(x, y, ang, speed, pat)
+end
+
+local function fan(b, ctx, x, y, n, spread, speed, curve)
     local base = aimAt(x, y, ctx)
     for k = 1, n do
-        ctx.fire(x, y, base + (k - (n + 1) / 2) * spread, speed)
+        shoot(b, ctx, x, y, base + (k - (n + 1) / 2) * spread, speed, curve and { turn = curve } or nil)
     end
 end
 
-local function ring(ctx, x, y, n, speed, phase)
+local function ring(b, ctx, x, y, n, speed, phase, pat)
     for k = 0, n - 1 do
-        ctx.fire(x, y, (phase or 0) + k / n * 2 * math.pi, speed)
+        local p
+        if pat then
+            p = {}
+            for key, v in pairs(pat) do p[key] = v end
+        end
+        shoot(b, ctx, x, y, (phase or 0) + k / n * 2 * math.pi, speed, p)
     end
 end
 
 -- A horizontal wall of shots across the world with one gap at gapX.
-local function wall(ctx, y, gapX, gap, speed)
+local function wall(b, ctx, y, gapX, gap, speed)
     local w = ctx.world.w
     for x = 18, w - 18, 34 do
-        if math.abs(x - gapX) > gap / 2 then ctx.fire(x, y, math.pi / 2, speed) end
+        if math.abs(x - gapX) > gap / 2 then shoot(b, ctx, x, y, math.pi / 2, speed) end
     end
 end
 
-local function runAttack(b, a, ctx, x, y)
-    local v = ctx.pelletSpeed * (a.speed or 1)
-    if a.kind == "fan" then
-        fan(ctx, x, y, a.n, a.spread, v)
-    elseif a.kind == "ring" then
-        ring(ctx, x, y, a.n, v, b.t * 0.7)
+-- One volley (or one step of a stream) of a pattern from (x, y). i: which
+-- volley or step; t: s since it began firing.
+local function fire(b, m, ctx, x, y, i, t)
+    local v = ctx.pelletSpeed * (m.speed or 1)
+    local kind = m.kind
+    if kind == "fan" then
+        fan(b, ctx, x, y, m.n, m.spread, v)
+    elseif kind == "petals" then
+        fan(b, ctx, x, y, m.n, m.spread, v, m.curve)
+    elseif kind == "ring" then
+        ring(b, ctx, x, y, m.n, v, b.t * 0.7)
+    elseif kind == "flower" then
+        for L = 1, m.layers do
+            local dir = (L % 2 == 1) and 1 or -1
+            ring(b, ctx, x, y, m.arms, v * (1 - 0.14 * (L - 1)), b.t * 0.5 + L * math.pi / m.arms + i * 0.3,
+                { turn = (m.curve or 0) * dir })
+        end
+    elseif kind == "pollen" then
+        ring(b, ctx, x, y, m.n, v, b.t * 0.9 + i * 0.4,
+            { stop = m.stop, wait = m.wait, go = ctx.pelletSpeed * (m.go or 1) })
+    elseif kind == "shells" then
+        local base = aimAt(x, y, ctx)
+        for k = 1, m.n do
+            shoot(b, ctx, x, y, base + (k - (m.n + 1) / 2) * m.spread, v,
+                { big = true, split = { t = m.split, n = m.into, speed = ctx.pelletSpeed * (m.intoSpeed or 1) } })
+        end
+    elseif kind == "wall" then
+        -- The gap opens beside the creature, wherever a charge or a dodge
+        -- left it: `shift` px (110) to one side, the other side each volley.
+        -- It always has to shift, and always can.
+        b.wallDir = -b.wallDir
+        b.wallX = math.max(120, math.min(ctx.world.w - 120, ctx.px + b.wallDir * (m.shift or 110)))
+        wall(b, ctx, y, b.wallX, m.gap, v)
+    elseif kind == "spiral" then
+        b.spin = b.spin + m.spin * m.every
+        ring(b, ctx, x, y, m.arms, v, b.spin, m.curve and m.curve ~= 0 and { turn = m.curve } or nil)
+    elseif kind == "vortex" then
+        b.spin = b.spin + m.spin * m.every
+        ring(b, ctx, x, y, m.arms, v, b.spin, m.curve ~= 0 and { turn = m.curve } or nil)
+        ring(b, ctx, x, y, m.arms, v, -b.spin + math.pi / m.arms, m.curve ~= 0 and { turn = -m.curve } or nil)
+    elseif kind == "stream" then
+        local sway = (m.sweep or 0) * math.sin(t * 9)
+        shoot(b, ctx, x, y, aimAt(x, y, ctx) + sway, v)
+    elseif kind == "rain" then
+        -- Across the water from the top, in a scattered but even order.
+        local w = ctx.world.w
+        local sx = 30 + ((i * 0.618034) % 1) * (w - 60)
+        shoot(b, ctx, sx, ctx.world.top + 4, math.pi / 2, v, { wave = { m.wave[1], m.wave[2] } })
     end
 end
+
+-- Move a pattern shot one tick: its curve, its brake and turn, its weave.
+-- Returns true when it bursts (its children fired through fire(x, y, a, v)).
+function Boss.moveShot(s, dt, px, py, fireFn)
+    local p = s.pat
+    p.t = (p.t or 0) + dt
+    local vx, vy = s.vx or 0, s.vy or 0
+    local speed = math.sqrt(vx * vx + vy * vy)
+    if speed > 1e-6 then p.ang = math.atan2(vy, vx) end
+    local ang = p.ang or math.pi / 2
+    if p.wait and not p.waited then
+        p.v0 = p.v0 or speed
+        if p.t < p.wait then
+            speed = p.v0 * math.max(0, 1 - p.t / p.stop)
+        else
+            p.waited = true
+            local cx, cy = s.x + s.w / 2, s.y + s.h / 2
+            ang = math.atan2(py - cy, px - cx)
+            speed = p.go
+        end
+    elseif p.turn then
+        ang = ang + p.turn * dt
+    end
+    p.ang = ang
+    s.vx, s.vy = math.cos(ang) * speed, math.sin(ang) * speed
+    if p.wave then
+        local amp, freq = p.wave[1], p.wave[2]
+        local off = amp * freq * math.cos(p.t * freq) * dt
+        s.x = s.x - math.sin(ang) * off
+        s.y = s.y + math.cos(ang) * off
+    end
+    if p.split and p.t >= p.split.t then
+        local cx, cy = s.x + s.w / 2, s.y + s.h / 2
+        local n = p.split.n
+        for k = 0, n - 1 do
+            fireFn(cx, cy, ang + k / n * 2 * math.pi, p.split.speed, { tint = p.tint })
+        end
+        return true
+    end
+    return false
+end
+
+-- Motion ----------------------------------------------------------------------
+
+local function margin(b)
+    return b.def.frameW * b.S / 2 + 8
+end
+
+local function clampX(b, ctx, x)
+    local m = margin(b)
+    return math.max(m, math.min(ctx.world.w - m, x))
+end
+
+local function ease(u)
+    u = math.max(0, math.min(1, u))
+    return u * u * (3 - 2 * u)
+end
+
+-- Where it hovers: roaming between its anchors, or orbiting.
+local function roam(b, dt, ctx)
+    local R = b.def.roam
+    local w = ctx.world.w
+    if not R then
+        b.homeX = w / 2 + math.sin(b.sway * 0.4) * w * 0.18
+        return
+    end
+    if R.orbit then
+        b.homeX = w / 2 + math.sin(b.sway * R.rate) * w * R.rx
+        b.homeY = b.targetY + math.sin(b.sway * R.rate * 2) * R.ry * b.k
+        return
+    end
+    b.roamT = b.roamT + dt
+    if b.glide then
+        local G = b.glide
+        G.t = G.t + dt
+        local e = ease(G.t / G.dur)
+        b.homeX = G.x0 + (G.x1 - G.x0) * e
+        b.homeY = G.y0 + (G.y1 - G.y0) * e
+        if G.t >= G.dur then b.glide = nil end
+    elseif b.roamT >= R.every then
+        b.roamT = 0
+        b.anchor = b.anchor % #R.anchors + 1
+        local a = R.anchors[b.anchor]
+        b.glide = { t = 0, dur = R.glide or 1.2, x0 = b.homeX, y0 = b.homeY,
+            x1 = w * a[1], y1 = b.targetY + a[2] * b.k }
+    end
+end
+
+-- A charge or a dive in progress (the core's move): sets the boss's place.
+-- Returns true while it runs.
+local function updateLunge(b, dt, ctx)
+    local L = b.lunge
+    if not L then return false end
+    L.t = L.t + dt
+    if L.kind == "charge" then
+        if L.stage == "tell" then
+            b.cx, b.cy = L.x0, L.y0
+            if L.t >= L.tell then
+                L.stage, L.t = "go", 0
+                L.dur = math.max(0.25, math.sqrt((L.x1 - L.x0) ^ 2 + (L.y1 - L.y0) ^ 2) / L.speed)
+                ctx.emit("bosscharge", b.cx, b.cy)
+            end
+        elseif L.stage == "go" then
+            local u = math.min(1, L.t / L.dur)
+            local e = u * u                        -- gathering speed down the lane
+            b.cx, b.cy = L.x0 + (L.x1 - L.x0) * e, L.y0 + (L.y1 - L.y0) * e
+            if u >= 1 then
+                b.lane = nil
+                L.stage, L.t = "back", 0
+                local x, y = partCentre(b, b.parts.core)
+                ring(b, ctx, x, y, L.burst, ctx.pelletSpeed * 0.8, b.t)
+                ctx.emit("bossslam", b.cx, b.cy)
+            end
+        else
+            local e = ease(L.t / 0.9)
+            b.cx, b.cy = L.x1 + (b.homeX - L.x1) * e, L.y1 + (b.homeY - L.y1) * e
+            if L.t >= 0.9 then b.lunge = nil end
+        end
+    else -- dive
+        local hidden = -b.def.frameH * b.S
+        if L.stage == "tell" then
+            if L.t >= L.tell then L.stage, L.t = "sink", 0 end
+        elseif L.stage == "sink" then
+            local e = ease(L.t / 0.7)
+            b.cy = L.y0 + (hidden - L.y0) * e
+            if L.t >= 0.7 then
+                L.stage, L.t = "cross", 0
+                -- Rise on the other side of the creature.
+                local w = ctx.world.w
+                b.homeX = clampX(b, ctx, (ctx.px < w / 2) and (ctx.px + w * 0.3) or (ctx.px - w * 0.3))
+                b.cx = b.homeX
+            end
+        elseif L.stage == "cross" then
+            b.cy = hidden
+            if L.t >= 0.35 then L.stage, L.t = "rise", 0 end
+        else
+            local e = ease(L.t / 0.8)
+            b.cy = hidden + (b.homeY - hidden) * e
+            if L.t >= 0.8 then
+                b.lunge = nil
+                local x, y = partCentre(b, b.parts.core)
+                ring(b, ctx, x, y, L.burst, ctx.pelletSpeed * 0.75, b.t)
+                ctx.emit("bossslam", b.cx, b.cy)
+            end
+        end
+    end
+    return true
+end
+
+-- The core's moves --------------------------------------------------------------
 
 -- The core's current move list (by phase).
 local function coreMoves(b)
@@ -259,6 +544,27 @@ local function nextMove(b, moves)
     b.moveT, b.fired = 0, 0
 end
 
+-- Run a pattern from (x, y) at t s into its firing (after its tell).
+-- Returns true when it has finished.
+local function runPattern(b, m, ctx, x, y, t, state)
+    if STREAMED[m.kind] then
+        local every = m.rate or m.every          -- a guard's `every` is its cycle; its stream's step is `rate`
+        local due = math.floor(t / every)
+        while state.fired < due do
+            state.fired = state.fired + 1
+            fire(b, m, ctx, x, y, state.fired, t)
+        end
+        return t >= m.time
+    end
+    local volleys, every = m.volleys or 1, m.every or 0
+    local due = math.min(volleys, math.floor(t / math.max(every, 1e-6)) + 1)
+    while state.fired < due do
+        state.fired = state.fired + 1
+        fire(b, m, ctx, x, y, state.fired, t)
+    end
+    return state.fired >= volleys and t >= (volleys - 1) * every + 0.6
+end
+
 local function updateCore(b, dt, ctx)
     local moves, phase = coreMoves(b)
     if phase ~= b.phase then
@@ -268,41 +574,36 @@ local function updateCore(b, dt, ctx)
     local m = moves[b.move]
     local core = b.parts.core
     local x, y = partCentre(b, core)
-    b.moveT = b.moveT + dt
-    if m.kind == "spiral" then
-        core.tell = false
-        b.spin = b.spin + m.spin * dt
-        local due = math.floor(b.moveT / m.every)
-        while b.fired < due do
-            b.fired = b.fired + 1
-            ring(ctx, x, y, m.arms, ctx.pelletSpeed * m.speed, b.spin)
-        end
-        if b.moveT >= m.time then nextMove(b, moves) end
-    else
-        -- Volleyed moves: a tell, then volleys `every` apart.
-        local volleys, every = m.volleys or 1, m.every or 0
-        local t = b.moveT - m.tell
-        core.tell = t < 0
-        if t >= 0 then
-            local due = math.min(volleys, math.floor(t / math.max(every, 1e-6)) + 1)
-            while b.fired < due do
-                b.fired = b.fired + 1
-                if m.kind == "ring" then
-                    ring(ctx, x, y, m.n, ctx.pelletSpeed * m.speed, b.t)
-                elseif m.kind == "fan" then
-                    fan(ctx, x, y, m.n, m.spread, ctx.pelletSpeed * m.speed)
-                elseif m.kind == "wall" then
-                    wall(ctx, y, b.wallX, m.gap, ctx.pelletSpeed * m.speed)
-                    -- The gap moves one step per volley, bouncing at the edges.
-                    b.wallX = b.wallX + b.wallDir * 110
-                    if b.wallX < 120 or b.wallX > ctx.world.w - 120 then
-                        b.wallDir = -b.wallDir
-                        b.wallX = math.max(120, math.min(ctx.world.w - 120, b.wallX))
-                    end
-                end
+    if m.kind == "charge" or m.kind == "dive" then
+        if b.moveT == 0 then
+            local lunge = { kind = m.kind, t = 0, stage = "tell", tell = m.tell, burst = m.burst,
+                x0 = b.cx, y0 = b.cy, speed = m.speed }
+            if m.kind == "charge" then
+                -- The lane: at where the creature is now, the boss's body kept
+                -- in the water.
+                local W = ctx.world
+                lunge.x1 = clampX(b, ctx, ctx.px)
+                lunge.y1 = math.min(ctx.py, W.zoneBottom - b.def.frameH * b.S * 0.4)
+                lunge.y1 = math.max(lunge.y1, b.cy)
+                b.lane = { x0 = b.cx, y0 = b.cy, x1 = lunge.x1, y1 = lunge.y1, w = b.def.frameW * b.S * 0.6 }
             end
-            if b.fired >= volleys and t >= (volleys - 1) * every + 0.6 then nextMove(b, moves) end
+            b.lunge = lunge
+            ctx.emit("bosstell", x, y, { part = "core", lunge = m.kind })
         end
+        b.moveT = b.moveT + dt
+        core.tell = b.lunge ~= nil and b.lunge.stage == "tell"
+        if not b.lunge then nextMove(b, moves) end
+        return
+    end
+    b.moveT = b.moveT + dt
+    local t = b.moveT - (m.tell or 0)
+    core.tell = t < 0
+    if t >= 0 then
+        b.coreFire = b.coreFire or {}
+        b.coreFire.fired = b.fired
+        local done = runPattern(b, m, ctx, x, y, t, b.coreFire)
+        b.fired = b.coreFire.fired
+        if done then nextMove(b, moves) end
     end
 end
 
@@ -322,15 +623,23 @@ function Boss.update(b, dt, ctx)
         b.cy = -b.def.frameH * b.S + (b.targetY + b.def.frameH * b.S) * e
         return
     end
-    -- A slow sway across the top of the arena (from the centre, where it
-    -- entered).
     b.sway = b.sway + dt
-    b.cx = ctx.world.w / 2 + math.sin(b.sway * 0.4) * ctx.world.w * 0.18
-    b.cy = b.targetY + math.sin(b.sway * 0.9) * 6
+    -- Where it swims: a charge or dive in progress, or roaming with a sway.
+    if not updateLunge(b, dt, ctx) then
+        roam(b, dt, ctx)
+        b.cx = clampX(b, ctx, b.homeX + math.sin(b.sway * 0.9) * 8 * b.k)
+        b.cy = b.homeY + math.sin(b.sway * 0.9) * 6
+    end
 
     for _, p in ipairs(b.list) do
         local a = p.attack
         if a and not p.dead then
+            if p.firing then
+                -- A streamed or volleyed attack under way.
+                p.firing.t = p.firing.t + dt
+                local x, y = partCentre(b, p)
+                if runPattern(b, a, ctx, x, y, p.firing.t, p.firing) then p.firing = nil end
+            end
             p.timer = p.timer - dt
             if not p.tell and p.timer <= a.tell then
                 p.tell = true
@@ -341,7 +650,8 @@ function Boss.update(b, dt, ctx)
                 p.tell = false
                 p.timer = p.timer + a.every
                 local x, y = partCentre(b, p)
-                runAttack(b, a, ctx, x, y)
+                p.firing = { t = 0, fired = 0 }
+                if runPattern(b, a, ctx, x, y, 0, p.firing) then p.firing = nil end
             end
         end
     end
