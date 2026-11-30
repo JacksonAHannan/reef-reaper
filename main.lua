@@ -3758,10 +3758,179 @@ function fx.drawShotGlow(bullets, pass)
     love.graphics.setBlendMode("alpha")
 end
 
+-- Each glob effect shows on the glob (the user's playtest notes,
+-- 2026-11-29: "Each glob effect should have a visual effect utilizing lua
+-- filters and shading"): a colour and a motif per effect, from the items
+-- that shape it (traits.lua decorateGlob: b.mods) and a stinging creature's
+-- venom. The glob gets an outline in its first effect's colour (the recolor
+-- shader over offset copies), a glow per effect, a tapering trail (longer for
+-- the homing, weaving and bouncing ones) and each effect's motif. Reduced
+-- motion stills the pulse, the flicker and the drips.
+fx.GLOB_FX = {                          -- in order: the first one outlines the glob
+    { key = "caustic", color = fx.ACID },             -- Caustic Burst: acid, dripping
+    { key = "arc", color = hex("#6F9BFF") },          -- Arc Nerve: crackling sparks
+    { key = "seek", color = hex("#7FE8FF") },         -- Seeker Barbs: a long cyan trail
+    { key = "ghost", color = { 0.78, 0.82, 1 } },     -- Ghostwater: pale, with afterimages
+    { key = "wave", color = MINT },                   -- Eel Wave: a weaving trail
+    { key = "bounces", color = AMBER },               -- Rebound: a springing ring
+    { key = "brood", color = hex("#F7D26B") },        -- Brood Sacs: eggs circling it
+    { key = "eggs", color = hex("#FFC9A8") },         -- Orbit Eggs: a shell coming
+    { key = "egg", color = hex("#FFC9A8") },          --   ...and come back, circling you
+}
+fx.globTrails = setmetatable({}, { __mode = "k" })
+
+-- The jagged spark of Arc Nerve, from angle a around (cx, cy).
+local function globSpark(cx, cy, a, r0, r1)
+    local pts = { cx + math.cos(a) * r0, cy + math.sin(a) * r0 }
+    for k = 1, 3 do
+        local r = r0 + (r1 - r0) * k / 3
+        local j = (k % 2 == 0) and 0.35 or -0.35
+        pts[#pts + 1] = cx + math.cos(a + j) * r
+        pts[#pts + 1] = cy + math.sin(a + j) * r
+    end
+    love.graphics.line(pts)
+end
+
+-- The globs that carry effects, drawn under their sprites in passes (every
+-- trail, then every glow, then the eggs, then every outline), so the draw
+-- calls stay flat however many globs fly: each pass is one blend mode, one
+-- texture, one shader. drawBullets draws the sprites after.
+local function isGlob(b)
+    return b.owner ~= "alien" and b.kind ~= "bolt" and not b.harpoon and not (b.shell and sprites:has("shot_heavy", "fly"))
+end
+local function globPose(b)
+    local art = GLOB_ART[b.look or "basic"]
+    if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
+    -- Turned to its flight (the art points up): homing and angled globs
+    -- point where they go (the user's playtest notes, 2026-11-29: homing
+    -- shots stayed pointing up).
+    local vx, vy = b.vx or 0, b.vy or 0
+    return art, (vx * vx > 1) and (math.atan2(vy, vx) + math.pi / 2) or 0
+end
+function fx.drawGlobsUnder(state, bullets)
+    local venom = state.sting ~= nil
+    local t = now()
+    local motion = not settings.reducedMotion
+    local list = {}
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if isGlob(b) and (b.mods or venom) then
+            local m = b.mods or {}
+            local fxs = {}
+            for _, e in ipairs(fx.GLOB_FX) do
+                if m[e.key] then fxs[#fxs + 1] = e end
+            end
+            if venom then fxs[#fxs + 1] = { key = "venom", color = VIOLET } end
+            if #fxs > 0 then
+                local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+                local tr = fx.globTrails[b]
+                if not tr then tr = {}; fx.globTrails[b] = tr end
+                if tr[#tr - 1] ~= cx or tr[#tr] ~= cy then    -- still while paused
+                    tr[#tr + 1], tr[#tr + 2] = cx, cy
+                end
+                local keep = (m.seek or m.wave or m.bounces or m.egg) and 24 or 10
+                while #tr > keep do table.remove(tr, 1); table.remove(tr, 1) end
+                local art, rot = globPose(b)
+                list[#list + 1] = { b = b, m = m, fx = fxs, c = fxs[1].color, cx = cx, cy = cy, tr = tr,
+                    art = art, rot = rot, seed = (b.x or 0) * 0.37 }
+            end
+        end
+    end
+    if #list == 0 then return end
+    -- Additive, untextured: the trails and the line motifs.
+    love.graphics.setBlendMode("add")
+    for _, g in ipairs(list) do
+        local c, tr, m, cx, cy = g.c, g.tr, g.m, g.cx, g.cy
+        local n = #tr / 2
+        for k = 2, n do
+            local f = k / n
+            love.graphics.setLineWidth(1 + 5 * f)
+            love.graphics.setColor(c[1], c[2], c[3], 0.55 * f)
+            love.graphics.line(tr[2 * k - 3], tr[2 * k - 2], tr[2 * k - 1], tr[2 * k])
+        end
+        love.graphics.setLineWidth(2)
+        if m.arc and (not motion or math.floor(t * 24 + g.seed) % 3 ~= 0) then
+            love.graphics.setColor(0.85, 0.97, 1, 1)
+            local a = (motion and math.floor(t * 24) * 2.39 or 0) + g.seed
+            globSpark(cx, cy, a, 7, 19)
+            globSpark(cx, cy, a + 2.6, 7, 16)
+        end
+        if m.bounces and m.bounces > 0 then
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85)
+            love.graphics.circle("line", cx, cy, 12 + (motion and 2.5 * math.sin(t * 14 + g.seed) or 0), 14)
+        end
+        if m.egg then
+            love.graphics.setColor(1, 0.79, 0.66, 0.7)
+            love.graphics.circle("line", cx, cy, 11, 10)
+        end
+        love.graphics.setLineWidth(1)
+    end
+    -- Additive, the glow texture: a glow per effect, each pulsing out of step.
+    local tex = fx.glowTex()
+    for _, g in ipairs(list) do
+        for k, e in ipairs(g.fx) do
+            if k > 3 then break end
+            local pulse = motion and (0.5 + 0.5 * math.sin(t * 9 + k * 1.7 + g.seed)) or 0.5
+            love.graphics.setColor(e.color[1], e.color[2], e.color[3], (0.55 + 0.25 * pulse) / k)
+            local r = (34 + 8 * pulse - (k - 1) * 6) / 32
+            love.graphics.draw(tex, g.cx, g.cy, 0, r, r, 16, 16)
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+    -- Brood Sacs' eggs, and the drips (acid, venom).
+    for _, g in ipairs(list) do
+        local m, cx, cy = g.m, g.cx, g.cy
+        if m.brood then
+            for k = 0, 2 do
+                local a = (motion and t * 7 or 0) + k * 2 * math.pi / 3 + g.seed
+                local ex, ey = cx + math.cos(a) * 13, cy + math.sin(a) * 13
+                love.graphics.setColor(0.45, 0.3, 0.08, 1)
+                love.graphics.circle("fill", ex, ey, 3.6, 8)
+                love.graphics.setColor(1, 0.86, 0.45, 1)
+                love.graphics.circle("fill", ex - 0.6, ey - 0.6, 2.6, 8)
+            end
+        end
+        if motion and m.caustic and love.math.random() < 0.3 then
+            Effects.spawn(cx + love.math.random(-4, 4), cy + 4, 1, fx.ACID, 40, 2.5, 90)
+        end
+        if motion and venom and love.math.random() < 0.15 then
+            Effects.spawn(cx, cy + 4, 1, VIOLET, 30, 2, 70)
+        end
+    end
+    -- The sprite sheet: Ghostwater's pale afterimages along the trail, then
+    -- (the recolor shader) the outline, each glob recoloured at four offsets.
+    for _, g in ipairs(list) do
+        if g.m.ghost then
+            local tr, n = g.tr, #g.tr / 2
+            sprites.tint = { 0.78, 0.82, 1 }
+            for k = 1, 3 do
+                local i = n - 2 * k
+                if i >= 1 then sprites:draw(g.art, "fly", 1, tr[2 * i - 1], tr[2 * i], false, 0.32 - 0.08 * k, g.rot) end
+            end
+            sprites.tint = nil
+        end
+    end
+    local sh = fx.recolor()
+    if sh then
+        love.graphics.setShader(sh)
+        for _, g in ipairs(list) do
+            sprites.tint = g.c
+            local o, cx, cy = 2, g.cx, g.cy
+            sprites:draw(g.art, "fly", 1, cx - o, cy, false, 1, g.rot)
+            sprites:draw(g.art, "fly", 1, cx + o, cy, false, 1, g.rot)
+            sprites:draw(g.art, "fly", 1, cx, cy - o, false, 1, g.rot)
+            sprites:draw(g.art, "fly", 1, cx, cy + o, false, 1, g.rot)
+        end
+        sprites.tint = nil
+        love.graphics.setShader()
+    end
+end
+
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
     fx.drawShotGlow(bullets, "glow")
+    if sprites then fx.drawGlobsUnder(state, bullets) end
     local pelletFrame = sprites and sprites:frameAt("enemy_pellet", "fly", now())
     for i = 1, #bullets do
         local b = bullets[i]
@@ -3800,14 +3969,8 @@ local function drawBullets(state)
                     love.graphics.setBlendMode("alpha")
                     sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
                 else
-                    local art = GLOB_ART[b.look or "basic"]
-                    if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
-                    -- Turned to its flight (the art points up): homing and
-                    -- angled globs point where they go (the user's playtest
-                    -- notes, 2026-11-29: homing shots stayed pointing up).
-                    local vx, vy = b.vx or 0, b.vy or 0
-                    local rot = (vx * vx > 1) and (math.atan2(vy, vx) + math.pi / 2) or 0
-                    sprites:draw(art, "fly", 1, cx, cy, false, 1, rot)
+                    local art, rot = globPose(b)
+                    sprites:draw(art, "fly", 1, cx, cy, false, (b.mods and b.mods.ghost) and 0.6 or 1, rot)
                 end
             end
         else
