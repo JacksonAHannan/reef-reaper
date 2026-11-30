@@ -206,8 +206,18 @@ local function goal(g, creature)
         -- back at about 60% of the cast's range.
         -- The Harpoon Eel's harpoon (game.lua HARPOON) reaches: it holds back
         -- past its dash's length and dashes in from there.
-        local under = (creature == "anglerfish") and Game.LURE_CAST.RANGE * 0.6
-            or ((creature == "harpoon_eel") and 300 or 110)
+        -- (The Anglerfish's lures became an aura, 2026-11-30: it burns a part
+        -- within its reach of the part's edge, so the bot holds just under
+        -- the part, well inside that reach. Held back at the old lure cast's
+        -- range, it never touched the first boss and every god run stalled.)
+        local under
+        if creature == "anglerfish" then
+            local half = 40
+            if part then half = select(4, Boss.box(g.boss, part)) / 2 end
+            under = half + Game.auraReach(g) * 0.6
+        else
+            under = (creature == "harpoon_eel") and 300 or 110
+        end
         return tx, hunter and (ty + under) or fightY(ty), aim
     end
     return W.w / 2, low, nil
