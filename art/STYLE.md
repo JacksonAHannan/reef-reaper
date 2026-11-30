@@ -781,6 +781,18 @@ user: "I wanted to redo the icons for the items anyway"):
     seabed, with pale frost (glow_light) motes for the stun.
   - `blood_line`: the harpoon trails a blood line that runs along the
     bottom and turns into two mint dash chevrons (the dash given back).
+- Lure-orb items (2026-11-29, offered to the Anglerfish and anyone holding
+  Lantern Bulb) are frames 113-116 of `icons_items`, ordinary items drawn
+  round the lure orb as the game draws it: amber (amber_mid rim, amber,
+  amber_light) around an ivory hot core.
+  - `glow_swarm`: five small orbs in a loose ring, one budding a new orb.
+  - `venom_bulb`: an amber orb glowing acid green inside, dripping venom.
+  - `king_esca`: one great orb, larger and brighter, crowned with beaded
+    filaments, with a small ordinary lure beside it for scale.
+  - `storm_lure`: an orb throwing three short, hard zigzags of cyan-white
+    lightning at three fish, crackling at its rim. Three straight arcs
+    fanned evenly read as a fork, so the arcs vary in length and
+    direction.
 - Evolution icons (`icons_evolutions`, redrawn by hand in the same style
   2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon. The
   two-parent evolutions echo both parents:

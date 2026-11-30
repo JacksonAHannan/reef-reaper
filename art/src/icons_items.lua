@@ -1,20 +1,21 @@
--- Item icons (16x16), one named frame per item id, all 112 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 116 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
 -- phase-2 items, 59-63 the shot types, 64-104 the 41 phase-5 items ("more
--- sources of damage"), 105-108 the four keystones (keystones.lua) and
--- 109-112 the four harpoon items (the Harpoon Eel's alone, each drawn round
--- the same bone harpoon and mint collar). One family: creature parts and
--- organs, bioluminescence on dark water. Each icon is one bold silhouette
--- filling about 14 px inside a 1 px margin, shaded volumes lit from the
--- upper left with no black rim, and one lit accent;
--- rarity is left to the card frame, tiers to the pips. Keystones each change
--- one rule, so theirs are fuller: the rule shown happening, inside the amber
--- keystone frame. Colour roles: mint and ivory are the creature's own (acid,
--- chitin, glands, allies); coral is flesh and blood; haze and ivory bone;
--- violet ink; amber lures; glow cyan electricity and light; acid green venom
--- and bile; enemy blue the fish an item acts on; magenta enemy shots.
+-- sources of damage"), 105-108 the four keystones (keystones.lua), 109-112 the
+-- four harpoon items (the Harpoon Eel's alone, each drawn round the same bone
+-- harpoon and mint collar) and 113-116 the four lure-orb items (for the
+-- Anglerfish and Lantern Bulb, each drawn round the amber lure orb with its
+-- ivory core). One family: creature parts and organs, bioluminescence on dark
+-- water. Each icon is one bold silhouette filling about 14 px inside a 1 px
+-- margin, shaded volumes lit from the upper left with no black rim, and one lit
+-- accent; rarity is left to the card frame, tiers to the pips. Keystones each
+-- change one rule, so theirs are fuller: the rule shown happening, inside the
+-- amber keystone frame. Colour roles: mint and ivory are the creature's own
+-- (acid, chitin, glands, allies); coral is flesh and blood; haze and ivory
+-- bone; violet ink; amber lures; glow cyan electricity and light; acid green
+-- venom and bile; enemy blue the fish an item acts on; magenta enemy shots.
 --   barbed_tongue    a pink tongue lined with ivory barbs
 --   spore_pod        a split flesh pod packed with glowing spores
 --   molt_husk        a pale segmented husk split down the back
@@ -134,6 +135,11 @@
 --                    frost motes round it
 --   blood_line       the harpoon trailing a blood line that turns into mint
 --                    dash chevrons
+--   glow_swarm       small lure orbs in a loose ring, one budding a new orb
+--   venom_bulb       a lure orb glowing acid green inside, dripping venom
+--   king_esca        a great lure orb crowned with beaded filaments, a small
+--                    lure beside it for scale
+--   storm_lure       a lure orb arcing cyan-white lightning to three fish
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -162,7 +168,8 @@ return {
             "fat_reserves", "ink_mines", "quill_trail", "slipstream", "jaw_volley", "bone_crusher",
             "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart", "predator_scent",
             "siphon", "twin_jaw", "vampire_squid", "undertow", "living_jaw", "thrall",
-            "meat_shield", "reel_line", "twin_barbs", "pinning_barb", "blood_line",
+            "meat_shield", "reel_line", "twin_barbs", "pinning_barb", "blood_line", "glow_swarm",
+            "venom_bulb", "king_esca", "storm_lure",
         }, frames = {
             {
                 "................",
@@ -2178,6 +2185,78 @@ return {
                 "....r....d..c...",
                 ".....rrrr.e..d..",
                 ".........d..c...",
+                "................",
+            },
+            {
+                "................",
+                "......vwv.wx....",
+                "......w7wvxw....",
+                "...u..vwv...u...",
+                "................",
+                ".vwv............",
+                ".w7w........vwv.",
+                ".vwv........w7w.",
+                "............vwv.",
+                "..u.........u...",
+                "................",
+                "...vwv..........",
+                "...w7w...vwv....",
+                "...vwv...w7w....",
+                ".........vwv....",
+                "................",
+            },
+            {
+                "................",
+                ".......u........",
+                ".....vwwwv......",
+                "....vwBCBwv.....",
+                "....wBCxCBw.....",
+                "....wCx7xCw.....",
+                "....wBCxCBw.....",
+                "....vwBCBwv.....",
+                ".....vwBwv......",
+                ".......B........",
+                ".......C........",
+                "................",
+                ".......B........",
+                "......BCB.......",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "....x...x...x...",
+                ".....u..u..u....",
+                "......u.u.u.....",
+                ".......uuu......",
+                "......vwwwv.....",
+                ".....wxxxxxw....",
+                "....wxx77xxxw...",
+                "....wxx77xxxw...",
+                "....wxxxxxxxw...",
+                "....vwxxxxxwv...",
+                ".....vwxxxwv....",
+                "......vwwwv.....",
+                ".vwv............",
+                ".w7w............",
+                ".vwv............",
+            },
+            {
+                "................",
+                "........lk......",
+                ".......7........",
+                "......n.........",
+                ".......7........",
+                "..n...n.........",
+                "....vwv.........",
+                "...vwxwv........",
+                "..vwx7xwvn.n....",
+                "..wx777xw.7.7lk.",
+                "..vwx7xwv.......",
+                "...vwxwvn.......",
+                "....vwv..n7.....",
+                ".n........n.....",
+                "...........7lk..",
                 "................",
             },
         } },

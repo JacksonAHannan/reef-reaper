@@ -1511,7 +1511,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 112,
+                frames = 116,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -1625,6 +1625,10 @@ return {
                     "twin_barbs",
                     "pinning_barb",
                     "blood_line",
+                    "glow_swarm",
+                    "venom_bulb",
+                    "king_esca",
+                    "storm_lure",
                 },
             },
         },

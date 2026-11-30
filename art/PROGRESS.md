@@ -539,3 +539,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       `parasite` anims added to `meat_chunks`, three torn pieces each,
       hand-drawn in the same raw palette; the five existing anims are
       unchanged.
+- [x] Lure-orb item icons (2026-11-29, "lots of ways to upgrade the
+      orbitals"): `glow_swarm`, `venom_bulb`, `king_esca` and `storm_lure`
+      appended to `icons_items` (frames 113-116), hand-drawn round the
+      amber lure orb with its ivory core; every earlier frame is unchanged.
