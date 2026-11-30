@@ -517,6 +517,8 @@ local function handleEvent(e)
         elseif e.kind ~= "shield" and #fx.morsels < 40 then
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
+    elseif kind == "aurapulse" then
+        fx.auraAt = now()                              -- the Anglerfish's aura swells (fx.drawAnglerAura)
     elseif kind == "skippearls" then
         -- A skip, or Calm Waters, at full chitin pays Pearls.
         toast = { text = "+" .. (e.pearls or 0) .. " PEARLS", color = AMBER, t0 = now() }
@@ -4321,6 +4323,26 @@ local GLOB_ART = { basic = "shot_basic", heavy = "shot_heavy", pierce = "shot_pi
 fx.SHOT_GLOW = { 1, 0.28, 0.62 }
 
 -- A soft round glow (white, its alpha falling off to the rim), made once.
+-- The Anglerfish's aura (game.lua AURA): a soft glow out to its reach that
+-- swells on each pulse, with a faint rim to show where it ends. Interim, until
+-- its pixel-art sprite is drawn (the effects batch, 2026-11-30).
+function fx.drawAnglerAura(state)
+    if not Creatures.get(state.creatureId).aura then return end
+    local p = state.player
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    local r = Game.auraReach(state)
+    local k = settings.reducedMotion and 0 or math.max(0, 1 - (now() - (fx.auraAt or -9)) / 0.3)
+    local c = (ui.LUMEN and ui.LUMEN.glow and ui.LUMEN.glow[2]) or MINT
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(c[1], c[2], c[3], 0.24 + 0.25 * k)
+    love.graphics.draw(fx.glowTex(), x, y, 0, r * 2.4 / 32, r * 2.4 / 32, 16, 16)
+    love.graphics.setColor(c[1], c[2], c[3], 0.3 + 0.35 * k)
+    love.graphics.setLineWidth(2)
+    love.graphics.circle("line", x, y, r * (1 + 0.04 * k), 56)
+    love.graphics.setLineWidth(1)
+    love.graphics.setBlendMode("alpha")
+end
+
 function fx.glowTex()
     if not fx.glowImage then
         local n = 32
@@ -5284,7 +5306,7 @@ end
 -- percent } for the grown items, and one line for the rest (the creature's
 -- own attacks, poison, set bonuses), most first. nil when nothing was dealt.
 local SOURCE_NAMES = { spit = "SPIT", shell = "SHELLS", harpoon = "HARPOON", bite = "BITE", burst = "BURST",
-    jaw = "JAW", lures = "LURES", poison = "POISON", frenzy = "FRENZIED FISH", other = "OTHER" }
+    jaw = "JAW", lures = "LURES", aura = "AURA", poison = "POISON", frenzy = "FRENZIED FISH", other = "OTHER" }
 function ui.damageShares(state)
     local d = state.run and state.run.damage
     if not d then return nil end
@@ -7917,6 +7939,7 @@ local function drawWorld(state)
     if m ~= "title" and m ~= "gameover" and m ~= "draft" and state.player then
         drawJaw(state)
         drawGhosts(state)
+        fx.drawAnglerAura(state)
         fx.drawLures(state)
         fx.drawRoll(state)
         drawPlayer(state)

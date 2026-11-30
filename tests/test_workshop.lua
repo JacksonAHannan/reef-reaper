@@ -78,7 +78,7 @@ return {
         t.near(e.stats.harpoonDamage, 1.2, 1e-9); t.eq(e.stats.harpoonPierce, 2); t.near(e.stats.harpoonSeek, 1.5, 1e-9)
         local a = run("anglerfish", { angler_lure = 1, angler_bait = 2, angler_ring = 1 })
         local a0 = run("anglerfish", {})
-        t.eq(a.stats.lureCount, a0.stats.lureCount + 1, "Second Esca: one more lure")
+        t.near(a.stats.lureSpin, a0.stats.lureSpin * 1.15, 1e-9, "Second Esca: the aura pulses faster")
         t.near(a.stats.lureDamage, a0.stats.lureDamage * 1.21, 1e-9)
         t.near(a.stats.lureOrbit, a0.stats.lureOrbit * 1.1, 1e-9)
         local g = run("glass_medusa", { medusa_venom = 1, medusa_linger = 2, medusa_numb = 1 })

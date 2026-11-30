@@ -116,11 +116,12 @@ local SIG = {
         costs = { 30, 60 }, stats = add("shellMax", 1) },
     deepshell_shell = { name = "Thick Shell", text = "Shells hit 20% harder.",
         costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
-    angler_lure = { name = "Second Esca", text = "One more lure in the ring.",
-        costs = { 40, 90 }, stats = add("lureCount", 1) },
-    angler_bait = { name = "Bright Bait", text = "The lures bite 10% harder.",
+    -- The Anglerfish's aura (2026-11-30): the ids stay, so bought levels carry over.
+    angler_lure = { name = "Second Esca", text = "The aura pulses 15% faster.",
+        costs = { 40, 90 }, stats = mul("lureSpin", 1.15) },
+    angler_bait = { name = "Bright Bait", text = "The aura burns 10% harder.",
         costs = { 20, 40, 70 }, stats = mul("lureDamage", 1.1) },
-    angler_ring = { name = "Wide Ring", text = "The lure ring circles 10% wider.",
+    angler_ring = { name = "Wide Ring", text = "The aura reaches 10% wider.",
         costs = { 20, 45 }, stats = mul("lureOrbit", 1.1) },
 }
 for c, ids in pairs(Workshop.SIGNATURE) do

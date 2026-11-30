@@ -93,7 +93,7 @@ return {
         t.near(s.jawRadius, B.jawRadius * 1.3, 1e-9)
         t.near(s.damage, B.damage, 1e-12, "not the spit's damage")
         s = derive({ "heavy_rounds" }, "anglerfish")
-        t.near(s.lureDamage, B.lureDamage + 1.5, 1e-12, "Anglerfish: Bone Spit bites harder")
+        t.near(s.lureDamage, B.lureDamage + 0.5, 1e-12, "Anglerfish: Bone Spit, its aura burns harder")
         t.near(s.lureSpin, B.lureSpin, 1e-12, "and circles as fast")
         for _, id in ipairs({ "rapid_fire", "heavy_rounds", "velocity" }) do
             t.ok(Upgrades.DEFS[id].alt.harpoon_eel and Upgrades.DEFS[id].alt.anglerfish, id .. " says so for both")

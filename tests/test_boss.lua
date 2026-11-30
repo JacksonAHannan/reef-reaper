@@ -354,18 +354,17 @@ return {
         H.run(g2, 0.3, {})
         t.ok(arm2.hp < arm2.max, "the burst hurt the arm")
 
-        -- The Anglerfish's lure.
+        -- The Anglerfish's aura.
         local g3 = atBoss(4, "anglerfish")
         local b3 = arrived(g3)
         local arm3 = b3.parts.arm_l
         local x3, y3, w3, h3 = Boss.box(b3, arm3)
-        g3.stats.lureSpin = 0
         local p3 = g3.player
-        p3.x = x3 + w3 / 2 - g3.stats.lureOrbit - p3.w / 2       -- the lure (angle 0) on the arm
+        p3.x = x3 + w3 / 2 - 30 - p3.w / 2                       -- the arm well inside the glow
         p3.y = y3 + h3 / 2 - p3.h / 2
-        g3.lureAngle = 0
+        g3.auraT = 0
         H.run(g3, 0.05)
-        t.ok(arm3.hp < arm3.max, "the lure bit the arm")
+        t.ok(arm3.hp < arm3.max, "the aura burned the arm")
     end,
 
     -- Playtest (2026-11-29): "the jaws attack should hit the boss directly
@@ -579,11 +578,11 @@ return {
     -- The user's playtest notes (2026-11-29): the orbitals grow while a boss
     -- is up, and bite its parts BOSS.LURE_BITE times harder (the lure's bite
     -- was halved for early fish; this keeps its boss damage).
-    ["the Anglerfish's lures grow while a boss is up, and bite its parts harder"] = function(t)
-        local g = atBoss(4, "anglerfish")
+    ["lures grow while a boss is up, and bite its parts harder"] = function(t)
+        local g = atBoss(4, "spitfin")
         local b = arrived(g)
-        g.stats.lureSpin = 0
-        g.lureCastTimer = math.huge                     -- only the ring
+        g.stats.lureCount, g.stats.lureSpin = 2, 0          -- a Lantern Bulb ring
+        g.fireCooldown = math.huge
         H.run(g, 1.5, {})
         t.near(g.lureGrow, Game.BOSS.LURE_GROW, 0.02, "grown")
         local arm = b.parts.arm_l
@@ -661,27 +660,19 @@ return {
 
     -- The balance pass (2026-11-29): the Anglerfish need not hug a boss; its
     -- cast lure bites the nearest part it can hurt from up to 300 px away.
-    ["the Anglerfish's cast lure bites a boss part from range"] = function(t)
+    ["the Anglerfish's aura reaches wider while a boss is up"] = function(t)
         local g = atBoss(4, "anglerfish")
-        local b = arrived(g)
-        local arm = b.parts.arm_l
-        local x, y, w, h = Boss.box(b, arm)
-        local p = g.player
-        p.x, p.y = x + w / 2 - p.w / 2, y + h + 180            -- 180 px below the arm: far outside the ring
-        g.player.invulnerable = 99
-        local hp0 = arm.hp + b.parts.arm_r.hp + b.parts.core.hp
-        local cast = false
-        for _ = 1, math.ceil(1.0 / DT) do
-            p.x, p.y = x + w / 2 - p.w / 2, y + h + 180        -- hold still there
-            g:update(DT, {})
-            cast = cast or H.hasEvent(g, "lurecast") ~= nil
-        end
-        t.ok(cast, "it cast at the boss")
-        t.ok(arm.hp + b.parts.arm_r.hp + b.parts.core.hp < hp0, "and a part took the bite")
+        arrived(g)
+        H.run(g, 1.5, {})
+        t.near(g.auraBoss, Game.AURA.BOSS_GROW, 0.02, "grown")
+        g.boss = nil
+        H.run(g, 1.5, {})
+        t.near(g.auraBoss, 1, 0.02, "back to size once the boss is gone")
     end,
 
     ["every lure bites a boss on its own timer"] = function(t)
-        local g = atBoss(4, "anglerfish")
+        local g = atBoss(4, "spitfin")
+        g.fireCooldown = math.huge
         local b = arrived(g)
         local al, ar = b.parts.arm_l, b.parts.arm_r
         local lx, ly, lw, lh = Boss.box(b, al)

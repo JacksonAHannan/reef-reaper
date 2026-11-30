@@ -112,16 +112,19 @@ Creatures.DEFS = {
     -- Lights; the user's playtest notes, 2026-11-29: an instant win as base).
     anglerfish = {
         name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
-        -- A ring of lures (the user, 2026-11-29: "an orbital circle around
-        -- him to damage enemies"): six, evenly round it, on the lure code.
-        -- It casts (the balance pass, 2026-11-29): a lure darts out at prey
-        -- beyond the ring, so it can fight a boss without hugging it.
-        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches, and it casts a lure at prey out of reach.",
-        castLure = true,
+        -- An aura (the user, 2026-11-30: "Instead of orbitals, the anglerfish
+        -- should have an AOE aura type attack ... This should scale and get
+        -- bigger with levels"): its lure's glow burns every fish near it on
+        -- a steady pulse and slows them, wider and hotter each level
+        -- (game.lua AURA). The lure stats now shape it: lureDamage its burn,
+        -- lureOrbit its reach, lureSpin its pulse. (Lantern Bulb still gives
+        -- any creature a lure ring.)
+        blurb = "Spits nothing. The glow of its lure burns every fish near it and slows them, growing wider and hotter as it levels up.",
+        aura = true,
         weapon = "none",
-        weaponNote = "A RING OF LURES CIRCLES YOU",
-        provides = { orbit = true },
-        mods = { { stat = "lureCount", add = 6 } },
+        weaponNote = "YOUR LURE'S GLOW BURNS FISH NEAR YOU",
+        provides = { aura = true },
+        mods = {},
     },
 }
 

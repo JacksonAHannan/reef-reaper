@@ -76,7 +76,7 @@ Upgrades.DEFS = {
         alt = {
             moray = { "The Jaw regrows 30% sooner.", "The Jaw regrows 40% sooner.", "The Jaw regrows 50% sooner." },
             harpoon_eel = { "Dashes regrow 30% sooner.", "Dashes regrow 40% sooner.", "Dashes regrow 50% sooner." },
-            anglerfish = { "The lure ring spins 35% faster.", "The lure ring spins 55% faster.",
+            anglerfish = { "Your aura pulses 35% faster.", "Your aura pulses 55% faster.",
                            "The lure ring spins 75% faster." },
         },
     },
@@ -88,7 +88,7 @@ Upgrades.DEFS = {
         alt = {
             moray = { "The Jaw bites 30% wider.", "The Jaw bites 45% wider.", "The Jaw bites 60% wider." },
             harpoon_eel = { "Dash bursts hit 60% harder.", "Dash bursts hit 90% harder.", "Dash bursts hit 120% harder." },
-            anglerfish = { "The lure ring bites 1.5 harder.", "The lure ring bites 2.25 harder.",
+            anglerfish = { "Your aura burns 50% harder.", "Your aura burns 75% harder.",
                            "The lure ring bites 3 harder." },
         },
     },
@@ -99,7 +99,7 @@ Upgrades.DEFS = {
                  "Globs fly twice as fast and hit 50% harder." },
         alt = {
             harpoon_eel = { "Dash bursts reach 40% wider.", "Dash bursts reach 60% wider.", "Dash bursts reach 80% wider." },
-            anglerfish = { "The lure ring circles 30% wider.", "The lure ring circles 45% wider.",
+            anglerfish = { "Your aura reaches 30% wider.", "Your aura reaches 45% wider.",
                            "The lure ring circles 60% wider." },
         },
     },
@@ -299,7 +299,7 @@ function Upgrades.modifiers(stacks, creature, power)
         elseif moray then
             mul("jawRadius", ({ 1.3, 1.45, 1.6 })[n])
         elseif angler then
-            add("lureDamage", ({ 1.5, 2.25, 3 })[n])
+            add("lureDamage", ({ 0.5, 0.75, 1 })[n])       -- the aura's burn +50/75/100% (a tick stays two on an early fish at I)
         else
             add("spitDamage", ({ 1.5, 2.25, 3 })[n])       -- per glob, as the card says: direct fire only
         end

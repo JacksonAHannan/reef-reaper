@@ -265,7 +265,17 @@ local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
 -- bite halved (stats.lua) and so did the wait. Its damage over time is the
 -- same, and a diving fish still takes both bites as it crosses a lure (at
 -- 0.3 s, 85 of 150 bot runs died in waves 1-5; at 0.15 s, 37).
-local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
+local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
+-- The Anglerfish's aura (creatures.lua aura; the user, 2026-11-30). Every
+-- TICK s (faster with lureSpin and tempo) it burns each fish within RADIUS
+-- (x lureOrbit, wider each level by GROW) for DAMAGE (x lureDamage, the
+-- damage law, and DMG_GROW a level), and fish inside are slowed. A tick is
+-- at most half an early fish at the start (research/damage-scaling.md R2):
+-- two ticks to kill, and the slow gives time for the second. While a boss is
+-- up it reaches BOSS_GROW times wider.
+local AURA = { RADIUS = 70, TICK = 0.5, DAMAGE = 1.0, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 2.5,
+               SLOW = 0.55, BOSS_GROW = 1.5 }
+Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
 -- Globs, dash bites, dash bursts, the Jaw and the lure all hurt its parts.
@@ -1657,6 +1667,51 @@ end
 
 -- The Anglerfish's lures: place them round the creature, then bite, pull and
 -- block. state.lures keeps their positions for drawing.
+-- The aura's reach and a tick's burn right now (also drawn by main.lua).
+function Game.auraReach(state)
+  local stats = state.stats
+  local lv = math.max(0, (state.level or 1) - 1)
+  local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
+  return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow * (state.auraBoss or 1)
+end
+function Game.auraBurn(state)
+  local lv = math.max(0, (state.level or 1) - 1)
+  return AURA.DAMAGE * state.stats.lureDamage * Traits.damageMul(state) * (1 + AURA.DMG_GROW * lv)
+end
+
+local function updateAura(state, dt)
+  if not Creatures.get(state.creatureId).aura then return end
+  local bossUp = state.boss and (state.boss.entering or 0) <= 0
+  local b = state.auraBoss or 1
+  state.auraBoss = b + ((bossUp and AURA.BOSS_GROW or 1) - b) * math.min(1, dt * 4)
+  state.auraT = (state.auraT or 0) - dt
+  if state.auraT > 0 then return end
+  local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
+  state.auraT = AURA.TICK / math.max(0.25, rate)
+  local r, burn = Game.auraReach(state), Game.auraBurn(state)
+  local x, y = playerCenter(state)
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if a and isSolid(a) and not a.dead then
+      local reach = r + math.max(a.w, a.h) / 2
+      local dx, dy = a.cx - x, a.cy - y
+      if dx * dx + dy * dy <= reach * reach then
+        a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
+        damageAlien(state, i, burn, "aura")
+      end
+    end
+  end
+  local boss = state.boss
+  if bossUp then
+    local part = Boss.nearestVulnerable(boss, x, y, r)
+    if part then hitBoss(state, part, burn, nil, "aura") end
+  end
+  state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow
+  emit(state, "aurapulse", x, y, { radius = r })
+end
+Game.updateAura = updateAura
+
 local function updateLures(state, dt)
   local n = math.floor(state.stats.lureCount + 0.5)
   local lures = state.lures
@@ -2181,6 +2236,7 @@ local function stepWorld(state, dt, input)
   updateBoss(state, dt)
   dashBite(state)
   updateLures(state, dt)
+  updateAura(state, dt)
   Traits.familiars(state, dt)
   Traits.shotsTick(state, dt)
   updateJaw(state, dt)
@@ -2948,6 +3004,7 @@ function Game:update(dt, input)
     endDash(state)
     Traits.tick(state, dt)
     updateLures(state, dt)
+    updateAura(state, dt)                       -- its pulse keeps time in the clear (no frozen effects)
     Traits.familiars(state, dt)
     Traits.shotsTick(state, dt)
     updatePickups(state, dt)

@@ -24,8 +24,20 @@ local function cleared(creature, items, before)
 end
 
 return {
-    ["the Anglerfish's lures keep circling in the clear"] = function(t)
+    ["the Anglerfish's aura keeps its pulse in the clear"] = function(t)
         local g = cleared("anglerfish")
+        t.eq(g.mode, "waveclear")
+        g.auraT = 0
+        local pulses = g.auraPulse or 0
+        H.run(g, Game.AURA.TICK * 2 + 0.05, {})
+        t.eq(g.mode, "waveclear")
+        t.ok((g.auraPulse or 0) >= pulses + 2, "it still pulses")
+    end,
+
+    ["lures keep circling in the clear"] = function(t)
+        local g = cleared("spitfin")
+        g.stats.lureCount = 2                          -- a Lantern Bulb ring
+        g:update(H.DT, {})
         t.eq(g.mode, "waveclear")
         local L = g.lures[1]
         local x0, y0 = L.x, L.y

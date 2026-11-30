@@ -1,6 +1,8 @@
--- The Anglerfish: no globs; a ring of glowing lures orbits it (the user,
--- 2026-11-29: "an orbital circle around him to damage enemies"), biting
--- fish, drawing loose ones in and swallowing enemy shots.
+-- The lure ring (Lantern Bulb gives any creature one), and the Anglerfish's
+-- aura: no globs; the glow of its lure burns every fish near it, wider and
+-- hotter each level (the user, 2026-11-30: "Instead of orbitals, the
+-- anglerfish should have an AOE aura type attack"). The lure ring was its
+-- kit until then.
 local Game = require("game")
 local Upgrades = require("upgrades")
 local Stats = require("stats")
@@ -8,14 +10,25 @@ local Items = require("items")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
+-- A run with a lure ring (a Spitfin with Lantern Bulb, not spitting), or
+-- the creature named.
 local function started(creature)
     local g = Game.new({ seed = 4 })
-    g:setCreature(creature or "anglerfish")
+    g:setCreature(creature or "spitfin")
     g:keypressed("return")
+    if not creature then H.giveItem(g, "lantern_bulb") end
     H.calm(g)
     g.aliens, g.bullets, g.pickups = {}, {}, {}
     g.player.invulnerable = 99
+    if not creature then g.fireCooldown = math.huge end
     return g
+end
+
+local function fishAt(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 10, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+    g.aliens[#g.aliens + 1] = a
+    return a
 end
 
 local function center(g)
@@ -35,10 +48,11 @@ local function fishOnLure(g, hp, state)
 end
 
 return {
-    ["a ring of six lures orbits the creature, evenly spaced"] = function(t)
+    ["a lure ring orbits the creature, evenly spaced"] = function(t)
         local g = started()
         g:update(DT, {})
-        t.eq(#g.lures, 6)
+        local n = math.floor(g.stats.lureCount + 0.5)
+        t.ok(n >= 2); t.eq(#g.lures, n)
         local cx, cy = center(g)
         for k, L in ipairs(g.lures) do
             local d = math.sqrt((L.x - cx) ^ 2 + (L.y - cy) ^ 2)
@@ -47,7 +61,7 @@ return {
         local a1 = math.atan2(g.lures[1].y - cy, g.lures[1].x - cx)
         local a2 = math.atan2(g.lures[2].y - cy, g.lures[2].x - cx)
         local gap = (a2 - a1) % (2 * math.pi)
-        t.near(gap, 2 * math.pi / 6, 1e-6, "a sixth of the circle apart")
+        t.near(gap, 2 * math.pi / n, 1e-6, "evenly round the circle")
         local L = g.lures[1]
         local x0, y0 = L.x, L.y
         H.run(g, 0.2)
@@ -125,10 +139,57 @@ return {
     end,
 
     ["the anglerfish spits nothing"] = function(t)
-        local g = started()
+        local g = started("anglerfish")
         g.fireCooldown = 0
         H.run(g, 0.5)
         for _, b in ipairs(g.bullets) do t.ok(b.owner ~= "player", "no globs") end
+    end,
+
+    ["the Anglerfish has no lure ring now; other creatures neither"] = function(t)
+        local a = started("anglerfish")
+        a:update(DT, {})
+        t.eq(#a.lures, 0, "the Anglerfish: an aura, not lures")
+    end,
+
+    ["the Anglerfish's aura burns every fish in reach each pulse, and slows them"] = function(t)
+        local g = started("anglerfish")
+        local x, y = center(g)
+        local near = fishAt(g, x + 40, y - 30, 50)
+        local far = fishAt(g, x, y - 260, 50)
+        g.auraT = 0
+        g:update(DT, {})
+        t.near(50 - near.hp, Game.auraBurn(g), 1e-6, "one pulse's burn")
+        t.eq(far.hp, 50, "out of reach")
+        t.ok((near.slowT or 0) > 0, "and slowed in the glow")
+        g:update(DT, {})
+        t.near(50 - near.hp, Game.auraBurn(g), 1e-6, "not again until the next pulse")
+        H.run(g, Game.AURA.TICK + 0.02)
+        t.ok(50 - near.hp > Game.auraBurn(g) * 1.5, "then again")
+        t.ok((g.run.damage or {}).aura, "credited to the aura")
+    end,
+
+    ["an early fish takes two pulses of the aura"] = function(t)
+        local g = started("anglerfish")
+        local x, y = center(g)
+        local hp = Game.ENEMY_TYPES.drone.hp
+        local a = fishAt(g, x + 30, y - 30, hp)
+        g.auraT = 0
+        g:update(DT, {})
+        t.ok(not a.dead and a.hp > 0, "one pulse leaves it alive")
+        H.run(g, Game.AURA.TICK + 0.05)
+        t.ok(a.dead or a.hp <= 1e-9, "the second kills it")
+    end,
+
+    ["the aura grows wider and hotter with every level"] = function(t)
+        local g = started("anglerfish")
+        g.level = 1
+        local r1, b1 = Game.auraReach(g), Game.auraBurn(g)
+        g.level = 11
+        t.near(Game.auraReach(g), r1 * (1 + 10 * Game.AURA.GROW), 1e-6, "wider")
+        t.near(Game.auraBurn(g), b1 * (1 + 10 * Game.AURA.DMG_GROW), 1e-6, "hotter")
+        g.level = 200
+        t.near(Game.auraReach(g), r1 * Game.AURA.MAX_GROW, 1e-6, "up to a limit")
+        t.eq(Game.auraReach(started("spitfin")) > 0, true)
     end,
 
     ["other creatures have no lure"] = function(t)
@@ -137,62 +198,12 @@ return {
         t.eq(#g.lures, 0)
     end,
 
-    ["shared cards feed the lure for the anglerfish"] = function(t)
+    ["shared cards feed the Anglerfish's aura"] = function(t)
         local d = Stats.derive(Stats.BASE, Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1, velocity = 1 }, "anglerfish"))
-        t.near(d.lureSpin, Stats.BASE.lureSpin * 1.35, 1e-12,
-            "Frenzied Glands spin it faster, and Bone Spit no longer slows it")
-        t.near(d.lureDamage, Stats.BASE.lureDamage + 1.5, 1e-12,
-            "Bone Spit makes it bite harder, and Frenzied Glands no longer soften it")
-        t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.3, 1e-12, "Jet Gills widen its circle")
+        t.near(d.lureSpin, Stats.BASE.lureSpin * 1.35, 1e-12, "Frenzied Glands: it pulses faster")
+        t.near(d.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-12, "Bone Spit: it burns 50% harder")
+        t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.3, 1e-12, "Jet Gills: it reaches wider")
         t.near(d.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "and nothing goes to globs")
-    end,
-
-    -- The balance pass (2026-11-29): with only its ring it had to hug a boss
-    -- to hurt it. Now it casts a lure at prey beyond the ring.
-    ["the Anglerfish casts a lure at a fish beyond its ring"] = function(t)
-        local g = started()
-        local x, y = center(g)
-        local far = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
-            cx = x, cy = y - 200, form = 1 }                   -- beyond the 76 px ring, inside the cast's reach
-        far.x, far.y = far.cx - far.w / 2, far.cy - far.h / 2
-        g.aliens = { far }
-        local cast, bite = false, nil
-        for _ = 1, math.ceil(0.6 / DT) do
-            g:update(DT, {})
-            cast = cast or H.hasEvent(g, "lurecast") ~= nil
-            if not bite and far.hp < 50 then bite = 50 - far.hp end
-        end
-        t.ok(cast, "a lure was cast")
-        t.near(bite, g.stats.lureDamage * Game.LURE_CAST.MUL, 1e-9, "it bit for LURE_CAST.MUL lure bites")
-        t.eq(g.lureCast, nil, "and swam back to the ring")
-        local lx, ly = g.lures[1].x - x, g.lures[1].y - y
-        t.near(math.sqrt(lx * lx + ly * ly), g.stats.lureOrbit, 1, "the ring is whole again")
-    end,
-
-    ["a fish out of reach is not cast at, and other creatures' lures never cast"] = function(t)
-        local g = started()
-        local x, y = center(g)
-        local far = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
-            cx = x, cy = y - Game.LURE_CAST.RANGE - 80, form = 1 }
-        far.x, far.y = far.cx - far.w / 2, far.cy - far.h / 2
-        g.aliens = { far }
-        H.run(g, 1.5)
-        t.eq(far.hp, 50, "beyond the cast's range")
-        local s = started("spitfin")
-        H.giveItem(s, "lantern_bulb")
-        s.fireCooldown = math.huge
-        local sx, sy = center(s)
-        local prey = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
-            cx = sx, cy = sy - 200, form = 1 }
-        prey.x, prey.y = prey.cx - prey.w / 2, prey.cy - prey.h / 2
-        s.aliens = { prey }
-        local cast = false
-        for _ = 1, math.ceil(1.5 / DT) do
-            s:update(DT, {})
-            cast = cast or H.hasEvent(s, "lurecast") ~= nil
-        end
-        t.ok(not cast, "Lantern Bulb lures circle but do not cast")
-        t.eq(prey.hp, 50)
     end,
 
     -- The lures' own items (the user's playtest notes, 2026-11-29: "lots of
@@ -218,7 +229,7 @@ return {
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         g:update(DT, {})
         t.ok(a.venom and a.venom >= Items.VENOM_BULB_TIME[1] - 0.05, "poisoned")
-        local c = require("creatures").get("anglerfish")
+        local c = require("creatures").get("spitfin")
         t.ok(require("traits").provides(g, c.provides, c.dashBurst).venom, "venom items can be offered")
     end,
 
