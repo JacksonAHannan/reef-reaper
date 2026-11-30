@@ -464,6 +464,15 @@ natural phenomena only.
   - [Luminous Fish of the Deep Sea.jpg](https://commons.wikimedia.org/wiki/File:Luminous_Fish_of_the_Deep_Sea.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/85/Luminous_Fish_of_the_Deep_Sea.jpg>)
 - Take: The vent shows a chimney against darkness; the illustration gathers deep-sea fish in one frame.
 
+#### `card_style_frames`: Specimen plate frame (style frames, round 2)
+- Reference: the bones a fish's eye and back are built on: a sclerotic ring of bony plates, a vertebral column with its raked neural and haemal spines, and a venomous dorsal fin (separate spines joined by membrane).
+- Links:
+  - [Arthrodire sclerotic rings.jpg](https://commons.wikimedia.org/wiki/File:Arthrodire_sclerotic_rings.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/2c/Arthrodire_sclerotic_rings.jpg>)
+  - [Fish anatomy.jpg](https://commons.wikimedia.org/wiki/File:Fish_anatomy.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/f/f0/Fish_anatomy.jpg>)
+  - [Common lion fish Pterois volitans.jpg](https://commons.wikimedia.org/wiki/File:Common_lion_fish_Pterois_volitans.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/8d/Common_lion_fish_Pterois_volitans.jpg>)
+  - [Clavelina lepadiformis - Mar Piccolo.jpg](https://commons.wikimedia.org/wiki/File:Clavelina_lepadiformis_-_Mar_Piccolo.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/74/Clavelina_lepadiformis_-_Mar_Piccolo.jpg>)
+- Take: The fossil sclerotic ring (a bony bowl of fused plates) became the dish: eight bone plates around a recessed, lit floor. The fish anatomy plate gives the backbone arms (beaded centra, neural spines raked back toward the tail). The lionfish's dorsal fin gives the crest along each arm: tall spines tipping out of a scalloped membrane, tallest by the dish. The tunicate photo is the lighting reference for the ground: shafts slanting from the upper left into dark water. The plate is designed, not traced: one frame shared by every card, the gems recoloured per card.
+
 ## Cards
 
 In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item id, then the display name; the effect text is the tier I text.
@@ -475,6 +484,13 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   - [Toxotes jaculatrix.jpg](https://commons.wikimedia.org/wiki/File:Toxotes_jaculatrix.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/d/d6/Toxotes_jaculatrix.jpg>)
   - [Toxotes jaculatrix - 9313.jpg](https://commons.wikimedia.org/wiki/File:Toxotes_jaculatrix_-_9313.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/1f/Toxotes_jaculatrix_-_9313.jpg>)
 - Take: The upturned mouth and head angle of the archerfish; the rapid spit is a small jet of water.
+- Style frames, round 2 (`art/pxo/card_style_frames.pxo`, frame 11, specimen plate):
+  - [Clavelina lepadiformis - Mar Piccolo.jpg](https://commons.wikimedia.org/wiki/File:Clavelina_lepadiformis_-_Mar_Piccolo.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/74/Clavelina_lepadiformis_-_Mar_Piccolo.jpg>)
+  - Take: the light-bulb tunicate's glassy bodies with lit outlines became
+    three translucent acid glands (dark teal flesh, mint rims, glowing
+    cores, magenta frenzy veins) feeding one ringed siphon; the archerfish's
+    jet became a rapid stream of acid globs out of the dish, with water
+    streaming past for "while you swim".
 
 #### 2. `heavy_rounds`: Bone Spit
 - Does: +1.5 damage per glob and globs swell.
@@ -553,6 +569,13 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   running up each fang or spine comes from the stonefish; the lionfish's
   dorsal fan (separate spines joined by membrane, raked back) is the prey's
   spined dorsal sail in the action frame.
+- Style frames, round 2 (frame 9, specimen plate):
+  - [Cone shell venom apparatus.jpg](https://commons.wikimedia.org/wiki/File:Cone_shell_venom_apparatus.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/3/33/Cone_shell_venom_apparatus.jpg>)
+  - Take: the cone snail's chain of poison gland, duct and harpoon tooth
+    became a sabre fang rooted in two venom glands; the stonefish gives the
+    glands sitting at the spine's base. The glands are translucent violet
+    sacs with lobules of acid venom glowing through them; the fang's tip is
+    soaked green where the venom reaches it.
 
 #### 11. `razor_fins`: Razor Fins
 - Does: Dash bites reach 15 px further; each bite kill refunds 30% of a dash.
@@ -1105,6 +1128,14 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   gives the huge carcass with its ribs splayed open; the bone worms' red plumes
   rising off bone became a stylized flesh bloom (the flower itself is
   invented, not traced).
+- Style frames, round 2 (frame 10, specimen plate):
+  - [Skull of a fish (15325440631).jpg](https://commons.wikimedia.org/wiki/File:Skull_of_a_fish_(15325440631).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/f/f2/Skull_of_a_fish_%2815325440631%29.jpg>)
+  - Take: the skull's profile (large round orbit, jaws open on rows of
+    teeth, the opercular plate behind) is the dead elite. The bone worms'
+    trunks and red plumes became five feathery fronds bursting from its
+    crown and one worm crawling out of its jaws; the eye socket glows red
+    where they root. Spores (the SPORE tag) burst from the bloom onto the fish
+    around it.
 
 #### 80. `rending_teeth`: Rending Teeth
 - Does: Your hits make fish bleed; bleeding stacks three deep.
@@ -1404,6 +1435,12 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   rounded forehead, thick lips, the pale segmented parasite sitting where the
   tongue was); Sacculina's root network inside its host became the mint roots
   spreading from the parasite through the face.
+- Style frames, round 2 (frame 12, action vignette): Sacculina's external sac
+  hangs glowing under the risen fish's belly and its roots run through the
+  dead flesh to a possessed eye; the rear half is stripped to the vertebral
+  column, ribs and tail rays of the fish anatomy plate
+  ([Fish anatomy.jpg](https://commons.wikimedia.org/wiki/File:Fish_anatomy.jpg), direct:
+  <https://upload.wikimedia.org/wikipedia/commons/f/f0/Fish_anatomy.jpg>).
 
 #### 118. `meat_shield`: Meat Shield
 - Does: A hit eats 40 meat of growth instead of cracking your chitin, if you have it.
