@@ -1,5 +1,6 @@
 -- Phase 2: the formation swarm, pickups and kill chains.
 local Game = require("game")
+local Waves = require("waves")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -55,7 +56,7 @@ return {
         t.ok(warping, "a plated enemy is warping in at 0.55s")
         t.eq(warping.type, "plated")
         H.shootAt(g, warping); g:update(DT, {})
-        t.eq(warping.hp, Game.ENEMY_TYPES.plated.hp, "shots pass through a warp")
+        t.near(warping.hp, Game.ENEMY_TYPES.plated.hp * Waves.hpScale(3), 1e-9, "shots pass through a warp")
         H.run(g, Game.WARP_TIME + 0.1)
         t.eq(warping.state, "formation", "solid after the warp")
     end,

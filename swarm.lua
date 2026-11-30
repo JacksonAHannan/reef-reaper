@@ -71,7 +71,8 @@ local function newEnemy(state, kind, slot)
   local form = Waves.sector(state.wave)
   local older = state.threatRules.older
   if older > 0 and form < #FORM_HP and state.rng:random() < older then form = form + 1 end
-  local e = { type = kind, hp = t.hp * FORM_HP[form], w = t.w, h = t.h, slot = slot,
+  local grow = (kind == "fry" or kind == "parasite") and 1 or Waves.hpScale(state.wave)
+  local e = { type = kind, hp = t.hp * FORM_HP[form] * grow, w = t.w, h = t.h, slot = slot,
               form = form, state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
   e.maxHp = e.hp
   place(e)

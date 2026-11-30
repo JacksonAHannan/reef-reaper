@@ -54,10 +54,11 @@ return {
     ["adults and elders are tougher"] = function(t)
         local base = Game.ENEMY_TYPES.drone.hp
         t.eq(find(H.startAtWave(1), "drone").hp, base)
+        -- (and every wave grows them a little: Waves.hpScale)
         local adult = find(H.startAtWave(5), "drone")
-        t.eq(adult.form, 2); t.near(adult.hp, base * Game.FORM_HP[2], 1e-12)
+        t.eq(adult.form, 2); t.near(adult.hp, base * Game.FORM_HP[2] * Waves.hpScale(5), 1e-12)
         local elder = find(H.startAtWave(9), "drone")
-        t.eq(elder.form, 3); t.near(elder.hp, base * Game.FORM_HP[3], 1e-12)
+        t.eq(elder.form, 3); t.near(elder.hp, base * Game.FORM_HP[3] * Waves.hpScale(9), 1e-12)
     end,
 
     ["adult lancers loop back up through the zone for a second pass"] = function(t)

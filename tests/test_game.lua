@@ -1,5 +1,6 @@
 -- Core run rules: starting, firing, movement, shields, rescue, bomb, dash.
 local Game = require("game")
+local Waves = require("waves")
 local RNG = require("rng")
 local Stats = require("stats")
 local H = love.filesystem.load("helpers.lua")()
@@ -109,11 +110,11 @@ return {
         local plated
         for _, a in ipairs(formed) do if a.type == "plated" then plated = a; break end end
         t.ok(plated, "wave 3 has a plated enemy")
-        local hp = Game.ENEMY_TYPES.plated.hp
-        t.eq(plated.hp, hp)
-        for hit = 1, hp - 1 do
+        local hp = Game.ENEMY_TYPES.plated.hp * Waves.hpScale(3)     -- grown with the wave
+        t.near(plated.hp, hp, 1e-9)
+        for hit = 1, math.ceil(hp - 1e-9) - 1 do
             H.shootAt(g, plated); g:update(DT, {})
-            t.eq(plated.hp, hp - hit)
+            t.near(plated.hp, hp - hit, 1e-9)
             t.ok(H.hasEvent(g, "hit"), "hit event " .. hit)
         end
         H.shootAt(g, plated); g:update(DT, {})

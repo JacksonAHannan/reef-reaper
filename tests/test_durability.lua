@@ -35,6 +35,26 @@ local function dashRight(g)
 end
 
 return {
+    -- The user, 2026-11-30: "Enemies should have slowly scaling health at
+    -- each level as well."
+    ["fish grow a little sturdier every wave; the small brood keeps its one hit"] = function(t)
+        local Waves = require("waves")
+        local last = 0
+        for n = 1, 16 do
+            local k = Waves.hpScale(n)
+            t.ok(k > last, "wave " .. n .. " sturdier than the last")
+            last = k
+        end
+        t.eq(Waves.hpScale(1), 1, "wave 1 as drawn")
+        local g = H.startAtWave(7)
+        local drone, fry
+        for _, a in ipairs(g.aliens) do if a.type == "drone" then drone = a; break end end
+        t.near(drone.hp, Game.ENEMY_TYPES.drone.hp * Game.FORM_HP[drone.form] * Waves.hpScale(7), 1e-9)
+        local Swarm = require("swarm")
+        fry = Swarm.newEnemy(g, "fry", nil)
+        t.eq(fry.hp, Game.ENEMY_TYPES.fry.hp * Game.FORM_HP[fry.form], "a fry is not grown")
+    end,
+
     ["no fish but the small brood dies to one plain hit"] = function(t)
         for kind, def in pairs(Game.ENEMY_TYPES) do
             if kind ~= "fry" and kind ~= "parasite" then

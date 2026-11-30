@@ -73,6 +73,17 @@ function Waves.sector(n)
     return math.min(#Waves.SECTORS, math.floor((math.max(1, n) - 1) / 4) + 1)
 end
 
+-- Health grows a little with every wave (the user, 2026-11-30: "Enemies
+-- should have slowly scaling health at each level as well. We need some
+-- resistance for the kind of power curve we're giving"): HP_GROWTH of a
+-- fish's health for each wave after the first, on top of its depth's form
+-- (x1.18 by wave 4, x1.42 by 8, x1.66 by 12, on through endless). The small
+-- brood (fry, parasites) keeps its one hit; bosses have their own.
+Waves.HP_GROWTH = 0.06
+function Waves.hpScale(n)
+    return 1 + Waves.HP_GROWTH * (math.max(1, n or 1) - 1)
+end
+
 -- World scale per depth: the creature molts at each new depth and the camera
 -- pulls back, so the arena is this much larger in world units (entities keep
 -- their size). A 1.2x wider and taller world holds about 1.44x the fish.
