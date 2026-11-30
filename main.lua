@@ -12,6 +12,7 @@ local Controls = require("controls")
 local Waves = require("waves")
 local Attackers = require("attackers")
 local Families = require("families")
+local Inspect = require("inspect")
 local Upgrades = require("upgrades")
 local Pool = require("pool")
 local Items = require("items")
@@ -5070,7 +5071,7 @@ local function drawFooter(state)
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
-            list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+            list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" }, { p.inspect, "INSPECT" } }
             if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
             if cards == 0 then list = { { p.take, "UPGRADE" } } end       -- the Blood Tide's spoils: no cards
         elseif tide then
@@ -5096,7 +5097,7 @@ local function drawFooter(state)
             if jawKind then list[#list + 1] = { p.bomb, jawWord } end
             -- What the run's items do (ui.openHeld): a key on the keyboard,
             -- the pause menu on a gamepad.
-            if p == Controls.PROMPTS.keyboard then list[#list + 1] = { "I", "ITEMS" } end
+            list[#list + 1] = { p.inspect, "YOUR BODY" }           -- inspect (inspect.lua)
             list[#list + 1] = { p.pause, "PAUSE" }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         end
@@ -5611,7 +5612,7 @@ ui.MAIN_MENU = {
 }
 ui.PAUSE_MENU = {
     { id = "resume",  label = "RESUME",    lamp = "glow" },
-    { id = "items",   label = "YOUR ITEMS", lamp = "mint" },
+    { id = "items",   label = "YOUR BODY", lamp = "mint" },
     { id = "options", label = "OPTIONS",   lamp = "amber" },
     { id = "menu",    label = "MAIN MENU", lamp = "violet", confirm = "ABANDON RUN?" },
     { id = "quit",    label = "QUIT GAME", lamp = "ember", confirm = "QUIT? THE RUN ENDS" },
@@ -5951,7 +5952,7 @@ function ui.pauseActivate(i)
         Game.keypressed(game, "p")
         Sound.play("pickup")
     elseif b.id == "items" then
-        ui.openHeld()
+        ui.openBody()
     elseif b.id == "options" then
         ui.openSettings()
     elseif b.id == "menu" then
@@ -7296,6 +7297,9 @@ local function draftKey(key)
     elseif key == "u" and game:canDraftUpgrade() then
         draftUI.focus, draftUI.rowId = DRAFT_ROW, rowStep(draftUI.rowId, 0)
     elseif key == "r" then draftActivate(DRAFT_REROLL)
+    elseif key == "i" then                               -- inspect: a tooltip on the focused thing
+        ui.insp.padOn = not ui.insp.padOn
+        Sound.play("hit", ui.insp.padOn and 1.4 or 1.1)
     elseif key == "b" then
         if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
         draftActivate(DRAFT_BANISH)
@@ -7361,6 +7365,264 @@ ui.TAG_COLOR = {
     VENOM = VIOLET, ACID = MINT, LIGHT = AMBER, SPORE = { 0.62, 0.9, 0.42 }, INK = { 0.38, 0.78, 1 },
     BLOOD = CORAL, SHELL = IVORY, GUT = { 0.85, 0.62, 0.5 },
 }
+
+-- ---------------------------------------------------------------------------
+-- Inspecting (the UI overhaul, phase A; inspect.lua says what a thing does).
+-- Screens register what can be inspected as they draw (ui.inspectable);
+-- after the frame, the one under the mouse, or a pad's inspect focus, gets
+-- its tooltip. The pad: on the pick screen Y / Triangle toggles a tooltip
+-- on the focused thing; in play it opens YOUR BODY, where the focused entry
+-- always shows one.
+-- ---------------------------------------------------------------------------
+ui.insp = { items = {}, padOn = false, padKey = nil }
+local inspColorsSet = false
+function ui.inspectable(key, x, y, w, h, info)
+    local L = ui.insp.items
+    L[#L + 1] = { key = key, x = x, y = y, w = w, h = h, info = info }
+end
+
+-- An info table drawn as a tooltip beside rect r (view space).
+function ui.drawTooltip(info, r)
+    if not info then return end
+    local W, pad = 330, 12
+    local tw = W - pad * 2
+    love.graphics.setFont(fonts.small)
+    local function hgt(text, font) local _, l = font:getWrap(text, tw); return #l * font:getHeight() end
+    local h = pad + fonts.hud:getHeight() + 4 + hgt(info.sub or "", fonts.small) + 8
+    for _, l in ipairs(info.lines or {}) do h = h + hgt(l.text, fonts.body) + 6 end
+    h = h + pad - 6
+    local x = r.x + r.w + 12
+    if x + W > VIEW_W - 8 then x = r.x - W - 12 end
+    if x < 8 then x = math.max(8, math.min(VIEW_W - W - 8, r.x + r.w / 2 - W / 2)) end
+    local y = math.max(8, math.min(VIEW_H - h - 8, r.y))
+    local c = info.color or IVORY
+    love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.97)
+    love.graphics.rectangle("fill", x, y, W, h, 6, 6)
+    love.graphics.setColor(c[1], c[2], c[3], 0.9)
+    love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", x + 1, y + 1, W - 2, h - 2, 6, 6)
+    love.graphics.setLineWidth(1)
+    local ty = y + pad
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(c[1], c[2], c[3], 1)
+    love.graphics.printf(info.title or "", x + pad, ty, tw, "left")
+    ty = ty + fonts.hud:getHeight() + 4
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.55))
+    love.graphics.printf(info.sub or "", x + pad, ty, tw, "left")
+    ty = ty + hgt(info.sub or "", fonts.small) + 8
+    love.graphics.setFont(fonts.body)
+    for _, l in ipairs(info.lines or {}) do
+        local lc = l.color or IVORY
+        love.graphics.setColor(lc[1], lc[2], lc[3], 1)
+        love.graphics.printf(l.text, x + pad, ty, tw, "left")
+        ty = ty + hgt(l.text, fonts.body) + 6
+    end
+end
+
+-- After the frame: the tooltip for what the mouse is over (keyboard and
+-- mouse), or the pad's inspect focus.
+function ui.drawInspect()
+    if not inspColorsSet then
+        Inspect.colors({ ivory = IVORY, dim = { 0.6, 0.64, 0.7 }, mint = MINT, amber = AMBER, coral = CORAL,
+            family = ui.TAG_COLOR, variant = fx.VARIANT_COLOR })
+        inspColorsSet = true
+    end
+    local items, target = ui.insp.items, nil
+    -- The mouse inspects when it is in use: not a pad player, or moved lately.
+    if lastDevice ~= "gamepad" or now() - (ui.mouseAt or -9) < 3 then
+        local mx, my = love.mouse.getPosition()
+        local scale, offX, offY = ui.letterbox()
+        local vx, vy = (mx - offX) / scale, (my - offY) / scale
+        for i = #items, 1, -1 do
+            local it = items[i]
+            if vx >= it.x and vx <= it.x + it.w and vy >= it.y and vy <= it.y + it.h then target = it; break end
+        end
+    end
+    if not target and ui.insp.padKey then
+        for _, it in ipairs(items) do if it.key == ui.insp.padKey then target = it end end
+    end
+    if not target then return end
+    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.7)
+    love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", target.x - 2, target.y - 2, target.w + 4, target.h + 4, 4, 4)
+    love.graphics.setLineWidth(1)
+    local info = target.info
+    if type(info) == "function" then info = info() end
+    ui.drawTooltip(info, target)
+end
+
+-- YOUR BODY: the run's body parts and their cards, its stat buffs and its
+-- family ranks, every one inspectable (I, or a pad's Y / Triangle, in play;
+-- YOUR BODY in the pause menu). It pauses the run under it.
+ui.body = { open = false, focus = 1, entries = {}, resume = false }
+function ui.openBody()
+    if not game then return end
+    ui.body.resume = false
+    if game.mode == "playing" or game.mode == "waveclear" then
+        Game.keypressed(game, "p")
+        ui.body.resume = game.mode == "paused"
+    end
+    ui.body.open, ui.body.focus = true, 1
+    Sound.play("pickup")
+end
+function ui.closeBody()
+    ui.body.open = false
+    if ui.body.resume and game and game.mode == "paused" then Game.keypressed(game, "p") end
+    Sound.play("hit", 1.6)
+end
+function ui.bodyKey(key)
+    local E, f = ui.body.entries, ui.body.focus
+    if key == "escape" or key == "i" or key == "backspace" or key == "b" then ui.closeBody(); return end
+    if #E == 0 then return end
+    local cur = E[f] or E[1]
+    if key == "up" or key == "w" or key == "down" or key == "s" then
+        local dir = (key == "up" or key == "w") and -1 or 1
+        local best
+        for i = f + dir, (dir > 0) and #E or 1, dir do
+            if E[i].col == cur.col then best = i; break end
+        end
+        ui.body.focus = best or f
+    elseif key == "left" or key == "a" or key == "right" or key == "d" then
+        local col = (key == "left" or key == "a") and 1 or 2
+        if col ~= cur.col then
+            local best, bd
+            for i, e in ipairs(E) do
+                if e.col == col then
+                    local d = math.abs(e.y - cur.y)
+                    if not bd or d < bd then best, bd = i, d end
+                end
+            end
+            ui.body.focus = best or f
+        end
+    end
+    if ui.body.focus ~= f then Sound.play("hit", 1.6) end
+end
+
+function ui.drawBody(state)
+    local Body = require("body")
+    local SB = require("statbuffs")
+    local E = {}
+    love.graphics.setColor(BG[1], BG[2], BG[3], 1)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    love.graphics.setFont(fonts.big)
+    ui.heading("YOUR BODY", 0, 26, VIEW_W, IVORY, AMBER, 2)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf(Creatures.get(state.creatureId).name:upper() .. "  |  LEVEL " .. (state.level or 1),
+        0, 82, VIEW_W, "center")
+    -- The parts, left.
+    local x0, y, rowH = 50, 112, 56
+    for _, slot in ipairs(Body.ORDER) do
+        local open = Body.isOpen(state, slot)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(tint(open and IVORY or RULE, open and 0.85 or 1))
+        love.graphics.print(Body.NAME[slot]:upper(), x0, y + 14)
+        local cards = {}
+        for _, id in ipairs(Pool.ORDER) do
+            if Body.slot(id) == slot and Pool.held(state, id) then cards[#cards + 1] = id end
+        end
+        local cx = x0 + 120
+        if not open then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(CORAL, 0.7))
+            love.graphics.print((slot == "HEART") and "GROWS AFTER THE SECOND BOSS" or "GROWS AFTER THE FIRST BOSS", cx, y + 18)
+            E[#E + 1] = { key = "part:" .. slot, x = x0 - 6, y = y + 4, w = 440, h = rowH - 8, col = 1,
+                info = function() return Inspect.part(state, slot) end }
+        elseif #cards == 0 then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(IVORY, 0.4))
+            love.graphics.print("EMPTY", cx, y + 18)
+            E[#E + 1] = { key = "part:" .. slot, x = x0 - 6, y = y + 4, w = 440, h = rowH - 8, col = 1,
+                info = function() return Inspect.part(state, slot) end }
+        end
+        if open then
+            for _, id in ipairs(cards) do
+                local tier = Pool.tier(state, id)
+                local v = state.variants and state.variants[id]
+                love.graphics.push()
+                love.graphics.translate(cx + 16, y + 26)
+                love.graphics.scale(0.55, 0.55)
+                drawItemIconPlain(state, id, 0, 0, 1)
+                love.graphics.pop()
+                love.graphics.setFont(fonts.small)
+                local fam = require("families").list(id)[1]
+                local fc = ui.TAG_COLOR[fam or "GUT"] or IVORY
+                love.graphics.setColor(fc[1], fc[2], fc[3], 1)
+                local label = Pool.def(id).name:upper() .. " " .. ROMAN[tier]
+                love.graphics.print(label, cx + 36, y + 18)
+                local w = 40 + fonts.small:getWidth(label)
+                E[#E + 1] = { key = "card:" .. id, x = cx - 4, y = y + 6, w = w + 8, h = rowH - 12, col = 1,
+                    info = function()
+                        local s2 = state
+                        s2.familyCounts = Traits.familyCounts(state)
+                        return Inspect.card(s2, id, tier, v)
+                    end }
+                cx = cx + w + 24
+            end
+        end
+        y = y + rowH
+    end
+    -- Stat buffs and family ranks, right.
+    local rx, ry = 560, 112
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(MINT, 0.9))
+    love.graphics.print("STAT BUFFS", rx, ry)
+    ry = ry + 34
+    local any = false
+    local col = 0
+    for _, kind in ipairs(SB.ORDER) do
+        local n = SB.count(state, kind)
+        if n > 0 then
+            any = true
+            local bx, by = rx + col * 170, ry
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(MINT, 1))
+            local label = SB.DEFS[kind].name:upper() .. ((n > 1) and (" x" .. n) or "")
+            love.graphics.print(label, bx, by)
+            E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
+                h = fonts.small:getHeight() + 8, col = 2, info = function() return Inspect.stat(kind, n) end }
+            col = col + 1
+            if col == 2 then col, ry = 0, ry + 30 end
+        end
+    end
+    if col ~= 0 then ry = ry + 30 end
+    if not any then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.4))
+        love.graphics.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
+        ry = ry + 30
+    end
+    ry = ry + 20
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(AMBER, 0.9))
+    love.graphics.print("FAMILIES", rx, ry)
+    ry = ry + 34
+    local counts = Traits.familyCounts(state)
+    local Families = require("families")
+    col = 0
+    for _, fam in ipairs(Families.ORDER) do
+        local n = counts[fam] or 0
+        local bx, by = rx + col * 170, ry
+        local fc = ui.TAG_COLOR[fam] or IVORY
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(fc[1], fc[2], fc[3], (n > 0) and 1 or 0.45)
+        local label = fam .. " " .. n
+        love.graphics.print(label, bx, by)
+        E[#E + 1] = { key = "rank:" .. fam, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
+            h = fonts.small:getHeight() + 8, col = 2, info = function() return Inspect.rank(fam, n) end }
+        col = col + 1
+        if col == 2 then col, ry = 0, ry + 30 end
+    end
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.5))
+    love.graphics.printf("HOVER, OR MOVE WITH THE D-PAD, TO SEE WHAT EACH DOES.  I, ESC OR B TO CLOSE.",
+        0, VIEW_H - 40, VIEW_W, "center")
+    for _, e in ipairs(E) do ui.inspectable(e.key, e.x, e.y, e.w, e.h, e.info) end
+    ui.body.entries = E
+    if ui.body.focus > #E then ui.body.focus = math.max(1, #E) end
+    ui.insp.padKey = E[ui.body.focus] and E[ui.body.focus].key or nil
+end
 
 -- An item's families for its card label: its family (a bridge's two), or
 -- GUT for the neutral growth cards.
@@ -7938,6 +8200,36 @@ local function drawDraft(state)
         end
     end
     drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil)
+
+    -- What can be inspected here (inspect.lua): the cards, the buttons, the
+    -- items grown. A pad's inspect (Y / Triangle) shows the focused one's.
+    state.familyCounts = Traits.familyCounts(state)
+    for i, id in ipairs(d.offers or {}) do
+        local tier, v = (d.tiers and d.tiers[i]) or 1, d.variants and d.variants[i]
+        ui.inspectable("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
+            function() return Inspect.card(state, id, tier, v) end)
+    end
+    local skipStat = (d.kind == "item") and d.stat
+    ui.inspectable("skip", buttonX(DRAFT_SKIP), BTN_Y, buttonW(), BTN_H, function()
+        if skipStat then return Inspect.stat(skipStat, require("statbuffs").count(state, skipStat), true) end
+        return { title = "SKIP", color = IVORY, sub = "PASS ON THESE CARDS",
+            lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
+    end)
+    local held = ui.heldItems(state)
+    if #held > 0 then
+        local step = math.min(76, (VIEW_W - 120) / #held)
+        local hx0 = VIEW_W / 2 - step * (#held - 1) / 2
+        for i, id in ipairs(held) do
+            local tier, v = Pool.tier(state, id), state.variants and state.variants[id]
+            ui.inspectable("row:" .. id, hx0 + (i - 1) * step - step / 2 + 4, ROW_Y - 30, step - 8, 74,
+                function() return Inspect.card(state, id, tier, v) end)
+        end
+    end
+    if ui.insp.padOn then
+        local f = draftUI.focus
+        ui.insp.padKey = (type(f) == "number" and f < DRAFT_REROLL and ("card" .. f))
+            or (f == DRAFT_SKIP and "skip") or (f == DRAFT_ROW and draftUI.rowId and ("row:" .. draftUI.rowId)) or nil
+    end
 end
 
 -- The mouse on the draft (2026-11-29; the menus already took it): hovering
@@ -9261,7 +9553,11 @@ function love.draw()
         Effects.draw(Effects.ui)
         ui.drawFusion()
         ui.drawDev()
+        if ui.body.open then ui.drawBody(game) end
+        ui.drawInspect()
     end
+    ui.insp.items = {}                                -- registered afresh each frame
+    if not ui.body.open and not (game and game.mode == "draft" and ui.insp.padOn) then ui.insp.padKey = nil end
 
     love.graphics.pop()
     love.graphics.setScissor()
@@ -9309,8 +9605,12 @@ function love.keypressed(key, scancode, isrepeat)
         ui.openWorkshop()
         return
     end
+    if ui.body.open then
+        ui.bodyKey(key)
+        return
+    end
     if key == "i" and game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "paused") then
-        ui.openHeld()
+        ui.openBody()
         return
     end
 
@@ -9389,6 +9689,12 @@ function love.gamepadpressed(joystick, button)
         if k then ui.workshopKey(k) end
         return
     end
+    if ui.body.open then
+        local k = ({ dpup = "up", dpdown = "down", dpleft = "left", dpright = "right", b = "escape", y = "i",
+            back = "escape", start = "escape" })[button]
+        if k then ui.bodyKey(k) end
+        return
+    end
     if ui.collection.open then
         local k = ui.PAD_SETTINGS[button] or ((button == "rightshoulder") and "tab")
             or ((button == "leftshoulder") and "q") or ((button == "y") and "v")
@@ -9430,6 +9736,10 @@ function love.gamepadpressed(joystick, button)
         end
     end
     local key, dash, bomb = Controls.button(button, game.mode)
+    if key == "i" then                               -- inspect: a tooltip on the pick, YOUR BODY in play
+        if game.mode == "draft" then draftKey("i") else ui.openBody() end
+        return
+    end
     if key == "o" then
         ui.openSettings()
         return

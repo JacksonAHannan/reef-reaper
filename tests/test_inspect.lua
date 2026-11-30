@@ -1,0 +1,49 @@
+-- Inspecting (inspect.lua; the UI overhaul, phase A; the owner, 2026-11-30:
+-- "What we need is the ability to hover over things or select them with a
+-- controller button to inspect them and read what they do"): what a card, a
+-- stat buff, a family rank and a body part say.
+local Inspect = require("inspect")
+local Pool = require("pool")
+local H = love.filesystem.load("helpers.lua")()
+
+local function text(info) return Inspect.text(info) end
+
+return {
+    ["a card says its part, family, rarity, its text and its text at III"] = function(t)
+        local g = H.started(1)
+        local s = text(Inspect.card(g, "razor_fins", 1))
+        t.ok(s:find("FINS", 1, true) and s:find("BLOOD", 1, true) and s:find("COMMON", 1, true), s)
+        t.ok(s:find(Pool.text("razor_fins", g.creatureId, 1), 1, true), "its text")
+        t.ok(s:find("AT III: " .. Pool.text("razor_fins", g.creatureId, 3), 1, true), "and at III")
+        local top = text(Inspect.card(g, "razor_fins", 3))
+        t.ok(not top:find("AT III", 1, true), "no 'at III' at III")
+    end,
+
+    ["a card offered says what it ranks up, what its variant does, and its partner"] = function(t)
+        local g = H.started(1)
+        g.familyCounts = { BLOOD = 1 }
+        local s = text(Inspect.card(g, "razor_fins", 1, "holo"))
+        t.ok(s:find("BLOOD 1 TO 2", 1, true), "the rank it reaches")
+        t.ok(s:find("IRIDESCENT", 1, true) and s:find("twice", 1, true), "the variant's job")
+        t.ok(s:find("EVOLVES WITH", 1, true), "its evolution partner")
+    end,
+
+    ["a stat buff says what it does and the stacks grown"] = function(t)
+        local s = text(Inspect.stat("sharper", 2))
+        t.ok(s:find("SHARPER x2", 1, true) and s:find("+6% damage", 1, true) and s:find("YOU HAVE 2", 1, true), s)
+        t.ok(text(Inspect.stat("sharper", 0, true)):find("SKIP THIS PICK", 1, true), "offered on the skip")
+    end,
+
+    ["a family's rank lists its rules, marking those reached"] = function(t)
+        local s = text(Inspect.rank("VENOM", 3))
+        t.ok(s:find("* 2 VIRULENCE", 1, true) and s:find("* 3 CONTAGION", 1, true), "reached")
+        t.ok(s:find("  4 PLAGUE CARRIER", 1, true), "not yet")
+    end,
+
+    ["a body part says it is locked until it grows, or what it holds"] = function(t)
+        local g = H.started(1)
+        t.ok(text(Inspect.part(g, "EYES")):find("first boss", 1, true), "locked")
+        t.ok(text(Inspect.part(g, "HEART")):find("second boss", 1, true), "locked")
+        t.ok(text(Inspect.part(g, "FINS")):find("Empty", 1, true), "empty")
+    end,
+}

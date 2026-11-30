@@ -54,15 +54,17 @@ return {
         end
     end,
 
-    ["in the draft, face buttons take and reroll; dash and bomb do nothing"] = function(t)
+    -- (Y / Triangle inspects since the UI overhaul, 2026-11-30; reroll moved to X / Square.)
+    ["in the draft, face buttons take, reroll and inspect; dash and bomb do nothing"] = function(t)
         t.eq((Controls.button("a", "draft")), "return")
-        t.eq((Controls.button("y", "draft")), "r")
-        for _, b in ipairs({ "x", "b", "leftshoulder", "rightshoulder", "start", "back" }) do
+        t.eq((Controls.button("x", "draft")), "r")
+        t.eq((Controls.button("y", "draft")), "i")
+        for _, b in ipairs({ "b", "leftshoulder", "rightshoulder", "start", "back" }) do
             local key, dash, bomb = Controls.button(b, "draft")
             t.eq(key, nil, b); t.eq(dash, false, b); t.eq(bomb, false, b)
         end
         for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
-            for _, k in ipairs({ "choose", "take", "reroll" }) do
+            for _, k in ipairs({ "choose", "take", "reroll", "inspect" }) do
                 t.ok(type(Controls.PROMPTS[fam][k]) == "string", fam .. "." .. k)
             end
         end
