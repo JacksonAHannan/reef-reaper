@@ -4225,6 +4225,21 @@ function ui.drawRoster(state, x, y, w, out)
         local badge = ui.creatureBadge(id)
         if badge then ui.drawBadge(badge, sx + slotW - 20, y + 18, 10) end
         ui.rosterRects[i] = { cx = cx, cy = cy, hw = slotW / 2, hh = h / 2 }
+        -- Hovered (the mouse): an UPGRADES button into this creature's
+        -- Workshop (the user's playtest notes, 2026-11-29).
+        ui.rosterUpRects = ui.rosterUpRects or {}
+        ui.rosterUpRects[i] = nil
+        if ui.rosterHover == i then
+            local bw, bh = slotW - 6, 24
+            local bx, by = sx + 3, y + h - bh - 4
+            ui.button(ui.rosterUpHot == i and "focus" or "normal", bx, by, bw, bh)
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(AMBER, 1))
+            local label = "UPGRADES"
+            love.graphics.print(label, math.floor(bx + (bw - fonts.small:getWidth(label)) / 2),
+                by + math.floor((bh - fonts.small:getHeight()) / 2) + (fonts.pixel and 1 or 0))
+            ui.rosterUpRects[i] = { bx, by, bw, bh }
+        end
     end
     -- The arrows: left/right (or the D-pad) step through the roster.
     love.graphics.setFont(fonts.mid)
@@ -5417,6 +5432,11 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "title" then
         local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
         if i then return "corner", i end
+        local scale, offX, offY = ui.letterbox()
+        local vx, vy = (mx - offX) / scale, (my - offY) / scale
+        for k, r in pairs(ui.rosterUpRects or {}) do
+            if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "rosterup", k end
+        end
         i = ui.rosterAt(mx, my)
         return i and "roster", i
     elseif game.mode == "paused" then
@@ -5441,6 +5461,7 @@ function love.mousemoved(mx, my)
     end
     if not what then
         if ui.cornerFocus and game and game.mode == "title" then ui.cornerFocus = nil end
+        ui.rosterHover, ui.rosterUpHot = nil, nil
         return
     end
     local changed = false
@@ -5448,6 +5469,11 @@ function love.mousemoved(mx, my)
     if what == "main" and i ~= ui.menuFocus then ui.menuFocus, changed = i, true end
     if what == "pause" and i ~= ui.pauseFocus then ui.pauseFocus, ui.pauseArmed, changed = i, nil, true end
     if what == "corner" and i ~= ui.cornerFocus then ui.cornerFocus, changed = i, true end
+    -- The roster: the hovered card shows its UPGRADES button.
+    local hover = (what == "roster" or what == "rosterup") and i or nil
+    if hover ~= ui.rosterHover then ui.rosterHover = hover end
+    local hot = (what == "rosterup") and i or nil
+    if hot ~= ui.rosterUpHot then ui.rosterUpHot, changed = hot, changed or hot ~= nil end
     if what == "tide" and i ~= ui.tideFocus then ui.tideFocus, changed = i, true end
     if what == "collcell" and i ~= ui.collection.index then ui.collection.index, changed = i, true end
     if changed then Sound.play("hit", 1.6) end
@@ -5469,6 +5495,8 @@ function love.mousepressed(mx, my, button)
         ui.pauseActivate(i)
     elseif what == "corner" then
         ui.cornerActivate(i)
+    elseif what == "rosterup" then
+        ui.openWorkshop(Creatures.ORDER[i])
     elseif what == "roster" then
         -- A click chooses a creature; a click on the chosen one hunts (as Enter).
         local id = Creatures.ORDER[i]
@@ -5637,6 +5665,183 @@ local function deny(which)
     Sound.play("hit")
 end
 
+-- Fusion (an evolution: two held items become one; the user's playtest
+-- notes, 2026-11-29): on the pick screen a choice that fuses wears a dancing
+-- rainbow FUSION mark and, in focus, a rainbow halo; taking it plays a
+-- fanfare. Reduced motion keeps the colours and drops the dance.
+
+-- Text in a rainbow, each letter its own hue, dancing up and down.
+function ui.rainbowText(text, cx, y, font, alpha, speed)
+    love.graphics.setFont(font)
+    local motion = not settings.reducedMotion
+    local t = motion and now() or 0
+    local w = font:getWidth(text)
+    local x = math.floor(cx - w / 2)
+    for k = 1, #text do
+        local ch = text:sub(k, k)
+        local r, g, b = fx.rainbow(k / #text * 0.8 + t * (speed or 0.6))
+        local dy = motion and math.floor(math.sin(t * 9 + k * 0.7) * 3 + 0.5) or 0
+        love.graphics.setColor(0, 0, 0, 0.7 * (alpha or 1))
+        love.graphics.print(ch, x + 2, y + dy + 2)
+        love.graphics.setColor(r, g, b, alpha or 1)
+        love.graphics.print(ch, x, y + dy)
+        x = x + font:getWidth(ch)
+    end
+end
+
+-- The FUSION mark: a dark pill astride the card's top edge.
+function ui.drawFusionMark(cx, y)
+    local font = fonts.hud
+    local w = font:getWidth("FUSION!") + 28
+    local h = font:getHeight() + 8
+    y = y + 8                                   -- just inside the top edge: clear of the title above
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
+    love.graphics.rectangle("fill", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
+    local r, g, b = fx.rainbow(settings.reducedMotion and 0.1 or now() * 0.5)
+    love.graphics.setColor(r, g, b, 0.9)
+    love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
+    love.graphics.setLineWidth(1)
+    ui.rainbowText("FUSION!", cx, y - font:getHeight() / 2 + (fonts.pixel and 2 or 0), font, 1, 0.8)
+end
+
+-- The halo round a fusing choice in focus: rainbow rings breathing out, and
+-- sparks off its edge.
+function ui.drawFusionHalo(x, y, w, h)
+    local t = settings.reducedMotion and 0 or now()
+    love.graphics.setBlendMode("add")
+    for k = 1, 4 do
+        local grow = 4 + k * 5 + (settings.reducedMotion and 0 or 3 * math.sin(t * 4 + k))
+        local r, g, b = fx.rainbow(t * 0.5 + k * 0.12)
+        love.graphics.setColor(r, g, b, 0.32 - k * 0.05)
+        love.graphics.setLineWidth(4)
+        love.graphics.rectangle("line", x - grow, y - grow, w + 2 * grow, h + 2 * grow, 14, 14)
+    end
+    love.graphics.setLineWidth(1)
+    love.graphics.setBlendMode("alpha")
+    if not settings.reducedMotion and love.math.random() < 0.35 then
+        local side = love.math.random(4)
+        local sx = (side <= 2) and (x + love.math.random() * w) or ((side == 3) and x or x + w)
+        local sy = (side >= 3) and (y + love.math.random() * h) or ((side == 1) and y or y + h)
+        Effects.spawn(sx, sy, 1, { fx.rainbow(love.math.random()) }, 90, 2, -20, nil, Effects.ui)
+    end
+end
+
+-- The fanfare: the two items fly together and burst into the evolved one.
+ui.FUSION_TIME, ui.FUSION_IMPACT = 2.6, 0.75
+function ui.startFusion(mutId)
+    local def = Upgrades.DEFS[mutId]
+    local itemId = def.evolution.item
+    local sparks = {}
+    for k = 1, 90 do
+        local a = love.math.random() * 2 * math.pi
+        local v = 180 + love.math.random() * 520
+        sparks[k] = { vx = math.cos(a) * v, vy = math.sin(a) * v - 120, hue = love.math.random(),
+            size = 3 + love.math.random(5) }
+    end
+    ui.fusion = { t0 = now(), mut = mutId, item = itemId, name = def.evolution.name,
+        from = { def.name, Pool.def(itemId).name }, sparks = sparks, hit = false }
+    Sound.play("bombready")
+    Sound.play("levelup", 0.8)
+end
+
+function ui.fusionActive()
+    return ui.fusion and now() - ui.fusion.t0 < ui.FUSION_TIME
+end
+
+-- A key or click after the impact cuts it short (a short fade remains).
+function ui.skipFusion()
+    local F = ui.fusion
+    if not F then return end
+    local el = now() - F.t0
+    if el > ui.FUSION_IMPACT + 0.2 and el < ui.FUSION_TIME - 0.3 then F.t0 = now() - (ui.FUSION_TIME - 0.3) end
+end
+
+function ui.drawFusion()
+    local F = ui.fusion
+    if not F then return end
+    local el = now() - F.t0
+    if el >= ui.FUSION_TIME then ui.fusion = nil; return end
+    local motion = not settings.reducedMotion
+    local fade = math.min(1, el / 0.15) * math.min(1, (ui.FUSION_TIME - el) / 0.3)
+    local cx, cy = VIEW_W / 2, VIEW_H / 2 - 20
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.82 * fade)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    local I = ui.FUSION_IMPACT
+    if el < I then
+        -- The two fly together, faster and faster, spinning in.
+        local k = el / I
+        local off = 300 * (1 - k * k * k)
+        local spin = motion and (1 - k) * 2.5 or 0
+        for side = -1, 1, 2 do
+            love.graphics.push()
+            love.graphics.translate(cx + side * off, cy)
+            love.graphics.rotate(side * spin)
+            love.graphics.scale(3, 3)
+            if side < 0 then drawUpgradeIcon(F.mut, 0, 0, fade, false) else drawItemIcon(nil, F.item, 0, 0, fade) end
+            love.graphics.pop()
+        end
+        love.graphics.setFont(fonts.mid)
+        love.graphics.setColor(tint(IVORY, 0.8 * fade))
+        love.graphics.printf(F.from[1]:upper() .. "  +  " .. F.from[2]:upper(), 0, cy + 110, VIEW_W, "center")
+        return
+    end
+    if not F.hit then
+        -- The impact: a sound, a flash, a shake, a rumble.
+        F.hit = true
+        Sound.play("bossdeath", 1.3)
+        Sound.play("wave")
+        flash = math.max(flash, 0.6)
+        shake(0.8)
+        rumble(1, 1, 0.5)
+    end
+    local e = el - I
+    -- Rays wheeling behind it.
+    love.graphics.setBlendMode("add")
+    local rays = 14
+    for k = 1, rays do
+        local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
+        local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
+        love.graphics.setColor(r, g, b, 0.22 * fade)
+        love.graphics.polygon("fill", cx, cy, cx + math.cos(a - 0.09) * 520, cy + math.sin(a - 0.09) * 520,
+            cx + math.cos(a + 0.09) * 520, cy + math.sin(a + 0.09) * 520)
+    end
+    -- Shockwaves.
+    for k = 0, 2 do
+        local rr = (e - k * 0.12) * 900
+        if rr > 0 and rr < 700 then
+            local r, g, b = fx.rainbow(k * 0.3 + e)
+            love.graphics.setColor(r, g, b, 0.6 * (1 - rr / 700) * fade)
+            love.graphics.setLineWidth(6)
+            love.graphics.circle("line", cx, cy, rr, 64)
+        end
+    end
+    love.graphics.setLineWidth(1)
+    -- Sparks, flung out and falling.
+    for _, sp in ipairs(F.sparks) do
+        local x = cx + sp.vx * e
+        local y = cy + sp.vy * e + 260 * e * e
+        local r, g, b = fx.rainbow(sp.hue + e * 0.5)
+        love.graphics.setColor(r, g, b, math.max(0, 1 - e / 1.6) * fade)
+        love.graphics.rectangle("fill", x, y, sp.size, sp.size)
+    end
+    love.graphics.setBlendMode("alpha")
+    -- The evolved one bounces in.
+    local pop = motion and (1 + 0.45 * math.exp(-e * 5) * math.cos(e * 18)) or 1
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.scale(4 * pop, 4 * pop)
+    drawItemIcon(game, F.mut, 0, 0, fade)
+    love.graphics.pop()
+    ui.rainbowText("FUSION!", cx, cy - 150, fonts.big, fade, 0.9)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(AMBER, fade))
+    love.graphics.printf(F.name:upper(), 0, cy + 100, VIEW_W, "center")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.75 * fade))
+    love.graphics.printf(F.from[1]:upper() .. " + " .. F.from[2]:upper(), 0, cy + 140, VIEW_W, "center")
+end
+
 -- Which evolutions the run has right now (to spot a new one after a pick).
 local function evolvedSet()
     local set = {}
@@ -5677,8 +5882,7 @@ local function draftActivate(which)
         if evolvedNow then
             local def = Upgrades.DEFS[evolvedNow]
             toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
-            Sound.play("bombready")
-            Sound.play("wave")
+            ui.startFusion(evolvedNow)                    -- the fanfare
             Effects.gore(ccx, ccy, 5, Effects.ui)
             Effects.spawn(px, py, 40, IVORY, 260, 3)
             Effects.spawn(px, py, 24, MINT, 200, 3)
@@ -5830,7 +6034,7 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     end
 end
 
-local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags)
+local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y
@@ -5844,10 +6048,22 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, 
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
     love.graphics.printf(title, x + 10, y + 108 + ((fits or not fonts.pixel) and 0 or 3), draftUI.cardW - 20, "center")
+    -- The text stops clear of the footnote (the user's playtest notes,
+    -- 2026-11-29: "the item text always overlaps"). A text too long for the
+    -- room under the tier pips starts higher, in the pips' place (a new item
+    -- is always tier I); returns whether it did.
+    local noteLines = 1
+    if note then
+        local _, nl = fonts.small:getWrap(note, draftUI.cardW - 36)
+        noteLines = #nl
+    end
+    local function room(top) return CARD_H - 20 - noteLines * fonts.small:getHeight() - 8 - top end
+    local _, lines = fonts.body:getWrap(text, draftUI.cardW - 36)
+    local high = #lines * fonts.body:getHeight() > room(170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(text, x + 18, y + 170, draftUI.cardW - 36, "center")
-    return x, y
+    love.graphics.printf(text, x + 18, y + (high and 146 or 170), draftUI.cardW - 36, "center")
+    return x, y, high
 end
 
 local function footnote(x, y, text, color, alpha)
@@ -5874,22 +6090,26 @@ local function drawItemCard(state, i, id)
     local rarity = def.rarity or "common"
     local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
     local frame = evolves and "evolution" or rarity
-    local x, y = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
-        function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
-        def.name, Pool.text(id, state.creatureId, 1), def.tags)
-    drawTierPips(x, y, 1)
     local partner = Pool.partner(id)
+    local note, noteColor, noteAlpha = "NEW", IVORY, 0.6
     if partner then
         local evo = (Upgrades.DEFS[id] and def.evolution) or Upgrades.DEFS[partner].evolution
         if evolves then
-            footnote(x, y, "EVOLVES INTO " .. evo.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5))
+            note, noteColor, noteAlpha = "INTO " .. evo.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
         else
-            footnote(x, y, "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6)
+            note, noteColor, noteAlpha = "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6
         end
-    else
-        footnote(x, y, "NEW", IVORY, 0.6)
     end
+    -- A choice that fuses: its glow under the card when in focus.
+    if evolves and draftUI.focus == i then ui.drawFusionHalo(cardX(i), CARD_Y, draftUI.cardW, CARD_H) end
+    local x, y, high = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
+        function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
+        def.name, Pool.text(id, state.creatureId, 1), def.tags, note)
+    if not high then drawTierPips(x, y, 1) end
+    footnote(x, y, note, noteColor, noteAlpha)
     ui.recedeCard(i, frame, x, y)
+    -- ...and its FUSION mark on the top edge, in front.
+    if evolves then ui.drawFusionMark(x + draftUI.cardW / 2, y) end
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
@@ -6735,8 +6955,8 @@ function ui.workshopOrder()
     return Workshop.orderFor(ui.workshopCreature or "spitfin")
 end
 
-function ui.openWorkshop()
-    ui.workshopCreature = (game and game.creatureId) or "spitfin"
+function ui.openWorkshop(creature)
+    ui.workshopCreature = creature or (game and game.creatureId) or "spitfin"
     ui.workshopOpen, ui.workshopFocus = true, 1
     ui.workshopT0, ui.workshopBought, ui.workshopDenied, ui.workshopArmed = now(), nil, nil, nil
     Sound.play("pickup")
@@ -7121,6 +7341,12 @@ function love.update(dt)
         return
     end
 
+    -- The fusion fanfare holds the world still while it plays.
+    if ui.fusionActive() then
+        acc = 0
+        return
+    end
+
     -- A freeze frame: the world holds still for a heartbeat after a big hit.
     if fx.hitstop > 0 then
         fx.hitstop = fx.hitstop - dt
@@ -7221,6 +7447,7 @@ function love.draw()
         drawOverlay(game)
         if not footerUnder and not feeding then drawFooter(game) end
         Effects.draw(Effects.ui)
+        ui.drawFusion()
         ui.drawDev()
     end
 
@@ -7230,6 +7457,7 @@ end
 
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
+    if ui.fusionActive() then ui.skipFusion(); return end     -- a key cuts the fanfare short
     lastDevice = "keyboard"
 
     -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).

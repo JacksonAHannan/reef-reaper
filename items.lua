@@ -205,9 +205,9 @@ Items.DEFS = {
     lure_light = {
         tags = { "MEAT", "LIGHT" },
         name = "Lure Light", partner = "lantern_bulb",
-        text = { "Meat rushes to you from 3 times your reach, and your light opens the Deep Dark 40% wider.",
-                 "Meat rushes to you from 4 times your reach, and your light opens the Deep Dark 70% wider.",
-                 "Meat rushes to you from 5 times your reach, and your light opens the Deep Dark twice as wide." },
+        text = { "Meat rushes in from 3x your reach. Your light opens the Deep Dark 40% wider.",
+                 "Meat rushes in from 4x your reach. Your light opens the Deep Dark 70% wider.",
+                 "Meat rushes in from 5x your reach. Your light opens the Deep Dark twice as wide." },
     },
     blood_frenzy = {
         tags = { "FRENZY" },

@@ -1019,6 +1019,13 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [ ] Every glob effect gets its own visual (shaders, filters), and so does everything on screen.
 - [ ] Bosses: dynamic attackers with complex bullet patterns, not samey.
 
+**Playtest notes, round 3 (2026-11-29)**
+- [x] A way into a creature's Workshop from its card on the creature screen: hovering a card shows an UPGRADES button that opens that creature's Workshop (the corner WORKSHOP button and Tab still work).
+- [x] Item text overlaps on the cards. The text now stops clear of its footnote: a long one starts higher, in the tier pips' place. Every item's text at every tier, for every creature, was measured against its card in the game's font; only Lure Light's was too long, and it is shorter now.
+- [x] Fusion (an evolution): a fanfare when it happens, and on the pick screen a dancing rainbow FUSION label and a special highlight on a choice that fuses.
+  - The card wears a FUSION! pill in dancing rainbow letters, and in focus a breathing rainbow halo with sparks; its footnote reads INTO <EVOLUTION>.
+  - Taking it plays a 2.6 s fanfare while the world holds still: the two items spin in and collide, then a flash, shake, rumble, sound, shockwaves, wheeling rainbow rays and sparks, and the evolved icon bounces in under a dancing FUSION! with its name. A key after the impact cuts it short. Reduced motion keeps the colours without the dance.
+
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.
 2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
