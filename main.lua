@@ -1751,7 +1751,10 @@ fx.EMBER = hex("#FF2E3F")
 -- same looks in miniature: shiny richer with a glint, foil metal under a
 -- sheen, holographic a rainbow, negative inverted.
 fx.VARIANT_MODE = { shiny = 1, foil = 2, holo = 3, negative = 4 }
-fx.VARIANT_COLOR = { shiny = { 1, 0.97, 0.78 }, foil = { 0.82, 0.86, 0.92 }, holo = AMBER, negative = { 0.2, 0.2, 0.25 } }
+-- (The deep-sea looks, 2026-11-30: Glowing a bioluminescent pulse, Nacre a
+-- pearl sheen, Iridescent a comb jelly's running rainbow, Abyssal dark and
+-- inverted, edged in pale light.)
+fx.VARIANT_COLOR = { shiny = { 0.55, 1, 0.85 }, foil = { 0.96, 0.9, 0.94 }, holo = { 0.7, 0.85, 1 }, negative = { 0.2, 0.2, 0.3 } }
 fx.VARIANT_SHADER = [[
 extern number mode;
 extern number time;
@@ -1767,17 +1770,23 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
     float s = fract((cell.x * 0.75 + cell.y * 0.45) / 40.0 - time * 0.25);
     if (mode < 1.5) {
-        float lift = smoothstep(0.3, 0.85, l);
-        c.rgb = mix(c.rgb, vec3(l) * vec3(1.2, 1.0, 0.6) + c.rgb * 0.12, 0.5 * lift);
-        c.rgb += band(s, 0.5, 0.06) * (0.06 + 0.94 * lift) * vec3(1.0, 0.93, 0.7);
+        // Glowing: a bioluminescent pulse.
+        float pulse = floor((0.5 + 0.5 * sin(time * 2.2)) * 4.0) / 4.0;
+        c.rgb += (0.12 + 0.22 * pulse) * smoothstep(0.25, 0.9, l) * vec3(0.4, 1.0, 0.8);
     } else if (mode < 2.5) {
-        vec3 m = mix(c.rgb, vec3(l), 0.6) * vec3(0.9, 0.97, 1.1);
-        c.rgb = (m - 0.45) * 1.2 + 0.48 + band(s, 0.5, 0.12) * 0.45 * vec3(0.85, 0.96, 1.1);
+        // Nacre: a pearl sheen.
+        vec3 pearl = mix(vec3(1.0, 0.86, 0.92), vec3(0.86, 1.0, 0.93), 0.5 + 0.5 * sin(s * 12.0 + time));
+        c.rgb = mix(c.rgb, vec3(l) * pearl * 1.2 + 0.06, 0.6) + band(s, 0.5, 0.12) * 0.45 * pearl;
     } else if (mode < 3.5) {
-        vec3 rb = hue(fract(s * 2.0));
-        c.rgb = 1.0 - (1.0 - c.rgb) * (1.0 - rb * (0.3 + 0.45 * l));
+        // Iridescent: a comb jelly's running rainbow.
+        vec3 rb = hue(fract(cell.y / 6.0 - time * 0.5));
+        float comb = (mod(cell.y, 3.0) < 1.0) ? 1.0 : 0.35;
+        c.rgb = 1.0 - (1.0 - c.rgb) * (1.0 - rb * (0.25 + 0.45 * l) * comb);
     } else {
-        c.rgb = vec3(1.0) - c.rgb;
+        // Abyssal: opposite colours at the same brightness, cold.
+        vec3 inv = vec3(1.0) - c.rgb;
+        inv += l - dot(inv, vec3(0.299, 0.587, 0.114));
+        c.rgb = mix(vec3(l), inv, 0.75) * vec3(0.8, 0.88, 1.05) * 0.85;
     }
     c.rgb = clamp(c.rgb, 0.0, 1.0);
     return c;
@@ -1839,46 +1848,56 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
     float l = dot(c, vec3(0.299, 0.587, 0.114));
     float lt = tilt.x * 2.6 + tilt.y * 1.4 + sin(time * 0.45) * 0.2;
     float s = q.x * 0.75 + q.y * 0.45;
+    // How near the card's edge this pixel is (0 at the edge).
+    float edge = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
     if (mode < 1.5) {
-        // Shiny: the bright parts (frame, text, art) take a gold lustre, a
-        // crisp glint crosses them (not the dark ground), stars twinkle.
+        // Glowing: a bioluminescent pulse, strongest round the edges, the
+        // bright parts lit from within, and motes of light drifting up.
         float lift = smoothstep(0.3, 0.85, l);
-        c = mix(c, vec3(l) * vec3(1.2, 1.0, 0.6) + c * 0.12, 0.5 * lift);
-        c = mix(vec3(l), c, 1.2);
-        float g = band(s, fract(time * 0.2) * 2.0 - 0.4 + lt * 0.5, 0.045);
-        c += g * (0.06 + 0.94 * lift) * vec3(1.0, 0.93, 0.7);
-        vec2 home = floor(cell / 10.0);
+        float pulse = floor((0.5 + 0.5 * sin(time * 2.2 + lt)) * 5.0) / 5.0;
+        float rim = 1.0 - smoothstep(0.0, 0.16, edge);
+        c += (0.1 + 0.25 * pulse) * lift * vec3(0.45, 1.0, 0.82);
+        c += rim * (0.15 + 0.45 * pulse) * vec3(0.3, 0.95, 0.8);
+        vec2 home = floor(cell / 9.0);
         float h = hash(home);
-        vec2 star = home * 10.0 + 3.0 + floor(vec2(hash(home + 7.1), hash(home + 3.3)) * 4.0);
-        vec2 sq = star / size;                    // not over the name and text block
-        bool clear = sq.y < 0.33 || sq.y > 0.8 || sq.x < 0.1 || sq.x > 0.9;
-        if (h > 0.5 && clear) {
-            vec2 d = abs(cell - star);
-            float tw = max(0.0, 1.0 - abs(fract(time * 0.35 + h * 7.0) - 0.5) * 4.0);
-            float arm = floor(tw * 3.99);
-            float on = (d.x + d.y < 0.5) ? 1.0
-                : (((d.x < 0.5 && d.y <= arm) || (d.y < 0.5 && d.x <= arm)) ? 0.8
-                : ((d.x < 1.5 && d.y < 1.5 && arm >= 2.0) ? 0.35 : 0.0));
-            c += on * tw * (1.0 - lift) * vec3(1.0, 0.95, 0.75) * 1.2;      // on the dark ground, not the text
+        float rise = fract(time * 0.12 + h);
+        vec2 mote = vec2(home.x * 9.0 + 2.0 + floor(hash(home + 5.7) * 5.0), (home.y + 1.0 - rise) * 9.0);
+        vec2 mq = mote / size;
+        bool clear = mq.y < 0.33 || mq.y > 0.8 || mq.x < 0.1 || mq.x > 0.9;
+        if (h > 0.55 && clear && abs(cell.x - mote.x) < 0.5 && abs(cell.y - floor(mote.y)) < 0.5) {
+            c += (1.0 - lift) * vec3(0.55, 1.0, 0.85) * (1.0 - abs(rise - 0.5) * 2.0);
         }
     } else if (mode < 2.5) {
-        vec3 m = mix(c, vec3(l), 0.6) * vec3(0.9, 0.97, 1.1);
-        m = (m - 0.45) * 1.2 + 0.48;
-        float brush = (mod(cell.x + cell.y, 3.0) < 1.0) ? 0.05 : -0.02;
-        float pos = 0.55 + lt * 0.8 + sin(time * 0.7) * 0.15;
+        // Nacre: mother-of-pearl, the colours softened toward pale pearl, a
+        // pink-and-green sheen sweeping across as the card tilts.
+        vec3 pearl = mix(vec3(1.0, 0.86, 0.92), vec3(0.86, 1.0, 0.93), 0.5 + 0.5 * sin(q.x * 9.0 - q.y * 6.0 + time * 0.8));
+        vec3 m = mix(c, vec3(l) * pearl * 1.2 + 0.06, 0.62);
+        float pos = 0.55 + lt * 0.8 + sin(time * 0.6) * 0.15;
         float s2 = q.x * 0.6 - q.y * 0.55 + 0.3;
-        float b = band(s2, pos, 0.14) * 0.5 + band(s2, pos - 0.3, 0.05) * 0.4;
-        c = m + brush + b * vec3(0.85, 0.96, 1.1) * (0.35 + 0.65 * l);
+        float b = band(s2, pos, 0.18) * 0.6 + band(s2, pos - 0.28, 0.05) * 0.45;
+        c = m + b * pearl * (0.4 + 0.6 * l);
     } else if (mode < 3.5) {
-        vec3 rb = hue(fract(q.x * 0.8 + q.y * 0.55 + lt * 0.7 + time * 0.06));
-        float grid = (mod(cell.x, 4.0) < 1.0 || mod(cell.y, 4.0) < 1.0) ? 1.0 : 0.6;
-        float w = (0.25 + 0.45 * l) * grid;
+        // Iridescent: a comb jelly's rainbow running in bands down its comb
+        // rows, brighter on the bright parts.
+        vec3 rb = hue(fract(q.y * 2.5 + q.x * 0.3 - time * 0.35 + lt * 0.5));
+        float comb = (mod(cell.y, 4.0) < 1.0) ? 1.0 : 0.45;
+        float w = (0.2 + 0.5 * l) * comb;
         c = 1.0 - (1.0 - c) * (1.0 - rb * w);
-        c += band(s, 0.6 + lt * 0.8 + sin(time * 0.5) * 0.25, 0.07) * rb * 0.55;
+        c += band(fract(q.y * 1.2 - time * 0.25), 0.5, 0.06) * rb * 0.4;
     } else {
-        c = vec3(1.0) - c;
-        c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.85);
-        c += band(s, 0.5 + lt * 0.8 + sin(time * 0.6) * 0.2, 0.06) * vec3(0.7, 0.8, 1.0) * 0.4;
+        // Abyssal: its colours turned to their opposites but each pixel as
+        // dark or bright as it was (so it stays dark and its text reads),
+        // cold and dimmed, its edges lit pale and a few slow motes.
+        vec3 inv = vec3(1.0) - c;
+        inv += l - dot(inv, vec3(0.299, 0.587, 0.114));
+        inv = mix(vec3(l), inv, 0.75) * vec3(0.8, 0.88, 1.05) * 0.85;
+        c = clamp(inv, 0.0, 1.0) + vec3(0.01, 0.015, 0.04);
+        float rim = 1.0 - smoothstep(0.0, 0.07, edge);
+        c += rim * (0.35 + 0.15 * sin(time * 1.3)) * vec3(0.75, 0.85, 1.0);
+        vec2 home = floor(cell / 12.0);
+        float h = hash(home + 2.3);
+        vec2 mote = home * 12.0 + floor(vec2(hash(home + 9.1), fract(hash(home + 4.4) + time * 0.05)) * 12.0);
+        if (h > 0.6 && abs(cell.x - mote.x) < 0.5 && abs(cell.y - mote.y) < 0.5) c += vec3(0.5, 0.6, 0.8) * 0.6;
     }
     c = clamp(c, 0.0, 1.0) * (1.0 - dim);
     return vec4(c * t.a, t.a) * color;
@@ -1969,7 +1988,7 @@ function fx.variantText(v)
     local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
     local extra = (V.tierUp and "; it arrives a tier higher")
         or (V.doubleRank and "; it counts twice toward its family's rank")
-        or (V.noSlot and "; it takes no slot: it grows beside the card there") or ""
+        or (V.noSlot and "; it grows an extra slot in its body part") or ""
     return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
 end
 
@@ -1980,7 +1999,7 @@ function fx.variantShort(v)
     local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
     local extra = (V.tierUp and ", a tier higher")
         or (V.doubleRank and ", counts twice for its family")
-        or (V.noSlot and ", takes no slot") or ""
+        or (V.noSlot and ", an extra slot") or ""
     return V.name .. ": the item +" .. pct .. "%" .. extra .. "."
 end
 

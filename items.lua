@@ -647,15 +647,18 @@ Items.DEFS = {
 -- holographic HOLO_GROWTH to growth, and a negative card is free: taking it
 -- does not spend the pick (game.lua draftPick).
 -- Each variant's job (the item overhaul 4.9; the owner, "Yes, all three"):
--- a foil card arrives a tier up (tierUp), a holographic one counts twice
--- toward its family's rank (families.lua), a negative one takes no slot
--- (body.lua). (Were: foil +10% damage, holographic +15% growth, negative a
--- free pick.) Each is VARIANT_POWER stronger besides.
+-- a Nacre (foil) card arrives a tier up (tierUp), an Iridescent (holo) one
+-- counts twice toward its family's rank (families.lua), an Abyssal
+-- (negative) one grows an extra slot in its body part (body.lua). Each is
+-- VARIANT_POWER stronger besides. The names are deep-sea ones (the owner,
+-- 2026-11-30: "rename and change the presentation of these to something
+-- deep sea themed while modifying the filters associated with each one");
+-- the keys stay, for saves and badges.
 Items.VARIANTS = {
-    shiny = { name = "SHINY", rank = 1 },
-    foil = { name = "FOIL", rank = 2, tierUp = 1 },
-    holo = { name = "HOLOGRAPHIC", rank = 3, doubleRank = true },
-    negative = { name = "NEGATIVE", rank = 4, noSlot = true },
+    shiny = { name = "GLOWING", rank = 1 },
+    foil = { name = "NACRE", rank = 2, tierUp = 1 },
+    holo = { name = "IRIDESCENT", rank = 3, doubleRank = true },
+    negative = { name = "ABYSSAL", rank = 4, noSlot = true },
 }
 Items.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
 Items.VARIANT_POWER = 1.25

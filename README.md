@@ -82,10 +82,10 @@ prestige it for permanent power. Winning a run opens **Threat** levels
 (up/down on the creature screen): each adds one rule on top of the last, and
 pays more Pearls. A win earns a numbered, coloured **badge** for its Threat, on
 the creature and on every item taken that run (the creature screen and the
-Collection show the best). A card can also come **shiny, foil, holographic or
-negative**: each makes its item stronger, and each has a job: a foil card
-arrives a tier higher, a holographic one counts twice toward its family, and
-a negative one takes no slot, growing beside the card already there. The Collection shows every item's
+Collection show the best). A card can also come **glowing, nacre, iridescent
+or abyssal**: each makes its item stronger, and each has a job: a nacre card
+arrives a tier higher, an iridescent one counts twice toward its family, and
+an abyssal one grows an extra slot in its body part. The Collection shows every item's
 card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an
