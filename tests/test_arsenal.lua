@@ -219,6 +219,14 @@ return {
         soon(g, "pack_hunter")
         g:update(DT, {})
         t.near(a.hp, 10 - 2 * g.stats.damage, 1e-6)
+        -- Its own event, with the target: "shadow" is the leviathan's, which has
+        -- none (sharing it crashed the arcs drawing, playtest 2026-11-30).
+        local found = false
+        for _, e in ipairs(g.events) do
+            t.ok(e.kind ~= "shadow", "the leviathan's event name")
+            if e.kind == "packshadow" then found = e.tx ~= nil and e.ty ~= nil end
+        end
+        t.ok(found, "a packshadow event with its target")
     end,
 
     ["a Cuttle Decoy bursts where the dash began, stunning fish"] = function(t)

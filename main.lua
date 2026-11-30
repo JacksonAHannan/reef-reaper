@@ -423,7 +423,10 @@ local function handleEvent(e)
     elseif kind == "plant" then                      -- Anemone Seed
         Effects.spawn(x, y, 8, MINT, 80, 2, -20)
         Sound.play("pickup", 0.8)
-    elseif kind == "shadow" then                     -- Pack Hunter
+    -- Pack Hunter's lunge. (It was "shadow", the leviathan's own event, so a
+    -- crossing leviathan drew a bolt with no end and crashed: playtest
+    -- 2026-11-30, main.lua drawArcs.)
+    elseif kind == "packshadow" then
         fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now(), shadow = true }
         Effects.gore(e.tx, e.ty, 0.8)
         Sound.play("dash", 1.3)

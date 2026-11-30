@@ -636,7 +636,7 @@ local function arsenalTick(state, dt)
         local list = nearestN(state, px, py, T.pack_hunter.range, 6)
         if #list > 0 then
             local a = list[math.floor(state.rng:random() * #list) + 1]
-            api.emit(state, "shadow", px, py, { tx = a.cx, ty = a.cy })
+            api.emit(state, "packshadow", px, py, { tx = a.cx, ty = a.cy })   -- not "shadow": the leviathan's
             api.damageFish(state, a, T.pack_hunter.dmg * D * Items.power(state, "pack_hunter"))
         end
     end
