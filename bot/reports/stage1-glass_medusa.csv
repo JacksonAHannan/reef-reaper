@@ -1,0 +1,201 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides,cause
+glass_medusa,0,1001,won,12,11,571.6,12,3,2,heavy_rounds:2@4 spread:1@8 razor_fins:1@1 spore_pod:1@8 rebound:1@2 cleaner_shrimp:1@5 leech_tendrils:3@10 anemone:2@4 rending_teeth:2@1 bloodlust:1@7 predator_scent:1@4,calm calm calm calm calm riptide riptide calm calm blood riptide,
+glass_medusa,0,1002,dead,6,7,418.6,8,2,1,evasive:1@4 molt_husk:1@1 pearl_gullet:1@4 hatchlings:1@4 rending_teeth:1@1 quill_trail:3@1 slipstream:1@2,calm calm riptide dark dark,ram:diver
+glass_medusa,0,1003,dead,8,9,585.6,9,3,1,rapid_fire:2@4 molt_husk:3@3 leech_barb:2@1 death_roll:2@8 tongue_lash:1@5 flare_gland:1@4 leech_tendrils:1@1,dark dark blood dark calm dark riptide,boss:shellwarden/touch
+glass_medusa,0,1004,dead,8,9,347.2,9,3,1,barracuda_fang:1@6 red_tide_vial:1@7 seeker_barbs:3@1 rebound:1@3 remora:2@4 bait_ball:1@4 giants_bane:1@4,blood riptide dark calm riptide blood riptide,ram:diver
+glass_medusa,0,1005,dead,6,6,344.3,6,2,1,pierce:1@4 burst_bladder:1@3 brood_sacs:2@4 blood_in_the_water:3@1 electric_organ:1@4,calm dark calm riptide calm,ram:hookfang
+glass_medusa,0,1006,dead,5,6,271.5,6,3,1,leech_barb:1@4 barracuda_fang:2@1 rending_teeth:1@4 slipstream:3@1,calm calm riptide dark,ram:diver
+glass_medusa,0,1007,dead,8,9,278.3,9,5,1,feeding_frenzy:1@3 blood_frenzy:1@4 stinging_cells:3@4 shrapnel_bones:2@1 ambush:3@1,riptide calm dark calm dark calm blood,shot:sniper/bolt
+glass_medusa,0,1008,dead,6,9,397.5,8,4,1,lamprey_mouth:3@1 remora:1@4 bait_ball:3@1 anemone:1@4 wounded_prey:1@5,blood calm blood dark calm,shot:drone/pellet
+glass_medusa,0,1009,dead,8,9,698.0,9,0,1,hull_plating:1@1 evasive:1@2 razor_fins:1@6 hollow_bones:1@4 lamprey_mouth:1@1 blood_in_the_water:1@3 bone_shards:1@4 ambush:1@5 close_quarters:1@7 momentum:1@4,dark calm riptide calm blood blood riptide,ram:diver
+glass_medusa,0,1010,dead,8,8,591.9,8,1,1,evasive:1@5 spore_pod:1@6 molt_husk:2@1 lamprey_mouth:1@4 anemone:1@4 hatchlings:1@2 predators_eye:1@3 momentum:1@4,calm riptide dark dark dark calm calm,shot:diver/pellet
+glass_medusa,0,1011,dead,7,8,459.1,7,1,1,rupture_cysts:1@4 ink_gland:2@1 leech_barb:1@5 barracuda_fang:1@4 red_tide_vial:1@3 burst_bladder:1@4 orbit_eggs:1@2,calm riptide blood dark calm calm,ram:diver
+glass_medusa,0,1012,dead,3,4,95.7,3,0,0,barracuda_fang:1@2 pearl_gullet:3@1 leech_tendrils:1@1,calm riptide,ram:diver
+glass_medusa,0,1013,dead,8,8,456.3,8,1,1,exposed_nerve:2@4 red_tide_vial:1@6 arc_nerve:2@5 orbit_eggs:1@4 bait_ball:1@3 death_roll:1@1 spined_hide:2@2 detonating_roe:1@1,blood blood blood calm calm calm blood,ram:diver
+glass_medusa,0,1014,won,12,12,590.5,13,2,2,rapid_fire:1@6 spread:2@1 rupture_cysts:1@8 bitter_bile:1@11 red_tide_vial:2@1 rebound:1@5 ghostwater:1@4 spine_burst:1@4 electric_organ:1@3 wounded_prey:1@8 momentum:1@9 fat_reserves:1@2 hydrothermal_vent:1@8,dark calm riptide dark calm riptide riptide riptide calm calm calm,
+glass_medusa,0,1015,dead,7,7,397.8,7,4,1,seeker_barbs:2@1 rebound:3@1 jellyfish_halo:2@4 hatchlings:1@2,dark calm calm blood calm calm,ram:diver
+glass_medusa,0,1016,dead,8,9,309.3,9,2,1,pierce:2@4 eel_coil:1@1 maddening_toxin:2@6 brood_sacs:2@4 pilot_fish:1@2 shrapnel_bones:2@1 rending_teeth:1@4 ink_mines:1@8,calm calm calm calm riptide calm riptide,boss:shellwarden/wall
+glass_medusa,0,1017,dead,8,8,486.6,8,1,1,velocity:2@1 feeding_frenzy:1@6 leech_barb:1@7 still_water:1@2 numbing_barbs:1@4 rending_teeth:1@4 maelstrom:2@4 reef_heart:1@4,calm calm riptide calm dark dark calm,shot:diver/pellet
+glass_medusa,0,1018,won,12,11,663.3,12,3,2,spread:1@4 spore_pod:1@2 heart_of_the_eaten:1@4 puffer_gland:1@11 bitter_bile:2@6 burst_bladder:1@4 death_roll:3@1 electric_organ:1@5 flare_gland:1@8 carrion_lice:1@8 vampire_squid:2@4,calm calm riptide dark dark blood riptide dark calm calm calm,
+glass_medusa,0,1019,dead,5,6,320.1,6,1,1,rebound:1@4 bait_ball:2@4 stinging_cells:1@1 corrosive_bile:2@4 fat_reserves:1@1 slipstream:2@2,riptide dark calm dark,ram:diver
+glass_medusa,0,1020,dead,6,7,430.8,6,2,1,razor_fins:1@2 leech_barb:2@3 burst_bladder:1@4 ambush:1@1 predator_scent:2@1,dark riptide calm calm blood,ram:lanternfish
+glass_medusa,0,1021,dead,8,9,652.1,9,1,1,lamprey_mouth:1@7 eel_wave:2@1 remora:1@1 shock_coil:1@2 hatchlings:1@4 pack_hunter:1@4 corrosive_bile:1@6 ambush:1@5 giants_bane:1@3,blood calm calm calm calm calm calm,boss:shellwarden/wall
+glass_medusa,0,1022,dead,9,9,770.5,9,3,2,molt_husk:3@2 lure_light:1@8 seeker_barbs:1@5 rebound:1@1 pilot_fish:1@4 bone_shards:1@8 jellyfish_halo:2@4 momentum:1@1,calm calm calm calm calm dark calm dark,shot:lanternfish/pellet
+glass_medusa,0,1023,dead,5,5,304.7,5,3,1,feeding_frenzy:3@4 blood_frenzy:1@3 shock_reflex:2@1,calm calm calm calm,ram:diver
+glass_medusa,0,1024,dead,7,7,537.3,7,4,1,heavy_rounds:2@4 hull_plating:3@2 still_water:1@4 quill_trail:2@1,calm calm riptide calm calm calm,shot:drone/pellet
+glass_medusa,0,1025,dead,6,6,403.7,6,1,1,rapid_fire:1@4 razor_fins:1@4 heart_of_the_eaten:2@2 arc_nerve:1@4 ambush:2@3 siphon:1@1,calm calm blood calm calm,ram:diver
+glass_medusa,0,1026,won,12,11,492.1,12,4,2,razor_fins:1@6 exposed_nerve:1@4 eel_coil:1@4 red_tide_vial:3@1 seeker_barbs:1@11 caustic_burst:2@8 anemone:1@8 shrapnel_bones:2@1 carrion_lice:1@7 close_quarters:1@4,blood dark calm riptide riptide dark calm dark calm riptide calm,
+glass_medusa,0,1027,dead,8,9,284.0,9,3,1,lantern_bulb:2@4 blood_in_the_water:1@5 spine_burst:3@1 electric_organ:1@4 bone_shards:1@4 maelstrom:2@4 predator_scent:1@1,dark riptide dark blood calm calm dark,ram:diver
+glass_medusa,0,1028,dead,8,8,559.6,8,2,1,evasive:2@1 thrusters:1@4 spore_pod:2@1 lure_light:1@7 rebound:1@3 pilot_fish:1@5 death_roll:1@4,calm dark riptide calm blood calm blood,shot:diver/pellet
+glass_medusa,0,1029,won,12,12,966.0,12,3,2,thrusters:1@8 barbed_tongue:2@7 leech_barb:1@6 numbing_barbs:1@10 ghostwater:2@3 eel_wave:1@4 scalding_wake:1@9 shrapnel_bones:2@1 wounded_prey:1@1 slipstream:1@5 vampire_squid:2@4,calm calm dark calm dark calm calm dark calm blood calm,
+glass_medusa,0,1030,dead,4,5,153.3,3,2,0,close_quarters:3@1,calm calm calm,ram:diver
+glass_medusa,0,1031,dead,5,6,309.8,6,2,1,blood_frenzy:2@1 bait_ball:3@4 stinging_cells:1@3 flare_gland:1@4 spined_hide:1@2,dark calm riptide blood,ram:diver
+glass_medusa,0,1032,dead,8,10,363.2,10,1,1,spread:1@4 razor_fins:2@6 barbed_tongue:1@3 spore_pod:1@1 lure_light:1@4 red_tide_vial:1@1 caustic_burst:1@2 bait_ball:1@4 spined_hide:1@5 ambush:1@8,dark calm riptide calm calm calm blood,boss:shellwarden/fan
+glass_medusa,0,1033,dead,9,10,496.6,10,3,2,evasive:2@6 spore_pod:1@1 gorge:1@8 eel_coil:1@2 bitter_bile:1@4 still_water:3@3 brood_sacs:1@4 pilot_fish:1@7 fat_reserves:1@1,blood blood riptide calm calm calm calm calm,ram:diver
+glass_medusa,0,1034,dead,4,6,384.0,5,1,0,red_tide_vial:1@1 cleaner_shrimp:1@4 blood_in_the_water:2@1 acid_jet:3@2,calm blood riptide,boss:bloom/spiral
+glass_medusa,0,1035,won,12,12,1075.3,14,3,2,exposed_nerve:1@4 lure_light:1@8 still_water:1@5 numbing_barbs:2@1 remora:1@2 stinging_cells:1@10 detonating_roe:1@1 rending_teeth:1@7 predators_eye:1@9 ambush:2@3 momentum:2@3 maelstrom:1@4 siphon:1@8,calm blood calm dark calm calm dark calm blood calm calm,
+glass_medusa,0,1036,won,12,11,423.1,12,7,2,exposed_nerve:3@4 eel_coil:3@1 lamprey_mouth:1@6 seeker_barbs:3@3 caustic_burst:1@2 shrapnel_bones:3@4 predator_scent:1@8,calm dark riptide calm dark blood riptide blood calm calm blood,
+glass_medusa,0,1037,dead,5,6,284.5,6,4,1,velocity:3@1 seeker_barbs:2@2 cleaner_shrimp:2@4,blood calm dark calm,ram:diver
+glass_medusa,0,1038,dead,9,10,660.1,11,8,2,rupture_cysts:3@2 still_water:3@6 pilot_fish:3@5 pack_hunter:3@1 ambush:3@1,blood calm riptide dark calm blood calm blood,ram:diver
+glass_medusa,0,1039,dead,8,10,408.6,10,2,1,heart_of_the_eaten:2@2 remora:2@4 blood_in_the_water:1@8 shock_coil:2@1 scalding_wake:1@3 spined_hide:1@5 jellyfish_halo:1@5 corrosive_bile:1@1 shock_reflex:1@6,blood calm calm riptide dark calm calm,boss:shellwarden/fan
+glass_medusa,0,1040,dead,5,5,325.6,5,2,1,stinging_cells:1@1 scalding_wake:3@1 detonating_roe:1@4 wounded_prey:1@2,calm calm calm riptide,ram:diver
+glass_medusa,0,1041,dead,8,9,818.9,9,1,1,barbed_tongue:1@1 heart_of_the_eaten:1@4 bait_ball:1@4 shock_coil:1@8 anemone:1@5 detonating_roe:2@2 carrion_lice:1@7 rending_teeth:1@4 corrosive_bile:1@1,calm blood calm calm dark riptide blood,boss:shellwarden/stream
+glass_medusa,0,1042,dead,9,9,613.6,10,3,2,venom_glands:2@4 heart_of_the_eaten:1@3 puffer_gland:1@5 still_water:1@1 remora:3@4 death_roll:2@2 roe_mortar:2@8 rending_teeth:1@4 slipstream:1@1,blood riptide calm riptide calm riptide calm calm,shot:diver/pellet
+glass_medusa,0,1043,won,12,12,1349.5,14,5,2,velocity:2@4 plated_hide:1@4 second_stomach:1@4 heart_of_the_eaten:1@8 eel_coil:1@7 maddening_toxin:1@9 orbit_eggs:2@3 spined_hide:1@2 rending_teeth:3@1 giants_bane:1@8 siphon:2@4,blood dark calm riptide calm calm dark dark calm blood blood,
+glass_medusa,0,1044,dead,6,7,272.8,7,2,1,rapid_fire:1@4 arc_nerve:1@4 bait_ball:2@4 shrapnel_bones:1@2 wounded_prey:2@1 fat_reserves:2@3,blood blood calm calm calm,shot:diver/pellet
+glass_medusa,0,1045,dead,4,5,276.1,4,2,0,leech_barb:3@1 ambush:1@1,calm calm calm,boss:bloom/charge
+glass_medusa,0,1046,dead,8,8,525.4,8,2,1,hull_plating:1@4 barbed_tongue:1@7 eel_coil:2@4 stinging_cells:1@4 spined_hide:1@5 jellyfish_halo:2@1 predators_eye:2@1,calm calm blood riptide calm riptide dark,ram:diver
+glass_medusa,0,1047,dead,7,8,635.8,8,2,1,evasive:1@4 lure_light:1@1 gorge:1@4 puffer_gland:1@4 burst_bladder:1@4 cleaner_shrimp:2@1 close_quarters:2@5,calm calm riptide blood dark blood,ram:diver
+glass_medusa,0,1048,dead,4,5,105.7,4,2,0,heavy_rounds:3@1 seeker_barbs:2@1,dark calm calm,ram:diver
+glass_medusa,0,1049,dead,5,8,276.9,7,4,1,lamprey_mouth:3@1 seeker_barbs:1@4 cleaner_shrimp:1@4 predator_scent:3@2,dark calm riptide dark,ram:diver
+glass_medusa,0,1050,dead,5,6,295.6,6,4,1,thrusters:1@4 plated_hide:3@3 still_water:3@1,blood riptide riptide dark,ram:diver
+glass_medusa,0,1051,dead,5,6,291.6,5,2,1,second_stomach:1@4 pilot_fish:3@1 death_roll:1@4 bone_shards:1@1,calm riptide calm calm,ram:diver
+glass_medusa,0,1052,dead,5,6,302.7,6,2,1,ink_gland:1@1 electric_organ:3@2 shock_reflex:2@1 fat_reserves:1@4 slipstream:1@4,calm calm calm calm,ram:diver
+glass_medusa,0,1053,dead,3,4,125.9,3,0,0,puffer_gland:1@2 ghostwater:1@1 orbit_eggs:1@1,calm calm,ram:diver
+glass_medusa,0,1054,dead,5,6,331.1,6,2,1,thrusters:2@1 heart_of_the_eaten:1@2 orbit_eggs:2@4 predators_eye:1@1 slipstream:2@3,blood calm blood blood,ram:diver
+glass_medusa,0,1055,won,12,13,634.0,13,2,2,pierce:2@2 razor_fins:1@4 feeding_frenzy:1@2 rupture_cysts:1@6 exposed_nerve:3@8 spore_pod:1@8 molt_husk:2@1 tapeworm:1@4 lamprey_mouth:1@1 seeker_barbs:1@7 remora:1@8 scalding_wake:1@3 ink_mines:1@5,blood calm calm calm blood calm riptide riptide blood riptide dark,
+glass_medusa,0,1056,won,12,10,362.9,11,3,2,pierce:1@2 exposed_nerve:2@6 barbed_tongue:2@7 leech_barb:1@10 eel_coil:1@4 burst_bladder:1@4 seeker_barbs:3@1 remora:1@4 corrosive_bile:1@8 bloodlust:1@4,riptide riptide dark calm calm riptide calm dark calm dark calm,
+glass_medusa,0,1057,dead,6,7,372.6,7,2,1,lamprey_mouth:1@2 orbit_eggs:1@5 blood_in_the_water:2@1 corrosive_bile:1@4 predators_eye:2@3 last_stand:1@4,calm riptide riptide calm dark,ram:hookfang
+glass_medusa,0,1058,dead,8,8,546.6,8,1,1,razor_fins:1@6 still_water:1@1 seeker_barbs:1@4 ghostwater:2@2 acid_jet:1@4 predators_eye:1@3 slipstream:1@1 reef_heart:1@4,calm dark riptide calm dark blood riptide,ram:diver
+glass_medusa,0,1059,dead,7,8,385.7,8,2,1,spread:1@4 numbing_barbs:1@2 bait_ball:1@4 blood_in_the_water:2@4 bone_shards:1@1 cuttle_decoy:2@1 carrion_lice:1@5,calm dark dark riptide blood dark,ram:hookfang
+glass_medusa,0,1060,dead,9,10,595.4,10,4,2,burst_bladder:1@8 seeker_barbs:1@4 rebound:2@2 ghostwater:1@7 electric_organ:3@1 bone_shards:1@6 detonating_roe:1@4 siphon:2@1,blood calm blood riptide dark calm dark calm,ram:diver
+glass_medusa,0,1061,dead,6,7,333.1,6,1,1,puffer_gland:2@4 hollow_bones:1@1 ghostwater:1@3 spine_burst:2@4 bone_shards:1@1 bloodlust:1@2,blood calm riptide calm calm,shot:drone/pellet
+glass_medusa,0,1062,dead,8,8,458.2,8,4,1,still_water:1@7 rebound:3@1 remora:2@4 bone_shards:1@2 jellyfish_halo:2@3,blood calm blood calm calm riptide calm,ram:diver
+glass_medusa,0,1063,won,12,11,560.2,12,6,2,pierce:2@2 barbed_tongue:3@1 ink_gland:2@8 seeker_barbs:2@4 brood_sacs:1@4 scalding_wake:1@11 leech_tendrils:1@4 momentum:2@4,calm calm calm riptide calm calm dark dark blood dark dark,
+glass_medusa,0,1064,dead,8,9,517.1,9,2,1,spore_pod:1@2 bitter_bile:1@4 lamprey_mouth:2@4 blood_in_the_water:1@3 scalding_wake:1@6 shock_reflex:1@1 momentum:2@4 slipstream:1@1,calm blood calm riptide calm riptide calm,shot:diver/pellet
+glass_medusa,0,1065,dead,4,6,586.3,5,1,0,tongue_lash:1@3 shrapnel_bones:1@1 predators_eye:1@2 predator_scent:2@1,calm blood calm,boss:bloom/flower
+glass_medusa,0,1066,dead,11,10,671.6,11,2,2,thrusters:1@8 second_stomach:1@1 blood_frenzy:1@4 eel_wave:1@3 pilot_fish:2@1 bone_shards:2@4 death_bloom:2@5 bloodlust:1@2 fat_reserves:1@10 maelstrom:1@4 predator_scent:1@8,dark dark calm calm calm blood dark blood calm riptide,ram:diver
+glass_medusa,0,1067,dead,9,11,574.5,12,5,2,pierce:1@5 spread:2@4 blood_frenzy:1@7 lamprey_mouth:3@1 numbing_barbs:1@4 blood_in_the_water:1@8 acid_jet:1@8 scalding_wake:3@1 giants_bane:1@8,riptide dark calm blood riptide calm blood calm,ram:diver
+glass_medusa,0,1068,dead,5,6,248.7,6,3,1,feeding_frenzy:2@1 lamprey_mouth:2@4 rebound:2@3 predator_scent:1@1,riptide calm calm riptide,ram:diver
+glass_medusa,0,1069,dead,8,9,317.4,10,5,1,velocity:2@4 twin_cannons:3@1 razor_fins:2@5 arc_nerve:1@5 eel_wave:1@6 predators_eye:3@2,calm calm riptide calm blood calm calm,ram:diver
+glass_medusa,0,1070,dead,6,6,420.7,6,4,1,ink_gland:1@5 eel_wave:3@4 spined_hide:3@1,calm calm calm dark calm,ram:lanternfish
+glass_medusa,0,1071,dead,8,9,625.3,10,4,1,plated_hide:3@1 exposed_nerve:1@4 ink_gland:1@7 scalding_wake:3@1 detonating_roe:2@4 predators_eye:1@5 slipstream:1@7,calm calm calm blood blood calm dark,boss:shellwarden/charge
+glass_medusa,0,1072,dead,8,9,336.4,9,3,1,blood_frenzy:1@1 heart_of_the_eaten:3@4 puffer_gland:2@3 barracuda_fang:1@6 shrapnel_bones:2@1 wounded_prey:1@4 quill_trail:1@4,riptide riptide calm calm blood dark calm,ram:diver
+glass_medusa,0,1073,dead,12,11,662.3,12,5,2,venom_glands:3@4 rupture_cysts:1@4 leech_barb:2@1 brood_sacs:3@1 eel_wave:1@3 death_roll:3@8 scalding_wake:1@7 jellyfish_halo:1@8 death_bloom:1@4,dark blood calm calm calm riptide blood riptide calm blood calm,boss:tidemother/vortex
+glass_medusa,0,1074,dead,12,12,858.4,13,5,2,rebound:1@1 eel_wave:1@4 electric_organ:1@9 hatchlings:1@12 shrapnel_bones:2@1 momentum:1@8 quill_trail:3@2 maelstrom:2@10 vampire_squid:1@4 undertow:3@4,calm dark calm calm calm calm calm calm dark blood calm,boss:tidemother/rain
+glass_medusa,0,1075,dead,1,2,12.0,0,0,0,,,ram:drone
+glass_medusa,0,1076,dead,4,6,656.0,5,2,0,lamprey_mouth:2@2 acid_jet:1@4 reef_heart:3@1,calm calm calm,boss:bloom/flower
+glass_medusa,0,1077,dead,8,9,405.0,9,4,2,rupture_cysts:1@3 rebound:2@1 remora:2@4 blood_in_the_water:1@6 predators_eye:3@2 ambush:1@5 reef_heart:2@7,blood calm dark dark calm blood calm,ram:diver
+glass_medusa,0,1078,dead,12,11,771.5,12,3,2,heavy_rounds:2@4 razor_fins:1@4 spore_pod:1@11 puffer_gland:1@1 red_tide_vial:1@8 bone_shards:1@5 jellyfish_halo:1@4 shrapnel_bones:1@8 predators_eye:3@6 ambush:2@1 siphon:1@2,riptide calm blood calm dark dark riptide blood calm blood calm,boss:tidemother/vortex
+glass_medusa,0,1079,won,12,11,1692.9,12,2,2,feeding_frenzy:2@1 rupture_cysts:1@8 plated_hide:1@8 molt_husk:1@4 red_tide_vial:1@5 brood_sacs:1@2 orbit_eggs:2@4 electric_organ:2@3 spined_hide:1@10 bone_shards:1@1 reef_heart:2@8 siphon:1@4,blood calm blood riptide dark calm calm calm calm calm dark,
+glass_medusa,0,1080,dead,8,9,440.5,9,1,1,spread:1@4 thrusters:1@5 gorge:2@7 barracuda_fang:1@1 ghostwater:1@3 eel_wave:2@1 scalding_wake:1@2 bone_shards:1@4 reef_heart:1@5,calm blood riptide dark calm calm blood,ram:diver
+glass_medusa,0,1081,dead,8,9,461.5,9,2,1,velocity:1@2 pierce:2@4 still_water:1@7 caustic_burst:1@4 eel_wave:1@4 blood_in_the_water:1@5 leech_tendrils:1@1 carrion_lice:3@1,calm blood calm dark dark dark riptide,boss:shellwarden/wall
+glass_medusa,0,1082,dead,5,6,356.5,6,4,1,wounded_prey:3@2 quill_trail:3@1 hydrothermal_vent:1@4,calm blood blood dark,shot:sniper/bolt
+glass_medusa,0,1083,dead,8,8,544.3,8,3,1,velocity:1@3 pilot_fish:1@4 blood_in_the_water:2@1 scalding_wake:3@2 carrion_lice:1@4 slipstream:1@7,blood blood blood dark calm calm dark,ram:diver
+glass_medusa,0,1084,dead,5,6,308.7,6,2,1,ink_gland:1@1 hatchlings:1@2 wounded_prey:1@4 close_quarters:2@3 slipstream:2@1,blood calm dark blood,ram:diver
+glass_medusa,0,1085,dead,5,6,288.3,6,3,1,razor_fins:1@1 spined_hide:2@4 wounded_prey:2@1 momentum:2@2,dark calm blood calm,ram:diver
+glass_medusa,0,1086,dead,5,6,333.5,5,2,1,evasive:1@1 maddening_toxin:1@4 stinging_cells:2@1 wounded_prey:2@2,calm calm riptide riptide,ram:plated
+glass_medusa,0,1087,dead,5,6,274.3,6,2,1,bone_shards:1@3 predators_eye:2@1 giants_bane:2@2 close_quarters:2@1 reef_heart:1@4,calm blood calm riptide,ram:diver
+glass_medusa,0,1088,won,12,12,487.9,13,3,2,rapid_fire:1@8 pierce:1@7 venom_glands:1@4 plated_hide:1@3 red_tide_vial:2@8 maddening_toxin:1@8 rebound:1@4 arc_nerve:2@1 spine_burst:2@4 spined_hide:1@5 bone_shards:1@2 cuttle_decoy:1@6,calm riptide calm blood dark calm blood dark dark blood calm,
+glass_medusa,0,1089,dead,4,5,116.3,4,1,0,heavy_rounds:3@1 gorge:1@3 bone_shards:1@2,dark blood calm,ram:spineburr
+glass_medusa,0,1090,dead,7,7,579.3,7,5,1,molt_husk:3@1 scalding_wake:3@3 bloodlust:2@4,riptide dark riptide calm calm dark,ram:drone
+glass_medusa,0,1091,dead,5,6,258.2,6,2,1,bitter_bile:1@3 seeker_barbs:1@4 flare_gland:1@4 fat_reserves:2@1 ink_mines:2@1,blood calm calm dark,ram:diver
+glass_medusa,0,1092,dead,5,5,309.7,5,3,1,close_quarters:1@4 bloodlust:3@1 ink_mines:2@1,calm calm calm calm,shot:plated/pellet
+glass_medusa,0,1093,dead,8,9,794.2,9,2,1,velocity:1@4 rupture_cysts:1@6 lure_light:1@8 ink_gland:3@1 rebound:1@4 tongue_lash:1@4 bloodlust:1@7 fat_reserves:1@1,calm calm calm calm calm dark riptide,boss:shellwarden/spiral
+glass_medusa,0,1094,dead,6,7,348.8,7,2,1,barbed_tongue:1@4 puffer_gland:2@1 orbit_eggs:1@4 remora:2@4 pilot_fish:1@4 close_quarters:2@1,calm calm dark calm calm,ram:diver
+glass_medusa,0,1095,dead,5,6,204.6,6,4,1,spread:3@1 shock_reflex:3@3 siphon:1@4,calm riptide calm blood,ram:diver
+glass_medusa,0,1096,dead,6,8,337.7,7,2,1,rupture_cysts:2@4 tapeworm:2@2 barracuda_fang:1@4 brood_sacs:1@4 rebound:3@1 ghostwater:1@4,blood riptide calm calm calm,ram:diver
+glass_medusa,0,1097,won,12,11,439.2,12,1,2,heavy_rounds:1@4 spread:1@9 venom_glands:1@8 feeding_frenzy:1@8 spore_pod:1@5 leech_barb:1@2 seeker_barbs:1@1 orbit_eggs:1@12 bait_ball:1@8 scalding_wake:1@1 anemone:1@4 hatchlings:2@3 bloodlust:1@6,blood riptide calm calm calm riptide calm riptide riptide calm calm,
+glass_medusa,0,1098,won,12,10,887.7,11,3,2,blood_frenzy:1@2 ghostwater:1@1 cleaner_shrimp:1@9 stinging_cells:2@4 electric_organ:1@3 death_bloom:3@4 rending_teeth:1@1 corrosive_bile:2@8 predators_eye:1@6 ambush:1@6,calm riptide calm calm blood blood blood blood calm calm calm,
+glass_medusa,0,1099,dead,12,11,730.8,12,6,2,barbed_tongue:2@1 eel_coil:1@5 cleaner_shrimp:2@3 scalding_wake:1@1 shrapnel_bones:3@4 wounded_prey:1@5 close_quarters:3@8 last_stand:1@12,calm blood calm calm riptide calm calm calm calm dark dark,boss:tidemother/stream
+glass_medusa,0,1100,dead,4,6,163.9,4,1,0,spore_pod:1@1 lamprey_mouth:2@2 momentum:1@1,calm calm dark,ram:diver
+glass_medusa,0,1101,won,12,11,581.3,12,6,2,pierce:1@4 twin_cannons:2@2 venom_glands:1@8 exposed_nerve:1@7 barbed_tongue:2@8 eel_coil:2@6 blood_in_the_water:3@2 flare_gland:3@1,calm calm dark calm riptide calm dark blood calm calm blood,
+glass_medusa,0,1102,dead,5,6,256.9,6,3,1,orbit_eggs:3@3 electric_organ:1@2 bone_shards:2@1 hydrothermal_vent:1@4,dark calm riptide calm,ram:diver
+glass_medusa,0,1103,dead,5,6,270.4,6,1,1,razor_fins:1@4 leech_barb:2@1 hollow_bones:1@4 still_water:1@2 bone_shards:1@3 jellyfish_halo:2@4,dark blood riptide blood,ram:diver
+glass_medusa,0,1104,dead,8,8,370.2,8,2,1,thrusters:3@2 seeker_barbs:1@1 flare_gland:1@4 detonating_roe:1@5 predators_eye:1@6 ambush:1@4 close_quarters:2@1,calm blood riptide dark calm calm calm,shot:hookfang/pellet
+glass_medusa,0,1105,dead,8,8,450.2,8,1,1,pierce:1@4 ink_gland:1@4 heart_of_the_eaten:1@2 leech_barb:2@4 bait_ball:1@4 hatchlings:1@1 carrion_lice:2@1 fat_reserves:1@5,calm blood riptide calm calm riptide riptide,ram:diver
+glass_medusa,0,1106,dead,4,6,281.2,5,0,0,gorge:2@1 ink_gland:1@2 rending_teeth:1@3 giants_bane:1@1 maelstrom:1@4,calm dark dark,boss:bloom/charge
+glass_medusa,0,1107,dead,5,7,246.2,7,3,1,heavy_rounds:2@2 evasive:1@4 razor_fins:2@1 lamprey_mouth:2@1 eel_wave:1@4,blood calm dark blood,ram:diver
+glass_medusa,0,1108,dead,6,7,355.7,7,2,1,barbed_tongue:1@5 puffer_gland:2@2 spine_burst:2@4 close_quarters:2@1 bloodlust:1@3 thrall:1@4,dark calm riptide riptide calm,ram:diver
+glass_medusa,0,1109,won,12,12,642.9,13,5,2,pierce:1@10 spread:2@4 eel_coil:2@1 rebound:2@4 ghostwater:1@7 orbit_eggs:2@5 bait_ball:2@8 pack_hunter:1@6 predators_eye:2@2 leviathans_call:1@4,calm calm dark calm riptide dark dark calm calm riptide riptide,
+glass_medusa,0,1110,dead,7,7,455.3,7,2,1,hull_plating:3@1 molt_husk:1@4 second_stomach:1@6 electric_organ:2@1 jellyfish_halo:1@4 momentum:1@4,calm calm calm calm calm riptide,shot:diver/pellet
+glass_medusa,0,1111,dead,5,7,349.4,8,3,1,spore_pod:1@1 heart_of_the_eaten:1@4 ghostwater:3@1 orbit_eggs:1@4 leech_tendrils:3@4 predators_eye:1@4,calm dark calm calm,ram:diver
+glass_medusa,0,1112,dead,6,8,418.1,8,3,1,hull_plating:2@4 lamprey_mouth:1@3 burst_bladder:2@1 cleaner_shrimp:1@4 bone_shards:1@5 jellyfish_halo:2@1,blood blood calm blood blood,ram:diver
+glass_medusa,0,1113,dead,12,12,705.5,13,3,2,heavy_rounds:1@8 lantern_bulb:3@4 spore_pod:1@1 puffer_gland:2@4 barracuda_fang:1@8 arc_nerve:2@6 stinging_cells:2@6 spined_hide:1@3 pack_hunter:1@4 cuttle_decoy:1@10 shrapnel_bones:2@1 death_bloom:2@6,riptide blood calm calm blood blood dark riptide calm calm blood,boss:tidemother/vortex
+glass_medusa,0,1114,dead,5,6,305.0,6,3,1,leech_barb:3@1 stinging_cells:1@4 spined_hide:2@4 cuttle_decoy:1@3,riptide dark calm dark,ram:diver
+glass_medusa,0,1115,dead,6,7,363.4,7,4,1,feeding_frenzy:3@4 brood_sacs:1@5 blood_in_the_water:3@1 leech_tendrils:1@4,calm calm calm calm blood,ram:diver
+glass_medusa,0,1116,dead,5,6,348.5,6,4,1,still_water:3@1 numbing_barbs:3@4 electric_organ:2@4,calm calm riptide dark,ram:diver
+glass_medusa,0,1117,dead,6,6,490.0,6,4,1,leech_barb:3@1 lamprey_mouth:1@5 bloodlust:3@1,calm calm riptide riptide calm,ram:diver
+glass_medusa,0,1118,dead,6,6,422.1,6,2,1,evasive:2@4 arc_nerve:1@1 cuttle_decoy:1@1 momentum:1@4 last_stand:2@2,blood riptide calm calm riptide,shot:sniper/bolt
+glass_medusa,0,1119,dead,6,6,430.3,6,1,1,leech_barb:1@4 caustic_burst:1@4 blood_in_the_water:1@1 bone_shards:2@1 cuttle_decoy:1@2 rending_teeth:1@3,riptide dark calm riptide calm,ram:diver
+glass_medusa,0,1120,won,12,12,721.6,13,1,2,evasive:1@8 venom_glands:2@10 spore_pod:1@4 blood_frenzy:1@8 tapeworm:1@7 red_tide_vial:1@9 rebound:1@1 caustic_burst:1@3 bone_shards:1@4 jellyfish_halo:2@1 death_bloom:1@4 wounded_prey:1@2 ink_mines:1@12 predator_scent:1@8,blood riptide calm riptide calm calm dark riptide calm calm calm,
+glass_medusa,0,1121,dead,6,6,353.1,6,1,1,puffer_gland:1@4 burst_bladder:1@3 brood_sacs:1@4 detonating_roe:2@1 bloodlust:1@4 predator_scent:1@2,calm blood calm calm calm,shot:drone/pellet
+glass_medusa,0,1122,dead,6,6,386.2,6,2,1,spore_pod:2@2 numbing_barbs:1@4 caustic_burst:1@5 leech_tendrils:2@1 hydrothermal_vent:2@4,calm calm calm calm calm,ram:diver
+glass_medusa,0,1123,dead,4,5,242.4,4,1,0,hatchlings:1@1 fat_reserves:1@2 slipstream:2@1,calm calm blood,boss:bloom/charge
+glass_medusa,0,1124,dead,8,8,679.6,8,3,1,lure_light:1@2 heart_of_the_eaten:2@4 rebound:2@4 bait_ball:3@1 shock_reflex:1@1 vampire_squid:1@5,blood calm blood dark calm calm calm,ram:diver
+glass_medusa,0,1125,dead,12,12,1051.6,13,2,2,pierce:1@5 lantern_bulb:2@4 ink_gland:2@1 eel_coil:1@10 barracuda_fang:1@4 lamprey_mouth:1@8 rebound:1@3 bone_shards:1@1 shock_reflex:1@2 wounded_prey:1@11 ambush:2@6 slipstream:1@7 king_esca:1@4,riptide calm dark calm calm blood calm dark blood blood calm,boss:tidemother/vortex
+glass_medusa,0,1126,dead,5,6,303.0,6,1,1,second_stomach:1@4 acid_jet:1@4 spined_hide:2@2 cuttle_decoy:1@1 wounded_prey:1@1 reef_heart:1@4,dark riptide riptide calm,ram:diver
+glass_medusa,0,1127,dead,8,8,419.0,9,1,1,barbed_tongue:2@4 spore_pod:1@2 second_stomach:1@3 spine_burst:1@4 anemone:1@4 pack_hunter:1@4 predators_eye:1@7 bloodlust:1@1 momentum:1@1,calm blood dark calm calm calm riptide,ram:diver
+glass_medusa,0,1128,won,12,11,515.9,12,3,2,hull_plating:2@4 exposed_nerve:1@5 eel_coil:1@6 seeker_barbs:2@2 blood_in_the_water:1@4 electric_organ:1@4 flare_gland:1@8 leech_tendrils:2@1 carrion_lice:1@3 death_bloom:1@8 wounded_prey:1@10,calm blood blood riptide calm blood dark calm dark calm riptide,
+glass_medusa,0,1129,dead,5,5,284.1,5,4,1,ink_gland:3@3 hatchlings:3@1,calm calm calm calm,shot:hookfang/pellet
+glass_medusa,0,1130,dead,6,7,366.0,7,3,1,velocity:2@1 orbit_eggs:3@2 rending_teeth:1@4 momentum:1@1 hydrothermal_vent:1@4,riptide calm blood calm blood,ram:diver
+glass_medusa,0,1131,dead,8,9,497.3,9,4,1,razor_fins:1@1 spore_pod:2@4 ink_gland:2@2 eel_coil:1@3 death_bloom:3@1 ambush:1@7,riptide calm blood dark blood riptide riptide,boss:shellwarden/wall
+glass_medusa,0,1132,won,12,11,457.4,12,5,2,pierce:1@8 venom_glands:1@5 maddening_toxin:2@3 seeker_barbs:1@10 brood_sacs:1@8 arc_nerve:3@4 shrapnel_bones:3@1 rending_teeth:1@1 predators_eye:1@7,blood calm dark dark calm calm riptide blood calm calm blood,
+glass_medusa,0,1133,dead,7,9,417.4,8,3,1,razor_fins:1@4 blood_frenzy:3@1 numbing_barbs:1@5 pearl_gullet:1@4 seeker_barbs:2@1 death_roll:1@4,calm calm dark dark dark riptide,ram:diver
+glass_medusa,0,1134,dead,8,10,478.7,11,4,1,hull_plating:1@5 arc_nerve:1@4 eel_wave:2@4 death_roll:1@4 spine_burst:3@1 spined_hide:2@3 corrosive_bile:1@7 close_quarters:1@8,calm riptide riptide dark dark calm calm,boss:shellwarden/wall
+glass_medusa,0,1135,dead,8,8,441.0,8,4,1,eel_coil:2@4 puffer_gland:3@1 bitter_bile:2@4 caustic_burst:2@3 predator_scent:2@4,calm riptide calm calm dark calm calm,ram:drone
+glass_medusa,0,1136,dead,8,8,462.1,8,1,1,spread:2@4 eel_wave:1@1 acid_jet:1@4 bone_shards:1@7 corrosive_bile:2@4 wounded_prey:1@3 giants_bane:2@1 quill_trail:1@5,blood riptide calm dark calm calm blood,ram:diver
+glass_medusa,0,1137,dead,5,6,320.2,6,2,1,bitter_bile:1@4 bait_ball:1@4 spined_hide:1@1 jellyfish_halo:1@4 hatchlings:3@1,blood riptide calm blood,ram:diver
+glass_medusa,0,1138,dead,7,7,476.3,7,3,1,hull_plating:2@1 feeding_frenzy:1@4 plated_hide:1@4 numbing_barbs:1@5 anemone:3@1,blood calm dark calm calm riptide,ram:hookfang
+glass_medusa,0,1139,dead,5,6,346.9,6,2,1,gorge:1@4 ghostwater:1@1 cuttle_decoy:3@1 ambush:1@2 close_quarters:1@4,calm calm riptide calm,ram:diver
+glass_medusa,0,1140,dead,8,8,570.9,8,0,1,second_stomach:1@1 red_tide_vial:1@7 burst_bladder:1@4 hatchlings:1@4 pack_hunter:1@4 detonating_roe:1@6 ambush:1@4 slipstream:1@1 predator_scent:1@2,calm calm calm riptide calm calm blood,ram:diver
+glass_medusa,0,1141,dead,6,7,434.6,7,4,1,rapid_fire:1@4 molt_husk:3@1 barracuda_fang:2@2 corrosive_bile:2@4,calm calm riptide dark blood,shot:sniper/bolt
+glass_medusa,0,1142,dead,5,6,346.0,6,1,1,rapid_fire:1@4 venom_glands:2@4 razor_fins:1@4 second_stomach:1@4 lure_light:1@2 cleaner_shrimp:2@1,blood dark riptide calm,ram:diver
+glass_medusa,0,1143,dead,5,6,270.0,6,0,1,plated_hide:1@4 red_tide_vial:1@4 pearl_gullet:1@4 leech_tendrils:1@3 bone_shards:1@1 wounded_prey:1@2 fat_reserves:1@1,riptide dark calm calm,ram:diver
+glass_medusa,0,1144,dead,12,10,838.5,11,5,2,thrusters:3@1 venom_glands:1@1 spore_pod:1@9 second_stomach:2@4 red_tide_vial:1@7 bait_ball:2@5 momentum:3@2 last_stand:2@4,calm blood calm blood blood calm calm calm riptide calm calm,boss:tidemother/vortex
+glass_medusa,0,1145,dead,5,6,287.3,6,2,1,death_roll:2@1 blood_in_the_water:2@2 predators_eye:1@4 ambush:1@1 close_quarters:1@3,calm riptide calm blood,shot:sniper/bolt
+glass_medusa,0,1146,won,12,11,1319.9,12,3,2,velocity:2@1 thrusters:1@8 still_water:1@7 burst_bladder:1@10 brood_sacs:1@6 rebound:2@3 cleaner_shrimp:1@8 blood_in_the_water:2@2 ink_mines:1@8 quill_trail:1@9 predator_scent:1@1,calm calm calm calm blood riptide blood blood riptide calm riptide,
+glass_medusa,0,1147,dead,5,6,299.5,6,3,1,barracuda_fang:1@2 predators_eye:3@3 close_quarters:2@1 predator_scent:1@4,dark calm dark calm,ram:diver
+glass_medusa,0,1148,dead,11,11,523.0,12,7,2,venom_glands:2@4 molt_husk:3@1 hollow_bones:3@4 pearl_gullet:3@8 spine_burst:1@2 spined_hide:1@5 giants_bane:1@4,blood calm dark riptide calm calm dark calm riptide calm,ram:diver
+glass_medusa,0,1149,dead,9,10,642.8,11,4,2,exposed_nerve:1@8 leech_barb:1@2 still_water:1@1 lamprey_mouth:2@3 bait_ball:3@5 death_roll:2@8 shrapnel_bones:2@4 fat_reserves:2@1 thrall:1@8,blood calm dark dark dark calm blood dark,ram:diver
+glass_medusa,0,1150,won,12,12,955.5,13,3,2,velocity:1@4 plated_hide:2@1 barbed_tongue:1@3 gorge:1@8 heart_of_the_eaten:2@8 brood_sacs:1@4 ghostwater:1@9 remora:1@1 death_roll:1@12 detonating_roe:3@2 shrapnel_bones:1@8 bloodlust:1@4,calm riptide riptide calm riptide blood riptide calm calm dark calm,
+glass_medusa,0,1151,dead,9,9,993.6,9,5,2,evasive:2@1 molt_husk:2@2 puffer_gland:2@7 leech_tendrils:3@4 pack_hunter:1@1 siphon:3@4,calm riptide blood calm dark calm dark calm,ram:diver
+glass_medusa,0,1152,dead,7,8,446.8,7,2,1,feeding_frenzy:2@1 maddening_toxin:1@4 blood_in_the_water:1@1 roe_mortar:2@4 rending_teeth:2@2 quill_trail:1@4,calm riptide riptide blood riptide calm,shot:sniper/bolt
+glass_medusa,0,1153,dead,3,4,99.2,3,0,0,twin_cannons:2@1 still_water:1@2 maddening_toxin:1@1,blood calm,shot:drone/pellet
+glass_medusa,0,1154,dead,6,6,438.9,6,4,1,jellyfish_halo:1@4 cuttle_decoy:3@2 siphon:3@1,calm calm calm calm dark,ram:diver
+glass_medusa,0,1155,dead,5,6,294.4,6,3,1,barbed_tongue:2@4 leech_barb:3@1 ghostwater:1@4 ink_mines:1@4,riptide calm calm calm,ram:sniper
+glass_medusa,0,1156,dead,12,12,685.4,13,3,2,spread:1@4 barbed_tongue:1@5 spore_pod:1@4 lure_light:2@1 ink_gland:1@8 eel_coil:1@12 barracuda_fang:1@1 blood_in_the_water:1@7 spine_burst:1@8 hatchlings:1@8 death_bloom:2@6 close_quarters:2@4,calm calm dark riptide calm blood calm riptide blood calm calm,boss:tidemother/vortex
+glass_medusa,0,1157,dead,5,6,323.1,6,1,1,spore_pod:2@1 pilot_fish:1@4 cuttle_decoy:1@1 reef_heart:1@4 predator_scent:1@3 siphon:1@4,calm blood riptide dark,ram:diver
+glass_medusa,0,1158,dead,4,6,157.6,4,1,0,lure_light:1@3 still_water:2@1 orbit_eggs:1@1,calm blood dark,ram:drone
+glass_medusa,0,1159,dead,6,7,359.1,6,3,1,plated_hide:1@4 arc_nerve:3@1 eel_wave:2@1 anemone:1@4,dark riptide calm calm calm,ram:diver
+glass_medusa,0,1160,dead,6,6,369.4,6,2,1,leech_barb:1@4 maddening_toxin:1@4 orbit_eggs:3@1 electric_organ:1@4 cuttle_decoy:1@3,dark dark calm calm riptide,ram:diver
+glass_medusa,0,1161,dead,7,7,586.5,7,5,1,leech_barb:2@1 last_stand:3@2 predator_scent:3@3,dark calm calm dark calm blood,ram:diver
+glass_medusa,0,1162,dead,8,9,539.8,10,4,1,lantern_bulb:1@5 spore_pod:1@4 puffer_gland:3@1 shock_coil:2@6 shrapnel_bones:2@2 corrosive_bile:1@4 reef_heart:3@1,calm calm calm calm riptide calm riptide,boss:shellwarden/vortex
+glass_medusa,0,1163,won,12,14,765.7,15,8,2,venom_glands:2@4 gorge:3@1 lamprey_mouth:3@1 red_tide_vial:2@4 orbit_eggs:2@6 scalding_wake:1@10 shock_reflex:3@2 momentum:1@12 thrall:1@8,calm calm calm calm calm riptide calm calm blood dark calm,
+glass_medusa,0,1164,dead,6,7,387.5,7,3,1,numbing_barbs:1@5 maddening_toxin:2@1 caustic_burst:2@4 hatchlings:1@1 rending_teeth:3@4,calm dark riptide blood riptide,ram:fry
+glass_medusa,0,1165,dead,8,10,1485.0,11,0,1,heavy_rounds:1@6 evasive:1@2 rupture_cysts:1@3 plated_hide:1@4 ink_gland:1@5 lamprey_mouth:1@1 acid_jet:1@1 flare_gland:1@7 leech_tendrils:1@2 detonating_roe:1@2 close_quarters:1@4 ink_mines:1@4,blood riptide riptide riptide dark riptide blood,boss:shellwarden/wall
+glass_medusa,0,1166,dead,5,6,254.4,6,2,1,numbing_barbs:3@2 maddening_toxin:1@4 pearl_gullet:2@1 eel_wave:1@1 ink_mines:1@4,blood blood calm calm,ram:diver
+glass_medusa,0,1167,dead,5,6,274.1,6,1,1,heart_of_the_eaten:1@4 caustic_burst:1@2 orbit_eggs:1@3 bone_shards:1@4 wounded_prey:2@1 slipstream:1@4,blood dark calm calm,ram:diver
+glass_medusa,0,1168,dead,8,9,502.6,8,1,1,leech_barb:1@5 bitter_bile:1@3 still_water:1@4 lamprey_mouth:1@6 blood_in_the_water:1@4 stinging_cells:1@4 bloodlust:2@1 vampire_squid:1@4,calm riptide riptide blood calm calm dark,shot:drone/pellet
+glass_medusa,0,1169,dead,7,8,343.5,7,2,1,pierce:1@4 razor_fins:2@2 barbed_tongue:2@4 eel_coil:1@1 ghostwater:1@1 spined_hide:1@5,calm calm calm calm calm riptide,ram:diver
+glass_medusa,0,1170,dead,9,9,677.8,9,4,2,evasive:1@8 venom_glands:1@4 leech_barb:2@1 barracuda_fang:3@4 rebound:1@2 ghostwater:2@1 quill_trail:1@4,calm calm calm calm calm blood blood riptide,shot:sniper/bolt
+glass_medusa,0,1171,dead,7,8,656.1,8,3,1,leech_barb:2@2 lamprey_mouth:2@1 caustic_burst:2@4 cleaner_shrimp:1@3 stinging_cells:1@4 bone_shards:1@1,riptide calm blood calm riptide calm,ram:diver
+glass_medusa,0,1172,dead,5,6,340.6,6,1,1,razor_fins:1@1 still_water:1@4 bait_ball:1@2 wounded_prey:2@1 ink_mines:2@4 leviathans_call:1@4,riptide calm blood blood,ram:diver
+glass_medusa,0,1173,dead,6,7,372.7,7,2,1,second_stomach:1@4 ink_gland:1@4 puffer_gland:1@2 blood_in_the_water:3@1 leech_tendrils:1@5 leviathans_call:2@4,blood riptide riptide riptide riptide,ram:diver
+glass_medusa,0,1174,dead,8,10,597.3,10,3,1,feeding_frenzy:2@3 hollow_bones:1@8 lamprey_mouth:2@1 red_tide_vial:2@2 shrapnel_bones:1@4 corrosive_bile:1@4 giants_bane:1@4 close_quarters:1@5,calm dark calm dark calm calm calm,boss:shellwarden/wall
+glass_medusa,0,1175,dead,4,6,246.9,4,2,0,wounded_prey:2@1 leviathans_call:3@1,calm riptide blood,boss:bloom/spiral
+glass_medusa,0,1176,dead,6,7,392.4,7,4,1,rupture_cysts:1@3 puffer_gland:3@1 bloodlust:3@1 slipstream:1@5,blood blood riptide riptide calm,ram:diver
+glass_medusa,0,1177,dead,6,7,398.0,7,4,1,cleaner_shrimp:2@4 shock_coil:1@5 jellyfish_halo:2@1 slipstream:3@1,blood calm blood blood calm,shot:sniper/bolt
+glass_medusa,0,1178,dead,5,6,346.1,6,3,1,numbing_barbs:1@3 caustic_burst:1@1 hatchlings:2@4 close_quarters:3@1,dark calm dark calm,ram:diver
+glass_medusa,0,1179,dead,8,8,390.4,8,5,1,bitter_bile:3@1 rebound:3@1 orbit_eggs:3@4 maelstrom:1@4,calm calm dark calm calm calm calm,ram:diver
+glass_medusa,0,1180,dead,4,5,241.1,4,2,0,exposed_nerve:1@4 eel_wave:3@1,calm calm calm,boss:bloom/spiral
+glass_medusa,0,1181,dead,5,6,323.3,6,2,1,feeding_frenzy:1@3 caustic_burst:1@4 pilot_fish:3@1 momentum:1@4 ink_mines:1@4,calm dark calm blood,ram:diver
+glass_medusa,0,1182,dead,8,9,563.6,9,1,1,evasive:1@3 bitter_bile:1@6 orbit_eggs:1@4 cleaner_shrimp:2@1 roe_mortar:1@4 stinging_cells:1@7 flare_gland:1@5 scalding_wake:1@4 predators_eye:1@1,blood riptide dark calm riptide calm riptide,ram:lanternfish
+glass_medusa,0,1183,dead,8,10,428.8,9,2,1,velocity:1@3 gorge:1@4 seeker_barbs:1@5 orbit_eggs:2@2 flare_gland:2@4 shrapnel_bones:1@7 shock_reflex:1@1 wounded_prey:1@1,riptide riptide calm calm dark dark calm,boss:shellwarden/spiral
+glass_medusa,0,1184,dead,8,8,537.0,8,2,1,venom_glands:1@4 eel_coil:1@5 spined_hide:2@4 bone_shards:1@1 wounded_prey:1@6 bloodlust:2@2 last_stand:1@1,dark calm calm riptide dark calm calm,ram:diver
+glass_medusa,0,1185,dead,6,6,430.1,6,1,1,thrusters:1@5 razor_fins:1@1 rupture_cysts:1@4 molt_husk:2@4 spined_hide:2@2 cuttle_decoy:1@1,calm calm calm calm blood,ram:diver
+glass_medusa,0,1186,dead,8,8,470.5,8,3,1,rapid_fire:2@7 ink_gland:3@2 maddening_toxin:1@4 spined_hide:2@1 cuttle_decoy:1@5 shrapnel_bones:1@4,calm calm riptide calm calm dark calm,ram:diver
+glass_medusa,0,1187,dead,6,6,383.8,6,2,1,puffer_gland:3@1 blood_in_the_water:1@4 leech_tendrils:1@4 spined_hide:1@2 close_quarters:1@4,calm calm calm riptide calm,shot:diver/pellet
+glass_medusa,0,1188,dead,7,7,504.4,7,3,1,hull_plating:2@1 ghostwater:2@2 acid_jet:3@4 close_quarters:2@1 reef_heart:1@4,dark dark calm blood calm calm,shot:diver/pellet
+glass_medusa,0,1189,won,12,11,1103.1,12,3,2,feeding_frenzy:1@6 spore_pod:2@2 lure_light:1@8 leech_barb:1@3 lamprey_mouth:1@4 orbit_eggs:1@1 hatchlings:1@9 death_bloom:3@4 last_stand:1@1 fat_reserves:1@11 thrall:1@4,blood riptide calm dark calm blood calm calm blood calm calm,
+glass_medusa,0,1190,won,12,11,823.2,12,2,2,evasive:1@8 venom_glands:1@8 blood_frenzy:1@2 ink_gland:1@7 eel_wave:1@11 shrapnel_bones:1@1 rending_teeth:1@4 last_stand:1@9 ink_mines:2@4 quill_trail:1@1 predator_scent:2@3 siphon:1@4,riptide dark calm calm calm blood blood blood blood dark riptide,
+glass_medusa,0,1191,dead,10,9,573.5,10,4,2,blood_frenzy:1@6 red_tide_vial:3@2 maddening_toxin:1@8 orbit_eggs:1@7 stinging_cells:2@1 carrion_lice:2@4 rending_teeth:1@1 shock_reflex:2@4,calm dark calm calm riptide calm calm riptide calm,ram:diver
+glass_medusa,0,1192,dead,5,6,288.2,6,2,1,spore_pod:2@1 still_water:1@1 numbing_barbs:1@4 orbit_eggs:2@2 pack_hunter:2@4,calm calm calm riptide,ram:diver
+glass_medusa,0,1193,dead,5,6,273.8,6,3,1,rupture_cysts:2@1 lure_light:1@2 eel_wave:2@3 hatchlings:3@3,calm blood calm blood,ram:diver
+glass_medusa,0,1194,dead,6,7,363.9,6,2,1,second_stomach:1@2 eel_coil:1@3 eel_wave:1@4 orbit_eggs:1@4 close_quarters:3@1,dark calm calm calm dark,shot:sniper/bolt
+glass_medusa,0,1195,dead,6,7,366.1,7,2,1,plated_hide:1@4 barbed_tongue:1@5 lure_light:1@1 eel_coil:1@1 barracuda_fang:1@4 shock_reflex:3@2,blood calm dark calm riptide,ram:diver
+glass_medusa,0,1196,won,12,11,1152.6,11,5,2,barbed_tongue:1@4 still_water:1@9 spined_hide:3@1 death_bloom:2@5 ambush:2@1 bloodlust:1@7 momentum:2@2 predator_scent:1@8,blood riptide dark blood calm calm calm dark calm calm calm,
+glass_medusa,0,1197,dead,8,8,633.6,8,3,1,ink_gland:2@1 barracuda_fang:2@1 brood_sacs:1@4 rebound:1@4 bloodlust:2@4 slipstream:1@5,calm riptide dark blood calm riptide calm,shot:sniper/bolt
+glass_medusa,0,1198,dead,6,7,495.8,7,3,1,ink_gland:2@3 hollow_bones:1@4 cleaner_shrimp:2@1 roe_mortar:2@4 slipstream:1@1,calm dark riptide calm calm,ram:diver
+glass_medusa,0,1199,dead,8,9,330.4,10,6,1,spread:2@3 second_stomach:3@4 orbit_eggs:2@4 scalding_wake:1@6 shrapnel_bones:3@1,calm blood dark calm calm calm riptide,boss:shellwarden/charge
+glass_medusa,0,1200,dead,10,11,650.4,11,3,2,spread:1@4 twin_cannons:1@4 plated_hide:3@1 barbed_tongue:1@7 blood_frenzy:1@5 ink_gland:1@4 scalding_wake:2@4 last_stand:2@8 fat_reserves:1@6 ink_mines:1@8,riptide calm dark riptide blood calm riptide riptide blood,ram:hookfang

@@ -1,0 +1,201 @@
+creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides,cause
+moray,0,1001,dead,4,6,586.2,5,2,0,razor_fins:1@1 hollow_bones:3@2 predators_eye:1@1,calm calm calm,boss:bloom/spiral
+moray,0,1002,dead,8,13,1195.2,13,4,1,spore_pod:1@5 dying_breath:1@6 burst_bladder:3@1 cleaner_shrimp:1@1 scalding_wake:1@4 carrion_lice:1@4 rending_teeth:3@1 bloodlust:1@4 ink_mines:2@4 maelstrom:1@2,calm calm dark dark blood riptide riptide,boss:shellwarden/wall
+moray,0,1003,dead,4,6,590.4,5,2,0,spore_pod:2@3 leech_barb:2@1 leech_tendrils:1@1,blood dark blood,boss:bloom/flower
+moray,0,1004,dead,8,11,901.8,11,3,1,spore_pod:1@6 leech_barb:1@7 red_tide_vial:1@6 rebound:3@1 arc_nerve:1@3 anemone:2@4 momentum:1@7 ink_mines:1@4 vampire_squid:1@4,dark riptide riptide calm blood riptide dark,ram:sniper
+moray,0,1005,won,12,16,1332.1,17,7,2,exposed_nerve:1@8 puffer_gland:1@10 rebound:3@4 eel_wave:1@6 orbit_eggs:1@9 cleaner_shrimp:2@10 thrashing_jaw:3@1 flare_gland:1@4 bone_shards:1@9 bloodlust:2@4 reef_heart:1@6 predator_scent:2@3,calm riptide calm riptide calm calm riptide blood dark calm calm,
+moray,0,1006,dead,4,6,688.0,4,0,0,ghostwater:1@3 momentum:1@1 slipstream:1@4 leviathans_call:1@1,calm calm blood,boss:bloom/charge
+moray,0,1007,dead,4,6,543.7,5,1,0,feeding_frenzy:1@3 stinging_cells:1@4 shrapnel_bones:1@1 close_quarters:2@1,riptide calm dark,boss:bloom/spiral
+moray,0,1008,dead,5,6,746.7,5,4,1,orbit_eggs:3@1 cleaner_shrimp:3@1,blood calm calm calm,ram:diver
+moray,0,1009,won,12,17,2781.7,19,6,2,hull_plating:2@1 spore_pod:2@7 molt_husk:1@1 gorge:1@6 dying_breath:1@5 bitter_bile:3@9 orbit_eggs:2@7 remora:1@8 cleaner_shrimp:1@9 blood_in_the_water:1@7 cold_light:2@4 flare_gland:1@4 carrion_lice:2@6 close_quarters:1@4 last_stand:2@2,blood calm dark dark riptide calm dark dark calm calm calm,
+moray,0,1010,dead,3,4,414.5,2,1,0,spore_pod:2@1,calm riptide,ram:diver
+moray,0,1011,won,12,17,918.3,18,6,2,spread:2@4 razor_fins:1@11 lure_light:1@5 blood_frenzy:3@1 seeker_barbs:2@4 eel_wave:1@8 orbit_eggs:2@2 thrashing_jaw:1@8 shock_coil:1@8 electric_organ:3@6 shrapnel_bones:1@8 giants_bane:1@12 momentum:1@7 living_jaw:2@4,calm riptide calm dark dark calm calm blood blood dark calm,
+moray,0,1012,dead,6,9,701.4,8,3,1,pierce:2@4 scalding_wake:2@4 leech_tendrils:1@1 pack_hunter:1@4 momentum:1@4 last_stand:3@1,calm blood blood dark blood,shot:drone/pellet
+moray,0,1013,dead,4,6,875.7,5,1,0,lure_light:1@2 heart_of_the_eaten:1@3 blood_in_the_water:2@1 bloodlust:1@1,dark riptide dark,boss:bloom/spiral
+moray,0,1014,won,12,16,1535.9,18,4,2,razor_fins:1@11 spore_pod:1@7 leech_barb:2@2 dying_breath:1@6 still_water:3@1 seeker_barbs:1@9 rebound:1@1 arc_nerve:2@5 pilot_fish:1@9 stinging_cells:1@12 flare_gland:1@4 bone_shards:1@8 carrion_lice:1@8 close_quarters:1@5 slipstream:1@6 jaw_volley:1@4,riptide calm riptide dark blood calm calm dark blood blood dark,
+moray,0,1015,dead,7,8,867.0,8,5,1,heavy_rounds:2@4 seeker_barbs:3@1 bone_shards:1@2 quill_trail:3@1,dark calm calm dark calm dark,shot:sniper/bolt
+moray,0,1016,dead,4,5,835.7,4,1,0,leech_barb:1@2 cleaner_shrimp:1@2 detonating_roe:2@1,riptide calm calm,boss:bloom/spiral
+moray,0,1017,won,12,13,839.8,14,0,2,velocity:1@1 pierce:1@4 venom_glands:1@9 razor_fins:1@3 adrenal_core:1@4 barbed_tongue:1@5 heart_of_the_eaten:1@8 seeker_barbs:1@8 rebound:1@8 blood_in_the_water:1@4 ambush:1@4 close_quarters:1@7 fat_reserves:1@6 quill_trail:1@6 jaw_volley:1@2 siphon:1@11,calm riptide riptide calm blood riptide calm calm blood calm calm,
+moray,0,1018,dead,4,5,353.8,3,1,0,barbed_tongue:1@2 blood_in_the_water:2@1,calm riptide calm,ram:drone
+moray,0,1019,dead,4,5,746.3,4,0,0,eel_coil:1@4 tapeworm:1@2 stinging_cells:1@1 quill_trail:1@1,blood riptide calm,boss:bloom/charge
+moray,0,1020,dead,5,6,753.7,6,2,1,blood_frenzy:1@3 brood_sacs:2@4 close_quarters:2@1 fat_reserves:1@2 predator_scent:2@1,blood riptide calm calm,shot:sniper/bolt
+moray,0,1021,won,12,18,1203.4,19,4,2,twin_cannons:2@4 hull_plating:1@5 venom_glands:1@8 razor_fins:2@6 feeding_frenzy:1@7 molt_husk:1@8 gorge:2@2 leech_barb:1@1 puffer_gland:1@8 maddening_toxin:1@9 remora:1@1 spined_hide:2@4 predators_eye:1@11 ambush:2@3 bloodlust:1@12 momentum:1@9 predator_scent:1@8,blood calm calm calm calm dark blood riptide calm calm calm,
+moray,0,1022,dead,5,6,549.6,5,1,1,lure_light:2@4 numbing_barbs:1@3 pilot_fish:1@1 carrion_lice:1@4 last_stand:1@1,calm calm calm calm,ram:diver
+moray,0,1023,dead,5,6,720.3,6,4,1,feeding_frenzy:3@4 rupture_cysts:1@3 predators_eye:3@1,calm calm calm dark,ram:diver
+moray,0,1024,dead,3,4,367.1,3,2,0,slipstream:3@1,calm calm,shot:diver/pellet
+moray,0,1025,dead,5,8,458.7,6,1,1,heavy_rounds:1@2 lure_light:1@4 numbing_barbs:1@3 blood_in_the_water:2@3 cold_light:1@4 twin_jaw:1@1,calm calm calm calm,ram:diver
+moray,0,1026,dead,5,6,778.0,6,2,1,heart_of_the_eaten:1@4 still_water:3@1 pack_hunter:1@4 shrapnel_bones:1@1 rending_teeth:1@4,blood blood calm riptide,ram:diver
+moray,0,1027,dead,3,4,685.4,3,1,0,acid_jet:2@1 predator_scent:1@1,dark dark,ram:diver
+moray,0,1028,dead,4,5,844.3,4,1,0,evasive:2@1 eel_wave:1@4 bone_shards:1@1,calm dark dark,boss:bloom/spiral
+moray,0,1029,won,12,13,1195.6,15,6,2,pierce:1@5 evasive:2@8 razor_fins:1@7 pearl_gullet:1@9 ghostwater:2@4 scalding_wake:1@6 bone_shards:1@8 shrapnel_bones:2@1 ambush:2@1 momentum:2@4 undertow:3@4,calm calm calm calm blood calm calm calm calm dark calm,
+moray,0,1030,dead,6,9,967.9,8,4,1,eel_coil:1@5 arc_nerve:1@4 ghostwater:1@5 ambush:3@3 bloodlust:3@1,calm calm calm riptide calm,shot:drone/pellet
+moray,0,1031,won,12,14,853.0,15,7,2,venom_glands:2@8 lure_light:2@1 eel_coil:2@4 seeker_barbs:1@3 eel_wave:3@2 death_bloom:1@4 ambush:2@8 momentum:2@5 fat_reserves:1@9 slipstream:1@6,dark calm blood riptide calm riptide calm calm calm blood dark,
+moray,0,1032,dead,6,8,771.1,8,2,1,spread:1@4 barbed_tongue:2@1 ghostwater:2@3 cleaner_shrimp:1@4 leech_tendrils:1@5 ambush:1@4 quill_trail:1@4,calm dark blood calm calm,ram:diver
+moray,0,1033,dead,4,6,783.3,5,1,0,leech_barb:1@2 burst_bladder:1@1 cuttle_decoy:2@3 quill_trail:1@1,blood blood blood,boss:bloom/spiral
+moray,0,1034,dead,6,8,1033.8,8,3,1,thrusters:2@2 heart_of_the_eaten:1@4 still_water:1@1 pilot_fish:3@1 predators_eye:1@4 predator_scent:2@4,calm blood dark riptide dark,ram:diver
+moray,0,1035,won,12,18,561.2,20,8,2,pierce:3@3 spore_pod:1@12 molt_husk:3@8 gorge:2@4 hollow_bones:1@11 barracuda_fang:1@7 numbing_barbs:1@1 seeker_barbs:1@5 blood_in_the_water:1@2 scalding_wake:1@7 detonating_roe:2@1 rending_teeth:1@10 hydrothermal_vent:2@4 vampire_squid:3@5,calm blood blood dark calm blood dark dark dark dark calm,
+moray,0,1036,dead,4,6,802.0,5,2,0,leech_barb:3@1 detonating_roe:1@4 last_stand:1@3,calm dark calm,boss:bloom/charge
+moray,0,1037,dead,4,6,524.1,4,2,0,velocity:2@1 seeker_barbs:2@2,blood calm dark,boss:bloom/charge
+moray,0,1038,dead,5,6,924.9,5,2,1,barracuda_fang:1@2 pilot_fish:2@4 hatchlings:1@2 close_quarters:2@1,calm calm calm calm,ram:diver
+moray,0,1039,dead,4,6,683.8,5,0,0,heart_of_the_eaten:1@2 blood_in_the_water:1@4 acid_jet:2@1 scalding_wake:1@3 rending_teeth:1@1,blood calm calm,boss:bloom/spiral
+moray,0,1040,dead,4,7,837.0,6,1,0,tapeworm:1@2 still_water:1@3 tongue_lash:3@1 scalding_wake:1@1 predators_eye:1@3,calm calm calm,boss:bloom/charge
+moray,0,1041,dead,2,3,223.5,2,0,0,plated_hide:2@1 leech_barb:1@1,calm,ram:diver
+moray,0,1042,dead,4,3,1078.6,2,0,0,eel_coil:1@1 tapeworm:1@1,blood calm calm,boss:bloom/flower
+moray,0,1043,dead,12,17,1320.4,18,3,2,razor_fins:2@2 feeding_frenzy:1@7 rupture_cysts:1@11 barbed_tongue:1@4 molt_husk:1@8 second_stomach:1@8 eel_coil:1@9 still_water:1@3 remora:1@5 tongue_lash:1@12 stinging_cells:1@8 flare_gland:1@9 rending_teeth:2@1 ambush:1@6 slipstream:1@6 jaw_volley:3@4 reef_heart:1@4,riptide blood calm dark blood dark calm blood riptide blood calm,boss:tidemother/pollen
+moray,0,1044,dead,4,7,346.6,6,2,0,shrapnel_bones:1@2 ambush:2@1 quill_trail:2@3 slipstream:1@4,blood blood calm,boss:bloom/charge
+moray,0,1045,dead,5,5,661.3,5,3,1,thrusters:1@4 ink_gland:3@1 orbit_eggs:2@1,calm calm calm calm,ram:diver
+moray,0,1046,dead,5,7,599.8,7,3,1,pierce:2@3 remora:1@4 cold_light:1@4 hatchlings:2@1 wounded_prey:2@1,calm calm riptide calm,shot:sniper/bolt
+moray,0,1047,dead,3,3,375.4,2,0,0,lure_light:1@1 barracuda_fang:1@1,calm calm,ram:diver
+moray,0,1048,dead,4,5,617.9,4,2,0,heavy_rounds:3@1 rebound:2@1,dark calm calm,boss:bloom/flower
+moray,0,1049,dead,4,6,516.6,5,2,0,bitter_bile:3@1 rending_teeth:1@2 predator_scent:2@3,dark riptide calm,boss:bloom/charge
+moray,0,1050,dead,3,4,230.0,3,2,0,tapeworm:3@1,blood riptide,ram:diver
+moray,0,1051,dead,4,5,798.2,4,1,0,bone_shards:2@1 shrapnel_bones:1@1 close_quarters:1@4,calm riptide calm,boss:bloom/flower
+moray,0,1052,dead,4,5,741.4,4,1,0,blood_frenzy:1@1 stinging_cells:1@2 predators_eye:2@1,calm calm calm,boss:bloom/charge
+moray,0,1053,dead,4,5,409.1,3,0,0,ghostwater:1@1 orbit_eggs:1@1 slipstream:1@2,calm calm dark,ram:diver
+moray,0,1054,dead,4,6,794.0,5,0,0,thrusters:2@1 ink_gland:1@2 cleaner_shrimp:1@4 cold_light:1@3 wounded_prey:1@1,blood calm blood,boss:bloom/charge
+moray,0,1055,dead,4,6,585.4,5,1,0,velocity:2@2 razor_fins:1@3 spore_pod:1@1 barracuda_fang:1@1,blood calm blood,boss:bloom/flower
+moray,0,1056,dead,8,10,1137.6,10,2,1,plated_hide:2@6 second_stomach:1@7 lamprey_mouth:2@5 brood_sacs:2@1 spine_burst:1@4 ambush:1@4 close_quarters:1@2 leviathans_call:1@4 vampire_squid:1@4,dark riptide calm calm calm riptide calm,shot:diver/pellet
+moray,0,1057,won,12,16,1454.0,17,9,2,adrenal_core:2@3 plated_hide:2@2 blood_frenzy:1@5 pilot_fish:2@5 death_roll:2@6 blood_in_the_water:3@1 bone_shards:1@7 shrapnel_bones:2@4 jaw_volley:1@9 bone_crusher:3@4,calm blood riptide calm calm calm riptide calm calm riptide riptide,
+moray,0,1058,won,12,18,577.0,20,7,2,heavy_rounds:3@8 razor_fins:1@10 adrenal_core:2@5 exposed_nerve:1@8 eel_coil:2@7 puffer_gland:1@5 hollow_bones:1@1 seeker_barbs:1@3 caustic_burst:2@4 death_roll:1@8 jellyfish_halo:1@12 predators_eye:2@2 slipstream:2@4 maelstrom:2@1 predator_scent:1@6,calm calm calm dark riptide blood calm blood dark blood calm,
+moray,0,1059,dead,4,4,579.5,3,0,0,leech_barb:1@3 bone_shards:1@1 cuttle_decoy:1@1,calm riptide calm,shot:drone/pellet
+moray,0,1060,won,12,14,646.9,16,7,2,velocity:2@8 venom_glands:3@2 hollow_bones:2@4 barracuda_fang:2@7 still_water:1@5 eel_wave:1@12 remora:3@4 stinging_cells:3@1 death_bloom:1@4 corrosive_bile:1@6 siphon:1@1,blood calm riptide calm calm blood riptide dark dark calm calm,
+moray,0,1061,won,12,21,1100.5,21,6,2,feeding_frenzy:1@7 adrenal_core:2@2 rupture_cysts:1@6 barbed_tongue:1@8 spore_pod:1@8 lure_light:1@6 gorge:2@3 leech_barb:1@9 dying_breath:2@4 eel_coil:1@1 seeker_barbs:2@5 flare_gland:3@4 spined_hide:1@5 bone_shards:1@1 shock_reflex:1@12 maelstrom:1@10 siphon:3@7,dark calm riptide riptide calm riptide riptide calm calm dark riptide,
+moray,0,1062,dead,5,6,748.4,6,3,1,thrusters:1@4 razor_fins:2@2 feeding_frenzy:2@3 rebound:2@1,riptide calm dark calm,shot:hookfang/pellet
+moray,0,1063,won,12,17,1301.8,19,8,2,pierce:3@2 twin_cannons:2@8 evasive:1@7 adrenal_core:1@9 exposed_nerve:2@4 barbed_tongue:3@1 leech_barb:1@4 eel_coil:2@10 barracuda_fang:2@8 hatchlings:1@8 close_quarters:1@6 quill_trail:1@10 leviathans_call:1@4,calm calm calm riptide riptide calm calm blood calm blood calm,
+moray,0,1064,won,12,16,2043.4,18,5,2,feeding_frenzy:1@11 lantern_bulb:2@3 barracuda_fang:1@4 brood_sacs:3@4 ghostwater:1@9 cold_light:1@5 scalding_wake:1@12 spined_hide:1@7 shock_reflex:1@6 predators_eye:1@7 wounded_prey:1@1 ambush:3@1 momentum:1@2 bone_crusher:1@8 hydrothermal_vent:1@4,calm dark calm riptide calm calm riptide calm calm calm calm,
+moray,0,1065,dead,4,6,490.5,5,1,0,feeding_frenzy:1@2 remora:1@3 shrapnel_bones:1@1 predators_eye:2@1,calm dark calm,boss:bloom/spiral
+moray,0,1066,dead,4,6,694.4,5,0,0,razor_fins:1@2 spore_pod:1@1 eel_coil:1@4 cleaner_shrimp:1@1 bloodlust:1@3,riptide blood calm,boss:bloom/charge
+moray,0,1067,dead,4,5,315.0,4,2,0,bitter_bile:3@1 scalding_wake:1@1,blood riptide calm,ram:diver
+moray,0,1068,dead,3,4,387.2,3,1,0,cuttle_decoy:2@1 siphon:1@1,dark calm,ram:diver
+moray,0,1069,dead,8,11,490.3,12,6,1,twin_cannons:3@1 blood_frenzy:1@4 puffer_gland:3@5 numbing_barbs:1@4 detonating_roe:3@2 wounded_prey:1@7 vampire_squid:3@4,calm calm blood dark riptide calm calm,ram:diver
+moray,0,1070,dead,4,5,514.9,3,2,0,spined_hide:3@1,calm calm calm,ram:diver
+moray,0,1071,won,12,18,957.3,19,9,2,velocity:3@4 spread:2@4 adrenal_core:2@1 ink_gland:2@7 puffer_gland:1@7 cold_light:1@4 ambush:1@9 close_quarters:2@5 bloodlust:2@6 momentum:1@7 last_stand:3@1 quill_trail:1@9,calm calm calm calm calm blood calm dark calm dark calm,
+moray,0,1072,dead,4,5,338.0,4,1,0,lure_light:1@1 dying_breath:1@3 momentum:2@1,blood riptide calm,ram:drone
+moray,0,1073,dead,4,5,530.8,4,1,0,ink_gland:1@1 heart_of_the_eaten:1@3 brood_sacs:3@1,riptide blood calm,ram:diver
+moray,0,1074,dead,4,5,557.4,4,1,0,eel_wave:1@2 stinging_cells:1@1 shrapnel_bones:2@1,calm blood calm,boss:bloom/spiral
+moray,0,1075,dead,4,6,573.5,5,2,0,adrenal_core:2@4 scalding_wake:2@1 shrapnel_bones:1@3,calm riptide blood,boss:bloom/spiral
+moray,0,1076,won,12,20,1087.8,21,4,2,rapid_fire:2@8 pierce:1@8 feeding_frenzy:1@10 adrenal_core:3@2 gorge:2@4 tapeworm:2@12 seeker_barbs:1@4 orbit_eggs:1@8 cleaner_shrimp:1@2 blood_in_the_water:1@6 tongue_lash:1@11 electric_organ:1@4 flare_gland:1@7 predators_eye:1@5 wounded_prey:1@9 fat_reserves:1@5 slipstream:1@6 predator_scent:2@1 siphon:1@6,calm calm blood blood blood blood calm calm dark calm riptide,
+moray,0,1077,dead,7,10,816.3,10,4,1,adrenal_core:1@3 ink_gland:1@5 arc_nerve:2@1 death_roll:1@5 scalding_wake:1@6 predators_eye:2@4 wounded_prey:3@2,blood calm dark dark calm riptide,shot:drone/pellet
+moray,0,1078,dead,5,6,903.6,5,1,1,second_stomach:2@4 blood_frenzy:2@2 rebound:1@4 cleaner_shrimp:1@4 close_quarters:1@1,calm riptide calm blood,ram:diver
+moray,0,1079,dead,8,12,725.3,11,4,1,evasive:1@7 feeding_frenzy:3@1 gorge:1@4 maddening_toxin:1@4 ghostwater:1@2 blood_in_the_water:1@5 jellyfish_halo:2@1 giants_bane:2@4,blood calm riptide blood riptide calm calm,ram:diver
+moray,0,1080,dead,4,6,414.4,4,0,0,exposed_nerve:1@3 ink_gland:1@1 eel_wave:1@1 stinging_cells:1@2,calm riptide dark,ram:diver
+moray,0,1081,dead,4,5,475.3,4,1,0,razor_fins:1@2 still_water:1@1 scalding_wake:2@1,calm blood dark,shot:sniper/bolt
+moray,0,1082,dead,4,5,834.5,4,1,0,blood_in_the_water:1@4 rending_teeth:1@3 slipstream:2@1,calm dark calm,boss:bloom/flower
+moray,0,1083,dead,3,4,294.6,3,1,0,thrashing_jaw:2@1 scalding_wake:1@2,blood blood,ram:diver
+moray,0,1084,dead,9,12,1354.8,12,5,2,feeding_frenzy:1@4 barracuda_fang:2@1 eel_wave:1@2 pilot_fish:1@6 death_roll:2@6 leech_tendrils:1@8 cuttle_decoy:1@7 ambush:3@4 bone_crusher:2@1,dark calm dark riptide calm calm calm dark,shot:sniper/bolt
+moray,0,1085,dead,4,6,627.2,4,1,0,razor_fins:1@1 cuttle_decoy:2@2 ambush:1@1,riptide calm blood,boss:bloom/charge
+moray,0,1086,dead,5,6,672.6,6,1,1,evasive:1@1 feeding_frenzy:1@4 hollow_bones:1@2 pilot_fish:1@3 ambush:1@2 slipstream:2@4,dark calm riptide calm,ram:diver
+moray,0,1087,dead,8,11,1206.1,11,4,1,razor_fins:1@4 ink_gland:1@5 orbit_eggs:1@6 ambush:2@1 bloodlust:1@1 momentum:3@2 quill_trail:2@5 reef_heart:1@4,calm blood blood dark calm blood calm,boss:shellwarden/charge
+moray,0,1088,dead,4,4,314.8,3,1,0,blood_frenzy:1@3 arc_nerve:3@1,calm calm riptide,ram:diver
+moray,0,1089,dead,4,6,505.7,4,2,0,heavy_rounds:3@1 ghostwater:2@2,calm riptide calm,ram:diver
+moray,0,1090,dead,5,6,784.0,6,4,1,spore_pod:3@1 stinging_cells:2@3 momentum:2@4,dark riptide riptide calm,shot:diver/pellet
+moray,0,1091,dead,8,10,855.9,10,2,1,lure_light:1@7 blood_frenzy:1@6 leech_barb:1@5 barracuda_fang:1@3 rebound:1@4 cold_light:1@4 cuttle_decoy:1@4 ambush:2@1 slipstream:2@1,dark calm calm blood riptide calm calm,ram:diver
+moray,0,1092,dead,3,3,297.9,2,0,0,bone_shards:1@1 slipstream:1@1,calm calm,ram:diver
+moray,0,1093,dead,10,12,2067.4,13,6,2,razor_fins:1@6 lantern_bulb:1@4 molt_husk:2@7 blood_frenzy:3@1 leech_barb:2@7 blood_in_the_water:2@4 jaw_volley:1@8 predator_scent:1@1 king_esca:2@4,calm calm calm calm calm calm blood calm calm,shot:diver/pellet
+moray,0,1094,dead,5,6,839.1,6,1,1,dying_breath:2@1 hollow_bones:1@4 still_water:1@4 rebound:1@4 pilot_fish:1@4 bloodlust:1@1,calm calm riptide calm,ram:diver
+moray,0,1095,won,12,16,1023.5,17,7,2,spread:3@1 razor_fins:1@9 pearl_gullet:2@4 orbit_eggs:1@6 stinging_cells:1@7 leech_tendrils:3@7 rending_teeth:1@4 ambush:1@8 close_quarters:1@5 bloodlust:1@11 quill_trail:3@3 undertow:1@8,riptide riptide calm dark calm calm calm dark blood calm calm,
+moray,0,1096,dead,5,6,640.0,6,2,1,feeding_frenzy:1@4 rupture_cysts:1@4 dying_breath:1@2 rebound:3@1 shrapnel_bones:1@4,riptide blood calm riptide,shot:sniper/bolt
+moray,0,1097,dead,4,5,512.6,4,0,0,puffer_gland:1@3 brood_sacs:1@1 quill_trail:1@1 slipstream:1@2,riptide dark calm,ram:drone
+moray,0,1098,dead,5,6,586.6,6,2,1,razor_fins:1@4 eel_wave:2@1 shrapnel_bones:1@3 wounded_prey:1@1 reef_heart:2@4,calm blood riptide calm,ram:diver
+moray,0,1099,dead,3,4,197.5,3,0,0,lantern_bulb:1@1 stinging_cells:1@2 bone_shards:1@1,calm calm,ram:diver
+moray,0,1100,dead,2,3,244.4,1,0,0,fat_reserves:1@1,blood,ram:drone
+moray,0,1101,dead,8,11,844.8,11,5,1,pierce:1@4 barbed_tongue:1@5 spore_pod:2@2 eel_coil:1@8 shock_coil:1@7 electric_organ:3@1 bone_crusher:3@3,blood calm riptide calm calm calm calm,boss:shellwarden/wall
+moray,0,1102,dead,4,6,522.3,5,2,0,remora:2@3 electric_organ:1@2 spined_hide:2@1,dark calm riptide,boss:bloom/spiral
+moray,0,1103,dead,3,4,469.9,3,1,0,heart_of_the_eaten:2@1 tapeworm:2@2,dark dark,ram:diver
+moray,0,1104,dead,5,6,463.5,6,2,1,seeker_barbs:2@1 brood_sacs:2@4 stinging_cells:2@2 close_quarters:1@1 siphon:1@4,calm blood riptide riptide,ram:diver
+moray,0,1105,dead,5,7,663.6,7,1,1,hull_plating:1@4 barbed_tongue:1@4 ink_gland:1@2 barracuda_fang:1@4 bait_ball:2@3 thrashing_jaw:2@4 shrapnel_bones:2@1,riptide dark riptide calm,ram:diver
+moray,0,1106,dead,4,5,489.4,3,0,0,blood_frenzy:1@1 barracuda_fang:1@3 close_quarters:1@1,calm dark riptide,ram:diver
+moray,0,1107,dead,3,4,373.8,3,0,0,razor_fins:1@1 barracuda_fang:1@1 shrapnel_bones:1@2,blood calm,ram:drone
+moray,0,1108,dead,4,5,621.2,4,1,0,cleaner_shrimp:1@2 blood_in_the_water:1@3 momentum:2@1,dark calm blood,boss:bloom/charge
+moray,0,1109,dead,5,6,899.9,6,2,1,heart_of_the_eaten:2@4 leech_barb:2@1 death_roll:2@2 leech_tendrils:1@4 bloodlust:2@4,calm calm blood calm,shot:sniper/bolt
+moray,0,1110,won,12,15,1054.8,16,6,2,velocity:2@6 spread:3@4 hull_plating:3@1 plated_hide:1@8 lantern_bulb:2@4 barbed_tongue:1@9 spore_pod:3@5 rebound:1@10 bait_ball:1@12 electric_organ:2@1 spined_hide:1@8 cuttle_decoy:1@8,calm calm calm blood riptide blood dark calm blood dark dark,
+moray,0,1111,dead,6,9,1108.2,8,3,1,thrusters:3@4 plated_hide:2@4 blood_frenzy:1@5 eel_coil:1@4 ghostwater:1@1 predators_eye:3@2,blood dark calm blood calm,shot:plated/pellet
+moray,0,1112,dead,11,14,922.0,16,6,2,rapid_fire:1@5 feeding_frenzy:1@10 rupture_cysts:1@4 plated_hide:1@3 leech_barb:2@7 barracuda_fang:2@4 seeker_barbs:1@1 rebound:2@3 death_roll:1@6 electric_organ:1@7 spined_hide:3@1 ink_mines:2@4,riptide dark dark calm calm riptide calm calm blood calm,shot:sniper/bolt
+moray,0,1113,won,12,14,2721.3,15,3,2,feeding_frenzy:1@4 lantern_bulb:1@2 spore_pod:1@8 molt_husk:1@4 heart_of_the_eaten:2@7 cleaner_shrimp:1@9 cuttle_decoy:1@6 shrapnel_bones:3@1 rending_teeth:1@3 last_stand:1@8 quill_trail:1@11 maelstrom:3@4 predator_scent:1@4 warding_lights:1@5,riptide dark calm calm calm riptide dark dark dark calm dark,
+moray,0,1114,dead,5,6,810.8,5,3,1,heart_of_the_eaten:3@1 tongue_lash:2@4 detonating_roe:1@4,riptide dark calm dark,ram:diver
+moray,0,1115,dead,4,5,732.2,4,2,0,feeding_frenzy:1@4 blood_in_the_water:3@1,calm calm calm,boss:bloom/charge
+moray,0,1116,dead,5,7,778.4,6,4,1,tapeworm:3@1 still_water:3@4 pack_hunter:1@4,calm calm riptide blood,shot:drone/pellet
+moray,0,1117,dead,5,6,768.2,5,3,1,heart_of_the_eaten:3@1 momentum:3@1 ink_mines:2@4,calm calm riptide calm,ram:diver
+moray,0,1118,dead,4,6,473.9,5,1,0,leech_barb:1@4 caustic_burst:1@1 cuttle_decoy:1@1 detonating_roe:2@2,dark dark calm,boss:bloom/spiral
+moray,0,1119,dead,9,12,912.8,13,3,2,heart_of_the_eaten:2@7 seeker_barbs:1@6 caustic_burst:1@4 orbit_eggs:1@1 bait_ball:2@4 thrashing_jaw:1@4 electric_organ:1@8 bone_shards:2@1 detonating_roe:1@3 rending_teeth:1@4 wounded_prey:1@8 slipstream:1@6,riptide dark blood calm dark calm riptide dark,ram:diver
+moray,0,1120,dead,7,8,1263.7,7,1,1,hull_plating:1@4 molt_husk:2@4 rebound:1@1 pilot_fish:1@2 stinging_cells:1@4 scalding_wake:1@3 bone_shards:1@1,riptide blood calm riptide blood calm,ram:lanternfish
+moray,0,1121,dead,4,5,418.6,3,1,0,detonating_roe:2@1 quill_trail:1@3,calm riptide calm,ram:diver
+moray,0,1122,dead,8,10,529.8,10,6,1,spread:3@2 ghostwater:3@4 orbit_eggs:1@5 leech_tendrils:2@1 quill_trail:2@6,calm calm calm calm calm calm calm,ram:diver
+moray,0,1123,dead,6,8,505.5,7,2,1,razor_fins:2@4 exposed_nerve:2@2 puffer_gland:1@3 hollow_bones:2@4 anemone:1@1 predators_eye:1@1,calm calm blood dark blood,shot:drone/pellet
+moray,0,1124,dead,10,15,894.6,15,7,2,venom_glands:2@2 plated_hide:2@7 puffer_gland:2@3 cleaner_shrimp:3@1 cold_light:3@4 predators_eye:1@8 ambush:1@1 momentum:1@6 last_stand:2@5 siphon:1@8,riptide calm riptide dark calm dark riptide calm dark,shot:sniper/bolt
+moray,0,1125,dead,12,17,1043.7,18,6,2,feeding_frenzy:1@8 lure_light:1@12 blood_frenzy:1@1 heart_of_the_eaten:2@3 eel_coil:2@6 electric_organ:1@9 flare_gland:1@1 anemone:1@8 carrion_lice:1@7 predators_eye:2@4 wounded_prey:3@2 leviathans_call:2@4 siphon:1@4 twin_jaw:1@4,riptide calm blood dark dark calm calm riptide riptide calm blood,boss:tidemother/stream
+moray,0,1126,dead,4,6,615.0,5,1,0,eel_coil:1@3 still_water:2@2 cuttle_decoy:1@1 ambush:1@1,dark dark calm,boss:bloom/flower
+moray,0,1127,dead,6,8,921.0,7,0,1,evasive:2@4 razor_fins:1@4 barbed_tongue:1@3 numbing_barbs:1@4 blood_in_the_water:1@3 scalding_wake:1@5 momentum:1@1 last_stand:1@1,calm dark riptide dark calm,shot:diver/pellet
+moray,0,1128,dead,7,9,747.7,9,1,1,razor_fins:1@4 dying_breath:1@5 numbing_barbs:1@3 caustic_burst:1@4 pilot_fish:1@5 acid_jet:1@4 scalding_wake:2@1 bone_shards:1@4 fat_reserves:1@6,calm calm riptide riptide dark calm,ram:diver
+moray,0,1129,dead,4,5,777.4,4,2,0,hatchlings:2@1 predators_eye:2@2,calm blood calm,boss:bloom/flower
+moray,0,1130,dead,5,6,679.8,6,2,1,velocity:2@1 pilot_fish:2@2 rending_teeth:1@4 fat_reserves:1@1 reef_heart:1@4,riptide calm blood calm,ram:diver
+moray,0,1131,dead,4,6,717.5,5,0,0,razor_fins:1@1 blood_frenzy:1@2 leech_barb:1@3 spined_hide:1@4 carrion_lice:1@1,riptide calm dark,boss:bloom/spiral
+moray,0,1132,dead,6,8,903.0,8,3,1,pearl_gullet:2@3 burst_bladder:1@4 eel_wave:1@5 cold_light:3@1 bone_shards:2@4 shrapnel_bones:1@1,blood calm riptide blood calm,ram:diver
+moray,0,1133,dead,4,4,325.4,3,1,0,lure_light:2@1 brood_sacs:1@1,calm calm calm,ram:diver
+moray,0,1134,dead,2,3,118.2,2,1,0,cold_light:3@1,calm,ram:drone
+moray,0,1135,dead,4,6,859.2,4,2,0,dying_breath:3@1 bloodlust:1@4,calm riptide blood,boss:bloom/flower
+moray,0,1136,dead,3,5,291.6,3,1,0,eel_wave:1@1 close_quarters:2@1,dark riptide,ram:diver
+moray,0,1137,dead,4,5,699.5,4,2,0,hatchlings:1@1 reef_heart:3@1,blood riptide calm,boss:bloom/charge
+moray,0,1138,won,12,14,1553.2,14,6,2,hull_plating:2@1 exposed_nerve:1@4 heart_of_the_eaten:1@10 barracuda_fang:2@8 bitter_bile:1@5 shrapnel_bones:1@3 wounded_prey:2@5 ambush:2@1 quill_trail:2@6 slipstream:2@4,riptide calm calm calm riptide calm calm calm dark riptide blood,
+moray,0,1139,dead,4,5,834.5,4,0,0,leech_barb:1@3 eel_wave:1@1 bloodlust:1@3 siphon:1@1,calm blood calm,boss:bloom/spiral
+moray,0,1140,won,12,15,1122.3,16,6,2,spread:1@9 venom_glands:1@4 bitter_bile:1@8 still_water:1@1 numbing_barbs:2@5 hatchlings:1@4 rending_teeth:1@12 close_quarters:3@4 last_stand:1@8 jaw_volley:3@1 predator_scent:2@2 vampire_squid:1@4,calm calm calm dark calm blood riptide calm calm blood dark,
+moray,0,1141,dead,4,5,696.9,4,2,0,spore_pod:3@1 hollow_bones:1@2,calm calm riptide,boss:bloom/charge
+moray,0,1142,dead,2,3,151.5,2,1,0,death_roll:2@1,blood,ram:diver
+moray,0,1143,dead,5,6,915.3,6,0,1,razor_fins:1@2 plated_hide:2@4 leech_barb:1@3 numbing_barbs:1@4 pilot_fish:1@1 bone_shards:1@1 giants_bane:2@4,dark riptide calm calm,ram:diver
+moray,0,1144,dead,4,5,865.9,4,1,0,hull_plating:3@1 thrusters:2@1 quill_trail:1@3,calm dark calm,boss:bloom/spiral
+moray,0,1145,dead,6,11,814.7,9,5,1,heavy_rounds:3@1 cold_light:2@2 tongue_lash:1@4 rending_teeth:2@4 giants_bane:2@1,calm dark dark calm blood,ram:drone
+moray,0,1146,dead,4,5,356.8,3,0,0,velocity:1@1 razor_fins:1@1 hatchlings:1@2,calm calm dark,ram:drone
+moray,0,1147,dead,4,6,651.4,4,1,0,bone_shards:1@3 rending_teeth:1@2 bloodlust:2@1,blood calm dark,boss:bloom/spiral
+moray,0,1148,dead,8,11,1201.5,11,6,1,spore_pod:3@1 dying_breath:1@4 bitter_bile:2@5 roe_mortar:2@2 bone_shards:3@4 jaw_volley:1@4,blood calm dark riptide calm calm dark,boss:shellwarden/wall
+moray,0,1149,dead,5,6,673.5,6,2,1,puffer_gland:1@3 pilot_fish:1@2 shrapnel_bones:2@1 predators_eye:1@4 quill_trail:2@1,blood calm riptide dark,shot:sniper/bolt
+moray,0,1150,dead,6,7,933.9,7,2,1,velocity:1@4 pilot_fish:1@1 bait_ball:1@4 wounded_prey:1@4 giants_bane:3@1 momentum:1@4,calm calm blood calm riptide,shot:drone/pellet
+moray,0,1151,dead,4,5,741.0,4,1,0,evasive:1@1 eel_wave:1@3 wounded_prey:2@1,calm calm calm,boss:bloom/spiral
+moray,0,1152,won,12,14,914.3,15,5,2,pierce:1@5 feeding_frenzy:2@1 eel_coil:2@1 bitter_bile:2@2 seeker_barbs:2@6 caustic_burst:1@6 ghostwater:2@4 remora:2@8 bone_shards:1@12 predators_eye:1@10 momentum:1@4 bone_crusher:1@4,calm riptide blood dark riptide calm calm calm calm blood calm,
+moray,0,1153,won,12,16,670.9,17,4,2,velocity:1@8 twin_cannons:2@1 venom_glands:1@5 adrenal_core:1@7 heart_of_the_eaten:1@10 eel_coil:3@6 lamprey_mouth:1@2 burst_bladder:2@4 spine_burst:3@8 spined_hide:1@4 bone_shards:1@8 jellyfish_halo:1@1 cuttle_decoy:1@4 ambush:1@6 fat_reserves:2@3,blood calm riptide calm calm calm dark dark blood calm calm,
+moray,0,1154,dead,2,4,231.4,2,1,0,twin_jaw:2@1,blood,ram:drone
+moray,0,1155,dead,4,5,830.3,4,2,0,leech_barb:3@1 jaw_volley:1@3,dark calm dark,boss:bloom/flower
+moray,0,1156,dead,4,5,774.0,4,1,0,second_stomach:2@1 puffer_gland:1@1 hatchlings:1@4,calm calm dark,boss:bloom/spiral
+moray,0,1157,dead,4,5,866.5,4,2,0,barbed_tongue:1@1 cuttle_decoy:3@1,calm calm dark,boss:bloom/touch
+moray,0,1158,dead,4,5,637.6,4,1,0,feeding_frenzy:1@1 orbit_eggs:2@1 predator_scent:1@4,calm calm calm,boss:bloom/spiral
+moray,0,1159,dead,4,5,643.0,4,2,0,caustic_burst:2@1 remora:2@1,dark dark calm,boss:bloom/spiral
+moray,0,1160,dead,3,4,205.8,3,2,0,orbit_eggs:3@1,dark blood,shot:diver/pellet
+moray,0,1161,dead,5,6,782.4,6,4,1,leech_barb:2@1 scalding_wake:2@2 bloodlust:3@4,blood calm riptide blood,ram:diver
+moray,0,1162,won,12,16,1345.4,17,5,2,heavy_rounds:2@1 razor_fins:1@5 eel_coil:3@3 tapeworm:1@9 barracuda_fang:1@12 bitter_bile:2@6 ghostwater:1@9 remora:3@4 ambush:1@7 last_stand:1@5 ink_mines:2@8 jaw_volley:2@10 bone_crusher:2@8 predator_scent:1@1,calm riptide calm calm riptide calm calm blood calm calm calm,
+moray,0,1163,dead,8,11,1020.7,11,5,1,spore_pod:2@4 ink_gland:2@2 dying_breath:2@4 bitter_bile:2@1 rending_teeth:1@1 bloodlust:1@6 vampire_squid:2@5,calm calm calm calm blood riptide calm,boss:shellwarden/spiral
+moray,0,1164,dead,4,6,592.0,5,2,0,hatchlings:2@1 detonating_roe:1@1 predators_eye:2@3,calm dark calm,boss:bloom/spiral
+moray,0,1165,won,12,15,997.5,16,5,2,spread:1@4 plated_hide:1@8 bitter_bile:2@1 rebound:2@7 pilot_fish:1@9 bone_shards:1@2 jellyfish_halo:2@4 anemone:3@3 cuttle_decoy:1@5 rending_teeth:1@6 ambush:1@1 close_quarters:1@4 jaw_volley:1@8,blood blood calm riptide blood riptide blood calm riptide riptide riptide,
+moray,0,1166,dead,5,7,476.2,6,2,1,puffer_gland:3@1 numbing_barbs:1@2 brood_sacs:1@4 eel_wave:1@1 bone_crusher:1@4,blood blood calm calm,ram:diver
+moray,0,1167,won,12,24,1000.4,25,8,2,twin_cannons:1@8 razor_fins:1@6 barbed_tongue:1@12 lure_light:3@6 blood_frenzy:2@6 tapeworm:2@4 bitter_bile:1@8 seeker_barbs:1@7 caustic_burst:1@9 ghostwater:1@2 pilot_fish:1@7 electric_organ:1@5 scalding_wake:2@3 bone_shards:1@8 ambush:3@1 bloodlust:2@4 slipstream:1@10 bone_crusher:1@7 leviathans_call:1@4,blood blood calm calm riptide blood blood dark calm blood blood,
+moray,0,1168,won,12,14,1698.8,15,3,2,venom_glands:1@8 barbed_tongue:1@10 leech_barb:1@4 dying_breath:2@3 still_water:1@10 numbing_barbs:1@5 remora:1@7 pilot_fish:1@7 jellyfish_halo:1@4 carrion_lice:1@4 corrosive_bile:1@8 momentum:2@1 fat_reserves:1@9 quill_trail:2@8,calm dark riptide calm calm calm calm dark calm riptide calm,
+moray,0,1169,dead,3,3,376.6,2,1,0,ghostwater:2@1,calm blood,shot:diver/pellet
+moray,0,1170,dead,3,4,368.9,2,0,0,ink_gland:1@1 ghostwater:1@1,calm riptide,ram:diver
+moray,0,1171,dead,4,5,564.3,3,0,0,barracuda_fang:1@1 bone_shards:1@1 cuttle_decoy:1@2,riptide calm blood,shot:diver/pellet
+moray,0,1172,dead,4,6,591.7,5,0,0,razor_fins:1@1 barracuda_fang:1@3 cleaner_shrimp:1@2 hatchlings:1@4 ambush:1@1,riptide calm dark,boss:bloom/flower
+moray,0,1173,dead,4,5,465.4,3,1,0,spread:2@2 thrashing_jaw:3@1,calm calm calm,shot:diver/pellet
+moray,0,1174,dead,4,5,986.9,4,2,0,barracuda_fang:3@1 predator_scent:1@4,calm calm calm,boss:bloom/flower
+moray,0,1175,won,12,14,710.0,15,4,2,rapid_fire:1@4 spread:2@1 numbing_barbs:1@5 eel_wave:1@8 death_roll:1@8 spine_burst:1@3 flare_gland:2@10 carrion_lice:1@5 wounded_prey:2@8 ambush:3@1 close_quarters:1@4 last_stand:1@4 predator_scent:1@6,calm riptide blood riptide dark dark calm calm blood riptide calm,
+moray,0,1176,dead,5,7,810.5,7,4,1,adrenal_core:1@3 dying_breath:3@1 spine_burst:1@4 slipstream:3@2,riptide blood blood calm,ram:diver
+moray,0,1177,dead,4,6,314.9,4,2,0,bone_shards:3@1 leviathans_call:3@1,blood calm blood,ram:drone
+moray,0,1178,dead,6,9,402.6,8,4,1,razor_fins:1@4 numbing_barbs:1@3 maddening_toxin:1@4 ghostwater:3@1 spine_burst:3@1,blood calm dark calm riptide,ram:diver
+moray,0,1179,dead,5,6,807.2,6,3,1,blood_frenzy:2@1 puffer_gland:2@1 acid_jet:1@4 electric_organ:2@4,calm calm dark calm,ram:diver
+moray,0,1180,dead,4,5,759.8,4,2,0,eel_wave:3@1 anemone:1@4,calm calm calm,boss:bloom/flower
+moray,0,1181,dead,5,6,424.0,6,2,1,numbing_barbs:1@3 brood_sacs:1@4 bait_ball:3@1 leech_tendrils:1@4 predators_eye:1@4,calm blood calm riptide,ram:diver
+moray,0,1182,dead,4,4,464.5,3,2,0,death_roll:3@1,calm riptide blood,shot:diver/pellet
+moray,0,1183,dead,3,4,457.0,3,0,0,blood_frenzy:1@2 dying_breath:1@2 predators_eye:1@1,dark blood,ram:diver
+moray,0,1184,dead,4,5,763.3,4,1,0,stinging_cells:1@2 spined_hide:2@1 bone_shards:1@1,dark calm calm,boss:bloom/charge
+moray,0,1185,dead,4,5,711.7,4,1,0,pilot_fish:1@1 cuttle_decoy:2@1 vampire_squid:1@3,calm riptide calm,boss:bloom/spiral
+moray,0,1186,dead,6,8,624.4,8,4,1,pierce:1@4 venom_glands:2@3 spined_hide:3@1 cuttle_decoy:1@5 momentum:2@3,calm dark calm calm dark,ram:diver
+moray,0,1187,dead,5,6,511.2,6,1,1,heavy_rounds:1@4 venom_glands:1@4 dying_breath:2@1 blood_in_the_water:1@2 jellyfish_halo:1@4 bloodlust:1@4,calm calm calm calm,shot:diver/pellet
+moray,0,1188,dead,8,10,941.8,10,4,1,rapid_fire:2@7 spine_burst:2@2 predators_eye:2@4 wounded_prey:1@6 giants_bane:1@4 bloodlust:3@1 quill_trail:1@7,calm riptide calm blood calm blood dark,ram:diver
+moray,0,1189,dead,6,7,908.6,7,1,1,heart_of_the_eaten:1@2 leech_barb:1@3 barracuda_fang:1@4 orbit_eggs:1@1 scalding_wake:2@4 ink_mines:1@1 bone_crusher:2@4,riptide riptide calm riptide calm,ram:diver
+moray,0,1190,dead,7,9,557.8,9,2,1,rupture_cysts:1@4 second_stomach:1@4 heart_of_the_eaten:1@2 dying_breath:1@5 bitter_bile:1@4 hatchlings:2@3 shrapnel_bones:2@1 carrion_lice:1@1,blood dark calm calm calm dark,ram:diver
+moray,0,1191,won,12,16,994.4,17,4,2,spread:1@9 plated_hide:1@1 barbed_tongue:2@4 blood_frenzy:1@11 dying_breath:2@3 red_tide_vial:1@8 numbing_barbs:2@2 eel_wave:1@10 pilot_fish:1@5 anemone:2@4 hatchlings:1@12 rending_teeth:1@1 wounded_prey:1@8 slipstream:1@11 bone_crusher:1@8,calm dark calm calm blood blood calm riptide dark blood calm,
+moray,0,1192,dead,4,5,531.4,3,0,0,barbed_tongue:1@1 tapeworm:2@1 eel_wave:1@2,calm calm calm,ram:diver
+moray,0,1193,dead,5,7,703.6,7,4,1,pierce:1@4 adrenal_core:2@1 ink_gland:2@2 hatchlings:3@3,calm calm calm calm,shot:diver/pellet
+moray,0,1194,dead,2,4,280.8,2,1,0,bloodlust:2@1,blood,ram:drone
+moray,0,1195,dead,4,5,455.5,4,1,0,razor_fins:1@2 dying_breath:1@1 predator_scent:2@1,riptide calm dark,ram:drone
+moray,0,1196,dead,4,5,381.9,4,1,0,evasive:1@2 spined_hide:2@1 close_quarters:1@2,dark riptide dark,ram:diver
+moray,0,1197,dead,4,4,621.8,3,1,0,lure_light:1@1 puffer_gland:2@1,calm calm dark,shot:diver/pellet
+moray,0,1198,dead,3,4,546.8,2,0,0,spore_pod:1@1 bone_crusher:1@1,calm calm,ram:diver
+moray,0,1199,dead,4,5,676.2,4,1,0,lure_light:1@3 shrapnel_bones:2@1 ambush:1@4,calm calm calm,boss:bloom/charge
+moray,0,1200,dead,4,7,678.4,6,2,0,evasive:1@3 thrusters:1@4 adrenal_core:3@1 spore_pod:1@4,blood calm calm,boss:bloom/charge
