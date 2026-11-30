@@ -558,5 +558,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 3, the next ten ungated commons: cuttle_decoy, detonating_roe,
         shrapnel_bones, rending_teeth, predators_eye, wounded_prey, ambush,
         close_quarters, bloodlust, momentum (30 of 118).
-  - [ ] The other commons (four ungated, then the gated ones), then the
-        rares, epics and keystones.
+  - [x] Batch 4, the last four ungated commons and the first six gated
+        ones: fat_reserves, quill_trail, slipstream, predator_scent,
+        adrenal_core, spore_pod, puffer_gland, lamprey_mouth, red_tide_vial,
+        serrated_tooth (40 of 118).
+  - [ ] The other gated commons, then the rares, epics and keystones.

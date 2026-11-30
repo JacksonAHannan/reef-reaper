@@ -865,7 +865,9 @@ across the upper part of its pick card, under the rarity/tags line.
   cleaner_shrimp, blood_in_the_water, stinging_cells, scalding_wake,
   spined_hide, bone_shards, hatchlings. Batch 3: cuttle_decoy,
   detonating_roe, shrapnel_bones, rending_teeth, predators_eye,
-  wounded_prey, ambush, close_quarters, bloodlust, momentum.
+  wounded_prey, ambush, close_quarters, bloodlust, momentum. Batch 4:
+  fat_reserves, quill_trail, slipstream, predator_scent, adrenal_core,
+  spore_pod, puffer_gland, lamprey_mouth, red_tide_vial, serrated_tooth.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

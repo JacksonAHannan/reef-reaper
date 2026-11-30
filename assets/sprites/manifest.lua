@@ -1642,7 +1642,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 30,
+                frames = 40,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1674,6 +1674,16 @@ return {
                     "close_quarters",
                     "bloodlust",
                     "momentum",
+                    "fat_reserves",
+                    "quill_trail",
+                    "slipstream",
+                    "predator_scent",
+                    "adrenal_core",
+                    "spore_pod",
+                    "puffer_gland",
+                    "lamprey_mouth",
+                    "red_tide_vial",
+                    "serrated_tooth",
                 },
             },
         },
