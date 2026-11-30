@@ -228,8 +228,10 @@ function Arsenal.onKill(state, a)
     end
     n = tier(state, "shrapnel_bones")
     if n > 0 then S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] } end
+    -- Carrion Lice: not from a kill the lice made themselves (they bred on
+    -- their own kills, a runaway chain; the user's playtest notes, 2026-11-29).
     n = tier(state, "carrion_lice")
-    if n > 0 then
+    if n > 0 and not state.liceKill then
         for k = 1, T.carrion_lice.n[n] do
             if #S.lice < T.carrion_lice.max then
                 S.lice[#S.lice + 1] = { x = x + (k - 1) * 4, y = y, life = T.carrion_lice.life }
@@ -599,7 +601,9 @@ function Arsenal.tick(state, dt)
         if S.lice[i].life <= 0 then table.remove(S.lice, i) end
     end
     hunt(state, S.lice, T.carrion_lice.speed, dt, function(_, target)
+        state.liceKill = true                    -- a kill now is the lice's (game.lua killAlien)
         api.damageFish(state, target, T.carrion_lice.dmg * D)
+        state.liceKill = false
         return true
     end)
     n = tier(state, "pack_hunter")

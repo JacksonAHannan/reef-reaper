@@ -1014,7 +1014,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [ ] Only the first boss bursts into meat. Not reproduced: in the simulation every boss spills its full cloud (54/78/108 pieces) for the Spitfin and the Anglerfish, and renders of the first two bosses' deaths both burst. Asked the user for which boss and creature, or a screenshot.
 - [x] Spend the banked levels (picks) before a boss arrives, not after: a boss wave's clear opens its picks, then the boss arrives (no tide before a boss).
 - [x] Dashing at bosses (the user, 2026-11-29): the aim assist reaches a boss's open parts from anywhere on screen in a 30-degree cone; a dash bite hits 5x damage (4 before), gives back half a dash, and the bounce out stays untouchable 0.5 s (0.35 before).
-- [ ] Carrion Lice are too strong for chaining kills.
+- [x] Carrion Lice are too strong for chaining kills: a kill the lice make no longer releases more lice (they bred on their own kills) and does not carry the kill chain; it still counts as the run's kill and pays its meat.
 - [ ] Anglerfish: lures no longer block shots in the base kit; an item does it. Brainstorm and add orbital synergies.
 - [ ] Tongue Lash sweeps across in an arc, like a sword swing.
 - [ ] Every glob effect gets its own visual (shaders, filters), and so does everything on screen.

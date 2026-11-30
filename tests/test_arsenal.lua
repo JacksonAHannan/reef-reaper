@@ -263,6 +263,26 @@ return {
         t.ok(other.hp < 100, "bitten")
     end,
 
+    -- The user's playtest notes (2026-11-29): lice were too strong for
+    -- chaining kills. A kill the lice make releases no more lice, and does
+    -- not carry the kill chain (it still counts as the run's kill).
+    ["lice kills breed no lice and do not carry the kill chain"] = function(t)
+        local g = run({ "carrion_lice" })
+        local victim = fish(g, 60, -200, 1)
+        killWithGlob(g, fish(g, 0, -120))
+        local lice = #g.arsenal.lice
+        t.ok(lice >= 1, "a kill releases lice")
+        local chain, kills = g.chain, g.run.kills
+        for _ = 1, math.ceil(3 / DT) do
+            g:update(DT, {})
+            if victim.dead then break end
+        end
+        t.ok(victim.dead, "the lice killed it")
+        t.eq(g.run.kills, kills + 1, "the run's kill")
+        t.eq(g.chain, chain, "the chain did not grow")
+        t.ok(#g.arsenal.lice <= lice, "no new lice from their own kill")
+    end,
+
     ["Death Bloom: an elite bursts when it dies"] = function(t)
         local g = run({ "death_bloom" })
         local elite = fish(g, 0, -120)

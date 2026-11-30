@@ -558,8 +558,12 @@ local function killAlien(state, index, bite)
   local t = ENEMY_TYPES[a.type]
 
   local before = chainMultiplier(state.chain)
-  state.chain = state.chain + 1
-  state.chainTimer = state.stats.chainWindow
+  -- A kill the lice made is still the run's, but it does not carry the kill
+  -- chain (it ran on with no hand in it; the user's playtest notes).
+  if not state.liceKill then
+    state.chain = state.chain + 1
+    state.chainTimer = state.stats.chainWindow
+  end
   local run = state.run
   run.kills = run.kills + 1
   if bite then run.bites = run.bites + 1 end
