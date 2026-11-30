@@ -857,7 +857,9 @@ across the upper part of its pick card, under the rarity/tags line.
   epics, keystones). New frames append; earlier frames stay byte-identical.
   Batch 1: razor_fins, feeding_frenzy, barbed_tongue, lure_light,
   blood_frenzy, ink_gland, leech_barb, dying_breath, eel_coil,
-  barracuda_fang.
+  barracuda_fang. Batch 2: still_water, numbing_barbs, pilot_fish,
+  cleaner_shrimp, blood_in_the_water, stinging_cells, scalding_wake,
+  spined_hide, bone_shards, hatchlings.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

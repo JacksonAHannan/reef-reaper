@@ -550,4 +550,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 1, the ten ungated commons: razor_fins, feeding_frenzy,
         barbed_tongue, lure_light, blood_frenzy, ink_gland, leech_barb,
         dying_breath, eel_coil, barracuda_fang (10 of 116).
-  - [ ] The other 40 commons, then 46 rares, 16 epics, 4 keystones.
+  - [x] Batch 2, the next ten ungated commons: still_water, numbing_barbs,
+        pilot_fish, cleaner_shrimp, blood_in_the_water, stinging_cells,
+        scalding_wake, spined_hide, bone_shards, hatchlings (20 of 116).
+  - [ ] The other 30 commons, then the rares, epics and keystones.

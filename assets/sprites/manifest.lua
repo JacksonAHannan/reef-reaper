@@ -1640,7 +1640,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 10,
+                frames = 20,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1652,6 +1652,16 @@ return {
                     "dying_breath",
                     "eel_coil",
                     "barracuda_fang",
+                    "still_water",
+                    "numbing_barbs",
+                    "pilot_fish",
+                    "cleaner_shrimp",
+                    "blood_in_the_water",
+                    "stinging_cells",
+                    "scalding_wake",
+                    "spined_hide",
+                    "bone_shards",
+                    "hatchlings",
                 },
             },
         },
