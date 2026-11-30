@@ -2175,6 +2175,29 @@ return {
             },
         },
     },
+    card_hd_10 = {
+        image = "card_hd_10.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "jaw_volley",
+                    "bone_crusher",
+                    "twin_jaw",
+                    "twin_barbs",
+                    "blood_line",
+                    "storm_lure",
+                    "gravity_well",
+                    "exposed_nerve",
+                    "lantern_bulb",
+                    "pack_hunter",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

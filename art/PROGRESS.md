@@ -625,7 +625,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         apart), spread, maddening_toxin, brood_sacs, arc_nerve,
         caustic_burst, thrashing_jaw, cold_light, corrosive_bile (clear
         see-through holes) (90 of 118).
-  - [ ] Sheets 10-12 (batches 10-12, plus orbit_eggs on 12), fixing the
+  - [x] Sheet 10 (`card_hd_10`, batch 10): jaw_volley, bone_crusher,
+        twin_jaw, twin_barbs, blood_line, storm_lure, gravity_well,
+        exposed_nerve, lantern_bulb, pack_hunter (100 of 118).
+  - [ ] Sheets 11-12 (batches 11-12, plus orbit_eggs on 12), fixing the
         weak reads on the way: maelstrom's rings, undertow's small U-turn.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its

@@ -1126,6 +1126,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     three fish frozen in ice.
   - corrosive_bile: a tun shell's acid eating clear see-through holes in a
     poisoned fish, a glob hitting it harder (the old subtle holes fixed).
+- Sheet 10 (batch 10):
+  - jaw_volley: the coral jaw snapping as a ring of twelve globs bursts out
+    around it.
+  - bone_crusher: a spotted wolf eel's crushing bite cracking the water like
+    glass, a fish caught in the cracks.
+  - twin_jaw: a moray thrusting its second, pharyngeal jaw out of its mouth,
+    the strike's wide crescent catching two fish.
+  - twin_barbs: two ivory stingray barbs flying in a narrow fan from a ray's
+    tail, each spearing a fish.
+  - blood_line: a harpoon on a long blood thread with a parasite's plume at
+    its tail, through three dead fish, dash chevrons returning.
+  - storm_lure: a whipnose angler's long filament ending in a crackling
+    amber lure, forked bolts leaping to three fish.
+  - gravity_well: a gulper eel's vast gape with an amber lure at the heart of
+    a violet swirl drawing two fish in.
+  - exposed_nerve: a glowing nerve bared in an open wound, its surge blasting
+    a fish.
+  - lantern_bulb: two amber esca lures circling a mint core, one biting a
+    fish, one swallowing a shot.
+  - pack_hunter: a violet shadow of a squid lunging out of its wisps, its
+    tentacles seizing a fish.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
