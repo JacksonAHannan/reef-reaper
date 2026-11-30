@@ -70,18 +70,23 @@ Creatures.DEFS = {
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
         blurb = "Its spit is thin and slow; its second Jaw is the real weapon, biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows from 20 kills", spitNote = "half rate",
+        weapon = "glob", jaw = "launch", jawNote = "regrows every 4 s, and from 20 kills", spitNote = "half rate",
         -- jawlaunch: the items for a launched Jaw (Twin Jaw).
         provides = { glob = true, jaw = true, jawlaunch = true },
         -- Much weaker at the start (the user's playtest notes, 2026-11-29:
         -- "Definitely too strong with the normal jaws"): one charge, not
         -- three; 20 kills a charge, not 15; no timed regrowth (it was every
         -- 30 s). Its own upgrade tree is to restore it.
+        -- Then the owner (2026-11-30): "the moray eels jaw replenishes too
+        -- slowly for the current build of the game. Make it recharge every
+        -- four seconds. Also make the AOE smaller": a charge every 4 s on its
+        -- own (kills still grow them), and a bite 0.8 of the base (was 1.25).
         startJaw = 1,
         mods = {
             { stat = "fireCooldown", mul = 2 },
             { stat = "bombKills", mul = 2 / 3 },
-            { stat = "jawRadius", mul = 1.25 },
+            { stat = "jawRadius", mul = 0.8 },
+            { stat = "jawRegen", add = 4 },
         },
     },
     -- Weak stinging globs: venom eats at fish, one sting in five paralyses,

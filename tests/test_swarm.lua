@@ -311,6 +311,7 @@ return {
 
     ["chains multiply score and bomb charge"] = function(t)
         local g = H.started(1, "moray")   -- the Jaw is the Moray's
+        g.stats.jawRegen = 0              -- (the timed regrowth aside: kills alone)
         local formed = H.settle(g)
         for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         local score4, charge4 = g.score, g.bombCharge

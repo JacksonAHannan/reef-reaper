@@ -202,6 +202,66 @@ return {
         for _, id in ipairs(g.shop.offers) do t.ok(Body.OPENING[Body.slot(id)], id) end
     end,
 
+    -- The owner (2026-11-30) put the tide choice into the shop: leaving is
+    -- choosing the next wave's water.
+    ["the shop offers the next wave's two tides; leaving by one begins the wave in it"] = function(t)
+        local Tides = require("tides")
+        local g = inShop()
+        local tides = g.shop.tides
+        t.eq(#tides, 2); t.eq(tides[1], "calm", "Calm Waters first")
+        local risky = false
+        for _, id in ipairs(Tides.RISKY) do if tides[2] == id then risky = true end end
+        t.ok(risky, "then a riskier one: " .. tostring(tides[2]))
+        t.ok(not g:shopLeave(3), "only one of the two")
+        t.eq(g.mode, "shop")
+        t.ok(g:shopLeave(2))
+        t.eq(g.mode, "playing"); t.eq(g.wave, 2); t.eq(g.tide, tides[2], "in the water chosen")
+    end,
+
+    ["leaving with no tide goes on to the tide screen, with the shop's two"] = function(t)
+        local g = inShop()
+        local tides = g.shop.tides
+        g:shopLeave()
+        t.eq(g.mode, "tide"); t.eq(g.tideOffer[1], tides[1]); t.eq(g.tideOffer[2], tides[2])
+    end,
+
+    ["a card can be bought straight into the tray, while a space is free"] = function(t)
+        local g = inShop({ "razor_fins", "scalding_wake", "ink_gland" })
+        g.purse = 10000
+        local price = Shop.offerPrice(g, 1)
+        t.ok(g:shopBuyToTray(1))
+        t.eq(g.purse, 10000 - price, "paid")
+        t.ok(not Pool.held(g, "razor_fins"), "not grown")
+        t.eq(g.tray[1].id, "razor_fins"); t.eq(g.tray[1].paid, price)
+        t.eq(g.shop.offers[1], "scalding_wake", "the offer is gone")
+        t.ok(g:shopBuyToTray(1))
+        t.ok(not g:shopBuyToTray(1), "the tray is full")
+        t.ok(g:shopFromTray(1)); t.ok(Pool.held(g, "razor_fins"), "and grows from it")
+    end,
+
+    ["a grown card moves to the tray for nothing, and back"] = function(t)
+        local g = inShop({ "razor_fins" })
+        g.purse = 10000
+        g:shopBuy(1)
+        g:shopUpgrade("razor_fins")
+        local purse = g.purse
+        t.ok(g:shopToTray("razor_fins"))
+        t.eq(g.purse, purse, "free")
+        t.ok(not Pool.held(g, "razor_fins")); t.eq(g.tray[1].tier, 2, "its tier kept")
+        t.ok(not g:shopToTray("razor_fins"), "not twice")
+        t.ok(g:shopFromTray(1)); t.eq(Pool.tier(g, "razor_fins"), 2)
+    end,
+
+    ["a card for a part not grown yet can be neither bought onto it nor grown back"] = function(t)
+        local g = inShop({ "evasive" })                   -- a Hide card: Hide grows after the first boss
+        g.purse = 10000
+        t.ok(not g:shopBuy(1), "the Hide is not grown")
+        t.ok(g:shopBuyToTray(1), "into the tray it can go")
+        t.ok(not g:shopFromTray(1), "but not onto the body yet")
+        g.run.bosses = 1
+        t.ok(g:shopFromTray(1), "after the molt")
+    end,
+
     ["a run starts with an empty purse and tray"] = function(t)
         local g = H.started(1)
         t.eq(g.purse, 0); t.eq(#g.tray, 0)

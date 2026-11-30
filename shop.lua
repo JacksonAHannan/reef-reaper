@@ -20,7 +20,12 @@
 --             (I to II its price, II to III twice).
 --   reroll    the offers, for REROLL meat, STEP more each time in a shop.
 --   banish    an offer (the run's banishes): it leaves the run's pool.
---   leave     the next wave.
+--   leave     by one of the shop's two tides (tides.lua: Calm Waters and a
+--             riskier one): the next wave in that water. (Leaving with no
+--             tide goes on to the tide screen, as before the owner put the
+--             tides in the shop, 2026-11-30.)
+-- A card can also be bought straight into the tray, and a grown card moved
+-- to the tray (free): the body screen's cards are picked up and moved.
 -- Prices grow with depth (DEPTH a wave), as the meat a wave brings does.
 -- Every number here is an Estimate for the owner's playtests: the plan's
 -- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
@@ -83,6 +88,7 @@ function Shop.open(state)
     state.mode = "shop"
     state.shop = { rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {}, molt = state.shopSlots }
     Shop.deal(state)
+    state.shop.tides = require("tides").offer(state.draftRng)   -- the next wave's water: how you leave
     B.emit(state, "shopopen", state.world.w / 2, state.world.h / 2)
     if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
@@ -156,6 +162,23 @@ local function makeRoom(state, old)
     return "sold", v
 end
 
+-- Pay for offer i (false when short): the Deep Dark's gift is spent on it,
+-- and the other offers drop back.
+local function pay(state, i)
+    local s = state.shop
+    local price = Shop.offerPrice(state, i)
+    if (state.purse or 0) < price then return nil end
+    state.purse = state.purse - price
+    if (state.tierUp or 0) > 0 then
+        state.tierUp = 0
+        for j in ipairs(s.offers) do
+            if j ~= i then s.tiers[j] = s.tiers[j] - (s.gifts[j] or 0) end
+            s.gifts[j] = 0
+        end
+    end
+    return price
+end
+
 -- Buy offer i. Returns true and the id, what happened to the card it
 -- displaced (nil, "tray" or "sold"), and that card's id.
 function Shop.buy(state, i)
@@ -164,17 +187,9 @@ function Shop.buy(state, i)
     local id = s.offers[i]
     if not id then return false end
     local tier, variant = s.tiers[i] or 1, s.variants[i]
-    local price = Shop.offerPrice(state, i)
-    if (state.purse or 0) < price then return false end
-    state.purse = state.purse - price
-    if (state.tierUp or 0) > 0 then
-        -- The Deep Dark's gift is spent on this card; the others drop back.
-        state.tierUp = 0
-        for j in ipairs(s.offers) do
-            if j ~= i then s.tiers[j] = s.tiers[j] - (s.gifts[j] or 0) end
-            s.gifts[j] = 0
-        end
-    end
+    if not require("body").isOpen(state, require("body").slot(id)) then return false end
+    local price = pay(state, i)
+    if not price then return false end
     local old = Body.replaces(state, id, variant)
     local fate
     if old then fate = makeRoom(state, old) end
@@ -186,6 +201,34 @@ function Shop.buy(state, i)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, old = old, fate = fate })
     return true, id, fate, old
+end
+
+-- Buy offer i into the tray, a spare not grown, while a space is free.
+function Shop.buyToTray(state, i)
+    local s = state.shop
+    if state.mode ~= "shop" or not s or not s.offers[i] then return false end
+    state.tray = state.tray or {}
+    if #state.tray >= Shop.TRAY then return false end
+    local id, tier, variant = s.offers[i], s.tiers[i] or 1, s.variants[i]
+    local price = pay(state, i)
+    if not price then return false end
+    state.tray[#state.tray + 1] = { id = id, tier = tier, variant = variant, paid = price }
+    if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
+    state.run.picks[#state.run.picks + 1] = id
+    table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+    local x, y = B.playerCenter(state)
+    B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, tray = true })
+    return true, id
+end
+
+-- Move a grown card off the body into the tray (free), while a space is free.
+function Shop.toTray(state, id)
+    if state.mode ~= "shop" or not (id and Pool.held(state, id)) then return false end
+    state.tray = state.tray or {}
+    if #state.tray >= Shop.TRAY then return false end
+    state.tray[#state.tray + 1] = ungrow(state, id)
+    B.apply(state)
+    return true
 end
 
 -- Sell a card on the body (id) or in the tray (tray index n).
@@ -216,6 +259,7 @@ function Shop.fromTray(state, n)
     if state.mode ~= "shop" then return false end
     local rec = state.tray and state.tray[n]
     if not rec then return false end
+    if not Body.isOpen(state, Body.slot(rec.id)) then return false end
     local old = Body.replaces(state, rec.id, rec.variant)
     table.remove(state.tray, n)
     if old then table.insert(state.tray, n, ungrow(state, old)) end
@@ -272,11 +316,17 @@ function Shop.banish(state, i)
     return true, id
 end
 
-function Shop.leave(state)
+-- Leave by tide i of the shop's two (the next wave begins in it), or with
+-- none (the tide screen).
+function Shop.leave(state, i)
     if state.mode ~= "shop" then return false end
+    local tides = state.shop and state.shop.tides
+    if i and not (tides and tides[i]) then return false end
+    state.pendingTides = tides
     state.shop, state.shopSlots = nil, nil
     state.shopDone = true
     B.continue(state)
+    if i and state.mode == "tide" then return B.chooseTide(state, i) end
     return true
 end
 

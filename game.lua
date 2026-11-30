@@ -2656,7 +2656,8 @@ local function continuePicks(state)
     -- The tide for the next wave (tides.lua): Calm Waters or a riskier one.
     -- From the draft's rng, so the swarm's stream is untouched.
     state.mode = "tide"
-    state.tideOffer = require("tides").offer(state.draftRng)
+    state.tideOffer = state.pendingTides or require("tides").offer(state.draftRng)   -- (the shop's, when it rolled them)
+    state.pendingTides = nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
 end
@@ -3397,6 +3398,7 @@ Traits.bind({
 -- The shop (shop.lua; the UI overhaul, phase B).
 local Shop = require("shop")
 Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, continue = continuePicks, maxCards = MAX_CARDS,
+  chooseTide = function(state, i) return Game.chooseTide(state, i) end,
   offers = function(state, n, avoid) return offersFor(state, "shop", avoid, n) end, dress = dressOffers })
 Game.Shop = Shop
 function Game:shopBuy(i) return Shop.buy(self, i) end
@@ -3405,6 +3407,8 @@ function Game:shopFromTray(n) return Shop.fromTray(self, n) end
 function Game:shopUpgrade(id) return Shop.upgrade(self, id) end
 function Game:shopReroll() return Shop.reroll(self) end
 function Game:shopBanish(i) return Shop.banish(self, i) end
-function Game:shopLeave() return Shop.leave(self) end
+function Game:shopLeave(i) return Shop.leave(self, i) end
+function Game:shopBuyToTray(i) return Shop.buyToTray(self, i) end
+function Game:shopToTray(id) return Shop.toTray(self, id) end
 
 return Game

@@ -33,7 +33,7 @@ StatBuffs.DEFS = {
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
     glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison", art = "venom_glands", needs = "glob" },
-    acidic   = { name = "Acidic", short = "HITS CORRODE 10%", text = "Fish you hit take 10% more from everything for 3 s", art = "caustic_burst", needs = "glob" },
+    acidic   = { name = "Acidic", short = "HITS CORRODE 15%", text = "Fish you hit take 15% more from everything for 3 s", art = "caustic_burst", needs = "glob" },
 }
 
 -- The pure-number cards the stat buffs replace: never offered now.
@@ -109,7 +109,7 @@ function StatBuffs.onHit(state, a, poison)
     if v > 0 and state.rng:random() < 0.2 * v then poison(state, a) end
     local c = count(state, "acidic")
     if c > 0 then
-        a.corrode = 0.10 * c
+        a.corrode = 0.15 * c                  -- 15% a stack (the owner, 2026-11-30)
         a.corrodeUntil = (state.waveTime or 0) + StatBuffs.ACID_TIME
     end
 end

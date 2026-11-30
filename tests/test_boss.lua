@@ -339,7 +339,7 @@ return {
             g:update(DT, {})
             guard = guard + 1
         end
-        t.ok(arm.hp <= arm.max - Game.JAW_BOSS_DAMAGE + 1e-9 or b.parts.arm_r.hp < b.parts.arm_r.max,
+        t.ok(arm.hp <= arm.max - Game.JAW_BOSS_DAMAGE * 0.8 + 1e-9 or b.parts.arm_r.hp < b.parts.arm_r.max,
             "the Jaw bit a guard")
 
         -- The Harpoon Eel's dash burst: a sideways dash that passes below the
@@ -386,12 +386,12 @@ return {
             if g.jaw and g.jaw.phase == "back" and not strikeY then strikeY = g.jaw.y end
         end
         t.ok(strikeY ~= nil, "it struck")
-        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 1.25, 1e-6, "a full Jaw bite (the Moray's, 25% wider)")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8, 1e-6, "a full Jaw bite (the Moray's, 0.8 wide since 2026-11-30)")
         t.ok(strikeY > y, "at the arm, below its top (struck at " .. tostring(strikeY) .. ")")
         t.ok(strikeY > g.world.top + 60, "not at the wall")
     end,
 
-    ["a wider Jaw (the Moray's) bites a boss harder"] = function(t)
+    ["a Jaw bites a boss as hard as it is wide (the Moray's, 0.8: less)"] = function(t)
         local g = atBoss(4, "moray")
         local b = arrived(g)
         g.fireCooldown = math.huge
@@ -404,7 +404,7 @@ return {
             if not g.jaw then break end
             g:update(DT, {})
         end
-        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 1.25, 1e-6, "its 25% wider jaw")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8, 1e-6, "its smaller jaw (the owner, 2026-11-30)")
     end,
 
     -- A boss fight has no fish, and kills were the only way Jaw charges grew.
@@ -413,6 +413,7 @@ return {
         local b = arrived(g)
         g.fireCooldown = math.huge
         g.bombCharges, g.bombCharge = 0, 0
+        g.stats.jawRegen = 0                         -- (the timed regrowth aside: damage alone)
         globOn(g, b.parts.arm_l, 8)
         g:update(DT, {})
         t.near(g.bombCharge, 8 / Game.BOSS.HP_PER_KILL / g.stats.bombKills, 1e-9, "8 damage, as kills")

@@ -100,9 +100,11 @@ local SIG = {
         costs = { 20, 45 }, stats = mul("harpoonSeek", 1.5) },
     moray_marrow = { name = "Deep Marrow", text = "Start every run with one more Jaw charge.",
         costs = { 30, 60 }, startJaw = true },
-    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows on its own: every 60 s, then 45, then 30.",
+    -- (It made a Jaw with no timed regrowth regrow, every 60, 45 or 30 s, until
+    -- the owner gave the Moray's a charge every 4 s, 2026-11-30: now faster.)
+    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows faster: every 3.5 s, then 3, then 2.5.",
         costs = { 25, 45, 80 },
-        stats = function(n) return { { stat = "jawRegen", add = ({ 60, 45, 30 })[n] } } end },
+        stats = function(n) return { { stat = "jawRegen", mul = ({ 0.875, 0.75, 0.625 })[n] } } end },
     moray_hunger = { name = "Hungry Jaw", text = "A Jaw charge from fewer kills: 18, then 16, then 15.",
         costs = { 20, 40, 70 },
         stats = function(n) return { { stat = "bombKills", mul = ({ 0.9, 0.8, 0.75 })[n] } } end },

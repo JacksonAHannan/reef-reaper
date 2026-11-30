@@ -254,7 +254,8 @@ return {
         -- Much weaker at first since the user's playtest notes (2026-11-29):
         -- 20 kills a charge (was 15), one charge to start (was 3).
         t.near(g.stats.bombKills, B.bombKills * 2 / 3, 1e-12, "a Jaw charge from 20 kills, not 30")
-        t.near(g.stats.jawRadius, B.jawRadius * 1.25, 1e-12, "a 25% wider bite")
+        t.near(g.stats.jawRadius, B.jawRadius * 0.8, 1e-12, "a smaller bite (the owner, 2026-11-30; was 25% wider)")
+        t.near(g.stats.jawRegen, 4, 1e-12, "a Jaw charge every 4 s on its own (the owner, 2026-11-30)")
         t.eq(g.bombCharges, 1, "it starts the run with one Jaw charge")
         t.eq(Creatures.get("moray").jaw, "launch")
         t.ok(Creatures.get("moray").provides.glob, "its spit takes the glob cards")
@@ -288,13 +289,16 @@ return {
             g.bombCharges, g.bombCharge = 0, 0
             return g
         end
-        -- The Moray's timed regrowth is gone at first (the user's playtest
-        -- notes, 2026-11-29: its Jaw starts much weaker; its upgrade tree is
-        -- to bring regrowth back). The mechanism stays: give it jawRegen.
-        local base = idle("moray")
-        t.eq(base.stats.jawRegen, 0, "no timed regrowth at first")
+        -- No creature but the Moray regrows a Jaw on its own (the Spitfin
+        -- has none; the Eel's Gorge comes from kills): its regrowth came back
+        -- at every 4 s (the owner, 2026-11-30). The mechanism: jawRegen.
+        local base = idle("harpoon_eel")
+        t.eq(base.stats.jawRegen, 0, "no timed regrowth for the Eel")
         H.run(base, 40)
         t.eq(base.bombCharges, 0, "40 s idle: nothing")
+        local moray = idle("moray")
+        H.run(moray, 4.1)
+        t.eq(moray.bombCharges, 1, "the Moray: a charge in 4 s, no kills")
         local g = idle("moray")
         local R = 30
         g.stats.jawRegen = R

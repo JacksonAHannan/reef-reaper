@@ -65,14 +65,16 @@ return {
             g:keypressed("return")
             return g
         end
-        -- The Moray: fully bought, its old Jaw (3 charges, 15 kills, 30 s).
+        -- The Moray: fully bought, 3 charges, 15 kills, and a charge every 2.5 s (its
+        -- own every 4 s since the owner's call, 2026-11-30; Regrowth was 60/45/30 s).
         local plain = run("moray", {})
         t.eq(plain.bombCharges, 1)
         local m = run("moray", { moray_marrow = 2, moray_regrowth = 3, moray_hunger = 3 })
         t.eq(m.bombCharges, 3, "Deep Marrow: three charges to start")
-        t.near(m.stats.jawRegen, 30, 1e-9, "Regrowth: every 30 s")
+        t.near(m.stats.jawRegen, 2.5, 1e-9, "Regrowth: every 2.5 s")
         t.near(m.stats.bombKills, B.bombKills * 2 / 3 * 0.75, 1e-9, "Hungry Jaw: 15 kills")
-        t.near(run("moray", { moray_regrowth = 1 }).stats.jawRegen, 60, 1e-9, "every 60 s at I")
+        t.near(run("moray", { moray_regrowth = 1 }).stats.jawRegen, 3.5, 1e-9, "every 3.5 s at I")
+        t.near(plain.stats.jawRegen, 4, 1e-9, "every 4 s without it")
         -- The others' signature stats.
         local e = run("harpoon_eel", { eel_barb = 1, eel_line = 2, eel_eye = 1 })
         t.near(e.stats.harpoonDamage, 1.2, 1e-9); t.eq(e.stats.harpoonPierce, 2); t.near(e.stats.harpoonSeek, 1.5, 1e-9)

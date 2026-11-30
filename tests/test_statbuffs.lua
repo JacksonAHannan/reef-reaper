@@ -106,9 +106,12 @@ return {
         t.ok(a.venom and (a.venomStacks or 0) >= 1, "poisoned")
     end,
 
-    -- The owner (2026-11-30): "damage buffs should be in 10% increments".
-    ["every damage stat buff says a step of 10%"] = function(t)
-        for _, k in ipairs({ "sharper", "acidic" }) do
+    -- The owner (2026-11-30): "damage buffs should be in 10% increments";
+    -- then Acidic at 15% a stack, their own exception ("make acidic 15%
+    -- more for each upgrade").
+    ["every damage stat buff says a step of 10% (Acidic: 15%)"] = function(t)
+        t.ok(StatBuffs.DEFS.acidic.text:find("15%", 1, true), "Acidic: 15%")
+        for _, k in ipairs({ "sharper" }) do
             local S = StatBuffs.DEFS[k]
             local pct = tonumber(S.text:match("(%d+)%%"))
             t.ok(pct and pct % 10 == 0, k .. ": " .. S.text)
@@ -120,7 +123,7 @@ return {
         g.statBuffs = { acidic = 2 }
         local a, b = fish(g, 300, 200), fish(g, 400, 200)
         Traits.onHit(g, a)
-        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.20, 1e-9, "+20% from two stacks")
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.30, 1e-9, "+30% from two stacks (15% each, the owner's call)")
         g.waveTime = g.waveTime + StatBuffs.ACID_TIME + DT
         t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1, 1e-9, "worn off")
     end,
