@@ -295,13 +295,13 @@ function Upgrades.modifiers(stacks, creature, power)
     n = C("heavy_rounds")
     if n > 0 then
         if eel then
-            mul("damage", ({ 1.6, 1.9, 2.2 })[n])
+            add("damageBonus", ({ 0.6, 0.9, 1.2 })[n])     -- general: adds (the damage law)
         elseif moray then
             mul("jawRadius", ({ 1.3, 1.45, 1.6 })[n])
         elseif angler then
             add("lureDamage", ({ 1.5, 2.25, 3 })[n])
         else
-            add("damage", ({ 1.5, 2.25, 3 })[n])
+            add("spitDamage", ({ 1.5, 2.25, 3 })[n])       -- per glob, as the card says: direct fire only
         end
     end
     n = C("velocity")
@@ -312,7 +312,7 @@ function Upgrades.modifiers(stacks, creature, power)
             mul("lureOrbit", ({ 1.3, 1.45, 1.6 })[n])
         else
             mul("bulletSpeed", 2)
-            mul("damage", ({ 1.2, 1.35, 1.5 })[n])
+            mul("spitDamage", ({ 1.2, 1.35, 1.5 })[n])     -- the globs hit harder: direct fire only
         end
     end
     n = C("hull_plating");  if n > 0 then add("shieldMax", n + 1) end
@@ -331,7 +331,7 @@ function Upgrades.modifiers(stacks, creature, power)
     end
     n = C("exposed_nerve")
     if n > 0 then
-        mul("damage", 1.2 ^ n)
+        add("damageBonus", 1.2 ^ n - 1)                  -- general: adds (the damage law)
         mul("lureDamage", 1.2 ^ n)
     end
     n = C("lantern_bulb")

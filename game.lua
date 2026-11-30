@@ -2344,7 +2344,7 @@ local function applyUpgrades(state)
   for id, v in pairs(state.variants or {}) do
     power[id] = Items.VARIANT_POWER
     local V = Items.VARIANTS[v]
-    if V.damage then mods[#mods + 1] = { stat = "damage", mul = V.damage } end
+    if V.damage then mods[#mods + 1] = { stat = "damageBonus", add = V.damage - 1 } end   -- adds (the damage law)
     if V.growth then mods[#mods + 1] = { stat = "meatMult", mul = V.growth } end
   end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId, power)) do mods[#mods + 1] = m end
@@ -2354,6 +2354,7 @@ local function applyUpgrades(state)
   state.stats = Stats.derive(Stats.BASE, mods)
   state.weapon = Upgrades.weapon(state.upgrades, state.items)
   local s = state.stats
+  s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
   if before and s.shieldMax > before.shieldMax then
     state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)

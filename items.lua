@@ -704,7 +704,7 @@ function Items.modifiers(items, power)
     n = tier("bitter_bile")
     if n > 0 then
         local m = ({ 1.5, 1.75, 2 })[n]
-        mul("damage", m)
+        add("damageBonus", m - 1)                         -- general: adds (the damage law)
         mul("lureDamage", m)
     end
     n = tier("burst_bladder");        if n > 0 then mul("burstRadius", Items.BURST_REACH[n]) end

@@ -39,7 +39,7 @@ return {
         local function at(id, tier)
             return Stats.derive(Stats.BASE, Upgrades.modifiers({ [id] = Upgrades.power(id, tier) }))
         end
-        t.near(at("heavy_rounds", 3).damage, B.damage + 3, 1e-12, "Bone Spit III")
+        t.near(at("heavy_rounds", 3).spitDamage, B.spitDamage + 3, 1e-12, "Bone Spit III")
         t.near(at("heavy_rounds", 3).fireCooldown, B.fireCooldown, 1e-12, "no slower spit")
         t.eq(at("hull_plating", 3).shieldMax, B.shieldMax + 4, "Chitinous Layer III")
         t.near(at("evasive", 3).invulnTime, B.invulnTime + 2, 1e-12, "Ink Sac III")
@@ -55,11 +55,11 @@ return {
     ["the stat items: a strong effect, no downside"] = function(t)
         local B = Stats.BASE
         local s = derive({ "heavy_rounds" })
-        t.near(s.damage, B.damage + 1.5, 1e-12, "Bone Spit: +1.5 damage")
+        t.near(s.spitDamage, B.spitDamage + 1.5, 1e-12, "Bone Spit: +1.5 damage a glob")
         t.near(s.fireCooldown, B.fireCooldown, 1e-12, "and no slower spit")
         s = derive({ "velocity" })
         t.near(s.bulletSpeed, B.bulletSpeed * 2, 1e-9, "Jet Gills: twice as fast")
-        t.near(s.damage, B.damage * 1.2, 1e-12, "and 20% harder")
+        t.near(s.spitDamage, B.spitDamage * 1.2, 1e-12, "and its globs 20% harder")
         t.near(s.moveSpeed, B.moveSpeed, 1e-9, "and you swim as fast")
         s = derive({ "spread" })
         t.near(s.fireCooldown, B.fireCooldown, 1e-12, "Spore Sacs: no slower spit")
@@ -73,7 +73,8 @@ return {
         t.near(s.dashCooldown, B.dashCooldown * 0.8, 1e-12, "dashes regrow sooner")
         t.near(s.dashDistance, B.dashDistance, 1e-9, "and go as far")
         s = derive({ "exposed_nerve" })
-        t.near(s.damage, B.damage * 1.2 ^ 3, 1e-12, "Exposed Nerve")
+        -- A general bonus: it adds into damageBonus (the damage law); damage x(1 + it).
+        t.near(s.damage * (1 + s.damageBonus), B.damage * 1.2 ^ 3, 1e-12, "Exposed Nerve")
         t.near(s.invulnTime, B.invulnTime, 1e-12, "and no less safety")
         t.near(derive({ "rapid_fire" }).fireCooldown, B.fireCooldown, 1e-12,
             "Frenzied Glands work while swimming (Traits.spitRate), not as a stat")

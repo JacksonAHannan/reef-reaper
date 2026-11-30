@@ -48,6 +48,34 @@ return {
         t.ok(Game.LURE_REBITE >= 0.3 - 1e-9, "re-biting the same fish slowly")
     end,
 
+    ["R5: general damage bonuses add; a payoff multiplies"] = function(t)
+        local function with(ids)
+            local g = H.started(1)
+            for _, id in ipairs(ids) do H.give(g, id) end
+            return g
+        end
+        local b1 = with({ "exposed_nerve" }).stats.damageBonus
+        local b2 = with({ "bitter_bile" }).stats.damageBonus
+        local g = with({ "exposed_nerve", "bitter_bile" })
+        t.ok(b1 > 0 and b2 > 0)
+        t.near(g.stats.damageBonus, b1 + b2, 1e-9, "the bonuses add")
+        t.near(g.stats.damage, Stats.BASE.damage * (1 + b1 + b2), 1e-9, "not (1 + b1) x (1 + b2)")
+        -- Momentum (while swimming) joins the same sum.
+        H.give(g, "momentum")
+        local T = Arsenal.T
+        g.trait = g.trait or {}
+        local still = Traits.damageMul(g)
+        g.trait.still = 0
+        local moving = Traits.damageMul(g)
+        t.near(g.stats.damage * moving, Stats.BASE.damage * (1 + b1 + b2 + T.momentum.mul[1] - 1), 1e-9,
+            "the base and every general bonus, summed")
+        -- A payoff multiplies the hit: Corrosive Bile against a poisoned fish.
+        H.give(g, "corrosive_bile")
+        local a = { cx = 0, cy = 0, w = 10, h = 10, hp = 10, maxHp = 10, venom = 1 }
+        t.near(Traits.hitMul(g, a), T.corrosive_bile.mul[1], 1e-9)
+        t.ok(still > 0)
+    end,
+
     ["R4: poison starts below the spit and passes it after a few seconds"] = function(t)
         -- One tough fish straight above each creature, hit for 4 s; damage
         -- dealt sampled each second.

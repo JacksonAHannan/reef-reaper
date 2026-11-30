@@ -5,7 +5,7 @@
 -- Auras, orbiters, allies, on-kill bursts, dash and Jaw effects and the
 -- timed epics live here; the multipliers (a hit on a poisoned, frozen,
 -- wounded or big fish; a crit; your chain, speed, chitin and level) are
--- Arsenal.hitMul / Arsenal.attackMul, read by game.lua and traits.lua.
+-- Arsenal.hitMul / Arsenal.attackBonus, read by game.lua and traits.lua.
 --
 -- The rule from Storm Heart's crash holds: Arsenal.tick runs once a tick at
 -- top level (from Traits.tick), and anything a kill sets off is queued for
@@ -158,10 +158,14 @@ end
 -- Multipliers ------------------------------------------------------------------
 
 -- On a hit on fish a (game.lua damageAlien): what the target makes it worth.
-function Arsenal.hitMul(state, a)
+-- g: the general sum already in the hit (1 + damage bonuses); Giant's Bane
+-- and Close Quarters add to it, the payoffs (Corrosive Bile, Shock Reflex,
+-- Wounded Prey, Ambush) and the crit multiply (the damage law).
+function Arsenal.hitMul(state, a, g)
     local items = state.items
     if not items then return 1 end
-    local m = 1
+    g = g or 1
+    local m, add = 1, 0
     local n = tier(state, "corrosive_bile");  if n > 0 and a.venom then m = m * T.corrosive_bile.mul[n] end
     n = tier(state, "shock_reflex");          if n > 0 and a.para then m = m * T.shock_reflex.mul[n] end
     n = tier(state, "wounded_prey")
@@ -172,12 +176,13 @@ function Arsenal.hitMul(state, a)
         m = m * T.ambush.mul[n]
     end
     n = tier(state, "giants_bane")
-    if n > 0 and big(a) then m = m * T.giants_bane.mul[n] end
+    if n > 0 and big(a) then add = add + T.giants_bane.mul[n] - 1 end
     n = tier(state, "close_quarters")
     if n > 0 then
         local px, py = api.playerCenter(state)
-        if (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= T.close_quarters.r ^ 2 then m = m * T.close_quarters.mul[n] end
+        if (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= T.close_quarters.r ^ 2 then add = add + T.close_quarters.mul[n] - 1 end
     end
+    m = m * (g + add) / g
     n = tier(state, "predators_eye")
     if n > 0 and state.rng:random() < T.predators_eye.chance[n] then
         m = m * T.predators_eye.mul
@@ -186,23 +191,25 @@ function Arsenal.hitMul(state, a)
     return m
 end
 
--- On a boss part: Giant's Bane.
-function Arsenal.bossMul(state)
+-- On a boss part: Giant's Bane, added to the general sum g (the damage law).
+function Arsenal.bossMul(state, g)
+    g = g or 1
     local n = tier(state, "giants_bane")
-    return (n > 0) and T.giants_bane.mul[n] or 1
+    return (n > 0) and (g + T.giants_bane.mul[n] - 1) / g or 1
 end
 
 -- On any attack you make now (Traits.damageMul): your chain, swimming,
--- chitin, growth and a Slipstream charge.
-function Arsenal.attackMul(state, still, slip)
-    local m = 1
+-- chitin, growth and a Slipstream charge, each adding to the general sum
+-- (the damage law, research/damage-scaling.md R5).
+function Arsenal.attackBonus(state, still, slip)
+    local b = 0
     local n = tier(state, "bloodlust")
-    if n > 0 then m = m * (1 + math.min(T.bloodlust.cap[n], T.bloodlust.per[n] * (state.chain or 0))) end
-    n = tier(state, "momentum");     if n > 0 and still == 0 then m = m * T.momentum.mul[n] end
-    n = tier(state, "last_stand");   if n > 0 and (state.shields or 0) == 0 then m = m * T.last_stand.mul[n] end
-    n = tier(state, "fat_reserves"); if n > 0 then m = m * (1 + T.fat_reserves.per[n] * ((state.level or 1) - 1)) end
-    if slip and slip > 0 then m = m * T.slipstream.mul end
-    return m
+    if n > 0 then b = b + math.min(T.bloodlust.cap[n], T.bloodlust.per[n] * (state.chain or 0)) end
+    n = tier(state, "momentum");     if n > 0 and still == 0 then b = b + T.momentum.mul[n] - 1 end
+    n = tier(state, "last_stand");   if n > 0 and (state.shields or 0) == 0 then b = b + T.last_stand.mul[n] - 1 end
+    n = tier(state, "fat_reserves"); if n > 0 then b = b + T.fat_reserves.per[n] * ((state.level or 1) - 1) end
+    if slip and slip > 0 then b = b + T.slipstream.mul - 1 end
+    return b
 end
 
 function Arsenal.tempo(state)

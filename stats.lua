@@ -53,6 +53,12 @@ Stats.BASE = {
 
   -- Each creature's own Workshop tree (workshop.lua SIGNATURE) tunes these.
   spitDamage    = 1,     -- the Spitfin: its globs' damage, times
+  -- The damage law (research/damage-scaling.md R5, the user's choice): the
+  -- items' general damage bonuses add into this one sum, and damage is x(1 +
+  -- it) once (game.lua applyUpgrades); the bonuses that come and go (Momentum,
+  -- Bloodlust, Giant's Bane ...) join the same sum when they apply
+  -- (traits.lua damageMul, arsenal.lua hitMul). Each family's payoff multiplies.
+  damageBonus   = 0,
   globPierce    = 0,     -- fish a glob runs on through, more
   harpoonDamage = 1,     -- the Harpoon Eel: its harpoon's damage, times
   harpoonPierce = 0,     -- fish (or parts) it runs on through, more

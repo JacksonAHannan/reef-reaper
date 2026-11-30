@@ -171,21 +171,38 @@ end
 -- Multipliers asked for at the moment of a hit or a shot --------------------
 
 -- Damage of an attack made now (globs, bursts, lure bites, shells).
+-- The damage law (research/damage-scaling.md R5): the general bonuses that
+-- come and go add into the run's sum (stats.damageBonus, already in
+-- stats.damage), so this returns (1 + S + now) / (1 + S); a family's payoff
+-- (Plated Hide; Heart of the Eaten's window) multiplies.
+function Traits.generalBonus(state)
+    local t = tr(state)
+    local b = 0
+    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then
+        b = b + Traits.STILL_DAMAGE[tier(state, "still_water")] - 1
+    end
+    return b + Arsenal.attackBonus(state, t.still, state.arsenal and state.arsenal.slip)
+end
+
 function Traits.damageMul(state)
     local t = tr(state)
     local m = 1
     local plated = stacks(state, "plated_hide")
     if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
     if t.heart > 0 then m = m * 2 end
-    if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_DAMAGE[tier(state, "still_water")] end
-    return m * Arsenal.attackMul(state, t.still, state.arsenal and state.arsenal.slip)
+    local S = (state.stats and state.stats.damageBonus) or 0
+    return m * (1 + S + Traits.generalBonus(state)) / (1 + S)
 end
 
 -- Phase 5 (arsenal.lua): what fish a makes a hit on it worth (game.lua
 -- damageAlien); a hit's bleed; a hit on a boss.
-function Traits.hitMul(state, a) return Arsenal.hitMul(state, a) end
+function Traits.hitMul(state, a)
+    return Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
+end
 function Traits.onAnyHit(state, a) Arsenal.onHit(state, a) end
-function Traits.bossHitMul(state) return Arsenal.bossMul(state) end
+function Traits.bossHitMul(state)
+    return Arsenal.bossMul(state, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
+end
 
 -- Frenzied Glands: how much faster you spit right now, 1.5x while swimming
 -- (a spitter's; the Eel, Moray and Anglerfish read their own, alt in
