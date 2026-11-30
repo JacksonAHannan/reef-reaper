@@ -503,7 +503,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Testing:** F9 (dev cheats) gives +500 Cores. Tests: `tests/test_workshop.lua`.
 - [x] ~~Ships with their own weapons and exclusive upgrades~~: superseded by the Phase 3c creatures, which each have their own mechanic and card remaps.
 - [x] Creature unlocks and records (2026-11-28; the user's choice: milestones).
-  - **Unlocks:** the Spitfin and the Harpoon Eel are open from the first run. The Moray opens on beating the Bloom Matriarch, the Glass Medusa on eating 1,000 fish across all runs, the Deepshell on clearing wave 6, and the Anglerfish on beating the Shellwarden (`Creatures.unlocked(profile)`).
+  - **Unlocks:** the Spitfin and the Harpoon Eel are open from the first run. The Moray opens on beating the Bloom Matriarch, the Anglerfish on beating the Shellwarden, the Glass Medusa on clearing wave 9, and the Deepshell on a win (`Creatures.unlocked(profile)`; reordered by difficulty 2026-11-30; a creature already played stays open).
   - **Title:** a locked creature shows as a slate silhouette, with LOCKED and its milestone; Enter is refused.
   - **Summary:** names any creature a run unlocked.
   - **Profile:** now counts fish eaten in total and bosses beaten by kind. Older profiles are credited with the Bloom if they beat any boss, and with their best run's fish.
@@ -987,8 +987,8 @@ The user went through every recommendation of the design review and the item ove
 - [ ] The special molt pick after the first and second bosses: a molt banner and fanfare, better rarity odds, one card from the build, four cards to choose from.
 - [ ] Offer log and a bot picker that follows a build; a damage-by-item screen for players on the summary.
 - [ ] Tides: Calm Waters mends a layer (Pearls at full chitin, like Skip); each risky tide pays its own reward (Blood a rare card, Riptide a banish, Deep Dark a free upgrade) and keeps its meat bonus. Bot-test harder risky tides (2x fish health, 2 more elites, Riptide's stronger current).
-- [ ] Rewrite the on-screen hold/held text as grown.
-- [ ] Unlock order by difficulty: Moray, Anglerfish, Medusa, Deepshell last.
+- [x] Rewrite the on-screen hold/held text as grown: the variant line ("+10% damage while grown"), the Collection's evolution and set notes ("EVOLVES: grow it with X", "GROW 3 ITEMS WITH THE ACID TAG.", "grown with"), and the README. "Pearls held" and "chitin layers you hold" are not items and stay.
+- [x] Unlock order by difficulty: Moray (beat the Bloom Matriarch), Anglerfish (beat the Shellwarden), Glass Medusa (clear wave 9), Deepshell (win a run). A creature a save has already played stays open.
 
 **Wait for a playtest (no change until then):** the Diver's last-second turn, the Bloom's spiral, the Shellwarden.
 

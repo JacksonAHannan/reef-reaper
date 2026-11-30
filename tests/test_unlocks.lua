@@ -7,7 +7,7 @@ local H = love.filesystem.load("helpers.lua")()
 local function run(t)
     t = t or {}
     return { wavesCleared = t.waves or 0, bosses = t.bosses or 0, kills = t.kills or 0, bestChain = 0,
-        time = 100, result = "dead", beaten = t.beaten }
+        time = 100, result = t.result or "dead", beaten = t.beaten }
 end
 
 return {
@@ -24,19 +24,28 @@ return {
 
     ["each milestone opens its creature"] = function(t)
         local p = Save.defaults()
-        Save.record(p, run({ waves = 4, bosses = 1, beaten = { bloom = true } }), 0)
+        -- In order of difficulty: Moray, Anglerfish, Glass Medusa, Deepshell.
+        Save.record(p, run({ waves = 4, bosses = 1, beaten = { bloom = true }, kills = 5000 }), 0)
         t.ok(Creatures.unlocked(p).moray, "the Bloom Matriarch opens the Moray")
-        t.ok(not Creatures.unlocked(p).deepshell)
-        Save.record(p, run({ waves = 6 }), 0)
-        t.ok(Creatures.unlocked(p).deepshell, "clearing wave 6 opens the Deepshell")
-        Save.record(p, run({ kills = 999 }), 0)
-        t.ok(not Creatures.unlocked(p).glass_medusa, "999 fish are not enough")
-        Save.record(p, run({ kills = 1 }), 0)
-        t.eq(p.fish, 1000)
-        t.ok(Creatures.unlocked(p).glass_medusa, "1,000 fish in total open the Glass Medusa")
+        t.ok(not Creatures.unlocked(p).glass_medusa, "fish eaten no longer open the Glass Medusa")
         Save.record(p, run({ waves = 8, bosses = 2, beaten = { bloom = true, shellwarden = true } }), 0)
         t.ok(Creatures.unlocked(p).anglerfish, "the Shellwarden opens the Anglerfish")
-        t.eq(p.beat.bloom, 2)
+        t.ok(not Creatures.unlocked(p).glass_medusa, "wave 8 is not enough for the Glass Medusa")
+        t.ok(not Creatures.unlocked(p).deepshell)
+        Save.record(p, run({ waves = 9, bosses = 2, beaten = { bloom = true, shellwarden = true } }), 0)
+        t.ok(Creatures.unlocked(p).glass_medusa, "clearing wave 9 opens the Glass Medusa")
+        t.ok(not Creatures.unlocked(p).deepshell, "the Deepshell waits for a win")
+        Save.record(p, run({ waves = 12, bosses = 3, result = "won",
+            beaten = { bloom = true, shellwarden = true, tidemother = true } }), 0)
+        t.ok(Creatures.unlocked(p).deepshell, "a win opens the Deepshell")
+        t.eq(p.beat.bloom, 4, "four runs beat the Bloom Matriarch")
+    end,
+
+    ["a creature already played stays open after the reorder"] = function(t)
+        local p = Save.defaults()
+        p.creature.deepshell = { runs = 3, wins = 0, bestWave = 6, threat = 0, prestige = 0 }
+        t.ok(Creatures.unlocked(p).deepshell, "played before: still open")
+        t.ok(not Creatures.unlocked(p).glass_medusa, "never played and not earned: closed")
     end,
 
     ["fish totals and bosses beaten survive a save"] = function(t)

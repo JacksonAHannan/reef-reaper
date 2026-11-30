@@ -1916,8 +1916,8 @@ function fx.variantText(v)
     local V = Items.VARIANTS[v]
     if not V then return "" end
     local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
-    local extra = (V.damage and ("; +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage while held"))
-        or (V.growth and ("; +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth while held"))
+    local extra = (V.damage and ("; +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage while grown"))
+        or (V.growth and ("; +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth while grown"))
         or (V.free and "; free: your pick is not spent") or ""
     return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
 end
@@ -5661,7 +5661,7 @@ function ui.heldEntries()
                 note = "EVOLVED."
             elseif partner then
                 local evo = Upgrades.DEFS[id] and def.evolution or (Upgrades.DEFS[partner] and Upgrades.DEFS[partner].evolution)
-                note = evo and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+                note = evo and ("EVOLVES: grow it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
             end
             local v = state.variants and state.variants[id]
             local cardNote = evolved and "EVOLVED" or (partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper())) or nil
@@ -5703,7 +5703,7 @@ function ui.collectionItems(tab)
             local def = Pool.def(id)
             local partner = Pool.partner(id)
             local evo = Upgrades.DEFS[id] and def.evolution or (partner and Upgrades.DEFS[partner].evolution)
-            local note = partner and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            local note = partner and ("EVOLVES: grow it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
             local extra                                  -- what the card's footnote has no room for
             if def.keystone then
                 local m = Milestones.forKeystone(id)
@@ -5759,7 +5759,7 @@ function ui.collectionItems(tab)
         for _, tag in ipairs(Traits.SET_ORDER) do
             local set = Traits.SETS[tag]
             local n = held[tag] or 0
-            local note = "HOLD " .. Traits.SET_AT .. " ITEMS WITH THE " .. tag .. " TAG."
+            local note = "GROW " .. Traits.SET_AT .. " ITEMS WITH THE " .. tag .. " TAG."
             if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. math.min(n, Traits.SET_AT) .. "/" .. Traits.SET_AT end
             out[#out + 1] = { name = set.name:upper(), text = set.text, note = note, tags = { tag },
                 icon = function(cx, cy)
@@ -5778,7 +5778,7 @@ function ui.collectionItems(tab)
             local evo = def.evolution
             if evo then
                 out[#out + 1] = { name = evo.name:upper(), text = evo.text,
-                    note = "FROM: " .. def.name .. ", held with " .. Items.DEFS[evo.item].name .. ".",
+                    note = "FROM: " .. def.name .. ", grown with " .. Items.DEFS[evo.item].name .. ".",
                     icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, true) end }
             end
         end

@@ -132,24 +132,29 @@ function Creatures.cycle(id, step)
 end
 
 -- Milestones that open the later creatures (save.lua's profile fields).
+-- In order of difficulty (the design review, 2026-11-30): the Moray, then
+-- the Anglerfish, the Glass Medusa, and the Deepshell, the hardest, last.
 local UNLOCKS = {
     moray = { text = "BEAT THE BLOOM MATRIARCH",
         test = function(p) return ((p.beat or {}).bloom or 0) >= 1 end },
-    glass_medusa = { text = "EAT 1,000 FISH ACROSS YOUR RUNS",
-        test = function(p) return (p.fish or 0) >= 1000 end },
-    deepshell = { text = "CLEAR WAVE 6",
-        test = function(p) return ((p.best or {}).wave or 0) >= 6 end },
     anglerfish = { text = "BEAT THE SHELLWARDEN",
         test = function(p) return ((p.beat or {}).shellwarden or 0) >= 1 end },
+    glass_medusa = { text = "CLEAR WAVE 9",
+        test = function(p) return ((p.best or {}).wave or 0) >= 9 end },
+    deepshell = { text = "WIN A RUN",
+        test = function(p) return (p.wins or 0) >= 1 end },
 }
 for id, u in pairs(UNLOCKS) do Creatures.DEFS[id].unlock = u end
 
 -- The creatures a profile has open: { [id] = true }. No profile: all of them.
+-- A creature already played stays open, so the reorder (2026-11-30) takes
+-- none away from an existing save.
 function Creatures.unlocked(profile)
     local set = {}
     for _, id in ipairs(Creatures.ORDER) do
         local u = Creatures.DEFS[id].unlock
-        set[id] = (not profile) or (not u) or u.test(profile)
+        local played = profile and ((profile.creature or {})[id] or {}).runs
+        set[id] = (not profile) or (not u) or u.test(profile) or (played or 0) > 0
     end
     return set
 end
