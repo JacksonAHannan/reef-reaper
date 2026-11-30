@@ -207,7 +207,7 @@ Upgrades.DEFS = {
     lantern_bulb = {
         tags = { "LIGHT", "SPORE" },
         name = "Lantern Bulb", rarity = "epic",
-        text = { "Two glowing lures circle you, biting fish and swallowing shots.",
+        text = { "Two glowing lures circle you, biting the fish they touch.",
                  "Two glowing lures circle you, and they bite 0.5 harder.",
                  "Three glowing lures circle you, and they bite 0.5 harder." },
         evolution = { id = "constellation", name = "Abyssal Constellation", item = "lure_light",

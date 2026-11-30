@@ -1669,21 +1669,36 @@ function fx.drawShots(state)
             love.graphics.circle("fill", x + math.cos(a) * 5 - 2, y + math.sin(a) * 5 - 2, 2, 6)
         end
     end
-    -- Tongue Lash: a pink, segmented tongue with a barbed tip.
+    -- Tongue Lash: a pink, segmented tongue with a barbed tip, sweeping an
+    -- arc, a fading pink swathe behind its tip.
     local tg = S.tongue
     if tg and tg.x and tg.len > 2 then
         local pink = hex("#FF6FA8")
-        local top = tg.y - tg.len
+        if #tg.trail > 1 and not settings.reducedMotion then
+            love.graphics.setBlendMode("add")
+            for k = 2, #tg.trail do
+                local a, b = tg.trail[k - 1], tg.trail[k]
+                local f = k / #tg.trail
+                love.graphics.setColor(pink[1], pink[2], pink[3], 0.35 * f)
+                love.graphics.polygon("fill", tg.x, tg.y, a[1], a[2], b[1], b[2])
+            end
+            love.graphics.setBlendMode("alpha")
+        end
+        love.graphics.push()
+        love.graphics.translate(tg.x, tg.y)
+        love.graphics.rotate(tg.ang or 0)
+        local top, W = -tg.len, Items.TONGUE_WIDTH
         love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 1)
-        love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2, top, Items.TONGUE_WIDTH, tg.len)
+        love.graphics.rectangle("fill", -W / 2, top, W, tg.len)
         love.graphics.setColor(pink[1], pink[2], pink[3], 1)
-        love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2 + 3, top, Items.TONGUE_WIDTH - 6, tg.len)
-        for yy = top + 10, tg.y - 6, 18 do
+        love.graphics.rectangle("fill", -W / 2 + 3, top, W - 6, tg.len)
+        for yy = top + 10, -6, 18 do
             love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 0.7)
-            love.graphics.rectangle("fill", tg.x - Items.TONGUE_WIDTH / 2 + 3, yy, Items.TONGUE_WIDTH - 6, 3)
+            love.graphics.rectangle("fill", -W / 2 + 3, yy, W - 6, 3)
         end
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-        love.graphics.polygon("fill", tg.x - 12, top + 8, tg.x, top - 10, tg.x + 12, top + 8, tg.x, top + 2)
+        love.graphics.polygon("fill", -12, top + 8, 0, top - 10, 12, top + 8, 0, top + 2)
+        love.graphics.pop()
     end
 end
 
@@ -6178,24 +6193,60 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     end
 end
 
-local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note, variant)
+-- An item's card art (the user's playtest notes, 2026-11-29: "items should
+-- all have their own card art"; the art agent draws them in batches): its
+-- frame in card_art, or nil until it is drawn.
+function ui.cardArt(id)
+    if not (id and sprites and sprites:has("card_art", "art")) then return nil end
+    return sprites:named("card_art", "art", id)
+end
+ui.ART_W, ui.ART_H = 216, 84                    -- card_art's 72x28 at 3x
+
+local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note, variant, art)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y
     local shaded = fx.useVariant(variant)
     drawFrame(frame, x, y, draftUI.cardW, CARD_H, 1)
     if shaded then love.graphics.setShader() end
-    ui.drawCardLabel(x, y + 24, draftUI.cardW, label, labelColor, tags)
-    shaded = fx.useVariant(variant)
-    drawIcon(x + draftUI.cardW / 2, y + 74)
-    if shaded then love.graphics.setShader() end
+    local nameY = y + 108
+    if art then
+        -- The art in a window under the frame's top border (scaled down on a
+        -- narrow card), the rarity and tags over its dark top edge, and the
+        -- icon a mark in its top-right corner.
+        local k = math.min(1, (draftUI.cardW - 24) / ui.ART_W)
+        local aw, ah = ui.ART_W * k, ui.ART_H * k
+        local ax, ay = math.floor(x + (draftUI.cardW - aw) / 2), y + 16
+        shaded = fx.useVariant(variant)
+        love.graphics.push()
+        love.graphics.translate(ax, ay)
+        love.graphics.scale(k, k)
+        sprites:drawTopLeft("card_art", "art", art, 0, 0, false, 1)
+        love.graphics.pop()
+        love.graphics.push()
+        love.graphics.translate(ax + aw - 20, ay + ah - 20)
+        love.graphics.scale(0.6, 0.6)
+        drawIcon(0, 0)
+        love.graphics.pop()
+        if shaded then love.graphics.setShader() end
+        -- A dark band under the rarity and tags, over the art's top edge.
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
+        love.graphics.rectangle("fill", ax, ay, aw, fonts.small:getHeight() + 6)
+        ui.drawCardLabel(x, y + 20, draftUI.cardW, label, labelColor, tags)
+        nameY = ay + ah + 6
+    else
+        ui.drawCardLabel(x, y + 24, draftUI.cardW, label, labelColor, tags)
+        shaded = fx.useVariant(variant)
+        drawIcon(x + draftUI.cardW / 2, y + 74)
+        if shaded then love.graphics.setShader() end
+    end
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
     local fits = fonts.mid:getWidth(title) <= draftUI.cardW - 24
     local font = fits and fonts.mid or fonts.small
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(title, x + 10, y + 108 + ((fits or not fonts.pixel) and 0 or 3), draftUI.cardW - 20, "center")
+    love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), draftUI.cardW - 20, "center")
     -- The text stops clear of the footnote (the user's playtest notes,
     -- 2026-11-29: "the item text always overlaps"). A text too long for the
     -- room under the tier pips starts higher, in the pips' place (a new item
@@ -6208,10 +6259,13 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, 
     local function room(top) return CARD_H - 20 - noteLines * fonts.small:getHeight() - 8 - top end
     local _, lines = fonts.body:getWrap(text, draftUI.cardW - 36)
     local high = #lines * fonts.body:getHeight() > room(170)
+    -- With art, the text follows the name (no pips: a levelled card's name
+    -- says its tier); returned as high, so the caller draws no pips.
+    local textTop = art and (nameY - y + font:getHeight() + 4) or (high and 146 or 170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(text, x + 18, y + (high and 146 or 170), draftUI.cardW - 36, "center")
-    return x, y, high
+    love.graphics.printf(text, x + 18, y + textTop, draftUI.cardW - 36, "center")
+    return x, y, high or art ~= nil
 end
 
 local function footnote(x, y, text, color, alpha)
@@ -6260,7 +6314,7 @@ local function drawItemCard(state, i, id)
     local whole = variant == "negative" and fx.useVariant(variant)
     local x, y, high = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state.creatureId, tier), def.tags, note, (not whole) and variant or nil)
+        title, Pool.text(id, state.creatureId, tier), def.tags, note, (not whole) and variant or nil, ui.cardArt(id))
     if not high then drawTierPips(x, y, tier) end
     footnote(x, y, note, noteColor, noteAlpha)
     if whole then love.graphics.setShader() end

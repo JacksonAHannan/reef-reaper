@@ -100,15 +100,16 @@ Creatures.DEFS = {
         absorbs = true,
         mods = { { stat = "fireCooldown", mul = 1.6 } },
     },
-    -- No globs: a glowing lure orbits it, biting fish, drawing loose ones in
-    -- and swallowing the shots it meets.
+    -- No globs: a ring of glowing lures orbits it, biting fish. Drawing loose
+    -- fish in and swallowing shots are items now (Gravity Well, Warding
+    -- Lights; the user's playtest notes, 2026-11-29: an instant win as base).
     anglerfish = {
         name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
         -- A ring of lures (the user, 2026-11-29: "an orbital circle around
         -- him to damage enemies"): six, evenly round it, on the lure code.
         -- It casts (the balance pass, 2026-11-29): a lure darts out at prey
         -- beyond the ring, so it can fight a boss without hugging it.
-        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches and swallowing their shots, and it casts a lure at prey out of reach.",
+        blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches, and it casts a lure at prey out of reach.",
         castLure = true,
         weapon = "none",
         weaponNote = "A RING OF LURES CIRCLES YOU",

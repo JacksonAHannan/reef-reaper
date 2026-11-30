@@ -12,7 +12,7 @@
 --   spine_burst a cone of spines: real globs, so the spit items still apply
 --   shock_coil  a ring growing out from you, hitting each fish it crosses once
 --   roe_mortar  a sac lobbed at the thickest school, bursting where it lands
---   tongue_lash a tongue out and back up the screen, hitting each fish once
+--   tongue_lash a tongue that sweeps across an arc in front, hitting each fish once
 --               each way
 -- state.shots holds what main.lua draws: beam, coils, sacs, tongue.
 
@@ -129,8 +129,10 @@ function Shots.fire(state)
         api.emit(state, "lob", px, p.y)
     elseif id == "tongue_lash" then
         S.nextId = S.nextId + 1
-        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0, hurt = Items.TONGUE_DAMAGE * damage(state) * Items.power(state, "tongue_lash"),
-            out = {}, back = {} }
+        S.tongueDir = -(S.tongueDir or -1)        -- each lash sweeps the other way
+        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0,
+            hurt = Items.TONGUE_DAMAGE * damage(state) * Items.power(state, "tongue_lash"),
+            sweep = Items.TONGUE_SWEEP[t], dir = S.tongueDir, hit = {}, trail = {} }
         api.emit(state, "lash", px, p.y)
     end
     api.spent(state)
@@ -200,30 +202,48 @@ function Shots.update(state, dt)
             api.emit(state, "mortar", s.x1, s.y1, { radius = s.r })
         end
     end
-    -- Tongue Lash: out, a moment held, back; each fish is hit once each way.
+    -- Tongue Lash: out, a sweep across the arc in front, back. The tongue is
+    -- a segment from the creature's centre at angle tg.ang (0: straight up);
+    -- a fish it crosses is hit once a lash.
     local tg = S.tongue
     if tg then
         tg.t = tg.t + dt
-        local outT, hold = Items.TONGUE_OUT, Items.TONGUE_HOLD
-        local going = tg.t < outT
-        local u
-        if going then u = tg.t / outT
-        elseif tg.t < outT + hold then u = 1
-        else u = math.max(0, 1 - (tg.t - outT - hold) / outT) end
-        tg.len, tg.x, tg.y = tg.reach * u, px, p.y
-        local set = (tg.t < outT + hold) and tg.out or tg.back
-        local x0, x1 = px - Items.TONGUE_WIDTH / 2, px + Items.TONGUE_WIDTH / 2
-        local top = p.y - tg.len
+        local outT, sweep = Items.TONGUE_OUT, tg.sweep
+        local half = Items.TONGUE_ARC / 2
+        local u, k
+        if tg.t < outT then
+            u, k = tg.t / outT, 0                          -- snapping out at the start of the arc
+        elseif tg.t < outT + sweep then
+            u, k = 1, (tg.t - outT) / sweep                -- the sweep
+        else
+            u, k = math.max(0, 1 - (tg.t - outT - sweep) / outT), 1   -- snapping back
+        end
+        local ease = k * k * (3 - 2 * k)                   -- quick through the middle, like a swing
+        tg.ang = tg.dir * (-half + 2 * half * ease)
+        local cy = p.y + p.h / 2
+        tg.len, tg.x, tg.y = tg.reach * u, px, cy
+        local dx, dy = math.sin(tg.ang), -math.cos(tg.ang)
+        tg.tx, tg.ty = px + dx * tg.len, cy + dy * tg.len
+        tg.trail[#tg.trail + 1] = { tg.tx, tg.ty }
+        if #tg.trail > 8 then table.remove(tg.trail, 1) end
         for i = #aliens, 1, -1 do
             local a = aliens[i]
-            if a and api.isSolid(a) and not a.dead and not set[a] and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1
-               and a.cy + a.h / 2 > top and a.cy - a.h / 2 < p.y then
-                set[a] = true
-                hit(state, a, tg.hurt)
+            if a and api.isSolid(a) and not a.dead and not tg.hit[a] then
+                -- The fish's centre against the segment, by its size.
+                local ox, oy = a.cx - px, a.cy - cy
+                local along = math.max(0, math.min(tg.len, ox * dx + oy * dy))
+                local qx, qy = ox - dx * along, oy - dy * along
+                local r = Items.TONGUE_WIDTH / 2 + math.max(a.w, a.h) / 2
+                if qx * qx + qy * qy <= r * r then
+                    tg.hit[a] = true
+                    hit(state, a, tg.hurt)
+                end
             end
         end
-        api.biteBoss(state, x0, top, Items.TONGUE_WIDTH, tg.len, tg.hurt, "tongue" .. tg.id .. (going and "o" or "b"))
-        if tg.t >= 2 * outT + hold then S.tongue = nil end
+        -- A boss part: under the tip, at most once a lash.
+        local w = Items.TONGUE_WIDTH * 2
+        api.biteBoss(state, tg.tx - w / 2, tg.ty - w / 2, w, w, tg.hurt, "tongue" .. tg.id)
+        if tg.t >= 2 * outT + sweep then S.tongue = nil end
     end
 end
 

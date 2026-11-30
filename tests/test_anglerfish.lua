@@ -80,33 +80,41 @@ return {
         t.ok(a.dead or a.hp <= 1e-9, "the second kills it")
     end,
 
-    ["the lure swallows the enemy shots it meets"] = function(t)
-        local g = started()
-        g.stats.lureSpin = 0
-        g:update(DT, {})
-        local L = g.lures[1]
-        g.bullets = { { x = L.x - 4, y = L.y - 4, w = 8, h = 8, owner = "alien", kind = "pellet", vx = 0, vy = 0 } }
-        g:update(DT, {})
-        t.eq(#g.bullets, 0)
+    -- Swallowing shots and drawing loose fish in were the base kit's; the
+    -- user (playtest notes, 2026-11-29): an instant win so early, fine as an
+    -- end state. Warding Lights and Gravity Well give them now.
+    ["only Warding Lights' lures swallow the enemy shots they meet"] = function(t)
+        local function swallowed(item)
+            local g = started()
+            if item then H.giveItem(g, item); H.calm(g); g.aliens = {} end
+            g.stats.lureSpin = 0
+            g:update(DT, {})
+            local L = g.lures[1]
+            g.bullets = { { x = L.x - 4, y = L.y - 4, w = 8, h = 8, owner = "alien", kind = "pellet", vx = 0, vy = 0 } }
+            g:update(DT, {})
+            return #g.bullets == 0
+        end
+        t.ok(not swallowed(nil), "the base lures let shots through")
+        t.ok(swallowed("warding_lights"), "Warding Lights' swallow them")
     end,
 
-    ["loose fish are drawn toward the lure"] = function(t)
-        -- The same loose fish beside an anglerfish and beside a spitfin: only
-        -- the lure pulls it, so it ends closer to where the lure is.
-        local function run(creature)
-            local g = started(creature)
+    ["only Gravity Well's lures draw loose fish in"] = function(t)
+        local function gap(item)
+            local g = started()
+            if item then H.giveItem(g, item); H.calm(g) end
             g.stats.lureSpin = 0
             g:update(DT, {})
             local lx, ly = center(g)
             lx = lx + g.stats.lureOrbit                     -- the lure's place at angle 0
             local loose = { type = "drone", hp = 10, w = 33, h = 30, state = "returning", vx = 0, vy = 0,
-                cx = lx + 90, cy = ly, form = 1, slot = g.slots[1] }
+                cx = lx + 80, cy = ly, form = 1, slot = g.slots[1] }
             loose.x, loose.y = loose.cx - 16, loose.cy - 15
             g.aliens = { loose }
+            local x0 = loose.cx
             g:update(DT, {})
-            return math.sqrt((loose.cx - lx) ^ 2 + (loose.cy - ly) ^ 2)
+            return x0 - loose.cx
         end
-        t.ok(run("anglerfish") < run("spitfin") - 1, "drawn in")
+        t.ok(gap("gravity_well") > gap(nil) + 0.5, "drawn in only with Gravity Well")
     end,
 
     ["the anglerfish spits nothing"] = function(t)

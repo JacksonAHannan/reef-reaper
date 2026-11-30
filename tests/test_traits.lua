@@ -64,7 +64,7 @@ return {
             t.ok(d.tags and #d.tags >= 1, id .. " has tags")
             for _, tag in ipairs(d.tags) do t.ok(tags[tag], id .. ": unknown tag " .. tag) end
         end
-        t.eq(#Items.ORDER, 99, "25 former trophies, 16 from phase 2, 5 shot types, 41 from phase 5, 4 keystones, 4 harpoon and 4 lure items")
+        t.eq(#Items.ORDER, 101, "25 former trophies, 16 from phase 2, 5 shot types, 41 from phase 5, 4 keystones, 4 harpoon and 6 lure items")
     end,
 
     -- Shared creature mechanics ------------------------------------------------

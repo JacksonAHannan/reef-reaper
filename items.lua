@@ -73,7 +73,7 @@ Items.ORDER = {
     "reel_line", "twin_barbs", "pinning_barb", "blood_line",
     -- The lures' own (game.lua updateLures): for the Anglerfish, and anyone
     -- with Lantern Bulb's lures.
-    "glow_swarm", "venom_bulb", "king_esca", "storm_lure",
+    "glow_swarm", "venom_bulb", "king_esca", "storm_lure", "gravity_well", "warding_lights",
     -- Keystones (Phase 6; keystones.lua): each changes a rule of the game.
     "undertow", "living_jaw", "thrall", "meat_shield",
 }
@@ -98,6 +98,13 @@ Items.LURE_DARK = { 1.4, 1.7, 2.0 }     -- Lure Light: the Deep Dark's pool of l
 Items.VENOM_BULB_TIME = { 2, 3, 4 }
 Items.KING_SIZE, Items.KING_BITE = 2, { 3, 4, 5 }
 Items.STORM_EVERY, Items.STORM_RANGE, Items.STORM_JUMPS, Items.STORM_DAMAGE = { 1.2, 1.0, 0.8 }, 150, 3, 2
+-- The lures' pull and their shot-swallowing were the base kit's; they shred
+-- everything that early (the user's playtest notes, 2026-11-29: "I like that
+-- as an end state, but it's an instant win right now"), so items give them.
+-- Gravity Well: px/s loose fish are drawn in, from px. Warding Lights: how
+-- much wider than a bite a lure catches a shot.
+Items.GRAVITY_PULL, Items.GRAVITY_RANGE = { 80, 110, 140 }, { 90, 110, 130 }
+Items.WARD_SIZE = { 1, 1.3, 1.6 }
 -- Without Lure Light, meat near you drifts in slowly (the user's playtest
 -- notes, 2026-11-29: "light attraction when nearby"): from this many times
 -- the pickup radius, at this speed.
@@ -158,7 +165,13 @@ Items.MORTAR_SACS = { 1, 1, 2 }
 Items.MORTAR_RADIUS = { 70, 85, 85 }
 Items.TONGUE_CYCLE = { 0.8, 0.7, 0.6 }                  -- Tongue Lash
 Items.TONGUE_REACH = { 220, 260, 300 }
-Items.TONGUE_OUT, Items.TONGUE_HOLD, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.16, 0.04, 16, 1.5
+-- The tongue snaps out (TONGUE_OUT s), sweeps across an arc of TONGUE_ARC
+-- radians in front of you (TONGUE_SWEEP s), and snaps back (the user's
+-- playtest notes, 2026-11-29: "the tongue should sweep across in an arc,
+-- like a sword"); each lash sweeps the other way. A fish it crosses takes one
+-- hit each lash.
+Items.TONGUE_OUT, Items.TONGUE_WIDTH, Items.TONGUE_DAMAGE = 0.07, 16, 1.5
+Items.TONGUE_SWEEP, Items.TONGUE_ARC = { 0.26, 0.23, 0.2 }, math.rad(200)
 -- The shot types that replace the glob altogether (Spine Burst still fires
 -- globs, so the spit items keep working with it).
 Items.SHOTS = { acid_jet = true, spine_burst = true, shock_coil = true, roe_mortar = true, tongue_lash = true }
@@ -390,9 +403,9 @@ Items.DEFS = {
                  "Replaces your spit: a roe sac with a wider burst.",
                  "Replaces your spit: two roe sacs at a time, wide bursts." } },
     tongue_lash = { rarity = "epic", tags = { "BITE" }, name = "Tongue Lash", needs = "glob", shot = true,
-        text = { "Replaces your spit: your tongue lashes up and back, hitting every fish both ways.",
-                 "Replaces your spit: a longer, faster tongue.",
-                 "Replaces your spit: a very long, very fast tongue." } },
+        text = { "Replaces your spit: your tongue sweeps across in a wide arc, hitting every fish it crosses.",
+                 "Replaces your spit: a longer, faster sweep.",
+                 "Replaces your spit: a very long, very fast sweep." } },
 
     -- Phase 5: more sources of damage (arsenal.lua).
     stinging_cells = { tags = { "VENOM", "BITE" }, name = "Stinging Cells",
@@ -591,6 +604,13 @@ Items.DEFS = {
         text = { "One lure grows into a great orb: twice the size, biting 3 times as hard.",
                  "One lure grows into a great orb: twice the size, biting 4 times as hard.",
                  "One lure grows into a great orb: twice the size, biting 5 times as hard." } },
+    gravity_well = { rarity = "rare", tags = { "LIGHT", "INK" }, name = "Gravity Well", needs = "orbit",
+        text = { "Your lures draw loose fish in, gently.", "Your lures draw loose fish in from farther.",
+                 "Your lures draw loose fish in hard, from farther still." } },
+    warding_lights = { tags = { "LIGHT", "CHITIN" }, name = "Warding Lights", needs = "orbit",
+        text = { "Your lures swallow the enemy shots they touch.",
+                 "Your lures swallow enemy shots, catching them 30% wider.",
+                 "Your lures swallow enemy shots, catching them 60% wider." } },
     storm_lure = { rarity = "rare", tags = { "LIGHT", "FRENZY" }, name = "Storm Lure", needs = "orbit",
         text = { "One lure crackles: every 1.2 s it arcs to the 3 nearest fish for double a lure's bite.",
                  "One lure crackles: every 1 s it arcs to the 3 nearest fish for double a lure's bite.",

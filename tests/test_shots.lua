@@ -114,14 +114,25 @@ return {
         t.eq(lone.hp, 50, "not the lone fish")
     end,
 
-    ["Tongue Lash: out and back, hitting a fish in its line twice"] = function(t)
+    -- It sweeps an arc in front (the user's playtest notes, 2026-11-29: like a
+    -- sword): every fish in its reach across the arc is hit once a lash; one
+    -- beyond its reach, or behind, is not.
+    ["Tongue Lash: sweeps an arc in front, hitting each fish it crosses once"] = function(t)
         local g = run({ "tongue_lash" })
         local x, y = center(g)
-        local a, aside = fish(g, x, y - 150, 50), fish(g, x + 90, y - 150, 50)
+        local up = fish(g, x, y - 150, 50)
+        local left = fish(g, x - 150, y - 20, 50)
+        local right = fish(g, x + 150, y - 20, 50)
+        local far = fish(g, x + 40, y - Items.TONGUE_REACH[1] - 80, 50)
+        local below = fish(g, x, y + 160, 50)
         fireOnce(g)
-        H.run(g, 2 * Items.TONGUE_OUT + Items.TONGUE_HOLD + 0.05)
-        t.near(a.hp, 50 - 2 * Items.TONGUE_DAMAGE * g.stats.damage, 1e-6, "once each way")
-        t.eq(aside.hp, 50)
+        H.run(g, 2 * Items.TONGUE_OUT + Items.TONGUE_SWEEP[1] + 0.05)
+        local d = Items.TONGUE_DAMAGE * g.stats.damage
+        for name, a in pairs({ up = up, left = left, right = right }) do
+            t.near(a.hp, 50 - d, 1e-6, name .. ": hit once")
+        end
+        t.eq(far.hp, 50, "out of reach")
+        t.eq(below.hp, 50, "behind it")
     end,
 
 -- A bug the balance bot found (2026-11-29): with no fish to aim at, a

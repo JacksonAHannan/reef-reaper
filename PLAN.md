@@ -1015,8 +1015,8 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [x] Spend the banked levels (picks) before a boss arrives, not after: a boss wave's clear opens its picks, then the boss arrives (no tide before a boss).
 - [x] Dashing at bosses (the user, 2026-11-29): the aim assist reaches a boss's open parts from anywhere on screen in a 30-degree cone; a dash bite hits 5x damage (4 before), gives back half a dash, and the bounce out stays untouchable 0.5 s (0.35 before).
 - [x] Carrion Lice are too strong for chaining kills: a kill the lice make no longer releases more lice (they bred on their own kills) and does not carry the kill chain; it still counts as the run's kill and pays its meat.
-- [ ] Anglerfish: lures no longer block shots in the base kit; an item does it. Brainstorm and add orbital synergies.
-- [ ] Tongue Lash sweeps across in an arc, like a sword swing.
+- [x] Anglerfish: lures no longer block shots in the base kit; an item does it. The user (later): the orbitals' pull "shreds everything... I like that as an end state, but it's an instant win right now". Both left the base kit (and Lantern Bulb's lures) for items: Warding Lights (common: lures swallow enemy shots, catching 30/60% wider at II/III) and Gravity Well (rare: lures draw loose fish in, 80/110/140 px/s from 90/110/130 px). With the lure items of round 1, that is six orbital items.
+- [x] Tongue Lash sweeps across in an arc, like a sword swing: it snaps out, sweeps a 200-degree arc in front (0.26/0.23/0.2 s; each lash the other way, eased like a swing), and snaps back, hitting each fish it crosses once a lash; a boss part under its tip once a lash. A fading pink swathe follows its tip.
 - [ ] Every glob effect gets its own visual (shaders, filters), and so does everything on screen.
 - [ ] Bosses: dynamic attackers with complex bullet patterns, not samey.
 
@@ -1035,7 +1035,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - One shader (main.lua `fx.VARIANT_SHADER`): shiny glints, foil's metal sheen, holographic's rainbow, negative inverted (the whole card).
   - A pill names it; the line under the cards says what it does; held icons wear it. The Collection marks the variants found per item (saved as `variant.<id>`, found when taken, won or not).
 - [x] Rarer cards can come already levelled up: rare II 15%; epic II 20%, III 5%; keystone II 20%. The card shows its tier (TAPEWORM II) and that tier's text.
-- [ ] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent draws them in batches (commons first); a card without art shows its icon in the window.
+- [ ] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent draws them in batches (commons first); a card without art keeps the old layout. Layout done (main.lua drawCardShell): the window under the frame's top border, the rarity and tags on a dark band over its top edge, the icon a corner mark, the name and text below; every item's text measured to fit it. Batches 1-2 in (20 of 118).
 
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.

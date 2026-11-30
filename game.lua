@@ -1526,6 +1526,7 @@ local function updateLures(state, dt)
   if Creatures.get(state.creatureId).castLure then stepLureCast(state, dt, lures, n, px, py) end
 
   local aliens = state.aliens
+  local gravity = Items.tier(state.items, "gravity_well")
   for i = #aliens, 1, -1 do
     local e = aliens[i]
     if isSolid(e) then
@@ -1549,10 +1550,12 @@ local function updateLures(state, dt)
             end
             break
           end
-        elseif e.state ~= "formation" and e.state ~= "cruise" and d2 <= LURE_PULL_RANGE * LURE_PULL_RANGE then
-          -- Loose fish are drawn toward the light.
+        elseif gravity > 0 and e.state ~= "formation" and e.state ~= "cruise"
+            and d2 <= Items.GRAVITY_RANGE[gravity] ^ 2 then
+          -- Gravity Well: loose fish are drawn toward the light.
           local d = math.sqrt(d2)
-          e.cx, e.cy = e.cx + dx / d * LURE_PULL * dt, e.cy + dy / d * LURE_PULL * dt
+          local pull = Items.GRAVITY_PULL[gravity]
+          e.cx, e.cy = e.cx + dx / d * pull * dt, e.cy + dy / d * pull * dt
           e.x, e.y = e.cx - e.w / 2, e.cy - e.h / 2
         end
       end
@@ -1609,14 +1612,16 @@ local function updateLures(state, dt)
     end
   end
 
-  local bullets = state.bullets
+  -- Warding Lights: the lures swallow the enemy shots they touch.
+  local ward = Items.tier(state.items, "warding_lights")
+  local bullets = ward > 0 and state.bullets or {}
   for i = #bullets, 1, -1 do
     local b = bullets[i]
     if b.owner == "alien" then
       local bx, by = b.x + b.w / 2, b.y + b.h / 2
       for k = 1, n do
         local dx, dy = lures[k].x - bx, lures[k].y - by
-        local h = LURE_HIT * lures[k].size
+        local h = LURE_HIT * lures[k].size * Items.WARD_SIZE[ward]
         if dx * dx + dy * dy <= h * h then
           table.remove(bullets, i)
           emit(state, "lureblock", bx, by)
