@@ -109,8 +109,46 @@ local function decodeJson(s)
     return value()
 end
 
+-- Flatten a frame's layers the way Pixelorama shows them: the topmost
+-- visible layer's opaque pixel wins. Only exact cases are accepted (normal
+-- blend, full layer and cel opacity, no z-index, no groups), so flattening
+-- never invents a colour; anything else raises.
+local function flattenFrame(data, fi, layerRows, w, h)
+    local order = {}
+    for li, layer in ipairs(data.layers) do
+        local cel = data.frames[fi].cels and data.frames[fi].cels[li] or {}
+        local where = string.format("frame %d layer %s", fi, tostring(layer.name))
+        if layer.visible ~= false then
+            if (layer.type or 0) ~= 0 then error(where .. ": only pixel layers can be flattened", 0) end
+            if (layer.blend_mode or 0) ~= 0 then error(where .. ": blend mode is not normal", 0) end
+            if (layer.opacity or 1) ~= 1 then error(where .. ": layer opacity is not 1", 0) end
+            if (cel.opacity or 1) ~= 1 then error(where .. ": cel opacity is not 1", 0) end
+            if (cel.z_index or 0) ~= 0 then error(where .. ": cel z-index is not 0", 0) end
+            if layer.parent and layer.parent ~= -1 then error(where .. ": layers inside groups are not flattened", 0) end
+            order[#order + 1] = li
+        end
+    end
+    local rows = {}
+    for y = 1, h do
+        local line = {}
+        for x = 1, w do
+            local ch = "."
+            for k = #order, 1, -1 do
+                local c = layerRows[order[k]][y][x]
+                if c ~= "." then ch = c break end
+            end
+            line[x] = ch
+        end
+        rows[y] = line
+    end
+    return rows
+end
+
 -- Returns a Lua source snippet (anims per tag) or raises with every problem.
-function Pxo.toSource(path, pal, baseKey)
+-- opts.flatten: one block per tag with the visible layers flattened, instead
+-- of one block per layer and tag.
+function Pxo.toSource(path, pal, baseKey, opts)
+    opts = opts or {}
     local f = assert(io.open(path, "rb"), "cannot open " .. path)
     local blob = f:read("*a")
     f:close()
@@ -171,12 +209,21 @@ function Pxo.toSource(path, pal, baseKey)
     end
     local tags = data.tags or {}
     if #tags == 0 then tags = { { name = "frames", from = 1, to = #frames } } end
-    local out = { "-- Imported from " .. path:gsub("\\", "/"), "-- " .. #data.layers .. " layer(s): one block per layer and tag.", "return {", "    frameW = " .. w .. ", frameH = " .. h .. ",", "    anims = {" }
-    for li, layer in ipairs(data.layers) do
+    local layers = data.layers
+    local header = "-- " .. #data.layers .. " layer(s): one block per layer and tag."
+    if opts.flatten then
+        for fi = 1, #frames do
+            frames[fi].layers = { flattenFrame(data, fi, frames[fi].layers, w, h) }
+        end
+        layers = { { name = "flattened" } }
+        header = "-- " .. #data.layers .. " layer(s), visible ones flattened: one block per tag."
+    end
+    local out = { "-- Imported from " .. path:gsub("\\", "/"), header, "return {", "    frameW = " .. w .. ", frameH = " .. h .. ",", "    anims = {" }
+    for li, layer in ipairs(layers) do
         for _, t in ipairs(tags) do
             local durs = {}
             for fi = t.from, t.to do durs[#durs + 1] = frames[fi].ms end
-            local label = #data.layers > 1 and (layer.name .. "_" .. t.name) or t.name
+            local label = #layers > 1 and (layer.name .. "_" .. t.name) or t.name
             out[#out + 1] = "        { name = \"" .. label .. "\", durations = { " .. table.concat(durs, ", ") .. " }, frames = {"
             for fi = t.from, t.to do
                 out[#out + 1] = "            {"

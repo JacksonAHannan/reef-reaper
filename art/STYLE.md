@@ -1218,7 +1218,10 @@ Every card is redrawn as a specimen plate, in batches, into the `card_hd`
 sheets (216x84, shown 1:1; the format, import route and layout above still
 apply). The keystones use the action style (B) instead: a vignette with no
 plate (its Thrall frame was redrawn as round 3, frame 13, for the owner's
-review before the keystones go to production).
+review before the keystones go to production). A first batch of eight
+plates (sheet 1's part cards) is work in progress in
+`art/pxo/card_plates_batch01_wip.pxo`, not in the game: the owner is
+rebuilding the item set, so it may be redesigned.
 - **The plate:** one shared frame, a sclerotic ring of eight bone plates
   round a recessed dish, on two backbone arms with a dorsal-fin crest
   (raked spines through a scalloped membrane), a claw-set gem at the end of
@@ -1751,6 +1754,13 @@ surface and the place for hand touch-ups.
   back in ms.
 - **What it reads:** both generated files and files saved by Pixelorama
   (deflated entries, cels smaller than the canvas or offset).
+- **Layered masters (`--flatten`):** add `--flatten` to get one block per tag
+  with the visible layers flattened (the topmost opaque pixel wins), as
+  Pixelorama's own export shows them; the plate-style cards are layered.
+  It refuses anything it can't flatten exactly (a blend mode other than
+  normal, layer or cel opacity below 1, a cel z-index, layers in groups).
+  Checked: frame 13 of `card_style_frames` flattened matches Pixelorama's
+  PNG export pixel for pixel.
 - **Off-palette pixels:** any pixel that is not fully transparent or an exact
   palette color stops it with exit 1. The error lists the frame, layer,
   position and color, for example `#FF0000 alpha 255 is not a palette colour`.

@@ -1,6 +1,7 @@
 -- Orbit Defender art build tool (headless LOVE 11.5).
 --
 --   lovec.exe art\tool [root] [--check] [--no-previews]
+--   lovec.exe art\tool --from-pxo=<entity> [--flatten]
 --
 -- Reads art/palette.lua, art/src/_key.lua, art/src/index.lua and one source
 -- per entity; validates everything; then writes assets/sprites/<entity>.png,
@@ -25,6 +26,7 @@ local function parseArgs(arg)
             opts.pxo, opts.pxoOnly = true, {}
             for n in a:match("=(.+)$"):gmatch("[^,]+") do opts.pxoOnly[n] = true end
         elseif a:match("^%-%-from%-pxo=") then opts.fromPxo = a:match("=(.+)$")
+        elseif a == "--flatten" then opts.flatten = true      -- with --from-pxo: one block per tag
         elseif a:sub(1, 2) ~= "--" then opts.root = a
         else error("unknown option " .. a) end
     end
@@ -160,7 +162,7 @@ local function run(arg)
             return 1
         end
         local okRead, result = pcall(require("pxoread").toSource,
-            root .. "/art/pxo/" .. opts.fromPxo .. ".pxo", pal, baseKey)
+            root .. "/art/pxo/" .. opts.fromPxo .. ".pxo", pal, baseKey, { flatten = opts.flatten })
         if not okRead then
             print("ERROR: " .. tostring(result))
             return 1

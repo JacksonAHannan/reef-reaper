@@ -473,6 +473,43 @@ natural phenomena only.
   - [Clavelina lepadiformis - Mar Piccolo.jpg](https://commons.wikimedia.org/wiki/File:Clavelina_lepadiformis_-_Mar_Piccolo.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/74/Clavelina_lepadiformis_-_Mar_Piccolo.jpg>)
 - Take: The fossil sclerotic ring (a bony bowl of fused plates) became the dish: eight bone plates around a recessed, lit floor. The fish anatomy plate gives the backbone arms (beaded centra, neural spines raked back toward the tail). The lionfish's dorsal fin gives the crest along each arm: tall spines tipping out of a scalloped membrane, tallest by the dish. The tunicate photo is the lighting reference for the ground: shafts slanting from the upper left into dark water. The plate is designed, not traced: one frame shared by every card, the gems recoloured per card.
 
+#### `card_plates_batch01_wip`: first plate batch (work in progress, 2026-11-30)
+- Status: eight plates for card_art batch 1's part cards, drawn in
+  `art/pxo/card_plates_batch01_wip.pxo` and not brought into the game. The
+  owner is rebuilding the item set from scratch with new card art per body
+  part, so these items, and these plates, may be redesigned or dropped.
+  Frames 3 and 4 (lure_light, blood_frenzy) keep their old scenes: one is
+  becoming a stat buff, the other is merged into a rank.
+- Shared parts: the round-2 water and frame layers (gems by family) and the
+  round-2 enemy-blue prey fish.
+- razor_fins: [Acanthurus spine peduncle.jpg](https://commons.wikimedia.org/wiki/File:Acanthurus_spine_peduncle.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/b/b0/Acanthurus_spine_peduncle.jpg>).
+  The surgeonfish's scalpel folding out of its groove became a fin whose
+  rays end in lancets, the leading blade unfolded from a coral sheath slot
+  in the dish and slicing a fish in two.
+- feeding_frenzy: [Piranha jaws.jpg](https://commons.wikimedia.org/wiki/File:Piranha_jaws.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/9/99/Piranha_jaws.jpg>).
+  The deep underbite and interlocking triangular teeth became a piranha
+  lunging out of the dish, meat chunks arcing into its gape from a fish with
+  a bite torn from its back.
+- barbed_tongue: the radula plate in its card entry below (rows of hooked
+  teeth on a ribbon) became a coral ribbon with transverse rows of pale
+  hooks, its tip bursting into barbs that lodge in a fish.
+- ink_gland: [Sepia officinalis dissected.jpg](https://commons.wikimedia.org/wiki/File:Sepia_officinalis_dissected.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0e/Sepia_officinalis_dissected.jpg>).
+  The pear-shaped ink sac and its long duct became a glossy sac in the
+  dish, its duct curling over the rim into a billowing cloud in which the
+  fish's magenta shots break up.
+- leech_barb: the Pontobdella photo in its card entry below became a
+  ringed coral leech arched over the rim, oral sucker on a fish's nape, rear
+  sucker on a mint chitin scute whose crack seals from the top.
+- dying_breath: the pike gill photo in its card entry below became three
+  red gill arches (bony bars, combs of filaments, rakers) held in a bubble;
+  a shot sparks off the bubble and glances back at the fish.
+- eel_coil: the electric eel photo in its card entry below (flat broad
+  head, small eye, pale pores) became an eel coiled inside the dish, its
+  glob skewering two fish in a row.
+- barracuda_fang: the barracuda head photo in its card entry below became a
+  head lunging out of the dish, fangs closing on a fleeing fish's tail, two
+  more fish already bitten.
+
 ## Cards
 
 In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item id, then the display name; the effect text is the tier I text.
