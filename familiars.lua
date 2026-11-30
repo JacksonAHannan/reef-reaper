@@ -81,7 +81,7 @@ local function bait(state, f, t, px, py, dt)
     end
     for k = #bb.fish, n + 1, -1 do bb.fish[k] = nil end
     local aliens = state.aliens
-    local damage = Items.BAIT_DAMAGE[t] * state.stats.damage
+    local damage = Items.BAIT_DAMAGE[t] * state.stats.damage * Items.power(state, "bait_ball")
     for i = #aliens, 1, -1 do
         local a = aliens[i]
         if a and api.isSolid(a) and not a.dead and state.waveTime >= (a.baitAt or -1) then

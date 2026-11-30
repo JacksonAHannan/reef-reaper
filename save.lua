@@ -16,6 +16,14 @@ local Threat = require("threat")
 local Save = {}
 Save.VERSION = 1
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
+Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
+
+-- Whether profile p has found item id's variant v.
+function Save.hasVariant(p, id, v)
+    local m = p and p.variant and p.variant[id] or 0
+    local bit = Save.VARIANT_BIT[v]
+    return bit ~= nil and math.floor(m / bit) % 2 == 1
+end
 
 -- The currency is "cores" in the profile and the code, and is shown as
 -- Pearls (renamed on screen at the user's request, 2026-11-29; the save key
@@ -46,7 +54,9 @@ function Save.defaults()
     -- badge: each item's highest Threat won while holding it (the user's
     -- playtest notes, 2026-11-29: a badge for each difficulty, for every
     -- creature and item; a creature's is creature[id].threat).
-    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {} }
+    -- variant: each item's card variants found (a mask: 1 shiny, 2 foil,
+    -- 4 holographic, 8 negative; Save.VARIANT_BIT), kept apart from badges.
+    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -89,6 +99,8 @@ function Save.parse(text)
                 p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
             elseif a == "badge" and b ~= "" and c == "" then
                 p.badge[b] = math.floor(n)
+            elseif a == "variant" and b ~= "" and c == "" then
+                p.variant[b] = math.floor(n) % 16
             elseif a == "tree" and b ~= "" and c ~= "" then
                 p.tree[b] = p.tree[b] or {}
                 p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
@@ -132,6 +144,10 @@ function Save.serialize(p)
     for id in pairs(p.workshop or {}) do items[#items + 1] = id end
     table.sort(items)
     for _, id in ipairs(items) do out[#out + 1] = "workshop." .. id .. " = " .. num(p.workshop[id]) end
+    local found = {}
+    for id in pairs(p.variant or {}) do found[#found + 1] = id end
+    table.sort(found)
+    for _, id in ipairs(found) do out[#out + 1] = "variant." .. id .. " = " .. num(p.variant[id]) end
     local badged = {}
     for id in pairs(p.badge or {}) do badged[#badged + 1] = id end
     table.sort(badged)
@@ -199,6 +215,15 @@ function Save.record(p, run, score, creatureId)
             c.wins = c.wins + 1
         end
         if (run.wavesCleared or 0) > c.bestWave then c.bestWave = run.wavesCleared end
+    end
+    -- Every variant taken this run is found (won or not).
+    p.variant = p.variant or {}
+    for _, v in ipairs(run.variants or {}) do
+        local bit = Save.VARIANT_BIT[v.variant]
+        if bit then
+            local m = p.variant[v.id] or 0
+            if math.floor(m / bit) % 2 == 0 then p.variant[v.id] = m + bit end
+        end
     end
     -- A win badges every item taken this run with its Threat (the highest).
     if won then

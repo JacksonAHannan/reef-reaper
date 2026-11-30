@@ -2105,7 +2105,7 @@ end
 -- What the run summary reports.
 local function newRun()
   return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
-           picks = {}, upgrades = {}, result = nil }
+           picks = {}, upgrades = {}, variants = {}, result = nil }
 end
 
 -- Rebuild stats and the shot pattern from the mutation stacks and trophies.
@@ -2127,8 +2127,17 @@ local function applyUpgrades(state)
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
-  for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
-  for _, m in ipairs(Items.modifiers(state.items)) do mods[#mods + 1] = m end
+  -- The variants (items.lua VARIANTS): each item's power, and the foil's and
+  -- holographic's run-wide bonuses.
+  local power = {}
+  for id, v in pairs(state.variants or {}) do
+    power[id] = Items.VARIANT_POWER
+    local V = Items.VARIANTS[v]
+    if V.damage then mods[#mods + 1] = { stat = "damage", mul = V.damage } end
+    if V.growth then mods[#mods + 1] = { stat = "meatMult", mul = V.growth } end
+  end
+  for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId, power)) do mods[#mods + 1] = m end
+  for _, m in ipairs(Items.modifiers(state.items, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   state.modifiers = mods
   state.stats = Stats.derive(Stats.BASE, mods)
@@ -2170,9 +2179,21 @@ local function markPassed(state, offers, taken)
   end
 end
 
+-- Each offer's variant and tier (pool.lua rollVariant, rollTier), from the
+-- draft's rng.
+local function dressOffers(state, d)
+  d.variants, d.tiers = {}, {}
+  for i, id in ipairs(d.offers) do
+    d.variants[i] = Pool.rollVariant(state.draftRng)
+    d.tiers[i] = Pool.rollTier(state.draftRng, id)
+  end
+end
+Game.dressOffers = dressOffers
+
 local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
+  dressOffers(state, state.draft)
 end
 
 local function beginNextWave(state)
@@ -2369,6 +2390,7 @@ function Game:start(seed)
   state.lureAngle = 0
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
   state.bossAfterPicks = nil
+  state.variants = {}                      -- the held items' variants (items.lua VARIANTS)
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")
@@ -2485,9 +2507,19 @@ function Game:draftPick(i)
   local d = state.draft
   local id = d.offers[i]
   if not id then return false end
+  local variant = d.variants and d.variants[i]
+  local tier = (d.tiers and d.tiers[i]) or 1
   Pool.take(state, id)
+  for _ = 2, tier do Pool.upgrade(state, id) end   -- it came levelled up
   markPassed(state, d.offers, id)
-  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
+  if variant then
+    state.variants[id] = variant
+    state.run.variants[#state.run.variants + 1] = { id = id, variant = variant }
+  end
+  -- A negative card is free: the pick is not spent (a boss pick comes again).
+  local free = variant and Items.VARIANTS[variant].free
+  if d.kind == "item" and not free then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
+  if d.kind == "boss" and free then state.bossPickDue = true end
   state.run.picks[#state.run.picks + 1] = id
   applyUpgrades(state)
   continuePicks(state)
@@ -2525,6 +2557,7 @@ function Game:draftReroll()
   local d = state.draft
   markPassed(state, d.offers)
   d.offers = offersFor(state, d.kind, d.offers)
+  dressOffers(state, d)
   return true
 end
 

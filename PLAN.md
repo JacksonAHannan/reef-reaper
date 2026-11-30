@@ -1028,8 +1028,13 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - Taking it plays a 2.6 s fanfare while the world holds still: the two items spin in and collide, then a flash, shake, rumble, sound, shockwaves, wheeling rainbow rays and sparks, and the evolved icon bounces in under a dancing FUSION! with its name. A key after the impact cuts it short. Reduced motion keeps the colours without the dance.
 
 **Playtest notes, round 4 (2026-11-29)**
-- [ ] Card variants: each item can come shiny, foil, holographic or negative, each with its own buff and look; the Collection tracks the variants found, separately from the difficulty badges. The user's choice of buffs: shiny (about 1 in 12) works 25% stronger; foil (1 in 30) also +10% damage while held; holographic (1 in 60) also +15% growth; negative (1 in 120) is free (the pick is not spent).
-- [ ] Rarer cards can come already levelled up.
+- [x] Card variants: each item can come shiny, foil, holographic or negative, each with its own buff and look; the Collection tracks the variants found, separately from the difficulty badges.
+  - The odds: shiny about 1 in 12, foil 1 in 30, holographic 1 in 60, negative 1 in 120.
+  - Every variant makes its item 25% stronger: its damage and its stat bonuses (whole counts such as a chitin layer stay whole; items that work by chance or reach gain nothing from it).
+  - Foil also adds +10% damage while held, holographic +15% growth, and a negative card is free (the pick is not spent).
+  - One shader (main.lua `fx.VARIANT_SHADER`): shiny glints, foil's metal sheen, holographic's rainbow, negative inverted (the whole card).
+  - A pill names it; the line under the cards says what it does; held icons wear it. The Collection marks the variants found per item (saved as `variant.<id>`, found when taken, won or not).
+- [x] Rarer cards can come already levelled up: rare II 15%; epic II 20%, III 5%; keystone II 20%. The card shows its tier (TAPEWORM II) and that tier's text.
 - [ ] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent draws them in batches (commons first); a card without art shows its icon in the window.
 
 Next, in order:

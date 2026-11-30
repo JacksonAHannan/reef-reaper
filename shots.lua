@@ -91,7 +91,7 @@ function Shots.fire(state)
     local px, py = api.playerCenter(state)
     local p = state.player
     if id == "acid_jet" then
-        S.beam = { t = Items.JET_TIME[t], tick = 0, width = Items.JET_WIDTH[t], hurt = Items.JET_DAMAGE[t] * damage(state) }
+        S.beam = { t = Items.JET_TIME[t], tick = 0, width = Items.JET_WIDTH[t], hurt = Items.JET_DAMAGE[t] * damage(state) * Items.power(state, "acid_jet") }
         api.emit(state, "jet", px, p.y)
     elseif id == "spine_burst" then
         local n = Items.SPINE_COUNT[t]
@@ -106,7 +106,7 @@ function Shots.fire(state)
         api.emit(state, "spines", px, p.y)
     elseif id == "shock_coil" then
         S.nextId = S.nextId + 1
-        S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t], hurt = Items.COIL_DAMAGE[t] * damage(state),
+        S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t], hurt = Items.COIL_DAMAGE[t] * damage(state) * Items.power(state, "shock_coil"),
             hit = {} }
         api.emit(state, "coil", px, py)
     elseif id == "roe_mortar" then
@@ -124,12 +124,12 @@ function Shots.fire(state)
                 if bx then tx, ty = bx, by end
             end
             S.sacs[#S.sacs + 1] = { x0 = px, y0 = p.y, x1 = tx, y1 = ty, t = 0, r = Items.MORTAR_RADIUS[t],
-                hurt = Items.MORTAR_DAMAGE * damage(state) }
+                hurt = Items.MORTAR_DAMAGE * damage(state) * Items.power(state, "roe_mortar") }
         end
         api.emit(state, "lob", px, p.y)
     elseif id == "tongue_lash" then
         S.nextId = S.nextId + 1
-        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0, hurt = Items.TONGUE_DAMAGE * damage(state),
+        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0, hurt = Items.TONGUE_DAMAGE * damage(state) * Items.power(state, "tongue_lash"),
             out = {}, back = {} }
         api.emit(state, "lash", px, p.y)
     end

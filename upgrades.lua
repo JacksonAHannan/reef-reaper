@@ -269,16 +269,19 @@ end
 -- Stat modifiers for Stats.derive. creature (an id from creatures.lua) picks
 -- its own effect where an item has one (DEFS[id].alt). The spitters'
 -- Frenzied Glands (faster while swimming) is Traits.spitRate.
-function Upgrades.modifiers(stacks, creature)
+function Upgrades.modifiers(stacks, creature, power)
     local mods = {}
-    local function add(stat, v) mods[#mods + 1] = { stat = stat, add = v } end
-    local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
+    local cur                                  -- the item whose modifiers these are (its variant's power)
+    local function scale(m) return require("items").scaleMod(m, power and power[cur]) end
+    local function add(stat, v) mods[#mods + 1] = scale({ stat = stat, add = v }) end
+    local function mul(stat, v) mods[#mods + 1] = scale({ stat = stat, mul = v }) end
+    local function C(id) cur = id; return count(stacks, id) end
     local function has(id) return count(stacks, id) > 0 end
     local eel = (creature == "harpoon_eel")
     local moray = (creature == "moray")
     local angler = (creature == "anglerfish")
 
-    local n = count(stacks, "rapid_fire")
+    local n = C("rapid_fire")
     if n > 0 then
         if eel then
             mul("dashCooldown", ({ 0.7, 0.6, 0.5 })[n])
@@ -289,7 +292,7 @@ function Upgrades.modifiers(stacks, creature)
             mul("lureSpin", ({ 1.35, 1.55, 1.75 })[n])
         end                                   -- spitters: Traits.spitRate
     end
-    n = count(stacks, "heavy_rounds")
+    n = C("heavy_rounds")
     if n > 0 then
         if eel then
             mul("damage", ({ 1.6, 1.9, 2.2 })[n])
@@ -301,7 +304,7 @@ function Upgrades.modifiers(stacks, creature)
             add("damage", ({ 1.5, 2.25, 3 })[n])
         end
     end
-    n = count(stacks, "velocity")
+    n = C("velocity")
     if n > 0 then
         if eel then
             mul("burstRadius", ({ 1.4, 1.6, 1.8 })[n])
@@ -312,26 +315,26 @@ function Upgrades.modifiers(stacks, creature)
             mul("damage", ({ 1.2, 1.35, 1.5 })[n])
         end
     end
-    n = count(stacks, "hull_plating");  if n > 0 then add("shieldMax", n + 1) end
-    n = count(stacks, "evasive");   if n > 0 then add("invulnTime", 0.25 * n) end
-    n = count(stacks, "thrusters")
+    n = C("hull_plating");  if n > 0 then add("shieldMax", n + 1) end
+    n = C("evasive");   if n > 0 then add("invulnTime", 0.25 * n) end
+    n = C("thrusters")
     if n > 0 then
         mul("moveSpeed", ({ 1.2, 1.3, 1.4 })[n])
         mul("dashCooldown", ({ 0.8, 0.7, 0.6 })[n])
     end
     -- Batch 1's stat parts (the rest is in traits.lua).
-    n = count(stacks, "razor_fins");    if n > 0 then add("biteReach", 5 * n) end
-    n = count(stacks, "adrenal_core")
+    n = C("razor_fins");    if n > 0 then add("biteReach", 5 * n) end
+    n = C("adrenal_core")
     if n > 0 then
         mul("bombKills", 0.88 ^ n)
         mul("jawRegen", 0.88 ^ n)                       -- a Jaw that regrows on its own, sooner too
     end
-    n = count(stacks, "exposed_nerve")
+    n = C("exposed_nerve")
     if n > 0 then
         mul("damage", 1.2 ^ n)
         mul("lureDamage", 1.2 ^ n)
     end
-    n = count(stacks, "lantern_bulb")
+    n = C("lantern_bulb")
     if n > 0 then
         add("lureCount", math.floor((n + 1) / 2))       -- power 3: two lures
         add("lureDamage", 0.5 * math.floor(n / 2))      -- and 0.5 harder

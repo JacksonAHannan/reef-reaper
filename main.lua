@@ -1486,6 +1486,102 @@ function fx.recolor()
 end
 fx.ACID = hex("#9BFF3C")
 fx.EMBER = hex("#FF2E3F")
+
+-- Card variants (items.lua VARIANTS; the user's playtest notes, 2026-11-29):
+-- one shader, its mode by variant. Shiny brightens and twinkles; foil turns
+-- metallic under a sweeping sheen; holographic runs a rainbow through it with
+-- place and time; negative inverts it. Applied to a card's frame and icon (and
+-- held icons); the text stays plain to read.
+fx.VARIANT_MODE = { shiny = 1, foil = 2, holo = 3, negative = 4 }
+fx.VARIANT_COLOR = { shiny = { 1, 0.97, 0.78 }, foil = { 0.82, 0.86, 0.92 }, holo = AMBER, negative = { 0.2, 0.2, 0.25 } }
+fx.VARIANT_SHADER = [[
+extern number mode;
+extern number time;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 c = Texel(tex, tc) * color;
+    if (c.a <= 0.0) return c;
+    if (mode < 1.5) {
+        c.rgb *= 1.12;
+        float cell = fract(sin(dot(floor(sc / 5.0), vec2(12.9898, 78.233))) * 43758.5453);
+        c.rgb += step(0.975, fract(cell + time * 0.35)) * 0.6;
+    } else if (mode < 2.5) {
+        float d = fract((sc.x + sc.y) * 0.0035 - time * 0.35);
+        float band = 1.0 - smoothstep(0.0, 0.08, abs(d - 0.5));
+        float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+        c.rgb = mix(c.rgb, vec3(lum) * vec3(1.05, 1.0, 0.92), 0.4) + band * 0.45;
+    } else if (mode < 3.5) {
+        vec3 rb = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + sc.x * 0.004 + sc.y * 0.003 + time * 0.25));
+        c.rgb = mix(c.rgb, c.rgb * 0.5 + rb * 0.7, 0.5);
+    } else {
+        c.rgb = vec3(1.0) - c.rgb;
+    }
+    return c;
+}
+]]
+-- Set the variant's shader (nil: none). Returns whether one was set.
+function fx.useVariant(v)
+    if not v then return false end
+    if fx.variantShader == nil then
+        local ok, sh = pcall(love.graphics.newShader, fx.VARIANT_SHADER)
+        fx.variantShader = ok and sh or false
+    end
+    local sh = fx.variantShader
+    if not sh then return false end
+    sh:send("mode", fx.VARIANT_MODE[v] or 1)
+    sh:send("time", settings.reducedMotion and 0 or now())
+    love.graphics.setShader(sh)
+    return true
+end
+
+-- What a variant does, in words (the pick screen and the views).
+function fx.variantText(v)
+    local V = Items.VARIANTS[v]
+    if not V then return "" end
+    local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
+    local extra = (V.damage and ("; +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage while held"))
+        or (V.growth and ("; +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth while held"))
+        or (V.free and "; free: your pick is not spent") or ""
+    return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
+end
+
+-- The Collection's marks for the variants found: a dot each, in the
+-- variant's colour, lit when found (a ring when not).
+function ui.drawVariantDots(found, cx, y)
+    local step = 9
+    local x0 = cx - step * (#Items.VARIANT_ORDER - 1) / 2
+    for k, v in ipairs(Items.VARIANT_ORDER) do
+        local c = fx.VARIANT_COLOR[v]
+        if v == "negative" then c = IVORY end
+        local x = x0 + (k - 1) * step
+        if found[v] then
+            love.graphics.setColor(c[1], c[2], c[3], 1)
+            love.graphics.circle("fill", x, y, 3, 8)
+        else
+            love.graphics.setColor(c[1], c[2], c[3], 0.3)
+            love.graphics.circle("line", x, y, 3, 8)
+        end
+    end
+end
+
+-- The variant's pill on a card's bottom edge.
+function ui.drawVariantMark(v, cx, y)
+    local V = Items.VARIANTS[v]
+    if not V then return end
+    local font = fonts.small
+    local w = font:getWidth(V.name) + 24
+    local h = font:getHeight() + 8
+    local neg = v == "negative"
+    love.graphics.setColor(neg and 0.92 or VOID[1], neg and 0.92 or VOID[2], neg and 0.88 or VOID[3], 0.95)
+    love.graphics.rectangle("fill", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
+    if v == "holo" then
+        ui.rainbowText(V.name, cx, y - font:getHeight() / 2 + (fonts.pixel and 1 or 0), font, 1, 0.4)
+    else
+        local c = fx.VARIANT_COLOR[v]
+        love.graphics.setFont(font)
+        love.graphics.setColor(c[1], c[2], c[3], 1)
+        love.graphics.printf(V.name, cx - w / 2, y - font:getHeight() / 2 + (fonts.pixel and 1 or 0), w, "center")
+    end
+end
 function fx.statusTint(a)
     if a.para then return fx.STATUS.para end
     if a.frenzy then return fx.STATUS.frenzy end
@@ -4340,7 +4436,18 @@ end
 
 -- An item's icon: a former mutation's (or its evolution's, once evolved) or
 -- a former trophy's.
+local drawItemIconPlain
 local function drawItemIcon(state, id, cx, cy, alpha)
+    -- A held item wears its variant's look (fx.useVariant).
+    local v = state and state.variants and state.variants[id]
+    if v and fx.useVariant(v) then
+        drawItemIconPlain(state, id, cx, cy, alpha)
+        love.graphics.setShader()
+        return
+    end
+    return drawItemIconPlain(state, id, cx, cy, alpha)
+end
+drawItemIconPlain = function(state, id, cx, cy, alpha)
     local evolved = state and Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
     if evolved then return drawUpgradeIcon(id, cx, cy, alpha, true) end
     -- The redrawn sheet (art agent, 2026-11-29) names every item in
@@ -4862,7 +4969,10 @@ function ui.heldEntries()
                 local evo = Upgrades.DEFS[id] and def.evolution or (Upgrades.DEFS[partner] and Upgrades.DEFS[partner].evolution)
                 note = evo and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
             end
-            out[#out + 1] = { name = def.name:upper() .. " " .. (ROMAN[tier] or ""), text = text, note = note,
+            local v = state.variants and state.variants[id]
+            if v then note = fx.variantText(v):upper() .. (note and ("  " .. note) or "") end
+            out[#out + 1] = { name = (v and (Items.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
+                text = text, note = note,
                 tags = def.tags, icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
         end
     end
@@ -4908,8 +5018,10 @@ function ui.collectionItems(tab)
             elseif def.orNeeds == "harpoon" then
                 note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
+            local found = {}
+            for _, v in ipairs(Items.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
-                badge = ui.profile and ui.profile.badge and ui.profile.badge[id],
+                badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
                 note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
         end
     elseif tab == 5 then
@@ -5037,6 +5149,7 @@ function ui.drawCollection()
                 end
                 if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
                 if it.badge then ui.drawBadge(it.badge, cx + cell / 2 - 15, cy - cell / 2 + 14, 10) end
+                if it.variants then ui.drawVariantDots(it.variants, cx, cy + cell / 2 - 9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
         end
@@ -5070,6 +5183,29 @@ function ui.drawCollection()
                 love.graphics.printf(it.note, px + 16, ty, pw - 32, "center")
                 local _, noteLines = fonts.small:getWrap(it.note, pw - 32)
                 ty = ty + #noteLines * fonts.small:getHeight() + 8
+            end
+            if it.variants then
+                -- The variants found (apart from its badge): each by name, lit when found.
+                local font = fonts.small
+                love.graphics.setFont(font)
+                local names = {}
+                local total = 0
+                for _, v in ipairs(Items.VARIANT_ORDER) do
+                    names[#names + 1] = v
+                    total = total + font:getWidth(Items.VARIANTS[v].name) + 12
+                end
+                local vx = math.floor(px + (pw - total + 12) / 2)
+                local n = 0
+                for _, v in ipairs(names) do
+                    local on = it.variants[v]
+                    if on then n = n + 1 end
+                    local c = fx.VARIANT_COLOR[v]
+                    if v == "negative" then c = IVORY end
+                    love.graphics.setColor(c[1], c[2], c[3], on and 1 or 0.22)
+                    love.graphics.print(Items.VARIANTS[v].name, vx, ty)
+                    vx = vx + font:getWidth(Items.VARIANTS[v].name) + 12
+                end
+                ty = ty + font:getHeight() + 6
             end
             if it.badge then
                 local bc = fx.THREAT_COLORS[math.max(0, math.min(10, it.badge))]
@@ -5896,7 +6032,10 @@ local function draftActivate(which)
         else
             -- A new item, or one upgraded: its name and tier.
             local up = tier > 1
-            toast = { text = Pool.def(id).name:upper() .. " " .. ROMAN[tier], color = up and AMBER or MINT, t0 = now() }
+            local v = game.variants and game.variants[id]
+            if which ~= DRAFT_ROW then tier = Pool.tier(game, id) end   -- it may have come levelled up
+            toast = { text = (v and (Items.VARIANTS[v].name .. " ") or "") .. Pool.def(id).name:upper() .. " " .. ROMAN[tier],
+                color = up and AMBER or MINT, t0 = now() }
             Sound.play(up and "bombready" or "shieldup")
             Effects.spawn(px, py, up and 28 or 18, up and AMBER or MINT, 180, 3)
         end
@@ -6039,13 +6178,17 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     end
 end
 
-local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note)
+local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note, variant)
     local focused = draftUI.focus == i
     local x = cardX(i)
     local y = CARD_Y
+    local shaded = fx.useVariant(variant)
     drawFrame(frame, x, y, draftUI.cardW, CARD_H, 1)
+    if shaded then love.graphics.setShader() end
     ui.drawCardLabel(x, y + 24, draftUI.cardW, label, labelColor, tags)
+    shaded = fx.useVariant(variant)
     drawIcon(x + draftUI.cardW / 2, y + 74)
+    if shaded then love.graphics.setShader() end
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
     local fits = fonts.mid:getWidth(title) <= draftUI.cardW - 24
@@ -6107,14 +6250,24 @@ local function drawItemCard(state, i, id)
     end
     -- A choice that fuses: its glow under the card when in focus.
     if evolves and draftUI.focus == i then ui.drawFusionHalo(cardX(i), CARD_Y, draftUI.cardW, CARD_H) end
+    -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
+    local d = state.draft
+    local variant = d and d.variants and d.variants[i]
+    local tier = (d and d.tiers and d.tiers[i]) or 1
+    local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
+    -- A negative card inverts whole, its text too (pale text on its pale
+    -- face would vanish); the others shade only the frame and icon.
+    local whole = variant == "negative" and fx.useVariant(variant)
     local x, y, high = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
-        def.name, Pool.text(id, state.creatureId, 1), def.tags, note)
-    if not high then drawTierPips(x, y, 1) end
+        title, Pool.text(id, state.creatureId, tier), def.tags, note, (not whole) and variant or nil)
+    if not high then drawTierPips(x, y, tier) end
     footnote(x, y, note, noteColor, noteAlpha)
+    if whole then love.graphics.setShader() end
     ui.recedeCard(i, frame, x, y)
-    -- ...and its FUSION mark on the top edge, in front.
+    -- ...and its FUSION mark on the top edge, and its variant on the foot.
     if evolves then ui.drawFusionMark(x + draftUI.cardW / 2, y) end
+    if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
@@ -6233,9 +6386,18 @@ local function drawDraft(state)
         love.graphics.setColor(tint(IVORY, 0.9))
         love.graphics.printf(Pool.text(id, state.creatureId, next), 60, 566, VIEW_W - 120, "center")
     else
-        love.graphics.setColor(tint(IVORY, 0.6))
-        local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"
-        love.graphics.printf(hint, 0, 548, VIEW_W, "center")
+        local d = state.draft
+        local fv = d and d.variants and type(draftUI.focus) == "number" and d.variants[draftUI.focus]
+        if fv then
+            local c = fx.VARIANT_COLOR[fv]
+            if fv == "negative" then c = IVORY end
+            love.graphics.setColor(c[1], c[2], c[3], 1)
+            love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
+        else
+            love.graphics.setColor(tint(IVORY, 0.6))
+            local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"
+            love.graphics.printf(hint, 0, 548, VIEW_W, "center")
+        end
     end
     drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil)
 end

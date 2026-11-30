@@ -76,6 +76,25 @@ return {
         t.eq(q.badge.molt_husk, 6); t.eq(q.badge.tapeworm, 0)
     end,
 
+    -- Card variants found (the user's playtest notes, 2026-11-29): tracked
+    -- apart from the badges, found whether the run is won or not.
+    ["the card variants taken are found, won or not, and saved"] = function(t)
+        local p = Save.defaults()
+        local r = run({ waves = 3 })
+        r.variants = { { id = "bitter_bile", variant = "foil" }, { id = "bitter_bile", variant = "negative" },
+                       { id = "tapeworm", variant = "shiny" } }
+        Save.record(p, r, 0, "spitfin")
+        t.ok(Save.hasVariant(p, "bitter_bile", "foil")); t.ok(Save.hasVariant(p, "bitter_bile", "negative"))
+        t.ok(not Save.hasVariant(p, "bitter_bile", "shiny")); t.ok(Save.hasVariant(p, "tapeworm", "shiny"))
+        t.eq(p.badge.bitter_bile, nil, "a loss badges nothing; finding is apart from badges")
+        local r2 = run({ waves = 1 })
+        r2.variants = { { id = "bitter_bile", variant = "foil" } }
+        Save.record(p, r2, 0, "spitfin")
+        t.eq(p.variant.bitter_bile, Save.VARIANT_BIT.foil + Save.VARIANT_BIT.negative, "found twice is found once")
+        local q = Save.parse(Save.serialize(p))
+        t.ok(Save.hasVariant(q, "bitter_bile", "negative") and Save.hasVariant(q, "tapeworm", "shiny"), "saved")
+    end,
+
     ["the fastest win is kept"] = function(t)
         local p = Save.defaults()
         local _, a = Save.record(p, run({ waves = 12, result = "won", time = 1300 }), 0)

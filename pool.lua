@@ -135,6 +135,30 @@ function Pool.tagBoost(tags, held)
     return 1 + Pool.TAG_BIAS * math.min(Pool.TAG_CAP, shared)
 end
 
+-- A card's variant (items.lua VARIANTS): one roll, the rarest first. About
+-- 1 in 120 negative, 1 in 60 holographic, 1 in 30 foil, 1 in 12 shiny.
+Pool.VARIANT_CHANCE = { { "negative", 1 / 120 }, { "holo", 1 / 60 }, { "foil", 1 / 30 }, { "shiny", 1 / 12 } }
+function Pool.rollVariant(rng)
+    local r, acc = rng:random(), 0
+    for _, v in ipairs(Pool.VARIANT_CHANCE) do
+        acc = acc + v[2]
+        if r < acc then return v[1] end
+    end
+    return nil
+end
+
+-- A rarer card can come already levelled up (the user's playtest notes,
+-- 2026-11-29): its tier, by rarity. Chances of tier III, then of tier II.
+Pool.PRELEVEL = { rare = { 0, 0.15 }, epic = { 0.05, 0.20 }, keystone = { 0, 0.20 } }
+function Pool.rollTier(rng, id)
+    local odds = Pool.PRELEVEL[Pool.rarity(id)]
+    if not odds then return 1 end
+    local r = rng:random()
+    if r < odds[1] then return 3 end
+    if r < odds[1] + odds[2] then return 2 end
+    return 1
+end
+
 -- Up to n distinct items for a pick, drawn with rng (an rng.lua stream).
 -- opts: avoid (ids left out while enough others remain: a reroll shows new
 -- items), provides (what the run can use, Traits.provides), held (tag

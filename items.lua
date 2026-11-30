@@ -617,13 +617,48 @@ Items.DEFS = {
                  "A hit eats 20 meat of growth instead of cracking your chitin, if you have it." } },
 }
 
--- Stat modifiers for Stats.derive, by tier.
-function Items.modifiers(items)
+-- Card variants (the user's playtest notes, 2026-11-29): an offered card can
+-- come shiny, foil, holographic or negative (Pool.rollVariant). Every variant
+-- makes its item VARIANT_POWER times stronger (its stat bonuses and its
+-- damage; Items.power); foil also adds FOIL_DAMAGE to all damage while held,
+-- holographic HOLO_GROWTH to growth, and a negative card is free: taking it
+-- does not spend the pick (game.lua draftPick).
+Items.VARIANTS = {
+    shiny = { name = "SHINY", rank = 1 },
+    foil = { name = "FOIL", rank = 2, damage = 1.10 },
+    holo = { name = "HOLOGRAPHIC", rank = 3, growth = 1.15 },
+    negative = { name = "NEGATIVE", rank = 4, free = true },
+}
+Items.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
+Items.VARIANT_POWER = 1.25
+
+-- How much stronger a held item is (its variant): 1, or VARIANT_POWER.
+function Items.power(state, id)
+    local v = state and state.variants and state.variants[id]
+    return v and Items.VARIANT_POWER or 1
+end
+
+-- Scale a stat modifier by power p: an add by p (not a downside, such as
+-- Hollow Bones' lost layer), a mul's change from 1 by p. Counts stay whole
+-- (a layer, a dash, a lure): they are not scaled.
+Items.WHOLE_STATS = { shieldMax = true, dashCharges = true, lureCount = true, bombMax = true,
+    harpoonPierce = true, globPierce = true, shellMax = true }
+function Items.scaleMod(m, p)
+    if not p or p == 1 or Items.WHOLE_STATS[m.stat] then return m end
+    if m.add and m.add > 0 then return { stat = m.stat, add = m.add * p } end
+    if m.mul then return { stat = m.stat, mul = 1 + (m.mul - 1) * p } end
+    return m
+end
+
+-- Stat modifiers for Stats.derive, by tier. power: { [id] = multiplier }
+-- (the variants), or nil.
+function Items.modifiers(items, power)
     local mods = {}
     if not items then return mods end
-    local function add(stat, v) mods[#mods + 1] = { stat = stat, add = v } end
-    local function mul(stat, v) mods[#mods + 1] = { stat = stat, mul = v } end
-    local function tier(id) return Items.tier(items, id) end
+    local cur
+    local function add(stat, v) mods[#mods + 1] = Items.scaleMod({ stat = stat, add = v }, power and power[cur]) end
+    local function mul(stat, v) mods[#mods + 1] = Items.scaleMod({ stat = stat, mul = v }, power and power[cur]) end
+    local function tier(id) cur = id; return Items.tier(items, id) end
     local n = tier("molt_husk");      if n > 0 then add("shieldMax", n) end
     n = tier("glow_swarm");           if n > 0 then add("lureCount", n) end
     n = tier("second_stomach")

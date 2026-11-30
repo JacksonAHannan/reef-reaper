@@ -212,7 +212,7 @@ function Arsenal.onHit(state, a)
     if n <= 0 or a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
     a.bleed = T.rending_teeth.time
-    a.bleedDps = a.bleedStacks * T.rending_teeth.dps[n] * dmg(state)
+    a.bleedDps = a.bleedStacks * T.rending_teeth.dps[n] * dmg(state) * Items.power(state, "rending_teeth")
 end
 
 -- Events ------------------------------------------------------------------------
@@ -240,12 +240,12 @@ function Arsenal.onKill(state, a)
     end
     n = tier(state, "death_bloom")
     if n > 0 and big(a) then
-        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state),
+        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
             poison = n >= 3, kind = "bloom" }
     end
     n = tier(state, "predator_scent")
     if n > 0 and (state.chain or 0) >= T.predator_scent.chain[n] then
-        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state),
+        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state) * Items.power(state, "predator_scent"),
             except = a, kind = "scent" }
     end
     n = tier(state, "siphon")
@@ -464,7 +464,7 @@ function Arsenal.tick(state, dt)
         r.t = r.t - dt
         if r.t <= 0 then
             table.remove(S.roe, i)
-            api.hurtAround(state, r.x, r.y, T.detonating_roe.r, T.detonating_roe.dmg * D)
+            api.hurtAround(state, r.x, r.y, T.detonating_roe.r, T.detonating_roe.dmg * D * Items.power(state, "detonating_roe"))
             api.emit(state, "arsenalburst", r.x, r.y, { radius = T.detonating_roe.r, burst = "roe" })
         end
     end
@@ -478,7 +478,7 @@ function Arsenal.tick(state, dt)
                     a.para = math.max(a.para or 0, T.cuttle_decoy.stun)
                 end
             end
-            api.hurtAround(state, d.x, d.y, d.r, T.cuttle_decoy.dmg * D)
+            api.hurtAround(state, d.x, d.y, d.r, T.cuttle_decoy.dmg * D * Items.power(state, "cuttle_decoy"))
             api.emit(state, "arsenalburst", d.x, d.y, { radius = d.r, burst = "decoy" })
         end
     end
@@ -505,7 +505,7 @@ function Arsenal.tick(state, dt)
     if n > 0 and timer(state, "electric_organ", T.electric_organ.every[n]) then
         for _, a in ipairs(nearestN(state, px, py, T.electric_organ.range, T.electric_organ.n[n])) do
             api.emit(state, "arc", px, py, { tx = a.cx, ty = a.cy })
-            api.damageFish(state, a, T.electric_organ.dmg * D)
+            api.damageFish(state, a, T.electric_organ.dmg * D * Items.power(state, "electric_organ"))
         end
     end
     n = tier(state, "flare_gland")
@@ -513,7 +513,7 @@ function Arsenal.tick(state, dt)
         local aliens = state.aliens
         for i = #aliens, 1, -1 do
             local a = aliens[i]
-            if a and solid(a) then api.damageAt(state, i, T.flare_gland.dmg[n] * D) end
+            if a and solid(a) then api.damageAt(state, i, T.flare_gland.dmg[n] * D * Items.power(state, "flare_gland")) end
         end
         api.emit(state, "flare", px, py)
     end
@@ -522,7 +522,7 @@ function Arsenal.tick(state, dt)
         S.links = {}
         for _, a in ipairs(nearestN(state, px, py, T.leech_tendrils.range, T.leech_tendrils.n[n])) do
             S.links[#S.links + 1] = { x = a.cx, y = a.cy, t = 0.2 }
-            api.damageFish(state, a, T.leech_tendrils.dmg * D)
+            api.damageFish(state, a, T.leech_tendrils.dmg * D * Items.power(state, "leech_tendrils"))
         end
     end
     for i = #S.links, 1, -1 do
@@ -531,7 +531,7 @@ function Arsenal.tick(state, dt)
     end
     n = tier(state, "reef_heart")
     if n > 0 and timer(state, "reef_heart", T.reef_heart.every[n]) then
-        api.hurtAround(state, px, py, T.reef_heart.r, T.reef_heart.dmg * D)
+        api.hurtAround(state, px, py, T.reef_heart.r, T.reef_heart.dmg * D * Items.power(state, "reef_heart"))
         api.clearShots(state, px, py, T.reef_heart.r)
         api.emit(state, "reefheart", px, py, { radius = T.reef_heart.r })
     end
@@ -561,16 +561,16 @@ function Arsenal.tick(state, dt)
             if kind == "shard" then api.clearShots(state, o.x, o.y, spec.hit) end
         end
     end
-    orbiters("bone_shards", "shard", function(a, i) api.damageAt(state, i, T.bone_shards.dmg * D) end)
+    orbiters("bone_shards", "shard", function(a, i) api.damageAt(state, i, T.bone_shards.dmg * D * Items.power(state, "bone_shards")) end)
     orbiters("jellyfish_halo", "jelly", function(a, i)
         api.poison(state, a)
-        api.damageAt(state, i, T.jellyfish_halo.dmg * D)
+        api.damageAt(state, i, T.jellyfish_halo.dmg * D * Items.power(state, "jellyfish_halo"))
     end)
 
     -- Allies: anemones, hatchlings, lice, the Pack Hunter's shadow.
     n = tier(state, "anemone")
     if n > 0 and timer(state, "anemone", T.anemone.every) then
-        S.anemones[#S.anemones + 1] = { x = px, y = py, life = T.anemone.life[n], power = T.anemone.dmg[n] }
+        S.anemones[#S.anemones + 1] = { x = px, y = py, life = T.anemone.life[n], power = T.anemone.dmg[n] * Items.power(state, "anemone") }
         api.emit(state, "plant", px, py)
     end
     for i = #S.anemones, 1, -1 do
@@ -592,7 +592,7 @@ function Arsenal.tick(state, dt)
     end
     hunt(state, S.hatch, T.hatchlings.speed, dt, function(h, target)
         if not ready(state, target, "hatch", T.hatchlings.rebite) then return false end
-        api.damageFish(state, target, T.hatchlings.dmg * D)
+        api.damageFish(state, target, T.hatchlings.dmg * D * Items.power(state, "hatchlings"))
         h.bites = h.bites - 1
         return h.bites <= 0
     end)
@@ -602,7 +602,7 @@ function Arsenal.tick(state, dt)
     end
     hunt(state, S.lice, T.carrion_lice.speed, dt, function(_, target)
         state.liceKill = true                    -- a kill now is the lice's (game.lua killAlien)
-        api.damageFish(state, target, T.carrion_lice.dmg * D)
+        api.damageFish(state, target, T.carrion_lice.dmg * D * Items.power(state, "carrion_lice"))
         state.liceKill = false
         return true
     end)
@@ -612,7 +612,7 @@ function Arsenal.tick(state, dt)
         if #list > 0 then
             local a = list[math.floor(state.rng:random() * #list) + 1]
             api.emit(state, "shadow", px, py, { tx = a.cx, ty = a.cy })
-            api.damageFish(state, a, T.pack_hunter.dmg * D)
+            api.damageFish(state, a, T.pack_hunter.dmg * D * Items.power(state, "pack_hunter"))
         end
     end
 
@@ -629,7 +629,7 @@ function Arsenal.tick(state, dt)
         end
         if trip then
             table.remove(S.mines, i)
-            api.hurtAround(state, m.x, m.y, m.r, T.ink_mines.dmg * D)
+            api.hurtAround(state, m.x, m.y, m.r, T.ink_mines.dmg * D * Items.power(state, "ink_mines"))
             api.emit(state, "arsenalburst", m.x, m.y, { radius = m.r, burst = "mine" })
         elseif m.life <= 0 then
             table.remove(S.mines, i)
@@ -645,7 +645,7 @@ function Arsenal.tick(state, dt)
                 if solid(a) and not q.hit[a]
                    and (a.cx - q.x) ^ 2 + (a.cy - q.y) ^ 2 <= (T.quill_trail.hit + math.max(a.w, a.h) / 2) ^ 2 then
                     q.hit[a] = true
-                    api.damageFish(state, a, T.quill_trail.dmg * D)
+                    api.damageFish(state, a, T.quill_trail.dmg * D * Items.power(state, "quill_trail"))
                 end
             end
         end
@@ -659,10 +659,10 @@ function Arsenal.tick(state, dt)
         for i = #aliens, 1, -1 do
             local a = aliens[i]
             if a and solid(a) and math.abs(a.cx - px) <= w / 2 + a.w / 2 and a.cy < py then
-                api.damageAt(state, i, T.leviathans_call.dmg * D)
+                api.damageAt(state, i, T.leviathans_call.dmg * D * Items.power(state, "leviathans_call"))
             end
         end
-        api.biteBoss(state, px - w / 2, state.world.top, w, py - state.world.top, T.leviathans_call.dmg * D, "leviathan")
+        api.biteBoss(state, px - w / 2, state.world.top, w, py - state.world.top, T.leviathans_call.dmg * D * Items.power(state, "leviathans_call"), "leviathan")
         api.emit(state, "leviathan", px, py, { width = w })
     end
     n = tier(state, "maelstrom")
