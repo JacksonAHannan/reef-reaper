@@ -41,6 +41,16 @@ local HOME_TURN = 6
 local HOME_SNAP = 40              -- px: inside this, glide straight to the slot
 local RETURN_SPEED = 260
 local DIVE_TURN = 3.2
+-- The hunt (the user, 2026-11-30: "divers should be more aggressive about
+-- diving AT the player to try and get them. Make it feel like the player
+-- is being hunted"): a diving Comb Jelly swims straight at where the
+-- creature is going (LEAD s of its swimming ahead), turning at TURN and
+-- SPEED times faster; a miss brings it back in from wherever it left the
+-- water, PASSES times in all by form; each pass gives up after PASS_TIME s.
+-- The creature's swimming, for the lead, is smoothed over about 1/SMOOTH s
+-- and capped at MAX_V (a dash is a dodge, not a heading).
+local HUNT = { TURN = 4.6, SPEED = 1.1, LEAD = 0.3, PASSES = { 2, 3, 3 }, PASS_TIME = 2.2, SMOOTH = 8, MAX_V = 420 }
+Swarm.HUNT = HUNT
 local WARP_TIME = 0.45
 local SNIPER_CHARGE = 0.85        -- seconds of telegraph before the shot
 local SCHOOL_GAP = 0.12           -- seconds between fish launching in a school's line
@@ -438,7 +448,7 @@ end
 
 local function copyWaypoints(list)
   local out = {}
-  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track, tracky = wp.tracky } end
+  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track, tracky = wp.tracky, hunt = wp.hunt } end
   return out
 end
 
@@ -453,8 +463,20 @@ local function startDive(state, e)
   e.shot = false
   e.looped, e.wakes, e.wakeTimer = false, 0, WAKE_EVERY
   e.diveX0 = isFlank(e.slot) and e.cx or nil
+  e.huntT, e.passes = 0, (e.type == "diver") and HUNT.PASSES[math.min(3, e.form or 1)] or 1
   if e.leader and e.leader.diveWps then
     e.wps = copyWaypoints(e.leader.diveWps)
+  elseif e.type == "diver" then
+    -- A Comb Jelly hunts: a short hook, then straight at the creature.
+    local hook
+    if isFlank(e.slot) then
+      local dir = (e.slot.zone == "left") and 1 or -1
+      hook = { e.cx - dir * 20, e.cy - 30 }
+    else
+      hook = { e.cx - side * 30, e.cy + 25 }
+    end
+    e.wps = { hook, { px, py, hunt = true } }
+    e.diveWps = copyWaypoints(e.wps)
   elseif isFlank(e.slot) then
     -- From a flank: a rear-up against the wall, then across at the
     -- creature's height and out the far wall.
@@ -471,13 +493,13 @@ local function startDive(state, e)
     e.wps = {
       { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
       { e.cx + side * 110, e.cy + 150 },
-      { px, math.max(py, e.cy + 80), track = true },  -- toward the creature, at its height
+      { px, math.max(py, e.cy + 80), track = true, tracky = true },  -- toward the creature, at its height
       { px + side * 90, state.world.h + 60 },          -- and out the bottom
     }
     e.diveWps = copyWaypoints(e.wps)
   end
   e.wp, e.vx, e.vy = 1, 0, 1
-  e.speed = t.diveSpeed * state.spec.speed * (e.diveSpeedMul or 1)
+  e.speed = t.diveSpeed * state.spec.speed * (e.diveSpeedMul or 1) * ((e.type == "diver") and HUNT.SPEED or 1)
   emit(state, "dive", e.cx, e.cy, { type = e.type })
 end
 
@@ -624,9 +646,18 @@ local function updateEnemy(state, e, dt)
       wp[1] = wp[1] + (px - wp[1]) * math.min(1, dt * t.homing)
       if wp.tracky then wp[2] = wp[2] + (py - wp[2]) * math.min(1, dt * t.homing) end
     end
+    if wp and wp.hunt then
+      -- On the creature, and where it is swimming; a pass gives up in time.
+      local px, py = playerCenter(state)
+      wp[1] = px + (state.preyVX or 0) * HUNT.LEAD
+      wp[2] = py + (state.preyVY or 0) * HUNT.LEAD
+      e.huntT = (e.huntT or 0) + dt
+      if e.huntT > HUNT.PASS_TIME then e.wp, wp = e.wp + 1, nil end
+    end
     if wp then
-      Flight.steer(e, wp[1], wp[2], e.speed, DIVE_TURN, dt)
-      if Flight.reached(e, wp[1], wp[2], e.speed, DIVE_TURN) then e.wp = e.wp + 1 end
+      local turn = wp.hunt and HUNT.TURN or DIVE_TURN
+      Flight.steer(e, wp[1], wp[2], e.speed, turn, dt)
+      if Flight.reached(e, wp[1], wp[2], e.speed, turn) then e.wp = e.wp + 1 end
     else
       e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
     end
@@ -652,12 +683,16 @@ local function updateEnemy(state, e, dt)
       end
     end
     local outBottom = e.cy > state.world.h + 40
-    if outBottom and e.type == "diver" and e.form >= 2 and not e.looped then
-      -- Adult lancers loop back for one more pass, up through the zone.
-      e.looped = true
+    local outAny = outBottom or e.cy < -50 or e.cx < -60 or e.cx > state.world.w + 60
+    if outAny and (e.passes or 1) > 1 then
+      -- A hunter missed: it turns back in at the creature for another pass.
+      e.passes, e.huntT, e.looped = e.passes - 1, 0, true
       local px, py = playerCenter(state)
-      e.wps, e.wp = { { px, py, track = true }, { px, -60 } }, 1
-      e.vx, e.vy = 0, -e.speed
+      e.wps, e.wp = { { px, py, hunt = true } }, 1
+      local dx, dy = px - e.cx, py - e.cy
+      local d = math.sqrt(dx * dx + dy * dy)
+      if d > 1 then e.vx, e.vy = dx / d * e.speed, dy / d * e.speed end
+      emit(state, "dive", e.cx, e.cy, { type = e.type, again = true })
     elseif outBottom or (e.looped and e.cy < -50)
         or e.cx < -100 or e.cx > state.world.w + 100 or e.cy < -100 then
       -- Out of the water: re-enter from the top and fly home. Out of the
@@ -861,6 +896,15 @@ local PLATED_FAN_ANGLES = { -PLATED_FAN, 0, PLATED_FAN }
 local function directSwarm(state, dt)
   local spec, rng = state.spec, state.rng
   local px, py = playerCenter(state)
+  -- How the creature is swimming (smoothed), for the hunters' lead.
+  if state.preyX and dt > 0 then
+    local k = math.min(1, dt * HUNT.SMOOTH)
+    local vx = math.max(-HUNT.MAX_V, math.min(HUNT.MAX_V, (px - state.preyX) / dt))
+    local vy = math.max(-HUNT.MAX_V, math.min(HUNT.MAX_V, (py - state.preyY) / dt))
+    state.preyVX = (state.preyVX or 0) + (vx - (state.preyVX or 0)) * k
+    state.preyVY = (state.preyVY or 0) + (vy - (state.preyVY or 0)) * k
+  end
+  state.preyX, state.preyY = px, py
 
   local inFormation, nForm, alive, chargingSniper = formationScratch, 0, 0, false
   for _, a in ipairs(state.aliens) do
