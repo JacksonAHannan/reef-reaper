@@ -891,7 +891,9 @@ across the upper part of its pick card, under the rarity/tags line.
   giants_bane, last_stand, ink_mines, reef_heart. Batch 9 (the last ungated
   rare, then the gated ones): siphon, pierce, spread, maddening_toxin,
   brood_sacs, arc_nerve, caustic_burst, thrashing_jaw, cold_light,
-  corrosive_bile.
+  corrosive_bile. Batch 10 (the last gated rares, then the first ungated
+  epics): jaw_volley, bone_crusher, twin_jaw, twin_barbs, blood_line,
+  storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

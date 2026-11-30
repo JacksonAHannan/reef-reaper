@@ -580,4 +580,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 9, the last ungated rare and the first gated ones: siphon,
         pierce, spread, maddening_toxin, brood_sacs, arc_nerve, caustic_burst,
         thrashing_jaw, cold_light, corrosive_bile (91 of 118).
-  - [ ] The other rares (7), then the epics (16) and keystones (4).
+  - [x] Batch 10, the last gated rares and the first ungated epics:
+        jaw_volley, bone_crusher, twin_jaw, twin_barbs, blood_line,
+        storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter
+        (101 of 118).
+  - [ ] The other epics (13), then the keystones (4).
