@@ -1,11 +1,11 @@
--- Item icons (16x16), one named frame per item id, all 116 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 118 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
 -- phase-2 items, 59-63 the shot types, 64-104 the 41 phase-5 items ("more
 -- sources of damage"), 105-108 the four keystones (keystones.lua), 109-112 the
 -- four harpoon items (the Harpoon Eel's alone, each drawn round the same bone
--- harpoon and mint collar) and 113-116 the four lure-orb items (for the
+-- harpoon and mint collar) and 113-118 the six lure-orb items (for the
 -- Anglerfish and Lantern Bulb, each drawn round the amber lure orb with its
 -- ivory core). One family: creature parts and organs, bioluminescence on dark
 -- water. Each icon is one bold silhouette filling about 14 px inside a 1 px
@@ -140,6 +140,10 @@
 --   king_esca        a great lure orb crowned with beaded filaments, a small
 --                    lure beside it for scale
 --   storm_lure       a lure orb arcing cyan-white lightning to three fish
+--   gravity_well     a lure orb in a whirl of spiral arms, small fish drawn in
+--                    along them
+--   warding_lights   a lure orb inside a faint ward ring, an enemy shot
+--                    breaking up on it and flowing in
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -169,7 +173,7 @@ return {
             "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart", "predator_scent",
             "siphon", "twin_jaw", "vampire_squid", "undertow", "living_jaw", "thrall",
             "meat_shield", "reel_line", "twin_barbs", "pinning_barb", "blood_line", "glow_swarm",
-            "venom_bulb", "king_esca", "storm_lure",
+            "venom_bulb", "king_esca", "storm_lure", "gravity_well", "warding_lights",
         }, frames = {
             {
                 "................",
@@ -2257,6 +2261,42 @@ return {
                 "....vwv..n7.....",
                 ".n........n.....",
                 "...........7lk..",
+                "................",
+            },
+            {
+                "................",
+                ".......klmuuu...",
+                "........k....u..",
+                "..............u.",
+                "..............u.",
+                "........vwv...u.",
+                ".......vwxwv..u.",
+                ".....vvwx7xwvv..",
+                ".....vvwx7xwvv..",
+                "....u..vwxwv....",
+                "....u...vwv.....",
+                "....u...........",
+                "....u...........",
+                ".....u.....k....",
+                "......uuumlk....",
+                "................",
+            },
+            {
+                "................",
+                "............IH..",
+                "....uuuuu..HG...",
+                "...u.....uG.....",
+                "..u......G.u....",
+                ".u....vwv.G..u..",
+                ".u...vwxwv...u..",
+                "u...vwx7xwv...u.",
+                "u...vwx7xwv...u.",
+                "u....vwxwv....u.",
+                ".u....vwv....u..",
+                ".u...........u..",
+                "..u.........u...",
+                "...u.......u....",
+                "....uuuuuuu.....",
                 "................",
             },
         } },

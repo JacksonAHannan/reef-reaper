@@ -782,7 +782,7 @@ user: "I wanted to redo the icons for the items anyway"):
   - `blood_line`: the harpoon trails a blood line that runs along the
     bottom and turns into two mint dash chevrons (the dash given back).
 - Lure-orb items (2026-11-29, offered to the Anglerfish and anyone holding
-  Lantern Bulb) are frames 113-116 of `icons_items`, ordinary items drawn
+  Lantern Bulb) are frames 113-118 of `icons_items`, ordinary items drawn
   round the lure orb as the game draws it: amber (amber_mid rim, amber,
   amber_light) around an ivory hot core.
   - `glow_swarm`: five small orbs in a loose ring, one budding a new orb.
@@ -793,6 +793,10 @@ user: "I wanted to redo the icons for the items anyway"):
     lightning at three fish, crackling at its rim. Three straight arcs
     fanned evenly read as a fork, so the arcs vary in length and
     direction.
+  - `gravity_well`: an orb in a whirl of two S-curving spiral arms that
+    brighten as they reach it, a small fish drawn in along each.
+  - `warding_lights`: an orb inside a faint warm ward ring, an enemy shot
+    breaking up on the ring and flowing in.
 - Evolution icons (`icons_evolutions`, redrawn by hand in the same style
   2026-11-29, `art/pxo/icons_evolutions.pxo`) escalate their base icon. The
   two-parent evolutions echo both parents:

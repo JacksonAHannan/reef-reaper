@@ -543,6 +543,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       orbitals"): `glow_swarm`, `venom_bulb`, `king_esca` and `storm_lure`
       appended to `icons_items` (frames 113-116), hand-drawn round the
       amber lure orb with its ivory core; every earlier frame is unchanged.
+      `gravity_well` and `warding_lights` followed (frames 117-118) when the
+      base lures' pull and shot-swallowing became items.
 - [ ] Card art (2026-11-29 onward, the user: every item gets its own
       illustrated card art): `card_art`, anim `art`, one 72x28 scene per
       item (drawn at 3x), hand-drawn in Pixelorama, in batches of about ten,
