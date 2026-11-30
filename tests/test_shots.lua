@@ -44,7 +44,7 @@ local function globs(g)
 end
 
 return {
-    ["one shot type at a time; the non-glob ones end the spit items"] = function(t)
+    ["one shot type at a time; the non-glob ones end the spit items but the two that shape them"] = function(t)
         local g = run({ "acid_jet" })
         local c = Creatures.get("spitfin")
         local provides = Traits.provides(g, c.provides, c.dashBurst)
@@ -53,11 +53,51 @@ return {
         for _ = 1, 600 do
             for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
                 t.ok(not Pool.def(id).shot, "a second shot type: " .. id)
-                t.ok(Pool.def(id).needs ~= "glob", "a spit item: " .. id)
+                t.ok(Pool.def(id).needs ~= "glob" or Pool.def(id).orNeeds == "shottype", "a spit item: " .. id)
             end
         end
+        local seen = {}
+        for _ = 1, 3000 do
+            for _, id in ipairs(Pool.offer(rng, g, 3, { provides = provides })) do seen[id] = true end
+        end
+        t.ok(seen.spread and seen.twin_cannons, "Spore Sacs and Twin Maws still offered: they shape it")
         local s = run({ "spine_burst" })
         t.ok(Traits.provides(s, c.provides, c.dashBurst).glob, "Spine Burst still fires globs")
+    end,
+
+    ["Twin Maws and Spore Sacs shape the shot types"] = function(t)
+        local Shots = require("shots")
+        local SH = Shots.SHAPE
+        -- Acid Jet: a beam per maw, wider with Spore Sacs.
+        local g = run({ "acid_jet", "twin_cannons", "spread" })
+        fireOnce(g)
+        t.eq(#g.shots.beam.offsets, 2, "two beams for two maws")
+        t.near(g.shots.beam.width, Items.JET_WIDTH[1] * (1 + SH.JET_WIDEN), 1e-9, "wider")
+        local x, y = center(g)
+        local left = fish(g, x + g.shots.beam.offsets[1], y - 250, 50)
+        local right = fish(g, x + g.shots.beam.offsets[2], y - 250, 50)
+        H.run(g, Items.JET_TIME[1])
+        t.ok(left.hp < 50 and right.hp < 50, "each beam burns its column")
+        -- Shock Coil: a ring per maw, the second just after the first.
+        local c = run({ "shock_coil", "twin_cannons" })
+        fireOnce(c)
+        t.eq(#c.shots.coils, 2)
+        t.ok(c.shots.coils[2].wait > 0, "the second waits")
+        -- Roe Mortar: a sac more per maw; Spore Sacs burst into spore globs.
+        local m = run({ "roe_mortar", "twin_cannons", "spread" })
+        -- No school: the sacs land in open water, where the spores fly free.
+        fireOnce(m)
+        t.eq(#m.shots.sacs, Items.MORTAR_SACS[1] + 1)
+        H.run(m, Items.MORTAR_FLIGHT + DT * 2)
+        t.ok(globs(m) >= SH.SAC_SPORES, "spore globs from the bursts")
+        -- Tongue Lash: a lash back the other way per extra maw; longer.
+        local l = run({ "tongue_lash", "twin_cannons", "spread" })
+        fireOnce(l)
+        local first = l.shots.tongue
+        t.near(first.reach, Items.TONGUE_REACH[1] * (1 + SH.TONGUE_GROW), 1e-9)
+        t.eq(first.again, 1)
+        H.run(l, 2 * Items.TONGUE_OUT + first.sweep + DT * 2)
+        t.ok(l.shots.tongue and l.shots.tongue.dir == -first.dir, "then a lash back the other way")
     end,
 
     ["Acid Jet: a beam instead of a volley, burning its column"] = function(t)

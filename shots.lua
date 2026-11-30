@@ -15,6 +15,13 @@
 --   tongue_lash a tongue that sweeps across an arc in front, hitting each fish once
 --               each way
 -- state.shots holds what main.lua draws: beam, coils, sacs, tongue.
+--
+-- The spit cards shape the shot type (the user's choice, 2026-11-30: held
+-- cards keep working): Twin Maws adds one more of the attack per extra maw
+-- (a beam beside the first, a ring just after, a sac, a lash back the other
+-- way), and Spore Sacs spread it (a wider beam, rings that reach further, a
+-- sac that bursts into spore globs, a longer, wider lash). SHAPE holds the
+-- numbers (Estimates, to tune with the bot).
 
 local Items = require("items")
 
@@ -26,6 +33,22 @@ function Shots.bind(t)
 end
 
 local function tier(state, id) return Items.tier(state.items, id) end
+
+Shots.SHAPE = {
+    JET_WIDEN = 0.3,         -- the beam's width, per Spore Sacs tier
+    JET_GAP = 6,             -- px between side-by-side beams
+    COIL_REACH = 0.15,       -- a ring's reach, per Spore Sacs tier
+    COIL_DELAY = 0.12,       -- s between rings
+    SAC_SPORES = 2,          -- spore globs a sac bursts into, per Spore Sacs tier
+    TONGUE_GROW = 0.15,      -- a lash's reach and arc, per Spore Sacs tier
+}
+
+-- Extra maws (Twin Maws) and Spore Sacs tiers the spit would have had.
+local function shape(state)
+    local w = state.weapon or {}
+    return math.max(0, #(w.barrels or { 0 }) - 1), math.floor(#(w.fan or {}) / 2)
+end
+Shots.shape = shape
 
 -- The shot type the run holds, and its tier; nil when none.
 function Shots.held(state)
@@ -90,8 +113,14 @@ function Shots.fire(state)
     local S = shots(state)
     local px, py = api.playerCenter(state)
     local p = state.player
+    local twin, spread = shape(state)
+    local SH = Shots.SHAPE
     if id == "acid_jet" then
-        S.beam = { t = Items.JET_TIME[t], tick = 0, width = Items.JET_WIDTH[t], hurt = Items.JET_DAMAGE[t] * damage(state) * Items.power(state, "acid_jet") }
+        local width = Items.JET_WIDTH[t] * (1 + SH.JET_WIDEN * spread)
+        local offsets = {}
+        for k = 1, 1 + twin do offsets[k] = (k - (twin + 2) / 2) * (width + SH.JET_GAP) end
+        S.beam = { t = Items.JET_TIME[t], tick = 0, width = width, offsets = offsets,
+            hurt = Items.JET_DAMAGE[t] * damage(state) * Items.power(state, "acid_jet") }
         api.emit(state, "jet", px, p.y)
     elseif id == "spine_burst" then
         local n = Items.SPINE_COUNT[t]
@@ -105,13 +134,16 @@ function Shots.fire(state)
         end
         api.emit(state, "spines", px, p.y)
     elseif id == "shock_coil" then
-        S.nextId = S.nextId + 1
-        S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t], hurt = Items.COIL_DAMAGE[t] * damage(state) * Items.power(state, "shock_coil"),
-            hit = {} }
+        for k = 0, twin do
+            S.nextId = S.nextId + 1
+            S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t] * (1 + SH.COIL_REACH * spread),
+                hurt = Items.COIL_DAMAGE[t] * damage(state) * Items.power(state, "shock_coil"), hit = {},
+                wait = k * SH.COIL_DELAY }
+        end
         api.emit(state, "coil", px, py)
     elseif id == "roe_mortar" then
         local skip = {}
-        for _ = 1, Items.MORTAR_SACS[t] do
+        for _ = 1, Items.MORTAR_SACS[t] + twin do
             local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip)
             local tx, ty = px, py - 300
             if target then
@@ -124,15 +156,18 @@ function Shots.fire(state)
                 if bx then tx, ty = bx, by end
             end
             S.sacs[#S.sacs + 1] = { x0 = px, y0 = p.y, x1 = tx, y1 = ty, t = 0, r = Items.MORTAR_RADIUS[t],
-                hurt = Items.MORTAR_DAMAGE * damage(state) * Items.power(state, "roe_mortar") }
+                hurt = Items.MORTAR_DAMAGE * damage(state) * Items.power(state, "roe_mortar"),
+                spores = SH.SAC_SPORES * spread }
         end
         api.emit(state, "lob", px, p.y)
     elseif id == "tongue_lash" then
         S.nextId = S.nextId + 1
         S.tongueDir = -(S.tongueDir or -1)        -- each lash sweeps the other way
-        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t], len = 0,
+        local grow = 1 + SH.TONGUE_GROW * spread
+        S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t] * grow, len = 0,
             hurt = Items.TONGUE_DAMAGE * damage(state) * Items.power(state, "tongue_lash"),
-            sweep = Items.TONGUE_SWEEP[t], dir = S.tongueDir, hit = {}, trail = {} }
+            sweep = Items.TONGUE_SWEEP[t], dir = S.tongueDir, hit = {}, trail = {},
+            arc = Items.TONGUE_ARC * grow, again = twin }       -- again: lashes still to come
         api.emit(state, "lash", px, p.y)
     end
     api.spent(state)
@@ -154,21 +189,27 @@ function Shots.update(state, dt)
         beam.tick = beam.tick - dt
         if beam.tick <= 0 then
             beam.tick = Items.JET_TICK
-            local x0, x1 = px - beam.width / 2, px + beam.width / 2
-            for i = #aliens, 1, -1 do
-                local a = aliens[i]
-                if a and api.isSolid(a) and not a.dead and a.cy < p.y
-                   and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1 then
-                    hit(state, a, beam.hurt)
+            for k, ox in ipairs(beam.offsets or { 0 }) do
+                local x0, x1 = px + ox - beam.width / 2, px + ox + beam.width / 2
+                for i = #aliens, 1, -1 do
+                    local a = aliens[i]
+                    if a and api.isSolid(a) and not a.dead and a.cy < p.y
+                       and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1 then
+                        hit(state, a, beam.hurt)
+                    end
                 end
+                api.biteBoss(state, x0, state.world.top, beam.width, p.y - state.world.top, beam.hurt,
+                    k == 1 and "jet" or ("jet" .. k))
             end
-            api.biteBoss(state, x0, state.world.top, beam.width, p.y - state.world.top, beam.hurt, "jet")
         end
         if beam.t <= 0 then S.beam = nil end
     end
     -- Shock Coil: rings grow out from you; each fish they cross is hit once.
     for k = #S.coils, 1, -1 do
         local c = S.coils[k]
+        if (c.wait or 0) > 0 then
+            c.wait = c.wait - dt                      -- a Twin Maws ring, just after the first
+        else
         local r0 = c.r
         c.r = c.r + Items.COIL_SPEED * dt
         c.x, c.y = px, py
@@ -190,6 +231,7 @@ function Shots.update(state, dt)
             end
         end
         if c.r >= c.max then table.remove(S.coils, k) end
+        end
     end
     -- Roe Mortar: sacs arc to their mark and burst there.
     for k = #S.sacs, 1, -1 do
@@ -200,6 +242,14 @@ function Shots.update(state, dt)
             api.hurtAround(state, s.x1, s.y1, s.r, s.hurt)
             api.hitBossNear(state, s.x1, s.y1, s.r, s.hurt)
             api.emit(state, "mortar", s.x1, s.y1, { radius = s.r })
+            -- Spore Sacs: the burst throws spore globs outward (globs: the
+            -- glob cards ride on them).
+            local n = s.spores or 0
+            for j = 1, n do
+                local a = (j - 0.5) / n * 2 * math.pi
+                local v = state.stats.bulletSpeed * 0.6
+                api.addGlob(state, s.x1, s.y1, math.sin(a) * v, -math.cos(a) * v, "spread")
+            end
         end
     end
     -- Tongue Lash: out, a sweep across the arc in front, back. The tongue is
@@ -209,7 +259,7 @@ function Shots.update(state, dt)
     if tg then
         tg.t = tg.t + dt
         local outT, sweep = Items.TONGUE_OUT, tg.sweep
-        local half = Items.TONGUE_ARC / 2
+        local half = (tg.arc or Items.TONGUE_ARC) / 2
         local u, k
         if tg.t < outT then
             u, k = tg.t / outT, 0                          -- snapping out at the start of the arc
@@ -243,7 +293,16 @@ function Shots.update(state, dt)
         -- A boss part: under the tip, at most once a lash.
         local w = Items.TONGUE_WIDTH * 2
         api.biteBoss(state, tg.tx - w / 2, tg.ty - w / 2, w, w, tg.hurt, "tongue" .. tg.id)
-        if tg.t >= 2 * outT + sweep then S.tongue = nil end
+        if tg.t >= 2 * outT + sweep then
+            S.tongue = nil
+            if (tg.again or 0) > 0 then                -- Twin Maws: lash back the other way
+                S.nextId = S.nextId + 1
+                S.tongue = { id = S.nextId, t = 0, reach = tg.reach, len = 0, hurt = tg.hurt, sweep = tg.sweep,
+                    dir = -tg.dir, hit = {}, trail = {}, arc = tg.arc, again = tg.again - 1 }
+                S.tongueDir = -tg.dir
+                api.emit(state, "lash", px, p.y)
+            end
+        end
     end
 end
 

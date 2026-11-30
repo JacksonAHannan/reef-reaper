@@ -122,7 +122,10 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     if stacks(state, "lantern_bulb") > 0 then p.orbit = true end
     if has(state, "pearl_gullet") then p.shell = true end
     for id in pairs(Items.NOT_GLOB) do
-        if has(state, id) then p.glob = nil end      -- the shot type replaced the spit
+        if has(state, id) then
+            p.glob = nil                             -- the shot type replaced the spit,
+            p.shottype = true                        -- but Spore Sacs and Twin Maws shape it (shots.lua)
+        end
     end
     return p
 end

@@ -113,14 +113,14 @@ Upgrades.DEFS = {
     },
     spread = {
         tags = { "SPORE", "ACID" },
-        name = "Spore Sacs", rarity = "rare", needs = "glob",
+        name = "Spore Sacs", rarity = "rare", needs = "glob", orNeeds = "shottype",   -- it shapes a shot type too
         text = { "Spit a 3-way fan.", "Spit a 5-way fan.", "Spit a 7-way fan." },
         evolution = { id = "spore_storm", name = "Spore Storm", item = "spore_pod",
                       text = "A ring of 12 globs bursts out of you every 2.5 s." },
     },
     twin_cannons = {
         tags = { "ACID", "BITE" },
-        name = "Twin Maws", rarity = "epic", needs = "glob",
+        name = "Twin Maws", rarity = "epic", needs = "glob", orNeeds = "shottype",
         text = { "Grow a second maw beside the first.", "Grow a third maw.", "Grow a fourth maw." },
     },
     hull_plating = {

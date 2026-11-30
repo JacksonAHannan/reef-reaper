@@ -2027,12 +2027,15 @@ function fx.drawShots(state)
         local top = state.world.top
         local flick = calm and 1 or (0.85 + 0.15 * math.sin(t * 47))
         local c = fx.ACID_BEAM
-        love.graphics.setColor(c[1], c[2], c[3], 0.22 * flick)
-        love.graphics.rectangle("fill", beam.x - beam.width, top, beam.width * 2, beam.bottom - top)
-        love.graphics.setColor(c[1], c[2], c[3], 0.55 * flick)
-        love.graphics.rectangle("fill", beam.x - beam.width / 2, top, beam.width, beam.bottom - top)
-        love.graphics.setColor(MINT[1], 1, MINT[3], 0.9)
-        love.graphics.rectangle("fill", beam.x - beam.width / 6, top, beam.width / 3, beam.bottom - top)
+        for _, ox in ipairs(beam.offsets or { 0 }) do          -- Twin Maws: beams side by side
+            local bx = beam.x + ox
+            love.graphics.setColor(c[1], c[2], c[3], 0.22 * flick)
+            love.graphics.rectangle("fill", bx - beam.width, top, beam.width * 2, beam.bottom - top)
+            love.graphics.setColor(c[1], c[2], c[3], 0.55 * flick)
+            love.graphics.rectangle("fill", bx - beam.width / 2, top, beam.width, beam.bottom - top)
+            love.graphics.setColor(MINT[1], 1, MINT[3], 0.9)
+            love.graphics.rectangle("fill", bx - beam.width / 6, top, beam.width / 3, beam.bottom - top)
+        end
     end
     -- Shock Coil: a jagged electric ring.
     for _, c in ipairs(S.coils) do
@@ -7275,6 +7278,18 @@ local function drawItemCard(state, i, id)
             note, noteColor, noteAlpha = "INTO " .. evo.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
         else
             note, noteColor, noteAlpha = "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6
+        end
+    end
+    -- Spore Sacs and Twin Maws shape a shot type (shots.lua): the card says
+    -- so when the run has the other half.
+    if note == "NEW" then
+        if id == "spread" or id == "twin_cannons" then
+            for sid in pairs(Items.NOT_GLOB) do
+                if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.def(sid).name:upper(), MINT, 0.8 end
+            end
+        elseif Items.NOT_GLOB[id] then
+            local by = (Pool.held(state, "twin_cannons") and "twin_cannons") or (Pool.held(state, "spread") and "spread")
+            if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.def(by).name:upper(), MINT, 0.8 end
         end
     end
     -- A choice that fuses: its glow under the card when in focus.
