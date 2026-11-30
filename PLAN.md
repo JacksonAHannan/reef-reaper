@@ -979,13 +979,14 @@ The user went through every recommendation of the design review and the item ove
 
 **Stage 1 (now):**
 - [x] Cause of death: every hit records its source (`hurtPlayer(state, cause)`; fish shots carry the fish's type, boss shots the boss and its move, a split shell's pieces their parent's); a death keeps it as `run.cause`. The summary finishes DEVOURED with it: "By a Comb Jelly's ram, at wave 5.", "By the Bloom Matriarch's spiral, at wave 4." (`Game.causeText`). Fish have player-facing names after their reference animals (Crown Jelly, Comb Jelly, Bonehelm, Loosejaw, Siphon Colony, and the rest by their species names). The bot CSV has a `cause` column (`Game.causeCode`). Checked: tests (tests/test_cause.lua), 12 bot runs on the overnight seeds identical to before with causes filled, and the summary rendered in the game.
-- [ ] Dying Breath offered only to creatures with a Jaw.
-- [ ] Shot types (Acid Jet, Shock Coil, Roe Mortar, Tongue Lash) keep the spit cards working, as Spine Burst does.
-- [ ] Pools stack freely: no shared limit for Blood in the Water, Corrosive Maw, Bone Crusher and Scalding Wake. Each gets its own look (art, drawn when designed). Watch frame time in long runs.
+- [x] Dying Breath offered only to creatures with a Jaw (`needs = "jaw"`: the Moray and the Eel; a pool test holds it).
+- [ ] Shot types (Acid Jet, Shock Coil, Roe Mortar, Tongue Lash) keep the spit cards working, as Spine Burst does. The user's choice of how (2026-11-30): **the cards shape the shot type**, designed per shot type (e.g. Twin Maws adds a second beam, coil, sac or tongue; Spore Sacs fans them).
+- [x] Pools stack freely: the shared limit for Blood in the Water, Corrosive Maw and Scalding Wake is gone (Bone Crusher had none). Measured (wave 11, the Moray with all four at III, 60 s): mean update 0.028 to 0.052 ms a tick, at most 21 to 105 pools; 311 pools on a school of 126 fish, 0.144 ms mean, 0.45 ms worst (a tick has 8.3 ms).
+- [ ] Each pool its own interesting, unique look (art, drawn when designed).
 - [ ] Skip mends a chitin layer (the separate level-for-a-layer button merges into it); at full chitin it pays Pearls. Banish, 2 a run.
 - [ ] The special molt pick after the first and second bosses: a molt banner and fanfare, better rarity odds, one card from the build, four cards to choose from.
 - [ ] Offer log and a bot picker that follows a build; a damage-by-item screen for players on the summary.
-- [ ] Tides: Calm Waters mends a layer; each risky tide pays its own reward (Blood a rare card, Riptide a banish, Deep Dark a free upgrade) and keeps its meat bonus. Bot-test harder risky tides (2x fish health, 2 more elites, Riptide's stronger current).
+- [ ] Tides: Calm Waters mends a layer (Pearls at full chitin, like Skip); each risky tide pays its own reward (Blood a rare card, Riptide a banish, Deep Dark a free upgrade) and keeps its meat bonus. Bot-test harder risky tides (2x fish health, 2 more elites, Riptide's stronger current).
 - [ ] Rewrite the on-screen hold/held text as grown.
 - [ ] Unlock order by difficulty: Moray, Anglerfish, Medusa, Deepshell last.
 

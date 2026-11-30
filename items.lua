@@ -141,7 +141,7 @@ Items.SHRIMP_RANGE = 320               -- px from you it fetches meat
 Items.ROLL_REACH = { 40, 55, 70 }      -- Death Roll: px round the dash it bites
 Items.BLOOD_TIME = { 2, 3, 4 }         -- Blood in the Water: seconds a pool lasts
 Items.BLOOD_DPS = { 0.5, 0.75, 1 }     -- its damage a second, as a share of your damage
-Items.BLOOD_RADIUS, Items.BLOOD_SLOW, Items.BLOOD_MAX = 36, 0.5, 12
+Items.BLOOD_RADIUS, Items.BLOOD_SLOW = 36, 0.5
 Items.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
 Items.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
 Items.COLD_FREEZE = { 1, 1.5, 2 }      -- Cold Light: seconds every fish freezes
@@ -250,7 +250,10 @@ Items.DEFS = {
         text = { "Eating 40 meat regrows a chitin layer, once a wave.",
                  "Eating 30 meat regrows a chitin layer, once a wave.",
                  "Eating 20 meat regrows a chitin layer, once a wave." } },
-    dying_breath = { tags = { "INK", "CHITIN" }, name = "Dying Breath",
+    -- needs a Jaw: the rescue window opens only with a Jaw charge (game.lua
+    -- hurtPlayer), so the four creatures without one could take it for
+    -- nothing (the design review, 2026-11-30).
+    dying_breath = { tags = { "INK", "CHITIN" }, needs = "jaw", name = "Dying Breath",
         text = { "The rescue window lasts twice as long, and a rescue keeps you safe 0.5 s longer.",
                  "The rescue window lasts 2.5 times as long, and a rescue keeps you safe 0.75 s longer.",
                  "The rescue window lasts three times as long, and a rescue keeps you safe 1 s longer." } },

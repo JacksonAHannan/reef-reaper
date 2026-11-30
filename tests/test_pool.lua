@@ -85,6 +85,24 @@ return {
         t.ok(seen.pierce and seen.spread and seen.twin_cannons, "the Spitfin still gets the spit items")
     end,
 
+    ["Dying Breath is offered only to a creature with a Jaw"] = function(t)
+        local rng = RNG.new(5)
+        for _, cid in ipairs({ "spitfin", "glass_medusa", "deepshell", "anglerfish" }) do
+            for _ = 1, 600 do
+                for _, id in ipairs(Pool.offer(rng, run(), 3, { provides = Creatures.DEFS[cid].provides })) do
+                    t.ok(id ~= "dying_breath", "Dying Breath offered to the " .. cid)
+                end
+            end
+        end
+        local seen = false
+        for _ = 1, 3000 do
+            for _, id in ipairs(Pool.offer(rng, run(), 3, { provides = Creatures.DEFS.moray.provides })) do
+                if id == "dying_breath" then seen = true end
+            end
+        end
+        t.ok(seen, "the Moray is still offered it")
+    end,
+
     ["a boss's pick offers rare and epic items only"] = function(t)
         local rng = RNG.new(8)
         local rares = 0

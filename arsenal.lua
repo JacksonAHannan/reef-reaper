@@ -493,7 +493,7 @@ function Arsenal.tick(state, dt)
         if (S.wake or 0) >= T.scalding_wake.step then
             S.wake = 0
             local pools = state.trait and state.trait.pools
-            if pools and #pools < 24 then
+            if pools then                    -- no limit: pools stack freely
                 pools[#pools + 1] = { x = px, y = py, r = T.scalding_wake.r, t = T.scalding_wake.time[n],
                     dps = T.scalding_wake.dps[n], acid = true }
             end

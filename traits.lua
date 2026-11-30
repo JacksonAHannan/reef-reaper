@@ -261,7 +261,8 @@ function Traits.onKill(state, a, bite)
         end
     end
     local blood = tier(state, "blood_in_the_water")
-    if blood > 0 and #t.pools < Items.BLOOD_MAX then
+    -- Pools stack freely, with no shared limit (the design review, 2026-11-30).
+    if blood > 0 then
         t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Items.BLOOD_TIME[blood], dps = Items.BLOOD_DPS[blood] }
     end
     if evolved(state, "adrenal_core") then
@@ -790,7 +791,6 @@ end
 function Traits.onHit(state, a)
     if not set(state, "ACID") then return end
     local t = tr(state)
-    if #t.pools >= Items.BLOOD_MAX then return end
     t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, dps = Traits.ACID_POOL_DPS, acid = true,
         r = Traits.ACID_POOL_RADIUS }
 end
