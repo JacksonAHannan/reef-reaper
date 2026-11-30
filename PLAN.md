@@ -961,7 +961,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
 Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
 - **Shipped:** playtest builds 5, 6, 7 and 8 (`v0.5-playtest` to `v0.8-playtest`; build 8 is f20aaf4).
 - **Since build 8 (committed, not yet pushed):** full-detail card art for all 118 items (216x84 at 1:1), fish that grow sturdier every wave (5fb038b), and the design review's PLAN notes and bot batch. Pushing or a build 9 waits for the user's go-ahead.
-- **Design review (2026-11-30;** the user: "Take a holistic look at this entire project... and suggest a system-wide overhaul for all items"): written up locally in `research/design-review.md` (the whole game: problems ranked, a staged plan) and `research/item-overhaul.md` (all 118 items mapped to a new structure), from a four-seat review panel (`research/review-*.md`) and a fresh bot batch (`bot/reports/ov-*`). Nothing in the game changes until the user answers the questions at the end of each file.
+- **Design review (2026-11-30;** the user: "Take a holistic look at this entire project... and suggest a system-wide overhaul for all items"): written up locally in `research/design-review.md` (the whole game: problems ranked, a staged plan) and `research/item-overhaul.md` (all 118 items mapped to a new structure), from a four-seat review panel (`research/review-*.md`) and a fresh bot batch (`bot/reports/ov-*`). The user answered every recommendation on 2026-11-30 (recorded in `research/design-review.md` section 12); the build order is in "Design review decisions" below.
   - Measured overnight, in throwaway copies (the game is unchanged; `research/design-review.md` section 11), 1,200 bot runs each on the `ov` seeds. 40% of deaths are diving Divers ramming the creature (two thirds at wave 5); very few boss deaths come at a phase change (7%). Softening wave 5 or thinning the Bloom's spiral only moved deaths later (wins 82 to 85, and to 78). A dash bite that grows with each molt helped only the Eel and Moray. A free pick after each of the first two bosses took wins from 82 to 130; with the softened wave 5 as well, 135, and the fewest deaths at waves 5 and 6 (13% and 17%). The review proposes the two together as the first change; the second boss (half the runs that reach it die there) is the next wall.
   - Bugs found on the way, not yet fixed: Dying Breath is offered to every creature but does nothing without a Jaw (4 of 6); taking a shot type (Acid Jet, Shock Coil, Roe Mortar, Tongue Lash) silently switches off the spit cards already held; Heart of the Eaten never spends its charges on the Anglerfish, so its lures keep double damage for the rest of the run.
 - **Next, in order** (the user, 2026-11-29: "implement the content in 4"):
@@ -969,6 +969,29 @@ Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the histor
   2. **Playtest feedback** on the boss rework and the card shaders (round 2's open items below).
   3. **Creature balance and the item pool:** at Threat 0 the bot wins 27 of 60 with the Harpoon Eel but 2 of 60 with the Deepshell (`bot/reports/boss12-*`). Run `lovec bot balance` and `bot report` on the 118 items, tune what dominates, then the weak creatures.
   4. **Smaller tracks:** a listening pass (the music's `DEPTH_MIX`; the boss charge and slam reuse "pounce" and "bomb"); the release downloads with pre-rewrite comments (rebuilt copies wait for the user's go-ahead); the local-only branches (`main`, `phase-0` to `phase-3-run-loop`, `art-set`) carry the old history and must not be pushed as they are; `shallows.wav` (10.75 MB) and the uncompressed `.pxo` writer.
+
+### Design review decisions (2026-11-30): checklist
+
+The user went through every recommendation of the design review and the item overhaul. The full answers are in `research/design-review.md` section 12 (local). Standing rules from it:
+- **Bosses are built around managing and timing the dash.** Every new boss move, variant or window says how the dash answers it.
+- **Items in a build are "grown"**, never "held": "win with 3 Acid items grown", "EVOLVES: grow it with X".
+- **Power, not softening:** the fish stay as sturdy as they are; the creature gains power at the molt. Chains stay, but one-shotting mid- and late-game fish should need a strong build.
+
+**Stage 1 (now):**
+- [ ] Cause of death: every hit records its source; the summary shows the killing hit as one line ("Devoured by a Diver's ram, wave 5"); a `cause` column in the bot CSV.
+- [ ] Dying Breath offered only to creatures with a Jaw.
+- [ ] Shot types (Acid Jet, Shock Coil, Roe Mortar, Tongue Lash) keep the spit cards working, as Spine Burst does.
+- [ ] Pools stack freely: no shared limit for Blood in the Water, Corrosive Maw, Bone Crusher and Scalding Wake. Each gets its own look (art, drawn when designed). Watch frame time in long runs.
+- [ ] Skip mends a chitin layer (the separate level-for-a-layer button merges into it); at full chitin it pays Pearls. Banish, 2 a run.
+- [ ] The special molt pick after the first and second bosses: a molt banner and fanfare, better rarity odds, one card from the build, four cards to choose from.
+- [ ] Offer log and a bot picker that follows a build; a damage-by-item screen for players on the summary.
+- [ ] Tides: Calm Waters mends a layer; each risky tide pays its own reward (Blood a rare card, Riptide a banish, Deep Dark a free upgrade) and keeps its meat bonus. Bot-test harder risky tides (2x fish health, 2 more elites, Riptide's stronger current).
+- [ ] Rewrite the on-screen hold/held text as grown.
+- [ ] Unlock order by difficulty: Moray, Anglerfish, Medusa, Deepshell last.
+
+**Wait for a playtest (no change until then):** the Diver's last-second turn, the Bloom's spiral, the Shellwarden.
+
+**Then:** research evolution paths (a choice of three paths at each molt and very powerful boss-only rewards), with creature aspects, boss parts as loot, and the duos and legendaries; then the item overhaul (families, organ slots opened by the molts, ranks, the damage law without a proc firewall, offers, tier III behaviours, variants with jobs); then the Space verbs (all four together, Heart of the Eaten fixed with the Anglerfish's Reel), boss windows and variants, setpieces, new fish, champions, contracts, Nerve, Deep Bite, Cornered, terrain, the Carcass (the bargain: a dried shark corpse that asks to be devoured); then the meta (Workshop, heirlooms, the Archive, build-goal milestones, Threat as a menu of rules with a mirror rival, per-creature Threat, Descent Deals, a local daily dive). Art is drawn as each design is settled.
 
 ### Playtest notes (2026-11-29): checklist
 
