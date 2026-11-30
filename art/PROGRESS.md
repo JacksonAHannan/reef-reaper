@@ -632,8 +632,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         maelstrom (a true spiral round a dark eye), hydrothermal_vent,
         vampire_squid, twin_cannons, pearl_gullet, acid_jet, spine_burst,
         shock_coil (110 of 118).
-  - [ ] Sheet 12 (batch 12 plus orbit_eggs), fixing undertow's small
-        U-turn.
+  - [x] Sheet 12 (`card_hd_12`, batch 12 plus orbit_eggs): roe_mortar,
+        tongue_lash, king_esca, undertow (a wide U-turn in a current),
+        living_jaw, thrall, meat_shield, orbit_eggs (118 of 118).
+  - [ ] Touch-ups: evasive's wipe ring, remora clinging, arc_nerve,
+        brood_sacs, cold_light, hydrothermal_vent.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.

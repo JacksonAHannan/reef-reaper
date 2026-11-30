@@ -2221,6 +2221,27 @@ return {
             },
         },
     },
+    card_hd_12 = {
+        image = "card_hd_12.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 8,
+                names = {
+                    "roe_mortar",
+                    "tongue_lash",
+                    "king_esca",
+                    "undertow",
+                    "living_jaw",
+                    "thrall",
+                    "meat_shield",
+                    "orbit_eggs",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

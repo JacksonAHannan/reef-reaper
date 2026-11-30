@@ -1168,6 +1168,29 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     fish stuck with them.
   - shock_coil: a crackling ring pulsing out from a mint electric ray,
     shocking the fish it crosses.
+- Sheet 12 (batch 12 plus orbit_eggs):
+  - roe_mortar: a coral maw lobbing a roe-packed glob (peach eggs showing
+    through its skin) up a high dotted arc; it bursts over a fish school,
+    the eggs flying out on short trails.
+  - tongue_lash: a coral maw's long tongue, lined with hooked teeth,
+    sweeping out in an arc through two fish.
+  - king_esca: two amber lures circling a mint core, one swollen into a
+    great haloed orb crowned with beaded filaments (a giant esca), biting a
+    fish; the small lure shows the scale.
+  - undertow: a magenta enemy shot caught in a current and turned back in a
+    wide U (dark current lines outside the bend) at the edge of a mint
+    core's ring, leaving as a mint glob. The old small U-turn fixed.
+  - living_jaw: a phantom jaw of glowing bone (a hinge with an empty eye
+    socket, long open jaws, teeth) on a violet ghost wisp, biting a fish by
+    itself.
+  - thrall: a dead fish risen as a mint ally, its tail stripped to bone,
+    Sacculina roots glowing through its flesh and the parasite's sac under
+    its belly, biting an enemy fish; another skeleton rises on mint wisps.
+  - meat_shield: a marbled slab of meat (fat cap, bone knob) braced against
+    the segmented chitin wall, a magenta enemy shot biting a chunk out of it
+    while the chitin stays whole.
+  - orbit_eggs: translucent peach fish eggs (eye spot, oil droplet) circling
+    a mint core on a dotted orbit, one breaking an enemy shot.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
