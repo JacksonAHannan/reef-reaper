@@ -1633,6 +1633,29 @@ return {
             },
         },
     },
+    card_art = {
+        image = "card_art.png",
+        frameW = 72,
+        frameH = 28,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "razor_fins",
+                    "feeding_frenzy",
+                    "barbed_tongue",
+                    "lure_light",
+                    "blood_frenzy",
+                    "ink_gland",
+                    "leech_barb",
+                    "dying_breath",
+                    "eel_coil",
+                    "barracuda_fang",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

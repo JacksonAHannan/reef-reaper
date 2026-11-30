@@ -834,6 +834,31 @@ user: "I wanted to redo the icons for the items anyway"):
 cleanly, and the corners carry the detail. *Saint11 UI 9-Slice.* The lineup
 preview shows each frame assembled at 40x54.
 
+**Card art** (`card_art`, 2026-11-29 onward, hand-drawn in Pixelorama,
+`art/pxo/card_art.pxo` is the master): every item gets an illustrated window
+across the upper part of its pick card, under the rarity/tags line.
+- **Format:** anim `art`, one 72x28 frame per item, named by the item id;
+  the game draws it at 3x (216x84). The item's icon moves to a small corner
+  mark, so the art doesn't repeat the icon. Items without art fall back to
+  the icon.
+- **Content:** the item in action, a little scene of its effect happening
+  in the water: a kill spraying barbs, meat streaming to a lure, ink eating
+  enemy shots. Scenes are creature-agnostic, with no text. They use the
+  icon colour roles (mint and ivory the creature's, coral flesh and blood,
+  enemy blue the fish, magenta enemy shots, violet ink, amber lures).
+- **Window:** dark water (bg) darkening through panel to void at the edge,
+  so it reads as a window in every card frame; the effect is the lit thing.
+  The anim carries `darkEdges` (the border is the window's edge, not a
+  silhouette) and `particles` (droplets, motes and snow are single pixels).
+- **Scale:** subjects fill the window boldly. Fish are about 14x7, bursts up
+  to 11 across; an icon-scale scene looks empty at 216x84.
+- **Batches:** about ten at a time, most-offered first (commons with no
+  `needs` gate in `Pool.ORDER` order, then the rest of the commons, rares,
+  epics, keystones). New frames append; earlier frames stay byte-identical.
+  Batch 1: razor_fins, feeding_frenzy, barbed_tongue, lure_light,
+  blood_frenzy, ink_gland, leech_barb, dying_breath, eel_coil,
+  barracuda_fang.
+
 ## UI standard (Reef Reaper, 2026-11-28)
 
 One dark, blood-and-bone kit for every menu and HUD element. Future UI

@@ -543,3 +543,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       orbitals"): `glow_swarm`, `venom_bulb`, `king_esca` and `storm_lure`
       appended to `icons_items` (frames 113-116), hand-drawn round the
       amber lure orb with its ivory core; every earlier frame is unchanged.
+- [ ] Card art (2026-11-29 onward, the user: every item gets its own
+      illustrated card art): `card_art`, anim `art`, one 72x28 scene per
+      item (drawn at 3x), hand-drawn in Pixelorama, in batches of about ten,
+      most-offered first.
+  - [x] Batch 1, the ten ungated commons: razor_fins, feeding_frenzy,
+        barbed_tongue, lure_light, blood_frenzy, ink_gland, leech_barb,
+        dying_breath, eel_coil, barracuda_fang (10 of 116).
+  - [ ] The other 40 commons, then 46 rares, 16 epics, 4 keystones.
