@@ -2149,29 +2149,126 @@ function fx.drawArcs()
     end
 end
 
--- Blood in the Water: dark pools, fading as they thin.
+-- The pools (they stack freely), each with its own look (the user,
+-- 2026-11-30: "each should have an interesting and unique visual effect"):
+--   blood  Blood in the Water: a dark-red cloud billowing outward in lobes,
+--          motes of blood sinking through it
+--   acid   Corrosive Maw: a sickly green pool, bubbles rising and popping
+--   wake   Scalding Wake: a small hot pool, its rim shimmering, steam wisps
+--          rising off it
+--   crush  Bone Crusher: cracked water, jagged ivory cracks running out from
+--          the strike under a pale ring that spreads as it forms
+-- Each pool's shape comes from a hash of where it lies (no rng: the
+-- simulation's streams are untouched). Reduced motion holds them still.
+local function poolHash(p, k)
+    local v = math.sin((p.x or 0) * 12.9898 + (p.y or 0) * 78.233 + k * 37.719) * 43758.5453
+    return v - math.floor(v)
+end
+
+local function drawBloodPool(p, r, a, t)
+    local c = GORE.blood
+    for k = 0, 4 do                                   -- five lobes, turning slowly
+        local ang = poolHash(p, k) * 6.283 + t * 0.25 * (k % 2 == 0 and 1 or -1)
+        local d = r * (0.4 + 0.25 * poolHash(p, k + 9)) * (1 + 0.1 * math.sin(t * 1.3 + k))
+        local lr = r * (0.45 + 0.2 * poolHash(p, k + 3))
+        love.graphics.setColor(c[1] * 0.8, c[2] * 0.3, c[3] * 0.3, 0.26 * a)
+        love.graphics.circle("fill", p.x + math.cos(ang) * d, p.y + math.sin(ang) * d, lr, 18)
+    end
+    love.graphics.setColor(c[1], c[2] * 0.35, c[3] * 0.35, 0.4 * a)
+    love.graphics.circle("fill", p.x, p.y, r * 0.5, 18)
+    for k = 0, 3 do                                   -- motes sinking through it
+        local u = (poolHash(p, k + 20) + t * 0.35) % 1
+        local mx = p.x + (poolHash(p, k + 30) - 0.5) * r * 1.4
+        local my = p.y - r * 0.6 + u * r * 1.2
+        love.graphics.setColor(c[1], c[2] * 0.6, c[3] * 0.6, 0.55 * a * (1 - u))
+        love.graphics.rectangle("fill", math.floor(mx), math.floor(my), 3, 3)
+    end
+end
+
+local function drawAcidPool(p, r, a, t)
+    local c = fx.ACID
+    love.graphics.setColor(c[1] * 0.35, c[2] * 0.5, c[3] * 0.15, 0.32 * a)
+    love.graphics.circle("fill", p.x, p.y, r, 28)
+    love.graphics.setColor(c[1], c[2], c[3], 0.16 * a)
+    love.graphics.circle("fill", p.x, p.y, r * 0.7, 24)
+    love.graphics.setLineWidth(2)
+    for k = 0, 5 do                                   -- bubbles: swell, then pop as a ring
+        local u = (poolHash(p, k) + t * (0.6 + 0.4 * poolHash(p, k + 7))) % 1
+        local bx = p.x + (poolHash(p, k + 11) - 0.5) * r * 1.3
+        local by = p.y + (poolHash(p, k + 17) - 0.5) * r * 1.3
+        if u < 0.75 then
+            love.graphics.setColor(c[1], c[2], c[3], 0.55 * a)
+            love.graphics.circle("fill", bx, by, 1.5 + 4 * u, 10)
+        else
+            local k2 = (u - 0.75) / 0.25
+            love.graphics.setColor(c[1], 1, c[3], 0.6 * a * (1 - k2))
+            love.graphics.circle("line", bx, by, 4 + 6 * k2, 12)
+        end
+    end
+    love.graphics.setLineWidth(1)
+end
+
+local function drawWakePool(p, r, a, t)
+    local pts = {}
+    for k = 0, 23 do                                  -- a rim that shimmers with heat
+        local ang = k / 24 * 6.283
+        local rr = r * (0.88 + 0.06 * math.sin(ang * 9 + t * 9 + poolHash(p, 1) * 6) + 0.04 * math.sin(ang * 4 - t * 6))
+        pts[#pts + 1] = p.x + math.cos(ang) * rr
+        pts[#pts + 1] = p.y + math.sin(ang) * rr
+    end
+    love.graphics.setBlendMode("add")                -- hot water glows
+    love.graphics.setColor(1, 0.4, 0.08, 0.75 * a)
+    love.graphics.polygon("fill", pts)
+    love.graphics.setColor(1, 0.85, 0.4, 0.8 * a)
+    love.graphics.circle("fill", p.x, p.y, r * 0.38, 14)
+    for k = 0, 2 do                                   -- steam wisps rising off it
+        local u = (poolHash(p, k + 40) + t * 0.8) % 1
+        local wx = p.x + (poolHash(p, k + 50) - 0.5) * r + math.sin(t * 3 + k) * 3
+        local wy = p.y - u * r * 1.6
+        love.graphics.setColor(0.95, 0.95, 0.9, 0.35 * a * (1 - u))
+        love.graphics.circle("fill", wx, wy, 2 + 3 * u, 8)
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+local function drawCrushPool(p, r, a, t, age)
+    love.graphics.setColor(IVORY[1] * 0.4, IVORY[2] * 0.4, IVORY[3] * 0.45, 0.18 * a)
+    love.graphics.circle("fill", p.x, p.y, r, 28)
+    local grow = math.min(1, age / 0.25)              -- the cracks run out from the strike
+    love.graphics.setLineWidth(2)
+    for k = 0, 6 do
+        local ang = k / 7 * 6.283 + poolHash(p, k) * 0.6
+        local x0, y0 = p.x, p.y
+        local segs = 3
+        for s = 1, segs do
+            local d = r * 0.95 * grow * s / segs
+            local jag = (poolHash(p, k * 5 + s) - 0.5) * 0.7
+            local x1, y1 = p.x + math.cos(ang + jag) * d, p.y + math.sin(ang + jag) * d
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * a * (1 - 0.2 * s))
+            love.graphics.line(x0, y0, x1, y1)
+            x0, y0 = x1, y1
+        end
+    end
+    if age < 0.5 then                                 -- a pale ring spreading as it forms
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * (1 - age / 0.5))
+        love.graphics.circle("line", p.x, p.y, r * (0.4 + 1.2 * age), 28)
+    end
+    love.graphics.setLineWidth(1)
+end
+
 function fx.drawBlood(state)
     local pools = state.trait and state.trait.pools
     if not pools or #pools == 0 then return end
+    local t = settings.reducedMotion and 0 or now()
     for _, p in ipairs(pools) do
-        -- Blood dark red; Corrosive Maw's acid sickly green (phase 4).
-        -- Scalding Wake's are small acid; Bone Crusher's cracked water ivory.
-        local c = (p.crush and IVORY) or (p.acid and fx.ACID) or GORE.blood
         local r = p.r or Items.BLOOD_RADIUS
         local a = math.min(1, p.t / 0.6)
-        love.graphics.setColor(c[1] * 0.6, c[2] * 0.4, c[3] * 0.3, 0.32 * a)
-        love.graphics.circle("fill", p.x, p.y, r, 28)
-        love.graphics.setColor(c[1], c[2], c[3], 0.22 * a)
-        love.graphics.circle("fill", p.x + r / 6, p.y - r / 9, r * 0.55, 20)
-        if p.crush then
-            love.graphics.setLineWidth(2)
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5 * a)
-            for k = 0, 5 do
-                local ang = k * math.pi / 3 + 0.4
-                love.graphics.line(p.x, p.y, p.x + math.cos(ang) * r * 0.9, p.y + math.sin(ang) * r * 0.9)
-            end
-            love.graphics.setLineWidth(1)
-        end
+        local age = (p.life or p.t) - p.t
+        local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
+        if kind == "crush" then drawCrushPool(p, r, a, t, settings.reducedMotion and 1 or age)
+        elseif kind == "wake" then drawWakePool(p, r, a, t)
+        elseif kind == "acid" then drawAcidPool(p, r, a, t)
+        else drawBloodPool(p, r, a, t) end
     end
 end
 

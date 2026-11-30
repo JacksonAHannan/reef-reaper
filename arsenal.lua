@@ -311,7 +311,8 @@ function Arsenal.onJawStrike(state, x, y, r)
     if n <= 0 then return end
     local pools = state.trait and state.trait.pools
     if pools then
-        pools[#pools + 1] = { x = x, y = y, r = r * 0.8, t = T.bone_crusher.time[n], dps = T.bone_crusher.dps, crush = true }
+        pools[#pools + 1] = { x = x, y = y, r = r * 0.8, t = T.bone_crusher.time[n], life = T.bone_crusher.time[n],
+            dps = T.bone_crusher.dps, crush = true, kind = "crush", src = "bone_crusher" }
     end
 end
 
@@ -495,6 +496,7 @@ function Arsenal.tick(state, dt)
             local pools = state.trait and state.trait.pools
             if pools then                    -- no limit: pools stack freely
                 pools[#pools + 1] = { x = px, y = py, r = T.scalding_wake.r, t = T.scalding_wake.time[n],
+                    life = T.scalding_wake.time[n], kind = "wake", src = "scalding_wake",
                     dps = T.scalding_wake.dps[n], acid = true }
             end
         end
