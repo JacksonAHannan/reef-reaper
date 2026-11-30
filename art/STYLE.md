@@ -896,7 +896,9 @@ across the upper part of its pick card, under the rarity/tags line.
   storm_lure, gravity_well, exposed_nerve, lantern_bulb, pack_hunter. Batch 11
   (the last ungated epics, then the first gated ones): death_bloom,
   leviathans_call, maelstrom, hydrothermal_vent, vampire_squid, twin_cannons,
-  pearl_gullet, acid_jet, spine_burst, shock_coil.
+  pearl_gullet, acid_jet, spine_burst, shock_coil. Batch 12 (the last epics,
+  then the four keystones): roe_mortar, tongue_lash, king_esca, undertow,
+  living_jaw, thrall, meat_shield. Every item now has card art.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

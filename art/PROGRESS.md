@@ -545,7 +545,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       amber lure orb with its ivory core; every earlier frame is unchanged.
       `gravity_well` and `warding_lights` followed (frames 117-118) when the
       base lures' pull and shot-swallowing became items.
-- [ ] Card art (2026-11-29 onward, the user: every item gets its own
+- [x] Card art (2026-11-29 onward, the user: every item gets its own
       illustrated card art): `card_art`, anim `art`, one 72x28 scene per
       item (drawn at 3x), hand-drawn in Pixelorama, in batches of about ten,
       most-offered first.
@@ -588,4 +588,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         death_bloom, leviathans_call, maelstrom, hydrothermal_vent,
         vampire_squid, twin_cannons, pearl_gullet, acid_jet, spine_burst,
         shock_coil (111 of 118).
-  - [ ] The last epics (3), then the keystones (4).
+  - [x] Batch 12, the last epics and the four keystones: roe_mortar,
+        tongue_lash, king_esca, undertow, living_jaw, thrall, meat_shield (118
+        of 118).

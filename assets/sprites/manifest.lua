@@ -1642,7 +1642,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 111,
+                frames = 118,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1755,6 +1755,13 @@ return {
                     "acid_jet",
                     "spine_burst",
                     "shock_coil",
+                    "roe_mortar",
+                    "tongue_lash",
+                    "king_esca",
+                    "undertow",
+                    "living_jaw",
+                    "thrall",
+                    "meat_shield",
                 },
             },
         },
