@@ -150,9 +150,12 @@ end
 
 -- Reads every connected gamepad: returns the strongest movement (D-pad
 -- first, then left stick) and turns trigger pulls into Dash/Bomb presses.
+-- Returns the move (left stick or D-pad) and the aim (right stick: the spit
+-- fires while it is pushed; the user, 2026-11-30).
 local function pollGamepads()
-    if not love.joystick then return 0, 0 end
+    if not love.joystick then return 0, 0, 0, 0 end
     local bx, by, best = 0, 0, 0
+    local rx, ry, rbest = 0, 0, 0
     for _, js in ipairs(love.joystick.getJoysticks()) do
         if js:isGamepad() then
             local x = axis(js:isGamepadDown("dpleft"), js:isGamepadDown("dpright"))
@@ -163,6 +166,10 @@ local function pollGamepads()
             local m = x * x + y * y
             if m > best then bx, by, best = x, y, m end
             if m > 0 then useGamepad(js) end
+            local ax, ay = Controls.stick(js:getGamepadAxis("rightx"), js:getGamepadAxis("righty"))
+            local am = ax * ax + ay * ay
+            if am > rbest then rx, ry, rbest = ax, ay, am end
+            if am > 0 then useGamepad(js) end
 
             local id = js:getID()
             local held = triggerHeld[id] or {}
@@ -174,7 +181,7 @@ local function pollGamepads()
             held.rt, held.lt = rt, lt
         end
     end
-    return bx, by
+    return bx, by, rx, ry
 end
 
 local function now() return love.timer.getTime() end
@@ -2032,15 +2039,22 @@ function fx.drawShots(state)
         local top = state.world.top
         local flick = calm and 1 or (0.85 + 0.15 * math.sin(t * 47))
         local c = fx.ACID_BEAM
+        -- Along the aim (shots.lua): drawn as a column in its own frame,
+        -- turned from straight up to the aim.
+        local ax, ay = beam.ax or 0, beam.ay or -1
+        local len = beam.len or (beam.bottom - top)
+        love.graphics.push()
+        love.graphics.translate(beam.ox or beam.x, beam.oy or beam.bottom)
+        love.graphics.rotate(math.atan2(ax, -ay))
         for _, ox in ipairs(beam.offsets or { 0 }) do          -- Twin Maws: beams side by side
-            local bx = beam.x + ox
             love.graphics.setColor(c[1], c[2], c[3], 0.22 * flick)
-            love.graphics.rectangle("fill", bx - beam.width, top, beam.width * 2, beam.bottom - top)
+            love.graphics.rectangle("fill", ox - beam.width, -len, beam.width * 2, len)
             love.graphics.setColor(c[1], c[2], c[3], 0.55 * flick)
-            love.graphics.rectangle("fill", bx - beam.width / 2, top, beam.width, beam.bottom - top)
+            love.graphics.rectangle("fill", ox - beam.width / 2, -len, beam.width, len)
             love.graphics.setColor(MINT[1], 1, MINT[3], 0.9)
-            love.graphics.rectangle("fill", bx - beam.width / 6, top, beam.width / 3, beam.bottom - top)
+            love.graphics.rectangle("fill", ox - beam.width / 6, -len, beam.width / 3, len)
         end
+        love.graphics.pop()
     end
     -- Shock Coil: a jagged electric ring.
     for _, c in ipairs(S.coils) do
@@ -4881,6 +4895,8 @@ local function drawFooter(state)
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" } }
+            local c = Creatures.get(game.creatureId)
+            if c.weapon == "glob" then list[#list + 1] = { p.aim, "AIM AND SPIT" } end
             if jawKind then list[#list + 1] = { p.bomb, jawWord } end
             -- What the run's items do (ui.openHeld): a key on the keyboard,
             -- the pause menu on a gamepad.
@@ -7727,6 +7743,36 @@ local function cameraOrigin(state)
     return VIEW_W / 2 - W.w / 2 / fx.viewScale, VIEW_H - W.h / fx.viewScale
 end
 
+-- The mouse cursor as a world point (the aim; the user, 2026-11-30).
+function ui.mouseWorld(state)
+    local mx, my = love.mouse.getPosition()
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    if not cameraActive(state) then return vx, vy end
+    local ox, oy = cameraOrigin(state)
+    return (vx - ox) * fx.viewScale, (vy - oy) * fx.viewScale
+end
+
+-- The aiming reticle at the cursor, in view space (interim, until its
+-- pixel-art sprite is drawn): four ticks round a gap and a dot.
+function ui.drawReticle()
+    if not (game and game.mode == "playing" and ui.mouseAim) then return end
+    local mx, my = love.mouse.getPosition()
+    local scale, offX, offY = ui.letterbox()
+    local x, y = math.floor((mx - offX) / scale), math.floor((my - offY) / scale)
+    local firing = love.mouse.isDown(1)
+    local c = firing and AMBER or IVORY
+    love.graphics.setColor(0, 0, 0, 0.5)
+    for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+        love.graphics.rectangle("fill", x + d[1] * 9 - 2 + 1, y + d[2] * 9 - 2 + 1, 4, 4)
+    end
+    love.graphics.setColor(c[1], c[2], c[3], 0.95)
+    for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+        love.graphics.rectangle("fill", x + d[1] * 9 - 2, y + d[2] * 9 - 2, 4, 4)
+    end
+    love.graphics.rectangle("fill", x - 1, y - 1, 2, 2)
+end
+
 -- A world point on screen.
 local function toScreen(state, x, y)
     if not cameraActive(state) then return x, y end
@@ -8873,7 +8919,7 @@ function love.update(dt)
 
     acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat
     -- Keyboard wins when both are in use; otherwise the gamepad steers.
-    local padX, padY = pollGamepads()
+    local padX, padY, aimX, aimY = pollGamepads()
     if game.mode == "draft" then
         -- The keyboard moves the draft focus by key presses; the stick and
         -- D-pad move it here.
@@ -8889,6 +8935,21 @@ function love.update(dt)
         input.moveX, input.moveY = padX, padY
     end
     input.dash, input.bomb = pending.dash, pending.bomb
+    -- Aim (the user, 2026-11-30: "you have to aim your spit to fire it"):
+    -- the right stick aims and fires while pushed, with a gentle assist; else
+    -- the cursor aims (the Jaw too) and the left button fires.
+    if aimX ~= 0 or aimY ~= 0 then
+        input.aimX, input.aimY, input.fire, input.aimAssist = aimX, aimY, true, true
+        ui.mouseAim = false
+    elseif game.player and game.mode == "playing" then
+        local wx, wy = ui.mouseWorld(game)
+        local p = game.player
+        input.aimX, input.aimY = wx - (p.x + p.w / 2), wy - (p.y + p.h / 2)
+        input.fire, input.aimAssist = love.mouse.isDown(1), false
+        ui.mouseAim = (lastDevice ~= "gamepad") or love.mouse.isDown(1)
+    else
+        input.aimX, input.aimY, input.fire, input.aimAssist = 0, 0, false, false
+    end
     local steps = 0
     while acc >= FIXED_DT and steps < MAX_STEPS do
         acc = acc - FIXED_DT
@@ -8967,10 +9028,13 @@ function love.draw()
         Effects.draw(Effects.ui)
         ui.drawFusion()
         ui.drawDev()
+        ui.drawReticle()
     end
 
     love.graphics.pop()
     love.graphics.setScissor()
+    -- The OS cursor hides while the reticle stands in for it.
+    love.mouse.setVisible(not (game and game.mode == "playing" and ui.mouseAim))
 end
 
 function love.keypressed(key, scancode, isrepeat)

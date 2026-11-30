@@ -34,6 +34,8 @@ end
 
 local function tier(state, id) return Items.tier(state.items, id) end
 
+Shots.BEAM_LEN = 1400       -- px an aimed Acid Jet reaches (past any edge)
+
 Shots.SHAPE = {
     JET_WIDEN = 0.3,         -- the beam's width, per Spore Sacs tier
     JET_GAP = 6,             -- px between side-by-side beams
@@ -90,11 +92,21 @@ end
 -- radius r of it (ties: the nearest). A lob can land anywhere, so a school
 -- far across the screen or fry crawling up from below are fair game (the
 -- balance bot found runs stalled on fish the sac would not aim at).
-local function thickest(state, x, y, r, skip)
+-- The aim (game.lua state.aimX, aimY; the user, 2026-11-30: the spit and the
+-- shot types go where they are aimed). Straight up when nothing is aimed.
+local function aim(state) return state.aimX or 0, state.aimY or -1 end
+Shots.aim = aim
+
+-- ahead: when given, only fish within MORTAR_CONE of that direction count.
+local MORTAR_CONE = math.cos(math.rad(40))
+local function thickest(state, x, y, r, skip, ax, ay)
     local best, bestN, bestD = nil, -1, math.huge
     local aliens = state.aliens
     for _, a in ipairs(aliens) do
-        if api.isSolid(a) and not a.dead and not (skip and skip[a]) then
+        local ox, oy = a.cx - x, a.cy - y
+        local od = math.sqrt(ox * ox + oy * oy)
+        local ahead = not ax or od < 1 or (ox * ax + oy * ay) / od >= MORTAR_CONE
+        if ahead and api.isSolid(a) and not a.dead and not (skip and skip[a]) then
             local n = 0
             for _, o in ipairs(aliens) do
                 if o ~= a and api.isSolid(o) and (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2 <= r * r then n = n + 1 end
@@ -125,9 +137,12 @@ local function fireInner(state)
     elseif id == "spine_burst" then
         local n = Items.SPINE_COUNT[t]
         local speed = state.stats.bulletSpeed
+        local ax, ay = aim(state)
         for k = 1, n do
             local ang = (k - (n + 1) / 2) / math.max(1, n - 1) * Items.SPINE_CONE
-            local g = api.addGlob(state, px, p.y - 24, math.sin(ang) * speed, -math.cos(ang) * speed, "pierce",
+            local c, s = math.cos(ang), math.sin(ang)
+            local dx, dy = ax * c - ay * s, ax * s + ay * c       -- the aim turned by the spine's angle
+            local g = api.addGlob(state, px + dx * 24, py + dy * 24, dx * speed, dy * speed, "pierce",
                 Items.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
             g.pierce = math.max(g.pierce or 0, 1)
             g.hits = g.hits or {}
@@ -144,8 +159,9 @@ local function fireInner(state)
     elseif id == "roe_mortar" then
         local skip = {}
         for _ = 1, Items.MORTAR_SACS[t] + twin do
-            local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip)
-            local tx, ty = px, py - 300
+            local ax, ay = aim(state)
+            local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip, ax, ay)
+            local tx, ty = px + ax * 300, py + ay * 300
             if target then
                 skip[target] = true
                 tx, ty = target.cx, target.cy
@@ -164,7 +180,9 @@ local function fireInner(state)
         S.nextId = S.nextId + 1
         S.tongueDir = -(S.tongueDir or -1)        -- each lash sweeps the other way
         local grow = 1 + SH.TONGUE_GROW * spread
+        local ax, ay = aim(state)
         S.tongue = { id = S.nextId, t = 0, reach = Items.TONGUE_REACH[t] * grow, len = 0,
+            base = math.atan2(ax, -ay),                       -- its arc centres on the aim (0: up)
             hurt = Items.TONGUE_DAMAGE * damage(state) * Items.power(state, "tongue_lash"),
             sweep = Items.TONGUE_SWEEP[t], dir = S.tongueDir, hit = {}, trail = {},
             arc = Items.TONGUE_ARC * grow, again = twin }       -- again: lashes still to come
@@ -185,21 +203,35 @@ local function updateInner(state, dt)
     local beam = S.beam
     if beam then
         beam.t = beam.t - dt
-        beam.x, beam.bottom = px, p.y
+        local ax, ay = aim(state)                              -- it follows the aim as it pours
+        beam.x, beam.bottom, beam.ax, beam.ay = px, p.y, ax, ay
+        beam.ox, beam.oy = px, py
+        beam.len = Shots.BEAM_LEN
         beam.tick = beam.tick - dt
         if beam.tick <= 0 then
             beam.tick = Items.JET_TICK
-            for k, ox in ipairs(beam.offsets or { 0 }) do
-                local x0, x1 = px + ox - beam.width / 2, px + ox + beam.width / 2
+            for k, off in ipairs(beam.offsets or { 0 }) do
+                -- A ray from the maw along the aim, offset across it (Twin Maws).
+                local sx, sy = px - ay * off, py + ax * off
                 for i = #aliens, 1, -1 do
                     local a = aliens[i]
-                    if a and api.isSolid(a) and not a.dead and a.cy < p.y
-                       and a.cx + a.w / 2 > x0 and a.cx - a.w / 2 < x1 then
-                        hit(state, a, beam.hurt)
+                    if a and api.isSolid(a) and not a.dead then
+                        local dx, dy = a.cx - sx, a.cy - sy
+                        local along = dx * ax + dy * ay
+                        local across = math.abs(dx * ay - dy * ax)
+                        if along > 0 and along < beam.len and across < beam.width / 2 + math.max(a.w, a.h) / 2 then
+                            hit(state, a, beam.hurt)
+                        end
                     end
                 end
-                api.biteBoss(state, x0, state.world.top, beam.width, p.y - state.world.top, beam.hurt,
-                    k == 1 and "jet" or ("jet" .. k))
+                -- A boss part along the ray, once a tick (sampled every 40 px).
+                local W = state.world
+                for d = 40, beam.len, 40 do
+                    local bx, by = sx + ax * d, sy + ay * d
+                    if bx < 0 or bx > W.w or by < W.top or by > W.bottom then break end
+                    if api.biteBoss(state, bx - beam.width / 2, by - beam.width / 2, beam.width, beam.width, beam.hurt,
+                        k == 1 and "jet" or ("jet" .. k)) then break end
+                end
             end
         end
         if beam.t <= 0 then S.beam = nil end
@@ -272,7 +304,7 @@ local function updateInner(state, dt)
         tg.ang = tg.dir * (-half + 2 * half * ease)
         local cy = p.y + p.h / 2
         tg.len, tg.x, tg.y = tg.reach * u, px, cy
-        local dx, dy = math.sin(tg.ang), -math.cos(tg.ang)
+        local dx, dy = math.sin(tg.ang + (tg.base or 0)), -math.cos(tg.ang + (tg.base or 0))
         tg.tx, tg.ty = px + dx * tg.len, cy + dy * tg.len
         tg.trail[#tg.trail + 1] = { tg.tx, tg.ty }
         if #tg.trail > 8 then table.remove(tg.trail, 1) end
@@ -297,7 +329,7 @@ local function updateInner(state, dt)
             S.tongue = nil
             if (tg.again or 0) > 0 then                -- Twin Maws: lash back the other way
                 S.nextId = S.nextId + 1
-                S.tongue = { id = S.nextId, t = 0, reach = tg.reach, len = 0, hurt = tg.hurt, sweep = tg.sweep,
+                S.tongue = { id = S.nextId, t = 0, reach = tg.reach, len = 0, hurt = tg.hurt, sweep = tg.sweep, base = tg.base,
                     dir = -tg.dir, hit = {}, trail = {}, arc = tg.arc, again = tg.again - 1 }
                 S.tongueDir = -tg.dir
                 api.emit(state, "lash", px, p.y)

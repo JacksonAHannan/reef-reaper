@@ -468,6 +468,11 @@ end
 -- remember whom they hit so they never hit the same enemy twice.
 local function addGlob(state, cx, top, vx, vy, look, damageMul)
   local size = GLOB_SIZE[look]
+  if math.abs(vx) > math.abs(vy) * 0.6 then         -- flying sideways: a square box the size of its middle
+    local m = math.floor((size[1] + size[2]) / 2)
+    size = { m, m }
+    top = top - m / 2
+  end
   local pierce = state.weapon.pierce + Traits.extraPierce(state) + state.stats.globPierce
   local b = {
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
@@ -486,17 +491,36 @@ end
 -- Every maw spits straight up, and Spore Sacs' angled globs leave once from
 -- the centre: extra shots add, never multiply (Twin Maws plus Spore Sacs
 -- spit 4; research/items-design.md).
+-- The spit goes where it is aimed (state.aimX, aimY: a unit vector; the
+-- user, 2026-11-30: "you have to aim your spit to fire it"). Straight up
+-- (0, -1) is the old volley exactly. The maws sit side by side across the
+-- aim; the fan spreads around it.
 local function firePlayerVolley(state)
   local p, w = state.player, state.weapon
+  local ax, ay = state.aimX or 0, state.aimY or -1
   local cx = p.x + p.w / 2
   local speed = state.stats.bulletSpeed
-  local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
   local vm = state.volleyMul or 1                -- the Spitfin's x2.4 (creatures.lua volley)
+  local up = (ax == 0 and ay == -1)
+  local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
+  local mx, my = cx, p.y + p.h / 2                 -- the maw, for an aimed volley
   for _, dx in ipairs(w.barrels) do
-    addGlob(state, cx + dx, straightTop, 0, -speed, w.look, vm).volley = vm
+    if up then
+      addGlob(state, cx + dx, straightTop, 0, -speed, w.look, vm).volley = vm
+    else
+      local ox, oy = mx - ay * dx, my + ax * dx    -- across the aim
+      local g = addGlob(state, ox + ax * 18, oy + ay * 18, ax * speed, ay * speed, w.look, vm)
+      g.volley = vm
+    end
   end
   for _, a in ipairs(w.fan) do
-    addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread", vm).volley = vm
+    local c, s = math.cos(a), math.sin(a)
+    local fx, fy = ax * c - ay * s, ax * s + ay * c   -- the aim turned by the fan's angle
+    if up then
+      addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread", vm).volley = vm
+    else
+      addGlob(state, mx + fx * 18, my + fy * 18, fx * speed, fy * speed, "spread", vm).volley = vm
+    end
   end
   Traits.spent(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
@@ -516,10 +540,15 @@ local function fireShell(state)
   local cx = p.x + p.w / 2
   local size = GLOB_SIZE.shell
   state.shellCharges = state.shellCharges - 1
+  local ax, ay = state.aimX or 0, state.aimY or -1   -- aimed, as the spit is
+  local sw = (ax == 0 and ay == -1) and size[1] or math.floor((size[1] + size[2]) / 2)
+  local sh = (ax == 0 and ay == -1) and size[2] or sw
+  local sx = (ax == 0 and ay == -1) and (cx - sw / 2) or (cx + ax * 20 - sw / 2)
+  local sy = (ax == 0 and ay == -1) and (p.y - sh) or (p.y + p.h / 2 + ay * 20 - sh / 2)
   state.bullets[#state.bullets + 1] = {
-    x = cx - size[1] / 2, y = p.y - size[2], w = size[1], h = size[2],
+    x = sx, y = sy, w = sw, h = sh,
     owner = "player", look = "shell", shell = true,
-    vx = 0, vy = -state.stats.bulletSpeed * SHELL_SPEED,
+    vx = ax * state.stats.bulletSpeed * SHELL_SPEED, vy = ay * state.stats.bulletSpeed * SHELL_SPEED,
     damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state) * state.stats.shellDamage
       * (Items.PEARL_HIT[Items.tier(state.items, "pearl_gullet")] or 1),
     pierce = math.huge, hits = {},
@@ -1408,6 +1437,38 @@ function Game.assistAim(state, dx, dy)
   return dx, dy
 end
 
+-- The spit's gentle assist (a pad's stick; the user, 2026-11-30): it bends
+-- at most SPIT_ASSIST.CONE toward the fish or open boss part most in line
+-- within SPIT_ASSIST.RANGE. The mouse aims exactly.
+Game.SPIT_ASSIST = { CONE = math.rad(10), RANGE = 520 }
+function Game.assistSpit(state, dx, dy)
+  local px, py = playerCenter(state)
+  local A = Game.SPIT_ASSIST
+  local best, bx, by = -1, nil, nil
+  local cosCone = math.cos(A.CONE)
+  local function consider(x, y)
+    local ox, oy = x - px, y - py
+    local d = math.sqrt(ox * ox + oy * oy)
+    if d < 1 or d > A.RANGE then return end
+    local c = (ox * dx + oy * dy) / d
+    if c >= cosCone and c > best then best, bx, by = c, ox / d, oy / d end
+  end
+  for _, a in ipairs(state.aliens) do
+    if isSolid(a) and not a.dead then consider(a.cx, a.cy) end
+  end
+  local b = state.boss
+  if b and (b.entering or 0) <= 0 then
+    for _, part in ipairs(b.list) do
+      if not part.dead and not Boss.shielded(b, part) then
+        local x, y, w, h = Boss.box(b, part)
+        consider(x + w / 2, y + h / 2)
+      end
+    end
+  end
+  if bx then return bx, by end
+  return dx, dy
+end
+
 -- On unless the player turned it off (nil: on, as in the tests and the bot).
 function Game:setAimAssist(on)
   self.aimAssist = on
@@ -1969,7 +2030,9 @@ local function launchJaw(state, rescue)
   local p = state.player
   local cx, cy = playerCenter(state)
   state.bombCharges = state.bombCharges - 1
-  state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0 }
+  -- Where it is aimed (the last aim: the user, 2026-11-30), else straight up.
+  local dx, dy = state.aimX or 0, state.aimY or -1
+  state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = dx, dy = dy }
   Traits.onJaw(state)                          -- Cold Light
   if rescue then
     clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
@@ -1989,7 +2052,7 @@ local function updateJaw(state, dt)
     return
   end
   local step = JAW_SPEED * dt
-  j.y, j.traveled = j.y - step, j.traveled + step
+  j.x, j.y, j.traveled = j.x + (j.dx or 0) * step, j.y + (j.dy or -1) * step, j.traveled + step
   local box = { x = j.x - JAW_W / 2, y = j.y - JAW_H / 2, w = JAW_W, h = JAW_H }
   local bullets = state.bullets
   for i = #bullets, 1, -1 do
@@ -2007,7 +2070,9 @@ local function updateJaw(state, dt)
   -- It strikes a boss where it meets it, not at the wall behind.
   local b, struck = state.boss, nil
   if not hit and b and b.entering <= 0 then struck = Boss.hitTest(b, box.x, box.y, box.w, box.h) end
-  if hit or struck or j.traveled >= JAW_RANGE or j.y <= state.world.top + JAW_H / 2 then
+  local W = state.world
+  if hit or struck or j.traveled >= JAW_RANGE or j.y <= W.top + JAW_H / 2
+     or j.x <= JAW_W / 2 or j.x >= W.w - JAW_W / 2 or j.y >= W.bottom - JAW_H / 2 then
     jawDevour(state, j.x, j.y, struck)
     j.phase, j.t = "back", 0
   end
@@ -2193,8 +2258,21 @@ local function stepWorld(state, dt, input)
   local creature = Creatures.get(state.creatureId)
   endDash(state)
 
-  -- Guns fire on their own (for a creature that has them).
-  if state.fireCooldown <= 0 and creature.weapon == "glob" then
+  -- The spit fires while it is aimed (input.fire with input.aimX, aimY; the
+  -- user, 2026-11-30). input.fire == nil is the old auto-fire straight up,
+  -- kept for the tests and headless tools; the game always sends it.
+  local firing = true
+  if input.fire ~= nil then
+    firing = input.fire and true or false
+    local ax, ay = normalize(input.aimX or 0, input.aimY or 0)
+    if ax ~= 0 or ay ~= 0 then
+      if input.aimAssist and state.aimAssist ~= false then ax, ay = Game.assistSpit(state, ax, ay) end
+      state.aimX, state.aimY = ax, ay
+    end
+  else
+    state.aimX, state.aimY = 0, -1
+  end
+  if firing and state.fireCooldown <= 0 and creature.weapon == "glob" then
     local cycle = 1
     if (state.shellCharges or 0) > 0 then
       fireShell(state)                              -- a stored charge: one shell instead
