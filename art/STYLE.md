@@ -886,7 +886,9 @@ across the upper part of its pick card, under the rarity/tags line.
   rares, plus touch-ups: ghostwater's afterimages spaced and faded,
   hull_plating redrawn as rows of shingles): second_stomach, gorge,
   heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile, burst_bladder,
-  remora, bait_ball, death_roll.
+  remora, bait_ball, death_roll. Batch 8 (more ungated rares): electric_organ,
+  flare_gland, leech_tendrils, jellyfish_halo, anemone, carrion_lice,
+  giants_bane, last_stand, ink_mines, reef_heart.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

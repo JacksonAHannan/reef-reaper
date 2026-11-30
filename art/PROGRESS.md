@@ -574,4 +574,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile,
         burst_bladder, remora, bait_ball, death_roll (71 of 118). Review
         touch-ups in the same commit: ghostwater and hull_plating.
-  - [ ] The other rares (27), then the epics (16) and keystones (4).
+  - [x] Batch 8, the next ten ungated rares: electric_organ, flare_gland,
+        leech_tendrils, jellyfish_halo, anemone, carrion_lice, giants_bane,
+        last_stand, ink_mines, reef_heart (81 of 118).
+  - [ ] The other rares (17), then the epics (16) and keystones (4).

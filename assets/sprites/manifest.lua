@@ -1642,7 +1642,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 71,
+                frames = 81,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1715,6 +1715,16 @@ return {
                     "remora",
                     "bait_ball",
                     "death_roll",
+                    "electric_organ",
+                    "flare_gland",
+                    "leech_tendrils",
+                    "jellyfish_halo",
+                    "anemone",
+                    "carrion_lice",
+                    "giants_bane",
+                    "last_stand",
+                    "ink_mines",
+                    "reef_heart",
                 },
             },
         },
