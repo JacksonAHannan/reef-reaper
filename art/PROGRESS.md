@@ -598,7 +598,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 1 (`card_hd_01`, batch 1): razor_fins, feeding_frenzy,
         barbed_tongue, lure_light, blood_frenzy, ink_gland, leech_barb,
         dying_breath, eel_coil, barracuda_fang (10 of 118).
-  - [ ] Sheets 2-12 (batches 2-12), fixing the weak reads on the way:
+  - [x] Sheet 2 (`card_hd_02`, batch 2): still_water, numbing_barbs,
+        pilot_fish, cleaner_shrimp, blood_in_the_water, stinging_cells,
+        scalding_wake, spined_hide, bone_shards, hatchlings (20 of 118).
+  - [ ] Sheets 3-12 (batches 3-12), fixing the weak reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.
 - [x] New species and hazards (2026-11-29, the user asked for new species and

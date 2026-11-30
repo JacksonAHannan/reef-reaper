@@ -1991,6 +1991,29 @@ return {
             },
         },
     },
+    card_hd_02 = {
+        image = "card_hd_02.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "still_water",
+                    "numbing_barbs",
+                    "pilot_fish",
+                    "cleaner_shrimp",
+                    "blood_in_the_water",
+                    "stinging_cells",
+                    "scalding_wake",
+                    "spined_hide",
+                    "bone_shards",
+                    "hatchlings",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

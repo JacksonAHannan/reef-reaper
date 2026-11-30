@@ -952,6 +952,29 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     longer read as a target.
   - barracuda_fang: a barracuda head (long snout, jutting lower jaw, gold
     eye, fang rows) biting through a fish, mint chevrons coming back.
+- **Big fish:** a second, 57x26 enemy-fish template (left-facing, eye,
+  dorsal and fork tail, belly shadow) for "a big fish" in a scene.
+- Sheet 2 (batch 2):
+  - still_water: a hairy frogfish (Antennarius) waits on a weedy rock, its
+    lure up; a charged glob hangs still in its own light; a fish drifts in.
+  - numbing_barbs: two violet barbs in a big fish crusted with frost, warning
+    rings (blue-ringed octopus) spreading from the wounds.
+  - pilot_fish: a banded pilot fish just ahead of a whitetip shark's nose,
+    taking an enemy shot for it.
+  - cleaner_shrimp: Lysmata (red back band with a white stripe, long white
+    antennae) ferrying meat to a gaping maw, more meat drifting in.
+  - blood_in_the_water: a dark blood cloud round a slowed, darkened fish; a
+    tiger shark in shadow follows the scent.
+  - stinging_cells: a ring of nematocyst capsules (coiled threads inside)
+    round a mint core, three firing barbed threads into a burning fish.
+  - scalding_wake: an acid wake with heat shimmering up like vent water, a
+    fish wading through it and steaming.
+  - spined_hide: a chitin dome cracking, spines standing out of the cracks
+    in a fan (porcupinefish), one spearing a fish.
+  - bone_shards: two cuttlebone shards (lamellar, sharp-edged) orbiting a
+    mint core, one cutting a fish, one breaking a shot.
+  - hatchlings: big-eyed larvae with yolk sacs streaming from a broken egg
+    to bite a big fish.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
