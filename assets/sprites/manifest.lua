@@ -1129,6 +1129,50 @@ return {
         },
         faces = "up",
     },
+    hookfang = {
+        image = "hookfang.png",
+        frameW = 13,
+        frameH = 19,
+        pivot = { 6, 9 },
+        hitbox = { x = 3, y = 4, w = 7, h = 11 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 220, 200, 220 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 220, 200, 220 },
+                loop = true,
+            },
+            open = {
+                row = 2,
+                frames = 3,
+                durations = { 260, 270, 270 },
+            },
+            open_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 260, 270, 270 },
+            },
+            rush = {
+                row = 4,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            rush_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,

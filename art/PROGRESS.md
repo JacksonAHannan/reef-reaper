@@ -601,4 +601,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         unchanged.
   - [x] `lanternfish` (idle, bright): a tiny schooling lanternfish with flank
         photophores that flare before the dive.
-  - [ ] `hookfang`, `riftworm`, `leviathan_shadow`.
+  - [x] `hookfang` (idle, open, rush): a viperfish lane-charger, its jaw
+        unhinging through the lane lock.
+  - [ ] `riftworm`, `leviathan_shadow`.
