@@ -142,7 +142,7 @@ The order changed after the design Q&A. Movement, health and controls all change
   - Rumble not added yet.
 - [x] Tests: 40 headless (dash, Bomb, rescue, ramming, zone limits, assets). A forced-state render check covered title, shield break, rescue, bomb, wave clear, pause and game over.
 - [x] Fixed: the art tool wrote `break` as a bare key, so `manifest.lua` didn't load. Keys are now escaped, and the build fails if the generated manifest doesn't load.
-- [ ] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. Tuning numbers are in `stats.lua` and at the top of `game.lua`.
+- [x] **Playtest:** done when flying, dodging and bombing feel good against today's fleet. (Reconciled 2026-11-29: the swim and turn feel was approved in playtest; later rounds tune the rest.)
 - [x] Fixed (2026-11-29): on a 150%-scaled display the 960×720 window opened at 1440×1080, its footer behind the taskbar, and Windows stretched it blurry.
   - `conf.lua` now declares the process DPI-aware (LÖVE 11.5's `highdpi` does not on Windows).
   - Windowed, the game opens maximized: it fills the monitor above the taskbar on any screen. The user: "scale the window so that it fits the full monitor"; an exact-4× 1280×960 window was too small for them.
@@ -183,8 +183,8 @@ The order changed after the design Q&A. Movement, health and controls all change
   - Verified by render at all three depths and mid-blend.
 - [x] Renamed to "Ocean Roguelike" (working title).
 - [x] **Playtest (2026-11-28):** the user approved it ("really, really good"); no tuning requested. Committed as `d67dffc`.
-- [ ] Shield cells use the HUD shield icon as placeholder art (art backlog).
-- [ ] Bosses arrive in Phase 4; until then wave 4 leads straight into wave 5.
+- [x] Shield cells use the HUD shield icon as placeholder art (art backlog). (Reconciled: the `chitin_shard` sprite replaced it.)
+- [x] Bosses arrive in Phase 4; until then wave 4 leads straight into wave 5. (Reconciled: Phase 4 is done.)
 
 ### Phase 3: Run loop (branch `phase-3-run-loop`)
 - [x] `upgrades.lua`:
@@ -211,7 +211,7 @@ The order changed after the design Q&A. Movement, health and controls all change
 - [x] Fractional damage (Heavy Rounds, splash): Plated art rounds HP up; HP within 1e-9 of zero counts as dead.
 - [x] Tests: 100 headless (upgrades, draft, shop, victory, weapon patterns, evolutions, summary, mutation placement math, draft controls, Phase 3 assets). A render check covered the draft, a denied purchase, an evolution, mutations in play, evolved fire and both summaries.
 - [x] Measured at wave 12, 40 simulated seconds: mean sim tick 0.008 ms (no upgrades) vs 0.007-0.009 ms (maxed: 95 globs on screen), max 0.46 ms, against an 8.3 ms step. Drawing cost not measured.
-- [ ] **Playtest:** the card values, prices and difficulty are first guesses. Real tuning toward "25+ runs" needs the Phase 6 autopilot bot.
+- [x] **Playtest:** the card values, prices and difficulty are first guesses. Real tuning toward "25+ runs" needs the Phase 6 autopilot bot. (Reconciled: the bot exists; tuning continues under "Next step".)
 - [x] **Dash rework (2026-11-28, from `research/dash-feel.md`):**
   - 155 px over 0.17 s (was 130 px over 0.12 s) on an ease-out curve. Full speed on the press, slowing to 120 px/s at the end, integrated exactly so it always lands on its full distance.
   - Full length whatever the stick tilt.
@@ -259,7 +259,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   - The sink-back and untouchable-while-sinking rule is removed.
   - Dives aim at the creature's real height, so swimming high doesn't dodge them. Tests: 141.
 - [x] Tests: 117 headless. A render check covered the HUD, a mutation draft with evolution hints, a trophy draft and the summary.
-- [ ] Trophy icons (`icons_items`) and re-themed mutation icons: after the synergy research settles the pool. Until then, trophies show their partner mutation's icon or an amber tile.
+- [x] Trophy icons (`icons_items`) and re-themed mutation icons: after the synergy research settles the pool. (Reconciled: every one of the 118 items has its own icon in `icons_items`.)
 - [x] Art (agent, 2026-11-28): the five enemies redrawn as monstrous predatory fish, with contracts unchanged and no new colours.
   - The fish: gnasher (drone), lancer (diver), bonehelm (plated, its plates breaking away to raw flesh), lanternmaw (sniper; the lure lights for the telegraph) and gulper (mothership, its belly stuffed with meat).
   - Also: `inner_jaw` (strike/snap) and `jaw_tether`; `meat` (tumble) and `chitin_shard` (pulse); the `meat`, `chitin` and `jaw` HUD icons. `--check`: 64 entities.
@@ -360,7 +360,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
   7. pull-back rendering: world canvas at 3x, then linear-scaled (sharp bilinear);
   8. an effects settings menu (reduced motion, shake slider).
   - Avoid on the playfield: CRT, bloom, chromatic aberration, foil shines (they hurt bullet readability).
-- [ ] Playtest: level pacing (about 2 levels in wave 1), trophy cadence, dash-bite strength.
+- [x] Playtest: level pacing (about 2 levels in wave 1), trophy cadence, dash-bite strength. (Reconciled: covered by playtest rounds 1-4; growth is now 6 n^2.)
 
 **Stage B (growth and enemy scaling; started 2026-11-28):**
 - [x] World scale per depth (`Waves.WORLD_SCALE` 1, 1.2, 1.44).
@@ -380,7 +380,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
 - [x] Tests: 141, including a new `test_growth.lua` covering the molt, the world, health per form and every trick. Renders: the molt, Twilight, the Abyss and the rescue ring under the camera, all with no undeclared globals.
 - [x] Measured at wave 12 (Abyss, 126 enemies), 40 simulated seconds: mean sim tick 0.02-0.05 ms, p99 at most 0.44 ms, against an 8.3 ms step. One 6.4 ms first-run spike (likely JIT warm-up or GC). Drawing cost not measured.
 - [x] Art: adult and elder versions of the five enemies (all ten done 2026-11-28).
-- [ ] Art: the creatures' adult and leviathan forms (with sockets).
+- [x] Art: the creatures' adult and leviathan forms (with sockets). (Reconciled: all six creatures have `_adult` and `_leviathan` sheets.)
 - [ ] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm).
 - [ ] Playtest: whether the Abyss density (249 per wave, unlimited schools) is a fun bullet hell or a wall; mid-tween readability of the shrinking art.
 - [x] **Feel pass (2026-11-28, user request "maximize dopamine"; techniques from research/ui-feel.md):**
@@ -456,7 +456,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Art:** its own `anglerfish` art (2026-11-28): a squat, warty body under a huge fanged gape, with the esca stalk on its snout (the lure's filament hangs from its tip). It bends on a 6-joint fish rig. The Moray's art landed the same day, on its 10-joint eel rig.
   - **Title:** non-spitting creatures show their own `weaponNote`. Tests: 184 (`tests/test_anglerfish.lua`).
   - **Thin spots to playtest:** no-glob offence may be weak against a full formation; Twin Maws for more lures (research) needs its glob gate reworked.
-- [ ] VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) and ORBIT cards (more lures) need their art.
+- [x] VENOM cards (Venom Glands, Red Tide Vial, Plague Bloom) and ORBIT cards (more lures) need their art. (Reconciled: every item has its icon and card art.)
 - [x] Schools (2026-11-28, user feedback "the Eel feels weak... enemies go one at a time"):
   - Dives launch a leader plus its nearest row-mates, 0.12 s apart, all flying the leader's path in a line. Each swims back to its slot, so the formation keeps reforming.
   - School size by wave: 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8. No cap on schools at once. Tests: 130.
@@ -483,7 +483,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Glow:** every part animation has an `_glow` layer, drawn additively with baked halos like the jellies (`fx.drawBoss`).
   - **Tells:** each ends on its fullest frame.
   - **Flag to judge in play:** the Tidemother's wing tells light a large area of cyan just before its ring fires.
-- [ ] The designed extras above, once the core fights are playtested.
+- [x] The designed extras above, once the core fights are playtested. (Reconciled: superseded by the boss rework in round 2 below: charges, dives, roaming, layered patterns.)
 
 ### Phase 5: Meta-progression
 - [x] `save.lua` (2026-11-28): the profile holds Cores, run and win counts, bosses beaten, records (best wave, score, chain, fish eaten, fastest win) and per-creature runs, wins and best wave.
@@ -516,8 +516,8 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Tags:** nine (ACID, BITE, CHITIN, MEAT, FRENZY, SPORE, VENOM, INK, LIGHT). Offers lean toward held tags, and cards show their tags, bright when held.
   - **Gating:** `provides` is now derived from the run (Venom Glands provides venom), and bite reach is a stat. Tests: `tests/test_traits.lua`.
   - **Art:** every new card has its own icon (29, 2026-11-28), and every new mutation its own 3-stage sprite. Cards can still borrow art with `art =` and `icon =`.
-- [ ] Batch 2: duos (two tags held twice each), summons (Remora, Roe Clutch), homing (Ricochet Spit), wake (Razor Wake), keystones and curses, banish.
-- [ ] Creature restyle to the glowing psychedelic style (art agent, in progress). Creatures get `<anim>_glow`, bent on the swim rig with the baked halo.
+- [ ] Batch 2: duos (two tags held twice each), summons (Remora, Roe Clutch), homing (Ricochet Spit), wake (Razor Wake), keystones and curses, banish. (Reconciled 2026-11-29: Remora, Seeker Barbs (homing), Razor Wake and the keystones are in; duos, Roe Clutch, curses and banish are not.)
+- [x] Creature restyle to the glowing psychedelic style (art agent). Creatures get `<anim>_glow`, bent on the swim rig with the baked halo. (Reconciled: every creature sheet carries its `_glow` anims.)
 
 ### Phase 6: Depth and balance
 - [x] Keystones; the remaining evolutions (2026-11-29).
@@ -541,7 +541,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - Claimed when a run is banked (the summary names it) and once at load, so a profile gets credit for goals reached before milestones existed. Saved as `milestone.<id>`.
   - The Collection has a MILESTONES tab with progress rings; the items tab names each keystone's milestone. F10 (dev) opens the keystones.
   - Tests: `tests/test_milestones.lua`.
-- [ ] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs.
+- [x] Autopilot bot for balance numbers. Targets: first win after 25+ runs, about 20-minute full runs. (The bot is built; the targets stay open under "Next step".)
   - Done for now (2026-11-29): `lovec bot balance` and `lovec bot report`, with the first read in research/items-design.md, "Balance read, v0.5".
   - The bot can't match the targets (first win after 25+ runs, about 20-minute runs) directly: its wins took 13-18 minutes. The Anglerfish needs a human look against bosses.
 
@@ -618,14 +618,14 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
   - `.pxo` projects for all 42 entities are in `art/pxo/`. `--from-pxo` brings hand edits back into the sources and rejects off-palette pixels.
 - [x] Art set done: 42 entities across three tiers (`ceffa06`)
 - [x] Polish done: Mothership pods, Lancer/Hornet dash streaks, Tidemother as a manta-like ray (`90ef4ff`). The Tidemother's part hitboxes changed in the manifest.
-- [ ] Engine notes for Phase 1:
+- [x] Engine notes for Phase 1 (reconciled: all built):
   - mirror the right-bank frames
   - a separate flame layer
   - 4 headings turned in 90° steps
   - per-part boss hitboxes
   - optional pixel font
   - Tidemother's tendril turrets now sit behind the body, so their shots start at the back
-- [ ] Art backlog from the design Q&A (request it phase by phase):
+- [x] Art backlog from the design Q&A (reconciled: drawn, or retired with the ship era: no shop, ships or prestige emblem now):
   - shield HUD, shield-cell pickup, shield-break effect
   - Bomb blast, charge meter, rescue-window effect
   - evolution icons and effects
@@ -647,7 +647,7 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
   - New `icons_evolutions` (skewer, spore_storm, living_carapace), shown on evolving cards and in summaries.
   - Several first drafts read as legs at game scale and were redrawn (velocity comet tail, salvager tendrils, thrusters membrane fin).
   - `--check`: 60 entities, 0 warnings. Verified in a render: idle, bank, evolved fire, summary.
-- [ ] Stages 2-3 for the 6 not yet draftable: ricochet, deflector, escort_drone, overcharge, glass_cannon, chain_reaction.
+- [x] Stages 2-3 for the 6 not yet draftable: ricochet, deflector, escort_drone, overcharge, glass_cannon, chain_reaction. (Obsolete: those upgrades left the pool.)
 - [ ] **Spec drift:** `art/tool/drafting/specs/mutations.lua` is behind, so rerunning `mutgen` would erase hand-drawn work. Port both into the spec before using `mutgen` again:
   - the 8 stage 2-3 sets that live only in `art/src/mut_*.lua`;
   - since 2026-11-28, the 8 hand-drawn pool-expansion sprites (`mut_venom_glands`, `mut_razor_fins`, `mut_feeding_frenzy`, `mut_adrenal_core`, `mut_rupture_cysts`, `mut_plated_hide`, `mut_exposed_nerve`, `mut_lantern_bulb`).
@@ -659,7 +659,7 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
   - on the Glass Medusa, twin_cannons stage 3 reads like horns;
   - velocity stage 3 runs 8 px past the tail.
 - [x] Engine side (Phase 3): draws active mutations at sockets (under/over the body), mirroring `_l` to `_r` and the pivot x as `w-1-px`.
-- [ ] Review note: some stage-1 mutations are very subtle at game scale (rapid_fire, velocity, salvager, escort_drone); revisit once they appear in play.
+- [ ] Review note: some stage-1 mutations are very subtle at game scale (rapid_fire, velocity, salvager); revisit once they appear in play.
 - [ ] Pixelorama: the older "interceptor" and "hornet" tabs hold the previous designs. Close them without saving.
 - [ ] Minor: the `.pxo` writer stores files uncompressed (Tidemother is 1.4 MB versus 61 KB when Pixelorama saves it). Compress it with `love.data.compress("deflate")` to keep history small.
 
@@ -891,7 +891,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **Growth** is now 6 n^2: 14-18 level picks a run per creature with the bot, plus 2 boss picks.
 
 - [x] **Phase 2, code:** the 16 new items, with tiers, tests and visuals (2026-11-29).
-- [ ] **Phase 2, art** (the art agent, Pixelorama):
+- [x] **Phase 2, art** (the art agent, Pixelorama; reconciled: the icons and the four companions are drawn, and `icons_upgrades` is retired in code):
   - every item icon redrawn (the user's request) into one `icons_items` sheet, plus `icons_evolutions`;
   - the four companion sprites (remora, pilot_fish, bait_fish, cleaner_shrimp);
   - then retire `icons_upgrades` in code.
@@ -958,12 +958,14 @@ The user asked for a proper start screen and a pause screen with settings to sel
 
 ## Next step
 
-Updated 2026-11-29. Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
-- **Shipped:** playtest build 5 (`v0.5-playtest`).
-- **Since then:**
-  - all six creatures' adult and leviathan forms (the art agent, hand-drawn in Pixelorama);
-  - the research notes leave the public repo;
-  - every other game's name is gone from the repo's history (rewritten and force-pushed).
+Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
+- **Shipped:** playtest builds 5, 6 and 7 (`v0.5-playtest`, `v0.6-playtest`, `v0.7-playtest`).
+- **Since build 7 (committed, not yet pushed):** glob effects on the glob, card art for all 118 items, the whole-card variant shader and the cards in the Collection (it scrolls), the water filter over the playfield, and the boss rework. The user is playtesting it locally.
+- **Next, in order** (the user, 2026-11-29: "implement the content in 4"):
+  1. **Content:** new species (Spineburr in the Shallows; Lantern Shoal and Hookfang in the Twilight), more elite affixes (Venomous, Ink, Flashstep), the Riftworm and the giant shadow in the Abyss, and an endless mode. Designs: `research/enemy-design.md` 2.1-2.6. Art for the new species by the art agent.
+  2. **Playtest feedback** on the boss rework and the card shaders (round 2's open items below).
+  3. **Creature balance and the item pool:** at Threat 0 the bot wins 27 of 60 with the Harpoon Eel but 2 of 60 with the Deepshell (`bot/reports/boss12-*`). Run `lovec bot balance` and `bot report` on the 118 items, tune what dominates, then the weak creatures.
+  4. **Smaller tracks:** a listening pass (the music's `DEPTH_MIX`; the boss charge and slam reuse "pounce" and "bomb"); the release downloads with pre-rewrite comments (rebuilt copies wait for the user's go-ahead); the local-only branches (`main`, `phase-0` to `phase-3-run-loop`, `art-set`) carry the old history and must not be pushed as they are; `shallows.wav` (10.75 MB) and the uncompressed `.pxo` writer.
 
 ### Playtest notes (2026-11-29): checklist
 
@@ -1023,6 +1025,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - A colour split from the view's centre as the shake (trauma) runs high.
   - Caustics: a faint web of light drifting over the water and everything in it, worked out per art pixel, brightest near the surface and fading with depth (not on the title, whose reef has its own).
   - Reduced motion turns the filter off (the playfield draws straight). Cost measured in the harness (960x720): 80 plain globs 0.12-0.14 ms a frame, 19 draw calls (17 before); no measurable change.
+  - [ ] Playtest: the colour split during heavy shake. The feel research earlier advised against chromatic aberration on the playfield for bullet readability; this one appears only while the shake runs high. Drop it if shots get harder to read.
 - [x] Bosses: dynamic attackers with complex bullet patterns, not samey (boss.lua).
   - **Movement:** each boss roams between its anchors (the Tidemother orbits); a telegraphed **charge** draws a lane at the creature, lunges down it, bursts and swims home; the Tidemother **dives** out of sight and rises on the creature's far side, bursting.
   - **Shots with behaviour** (`pat`, moved by `Boss.moveShot`): curving, braking to a stop then turning on the creature (pollen), weaving (rain), bursting into rings (shells), heavy orbs. Each boss's shots wear its colour (petal pink, shell amber, abyss violet), drawn in one recolor pass; hanging pollen pulses before it strikes.
@@ -1050,16 +1053,6 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - A pill names it; the line under the cards says what it does; held icons wear it. Found variants are saved as `variant.<id>` (found when taken, won or not).
   - The Collection (the user: "The cards should also be part of the collection"; "the item collection doesn't appear to scroll"): the items tab (and YOUR ITEMS) shows the focused item's real card, tilting, in the variant viewed. Chips under the grid choose the view (BASE, SHINY, FOIL, HOLOGRAPHIC, NEGATIVE; V, Y or a click): the card shows that variant (faded, NOT FOUND YET, if not found), the grid's found items wear it and the rest fade, and the column counts them (2 / 118 FOUND). Every grid scrolls: the arrows keep the focus in view, the wheel scrolls, a scrollbar shows where. Every item's column measured to fit (worst 346 of 370 px).
 - [x] Rarer cards can come already levelled up: rare II 15%; epic II 20%, III 5%; keystone II 20%. The card shows its tier (TAPEWORM II) and that tier's text.
-- [ ] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent draws them in batches (commons first); a card without art keeps the old layout. Layout done (main.lua drawCardShell): the window under the frame's top border, the rarity and tags on a dark band over its top edge, the icon a corner mark, the name and text below; every item's text measured to fit it. Batches 1-6 in (61 of 118: every common, the first ten rares).
+- [x] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent drew them in batches (commons first); a card without art keeps the old layout. Layout done (main.lua drawCardShell): the window under the frame's top border, the rarity and tags on a dark band over its top edge, the icon a corner mark, the name and text below; every item's text measured to fit it. All 118 drawn (batches 1-12, finished 6f751f6).
 
-Next, in order:
-1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.
-2. **Make the Anglerfish viable** (the user: it needs specific treatment). In bot runs it dies at the first boss about half the time. Work from the balance numbers and a human look at its boss fights.
-3. **Playtest feedback** on build 5, as it arrives.
-4. **Done (2026-11-29): game.lua split.** `swarm.lua` holds the swarm; game.lua is at 155 of 200 locals.
-5. **Done (2026-11-29): Phase 6 content.** Keystones, the remaining evolutions and milestones (see Phase 6 above).
-6. **Smaller tracks:**
-   - a listening pass on the music's depth treatment (`DEPTH_MIX` in `sound.lua`);
-   - the Glass Medusa's and Harpoon Eel's adult forms read subtly at game size;
-   - the release downloads still hold the pre-rewrite comments; rebuilt copies are verified and waiting for the user's go-ahead;
-   - the local-only branches (`main`, `phase-0` to `phase-3-run-loop`, `art-set`) still carry the old history, so they must not be pushed as they are.
+(The older "Next, in order" list that stood here is folded into "Next step" above: the balance pass, the Anglerfish (now strong against bosses), the game.lua split and Phase 6 content (both done), and the smaller tracks.)
