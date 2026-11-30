@@ -854,11 +854,21 @@ across the upper part of its pick card, under the rarity/tags line.
   so it reads as a window in every card frame; the effect is the lit thing.
   The anim carries `darkEdges` (the border is the window's edge, not a
   silhouette) and `particles` (droplets, motes and snow are single pixels).
+- **Layout zones:** the rarity/tags label sits on a dark band over the top
+  ~7 art rows, and the icon's corner mark covers the bottom-right ~7x7 art
+  px; a four-card pick crops 5 art px off each side (columns 5-66 show).
+  Key subjects stay inside those bounds; trails and background may pass
+  under them.
+- **Glob effects** wear the colour of their in-game motif: Seeker Barbs a
+  cyan trail, Ghostwater pale afterimages, Rebound a springing amber ring,
+  Orbit Eggs peach shells. Walls are the reef's flesh lumps.
 - **Scale:** subjects fill the window boldly. Fish are about 14x7, bursts up
   to 11 across; an icon-scale scene looks empty at 216x84.
 - **Batches:** about ten at a time, most-offered first (commons with no
   `needs` gate in `Pool.ORDER` order, then the rest of the commons, rares,
-  epics, keystones). New frames append; earlier frames stay byte-identical.
+  epics, keystones). New frames append; earlier frames stay byte-identical
+  unless a review asks for a touch-up (batch 5 redrew cleaner_shrimp,
+  quill_trail and rending_teeth bigger and brighter).
   Batch 1: razor_fins, feeding_frenzy, barbed_tongue, lure_light,
   blood_frenzy, ink_gland, leech_barb, dying_breath, eel_coil,
   barracuda_fang. Batch 2: still_water, numbing_barbs, pilot_fish,
@@ -868,6 +878,9 @@ across the upper part of its pick card, under the rarity/tags line.
   wounded_prey, ambush, close_quarters, bloodlust, momentum. Batch 4:
   fat_reserves, quill_trail, slipstream, predator_scent, adrenal_core,
   spore_pod, puffer_gland, lamprey_mouth, red_tide_vial, serrated_tooth.
+  Batch 5 (the last commons): shock_reflex, reel_line, pinning_barb,
+  glow_swarm, venom_bulb, warding_lights, seeker_barbs, rebound,
+  ghostwater, eel_wave, orbit_eggs.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

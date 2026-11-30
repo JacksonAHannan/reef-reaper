@@ -562,4 +562,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         ones: fat_reserves, quill_trail, slipstream, predator_scent,
         adrenal_core, spore_pod, puffer_gland, lamprey_mouth, red_tide_vial,
         serrated_tooth (40 of 118).
-  - [ ] The other gated commons, then the rares, epics and keystones.
+  - [x] Batch 5, the last gated commons: shock_reflex, reel_line,
+        pinning_barb, glow_swarm, venom_bulb, warding_lights, seeker_barbs,
+        rebound, ghostwater, eel_wave, orbit_eggs (51 of 118). Review
+        touch-ups in the same commit: cleaner_shrimp, quill_trail and
+        rending_teeth redrawn bigger and brighter.
+  - [ ] The rares (47), then the epics (16) and keystones (4).
