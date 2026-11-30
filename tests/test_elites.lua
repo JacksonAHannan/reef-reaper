@@ -18,6 +18,7 @@ local function lone(g, kind)
     for _, a in ipairs(fish) do
         if a.type == kind then
             g.aliens = { a }
+            g.pulses = {}               -- a staged scene: no flank swims in (swarm.lua pulses)
             return a
         end
     end

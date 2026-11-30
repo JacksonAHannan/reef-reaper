@@ -128,8 +128,13 @@ return {
             t.ok(away > 0, "outward")
         end
         t.eq(alienShots(g), 4, "the adult leader's pellets")
-        H.run(g, 0.7)
-        t.eq(school[2].state, "returning", "then home")
+        -- Then home (it may reach its slot quickly when it scattered toward it).
+        local after
+        for _ = 1, math.ceil(1.5 / DT) do
+            g:update(DT, {})
+            if school[2].state ~= "scatter" then after = school[2].state; break end
+        end
+        t.eq(after, "returning", "then home")
     end,
 
     ["a Riftworm telegraphs at the creature, strikes up its lane, then lies exposed"] = function(t)

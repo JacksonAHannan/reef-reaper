@@ -9,6 +9,7 @@ local DT = H.DT
 local function quiet(g)
     H.calm(g)
     g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.pulses = {}                       -- a staged scene: no flank swims in (swarm.lua pulses)
     g.player.invulnerable = 99
     g.fireCooldown = math.huge
     return g

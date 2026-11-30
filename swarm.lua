@@ -26,16 +26,19 @@ Swarm.FLANK = FLANK
 -- MIN_GAP s have passed, or LATEST s after the last, or as soon as nothing
 -- is left alive. Each flight is warned ENTRY_WARN s ahead by a ripple where
 -- it will enter (the "entrywarn" event).
-Swarm.PULSE = { KILLS = 0.6, MIN_GAP = 6, LATEST = 18 }
-local ENTRY_WARN = 0.8
+Swarm.PULSE = { KILLS = 0.6, MIN_GAP = 4, LATEST = 12, THIN_GAP = 2 }
+local ENTRY_WARN = 0.6
 Swarm.ENTRY_WARN = ENTRY_WARN
 
 -- Formation motion.
 local SWAY, SWAY_RATE = 28, 0.55          -- px, radians/second
 local BREATHE, BREATHE_RATE = 0.06, 1.7   -- fraction, radians/second
 
--- Flight.
-local ENTRY_SPEED = 300
+-- Flight. Entries swim a third faster than they did (300), and a wave's
+-- first flights launch FIRST s in, GAP s apart by row (were 1.0 and 0.85):
+-- the user, 2026-11-30, "the enemies collecting and attacking too slowly".
+local ENTRY_SPEED = 400
+local OPENING = { FIRST = 0.7, GAP = 0.45, SIDE = 0.2 }
 local ENTRY_TURN = 3.6            -- radians/second
 local HOME_TURN = 6
 local HOME_SNAP = 40              -- px: inside this, glide straight to the slot
@@ -57,8 +60,15 @@ local SCHOOL_GAP = 0.12           -- seconds between fish launching in a school'
 local SNIPER_RECOIL = 0.24
 -- Refills (reinforce): from `start` s into a wave, every `every` s, about
 -- `share` of the empty slots (at least 4) fly in, as flights of at most
--- `flight` fish `gap` s apart, each on its own path.
-local REINFORCE = { start = 5, every = 1.3, share = 0.5, flight = 8, gap = 0.35 }
+-- `flight` fish `gap` s apart, each on its own path. When the water is thin
+-- (fewer fish alive than `thin` of the open slots, or than `thinMin`), they
+-- come every `thinEvery` s and fill the whole gap: a wave cleared quickly
+-- loads in faster (the user, 2026-11-30: "if they get cleared quickly load
+-- in enemies faster"). In thin water a fish still swimming in may break off
+-- and dive (directSwarm). start was 5.
+local REINFORCE = { start = 2, every = 1.3, share = 0.5, flight = 8, gap = 0.35,
+                    thin = 0.35, thinMin = 6, thinEvery = 0.35 }
+Swarm.REINFORCE = REINFORCE
 local MOTHER_SPEED = 115
 local SNIPER_CHARGE_ELDER = 1.0           -- elder lanternmaws telegraph longer...
 local SNIPER_FAN = math.rad(12)           -- ...and fire a 3-bolt fan
@@ -244,8 +254,8 @@ local function spawnWave(state, instant)
     table.sort(left, function(a, b) return a.col < b.col end)    -- outermost first
     table.sort(right, function(a, b) return a.col > b.col end)
     local path = Flight.ENTRY_NAMES[group % #Flight.ENTRY_NAMES + 1]
-    if #left > 0 then queueFlight(state, left, path, 1, 1.0 + group * 0.85) end
-    if #right > 0 then queueFlight(state, right, path, -1, 1.0 + group * 0.85 + 0.4) end
+    if #left > 0 then queueFlight(state, left, path, 1, OPENING.FIRST + group * OPENING.GAP) end
+    if #right > 0 then queueFlight(state, right, path, -1, OPENING.FIRST + group * OPENING.GAP + OPENING.SIDE) end
     group = group + 1
   end
   Swarm.makeElites(state)
@@ -344,17 +354,28 @@ local function openPulse(state)
   emit(state, "pulse", (p.zone == "left") and W.left or W.right, (W.top + W.zoneBottom) / 2, { zone = p.zone })
 end
 
+-- Whether the water is thin: fewer slotted fish alive than REINFORCE.thin
+-- of the open zones' slots, or than REINFORCE.thinMin.
+local function thinWater(state)
+  local alive, open = 0, 0
+  for _, a in ipairs(state.aliens) do
+    if a.slot then alive = alive + 1 end
+  end
+  for _, slot in ipairs(state.slots or {}) do
+    if not state.zoneOpen or state.zoneOpen[slot.zone or "top"] then open = open + 1 end
+  end
+  return alive < math.max(REINFORCE.thinMin, open * REINFORCE.thin)
+end
+Swarm.thinWater = thinWater
+
 local function updatePulses(state)
   local p = state.pulses and state.pulses[1]
   if not p or state.budgetLeft <= 0 or state.boss then return end
   local since = state.waveTime - state.pulseAt
   local killed = state.run.kills - state.pulseBase
-  local alive = false
-  for _, a in ipairs(state.aliens) do
-    if a.slot then alive = true; break end
-  end
   if (killed >= Swarm.PULSE.KILLS * state.pulseSize and since >= Swarm.PULSE.MIN_GAP)
-     or since >= Swarm.PULSE.LATEST or (not alive and since >= 1 and state.waveTime >= REINFORCE.start) then
+     or since >= Swarm.PULSE.LATEST
+     or (since >= Swarm.PULSE.THIN_GAP and state.waveTime >= REINFORCE.start and thinWater(state)) then
     openPulse(state)
   end
 end
@@ -367,7 +388,9 @@ local function reinforce(state, dt)
   for _, p in ipairs(state.pulses or {}) do reserved = reserved + p.size end
   local spend = state.budgetLeft - reserved
   if spend <= 0 or state.waveTime < REINFORCE.start then return end
+  local thin = thinWater(state)
   state.reinforceTimer = state.reinforceTimer - dt
+  if thin then state.reinforceTimer = math.min(state.reinforceTimer, REINFORCE.thinEvery) end
   if state.reinforceTimer > 0 then return end
   state.reinforceTimer = REINFORCE.every
 
@@ -380,7 +403,8 @@ local function reinforce(state, dt)
     local j = state.rng:random(i)
     empty[i], empty[j] = empty[j], empty[i]
   end
-  local n = math.min(math.max(4, math.ceil(#empty * REINFORCE.share)), #empty, spend)
+  local share = thin and 1 or REINFORCE.share         -- thin water: the whole gap at once
+  local n = math.min(math.max(4, math.ceil(#empty * share)), #empty, spend)
   local flyers, flank = {}, { left = {}, right = {} }
   for i = 1, n do
     local slot = empty[i]
@@ -947,6 +971,18 @@ local function directSwarm(state, dt)
             break
           end
         end
+      elseif thinWater(state) then
+        -- Nothing formed up and the water thin: one still swimming in, in
+        -- the water, breaks off its entry and dives at once.
+        local W = state.world
+        local cands = {}
+        for _, a in ipairs(state.aliens) do
+          if a.state == "entering" and not a.para and (ENEMY_TYPES[a.type].diveWeight or 0) > 0
+             and a.cx > W.left and a.cx < W.right and a.cy > W.top then
+            cands[#cands + 1] = a
+          end
+        end
+        if #cands > 0 then startDive(state, cands[rng:random(#cands)]) end
       end
     end
   end

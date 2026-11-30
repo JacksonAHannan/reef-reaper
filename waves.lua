@@ -95,7 +95,9 @@ local SCHOOL_SIZE  = { 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8 }
 -- The swarm presses harder (the user, 2026-11-30: "You should constantly be
 -- getting swarmed with enemies"): every wave's fish budget x BUDGET, its
 -- dive and fire intervals x TIMERS, and SCHOOL more fish in every dive.
-Waves.PRESSURE = { BUDGET = 1.3, TIMERS = 0.7, SCHOOL = 1 }
+-- BUDGET was 1.3 (the user, 2026-11-30, again: "Increase the number of
+-- enemies"); the flanks' fish now come on top of it.
+Waves.PRESSURE = { BUDGET = 1.6, TIMERS = 0.7, SCHOOL = 1 }
 
 -- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
 -- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
@@ -206,6 +208,10 @@ function Waves.build(n)
                 end
             end
         end
+    end
+    -- The flanks' fish come on top of the wave's budget, not out of it.
+    for _, s in ipairs(spec.slots) do
+        if s.zone ~= "top" then spec.budget = spec.budget + 1 end
     end
     if spec.budget < #spec.slots then spec.budget = #spec.slots end
     return spec
