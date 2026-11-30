@@ -856,7 +856,7 @@ end
 local function stingFish(state, e)
   local s, stats = state.sting, state.stats
   e.venom = (s.venom or VENOM_TIME) + stats.venomTime
-  e.venomStacks = math.min(VENOM_STACKS, (e.venomStacks or 0) + 1)
+  e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state), (e.venomStacks or 0) + 1)
   e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul   -- a stack's
   e.stings = (e.stings or 0) + 1
   if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
@@ -1948,7 +1948,7 @@ local function dashBite(state)
     p.bitten[v] = true
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
-      if aliens[i] == v and v.elite ~= "armoured"
+      if aliens[i] == v and v.elite ~= "armoured" and not Traits.executes(state, v)
          and v.hp - bite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
         damageAlien(state, i, bite)                 -- a wound, not a kill
         break
@@ -2413,6 +2413,7 @@ local function stepWorld(state, dt, input)
       if b.owner == "alien" and overlaps(b, box) then
         table.remove(bullets, i)
         addShell(state, b.x + b.w / 2, b.y + b.h / 2)
+        Traits.onSwallow(state)                     -- Return to Sender (Shell rank 6)
       end
     end
   end
@@ -2466,10 +2467,10 @@ end
 local function applyUpgrades(state)
   local before = state.stats
   local creatureDef = Creatures.get(state.creatureId)
-  -- Tag sets (traits.lua, phase 4) first: two of them change stats.
-  for _, tag in ipairs(Traits.refreshSets(state)) do
+  -- Family ranks (traits.lua; the item overhaul) first: some change stats.
+  for _, r in ipairs(Traits.refreshRanks(state)) do
     local x, y = playerCenter(state)
-    emit(state, "set", x, y, { tag = tag, name = Traits.SETS[tag].name })
+    emit(state, "rank", x, y, r)
   end
   -- The creature's mechanics, plus what the cards grant (traits.lua).
   state.sting = Traits.sting(state, creatureDef.sting)
@@ -2521,7 +2522,11 @@ local function offersFor(state, kind, avoid, n)
   return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
-    provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
+    provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.familyCounts(state),
+    natives = require("families").NATIVE[state.creatureId],
+    -- The pity rule: after PITY_AFTER level picks with no rare or better,
+    -- the Wild card is one (the item overhaul, section 6).
+    pity = (kind == "item") and (state.pityCount or 0) >= Pool.PITY_AFTER,
     locked = state.lockedItems,
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Harpoon Eel: a harpoon item).
@@ -2551,6 +2556,13 @@ Game.dressOffers = dressOffers
 local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
+  if kind == "item" then                             -- the pity count (Pool.PITY_AFTER)
+    local rare = false
+    for _, id in ipairs(state.draft.offers) do
+      if Pool.rarity(id) ~= "common" then rare = true end
+    end
+    state.pityCount = rare and 0 or ((state.pityCount or 0) + 1)
+  end
   dressOffers(state, state.draft)
   if kind == "molt" then emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
@@ -3156,7 +3168,7 @@ function Game.poison(state, e)
   if e.dead or e.type == "mothership" and false then return end
   local s = state.sting
   e.venom = math.max(e.venom or 0, VENOM_TIME)
-  e.venomStacks = math.min(VENOM_STACKS, (e.venomStacks or 0) + 1)   -- every poisoning adds a stack
+  e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state), (e.venomStacks or 0) + 1)   -- every poisoning adds a stack
   e.venomDps = math.max(e.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
 end
 

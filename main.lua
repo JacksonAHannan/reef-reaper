@@ -11,6 +11,7 @@ local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
 local Attackers = require("attackers")
+local Families = require("families")
 local Upgrades = require("upgrades")
 local Pool = require("pool")
 local Items = require("items")
@@ -372,8 +373,9 @@ local function handleEvent(e)
         Effects.spawn(x, y, 12, c, 150, 2)
         Effects.gore(x, y, 0.6)
         Sound.play("hit", 0.7)
-    elseif kind == "set" then
-        toast = { text = "SET: " .. e.name:upper(), color = AMBER, t0 = now() }
+    elseif kind == "rank" then
+        -- A family rank reached (the item overhaul: families.lua).
+        toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
@@ -5475,8 +5477,9 @@ function ui.damageShares(state)
         if Pool.held(state, src) then
             share[src] = (pct < 1 and v > 0) and "<1" or pct
         elseif pct >= 1 then
-            local tag = src:match("^set:(%u+)$")
-            local name = (tag and Traits.SETS[tag] and Traits.SETS[tag].name:upper()) or SOURCE_NAMES[src]
+            local fam = src:match("^rank:(%u+)$")
+            local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
+            local name = (rule and rule.name:upper()) or SOURCE_NAMES[src]
                 or (Pool.def(src) and Pool.def(src).name:upper()) or src:upper()
             rest[#rest + 1] = { name, pct }
         end
@@ -5927,7 +5930,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS", "MILESTONES" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "FAMILIES", "MILESTONES" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -5997,7 +6000,7 @@ function ui.heldEntries()
             out[#out + 1] = { name = (v and (Items.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
                 text = text, note = note, id = id, tier = tier, variant = v, cardNote = cardNote,
                 atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
-                tags = def.tags, icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
+                tags = ui.cardFamilies(id), icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
         end
     end
     if #out == 0 then
@@ -6052,7 +6055,7 @@ function ui.collectionItems(tab)
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
                 id = id, tier = 1, atIII = def.text[3], extra = extra,
                 cardNote = partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper()) or nil,
-                note = note, tags = def.tags, icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
+                note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
         end
     elseif tab == 5 then
         -- Milestones (Phase 6): goals across runs, their progress and reward.
@@ -6082,14 +6085,19 @@ function ui.collectionItems(tab)
                 end }
         end
     elseif tab == 4 then
-        -- The tag sets (phase 4): what each does, and the run's progress.
-        local held = game and Traits.tagCounts(game) or {}
-        for _, tag in ipairs(Traits.SET_ORDER) do
-            local set = Traits.SETS[tag]
+        -- The families' ranks (the item overhaul): what each rank adds, and
+        -- the run's count.
+        local held = game and Traits.familyCounts(game) or {}
+        for _, tag in ipairs(Families.ORDER) do
             local n = held[tag] or 0
-            local note = "GROW " .. Traits.SET_AT .. " ITEMS WITH THE " .. tag .. " TAG."
-            if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. math.min(n, Traits.SET_AT) .. "/" .. Traits.SET_AT end
-            out[#out + 1] = { name = set.name:upper(), text = set.text, note = note, tags = { tag },
+            local lines = {}
+            for _, step in ipairs(Families.RANK_STEPS) do
+                local r = Families.RANKS[tag][step]
+                if r then lines[#lines + 1] = step .. ". " .. r.name .. ": " .. r.text end
+            end
+            local note = "GROW " .. tag .. " ITEMS TO RANK UP."
+            if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
+            out[#out + 1] = { name = Families.NAME[tag]:upper(), text = table.concat(lines, "\n"), note = note, tags = { tag },
                 icon = function(cx, cy)
                     local c = ui.TAG_COLOR[tag] or IVORY
                     love.graphics.setColor(c[1], c[2], c[3], 0.35)
@@ -7282,25 +7290,34 @@ local function shake(which)
 end
 
 -- The card's shared parts: frame, focus, label, icon, name, text, footnote.
--- Each tag's colour (research/build-design.md).
+-- Each family's colour (the old tags' colours, kept: VENOM violet, the
+-- owner's call, 2026-11-30).
 ui.TAG_COLOR = {
-    ACID = MINT, BITE = CORAL, CHITIN = IVORY, MEAT = { 0.85, 0.32, 0.32 }, FRENZY = { 1, 0.45, 0.8 },
-    SPORE = { 0.62, 0.9, 0.42 }, VENOM = VIOLET, INK = { 0.38, 0.78, 1 }, LIGHT = AMBER,
+    VENOM = VIOLET, ACID = MINT, LIGHT = AMBER, SPORE = { 0.62, 0.9, 0.42 }, INK = { 0.38, 0.78, 1 },
+    BLOOD = CORAL, SHELL = IVORY, GUT = { 0.85, 0.62, 0.5 },
 }
 
--- The card's label line: its rarity, then its tags. A tag the run already
--- holds is bright (the synergy shows), one it does not is dim.
+-- An item's families for its card label: its family (a bridge's two), or
+-- GUT for the neutral growth cards.
+function ui.cardFamilies(id)
+    local list = Families.list(id)
+    if #list == 0 and Families.of(id) == Families.GUT then return { Families.GUT } end
+    return list
+end
+
+-- The card's label line: its rarity, then its families. A family the run
+-- has grown shows its count toward the next rank (VENOM 3/4) and is bright;
+-- one it has not is dim; one this card would rank up is amber.
 function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     love.graphics.setFont(fonts.small)
     local font = fonts.small
     local parts = { { label, labelColor, 1 } }
     for _, tag in ipairs(tags or {}) do
-        -- A held tag shows its set's progress (phase 4: 3 make a set); a
-        -- completed set's tag is amber.
         local n = draftUI.held and draftUI.held[tag] or 0
-        local done = n >= Traits.SET_AT
-        local text = (n > 0 and not done) and (tag .. " " .. n .. "/" .. Traits.SET_AT) or tag
-        parts[#parts + 1] = { text, done and AMBER or (ui.TAG_COLOR[tag] or IVORY), (n > 0) and 1 or 0.5 }
+        local step = (tag ~= Families.GUT) and Families.nextStep(n) or nil
+        local ranks = step and n + 1 >= step and Families.RANKS[tag] and Families.RANKS[tag][step]
+        local text = (n > 0 and step) and (tag .. " " .. n .. "/" .. step) or tag
+        parts[#parts + 1] = { text, ranks and AMBER or (ui.TAG_COLOR[tag] or IVORY), (n > 0 or ranks) and 1 or 0.5 }
     end
     -- Too wide for the card (two long tags, or the narrow four-card draft):
     -- tighten the gaps, then drop the rarity word (the frame shows it too).
@@ -7453,7 +7470,7 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, e
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state and state.creatureId, tier), def.tags, note, ui.cardArt(id))
+        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id), note, ui.cardArt(id))
     if not high then drawTierPips(x, y, w, tier) end
     if note then footnote(x, y, w, note, noteColor, noteAlpha) end
     return frame
@@ -7489,7 +7506,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     end
     local state = C.held and game or nil
     local saved = draftUI.held
-    draftUI.held = state and Traits.tagCounts(state) or {}
+    draftUI.held = state and Traits.familyCounts(state) or {}
     local holes = {}
     if v then holes[1] = ui.variantMarkRect(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
     local tx, ty = ui.cardTilt("collcard", cx0 + CARD_W / 2, cy0 + CARD_H / 2, CARD_W, CARD_H, true, 0.7)
@@ -7610,6 +7627,21 @@ local function drawItemCard(state, i, id)
             note, noteColor, noteAlpha = "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6
         end
     end
+    -- A card that ranks a family up says so (the item overhaul's preview):
+    -- "VENOM 2: VIRULENCE". An evolution it completes says so first.
+    if not evolves then
+        local v = state.draft and state.draft.variants and state.draft.variants[i]
+        local w = (v == "holo") and 2 or 1
+        for _, f in ipairs(Families.list(id)) do
+            local n = draftUI.held and draftUI.held[f] or 0
+            for _, step in ipairs(Families.RANK_STEPS) do
+                local r = Families.RANKS[f][step]
+                if r and n < step and n + w >= step then
+                    note, noteColor, noteAlpha = f .. " " .. step .. ": " .. r.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
+                end
+            end
+        end
+    end
     -- Spore Sacs and Twin Maws shape a shot type (shots.lua): the card says
     -- so when the run has the other half.
     if note == "NEW" then
@@ -7677,7 +7709,7 @@ local function drawDraft(state)
     local nOffers = state.draft and #state.draft.offers or 0
     if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
     draftUI.lastCard = math.max(1, math.min(nOffers, draftUI.lastCard or 1))
-    draftUI.held = Traits.tagCounts(state)
+    draftUI.held = Traits.familyCounts(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
     local boss = d.kind == "boss"
@@ -8049,7 +8081,7 @@ function fx.drawDark(state)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.18)
         love.graphics.draw(fx.glowTex(), px, py, 0, R * 1.2 / 32, R * 1.2 / 32, 16, 16)
     end
-    if state.sets and state.sets.LIGHT then              -- Abyssal Lantern: the lures cast light
+    if Traits.rank(state, "LIGHT", 2) then              -- Abyssal Lantern: the lures cast light
         local tex = fx.glowTex()
         for _, L in ipairs(state.lures or {}) do
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35)

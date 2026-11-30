@@ -1,0 +1,243 @@
+-- The item overhaul, phase 2 (research/item-overhaul.md 4.1 and 4.4; the
+-- owner's answers in research/design-review.md, batches 11-13): every item
+-- belongs to one family (a few bridge cards to two), and a family's rank,
+-- how many of its cards the run has grown, adds a rule at 2, 4 and 6. The
+-- ranks replace the old tag sets, whose bonuses became rank rules.
+local Game = require("game")
+local Traits = require("traits")
+local Families = require("families")
+local Pool = require("pool")
+local Items = require("items")
+local Stats = require("stats")
+local Creatures = require("creatures")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function run(items, creature)
+    local g = Game.new({ seed = 7 })
+    if creature then g:setCreature(creature) end
+    g:keypressed("return")
+    for _, id in ipairs(items or {}) do H.give(g, id) end
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 0
+    g.fireCooldown = math.huge
+    return g
+end
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 10, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+-- Real cards of each family that work for the Spitfin.
+local OF = {
+    ACID = { "heavy_rounds", "velocity" },
+    SHELL = { "hull_plating", "molt_husk" },
+    SPORE = { "spore_pod", "rupture_cysts" },
+    INK = { "ink_gland", "ghostwater" },
+    LIGHT = { "lantern_bulb", "seeker_barbs" },
+    VENOM6 = { "venom_glands", "lamprey_mouth", "red_tide_vial", "corrosive_bile", "stinging_cells", "anemone" },
+    BLOOD6 = { "razor_fins", "barracuda_fang", "feeding_frenzy", "bloodlust", "predator_scent", "wounded_prey" },
+}
+local function first(list, n)
+    local out = {}
+    for i = 1, n do out[i] = list[i] end
+    return out
+end
+
+return {
+    ["every item belongs to one family, or to Gut; the counts are the design's"] = function(t)
+        local count = {}
+        for _, id in ipairs(Pool.ORDER) do
+            local f = Families.of(id)
+            t.ok(f, id .. " has a family")
+            count[f] = (count[f] or 0) + 1
+        end
+        local want = { VENOM = 11, ACID = 12, LIGHT = 14, SPORE = 12, INK = 17, BLOOD = 25, SHELL = 20, GUT = 7 }
+        for f, n in pairs(want) do t.eq(count[f], n, f) end
+        for id, f in pairs(Families.BRIDGE) do
+            t.ok(Pool.def(id), id .. " is an item")
+            t.ok(f ~= Families.of(id), id .. " bridges to another family")
+            t.eq(#Families.list(id), 2, id .. " counts for two")
+        end
+        t.eq(#Families.list("gorge"), 0, "a Gut card counts for none")
+        for _, c in ipairs(Creatures.ORDER) do
+            local nat = Families.NATIVE[c]
+            t.ok(nat and #nat == 2, c .. " has two native families")
+        end
+    end,
+
+    ["a family's count: a bridge counts for both, a holographic card twice"] = function(t)
+        t.eq(Families.counts({ "corrosive_bile" }).VENOM, 1)
+        t.eq(Families.counts({ "corrosive_bile" }).ACID, 1, "the bridge")
+        t.eq(Families.counts({ "heavy_rounds" }, { heavy_rounds = "holo" }).ACID, 2, "holographic")
+        t.eq(Families.counts({ "heavy_rounds" }, { heavy_rounds = "foil" }).ACID, 1)
+    end,
+
+    ["two cards of a family reach rank 2, announced once"] = function(t)
+        local g = run({ "heavy_rounds" })
+        t.ok(not Traits.rank(g, "ACID", 2), "one is not enough")
+        H.give(g, "velocity")
+        t.ok(Traits.rank(g, "ACID", 2), "two are")
+        local ev = H.hasEvent(g, "rank")
+        t.ok(ev and ev.family == "ACID" and ev.rank == 2 and ev.name == "Corrosive Maw", "announced")
+        for f, R in pairs(Families.RANKS) do
+            for step, r in pairs(R) do
+                t.ok(#r.name > 0 and #r.text > 0, f .. " " .. step .. " is named and says what it does")
+            end
+        end
+    end,
+
+    ["Corrosive Maw (Acid 2): a hit leaves an acid pool"] = function(t)
+        local g = run(OF.ACID)
+        local x, y = center(g)
+        fish(g, x, y - 220, 50)
+        g.fireCooldown = 0
+        g:update(DT, {})
+        g.fireCooldown = math.huge
+        H.run(g, 0.4)
+        local acid
+        for _, p in ipairs(g.trait.pools) do if p.acid then acid = p end end
+        t.ok(acid and acid.r == Traits.ACID_POOL_RADIUS, "a pool")
+    end,
+
+    ["Living Reef (Shell 2): +1 layer, and a crack stuns the fish around you"] = function(t)
+        local g = run(OF.SHELL)
+        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 2 + 1 + 1,
+            "Chitinous Layer I (+2), Molt Husk I (+1), and the rank's own (+1)")
+        local x, y = center(g)
+        local near, far = fish(g, x + 100, y - 40, 10), fish(g, x + 400, y - 300, 10)
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.ok(near.para and near.para > 0.9, "stunned")
+        t.ok(not far.para, "out of reach")
+    end,
+
+    ["Spore Mother (Spore 2): every 8th kill releases hunting spores"] = function(t)
+        local g = run(OF.SPORE)
+        g.trait.sporeKills = Traits.SPORE_EVERY - 1
+        Traits.onKill(g, { cx = 300, cy = 200 })
+        local spores = 0
+        for _, b in ipairs(g.bullets) do
+            if b.owner == "player" and b.mods and b.mods.seek then spores = spores + 1 end
+        end
+        t.eq(spores, Traits.SPORE_COUNT)
+    end,
+
+    ["Phantom (Ink 2): the first hit each wave passes through you"] = function(t)
+        local g = run(OF.INK)
+        local shields = g.shields
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.shields, shields, "passed through")
+        g.player.invulnerable = 0
+        H.shootPlayer(g)
+        g:update(DT, {})
+        t.eq(g.shields, shields - 1, "the second one lands")
+    end,
+
+    ["Abyssal Lantern (Light 2): one more lure"] = function(t)
+        t.eq(run(OF.LIGHT).stats.lureCount, run({ "lantern_bulb" }).stats.lureCount + 1)
+    end,
+
+    ["Stunning Light (Light 4): paralysed fish take half again as much"] = function(t)
+        local g = run({ "lantern_bulb", "seeker_barbs", "arc_nerve", "shock_reflex" })
+        t.ok(Traits.rank(g, "LIGHT", 4))
+        local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
+        b.para = 1
+        t.near(Traits.hitMul(g, b) / Traits.hitMul(g, a), Traits.STUNNING_LIGHT * (Traits.hitMul(run({ "shock_reflex" }), b)
+            / Traits.hitMul(run({ "shock_reflex" }), a)), 1e-9, "x1.5 on top of the rest")
+    end,
+
+    ["Virulence (Venom 2): poison stacks 2 higher"] = function(t)
+        local g = run(first(OF.VENOM6, 2))
+        local plain = run({ "venom_glands" })
+        local a, b = fish(g, 300, 200, 500), fish(plain, 300, 200, 500)
+        for _ = 1, 20 do Game.poison(g, a); Game.poison(plain, b) end
+        t.eq(b.venomStacks, Game.VENOM_STACKS)
+        t.eq(a.venomStacks, Game.VENOM_STACKS + Traits.VIRULENCE)
+    end,
+
+    ["Contagion (Venom 4): a poisoned fish that dies passes half its poison on"] = function(t)
+        local g = run(first(OF.VENOM6, 4))
+        t.ok(Traits.rank(g, "VENOM", 4))
+        local a, b = fish(g, 300, 200, 500), fish(g, 360, 200, 500)
+        for _ = 1, 6 do Game.poison(g, a) end
+        local before = b.venomStacks or 0
+        Traits.onKill(g, a)
+        t.ok((b.venomStacks or 0) >= before + 3, "half of 6 stacks")
+    end,
+
+    ["Plague Carrier (Venom 6): poison spreads on its own"] = function(t)
+        local g = run(OF.VENOM6)
+        t.ok(Traits.rank(g, "VENOM", 6))
+        local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
+        Game.poison(g, a)
+        H.run(g, Traits.PLAGUE_SET_EVERY + 0.1)
+        t.ok(b.venom, "spread")
+    end,
+
+    ["Blood Frenzy (Blood 2): kill chains last longer; the card folded into the rank"] = function(t)
+        local g, plain = run(first(OF.BLOOD6, 2)), run({ "razor_fins" })
+        t.near(g.stats.chainWindow, plain.stats.chainWindow + Traits.BLOOD_FRENZY, 1e-9)
+        t.ok(Families.MERGED.blood_frenzy, "Blood Frenzy is the rank now")
+    end,
+
+    ["Bloodrush (Blood 4): a lapsed chain falls to 3, not 0"] = function(t)
+        local g = run(first(OF.BLOOD6, 4))
+        g.chain, g.chainTimer = 6, DT / 2
+        g:update(DT, {})
+        t.eq(g.chain, 3)
+        local p = run({})
+        p.chain, p.chainTimer = 6, DT / 2
+        p:update(DT, {})
+        t.eq(p.chain, 0, "without the rank")
+    end,
+
+    ["Apex Jaws (Blood 6): bites hit bosses twice as hard, and a dash bite kills a wounded fish"] = function(t)
+        local g = run(OF.BLOOD6)
+        t.eq(Traits.bossBiteMul(g), 2)
+        t.eq(Traits.bossBiteMul(run({})), 1)
+        local a = fish(g, 0, 0, 100)
+        a.hp = 70
+        t.ok(Traits.executes(g, a), "wounded: below 3/4")
+        a.hp = 80
+        t.ok(not Traits.executes(g, a), "not yet")
+        local plain = run({})
+        a.hp = 10
+        t.ok(not Traits.executes(plain, a), "not without the rank")
+    end,
+
+    ["Return to Sender (Shell 6): a swallowed shot is spat back at the nearest fish"] = function(t)
+        local g = run({ "hull_plating", "molt_husk", "plated_hide", "spined_hide", "leech_barb", "still_water" }, "deepshell")
+        t.ok(Traits.rank(g, "SHELL", 6))
+        local x, y = center(g)
+        local a = fish(g, x + 200, y, 50)
+        g.bullets = {}
+        Traits.onSwallow(g)
+        local glob = g.bullets[1]
+        t.ok(glob and glob.owner == "player" and glob.vx > 0 and math.abs(glob.vy) < 1e-6, "at the fish")
+        local plain = run({ "hull_plating" }, "deepshell")
+        fish(plain, x + 200, y, 50)
+        plain.bullets = {}
+        Traits.onSwallow(plain)
+        t.eq(#plain.bullets, 0, "not without the rank")
+    end,
+
+    ["a card that ranks a family up says so on the pick"] = function(t)
+        local g = run({ "heavy_rounds" })
+        local counts = Traits.familyCounts(g)
+        local step = Families.nextStep(counts.ACID)
+        t.eq(step, 2)
+        t.ok(Families.RANKS.ACID[step], "the next Acid card reaches a rule")
+    end,
+}

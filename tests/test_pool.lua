@@ -162,11 +162,51 @@ return {
         t.eq(Pool.partner("rapid_fire"), nil)
     end,
 
-    ["offers lean gently toward the tags a run holds"] = function(t)
-        t.eq(Pool.tagBoost({ "VENOM" }, {}), 1)
-        t.near(Pool.tagBoost({ "VENOM", "ACID" }, { VENOM = 2, ACID = 1 }), 1.5, 1e-12)
-        t.near(Pool.tagBoost({ "VENOM", "ACID", "BITE" }, { VENOM = 1, ACID = 1, BITE = 1 }), 1.5, 1e-12,
-            "at most two shared tags count")
+    -- The item overhaul's offers (research/item-overhaul.md 6): card 1 is
+    -- the Build card, from a family the run has grown.
+    ["the Build card comes from a family the run has grown"] = function(t)
+        local Families = require("families")
+        local rng, s = RNG.new(5), run({ "heavy_rounds", "velocity" })
+        for _ = 1, 300 do
+            local o = Pool.offer(rng, s, 3, { provides = SPITFIN, held = { ACID = 2 } })
+            local ok = false
+            for _, f in ipairs(Families.list(o[1])) do if f == "ACID" then ok = true end end
+            t.ok(ok, "card 1 is Acid: " .. o[1])
+        end
+    end,
+
+    ["the Native card leans to the creature's native families"] = function(t)
+        local Families = require("families")
+        local rng, s = RNG.new(6), run()
+        local native, wild = 0, 0
+        local nat = { VENOM = true, LIGHT = true }
+        local function isNative(id)
+            for _, f in ipairs(Families.list(id)) do if nat[f] then return true end end
+            return false
+        end
+        for _ = 1, 3000 do
+            local o = Pool.offer(rng, s, 3, { provides = SPITFIN, natives = { "VENOM", "LIGHT" } })
+            if isNative(o[2]) then native = native + 1 end
+            if isNative(o[3]) then wild = wild + 1 end
+        end
+        t.ok(native > wild * 1.2, "card 2 leans native: " .. native .. " against " .. wild)
+    end,
+
+    ["the pity rule: the Wild card is rare or better"] = function(t)
+        local rng, s = RNG.new(7), run()
+        for _ = 1, 200 do
+            local o = Pool.offer(rng, s, 3, { provides = SPITFIN, pity = true })
+            t.ok(Pool.rarity(o[3]) ~= "common", "card 3: " .. o[3])
+        end
+    end,
+
+    ["a card folded into a rank is never offered"] = function(t)
+        local rng, s = RNG.new(8), run()
+        for _ = 1, 500 do
+            for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN })) do
+                t.ok(id ~= "blood_frenzy", "Blood Frenzy is Blood's rank 2 now")
+            end
+        end
     end,
 
     ["a reroll shows new items while others remain"] = function(t)

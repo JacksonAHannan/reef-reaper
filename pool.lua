@@ -20,6 +20,7 @@
 
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Families = require("families")
 
 local Pool = {}
 
@@ -31,9 +32,16 @@ Pool.RARITY_WEIGHT = { common = 10, rare = 3, epic = 1, keystone = 1.5 }
 -- Keystones (Phase 6) come only in a boss's spoils, a run holds at most one,
 -- and one stays out of every offer until a milestone opens it (opts.locked).
 Pool.BOSS_RARITIES = { rare = true, epic = true, keystone = true }
-Pool.TAG_BIAS = 0.25      -- weight x(1 + this per held tag the item shares)
-Pool.TAG_CAP = 2          -- at most this many shared tags counted
 Pool.PASSED_MUL = 0.5     -- per time an item was offered and not taken
+-- The item overhaul's offers (research/item-overhaul.md 6; the owner, "all
+-- four"): each card draws a family first, then an item in it. Card 1, the
+-- Build card, draws from the families the run has grown, by count; card 2,
+-- the Native card, leans NATIVE_LEAN to the creature's two native families;
+-- the rest are Wild, from any family (Gut, the neutral growth cards, is one
+-- more family there). After PITY_AFTER level picks with no rare or better,
+-- the first Wild card is rare or better.
+Pool.ROLES = { "build", "native", "wild", "wild" }
+Pool.PITY_AFTER = 3
 Pool.PARTNER_MUL = 2      -- the run holds the other half of its evolution
 
 -- Display order: the former mutations, then the former trophies.
@@ -127,15 +135,6 @@ function Pool.partner(id)
     return def and def.partner
 end
 
--- An item's weight boost from the tags it shares with held (a count by tag).
-function Pool.tagBoost(tags, held)
-    if not (tags and held) then return 1 end
-    local shared = 0
-    for _, t in ipairs(tags) do
-        if (held[t] or 0) > 0 then shared = shared + 1 end
-    end
-    return 1 + Pool.TAG_BIAS * math.min(Pool.TAG_CAP, shared)
-end
 
 -- A card's variant (items.lua VARIANTS): one roll, the rarest first. About
 -- 1 in 120 negative, 1 in 60 holographic, 1 in 30 foil, 1 in 12 shiny.
@@ -163,9 +162,11 @@ end
 
 -- Up to n distinct items for a pick, drawn with rng (an rng.lua stream).
 -- opts: avoid (ids left out while enough others remain: a reroll shows new
--- items), provides (what the run can use, Traits.provides), held (tag
--- counts, Traits.tagCounts), passed ({ [id] = times passed over }), boss
--- (rare and epic only), banished ({ [id] = true }: never offered).
+-- items), provides (what the run can use, Traits.provides), held (family
+-- counts, Traits.familyCounts), natives (the creature's native families),
+-- passed ({ [id] = times passed over }), boss (rare and epic only),
+-- banished ({ [id] = true }: never offered), pity (the first Wild card is
+-- rare or better).
 function Pool.offer(rng, state, n, opts)
     opts = opts or {}
     local avoidSet = {}
@@ -186,7 +187,7 @@ function Pool.offer(rng, state, n, opts)
             and not (def.orNeeds and provides[def.orNeeds]))
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
-        local banished = opts.banished and opts.banished[id]
+        local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id]
         if usable and rarityOk and not banished and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
@@ -197,26 +198,77 @@ function Pool.offer(rng, state, n, opts)
     local function weight(id)
         local def = Pool.def(id)
         local partner = Pool.partner(id)
-        return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.tagBoost(def.tags, opts.held)
+        return Pool.RARITY_WEIGHT[def.rarity or "common"]
             * ((partner and Pool.held(state, partner)) and Pool.PARTNER_MUL or 1)
             * Pool.PASSED_MUL ^ (passed[id] or 0)
     end
+    -- Draw one of list by weight; returns its index.
+    local function draw(list, w)
+        local total = 0
+        for _, x in ipairs(list) do total = total + w(x) end
+        local roll = rng:random() * total
+        for i, x in ipairs(list) do
+            roll = roll - w(x)
+            if roll < 0 then return i end
+        end
+        return #list
+    end
+    local held, natives = opts.held or {}, {}
+    for _, f in ipairs(opts.natives or {}) do natives[f] = true end
+    local function inFamily(id, fam)
+        if fam == Families.GUT then return Families.of(id) == Families.GUT end
+        for _, f in ipairs(Families.list(id)) do if f == fam then return true end end
+        return false
+    end
+    -- A card for a role: a family drawn for the role from those with a card
+    -- left (rare or better only, for a pity card), then an item in it.
+    local pityLeft = opts.pity
+    local function dealOne(role)
+        local cands = pool
+        if role == "wild" and pityLeft then
+            local rare = {}
+            for _, id in ipairs(pool) do if Pool.rarity(id) ~= "common" then rare[#rare + 1] = id end end
+            if #rare > 0 then cands, pityLeft = rare, false end
+        end
+        local fams, famW = {}, {}
+        for _, fam in ipairs(Families.ORDER) do
+            local w = 1
+            if role == "build" then w = held[fam] or 0
+            elseif role == "native" then w = natives[fam] and Families.NATIVE_LEAN or 1 end
+            if w > 0 then
+                for _, id in ipairs(cands) do
+                    if inFamily(id, fam) then fams[#fams + 1] = fam; famW[fam] = w; break end
+                end
+            end
+        end
+        if role ~= "build" then
+            for _, id in ipairs(cands) do
+                if inFamily(id, Families.GUT) then fams[#fams + 1] = Families.GUT; famW[Families.GUT] = 1; break end
+            end
+        end
+        if #fams == 0 then
+            if role == "build" then return dealOne("native") end   -- nothing grown yet: a Native card
+            return nil
+        end
+        local fam = fams[draw(fams, function(f) return famW[f] end)]
+        local inFam = {}
+        for _, id in ipairs(cands) do if inFamily(id, fam) then inFam[#inFam + 1] = id end end
+        local id = inFam[draw(inFam, weight)]
+        for i, x in ipairs(pool) do
+            if x == id then table.remove(pool, i); break end
+        end
+        return id
+    end
     local picks = {}
     while #picks < n and #pool > 0 do
-        local total = 0
-        for _, id in ipairs(pool) do total = total + weight(id) end
-        local roll = rng:random() * total
-        local chosen = #pool
-        for i, id in ipairs(pool) do
-            roll = roll - weight(id)
-            if roll < 0 then chosen = i; break end
-        end
-        picks[#picks + 1] = table.remove(pool, chosen)
+        local id = dealOne(Pool.ROLES[#picks + 1] or "wild")
+        if not id then break end
+        picks[#picks + 1] = id
     end
     -- When no offer fits, the last becomes one that does, drawn by weight:
     -- opts.guarantee (a creature's first pick, creatures.lua firstPick: one
-    -- of its items), and opts.build (the molt pick: one that shares a tag
-    -- with the run's items, when it has any).
+    -- of its items), and opts.build (the molt pick: one of a family the run
+    -- has grown, when it has any; the Build card usually is).
     local function ensure(fits)
         if #picks == 0 then return end
         local have = false
@@ -244,8 +296,8 @@ function Pool.offer(rng, state, n, opts)
     end
     if opts.build and opts.held and next(opts.held) then
         ensure(function(id)
-            for _, tag in ipairs(Pool.def(id).tags or {}) do
-                if (opts.held[tag] or 0) > 0 then return true end
+            for _, f in ipairs(Families.list(id)) do
+                if (opts.held[f] or 0) > 0 then return true end
             end
             return false
         end)

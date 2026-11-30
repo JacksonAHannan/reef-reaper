@@ -5,9 +5,10 @@ A small predator in a sea of them. Eat everything.
 Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. Eating them grows you, and each level you
-grow is an item you choose: one of three, or an upgrade to one you hold. Every
-item has three tiers, two that belong together evolve, and three that share a
-tag complete a set. Some items replace your spit outright: a beam, a shock
+grow is an item you choose: one of three, or an upgrade to one you've grown.
+Every item has three tiers, two that belong together evolve, and each belongs
+to one of seven families: grow two, four or six of a family and it gains a new
+rule. Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike

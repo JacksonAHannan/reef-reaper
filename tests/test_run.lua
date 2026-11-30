@@ -206,7 +206,8 @@ return {
         g.shields = 0
         H.toDraft(g, { "molt_husk" })
         g:draftPick(1)
-        t.eq(g.stats.shieldMax, 4); t.eq(g.shields, 1, "only the new layer is filled")
+        -- Two Shell cards: Living Reef (Shell rank 2) adds a layer of its own.
+        t.eq(g.stats.shieldMax, 5); t.eq(g.shields, 2, "only the new layers are filled")
     end,
 
     ["skipping a level pick mends a chitin layer"] = function(t)
@@ -376,14 +377,14 @@ return {
         local g = H.give(H.started(1, "moray"), "hull_plating")
         H.giveItem(g, "molt_husk")
         t.ok(g.weapon.carapace)
-        t.eq(g.shields, 4, "1 + 2 (Chitinous Layer) + 1 (Molt Husk)")
+        t.eq(g.shields, 5, "1 + 2 (Chitinous Layer) + 1 (Molt Husk) + 1 (Living Reef: Shell rank 2)")
         quiet(g)
         local p = g.player
         local victim = drone(g, p.x + p.w / 2 + 150, p.y - 60)
         g.bombCharge = 0.5
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, 3)
+        t.eq(g.shields, 4, "a layer cracked")
         local bomb = H.hasEvent(g, "bomb")
         t.ok(bomb and bomb.free, "a free bomb went off")
         t.ok(g.bombCharge >= 0.5, "the Bomb's own charge is not spent")

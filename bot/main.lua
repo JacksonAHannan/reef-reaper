@@ -268,15 +268,16 @@ local function decide(g, creature, god)
 end
 
 -- One whole run. Returns a report table; errors propagate to the caller.
--- The build bot's choice: the offer sharing the most tags with what the run
--- has grown (weighted by how many), +3 for an evolution partner grown; nil
--- when nothing shares a tag. Ties go to the rng.
+-- The build bot's choice: the offer of the families the run has grown most
+-- (weighted by how many), +3 for an evolution partner grown; nil when none
+-- shares a family. Ties go to the rng.
 local function buildChoice(g, d, rng)
-    local held = require("traits").tagCounts(g)
+    local held = require("traits").familyCounts(g)
+    local Families = require("families")
     local bestI, bestS = nil, 0
     for i, id in ipairs(d.offers) do
-        local def, s = Pool.def(id), 0
-        for _, tag in ipairs(def.tags or {}) do s = s + (held[tag] or 0) end
+        local s = 0
+        for _, f in ipairs(Families.list(id)) do s = s + (held[f] or 0) end
         local partner = Pool.partner(id)
         if partner and Pool.held(g, partner) then s = s + 3 end
         s = s + rng:random() * 0.01

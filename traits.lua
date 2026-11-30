@@ -12,6 +12,7 @@ local Items = require("items")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 local Keystones = require("keystones")      -- phase 6: rule-changing keystones
 local Harpoon = require("harpoon")          -- the Harpoon Eel's harpoon and its items
+local Families = require("families")        -- the item overhaul: families and their ranks
 
 local Traits = {}
 
@@ -77,24 +78,6 @@ local function tr(state)
     return state.trait
 end
 
--- How many held cards carry each tag (mutations and trophies), for offer
--- weighting and for lighting held tags on cards.
-function Traits.tagCounts(state)
-    local held = {}
-    for id, n in pairs(state.upgrades or {}) do
-        local def = Upgrades.DEFS[id]
-        if n > 0 and def and def.tags then
-            for _, t in ipairs(def.tags) do held[t] = (held[t] or 0) + 1 end
-        end
-    end
-    for id in pairs(state.items or {}) do
-        local def = Items.DEFS[id]
-        if def and def.tags then
-            for _, t in ipairs(def.tags) do held[t] = (held[t] or 0) + 1 end
-        end
-    end
-    return held
-end
 
 -- The items that poison or freeze fish, each from the tier at which it does
 -- (Venom Glands, a mutation, is checked on its own). Any sting poisons, so
@@ -119,7 +102,7 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     for id, minTier in pairs(Traits.FREEZE_SOURCES) do
         if tier(state, id) >= minTier then p.freeze = true end
     end
-    if state.sets and state.sets.CHITIN then p.freeze = true end   -- Living Reef: a crack stuns
+    if Traits.rank(state, "SHELL", 2) then p.freeze = true end    -- Living Reef: a crack stuns
     if stacks(state, "lantern_bulb") > 0 then p.orbit = true end
     if has(state, "pearl_gullet") then p.shell = true end
     for id in pairs(Items.NOT_GLOB) do
@@ -161,8 +144,9 @@ end
 -- Stat modifiers that depend on evolutions (stats.lua format).
 function Traits.mods(state)
     local out = {}
-    if state.sets and state.sets.CHITIN then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
-    if state.sets and state.sets.LIGHT then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
+    if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
+    if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
+    if Traits.rank(state, "BLOOD", 2) then out[#out + 1] = { stat = "chainWindow", add = Traits.BLOOD_FRENZY } end
     if evolved(state, "lantern_bulb") then
         out[#out + 1] = { stat = "lureDamage", mul = 2 }
     end
@@ -198,7 +182,9 @@ end
 -- Phase 5 (arsenal.lua): what fish a makes a hit on it worth (game.lua
 -- damageAlien); a hit's bleed; a hit on a boss.
 function Traits.hitMul(state, a)
-    return Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
+    local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
+    if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
+    return m
 end
 function Traits.onAnyHit(state, a) Arsenal.onHit(state, a) end
 function Traits.bossHitMul(state)
@@ -265,8 +251,15 @@ function Traits.onKill(state, a, bite)
         if has(state, "red_tide_vial") then
             api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
         end
+        -- Contagion (Venom rank 4): half its poison passes to the nearest fish.
+        if Traits.rank(state, "VENOM", 4) and (a.venomStacks or 0) > 0 then
+            local b = api.nearestFish(state, a.cx, a.cy, Traits.CONTAGION_RANGE, { [a] = true })
+            if b then
+                for _ = 1, math.ceil(a.venomStacks / 2) do api.poison(state, b) end
+            end
+        end
     end
-    if state.sets and state.sets.SPORE then              -- Spore Mother
+    if Traits.rank(state, "SPORE", 2) then              -- Spore Mother
         t.sporeKills = (t.sporeKills or 0) + 1
         if t.sporeKills >= Traits.SPORE_EVERY then
             t.sporeKills = 0
@@ -366,17 +359,6 @@ function Traits.onEat(state, n)
     end
     local adrenal = stacks(state, "adrenal_core")
     if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
-    if state.sets and state.sets.MEAT then             -- Glutton
-        t.gluttonMeat = (t.gluttonMeat or 0) + n
-        if t.gluttonMeat >= Traits.GLUTTON_MEAT then
-            t.gluttonMeat = t.gluttonMeat - Traits.GLUTTON_MEAT
-            if state.shields < state.stats.shieldMax then
-                state.shields = state.shields + 1
-                local x, y = api.playerCenter(state)
-                api.emit(state, "shieldup", x, y, { shields = state.shields })
-            end
-        end
-    end
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
         if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and state.shields < state.stats.shieldMax then
@@ -457,8 +439,8 @@ function Traits.tick(state, dt)
             end
         end
     end
-    -- Plague Carrier: the VENOM set spreads poison on its own.
-    if state.sets and state.sets.VENOM then
+    -- Plague Carrier (Venom rank 6): poison spreads on its own.
+    if Traits.rank(state, "VENOM", 6) then
         t.plagueSetT = (t.plagueSetT or 0) + dt
         if t.plagueSetT >= Traits.PLAGUE_SET_EVERY then
             t.plagueSetT = 0
@@ -779,65 +761,96 @@ function Traits.shotsTick(state, dt)
     require("shots").update(state, dt)
 end
 
--- Phase 4: tag sets (research/items-design.md) ------
--- Hold SET_AT items that share a tag and the tag's set bonus is yours.
--- state.sets ({ [tag] = true }) is rebuilt with the stats (game.lua
--- applyUpgrades), and a set just completed is announced ("set").
-Traits.SET_AT = 3
-Traits.SET_ORDER = { "ACID", "BITE", "CHITIN", "MEAT", "FRENZY", "SPORE", "VENOM", "INK", "LIGHT" }
-Traits.SETS = {
-    ACID = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool on the fish that burns for 2.5 s." },
-    BITE = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard." },
-    CHITIN = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
-    MEAT = { name = "Glutton", text = "Every 60 meat eaten regrows a chitin layer." },
-    FRENZY = { name = "Bloodrush", text = "Once a kill chain reaches 3, it never drops below 3." },
-    SPORE = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
-    VENOM = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
-    INK = { name = "Phantom", text = "The first hit each wave passes through you." },
-    LIGHT = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
-}
+-- Family ranks (the item overhaul, phase 2; families.lua) ------
+-- A family's rank is how many of its cards the run has grown (a bridge card
+-- counts for both its families, a holographic card twice). Ranks 2, 4 and 6
+-- each add a rule (Families.RANKS); they replace the old tag sets, whose
+-- bonuses became rank rules. state.ranks ({ [family] = count }) is rebuilt
+-- with the stats (game.lua applyUpgrades), and a rank just reached is
+-- announced ("rank").
+function Traits.familyCounts(state)
+    local ids = {}
+    for id, n in pairs(state.upgrades or {}) do if n > 0 then ids[#ids + 1] = id end end
+    for id in pairs(state.items or {}) do ids[#ids + 1] = id end
+    return Families.counts(ids, state.variants)
+end
+
+-- Whether family fam has reached rank step (2, 4 or 6).
+function Traits.rank(state, fam, step)
+    return ((state.ranks and state.ranks[fam]) or 0) >= step
+end
+
+-- Rebuild state.ranks; returns the rank rules just reached, as
+-- { family, rank, name }.
+function Traits.refreshRanks(state)
+    local now = Traits.familyCounts(state)
+    local before = state.ranks or {}
+    local fresh = {}
+    for _, fam in ipairs(Families.ORDER) do
+        local R = Families.RANKS[fam] or {}
+        for _, step in ipairs(Families.RANK_STEPS) do
+            if R[step] and (now[fam] or 0) >= step and (before[fam] or 0) < step then
+                fresh[#fresh + 1] = { family = fam, rank = step, name = R[step].name }
+            end
+        end
+    end
+    state.ranks = now
+    return fresh
+end
+
+Traits.BLOOD_FRENZY = 0.8                                -- Blood rank 2: s more for a kill chain
+Traits.VIRULENCE = 2                                     -- Venom rank 2: poison stacks this much higher
+Traits.CONTAGION_RANGE = 160                             -- Venom rank 4: px to the fish it passes to
+Traits.STUNNING_LIGHT = 1.5                              -- Light rank 4: paralysed fish take this much
+Traits.WOUNDED = 0.75                                    -- Blood rank 6: below this share of its health
+
+-- Virulence (Venom rank 2): how much higher poison stacks.
+function Traits.venomCap(state)
+    return Traits.rank(state, "VENOM", 2) and Traits.VIRULENCE or 0
+end
+
+-- Apex Jaws (Blood rank 6): a dash bite kills fish a outright when wounded.
+function Traits.executes(state, a)
+    return Traits.rank(state, "BLOOD", 6) and a.maxHp ~= nil and a.hp < a.maxHp * Traits.WOUNDED
+end
+
+-- Return to Sender (Shell rank 6): a swallowed shot is spat back at the
+-- nearest fish.
+function Traits.onSwallow(state)
+    if not Traits.rank(state, "SHELL", 6) then return end
+    local x, y = api.playerCenter(state)
+    local a = api.nearestFish(state, x, y, 4000)
+    if not a then return end
+    local dx, dy = a.cx - x, a.cy - y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < 1 then return end
+    local speed = state.stats.bulletSpeed
+    api.addGlob(state, x, y, dx / d * speed, dy / d * speed, "basic", 1)
+    api.emit(state, "sendback", x, y)
+end
 -- Corrosive Maw: s, damage a second (share), px. Bigger and longer since the
 -- user's playtest notes (2026-11-29: "Poison clouds need to be bigger and
 -- linger longer"); it was 1 s in 36 px.
 Traits.ACID_POOL_TIME, Traits.ACID_POOL_DPS, Traits.ACID_POOL_RADIUS = 2.5, 1, 56
 Traits.APEX_BOSS = 2                                     -- Apex Jaws
 Traits.REEF_STUN, Traits.REEF_RADIUS = 1, 220            -- Living Reef
-Traits.GLUTTON_MEAT = 60                                 -- Glutton
 Traits.BLOODRUSH_FLOOR = 3                               -- Bloodrush
 Traits.SPORE_EVERY, Traits.SPORE_COUNT, Traits.SPORE_SEEK = 8, 3, 6   -- Spore Mother
 Traits.PLAGUE_SET_EVERY = 2                              -- Plague Carrier
 
-local function set(state, tag) return state.sets and state.sets[tag] end
-Traits.hasSet = set
-
--- Rebuild state.sets; returns the tags whose set was just completed.
-function Traits.refreshSets(state)
-    local held = Traits.tagCounts(state)
-    local before = state.sets or {}
-    local now, fresh = {}, {}
-    for _, tag in ipairs(Traits.SET_ORDER) do
-        if (held[tag] or 0) >= Traits.SET_AT then
-            now[tag] = true
-            if not before[tag] then fresh[#fresh + 1] = tag end
-        end
-    end
-    state.sets = now
-    return fresh
-end
-
 -- Any hit of yours on fish a (globs, and the shot types): Corrosive Maw's
--- acid pool.
+-- acid pool (Acid rank 2).
 function Traits.onHit(state, a)
-    if not set(state, "ACID") then return end
+    if not Traits.rank(state, "ACID", 2) then return end
     local t = tr(state)
     t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, life = Traits.ACID_POOL_TIME,
-        dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "set:ACID",
+        dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "rank:ACID",
         r = Traits.ACID_POOL_RADIUS }
 end
 
--- Apex Jaws: how much harder dash bites and the Jaw hit bosses.
+-- Apex Jaws (Blood rank 6): how much harder dash bites and the Jaw hit bosses.
 function Traits.bossBiteMul(state)
-    return set(state, "BITE") and Traits.APEX_BOSS or 1
+    return Traits.rank(state, "BLOOD", 6) and Traits.APEX_BOSS or 1
 end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
@@ -852,7 +865,7 @@ function Traits.onCrack(state)
         local t = tr(state)
         t.nacre[#t.nacre + 1] = Traits.NACRE_REGROW
     end
-    if not set(state, "CHITIN") then return end
+    if not Traits.rank(state, "SHELL", 2) then return end      -- Living Reef
     local x, y = api.playerCenter(state)
     local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS
     for _, a in ipairs(state.aliens) do
@@ -865,13 +878,13 @@ end
 
 -- Bloodrush: where a lapsed kill chain falls to.
 function Traits.chainFloor(state)
-    if set(state, "FRENZY") and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
+    if Traits.rank(state, "BLOOD", 4) and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
     return 0
 end
 
 -- Phantom: the first hit each wave passes through you. True when it did.
 function Traits.phantom(state)
-    if not set(state, "INK") then return false end
+    if not Traits.rank(state, "INK", 2) then return false end
     local t = tr(state)
     if t.phantomUsed then return false end
     t.phantomUsed = true

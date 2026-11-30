@@ -4,6 +4,7 @@
 -- anglerfish should have an AOE aura type attack"). The lure ring was its
 -- kit until then.
 local Game = require("game")
+local Traits = require("traits")
 local Upgrades = require("upgrades")
 local Stats = require("stats")
 local Items = require("items")
@@ -216,7 +217,9 @@ return {
         H.calm(g); g.aliens, g.bullets = {}, {}
         g:update(DT, {})
         plain:update(DT, {})
-        t.eq(#g.lures, #plain.lures + 2, "two more at II")
+        -- (A second Light card would add Abyssal Lantern's lure: Light rank 2.)
+        local rank = (Traits.rank(g, "LIGHT", 2) and 1 or 0) - (Traits.rank(plain, "LIGHT", 2) and 1 or 0)
+        t.eq(#g.lures, #plain.lures + 2 + rank, "two more at II")
     end,
 
     ["Venom Bulb: a lure's bite poisons, and opens the venom items"] = function(t)
