@@ -1051,7 +1051,8 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
   - hull_plating: a chiton's eight overlapping plates in mint, the newest
     gleaming, shots glancing off.
   - evasive: a cracking chitin plate whose wipe ring reaches twice as far,
-    shots crossed out on the far ring, a glowing cloud between.
+    shots crossed out on the far ring, a glowing cloud between. Touch-up:
+    the far ring is a solid bright ring with an inner glow, not faint dashes.
   - thrusters: a mint tuna (lunate tail, finlets, keel) kicking, speed
     streaks behind, dash chevrons regrowing ahead.
   - venom_glands: a stonefish with venom sacs on its grooved spines, one
@@ -1079,7 +1080,8 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
   - burst_bladder: a dash ending in a bursting silvery swim bladder whose
     ring strikes two fish.
   - remora: a mint remora clinging by its head disc under a passing shark,
-    spitting a glob at a fish.
+    spitting a glob at a fish. Touch-up: lifted so its back presses into the
+    shark's belly instead of floating below it.
   - bait_ball: little silver bait fish swirling round a mint core, one
     nipping a fish.
   - death_roll: a moray's dash twisted into a spinning helix, biting a fish
@@ -1114,16 +1116,20 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     three fish.
   - maddening_toxin: a cone snail's harpoon in a fish stung three times, its
     eye red with madness, biting its own schoolmate.
-  - brood_sacs: an egg-case glob trailing yolk eggs kills a fish and splits
-    into two small egg cases.
-  - arc_nerve: a crackling glob hits a fish and a jagged arc jumps to the
-    next.
+  - brood_sacs: a catshark egg-case glob (curling tendrils, an embryo on its
+    yolk inside) trailing yolk kills a fish and splits into two small egg
+    cases. Touch-up: redrawn bigger; the sparse first version replaced.
+  - arc_nerve: a crackling glob hits a fish and a forked double arc jumps to
+    the next, sparks round both. Touch-up: the second filament, forks and
+    sparks fill out the sparse first version. Bolts hanging under a fish
+    read as legs, so the sparks are small crosses instead.
   - caustic_burst: a glob bursting into an acid splash, sticky threads
     spattering two nearby fish.
   - thrashing_jaw: a goblin shark's jaws thrust out to bite, a violet ghost
     of the first bite behind the second.
   - cold_light: a comb jelly's shimmering comb rows flashing cold light,
-    three fish frozen in ice.
+    three fish frozen in ice. Touch-up: the jelly lit (brighter body and
+    rim) and its comb rows widened into rainbow bands.
   - corrosive_bile: a tun shell's acid eating clear see-through holes in a
     poisoned fish, a glob hitting it harder (the old subtle holes fixed).
 - Sheet 10 (batch 10):
@@ -1155,7 +1161,9 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
   - maelstrom: a whirlpool's spiral arms dragging fish toward its dark eye,
     one being ground at the heart (the old concentric rings fixed).
   - hydrothermal_vent: a chimney among red-tipped tube worms erupting a
-    column of heat, the fish in it scorched.
+    column of heat, the fish in it scorched. Touch-up: the column is a
+    billowing smoke plume round a flame core, and the fish moved to its
+    edge, scorched and smoking, so it no longer hides the column.
   - vampire_squid: a crimson vampire squid spreading its webbed cloak in a
     ring of ink, fish poisoned.
   - twin_cannons: two coral maws, each with a second tooth row behind the

@@ -591,7 +591,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 12, the last epics and the four keystones: roe_mortar,
         tongue_lash, king_esca, undertow, living_jaw, thrall, meat_shield (118
         of 118).
-- [ ] Card art, full detail (2026-11-30, the user: "Full detail"): every
+- [x] Card art, full detail (2026-11-30, the user: "Full detail"): every
       card scene redrawn at 216x84, shown 1:1, from its reference in
       `art/REFERENCES.md`. Sheets `card_hd_01`.., one per `card_art` batch,
       hand-drawn in Pixelorama (STYLE.md "Card art, full detail").
@@ -635,8 +635,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 12 (`card_hd_12`, batch 12 plus orbit_eggs): roe_mortar,
         tongue_lash, king_esca, undertow (a wide U-turn in a current),
         living_jaw, thrall, meat_shield, orbit_eggs (118 of 118).
-  - [ ] Touch-ups: evasive's wipe ring, remora clinging, arc_nerve,
-        brood_sacs, cold_light, hydrothermal_vent.
+  - [x] Touch-ups: evasive's wipe ring (solid), remora clinging to the
+        shark's belly, arc_nerve and brood_sacs filled out, cold_light's
+        comb jelly lit, hydrothermal_vent's fish moved off the column.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.
