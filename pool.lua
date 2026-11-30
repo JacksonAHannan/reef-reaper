@@ -163,7 +163,7 @@ end
 -- opts: avoid (ids left out while enough others remain: a reroll shows new
 -- items), provides (what the run can use, Traits.provides), held (tag
 -- counts, Traits.tagCounts), passed ({ [id] = times passed over }), boss
--- (rare and epic only).
+-- (rare and epic only), banished ({ [id] = true }: never offered).
 function Pool.offer(rng, state, n, opts)
     opts = opts or {}
     local avoidSet = {}
@@ -184,7 +184,8 @@ function Pool.offer(rng, state, n, opts)
             and not (def.orNeeds and provides[def.orNeeds]))
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
-        if usable and rarityOk and not Pool.held(state, id) and not (def.shot and hasShot) then
+        local banished = opts.banished and opts.banished[id]
+        if usable and rarityOk and not banished and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
         end

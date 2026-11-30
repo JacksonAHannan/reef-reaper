@@ -207,19 +207,56 @@ return {
         t.eq(g.stats.shieldMax, 4); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
-    ["a level can be sacrificed to regrow a chitin layer"] = function(t)
-        local g = H.toDraft(H.started(1), nil, 2)
-        t.ok(not g:canDraftChitin(), "not while every layer is whole")
-        t.ok(not g:draftChitin())
+    ["skipping a level pick mends a chitin layer"] = function(t)
+        local g = H.toDraft(H.started(1), nil, 3)
         g.shields = 0
-        t.ok(g:canDraftChitin())
-        t.ok(g:draftChitin())
+        t.eq(g:skipReward(), "chitin")
+        t.ok(g:draftSkip())
         t.eq(g.shields, 1, "one layer back")
-        t.eq(g.levelsBanked, 1, "for one level")
+        t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
-        g:draftChitin()
+        t.eq(g.run.skipPearls, nil, "no Pearls while a layer was missing")
+        t.eq(g:skipReward(), "pearls", "now whole")
+        g:draftSkip()
         t.eq(g.shields, 1, "never past the maximum")
+        t.eq(g.run.skipPearls, Game.SKIP_PEARLS, "at full chitin a skip pays Pearls")
+    end,
+
+    ["Pearls from skips are paid with the run"] = function(t)
+        local Save = require("save")
+        local run = { wavesCleared = 0, bosses = 0, kills = 0, result = "dead" }
+        local base = Save.payout(run)
+        run.skipPearls = 6
+        t.eq(Save.payout(run), base + 6)
+    end,
+
+    ["a boss pick's skip pays nothing"] = function(t)
+        local g = H.toDraft(H.started(1), nil, 0)
+        g.draft = { kind = "boss", offers = { "heavy_rounds" }, variants = {}, tiers = {} }
+        g.shields = 0
+        t.eq(g:skipReward(), nil)
+        g:draftSkip()
+        t.eq(g.shields, 0)
+    end,
+
+    ["banish: the card leaves the run's pool and a new one takes its place"] = function(t)
+        local g = H.toDraft(H.started(1), nil, 3)
+        t.eq(g.banishes, Game.BANISHES_PER_RUN)
+        local gone = g.draft.offers[2]
+        local others = { g.draft.offers[1], g.draft.offers[3] }
+        t.ok(g:draftBanish(2))
+        t.eq(g.banishes, Game.BANISHES_PER_RUN - 1)
+        t.ok(g.draft.offers[2] and g.draft.offers[2] ~= gone, "a new card in its place")
+        t.eq(g.draft.offers[1], others[1]); t.eq(g.draft.offers[3], others[2], "the others stay")
+        t.eq(#g.draft.offers, 3); t.ok(g.draft.tiers[2] and g.draft.variants, "dressed")
+        t.eq(g.mode, "draft", "still the same pick")
+        for _ = 1, 40 do
+            g:draftReroll(); g.rerolls = 3
+            for _, id in ipairs(g.draft.offers) do t.ok(id ~= gone, "never offered again: " .. gone) end
+        end
+        t.ok(g:draftBanish(1)); t.eq(g.banishes, 0)
+        t.ok(not g:draftBanish(1), "none left")
     end,
 
     ["a run can start from where the title's creature was swimming"] = function(t)

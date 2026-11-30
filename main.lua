@@ -4724,6 +4724,7 @@ local function drawFooter(state)
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
+            if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif menu then
@@ -6504,8 +6505,10 @@ end
 local DRAFT_LOCK = 0.45
 local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
 -- The buttons' focus slots come after the cards (up to four, with the Third
--- Eye from the Workshop), left to right: reroll, regrow chitin, skip.
-local DRAFT_REROLL, DRAFT_CHITIN, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
+-- Eye from the Workshop), left to right: reroll, banish, skip.
+-- The buttons: reroll, banish (the card last in focus; it was REGROW
+-- CHITIN until skip took that over, 2026-11-30), skip.
+local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
@@ -6536,6 +6539,7 @@ local function syncDraftUI()
         draftUI.age = 0                       -- seconds open, counted in love.update
         local n = game.draft and #game.draft.offers or 0
         draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
+        draftUI.lastCard = 1                  -- the card BANISH takes: the last one in focus
         draftUI.denied = nil
         draftUI.cards = math.max(2, n)
         draftUI.rowId = nil
@@ -6570,7 +6574,7 @@ draftMoveInner = function(dx, dy)
     local f = draftUI.focus
     if f == DRAFT_ROW then
         if dy < 0 then
-            draftUI.focus = DRAFT_CHITIN
+            draftUI.focus = DRAFT_BANISH
         elseif dx ~= 0 then
             draftUI.rowId = rowStep(draftUI.rowId, dx)
             draftUI.pulse[DRAFT_ROW] = 1
@@ -6846,18 +6850,28 @@ local function draftActivate(which)
         else
             deny(DRAFT_REROLL)
         end
-    elseif which == DRAFT_CHITIN then
-        if game:draftChitin() then
-            draftUI.pressAt[DRAFT_CHITIN] = now()
+    elseif which == DRAFT_BANISH then
+        local i = draftUI.lastCard or 1
+        local id = game.draft.offers[i]
+        if id and game:draftBanish(i) then
+            draftUI.pressAt[DRAFT_BANISH] = now()
+            draftUI.pulse[i] = 1
             ui.spin = 1.0
-            toast = { text = "A LEVEL FOR A LAYER OF CHITIN", color = MINT, t0 = now() }
+            Sound.play("pickup", 0.7)
+            toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
-            deny(DRAFT_CHITIN)
+            deny(DRAFT_BANISH)
         end
     elseif which == DRAFT_SKIP then
         draftUI.pressAt[DRAFT_SKIP] = now()
+        local reward = game:skipReward()
         game:draftSkip()
         Sound.play("pickup")
+        if reward == "chitin" then
+            toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() }
+        elseif reward == "pearls" then
+            toast = { text = "+" .. Game.SKIP_PEARLS .. " PEARLS", color = AMBER, t0 = now() }
+        end
     end
 end
 
@@ -6872,7 +6886,9 @@ local function draftKey(key)
     elseif key == "u" and game:canDraftUpgrade() then
         draftUI.focus, draftUI.rowId = DRAFT_ROW, rowStep(draftUI.rowId, 0)
     elseif key == "r" then draftActivate(DRAFT_REROLL)
-    elseif key == "c" then draftActivate(DRAFT_CHITIN)
+    elseif key == "b" then
+        if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
+        draftActivate(DRAFT_BANISH)
     end
 end
 
@@ -7299,6 +7315,10 @@ end
 
 local function drawDraft(state)
     syncDraftUI()
+    -- BANISH takes the card last in focus (by keys, stick or mouse).
+    local nOffers = state.draft and #state.draft.offers or 0
+    if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
+    draftUI.lastCard = math.max(1, math.min(nOffers, draftUI.lastCard or 1))
     draftUI.held = Traits.tagCounts(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
@@ -7369,10 +7389,12 @@ local function drawDraft(state)
 
     local rr = state.rerolls or 0
     drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
-    local chitinOk = game:canDraftChitin()
-    local chitinDetail = boss and "NOT ON A BOSS PICK" or (chitinOk and "-1 LEVEL, +1 LAYER" or "CHITIN IS WHOLE")
-    drawButton(DRAFT_CHITIN, "REGROW CHITIN", chitinDetail, chitinOk, chitinOk and MINT or IVORY)
-    drawButton(DRAFT_SKIP, "SKIP", boss and "NO ITEM" or "FORFEIT THIS LEVEL", true, IVORY)
+    local bn = state.banishes or 0
+    drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
+    local reward = game:skipReward()
+    local skipDetail = (reward == "chitin" and "+1 CHITIN LAYER") or (reward == "pearls" and ("+" .. Game.SKIP_PEARLS .. " PEARLS"))
+        or "NO ITEM"
+    drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin" and MINT) or (reward == "pearls" and AMBER) or IVORY)
 
     -- The held items: the upgrade row. In focus, the item's next tier shows
     -- above it; out of focus, how to get there.
@@ -7395,6 +7417,10 @@ local function drawDraft(state)
             if fv == "negative" then c = IVORY end
             love.graphics.setColor(c[1], c[2], c[3], 1)
             love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
+        elseif draftUI.focus == DRAFT_BANISH and d and d.offers[draftUI.lastCard or 1] then
+            love.graphics.setColor(tint(CORAL, 1))
+            love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
+                .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", 40, 548, VIEW_W - 80, "center")
         else
             love.graphics.setColor(tint(IVORY, 0.6))
             local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"

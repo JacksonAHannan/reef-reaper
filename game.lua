@@ -160,6 +160,10 @@ local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
 local REROLLS_PER_RUN = 3
+-- Banishes a run, and the Pearls a level pick skipped at full chitin pays
+-- (the design review, 2026-11-30; SKIP_PEARLS an Estimate: a wave pays 2).
+local BANISHES_PER_RUN = 2
+local SKIP_PEARLS = 3
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).
 --   flyer: enters along a path and can dive; anchor: warps in, never dives.
@@ -341,6 +345,7 @@ Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
+Game.BANISHES_PER_RUN, Game.SKIP_PEARLS = BANISHES_PER_RUN, SKIP_PEARLS
 Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
@@ -2306,15 +2311,16 @@ local function applyUpgrades(state)
 end
 
 -- A pick's offers (kind "item" for a level, "boss" after a boss falls).
-local function offersFor(state, kind, avoid)
+-- n: how many (default the pick's card count; a banish draws one).
+local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
-  return Pool.offer(state.draftRng, state, DRAFT_CARDS + state.extraCards, {
-    avoid = avoid, boss = (kind == "boss"), passed = state.passed,
+  return Pool.offer(state.draftRng, state, n or (DRAFT_CARDS + state.extraCards), {
+    avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
     locked = state.lockedItems,
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Harpoon Eel: a harpoon item).
-    guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0) and c.firstPick or nil,
+    guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and not n) and c.firstPick or nil,
   })
 end
 
@@ -2464,6 +2470,8 @@ function Game.new(opts)
     run = newRun(),
     draft = nil,               -- { kind = "item"|"boss", offers = {ids} } while drafting
     rerolls = REROLLS_PER_RUN, -- reroll charges left this run
+    banishes = BANISHES_PER_RUN, -- banishes left this run (Game:draftBanish)
+    banished = {},             -- { [id] = true }: banished from this run's pool
     meat = 0,                  -- meat eaten this run
     meatCarry = 0,             -- fractional meat owed by meatMult
     xp = 0,                    -- meat toward the next level
@@ -2532,6 +2540,7 @@ function Game:start(seed)
   state.draft = nil
   local tree = Game.workshopOf(state)
   state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(tree) + state.threatRules.rerolls)
+  state.banishes, state.banished = BANISHES_PER_RUN, {}
   state.molts = Workshop.revives(tree)
   state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
@@ -2721,35 +2730,52 @@ function Game:draftReroll()
   return true
 end
 
--- Whether this pick's level could regrow a chitin layer instead (a level
--- pick, with a layer missing).
-function Game:canDraftChitin()
-  return self.mode == "draft" and self.draft.kind == "item" and self.shields < self.stats.shieldMax
+-- What skipping this pick pays: "chitin" (a level pick with a layer
+-- missing), "pearls" (a level pick at full chitin), or nil (a boss pick).
+function Game:skipReward()
+  if self.mode ~= "draft" or self.draft.kind ~= "item" then return nil end
+  return (self.shields < self.stats.shieldMax) and "chitin" or "pearls"
 end
 
--- Sacrifice this pick's level to regrow one chitin layer (the user's
--- request, 2026-11-28: a level for a layer).
-function Game:draftChitin()
-  local state = self
-  if not state:canDraftChitin() then return false end
-  state.levelsBanked = math.max(0, state.levelsBanked - 1)
-  markPassed(state, state.draft.offers)
-  state.shields = state.shields + 1
-  local x, y = playerCenter(state)
-  emit(state, "shieldup", x, y, { shields = state.shields })
-  continuePicks(state)
-  return true
-end
-
--- Pass on this pick (a level pick still spends its level).
+-- Pass on this pick. A level pick still spends its level, and pays for it
+-- (the design review, 2026-11-30; the old "a level for a layer" button is
+-- folded in): one chitin layer mended, or SKIP_PEARLS Pearls at full chitin.
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
   markPassed(state, state.draft.offers)
+  local reward = state:skipReward()
   if state.draft.kind == "item" then
     state.levelsBanked = math.max(0, state.levelsBanked - 1)
   end
+  local x, y = playerCenter(state)
+  if reward == "chitin" then
+    state.shields = state.shields + 1
+    emit(state, "shieldup", x, y, { shields = state.shields })
+  elseif reward == "pearls" then
+    state.run.skipPearls = (state.run.skipPearls or 0) + SKIP_PEARLS
+    emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
+  end
   continuePicks(state)
+  return true
+end
+
+-- Banish offer i: it leaves the run's pool for good, and one new card takes
+-- its place. BANISHES_PER_RUN a run (the design review, 2026-11-30).
+function Game:draftBanish(i)
+  local state = self
+  local d = state.draft
+  if state.mode ~= "draft" or (state.banishes or 0) <= 0 or not (d and d.offers[i]) then return false end
+  state.banishes = state.banishes - 1
+  state.banished[d.offers[i]] = true
+  local new = offersFor(state, d.kind, d.offers, 1)[1]
+  if new then
+    d.offers[i] = new
+    d.variants[i] = Pool.rollVariant(state.draftRng)
+    d.tiers[i] = Pool.rollTier(state.draftRng, new)
+  else
+    table.remove(d.offers, i); table.remove(d.variants, i); table.remove(d.tiers, i)
+  end
   return true
 end
 

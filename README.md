@@ -51,7 +51,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (the Moray: a bomb that also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
-| Pick an item | Arrows or 1-3, then Enter, or click (R rerolls, C trades the level for a chitin layer; Down or U, or a click on a grown item, upgrades it instead) | D-pad, A (Y rerolls; Down to upgrade) |
+| Pick an item | Arrows or 1-3, then Enter, or click (R rerolls, B banishes the card in focus for the run (2 a run), Skip mends a chitin layer or pays Pearls at full chitin; Down or U, or a click on a grown item, upgrades it instead) | D-pad, A (Y rerolls; Down to upgrade) |
 | Pause menu: Resume, Your Items, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Your items mid-run: what each item you've grown does, at its tier (the run pauses) | I | Your Items in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
