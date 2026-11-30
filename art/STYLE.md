@@ -1063,6 +1063,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     spitting an acid glob.
   - molt_husk: a pale crab husk split at the back drifting beside the
     fresh mint crab.
+- Sheet 7 (batch 7):
+  - second_stomach: a black swallower holding its first catch in a
+    stretched belly, its second dash biting the next fish.
+  - gorge: a swallower's belly stretched round a hoard of meat inside a
+    widening growth ring, more meat flying in.
+  - heart_of_the_eaten: a chambered fish heart (sinus, atrium, ventricle,
+    pale bulbus) torn from a kill, five coral-rimmed globs charged.
+  - hollow_bones: a light fish skeleton racing ahead of speed streaks, a
+    chitin plate falling away.
+  - tapeworm: a segmented tapeworm hooking a meat chunk with its scolex,
+    meat dropping away behind it.
+  - bitter_bile: a sea hare clouding purple over a glob that bursts
+    oversized on a fish.
+  - burst_bladder: a dash ending in a bursting silvery swim bladder whose
+    ring strikes two fish.
+  - remora: a mint remora clinging by its head disc under a passing shark,
+    spitting a glob at a fish.
+  - bait_ball: little silver bait fish swirling round a mint core, one
+    nipping a fish.
+  - death_roll: a moray's dash twisted into a spinning helix, biting a fish
+    above and one below.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

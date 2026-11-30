@@ -615,7 +615,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 6 (`card_hd_06`, batch 6): rapid_fire, heavy_rounds,
         velocity, hull_plating, evasive, thrusters, venom_glands,
         rupture_cysts, plated_hide, molt_husk (60 of 118).
-  - [ ] Sheets 7-12 (batches 7-12, plus orbit_eggs on 12), fixing the weak
+  - [x] Sheet 7 (`card_hd_07`, batch 7): second_stomach, gorge,
+        heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile,
+        burst_bladder, remora, bait_ball, death_roll (70 of 118).
+  - [ ] Sheets 8-12 (batches 8-12, plus orbit_eggs on 12), fixing the weak
         reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.

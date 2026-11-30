@@ -2106,6 +2106,29 @@ return {
             },
         },
     },
+    card_hd_07 = {
+        image = "card_hd_07.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "second_stomach",
+                    "gorge",
+                    "heart_of_the_eaten",
+                    "hollow_bones",
+                    "tapeworm",
+                    "bitter_bile",
+                    "burst_bladder",
+                    "remora",
+                    "bait_ball",
+                    "death_roll",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,
