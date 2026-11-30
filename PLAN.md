@@ -997,7 +997,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - Leviathan's Call and Living Carapace's free blast are item effects, so every creature keeps them.
   - The HUD's Jaw meter, the footer's JAW prompt and the creature screen's Jaw rows show only for a creature with one.
   - Next: measure what losing the rescue costs the others, and propose compensation if needed.
-- **Shipped:** playtest build 6 (`v0.6-playtest`, 919dd11).
+- **Shipped:** playtest build 6 (`v0.6-playtest`, 919dd11); playtest build 7 (`v0.7-playtest`, 9f4b281).
 - [x] Each creature gets its own Workshop tree, on one shared currency (the user's choice).
   - The tree leads with two or three signature items (workshop.lua `SIGNATURE`), then the shared eight, each bought per creature.
     - The Moray's three restore its old Jaw when fully bought: Deep Marrow (+1 starting charge), Regrowth (60, 45, 30 s) and Hungry Jaw (18, 16, 15 kills).
