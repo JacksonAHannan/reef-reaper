@@ -1224,7 +1224,7 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
 - Take: The jaw fires forward out of the head.
 
 #### 96. `bone_crusher`: Bone Crusher
-- Does: Where the Jaw strikes, the water stays cracked for 2 s, hurting fish.
+- Does: Where the Jaw strikes, crushed bone hangs in the water for 2 s, cutting fish.
 - Reference: crushing jaws: wolf eel.
 - Links:
   - [Wolf eel eating a sea urchin.jpg](https://commons.wikimedia.org/wiki/File:Wolf_eel_eating_a_sea_urchin.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0e/Wolf_eel_eating_a_sea_urchin.jpg>)

@@ -309,7 +309,8 @@ function Arsenal.onJaw(state)
     if n > 0 then A(state).ring = A(state).ring + T.jaw_volley.n[n] end
 end
 
--- The Jaw struck at (x, y) with radius r: Bone Crusher cracks the water.
+-- The Jaw struck at (x, y) with radius r: Bone Crusher leaves a cloud of crushed
+-- bone there, cutting fish (water doesn't crack: the user, 2026-11-30).
 function Arsenal.onJawStrike(state, x, y, r)
     local n = tier(state, "bone_crusher")
     if n <= 0 then return end

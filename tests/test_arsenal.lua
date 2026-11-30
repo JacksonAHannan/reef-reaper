@@ -447,7 +447,7 @@ return {
         t.eq(Traits.extraPierce(g), 0)
     end,
 
-    ["Jaw Volley rings out globs with the Jaw; Bone Crusher cracks the water"] = function(t)
+    ["Jaw Volley rings out globs with the Jaw; Bone Crusher leaves crushed bone"] = function(t)
         local g = run({ "jaw_volley", "bone_crusher" }, 1, "moray")
         fish(g, 0, -150, 100)
         g.bombCharges = 1
@@ -460,7 +460,7 @@ return {
             for _, p in ipairs(g.trait.pools) do crushed = crushed or p.crush end
             if crushed then break end
         end
-        t.ok(crushed, "cracked water")
+        t.ok(crushed, "a cloud of crushed bone")
     end,
 
     ["Second Bite widens the Jaw"] = function(t)

@@ -2159,8 +2159,8 @@ end
 --   acid   Corrosive Maw: a sickly green pool, bubbles rising and popping
 --   wake   Scalding Wake: a small hot pool, its rim shimmering, steam wisps
 --          rising off it
---   crush  Bone Crusher: cracked water, jagged ivory cracks running out from
---          the strike under a pale ring that spreads as it forms
+--   crush  Bone Crusher: crushed bone hanging in the water, splinters
+--          glinting as they turn and sink (water doesn't crack)
 -- Each pool's shape comes from a hash of where it lies (no rng: the
 -- simulation's streams are untouched). Reduced motion holds them still.
 local function poolHash(p, k)
@@ -2235,28 +2235,25 @@ local function drawWakePool(p, r, a, t)
 end
 
 local function drawCrushPool(p, r, a, t, age)
-    love.graphics.setColor(IVORY[1] * 0.4, IVORY[2] * 0.4, IVORY[3] * 0.45, 0.18 * a)
-    love.graphics.circle("fill", p.x, p.y, r, 28)
-    local grow = math.min(1, age / 0.25)              -- the cracks run out from the strike
-    love.graphics.setLineWidth(2)
-    for k = 0, 6 do
-        local ang = k / 7 * 6.283 + poolHash(p, k) * 0.6
-        local x0, y0 = p.x, p.y
-        local segs = 3
-        for s = 1, segs do
-            local d = r * 0.95 * grow * s / segs
-            local jag = (poolHash(p, k * 5 + s) - 0.5) * 0.7
-            local x1, y1 = p.x + math.cos(ang + jag) * d, p.y + math.sin(ang + jag) * d
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * a * (1 - 0.2 * s))
-            love.graphics.line(x0, y0, x1, y1)
-            x0, y0 = x1, y1
-        end
+    -- Crushed bone hanging in the water (interim, until the art agent's
+    -- sprite): splinters glinting as they turn and slowly sink, over a pale haze.
+    love.graphics.setColor(IVORY[1] * 0.5, IVORY[2] * 0.48, IVORY[3] * 0.45, 0.14 * a)
+    love.graphics.circle("fill", p.x, p.y, r * 0.85, 24)
+    local spread = math.min(1, age / 0.2)
+    for k = 0, 13 do
+        local ang = poolHash(p, k) * 6.283
+        local d = r * (0.15 + 0.8 * poolHash(p, k + 20)) * spread
+        local sx = p.x + math.cos(ang) * d
+        local sy = p.y + math.sin(ang) * d + age * 6 * (0.5 + poolHash(p, k + 40))
+        local spin = t * (1 + 2 * poolHash(p, k + 60)) + k
+        local glint = 0.55 + 0.45 * math.max(0, math.sin(spin * 2))
+        love.graphics.push()
+        love.graphics.translate(math.floor(sx), math.floor(sy))
+        love.graphics.rotate(spin)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.75 * a * glint)
+        love.graphics.rectangle("fill", -3, -1, 6, 2)
+        love.graphics.pop()
     end
-    if age < 0.5 then                                 -- a pale ring spreading as it forms
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * (1 - age / 0.5))
-        love.graphics.circle("line", p.x, p.y, r * (0.4 + 1.2 * age), 28)
-    end
-    love.graphics.setLineWidth(1)
 end
 
 function fx.drawBlood(state)
