@@ -201,7 +201,7 @@ return {
     ["shared cards feed the Anglerfish's aura"] = function(t)
         local d = Stats.derive(Stats.BASE, Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1, velocity = 1 }, "anglerfish"))
         t.near(d.lureSpin, Stats.BASE.lureSpin * 1.35, 1e-12, "Frenzied Glands: it pulses faster")
-        t.near(d.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-12, "Bone Spit: it burns 50% harder")
+        t.near(d.lureDamage, Stats.BASE.lureDamage + 0.2, 1e-12, "Bone Spit: it burns 20% harder")
         t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.3, 1e-12, "Jet Gills: it reaches wider")
         t.near(d.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "and nothing goes to globs")
     end,

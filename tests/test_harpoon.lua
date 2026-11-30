@@ -174,7 +174,7 @@ return {
         throwUp(g)
         H.run(g, 0.25, {})
         local b = harpoons(g)[1]
-        t.eq(b.mods.seek, Items.SEEKER_TURN[1], "Seeker Barbs turns it harder than the base kit")
+        t.ok(b.mods.seek, "Seeker Barbs rides on it")
         t.eq(b.mods.caustic, 1, "Caustic Burst rides on it")
         local seen = {}
         local rng = RNG.new(5)

@@ -147,22 +147,22 @@ return {
     ["Plated Hide: damage grows with chitin held"] = function(t)
         local g = run("spitfin", { plated_hide = true })
         g.shields = 3
-        t.near(Traits.damageMul(g), 1 + 0.18 * 3, 1e-9, "+18% a layer")
+        t.near(Traits.damageMul(g), 1 + Traits.PLATED_PER_LAYER * 3 * 3, 1e-9, "a little a layer")
         g.shields = 0
         t.near(Traits.damageMul(g), 1, 1e-9)
     end,
 
     ["Exposed Nerve: harder hits, and no less safety"] = function(t)
         local g = run("spitfin", { exposed_nerve = true })
-        t.near(g.stats.damage, Stats.BASE.damage * 1.2 ^ 3, 1e-9, "+73%")
+        t.near(g.stats.damage, Stats.BASE.damage * 1.2, 1e-9, "+20%")
         t.near(g.stats.invulnTime, Stats.BASE.invulnTime, 1e-9, "the same safety")
     end,
 
     -- Trophies -------------------------------------------------------------------
-    ["Heart of the Eaten: a bite kill doubles the next 5 attacks"] = function(t)
+    ["Heart of the Eaten: a bite kill strengthens the next 5 attacks"] = function(t)
         local g = run("spitfin", {}, { "heart_of_the_eaten" })
         Traits.onBite(g, { cx = 0, cy = 0 })
-        t.eq(Traits.damageMul(g), 2)
+        t.near(Traits.damageMul(g), Traits.HEART_MUL, 1e-9)
         for _ = 1, 5 do Traits.spent(g) end
         t.eq(Traits.damageMul(g), 1)
     end,
@@ -214,7 +214,7 @@ return {
         t.eq(g.stats.shieldMax, Stats.BASE.shieldMax - 1, "Hollow Bones still costs a layer")
         t.near(g.stats.moveSpeed, Stats.BASE.moveSpeed * 1.25, 1e-9)
         local b = run("spitfin", {}, { "bitter_bile" })
-        t.near(b.stats.damage, Stats.BASE.damage * 1.5, 1e-9)
+        t.near(b.stats.damage, Stats.BASE.damage * 1.2, 1e-9, "Bitter Bile: +20%")
         t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9, "no slower spit")
     end,
 

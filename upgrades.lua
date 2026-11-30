@@ -83,13 +83,13 @@ Upgrades.DEFS = {
     heavy_rounds = {
         tags = { "ACID", "BITE" },
         name = "Bone Spit", rarity = "rare",
-        text = { "+1.5 damage per glob and globs swell.", "+2.25 damage per glob and globs swell.",
-                 "+3 damage per glob and globs swell." },
+        text = { "Globs hit 20% harder and swell.", "Globs hit 35% harder and swell.",
+                 "Globs hit 50% harder and swell." },
         alt = {
             moray = { "The Jaw bites 30% wider.", "The Jaw bites 45% wider.", "The Jaw bites 60% wider." },
-            harpoon_eel = { "Dash bursts hit 60% harder.", "Dash bursts hit 90% harder.", "Dash bursts hit 120% harder." },
-            anglerfish = { "Your aura burns 50% harder.", "Your aura burns 75% harder.",
-                           "The lure ring bites 3 harder." },
+            harpoon_eel = { "Your attacks hit 20% harder.", "Your attacks hit 35% harder.", "Your attacks hit 50% harder." },
+            anglerfish = { "Your aura burns 20% harder.", "Your aura burns 35% harder.",
+                           "Your aura burns 50% harder." },
         },
     },
     velocity = {
@@ -194,15 +194,15 @@ Upgrades.DEFS = {
     plated_hide = {
         tags = { "CHITIN", "ACID" },
         name = "Plated Hide", rarity = "rare",
-        text = { "+18% damage for every chitin layer you hold.", "+24% damage for every chitin layer you hold.",
-                 "+30% damage for every chitin layer you hold." },
+        text = { "+7.5% damage for every chitin layer you hold.", "+10% damage for every chitin layer you hold.",
+                 "+12.5% damage for every chitin layer you hold." },
         evolution = { id = "nacre_bulwark", name = "Nacre Bulwark", item = "spined_hide",
                       text = "A cracked chitin layer regrows after 12 s, throwing its spines again." },
     },
     exposed_nerve = {
         tags = { "ACID", "FRENZY" },
         name = "Exposed Nerve", rarity = "epic",
-        text = { "+73% damage.", "+107% damage.", "+149% damage." },
+        text = { "+20% damage.", "+35% damage.", "+50% damage." },
     },
     lantern_bulb = {
         tags = { "LIGHT", "SPORE" },
@@ -295,13 +295,13 @@ function Upgrades.modifiers(stacks, creature, power)
     n = C("heavy_rounds")
     if n > 0 then
         if eel then
-            add("damageBonus", ({ 0.6, 0.9, 1.2 })[n])     -- general: adds (the damage law)
+            add("damageBonus", ({ 0.2, 0.35, 0.5 })[n])    -- general: adds (the damage law)
         elseif moray then
             mul("jawRadius", ({ 1.3, 1.45, 1.6 })[n])
         elseif angler then
-            add("lureDamage", ({ 0.5, 0.75, 1 })[n])       -- the aura's burn +50/75/100% (a tick stays two on an early fish at I)
+            add("lureDamage", ({ 0.2, 0.35, 0.5 })[n])     -- the aura's burn +20/35/50%
         else
-            add("spitDamage", ({ 1.5, 2.25, 3 })[n])       -- per glob, as the card says: direct fire only
+            add("spitDamage", ({ 0.2, 0.35, 0.5 })[n])     -- the globs only (direct fire), +20/35/50%
         end
     end
     n = C("velocity")
@@ -331,8 +331,9 @@ function Upgrades.modifiers(stacks, creature, power)
     end
     n = C("exposed_nerve")
     if n > 0 then
-        add("damageBonus", 1.2 ^ n - 1)                  -- general: adds (the damage law)
-        mul("lureDamage", 1.2 ^ n)
+        local b = ({ [3] = 0.2, [4] = 0.35, [5] = 0.5 })[n] or 0.2 * (n / 3)   -- +20/35/50% (n is 3, 4, 5)
+        add("damageBonus", b)                            -- general: adds (the damage law)
+        mul("lureDamage", 1 + b)
     end
     n = C("lantern_bulb")
     if n > 0 then

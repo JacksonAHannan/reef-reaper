@@ -15,9 +15,10 @@ local H = love.filesystem.load("helpers.lua")()
 local function fodder(n) return Game.ENEMY_TYPES.drone.hp * Waves.hpScale(n) end
 
 return {
-    ["R1: the Spitfin's spit kills a fish in one, all through the Shallows"] = function(t)
+    -- With +12% a wave (2026-11-30), waves 1-2: the user's "early enemy".
+    ["R1: the Spitfin's spit kills an early fish in one"] = function(t)
         local hit = Stats.BASE.damage * Creatures.DEFS.spitfin.volley
-        for n = 1, 4 do t.ok(hit >= fodder(n), "wave " .. n .. ": " .. hit .. " against " .. fodder(n)) end
+        for n = 1, 2 do t.ok(hit >= fodder(n), "wave " .. n .. ": " .. hit .. " against " .. fodder(n)) end
         t.ok(hit < fodder(5) * 1.5, "an adult (wave 5) takes more than one")
     end,
 

@@ -21,7 +21,8 @@ Traits.RAZOR_REFUND = 0.10          -- Razor Fins: share of a dash's regrowth re
 Traits.HUNGER_STEP, Traits.HUNGER_TIME, Traits.HUNGER_CAP = 0.04, 2.0, 0.12   -- Feeding Frenzy (cap per stack)
 Traits.ADRENAL_EAT = 0.01           -- Adrenal Core: Jaw charge per meat eaten, per stack
 Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.1, 60, 1   -- R2: was 0.07 and 2
-Traits.PLATED_PER_LAYER = 0.06      -- Plated Hide: damage per chitin layer held, per stack
+Traits.HEART_MUL = 1.5                -- Heart of the Eaten: its attacks hit this much harder (was double)
+Traits.PLATED_PER_LAYER = 0.025     -- Plated Hide: damage per chitin layer held, per stack (was 0.06)
 -- The former trophies' numbers are lists by tier (items.lua: I, II, III).
 Traits.HEART_CHARGES = { 5, 8, 12 } -- Heart of the Eaten: doubled attacks after a dash-bite kill
 Traits.LEECH_MEAT = { 40, 30, 20 }  -- Leech Barb: meat per regrown layer (once per wave)
@@ -32,7 +33,7 @@ Traits.PUFFER_GLOBS = { 8, 12, 16 } -- Puffer Gland
 Traits.BARRACUDA_BITES = { 3, 2, 1 } -- Barracuda Fang: bites in one dash that refund it
 Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- Tapeworm: s without a kill, meat a second
 Traits.STILL_AFTER = 1.0            -- Still Water
-Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.5, 1.75, 2 }, { 1.2, 1.3, 1.4 }
+Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.2, 1.35, 1.5 }, { 1.2, 1.3, 1.4 }
 Traits.RED_TIDE_RADIUS = { 70, 105, 140 }   -- Red Tide Vial
 Traits.NUMB_CHANCE = { 0.12, 0.18, 0.24 }   -- Numbing Barbs
 Traits.MADDEN_AT = { 3, 2, 1 }      -- Maddening Toxin: stings to frenzy
@@ -189,7 +190,7 @@ function Traits.damageMul(state)
     local m = 1
     local plated = stacks(state, "plated_hide")
     if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
-    if t.heart > 0 then m = m * 2 end
+    if t.heart > 0 then m = m * Traits.HEART_MUL end    -- Heart of the Eaten's window
     local S = (state.stats and state.stats.damageBonus) or 0
     return m * (1 + S + Traits.generalBonus(state)) / (1 + S)
 end

@@ -81,6 +81,8 @@ return {
     -- Glob modifiers -------------------------------------------------------------
     ["Seeker Barbs: a glob curves to a fish off its line"] = function(t)
         local g = run({ "seeker_barbs" })
+        H.upgrade(g, "seeker_barbs"); H.upgrade(g, "seeker_barbs")   -- III: hunting hard (I only curves gently)
+        H.calm(g); g.aliens, g.bullets = {}, {}
         local x, y = center(g)
         local a = fish(g, x + 160, y - 300, 10)
         volley(g)

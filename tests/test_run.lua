@@ -89,7 +89,7 @@ return {
         g.draft.offers = { "heavy_rounds", "velocity" }
         local ok, id = g:draftPick(1)
         t.ok(ok); t.eq(id, "heavy_rounds")
-        t.near(g.stats.spitDamage, Stats.BASE.spitDamage + 1.5, 1e-12, "Bone Spit: +1.5 a glob (direct fire only)")
+        t.near(g.stats.spitDamage, Stats.BASE.spitDamage + 0.2, 1e-12, "Bone Spit: globs 20% harder (direct fire only)")
         t.eq(g.passed.velocity, 1, "the other was passed over")
         t.eq(g.mode, "draft", "a second level, a second pick")
         t.eq(g.levelsBanked, 1)
@@ -173,7 +173,7 @@ return {
         t.ok(g:canDraftUpgrade())
         local ok, id, tier = g:draftUpgrade("heavy_rounds")
         t.ok(ok); t.eq(id, "heavy_rounds"); t.eq(tier, 2)
-        t.near(g.stats.spitDamage, d1 + 0.75, 1e-9, "Bone Spit II: +2.25 instead of +1.5")
+        t.near(g.stats.spitDamage, d1 + 0.15, 1e-9, "Bone Spit II: +35% instead of +20%")
         t.eq(g.levelsBanked, 1, "it used up the pick's level")
         t.eq(g.passed.velocity, 1, "the offers were passed over")
         t.ok(not Pool.held(g, "velocity") and not Pool.held(g, "gorge"))

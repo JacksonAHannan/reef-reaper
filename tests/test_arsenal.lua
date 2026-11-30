@@ -331,29 +331,29 @@ return {
             if set then set(a) end
             return Traits.hitMul(g, a)
         end
-        t.near(mul("corrosive_bile", function(a) a.venom = 1 end), 1.3, 1e-9, "Corrosive Bile")
+        t.near(mul("corrosive_bile", function(a) a.venom = 1 end), Arsenal.T.corrosive_bile.mul[1], 1e-9, "Corrosive Bile")
         t.near(mul("corrosive_bile"), 1, 1e-9, "not on a clean fish")
-        t.near(mul("shock_reflex", function(a) a.para = 1 end), 2, 1e-9, "Shock Reflex")
+        t.near(mul("shock_reflex", function(a) a.para = 1 end), Arsenal.T.shock_reflex.mul[1], 1e-9, "Shock Reflex")
         t.near(mul("shock_reflex"), 1, 1e-9)
-        t.near(mul("wounded_prey", function(a) a.hp = 4 end), 1.5, 1e-9, "Wounded Prey")
+        t.near(mul("wounded_prey", function(a) a.hp = 4 end), Arsenal.T.wounded_prey.mul[1], 1e-9, "Wounded Prey")
         -- Below 3/4 health since the balance pass (it was below half).
-        t.near(mul("wounded_prey", function(a) a.hp = 7 end), 1.5, 1e-9, "a fish at 70% is wounded now")
+        t.near(mul("wounded_prey", function(a) a.hp = 7 end), Arsenal.T.wounded_prey.mul[1], 1e-9, "a fish at 70% is wounded now")
         t.near(mul("wounded_prey", function(a) a.hp = 8 end), 1, 1e-9, "one at 80% is not")
-        t.near(mul("giants_bane", function(a) a.elite = "armoured" end), 1.4, 1e-9, "Giant's Bane")
+        t.near(mul("giants_bane", function(a) a.elite = "armoured" end), Arsenal.T.giants_bane.mul[1], 1e-9, "Giant's Bane")
         t.near(mul("giants_bane", function(a) a.maxHp, a.hp = 1, 1 end), 1, 1e-9, "not on a small fish")
-        t.near(Traits.bossHitMul(run({ "giants_bane" })), 1.4, 1e-9, "and on bosses")
+        t.near(Traits.bossHitMul(run({ "giants_bane" })), Arsenal.T.giants_bane.mul[1], 1e-9, "and on bosses")
     end,
 
-    ["Ambush triples only the first hit on each fish"] = function(t)
+    ["Ambush strengthens only the first hit on each fish"] = function(t)
         local g = run({ "ambush" })
         local a = fish(g, 0, -300)
-        t.near(Traits.hitMul(g, a), 3, 1e-9)
+        t.near(Traits.hitMul(g, a), Arsenal.T.ambush.mul[1], 1e-9)
         t.near(Traits.hitMul(g, a), 1, 1e-9)
     end,
 
     ["Close Quarters: fish near you take more"] = function(t)
         local g = run({ "close_quarters" })
-        t.near(Traits.hitMul(g, fish(g, 0, -100)), 1.5, 1e-9)
+        t.near(Traits.hitMul(g, fish(g, 0, -100)), Arsenal.T.close_quarters.mul[1], 1e-9)
         t.near(Traits.hitMul(g, fish(g, 0, -300)), 1, 1e-9)
     end,
 
@@ -391,27 +391,27 @@ return {
         local g = run({ "bloodlust" })
         local base = Traits.damageMul(g)
         g.chain = 5
-        t.near(Traits.damageMul(g) / base, 1.2, 1e-9, "Bloodlust: +4% a kill")
+        t.near(Traits.damageMul(g) / base, 1 + 5 * Arsenal.T.bloodlust.per[1], 1e-9, "Bloodlust: a little a kill")
         g.chain = 100
-        t.near(Traits.damageMul(g) / base, 1.4, 1e-9, "up to +40%")
+        t.near(Traits.damageMul(g) / base, 1 + Arsenal.T.bloodlust.cap[1], 1e-9, "up to its cap")
 
         local m = run({ "momentum" })
         H.run(m, 0.1)
         local still = Traits.damageMul(m)
         m:update(DT, { moveX = 1 })                -- a tick measures the last tick's swim
         m:update(DT, { moveX = 1 })
-        t.near(Traits.damageMul(m) / still, 1.3, 1e-9, "Momentum: while you swim")
+        t.near(Traits.damageMul(m) / still, Arsenal.T.momentum.mul[1], 1e-9, "Momentum: while you swim")
 
         local l = run({ "last_stand" })
         local whole, tempo = Traits.damageMul(l), Traits.tempo(l)
         l.shields = 0
-        t.near(Traits.damageMul(l) / whole, 1.6, 1e-9, "Last Stand")
+        t.near(Traits.damageMul(l) / whole, Arsenal.T.last_stand.mul[1], 1e-9, "Last Stand")
         t.near(Traits.tempo(l) / tempo, 1.2, 1e-9, "and tempo")
 
         local f = run({ "fat_reserves" })
         local one = Traits.damageMul(f)
         f.level = (f.level or 1) + 5
-        t.near(Traits.damageMul(f) / one, 1.1, 1e-9, "Fat Reserves: +2% a level")
+        t.near(Traits.damageMul(f) / one, 1 + 5 * Arsenal.T.fat_reserves.per[1], 1e-9, "Fat Reserves: a little a level")
     end,
 
     -- Dash and Jaw ------------------------------------------------------------------

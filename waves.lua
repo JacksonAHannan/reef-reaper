@@ -83,7 +83,7 @@ end
 -- fish's health for each wave after the first, on top of its depth's form
 -- (x1.18 by wave 4, x1.42 by 8, x1.66 by 12, on through endless). The small
 -- brood (fry, parasites) keeps its one hit; bosses have their own.
-Waves.HP_GROWTH = 0.06
+Waves.HP_GROWTH = 0.12   -- +12% a wave (2026-11-30, "it still just feels too easy"; was 6%)
 function Waves.hpScale(n)
     return 1 + Waves.HP_GROWTH * (math.max(1, n or 1) - 1)
 end

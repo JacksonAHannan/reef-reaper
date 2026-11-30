@@ -546,6 +546,7 @@ return {
     ["a Seeker Barbs glob homes on a boss's open part"] = function(t)
         local g = atBoss(4, "spitfin")
         H.give(g, "seeker_barbs")
+        H.upgrade(g, "seeker_barbs"); H.upgrade(g, "seeker_barbs")   -- III: hunting hard (I curves gently)
         g.aliens, g.bullets = {}, {}
         local b = arrived(g)
         g.fireCooldown = math.huge

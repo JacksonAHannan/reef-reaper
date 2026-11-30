@@ -43,20 +43,20 @@ Arsenal.T = {
     carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
     death_bloom = { r = { 110, 130, 150 }, dmg = { 1, 1.25, 1.5 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
     rending_teeth = { dps = { 0.4, 0.6, 0.8 }, time = 4, stacks = 3 },
-    corrosive_bile = { mul = { 1.3, 1.45, 1.6 } },
-    shock_reflex = { mul = { 2, 2.5, 3 } },
+    corrosive_bile = { mul = { 1.2, 1.35, 1.5 } },  -- genre-sized steps (research/damage-scaling.md)
+    shock_reflex = { mul = { 1.2, 1.35, 1.5 } },
     predators_eye = { chance = { 0.1, 0.15, 0.2 }, mul = 3 },
-    wounded_prey = { mul = { 1.5, 1.75, 2 }, below = 0.75 },   -- below half health before the balance pass
-    ambush = { mul = { 3, 4, 5 } },
-    giants_bane = { mul = { 1.4, 1.6, 1.8 } },
-    close_quarters = { r = 150, mul = { 1.5, 1.75, 2 } },
-    bloodlust = { per = { 0.04, 0.05, 0.06 }, cap = { 0.4, 0.5, 0.6 } },
-    momentum = { mul = { 1.3, 1.45, 1.6 } },
-    last_stand = { mul = { 1.6, 1.9, 2.2 }, tempo = { 1.2, 1.3, 1.4 } },
-    fat_reserves = { per = { 0.02, 0.03, 0.04 } },
+    wounded_prey = { mul = { 1.2, 1.35, 1.5 }, below = 0.75 },   -- below half health before the balance pass
+    ambush = { mul = { 1.2, 1.35, 1.5 } },
+    giants_bane = { mul = { 1.2, 1.35, 1.5 } },
+    close_quarters = { r = 150, mul = { 1.2, 1.35, 1.5 } },
+    bloodlust = { per = { 0.02, 0.025, 0.03 }, cap = { 0.2, 0.35, 0.5 } },
+    momentum = { mul = { 1.2, 1.35, 1.5 } },
+    last_stand = { mul = { 1.2, 1.35, 1.5 }, tempo = { 1.2, 1.3, 1.4 } },
+    fat_reserves = { per = { 0.01, 0.0175, 0.025 } },
     ink_mines = { ends = { 1, 2, 2 }, r = { 60, 60, 80 }, dmg = 1, trigger = 40, life = 6 },   -- area cap (damage-scaling R2): was 2
     quill_trail = { n = { 4, 6, 8 }, life = 2, dmg = 1, hit = 10 },
-    slipstream = { n = { 3, 4, 5 }, mul = 1.5, window = 2 },   -- window: s (a creature that never spits can't spend them)
+    slipstream = { n = { 3, 4, 5 }, mul = { 1.2, 1.35, 1.5 }, window = 2 },   -- window: s (a creature that never spits can't spend them)
     jaw_volley = { n = { 12, 18, 24 } },
     bone_crusher = { time = { 2, 3, 4 }, dps = 2 },
     leviathans_call = { every = { 10, 8, 6 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
@@ -208,7 +208,7 @@ function Arsenal.attackBonus(state, still, slip)
     n = tier(state, "momentum");     if n > 0 and still == 0 then b = b + T.momentum.mul[n] - 1 end
     n = tier(state, "last_stand");   if n > 0 and (state.shields or 0) == 0 then b = b + T.last_stand.mul[n] - 1 end
     n = tier(state, "fat_reserves"); if n > 0 then b = b + T.fat_reserves.per[n] * ((state.level or 1) - 1) end
-    if slip and slip > 0 then b = b + T.slipstream.mul - 1 end
+    if slip and slip > 0 then b = b + T.slipstream.mul[math.max(1, tier(state, "slipstream"))] - 1 end
     return b
 end
 
