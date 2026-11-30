@@ -1065,6 +1065,38 @@ return {
         },
         faces = "up",
     },
+    spineburr = {
+        image = "spineburr.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 7 },
+        hitbox = { x = 3, y = 3, w = 9, h = 9 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 400, 350, 400 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 400, 350, 400 },
+                loop = true,
+            },
+            swell = {
+                row = 2,
+                frames = 4,
+                durations = { 300, 300, 300, 300 },
+            },
+            swell_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 300, 300, 300, 300 },
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -1391,6 +1423,16 @@ return {
                 frames = 3,
                 names = { "head", "tail", "belly" },
             },
+            hookfang = {
+                row = 10,
+                frames = 3,
+                names = { "fang_jaw", "barbel", "flank" },
+            },
+            lanternfish = {
+                row = 9,
+                frames = 3,
+                names = { "head", "flank", "tail" },
+            },
             mothership = {
                 row = 4,
                 frames = 3,
@@ -1406,10 +1448,20 @@ return {
                 frames = 3,
                 names = { "helmet_shard", "cracked_shard", "lappet_root" },
             },
+            riftworm = {
+                row = 11,
+                frames = 3,
+                names = { "segment", "mandible", "head" },
+            },
             sniper = {
                 row = 3,
                 frames = 3,
                 names = { "ember_organ", "jaw", "flank" },
+            },
+            spineburr = {
+                row = 8,
+                frames = 3,
+                names = { "bladder_shred", "spine", "core" },
             },
             sporepuff = {
                 row = 5,

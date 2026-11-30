@@ -35,6 +35,8 @@ return {
     { name = "sporepuff", tier = 1, group = "enemies" },
     { name = "fry", tier = 1, group = "enemies" },
     { name = "parasite", tier = 1, group = "enemies" },
+    -- New species and hazards (2026-11-29)
+    { name = "spineburr", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

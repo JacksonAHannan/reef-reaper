@@ -127,6 +127,7 @@ the rare colours carry meaning*):
 | sporepuff | puffer-like spore bladder (Shallows splitter: pops into 3 fry). 15x15, pivot (7,7), hitbox 3,3 9x9 | a round dark bladder (glow_deep mottled coral_deep) in a glow_dark rim, dusted with spore spots, eight bone spines, a small face at the top and a fan tail | the spore spots glow acid (toxic spores), one brightening at a time; `puff` (the tell, 0.3 s, 3 frames, fullest last) blazes every spot and lights the spine tips magenta |
 | fry | the small fish a Sporepuff bursts into (1 HP). 7x7, pivot (3,3), hitbox 1,1 5x5 | a dark blue-green fry rimmed glow_dark, a forked tail; `idle` is a 3-frame tail wiggle | two bright eyes and a spore carried from the puff |
 | parasite | pale isopod-leech released by a Parasite-carrying elite (homes slowly, dies to any hit). 7x7, pivot (3,3), hitbox 1,1 5x5 | pale segmented plates (haze, steel) with short legs; `idle` is a 3-frame wriggle | faint and sickly: a dim acid gut and two eye pits |
+| spineburr | spiny urchin-puffer bladder (Shallows mine: a 1.2 s fuse, then an 8-spoke ring of spines). 15x15, pivot (7,7), hitbox 3,3 9x9 | a round dark bladder (glow_deep mottled dark teal) in a glow_dark rim, a warm core showing through, sixteen bone spines (eight long, eight short), two small eyes at the top; `idle` is a slow 3-frame spine bristle (rest, drawn in, bristled out); `swell` is 4 frames over the fuse, growing rounder, the last two with red-tipped spines | the hot core (ember to amber, white-hot by the end of `swell`) and the spine tips, dim blue at rest, brightening through `swell` to the red warning (pale-hot on the last frame); small blue eyes |
 
 **Adult and elder forms** (`<type>_adult` for form 2, `<type>_elder` for
 form 3; the code falls back to the base with a tint when one is missing).
@@ -1107,6 +1108,15 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
       the spore it carried;
     - parasite: a pale segment plate on its legs, the head with its eye
       pits, the torn gut with a dim acid glint.
+  - Added later 2026-11-29 for the new species, the same way:
+    - spineburr: a bladder shred with a spine stub, a bone spine with its
+      red warning tip, the hot core with a last ember;
+    - lanternfish: the head with its eye glint, a flank strip with one
+      photophore still lit, the forked tail;
+    - hookfang: the jaw with its needle fangs, the chin barbel with its lure
+      bulb, a black flank with dim photophores;
+    - riftworm: a violet body segment with an iridescent edge, a hooked
+      mandible, the head with its antennae.
   - Raw and dark: torn rims in amber_dark for flesh and glow_dark for jelly,
     and at most one to three pixels of fading light, so meat never outshines
     a living enemy.
