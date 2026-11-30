@@ -10,6 +10,11 @@ From 2026-11-30 a 13th column, `cause`, names what landed a death's killing hit
 (`touch` for its body, `charge` or `dive` mid-lunge), `cloud:venom` or `gape`.
 Batches before then have 12 columns.
 
+From 2026-11-30 each batch also writes `<label>-offers.csv`: every pick's offered
+cards and what was done (an id taken, `upgrade:<id>`, or `skip`). A batch run with
+`build` as the seventh argument uses the build bot (it takes the card that best
+fits what it has grown) instead of random picks.
+
 | Label | Build | Notes |
 |---|---|---|
 | `baseline-*` | after phase 2 (c925bc6), before the shot types and sets | 20 runs per creature, seeds 1-20. The held-items field has no take wave. |

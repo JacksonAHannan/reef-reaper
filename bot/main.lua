@@ -7,9 +7,11 @@
 --   runtime\love-11.5-win64\lovec.exe bot sweep [seeds]
 --       Every creature at Threat 0, 5 and 10, invulnerable and mortal:
 --       reports any crash with its stack and keeps going. Exit 1 on a crash.
---   runtime\love-11.5-win64\lovec.exe bot balance <label> [creature|all] [runs] [threat] [firstSeed]
+--   runtime\love-11.5-win64\lovec.exe bot balance <label> [creature|all] [runs] [threat] [firstSeed] [build]
 --       Mortal runs, played as well as the bot can, with random picks and
---       tides; one CSV line per run in bot/reports/<label>.csv (the raw data).
+--       tides; one CSV line per run in bot/reports/<label>.csv (the raw data),
+--       and every pick's offers and choice in <label>-offers.csv. "build":
+--       the build bot, taking the card that best fits what it has grown.
 --   runtime\love-11.5-win64\lovec.exe bot pace [creature|all] [seeds] [floor]
 --       Invulnerable runs: seconds per fish wave and how long the swarm sat
 --       thin waiting on spawns; "floor" kills each fish on arrival.
@@ -266,6 +268,23 @@ local function decide(g, creature, god)
 end
 
 -- One whole run. Returns a report table; errors propagate to the caller.
+-- The build bot's choice: the offer sharing the most tags with what the run
+-- has grown (weighted by how many), +3 for an evolution partner grown; nil
+-- when nothing shares a tag. Ties go to the rng.
+local function buildChoice(g, d, rng)
+    local held = require("traits").tagCounts(g)
+    local bestI, bestS = nil, 0
+    for i, id in ipairs(d.offers) do
+        local def, s = Pool.def(id), 0
+        for _, tag in ipairs(def.tags or {}) do s = s + (held[tag] or 0) end
+        local partner = Pool.partner(id)
+        if partner and Pool.held(g, partner) then s = s + 3 end
+        s = s + rng:random() * 0.01
+        if s > bestS then bestI, bestS = i, s end
+    end
+    return bestS >= 1 and bestI or nil
+end
+
 local function playRun(creature, seed, threat, mortal, opts)
     opts = opts or {}
     local g = Game.new({ seed = seed })
@@ -274,7 +293,7 @@ local function playRun(creature, seed, threat, mortal, opts)
     g:keypressed("return")
     local rng = RNG.new(seed * 7919 + 17)
     local r = { creature = creature, seed = seed, threat = threat or 0, picks = 0, bossPicks = 0, upgrades = 0,
-        perWave = {}, taken = {}, meatAt = {}, tides = {}, takenAt = {} }
+        perWave = {}, taken = {}, meatAt = {}, tides = {}, takenAt = {}, offers = {} }
     local t, tick, input = 0, 0, {}
     while t < MAX_GAME_TIME do
         local m = g.mode
@@ -284,14 +303,21 @@ local function playRun(creature, seed, threat, mortal, opts)
             local kind = d.kind
             local n = #d.offers
             local ok, id = false, nil
-            local up = g:canDraftUpgrade() and rng:random() < 1 / 3
+            local offered = table.concat(d.offers, " ")
+            -- The build bot (opts.build) takes the card that best fits what it
+            -- has grown (shared tags, an evolution partner), and upgrades
+            -- only when nothing fits; the plain bot picks at random.
+            local best = opts.build and n > 0 and buildChoice(g, d, rng) or nil
+            local up = g:canDraftUpgrade() and ((opts.build and not best) or (not opts.build and rng:random() < 1 / 3))
             if up then
                 local list = Pool.upgradeable(g)
                 ok, id = g:draftUpgrade(list[math.floor(rng:random() * #list) + 1])
                 if ok then r.upgrades = r.upgrades + 1 end
             elseif n > 0 then
-                ok, id = g:draftPick(math.floor(rng:random() * n) + 1)
+                ok, id = g:draftPick(best or (math.floor(rng:random() * n) + 1))
             end
+            r.offers[#r.offers + 1] = { wave = g.wave, kind = kind, offers = offered,
+                taken = ok and ((up and "upgrade:" or "") .. tostring(id)) or "skip" }
             if ok then
                 if kind == "boss" then r.bossPicks = r.bossPicks + 1 else r.picks = r.picks + 1 end
                 r.perWave[g.wave] = (r.perWave[g.wave] or 0) + 1
@@ -406,17 +432,27 @@ function MODES.balance(args)
     local runs = tonumber(args[4] or 10)
     local threat = tonumber(args[5] or 0)
     local first = tonumber(args[6] or 1)
+    local build = args[7] == "build"                  -- the build bot instead of random picks
     local dir = repoRoot() .. "/bot/reports"
     os.execute('mkdir "' .. dir:gsub("/", "\\") .. '" 2>nul')
     local path = dir .. "/" .. label .. ".csv"
     local existing = io.open(path, "r")
     local f = assert(io.open(path, "a"))
     if not existing then f:write(CSV_HEAD, "\n") else existing:close() end
+    -- The offer log: every pick's cards and what was done with them.
+    local opath = dir .. "/" .. label .. "-offers.csv"
+    local oexisting = io.open(opath, "r")
+    local of = assert(io.open(opath, "a"))
+    if not oexisting then of:write("creature,threat,seed,wave,kind,offers,taken\n") else oexisting:close() end
     for _, c in ipairs(list) do
         for seed = first, first + runs - 1 do
-            local ok, r = xpcall(function() return playRun(c, seed, threat, true, { randomTides = true }) end,
+            local ok, r = xpcall(function() return playRun(c, seed, threat, true, { randomTides = true, build = build }) end,
                 debug.traceback)
             if ok then
+                for _, o in ipairs(r.offers) do
+                    of:write(string.format("%s,%d,%d,%d,%s,%s,%s\n", c, threat, seed, o.wave, o.kind, o.offers, o.taken))
+                end
+                of:flush()
                 f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
                     r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " "), r.cause))
                 f:flush()
@@ -430,6 +466,7 @@ function MODES.balance(args)
         end
     end
     f:close()
+    of:close()
     return 0
 end
 
@@ -492,7 +529,9 @@ function MODES.report(args)
     for i = 2, #args do labels[#labels + 1] = args[i] end
     if #labels == 0 then
         local p = io.popen('dir /b "' .. dir:gsub("/", "\\") .. '\\*.csv" 2>nul')
-        for name in p:lines() do labels[#labels + 1] = (name:gsub("%.csv$", "")) end
+        for name in p:lines() do
+            if not name:match("%-offers%.csv$") then labels[#labels + 1] = (name:gsub("%.csv$", "")) end   -- not the offer logs
+        end
         p:close()
     end
     local runs = {}
