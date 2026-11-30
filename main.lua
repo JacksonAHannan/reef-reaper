@@ -197,6 +197,129 @@ local background         -- Background (background.lua), made in love.load
 -- Particles, gore, sprite effects and rings live in effects.lua.
 local GORE = Effects.GORE
 
+-- The water's filter over the whole playfield (the user's playtest notes,
+-- 2026-11-29: "add shaders, filters and other effects to everything on
+-- screen"): the water, the world, its motes and flashes render into a
+-- window-sized canvas (love.draw), drawn back through this shader; the HUD,
+-- footer and menus stay crisp above it.
+-- - shockwaves: a big impact (a boss part or boss falling, the Jaw, a shell
+--   breaking, a level-up, a death) sends a ring through the water that
+--   bends what is behind it, its edge split into colour;
+-- - a colour split from the screen's edges as the shake (trauma) runs high;
+-- - caustics: faint filaments of light drifting over everything in the
+--   water, worked out per art pixel so they stay pixel art.
+-- Reduced motion turns all three off.
+fx.WORLD_SHADER = [[
+uniform vec2 res;
+uniform float unit;
+uniform float time;
+uniform float aberr;
+uniform float caustic;
+uniform vec4 shocks[6];
+uniform vec4 view;
+vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+    vec2 off = vec2(0.0);
+    float edge = 0.0;
+    for (int i = 0; i < 6; i++) {
+        vec4 s = shocks[i];
+        if (s.w > 0.0) {
+            vec2 d = (uv - s.xy) * res;
+            float r = length(d);
+            float ring = s.z * 640.0 * unit;
+            float b = (r - ring) / (22.0 * unit);
+            float fade = 1.0 - clamp(s.z / 0.65, 0.0, 1.0);
+            float amp = s.w * exp(-b * b) * fade;
+            off += (d / max(r, 1.0)) * amp * 10.0 * unit / res;
+            edge += amp;
+        }
+    }
+    vec2 u = uv - off;
+    vec2 mid = (view.xy + view.zw * 0.5) / res;
+    vec2 split = (uv - mid) * aberr / res + off * 0.6 * min(edge, 1.0);
+    vec4 c = Texel(tex, u);
+    if (aberr > 0.0 || edge > 0.01) {
+        c.r = Texel(tex, u + split).r;
+        c.b = Texel(tex, u - split).b;
+    }
+    if (caustic > 0.0) {
+        // A web of light: bright where two warped waves cancel, brightest
+        // near the surface, fading with depth.
+        vec2 q = floor((uv * res - view.xy) / (3.0 * unit));
+        vec2 p = q * 0.07;
+        float w1 = sin(p.x + time * 0.7 + sin(p.y * 1.3 + time * 0.5));
+        float w2 = sin(p.y * 1.1 - time * 0.6 + sin(p.x * 0.9 - time * 0.4));
+        float ridge = 1.0 - abs(w1 + w2) * 0.5;
+        float lit = floor(smoothstep(0.86, 0.98, ridge) * 2.0) / 2.0;
+        float depth = clamp((uv.y * res.y - view.y) / view.w, 0.0, 1.0);
+        c.rgb += lit * caustic * (0.15 + pow(1.0 - depth, 1.5)) * c.a * vec3(0.55, 0.9, 1.0);
+    }
+    return c * color;
+}
+]]
+fx.shocks = {}
+fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4 }
+fx.SHOCK_LIFE = 0.65
+function fx.shock(x, y, k)
+    if settings.reducedMotion or not (x and y) then return end
+    if fx.toView and game then x, y = fx.toView(x, y) end
+    fx.shocks[#fx.shocks + 1] = { x = x, y = y, t0 = now(), k = k }
+    while #fx.shocks > 6 do table.remove(fx.shocks, 1) end
+end
+-- The filter's canvas: love.draw draws the playfield into it, then back
+-- through the shader. Off (drawn straight) with reduced motion, as all its
+-- effects are, or without shaders.
+function fx.screenBegin()
+    if settings.reducedMotion or not fx.screenShader() then return false end
+    local w, h = love.graphics.getDimensions()
+    if not fx.screenCanvas or fx.screenCanvas:getWidth() ~= w or fx.screenCanvas:getHeight() ~= h then
+        fx.screenCanvas = love.graphics.newCanvas(w, h)
+    end
+    fx.screenPrev = love.graphics.getCanvas()
+    love.graphics.setCanvas(fx.screenCanvas)
+    love.graphics.clear(0, 0, 0, 1)
+    return true
+end
+function fx.screenEnd(caustics)
+    love.graphics.setCanvas(fx.screenPrev)
+    local sh = fx.screenShader()
+    local t = now()
+    for i = #fx.shocks, 1, -1 do
+        if t - fx.shocks[i].t0 > fx.SHOCK_LIFE then table.remove(fx.shocks, i) end
+    end
+    local w, h = fx.screenCanvas:getDimensions()
+    local scale = math.min(w / VIEW_W, h / VIEW_H)             -- the letterbox (ui.letterbox)
+    local offX, offY = math.floor((w - VIEW_W * scale) / 2), math.floor((h - VIEW_H * scale) / 2)
+    local list = {}
+    for i = 1, 6 do
+        local S = fx.shocks[i]
+        list[i] = S and { (offX + S.x * scale) / w, (offY + S.y * scale) / h, t - S.t0, S.k } or { 0, 0, 0, 0 }
+    end
+    sh:send("shocks", unpack(list))
+    sh:send("res", { w, h })
+    sh:send("view", { offX, offY, VIEW_W * scale, VIEW_H * scale })
+    sh:send("unit", scale)
+    sh:send("time", t)
+    sh:send("aberr", 3.5 * scale * fx.trauma * fx.trauma)
+    sh:send("caustic", caustics and 0.07 or 0)
+    love.graphics.push()
+    love.graphics.origin()
+    love.graphics.setShader(sh)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(fx.screenCanvas, 0, 0)
+    love.graphics.setShader()
+    love.graphics.pop()
+end
+function fx.screenShader()
+    local sh = fx.worldShader
+    if sh == nil then
+        local ok, made = pcall(love.graphics.newShader, fx.WORLD_SHADER)
+        fx.worldShader = ok and made or false
+        if not ok then print("world shader: " .. tostring(made)) end
+        sh = fx.worldShader
+    end
+    return sh or nil
+end
+
 -- Freeze the world for a heartbeat (a hit-stop); never chains into a stutter.
 local function freeze(d)
     if fx.hitstopCool > 0 then return end
@@ -212,6 +335,7 @@ end
 -- Simulation events --------------------------------------------------------
 local function handleEvent(e)
     local kind = e.kind
+    if fx.SHOCK[kind] then fx.shock(e.x, e.y, fx.SHOCK[kind]) end
     local x, y = e.x, e.y
     if x == nil or y == nil then
         x, y = VIEW_W * 0.5, VIEW_H * 0.5
@@ -7335,6 +7459,9 @@ local function renderWorld(state)
     love.graphics.setCanvas(previous)
 end
 
+-- A world point in view coordinates (the water's shockwaves).
+fx.toView = function(x, y) return toScreen(game, x, y) end
+
 local function drawPlayfield(state)
     if background then
         background:draw(fx.parX, fx.parY)      -- the far water drifts a little with the creature
@@ -8232,7 +8359,9 @@ function love.draw()
     love.graphics.scale(scale, scale)
 
     if game then
+        local filtered = fx.screenBegin()
         drawPlayfield(game)
+        if filtered then fx.screenEnd(game.mode ~= "title") end
         fx.drawLevelTexts(game)
         drawHUD(game)
         fx.drawBossBar(game)
