@@ -159,6 +159,42 @@ light and signal colour, and its look hints at its trick:
 | mothership_adult | free to escalate | a magenta float with a crest, a fuller siphosome swollen with more meat | two contraction waves run down the bells at once and the flaring pairs burn magenta; a magenta bead runs down the stem | 4: glow n 6 and n 5, magenta n 6 and n 5 |
 | mothership_elder | free to escalate | a blackened, wounded float, darkened bells, one bell torn away (a stump that weeps ember); eerie feature: feeding polyps clutching bones | little light: the float smoulders ember, one ember bead creeps down the dark stem, the bells barely glow | 3: glow n 9 and n 8, ember n 6 |
 
+### The standard, restated (the owner, 2026-11-30)
+
+The owner: "I *really* like the bioluminescent jellies and ctenophora that we
+have and think the majority of the art in the game, especially from enemies,
+should seek to emulate that. The strobing colors and lights along with the
+translucent bodies is a great look and the shading/layering we've given to
+the enemies makes them pop."
+
+- **The bar for all art, enemies first:** the five original fish (Crown
+  Jelly, Comb Jelly, Bonehelm, Loosejaw, Siphon Colony). Match them side by
+  side:
+  - translucent bodies, with the shading and layering that make them pop;
+  - strobing colours and lights (the `_glow` emissive layers and the
+    music-synced light, main.lua `fx.light`);
+  - undulating tentacles, fins or filaments (main.lua `fx.drawTentacles`).
+- **Bosses:** the same feeling, but more extreme. Their colour patterns
+  strobe and change with the music: build on `fx.light` (each kick, the
+  song's body, the hats) with whole-body patterns, not only halos.
+- **Particles and area effects** must fit the pixel art: see "Effects and
+  area attacks" below.
+
+## Effects and area attacks (the owner, 2026-11-30)
+
+Every particle and area effect is to be redone in the game's pixel style.
+The owner called the poison clouds completely out of step with the rest of
+the game: they look cheap. The poison clouds come first; then every
+particle, burst, cloud, ring and aura (the Anglerfish's included).
+
+- Drawn in Pixelorama from a reference, like every other asset (see "How art
+  is made"), in whole art pixels, on the palette; no smooth gradients,
+  soft blurred circles or plain vector shapes.
+- Lit the way the enemies are: emissive layers, light that moves, translucent
+  where it is a cloud or a liquid.
+- Animated in frames; Lua shaders may add the glow and the strobe, as they
+  do for the fish.
+
 ## Theme
 
 **Player family: the creatures.** Mint and ivory (with violet eyes and
