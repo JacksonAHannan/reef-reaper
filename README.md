@@ -53,7 +53,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, fullscreen, combat music) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
-| Workshop (spend Cores; title or run summary) | Tab | Y |
+| Workshop (spend Pearls; title or run summary) | Tab | Y |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 
@@ -65,13 +65,13 @@ pays more growth. Blood Tide brings extra elites, Riptide brings a current
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 
-Every run earns **Cores**. Spend them in the **Workshop** (Tab on the title or
+Every run earns **Pearls**. Spend them in the **Workshop** (Tab on the title or
 the run summary) on permanent upgrades. Winning a run opens **Threat** levels
 (up/down on the creature screen): each adds one rule on top of the last, and
-pays more Cores. Max it out to prestige for permanent
+pays more Pearls. Max it out to prestige for permanent
 power. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
-pays Cores, four open the keystones, and one gives the Harpoon Eel's harpoon an
+pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an
 explosive tip.
 
 ## Playtest cheats
@@ -88,7 +88,7 @@ them:
 | F6 | Refill chitin, Jaw and dashes |
 | F7 | Hurt the boss |
 | F8 | Game speed |
-| F9 | +500 Cores (saved) |
+| F9 | +500 Pearls (saved) |
 | F10 | Unlock every creature, keystone and milestone perk (this session) |
 
 Try a run without them first. Use them to reach later depths and bosses

@@ -82,8 +82,15 @@ Items.BARB_RADIUS = 90                 -- Barbed Tongue: px around a dash kill (
 Items.BARB_DAMAGE = { 2, 3, 4 }        -- (was 1, 2, 3: weak in the balance pass)
 Items.SPORE_POD_EVERY = { 12, 9, 6 }   -- Spore Pod: kills per burst
 Items.SPORE_POD_GLOBS = 8
-Items.LURE_RANGE = { 2, 3, 4 }         -- Lure Light: pull from this many times the pickup radius
+-- Lure Light: pull from this many times the pickup radius (2/3/4 before every
+-- creature drew meat in from 2x; the user's playtest notes, 2026-11-29).
+Items.LURE_RANGE = { 3, 4, 5 }
 Items.LURE_SPEED = 260                 -- px/second the meat drifts toward you
+Items.LURE_DARK = { 1.4, 1.7, 2.0 }     -- Lure Light: the Deep Dark's pool of light, times this
+-- Without Lure Light, meat near you drifts in slowly (the user's playtest
+-- notes, 2026-11-29: "light attraction when nearby"): from this many times
+-- the pickup radius, at this speed.
+Items.MEAT_PULL_RANGE, Items.MEAT_PULL_SPEED = 2, 90
 Items.INK_RADIUS = { 120, 170, 220 }   -- Ink Gland: px of enemy shots wiped where a dash starts
 Items.SERRATED_HIT = { 1, 1.5, 2 }     -- Serrated Tooth: burst damage on a poisoned fish
 Items.PEARL_HIT = { 1, 1.3, 1.6 }      -- Pearl Gullet: shell damage
@@ -187,8 +194,9 @@ Items.DEFS = {
     lure_light = {
         tags = { "MEAT", "LIGHT" },
         name = "Lure Light", partner = "lantern_bulb",
-        text = { "Meat drifts to you from twice as far.", "Meat drifts to you from three times as far.",
-                 "Meat drifts to you from four times as far." },
+        text = { "Meat rushes to you from 3 times your reach, and your light opens the Deep Dark 40% wider.",
+                 "Meat rushes to you from 4 times your reach, and your light opens the Deep Dark 70% wider.",
+                 "Meat rushes to you from 5 times your reach, and your light opens the Deep Dark twice as wide." },
     },
     blood_frenzy = {
         tags = { "FRENZY" },

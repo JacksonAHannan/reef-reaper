@@ -971,22 +971,26 @@ The user's notes, with their decisions. Done items are ticked when committed.
 
 **Bugs first**
 - [x] The freeze class: during the meat collection after a clear ("waveclear"), only movement, meat and shots in flight updated. Lure orbitals, familiars, pools, wakes, timers and dash recharge froze in place ("Orbitals stay as paused projectiles", "Poison clouds also have the freeze"). Now the clear runs them all; `tests/test_clear.lua` holds it. **Rule for new effects:** anything with its own update runs in the clear too, with a case in that test.
-- [ ] Some enemies still drop the old meat art.
-- [ ] Adult fish look wrong when they rush in to feed after a game over.
+- [x] Some enemies still drop the old meat art: the spore puff, fry and parasite had no meat chunks (art b8a2182); a test now needs chunks for every fish type.
+- [x] Adult fish look wrong when they rush in to feed after a game over. Found in a render of mixed adult and elder schools: plated and sniper fish slid in backwards, upright, and motherships flew sideways, while the rest turn crown first. Now every up-facing fish turns to its heading while swimming free. (If the user meant something else, a screenshot will tell.)
 
 **Small changes**
 - [x] Poison clouds (Corrosive Maw's green acid pools) bigger and lingering longer: 56 px and 2.5 s, from 36 px and 1 s.
 - [x] Tapeworm gets its old downside back: after 3 s without a kill, 1 meat a second drains. It no longer drains in a boss fight or in the meat collection, where there is nothing to kill.
-- [ ] Meat: a bigger pickup radius and a light pull when near; an item can grow it.
-- [ ] Lure Light's lures also light the Deep Dark.
-- [ ] Anglerfish: orbitals do not one-shot early fish (two bites); they grow while a boss is up (the user: yes).
+- [x] Meat: pickup radius 36 to 48 px; meat within twice that drifts in at 90 px/s. Lure Light (the item) now pulls from 3/4/5 times, fast.
+- [x] Lure Light also lights the Deep Dark: the pool of light round the creature opens 1.4/1.7/2 times wider, with a warm glow.
+- [x] Anglerfish: orbitals do not one-shot early fish (two bites); they grow while a boss is up.
+  - Lure bite 1.5 to 0.75, and its wait on the same fish 0.3 to 0.15 s, so the damage over time is unchanged. At 0.3 s a diving fish crossed a lure with one bite: 85 of 150 bot runs died in waves 1-5.
+  - While a boss is up, the lures grow 1.75 times and bite its parts twice as hard, which keeps the boss damage.
+  - Bot, 150 runs: 37% before, 44% now (`bot/reports/p6notes-angler-*.csv`); final-boss deaths 49 to 11.
 - [x] Homing shots home on a boss's open parts (5a5fb36).
 
 **Larger**
 - [ ] Frenzy: a fish turned on its school attacks one fish until it dies; one frenzied bite does not one-shot, except a bigger fish's bite on a small one.
 - [ ] A toggled view of what the held items and upgrades do.
-- [ ] More precision in the dash's direction (the user, 2026-11-29).
-- [ ] The currency is renamed Pearls (the user's choice), on screen and in the README.
+- [ ] More precision in the dash's direction (the user, 2026-11-29). A gamepad stick already aims it exactly; the keyboard and D-pad give 8 ways. Options to put to the user (controls are approved as they are).
+- Note (2026-11-29): the Spitfin now wins 33% of 150 bot runs, from 19% in the earlier batch (the item buffs, the bigger meat pickup and its pull). Re-measure every creature before the Threat checks.
+- [x] The currency is renamed Pearls (the user's choice), on screen and in the README. The profile's key stays `cores`, so saves keep their balance.
 - [ ] The Jaw becomes the Moray's alone (the user's choice). The others lose it and its rescue from a killing hit; the Eel keeps its gorging dash on that button. The Moray's Jaw starts much weaker, and its own upgrade tree restores it.
 - [ ] Each creature gets its own Workshop tree, on one shared currency (the user's choice). Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
 - [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).

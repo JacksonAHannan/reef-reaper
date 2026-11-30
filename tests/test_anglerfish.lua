@@ -66,6 +66,19 @@ return {
         t.ok(a.hp < 10 - g.stats.lureDamage, "but again after the rebite time")
     end,
 
+    -- The user's playtest notes (2026-11-29): "Orbitals shouldn't one shot
+    -- early enemies, it should take two ticks".
+    ["an early fish takes two lure bites, not one"] = function(t)
+        local g = started()
+        local a = fishOnLure(g, Game.ENEMY_TYPES.drone.hp * Game.FORM_HP[1])
+        a.cx, a.cy = g.lures[1].x, g.lures[1].y
+        g.stats.lureSpin = 0
+        g:update(DT, {})
+        t.ok(not a.dead and a.hp > 0, "one bite leaves it alive")
+        H.run(g, Game.LURE_REBITE + 0.02)
+        t.ok(a.dead or a.hp <= 1e-9, "the second kills it")
+    end,
+
     ["the lure swallows the enemy shots it meets"] = function(t)
         local g = started()
         g.stats.lureSpin = 0

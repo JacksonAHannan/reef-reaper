@@ -398,18 +398,21 @@ return {
         t.ok(H.hasEvent(g, "ink"))
     end,
 
-    ["Lure Light: meat drifts in from further away"] = function(t)
-        local function reach(withLure)
+    -- Every creature draws meat in from twice its reach, slowly (the user's
+    -- playtest notes, 2026-11-29); Lure Light from farther, faster.
+    ["meat near you drifts in; Lure Light draws it from further away"] = function(t)
+        local function reach(withLure, k, seconds)
             local g = quiet(H.started(1))
             if withLure then H.giveItem(g, "lure_light"); quiet(g) end
             local p = g.player
             local r = g.stats.pickupRadius
-            g.pickups = { { kind = "meat", cx = p.x + p.w / 2 + r * 1.6, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
-            H.run(g, 0.5)
+            g.pickups = { { kind = "meat", cx = p.x + p.w / 2 + r * k, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
+            H.run(g, seconds or 0.5)
             return g.meat
         end
-        t.eq(reach(false), 0, "out of reach without it")
-        t.eq(reach(true), 1, "pulled in with it")
+        t.eq(reach(false, 1.6, 1), 1, "near meat drifts in without it")
+        t.eq(reach(false, 2.5, 1), 0, "farther meat does not")
+        t.eq(reach(true, 2.5), 1, "Lure Light pulls it in")
     end,
 
     ["the run summary counts kills, bites, best chain, time and meat"] = function(t)

@@ -33,7 +33,7 @@ Stats.BASE = {
   bombDamage   = 6,
 
   -- Phase 2: pickups are collected within this distance of the ship's centre.
-  pickupRadius = 36,
+  pickupRadius = 48,     -- px; 36 before the user's playtest notes (2026-11-29)
   chainWindow  = 1.6,    -- seconds a kill chain waits for the next kill
 
   -- Phase 3b: each piece of meat eaten is worth this much growth.
@@ -46,7 +46,10 @@ Stats.BASE = {
   lureCount    = 0,      -- lures orbiting
   lureOrbit    = 76,     -- px from the creature's centre
   lureSpin     = 3.4,    -- rad/second
-  lureDamage   = 1.5,    -- per bite on a fish (each fish at most every LURE_REBITE s)
+  -- per bite on a fish (each fish at most every LURE_REBITE s). 1.5 one-bit an
+  -- early fish (1 HP); the user (playtest, 2026-11-29): "it should take two
+  -- ticks". A boss's parts take double (game.lua BOSS.LURE_BITE).
+  lureDamage   = 0.75,
 }
 
 function Stats.derive(base, modifiers)

@@ -1171,7 +1171,7 @@ function ui.drawThreatLadder(x, y, w)
     end
     y = y + fonts.mid:getHeight() + 2
     love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.6))
-    love.graphics.printf(level > 0 and string.format("+%d%% CORES", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
+    love.graphics.printf(level > 0 and string.format("+%d%% PEARLS", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
         or "THE BASE GAME", x, y, w, narrow and "left" or "center")
     y = y + fonts.small:getHeight() + 8
     local lineH = fonts.small:getHeight() + 1
@@ -1941,11 +1941,12 @@ function fx.drawLures(state)
             or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
         love.graphics.setBlendMode("add")
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
-        love.graphics.circle("fill", L.x, L.y, 18, 20)
+        local g = state.lureGrow or 1                    -- grown while a boss is up
+        love.graphics.circle("fill", L.x, L.y, 18 * g, 20)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 * flick)
-        love.graphics.circle("fill", L.x, L.y, 9, 16)
+        love.graphics.circle("fill", L.x, L.y, 9 * g, 16)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95 * flick)
-        love.graphics.circle("fill", L.x, L.y, 4, 12)
+        love.graphics.circle("fill", L.x, L.y, 4 * g, 12)
         love.graphics.setBlendMode("alpha")
     end
     love.graphics.setLineWidth(1)
@@ -2803,24 +2804,30 @@ function fx.poseOf(a, t)
     if a.frenzy and not settings.reducedMotion then
         cx = cx + math.floor(math.sin(t * 61 + (st and st.phase or 0)) * 2 + 0.5)
     end
+    -- Swimming free, every up-facing fish turns crown first to its heading,
+    -- the anchored and the mothership too (the user's playtest notes,
+    -- 2026-11-29: in the rush to feed after a game over, plated and sniper
+    -- fish slid in backwards and motherships flew sideways).
+    local heading = (up and FLIGHT_STATES[s]) and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or nil
     if kind == "mothership" then
         if up then
-            return name, "fly", sprites:frameAt(name, "fly", tt), cx, cy, false, (a.vx > 0) and math.pi / 2 or -math.pi / 2
+            local rot = (s == "feeding" and heading) or ((a.vx > 0) and math.pi / 2 or -math.pi / 2)
+            return name, "fly", sprites:frameAt(name, "fly", tt), cx, cy, false, rot
         end
         -- The old art faces left; mirror it when crossing to the right.
         return name, "fly", sprites:frameAt(name, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp)))]
-        return name, anim, sprites:frameAt(name, anim, tt), cx, cy, false, lean
+        return name, anim, sprites:frameAt(name, anim, tt), cx, cy, false, heading or lean
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
-            return name, "charge", sprites:frameAt(name, "charge", el), cx, cy, false, lean
+            return name, "charge", sprites:frameAt(name, "charge", el), cx, cy, false, heading or lean
         elseif a.recoil then
-            return name, "recoil", sprites:frameAt(name, "recoil", 0.24 - a.recoil), cx, cy, false, lean
+            return name, "recoil", sprites:frameAt(name, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
         end
-        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
+        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, heading or lean
     elseif FLIGHT_STATES[s] then
         if up then
             -- Swimming free: the art turns to its heading, crown first. (The
@@ -3989,7 +3996,7 @@ local function drawTitle(state, out)
     end
     local prof = ui.profile
     if prof and prof.runs > 0 then
-        ui.shadowPrintf(string.format("CORES %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
+        ui.shadowPrintf(string.format("PEARLS %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
             prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
@@ -4546,7 +4553,7 @@ function ui.drawMainMenu(state)
     ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 6, VIEW_W, "center", IVORY, 0.8)
     local prof = ui.profile
     if prof and prof.runs > 0 then
-        ui.shadowPrintf(string.format("CORES %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
+        ui.shadowPrintf(string.format("PEARLS %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
             prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
@@ -4770,7 +4777,7 @@ function ui.collectionItems(tab)
             local done = p and Milestones.done(p, m)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
-            local reward = "+" .. m.cores .. " CORES" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Items.DEFS[m.keystone].name:upper()) or "")
+            local reward = "+" .. m.cores .. " PEARLS" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Items.DEFS[m.keystone].name:upper()) or "")
                 .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
             local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
             out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
@@ -5023,7 +5030,7 @@ local function drawSummaryBody(state, x, y, w, h)
             { "FISH BITTEN", tostring(up(run.bites)) },
             { "BEST CHAIN", tostring(up(run.bestChain)), beat.chain },
             { "MEAT EATEN", tostring(up(state.meat)) },
-            { "CORES", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
+            { "PEARLS", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
               nil, AMBER, string.format("+%d (%d)", up(pay.earned), ui.profile and ui.profile.cores or 0) },
         },
     }
@@ -5071,7 +5078,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 96, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
-        local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " CORES"
+        local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " PEARLS"
         if m.keystone then line = line .. "  OPENS " .. Items.DEFS[m.keystone].name:upper() end
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
@@ -6081,7 +6088,10 @@ end
 function fx.drawDark(state)
     local p, W = state.player, state.world
     if not (p and p.w) then return end
-    local R = math.floor(fx.DARK_R * (W.scale or 1))
+    -- Lure Light is a real light here (the user's playtest notes): the pool
+    -- opens wider by its tier.
+    local lit = Items.LURE_DARK[Items.tier(state.items or {}, "lure_light")] or 1
+    local R = math.floor(fx.DARK_R * lit * (W.scale or 1))
     local px, py = math.floor(p.x + p.w / 2), math.floor(p.y + p.h / 2)
     local x0, y0, x1, y1 = -400, -400, math.ceil(W.w) + 400, math.ceil(W.h) + 400
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], fx.DARK_ALPHA * fx.dark)
@@ -6097,6 +6107,10 @@ function fx.drawDark(state)
     end
     for _, a in ipairs(state.aliens or {}) do
         if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
+    end
+    if lit > 1 then                                      -- Lure Light's warm glow round you
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.18)
+        love.graphics.draw(fx.glowTex(), px, py, 0, R * 1.2 / 32, R * 1.2 / 32, 16, 16)
     end
     if state.sets and state.sets.LIGHT then              -- Abyssal Lantern: the lures cast light
         local tex = fx.glowTex()
@@ -6532,7 +6546,7 @@ function ui.devKey(key)
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)
-        label = "+500 CORES (" .. ui.profile.cores .. ")"
+        label = "+500 PEARLS (" .. ui.profile.cores .. ")"
     else
         return false
     end
@@ -6668,7 +6682,7 @@ function ui.drawWorkshopBody(x, y)
     local prestige = prof.prestige or 0
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
-    local head = string.format("%d CORES", prof.cores)
+    local head = string.format("%d PEARLS", prof.cores)
     if prestige > 0 then
         head = head .. string.format("      PRESTIGE %d  (+%d%% POWER)", prestige,
             math.floor(((1 + Workshop.PRESTIGE_POWER) ^ prestige - 1) * 100 + 0.5))
@@ -6706,9 +6720,12 @@ function ui.drawWorkshopBody(x, y)
             love.graphics.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
             -- Levels as pips, right to left from the price; the next one
             -- pulses when it is affordable.
+            -- The pips end clear of the widest price ("000 PEARLS": the
+            -- currency's name grew from CORES).
+            local pipEnd = rx + rowW - 18 - fonts.small:getWidth("000 PEARLS") - 22
             for k = 1, max do
                 local kind = (k <= lv) and "filled" or ((k == lv + 1 and afford) and "next" or "empty")
-                ui.pip(kind, rx + rowW - 150 - (max - k) * 24, ry + rowH / 2)
+                ui.pip(kind, pipEnd - (max - k) * 24, ry + rowH / 2)
             end
             love.graphics.setFont(fonts.small)
             if not cost then
@@ -6716,7 +6733,7 @@ function ui.drawWorkshopBody(x, y)
                 love.graphics.printf("MAXED", rx, ty + labelDrop, rowW - 18, "right")
             else
                 love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
-                love.graphics.printf(cost .. " CORES", rx, ty + labelDrop, rowW - 18, "right")
+                love.graphics.printf(cost .. " PEARLS", rx, ty + labelDrop, rowW - 18, "right")
             end
             ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
             ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
@@ -6729,7 +6746,7 @@ function ui.drawWorkshopBody(x, y)
     local denied = ui.workshopDenied
     if denied and denied.row == f and now() - denied.t0 < 1.2 then
         help, hc = (denied.why == "maxed") and "FULLY GROWN."
-            or ((denied.why == "incomplete") and "MAX EVERY ITEM FIRST." or "NOT ENOUGH CORES."), CORAL
+            or ((denied.why == "incomplete") and "MAX EVERY ITEM FIRST." or "NOT ENOUGH PEARLS."), CORAL
     elseif f <= n then
         help = Workshop.DEFS[Workshop.ORDER[f]].text
     elseif f == n + 1 then

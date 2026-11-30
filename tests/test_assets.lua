@@ -120,6 +120,17 @@ return {
         t.ok(m.interceptor.sockets and m.interceptor.sockets.idle, "the Spitfin needs sockets")
     end,
 
+    -- Meat draws the chunks named for the fish that dropped it, else the old
+    -- meat art (the user's playtest notes, 2026-11-29: "Some enemies are
+    -- still using the old meat asset").
+    ["every fish type has its own meat chunks"] = function(t)
+        local m = loadManifest()
+        local chunks = m.meat_chunks and m.meat_chunks.anims or {}
+        for kind in pairs(require("game").ENEMY_TYPES) do
+            t.ok(chunks[kind], "meat_chunks has no '" .. kind .. "'")
+        end
+    end,
+
     ["the pixel fonts cover every name and text the game shows"] = function(t)
         -- Names and labels are upper-cased into the caps fonts; card text,
         -- blurbs and footnotes use the mixed-case small font.

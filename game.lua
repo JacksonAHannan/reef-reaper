@@ -206,8 +206,12 @@ local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
 -- The Anglerfish's lures (research/creatures-and-shots.md, "Starting creatures"):
 -- glowing lures orbit the creature, biting the fish they touch (each fish at
 -- most every LURE_REBITE s), pulling loose fish toward them, and swallowing
--- the enemy shots they meet.
-local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
+-- the enemy shots they meet. LURE_REBITE was 0.3 s with a bite of 1.5; the
+-- user (playtest, 2026-11-29) wanted an early fish to take two bites, so the
+-- bite halved (stats.lua) and so did the wait. Its damage over time is the
+-- same, and a diving fish still takes both bites as it crosses a lure (at
+-- 0.3 s, 85 of 150 bot runs died in waves 1-5; at 0.15 s, 37).
+local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.15, 140, 120
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
 -- Globs, dash bites, dash bursts, the Jaw and the lure all hurt its parts.
@@ -231,6 +235,12 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
                -- instead, once per level per run; the creature is then
                -- untouchable this long.
                MOLT_INVULN = 2.0,
+               -- The lures (Anglerfish, Lantern Bulb) grow LURE_GROW times
+               -- while a boss is up (the user's playtest notes, 2026-11-29),
+               -- and bite its parts LURE_BITE times harder (the lure's bite
+               -- was halved so it no longer one-bites early fish; this keeps
+               -- its boss damage).
+               LURE_GROW = 1.75, LURE_BITE = 2,
                -- A stinging glob poisons a boss part (the Glass Medusa: the
                -- balance pass found its poison never touched a boss). The
                -- venom stacks with each sting, up to VENOM_STACKS, each stack
@@ -1234,7 +1244,11 @@ local function updatePickups(state, dt)
   local px, py = playerCenter(state)
   local r2 = state.stats.pickupRadius ^ 2
   local lure = state.items.lure_light
-  local pull2 = (state.stats.pickupRadius * (Items.LURE_RANGE[Items.tier(state.items, "lure_light")] or 1)) ^ 2
+  -- Every creature draws near meat in a little (Items.MEAT_PULL_*); Lure
+  -- Light draws it from farther, faster.
+  local pull2 = (state.stats.pickupRadius
+    * (Items.LURE_RANGE[Items.tier(state.items, "lure_light")] or Items.MEAT_PULL_RANGE)) ^ 2
+  local pullSpeed = lure and Items.LURE_SPEED or Items.MEAT_PULL_SPEED
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -1245,9 +1259,9 @@ local function updatePickups(state, dt)
     k.cy = k.cy + k.vy * dt
     local dx, dy = k.cx - px, k.cy - py
     local d2 = dx * dx + dy * dy
-    if lure and k.kind == "meat" and d2 <= pull2 and d2 > 1e-6 then
+    if k.kind == "meat" and d2 <= pull2 and d2 > 1e-6 then
       local d = math.sqrt(d2)
-      local step = math.min(d, Items.LURE_SPEED * dt)
+      local step = math.min(d, pullSpeed * dt)
       k.cx, k.cy = k.cx - dx / d * step, k.cy - dy / d * step
       dx, dy = k.cx - px, k.cy - py
       d2 = dx * dx + dy * dy
@@ -1348,7 +1362,8 @@ local function stepLureCast(state, dt, lures, n, px, py)
       local amount = stats.lureDamage * LURE_CAST.MUL * Traits.damageMul(state)
       local hit = false
       if c.part then
-        hit = biteBoss(state, c.tx - LURE_HIT, c.ty - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT, amount, "cast") ~= nil
+        hit = biteBoss(state, c.tx - LURE_HIT, c.ty - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
+          amount * BOSS.LURE_BITE, "cast") ~= nil
       elseif c.fish and not c.fish.dead then
         local aliens = state.aliens
         for i = #aliens, 1, -1 do
@@ -1378,6 +1393,12 @@ local function updateLures(state, dt)
     for i = #lures, 1, -1 do lures[i] = nil end
     return
   end
+  -- Grown while a boss is up (BOSS.LURE_GROW), easing in and out.
+  local bossUp = state.boss and (state.boss.entering or 0) <= 0
+  local grow = state.lureGrow or 1
+  grow = grow + ((bossUp and BOSS.LURE_GROW or 1) - grow) * math.min(1, dt * 4)
+  state.lureGrow = grow
+  local LURE_HIT = LURE_HIT * grow
   local stats = state.stats
   state.lureAngle = (state.lureAngle + stats.lureSpin * dt) % (2 * math.pi)
   local px, py = playerCenter(state)
@@ -1423,7 +1444,7 @@ local function updateLures(state, dt)
   for k = 1, n do
     local L = lures[k]
     if not L.cast and biteBoss(state, L.x - LURE_HIT, L.y - LURE_HIT, 2 * LURE_HIT, 2 * LURE_HIT,
-        stats.lureDamage * Traits.damageMul(state), k) then
+        stats.lureDamage * BOSS.LURE_BITE * Traits.damageMul(state), k) then
       emit(state, "lurebite", L.x, L.y)
     end
   end
@@ -2117,6 +2138,7 @@ function Game.new(opts)
     lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
     lureAngle = 0,
     lureCast = nil, lureCastTimer = 0,   -- the Anglerfish's cast lure (stepLureCast)
+    lureGrow = 1,                        -- the lures' size while a boss is up
     jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
     dashCharges = stats.dashCharges,
     dashCooldown = 0,          -- seconds until the next dash charge regrows (the soonest of dashRegen)
@@ -2170,7 +2192,7 @@ function Game:start(seed)
   state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
   state.shellCharges = 0
   state.lureAngle = 0
-  state.lureCast, state.lureCastTimer = nil, 0
+  state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")

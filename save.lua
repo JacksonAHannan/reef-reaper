@@ -17,6 +17,9 @@ local Save = {}
 Save.VERSION = 1
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 
+-- The currency is "cores" in the profile and the code, and is shown as
+-- Pearls (renamed on screen at the user's request, 2026-11-29; the save key
+-- stays, so profiles keep their balance).
 -- Cores by progress (PLAN.md, "Failed-run payout"): each cleared wave, each
 -- beaten boss, every KILLS_PER_CORE fish eaten, and a win. Estimates, to
 -- balance once the Workshop gives Cores a price. (The scrap conversion in

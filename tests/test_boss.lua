@@ -514,6 +514,28 @@ return {
         t.near(arm.max - arm.hp, g.stats.damage * Game.HARPOON.DAMAGE, 1e-6, "the harpoon alone hit the arm")
     end,
 
+    -- The user's playtest notes (2026-11-29): the orbitals grow while a boss
+    -- is up, and bite its parts BOSS.LURE_BITE times harder (the lure's bite
+    -- was halved for early fish; this keeps its boss damage).
+    ["the Anglerfish's lures grow while a boss is up, and bite its parts harder"] = function(t)
+        local g = atBoss(4, "anglerfish")
+        local b = arrived(g)
+        g.stats.lureSpin = 0
+        g.lureCastTimer = math.huge                     -- only the ring
+        H.run(g, 1.5, {})
+        t.near(g.lureGrow, Game.BOSS.LURE_GROW, 0.02, "grown")
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local L, p = g.lures[1], g.player
+        p.x, p.y = p.x + (x + w / 2 - L.x), p.y + (y + h / 2 - L.y)
+        local hp = arm.hp
+        g:update(DT, {})
+        t.near(hp - arm.hp, g.stats.lureDamage * Game.BOSS.LURE_BITE, 1e-6, "a doubled bite")
+        g.boss = nil
+        H.run(g, 1.5, {})
+        t.near(g.lureGrow, 1, 0.02, "back to size once the boss is gone")
+    end,
+
     -- The balance pass (2026-11-29): the Glass Medusa's poison never touched
     -- a boss, so a boss fight was only its 60%-damage globs.
     ["a stinging glob poisons a boss part: the venom stacks, eats at it, then falls away"] = function(t)
