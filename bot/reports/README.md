@@ -16,6 +16,7 @@ picks, upgrades a third of the time, and random tides.
 | `hp0-*` | 9c8cfd4, the content pass (new species, elite traits, Abyss hazards), before sturdier fish | 60 runs, seeds 1-60. 18 wins in 360: the bot could not read the new telegraphs. |
 | `hp2-*` | sturdier fish and the wounding dash bite, the bot reading the new telegraphs (lanes, seams, the gape, venom) | 60 runs, seeds 1-60. 38 wins in 360. |
 | `hp3-*` | fish health grows 6% a wave (Waves.hpScale) | 60 runs, seeds 1-60. 26 wins in 360 (38 before). |
+| `ov-*` | 5fb038b (fish health grows every wave), on fresh seeds for the design review (2026-11-30) | 200 runs per creature, seeds 1001-1200, so independent of the batches on seeds 1-60. 82 wins in 1,200: Harpoon Eel 45, Moray 12, Glass Medusa 8, Spitfin 7, Anglerfish 6, Deepshell 4. Of the runs reaching each wave, 23% die at wave 4, 32% at 5 and 52% at 8. |
 | `boss12-*` | the boss rework (boss.lua patterns, roaming, charges, dives), after 11 rounds of tuning; the bot reads a charge's lane and a curving shot's arc | 60 runs, seeds 1-60. Same seeds, so each run matches its `boss0` twin until the first boss. |
 
 The current report: `lovec bot report v05c-spitfin v05c-harpoon_eel v05c-moray v05c-glass_medusa v05c-deepshell v05d-anglerfish-a v05d-anglerfish-b v05d-anglerfish-c`.
