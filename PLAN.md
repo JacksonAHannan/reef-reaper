@@ -1007,12 +1007,13 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - The panel shows one creature's tree; left/right switches.
 - [x] Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it). A numbered pill in a cool-to-hot ramp (ivory at 0 to gold at 10; the number keeps colour from being the only cue) on the roster's creature cards and the Collection's creature and item cells, with "BEST WIN: THREAT N" on the card. Saved as `badge.<id>`; a creature's is its `threat`.
 - [x] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs. Glow Swarm (+1/2/3 lures), Venom Bulb (lure bites poison; opens the venom items), Kingly Esca (epic: the first lure is a great orb, twice the size, biting 3/4/5 times as hard) and Storm Lure (rare: a lure arcs to the 3 nearest fish every 1.2/1/0.8 s for two lure bites, or a boss's open part). Offered with lures (`needs = "orbit"`: the Anglerfish, Lantern Bulb). Icons bb8b3db. More orbital synergies are in round 2.
-- [ ] Compensation for losing the Jaw (measured, 150 bot runs each; awaiting the user): +1 chitin layer for the four takes Spitfin 9 to 14%, Medusa 15 to 24%, Deepshell 8 to 13%, Anglerfish 23 to 41%.
+- [x] Compensation for losing the Jaw: measured (+1 chitin layer for the four: Spitfin 9 to 14%, Medusa 15 to 24%, Deepshell 8 to 13%, Anglerfish 23 to 41%); the user chose to leave them harder.
 
 **Playtest notes, round 2 (2026-11-29)**
-- [ ] Homing shots don't turn toward fish on screen: the glob art stays pointing up.
-- [ ] Only the first boss bursts into meat.
-- [ ] Spend the banked levels (picks) before a boss arrives, not after.
+- [x] Homing shots don't turn toward fish on screen: the glob art stayed pointing up (the homing did turn them). Globs now draw turned to their flight.
+- [ ] Only the first boss bursts into meat. Not reproduced: in the simulation every boss spills its full cloud (54/78/108 pieces) for the Spitfin and the Anglerfish, and renders of the first two bosses' deaths both burst. Asked the user for which boss and creature, or a screenshot.
+- [x] Spend the banked levels (picks) before a boss arrives, not after: a boss wave's clear opens its picks, then the boss arrives (no tide before a boss).
+- [x] Dashing at bosses (the user, 2026-11-29): the aim assist reaches a boss's open parts from anywhere on screen in a 30-degree cone; a dash bite hits 5x damage (4 before), gives back half a dash, and the bounce out stays untouchable 0.5 s (0.35 before).
 - [ ] Carrion Lice are too strong for chaining kills.
 - [ ] Anglerfish: lures no longer block shots in the base kit; an item does it. Brainstorm and add orbital synergies.
 - [ ] Tongue Lash sweeps across in an arc, like a sword swing.
@@ -1025,6 +1026,11 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [x] Fusion (an evolution): a fanfare when it happens, and on the pick screen a dancing rainbow FUSION label and a special highlight on a choice that fuses.
   - The card wears a FUSION! pill in dancing rainbow letters, and in focus a breathing rainbow halo with sparks; its footnote reads INTO <EVOLUTION>.
   - Taking it plays a 2.6 s fanfare while the world holds still: the two items spin in and collide, then a flash, shake, rumble, sound, shockwaves, wheeling rainbow rays and sparks, and the evolved icon bounces in under a dancing FUSION! with its name. A key after the impact cuts it short. Reduced motion keeps the colours without the dance.
+
+**Playtest notes, round 4 (2026-11-29)**
+- [ ] Card variants: each item can come shiny, foil, holographic or negative, each with its own buff and look; the Collection tracks the variants found, separately from the difficulty badges. The user's choice of buffs: shiny (about 1 in 12) works 25% stronger; foil (1 in 30) also +10% damage while held; holographic (1 in 60) also +15% growth; negative (1 in 120) is free (the pick is not spent).
+- [ ] Rarer cards can come already levelled up.
+- [ ] Every item has its own card art: an illustration (72x28 px at 3x) in a window across the card's upper part; the icon moves to a corner. The art agent draws them in batches (commons first); a card without art shows its icon in the window.
 
 Next, in order:
 1. **Balance pass on the 104-item pool.** Removing the downsides made several items much stronger; Twin Maws III is about 2.5x its old damage. Run `lovec bot balance` on every creature and `bot report`, then tune the items that dominate. This also gives the Anglerfish's baseline numbers.

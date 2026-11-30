@@ -241,6 +241,10 @@ return {
         g.budgetLeft, g.aliens = 0, {}
         g:update(DT, {})
         H.run(g, 2.1)
+        -- Its banked levels are spent first (the user's playtest notes,
+        -- 2026-11-29), then the boss.
+        t.eq(g.mode, "draft", "the picks come before the boss")
+        g:draftSkip(); g:draftSkip()
         t.eq(g.mode, "playing", "the last wave leads to its boss")
         t.eq(g.boss and g.boss.kind, "tidemother")
         local b = g.boss

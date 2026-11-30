@@ -3691,7 +3691,12 @@ local function drawBullets(state)
                 else
                     local art = GLOB_ART[b.look or "basic"]
                     if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
-                    sprites:draw(art, "fly", 1, cx, cy)
+                    -- Turned to its flight (the art points up): homing and
+                    -- angled globs point where they go (the user's playtest
+                    -- notes, 2026-11-29: homing shots stayed pointing up).
+                    local vx, vy = b.vx or 0, b.vy or 0
+                    local rot = (vx * vx > 1) and (math.atan2(vy, vx) + math.pi / 2) or 0
+                    sprites:draw(art, "fly", 1, cx, cy, false, 1, rot)
                 end
             end
         else

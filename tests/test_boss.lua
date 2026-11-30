@@ -427,6 +427,51 @@ return {
         t.ok(p.y > y + h, "below the arm")
     end,
 
+    -- Dashing at a boss (the user's playtest notes, 2026-11-29): the aim
+    -- assist reaches its open parts from anywhere on screen, and a dash bite
+    -- gives back half a dash.
+    ["a dash aimed roughly at a far boss part bends onto it"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local ax, ay = x + w / 2, y + h / 2
+        local p = g.player
+        -- 450 px below and 20 degrees off straight up: past the fish reach.
+        local d = 450
+        p.x = ax - math.sin(math.rad(20)) * d - p.w / 2
+        p.y = ay + math.cos(math.rad(20)) * d - p.h / 2
+        g:update(DT, { moveY = -1, dash = true })
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local want = math.atan2(ay - py, ax - px)
+        local got = math.atan2(p.dashAimY, p.dashAimX)
+        t.near(got, want, math.rad(3), "it aims at the arm")
+    end,
+
+    ["a dash bite on a boss gives back half a dash"] = function(t)
+        local function regrowLeft(bite)
+            local g = atBoss(4, "spitfin")
+            local b = arrived(g)
+            g.fireCooldown = math.huge
+            local arm = b.parts.arm_l
+            local x, y, w, h = Boss.box(b, arm)
+            local p = g.player
+            if bite then
+                p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+            else
+                p.x, p.y = x + w / 2 - p.w / 2 + 300, y + h + 300   -- clear of every part
+            end
+            g:setAimAssist(false)
+            g:update(DT, { moveY = -1, dash = true })
+            H.run(g, 0.05, {})
+            return g.dashRegen[1] or 0, g.stats.dashCooldown
+        end
+        local without, cd = regrowLeft(false)
+        local with = regrowLeft(true)
+        t.near(without - with, cd * Game.BOSS.DASH_REFUND, 0.02, "half a dash back")
+    end,
+
     ["the Harpoon Eel bursts on contact when its dash bites a boss"] = function(t)
         local g = atBoss(4, "harpoon_eel")
         local b = arrived(g)

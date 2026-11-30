@@ -237,8 +237,14 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.15, 140, 120
 -- ends a dash inside the body), untouchable BOSS.REBOUND_SAFE s past the
 -- rebound; a burst creature bursts on contact. The beaten boss bursts into a
 -- cloud of BOSS.CLOUD times its meat, flung out at up to BOSS.CLOUD_SPEED.
-local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 4, JAW_DAMAGE = 20,
-               HP_PER_KILL = 4, REBOUND = 95, REBOUND_SAFE = 0.35, CLOUD = 3, CLOUD_SPEED = 420,
+-- Dashing at a boss (the user's playtest notes, 2026-11-29: "dashing can
+-- be viable if we just make a few tweaks to how it interacts with bosses"):
+-- a dash bite hits BITE_DAMAGE x damage (4 before), gives back DASH_REFUND of
+-- a dash (the regrowing charge nearest done), and the bounce out stays
+-- untouchable REBOUND_SAFE s (0.35 before).
+local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 5, JAW_DAMAGE = 20,
+               HP_PER_KILL = 4, REBOUND = 95, REBOUND_SAFE = 0.5, CLOUD = 3, CLOUD_SPEED = 420,
+               DASH_REFUND = 0.5,
                PART_MEAT = 4, PART_SCORE = 250, CLEAR_DELAY = 4.0,
                -- Second Molt (Workshop): a killing blow sheds the skin
                -- instead, once per level per run; the creature is then
@@ -1183,18 +1189,22 @@ end
 -- ways). A dash bends up to CONE toward the fish or open boss part most in
 -- line within RANGE times its length: the straightest first, then the
 -- nearest. Off with the setting (Game:setAimAssist).
-Game.AIM_ASSIST = { CONE = math.rad(22.5), RANGE = 2.2 }
+-- A boss's open parts count from anywhere on screen (BOSS_RANGE px) and in a
+-- wider cone (BOSS_CONE): it sits far above, and a dash at it should land
+-- (the user's playtest notes, 2026-11-29).
+Game.AIM_ASSIST = { CONE = math.rad(22.5), RANGE = 2.2, BOSS_CONE = math.rad(30), BOSS_RANGE = 800 }
 function Game.assistAim(state, dx, dy)
   local px, py = playerCenter(state)
   local A = Game.AIM_ASSIST
-  local range, cosCone = state.stats.dashDistance * A.RANGE, math.cos(A.CONE)
+  local fishRange = state.stats.dashDistance * A.RANGE
   local best, bx, by = math.huge, nil, nil
-  local function consider(x, y)
+  local function consider(x, y, boss)
+    local range = boss and A.BOSS_RANGE or fishRange
     local ox, oy = x - px, y - py
     local d = math.sqrt(ox * ox + oy * oy)
     if d < 1 or d > range then return end
     local c = (ox * dx + oy * dy) / d
-    if c < cosCone then return end
+    if c < math.cos(boss and A.BOSS_CONE or A.CONE) then return end
     local score = (1 - c) * 20 + d / range         -- the angle off weighs most
     if score < best then best, bx, by = score, ox / d, oy / d end
   end
@@ -1206,7 +1216,7 @@ function Game.assistAim(state, dx, dy)
     for _, part in ipairs(b.list) do
       if not part.dead and not Boss.shielded(b, part) then
         local x, y, w, h = Boss.box(b, part)
-        consider(x + w / 2, y + h / 2)
+        consider(x + w / 2, y + h / 2, true)
       end
     end
   end
@@ -1653,6 +1663,14 @@ local function dashBite(state)
     p.dashDist, p.dashTimer, p.dashGhosts, p.rebound = BOSS.REBOUND, DASH_TIME, 1, true
     p.dashSafe = math.max(p.dashSafe, DASH_TIME + BOSS.REBOUND_SAFE)
     emit(state, "rebound", x, y, { dirX = dx, dirY = dy })
+    -- Half a dash back: the regrowing charge nearest done jumps ahead.
+    local regen = state.dashRegen
+    if #regen > 0 then
+      local at = 1
+      for k, left in ipairs(regen) do if left < regen[at] then at = k end end
+      regen[at] = math.max(0, regen[at] - state.stats.dashCooldown * BOSS.DASH_REFUND)
+      state.dashCooldown = Game.nextDashRegen(state)
+    end
     -- A burst creature bursts on contact, not where the bounce ends (and
     -- the Eel throws its harpoon then).
     if state.dashBurst then
@@ -2174,6 +2192,9 @@ local function continuePicks(state)
   elseif state.bossPickDue then
     state.bossPickDue = false
     openDraft(state, "boss")
+  elseif state.bossAfterPicks then
+    state.bossAfterPicks = false                    -- the picks are spent: now the boss
+    startBoss(state)
   else
     -- The tide for the next wave (tides.lua): Calm Waters or a riskier one.
     -- From the draft's rng, so the swarm's stream is untouched.
@@ -2343,6 +2364,7 @@ function Game:start(seed)
   state.shellCharges = 0
   state.lureAngle = 0
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
+  state.bossAfterPicks = nil
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")
@@ -2610,7 +2632,15 @@ function Game:update(dt, input)
     if state.waveTimer <= 0 then
       state.waveTimer = 0
       if bossDue(state) then
-        startBoss(state)
+        -- The banked levels are spent first (the user's playtest notes,
+        -- 2026-11-29: "It doesn't make sense not to spend meat before the
+        -- bosses spawn in"): the picks, then the boss (continuePicks).
+        if state.levelsBanked > 0 then
+          state.bossAfterPicks = true
+          continuePicks(state)
+        else
+          startBoss(state)
+        end
       elseif state.wave >= LAST_WAVE then
         state.mode = "victory"
         state.run.result = "won"

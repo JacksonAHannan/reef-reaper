@@ -41,7 +41,12 @@ return {
         t.eq(g.upgrades.rapid_fire, 2, "mutations kept")
         g:update(DT, {})
         H.run(g, 2.1)
+        -- The banked levels are spent first (the user's playtest notes,
+        -- 2026-11-29), then the boss arrives, with no tide between.
+        t.eq(g.mode, "draft", "the picks come first")
+        g:draftSkip(); g:draftSkip()
         t.ok(g.boss, "the boss arrives")
+        t.eq(g.mode, "playing", "no tide before a boss")
         t.eq(g.boss.kind, "bloom")
         t.eq(Dev.nextBoss(g), nil, "not during a fight")
     end,
