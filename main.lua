@@ -6374,18 +6374,23 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, 
     if shaded then love.graphics.setShader() end
     local nameY = y + 108
     if art then
-        -- The art in a window under the frame's top border (scaled down on a
-        -- narrow card), the rarity and tags over its dark top edge, and the
-        -- icon a mark in its top-right corner.
-        local k = math.min(1, (draftUI.cardW - 24) / ui.ART_W)
-        local aw, ah = ui.ART_W * k, ui.ART_H * k
+        -- The art in a window under the frame's top border, the rarity and
+        -- tags over its dark top edge, and the icon a mark in its top-right
+        -- corner. On a narrow card (the four-card pick) the window crops the
+        -- art's dark sides (in whole art pixels) rather than scaling it, so
+        -- its pixels stay even.
+        local px = Sprites.SCALE
+        local aw = math.min(ui.ART_W, math.floor((draftUI.cardW - 24) / px) * px)
+        local ah = ui.ART_H
         local ax, ay = math.floor(x + (draftUI.cardW - aw) / 2), y + 16
         shaded = fx.useVariant(variant)
-        love.graphics.push()
-        love.graphics.translate(ax, ay)
-        love.graphics.scale(k, k)
-        sprites:drawTopLeft("card_art", "art", art, 0, 0, false, 1)
-        love.graphics.pop()
+        local sx, sy, sw, sh = love.graphics.getScissor()
+        local x1, y1 = love.graphics.transformPoint(ax, ay)
+        local x2, y2 = love.graphics.transformPoint(ax + aw, ay + ah)
+        love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
+            math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
+        sprites:drawTopLeft("card_art", "art", art, ax - (ui.ART_W - aw) / 2, ay, false, 1)
+        love.graphics.setScissor(sx, sy, sw, sh)
         love.graphics.push()
         love.graphics.translate(ax + aw - 20, ay + ah - 20)
         love.graphics.scale(0.6, 0.6)
