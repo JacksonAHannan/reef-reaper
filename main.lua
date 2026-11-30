@@ -258,7 +258,7 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
 ]]
 fx.shocks = {}
 fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4, bossslam = 0.6,
-    gape = 1, mineburst = 0.25, riftstrike = 0.35 }
+    gape = 1, mineburst = 0.25, riftstrike = 0.35, moltpick = 0.8 }
 fx.SHOCK_LIFE = 0.65
 function fx.shock(x, y, k)
     if settings.reducedMotion or not (x and y) then return end
@@ -514,6 +514,16 @@ local function handleEvent(e)
         elseif e.kind ~= "shield" and #fx.morsels < 40 then
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
+    elseif kind == "moltpick" then
+        -- The molt (the design review, 2026-11-30): the creature grows into the
+        -- next depth, and a pick of four at better odds opens with it. A low
+        -- bell and a chime, a shake, a flash, a shockwave (fx.SHOCK), and the
+        -- pick screen's MOLT banner swells in (drawDraft).
+        Sound.play("levelup", 0.6)
+        Sound.play("bombready", 0.8)
+        shake(0.3)
+        flash = math.max(flash, 0.3)
+        fx.moltAt = now()
     elseif kind == "levelup" then
         -- A bell, a "+1 LVL" that glows and drifts off, and a wave of light
         -- down the creature's body as it ripples (fx.levelGlow).
@@ -7323,13 +7333,29 @@ local function drawDraft(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
     local boss = d.kind == "boss"
+    local molt = d.kind == "molt"
 
-    love.graphics.setFont(fonts.mid)
-    ui.heading("WAVE " .. state.wave .. " DEVOURED", 0, 58, VIEW_W, AMBER, CORAL, 4)
+    if molt then
+        -- The molt's banner: it swells in over its first half second.
+        local k = settings.reducedMotion and 1 or math.min(1, (now() - (fx.moltAt or 0)) / 0.5)
+        local s = 1 + 0.35 * (1 - k) ^ 2
+        love.graphics.push()
+        love.graphics.translate(VIEW_W / 2, 74)
+        love.graphics.scale(s, s)
+        love.graphics.setFont(fonts.big)
+        ui.heading("THE MOLT", -VIEW_W / 2, -34, VIEW_W, MINT, AMBER, 4)
+        love.graphics.pop()
+    else
+        love.graphics.setFont(fonts.mid)
+        ui.heading("WAVE " .. state.wave .. " DEVOURED", 0, 58, VIEW_W, AMBER, CORAL, 4)
+    end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
     local sub = "THE BOSS'S SPOILS: A RARE OR EPIC ITEM"
-    if not boss then
+    if molt then
+        local next = Waves.SECTORS[Waves.sector(state.wave + 1)] or "deep"
+        sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
+    elseif not boss then
         local left = state.levelsBanked or 1
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
             or "GROW: CHOOSE AN ITEM"

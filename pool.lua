@@ -26,6 +26,10 @@ local Pool = {}
 Pool.MAX_TIER = 3
 Pool.ROMAN = { "I", "II", "III" }
 Pool.RARITY_WEIGHT = { common = 10, rare = 4, epic = 1.5, keystone = 1.5 }
+-- The molt pick's better odds (opts.molt; the design review, 2026-11-30):
+-- each rarity's weight times this, so commons fall from about 65% of a
+-- pick to about 30%. Estimates, to tune with the bot.
+Pool.MOLT_RARITY = { common = 0.4, rare = 1.5, epic = 2.5, keystone = 1 }
 -- Keystones (Phase 6) come only in a boss's spoils, a run holds at most one,
 -- and one stays out of every offer until a milestone opens it (opts.locked).
 Pool.BOSS_RARITIES = { rare = true, epic = true, keystone = true }
@@ -196,6 +200,7 @@ function Pool.offer(rng, state, n, opts)
         local def = Pool.def(id)
         local partner = Pool.partner(id)
         return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.tagBoost(def.tags, opts.held)
+            * (opts.molt and Pool.MOLT_RARITY[def.rarity or "common"] or 1)
             * ((partner and Pool.held(state, partner)) and Pool.PARTNER_MUL or 1)
             * Pool.PASSED_MUL ^ (passed[id] or 0)
     end
@@ -211,14 +216,12 @@ function Pool.offer(rng, state, n, opts)
         end
         picks[#picks + 1] = table.remove(pool, chosen)
     end
-    -- opts.guarantee (a creature's first pick, creatures.lua firstPick): when
-    -- no offer is one of its items, the last becomes one, drawn by weight.
-    local g = opts.guarantee
-    if g and #picks > 0 then
-        local function fits(id)
-            local def = Pool.def(id)
-            return def.needs == g or def.orNeeds == g
-        end
+    -- When no offer fits, the last becomes one that does, drawn by weight:
+    -- opts.guarantee (a creature's first pick, creatures.lua firstPick: one
+    -- of its items), and opts.build (the molt pick: one that shares a tag
+    -- with the run's items, when it has any).
+    local function ensure(fits)
+        if #picks == 0 then return end
         local have = false
         for _, id in ipairs(picks) do if fits(id) then have = true end end
         local cands, total = {}, 0
@@ -234,6 +237,21 @@ function Pool.offer(rng, state, n, opts)
             end
             picks[#picks] = chosen
         end
+    end
+    local g = opts.guarantee
+    if g then
+        ensure(function(id)
+            local def = Pool.def(id)
+            return def.needs == g or def.orNeeds == g
+        end)
+    end
+    if opts.build and opts.held and next(opts.held) then
+        ensure(function(id)
+            for _, tag in ipairs(Pool.def(id).tags or {}) do
+                if (opts.held[tag] or 0) > 0 then return true end
+            end
+            return false
+        end)
     end
     return picks
 end

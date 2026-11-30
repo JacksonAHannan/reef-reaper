@@ -159,6 +159,11 @@ local LEVEL_K = 6
 local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
+-- The molt pick (the design review, 2026-11-30): after the first and second
+-- bosses, as the creature molts into the next depth, one more pick of
+-- MOLT_CARDS cards at better odds (Pool.MOLT_RARITY), one of them from the
+-- build. Measured overnight as a plain pick: bot wins 82 to 130 of 1,200.
+local MOLT_CARDS = 4
 local REROLLS_PER_RUN = 3
 -- Banishes a run, and the Pearls a level pick skipped at full chitin pays
 -- (the design review, 2026-11-30; SKIP_PEARLS an Estimate: a wave pays 2).
@@ -345,6 +350,7 @@ Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
+Game.MOLT_CARDS = MOLT_CARDS
 Game.BANISHES_PER_RUN, Game.SKIP_PEARLS = BANISHES_PER_RUN, SKIP_PEARLS
 Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
@@ -1189,6 +1195,11 @@ local function bossDefeated(state)
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
   state.bossPickDue = true                 -- its pick: rare and epic items only
+  -- The first and second bosses close a depth: the creature molts, and a
+  -- molt pick follows the spoils (not in endless).
+  if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
+    state.moltPickDue = true
+  end
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
   -- A big cloud of meat bursts out of it in every direction.
@@ -2314,8 +2325,10 @@ end
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
-  return Pool.offer(state.draftRng, state, n or (DRAFT_CARDS + state.extraCards), {
+  local count = ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards
+  return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
+    molt = (kind == "molt"), build = (kind == "molt"),
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
     locked = state.lockedItems,
     -- Until the run's first item is taken, its offers hold one the creature
@@ -2346,6 +2359,7 @@ local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
   dressOffers(state, state.draft)
+  if kind == "molt" then emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
 
 local function beginNextWave(state)
@@ -2370,6 +2384,9 @@ local function continuePicks(state)
   elseif state.bossPickDue then
     state.bossPickDue = false
     openDraft(state, "boss")
+  elseif state.moltPickDue then
+    state.moltPickDue = false
+    openDraft(state, "molt")
   elseif state.bossAfterPicks then
     state.bossAfterPicks = false                    -- the picks are spent: now the boss
     startBoss(state)
@@ -2545,6 +2562,7 @@ function Game:start(seed)
   state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
+  state.bossPickDue, state.moltPickDue = false, false
   state.sporeKills = 0
   state.ringTimer = Upgrades.SPORE_RING_EVERY
   state.mode = "playing"
@@ -2689,6 +2707,7 @@ function Game:draftPick(i)
   local free = variant and Items.VARIANTS[variant].free
   if d.kind == "item" and not free then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
   if d.kind == "boss" and free then state.bossPickDue = true end
+  if d.kind == "molt" and free then state.moltPickDue = true end
   state.run.picks[#state.run.picks + 1] = id
   applyUpgrades(state)
   continuePicks(state)

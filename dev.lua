@@ -61,13 +61,13 @@ function Dev.nextBoss(g, every, last)
     end
     if target > last then return nil end
     if target ~= g.wave then
-        local banked, due = g.levelsBanked, g.bossPickDue
+        local banked, due, molt = g.levelsBanked, g.bossPickDue, g.moltPickDue
         g.mode, g.wave, g.bullets = "draft", target - 1, {}
-        g.levelsBanked, g.bossPickDue = 0, false
+        g.levelsBanked, g.bossPickDue, g.moltPickDue = 0, false, false
         g.draft = { kind = "boss", offers = {} }
         g:draftSkip()                                   -- the picks end: the tide is chosen
         if g.mode == "tide" then g:chooseTide(1) end    -- Calm Waters: starts wave `target`
-        g.levelsBanked, g.bossPickDue = banked, due
+        g.levelsBanked, g.bossPickDue, g.moltPickDue = banked, due, molt
     end
     if g.mode == "playing" then Dev.clearWave(g) end
     return "TO WAVE " .. target .. " BOSS"
