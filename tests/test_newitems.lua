@@ -269,7 +269,7 @@ return {
 
     ["Thrashing Jaw: the Jaw strikes twice, three times at III"] = function(t)
         local function strikes(tier)
-            local g = run({ "thrashing_jaw" })
+            local g = run({ "thrashing_jaw" }, "moray")
             for _ = 2, tier do H.upgrade(g, "thrashing_jaw") end
             H.calm(g)
             g.aliens, g.bullets = {}, {}
@@ -281,7 +281,7 @@ return {
     end,
 
     ["Cold Light: the Jaw freezes every fish"] = function(t)
-        local g = run({ "cold_light" })
+        local g = run({ "cold_light" }, "moray")
         local a, b = fish(g, 200, 150, 10), fish(g, 700, 250, 10)
         g.bombCharges = 1
         g:update(DT, { bomb = true })

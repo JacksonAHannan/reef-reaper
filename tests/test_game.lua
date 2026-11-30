@@ -216,7 +216,7 @@ return {
     end,
 
     ["the Jaw flies up and devours every fish around its first hit"] = function(t)
-        local g = H.started(1)
+        local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
         local p = g.player
         -- Line up under a front-row fish.
@@ -256,7 +256,7 @@ return {
     end,
 
     ["the Jaw eats the meat along its path and around its strike"] = function(t)
-        local g = H.started(1)
+        local g = H.started(1, "moray")   -- the Jaw is the Moray's
         H.calm(g)
         g.fireCooldown = math.huge
         g.aliens = {}
@@ -279,7 +279,7 @@ return {
     end,
 
     ["one Jaw at a time"] = function(t)
-        local g = H.started(1)
+        local g = H.started(1, "moray")   -- the Jaw is the Moray's
         H.calm(g)
         g.aliens = {}
         g.bombCharges = 2
@@ -303,9 +303,10 @@ return {
     end,
 
     ["kills grow Jaw charges, which stack up to the maximum"] = function(t)
-        local g = H.started(1)
+        local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
         g.stats.bombKills = 2
+        g.bombCharges, g.bombCharge = 0, 0          -- the Moray starts with one
         local ready = 0
         for i = 1, 8 do
             H.shootAt(g, formed[i]); g:update(DT, {})

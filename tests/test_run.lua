@@ -328,7 +328,9 @@ return {
     end,
 
     ["Living Carapace: a chitin crack sets off a free Bomb"] = function(t)
-        local g = H.give(H.started(1), "hull_plating")
+        -- The Moray: its own Jaw charge must be left alone. (The free blast
+        -- is the item's, so a creature without a Jaw has it too: below.)
+        local g = H.give(H.started(1, "moray"), "hull_plating")
         H.giveItem(g, "molt_husk")
         t.ok(g.weapon.carapace)
         t.eq(g.shields, 4, "1 + 2 (Chitinous Layer) + 1 (Molt Husk)")
@@ -343,6 +345,13 @@ return {
         t.ok(bomb and bomb.free, "a free bomb went off")
         t.ok(g.bombCharge >= 0.5, "the Bomb's own charge is not spent")
         t.ok(not H.contains(g.aliens, victim), "it hits fish in range")
+        local s = H.give(H.started(1), "hull_plating")        -- the Spitfin, no Jaw
+        H.giveItem(s, "molt_husk")
+        quiet(s)
+        H.shootPlayer(s)
+        s:update(DT, {})
+        local free = H.hasEvent(s, "bomb")
+        t.ok(free and free.free, "a creature without a Jaw still gets the free blast")
     end,
 
     ["Gorge's fractions carry over to later pieces"] = function(t)

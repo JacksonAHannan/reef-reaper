@@ -3800,22 +3800,26 @@ local function drawHUD(state)
         drawHudIcon("dash_ready", x + 12, midY, (i <= charges) and 1 or 0.28)
     end
 
-    -- The Jaw: a bar growing the next charge, then its charges.
-    local jawBarW = 48
-    x = x - 14 - jawBarW
-    ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
+    -- The Jaw: a bar growing the next charge, then its charges (only a
+    -- creature with a Jaw: the Moray, and the Eel's gorge).
     love.graphics.setFont(fonts.small)
-    if compact then
-        x = x - countW
-        love.graphics.setColor(tint(IVORY, jawCharges > 0 and 1 or 0.6))
-        love.graphics.print("X" .. jawCharges, x + 3, sy)
-        x = x - 24
-        drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, jawCharges > 0 and 1 or 0.4)
-    else
-        for i = jawMax, 1, -1 do
+    if Creatures.get(state.creatureId).jaw then
+        local jawBarW = 48
+        x = x - 14 - jawBarW
+        ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
+        love.graphics.setFont(fonts.small)
+        if compact then
+            x = x - countW
+            love.graphics.setColor(tint(IVORY, jawCharges > 0 and 1 or 0.6))
+            love.graphics.print("X" .. jawCharges, x + 3, sy)
             x = x - 24
-            local alpha = (i <= jawCharges) and (0.8 + 0.2 * ui.wave(6, i)) or 0.22
-            drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, alpha)
+            drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, jawCharges > 0 and 1 or 0.4)
+        else
+            for i = jawMax, 1, -1 do
+                x = x - 24
+                local alpha = (i <= jawCharges) and (0.8 + 0.2 * ui.wave(6, i)) or 0.22
+                drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, alpha)
+            end
         end
     end
 
@@ -3883,7 +3887,8 @@ local function drawFooter(state)
 
     local p = prompts()
     local draft = state.mode == "draft"
-    local jawWord = (Creatures.get(state.creatureId).jaw == "gorge") and "GORGE" or "JAW"
+    local jawKind = Creatures.get(state.creatureId).jaw
+    local jawWord = jawKind and ((jawKind == "gorge") and "GORGE" or "JAW") or "NONE"
     local cards = (draft and state.draft) and #state.draft.offers or 3
     local summary = state.mode == "gameover" or state.mode == "victory"
     local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
@@ -3914,7 +3919,9 @@ local function drawFooter(state)
                      { p.workshop, "WORKSHOP" } }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         else
-            list = { { p.move, "MOVE" }, { p.dash, "DASH" }, { p.bomb, jawWord }, { p.pause, "PAUSE" } }
+            list = { { p.move, "MOVE" }, { p.dash, "DASH" } }
+            if jawKind then list[#list + 1] = { p.bomb, jawWord } end
+            list[#list + 1] = { p.pause, "PAUSE" }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         end
         if Sound.muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
@@ -4026,8 +4033,8 @@ local function drawTitle(state, out)
         { glob and "SPIT" or "NO SPIT",
           glob and ("automatic" .. (c.spitNote and (", " .. c.spitNote) or "")) or (c.weaponNote or ""):lower() },
         { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
-        { gorge and "GORGE" or "JAW", c.jawNote or "" },
     }
+    if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", c.jawNote or "" } end
     local leftH = nameFont:getHeight() + 4 + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
         local _, lines = fonts.small:getWrap(r[2], lw - labelW)
@@ -4038,12 +4045,13 @@ local function drawTitle(state, out)
         { "CHOOSE", (lastDevice == "keyboard") and "LEFT / RIGHT" or "D-PAD" },
         { "MOVE", p.move },
         { "DASH", p.dash },
-        { gorge and "GORGE" or "JAW", p.bomb },
         { "PAUSE", p.pause },
         { "SETTINGS", p.settings },
         { "WORKSHOP", p.workshop },
     }
-    if p.mute then table.insert(keys, 6, { "MUTE", p.mute }) end
+    -- The Jaw's key only for a creature with a Jaw; mute after PAUSE.
+    if c.jaw then table.insert(keys, 4, { gorge and "GORGE" or "JAW", p.bomb }) end
+    if p.mute then table.insert(keys, c.jaw and 6 or 5, { "MUTE", p.mute }) end
     local threat = ui.threatOpen() > 0
     local rightH
     if threat then
@@ -4059,8 +4067,10 @@ local function drawTitle(state, out)
     -- ...and the foot: the call to hunt (or the lock), then the warning,
     -- which gives way when the screen has no room for it.
     local inner = w - 48
-    local warn = "One hit with no chitin left ends the run. " ..
-        (gorge and "A Gorge charge used as you're hit can save you." or "A Jaw charge used as you're hit can save you.")
+    -- The rescue only for a creature with a Jaw (the Moray's; the Eel's gorge).
+    local warn = "One hit with no chitin left ends the run." ..
+        ((not c.jaw) and "" or (gorge and " A Gorge charge used as you're hit can save you."
+            or " A Jaw charge used as you're hit can save you."))
     local _, warnLines = fonts.small:getWrap(warn, inner)
     local warnH = #warnLines * smallH
     local ctaH = midH + (locked and (smallH + 4) or 0)

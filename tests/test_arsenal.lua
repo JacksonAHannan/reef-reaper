@@ -420,7 +420,7 @@ return {
     end,
 
     ["Jaw Volley rings out globs with the Jaw; Bone Crusher cracks the water"] = function(t)
-        local g = run({ "jaw_volley", "bone_crusher" })
+        local g = run({ "jaw_volley", "bone_crusher" }, 1, "moray")
         fish(g, 0, -150, 100)
         g.bombCharges = 1
         g:update(DT, { bomb = true })

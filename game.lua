@@ -493,6 +493,13 @@ end
 -- Kills grow Jaw charges: bombCharge is the progress (0..1) toward the next
 -- one, bombCharges the whole charges held (up to stats.bombMax).
 local function addBombCharge(state, amount)
+  -- Only a creature with a Jaw grows charges (the Jaw is the Moray's, and the
+  -- Eel's gorge; the user's playtest notes, 2026-11-29), so the others never
+  -- hold one, nor its rescue from a killing hit.
+  if not Creatures.get(state.creatureId).jaw then
+    state.bombCharge = 0
+    return
+  end
   local max = state.stats.bombMax
   if state.bombCharges >= max then
     state.bombCharge = 0
@@ -1683,7 +1690,7 @@ end
 -- The Jaw button: launch the Jaw, or (for a gorge creature) prime the next
 -- dash to gorge.
 local function useJaw(state)
-  if state.bombCharges < 1 then return end
+  if not Creatures.get(state.creatureId).jaw or state.bombCharges < 1 then return end
   if Creatures.get(state.creatureId).jaw == "gorge" then
     if state.gorgeReady then return end
     state.bombCharges = state.bombCharges - 1

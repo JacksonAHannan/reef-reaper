@@ -124,8 +124,8 @@ return {
     end,
 
     ["Adrenal Core: the Jaw grows faster, and from meat"] = function(t)
-        local g = run("spitfin", { adrenal_core = true })
-        t.near(g.stats.bombKills, Stats.BASE.bombKills * 0.88 ^ 3, 1e-9, "32% sooner")
+        local g = run("moray", { adrenal_core = true })      -- the Jaw is the Moray's
+        t.near(g.stats.bombKills, run("moray").stats.bombKills * 0.88 ^ 3, 1e-9, "32% sooner")
         g.bombCharge = 0
         Traits.onEat(g, 10)
         t.near(g.bombCharge, 0.3, 1e-9, "3% of a charge per meat")

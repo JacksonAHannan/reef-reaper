@@ -991,7 +991,13 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [x] More precision in the dash's direction (the user, 2026-11-29). A stick already aimed it exactly; the keyboard and D-pad gave 8 ways. The user chose aim assist: a dash bends up to 22.5 degrees toward the fish or open boss part most in line within 2.2 times its length (game.lua Game.assistAim), the Eel's harpoon with it. DASH AIM ASSIST in Settings turns it off.
 - Note (2026-11-29): the Spitfin now wins 33% of 150 bot runs, from 19% in the earlier batch (the item buffs, the bigger meat pickup and its pull). Re-measure every creature before the Threat checks.
 - [x] The currency is renamed Pearls (the user's choice), on screen and in the README. The profile's key stays `cores`, so saves keep their balance.
-- [ ] The Jaw becomes the Moray's alone (the user's choice). The others lose it and its rescue from a killing hit; the Eel keeps its gorging dash on that button. The Moray's Jaw starts much weaker, and its own upgrade tree restores it.
+- [x] The Jaw becomes the Moray's alone (the user's choice). The others lose it and its rescue from a killing hit; the Eel keeps its gorging dash on that button.
+  - The Moray's Jaw starts much weaker: 1 charge (was 3), 20 kills a charge (was 15), no timed regrowth (was 30 s). Its own upgrade tree is to restore it.
+  - The Jaw items need a Jaw (`needs = "jaw"`: the Moray and the Eel's gorge): Thrashing Jaw, Cold Light, Jaw Volley, Bone Crusher, Adrenal Core and the Living Jaw keystone. Twin Jaw needs a launched Jaw (the Moray).
+  - Leviathan's Call and Living Carapace's free blast are item effects, so every creature keeps them.
+  - The HUD's Jaw meter, the footer's JAW prompt and the creature screen's Jaw rows show only for a creature with one.
+  - Next: measure what losing the rescue costs the others, and propose compensation if needed.
+- **Shipped:** playtest build 6 (`v0.6-playtest`, 919dd11).
 - [ ] Each creature gets its own Workshop tree, on one shared currency (the user's choice). Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
 - [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).
 

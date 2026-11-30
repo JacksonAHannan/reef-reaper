@@ -302,7 +302,7 @@ return {
     end,
 
     ["chains multiply score and bomb charge"] = function(t)
-        local g = H.started(1)
+        local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
         for i = 1, 4 do H.shootAt(g, formed[i]); g:update(DT, {}) end
         local score4, charge4 = g.score, g.bombCharge

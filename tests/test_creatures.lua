@@ -41,7 +41,13 @@ return {
             local art = manifest[c.art] and c.art or c.fallbackArt
             t.ok(art and manifest[art] and manifest[art].anims.idle, id .. " art " .. tostring(c.art))
             t.ok(c.weapon == "glob" or c.weapon == "none", id .. " weapon")
-            t.ok(c.jaw == "launch" or c.jaw == "gorge", id .. " jaw")
+            t.ok(c.jaw == nil or c.jaw == "launch" or c.jaw == "gorge", id .. " jaw")
+        end
+        -- The Jaw is the Moray's; the Eel keeps its gorge; the rest have none
+        -- (the user's playtest notes, 2026-11-29).
+        for id, jaw in pairs({ spitfin = false, harpoon_eel = "gorge", moray = "launch", glass_medusa = false,
+                               deepshell = false, anglerfish = false }) do
+            t.eq(Creatures.DEFS[id].jaw or false, jaw, id .. "'s Jaw")
         end
         t.eq(Creatures.cycle("spitfin", 1), "harpoon_eel")
         t.eq(Creatures.cycle("harpoon_eel", 1), "moray")
@@ -239,37 +245,39 @@ return {
     end,
 
     -- The Moray: the Jaw is its main weapon.
-    ["the moray spits at half rate, starts with a full Jaw, and its Jaw regrows fast and bites wide"] = function(t)
+    ["the moray spits at half rate, and its Jaw (much weaker at first) bites wide"] = function(t)
         local g = Game.new({ seed = 3 })
         g:setCreature("moray")
         g:keypressed("return")
         local B = Stats.BASE
         t.near(g.stats.fireCooldown, B.fireCooldown * 2, 1e-12, "a thin glob at half rate")
-        t.near(g.stats.bombKills, B.bombKills * 0.5, 1e-12, "a Jaw charge from 15 kills, not 30")
+        -- Much weaker at first since the user's playtest notes (2026-11-29):
+        -- 20 kills a charge (was 15), one charge to start (was 3).
+        t.near(g.stats.bombKills, B.bombKills * 2 / 3, 1e-12, "a Jaw charge from 20 kills, not 30")
         t.near(g.stats.jawRadius, B.jawRadius * 1.25, 1e-12, "a 25% wider bite")
-        t.eq(g.bombCharges, 3, "it starts the run with all three Jaw charges")
+        t.eq(g.bombCharges, 1, "it starts the run with one Jaw charge")
         t.eq(Creatures.get("moray").jaw, "launch")
         t.ok(Creatures.get("moray").provides.glob, "its spit takes the glob cards")
     end,
 
-    ["a moray grows a Jaw charge from 15 kills"] = function(t)
+    ["a moray grows a Jaw charge from 20 kills"] = function(t)
         local g = quiet(Game.new({ seed = 3 }))
         g:setCreature("moray")
         g:keypressed("return")
         quiet(g)
         g.bombCharges, g.bombCharge = 0, 0
-        for _ = 1, 15 do
+        for _ = 1, 20 do
             drone(g, 480, 200, 0.01)
             g.bullets = { { x = 476, y = 190, w = 9, h = 18, owner = "player", vx = 0, vy = 0, damage = 1, pierce = 0 } }
             g:update(DT, {})
         end
-        t.eq(g.bombCharges, 1, "15 kills grow one charge")
+        t.eq(g.bombCharges, 1, "20 kills grow one charge")
     end,
 
     -- The user (2026-11-29): the Jaw is the Moray's signature, so it also
     -- regrows on its own, without a single kill: a charge every 30 s (6 s at
     -- first; the balance pass found that won 72% of bot runs).
-    ["a moray's Jaw regrows on its own; other creatures' do not"] = function(t)
+    ["no Jaw regrows on its own at first; with jawRegen it does"] = function(t)
         local function idle(creature, items)
             local g = Game.new({ seed = 3 })
             g:setCreature(creature)
@@ -280,9 +288,16 @@ return {
             g.bombCharges, g.bombCharge = 0, 0
             return g
         end
+        -- The Moray's timed regrowth is gone at first (the user's playtest
+        -- notes, 2026-11-29: its Jaw starts much weaker; its upgrade tree is
+        -- to bring regrowth back). The mechanism stays: give it jawRegen.
+        local base = idle("moray")
+        t.eq(base.stats.jawRegen, 0, "no timed regrowth at first")
+        H.run(base, 40)
+        t.eq(base.bombCharges, 0, "40 s idle: nothing")
         local g = idle("moray")
-        local R = g.stats.jawRegen
-        t.eq(R, 30)
+        local R = 30
+        g.stats.jawRegen = R
         H.run(g, R - 0.1)
         t.eq(g.bombCharges, 0, "not yet just before it")
         H.run(g, 0.2)
@@ -292,10 +307,53 @@ return {
         H.run(g, R + 1)
         t.eq(g.bombCharges, 3, "never past the cap")
         local s = idle("spitfin")
+        s.stats.jawRegen = R
         H.run(s, R + 1)
-        t.eq(s.bombCharges, 0, "the Spitfin's Jaw grows only from kills")
-        local quick = idle("moray", { rapid_fire = 1 })
-        t.near(quick.stats.jawRegen, R * 0.7, 1e-9, "Frenzied Glands: the Jaw regrows 30% sooner, by time too")
+        t.eq(s.bombCharges, 0, "the Spitfin has no Jaw at all")
+    end,
+
+    -- The Jaw is the Moray's (the user's playtest notes, 2026-11-29): the
+    -- others grow no charges, launch nothing and have no rescue; the Eel keeps
+    -- its gorge; the Jaw items are offered only to a creature with a Jaw.
+    ["only the Moray launches a Jaw; the others grow no charges and have no rescue"] = function(t)
+        for _, id in ipairs({ "spitfin", "glass_medusa", "deepshell", "anglerfish" }) do
+            local g = Game.new({ seed = 3 })
+            g:setCreature(id)
+            g:keypressed("return")
+            quiet(g)
+            t.eq(g.bombCharges, 0, id .. " starts with none")
+            for _ = 1, 40 do
+                drone(g, 480, 200, 0.01)
+                g.bullets = { { x = 476, y = 190, w = 9, h = 18, owner = "player", vx = 0, vy = 0, damage = 1, pierce = 0 } }
+                g:update(DT, {})
+            end
+            t.eq(g.bombCharges, 0, id .. ": 40 kills grow no charge")
+            g.bombCharges = 1                              -- even if one were held
+            g:update(DT, { bomb = true })
+            t.eq(g.jaw, nil, id .. " launches no Jaw")
+        end
+        local m = Game.new({ seed = 3 })
+        m:setCreature("moray")
+        m:keypressed("return")
+        quiet(m)
+        m:update(DT, { bomb = true })
+        t.ok(m.jaw, "the Moray launches its Jaw")
+        local rng = RNG.new(2)
+        local jawItems = { thrashing_jaw = true, cold_light = true, jaw_volley = true, bone_crusher = true,
+                           twin_jaw = true, adrenal_core = true }
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, Game.new({ seed = 1 }), 3, { provides = Creatures.DEFS.spitfin.provides })) do
+                t.ok(not jawItems[id], "the Spitfin was offered " .. id)
+            end
+        end
+        local seen = {}
+        for _ = 1, 3000 do
+            for _, id in ipairs(Pool.offer(rng, Game.new({ seed = 1 }), 3, { provides = Creatures.DEFS.harpoon_eel.provides })) do
+                seen[id] = true
+            end
+        end
+        t.ok(seen.thrashing_jaw and seen.cold_light, "the Eel (its gorge) is offered the charge items")
+        t.ok(not seen.twin_jaw, "but not Twin Jaw, which widens a launched Jaw")
     end,
 
     ["shared cards feed the moray's Jaw instead"] = function(t)

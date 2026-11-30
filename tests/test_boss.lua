@@ -309,8 +309,8 @@ return {
     end,
 
     ["the Jaw, dash bursts and the lure all hurt a boss"] = function(t)
-        -- The Jaw (Spitfin): a flat bite on the nearest part it can hurt.
-        local g = atBoss(4)
+        -- The Jaw (the Moray's): a flat bite on the nearest part it can hurt.
+        local g = atBoss(4, "moray")
         local b = arrived(g)
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
@@ -354,7 +354,7 @@ return {
     -- Playtest (2026-11-29): "the jaws attack should hit the boss directly
     -- instead of just hitting them with the blast from the back wall".
     ["the Jaw strikes the boss part its flight meets, not the wall behind"] = function(t)
-        local g = atBoss(4)
+        local g = atBoss(4, "moray")                 -- the Jaw is the Moray's
         local b = arrived(g)
         g.fireCooldown = math.huge
         local arm = b.parts.arm_l
@@ -370,7 +370,7 @@ return {
             if g.jaw and g.jaw.phase == "back" and not strikeY then strikeY = g.jaw.y end
         end
         t.ok(strikeY ~= nil, "it struck")
-        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE, 1e-6, "a full Jaw bite on the arm")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 1.25, 1e-6, "a full Jaw bite (the Moray's, 25% wider)")
         t.ok(strikeY > y, "at the arm, below its top (struck at " .. tostring(strikeY) .. ")")
         t.ok(strikeY > g.world.top + 60, "not at the wall")
     end,
@@ -393,7 +393,7 @@ return {
 
     -- A boss fight has no fish, and kills were the only way Jaw charges grew.
     ["hurting a boss grows Jaw charges"] = function(t)
-        local g = atBoss(4)
+        local g = atBoss(4, "moray")                 -- the Jaw is the Moray's
         local b = arrived(g)
         g.fireCooldown = math.huge
         g.bombCharges, g.bombCharge = 0, 0

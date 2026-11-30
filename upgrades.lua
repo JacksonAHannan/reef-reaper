@@ -175,7 +175,7 @@ Upgrades.DEFS = {
     },
     adrenal_core = {
         tags = { "FRENZY", "MEAT" },
-        name = "Adrenal Core", rarity = "common",
+        name = "Adrenal Core", rarity = "common", needs = "jaw",   -- only a creature with a Jaw
         text = { "The Jaw regrows 32% sooner; every meat eaten feeds it.",
                  "The Jaw regrows 40% sooner; every meat eaten feeds it.",
                  "The Jaw regrows 47% sooner; every meat eaten feeds it." },

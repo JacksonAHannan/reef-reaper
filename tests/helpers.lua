@@ -4,15 +4,18 @@ local Game = require("game")
 local H = {}
 H.DT = 1 / 120
 
-function H.started(seed)
+-- A started run (the Spitfin, or creature: the Moray for the Jaw, which is
+-- its alone since the user's playtest notes, 2026-11-29).
+function H.started(seed, creature)
     local g = Game.new({ seed = seed or 1 })
+    if creature then g:setCreature(creature) end
     g:keypressed("return")
     return g
 end
 
 -- A fresh run that begins at wave n: skips an empty pick after wave n-1.
-function H.startAtWave(n, seed)
-    local g = H.started(seed)
+function H.startAtWave(n, seed, creature)
+    local g = H.started(seed, creature)
     g.mode, g.wave, g.bullets = "draft", n - 1, {}
     g.levelsBanked, g.bossPickDue = 0, false
     g.draft = { kind = "trophy", offers = {} }

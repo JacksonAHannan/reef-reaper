@@ -11,6 +11,8 @@
 --            "none"   no ranged weapon
 --   jaw    = "launch" the Jaw shoots out of the maw (game.lua launchJaw)
 --            "gorge"  a charge primes the next dash: a much bigger end burst
+--            nil      no Jaw: no charges, no rescue (the Jaw is the Moray's,
+--                     and the Eel's gorge; the user's playtest notes, 2026-11-29)
 --   dashBurst         every dash ends in an area burst (stats.burstRadius)
 --   fallbackArt       art to draw until the creature's own art exists
 --   jawNote, spitNote short notes for the title screen's controls
@@ -32,8 +34,8 @@ Creatures.DEFAULT = "spitfin"
 Creatures.DEFS = {
     spitfin = {
         name = "Spitfin", art = "interceptor",
-        blurb = "Spits acid globs and launches its second Jaw.",
-        weapon = "glob", jaw = "launch", jawNote = "kills grow charges",
+        blurb = "Spits acid globs.",
+        weapon = "glob",
         provides = { glob = true },
         mods = {},
     },
@@ -45,7 +47,8 @@ Creatures.DEFS = {
         harpoon = true,
         weaponNote = "EVERY DASH ENDS IN A BURST AND A HARPOON",
         -- harpoon: the harpoon items (harpoon.lua) and the spit items it carries.
-        provides = { burst = true, harpoon = true },
+        -- jaw: its gorging dash runs on Jaw charges, so the charge items fit.
+        provides = { burst = true, harpoon = true, jaw = true },
         firstPick = "harpoon",           -- its first pick of a run offers a harpoon item
         -- Its dash is its only weapon, so it is longer (155 -> 217 px in the
         -- same 0.17 s) and more forgiving: untouchable 0.37 s, not 0.23 s.
@@ -62,14 +65,18 @@ Creatures.DEFS = {
     -- wider; the spit is a thin glob at half rate.
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
-        blurb = "Its spit is thin and slow; its second Jaw is the real weapon, regrowing fast and biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows every 30 s, and from 15 kills", spitNote = "half rate",
-        provides = { glob = true, jaw = true },
-        startJaw = 3,
+        blurb = "Its spit is thin and slow; its second Jaw is the real weapon, biting wide.",
+        weapon = "glob", jaw = "launch", jawNote = "regrows from 20 kills", spitNote = "half rate",
+        -- jawlaunch: the items for a launched Jaw (Twin Jaw).
+        provides = { glob = true, jaw = true, jawlaunch = true },
+        -- Much weaker at the start (the user's playtest notes, 2026-11-29:
+        -- "Definitely too strong with the normal jaws"): one charge, not
+        -- three; 20 kills a charge, not 15; no timed regrowth (it was every
+        -- 30 s). Its own upgrade tree is to restore it.
+        startJaw = 1,
         mods = {
             { stat = "fireCooldown", mul = 2 },
-            { stat = "bombKills", mul = 0.5 },
-            { stat = "jawRegen", add = 30 },
+            { stat = "bombKills", mul = 2 / 3 },
             { stat = "jawRadius", mul = 1.25 },
         },
     },
@@ -78,7 +85,7 @@ Creatures.DEFS = {
     glass_medusa = {
         name = "Glass Medusa", art = "hornet",
         blurb = "Weak stinging globs. Venom eats at fish, some freeze, and thrice-stung fish frenzy and eat their neighbours.",
-        weapon = "glob", jaw = "launch", jawNote = "kills grow charges", spitNote = "stings",
+        weapon = "glob", spitNote = "stings",
         provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
         sting = { venom = 3, para = 0.2, frenzyAt = 3 },
         mods = { { stat = "damage", mul = 0.6 } },
@@ -88,7 +95,7 @@ Creatures.DEFS = {
     deepshell = {
         name = "Deepshell", art = "bulwark",
         blurb = "Dash through enemy shots or bite fish to store up to three charges. Each turns the next spit into a huge piercing shell.",
-        weapon = "glob", jaw = "launch", jawNote = "kills grow charges", spitNote = "dash in to load shells",
+        weapon = "glob", spitNote = "dash in to load shells",
         provides = { glob = true, shell = true },
         absorbs = true,
         mods = { { stat = "fireCooldown", mul = 1.6 } },
@@ -103,7 +110,7 @@ Creatures.DEFS = {
         -- beyond the ring, so it can fight a boss without hugging it.
         blurb = "Spits nothing. A ring of glowing lures circles it, biting every fish it touches and swallowing their shots, and it casts a lure at prey out of reach.",
         castLure = true,
-        weapon = "none", jaw = "launch", jawNote = "kills grow charges",
+        weapon = "none",
         weaponNote = "A RING OF LURES CIRCLES YOU",
         provides = { orbit = true },
         mods = { { stat = "lureCount", add = 6 } },

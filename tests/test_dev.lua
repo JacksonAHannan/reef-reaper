@@ -85,8 +85,12 @@ return {
         t.eq(g.levelsBanked, 1)
         g.shields, g.bombCharges, g.dashCharges = 0, 0, 0
         Dev.refill(g)
-        t.eq(g.shields, g.stats.shieldMax); t.eq(g.bombCharges, g.stats.bombMax)
+        t.eq(g.shields, g.stats.shieldMax); t.eq(g.bombCharges, 0, "the Spitfin has no Jaw to fill")
         t.eq(g.dashCharges, g.stats.dashCharges)
+        local m = H.started(2, "moray")
+        m.bombCharges = 0
+        Dev.refill(m)
+        t.eq(m.bombCharges, m.stats.bombMax, "the Moray's Jaw fills")
     end,
 
     ["speeds cycle"] = function(t)
