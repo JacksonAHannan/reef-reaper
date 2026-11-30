@@ -599,4 +599,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] meat_chunks for `spineburr`, `lanternfish`, `hookfang` and
         `riftworm`, three torn pieces each; the eight earlier anims are
         unchanged.
-  - [ ] `lanternfish`, `hookfang`, `riftworm`, `leviathan_shadow`.
+  - [x] `lanternfish` (idle, bright): a tiny schooling lanternfish with flank
+        photophores that flare before the dive.
+  - [ ] `hookfang`, `riftworm`, `leviathan_shadow`.

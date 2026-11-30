@@ -1097,6 +1097,38 @@ return {
         },
         faces = "up",
     },
+    lanternfish = {
+        image = "lanternfish.png",
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 4 },
+        hitbox = { x = 2, y = 2, w = 5, h = 5 },
+        anims = {
+            bright = {
+                row = 2,
+                frames = 3,
+                durations = { 160, 170, 170 },
+            },
+            bright_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 160, 170, 170 },
+            },
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 150, 150, 150 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 150, 150, 150 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
