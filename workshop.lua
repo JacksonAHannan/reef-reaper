@@ -11,6 +11,14 @@
 --
 -- Levels live in the profile (save.lua) as { [id] = level }; unknown ids
 -- are ignored, so a renamed or removed item never breaks a save.
+--
+-- Each creature has its own tree (the user's playtest notes, 2026-11-29:
+-- "Each creature should have its own independent upgrade path"), bought
+-- with one currency (Pearls): its signature items (Workshop.SIGNATURE)
+-- first, then the shared eight, each bought for that creature alone. The
+-- profile holds tree[creature][id] and creature[id].prestige; the old
+-- shared levels and prestige carry over to every creature once
+-- (Workshop.migrate).
 
 local Workshop = {}
 
@@ -64,6 +72,119 @@ Workshop.DEFS = {
     },
 }
 
+-- The signature items: each creature's own power, ahead of the shared eight.
+-- The Moray's restores the Jaw it lost at the start (creatures.lua): fully
+-- bought, 3 charges, 15 kills a charge and regrowth every 30 s again.
+Workshop.SIGNATURE = {
+    spitfin = { "spitfin_acid", "spitfin_throat", "spitfin_needle" },
+    harpoon_eel = { "eel_barb", "eel_line", "eel_eye" },
+    moray = { "moray_marrow", "moray_regrowth", "moray_hunger" },
+    glass_medusa = { "medusa_venom", "medusa_linger", "medusa_numb" },
+    deepshell = { "deepshell_store", "deepshell_shell" },
+    anglerfish = { "angler_lure", "angler_bait", "angler_ring" },
+}
+local function mul(stat, k) return function(n) return { { stat = stat, mul = k ^ n } } end end
+local function add(stat, k) return function(n) return { { stat = stat, add = k * n } } end end
+local SIG = {
+    spitfin_acid = { name = "Caustic Spit", text = "Your globs hit 8% harder.",
+        costs = { 20, 40, 70 }, stats = mul("spitDamage", 1.08) },
+    spitfin_throat = { name = "Long Throat", text = "Your globs fly 15% faster.",
+        costs = { 20, 45 }, stats = mul("bulletSpeed", 1.15) },
+    spitfin_needle = { name = "Needle Spit", text = "Your globs pierce one more fish.",
+        costs = { 120 }, stats = add("globPierce", 1) },
+    eel_barb = { name = "Barbed Head", text = "The harpoon hits 20% harder.",
+        costs = { 20, 40, 70 }, stats = mul("harpoonDamage", 1.2) },
+    eel_line = { name = "Long Line", text = "The harpoon runs through one more fish.",
+        costs = { 30, 60 }, stats = add("harpoonPierce", 1) },
+    eel_eye = { name = "Hunter's Eye", text = "The harpoon homes 50% harder.",
+        costs = { 20, 45 }, stats = mul("harpoonSeek", 1.5) },
+    moray_marrow = { name = "Deep Marrow", text = "Start every run with one more Jaw charge.",
+        costs = { 30, 60 }, startJaw = true },
+    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows on its own: every 60 s, then 45, then 30.",
+        costs = { 25, 45, 80 },
+        stats = function(n) return { { stat = "jawRegen", add = ({ 60, 45, 30 })[n] } } end },
+    moray_hunger = { name = "Hungry Jaw", text = "A Jaw charge from fewer kills: 18, then 16, then 15.",
+        costs = { 20, 40, 70 },
+        stats = function(n) return { { stat = "bombKills", mul = ({ 0.9, 0.8, 0.75 })[n] } } end },
+    medusa_venom = { name = "Potent Venom", text = "Venom eats 25% faster.",
+        costs = { 20, 40, 70 }, stats = mul("venomMul", 1.25) },
+    medusa_linger = { name = "Lingering Sting", text = "Venom lasts 1 s longer.",
+        costs = { 25, 50 }, stats = add("venomTime", 1) },
+    medusa_numb = { name = "Numbing Bell", text = "Stings freeze fish 5% more often.",
+        costs = { 30, 60 }, stats = add("stingPara", 0.05) },
+    deepshell_store = { name = "Deep Store", text = "Store one more shell.",
+        costs = { 30, 60 }, stats = add("shellMax", 1) },
+    deepshell_shell = { name = "Thick Shell", text = "Shells hit 20% harder.",
+        costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
+    angler_lure = { name = "Second Esca", text = "One more lure in the ring.",
+        costs = { 40, 90 }, stats = add("lureCount", 1) },
+    angler_bait = { name = "Bright Bait", text = "The lures bite 10% harder.",
+        costs = { 20, 40, 70 }, stats = mul("lureDamage", 1.1) },
+    angler_ring = { name = "Wide Ring", text = "The lure ring circles 10% wider.",
+        costs = { 20, 45 }, stats = mul("lureOrbit", 1.1) },
+}
+for c, ids in pairs(Workshop.SIGNATURE) do
+    for _, id in ipairs(ids) do
+        local d = assert(SIG[id], id)
+        d.creature, d.signature = c, true
+        Workshop.DEFS[id] = d
+    end
+end
+-- Every item, in a fixed order (the shared eight, then each creature's).
+Workshop.ALL = {}
+for _, id in ipairs(Workshop.ORDER) do Workshop.ALL[#Workshop.ALL + 1] = id end
+for _, c in ipairs({ "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
+    for _, id in ipairs(Workshop.SIGNATURE[c]) do Workshop.ALL[#Workshop.ALL + 1] = id end
+end
+
+-- A creature's tree: its signature items, then the shared eight.
+function Workshop.orderFor(creature)
+    local out = {}
+    for _, id in ipairs(Workshop.SIGNATURE[creature] or {}) do out[#out + 1] = id end
+    for _, id in ipairs(Workshop.ORDER) do out[#out + 1] = id end
+    return out
+end
+
+-- A creature's levels in the profile (a live table: buying writes to it).
+function Workshop.levels(profile, creature)
+    profile.tree = profile.tree or {}
+    profile.tree[creature] = profile.tree[creature] or {}
+    return profile.tree[creature]
+end
+
+-- A creature's prestiges.
+function Workshop.prestigeOf(profile, creature)
+    local c = profile.creature and profile.creature[creature]
+    return (c and c.prestige) or 0
+end
+
+-- Every creature's prestiges: { [creature] = n }.
+function Workshop.prestiges(profile)
+    local out = {}
+    for c, e in pairs(profile.creature or {}) do out[c] = e.prestige or 0 end
+    return out
+end
+
+-- The old shared Workshop (one set of levels and prestiges for every
+-- creature) carries over to every creature's tree once, then empties.
+function Workshop.migrate(profile, creatures)
+    local legacy, prestige = profile.workshop or {}, profile.prestige or 0
+    if next(legacy) == nil and prestige <= 0 then return false end
+    profile.creature = profile.creature or {}
+    for _, c in ipairs(creatures) do
+        local levels = Workshop.levels(profile, c)
+        for _, id in ipairs(Workshop.ORDER) do
+            local n = Workshop.level(legacy, id)
+            if n > Workshop.level(levels, id) then levels[id] = n end
+        end
+        local e = profile.creature[c] or { runs = 0, wins = 0, bestWave = 0, threat = 0 }
+        profile.creature[c] = e
+        e.prestige = math.max(e.prestige or 0, prestige)
+    end
+    profile.workshop, profile.prestige = {}, 0
+    return true
+end
+
 Workshop.PRESTIGE_POWER = 0.10
 
 -- The stat modifiers n prestiges grant: damage (globs, bites, bursts and the
@@ -74,12 +195,15 @@ function Workshop.prestigeMods(n)
     return { { stat = "damage", mul = k }, { stat = "lureDamage", mul = k }, { stat = "meatMult", mul = k } }
 end
 
--- Reset a full Workshop for a prestige. Returns true, or false and
+-- Reset a creature's full tree for a prestige. Returns true, or false and
 -- "incomplete".
-function Workshop.prestige(profile)
-    if not Workshop.complete(profile.workshop) then return false, "incomplete" end
-    profile.workshop = {}
-    profile.prestige = (profile.prestige or 0) + 1
+function Workshop.prestige(profile, creature)
+    if not Workshop.complete(Workshop.levels(profile, creature), creature) then return false, "incomplete" end
+    profile.tree[creature] = {}
+    profile.creature = profile.creature or {}
+    local e = profile.creature[creature] or { runs = 0, wins = 0, bestWave = 0, threat = 0 }
+    profile.creature[creature] = e
+    e.prestige = (e.prestige or 0) + 1
     return true
 end
 
@@ -100,22 +224,25 @@ function Workshop.nextCost(levels, id)
     return Workshop.DEFS[id].costs[Workshop.level(levels, id) + 1]
 end
 
--- Buy the next level of an item with the profile's Cores. Returns true, or
--- false and "maxed" or "cores".
-function Workshop.buy(profile, id)
-    profile.workshop = profile.workshop or {}
-    local cost = Workshop.nextCost(profile.workshop, id)
+-- Buy the next level of an item in a creature's tree with the profile's
+-- Pearls ("cores" in the profile). Returns true, or false and "maxed",
+-- "cores" or "other" (another creature's signature item).
+function Workshop.buy(profile, creature, id)
+    local d = Workshop.DEFS[id]
+    if d.creature and d.creature ~= creature then return false, "other" end
+    local levels = Workshop.levels(profile, creature)
+    local cost = Workshop.nextCost(levels, id)
     if not cost then return false, "maxed" end
     if (profile.cores or 0) < cost then return false, "cores" end
     profile.cores = profile.cores - cost
-    profile.workshop[id] = Workshop.level(profile.workshop, id) + 1
+    levels[id] = Workshop.level(levels, id) + 1
     return true
 end
 
 -- The stat modifiers all bought levels (and any prestiges) grant.
 function Workshop.mods(levels, prestige)
     local out = Workshop.prestigeMods(prestige)
-    for _, id in ipairs(Workshop.ORDER) do
+    for _, id in ipairs(Workshop.ALL) do
         local n = Workshop.level(levels, id)
         local f = Workshop.DEFS[id].stats
         if n > 0 and f then
@@ -137,18 +264,24 @@ function Workshop.revives(levels)
     return Workshop.level(levels, "molt")
 end
 
--- Whether every item is maxed (the prestige reset opens then).
-function Workshop.complete(levels)
-    for _, id in ipairs(Workshop.ORDER) do
+-- Deep Marrow: Jaw charges the run starts with, beyond the creature's own.
+function Workshop.startJaw(levels)
+    return Workshop.level(levels, "moray_marrow")
+end
+
+-- Whether every item is maxed (the prestige reset opens then): a
+-- creature's whole tree, or the shared eight without one.
+function Workshop.complete(levels, creature)
+    for _, id in ipairs(creature and Workshop.orderFor(creature) or Workshop.ORDER) do
         if Workshop.level(levels, id) < Workshop.max(id) then return false end
     end
     return true
 end
 
--- Cores to buy everything.
-function Workshop.total()
+-- Pearls to buy a creature's whole tree (or the shared eight).
+function Workshop.total(creature)
     local sum = 0
-    for _, id in ipairs(Workshop.ORDER) do
+    for _, id in ipairs(creature and Workshop.orderFor(creature) or Workshop.ORDER) do
         for _, c in ipairs(Workshop.DEFS[id].costs) do sum = sum + c end
     end
     return sum

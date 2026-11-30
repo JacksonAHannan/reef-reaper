@@ -1014,8 +1014,10 @@ end
 function ui.loadProfile()
     local ok, p = pcall(Save.load, love.filesystem)
     ui.profile = ok and p or Save.defaults()
+    -- The old shared Workshop carries over to every creature's tree, once.
+    local moved = Workshop.migrate(ui.profile, Creatures.ORDER)
     -- Milestones already reached (before they existed, or since) pay now.
-    if #Milestones.claim(ui.profile) > 0 then pcall(Save.write, love.filesystem, ui.profile) end
+    if #Milestones.claim(ui.profile) > 0 or moved then pcall(Save.write, love.filesystem, ui.profile) end
 end
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
@@ -2262,8 +2264,9 @@ function fx.drawShellPips(state)
     local S = Sprites.SCALE
     local above = (fx.rig and fx.rig.headDist) or p.h / 2
     local y = math.floor(p.y + p.h / 2 - above - 8 * S + 0.5)
-    local x0 = math.floor(p.x + p.w / 2 - (3 * 2 * S + 2 * S) / 2 + 0.5)
-    for i = 1, Game.SHELL_MAX do
+    local n = (state.stats and state.stats.shellMax) or Game.SHELL_MAX   -- Deep Store adds
+    local x0 = math.floor(p.x + p.w / 2 - (n * 2 * S + (n - 1) * S) / 2 + 0.5)
+    for i = 1, n do
         local x = x0 + (i - 1) * 3 * S
         local loaded = i <= (state.shellCharges or 0)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5)
@@ -5158,7 +5161,7 @@ end
 function ui.toMenu()
     local id = game.creatureId
     game = Game.new({ creature = id })
-    game:setWorkshop(ui.profile.workshop, ui.profile.prestige)
+    game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()
     Effects.clear()
     toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
@@ -6600,9 +6603,16 @@ end
 -- every item is maxed; it asks for a second press, since it empties the
 -- Workshop), then BACK. A purchase saves at once and applies from the next
 -- run.
-ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 636
+ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 668
+
+-- The creature whose tree the panel shows (each has its own; the user's
+-- playtest notes, 2026-11-29), and that tree's rows.
+function ui.workshopOrder()
+    return Workshop.orderFor(ui.workshopCreature or "spitfin")
+end
 
 function ui.openWorkshop()
+    ui.workshopCreature = (game and game.creatureId) or "spitfin"
     ui.workshopOpen, ui.workshopFocus = true, 1
     ui.workshopT0, ui.workshopBought, ui.workshopDenied, ui.workshopArmed = now(), nil, nil, nil
     Sound.play("pickup")
@@ -6611,11 +6621,11 @@ end
 -- The profile changed: save it and hand the next run its Workshop.
 function ui.workshopChanged()
     pcall(Save.write, love.filesystem, ui.profile)
-    if game then game:setWorkshop(ui.profile.workshop, ui.profile.prestige) end
+    if game then game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile)) end
 end
 
 function ui.buyWorkshop(i)
-    local ok, why = Workshop.buy(ui.profile, Workshop.ORDER[i])
+    local ok, why = Workshop.buy(ui.profile, ui.workshopCreature, ui.workshopOrder()[i])
     if ok then
         ui.workshopChanged()
         ui.workshopBought, ui.workshopDenied = { row = i, t0 = now() }, nil
@@ -6627,7 +6637,8 @@ function ui.buyWorkshop(i)
 end
 
 function ui.prestigeWorkshop(row)
-    if not Workshop.complete(ui.profile.workshop) then
+    local c = ui.workshopCreature
+    if not Workshop.complete(Workshop.levels(ui.profile, c), c) then
         ui.workshopDenied = { row = row, t0 = now(), why = "incomplete" }
         Sound.play("hit", 0.6)
         return
@@ -6639,7 +6650,7 @@ function ui.prestigeWorkshop(row)
         return
     end
     ui.workshopArmed = nil
-    Workshop.prestige(ui.profile)
+    Workshop.prestige(ui.profile, c)
     ui.workshopChanged()
     ui.workshopBought = { row = row, t0 = now() }
     flash = math.max(flash, 0.25)
@@ -6647,9 +6658,18 @@ function ui.prestigeWorkshop(row)
 end
 
 function ui.workshopKey(key)
-    local n = #Workshop.ORDER
+    local n = #ui.workshopOrder()
     local rows = n + 2                           -- the items, PRESTIGE, BACK
-    if key == "up" or key == "w" or key == "down" or key == "s" then
+    if key == "left" or key == "a" or key == "right" or key == "d" then
+        -- Another creature's tree; the focus keeps its place from the bottom
+        -- (trees differ in length), so PRESTIGE and BACK stay put.
+        local fromEnd = rows - ui.workshopFocus
+        ui.workshopCreature = Creatures.cycle(ui.workshopCreature, (key == "left" or key == "a") and -1 or 1)
+        local m = #ui.workshopOrder() + 2
+        ui.workshopFocus = math.max(1, math.min(m, m - fromEnd))
+        ui.workshopArmed, ui.workshopBought, ui.workshopDenied = nil, nil, nil
+        Sound.play("hit", 1.6)
+    elseif key == "up" or key == "w" or key == "down" or key == "s" then
         local d = (key == "up" or key == "w") and -1 or 1
         ui.workshopFocus = (ui.workshopFocus - 1 + d) % rows + 1
         ui.workshopArmed = nil
@@ -6694,25 +6714,38 @@ function ui.drawWorkshopBody(x, y)
     love.graphics.setFont(fonts.mid)
     ui.heading("WORKSHOP", x, y + 34, w, AMBER, CORAL, 3)
     local prof = ui.profile
-    local levels = prof.workshop
-    local prestige = prof.prestige or 0
-    love.graphics.setFont(fonts.small)
+    local c = ui.workshopCreature or "spitfin"
+    local order = ui.workshopOrder()
+    local levels = Workshop.levels(prof, c)
+    local prestige = Workshop.prestigeOf(prof, c)
+    -- Whose tree: < NAME >, then the Pearls and its prestige.
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(IVORY, 1))
+    love.graphics.printf(Creatures.get(c).name:upper(), x, y + 62, w, "center")
+    local nameW = fonts.hud:getWidth(Creatures.get(c).name:upper())
     love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
+    love.graphics.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
+    love.graphics.setFont(fonts.small)
     local head = string.format("%d PEARLS", prof.cores)
     if prestige > 0 then
         head = head .. string.format("      PRESTIGE %d  (+%d%% POWER)", prestige,
             math.floor(((1 + Workshop.PRESTIGE_POWER) ^ prestige - 1) * 100 + 0.5))
     end
-    love.graphics.printf(head, x, y + 70, w, "center")
+    love.graphics.printf(head, x, y + 94, w, "center")
 
-    local rowW, rowH, gap = w - 100, 38, 6
+    -- Rows fit the tree: its signature items, the shared eight, PRESTIGE, BACK.
+    local n = #order
+    local top = y + 120
+    local gap = 4
+    local rowH = math.min(38, math.floor((h - (top - y) - 104) / (n + 2)) - gap)
+    local rowW = w - 100
     local rx = x + 50
-    local n = #Workshop.ORDER
-    local complete = Workshop.complete(levels)
+    local complete = Workshop.complete(levels, c)
     local armed = ui.workshopArmed and now() - ui.workshopArmed < 3
     local labelDrop = fonts.pixel and 6 or 2
     for i = 1, n + 2 do
-        local ry = y + 96 + (i - 1) * (rowH + gap)
+        local ry = top + (i - 1) * (rowH + gap)
         local focused = ui.workshopFocus == i
         local enabled = (i ~= n + 1) or complete
         ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), rx, ry, rowW, rowH)
@@ -6729,10 +6762,12 @@ function ui.drawWorkshopBody(x, y)
             ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
             ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
         else
-            local id = Workshop.ORDER[i]
+            local id = order[i]
             local lv, max = Workshop.level(levels, id), Workshop.max(id)
             local cost = Workshop.nextCost(levels, id)
             local afford = cost and prof.cores >= cost
+            -- This creature's own items in amber, the shared eight in ivory.
+            if Workshop.DEFS[id].signature then love.graphics.setColor(tint(AMBER, 1)) end
             love.graphics.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
             -- Levels as pips, right to left from the price; the next one
             -- pulses when it is affordable.
@@ -6764,19 +6799,22 @@ function ui.drawWorkshopBody(x, y)
         help, hc = (denied.why == "maxed") and "FULLY GROWN."
             or ((denied.why == "incomplete") and "MAX EVERY ITEM FIRST." or "NOT ENOUGH PEARLS."), CORAL
     elseif f <= n then
-        help = Workshop.DEFS[Workshop.ORDER[f]].text
+        help = Workshop.DEFS[order[f]].text
     elseif f == n + 1 then
         local pct = math.floor(Workshop.PRESTIGE_POWER * 100 + 0.5)
-        help = complete and ("Empty the Workshop for a permanent +" .. pct .. "% damage and meat. It stacks.")
-            or ("Max every item, then empty the Workshop for a permanent +" .. pct .. "% damage and meat.")
+        local who = Creatures.get(c).name
+        help = complete and ("Empty the " .. who .. "'s tree for a permanent +" .. pct .. "% damage and meat. It stacks.")
+            or ("Max every item, then empty the " .. who .. "'s tree for a permanent +" .. pct .. "% damage and meat.")
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(hc, 0.8))
-    love.graphics.printf(help, x + 20, y + 96 + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
     local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("UP/DOWN  CHOOSE   " .. p.take .. "  BUY   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+    love.graphics.printf(switch .. "  CREATURE   " .. p.take .. "  BUY   " .. back .. "  BACK",
+        x + 20, y + h - 40, w - 40, "center")
 end
 
 local function drawOverlay(state)
@@ -6843,7 +6881,7 @@ function love.load()
     end
 
     game = Game.new()
-    game:setWorkshop(ui.profile.workshop, ui.profile.prestige)
+    game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()
     prevMode = game.mode
     acc = 0

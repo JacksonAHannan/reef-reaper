@@ -30,7 +30,7 @@ Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WI
 local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat" }
 local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
 -- threat: the highest Threat level the creature has won at (when wins > 0).
-local PER_CREATURE = { "runs", "wins", "bestWave", "threat" }
+local PER_CREATURE = { "runs", "wins", "bestWave", "threat", "prestige" }   -- prestige: its Workshop tree's
 
 local function set(list)
     local s = {}
@@ -41,7 +41,9 @@ local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
 
 function Save.defaults()
     -- beat: bosses beaten, by kind; milestone: milestones claimed (milestones.lua)
-    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {} }
+    -- tree: each creature's Workshop levels (workshop.lua); workshop and the
+    -- top-level prestige are the old shared ones, read to migrate them.
+    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -82,6 +84,9 @@ function Save.parse(text)
                 p.beat[b] = n
             elseif a == "workshop" and b ~= "" and c == "" then
                 p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
+            elseif a == "tree" and b ~= "" and c ~= "" then
+                p.tree[b] = p.tree[b] or {}
+                p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
             elseif a == "milestone" and b ~= "" and c == "" then
                 p.milestone[b] = n
             end
@@ -122,6 +127,15 @@ function Save.serialize(p)
     for id in pairs(p.workshop or {}) do items[#items + 1] = id end
     table.sort(items)
     for _, id in ipairs(items) do out[#out + 1] = "workshop." .. id .. " = " .. num(p.workshop[id]) end
+    local trees = {}
+    for c in pairs(p.tree or {}) do trees[#trees + 1] = c end
+    table.sort(trees)
+    for _, c in ipairs(trees) do
+        local ids = {}
+        for id in pairs(p.tree[c]) do ids[#ids + 1] = id end
+        table.sort(ids)
+        for _, id in ipairs(ids) do out[#out + 1] = "tree." .. c .. "." .. id .. " = " .. num(p.tree[c][id]) end
+    end
     local reached = {}
     for id in pairs(p.milestone or {}) do reached[#reached + 1] = id end
     table.sort(reached)

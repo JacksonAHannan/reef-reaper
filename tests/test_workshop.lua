@@ -23,19 +23,91 @@ return {
         t.ok(Workshop.total() > 0)
     end,
 
-    ["buying spends cores and raises the level, up to the max"] = function(t)
+    -- Each creature has its own tree (the user's playtest notes, 2026-11-29),
+    -- on one currency.
+    ["buying spends Pearls and raises a creature's level, up to the max"] = function(t)
         local p = Save.defaults()
         p.cores = 100
-        t.ok(Workshop.buy(p, "chitin"))
-        t.eq(p.cores, 100 - Workshop.DEFS.chitin.costs[1]); t.eq(p.workshop.chitin, 1)
-        local ok, why = Workshop.buy(p, "chitin")
+        t.ok(Workshop.buy(p, "spitfin", "chitin"))
+        t.eq(p.cores, 100 - Workshop.DEFS.chitin.costs[1]); t.eq(p.tree.spitfin.chitin, 1)
+        t.eq(Workshop.level(Workshop.levels(p, "moray"), "chitin"), 0, "the Moray's tree is its own")
+        local ok, why = Workshop.buy(p, "spitfin", "chitin")
         t.ok(not ok); t.eq(why, "cores", "the second level costs more than is left")
-        t.eq(p.workshop.chitin, 1)
+        t.eq(p.tree.spitfin.chitin, 1)
         p.cores = 1000
-        t.ok(Workshop.buy(p, "chitin"))
-        ok, why = Workshop.buy(p, "chitin")
+        t.ok(Workshop.buy(p, "spitfin", "chitin"))
+        ok, why = Workshop.buy(p, "spitfin", "chitin")
         t.ok(not ok); t.eq(why, "maxed")
-        t.eq(Workshop.nextCost(p.workshop, "chitin"), nil)
+        t.eq(Workshop.nextCost(p.tree.spitfin, "chitin"), nil)
+        ok, why = Workshop.buy(p, "spitfin", "moray_marrow")
+        t.ok(not ok); t.eq(why, "other", "another creature's signature item")
+    end,
+
+    ["every creature's tree leads with its own signature items"] = function(t)
+        for c, ids in pairs(Workshop.SIGNATURE) do
+            t.ok(#ids >= 2, c .. " has signature items")
+            local order = Workshop.orderFor(c)
+            for i, id in ipairs(ids) do
+                t.eq(order[i], id, c .. " leads with " .. id)
+                local d = Workshop.DEFS[id]
+                t.ok(d.name and d.text and #d.costs >= 1, id .. " is described")
+                t.eq(d.creature, c)
+            end
+            t.eq(#order, #ids + #Workshop.ORDER, "then the shared eight")
+        end
+    end,
+
+    ["the signature items do what they say"] = function(t)
+        local B = Stats.BASE
+        local function run(creature, levels)
+            local g = Game.new({ seed = 3, creature = creature })
+            g:setTrees({ [creature] = levels })
+            g:keypressed("return")
+            return g
+        end
+        -- The Moray: fully bought, its old Jaw (3 charges, 15 kills, 30 s).
+        local plain = run("moray", {})
+        t.eq(plain.bombCharges, 1)
+        local m = run("moray", { moray_marrow = 2, moray_regrowth = 3, moray_hunger = 3 })
+        t.eq(m.bombCharges, 3, "Deep Marrow: three charges to start")
+        t.near(m.stats.jawRegen, 30, 1e-9, "Regrowth: every 30 s")
+        t.near(m.stats.bombKills, B.bombKills * 2 / 3 * 0.75, 1e-9, "Hungry Jaw: 15 kills")
+        t.near(run("moray", { moray_regrowth = 1 }).stats.jawRegen, 60, 1e-9, "every 60 s at I")
+        -- The others' signature stats.
+        local e = run("harpoon_eel", { eel_barb = 1, eel_line = 2, eel_eye = 1 })
+        t.near(e.stats.harpoonDamage, 1.2, 1e-9); t.eq(e.stats.harpoonPierce, 2); t.near(e.stats.harpoonSeek, 1.5, 1e-9)
+        local a = run("anglerfish", { angler_lure = 1, angler_bait = 2, angler_ring = 1 })
+        local a0 = run("anglerfish", {})
+        t.eq(a.stats.lureCount, a0.stats.lureCount + 1, "Second Esca: one more lure")
+        t.near(a.stats.lureDamage, a0.stats.lureDamage * 1.21, 1e-9)
+        t.near(a.stats.lureOrbit, a0.stats.lureOrbit * 1.1, 1e-9)
+        local g = run("glass_medusa", { medusa_venom = 1, medusa_linger = 2, medusa_numb = 1 })
+        t.near(g.stats.venomMul, 1.25, 1e-9); t.eq(g.stats.venomTime, 2); t.near(g.stats.stingPara, 0.05, 1e-9)
+        local s = run("spitfin", { spitfin_acid = 1, spitfin_throat = 1, spitfin_needle = 1 })
+        t.near(s.stats.spitDamage, 1.08, 1e-9); t.near(s.stats.bulletSpeed, B.bulletSpeed * 1.15, 1e-9)
+        t.eq(s.stats.globPierce, 1)
+        local d = run("deepshell", { deepshell_store = 2, deepshell_shell = 1 })
+        t.eq(d.stats.shellMax, B.shellMax + 2); t.near(d.stats.shellDamage, 1.2, 1e-9)
+        -- A tree only reaches its own creature's run.
+        local other = Game.new({ seed = 3, creature = "spitfin" })
+        other:setTrees({ moray = { chitin = 2 } })
+        other:keypressed("return")
+        t.eq(other.stats.shieldMax, B.shieldMax, "the Moray's chitin is not the Spitfin's")
+    end,
+
+    ["the old shared Workshop carries over to every creature once"] = function(t)
+        local p = Save.defaults()
+        p.workshop = { chitin = 2, teeth = 3 }
+        p.prestige = 1
+        t.ok(Workshop.migrate(p, { "spitfin", "moray" }))
+        t.eq(p.tree.spitfin.chitin, 2); t.eq(p.tree.moray.teeth, 3)
+        t.eq(Workshop.prestigeOf(p, "spitfin"), 1); t.eq(Workshop.prestigeOf(p, "moray"), 1)
+        t.eq(next(p.workshop), nil, "the shared levels are gone")
+        t.eq(p.prestige, 0)
+        t.ok(not Workshop.migrate(p, { "spitfin", "moray" }), "once")
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.tree.moray.teeth, 3, "trees are saved")
+        t.eq(q.creature.spitfin.prestige, 1, "and each creature's prestige")
     end,
 
     ["levels outside the track are clamped, unknown items ignored"] = function(t)
@@ -114,24 +186,25 @@ return {
         t.ok(not g:setWorkshop({}), "refused during a run")
     end,
 
-    ["a full Workshop resets for a prestige: permanently stronger"] = function(t)
+    ["a full tree resets for a prestige: that creature permanently stronger"] = function(t)
         local p = Save.defaults()
-        p.cores = Workshop.total()
-        local ok, why = Workshop.prestige(p)
-        t.ok(not ok); t.eq(why, "incomplete", "only a full Workshop")
-        for _, id in ipairs(Workshop.ORDER) do
-            while Workshop.nextCost(p.workshop, id) do t.ok(Workshop.buy(p, id)) end
+        p.cores = Workshop.total("spitfin")
+        local ok, why = Workshop.prestige(p, "spitfin")
+        t.ok(not ok); t.eq(why, "incomplete", "only a full tree")
+        for _, id in ipairs(Workshop.orderFor("spitfin")) do
+            while Workshop.nextCost(Workshop.levels(p, "spitfin"), id) do t.ok(Workshop.buy(p, "spitfin", id)) end
         end
         t.eq(p.cores, 0, "everything costs exactly the total")
-        t.ok(Workshop.complete(p.workshop))
-        t.ok(Workshop.prestige(p))
-        t.eq(p.prestige, 1)
-        t.eq(next(p.workshop), nil, "the Workshop starts over")
+        t.ok(Workshop.complete(p.tree.spitfin, "spitfin"))
+        t.ok(Workshop.prestige(p, "spitfin"))
+        t.eq(Workshop.prestigeOf(p, "spitfin"), 1)
+        t.eq(Workshop.prestigeOf(p, "moray"), 0, "the Moray's is its own")
+        t.eq(next(p.tree.spitfin), nil, "the tree starts over")
         local q = Save.parse(Save.serialize(p))
-        t.eq(q.prestige, 1, "and the prestige is saved")
+        t.eq(Workshop.prestigeOf(q, "spitfin"), 1, "and the prestige is saved")
 
         local g = Game.new({ seed = 3 })
-        g:setWorkshop(q.workshop, q.prestige)
+        g:setTrees(q.tree, Workshop.prestiges(q))
         g:keypressed("return")
         local B = Stats.BASE
         t.near(g.stats.damage, B.damage * 1.1, 1e-12, "+10% damage")
@@ -146,9 +219,10 @@ return {
     ["Workshop levels survive a save"] = function(t)
         local p = Save.defaults()
         p.cores = 500
-        Workshop.buy(p, "teeth"); Workshop.buy(p, "teeth"); Workshop.buy(p, "molt")
+        Workshop.buy(p, "moray", "teeth"); Workshop.buy(p, "moray", "teeth"); Workshop.buy(p, "moray", "molt")
+        Workshop.buy(p, "moray", "moray_marrow")
         local q = Save.parse(Save.serialize(p))
-        t.eq(q.workshop.teeth, 2); t.eq(q.workshop.molt, 1)
+        t.eq(q.tree.moray.teeth, 2); t.eq(q.tree.moray.molt, 1); t.eq(q.tree.moray.moray_marrow, 1)
         t.eq(q.cores, p.cores)
     end,
 }

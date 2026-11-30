@@ -66,10 +66,12 @@ that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 
 Every run earns **Pearls**. Spend them in the **Workshop** (Tab on the title or
-the run summary) on permanent upgrades. Winning a run opens **Threat** levels
+the run summary; left/right picks the creature) on permanent upgrades. Each
+creature has its own, led by a few that are only its own, such as the Moray's
+Jaw regrowth or the Harpoon Eel's harpoon. Max out a creature's Workshop to
+prestige it for permanent power. Winning a run opens **Threat** levels
 (up/down on the creature screen): each adds one rule on top of the last, and
-pays more Pearls. Max it out to prestige for permanent
-power. Four of the six creatures unlock from milestones; the title shows how to
+pays more Pearls. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an
 explosive tip.

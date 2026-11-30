@@ -391,12 +391,13 @@ end
 -- remember whom they hit so they never hit the same enemy twice.
 local function addGlob(state, cx, top, vx, vy, look, damageMul)
   local size = GLOB_SIZE[look]
-  local pierce = state.weapon.pierce + Traits.extraPierce(state)
+  local pierce = state.weapon.pierce + Traits.extraPierce(state) + state.stats.globPierce
   local b = {
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
     owner = "player", look = look,
     vx = vx, vy = vy,
-    damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1),
+    damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1)
+      * state.stats.spitDamage,
     pierce = pierce, hits = (pierce > 0) and {} or nil,
   }
   Traits.decorateGlob(state, b)               -- the phase 2 glob items (b.mods)
@@ -422,9 +423,10 @@ local function firePlayerVolley(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
 end
 
--- The Deepshell stores a charge (capped at SHELL_MAX).
+-- The Deepshell stores a charge (capped at stats.shellMax: SHELL_MAX, and
+-- more with its Workshop tree's Deep Store).
 local function addShell(state, x, y)
-  if (state.shellCharges or 0) >= SHELL_MAX then return end
+  if (state.shellCharges or 0) >= (state.stats.shellMax or SHELL_MAX) then return end
   state.shellCharges = (state.shellCharges or 0) + 1
   emit(state, "absorb", x, y, { charges = state.shellCharges })
 end
@@ -439,7 +441,7 @@ local function fireShell(state)
     x = cx - size[1] / 2, y = p.y - size[2], w = size[1], h = size[2],
     owner = "player", look = "shell", shell = true,
     vx = 0, vy = -state.stats.bulletSpeed * SHELL_SPEED,
-    damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state)
+    damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state) * state.stats.shellDamage
       * (Items.PEARL_HIT[Items.tier(state.items, "pearl_gullet")] or 1),
     pierce = math.huge, hits = {},
   }
@@ -656,16 +658,17 @@ end
 -- a chance to paralyse, and every frenzyAt-th sting sends the fish into a
 -- frenzy. The mothership cannot be paralysed (it would stop mid-crossing).
 local function stingFish(state, e)
-  local s = state.sting
-  e.venom = s.venom or VENOM_TIME
-  e.venomDps = VENOM_DPS * state.stats.damage * (s.dpsMul or 1)
+  local s, stats = state.sting, state.stats
+  e.venom = (s.venom or VENOM_TIME) + stats.venomTime
+  e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul
   e.stings = (e.stings or 0) + 1
   if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy then
     e.stings = 0
     e.frenzy, e.frenzyCD = FRENZY_TIME, 0.15
     emit(state, "frenzy", e.cx, e.cy, { enemy = e })
   end
-  if s.para and e.type ~= "mothership" and state.rng:random() < s.para then
+  local para = (s.para or 0) + stats.stingPara
+  if para > 0 and e.type ~= "mothership" and state.rng:random() < para then
     e.para = PARA_TIME
     emit(state, "paralyse", e.cx, e.cy, { enemy = e })
   end
@@ -1121,8 +1124,8 @@ end
 -- venom's time starts again.
 local function stingPart(state, part)
   local s = state.sting
-  part.venom = s.venom or VENOM_TIME
-  part.venomDps = VENOM_DPS * state.stats.damage * (s.dpsMul or 1)
+  part.venom = (s.venom or VENOM_TIME) + state.stats.venomTime
+  part.venomDps = VENOM_DPS * state.stats.damage * (s.dpsMul or 1) * state.stats.venomMul
   part.venomStacks = math.min(BOSS.VENOM_STACKS, (part.venomStacks or 0) + 1)
 end
 
@@ -2006,7 +2009,7 @@ local function applyUpgrades(state)
   state.harpoon = creatureDef.harpoon or false
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
-  for _, m in ipairs(Workshop.mods(state.workshop, state.prestige)) do mods[#mods + 1] = m end
+  for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId)) do mods[#mods + 1] = m end
   for _, m in ipairs(Items.modifiers(state.items)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
@@ -2227,9 +2230,10 @@ function Game:start(seed)
   state.run = newRun()
   state.run.threat = state.threat
   state.draft = nil
-  state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(state.workshop) + state.threatRules.rerolls)
-  state.molts = Workshop.revives(state.workshop)
-  state.extraCards = Workshop.extraCards(state.workshop)      -- Third Eye: a fourth card per pick
+  local tree = Game.workshopOf(state)
+  state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(tree) + state.threatRules.rerolls)
+  state.molts = Workshop.revives(tree)
+  state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.sporeKills = 0
@@ -2238,7 +2242,9 @@ function Game:start(seed)
   state.score = 0
   state.shields = state.stats.shieldMax
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
-  state.bombCharges = math.min(Creatures.get(state.creatureId).startJaw or 0, state.stats.bombMax)
+  -- The creature's own, plus its tree's Deep Marrow (the Moray).
+  state.bombCharges = math.min((Creatures.get(state.creatureId).startJaw or 0)
+    + (Creatures.get(state.creatureId).jaw and Workshop.startJaw((Game.workshopOf(state))) or 0), state.stats.bombMax)
   state.shellCharges = 0
   state.lureAngle = 0
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
@@ -2281,6 +2287,31 @@ function Game:setWorkshop(levels, prestige)
   for id, n in pairs(levels or {}) do copy[id] = n end
   self.workshop, self.prestige = copy, prestige or 0
   return true
+end
+
+-- Each creature's own Workshop tree (workshop.lua; the user's playtest
+-- notes, 2026-11-29): { [creature] = levels } and { [creature] = prestiges },
+-- outside a run only. A run uses its creature's; without trees, the flat
+-- levels of setWorkshop (the tests).
+function Game:setTrees(trees, prestiges)
+  local mode = self.mode
+  if not (mode == "title" or mode == "gameover" or mode == "victory") then return false end
+  local copy = {}
+  for c, levels in pairs(trees or {}) do
+    copy[c] = {}
+    for id, n in pairs(levels) do copy[c][id] = n end
+  end
+  self.trees, self.prestiges = copy, prestiges or {}
+  return true
+end
+
+-- The Workshop levels and prestiges this run's creature has.
+function Game.workshopOf(state)
+  if state.trees then
+    local c = state.creatureId
+    return state.trees[c] or {}, (state.prestiges and state.prestiges[c]) or 0
+  end
+  return state.workshop or {}, state.prestige or 0
 end
 
 -- The Threat level the next run is played at (0..threat.lua's MAX), outside

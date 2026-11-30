@@ -50,6 +50,18 @@ Stats.BASE = {
   -- early fish (1 HP); the user (playtest, 2026-11-29): "it should take two
   -- ticks". A boss's parts take double (game.lua BOSS.LURE_BITE).
   lureDamage   = 0.75,
+
+  -- Each creature's own Workshop tree (workshop.lua SIGNATURE) tunes these.
+  spitDamage    = 1,     -- the Spitfin: its globs' damage, times
+  globPierce    = 0,     -- fish a glob runs on through, more
+  harpoonDamage = 1,     -- the Harpoon Eel: its harpoon's damage, times
+  harpoonPierce = 0,     -- fish (or parts) it runs on through, more
+  harpoonSeek   = 1,     -- its homing, times
+  venomMul      = 1,     -- the Glass Medusa: venom's bite, times
+  venomTime     = 0,     -- s it lasts, more
+  stingPara     = 0,     -- chance a sting freezes, more
+  shellMax      = 3,     -- the Deepshell: shells it can store
+  shellDamage   = 1,     -- their damage, times
 }
 
 function Stats.derive(base, modifiers)

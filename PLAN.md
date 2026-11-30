@@ -998,7 +998,14 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - The HUD's Jaw meter, the footer's JAW prompt and the creature screen's Jaw rows show only for a creature with one.
   - Next: measure what losing the rescue costs the others, and propose compensation if needed.
 - **Shipped:** playtest build 6 (`v0.6-playtest`, 919dd11).
-- [ ] Each creature gets its own Workshop tree, on one shared currency (the user's choice). Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
+- [x] Each creature gets its own Workshop tree, on one shared currency (the user's choice).
+  - The tree leads with two or three signature items (workshop.lua `SIGNATURE`), then the shared eight, each bought per creature.
+    - The Moray's three restore its old Jaw when fully bought: Deep Marrow (+1 starting charge), Regrowth (60, 45, 30 s) and Hungry Jaw (18, 16, 15 kills).
+    - The others tune their signature: the harpoon (damage, pierce, homing), the lures (+1 lure, bite, ring), venom (bite, length, freeze chance), the spit (damage, speed, pierce) and shells (store, damage).
+  - Prestige is per creature.
+  - The old shared levels and prestige carried over to every creature once (`Workshop.migrate`).
+  - The panel shows one creature's tree; left/right switches.
+- [ ] Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
 - [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).
 
 Next, in order:

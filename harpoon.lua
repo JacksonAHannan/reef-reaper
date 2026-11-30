@@ -49,14 +49,14 @@ local function make(state, x, y, dx, dy, pierce)
         x = x - s / 2, y = y - s / 2, w = s, h = s,
         owner = "player", look = "harpoon", harpoon = true,
         vx = dx * T.SPEED, vy = dy * T.SPEED,
-        damage = state.stats.damage * T.DAMAGE * api.damageMul(state),
+        damage = state.stats.damage * T.DAMAGE * api.damageMul(state) * state.stats.harpoonDamage,
         pierce = pierce, hits = {},
     }
     -- The spit items that carry over (Seeker Barbs, Caustic Burst, ...).
     require("traits").decorateGlob(state, b)
     local m = b.mods or {}
     b.mods = m
-    m.seek = math.max(m.seek or 0, T.SEEK)                  -- the base kit's homing
+    m.seek = math.max(m.seek or 0, T.SEEK * state.stats.harpoonSeek)   -- the base kit's homing
     m.tip = (state.perks and state.perks.harpoon_tip) or nil
     local reel = tier(state, "reel_line")
     if reel > 0 then m.reel = { tier = reel, out = 0 } end
@@ -73,7 +73,7 @@ function Harpoon.throw(state)
     local T = Harpoon.T
     local twin = tier(state, "twin_barbs")
     local n = twin > 0 and T.twin.n[twin] or 1
-    local pierce = T.PIERCE + (twin > 0 and T.twin.pierce[twin] or 0)
+    local pierce = T.PIERCE + (twin > 0 and T.twin.pierce[twin] or 0) + state.stats.harpoonPierce
     local base = math.atan2(dy, dx)
     for k = 1, n do
         local a = base + (k - (n + 1) / 2) * T.twin.step
