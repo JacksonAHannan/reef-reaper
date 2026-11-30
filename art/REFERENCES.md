@@ -547,7 +547,12 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
 - Links:
   - [Synanceia verrucosa2.jpg](https://commons.wikimedia.org/wiki/File:Synanceia_verrucosa2.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/9/91/Synanceia_verrucosa2.jpg>)
   - [Chironex fleckeri (sea wasp).jpg](https://commons.wikimedia.org/wiki/File:Chironex_fleckeri_(sea_wasp).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/75/Chironex_fleckeri_%28sea_wasp%29.jpg>)
+  - [Common lion fish Pterois volitans.jpg](https://commons.wikimedia.org/wiki/File:Common_lion_fish_Pterois_volitans.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/8d/Common_lion_fish_Pterois_volitans.jpg>)
 - Take: Stonefish grooved spines; the box jelly for venom tentacles.
+- Style frames (`art/pxo/card_style_frames.pxo`, 2026-11-30): the venom groove
+  running up each fang or spine comes from the stonefish; the lionfish's
+  dorsal fan (separate spines joined by membrane, raked back) is the prey's
+  spined dorsal sail in the action frame.
 
 #### 11. `razor_fins`: Razor Fins
 - Does: Dash bites reach 15 px further; each bite kill refunds 30% of a dash.
@@ -1096,6 +1101,10 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   - [Whale fall.jpg](https://commons.wikimedia.org/wiki/File:Whale_fall.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0b/Whale_fall.jpg>)
   - [Osedax roseus.jpg](https://commons.wikimedia.org/wiki/File:Osedax_roseus.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/12/Osedax_roseus.jpg>)
 - Take: A skeleton on the dark sea floor; the bone worms bloom along the bones.
+- Style frames (`art/pxo/card_style_frames.pxo`, 2026-11-30): the whale fall
+  gives the huge carcass with its ribs splayed open; the bone worms' red plumes
+  rising off bone became a stylized flesh bloom (the flower itself is
+  invented, not traced).
 
 #### 80. `rending_teeth`: Rending Teeth
 - Does: Your hits make fish bleed; bleeding stacks three deep.
@@ -1388,7 +1397,13 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
 - Links:
   - [Sacculina carcini.jpg](https://commons.wikimedia.org/wiki/File:Sacculina_carcini.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/5/50/Sacculina_carcini.jpg>)
   - [Cymothoa exigua - 01.JPG](https://commons.wikimedia.org/wiki/File:Cymothoa_exigua_-_01.JPG) (direct: <https://upload.wikimedia.org/wikipedia/commons/c/c0/Cymothoa_exigua_-_01.JPG>)
+  - [Cymothoa exigua parassita Lithognathus mormyrus.JPG](https://commons.wikimedia.org/wiki/File:Cymothoa_exigua_parassita_Lithognathus_mormyrus.JPG) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0a/Cymothoa_exigua_parassita_Lithognathus_mormyrus.JPG>)
 - Take: The pale body of the parasite under the crab.
+- Style frames (`art/pxo/card_style_frames.pxo`, 2026-11-30): the sea bream
+  with the tongue-eating louse in its mouth gives the portrait (a steep
+  rounded forehead, thick lips, the pale segmented parasite sitting where the
+  tongue was); Sacculina's root network inside its host became the mint roots
+  spreading from the parasite through the face.
 
 #### 118. `meat_shield`: Meat Shield
 - Does: A hit eats 40 meat of growth instead of cracking your chitin, if you have it.
