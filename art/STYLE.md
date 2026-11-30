@@ -1147,6 +1147,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     fish, one swallowing a shot.
   - pack_hunter: a violet shadow of a squid lunging out of its wisps, its
     tentacles seizing a fish.
+- Sheet 11 (batch 11):
+  - death_bloom: a whale fall's skeleton with red bone worms, a coral bloom
+    bursting from it to strike the fish around.
+  - leviathans_call: a huge toothed jaw rising open from below, a fish caught
+    in the column above it.
+  - maelstrom: a whirlpool's spiral arms dragging fish toward its dark eye,
+    one being ground at the heart (the old concentric rings fixed).
+  - hydrothermal_vent: a chimney among red-tipped tube worms erupting a
+    column of heat, the fish in it scorched.
+  - vampire_squid: a crimson vampire squid spreading its webbed cloak in a
+    ring of ink, fish poisoned.
+  - twin_cannons: two coral maws, each with a second tooth row behind the
+    first, spitting streams of globs at two fish.
+  - pearl_gullet: shots swallowed along a dash from an open pearl oyster,
+    launched again as a huge pearl through a fish.
+  - acid_jet: an archerfish pouring a beam of acid that burns every fish in
+    its line.
+  - spine_burst: a puffed porcupinefish firing a cone of twelve spines, two
+    fish stuck with them.
+  - shock_coil: a crackling ring pulsing out from a mint electric ray,
+    shocking the fish it crosses.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

@@ -628,8 +628,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 10 (`card_hd_10`, batch 10): jaw_volley, bone_crusher,
         twin_jaw, twin_barbs, blood_line, storm_lure, gravity_well,
         exposed_nerve, lantern_bulb, pack_hunter (100 of 118).
-  - [ ] Sheets 11-12 (batches 11-12, plus orbit_eggs on 12), fixing the
-        weak reads on the way: maelstrom's rings, undertow's small U-turn.
+  - [x] Sheet 11 (`card_hd_11`, batch 11): death_bloom, leviathans_call,
+        maelstrom (a true spiral round a dark eye), hydrothermal_vent,
+        vampire_squid, twin_cannons, pearl_gullet, acid_jet, spine_burst,
+        shock_coil (110 of 118).
+  - [ ] Sheet 12 (batch 12 plus orbit_eggs), fixing undertow's small
+        U-turn.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.

@@ -2198,6 +2198,29 @@ return {
             },
         },
     },
+    card_hd_11 = {
+        image = "card_hd_11.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "death_bloom",
+                    "leviathans_call",
+                    "maelstrom",
+                    "hydrothermal_vent",
+                    "vampire_squid",
+                    "twin_cannons",
+                    "pearl_gullet",
+                    "acid_jet",
+                    "spine_burst",
+                    "shock_coil",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,
