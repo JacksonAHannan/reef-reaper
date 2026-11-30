@@ -1211,6 +1211,90 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
   - orbit_eggs: translucent peach fish eggs (eye spot, oil droplet) circling
     a mint core on a dotted orbit, one breaking an enemy shot.
 
+**Card art, plate style** (the approved production style, 2026-11-30: the
+owner approved the round-2 specimen plate for every card, "Plates
+approved"; style frames in `art/pxo/card_style_frames.pxo`, frames 9-11).
+Every card is redrawn as a specimen plate, in batches, into the `card_hd`
+sheets (216x84, shown 1:1; the format, import route and layout above still
+apply). The keystones use the action style (B) instead: a vignette with no
+plate.
+- **The plate:** one shared frame, a sclerotic ring of eight bone plates
+  round a recessed dish, on two backbone arms with a dorsal-fin crest
+  (raked spines through a scalloped membrane), a claw-set gem at the end of
+  each arm. It holds one designed emblem that states the card's effect as
+  one image, and the effect lands on an enemy fish in the open water.
+- **Layers** (each `.pxo`, bottom to top; every pixel fully opaque or
+  transparent):
+  - `water`: the dark-water ground (light shafts from the upper left, marine
+    snow, two dark seabed banks), the same on every card.
+  - `atmosphere`: what happens in the water: the prey fish, trails, sprays,
+    clouds, the glow behind the emblem.
+  - `frame`: the shared plate.
+  - `emblem`: the card's subject.
+  - `light`: the top lights: glints, sparks, the strike's flash, glow that
+    crosses the rim.
+- **The frame layer is shared:** it is the same on every card except the
+  two gems. A change to it is a change to every card: redraw it once in the
+  style frames and copy it to every card's `frame` layer; never alter it
+  for one card.
+- **Gems by family:** the gem's four steps (glint, lit facet, body, shadow)
+  take the card's first family's ramp: VENOM `violet_light`, `violet`,
+  `violet_dark`, `violet_deep`; ACID `mint_light`, `mint`, `mint_mid`,
+  `mint_dark`; LIGHT `amber_light`, `amber`, `amber_mid`, `amber_dark`;
+  SPORE `mint_light`, `acid`, `acid_mid`, `acid_dark`; INK `glow_light`,
+  `glow`, `glow_mid`, `glow_dark`; BLOOD `coral_light`, `coral`,
+  `coral_mid`, `coral_dark`; SHELL `ivory`, `bone_warm`, `haze`, `steel`;
+  GUT (warm tan) `bone_warm`, `coral_light`, `amber_mid`, `amber_dark`.
+- **Value ceiling:** the water stays dark: `bg`, `panel` and `void`, shafts
+  in `glow_deep` and `shaft`, `rule` only on the seabed's rim, marine snow
+  as single specks of `slate`, `steel` or `glow_dark`. The frame tops out
+  at `haze` (its lit rim), its dish
+  at `glow_mid`, so it sits one step under the emblem. Only the emblem, the
+  struck fish and the `light` layer reach the top steps (`ivory`,
+  `bone_warm`, `coral_light`, `acid`, `glow_light`, `amber_light`), and
+  nothing is brighter than `ivory`.
+- **Warm emblem bone:** an emblem's bone runs the bone ramp, `slate` core
+  shadow, `steel`, `haze` turning into the light, `bone_warm` lit face,
+  `ivory` only on the key-lit edge. The frame's bone stays cool (`rule`,
+  `slate`, `steel`, `haze`) and never takes `bone_warm` or `ivory`, so the
+  emblem leads.
+- **Composition:**
+  - The emblem breaks the rim: it crosses the dish's ring on at least one
+    side and sits in front of the plate, never shut inside it.
+  - At least one struck enemy-blue prey fish reads at 1:1: the glow-ramp
+    enemy fish (eye, dorsal, fork tail, about 30x13 or bigger), visibly hit
+    by the card's effect.
+  - One idea per card, no text, no UI symbols; trails and sprays may pass
+    under the zones below, the subjects may not.
+- **Layout zones** (measured in the real card window):
+  - the label band is the top 27 px; keep key subjects at row 28 or below;
+  - the icon mark is about 26x26: x183-209, y51-77 on the wide card and
+    x168-194 in the narrow pick, so keep key subjects out of x >= 166 with
+    y >= 49;
+  - the narrow pick crops 15 px from each side (columns 15-200 show).
+- **Lighting:**
+  - Ring lighting: the key light comes from the upper left, as on the
+    dish's ring (`haze` on its upper-left arc, `steel` round the sides,
+    `slate` and `rule` to the lower right, a `void` contact shadow under
+    it). Every emblem takes the same key and a rim light on its far edge
+    from the glow behind it, so it turns as a solid.
+  - Diagonal floors: a floor or a dish's bottom is split by a diagonal from
+    upper left to lower right (dark side `bg` and `panel`, lit side
+    `glow_dark` and `glow_mid` with a shimmer); never a flat horizontal
+    band.
+  - Glow as value ramps: a light is a core at the top step stepping down
+    through one or two darker steps of its own hue into the water; never a
+    flat blob, a lone bright pixel, alpha or blur.
+- **Fish fins, not insect wings:** a fin is a fan of rays from one base
+  with a scalloped membrane between them, set where a fish's fin grows;
+  never a veined panel or a symmetrical pair that reads as wings.
+- **Review step:** before a batch goes in, render every card in the real
+  card window, wide and narrow, with two of them under foil and negative,
+  and check at 1:1: the emblem reads as one idea, the struck fish reads,
+  nothing key sits under the band or the icon mark, the frame stays under
+  the emblem's values, and the batch reads as one set beside the creature
+  sprites. Then the owner reviews it before the next batch.
+
 ## UI standard (Reef Reaper, 2026-11-28)
 
 One dark, blood-and-bone kit for every menu and HUD element. Future UI
