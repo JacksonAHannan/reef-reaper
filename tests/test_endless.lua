@@ -22,6 +22,7 @@ local function onward(g)
     for _ = 1, 20 do
         if g.mode == "playing" then return g end
         if g.mode == "draft" then g:draftSkip()
+        elseif g.mode == "shop" then g:shopLeave()
         elseif g.mode == "tide" then g:chooseTide(1)
         else g:update(DT, {}) end
     end

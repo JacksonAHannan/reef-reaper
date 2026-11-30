@@ -5,9 +5,9 @@
 -- evolutions, the set of items, and then stat buffs ... you have to push
 -- your limited major buffs for synergies and then for completion have to
 -- take weaker cards." A stat buff is small, never runs out and stacks: about
--- a third of a part card. Every level pick's Skip gives one (the owner,
--- 2026-11-30: "the stat boost should be placed on the 'skip' button"),
--- drawn favouring kinds the run has stacked least. Stat buffs count toward no family. Besides the plain numbers there
+-- a third of a part card. Every level is a pick of stat buffs (the owner,
+-- 2026-11-30: "levels from meat let you select from stat upgrades"), drawn
+-- favouring kinds the run has stacked least. Stat buffs count toward no family. Besides the plain numbers there
 -- are family-flavoured ones (the owner: "also enable stats like poison or
 -- acid (acid resulting in enemies taking more damage from sources)"):
 --   Venomous  each stack: a 20% chance your hit poisons (Game.poison).
@@ -29,7 +29,7 @@ StatBuffs.DEFS = {
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob" },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
-    hungrier = { name = "Hungrier", short = "+10% GROWTH", text = "+10% growth from meat", art = "gorge" },
+    hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
     glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison", art = "venom_glands", needs = "glob" },

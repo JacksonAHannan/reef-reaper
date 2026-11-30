@@ -12,6 +12,7 @@ local function atTide(n, risky)
     g.mode, g.levelsBanked, g.bossPickDue = "draft", 0, false
     g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
+    if g.mode == "shop" then g:shopLeave() end     -- the shop comes first (shop.lua)
     if risky then g.tideOffer = { "calm", risky } end
     return g
 end
@@ -123,6 +124,8 @@ return {
         t.ok(not g:draftReroll(), "nothing to reroll"); t.eq(g.rerolls, rerolls, "no reroll spent")
         t.ok(g:draftUpgrade(id), "upgraded")
         t.eq(Pool.tier(g, id), tier + 1, "a tier up")
+        t.eq(g.mode, "shop", "then the shop")
+        g:shopLeave()
         t.eq(g.mode, "tide", "then the next tide")
     end,
 
@@ -135,28 +138,34 @@ return {
         g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
         g:update(DT, {})
         H.run(g, 2.1)
-        t.eq(g.mode, "tide", "straight on to the next tide")
+        t.eq(g.mode, "shop", "straight on to the shop")
+        g:shopLeave()
+        t.eq(g.mode, "tide", "then the next tide")
     end,
 
-    ["Deep Dark: the next item arrives a tier higher, once"] = function(t)
+    -- In the shop (shop.lua): every offer a tier up, free; the first card
+    -- bought spends it and the others drop back.
+    ["Deep Dark: the next card bought arrives a tier higher, free, once"] = function(t)
+        local Shop = Game.Shop
         local g = atTide(2, "dark")
         g:chooseTide(2)
         t.eq(g.tierUp, 1)
-        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 2
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
         g:update(DT, {})
         H.run(g, 2.1)
-        t.eq(g.mode, "draft")
-        for i = 1, #g.draft.offers do t.ok(g.draft.tiers[i] >= 2, "card " .. i .. " a tier up") end
-        local id = g.draft.offers[1]
-        g:draftPick(1)
+        t.eq(g.mode, "shop")
+        local s = g.shop
+        for i = 1, #s.offers do
+            t.ok(s.tiers[i] >= 2, "card " .. i .. " a tier up")
+            t.eq(Shop.offerPrice(g, i), Shop.price(g, s.offers[i], s.tiers[i] - s.gifts[i], s.variants[i]), "the gift is free")
+        end
+        g.purse = 1000
+        local id, before = s.offers[1], {}
+        for i = 2, #s.offers do before[i - 1] = s.tiers[i] - s.gifts[i] end
+        t.ok(g:shopBuy(1))
         t.ok(Pool.tier(g, id) >= 2, "taken a tier higher")
         t.eq(g.tierUp, 0, "spent")
-        t.eq(g.mode, "draft")
-        local commons = 0
-        for i, oid in ipairs(g.draft.offers) do
-            if Pool.rarity(oid) == "common" and g.draft.tiers[i] == 1 then commons = commons + 1 end
-        end
-        t.ok(commons > 0 or #g.draft.offers == 0, "the next pick is ordinary")
+        for i = 1, #s.offers do t.eq(s.tiers[i], before[i], "the others drop back") end
     end,
 
     ["a tide lasts its wave"] = function(t)
@@ -166,6 +175,7 @@ return {
         g.mode, g.levelsBanked, g.bossPickDue = "draft", 0, false
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
+        g:shopLeave()
         t.eq(g.mode, "tide", "the next wave asks again")
         g:chooseTide(1)
         t.eq(g.tide, "calm"); t.eq(g.tideRules.dark, false); t.eq(g.tideRules.meat, 1)

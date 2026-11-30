@@ -1,0 +1,282 @@
+-- Reef Reaper -- the shop (the UI overhaul, phase B: research/ui-shop-
+-- overhaul.md; the owner's answers in research/design-review.md, "The UI and
+-- item overhaul"). Pure Lua: no LOVE calls.
+--
+-- Meat is experience and currency (the owner: "levels from meat let you
+-- select from stat upgrades and then the meat as currency is used to buy
+-- body parts. So it doubles as experience and currency."): every meat eaten
+-- grows you and fills your purse; spending it never takes a level away.
+-- After every wave (before the next tide; after the boss when there is one)
+-- the shop opens:
+--   buy       an offer, for its price: it grows on its body part (body.lua).
+--             A full part gives up its card to the tray, or, the tray full,
+--             sells it.
+--   tray      TRAY spare cards, not grown (no effect): snap one back onto
+--             its part (the part's card trades places with it), or sell it.
+--   sell      any card on the body or in the tray, for SELL of what it cost
+--             in all (its price and upgrades; a card that came free, half
+--             its price).
+--   upgrade   a card on the body one tier, for its price times its tier
+--             (I to II its price, II to III twice).
+--   reroll    the offers, for REROLL meat, STEP more each time in a shop.
+--   banish    an offer (the run's banishes): it leaves the run's pool.
+--   leave     the next wave.
+-- Prices grow with depth (DEPTH a wave), as the meat a wave brings does.
+-- Every number here is an Estimate for the owner's playtests: the plan's
+-- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
+-- keystone 40; reroll 3, +2) scaled so wave 1 buys about one common card
+-- and a reroll, its intent. The invulnerable bot ate about 145 meat in wave
+-- 1, 450 by wave 4, 850 by wave 8, 1100-1500 late (bot levels spitfin 3,
+-- 2026-11-30); a player eats less.
+
+local Pool = require("pool")
+local Body = require("body")
+local Items = require("items")
+
+local Shop = {}
+
+Shop.SIZE = 4
+Shop.TRAY = 2
+Shop.PRICE = { common = 90, rare = 160, epic = 270, keystone = 360 }
+Shop.DEPTH = 0.4                   -- prices x(1 + this per wave after the first)
+Shop.TIER_COST = { 1, 1.75, 3.25 } -- an offer at II or III: a little under buying and upgrading
+Shop.VARIANT_PRICE = 1.25
+Shop.SELL = 0.5
+Shop.REROLL, Shop.STEP = 27, 18     -- (by depth too)
+
+-- From game.lua (Shop.bind).
+local B = {}
+function Shop.bind(t) for k, v in pairs(t) do B[k] = v end end
+
+local function depth(state) return 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1) end
+
+-- An offer's price: its rarity's, by depth, its tier and its variant.
+function Shop.price(state, id, tier, variant)
+    local base = Shop.PRICE[Pool.rarity(id)] or Shop.PRICE.common
+    local p = base * depth(state) * Shop.TIER_COST[math.max(1, math.min(Pool.MAX_TIER, tier or 1))]
+    if variant then p = p * Shop.VARIANT_PRICE end
+    return math.floor(p + 0.5)
+end
+
+-- What upgrading a grown card one tier costs (nil at III).
+function Shop.upgradeCost(state, id)
+    local t = Pool.tier(state, id)
+    if t < 1 or t >= Pool.MAX_TIER then return nil end
+    return math.floor(Shop.PRICE[Pool.rarity(id)] * depth(state) * t + 0.5)
+end
+
+-- What selling a card brings: SELL of what it cost (paid), or of its price.
+function Shop.sellValue(state, id, paid)
+    paid = paid or (state.paid and state.paid[id]) or Shop.price(state, id, 1)
+    return math.floor(paid * Shop.SELL + 0.5)
+end
+
+local function addPurse(state, n)
+    state.purse = (state.purse or 0) + n
+end
+
+-- Open the shop: its offers, drawn as a pick's are.
+-- After a molt (state.shopSlots, set by game.lua) every offer is for the
+-- parts it grew, rerolls too.
+function Shop.open(state)
+    state.mode = "shop"
+    state.shop = { rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {}, molt = state.shopSlots }
+    Shop.deal(state)
+    B.emit(state, "shopopen", state.world.w / 2, state.world.h / 2)
+    if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
+end
+
+-- How many offers a shop deals: the Third Eye's extra card too.
+function Shop.size(state)
+    return math.min(B.maxCards or Shop.SIZE, Shop.SIZE + (state.extraCards or 0))
+end
+
+-- Dress offers (variants, tiers). The Deep Dark's gift (state.tierUp)
+-- raises them all a tier, free: it is not in the price, and the first card
+-- bought spends it (the others drop back).
+local function dress(state, offers)
+    local gift = state.tierUp or 0
+    state.tierUp = 0
+    local d = { offers = offers }
+    B.dress(state, d)
+    state.tierUp = gift
+    d.gifts = {}
+    for i in ipairs(offers) do
+        local t = math.min(Pool.MAX_TIER, d.tiers[i] + gift)
+        d.gifts[i], d.tiers[i] = t - d.tiers[i], t
+    end
+    return d
+end
+
+function Shop.deal(state, avoid)
+    local s = state.shop
+    s.offers = B.offers(state, Shop.size(state), avoid)
+    local d = dress(state, s.offers)
+    s.variants, s.tiers, s.gifts = d.variants, d.tiers, d.gifts
+end
+
+-- What offer i costs (its gift tiers free).
+function Shop.offerPrice(state, i)
+    local s = state.shop
+    local id = s and s.offers[i]
+    if not id then return nil end
+    return Shop.price(state, id, (s.tiers[i] or 1) - ((s.gifts and s.gifts[i]) or 0), s.variants[i])
+end
+
+-- Take id into the body at tier with variant (and what was paid for it).
+local function grow(state, id, tier, variant, paid)
+    Pool.take(state, id)
+    for _ = 2, tier do Pool.upgrade(state, id) end
+    if variant then state.variants[id] = variant end
+    state.paid = state.paid or {}
+    state.paid[id] = paid
+end
+
+-- Let a grown card go from the body; returns its record.
+local function ungrow(state, id)
+    local rec = { id = id, tier = Pool.tier(state, id), variant = state.variants and state.variants[id],
+                  paid = state.paid and state.paid[id] }
+    Pool.remove(state, id)
+    if state.paid then state.paid[id] = nil end
+    return rec
+end
+
+-- A card leaving its part for a new one: to the tray, or sold when full.
+-- Returns "tray" or "sold" and the meat from a sale.
+local function makeRoom(state, old)
+    local rec = ungrow(state, old)
+    state.tray = state.tray or {}
+    if #state.tray < Shop.TRAY then
+        state.tray[#state.tray + 1] = rec
+        return "tray", 0
+    end
+    local v = Shop.sellValue(state, old, rec.paid)
+    addPurse(state, v)
+    return "sold", v
+end
+
+-- Buy offer i. Returns true and the id, what happened to the card it
+-- displaced (nil, "tray" or "sold"), and that card's id.
+function Shop.buy(state, i)
+    local s = state.shop
+    if state.mode ~= "shop" or not s then return false end
+    local id = s.offers[i]
+    if not id then return false end
+    local tier, variant = s.tiers[i] or 1, s.variants[i]
+    local price = Shop.offerPrice(state, i)
+    if (state.purse or 0) < price then return false end
+    state.purse = state.purse - price
+    if (state.tierUp or 0) > 0 then
+        -- The Deep Dark's gift is spent on this card; the others drop back.
+        state.tierUp = 0
+        for j in ipairs(s.offers) do
+            if j ~= i then s.tiers[j] = s.tiers[j] - (s.gifts[j] or 0) end
+            s.gifts[j] = 0
+        end
+    end
+    local old = Body.replaces(state, id, variant)
+    local fate
+    if old then fate = makeRoom(state, old) end
+    grow(state, id, tier, variant, price)
+    if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
+    state.run.picks[#state.run.picks + 1] = id
+    table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+    B.apply(state)
+    local x, y = B.playerCenter(state)
+    B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, old = old, fate = fate })
+    return true, id, fate, old
+end
+
+-- Sell a card on the body (id) or in the tray (tray index n).
+function Shop.sell(state, id, n)
+    if state.mode ~= "shop" then return false end
+    local v
+    if n then
+        local rec = state.tray and state.tray[n]
+        if not rec then return false end
+        v = Shop.sellValue(state, rec.id, rec.paid)
+        table.remove(state.tray, n)
+        id = rec.id
+    else
+        if not (id and Pool.held(state, id)) then return false end
+        local rec = ungrow(state, id)
+        v = Shop.sellValue(state, id, rec.paid)
+        B.apply(state)
+    end
+    addPurse(state, v)
+    local x, y = B.playerCenter(state)
+    B.emit(state, "shopsell", x, y, { id = id, value = v })
+    return true, v
+end
+
+-- Snap tray card n back onto its part; the part's card (if full) takes its
+-- place in the tray.
+function Shop.fromTray(state, n)
+    if state.mode ~= "shop" then return false end
+    local rec = state.tray and state.tray[n]
+    if not rec then return false end
+    local old = Body.replaces(state, rec.id, rec.variant)
+    table.remove(state.tray, n)
+    if old then table.insert(state.tray, n, ungrow(state, old)) end
+    grow(state, rec.id, rec.tier, rec.variant, rec.paid)
+    B.apply(state)
+    return true, old
+end
+
+-- Upgrade a grown card one tier.
+function Shop.upgrade(state, id)
+    if state.mode ~= "shop" then return false end
+    local cost = Shop.upgradeCost(state, id)
+    if not cost or (state.purse or 0) < cost then return false end
+    state.purse = state.purse - cost
+    Pool.upgrade(state, id)
+    state.paid = state.paid or {}
+    state.paid[id] = (state.paid[id] or Shop.price(state, id, 1)) + cost
+    state.run.upgrades[#state.run.upgrades + 1] = id
+    B.apply(state)
+    return true, Pool.tier(state, id)
+end
+
+function Shop.rerollCost(state)
+    return math.floor((Shop.REROLL + Shop.STEP * ((state.shop and state.shop.rerolls) or 0)) * depth(state) + 0.5)
+end
+
+function Shop.reroll(state)
+    local s = state.shop
+    if state.mode ~= "shop" or not s then return false end
+    local cost = Shop.rerollCost(state)
+    if (state.purse or 0) < cost then return false end
+    state.purse = state.purse - cost
+    s.rerolls = s.rerolls + 1
+    Shop.deal(state, s.offers)
+    return true
+end
+
+-- Banish offer i: gone from the run's pool; one new offer in its place.
+function Shop.banish(state, i)
+    local s = state.shop
+    if state.mode ~= "shop" or not s or (state.banishes or 0) <= 0 or not s.offers[i] then return false end
+    state.banishes = state.banishes - 1
+    state.banished = state.banished or {}
+    local id = s.offers[i]
+    state.banished[id] = true
+    local new = B.offers(state, 1, s.offers)[1]
+    if new then
+        s.offers[i] = new
+        local d = dress(state, { new })
+        s.variants[i], s.tiers[i], s.gifts[i] = d.variants[1], d.tiers[1], d.gifts[1]
+    else
+        table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+    end
+    return true, id
+end
+
+function Shop.leave(state)
+    if state.mode ~= "shop" then return false end
+    state.shop, state.shopSlots = nil, nil
+    state.shopDone = true
+    B.continue(state)
+    return true
+end
+
+return Shop

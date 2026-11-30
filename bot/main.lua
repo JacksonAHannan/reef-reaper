@@ -337,6 +337,35 @@ local function playRun(creature, seed, threat, mortal, opts)
             else
                 g:draftSkip()
             end
+        elseif m == "shop" then
+            -- The shop (shop.lua): buy what it can afford (the build bot its
+            -- best fit first), sometimes upgrade a card, then leave.
+            local Shop = Game.Shop
+            for _ = 1, 4 do
+                local s = g.shop
+                local afford = {}
+                for i, id in ipairs(s.offers) do
+                    if Shop.offerPrice(g, i) <= (g.purse or 0) then afford[#afford + 1] = i end
+                end
+                if #afford == 0 then break end
+                local pick = afford[math.floor(rng:random() * #afford) + 1]
+                if opts.build then
+                    local best = buildChoice(g, { offers = s.offers }, rng)
+                    for _, i in ipairs(afford) do if i == best then pick = best end end
+                end
+                local ok, id = g:shopBuy(pick)
+                if ok then
+                    r.picks = r.picks + 1
+                    r.perWave[g.wave] = (r.perWave[g.wave] or 0) + 1
+                    r.taken[#r.taken + 1] = id
+                    r.takenAt[id] = r.takenAt[id] or g.wave
+                end
+            end
+            if rng:random() < 1 / 3 then
+                local list = Pool.upgradeable(g)
+                if #list > 0 and g:shopUpgrade(list[math.floor(rng:random() * #list) + 1]) then r.upgrades = r.upgrades + 1 end
+            end
+            g:shopLeave()
         elseif m == "tide" then
             r.meatAt[g.wave] = g.meat
             local choice = opts.randomTides and (math.floor(rng:random() * #g.tideOffer) + 1) or 1
@@ -385,6 +414,19 @@ local function playRun(creature, seed, threat, mortal, opts)
             parts[#parts + 1] = string.format("%s=%.0f%s", part.id or "?", part.hp, part.dead and "x" or "")
         end
         r.stuckBoss = (g.boss.kind or "?") .. " " .. table.concat(parts, " ")
+    end
+    -- A stuck wave's fish: what is left, and the budget still to come.
+    if r.result == "stuck" then
+        local kinds, order = {}, {}
+        for _, a in ipairs(g.aliens) do
+            local k = a.type .. ((a.state == "lurk" or a.hidden) and "(hidden)" or "")
+            if not kinds[k] then kinds[k] = 0; order[#order + 1] = k end
+            kinds[k] = kinds[k] + 1
+        end
+        local list = {}
+        for _, k in ipairs(order) do list[#list + 1] = k .. "x" .. kinds[k] end
+        r.stuckFish = string.format("%d fish: %s  budget left %.1f  wave time %.0f s", #g.aliens,
+            table.concat(list, " "), g.budgetLeft or 0, g.waveTime or 0)
     end
     return r
 end
@@ -448,6 +490,7 @@ function MODES.sweep(args)
                             print("      boss: " .. (res.stuckBoss or "none") .. "  mode: " .. tostring(res.mode))
                             print("      held: " .. table.concat(res.held, " "))
                             print("      damage: " .. (res.damage or ""))
+                            if res.stuckFish then print("      fish: " .. res.stuckFish) end
                         end
                     else
                         crashes = crashes + 1

@@ -80,26 +80,32 @@ return {
         t.eq(g.mode, "playing")
     end,
 
-    ["a cleared wave spends its banked levels, one item pick each, 2 offers"] = function(t)
+    -- The owner (2026-11-30): "levels from meat let you select from stat
+    -- upgrades and then the meat as currency is used to buy body parts".
+    ["a cleared wave spends its banked levels, one stat upgrade pick each, then the shop"] = function(t)
+        local SB = require("statbuffs")
         local g = H.started(1)
         H.toDraft(g, nil, 2)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "item")
-        t.eq(#g.draft.offers, Game.DRAFT_CARDS, "3 offers (the user: pick three, 2026-11-29)")
+        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "stat")
+        t.eq(#g.draft.offers, Game.DRAFT_CARDS, "three stat upgrades")
         t.eq(Game.DRAFT_CARDS, 3)
-        g.draft.offers = { "heavy_rounds", "velocity" }
+        local seen = {}
+        for _, k in ipairs(g.draft.offers) do
+            t.ok(SB.DEFS[k], "a stat buff: " .. tostring(k)); t.ok(not seen[k], "distinct"); seen[k] = true
+        end
+        local k = g.draft.offers[1]
         local ok, id = g:draftPick(1)
-        t.ok(ok); t.eq(id, "heavy_rounds")
-        t.near(g.stats.spitDamage, Stats.BASE.spitDamage + 0.2, 1e-12, "Bone Spit: globs 20% harder (direct fire only)")
-        t.eq(g.passed.velocity, 1, "the other was passed over")
+        t.ok(ok); t.eq(id, k); t.eq(SB.count(g, k), 1, "stacked")
         t.eq(g.mode, "draft", "a second level, a second pick")
         t.eq(g.levelsBanked, 1)
-        for _, other in ipairs(g.draft.offers) do t.ok(other ~= "heavy_rounds", "a held item is never offered") end
         g:draftPick(1)
+        t.eq(g.mode, "shop", "then the shop")
+        t.eq(#g.run.picks, 0, "levels grow no cards")
+        g:shopLeave()
         t.eq(g.mode, "tide", "no boss fell: the tide for wave 2")
         H.calmTide(g)
         t.eq(g.mode, "playing", "then wave 2")
         t.eq(g.wave, 2)
-        t.eq(#g.run.picks, 2)
     end,
 
     -- Regression (playtest, 2026-11-29: "when a wave ends and you have a
@@ -125,7 +131,7 @@ return {
         local g = H.startAtWave(2)
         g.bossPickDue = true                   -- as bossDefeated sets it (test_boss.lua)
         H.toDraft(g, nil, 1)
-        t.eq(g.draft.kind, "item", "levels first")
+        t.eq(g.draft.kind, "stat", "levels first")
         g:draftPick(1)
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "boss", "then the boss's pick")
         for _, id in ipairs(g.draft.offers) do
@@ -138,7 +144,7 @@ return {
         H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 3)
         H.toDraft(g, nil, 0)
-        t.eq(g.mode, "tide", "no levels and no boss: no picks at all, just the tide")
+        t.eq(g.mode, "shop", "no levels and no boss: no picks at all, just the shop")
         H.calmTide(g)
         t.eq(g.wave, 4)
     end,
@@ -178,12 +184,15 @@ return {
         t.eq(g.passed.velocity, 1, "the offers were passed over")
         t.ok(not Pool.held(g, "velocity") and not Pool.held(g, "gorge"))
         t.eq(g.mode, "draft", "the second level's pick")
+        t.eq(g.draft.kind, "stat", "a stat pick (shop.lua)")
+        t.ok(not g:draftUpgrade("heavy_rounds"), "upgrades no card")
+        g.draft.kind = "item"                     -- (as a card pick, for the rule)
         t.ok(g:draftUpgrade("heavy_rounds"), "up to III")
         t.eq(Pool.tier(g, "heavy_rounds"), 3)
-        t.eq(g.mode, "tide")
+        t.eq(g.mode, "shop")
         t.eq(#g.run.upgrades, 2)
         H.calmTide(g)
-        H.toDraft(g, nil, 1)
+        H.toDraft(g, { "gorge" }, 1)
         t.ok(not g:draftUpgrade("heavy_rounds"), "nothing past III")
         t.ok(not g:canDraftUpgrade(), "nothing else to upgrade")
         t.ok(not g:draftUpgrade("velocity"), "only held items")
@@ -210,24 +219,19 @@ return {
         t.eq(g.stats.shieldMax, 5); t.eq(g.shields, 2, "only the new layers are filled")
     end,
 
-    -- Skip gives the pick's stat buff, and mends a missing layer (the owner,
-    -- 2026-11-30); it no longer pays Pearls.
-    ["skipping a level pick gives its stat buff and mends a chitin layer"] = function(t)
+    -- Skipping a level's pick mends a missing layer (the owner, 2026-11-30);
+    -- it no longer pays Pearls.
+    ["skipping a level's pick mends a chitin layer, and takes no stat buff"] = function(t)
         local g = H.toDraft(H.started(1), nil, 3)
         g.shields = 0
         t.eq(g:skipReward(), "chitin")
-        t.ok(g.draft.stat, "the pick has a stat buff")
-        g.draft.stat = "sharper"                -- (not Thicker Shell, whose layer would come filled)
-        local stat = g.draft.stat
-        local ok, took = g:draftSkip()
-        t.ok(ok); t.eq(took, stat, "the stat buff taken")
-        t.eq(require("statbuffs").count(g, stat), 1)
+        t.ok(g:draftSkip())
+        t.eq(next(g.statBuffs or {}), nil, "no stat buff")
         t.eq(g.shields, 1, "one layer back")
         t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
         t.eq(g:skipReward(), nil, "now whole: no mend")
-        g.draft.stat = "sharper"
         g:draftSkip()
         t.eq(g.shields, 1, "never past the maximum")
         t.eq(g.run.bonusPearls, nil, "skips pay no Pearls")
@@ -251,7 +255,8 @@ return {
     end,
 
     ["banish: the card leaves the run's pool and a new one takes its place"] = function(t)
-        local g = H.toDraft(H.started(1), nil, 3)
+        local g = H.toDraft(H.started(1), { "gorge" }, 3)
+        g:draftReroll(); g.rerolls = Game.REROLLS_PER_RUN       -- a card pick's own offers
         t.eq(g.banishes, Game.BANISHES_PER_RUN)
         local gone = g.draft.offers[2]
         local others = { g.draft.offers[1], g.draft.offers[3] }

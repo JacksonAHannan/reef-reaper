@@ -65,7 +65,8 @@ function Dev.nextBoss(g, every, last)
         g.mode, g.wave, g.bullets = "draft", target - 1, {}
         g.levelsBanked, g.bossPickDue, g.moltPickDue, g.spoilsPickDue = 0, false, false, false
         g.draft = { kind = "boss", offers = {} }
-        g:draftSkip()                                   -- the picks end: the tide is chosen
+        g:draftSkip()                                   -- the picks end: the shop, then the tide
+        if g.mode == "shop" then g:shopLeave() end
         if g.mode == "tide" then g:chooseTide(1) end    -- Calm Waters: starts wave `target`
         g.levelsBanked, g.bossPickDue, g.moltPickDue, g.spoilsPickDue = banked, due, molt, spoils
     end

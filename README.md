@@ -4,15 +4,15 @@ A small predator in a sea of them. Eat everything.
 
 Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
-swelling schools of glowing jellies. Eating them grows you, and each level you
-grow is an item you choose: one of three, or an upgrade to one you've grown.
-Every item has three tiers, two that belong together evolve, and each belongs
-to one of seven families: grow two, four or six of a family and it gains a new
-rule. Most items grow in a part of your body (maw, spine, fins, gills, eyes,
-belly, hide, heart, crest): each part holds one, and a new one replaces the
-old, keeping its tier. Skipping a pick's cards takes its small stat buff,
-which stacks (and mends a missing chitin layer): for when your body is built.
-Some items replace your spit outright: a beam, a shock
+swelling schools of glowing jellies. The meat you eat grows you and is also
+what you spend: each level you grow is a stat upgrade you choose (one of
+three, and they stack), and after every wave a shop sells parts for your body
+for meat. Every item has three tiers (upgrade one in the shop), two that
+belong together evolve, and each belongs to one of seven families: grow two,
+four or six of a family and it gains a new rule. Most items grow in a part of
+your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
+part holds one, and buying a new one sends the old to a tray of two spares,
+to grow back later or sell. Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
@@ -56,9 +56,11 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
-| Pick an item | Arrows or 1-3, then Enter, or click (R rerolls, B banishes the card in focus for the run (2 a run), Skip mends a chitin layer or pays Pearls at full chitin; Down or U, or a click on a grown item, upgrades it instead) | D-pad, A (Y rerolls; Down to upgrade) |
-| Pause menu: Resume, Your Items, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
-| Your items mid-run: what each item you've grown does, at its tier (the run pauses) | I | Your Items in the pause menu |
+| Pick a stat upgrade (each level), or a boss's card | Arrows or 1-3, then Enter, or click (R rerolls; B banishes a card in focus for the run, 2 a run; Skip mends a chitin layer; on a boss's pick, Down or U upgrades a grown card instead) | D-pad, A (X rerolls) |
+| The shop (after every wave): buy, upgrade, sell, reroll, leave | Arrows or 1-4; Enter or a click buys the card in focus, upgrades a grown one, or grows a tray card back; X or a right-click sells it; R rerolls; B banishes the card last in focus | D-pad; A does it, X sells |
+| Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I in a pick or the shop for the one in focus | Y in a pick or the shop |
+| Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
+| Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, fullscreen, combat music, dash aim assist) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |

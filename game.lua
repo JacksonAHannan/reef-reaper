@@ -1050,6 +1050,7 @@ local function gainMeat(state, amount)
   state.meatCarry = math.max(0, state.meatCarry - whole)
   state.meat = state.meat + whole
   state.xp = state.xp + whole
+  state.purse = (state.purse or 0) + whole          -- currency too (shop.lua)
   while state.xp >= Game.levelNeed(state.level) do
     state.xp = state.xp - Game.levelNeed(state.level)
     state.level = state.level + 1
@@ -1059,6 +1060,8 @@ local function gainMeat(state, amount)
   end
   return whole
 end
+
+Game.gainMeat = gainMeat
 
 -- Remove enemy shots, optionally only those within radius of (cx, cy).
 local function clearEnemyBullets(state, cx, cy, radius)
@@ -2524,6 +2527,20 @@ end
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
+  if kind == "stat" then
+    -- A level's stat upgrade pick (statbuffs.lua): distinct kinds.
+    local SB = require("statbuffs")
+    local out, seen = {}, {}
+    for _, a in ipairs(avoid or {}) do seen[a] = true end
+    local want = n or math.min(MAX_CARDS, DRAFT_CARDS + state.extraCards)
+    for _ = 1, 40 do
+      if #out >= want then break end
+      local k = SB.roll(state.draftRng, state, Traits.provides(state, c.provides, c.dashBurst), c.aura,
+        Waves.sector(state.wave))
+      if k and not seen[k] then seen[k] = true; out[#out + 1] = k end
+    end
+    return out
+  end
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
@@ -2532,15 +2549,16 @@ local function offersFor(state, kind, avoid, n)
     natives = require("families").NATIVE[state.creatureId],
     -- The pity rule: after PITY_AFTER level picks with no rare or better,
     -- the Wild card is one (the item overhaul, section 6).
-    pity = (kind == "item") and (state.pityCount or 0) >= Pool.PITY_AFTER,
+    pity = (kind == "item" or kind == "shop") and (state.pityCount or 0) >= Pool.PITY_AFTER,
     locked = state.lockedItems,
     -- The body (body.lua): a run's first picks are slot cards, and the molt
     -- pick offers cards for the slot it just opened.
-    slotOnly = (kind == "item") and #state.run.picks < require("body").FIRST_PICKS,
-    slot = (kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0] or nil,   -- the slots just opened
+    slotOnly = (kind == "item" or (kind == "shop" and not state.shopSlots)) and #state.run.picks < require("body").FIRST_PICKS,
+    slot = ((kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0])
+      or ((kind == "shop") and state.shopSlots) or nil,   -- the slots just opened
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Harpoon Eel: a harpoon item).
-    guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and not n) and c.firstPick or nil,
+    guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and (not n or n > 1)) and c.firstPick or nil,
   })
 end
 
@@ -2568,6 +2586,12 @@ Game.dressOffers = dressOffers
 local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
+  if kind == "stat" then                             -- a stat pick: no variants, no tiers
+    state.draft.variants, state.draft.tiers = {}, {}
+    local x, y = playerCenter(state)
+    emit(state, "statpick", x, y)
+    return
+  end
   if kind == "item" then                             -- the pity count (Pool.PITY_AFTER)
     local rare = false
     for _, id in ipairs(state.draft.offers) do
@@ -2576,18 +2600,13 @@ local function openDraft(state, kind)
     state.pityCount = rare and 0 or ((state.pityCount or 0) + 1)
   end
   dressOffers(state, state.draft)
-  -- A level pick's Skip gives a stat buff (statbuffs.lua), shown on it.
-  if kind == "item" then
-    local c = Creatures.get(state.creatureId)
-    state.draft.stat = require("statbuffs").roll(state.draftRng, state,
-      Traits.provides(state, c.provides, c.dashBurst), c.aura, Waves.sector(state.wave))
-  end
   if kind == "molt" then emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
 
 local function beginNextWave(state)
   local p = state.player
   state.draft = nil
+  state.shopDone = false
   state.wave = state.wave + 1
   state.bullets = {}
   state.dashBuffer = 0
@@ -2603,13 +2622,17 @@ end
 -- one is due, then start the next wave.
 local function continuePicks(state)
   if state.levelsBanked > 0 then
-    openDraft(state, "item")
+    -- A level is a stat upgrade now (the owner, 2026-11-30); cards come
+    -- from the shop.
+    openDraft(state, "stat")
   elseif state.bossPickDue then
     state.bossPickDue = false
     openDraft(state, "boss")
   elseif state.moltPickDue then
+    -- The molt: the shop that follows offers cards for the parts it grew.
     state.moltPickDue = false
-    openDraft(state, "molt")
+    state.shopSlots = require("body").MOLT_OPENS[state.run.bosses or 0]
+    continuePicks(state)
   elseif state.spoilsPickDue then
     state.spoilsPickDue = false
     -- The Blood Tide's spoils: a free upgrade of a card grown (the user,
@@ -2623,6 +2646,10 @@ local function continuePicks(state)
   elseif state.bossAfterPicks then
     state.bossAfterPicks = false                    -- the picks are spent: now the boss
     startBoss(state)
+  elseif not state.shopDone and not state.noShop then
+    -- The shop, after every wave (shop.lua; after the boss when there is
+    -- one), before the next tide.
+    require("shop").open(state)
   else
     -- The tide for the next wave (tides.lua): Calm Waters or a riskier one.
     -- From the draft's rng, so the swarm's stream is untouched.
@@ -2822,6 +2849,7 @@ function Game:start(seed)
   state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
+  state.purse, state.tray, state.paid, state.shopDone, state.shopSlots = 0, {}, {}, false, nil   -- the shop
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
   state.sporeKills = 0
   state.ringTimer = Upgrades.SPORE_RING_EVERY
@@ -2955,6 +2983,18 @@ function Game:draftPick(i)
   local d = state.draft
   local id = d.offers[i]
   if not id then return false end
+  if d.kind == "stat" then
+    -- A level's stat upgrade (statbuffs.lua).
+    require("statbuffs").take(state, id, Waves.sector(state.wave))
+    state.levelsBanked = math.max(0, state.levelsBanked - 1)
+    state.run.stats = state.run.stats or {}
+    state.run.stats[#state.run.stats + 1] = id
+    applyUpgrades(state)
+    local x, y = playerCenter(state)
+    emit(state, "statbuff", x, y, { stat = id })
+    continuePicks(state)
+    return true, id
+  end
   local variant = d.variants and d.variants[i]
   local tier = (d.tiers and d.tiers[i]) or 1
   -- A full slot: the old card goes, and the new one inherits its tier
@@ -2990,7 +3030,7 @@ end
 -- id and its new tier; false when id is not held or is already III.
 function Game:draftUpgrade(id)
   local state = self
-  if state.mode ~= "draft" then return false end
+  if state.mode ~= "draft" or state.draft.kind == "stat" then return false end   -- (cards upgrade in the shop)
   if not Pool.upgrade(state, id) then return false end
   local d = state.draft
   markPassed(state, d.offers)
@@ -3003,7 +3043,8 @@ end
 
 -- Whether this pick could upgrade an item (one is held below III).
 function Game:canDraftUpgrade()
-  return self.mode == "draft" and #Pool.upgradeable(self) > 0
+  -- (Not on a stat pick: cards are upgraded in the shop now.)
+  return self.mode == "draft" and self.draft.kind ~= "stat" and #Pool.upgradeable(self) > 0
 end
 
 -- Spend a reroll charge for new cards (different ones while enough remain).
@@ -3013,6 +3054,10 @@ function Game:draftReroll()
   if state.draft.kind == "spoils" then return false end   -- an upgrade only: no cards to reroll
   state.rerolls = state.rerolls - 1
   local d = state.draft
+  if d.kind == "stat" then                        -- new stat upgrades, no variants or tiers
+    d.offers = offersFor(state, "stat", d.offers)
+    return true
+  end
   markPassed(state, d.offers)
   d.offers = offersFor(state, d.kind, d.offers)
   dressOffers(state, d)
@@ -3022,39 +3067,30 @@ end
 -- Whether skipping this pick also mends a layer: "chitin" (a level pick
 -- with a layer missing), or nil.
 function Game:skipReward()
-  if self.mode ~= "draft" or self.draft.kind ~= "item" then return nil end
+  if self.mode ~= "draft" or (self.draft.kind ~= "item" and self.draft.kind ~= "stat") then return nil end
   return (self.shields < self.stats.shieldMax) and "chitin" or nil
 end
 
--- Pass on this pick's cards. A level pick still spends its level, and pays
--- for it: the pick's stat buff (statbuffs.lua), and a chitin layer mended
--- if one is missing (the owner, 2026-11-30: "the stat boost should be placed
--- on the 'skip' button", mending too; skipping no longer pays Pearls).
--- Returns true and the stat buff taken, if any.
+-- Pass on this pick. A level pick still spends its level, and pays for it
+-- with a chitin layer mended if one is missing (skipping no longer pays
+-- Pearls). (Its stat buff, on the Skip for a while on 2026-11-30, is the
+-- level's own pick now: shop.lua.) Returns true.
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
   local d = state.draft
   markPassed(state, d.offers)
   local reward = state:skipReward()
-  if d.kind == "item" then
+  if d.kind == "item" or d.kind == "stat" then
     state.levelsBanked = math.max(0, state.levelsBanked - 1)
   end
   local x, y = playerCenter(state)
-  local kind = (d.kind == "item") and d.stat or nil
-  if kind then
-    require("statbuffs").take(state, kind, Waves.sector(state.wave))
-    state.run.stats = state.run.stats or {}
-    state.run.stats[#state.run.stats + 1] = kind
-    applyUpgrades(state)
-    emit(state, "statbuff", x, y, { stat = kind })
-  end
   if reward == "chitin" then
     state.shields = math.min(state.stats.shieldMax, state.shields + 1)
     emit(state, "shieldup", x, y, { shields = state.shields })
   end
   continuePicks(state)
-  return true, kind
+  return true
 end
 
 -- Banish offer i: it leaves the run's pool for good, and one new card takes
@@ -3063,6 +3099,7 @@ function Game:draftBanish(i)
   local state = self
   local d = state.draft
   if state.mode ~= "draft" or (state.banishes or 0) <= 0 or not (d and d.offers[i]) then return false end
+  if d.kind == "stat" then return false end       -- stat upgrades are never banished
   state.banishes = state.banishes - 1
   state.banished[d.offers[i]] = true
   local new = offersFor(state, d.kind, d.offers, 1)[1]
@@ -3117,7 +3154,7 @@ function Game:update(dt, input)
 
   local mode = state.mode
   if mode == "title" or mode == "paused" or mode == "gameover"
-     or mode == "draft" or mode == "tide" or mode == "victory" then
+     or mode == "draft" or mode == "tide" or mode == "victory" or mode == "shop" then
     if mode == "gameover" and state.deathT and state.deathT < Game.DEATH_TIME then
       Game.stepFeeding(state, dt)                    -- the swarm feeds on the corpse
     end
@@ -3354,5 +3391,18 @@ Traits.bind({
     end
   end,
 })
+
+-- The shop (shop.lua; the UI overhaul, phase B).
+local Shop = require("shop")
+Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, continue = continuePicks, maxCards = MAX_CARDS,
+  offers = function(state, n, avoid) return offersFor(state, "shop", avoid, n) end, dress = dressOffers })
+Game.Shop = Shop
+function Game:shopBuy(i) return Shop.buy(self, i) end
+function Game:shopSell(id, n) return Shop.sell(self, id, n) end
+function Game:shopFromTray(n) return Shop.fromTray(self, n) end
+function Game:shopUpgrade(id) return Shop.upgrade(self, id) end
+function Game:shopReroll() return Shop.reroll(self) end
+function Game:shopBanish(i) return Shop.banish(self, i) end
+function Game:shopLeave() return Shop.leave(self) end
 
 return Game

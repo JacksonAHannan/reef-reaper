@@ -40,41 +40,51 @@ local function shareTag(id, held)
 end
 
 return {
-    ["the first boss's spoils, then the molt pick of four, then the tide"] = function(t)
+    -- The molt opens the shop on the parts it grew (shop.lua, phase B).
+    ["the first boss's spoils, then the molt's shop of four, then the tide"] = function(t)
+        local Body = require("body")
         local g = beatBoss(4)
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "boss", "the spoils first")
         g:draftSkip()
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "molt", "then the molt")
+        t.eq(g.mode, "shop", "then the molt's shop")
+        t.ok(g.shop.molt, "a molt's")
         t.ok(H.hasEvent(g, "moltpick"), "the molt's fanfare")
-        t.eq(#g.draft.offers, Game.MOLT_CARDS, "four cards")
-        t.ok(g:draftPick(1))
+        t.eq(#g.shop.offers, Game.Shop.SIZE, "four cards")
+        for _, id in ipairs(g.shop.offers) do
+            local slot = Body.slot(id)
+            t.ok(slot == "HIDE" or slot == "EYES", "for the parts it grew: " .. id)
+        end
+        g.purse = 1000
+        t.ok(g:shopBuy(1))
         H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 5)
     end,
 
     ["the second boss molts too; the last does not"] = function(t)
+        local Body = require("body")
         local g = beatBoss(8)
         g:draftSkip()
-        t.eq(g.draft and g.draft.kind, "molt", "after the Shellwarden")
+        t.eq(g.mode, "shop"); t.ok(g.shop.molt, "after the Shellwarden")
+        local want = {}
+        for _, slot in ipairs(g.shop.molt) do want[slot] = true end
+        t.ok(want[Body.slot(g.shop.offers[1])], "the parts that molt grew")
         local last = beatBoss(12)
-        t.ok(last.mode == "victory" or not (last.draft and last.draft.kind == "molt"), "no molt after the last boss")
+        t.ok(last.mode == "victory" or not (last.shop and last.shop.molt), "no molt after the last boss")
     end,
 
-    ["with the Third Eye the molt pick still deals four: all the screen fits"] = function(t)
+    ["with the Third Eye the shop still deals four: all the screen fits"] = function(t)
         local g = beatBoss(4)
         g.extraCards = 1                                 -- the Workshop's Third Eye
         g:draftSkip()
-        t.eq(g.draft.kind, "molt")
-        t.eq(#g.draft.offers, Game.MAX_CARDS)
+        t.eq(#g.shop.offers, Game.MAX_CARDS)
     end,
 
-    ["a molt pick spends no level, and its skip pays nothing"] = function(t)
+    ["the molt's shop spends no level"] = function(t)
         local g = beatBoss(4)
         g:draftSkip()
-        g.levelsBanked, g.shields = 0, 0
-        t.eq(g:skipReward(), nil)
-        g:draftSkip()
-        t.eq(g.shields, 0); t.eq(g.levelsBanked, 0)
+        g.levelsBanked = 0
+        g:shopLeave()
+        t.eq(g.levelsBanked, 0)
         t.eq(g.mode, "tide")
     end,
 

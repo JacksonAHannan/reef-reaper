@@ -87,17 +87,40 @@ return {
         t.ok(Body.isOpen(s, "HEART"))
     end,
 
-    ["the molt pick offers cards for the slot it just opened"] = function(t)
+    -- (The molt's shop since phase B, shop.lua: rerolls too.)
+    ["the molt's shop offers cards for the slots it just opened"] = function(t)
         local g = H.started(1)
         g.run.bosses = 1
         g.mode, g.levelsBanked, g.bossPickDue, g.moltPickDue = "draft", 0, false, true
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "molt")
-        for _, id in ipairs(g.draft.offers) do
-            local slot = Body.slot(id)
-            t.ok(slot == "HIDE" or slot == "EYES", "a Hide or Eyes card: " .. id)
+        t.eq(g.mode, "shop")
+        g.purse = 1000
+        for round = 1, 3 do
+            t.ok(#g.shop.offers > 0)
+            for _, id in ipairs(g.shop.offers) do
+                local slot = Body.slot(id)
+                t.ok(slot == "HIDE" or slot == "EYES", "a Hide or Eyes card: " .. id .. " (deal " .. round .. ")")
+            end
+            g:shopReroll()
         end
+        g:shopLeave()
+        t.eq(g.shopSlots, nil, "the next shop is ordinary")
+    end,
+
+    -- The second molt grows the Heart; today it has fewer cards than a shop
+    -- deals, so every one comes first and the rest are filled.
+    ["the second molt's shop deals the Heart's cards first"] = function(t)
+        local g = H.started(1)
+        g.run.bosses = 2
+        g.mode, g.levelsBanked, g.bossPickDue, g.moltPickDue = "draft", 0, false, true
+        g.draft = { kind = "trophy", offers = {} }
+        g:draftSkip()
+        t.eq(g.mode, "shop")
+        local hearts = 0
+        for _, id in ipairs(g.shop.offers) do if Body.slot(id) == "HEART" then hearts = hearts + 1 end end
+        t.ok(hearts >= 1, "Heart cards (" .. hearts .. ")")
+        t.eq(Body.slot(g.shop.offers[1]), "HEART", "first")
     end,
 
     ["a run's first two picks are part cards for the parts open from the start"] = function(t)
@@ -110,10 +133,11 @@ return {
             end
         end
         local g = H.started(1)
-        H.toDraft(g)
-        for _, id in ipairs(g.draft.offers) do
+        H.toDraft(g, nil, 0)                     -- the first shop (shop.lua)
+        t.eq(g.mode, "shop")
+        for _, id in ipairs(g.shop.offers) do
             local slot = Body.slot(id)
-            t.ok(slot and Body.OPENING[slot], "the run's first pick: " .. id)
+            t.ok(slot and Body.OPENING[slot], "the run's first shop: " .. id)
         end
     end,
 }

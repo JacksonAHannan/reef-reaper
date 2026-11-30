@@ -27,6 +27,7 @@ end
 -- After the picks the next wave's tide is chosen (tides.lua): take Calm
 -- Waters, the wave as it comes, when that screen is up.
 function H.calmTide(g)
+    if g.mode == "shop" then g:shopLeave() end         -- the shop after every wave (shop.lua)
     if g.mode == "tide" then g:chooseTide(1) end
     return g
 end
@@ -40,7 +41,12 @@ function H.toDraft(g, offers, levels)
     g:update(H.DT, {})                       -- the wave ends: waveclear
     g.waveTimer = 0
     g:update(H.DT, {})                       -- the clear ends: the picks begin
-    if offers and g.draft then g.draft.offers = offers end
+    -- (A level is a stat pick now, shop.lua; given offers make it a card
+    -- pick as levels used to be, for the tests of card picks.)
+    if offers and g.draft then
+        g.draft.kind, g.draft.offers = "item", offers
+        g.draft.variants, g.draft.tiers = g.draft.variants or {}, g.draft.tiers or {}
+    end
     return g
 end
 

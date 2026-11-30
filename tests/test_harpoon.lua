@@ -248,9 +248,9 @@ return {
             local g = Game.new({ seed = seed })
             g:setCreature("harpoon_eel")
             g:keypressed("return")
-            H.toDraft(g)
+            H.toDraft(g, nil, 0)                   -- the first shop (shop.lua)
             local any = false
-            for _, id in ipairs(g.draft.offers) do any = any or isHarpoonItem(id) end
+            for _, id in ipairs(g.shop.offers) do any = any or isHarpoonItem(id) end
             t.ok(any, "seed " .. seed)
         end
         -- The rule itself: with the guarantee every offer holds one; without

@@ -212,13 +212,15 @@ function Pool.offer(rng, state, n, opts)
         end
     end
     local pool = (#fresh >= n) and fresh or open
-    -- The molt pick: cards for the slot just opened, while there are enough.
+    -- The molt pick: cards for the slot just opened, while there are enough;
+    -- too few, and every one of them is dealt first, the rest filled.
+    local first
     if opts.slot then
         local want = {}
         for _, s in ipairs(type(opts.slot) == "table" and opts.slot or { opts.slot }) do want[s] = true end
         local only = {}
         for _, id in ipairs(pool) do if want[Body.slot(id) or ""] then only[#only + 1] = id end end
-        if #only >= n then pool = only end
+        if #only >= n then pool = only else first = only end
     end
 
     local function weight(id)
@@ -286,6 +288,13 @@ function Pool.offer(rng, state, n, opts)
         return id
     end
     local picks = {}
+    while first and #first > 0 and #picks < n do     -- (the molt's few cards)
+        local id = table.remove(first, draw(first, weight))
+        picks[#picks + 1] = id
+        for i, x in ipairs(pool) do
+            if x == id then table.remove(pool, i); break end
+        end
+    end
     while #picks < n and #pool > 0 do
         local id = dealOne(Pool.ROLES[#picks + 1] or "wild")
         if not id then break end

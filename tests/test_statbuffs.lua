@@ -30,22 +30,25 @@ local function fish(g, cx, cy, hp)
 end
 
 return {
-    ["every level pick's Skip carries a stat buff; a boss pick's does not"] = function(t)
+    ["every level is a pick of stat buffs; a boss pick is cards"] = function(t)
         local g = levelPick()
-        t.eq(g.draft.kind, "item")
-        t.ok(g.draft.stat and StatBuffs.DEFS[g.draft.stat], "a stat buff: " .. tostring(g.draft.stat))
+        t.eq(g.draft.kind, "stat")
+        for _, k in ipairs(g.draft.offers) do t.ok(StatBuffs.DEFS[k], "a stat buff: " .. tostring(k)) end
+        t.ok(not g:canDraftUpgrade(), "no card upgrades on a stat pick")
+        t.ok(not g:draftBanish(1), "stat buffs are never banished")
         local b = H.startAtWave(5)
         b.mode, b.levelsBanked, b.bossPickDue = "draft", 0, true
         b.draft = { kind = "trophy", offers = {} }
         b:draftSkip()
-        if b.mode == "draft" then t.eq(b.draft.stat, nil, "the boss pick: cards only") end
+        t.eq(b.mode, "draft"); t.eq(b.draft.kind, "boss")
+        for _, id in ipairs(b.draft.offers) do t.ok(Pool.def(id), "a card: " .. id) end
     end,
 
-    ["skipping takes the stat buff: it spends the pick, stacks, and counts for no family"] = function(t)
+    ["taking a stat buff spends the pick, stacks, and counts for no family"] = function(t)
         local g = levelPick()
-        g.draft.stat = "sharper"
+        g.draft.offers = { "sharper" }
         local banked, dmg = g.levelsBanked, g.stats.damageBonus or 0
-        t.ok(g:draftSkip())
+        t.ok(g:draftPick(1))
         t.eq(g.levelsBanked, banked - 1, "spent the pick")
         t.near(g.stats.damageBonus - dmg, 0.06, 1e-9, "+6% damage")
         t.eq(StatBuffs.count(g, "sharper"), 1)

@@ -4948,6 +4948,16 @@ local function drawHUD(state)
         love.graphics.setColor(tint(MINT, 0.75 + 0.25 * ui.wave(6)))
         love.graphics.print("+" .. state.levelsBanked, x, sy)
     end
+    -- The purse: meat to spend in the shop (shop.lua).
+    x = x + fonts.small:getWidth("+00") + 6
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.print("MEAT", x, sy)
+    x = x + fonts.small:getWidth("MEAT ") + 2
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.print(tostring(state.purse or 0), x, ty)
+    x = x + fonts.hud:getWidth(tostring(state.purse or 0)) - fonts.small:getWidth("+00")
 
     -- Under the bar, left: the kill chain.
     local subCy = HUD_H + 18
@@ -5065,7 +5075,9 @@ local function drawFooter(state)
     local summary = state.mode == "gameover" or state.mode == "victory"
     local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
     local tide = state.mode == "tide"
-    local key = tostring(p) .. (draft and "d" or tide and "w" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+    local shop = state.mode == "shop"
+    if shop and state.shop then cards = #state.shop.offers end
+    local key = tostring(p) .. (draft and "d" or tide and "w" or shop and "h" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
     if key ~= ui.footerKey then
         local list
         if draft then
@@ -5076,6 +5088,12 @@ local function drawFooter(state)
             if cards == 0 then list = { { p.take, "UPGRADE" } } end       -- the Blood Tide's spoils: no cards
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
+        elseif shop then
+            -- The shop (ui.shopKey): the focused thing's job, and selling.
+            list = { { (p.choose:gsub("1%-3", "1-" .. math.max(1, cards))), "CHOOSE" }, { p.take, "BUY / UPGRADE" },
+                     { p.sell, "SELL" } }
+            if p == Controls.PROMPTS.keyboard then list[#list + 1] = { p.reroll, "REROLL" } end
+            list[#list + 1] = { p.inspect, "INSPECT" }
         elseif menu then
             local kb = lastDevice == "keyboard"
             if state.mode == "paused" then
@@ -6773,6 +6791,9 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "draft" then
         local i, id = ui.draftHit(mx, my)
         return i and "draft", i, id
+    elseif game.mode == "shop" then
+        local e = ui.shopHit(mx, my)
+        return e and "shop", e
     end
     local i = ui.summaryHit(mx, my)
     return i and "summary", i
@@ -6793,6 +6814,10 @@ function love.mousemoved(mx, my)
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
         ui.draftHover(i, id)
+        return
+    end
+    if what == "shop" then
+        ui.shopHover(i)
         return
     end
     if not what then
@@ -6816,10 +6841,17 @@ function love.mousemoved(mx, my)
 end
 
 function love.mousepressed(mx, my, button)
+    if button == 2 and game and game.mode == "shop" then   -- a right-click sells
+        local e = ui.shopHit(mx, my)
+        if e then ui.shopClick(e, true) end
+        return
+    end
     if button ~= 1 then return end
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
         ui.draftClick(i, id)
+    elseif what == "shop" then
+        ui.shopClick(i)
     elseif what == "summary" then
         ui.summaryFocus = i
         ui.summaryKey("return")
@@ -7211,6 +7243,17 @@ local function draftActivate(which)
     syncDraftUI()
     if draftUI.age < DRAFT_LOCK then return end
     which = which or draftUI.focus
+    if which < DRAFT_REROLL and game.draft.kind == "stat" then
+        -- A level's stat upgrade (statbuffs.lua).
+        local ok, kind = game:draftPick(which)
+        if not ok then return end
+        local S = require("statbuffs").DEFS[kind]
+        toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
+        Sound.play("shieldup")
+        Effects.gore(cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2, 2.5, Effects.ui)
+        ui.spin = 1.4
+        return
+    end
     if which < DRAFT_REROLL or which == DRAFT_ROW then
         local before = evolvedSet()
         local ok, id, tier
@@ -7274,15 +7317,12 @@ local function draftActivate(which)
             deny(DRAFT_BANISH)
         end
     elseif which == DRAFT_SKIP then
-        -- The pick's stat buff, and a missing layer mended (game.lua draftSkip).
+        -- A missing layer mended (game.lua draftSkip).
         draftUI.pressAt[DRAFT_SKIP] = now()
         local reward = game:skipReward()
-        local _, kind = game:draftSkip()
-        Sound.play(kind and "shieldup" or "pickup")
-        local S = kind and require("statbuffs").DEFS[kind]
-        local text = S and (S.name:upper() .. ": " .. S.short) or nil
-        if reward == "chitin" then text = (text and (text .. ", AND A LAYER MENDED")) or "A LAYER OF CHITIN MENDED" end
-        if text then toast = { text = text, color = MINT, t0 = now() } end
+        game:draftSkip()
+        Sound.play("pickup")
+        if reward == "chitin" then toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() } end
     end
 end
 
@@ -8003,6 +8043,19 @@ local function drawItemCard(state, i, id)
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
 end
 
+-- A level's stat upgrade (statbuffs.lua): a plain card, its icon borrowed
+-- from the card it folded, and how many you have.
+function ui.drawStatCard(state, i, kind)
+    local SB = require("statbuffs")
+    local S = SB.DEFS[kind]
+    local have = SB.count(state, kind)
+    local x, y, w = cardX(i), CARD_Y, draftUI.cardW
+    local note = (have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW"
+    drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
+        function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, S.name, S.text .. ".", nil, note, nil)
+    footnote(x, y, w, note, (have > 0) and MINT or IVORY, 0.8)
+end
+
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
     local focused = draftUI.focus == which
     -- Disabled differs in shape and colour (steel, no blood), not just dimming.
@@ -8077,6 +8130,10 @@ local function drawDraft(state)
         sub = "THE BLOOD TIDE'S SPOILS: UPGRADE A CARD FREE"
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
+    elseif d.kind == "stat" then
+        local left = state.levelsBanked or 1
+        sub = (left > 1) and string.format("YOU GREW: CHOOSE A STAT UPGRADE  (%d LEVELS TO SPEND)", left)
+            or "YOU GREW: CHOOSE A STAT UPGRADE"
     elseif not boss then
         local left = state.levelsBanked or 1
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
@@ -8122,11 +8179,11 @@ local function drawDraft(state)
         local cx = cardX(i) + draftUI.cardW / 2
         local holes = {}
         if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, CARD_Y + CARD_H - 6) end
-        if Upgrades.evolvesNext(state.upgrades, state.items, id) then holes[#holes + 1] = ui.fusionMarkRect(cx, CARD_Y) end
+        if d.kind ~= "stat" and Upgrades.evolvesNext(state.upgrades, state.items, id) then holes[#holes + 1] = ui.fusionMarkRect(cx, CARD_Y) end
         local tx, ty = ui.cardTilt("card" .. i, cx, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H,
             cardFocus and i == f, i * 2.1)
         ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
-            drawItemCard, state, i, id,
+            (d.kind == "stat") and ui.drawStatCard or drawItemCard, state, i, id,
             rot, sc, offY, 0.25 + lift, nil,
             { variant = variant, tx = tx, ty = ty, holes = holes, dim = 0.3 * recede })
         if cardFocus and i == f then
@@ -8143,22 +8200,16 @@ local function drawDraft(state)
     else
         drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
         local bn = state.banishes or 0
-        drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
+        if d.kind == "stat" then
+            drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STAT UPGRADES", false, IVORY)
+        else
+            drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
+        end
     end
-    -- Skip: a level pick's stat buff (statbuffs.lua), with its icon borrowed
-    -- from the card it folded, and a missing layer mended.
+    -- Skip: a missing layer mended.
     local reward = game:skipReward()
-    local S = (d.kind == "item") and d.stat and require("statbuffs").DEFS[d.stat]
-    local skipDetail = (S and S.short) or ((reward == "chitin") and "+1 CHITIN LAYER") or "NO ITEM"
-    local skipLabel = (S and reward == "chitin") and "SKIP + MEND" or "SKIP"
-    drawButton(DRAFT_SKIP, skipLabel, skipDetail, true, (S or reward == "chitin") and MINT or IVORY)
-    if S then
-        love.graphics.push()
-        love.graphics.translate(buttonX(DRAFT_SKIP) + 16, BTN_Y + 18)
-        love.graphics.scale(0.5, 0.5)
-        drawItemIconPlain(state, S.art, 0, 0, 0.9)
-        love.graphics.pop()
-    end
+    local skipDetail = (reward == "chitin") and "+1 CHITIN LAYER" or "NOTHING"
+    drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin") and MINT or IVORY)
 
     -- The held items: the upgrade row. In focus, the item's next tier shows
     -- above it; out of focus, how to get there.
@@ -8181,15 +8232,7 @@ local function drawDraft(state)
             if fv == "negative" then c = IVORY end
             love.graphics.setColor(c[1], c[2], c[3], 1)
             love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
-        elseif draftUI.focus == DRAFT_SKIP and d and d.kind == "item" and d.stat then
-            local SB = require("statbuffs")
-            local S = SB.DEFS[d.stat]
-            local have = SB.count(state, d.stat)
-            love.graphics.setColor(tint(MINT, 1))
-            love.graphics.printf("SKIP FOR A STAT BUFF, " .. S.name:upper() .. ": " .. S.text:upper() .. ". IT STACKS"
-                .. ((have > 0) and ("; YOU HAVE " .. have) or "")
-                .. ((game:skipReward() == "chitin") and ". A MISSING LAYER MENDS TOO." or "."), 40, 548, VIEW_W - 80, "center")
-        elseif draftUI.focus == DRAFT_BANISH and d and d.offers[draftUI.lastCard or 1] then
+        elseif draftUI.focus == DRAFT_BANISH and d and d.kind ~= "stat" and d.offers[draftUI.lastCard or 1] then
             love.graphics.setColor(tint(CORAL, 1))
             love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
                 .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", 40, 548, VIEW_W - 80, "center")
@@ -8206,13 +8249,13 @@ local function drawDraft(state)
     state.familyCounts = Traits.familyCounts(state)
     for i, id in ipairs(d.offers or {}) do
         local tier, v = (d.tiers and d.tiers[i]) or 1, d.variants and d.variants[i]
-        ui.inspectable("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
-            function() return Inspect.card(state, id, tier, v) end)
+        ui.inspectable("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H, function()
+            if d.kind == "stat" then return Inspect.stat(id, require("statbuffs").count(state, id), true) end
+            return Inspect.card(state, id, tier, v)
+        end)
     end
-    local skipStat = (d.kind == "item") and d.stat
     ui.inspectable("skip", buttonX(DRAFT_SKIP), BTN_Y, buttonW(), BTN_H, function()
-        if skipStat then return Inspect.stat(skipStat, require("statbuffs").count(state, skipStat), true) end
-        return { title = "SKIP", color = IVORY, sub = "PASS ON THESE CARDS",
+        return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
             lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
     local held = ui.heldItems(state)
@@ -8278,6 +8321,551 @@ end
 function ui.draftClick(which, id)
     ui.draftHover(which, id)
     draftActivate(which)
+end
+
+-- ---------------------------------------------------------------------------
+-- The shop (shop.lua; the UI overhaul, phase B): after every wave. Along the
+-- top the offers, each with its price; under them your body's cards (upgrade
+-- or sell) and the tray (grow back or sell); then REROLL, BANISH and LEAVE.
+-- Keys, stick, D-pad and mouse move the focus as on the pick screen. Enter
+-- (A, a click) does the focused thing's job: buy, upgrade, grow back,
+-- press; X (pad X, a right-click) sells. Phase C puts the creature's body
+-- diagram where the rows are.
+-- ---------------------------------------------------------------------------
+-- (Its parts live in one table, SH: main.lua is at Lua's 200-local limit.)
+local SH = {}
+SH.ShopBody = require("body")
+SH.SHOP_CARD_Y, SH.SHOP_PRICE_Y, SH.SHOP_PRICE_H = 92, 430, 34
+SH.SHOP_ROW_Y = 528                       -- the body row's icons (centre)
+SH.SHOP_HINT_Y = 584                      -- the line saying what the focused thing does
+SH.SHOP_BTN_Y, SH.SHOP_BTN_W, SH.SHOP_BTN_H = 622, 230, 56
+SH.SHOP_TRAY_X = VIEW_W - 200             -- the tray, right of the body row
+SH.SHOP_LOCK = 0.35                       -- (as DRAFT_LOCK: a press meant for the last fish)
+SH.shopUI = { shop = nil, age = 0, kind = "offer", i = 1, lastOffer = 1, pressAt = {},
+    denied = nil, deniedAt = 0, navX = 0, navY = 0, navTimer = 0 }
+
+function SH.shopCardW(n) return (n >= 4) and 214 or 230 end
+function SH.shopCardX(i, n)
+    local w, gap = SH.shopCardW(n), (n >= 4) and 14 or 28
+    return math.floor((VIEW_W - (n * w + (n - 1) * gap)) / 2) + (i - 1) * (w + gap)
+end
+function SH.shopRowX(i, n)
+    local left, right = 40, SH.SHOP_TRAY_X - 40
+    local step = math.min(64, (right - left) / math.max(1, n))
+    return (left + right) / 2 - step * (n - 1) / 2 + (i - 1) * step, step
+end
+function SH.shopTrayX(i) return SH.SHOP_TRAY_X + 52 + (i - 1) * 84 end
+function SH.shopBtnX(i)
+    local gap = 22
+    return math.floor(VIEW_W / 2 - (3 * SH.SHOP_BTN_W + 2 * gap) / 2) + (i - 1) * (SH.SHOP_BTN_W + gap)
+end
+
+-- The cards grown, in the body's order (Maw first).
+function SH.shopBody(state)
+    local ids = ui.heldItems(state)
+    local rank = {}
+    for k, s in ipairs(SH.ShopBody.ORDER) do rank[s] = k end
+    table.sort(ids, function(a, b)
+        local ra, rb = rank[SH.ShopBody.slot(a) or ""] or 99, rank[SH.ShopBody.slot(b) or ""] or 99
+        if ra ~= rb then return ra < rb end
+        return a < b
+    end)
+    return ids
+end
+
+-- Every focusable thing: { kind, i, row, x, y, w, h } (row 1 the offers, 2
+-- the body and the tray, 3 the buttons).
+function SH.shopLayout(state)
+    local s, L = state.shop, {}
+    local n = #s.offers
+    for i = 1, n do
+        L[#L + 1] = { kind = "offer", i = i, row = 1, x = SH.shopCardX(i, n), y = SH.SHOP_CARD_Y, w = SH.shopCardW(n),
+            h = SH.SHOP_PRICE_Y + SH.SHOP_PRICE_H - SH.SHOP_CARD_Y }
+    end
+    local body = SH.shopBody(state)
+    for i, id in ipairs(body) do
+        local cx, step = SH.shopRowX(i, #body)
+        L[#L + 1] = { kind = "body", i = i, id = id, row = 2, x = cx - step / 2 + 2, y = SH.SHOP_ROW_Y - 30, w = step - 4, h = 66 }
+    end
+    for i = 1, Game.Shop.TRAY do
+        L[#L + 1] = { kind = "tray", i = i, row = 2, x = SH.shopTrayX(i) - 32, y = SH.SHOP_ROW_Y - 30, w = 64, h = 66 }
+    end
+    for i = 1, 3 do
+        L[#L + 1] = { kind = "btn", i = i, row = 3, x = SH.shopBtnX(i), y = SH.SHOP_BTN_Y, w = SH.SHOP_BTN_W, h = SH.SHOP_BTN_H }
+    end
+    return L, body
+end
+
+function SH.shopFind(L, kind, i)
+    for _, e in ipairs(L) do
+        if e.kind == (kind or SH.shopUI.kind) and e.i == (i or SH.shopUI.i) then return e end
+    end
+end
+
+-- A new shop puts the focus on its first card; a bought card's place goes
+-- to its neighbour (or LEAVE, when none are left).
+function SH.syncShopUI()
+    local s = game and game.shop
+    if s ~= SH.shopUI.shop then
+        SH.shopUI.shop, SH.shopUI.age, SH.shopUI.denied, SH.shopUI.lastOffer = s, 0, nil, 1
+        SH.shopUI.kind, SH.shopUI.i = "offer", 1
+    end
+    if not s then return end
+    if not SH.shopFind((SH.shopLayout(game))) then
+        local n = #s.offers
+        if SH.shopUI.kind == "offer" and n > 0 then SH.shopUI.i = math.min(SH.shopUI.i, n)
+        elseif SH.shopUI.kind == "body" and #SH.shopBody(game) > 0 then SH.shopUI.i = math.min(SH.shopUI.i, #SH.shopBody(game))
+        else SH.shopUI.kind, SH.shopUI.i = "btn", 3 end
+    end
+    if SH.shopUI.kind == "offer" then SH.shopUI.lastOffer = SH.shopUI.i end
+    SH.shopUI.lastOffer = math.max(1, math.min(#s.offers, SH.shopUI.lastOffer))
+end
+
+function SH.shopFocus(kind, i)
+    if kind ~= SH.shopUI.kind or i ~= SH.shopUI.i then
+        SH.shopUI.kind, SH.shopUI.i = kind, i
+        if kind == "offer" then SH.shopUI.lastOffer = i end
+        Sound.play("hit", 1.6)
+    end
+end
+
+-- Along a row (dx), or to the nearest thing in the next row with any (dy).
+function SH.shopMove(dx, dy)
+    if not (game and game.shop) then return end
+    SH.syncShopUI()
+    local L = SH.shopLayout(game)
+    local cur = SH.shopFind(L) or L[#L]
+    local best
+    if dx ~= 0 then
+        local row = {}
+        for _, e in ipairs(L) do if e.row == cur.row then row[#row + 1] = e end end
+        table.sort(row, function(a, b) return a.x < b.x end)
+        for k, e in ipairs(row) do
+            if e == cur then best = row[math.max(1, math.min(#row, k + dx))] end
+        end
+    else
+        local cx = cur.x + cur.w / 2
+        local r = cur.row + dy
+        while r >= 1 and r <= 3 and not best do
+            for _, e in ipairs(L) do
+                if e.row == r and (not best or math.abs(e.x + e.w / 2 - cx) < math.abs(best.x + best.w / 2 - cx)) then
+                    best = e
+                end
+            end
+            r = r + dy
+        end
+    end
+    if best then SH.shopFocus(best.kind, best.i) end
+end
+
+function SH.shopDeny(kind, i)
+    SH.shopUI.denied, SH.shopUI.deniedAt = kind .. i, now()
+    Sound.play("hit")
+end
+function SH.shopShake(kind, i)
+    if SH.shopUI.denied ~= kind .. i then return 0 end
+    local k = now() - SH.shopUI.deniedAt
+    if k > 0.3 then return 0 end
+    return math.floor(math.sin(k * 60) * 6 * (1 - k / 0.3) + 0.5)
+end
+
+-- An evolution just completed (by a buy, an upgrade or a card grown back):
+-- the fanfare, as on the pick screen.
+function SH.shopEvolved(before)
+    for evo in pairs(evolvedSet()) do
+        if not before[evo] then
+            local def = Upgrades.DEFS[evo]
+            toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
+            ui.startFusion(evo)
+            return true
+        end
+    end
+    return false
+end
+
+-- Do the focused thing's job (or kind i's); sell when sell is set.
+function SH.shopActivate(kind, i, sell)
+    if not (game and game.mode == "shop" and game.shop) then return end
+    SH.syncShopUI()
+    if SH.shopUI.age < SH.SHOP_LOCK then return end
+    kind, i = kind or SH.shopUI.kind, i or SH.shopUI.i
+    local s = game.shop
+    local L, body = SH.shopLayout(game)
+    local e = SH.shopFind(L, kind, i)
+    local cx, cy = e and (e.x + e.w / 2) or VIEW_W / 2, e and (e.y + math.min(e.h, CARD_H) / 2) or VIEW_H / 2
+    local before = evolvedSet()
+    if sell then
+        local id, ok, v
+        if kind == "body" and body[i] then
+            id = body[i]
+            ok, v = game:shopSell(id)
+        elseif kind == "tray" and game.tray and game.tray[i] then
+            id = game.tray[i].id
+            ok, v = game:shopSell(nil, i)
+        end
+        if not ok then SH.shopDeny(kind, i); return end
+        toast = { text = "SOLD " .. Pool.def(id).name:upper() .. "  +" .. v .. " MEAT", color = AMBER, t0 = now() }
+        Sound.play("pickup", 0.8)
+        Effects.gore(cx, cy, 1.5, Effects.ui)
+        return
+    end
+    if kind == "offer" then
+        local id = s.offers[i]
+        local ok, _, fate, old = game:shopBuy(i)
+        if not ok then SH.shopDeny(kind, i); return end
+        if not SH.shopEvolved(before) then
+            local tier = Pool.tier(game, id)
+            local text = Pool.def(id).name:upper() .. " " .. ROMAN[tier]
+            if fate == "tray" then text = text .. "; " .. Pool.def(old).name:upper() .. " TO THE TRAY"
+            elseif fate == "sold" then text = text .. "; " .. Pool.def(old).name:upper() .. " SOLD" end
+            toast = { text = text, color = MINT, t0 = now() }
+            Sound.play("shieldup")
+        end
+        Effects.gore(cx, cy, 2.5, Effects.ui)
+        ui.spin = 1.2
+    elseif kind == "body" then
+        local id = body[i]
+        local ok, tier = false, nil
+        if id then ok, tier = game:shopUpgrade(id) end
+        if not ok then SH.shopDeny(kind, i); return end
+        if not SH.shopEvolved(before) then
+            toast = { text = Pool.def(id).name:upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
+            Sound.play("bombready")
+        end
+        Effects.spawn(cx, cy, 24, AMBER, 180, 3, nil, nil, Effects.ui)
+    elseif kind == "tray" then
+        local rec = game.tray and game.tray[i]
+        if not (rec and game:shopFromTray(i)) then SH.shopDeny(kind, i); return end
+        if not SH.shopEvolved(before) then
+            toast = { text = Pool.def(rec.id).name:upper() .. " GROWN BACK", color = MINT, t0 = now() }
+            Sound.play("shieldup")
+        end
+    elseif kind == "btn" then
+        SH.shopUI.pressAt[i] = now()
+        if i == 1 then
+            if game:shopReroll() then Sound.play("pickup"); ui.spin = 1.0 else SH.shopDeny(kind, i) end
+        elseif i == 2 then
+            local j = SH.shopUI.lastOffer or 1
+            local id = s.offers[j]
+            if id and game:shopBanish(j) then
+                Sound.play("pickup", 0.7)
+                ui.spin = 1.0
+                toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            else
+                SH.shopDeny(kind, i)
+            end
+        else
+            Sound.play("pickup")
+            toast = nil                                    -- (the shop's line, not play's)
+            game:shopLeave()
+        end
+    end
+end
+
+function ui.shopKey(key)
+    if not (game and game.shop) then return end
+    SH.syncShopUI()
+    if key == "left" or key == "a" then SH.shopMove(-1, 0)
+    elseif key == "right" or key == "d" then SH.shopMove(1, 0)
+    elseif key == "up" or key == "w" then SH.shopMove(0, -1)
+    elseif key == "down" or key == "s" then SH.shopMove(0, 1)
+    elseif key == "return" then SH.shopActivate()
+    elseif key == "x" or key == "delete" or key == "backspace" then SH.shopActivate(nil, nil, true)
+    elseif key == "r" then SH.shopActivate("btn", 1)
+    elseif key == "b" then SH.shopActivate("btn", 2)
+    elseif key == "i" then
+        ui.insp.padOn = not ui.insp.padOn
+        Sound.play("hit", ui.insp.padOn and 1.4 or 1.1)
+    elseif tonumber(key) and game.shop.offers[tonumber(key)] then
+        SH.shopFocus("offer", tonumber(key))
+        SH.shopActivate("offer", tonumber(key))
+    end
+end
+
+-- Stick or D-pad: one step per push, then repeats while held.
+function SH.updateShopNav(dt, x, y)
+    local dx, dy = 0, 0
+    if math.abs(x) >= math.abs(y) then
+        dx = (x > 0.5) and 1 or ((x < -0.5) and -1 or 0)
+    else
+        dy = (y > 0.5) and 1 or ((y < -0.5) and -1 or 0)
+    end
+    if dx ~= SH.shopUI.navX or dy ~= SH.shopUI.navY then
+        SH.shopUI.navX, SH.shopUI.navY = dx, dy
+        if dx ~= 0 or dy ~= 0 then
+            SH.shopMove(dx, dy)
+            SH.shopUI.navTimer = 0.38
+        end
+    elseif dx ~= 0 or dy ~= 0 then
+        SH.shopUI.navTimer = SH.shopUI.navTimer - dt
+        if SH.shopUI.navTimer <= 0 then
+            SH.shopMove(dx, dy)
+            SH.shopUI.navTimer = 0.14
+        end
+    end
+end
+
+-- An offer's footnote: what it swaps out, the rank it reaches, its
+-- evolution, or its part.
+function SH.shopNote(state, i, id, variant)
+    local old = SH.ShopBody.replaces(state, id, variant)
+    if old then return "REPLACES " .. Pool.def(old).name:upper(), CORAL end
+    local held = Traits.familyCounts(state)
+    local w = (variant == "holo") and 2 or 1
+    for _, f in ipairs(Families.list(id)) do
+        local n = held[f] or 0
+        for _, step in ipairs(Families.RANK_STEPS) do
+            local r = Families.RANKS[f] and Families.RANKS[f][step]
+            if r and n < step and n + w >= step then return f .. " " .. step .. ": " .. r.name:upper(), AMBER end
+        end
+    end
+    local partner = Pool.partner(id)
+    if partner then
+        local evo = (Upgrades.DEFS[id] and Pool.def(id).evolution) or Upgrades.DEFS[partner].evolution
+        if Upgrades.evolvesNext(state.upgrades, state.items, id) then return "INTO " .. evo.name:upper(), AMBER end
+        return "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER
+    end
+    local slot = SH.ShopBody.slot(id)
+    return slot and SH.ShopBody.NAME[slot]:upper() or "NEW", IVORY
+end
+
+function SH.shopButton(i, label, detail, enabled, detailColor)
+    local x = SH.shopBtnX(i) + SH.shopShake("btn", i)
+    local focused = SH.shopUI.kind == "btn" and SH.shopUI.i == i
+    local dy = (now() - (SH.shopUI.pressAt[i] or -9) < 0.12) and 3 or 0
+    ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, SH.SHOP_BTN_Y + dy, SH.SHOP_BTN_W, SH.SHOP_BTN_H)
+    love.graphics.setFont(fonts.hud)
+    if focused and enabled then
+        ui.heading(label, x, SH.SHOP_BTN_Y + dy + 6, SH.SHOP_BTN_W, IVORY, AMBER, 2)
+    else
+        love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
+        love.graphics.printf(label, x, SH.SHOP_BTN_Y + dy + 6, SH.SHOP_BTN_W, "center")
+    end
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(detailColor or AMBER, enabled and 1 or 0.85))
+    love.graphics.printf(detail, x, SH.SHOP_BTN_Y + dy + 30, SH.SHOP_BTN_W, "center")
+    if focused then
+        ui.lumenRim(x + SH.SHOP_BTN_W / 2, SH.SHOP_BTN_Y + SH.SHOP_BTN_H / 2 + dy, SH.SHOP_BTN_W, SH.SHOP_BTN_H, enabled and 1 or 0.45)
+    end
+end
+
+-- What the focused thing does, in a line over the buttons.
+function SH.shopHint(state, body)
+    local s, Shop = state.shop, Game.Shop
+    local purse = state.purse or 0
+    local kind, i = SH.shopUI.kind, SH.shopUI.i
+    if kind == "offer" and s.offers[i] then
+        local id, price = s.offers[i], Shop.offerPrice(state, i)
+        if purse < price then return "YOU NEED " .. (price - purse) .. " MORE MEAT FOR " .. Pool.def(id).name:upper(), CORAL end
+        local old = SH.ShopBody.replaces(state, id, s.variants[i])
+        local where = (SH.ShopBody.NAME[SH.ShopBody.slot(id) or ""] or "BODY"):upper()
+        if old then
+            local full = #(state.tray or {}) >= Shop.TRAY
+            return "BUY " .. Pool.def(id).name:upper() .. " FOR " .. price .. ": " .. Pool.def(old).name:upper()
+                .. (full and (" IS SOLD (+" .. Shop.sellValue(state, old) .. "), THE TRAY BEING FULL") or " GOES TO THE TRAY"), AMBER
+        end
+        return "BUY " .. Pool.def(id).name:upper() .. " FOR " .. price .. " MEAT: IT GROWS ON YOUR " .. where, MINT
+    elseif kind == "body" and body[i] then
+        local id = body[i]
+        local cost = Shop.upgradeCost(state, id)
+        local sell = "SELL FOR +" .. Shop.sellValue(state, id) .. " MEAT"
+        if not cost then return Pool.def(id).name:upper() .. " IS AT III.   " .. sell, IVORY end
+        return "UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[Pool.tier(state, id) + 1] .. " FOR " .. cost
+            .. " MEAT.   " .. sell, (purse >= cost) and AMBER or CORAL
+    elseif kind == "tray" then
+        local rec = state.tray and state.tray[i]
+        if not rec then return "THE TRAY KEEPS A CARD YOUR BODY SWAPPED OUT, TO GROW BACK LATER", IVORY end
+        local old = SH.ShopBody.replaces(state, rec.id, rec.variant)
+        return "GROW " .. Pool.def(rec.id).name:upper() .. " BACK" .. (old and (" IN PLACE OF " .. Pool.def(old).name:upper()) or "")
+            .. ".   SELL FOR +" .. Shop.sellValue(state, rec.id, rec.paid) .. " MEAT", MINT
+    elseif kind == "btn" and i == 1 then
+        return "NEW CARDS FOR " .. Shop.rerollCost(state) .. " MEAT; DEARER EACH TIME IN THIS SHOP", AMBER
+    elseif kind == "btn" and i == 2 then
+        local id = s.offers[SH.shopUI.lastOffer or 1]
+        if not id then return "NO CARD TO BANISH", IVORY end
+        return "BANISH " .. Pool.def(id).name:upper() .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", CORAL
+    elseif kind == "btn" and i == 3 then
+        return "LEAVE THE SHOP; YOUR MEAT KEEPS FOR THE NEXT ONE", IVORY
+    end
+    return nil
+end
+
+function ui.drawShop(state)
+    SH.syncShopUI()
+    local s, Shop = state.shop, Game.Shop
+    if not s then return end
+    ui.backdrop("draft", 0.9)
+    local L, body = SH.shopLayout(state)
+    local purse = state.purse or 0
+    local motion = not settings.reducedMotion
+    local t = now()
+
+    -- The heading, what this shop is, and the purse.
+    love.graphics.setFont(fonts.mid)
+    if s.molt then
+        ui.heading("THE MOLT", 0, 20, VIEW_W, MINT, AMBER, 4)
+    else
+        ui.heading("WAVE " .. state.wave .. " DEVOURED", 0, 20, VIEW_W, AMBER, CORAL, 4)
+    end
+    love.graphics.setFont(fonts.small)
+    local sub = "SPEND YOUR MEAT ON PARTS FOR YOUR BODY"
+    if s.molt then
+        local names = {}
+        for _, slot in ipairs(s.molt) do names[#names + 1] = SH.ShopBody.NAME[slot]:upper() end
+        sub = "YOU GREW " .. table.concat(names, " AND ") .. ": CARDS FOR THEM"
+    elseif (state.tierUp or 0) > 0 then
+        sub = "THE DEEP DARK'S GIFT: THE NEXT CARD YOU BUY COMES A TIER HIGHER, FREE"
+    end
+    love.graphics.setColor(tint(IVORY, 0.8))
+    love.graphics.printf(sub, 0, 54, VIEW_W, "center")
+    drawHudIcon(hudIconName("meat", "scrap"), VIEW_W - 150, 36, 1)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.printf(tostring(purse), VIEW_W - 134, 36 - fonts.mid:getHeight() / 2, 110, "left")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf("MEAT", VIEW_W - 134, 58, 110, "left")
+
+    -- The offers: dealt up from below, the focused one forward (as a pick's).
+    local n = #s.offers
+    if n == 0 then
+        love.graphics.setFont(fonts.mid)
+        love.graphics.setColor(tint(IVORY, 0.5))
+        love.graphics.printf("SOLD OUT", 0, SH.SHOP_CARD_Y + CARD_H / 2 - 20, VIEW_W, "center")
+    end
+    local order = {}
+    for i = 1, n do if not (SH.shopUI.kind == "offer" and SH.shopUI.i == i) then order[#order + 1] = i end end
+    if SH.shopUI.kind == "offer" and SH.shopUI.i <= n then order[#order + 1] = SH.shopUI.i end
+    for _, i in ipairs(order) do
+        local id = s.offers[i]
+        local focused = SH.shopUI.kind == "offer" and SH.shopUI.i == i
+        local tier, variant = s.tiers[i] or 1, s.variants[i]
+        local price = Shop.offerPrice(state, i)
+        local afford = purse >= price
+        local w = SH.shopCardW(n)
+        local x = SH.shopCardX(i, n) + SH.shopShake("offer", i)
+        local cx = x + w / 2
+        local back = motion and ui.back((SH.shopUI.age - (i - 1) * 0.07) / 0.32) or 1
+        local offY = (1 - back) * 300 - (focused and 6 or 0)
+        local rot = motion and (0.018 * math.sin(t * 1.1 + i * 2.1) + (1 - back) * 0.3 * (i - (n + 1) / 2)) or 0
+        local sc = focused and 1.05 or 1
+        local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
+        local note, noteColor = SH.shopNote(state, i, id, variant)
+        local holes = {}
+        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, SH.SHOP_CARD_Y + CARD_H - 6) end
+        if evolves then holes[#holes + 1] = ui.fusionMarkRect(cx, SH.SHOP_CARD_Y) end
+        local tx, ty = ui.cardTilt("shop" .. i, cx, SH.SHOP_CARD_Y + CARD_H / 2 + offY, w, CARD_H, focused, i * 2.1)
+        ui.layer("shop" .. i, x, SH.SHOP_CARD_Y, w, CARD_H, function()
+            ui.drawItemFace(state, id, x, SH.SHOP_CARD_Y, w, tier, note, noteColor, 0.9, evolves)
+            if evolves then ui.drawFusionMark(cx, SH.SHOP_CARD_Y) end
+            if variant then ui.drawVariantMark(variant, cx, SH.SHOP_CARD_Y + CARD_H - 6) end
+        end, nil, nil, nil, rot, sc, offY, focused and 0.6 or 0.25, nil,
+            { variant = variant, tx = tx, ty = ty, holes = holes, dim = afford and 0 or 0.35 })
+        if focused then ui.rainbowRim(cx, SH.SHOP_CARD_Y + CARD_H / 2 + offY, w, CARD_H, rot, sc, 1) end
+        -- Its price, on a tag under it (steel when you cannot pay).
+        local py = SH.SHOP_PRICE_Y + math.max(0, offY)
+        ui.button(afford and (focused and "focus" or "normal") or "disabled", x + 24, py, w - 48, SH.SHOP_PRICE_H)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
+        local gift = (s.gifts and s.gifts[i] or 0) > 0
+        love.graphics.printf("BUY " .. price .. (gift and "  +1 TIER" or ""), x + 24, py + (SH.SHOP_PRICE_H - fonts.hud:getHeight()) / 2 + (fonts.pixel and 2 or 0), w - 48, "center")
+    end
+
+    -- Your body's cards (left) and the tray (right).
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf("YOUR BODY", 40, SH.SHOP_ROW_Y - 52, SH.SHOP_TRAY_X - 80, "center")
+    love.graphics.printf("TRAY", SH.SHOP_TRAY_X, SH.SHOP_ROW_Y - 52, 200, "center")
+    love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.6)
+    love.graphics.rectangle("fill", SH.SHOP_TRAY_X - 8, SH.SHOP_ROW_Y - 48, 2, 92)
+    if #body == 0 then
+        love.graphics.setColor(tint(IVORY, 0.45))
+        love.graphics.printf("NOTHING GROWN YET", 40, SH.SHOP_ROW_Y - 8, SH.SHOP_TRAY_X - 80, "center")
+    end
+    for i, id in ipairs(body) do
+        local cx, step = SH.shopRowX(i, #body)
+        cx = cx + SH.shopShake("body", i)
+        local tier = Pool.tier(state, id)
+        drawItemIcon(state, id, cx, SH.SHOP_ROW_Y, 1)
+        local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(evolved and AMBER or IVORY, evolved and 1 or 0.75))
+        love.graphics.printf(ROMAN[tier] or "", cx - 30, SH.SHOP_ROW_Y + 26, 60, "center")
+        if SH.shopUI.kind == "body" and SH.shopUI.i == i then ui.lumenRim(cx, SH.SHOP_ROW_Y + 6, math.max(40, step - 8), 64, 0.9) end
+    end
+    for i = 1, Shop.TRAY do
+        local cx = SH.shopTrayX(i) + SH.shopShake("tray", i)
+        local rec = state.tray and state.tray[i]
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.6)
+        love.graphics.rectangle("fill", cx - 28, SH.SHOP_ROW_Y - 26, 56, 58, 6, 6)
+        love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.8)
+        love.graphics.rectangle("line", cx - 28, SH.SHOP_ROW_Y - 26, 56, 58, 6, 6)
+        if rec then
+            drawItemIcon(state, rec.id, cx, SH.SHOP_ROW_Y, 0.85)
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(IVORY, 0.75))
+            love.graphics.printf(ROMAN[rec.tier or 1] or "", cx - 30, SH.SHOP_ROW_Y + 26, 60, "center")
+        end
+        if SH.shopUI.kind == "tray" and SH.shopUI.i == i then ui.lumenRim(cx, SH.SHOP_ROW_Y + 3, 60, 62, 0.9) end
+    end
+
+    -- What the focused thing does (or, for a moment, what was just done).
+    local hint, hintColor = SH.shopHint(state, body)
+    if toast and now() - toast.t0 < 2.0 then hint, hintColor = toast.text, toast.color end
+    if hint then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(hintColor or IVORY, 1))
+        love.graphics.printf(hint, 30, SH.SHOP_HINT_Y, VIEW_W - 60, "center")
+    end
+
+    -- The buttons.
+    local rc = Shop.rerollCost(state)
+    SH.shopButton(1, "REROLL", rc .. " MEAT", purse >= rc and n > 0, (purse >= rc) and AMBER or CORAL)
+    local bn = state.banishes or 0
+    SH.shopButton(2, "BANISH", bn .. " LEFT THIS RUN", bn > 0 and n > 0, bn > 0 and CORAL or IVORY)
+    SH.shopButton(3, "LEAVE", "NEXT WAVE", true, MINT)
+
+    -- What can be inspected (inspect.lua): the offers, your cards, the tray.
+    state.familyCounts = Traits.familyCounts(state)
+    for _, e in ipairs(L) do
+        if e.kind == "offer" then
+            local id, tier, v = s.offers[e.i], s.tiers[e.i] or 1, s.variants[e.i]
+            ui.inspectable("shop:offer" .. e.i, e.x, SH.SHOP_CARD_Y, e.w, CARD_H, function() return Inspect.card(state, id, tier, v) end)
+        elseif e.kind == "body" then
+            local id = e.id
+            ui.inspectable("shop:body" .. e.i, e.x, e.y, e.w, e.h,
+                function() return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id]) end)
+        elseif e.kind == "tray" and state.tray and state.tray[e.i] then
+            local rec = state.tray[e.i]
+            ui.inspectable("shop:tray" .. e.i, e.x, e.y, e.w, e.h, function() return Inspect.card(state, rec.id, rec.tier or 1, rec.variant) end)
+        end
+    end
+    if ui.insp.padOn then ui.insp.padKey = "shop:" .. SH.shopUI.kind .. SH.shopUI.i end
+end
+
+-- The mouse: what is under it (the layout, unscaled).
+function ui.shopHit(mx, my)
+    if not (game and game.shop) then return nil end
+    SH.syncShopUI()
+    local scale, offX, offY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    for _, e in ipairs((SH.shopLayout(game))) do
+        if vx >= e.x and vx <= e.x + e.w and vy >= e.y and vy <= e.y + e.h then return e end
+    end
+    return nil
+end
+
+-- For the callbacks defined above this point (the mouse) and love.update.
+function ui.shopHover(e) SH.shopFocus(e.kind, e.i) end
+function ui.shopClick(e, sell)
+    SH.shopFocus(e.kind, e.i)
+    SH.shopActivate(e.kind, e.i, sell)
+end
+function ui.shopUpdate(dt, padX, padY)
+    if not (game and game.shop) then return end
+    SH.syncShopUI()
+    SH.shopUI.age = SH.shopUI.age + dt
+    SH.updateShopNav(dt, padX, padY)
 end
 
 -- A short line after a pick ("RAPID FIRE II", or an evolution).
@@ -9292,6 +9880,8 @@ local function drawOverlay(state)
         drawDraft(state)
     elseif mode == "tide" then
         ui.drawTide(state)
+    elseif mode == "shop" then
+        ui.drawShop(state)
     end
     if ui.collection.open then ui.drawCollection() end
     if ui.settingsOpen then ui.drawSettings() end
@@ -9467,6 +10057,12 @@ function love.update(dt)
         draftUI.age = draftUI.age + dt
         updateDraftNav(dt, padX, padY)
     end
+    if game.mode == "shop" then
+        ui.shopUpdate(dt, padX, padY)
+        ui.inShop = true
+    elseif ui.inShop then
+        ui.inShop, toast = false, nil                  -- the shop's last line stays in the shop
+    end
     local kx = axis(keys.leftArrow or keys.leftA, keys.rightArrow or keys.rightD)
     local ky = axis(keys.upArrow or keys.upW, keys.downArrow or keys.downS)
     if kx ~= 0 or ky ~= 0 then
@@ -9557,7 +10153,7 @@ function love.draw()
         ui.drawInspect()
     end
     ui.insp.items = {}                                -- registered afresh each frame
-    if not ui.body.open and not (game and game.mode == "draft" and ui.insp.padOn) then ui.insp.padKey = nil end
+    if not ui.body.open and not (game and (game.mode == "draft" or game.mode == "shop") and ui.insp.padOn) then ui.insp.padKey = nil end
 
     love.graphics.pop()
     love.graphics.setScissor()
@@ -9666,6 +10262,8 @@ function love.keypressed(key, scancode, isrepeat)
         draftKey(key)
     elseif game and game.mode == "tide" then
         ui.tideKey(key)
+    elseif game and game.mode == "shop" then
+        ui.shopKey(key)
     elseif game and Game.keypressed then
         Game.keypressed(game, key)
     end
@@ -9734,6 +10332,11 @@ function love.gamepadpressed(joystick, button)
             ui.summaryKey(k)
             return
         end
+    end
+    if game.mode == "shop" then
+        local k = ({ a = "return", x = "x", y = "i" })[button]
+        if k then ui.shopKey(k) end
+        return
     end
     local key, dash, bomb = Controls.button(button, game.mode)
     if key == "i" then                               -- inspect: a tooltip on the pick, YOUR BODY in play

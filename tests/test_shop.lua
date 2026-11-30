@@ -1,0 +1,209 @@
+-- The shop (shop.lua; the UI overhaul, phase B). The owner, 2026-11-30:
+-- "levels from meat let you select from stat upgrades and then the meat as
+-- currency is used to buy body parts. So it doubles as experience and
+-- currency." A shop after every wave; a full part's card goes to the tray
+-- or is sold; pay to upgrade.
+local Game = require("game")
+local Pool = require("pool")
+local Body = require("body")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+local Shop = Game.Shop
+
+-- A run in its first shop, its offers set (each at I, plain).
+local function inShop(offers, seed)
+    local g = H.started(seed or 1)
+    H.toDraft(g, nil, 0)
+    if offers then
+        local s = g.shop
+        s.offers, s.tiers, s.variants, s.gifts = {}, {}, {}, {}
+        for i, id in ipairs(offers) do s.offers[i], s.tiers[i], s.gifts[i] = id, 1, 0 end
+    end
+    return g
+end
+
+-- n Fins cards, no two of them evolution partners (a partner shares the part).
+local function fins(n)
+    local out = {}
+    for _, id in ipairs(Body.MEMBERS.FINS) do
+        local ok = true
+        for _, o in ipairs(out) do
+            if Pool.partner(id) == o or Pool.partner(o) == id then ok = false end
+        end
+        if ok then out[#out + 1] = id end
+        if #out == n then break end
+    end
+    return out
+end
+
+return {
+    ["meat fills the purse as it grows you, and spending takes no level away"] = function(t)
+        local g = H.started(1)
+        local meat, purse = g.meat, g.purse
+        local got = Game.gainMeat(g, 200)
+        t.ok(got > 0)
+        t.eq(g.purse - purse, g.meat - meat, "the purse fills as the growth does")
+        local level, xp = g.level, g.xp
+        g.mode = "shop"; g.shop = { rerolls = 0, offers = { "razor_fins" }, tiers = { 1 }, variants = {}, gifts = { 0 } }
+        g.purse = 1000
+        t.ok(g:shopBuy(1))
+        t.eq(g.level, level); t.eq(g.xp, xp, "spending is not growing backwards")
+    end,
+
+    ["the shop opens after every wave, holding the world still, then the tide"] = function(t)
+        local g = inShop()
+        t.eq(g.mode, "shop")
+        t.eq(#g.shop.offers, Shop.SIZE, "four offers")
+        t.ok(H.hasEvent(g, "shopopen"))
+        local x = g.player.x
+        H.run(g, 0.5, { moveX = 1 })
+        t.eq(g.player.x, x, "the world waits")
+        t.ok(g:shopLeave())
+        t.eq(g.mode, "tide")
+        t.ok(not g:shopLeave(), "only in the shop")
+        H.calmTide(g)
+        H.toDraft(g, nil, 0)
+        t.eq(g.mode, "shop", "and after the next wave")
+    end,
+
+    ["buying pays the price and grows the card; short of meat, nothing"] = function(t)
+        local g = inShop({ "razor_fins", "scalding_wake" })
+        local price = Shop.offerPrice(g, 1)
+        t.eq(price, Shop.PRICE[Pool.rarity("razor_fins")], "a wave 1 price")
+        g.purse = price - 1
+        t.ok(not g:shopBuy(1), "short")
+        g.purse = price + 5
+        local ok, id = g:shopBuy(1)
+        t.ok(ok); t.eq(id, "razor_fins")
+        t.eq(g.purse, 5, "paid")
+        t.ok(Pool.held(g, "razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 1)
+        t.eq(#g.shop.offers, 1, "the offer is gone"); t.eq(g.shop.offers[1], "scalding_wake")
+        t.eq(g.run.picks[#g.run.picks], "razor_fins")
+        t.eq(g.paid.razor_fins, price)
+        t.ok(H.hasEvent(g, "shopbuy"))
+    end,
+
+    ["a full part gives its card to the tray; the tray full, the card is sold"] = function(t)
+        local f = fins(4)
+        local g = inShop({ f[2], f[3], f[4] })
+        g.purse = 10000
+        g:shopBuy(1)                                         -- (a buy and its card)
+        g.shop.offers, g.shop.tiers, g.shop.gifts = { f[1], f[3], f[4] }, { 1, 1, 1 }, { 0, 0, 0 }
+        Pool.remove(g, f[2]); g.paid[f[2]] = nil
+        g:shopBuy(1)                                         -- the Fins hold f[1]
+        local ok, _, fate, old = g:shopBuy(1)                -- f[3]
+        t.ok(ok); t.eq(fate, "tray"); t.eq(old, f[1])
+        t.ok(not Pool.held(g, f[1]), "off the body"); t.eq(g.tray[1].id, f[1], "into the tray")
+        t.ok(Pool.held(g, f[3]))
+        g.tray[2] = { id = "spore_pod", tier = 1, paid = 10 }
+        local purse = g.purse
+        local ok2, _, fate2, old2 = g:shopBuy(1)             -- f[4]: the tray is full
+        t.ok(ok2); t.eq(fate2, "sold"); t.eq(old2, f[3])
+        t.eq(g.purse, purse - g.paid[f[4]] + Shop.sellValue(g, f[3], Shop.PRICE[Pool.rarity(f[3])]), "sold for half")
+        t.eq(#g.tray, 2)
+    end,
+
+    ["selling brings half of all that was paid, from the body or the tray"] = function(t)
+        local g = inShop({ "razor_fins" })
+        g.purse = 10000
+        g:shopBuy(1)
+        local cost = Shop.upgradeCost(g, "razor_fins")
+        t.ok(g:shopUpgrade("razor_fins"))
+        local paid = Shop.PRICE[Pool.rarity("razor_fins")] + cost
+        t.eq(g.paid.razor_fins, paid)
+        local purse = g.purse
+        local ok, v = g:shopSell("razor_fins")
+        t.ok(ok); t.eq(v, math.floor(paid / 2 + 0.5)); t.eq(g.purse, purse + v)
+        t.ok(not Pool.held(g, "razor_fins"), "gone")
+        t.ok(not g:shopSell("razor_fins"), "not twice")
+        g.tray = { { id = "spore_pod", tier = 2, paid = 40 } }
+        local ok2, v2 = g:shopSell(nil, 1)
+        t.ok(ok2); t.eq(v2, 20); t.eq(#g.tray, 0)
+    end,
+
+    ["a tray card snaps back onto its part, trading places with what is there"] = function(t)
+        local f = fins(2)
+        local g = inShop({ f[1] })
+        g.purse = 10000
+        g:shopBuy(1)
+        g.tray = { { id = f[2], tier = 2, variant = "holo", paid = 77 } }
+        local ok, old = g:shopFromTray(1)
+        t.ok(ok); t.eq(old, f[1])
+        t.ok(Pool.held(g, f[2])); t.eq(Pool.tier(g, f[2]), 2, "its tier kept")
+        t.eq(g.variants[f[2]], "holo", "its variant kept"); t.eq(g.paid[f[2]], 77)
+        t.eq(g.tray[1].id, f[1], "the other to the tray"); t.eq(g.tray[1].tier, 1)
+    end,
+
+    ["upgrading costs the card's price, then twice it; nothing past III"] = function(t)
+        local g = inShop({ "razor_fins" })
+        g.purse = 10000
+        g:shopBuy(1)
+        local p = Shop.PRICE[Pool.rarity("razor_fins")]
+        t.eq(Shop.upgradeCost(g, "razor_fins"), p, "I to II")
+        t.ok(g:shopUpgrade("razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 2)
+        t.eq(Shop.upgradeCost(g, "razor_fins"), 2 * p, "II to III")
+        g.purse = 2 * p - 1
+        t.ok(not g:shopUpgrade("razor_fins"), "short")
+        g.purse = 2 * p
+        t.ok(g:shopUpgrade("razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 3); t.eq(g.purse, 0)
+        t.eq(Shop.upgradeCost(g, "razor_fins"), nil)
+        g.purse = 10000
+        t.ok(not g:shopUpgrade("razor_fins"), "nothing past III")
+        t.ok(not g:shopUpgrade("scalding_wake"), "only a card grown")
+    end,
+
+    ["a reroll costs more each time in a shop, and the next shop starts again"] = function(t)
+        local g = inShop()
+        g.purse = 10000
+        local c1 = Shop.rerollCost(g)
+        t.eq(c1, Shop.REROLL)
+        local first = table.concat(g.shop.offers, ",")
+        t.ok(g:shopReroll())
+        t.eq(g.purse, 10000 - c1)
+        t.ok(table.concat(g.shop.offers, ",") ~= first, "new cards")
+        t.eq(Shop.rerollCost(g), Shop.REROLL + Shop.STEP)
+        g.purse = 0
+        t.ok(not g:shopReroll(), "short")
+        g:shopLeave(); H.calmTide(g); H.toDraft(g, nil, 0)
+        t.eq(Shop.rerollCost(g), math.floor(Shop.REROLL * (1 + Shop.DEPTH) + 0.5), "back to the start (a depth deeper)")
+    end,
+
+    ["banish: the card leaves the run's pool, a new one in its place"] = function(t)
+        local g = inShop()
+        local gone, others = g.shop.offers[2], { g.shop.offers[1], g.shop.offers[3] }
+        local n = g.banishes
+        t.ok(g:shopBanish(2))
+        t.eq(g.banishes, n - 1)
+        t.ok(g.shop.offers[2] and g.shop.offers[2] ~= gone, "a new card")
+        t.eq(g.shop.offers[1], others[1]); t.eq(g.shop.offers[3], others[2])
+        g.purse = 100000
+        for _ = 1, 30 do
+            g:shopReroll()
+            for _, id in ipairs(g.shop.offers) do t.ok(id ~= gone, "never again: " .. gone) end
+        end
+        g.banishes = 0
+        t.ok(not g:shopBanish(1), "none left")
+    end,
+
+    ["prices grow with depth; a tier up or a variant costs more"] = function(t)
+        local g = inShop({ "razor_fins" })
+        local p1 = Shop.price(g, "razor_fins", 1)
+        g.wave = 5
+        t.eq(Shop.price(g, "razor_fins", 1), math.floor(p1 * (1 + 4 * Shop.DEPTH) + 0.5), "deeper")
+        g.wave = 1
+        t.ok(Shop.price(g, "razor_fins", 2) > p1 and Shop.price(g, "razor_fins", 3) > Shop.price(g, "razor_fins", 2))
+        t.ok(Shop.price(g, "razor_fins", 2) < 2 * p1, "a tier up: less than buying and upgrading")
+        t.ok(Shop.price(g, "razor_fins", 1, "foil") > p1, "a variant")
+        t.ok(Shop.price(g, "razor_fins", 1, nil) < Shop.price(g, "giants_bane", 1), "rarer, dearer")
+    end,
+
+    ["the first shop offers cards for the parts open from the start"] = function(t)
+        local g = inShop()
+        for _, id in ipairs(g.shop.offers) do t.ok(Body.OPENING[Body.slot(id)], id) end
+    end,
+
+    ["a run starts with an empty purse and tray"] = function(t)
+        local g = H.started(1)
+        t.eq(g.purse, 0); t.eq(#g.tray, 0)
+    end,
+}
