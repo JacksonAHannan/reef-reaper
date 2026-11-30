@@ -882,7 +882,11 @@ across the upper part of its pick card, under the rarity/tags line.
   glow_swarm, venom_bulb, warding_lights, seeker_barbs, rebound,
   ghostwater, eel_wave, orbit_eggs. Batch 6 (the first ungated rares):
   rapid_fire, heavy_rounds, velocity, hull_plating, evasive, thrusters,
-  venom_glands, rupture_cysts, plated_hide, molt_husk.
+  venom_glands, rupture_cysts, plated_hide, molt_husk. Batch 7 (more ungated
+  rares, plus touch-ups: ghostwater's afterimages spaced and faded,
+  hull_plating redrawn as rows of shingles): second_stomach, gorge,
+  heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile, burst_bladder,
+  remora, bait_ball, death_roll.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

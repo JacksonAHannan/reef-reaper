@@ -570,4 +570,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 6, the first ten ungated rares: rapid_fire, heavy_rounds,
         velocity, hull_plating, evasive, thrusters, venom_glands,
         rupture_cysts, plated_hide, molt_husk (61 of 118).
-  - [ ] The other rares (37), then the epics (16) and keystones (4).
+  - [x] Batch 7, the next ten ungated rares: second_stomach, gorge,
+        heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile,
+        burst_bladder, remora, bait_ball, death_roll (71 of 118). Review
+        touch-ups in the same commit: ghostwater and hull_plating.
+  - [ ] The other rares (27), then the epics (16) and keystones (4).
