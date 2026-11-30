@@ -1441,6 +1441,22 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   column, ribs and tail rays of the fish anatomy plate
   ([Fish anatomy.jpg](https://commons.wikimedia.org/wiki/File:Fish_anatomy.jpg), direct:
   <https://upload.wikimedia.org/wikipedia/commons/f/f0/Fish_anatomy.jpg>).
+- Style frames, round 3 (frame 13, action vignette, the owner: "redo Thrall"):
+  - [Lithognathus mormyrus, Slovenia - 20080420.jpg](https://commons.wikimedia.org/wiki/File:Lithognathus_mormyrus,_Slovenia_-_20080420.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/3/3c/Lithognathus_mormyrus%2C_Slovenia_-_20080420.jpg>)
+  - [Haeckel Sacculina.jpg](https://commons.wikimedia.org/wiki/File:Haeckel_Sacculina.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/3/30/Haeckel_Sacculina.jpg>)
+  - [FMIB 46455 Early stage of Sacculina within the body of a crab.jpeg](https://commons.wikimedia.org/wiki/File:FMIB_46455_Early_stage_of_Sacculina_within_the_body_of_a_crab.jpeg) (direct: <https://upload.wikimedia.org/wikipedia/commons/4/4f/FMIB_46455_Early_stage_of_Sacculina_within_the_body_of_a_crab.jpeg>)
+  - Take: the dead sea bream lying on its side gives the risen fish's head:
+    an arched back, a convex forehead falling to a pointed snout, a large
+    eye set high, the curved gill cover with the pectoral fin just behind
+    it. Haeckel's plate shows Sacculina's roots running through the whole
+    host as dark branching lines from the sac under its abdomen, and the
+    smooth oval externa; the Smith figure shows the roots forking from the
+    parasite's body. Together they became three mint trunks radiating from
+    the glowing sac: one into the possessed eye, one up the flank to the
+    dorsal fin, one out of the torn flesh twining down the backbone, each
+    with side rootlets. The rear half is stripped to the vertebral column,
+    ribs and tail rays of the fish anatomy plate. The fish lunges up at
+    about 24 degrees with the fleeing prey's tail in its jaws.
 
 #### 118. `meat_shield`: Meat Shield
 - Does: A hit eats 40 meat of growth instead of cracking your chitin, if you have it.

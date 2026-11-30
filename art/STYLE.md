@@ -1217,7 +1217,8 @@ approved"; style frames in `art/pxo/card_style_frames.pxo`, frames 9-11).
 Every card is redrawn as a specimen plate, in batches, into the `card_hd`
 sheets (216x84, shown 1:1; the format, import route and layout above still
 apply). The keystones use the action style (B) instead: a vignette with no
-plate.
+plate (its Thrall frame was redrawn as round 3, frame 13, for the owner's
+review before the keystones go to production).
 - **The plate:** one shared frame, a sclerotic ring of eight bone plates
   round a recessed dish, on two backbone arms with a dorsal-fin crest
   (raked spines through a scalloped membrane), a claw-set gem at the end of
