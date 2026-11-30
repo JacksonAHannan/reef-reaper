@@ -28,7 +28,7 @@ end
 
 return {
     ["every slot card is an item; the slots hold what the design says"] = function(t)
-        local want = { MAW = 9, FINS = 11, GILLS = 10, HIDE = 5, HEART = 7, CREST = 4 }
+        local want = { MAW = 15, SPINE = 19, FINS = 11, GILLS = 10, EYES = 14, BELLY = 21, HIDE = 6, HEART = 7, CREST = 4 }
         for slot, n in pairs(want) do
             t.eq(#Body.MEMBERS[slot], n, slot)
             for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end
@@ -37,7 +37,12 @@ return {
             if Pool.def(id).shot then t.eq(Body.slot(id), "MAW", id .. ": a shot type is a Maw") end
             if Pool.def(id).keystone then t.eq(Body.slot(id), "CREST", id .. ": a keystone is a Crest") end
         end
-        t.eq(Body.slot("heavy_rounds"), nil, "a passive has no slot")
+        t.eq(Body.slot("heavy_rounds"), nil, "a stat card has no slot")
+        local StatBuffs = require("statbuffs")
+        for _, id in ipairs(Pool.ORDER) do
+            t.ok(Body.slot(id) or StatBuffs.FOLDED[id] or id == "twin_cannons" or id == "blood_frenzy",
+                id .. ": every card is a part card, a stat buff or a body rule")
+        end
     end,
 
     ["a new card for a full slot replaces the old one and takes its tier"] = function(t)
@@ -65,19 +70,19 @@ return {
         t.ok(Pool.held(g, "razor_fins") and Pool.held(g, "serrated_tooth"), "both halves of Razor Wake grown")
     end,
 
-    ["Hide opens after the first boss, Heart after the second"] = function(t)
+    ["Hide and Eyes open after the first boss, Heart after the second"] = function(t)
         local s = { upgrades = {}, items = {}, run = { bosses = 0 } }
-        t.ok(Body.isOpen(s, "MAW") and Body.isOpen(s, "FINS") and Body.isOpen(s, "GILLS"))
-        t.ok(not Body.isOpen(s, "HIDE") and not Body.isOpen(s, "HEART"))
+        for _, slot in ipairs({ "MAW", "SPINE", "FINS", "GILLS", "BELLY" }) do t.ok(Body.isOpen(s, slot), slot) end
+        t.ok(not Body.isOpen(s, "HIDE") and not Body.isOpen(s, "EYES") and not Body.isOpen(s, "HEART"))
         local rng = RNG.new(4)
         for _ = 1, 300 do
             for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN })) do
                 local slot = Body.slot(id)
-                t.ok(slot ~= "HIDE" and slot ~= "HEART", "not offered while closed: " .. id)
+                t.ok(slot ~= "HIDE" and slot ~= "EYES" and slot ~= "HEART", "not offered while closed: " .. id)
             end
         end
         s.run.bosses = 1
-        t.ok(Body.isOpen(s, "HIDE") and not Body.isOpen(s, "HEART"))
+        t.ok(Body.isOpen(s, "HIDE") and Body.isOpen(s, "EYES") and not Body.isOpen(s, "HEART"))
         s.run.bosses = 2
         t.ok(Body.isOpen(s, "HEART"))
     end,
@@ -89,23 +94,26 @@ return {
         g.draft = { kind = "trophy", offers = {} }
         g:draftSkip()
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "molt")
-        for _, id in ipairs(g.draft.offers) do t.eq(Body.slot(id), "HIDE", id) end
+        for _, id in ipairs(g.draft.offers) do
+            local slot = Body.slot(id)
+            t.ok(slot == "HIDE" or slot == "EYES", "a Hide or Eyes card: " .. id)
+        end
     end,
 
-    ["a run's first two picks are slot cards"] = function(t)
+    ["a run's first two picks are part cards for the parts open from the start"] = function(t)
         local rng = RNG.new(9)
         local s = { upgrades = {}, items = {} }
         for _ = 1, 300 do
             for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN, slotOnly = true })) do
                 local slot = Body.slot(id)
-                t.ok(slot == "MAW" or slot == "FINS" or slot == "GILLS", "a slot card: " .. id)
+                t.ok(slot and Body.OPENING[slot], "a part card: " .. id)
             end
         end
         local g = H.started(1)
         H.toDraft(g)
         for _, id in ipairs(g.draft.offers) do
             local slot = Body.slot(id)
-            t.ok(slot == "MAW" or slot == "FINS" or slot == "GILLS", "the run's first pick: " .. id)
+            t.ok(slot and Body.OPENING[slot], "the run's first pick: " .. id)
         end
     end,
 }

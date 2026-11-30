@@ -256,16 +256,21 @@ return {
         t.near(Traits.damageMul(g), 1, 1e-9, "moving ends it")
     end,
 
+    -- (Both are Belly cards now, body.lua: each in its own run.)
     ["Lamprey Mouth and Red Tide: poisoned fish pay and spread it"] = function(t)
-        local g = run("spitfin", { venom_glands = true }, { "lamprey_mouth", "red_tide_vial" })
+        local g = run("spitfin", { venom_glands = true }, { "lamprey_mouth" })
         local a = fish(g, 300, 200, 1)
-        local near = fish(g, 340, 200, 50)
         a.venom = 2
         hit(g, a)
         t.ok(a.dead)
         local meat = 0
         for _, k in ipairs(g.pickups) do if k.kind == "meat" then meat = meat + 1 end end
         t.eq(meat, 2, "its own meat and Lamprey's")
+        local r = run("spitfin", { venom_glands = true }, { "red_tide_vial" })
+        local b = fish(r, 300, 200, 1)
+        local near = fish(r, 340, 200, 50)
+        b.venom = 2
+        hit(r, b)
         t.ok(near.venom, "the Red Tide reached its neighbour")
     end,
 
@@ -424,11 +429,13 @@ return {
         t.ok(not offered(g, p, "corrosive_bile"), "so Corrosive Bile never shows")
         t.ok(not offered(g, p, "shock_reflex"), "nor Shock Reflex")
         local halo = run("spitfin", {}, { "jellyfish_halo" })
+        halo.run.bosses = 1                     -- (Corrosive Bile is an Eyes card: open after the first boss)
         local ph = Traits.provides(halo, Creatures.DEFS.spitfin.provides, false)
         t.ok(ph.venom and not ph.freeze, "Jellyfish Halo poisons, it does not freeze")
         t.ok(offered(halo, ph, "corrosive_bile"), "Corrosive Bile opens")
         t.ok(not offered(halo, ph, "shock_reflex"), "Shock Reflex still waits")
         local cold = run("spitfin", {}, { "cold_light" })
+        cold.run.bosses = 1                     -- (Shock Reflex is an Eyes card too)
         local pc = Traits.provides(cold, Creatures.DEFS.spitfin.provides, false)
         t.ok(pc.freeze, "Cold Light freezes")
         t.ok(offered(cold, pc, "shock_reflex"), "so Shock Reflex opens")

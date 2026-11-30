@@ -202,9 +202,10 @@ function Pool.offer(rng, state, n, opts)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id]
+            or require("statbuffs").FOLDED[id]                    -- a stat buff now
         local slot = Body.slot(id)
         local fits = Body.isOpen(state, slot)
-            and not (opts.slotOnly and not (slot == "MAW" or slot == "FINS" or slot == "GILLS"))
+            and not (opts.slotOnly and not (slot and Body.OPENING[slot]))
         if usable and rarityOk and fits and not banished and not Pool.held(state, id) and not (def.shot and hasShot) then
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
@@ -213,8 +214,10 @@ function Pool.offer(rng, state, n, opts)
     local pool = (#fresh >= n) and fresh or open
     -- The molt pick: cards for the slot just opened, while there are enough.
     if opts.slot then
+        local want = {}
+        for _, s in ipairs(type(opts.slot) == "table" and opts.slot or { opts.slot }) do want[s] = true end
         local only = {}
-        for _, id in ipairs(pool) do if Body.slot(id) == opts.slot then only[#only + 1] = id end end
+        for _, id in ipairs(pool) do if want[Body.slot(id) or ""] then only[#only + 1] = id end end
         if #only >= n then pool = only end
     end
 

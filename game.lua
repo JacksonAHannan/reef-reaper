@@ -2498,6 +2498,7 @@ local function applyUpgrades(state)
   for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Items.modifiers(state.items, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
+  for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   state.modifiers = mods
   state.stats = Stats.derive(Stats.BASE, mods)
   state.weapon = Upgrades.weapon(state.upgrades, state.items)
@@ -2536,7 +2537,7 @@ local function offersFor(state, kind, avoid, n)
     -- The body (body.lua): a run's first picks are slot cards, and the molt
     -- pick offers cards for the slot it just opened.
     slotOnly = (kind == "item") and #state.run.picks < require("body").FIRST_PICKS,
-    slot = (kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0] or nil,
+    slot = (kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0] or nil,   -- the slots just opened
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Harpoon Eel: a harpoon item).
     guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and not n) and c.firstPick or nil,
@@ -2575,6 +2576,12 @@ local function openDraft(state, kind)
     state.pityCount = rare and 0 or ((state.pityCount or 0) + 1)
   end
   dressOffers(state, state.draft)
+  -- A level pick offers one stat buff too (statbuffs.lua), under the cards.
+  if kind == "item" then
+    local c = Creatures.get(state.creatureId)
+    state.draft.stat = require("statbuffs").roll(state.draftRng, state,
+      Traits.provides(state, c.provides, c.dashBurst), c.aura, Waves.sector(state.wave))
+  end
   if kind == "molt" then emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
 
@@ -2830,6 +2837,7 @@ function Game:start(seed)
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
   state.bossAfterPicks = nil
   state.variants = {}                      -- the held items' variants (items.lua VARIANTS)
+  state.statBuffs, state.shellDepths = {}, {}   -- stat buffs (statbuffs.lua)
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")
@@ -3021,6 +3029,25 @@ end
 -- Pass on this pick. A level pick still spends its level, and pays for it
 -- (the design review, 2026-11-30; the old "a level for a layer" button is
 -- folded in): one chitin layer mended, or SKIP_PEARLS Pearls at full chitin.
+-- Take the pick's stat buff instead of a card: it spends the pick as a
+-- card does (statbuffs.lua).
+function Game:draftStat()
+  local state = self
+  local d = state.draft
+  if state.mode ~= "draft" or not (d and d.stat) then return false end
+  local kind = d.stat
+  require("statbuffs").take(state, kind, Waves.sector(state.wave))
+  markPassed(state, d.offers)
+  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
+  state.run.stats = state.run.stats or {}
+  state.run.stats[#state.run.stats + 1] = kind
+  applyUpgrades(state)
+  local x, y = playerCenter(state)
+  emit(state, "statbuff", x, y, { stat = kind })
+  continuePicks(state)
+  return true, kind
+end
+
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end

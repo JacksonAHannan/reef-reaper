@@ -5,8 +5,9 @@
 -- Every item belongs to one family, or to Gut (neutral growth: no family).
 -- A few bridge cards count for a second family too (the owner: "a bridge
 -- card counts toward both families' ranks"). A family's rank is how many of
--- its cards a run has grown (a holographic card counts twice); at ranks 2, 4
--- and 6 it adds a rule (RANKS). The ranks replace the old tag sets; the
+-- its cards a run has grown (a holographic card counts twice); at ranks 2, 3
+-- and 4 it adds a rule (RANKS; were 2, 4 and 6 until the body's slots made a
+-- run hold fewer cards of a family: the owner, 2026-11-30). The ranks replace the old tag sets; the
 -- rules that need the fish marks (phase 4) or the evolutions' move into
 -- ranks (phase 5) come with those phases.
 --
@@ -74,15 +75,15 @@ Families.NAME = { VENOM = "Venom", ACID = "Acid", LIGHT = "Light", SPORE = "Spor
 Families.RANKS = {
     VENOM = {
         [2] = { name = "Virulence", text = "Poison stacks 2 higher." },
-        [4] = { name = "Contagion", text = "A poisoned fish that dies passes half its poison to the nearest fish." },
-        [6] = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
+        [3] = { name = "Contagion", text = "A poisoned fish that dies passes half its poison to the nearest fish." },
+        [4] = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
     },
     ACID = {
         [2] = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool on the fish that burns for 2.5 s." },
     },
     LIGHT = {
         [2] = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
-        [4] = { name = "Stunning Light", text = "Paralysed fish take 50% more from you." },
+        [3] = { name = "Stunning Light", text = "Paralysed fish take 50% more from you." },
     },
     SPORE = {
         [2] = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
@@ -92,15 +93,15 @@ Families.RANKS = {
     },
     BLOOD = {
         [2] = { name = "Blood Frenzy", text = "Kill chains last 0.8 s longer." },
-        [4] = { name = "Bloodrush", text = "Once a kill chain reaches 3, it never drops below 3." },
-        [6] = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard, and a dash bite kills a wounded fish outright." },
+        [3] = { name = "Bloodrush", text = "Once a kill chain reaches 3, it never drops below 3." },
+        [4] = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard, and a dash bite kills a wounded fish outright." },
     },
     SHELL = {
         [2] = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
-        [6] = { name = "Return to Sender", text = "Every shot you swallow is spat back at the nearest fish." },
+        [4] = { name = "Return to Sender", text = "Every shot you swallow is spat back at the nearest fish." },
     },
 }
-Families.RANK_STEPS = { 2, 4, 6 }
+Families.RANK_STEPS = { 2, 3, 4 }
 
 local OF = {}
 for fam, ids in pairs(MEMBERS) do

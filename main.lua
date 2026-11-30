@@ -6886,7 +6886,8 @@ local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also size
 -- Eye from the Workshop), left to right: reroll, banish, skip.
 -- The buttons: reroll, banish (the card last in focus; it was REGROW
 -- CHITIN until skip took that over, 2026-11-30), skip.
-local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
+-- (9 is the level pick's stat buff, statbuffs.lua: first in the button row.)
+local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW, DRAFT_STAT = 5, 6, 7, 8, 9
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
@@ -6894,8 +6895,8 @@ local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AM
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
-    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
+    lift = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9, -9 },
     cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil }
 
 -- Two or three cards at full width, or four narrower ones.
@@ -6905,9 +6906,19 @@ local function cardX(i)
     return math.floor((VIEW_W - total) / 2) + (i - 1) * (w + gap)
 end
 
+-- The button row, left to right: the level pick's stat buff (when it has
+-- one), reroll, banish, skip. Four are narrower than three.
+local function draftButtons()
+    if game and game.draft and game.draft.stat then return { DRAFT_STAT, DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP } end
+    return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP }
+end
+local function buttonW() return (#draftButtons() == 4) and 204 or CARD_W end
 local function buttonX(which)
-    -- Three buttons in a row, centred.
-    return math.floor(VIEW_W / 2 - CARD_W * 1.5 - 24) + (which - DRAFT_REROLL) * (CARD_W + 24)
+    local list = draftButtons()
+    local w, gap = buttonW(), (#list == 4) and 14 or 24
+    local at = 1
+    for i, b in ipairs(list) do if b == which then at = i end end
+    return math.floor(VIEW_W / 2 - (#list * w + (#list - 1) * gap) / 2) + (at - 1) * (w + gap)
 end
 
 -- Reset the focus when a new draft opens (each draft is a new table).
@@ -6969,19 +6980,21 @@ draftMoveInner = function(dx, dy)
         draftUI.rowId = rowStep(draftUI.rowId, 0)
         return
     end
+    local list = draftButtons()
     if f < DRAFT_REROLL then
         if dy > 0 then
-            -- Down to the button under the card: left third REROLL, middle
-            -- CHITIN, right SKIP.
-            draftUI.focus = DRAFT_REROLL + math.min(2, math.floor((f - 1) / math.max(1, n) * 3))
+            -- Down to the button under the card, by where the card sits.
+            draftUI.focus = list[1 + math.min(#list - 1, math.floor((f - 1) / math.max(1, n) * #list))]
         elseif dx ~= 0 and n > 0 then
             draftUI.focus = math.max(1, math.min(n, f + dx))
         end
     else
+        local at = 1
+        for i, b in ipairs(list) do if b == f then at = i end end
         if dy < 0 and n > 0 then
-            draftUI.focus = (f == DRAFT_REROLL) and 1 or ((f == DRAFT_SKIP) and n or math.ceil(n / 2))
+            draftUI.focus = (at == 1) and 1 or ((at == #list) and n or math.ceil(n / 2))
         elseif dx ~= 0 then
-            draftUI.focus = math.max(DRAFT_REROLL, math.min(DRAFT_SKIP, f + dx))
+            draftUI.focus = list[math.max(1, math.min(#list, at + dx))]
         end
     end
 end
@@ -7243,6 +7256,17 @@ local function draftActivate(which)
             toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
             deny(DRAFT_BANISH)
+        end
+    elseif which == DRAFT_STAT then
+        -- The pick's stat buff instead of a card (statbuffs.lua).
+        draftUI.pressAt[DRAFT_STAT] = now()
+        local ok, kind = game:draftStat()
+        if ok then
+            local S = require("statbuffs").DEFS[kind]
+            Sound.play("shieldup")
+            toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
+        else
+            deny(DRAFT_STAT)
         end
     elseif which == DRAFT_SKIP then
         draftUI.pressAt[DRAFT_SKIP] = now()
@@ -7714,17 +7738,18 @@ end
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
     local focused = draftUI.focus == which
     -- Disabled differs in shape and colour (steel, no blood), not just dimming.
-    ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, BTN_Y, CARD_W, BTN_H)
+    local bw = buttonW()
+    ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, BTN_Y, bw, BTN_H)
     love.graphics.setFont(fonts.hud)
     if focused and enabled then
-        ui.heading(label, x, BTN_Y + 7, CARD_W, IVORY, AMBER, 2)
+        ui.heading(label, x, BTN_Y + 7, bw, IVORY, AMBER, 2)
     else
         love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
-        love.graphics.printf(label, x, BTN_Y + 7, CARD_W, "center")
+        love.graphics.printf(label, x, BTN_Y + 7, bw, "center")
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(detailColor or AMBER, enabled and 1 or 0.85))
-    love.graphics.printf(detail, x, BTN_Y + 31, CARD_W, "center")
+    love.graphics.printf(detail, x, BTN_Y + 31, bw, "center")
 end
 
 local function drawButton(which, label, detail, enabled, detailColor)
@@ -7738,11 +7763,12 @@ local function drawButton(which, label, detail, enabled, detailColor)
     local sc = (motion and focused) and (1.03 + 0.02 * math.sin(now() * 5)) or 1
     local dy = pressed and 3 or 0
     local lift = (not enabled) and 0 or (pressed and 0.05 or (focused and 0.6 or 0.3))
-    ui.layer("button" .. which, x, BTN_Y, CARD_W, BTN_H,
+    local bw = buttonW()
+    ui.layer("button" .. which, x, BTN_Y, bw, BTN_H,
         function() drawButtonFace(which, label, detail, enabled, detailColor, x) end, nil, nil, nil,
         rot, sc, dy, lift)
     if focused then
-        ui.lumenRim(x + CARD_W / 2, BTN_Y + BTN_H / 2 + dy, CARD_W * sc, BTN_H * sc, enabled and 1 or 0.45)
+        ui.lumenRim(x + bw / 2, BTN_Y + BTN_H / 2 + dy, bw * sc, BTN_H * sc, enabled and 1 or 0.45)
     end
 end
 
@@ -7851,6 +7877,18 @@ local function drawDraft(state)
         local bn = state.banishes or 0
         drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
     end
+    if d.stat then
+        -- The stat buff: a slim card in the row, its icon borrowed from the
+        -- card it folded (statbuffs.lua).
+        local S = require("statbuffs").DEFS[d.stat]
+        drawButton(DRAFT_STAT, S.name:upper(), S.short, true, MINT)
+        local bx = buttonX(DRAFT_STAT)
+        love.graphics.push()
+        love.graphics.translate(bx + 20, BTN_Y + BTN_H / 2)
+        love.graphics.scale(0.5, 0.5)
+        drawItemIconPlain(state, S.art, 0, 0, 0.9)
+        love.graphics.pop()
+    end
     local reward = game:skipReward()
     local skipDetail = (reward == "chitin" and "+1 CHITIN LAYER") or (reward == "pearls" and ("+" .. Game.SKIP_PEARLS .. " PEARLS"))
         or "NO ITEM"
@@ -7877,6 +7915,13 @@ local function drawDraft(state)
             if fv == "negative" then c = IVORY end
             love.graphics.setColor(c[1], c[2], c[3], 1)
             love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
+        elseif draftUI.focus == DRAFT_STAT and d and d.stat then
+            local SB = require("statbuffs")
+            local S = SB.DEFS[d.stat]
+            local have = SB.count(state, d.stat)
+            love.graphics.setColor(tint(MINT, 1))
+            love.graphics.printf("STAT BUFF, " .. S.name:upper() .. ": " .. S.text:upper() .. ". IT STACKS"
+                .. ((have > 0) and ("; YOU HAVE " .. have) or "") .. ".", 40, 548, VIEW_W - 80, "center")
         elseif draftUI.focus == DRAFT_BANISH and d and d.offers[draftUI.lastCard or 1] then
             love.graphics.setColor(tint(CORAL, 1))
             love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
@@ -7904,9 +7949,9 @@ function ui.draftHit(mx, my)
         local x = cardX(i)
         if vx >= x and vx <= x + draftUI.cardW and vy >= CARD_Y and vy <= CARD_Y + CARD_H then return i end
     end
-    for which = DRAFT_REROLL, DRAFT_SKIP do
+    for _, which in ipairs(draftButtons()) do
         local x = buttonX(which)
-        if vx >= x and vx <= x + CARD_W and vy >= BTN_Y and vy <= BTN_Y + BTN_H then return which end
+        if vx >= x and vx <= x + buttonW() and vy >= BTN_Y and vy <= BTN_Y + BTN_H then return which end
     end
     local ids = ui.heldItems(game)
     if #ids > 0 and vy >= ROW_Y - 30 and vy <= ROW_Y + 44 then
@@ -9058,7 +9103,7 @@ function love.update(dt)
             fx.barPop = math.min(1, fx.barPop + 0.35)
         end
     end
-    for i = 1, DRAFT_ROW do
+    for i = 1, DRAFT_STAT do
         local target = (draftUI.focus == i) and 1 or 0
         draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)

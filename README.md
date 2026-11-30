@@ -8,8 +8,10 @@ swelling schools of glowing jellies. Eating them grows you, and each level you
 grow is an item you choose: one of three, or an upgrade to one you've grown.
 Every item has three tiers, two that belong together evolve, and each belongs
 to one of seven families: grow two, four or six of a family and it gains a new
-rule. Most items grow in a part of your body (maw, fins, gills, hide, heart,
-crest): each part holds one, and a new one replaces the old, keeping its tier.
+rule. Most items grow in a part of your body (maw, spine, fins, gills, eyes,
+belly, hide, heart, crest): each part holds one, and a new one replaces the
+old, keeping its tier. Every pick also offers a small stat buff that stacks,
+for when your body is built.
 Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that

@@ -38,15 +38,17 @@ local function center(g)
     return p.x + p.w / 2, p.y + p.h / 2
 end
 
--- Real cards of each family that work for the Spitfin.
+-- Real cards of each family that work for the Spitfin, each in a different
+-- part (body.lua: two in one part would replace each other). Ranks are at
+-- 2, 3 and 4 (families.lua).
 local OF = {
     ACID = { "heavy_rounds", "velocity" },
     SHELL = { "hull_plating", "molt_husk" },
-    SPORE = { "spore_pod", "rupture_cysts" },
+    SPORE = { "spore_pod", "spread" },
     INK = { "ink_gland", "ghostwater" },
     LIGHT = { "lantern_bulb", "seeker_barbs" },
-    VENOM6 = { "venom_glands", "lamprey_mouth", "red_tide_vial", "corrosive_bile", "stinging_cells", "anemone" },
-    BLOOD6 = { "razor_fins", "barracuda_fang", "feeding_frenzy", "bloodlust", "predator_scent", "wounded_prey" },
+    VENOM6 = { "venom_glands", "lamprey_mouth", "stinging_cells", "corrosive_bile" },
+    BLOOD6 = { "razor_fins", "barracuda_fang", "wounded_prey", "rending_teeth" },
 }
 local function first(list, n)
     local out = {}
@@ -149,9 +151,9 @@ return {
         t.eq(run(OF.LIGHT).stats.lureCount, run({ "lantern_bulb" }).stats.lureCount + 1)
     end,
 
-    ["Stunning Light (Light 4): paralysed fish take half again as much"] = function(t)
-        local g = run({ "lantern_bulb", "seeker_barbs", "arc_nerve", "shock_reflex" })
-        t.ok(Traits.rank(g, "LIGHT", 4))
+    ["Stunning Light (Light 3): paralysed fish take half again as much"] = function(t)
+        local g = run({ "lantern_bulb", "seeker_barbs", "shock_reflex" })
+        t.ok(Traits.rank(g, "LIGHT", 3))
         local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
         b.para = 1
         t.near(Traits.hitMul(g, b) / Traits.hitMul(g, a), Traits.STUNNING_LIGHT * (Traits.hitMul(run({ "shock_reflex" }), b)
@@ -167,9 +169,9 @@ return {
         t.eq(a.venomStacks, Game.VENOM_STACKS + Traits.VIRULENCE)
     end,
 
-    ["Contagion (Venom 4): a poisoned fish that dies passes half its poison on"] = function(t)
-        local g = run(first(OF.VENOM6, 4))
-        t.ok(Traits.rank(g, "VENOM", 4))
+    ["Contagion (Venom 3): a poisoned fish that dies passes half its poison on"] = function(t)
+        local g = run(first(OF.VENOM6, 3))
+        t.ok(Traits.rank(g, "VENOM", 3))
         local a, b = fish(g, 300, 200, 500), fish(g, 360, 200, 500)
         for _ = 1, 6 do Game.poison(g, a) end
         local before = b.venomStacks or 0
@@ -177,9 +179,9 @@ return {
         t.ok((b.venomStacks or 0) >= before + 3, "half of 6 stacks")
     end,
 
-    ["Plague Carrier (Venom 6): poison spreads on its own"] = function(t)
+    ["Plague Carrier (Venom 4): poison spreads on its own"] = function(t)
         local g = run(OF.VENOM6)
-        t.ok(Traits.rank(g, "VENOM", 6))
+        t.ok(Traits.rank(g, "VENOM", 4))
         local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
         Game.poison(g, a)
         H.run(g, Traits.PLAGUE_SET_EVERY + 0.1)
@@ -192,8 +194,8 @@ return {
         t.ok(Families.MERGED.blood_frenzy, "Blood Frenzy is the rank now")
     end,
 
-    ["Bloodrush (Blood 4): a lapsed chain falls to 3, not 0"] = function(t)
-        local g = run(first(OF.BLOOD6, 4))
+    ["Bloodrush (Blood 3): a lapsed chain falls to 3, not 0"] = function(t)
+        local g = run(first(OF.BLOOD6, 3))
         g.chain, g.chainTimer = 6, DT / 2
         g:update(DT, {})
         t.eq(g.chain, 3)
@@ -203,7 +205,7 @@ return {
         t.eq(p.chain, 0, "without the rank")
     end,
 
-    ["Apex Jaws (Blood 6): bites hit bosses twice as hard, and a dash bite kills a wounded fish"] = function(t)
+    ["Apex Jaws (Blood 4): bites hit bosses twice as hard, and a dash bite kills a wounded fish"] = function(t)
         local g = run(OF.BLOOD6)
         t.eq(Traits.bossBiteMul(g), 2)
         t.eq(Traits.bossBiteMul(run({})), 1)
@@ -217,10 +219,10 @@ return {
         t.ok(not Traits.executes(plain, a), "not without the rank")
     end,
 
-    ["Return to Sender (Shell 6): a swallowed shot is spat back at the nearest fish"] = function(t)
-        -- (Six Shell passives: two Hide cards would share one slot, body.lua.)
-        local g = run({ "hull_plating", "plated_hide", "leech_barb", "still_water", "rebound", "orbit_eggs" }, "deepshell")
-        t.ok(Traits.rank(g, "SHELL", 6))
+    ["Return to Sender (Shell 4): a swallowed shot is spat back at the nearest fish"] = function(t)
+        -- (Four Shell cards, each in its own part.)
+        local g = run({ "hull_plating", "plated_hide", "leech_barb", "rebound" }, "deepshell")
+        t.ok(Traits.rank(g, "SHELL", 4))
         local x, y = center(g)
         local a = fish(g, x + 200, y, 50)
         g.bullets = {}

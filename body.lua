@@ -2,15 +2,19 @@
 -- research/item-overhaul.md 4.2 and 4.9; the owner's answers in
 -- research/design-review.md, batches 11-12). Pure Lua: no LOVE calls.
 --
--- Every slot card goes in one organ: Maw (your attack), Fins (what your dash
--- does or leaves), Gills (what circles you), Hide (what happens when your
--- chitin cracks), Heart (one big pulse) or Crest (a keystone). A slot holds
+-- Every slot card goes in one organ: Maw (your attack), Spine (its shape),
+-- Fins (what your dash does or leaves), Gills (what circles you), Eyes (what
+-- your hits single out), Belly (what kills and eating do), Hide (what
+-- happens when your chitin cracks), Heart (one big pulse) or Crest (a
+-- keystone). Spine, Eyes and Belly came with the owner's system (2026-11-30;
+-- research/body-system.md): the old passives that change behaviour; the
+-- pure numbers became stat buffs (statbuffs.lua). A slot holds
 -- one card; taking a card for a full slot replaces the old one, and the new
 -- card inherits its tier (the owner: "The new card inherits the old card's
 -- tier"). Passives (every other card) have no slot and no limit.
---   * Maw, Fins and Gills are open from the start; Hide opens after the
---     first boss (the first molt), Heart after the second; the molt pick
---     offers cards for the slot just opened.
+--   * Maw, Spine, Fins, Gills and Belly are open from the start; Hide and
+--     Eyes open after the first boss (the first molt), Heart after the
+--     second; the molt pick offers cards for the slots just opened.
 --   * Twin Maws grows a second Maw: two Maw cards at once.
 --   * A negative card takes no slot: it sits beside the slot's card.
 --   * The first two picks of a run offer slot cards only (Maw, Fins, Gills).
@@ -23,20 +27,33 @@ local Items = require("items")
 
 local Body = {}
 
-Body.ORDER = { "MAW", "FINS", "GILLS", "HIDE", "HEART", "CREST" }
-Body.NAME = { MAW = "Maw", FINS = "Fins", GILLS = "Gills", HIDE = "Hide", HEART = "Heart", CREST = "Crest" }
-Body.OPENING = { MAW = true, FINS = true, GILLS = true }         -- open from the start
-Body.MOLT_OPENS = { "HIDE", "HEART" }                            -- the first and second molts open these
+Body.ORDER = { "MAW", "SPINE", "FINS", "GILLS", "EYES", "BELLY", "HIDE", "HEART", "CREST" }
+Body.NAME = { MAW = "Maw", SPINE = "Spine", FINS = "Fins", GILLS = "Gills", EYES = "Eyes", BELLY = "Belly",
+              HIDE = "Hide", HEART = "Heart", CREST = "Crest" }
+Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = true }   -- open from the start
+Body.MOLT_OPENS = { { "HIDE", "EYES" }, { "HEART" } }           -- the first and second molts open these
 Body.FIRST_PICKS = 2                                             -- picks that offer slot cards only
 
 local MEMBERS = {
     MAW   = { "venom_glands", "caustic_burst", "acid_jet", "numbing_barbs", "shock_coil", "roe_mortar",
-              "tongue_lash", "rending_teeth", "spine_burst" },
+              "tongue_lash", "rending_teeth", "spine_burst",
+              -- the Jaw cards: the Jaw is a Jaw creature's maw
+              "adrenal_core", "thrashing_jaw", "cold_light", "jaw_volley", "bone_crusher", "twin_jaw" },
+    SPINE = { "pierce", "spread", "rebound", "eel_wave", "brood_sacs", "arc_nerve", "ghostwater", "orbit_eggs",
+              "seeker_barbs", "reel_line", "twin_barbs", "pinning_barb", "blood_line", "glow_swarm", "king_esca",
+              "storm_lure", "gravity_well", "warding_lights", "venom_bulb" },
+    EYES  = { "predators_eye", "ambush", "giants_bane", "shock_reflex", "corrosive_bile", "wounded_prey",
+              "close_quarters", "plated_hide", "still_water", "momentum", "rapid_fire", "slipstream", "bloodlust",
+              "heart_of_the_eaten" },
+    BELLY = { "rupture_cysts", "spore_pod", "detonating_roe", "carrion_lice", "shrapnel_bones", "death_bloom",
+              "red_tide_vial", "lamprey_mouth", "maddening_toxin", "barbed_tongue", "barracuda_fang",
+              "blood_in_the_water", "predator_scent", "eel_coil", "feeding_frenzy", "leech_barb", "siphon",
+              "tapeworm", "cleaner_shrimp", "second_stomach", "vampire_squid" },
     FINS  = { "serrated_tooth", "scalding_wake", "puffer_gland", "burst_bladder", "ink_gland", "cuttle_decoy",
               "ink_mines", "razor_fins", "death_roll", "pearl_gullet", "quill_trail" },
     GILLS = { "stinging_cells", "jellyfish_halo", "remora", "lantern_bulb", "electric_organ", "bait_ball",
               "leech_tendrils", "pack_hunter", "pilot_fish", "bone_shards" },
-    HIDE  = { "evasive", "dying_breath", "last_stand", "molt_husk", "spined_hide" },
+    HIDE  = { "evasive", "dying_breath", "last_stand", "molt_husk", "spined_hide", "hollow_bones" },
     HEART = { "anemone", "hydrothermal_vent", "flare_gland", "hatchlings", "maelstrom", "leviathans_call",
               "reef_heart" },
     CREST = { "thrall", "undertow", "living_jaw", "meat_shield" },
@@ -58,13 +75,15 @@ local function held(state, id)
     return (state.items and state.items[id]) and true or false
 end
 
--- Whether a slot is open: Maw, Fins, Gills and Crest always; Hide after the
--- first boss, Heart after the second (state.run.bosses).
+-- Whether a slot is open: the opening ones and Crest always; Hide and Eyes
+-- after the first boss, Heart after the second (state.run.bosses).
 function Body.isOpen(state, slot)
     if not slot or Body.OPENING[slot] or slot == "CREST" then return true end
     local bosses = (state.run and state.run.bosses) or 0
-    for k, s in ipairs(Body.MOLT_OPENS) do
-        if s == slot then return bosses >= k end
+    for k, list in ipairs(Body.MOLT_OPENS) do
+        for _, s in ipairs(list) do
+            if s == slot then return bosses >= k end
+        end
     end
     return true
 end

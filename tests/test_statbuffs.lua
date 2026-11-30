@@ -1,0 +1,115 @@
+-- Stat buffs (statbuffs.lua; the owner's system, 2026-11-30): small,
+-- stacking, no family; one in every level pick, a slim card under the part
+-- cards; the nine pure-number cards fold into them; Venomous and Acidic
+-- bring a family's flavour (the owner: "also enable stats like poison or
+-- acid (acid resulting in enemies taking more damage from sources)").
+local Game = require("game")
+local StatBuffs = require("statbuffs")
+local Pool = require("pool")
+local Stats = require("stats")
+local Traits = require("traits")
+local Creatures = require("creatures")
+local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local SPITFIN = Creatures.DEFS.spitfin.provides
+
+local function levelPick(creature)
+    local g = H.started(1, creature)
+    H.toDraft(g)
+    return g
+end
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+return {
+    ["every level pick offers a stat buff; a boss pick does not"] = function(t)
+        local g = levelPick()
+        t.eq(g.draft.kind, "item")
+        t.ok(g.draft.stat and StatBuffs.DEFS[g.draft.stat], "a stat buff: " .. tostring(g.draft.stat))
+        local b = H.startAtWave(5)
+        b.mode, b.levelsBanked, b.bossPickDue = "draft", 0, true
+        b.draft = { kind = "trophy", offers = {} }
+        b:draftSkip()
+        if b.mode == "draft" then t.eq(b.draft.stat, nil, "the boss pick: cards only") end
+    end,
+
+    ["taking a stat buff spends the pick, stacks, and counts for no family"] = function(t)
+        local g = levelPick()
+        g.draft.stat = "sharper"
+        local banked, dmg = g.levelsBanked, g.stats.damageBonus or 0
+        t.ok(g:draftStat())
+        t.eq(g.levelsBanked, banked - 1, "spent the pick")
+        t.near(g.stats.damageBonus - dmg, 0.06, 1e-9, "+6% damage")
+        t.eq(StatBuffs.count(g, "sharper"), 1)
+        local counts = Traits.familyCounts(g)
+        t.eq(next(counts), nil, "no family")
+    end,
+
+    ["the stat buffs change what they say"] = function(t)
+        local g = H.started(1)
+        local base = g.stats
+        g.statBuffs = { quicker = 2, swifter = 1, tail = 1, shell = 1, hungrier = 1, keener = 1 }
+        H.give(g, "rending_teeth")                           -- any pick rebuilds the stats
+        local s = g.stats
+        t.near(s.fireCooldown, Stats.BASE.fireCooldown / (1 + 0.12), 0.02, "+12% spit rate from two")
+        t.ok(s.bulletSpeed > base.bulletSpeed * 1.1, "faster globs")
+        t.ok(s.moveSpeed > base.moveSpeed, "faster swimming")
+        t.eq(s.shieldMax, base.shieldMax + 1, "a layer")
+        t.ok(s.meatMult > base.meatMult and s.pickupRadius > base.pickupRadius, "growth and reach")
+    end,
+
+    ["a pick favours stat buffs the run has stacked least, and gates them to the creature"] = function(t)
+        local rng = RNG.new(3)
+        local s = { statBuffs = { sharper = 6 } }
+        local n = 0
+        for _ = 1, 2000 do
+            if StatBuffs.roll(rng, s, SPITFIN, false, 1) == "sharper" then n = n + 1 end
+        end
+        t.ok(n < 2000 / 9 * 0.5, "six Sharper stacks: it comes far less (" .. n .. ")")
+        for _ = 1, 500 do
+            local k = StatBuffs.roll(rng, {}, Creatures.DEFS.harpoon_eel.provides, false, 1)
+            t.ok(not StatBuffs.DEFS[k].needs or Creatures.DEFS.harpoon_eel.provides[StatBuffs.DEFS[k].needs],
+                "the Eel is never offered a spit buff: " .. k)
+            t.ok(k ~= "glow", "nor the Anglerfish's glow")
+        end
+        local shelled = { shellDepths = { [1] = true } }
+        for _ = 1, 300 do t.ok(StatBuffs.roll(rng, shelled, SPITFIN, false, 1) ~= "shell", "one Thicker Shell a depth") end
+    end,
+
+    ["the pure-number cards fold into stat buffs and are never offered"] = function(t)
+        local rng = RNG.new(4)
+        local s = { upgrades = {}, items = {}, run = { bosses = 2 } }
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN })) do
+                t.ok(not StatBuffs.FOLDED[id], "a folded card offered: " .. id)
+            end
+        end
+        for _, d in pairs(StatBuffs.DEFS) do t.ok(Pool.def(d.art), "its art is a card's: " .. d.art) end
+    end,
+
+    ["Venomous: your hits may poison"] = function(t)
+        local g = H.started(1)
+        g.statBuffs = { venomous = 5 }                       -- a certain chance, for the test
+        local a = fish(g, 300, 200)
+        Traits.onHit(g, a)
+        t.ok(a.venom and (a.venomStacks or 0) >= 1, "poisoned")
+    end,
+
+    ["Acidic: a fish you hit takes more from everything for a while"] = function(t)
+        local g = H.started(1)
+        g.statBuffs = { acidic = 2 }
+        local a, b = fish(g, 300, 200), fish(g, 400, 200)
+        Traits.onHit(g, a)
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.10, 1e-9, "+10% from two stacks")
+        g.waveTime = g.waveTime + StatBuffs.ACID_TIME + DT
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1, 1e-9, "worn off")
+    end,
+}

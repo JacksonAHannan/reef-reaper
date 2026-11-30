@@ -451,13 +451,18 @@ return {
         t.eq(Traits.extraPierce(g), 0)
     end,
 
+    -- (Both are Maw cards now, body.lua: each in its own run.)
     ["Jaw Volley rings out globs with the Jaw; Bone Crusher leaves crushed bone"] = function(t)
-        local g = run({ "jaw_volley", "bone_crusher" }, 1, "moray")
+        local g = run({ "jaw_volley" }, 1, "moray")
         fish(g, 0, -150, 100)
         g.bombCharges = 1
         g:update(DT, { bomb = true })
         H.run(g, 0.05)
         t.ok(count(g, "player") >= 12, "12 globs: " .. count(g, "player"))
+        g = run({ "bone_crusher" }, 1, "moray")
+        fish(g, 0, -150, 100)
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
         local crushed = false
         for _ = 1, 180 do                            -- the Jaw travels, then strikes
             g:update(DT, {})
