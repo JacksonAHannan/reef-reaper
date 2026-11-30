@@ -1084,6 +1084,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     nipping a fish.
   - death_roll: a moray's dash twisted into a spinning helix, biting a fish
     above and one below.
+- Sheet 8 (batch 8):
+  - electric_organ: an electric eel whose stacked organ glows through its
+    flank, forking bolts into the three nearest fish.
+  - flare_gland: a deep-sea shrimp spewing a blinding blue flash across the
+    water, every fish singed.
+  - leech_tendrils: a ringed tendril ending in a leech's sucker, whipping
+    across the water to lash a fish, fine strands trailing.
+  - jellyfish_halo: a violet moon jelly on a wide orbit round a mint core,
+    its tentacles poisoning a fish.
+  - anemone: a mint anemone planted on the seabed, stinging the fish on
+    either side.
+  - carrion_lice: a kill's bare skeleton releasing two scavenging lice, one
+    already biting a fish.
+  - giants_bane: a tiny glob tearing an outsized wound in a giant squid's
+    mantle.
+  - last_stand: a coelacanth (lobed fins, three-lobed tail) blazing red amid
+    its shattered chitin, firing hot globs at a fish.
+  - ink_mines: urchin-spined violet ink mines dotted along a dash path, the
+    last bursting as a fish nears.
+  - reef_heart: a pulsing coral colony sending out a pulse that hits two
+    fish and wipes the shots.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

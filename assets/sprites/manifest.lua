@@ -2129,6 +2129,29 @@ return {
             },
         },
     },
+    card_hd_08 = {
+        image = "card_hd_08.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "electric_organ",
+                    "flare_gland",
+                    "leech_tendrils",
+                    "jellyfish_halo",
+                    "anemone",
+                    "carrion_lice",
+                    "giants_bane",
+                    "last_stand",
+                    "ink_mines",
+                    "reef_heart",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

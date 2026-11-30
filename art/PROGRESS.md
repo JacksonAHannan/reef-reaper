@@ -618,7 +618,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 7 (`card_hd_07`, batch 7): second_stomach, gorge,
         heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile,
         burst_bladder, remora, bait_ball, death_roll (70 of 118).
-  - [ ] Sheets 8-12 (batches 8-12, plus orbit_eggs on 12), fixing the weak
+  - [x] Sheet 8 (`card_hd_08`, batch 8): electric_organ, flare_gland,
+        leech_tendrils, jellyfish_halo, anemone, carrion_lice, giants_bane,
+        last_stand, ink_mines, reef_heart (80 of 118).
+  - [ ] Sheets 9-12 (batches 9-12, plus orbit_eggs on 12), fixing the weak
         reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.
