@@ -1,0 +1,121 @@
+-- The new card set (cards.lua; the UI and item overhaul, phase D), as data:
+-- the shape the reviewed draft promised (research/card-set.md, local) and
+-- the owner's rules (2026-11-30): "paralyse" everywhere, inked fish can't
+-- aim, damage in 10% steps, at most 20 words a tier.
+local Cards = require("cards")
+local Creatures = require("creatures")
+
+local OPEN = { "MAW", "SPINE", "FINS", "GILLS", "EYES", "BELLY", "HIDE", "HEART" }
+local FAMILIES = { "VENOM", "ACID", "LIGHT", "SPORE", "INK", "BLOOD", "SHELL" }
+
+local function each(fn)
+    for _, id in ipairs(Cards.ORDER) do fn(id, Cards.DEFS[id]) end
+end
+
+local function texts(def)
+    local out = {}
+    for _, t in ipairs(def.text) do out[#out + 1] = t end
+    for _, list in pairs(def.alt or {}) do
+        for _, t in ipairs(list) do out[#out + 1] = t end
+    end
+    return out
+end
+
+return {
+    ["106 cards, each once: 12 in every open part and 10 keystones in the Crest"] = function(t)
+        local n, seen, byPart = 0, {}, {}
+        each(function(id, def)
+            n = n + 1
+            t.ok(def, "a definition for " .. id)
+            t.ok(not seen[id], "once: " .. id); seen[id] = true
+            byPart[def.part] = (byPart[def.part] or 0) + 1
+        end)
+        t.eq(n, 106)
+        for id in pairs(Cards.DEFS) do t.ok(seen[id], "in the order: " .. id) end
+        for _, p in ipairs(OPEN) do t.eq(byPart[p], 12, p) end
+        t.eq(byPart.CREST, 10, "CREST")
+    end,
+
+    ["rarities: 46 common, 32 rare, 18 epic, 10 keystones (the Crest's)"] = function(t)
+        local n = {}
+        each(function(id, def)
+            n[def.rarity] = (n[def.rarity] or 0) + 1
+            t.eq(def.keystone == true, def.rarity == "keystone", id)
+            if def.keystone then t.eq(def.part, "CREST", id .. " is a keystone in the Crest") end
+        end)
+        t.eq(n.common, 46); t.eq(n.rare, 32); t.eq(n.epic, 18); t.eq(n.keystone, 10)
+    end,
+
+    ["every family has one or two cards in every part; only Twin Maws has none"] = function(t)
+        local count = {}
+        each(function(id, def)
+            if not def.family then
+                t.eq(id, "twin_cannons", "the one card with no family")
+                return
+            end
+            for _, f in ipairs({ def.family, def.bridge }) do
+                count[def.part] = count[def.part] or {}
+                count[def.part][f] = (count[def.part][f] or 0) + 1
+            end
+        end)
+        for _, p in ipairs(OPEN) do
+            for _, f in ipairs(FAMILIES) do
+                local n = count[p][f] or 0
+                t.ok(n >= 1 and n <= 2, p .. " " .. f .. ": " .. n)
+            end
+        end
+    end,
+
+    ["every creature has at least 6 cards it can use in every open part"] = function(t)
+        for _, c in ipairs(Creatures.ORDER) do
+            for _, p in ipairs(OPEN) do
+                local n = 0
+                each(function(id, def)
+                    if def.part ~= p then return end
+                    if def.creatures then
+                        for _, x in ipairs(def.creatures) do if x == c then n = n + 1 end end
+                    else
+                        n = n + 1
+                    end
+                end)
+                t.ok(n >= 6, c .. " in the " .. p .. ": " .. n)
+            end
+        end
+    end,
+
+    ["a card's creatures and its own texts name real creatures"] = function(t)
+        each(function(id, def)
+            for _, c in ipairs(def.creatures or {}) do t.ok(Creatures.DEFS[c], id .. ": " .. c) end
+            for c, list in pairs(def.alt or {}) do
+                t.ok(Creatures.DEFS[c], id .. "'s own text for " .. c)
+                t.eq(#list, 3, id .. ": three tiers for " .. c)
+            end
+            t.eq(#def.text, 3, id .. ": three tiers")
+        end)
+    end,
+
+    ["at most 20 words a tier"] = function(t)
+        each(function(id, def)
+            for _, s in ipairs(texts(def)) do
+                local n = 0
+                for _ in s:gmatch("%S+") do n = n + 1 end
+                t.ok(n <= 20, id .. " (" .. n .. " words): " .. s)
+            end
+        end)
+    end,
+
+    -- The owner's answers (2026-11-30): "paralyse" is the one word; inked fish
+    -- can't aim at you; damage bonuses come in 10% steps.
+    ["the owner's words and numbers: paralyse, can't aim, 10% steps"] = function(t)
+        each(function(id, def)
+            for _, s in ipairs(texts(def)) do
+                t.ok(not s:lower():find("stun", 1, true), id .. " says paralyse: " .. s)
+                for pct in s:gmatch("(%d+)%% [mh]") do               -- "% more", "% harder", "% hotter"
+                    t.eq(tonumber(pct) % 10, 0, id .. ": " .. s)
+                end
+                for pct in s:gmatch("(%d+)%% damage") do t.eq(tonumber(pct) % 10, 0, id .. ": " .. s) end
+            end
+        end)
+        t.ok(Cards.DEFS.sepia_spit.text[1]:find("can't aim", 1, true), "Ink's mark: they can't aim at you")
+    end,
+}

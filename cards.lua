@@ -1,0 +1,1059 @@
+-- Reef Reaper -- the card set (the UI and item overhaul, phase D). Pure data.
+--
+-- 106 part cards: 12 for each of the eight open parts and 10 keystones in
+-- the Crest, drafted from the engine and reviewed by the owner, part by part
+-- (2026-11-30: research/card-set.md, local, with their answers). Generated
+-- once from that draft by research/card-set-to-lua.py, with the owner's
+-- answers applied ("paralyse" everywhere; inked fish can't aim at you; damage
+-- in 10% steps, per-stack ramps 10% a stack); kept by hand from here on.
+--
+-- A card: name; part (body.lua); family and, for a bridge, its second;
+-- rarity (common, rare, epic, keystone); creatures (nil: all six; else the
+-- ids it is for); requires (brood, paralyse, corrode, poison: a card that
+-- needs another source to work); text[1..3], one a tier; alt[creature]
+-- [1..3], a creature's own text. A card that returns under an old name keeps
+-- its old id (its art and saves follow it).
+
+local Cards = {}
+
+Cards.ORDER = {
+    "venom_glands", "caustic_spit", "numbing_spit", "mindrot", "sepia_spit", "rending_teeth",
+    "nacre_throat", "thrashing_jaw", "cold_light", "bone_crusher", "jaw_volley", "gastric_jaw",
+    "pierce", "acid_jet", "arc_nerve", "shock_coil", "spread", "sporing_glow",
+    "ghostwater", "tidal_glow", "rebound", "spine_burst", "reel_line", "nettle_burst",
+    "barbed_fins", "acid_wake", "glow_decoy", "charged_fins", "spore_puff", "roe_drop",
+    "ink_gland", "slip_skin", "razor_fins", "barracuda_fang", "pearl_gullet", "quill_trail",
+    "stinging_cells", "jellyfish_halo", "remora", "acid_bubbles", "lantern_bulb", "bait_ball",
+    "pilot_fish", "bone_shards", "ink_veil", "shadow_twin", "leech_tendrils", "pack_hunter",
+    "stonefish_gaze", "fever_sight", "giants_bane", "shock_reflex", "predators_eye", "brood_eye",
+    "ambush", "slipstream", "wounded_prey", "heart_of_the_eaten", "nautilus_eye", "still_water",
+    "red_tide_vial", "death_bloom", "acid_bloat", "storm_gut", "rupture_cysts", "carrion_lice",
+    "ink_gut", "ink_bladder", "predator_scent", "feeding_frenzy", "shrapnel_bones", "leech_barb",
+    "toxic_hide", "fevered_hide", "caustic_hide", "static_hide", "brood_hide", "husk_pod",
+    "evasive", "cuttle_ghost", "last_stand", "blood_oath", "spined_hide", "nacre_bulwark",
+    "anemone", "vampire_squid", "hydrothermal_vent", "acid_rain", "flare_gland", "leviathans_call",
+    "hatchlings", "spore_storm", "maelstrom", "pounding_heart", "reef_heart", "coral_heart",
+    "pestilence", "skewer", "stilling_light", "thrall", "undertow", "living_jaw",
+    "endless_hunger", "meat_shield", "thornback", "twin_cannons",
+}
+
+Cards.DEFS = {
+    venom_glands = {
+        name = "Venom Glands", part = "MAW", family = "VENOM", rarity = "common",
+        text = {
+            "Your attack's hits poison fish: 1 stack each.",
+            "Your attack's hits poison fish: 1 stack each, lasting 6 s instead of 4.",
+            "Hits poison: 1 stack, lasting 6 s. A fish reaching 8 stacks spills 2 onto fish within 60 px.",
+        },
+        alt = {
+            glass_medusa = {
+                "Your stings add 2 poison stacks instead of 1.",
+                "Your stings add 2 poison stacks, lasting 6 s instead of 4.",
+                "Stings add 2 stacks, lasting 6 s. A fish reaching 8 stacks spills 2 onto fish within 60 px.",
+            },
+        },
+    },
+    caustic_spit = {
+        name = "Caustic Spit", part = "MAW", family = "ACID", rarity = "common",
+        text = {
+            "Your attack's hits corrode fish: each stack, up to 5, makes them take 10% more for 4 s.",
+            "Your attack's hits corrode fish: each stack, up to 5, makes them take 10% more for 6 s.",
+            "Hits corrode, 10% a stack, for 6 s. Hits on a fish at 5 stacks splash half within 50 px.",
+        },
+    },
+    numbing_spit = {
+        name = "Numbing Spit", part = "MAW", family = "LIGHT", rarity = "common",
+        text = {
+            "Your attack's hits have a 10% chance to paralyse a fish for 1 s.",
+            "Your attack's hits have a 15% chance to paralyse a fish for 1 s.",
+            "Hits: 15% chance to paralyse for 1 s. Hits on paralysed fish arc to the nearest fish for half.",
+        },
+    },
+    mindrot = {
+        name = "Mindrot", part = "MAW", family = "SPORE", rarity = "rare",
+        text = {
+            "Every 4th hit on the same fish turns it on its school until it kills one.",
+            "Every 3rd hit on the same fish turns it on its school until it kills one.",
+            "Every 3rd hit on a fish turns it on its school. A turned fish that dies bursts into 2 spores.",
+        },
+        alt = {
+            glass_medusa = {
+                "Your stings turn fish after 2 stings, not 3.",
+                "Your stings turn fish after 2 stings, and a turned fish hunts until it kills 2.",
+                "Stings turn fish after 2, hunting until they kill 2. A turned fish that dies bursts into 2 spores.",
+            },
+        },
+    },
+    sepia_spit = {
+        name = "Sepia Spit", part = "MAW", family = "INK", rarity = "common",
+        text = {
+            "Your attack's hits ink fish: they can't aim at you for 1.5 s.",
+            "Your attack's hits ink fish: they can't aim at you for 2.5 s.",
+            "Hits ink fish for 2.5 s. Inked fish also swim at half speed.",
+        },
+    },
+    rending_teeth = {
+        name = "Rending Teeth", part = "MAW", family = "BLOOD", rarity = "common",
+        text = {
+            "Your attack's hits make fish bleed, stacking to 3. A bleeding fish counts as wounded.",
+            "Your attack's hits make fish bleed 50% harder, stacking to 3. Bleeding fish count as wounded.",
+            "Hits bleed fish 50% harder, stacking to 3. A bleeding fish that dies adds 2 to your chain.",
+        },
+    },
+    nacre_throat = {
+        name = "Nacre Throat", part = "MAW", family = "SHELL", rarity = "epic",
+        text = {
+            "Your globs swallow the enemy shots they touch. Every 3 swallowed load a shell.",
+            "Your globs swallow the enemy shots they touch. Every 2 swallowed load a shell.",
+            "Globs swallow shots; every 2 load a shell. Your shells swallow every shot in their path.",
+        },
+        alt = {
+            deepshell = {
+                "Your globs swallow the shots they touch too, and your shells hit 20% harder.",
+                "Your globs swallow the shots they touch too, and your shells hit 40% harder.",
+                "Globs swallow shots; shells hit 40% harder and swallow every shot in their path.",
+            },
+            harpoon_eel = {
+                "Your harpoon swallows the shots it touches. Every 3 swallowed prime a gorging dash.",
+                "Your harpoon swallows the shots it touches. Every 2 swallowed prime a gorging dash.",
+                "Your harpoon swallows shots; every 2 prime a gorge. Shots a gorging burst wipes count too.",
+            },
+            anglerfish = {
+                "Each pulse swallows 1 enemy shot in your glow. Every 3 swallowed make the next pulse twice as wide.",
+                "Each pulse swallows 1 shot in your glow. Every 2 make the next pulse twice as wide.",
+                "Pulses swallow 1 shot; every 2 widen the next pulse. A wide pulse swallows every shot inside it.",
+            },
+        },
+    },
+    thrashing_jaw = {
+        name = "Thrashing Jaw", part = "MAW", family = "BLOOD", rarity = "epic",
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "The Jaw strikes twice, 0.3 s apart.",
+            "The Jaw strikes twice, the second strike 30% wider.",
+            "The Jaw strikes three times. Fish its strikes kill add 2 each to your chain.",
+        },
+        alt = {
+            harpoon_eel = {
+                "A gorging burst bursts again 0.3 s later.",
+                "A gorging burst bursts again, 30% wider.",
+                "A gorging burst bursts three times. Fish its bursts kill add 2 each to your chain.",
+            },
+        },
+    },
+    cold_light = {
+        name = "Cold Light", part = "MAW", family = "LIGHT", rarity = "rare",
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "Each Jaw flashes: every fish in the water is paralysed for 1 s.",
+            "Each Jaw flashes: every fish in the water is paralysed for 1.5 s.",
+            "Each Jaw flashes, paralysing every fish 1.5 s, and arcs from its strike to the 4 nearest fish.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Priming a gorge flashes: every fish in the water is paralysed for 1 s.",
+                "Priming a gorge flashes: every fish in the water is paralysed for 1.5 s.",
+                "Priming a gorge paralyses every fish 1.5 s; the gorging burst arcs to the 4 nearest fish.",
+            },
+        },
+    },
+    bone_crusher = {
+        name = "Bone Crusher", part = "MAW", family = "SHELL", rarity = "rare",
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "Where the Jaw strikes, crushed bone hangs in the water for 2 s, cutting fish.",
+            "Where the Jaw strikes, crushed bone hangs in the water for 3 s, cutting fish.",
+            "Crushed bone hangs where the Jaw strikes for 3 s, cutting fish and swallowing shots that drift in.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Where a gorging burst lands, crushed bone hangs for 2 s, cutting fish.",
+                "Where a gorging burst lands, crushed bone hangs for 3 s, cutting fish.",
+                "Crushed bone hangs where a gorge lands for 3 s, cutting fish and swallowing shots that drift in.",
+            },
+        },
+    },
+    jaw_volley = {
+        name = "Jaw Volley", part = "MAW", family = "SPORE", rarity = "rare",
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "Each Jaw strike bursts into 6 spores that hunt fish.",
+            "Each Jaw strike bursts into 9 spores that hunt fish.",
+            "Each Jaw strike bursts into 9 spores. A spore's kill hatches one more spore.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Each gorging burst throws 6 spores that hunt fish.",
+                "Each gorging burst throws 9 spores that hunt fish.",
+                "Each gorging burst throws 9 spores. A spore's kill hatches one more spore.",
+            },
+        },
+    },
+    gastric_jaw = {
+        name = "Gastric Jaw", part = "MAW", family = "ACID", rarity = "rare",
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "Fish around the Jaw's strike, out to twice its reach, corrode 3 stacks.",
+            "Fish around the Jaw's strike, out to twice its reach, corrode 5 stacks.",
+            "Fish out to twice the Jaw's reach corrode 5 stacks; the strike leaves an acid pool for 3 s.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Fish around a gorging burst, out to twice its reach, corrode 3 stacks.",
+                "Fish around a gorging burst, out to twice its reach, corrode 5 stacks.",
+                "Fish out to twice a gorge's reach corrode 5 stacks; the burst leaves an acid pool for 3 s.",
+            },
+        },
+    },
+    pierce = {
+        name = "Barbed Spines", part = "SPINE", family = "ACID", rarity = "common",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        text = {
+            "Globs pass through 1 more fish.",
+            "Globs pass through 2 more fish.",
+            "Globs pass through every fish, corroding each one 1 stack.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Your harpoon runs through 2 more fish.",
+                "Your harpoon runs through 3 more fish.",
+                "Your harpoon runs through every fish, corroding each one 1 stack.",
+            },
+        },
+    },
+    acid_jet = {
+        name = "Acid Jet", part = "SPINE", family = "ACID", rarity = "epic",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "anglerfish" },
+        text = {
+            "Replaces your spit: an acid beam pours along your aim, burning every fish in its line.",
+            "Replaces your spit: a longer acid beam, 30% hotter, burning every fish in its line.",
+            "An acid beam, longer and 30% hotter, replaces your spit. It corrodes every fish it burns.",
+        },
+        alt = {
+            anglerfish = {
+                "Your glow pours into a beam ahead of you, three times as long, burning every fish in it.",
+                "Your glow pours into a beam three times your reach, 30% hotter, burning every fish in it.",
+                "A beam three times your reach, 30% hotter, replaces your glow. It corrodes every fish it burns.",
+            },
+        },
+    },
+    arc_nerve = {
+        name = "Arc Nerve", part = "SPINE", family = "LIGHT", rarity = "rare",
+        text = {
+            "Your attack's hits arc to 1 fish nearby for half damage.",
+            "Your attack's hits arc on through 2 fish nearby, for half damage.",
+            "Hits arc through 2 fish nearby for half. The last fish an arc reaches is paralysed 0.5 s.",
+        },
+        alt = {
+            anglerfish = {
+                "Each pulse arcs from your glow's edge to the nearest fish outside it, for half.",
+                "Each pulse arcs from your glow's edge to the 2 nearest fish outside it, for half.",
+                "Pulses arc to the 2 nearest fish outside your glow, for half, paralysing the last 0.5 s.",
+            },
+        },
+    },
+    shock_coil = {
+        name = "Shock Coil", part = "SPINE", family = "LIGHT", rarity = "epic",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "anglerfish" },
+        text = {
+            "Replaces your spit: an electric ring pulses out from you, hitting each fish it crosses.",
+            "Replaces your spit: a wider, faster electric ring hits each fish it crosses.",
+            "A wider, faster ring replaces your spit. A fish two rings hit in a row is paralysed 1 s.",
+        },
+        alt = {
+            anglerfish = {
+                "Each pulse rolls outward as a ring to twice your glow's reach, hitting each fish once.",
+                "Each pulse rolls outward as a ring to 2.5 times your glow's reach, hitting each fish once.",
+                "Pulses roll out as rings to 2.5 times your reach. A fish two rings hit in a row is paralysed.",
+            },
+        },
+    },
+    spread = {
+        name = "Spore Sacs", part = "SPINE", family = "SPORE", rarity = "rare",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        text = {
+            "Spit a 3-way fan.",
+            "Spit a 5-way fan.",
+            "Spit a 5-way fan. A fan glob that kills bursts into a spore.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Throw 2 harpoons in a narrow fan.",
+                "Throw 3 harpoons in a fan.",
+                "Throw 3 harpoons in a fan. A harpoon kill bursts into a spore.",
+            },
+        },
+    },
+    sporing_glow = {
+        name = "Sporing Glow", part = "SPINE", family = "SPORE", rarity = "common",
+        creatures = { "anglerfish" },
+        text = {
+            "Each pulse throws a spore from your glow's edge to hunt the nearest fish.",
+            "Each pulse throws 2 spores from your glow's edge to hunt the nearest fish.",
+            "Each pulse throws 2 spores. A fish that dies inside your glow bursts into one more.",
+        },
+    },
+    ghostwater = {
+        name = "Ghostwater", part = "SPINE", family = "INK", rarity = "common",
+        creatures = { "spitfin", "glass_medusa", "moray", "harpoon_eel" },
+        text = {
+            "Globs erase the enemy shots they cross.",
+            "Globs erase the enemy shots they pass near.",
+            "Globs erase the shots they pass near. Each erased shot inks the fish nearest it.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Your harpoon erases the enemy shots it crosses.",
+                "Your harpoon erases the enemy shots it passes near.",
+                "Your harpoon erases the shots it passes near. Each erased shot inks the fish nearest it.",
+            },
+        },
+    },
+    tidal_glow = {
+        name = "Tidal Glow", part = "SPINE", family = "INK", rarity = "common",
+        creatures = { "anglerfish" },
+        text = {
+            "Each pulse shoves the fish in your glow 40 px outward.",
+            "Each pulse shoves the fish in your glow 80 px outward.",
+            "Each pulse shoves fish in your glow 80 px outward, inking them for 1.5 s.",
+        },
+    },
+    rebound = {
+        name = "Rebound", part = "SPINE", family = "SHELL", rarity = "common",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        text = {
+            "Globs bounce once off the walls and the top.",
+            "Globs bounce twice off the walls and the top.",
+            "Globs bounce three times. A glob that has bounced swallows the next shot it touches.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Your harpoon bounces once off the walls and the top.",
+                "Your harpoon bounces twice off the walls and the top.",
+                "Your harpoon bounces three times. Once it has bounced, it swallows the shots it touches.",
+            },
+        },
+    },
+    spine_burst = {
+        name = "Spine Burst", part = "SPINE", family = "SHELL", rarity = "epic",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        text = {
+            "Replaces your spit: every second, a cone of 12 spines, each piercing a fish.",
+            "Replaces your spit: every second, a cone of 16 spines, each piercing a fish.",
+            "A cone of 16 spines a second replaces your spit. Spines that miss stick 2 s, cutting fish.",
+        },
+    },
+    reel_line = {
+        name = "Reel Line", part = "SPINE", family = "BLOOD", rarity = "rare",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        text = {
+            "Globs turn back at the water's edge, hitting fish on their way home for half.",
+            "Globs turn back at the water's edge, hitting fish on their way home for 80%.",
+            "Globs turn back at the edge for full damage, dragging the first fish they hit toward you.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Your harpoon reels back to you, hitting fish on the way for half damage.",
+                "Your harpoon reels back to you, hitting fish on the way for 80% damage.",
+                "Your harpoon reels back for full damage, dragging the first fish it hits back toward you.",
+            },
+        },
+    },
+    nettle_burst = {
+        name = "Nettle Burst", part = "SPINE", family = "VENOM", rarity = "common",
+        text = {
+            "Your attack bursts into nettles on a hit: fish within 40 px gain a poison stack.",
+            "Your attack bursts into nettles on a hit: fish within 60 px gain a poison stack.",
+            "Hits burst into nettles: fish within 60 px gain a stack. The nettles linger 1.5 s, stinging again.",
+        },
+        alt = {
+            anglerfish = {
+                "Fish leaving your glow carry nettles: a poison stack each second for 3 s.",
+                "Fish leaving your glow carry nettles: a poison stack each second for 5 s.",
+                "Fish leaving your glow gain a stack a second for 5 s. A nettled fish that dies passes them on.",
+            },
+        },
+    },
+    barbed_fins = {
+        name = "Barbed Fins", part = "FINS", family = "VENOM", rarity = "common",
+        text = {
+            "Fish your dash bites gain 3 poison stacks.",
+            "Fish your dash bites gain 5 poison stacks.",
+            "Fish your dash bites gain 5 poison stacks, and their poison leaps to the 2 fish nearest them.",
+        },
+        alt = {
+            harpoon_eel = {
+                "Fish your dash bites or bursts gain 3 poison stacks.",
+                "Fish your dash bites or bursts gain 5 poison stacks.",
+                "Fish your dash bites or bursts gain 5 stacks, and their poison leaps to the 2 nearest.",
+            },
+        },
+    },
+    acid_wake = {
+        name = "Acid Wake", part = "FINS", family = "ACID", rarity = "common",
+        text = {
+            "Your dash leaves acid along its path for 2 s; fish in it corrode 1 stack a second.",
+            "Your dash leaves acid along its path for 3 s; fish in it corrode 1 stack a second.",
+            "Your dash leaves acid for 3 s: fish in it corrode 1 stack and burn half damage a second.",
+        },
+    },
+    glow_decoy = {
+        name = "Glow Decoy", part = "FINS", family = "LIGHT", rarity = "rare",
+        text = {
+            "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1 s.",
+            "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1.5 s.",
+            "Each dash leaves a glowing decoy that draws divers and flashes twice, 1 s apart, paralysing 1.5 s.",
+        },
+    },
+    charged_fins = {
+        name = "Charged Fins", part = "FINS", family = "LIGHT", rarity = "rare",
+        text = {
+            "A dash made after 2 s without dashing ends in a flash, paralysing fish within 100 px for 1 s.",
+            "A dash made after 2 s without dashing ends in a flash, paralysing fish within 140 px for 1 s.",
+            "A rested dash (2 s since the last) flashes, paralysing fish within 140 px, and arcs to 3 beyond.",
+        },
+    },
+    spore_puff = {
+        name = "Spore Puff", part = "FINS", family = "SPORE", rarity = "common",
+        text = {
+            "Each dash sheds 3 spores that hunt the nearest fish.",
+            "Each dash sheds 5 spores that hunt the nearest fish.",
+            "Each dash sheds 5 hunting spores. A spore's kill hatches a hatchling.",
+        },
+    },
+    roe_drop = {
+        name = "Roe Drop", part = "FINS", family = "SPORE", rarity = "rare",
+        text = {
+            "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 60 px.",
+            "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 80 px.",
+            "Each dash drops a roe sac that bursts near fish, within 80 px, scattering 3 hunting spores.",
+        },
+    },
+    ink_gland = {
+        name = "Ink Gland", part = "FINS", family = "INK", rarity = "common",
+        creatures = { "spitfin", "glass_medusa", "moray", "harpoon_eel", "anglerfish" },
+        text = {
+            "Each dash starts in an ink cloud that wipes enemy shots within 120 px.",
+            "Each dash starts in an ink cloud that wipes enemy shots within 170 px.",
+            "Each dash starts in an ink cloud: shots within 170 px are wiped, fish inside are inked 2 s.",
+        },
+    },
+    slip_skin = {
+        name = "Slip Skin", part = "FINS", family = "INK", rarity = "rare",
+        text = {
+            "A slip (a dash through an enemy shot) gives back half a dash.",
+            "A slip gives back three quarters of a dash.",
+            "A slip gives back three quarters of a dash and inks fish within 120 px for 2 s.",
+        },
+    },
+    razor_fins = {
+        name = "Razor Fins", part = "FINS", family = "BLOOD", rarity = "epic",
+        text = {
+            "Your dash cuts every fish within 40 px of its path, as dash bites.",
+            "Your dash cuts every fish within 55 px of its path, as dash bites.",
+            "Your dash bites every fish within 55 px of its path. Each bite kill gives back 25% of a dash.",
+        },
+    },
+    barracuda_fang = {
+        name = "Barracuda Fang", part = "FINS", family = "BLOOD", rarity = "common",
+        text = {
+            "A dash that bites 3 fish gives the dash back.",
+            "A dash that bites 2 fish gives the dash back.",
+            "A dash that bites 2 fish gives the dash back. Its bite kills add 2 each to your chain.",
+        },
+    },
+    pearl_gullet = {
+        name = "Pearl Gullet", part = "FINS", family = "SHELL", bridge = "ACID", rarity = "epic",
+        text = {
+            "Your dash swallows the enemy shots it passes through. Each swallowed shot loads a shell.",
+            "Your dash swallows shots, each loading a shell, and your shells hit 30% harder.",
+            "Your dash swallows shots into shells that hit 30% harder and leave a line of acid where they fly.",
+        },
+        alt = {
+            deepshell = {
+                "Your shells hit 30% harder and corrode every fish they pass through, 1 stack.",
+                "Your shells hit 60% harder and corrode every fish they pass through, 1 stack.",
+                "Shells hit 60% harder, corrode the fish they pass through, and leave a line of acid.",
+            },
+        },
+    },
+    quill_trail = {
+        name = "Quill Trail", part = "FINS", family = "SHELL", rarity = "common",
+        text = {
+            "Each dash drops 4 quills along its path for 2 s; each cuts the first fish to touch it.",
+            "Each dash drops 6 quills along its path for 2 s; each cuts the first fish to touch it.",
+            "Each dash drops 6 quills for 2 s. Quills cut fish and swallow the enemy shots they touch.",
+        },
+    },
+    stinging_cells = {
+        name = "Stinging Cells", part = "GILLS", family = "VENOM", rarity = "common",
+        text = {
+            "Fish within 60 px of you gain a poison stack every second.",
+            "Fish within 80 px of you gain a poison stack every second.",
+            "Fish within 80 px gain a poison stack a second. One dying there spills its poison onto the nearest.",
+        },
+    },
+    jellyfish_halo = {
+        name = "Jellyfish Halo", part = "GILLS", family = "VENOM", bridge = "LIGHT", rarity = "rare",
+        text = {
+            "A glowing jelly circles you wide; fish it touches take a hit and a poison stack.",
+            "Two glowing jellies circle you wide; fish they touch take a hit and a poison stack.",
+            "Two jellies circle you wide, hitting and poisoning. A fish they touch at 4 stacks or more is paralysed.",
+        },
+    },
+    remora = {
+        name = "Remora", part = "GILLS", family = "ACID", rarity = "common",
+        text = {
+            "A remora clings to you and spits at the nearest fish.",
+            "A remora clings to you and spits at the nearest fish, faster.",
+            "A remora clings to you, spitting fast at the nearest fish. Its spit corrodes 2 stacks.",
+        },
+    },
+    acid_bubbles = {
+        name = "Acid Bubbles", part = "GILLS", family = "ACID", rarity = "common",
+        text = {
+            "Three acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
+            "Four acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
+            "Four acid bubbles circle you, popping on fish: 2 corrode stacks and a splash within 40 px. They regrow.",
+        },
+    },
+    lantern_bulb = {
+        name = "Lantern Bulb", part = "GILLS", family = "LIGHT", bridge = "SPORE", rarity = "epic",
+        text = {
+            "Two glowing lures circle you, biting the fish they touch.",
+            "Three glowing lures circle you, biting the fish they touch.",
+            "Three glowing lures circle you, biting. A fish a lure kills bursts into a spore.",
+        },
+    },
+    bait_ball = {
+        name = "Bait Ball", part = "GILLS", family = "SPORE", rarity = "common",
+        text = {
+            "Three little fish circle you and nip what they touch.",
+            "Four little fish circle you and nip what they touch.",
+            "Four little fish circle you; they dart out to nip fish within 120 px, then return.",
+        },
+    },
+    pilot_fish = {
+        name = "Pilot Fish", part = "GILLS", family = "SHELL", rarity = "common",
+        text = {
+            "A pilot fish swims ahead of you and swallows an enemy shot every 3 s, loading a shell.",
+            "A pilot fish swims ahead of you and swallows an enemy shot every 2 s, loading a shell.",
+            "A pilot fish swallows a shot every 2 s. When you crack, it swallows every shot within 150 px.",
+        },
+    },
+    bone_shards = {
+        name = "Bone Shards", part = "GILLS", family = "SHELL", rarity = "rare",
+        text = {
+            "Two bone shards circle close, cutting fish and blocking shots.",
+            "Three bone shards circle close, cutting fish and blocking shots.",
+            "Three bone shards circle close. A shard that blocks a shot flings a splinter at the nearest fish.",
+        },
+    },
+    ink_veil = {
+        name = "Ink Veil", part = "GILLS", family = "INK", rarity = "common",
+        text = {
+            "Enemy shots crossing a ring 100 px around you slow to half speed.",
+            "Enemy shots crossing a ring 140 px around you slow to half speed.",
+            "Shots crossing a ring 140 px around you slow to half speed. Fish inside the ring are inked.",
+        },
+    },
+    shadow_twin = {
+        name = "Shadow Twin", part = "GILLS", family = "INK", rarity = "rare",
+        text = {
+            "An ink double swims a step behind you. One fish shot in three aims at it.",
+            "An ink double swims a step behind you. One fish shot in two aims at it.",
+            "An ink double draws one fish shot in two. When a shot hits it, it bursts, inking fish nearby.",
+        },
+    },
+    leech_tendrils = {
+        name = "Leech Tendrils", part = "GILLS", family = "BLOOD", rarity = "common",
+        text = {
+            "A tendril lashes the nearest fish within 150 px every 0.7 s.",
+            "A tendril lashes the nearest fish within 150 px every 0.55 s.",
+            "A tendril lashes the nearest fish within 150 px every 0.55 s, making it bleed.",
+        },
+    },
+    pack_hunter = {
+        name = "Pack Hunter", part = "GILLS", family = "BLOOD", rarity = "epic",
+        text = {
+            "A shadow of you lunges at a fish every 3 s, biting it.",
+            "A shadow of you lunges at a fish every 2 s, biting it.",
+            "A shadow of you lunges every 2 s. Its bite kills a wounded fish outright.",
+        },
+    },
+    stonefish_gaze = {
+        name = "Stonefish Gaze", part = "EYES", family = "VENOM", rarity = "rare",
+        requires = "poison",
+        text = {
+            "Poisoned fish take 10% more from you for each poison stack.",
+            "Poisoned fish take 10% more for each poison stack, and your poison stacks to 10.",
+            "10% more per stack; poison stacks to 10. A poisoned fish dying passes its stacks to the nearest fish.",
+        },
+    },
+    fever_sight = {
+        name = "Fever Sight", part = "EYES", family = "VENOM", rarity = "common",
+        requires = "poison",
+        text = {
+            "+10% damage for each poisoned fish in the water, up to +80%.",
+            "+10% damage for each poisoned fish in the water, up to +100%.",
+            "+10% damage per poisoned fish, up to +100%. At the cap, your hits add a poison stack.",
+        },
+    },
+    giants_bane = {
+        name = "Giant's Bane", part = "EYES", family = "ACID", rarity = "rare",
+        text = {
+            "Elites, big fish and boss parts take 20% more from you.",
+            "Elites, big fish and boss parts take 40% more from you.",
+            "Elites, big fish and boss parts take 40% more. Your corrode works on boss parts too.",
+        },
+    },
+    shock_reflex = {
+        name = "Shock Reflex", part = "EYES", family = "LIGHT", rarity = "common",
+        requires = "paralyse",
+        text = {
+            "Paralysed fish take 20% more from you.",
+            "Paralysed fish take 40% more from you.",
+            "Paralysed fish take 40% more from you, and each of your hits on one paralyses it 0.5 s longer.",
+        },
+    },
+    predators_eye = {
+        name = "Predator's Eye", part = "EYES", family = "LIGHT", rarity = "epic",
+        text = {
+            "Your hits have a 10% chance to deal triple damage.",
+            "Your hits have a 15% chance to deal triple damage.",
+            "Your hits have a 15% chance to deal triple damage; a triple hit arcs to the nearest fish.",
+        },
+    },
+    brood_eye = {
+        name = "Brood Eye", part = "EYES", family = "SPORE", rarity = "rare",
+        requires = "brood",
+        text = {
+            "Your brood hits 20% harder.",
+            "Your brood hits 40% harder.",
+            "Your brood hits 40% harder. A kill by your brood hatches a spore, once a second.",
+        },
+    },
+    ambush = {
+        name = "Ambush", part = "EYES", family = "INK", rarity = "common",
+        text = {
+            "Your first hit on each fish, and every hit on an inked fish, deals 20% more.",
+            "Your first hit on each fish, and every hit on an inked fish, deals 40% more.",
+            "First hits and hits on inked fish deal 40% more. A first hit also inks the fish 1 s.",
+        },
+    },
+    slipstream = {
+        name = "Slipstream", part = "EYES", family = "INK", rarity = "rare",
+        text = {
+            "After a slip, your next 3 attacks deal 30% more.",
+            "After a slip, your next 5 attacks deal 30% more.",
+            "After a slip, your next 5 attacks deal 30% more and erase the enemy shots they cross.",
+        },
+    },
+    wounded_prey = {
+        name = "Wounded Prey", part = "EYES", family = "BLOOD", rarity = "common",
+        text = {
+            "Wounded fish (below 3/4 health, or bleeding) take 20% more from you.",
+            "Wounded fish (below 3/4 health, or bleeding) take 40% more from you.",
+            "Wounded fish take 40% more from you. Killing one keeps your chain alive 0.5 s longer.",
+        },
+    },
+    heart_of_the_eaten = {
+        name = "Heart of the Eaten", part = "EYES", family = "BLOOD", rarity = "epic",
+        text = {
+            "After a dash-bite kill, your next 5 attacks deal 50% more.",
+            "After a dash-bite kill, your next 8 attacks deal 50% more.",
+            "After a dash-bite kill or a dash bite on a boss, your next 8 attacks deal 50% more.",
+        },
+    },
+    nautilus_eye = {
+        name = "Nautilus Eye", part = "EYES", family = "SHELL", rarity = "rare",
+        text = {
+            "You deal 10% more for each chitin layer you have.",
+            "You deal 10% more for each chitin layer you have, and you have one more layer.",
+            "10% more per layer, one more layer, and each loaded shell counts as a layer.",
+        },
+    },
+    still_water = {
+        name = "Still Water", part = "EYES", family = "SHELL", rarity = "common",
+        text = {
+            "Keep still for 1 s: +20% damage and 20% faster tempo until you move.",
+            "Keep still for 1 s: +40% damage and 30% faster tempo until you move.",
+            "Still for 1 s: +40% damage, 30% faster tempo; the next shot to hit you is swallowed (6 s cooldown).",
+        },
+    },
+    red_tide_vial = {
+        name = "Red Tide Vial", part = "BELLY", family = "VENOM", rarity = "common",
+        requires = "poison",
+        text = {
+            "A poisoned fish that dies poisons the fish within 70 px: 2 stacks each.",
+            "A poisoned fish that dies poisons the fish within 105 px: 2 stacks each.",
+            "A poisoned fish that dies gives fish within 105 px 2 stacks that last twice as long.",
+        },
+    },
+    death_bloom = {
+        name = "Death Bloom", part = "BELLY", family = "VENOM", rarity = "epic",
+        text = {
+            "Elites and big fish burst when they die, hurting fish within 110 px.",
+            "Elites and big fish burst when they die, hurting fish within 130 px.",
+            "Elites and big fish burst when they die, hurting and poisoning fish within 130 px: 4 stacks.",
+        },
+    },
+    acid_bloat = {
+        name = "Acid Bloat", part = "BELLY", family = "ACID", rarity = "common",
+        requires = "corrode",
+        text = {
+            "A corroded fish that dies leaves an acid pool for 2 s: fish in it corrode 1 stack a second.",
+            "A corroded fish that dies leaves an acid pool for 3 s: fish in it corrode 1 stack a second.",
+            "A corroded fish that dies leaves acid for 3 s: fish in it corrode and burn half damage a second.",
+        },
+    },
+    storm_gut = {
+        name = "Storm Gut", part = "BELLY", family = "LIGHT", rarity = "epic",
+        text = {
+            "Every 12th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",
+            "Every 9th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",
+            "Every 9th kill, a storm paralyses fish within 150 px for 1 s, hits them, and arcs to 4 beyond.",
+        },
+    },
+    rupture_cysts = {
+        name = "Rupture Cysts", part = "BELLY", family = "SPORE", rarity = "rare",
+        text = {
+            "Kills have a 15% chance to rupture, hurting fish within 60 px. Ruptures can chain.",
+            "Kills have a 20% chance to rupture, hurting fish within 60 px. Ruptures can chain.",
+            "Kills have a 20% chance to rupture, hurting fish nearby. Each rupture throws 3 hunting spores.",
+        },
+    },
+    carrion_lice = {
+        name = "Carrion Lice", part = "BELLY", family = "SPORE", rarity = "common",
+        text = {
+            "Kills release 2 lice that bite the nearest fish.",
+            "Kills release 3 lice that bite the nearest fish.",
+            "Kills release 3 lice. A louse that kills burrows in and hatches a spore.",
+        },
+    },
+    ink_gut = {
+        name = "Ink Gut", part = "BELLY", family = "INK", rarity = "common",
+        text = {
+            "Kills made within 1 s of a dash ink the fish within 100 px for 2 s.",
+            "Kills made within 1 s of a dash ink the fish within 140 px for 2 s.",
+            "Kills within 1 s of a dash ink fish within 140 px and wipe shots within 100 px.",
+        },
+    },
+    ink_bladder = {
+        name = "Ink Bladder", part = "BELLY", family = "INK", rarity = "rare",
+        text = {
+            "Every 20 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
+            "Every 15 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
+            "Every 15 kills you vanish in ink for 1 s, wiping shots and inking fish within 140 px.",
+        },
+    },
+    predator_scent = {
+        name = "Blood Scent", part = "BELLY", family = "BLOOD", rarity = "common",
+        text = {
+            "In a chain of 5 or more, each kill hurts the fish within 60 px.",
+            "In a chain of 4 or more, each kill hurts the fish within 60 px.",
+            "In a chain of 4 or more, each kill hurts and bleeds the fish within 60 px.",
+        },
+    },
+    feeding_frenzy = {
+        name = "Feeding Frenzy", part = "BELLY", family = "BLOOD", rarity = "common",
+        text = {
+            "Wounded fish you kill drop 1 more meat.",
+            "Wounded fish you kill drop 2 more meat.",
+            "Wounded fish you kill drop 2 more meat; each meat eaten gives 3% tempo for 2 s, up to 30%.",
+        },
+    },
+    shrapnel_bones = {
+        name = "Shrapnel Bones", part = "BELLY", family = "SHELL", rarity = "common",
+        text = {
+            "Kills throw 3 bone splinters.",
+            "Kills throw 4 bone splinters.",
+            "Kills throw 4 bone splinters, plus 1 for each chitin layer you have.",
+        },
+    },
+    leech_barb = {
+        name = "Leech Barb", part = "BELLY", family = "SHELL", rarity = "rare",
+        text = {
+            "Eating 40 meat regrows a chitin layer, once a wave.",
+            "Eating 30 meat regrows a chitin layer, once a wave.",
+            "Eating 30 meat regrows a layer, once a wave. At full chitin it grows a spare layer instead.",
+        },
+    },
+    toxic_hide = {
+        name = "Toxic Hide", part = "HIDE", family = "VENOM", rarity = "common",
+        text = {
+            "A crack poisons every fish within 200 px: 4 stacks.",
+            "A crack poisons every fish within 200 px: 6 stacks.",
+            "A crack poisons every fish within 200 px, 6 stacks, and stings them again 2 s later.",
+        },
+    },
+    fevered_hide = {
+        name = "Fevered Hide", part = "HIDE", family = "VENOM", rarity = "rare",
+        requires = "poison",
+        text = {
+            "While you're missing a chitin layer, each poison stack you apply counts as 2.",
+            "While you're missing a chitin layer, each poison stack you apply counts as 2, lasting 6 s.",
+            "Missing a layer, your poison stacks count double and last 6 s; with none left, triple.",
+        },
+    },
+    caustic_hide = {
+        name = "Caustic Hide", part = "HIDE", family = "ACID", rarity = "common",
+        text = {
+            "A crack sprays acid: fish within 200 px corrode 3 stacks.",
+            "A crack sprays acid: fish within 200 px corrode 5 stacks.",
+            "A crack corrodes fish within 200 px 5 stacks and leaves an acid pool where you were, for 4 s.",
+        },
+    },
+    static_hide = {
+        name = "Static Hide", part = "HIDE", family = "LIGHT", rarity = "common",
+        text = {
+            "A crack paralyses every fish within 220 px for 1.5 s.",
+            "A crack paralyses every fish within 220 px for 2 s.",
+            "A crack paralyses every fish within 220 px for 2 s, and pulses again 2 s later.",
+        },
+    },
+    brood_hide = {
+        name = "Brood Hide", part = "HIDE", family = "SPORE", rarity = "common",
+        text = {
+            "A crack hatches 3 hatchlings that hunt fish.",
+            "A crack hatches 4 hatchlings that hunt fish.",
+            "A crack hatches 4 hatchlings, and 3 more hatch 2 s later.",
+        },
+    },
+    husk_pod = {
+        name = "Husk Pod", part = "HIDE", family = "SPORE", rarity = "rare",
+        text = {
+            "A crack leaves your husk behind; 1 s later it bursts into 6 hunting spores.",
+            "A crack leaves your husk behind; 1 s later it bursts into 9 hunting spores.",
+            "A crack leaves your husk behind. It bursts into 9 hunting spores, then again 2 s later.",
+        },
+    },
+    evasive = {
+        name = "Ink Sac", part = "HIDE", family = "INK", rarity = "common",
+        text = {
+            "A crack wipes shots twice as far, and you stay untouchable 1 s longer.",
+            "A crack wipes shots twice as far, and you stay untouchable 1.5 s longer.",
+            "A crack wipes shots twice as far, keeps you untouchable 1.5 s longer, and inks fish within 250 px.",
+        },
+    },
+    cuttle_ghost = {
+        name = "Cuttle Ghost", part = "HIDE", family = "INK", rarity = "rare",
+        text = {
+            "A crack leaves an ink double where you were; fish aim at it for 2 s.",
+            "A crack leaves an ink double where you were; fish aim at it for 3 s.",
+            "A crack leaves an ink double that draws fire for 3 s, then bursts, inking fish within 120 px.",
+        },
+    },
+    last_stand = {
+        name = "Last Stand", part = "HIDE", family = "BLOOD", rarity = "rare",
+        text = {
+            "With no chitin left: +20% damage and 20% faster tempo.",
+            "With no chitin left: +40% damage and 30% faster tempo.",
+            "With no chitin: +40% damage, 30% faster tempo, and every 20 kills regrow a layer, once a wave.",
+        },
+    },
+    blood_oath = {
+        name = "Blood Oath", part = "HIDE", family = "BLOOD", rarity = "epic",
+        text = {
+            "A crack doesn't break your kill chain, and it wounds every fish within 200 px.",
+            "A crack doesn't break your kill chain, and it wounds every fish within 300 px.",
+            "A crack keeps your chain and wounds fish within 300 px. For 3 s, bite kills refund your dash.",
+        },
+    },
+    spined_hide = {
+        name = "Spined Hide", part = "HIDE", family = "SHELL", rarity = "common",
+        text = {
+            "A crack throws 8 spines.",
+            "A crack throws 12 spines.",
+            "A crack throws 12 spines, then 12 more 1 s later.",
+        },
+    },
+    nacre_bulwark = {
+        name = "Nacre Bulwark", part = "HIDE", family = "SHELL", rarity = "epic",
+        text = {
+            "A cracked layer regrows after 20 s, once a wave.",
+            "A cracked layer regrows after 14 s, once a wave.",
+            "A cracked layer regrows after 14 s, once a wave, setting off your crack cards again.",
+        },
+    },
+    anemone = {
+        name = "Anemone Seed", part = "HEART", family = "VENOM", rarity = "common",
+        text = {
+            "Every 12 s, plant an anemone that stings fish near it for 8 s: a hit and a poison stack.",
+            "Every 12 s, plant an anemone that stings fish near it for 12 s: a hit and a poison stack.",
+            "Every 12 s, plant an anemone that stings for 12 s. Each fish dying near it adds 2 s.",
+        },
+    },
+    vampire_squid = {
+        name = "Vampire Squid", part = "HEART", family = "VENOM", bridge = "INK", rarity = "epic",
+        text = {
+            "Every 12 s, a cloak of ink: 2 s untouchable, poisoning every fish within 120 px.",
+            "Every 10 s, a cloak of ink: 2 s untouchable, poisoning every fish within 120 px.",
+            "Every 10 s, a cloak of ink: 2 s untouchable, poisoning and inking every fish within 120 px.",
+        },
+    },
+    hydrothermal_vent = {
+        name = "Hydrothermal Vent", part = "HEART", family = "ACID", rarity = "common",
+        text = {
+            "Every 8 s, a vent erupts under the nearest fish, burning everything in its column.",
+            "Every 6 s, a vent erupts under the nearest fish, burning everything in its column.",
+            "Every 6 s, a vent erupts under the nearest fish. Its column burns and corrodes fish to 5 stacks.",
+        },
+    },
+    acid_rain = {
+        name = "Acid Rain", part = "HEART", family = "ACID", rarity = "rare",
+        text = {
+            "Every 10 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",
+            "Every 8 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",
+            "Every 8 s, acid rains on the thickest school, corroding and hitting, and leaves pools there for 3 s.",
+        },
+    },
+    flare_gland = {
+        name = "Flare Gland", part = "HEART", family = "LIGHT", rarity = "rare",
+        text = {
+            "Every 6 s, a flash hits every fish in the water.",
+            "Every 5 s, a flash hits every fish in the water.",
+            "Every 5 s, a flash hits every fish in the water and paralyses it for 0.5 s.",
+        },
+    },
+    leviathans_call = {
+        name = "Leviathan's Call", part = "HEART", family = "BLOOD", bridge = "LIGHT", rarity = "epic",
+        text = {
+            "Every 10 s, a huge jaw rises from below and bites the column above you.",
+            "Every 8 s, a huge jaw rises from below and bites the column above you.",
+            "Every 8 s, a huge jaw bites the column above you, eating wounded fish whole.",
+        },
+    },
+    hatchlings = {
+        name = "Hatchery", part = "HEART", family = "SPORE", rarity = "common",
+        text = {
+            "Every 15 s, 2 hatchlings hatch and hunt the nearest fish.",
+            "Every 15 s, 3 hatchlings hatch and hunt the nearest fish.",
+            "Every 15 s, 3 hatchlings hatch. A hatchling that has bitten 5 times splits into 2 spores.",
+        },
+    },
+    spore_storm = {
+        name = "Spore Storm", part = "HEART", family = "SPORE", rarity = "rare",
+        text = {
+            "Every 4 s, a ring of 8 spores bursts out of you.",
+            "Every 3 s, a ring of 8 spores bursts out of you.",
+            "Every 3 s, a ring of 8 spores bursts out. A ring that kills 3 fires another at once.",
+        },
+    },
+    maelstrom = {
+        name = "Maelstrom", part = "HEART", family = "INK", rarity = "epic",
+        text = {
+            "Every 10 s, a whirlpool at the thickest school pulls fish in and grinds them for 3 s.",
+            "Every 10 s, a whirlpool at the thickest school pulls fish in and grinds them for 4 s.",
+            "Every 10 s, a whirlpool grinds the thickest school for 4 s, inking the fish it caught.",
+        },
+    },
+    pounding_heart = {
+        name = "Pounding Heart", part = "HEART", family = "BLOOD", rarity = "rare",
+        text = {
+            "Every 6 s your heart pounds; a dash bite in the next second hits three times as hard.",
+            "Every 5 s your heart pounds; a dash bite in the next second hits three times as hard.",
+            "Every 5 s your heart pounds; a dash bite in the next second hits triple and gives the dash back.",
+        },
+    },
+    reef_heart = {
+        name = "Reef Heart", part = "HEART", family = "SHELL", rarity = "common",
+        text = {
+            "Every 10 s, a pulse hurts fish within 160 px and wipes the shots there.",
+            "Every 8 s, a pulse hurts fish within 160 px and wipes the shots there.",
+            "Every 8 s, a pulse hurts fish within 160 px and swallows the shots there, loading shells.",
+        },
+    },
+    coral_heart = {
+        name = "Coral Heart", part = "HEART", family = "SHELL", rarity = "rare",
+        text = {
+            "Every 20 s, a coral layer grows over you: an extra chitin layer until it cracks.",
+            "Every 16 s, a coral layer grows over you: an extra chitin layer until it cracks.",
+            "Every 16 s, a coral layer grows over you. When it cracks, it throws 8 spines.",
+        },
+    },
+    pestilence = {
+        name = "Pestilence", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true,
+        text = {
+            "Poison never wears off: stacks stay until the fish dies.",
+            "Poison never wears off, and it stacks 2 higher.",
+            "Poison never wears off and stacks 2 higher. A dying fish passes all its stacks to the nearest.",
+        },
+    },
+    skewer = {
+        name = "Skewer", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
+        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        text = {
+            "Your attack passes through every fish, splashing acid on the fish beside each for half damage.",
+            "Your attack passes through every fish, splashing acid on the fish beside each for 80% damage.",
+            "Your attack passes through every fish, splashing 80% and corroding every fish it touches 1 stack.",
+        },
+    },
+    stilling_light = {
+        name = "Stilling Light", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true,
+        text = {
+            "Paralysed fish stay paralysed until you hit them again; that hit deals double.",
+            "Paralysed fish stay paralysed until you hit them again; that hit deals triple.",
+            "Paralysed fish stay paralysed until hit; the hit deals triple and paralyses the nearest fish.",
+        },
+    },
+    thrall = {
+        name = "Thrall", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true,
+        text = {
+            "Kills have a 10% chance to rise as your ally and hunt for 8 s.",
+            "Kills have a 15% chance to rise as your ally and hunt for 8 s.",
+            "Kills have a 15% chance to rise as allies for 8 s. A thrall's own kills can rise too.",
+        },
+    },
+    undertow = {
+        name = "Undertow", part = "CREST", family = "INK", rarity = "keystone", keystone = true,
+        text = {
+            "Enemy shots within 70 px turn back as your own, one every 0.6 s.",
+            "Enemy shots within 85 px turn back as your own, one every 0.45 s.",
+            "Shots within 85 px turn back as yours, one every 0.45 s; turned shots ink what they hit.",
+        },
+    },
+    living_jaw = {
+        name = "Living Jaw", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
+        creatures = { "moray", "harpoon_eel" },
+        text = {
+            "Every 12 s the Jaw strikes the thickest school on its own, without a charge.",
+            "Every 9 s the Jaw strikes the thickest school on its own, without a charge.",
+            "Every 9 s the Jaw strikes the thickest school on its own. Its kills add 2 each to your chain.",
+        },
+    },
+    endless_hunger = {
+        name = "Endless Hunger", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
+        text = {
+            "Your kill chain never times out: only a crack ends it.",
+            "Your kill chain never times out, and its meat steps come a fifth sooner.",
+            "Your chain never times out; only cracks end it. Every 25 kills in one chain regrow a layer.",
+        },
+    },
+    meat_shield = {
+        name = "Meat Shield", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
+        text = {
+            "A hit takes 15 meat from your purse instead of cracking your chitin, while you have it.",
+            "A hit takes 10 meat from your purse instead of cracking your chitin, while you have it.",
+            "A hit takes 10 meat instead of cracking you, and swallows the shots within 120 px.",
+        },
+    },
+    thornback = {
+        name = "Thornback", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
+        text = {
+            "While you have 2 or more chitin layers, fish that ram you die without cracking you.",
+            "While you have 1 or more chitin layers, fish that ram you die without cracking you.",
+            "With 1+ layers, fish that ram you die without cracking you and burst into 6 spines.",
+        },
+    },
+    twin_cannons = {
+        name = "Twin Maws", part = "CREST", family = nil, rarity = "keystone", keystone = true,
+        text = {
+            "Grow a second Maw, for a second Maw card.",
+            "Grow a second Maw, for a second Maw card. Maw upgrades cost half.",
+            "Grow a second and a third Maw. Maw upgrades cost half.",
+        },
+    },
+}
+
+return Cards
