@@ -60,6 +60,14 @@ return {
         t.ok(last.mode == "victory" or not (last.draft and last.draft.kind == "molt"), "no molt after the last boss")
     end,
 
+    ["with the Third Eye the molt pick still deals four: all the screen fits"] = function(t)
+        local g = beatBoss(4)
+        g.extraCards = 1                                 -- the Workshop's Third Eye
+        g:draftSkip()
+        t.eq(g.draft.kind, "molt")
+        t.eq(#g.draft.offers, Game.MAX_CARDS)
+    end,
+
     ["a molt pick spends no level, and its skip pays nothing"] = function(t)
         local g = beatBoss(4)
         g:draftSkip()

@@ -164,6 +164,9 @@ local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "
 -- MOLT_CARDS cards at better odds (Pool.MOLT_RARITY), one of them from the
 -- build. Measured overnight as a plain pick: bot wins 82 to 130 of 1,200.
 local MOLT_CARDS = 4
+-- No pick shows more than MAX_CARDS: four is all the pick screen fits (the
+-- user, 2026-11-30: the molt pick plus the Third Eye dealt five, off screen).
+local MAX_CARDS = 4
 local REROLLS_PER_RUN = 3
 -- Banishes a run, and the Pearls a level pick skipped at full chitin pays
 -- (the design review, 2026-11-30; SKIP_PEARLS an Estimate: a wave pays 2).
@@ -365,7 +368,7 @@ Game.CHAIN_WINDOW = CHAIN_WINDOW
 Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
-Game.MOLT_CARDS = MOLT_CARDS
+Game.MOLT_CARDS, Game.MAX_CARDS = MOLT_CARDS, MAX_CARDS
 Game.BANISHES_PER_RUN, Game.SKIP_PEARLS = BANISHES_PER_RUN, SKIP_PEARLS
 Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
@@ -2431,7 +2434,7 @@ end
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
-  local count = ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards
+  local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
     molt = (kind == "molt"), build = (kind == "molt"),

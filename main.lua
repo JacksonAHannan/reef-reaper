@@ -7235,7 +7235,15 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     local font = fits and fonts.mid or fonts.small
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), w - 20, "center")
+    local tw = font:getWidth(title)
+    if tw <= w - 24 then
+        love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), w - 20, "center")
+    else
+        -- Too long even small (a long name with its tier, e.g. HEART OF THE
+        -- EATEN III): narrowed to one line rather than wrapping onto the text.
+        local sx = (w - 24) / tw
+        love.graphics.print(title, math.floor(x + w / 2 - tw * sx / 2), nameY + (fonts.pixel and 3 or 0), 0, sx, 1)
+    end
     -- The text stops clear of the footnote (the user's playtest notes,
     -- 2026-11-29: "the item text always overlaps"). A text too long for the
     -- room under the tier pips starts higher, in the pips' place (a new item
