@@ -8,6 +8,7 @@
 local Waves = require("waves")
 local Flight = require("flight")
 local Items = require("items")
+local Attackers = require("attackers")
 
 local Swarm = {}
 -- The dive timer's pace: the fast rate a thinned formation used to reach,
@@ -64,6 +65,7 @@ function Swarm.bind(t)
   fireAlien, rotateAim = t.fireAlien, t.rotateAim
   countAlienBullets, maxAlienBullets = t.countAlienBullets, t.maxAlienBullets
   ENEMY_TYPES, FORM_HP, BOLT_SPEED, PELLET_SPEED = t.ENEMY_TYPES, t.FORM_HP, t.BOLT_SPEED, t.PELLET_SPEED
+  Attackers.bind(t)
 end
 
 Swarm.WARP_TIME, Swarm.SNIPER_CHARGE, Swarm.SNIPER_CHARGE_ELDER = WARP_TIME, SNIPER_CHARGE, SNIPER_CHARGE_ELDER
@@ -559,6 +561,10 @@ local function updateEnemy(state, e, dt)
     dt = dt * Items.BLOOD_SLOW
   end
   if e.elite == "flashstep" then flashstep(state, e, dt) end
+  if Attackers.updateEnemy(state, e, dt) then         -- the new attackers' swimming (attackers.lua)
+    place(e)
+    return
+  end
   local s = e.state
   if s == "queued" then
     if state.waveTime >= e.launchAt then beginEntry(state, e) end
@@ -1003,6 +1009,9 @@ local function directSwarm(state, dt)
     end
   end
 
+  -- The new attackers: sacs, rings, beams, ambushes, flank sweeps.
+  Attackers.direct(state, dt, inFormation)
+
   -- Mothership: once per wave, crossing the top.
   if state.motherAt and not state.motherDone and state.waveTime >= state.motherAt then
     state.motherDone = true
@@ -1017,6 +1026,7 @@ local function directSwarm(state, dt)
 end
 
 Swarm.slotPos, Swarm.newEnemy = slotPos, newEnemy
+Attackers.bind({ slotPos = slotPos })
 Swarm.spawnWave, Swarm.updateFormation, Swarm.reinforce = spawnWave, updateFormation, reinforce
 Swarm.updateEnemy, Swarm.directSwarm = updateEnemy, directSwarm
 

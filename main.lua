@@ -10,6 +10,7 @@ local Game = require("game")
 local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
+local Attackers = require("attackers")
 local Upgrades = require("upgrades")
 local Pool = require("pool")
 local Items = require("items")
@@ -627,6 +628,21 @@ local function handleEvent(e)
         Sound.play("warp", 0.6)
     elseif kind == "rifttell" then
         Sound.play("dive", 0.6)
+    -- The new attackers (attackers.lua).
+    elseif kind == "lobthrow" or kind == "ambushrise" then
+        Sound.play("dive", kind == "lobthrow" and 1.3 or 0.8)
+    elseif kind == "lobburst" then
+        if not e.harmless then Sound.play("bomb", 0.45); shake(0.1) end
+    elseif kind == "pulsecharge" or kind == "beamcharge" or kind == "ambushtell" then
+        Sound.play("snipercharge", (kind == "pulsecharge" and 1.2) or (kind == "beamcharge" and 0.7) or 0.5)
+    elseif kind == "pulsering" or kind == "beamfire" then
+        Sound.play("snipershot", kind == "pulsering" and 0.7 or 0.5)
+        if kind == "beamfire" then shake(0.08) end
+    elseif kind == "ambushstrike" then
+        Sound.play("pounce", 1)
+        shake(0.2)
+    elseif kind == "sweepwarn" then
+        Sound.play("warp", 0.8)
     elseif kind == "cloud" then
         Sound.play("hit", 0.6)
     elseif kind == "shadow" or kind == "gapetell" then
@@ -1558,7 +1574,7 @@ end
 
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
-    frenzied = true, hooking = true, rushing = true, scatter = true }
+    frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -3429,7 +3445,13 @@ end
 -- 2, falling back (elder, then adult, then the base). Returns the entity name
 -- and whether the base art is standing in for a form (then it is tinted).
 fx.formNames = {}
+-- A new fish's art not yet drawn: an older fish's, tinted (game.lua
+-- Game.ART_STANDIN). The third return is the stand-in, when one is used.
+fx.STANDIN_TINT = { bombardier = { 1, 0.72, 0.42 }, pulsejelly = { 0.78, 0.56, 1 },
+                    torchfin = { 1, 0.95, 0.55 }, shadowfin = { 0.42, 0.44, 0.62 } }
 function fx.formArt(a)
+    local stand = Game.ART_STANDIN[a.type]
+    if stand and not sprites.entities[a.type] then return stand, false, stand end
     local kind, form = a.type, a.form or 1
     local names = fx.formNames[kind]
     if not names then
@@ -3502,6 +3524,8 @@ function fx.poseOf(a, t)
             return name, "open", sprites:frameAt(name, "open", el), a.cx, a.cy, false, math.pi
         end
         return name, "rush", sprites:frameAt(name, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
+    elseif s == "lurking" then
+        return nil                                   -- a Shadowfin under the water: only its shadow shows
     elseif kind == "riftworm" then
         -- Drawn up from the seabed (its pivot is its foot); unseen while it
         -- telegraphs.
@@ -3907,9 +3931,10 @@ local function drawAliens(state)
     for i = 1, #aliens do
         local a = aliens[i]
         if a.state ~= "queued" then
-            local _, tinted = fx.formArt(a)
+            local _, tinted, stand = fx.formArt(a)
             if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
-            sprites.tint = fx.statusTint(a) or (tinted and fx.FORM_TINT[a.form]) or nil
+            sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
+                or (tinted and fx.FORM_TINT[a.form]) or nil
             drawEnemy(a, t)
             if a.elite then fx.drawEliteTell(a, t) end
             local f = fx.hitFlash[a]
@@ -3998,11 +4023,102 @@ function fx.drawNewTells(state, a, t)
         love.graphics.setLineWidth(2)
         love.graphics.circle("line", a.cx, a.cy, a.w * (1.5 - 0.6 * k), 20)
         love.graphics.setLineWidth(1)
+    else
+        fx.drawAttackTells(state, a, t)
+    end
+end
+
+-- The new attackers' telegraphs and attacks (attackers.lua). Interim looks,
+-- until their pixel-art effects are drawn. Each flashes in its last half
+-- second (the telegraph rule for special attacks, 2026-11-30).
+local function flashing(left, t)
+    if settings.reducedMotion or left > 0.5 then return 1 end
+    return (math.floor(t * 14) % 2 == 0) and 1 or 0.45
+end
+function fx.drawAttackTells(state, a, t)
+    local A = Attackers
+    if a.type == "torchfin" and a.beamT and a.beamAim then
+        -- The aim line: following the creature, then held (amber) before it fires.
+        local k = 1 - a.beamT / A.BEAM.CHARGE
+        local locked = a.beamT <= A.BEAM.LOCK
+        local c = locked and AMBER or CORAL
+        love.graphics.push()
+        love.graphics.translate(a.cx, a.cy)
+        love.graphics.rotate(a.beamAim)
+        love.graphics.setColor(c[1], c[2], c[3], (0.2 + 0.5 * k) * flashing(a.beamT, t))
+        love.graphics.rectangle("fill", 0, -1, A.BEAM.LEN, 2)
+        love.graphics.pop()
+    elseif a.type == "torchfin" and a.sweep and a.beamAng then
+        local w = A.BEAM.WIDTH
+        love.graphics.push()
+        love.graphics.translate(a.cx, a.cy)
+        love.graphics.rotate(a.beamAng)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.25)
+        love.graphics.rectangle("fill", 0, -w, A.BEAM.LEN, w * 2)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85)
+        love.graphics.rectangle("fill", 0, -w / 2, A.BEAM.LEN, w)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95)
+        love.graphics.rectangle("fill", 0, -w / 6, A.BEAM.LEN, w / 3)
+        love.graphics.pop()
+    elseif a.type == "pulsejelly" and a.pulseT then
+        -- A ring closing on the jelly as it swells.
+        local k = 1 - a.pulseT / A.PULSE.WINDUP
+        love.graphics.setColor(0.78, 0.56, 1, (0.3 + 0.55 * k) * flashing(a.pulseT, t))
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", a.cx, a.cy, a.w * (2.2 - 1.4 * k), 24)
+        love.graphics.setLineWidth(1)
+    elseif a.type == "shadowfin" and a.state == "lurking" and a.spotX then
+        -- Its shadow on the creature, growing; ringed once it holds.
+        local k = 1 - a.tell / a.tellTotal
+        local rx = 34 * (0.4 + 0.6 * k)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.4 * k)
+        love.graphics.ellipse("fill", a.spotX, a.spotY, rx, rx * 0.62)
+        if a.tellTotal - a.tell >= A.AMBUSH.TRACK then
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.85 * flashing(a.tell, t))
+            love.graphics.setLineWidth(2)
+            love.graphics.ellipse("line", a.spotX, a.spotY, rx + 4, rx * 0.62 + 3)
+            love.graphics.setLineWidth(1)
+        end
+    elseif a.state == "sweepwind" then
+        -- The lane it will sweep, across the water at its height.
+        local W = state.world
+        local k = 1 - (a.sweepT or 0) / A.SWEEP.WINDUP
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.18 + 0.2 * k)
+        love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, a.h)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.3 + 0.5 * k) * flashing(a.sweepT or 0, t))
+        love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, 2)
+        love.graphics.rectangle("fill", W.left, a.cy + a.h / 2 - 2, W.right - W.left, 2)
+    end
+end
+
+-- Bombardier sacs: the ring where each will land, and the sac on its arc.
+function fx.drawLobs(state)
+    local L = Attackers.LOB
+    for _, l in ipairs(state.lobs or {}) do
+        local total = L.FLIGHT + L.FUSE
+        local k = math.min(1, l.t / total)
+        local f = flashing(total - l.t, now())
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.2 * k) * f)
+        love.graphics.circle("fill", l.x1, l.y1, l.r, 32)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.45 + 0.45 * k) * f)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", l.x1, l.y1, l.r, 32)
+        love.graphics.setLineWidth(1)
+        local x, y, h = Attackers.lobPos(l)
+        if h > 0.5 then
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.35)
+            love.graphics.ellipse("fill", x, y, 7, 4)
+        end
+        love.graphics.setColor(0.35, 0.2, 0.12, 1)
+        love.graphics.circle("fill", x, y - h, 8, 12)
+        love.graphics.setColor(1, 0.72, 0.42, 1)
+        love.graphics.circle("fill", x - 1, y - h - 1, 6, 12)
     end
 end
 
 local function drawTelegraphs(state)
     local t = now()
+    fx.drawLobs(state)
     for _, a in ipairs(state.aliens or {}) do
         fx.drawNewTells(state, a, t)
         if a.charge and a.aimX then

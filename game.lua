@@ -214,13 +214,26 @@ local ENEMY_TYPES = {
   hookfang    = { hp = 4, w = 39, h = 57, score = 110, anchor = true, fireWeight = 0, meat = 2,
                   hook = { glide = 300, lock = 0.8, rush = 720, wake = 6 } },
   riftworm    = { hp = 4, w = 21, h = 120, score = 120, meat = 3 },
+  -- The new attackers (attackers.lua; the user, 2026-11-30: "drastically
+  -- increase the variety of enemies as well as their attack patterns"). All
+  -- warp into the top formation and attack from their slots; the Shadowfin
+  -- leaves its slot to strike.
+  bombardier  = { hp = 4, w = 36, h = 33, score = 110, anchor = true, fireWeight = 0, meat = 2 },
+  pulsejelly  = { hp = 3, w = 33, h = 33, score = 90, anchor = true, fireWeight = 0, meat = 1 },
+  torchfin    = { hp = 4, w = 33, h = 36, score = 130, anchor = true, fireWeight = 0, meat = 2 },
+  shadowfin   = { hp = 3, w = 36, h = 33, score = 120, anchor = true, fireWeight = 0, meat = 2 },
 }
+-- Fish whose art is still to be drawn (in Pixelorama, as each design
+-- settles) and the art standing in for it meanwhile, tinted (main.lua
+-- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
+Game.ART_STANDIN = { bombardier = "sporepuff", pulsejelly = "drone", torchfin = "sniper", shadowfin = "hookfang" }
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {
   drone = "Crown Jelly", diver = "Comb Jelly", plated = "Bonehelm", sniper = "Loosejaw",
   mothership = "Siphon Colony", sporepuff = "Sporepuff", fry = "Fry", parasite = "Parasite",
   spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
+  bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
 }
 for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 
@@ -756,7 +769,7 @@ end
 -- Enemies that can be shot or rammed right now.
 -- (Not a spent Spineburr waiting on its second ring, nor a Riftworm still
 -- under the seabed.)
-local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true }
+local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
 local function isSolid(a)
   return not NOT_SOLID[a.state]
 end
@@ -1150,8 +1163,8 @@ end
 
 -- What a hit cause (hurtPlayer) reads as, finishing the summary's DEVOURED:
 -- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
-local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite" }
-local SHOT_WORD = { bolt = "bolt" }
+local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush" }
+local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam" }
 local BOSS_MOVE = { touch = "bulk", dive = "rise" }       -- the rest read as their own name
 local function withArticle(name)
   return (name:match("^[AEIOU]") and "an " or "a ") .. name
@@ -1245,7 +1258,7 @@ local function startBoss(state)
   state.bossBiteAt = {}
   state.aliens, state.bullets = {}, {}
   state.budgetLeft, state.motherAt, state.motherDone = 0, nil, true
-  state.pulses, state.warns = {}, {}                  -- no flanks in a boss fight
+  state.pulses, state.warns, state.lobs = {}, {}, {}   -- no flanks or sacs in a boss fight
   state.dashBuffer = 0
   state.mode = "playing"
   -- What the boss sees and does (made once per fight).

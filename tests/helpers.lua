@@ -86,6 +86,8 @@ end
 function H.calm(g)
     g.diveTimer, g.fireTimer, g.snipeTimer = math.huge, math.huge, math.huge
     g.mineTimer, g.hookTimer, g.riftTimer = math.huge, math.huge, math.huge   -- the content pass's attackers
+    g.lobTimer, g.pulseTimer, g.beamTimer = math.huge, math.huge, math.huge   -- the new attackers (attackers.lua)
+    g.ambushTimer, g.sweepTimer = math.huge, math.huge
     g.motherAt = nil
 end
 

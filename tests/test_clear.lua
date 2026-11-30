@@ -24,6 +24,26 @@ local function cleared(creature, items, before)
 end
 
 return {
+    -- A Bombardier's sac still in flight when the wave clears lands and
+    -- bursts, harmless (attackers.lua Attackers.settle).
+    ["a sac in flight lands and bursts harmlessly in the clear"] = function(t)
+        local Attackers = require("attackers")
+        local g = cleared("spitfin", nil, function(s)
+            local p = s.player
+            s.lobs = { { x0 = 100, y0 = 100, x1 = p.x + p.w / 2, y1 = p.y + p.h / 2, t = 0, r = 58, form = 2 } }
+        end)
+        t.eq(g.mode, "waveclear")
+        t.eq(#g.lobs, 1, "still in flight")
+        g.player.invulnerable = 0
+        local shields = g.shields
+        H.run(g, Attackers.LOB.FLIGHT + Attackers.LOB.FUSE + 0.1, {})
+        t.eq(#g.lobs, 0, "it landed and burst")
+        t.eq(g.shields, shields, "harmless")
+        local pellets = 0
+        for _, b in ipairs(g.bullets) do if b.owner == "alien" then pellets = pellets + 1 end end
+        t.eq(pellets, 0, "no ring of pellets")
+    end,
+
     ["the Anglerfish's aura keeps its pulse in the clear"] = function(t)
         local g = cleared("anglerfish")
         t.eq(g.mode, "waveclear")

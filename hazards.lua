@@ -19,6 +19,7 @@
 --             takes drop their meat.
 
 local Hazards = {}
+local Attackers = require("attackers")      -- the new attackers' sacs, rings and beams tick with the hazards
 
 Hazards.CLOUD = {
     venom = { r = 56, life = 2.2, arm = 0.45 },
@@ -36,6 +37,7 @@ local emit, playerCenter, hurtPlayer, killAlien, newEnemy, place
 function Hazards.bind(t)
     emit, playerCenter, hurtPlayer = t.emit, t.playerCenter, t.hurtPlayer
     killAlien, newEnemy, place = t.killAlien, t.newEnemy, t.place
+    Attackers.bind({ hurtPlayer = t.hurtPlayer })
 end
 
 -- A cloud of kind at (x, y).
@@ -166,6 +168,7 @@ function Hazards.update(state, dt)
     updateClouds(state, dt)
     updateRifts(state, dt)
     updateShadow(state, dt)
+    Attackers.update(state, dt)
 end
 
 -- Between waves (the meat collection): the clouds fade on, harmless, and a
@@ -185,11 +188,13 @@ function Hazards.settle(state, dt)
         S.t = S.t + dt
         if S.gape or S.t >= S.dur then state.shadow = nil end
     end
+    Attackers.settle(state, dt)
 end
 
 -- A wave starts clear of the last one's hazards.
 function Hazards.reset(state)
     state.clouds, state.shadow, state.shadowDone, state.riftTimer = {}, nil, false, nil
+    Attackers.reset(state)
 end
 
 return Hazards

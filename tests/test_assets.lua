@@ -126,8 +126,22 @@ return {
     ["every fish type has its own meat chunks"] = function(t)
         local m = loadManifest()
         local chunks = m.meat_chunks and m.meat_chunks.anims or {}
-        for kind in pairs(require("game").ENEMY_TYPES) do
-            t.ok(chunks[kind], "meat_chunks has no '" .. kind .. "'")
+        local Game = require("game")
+        for kind in pairs(Game.ENEMY_TYPES) do
+            -- (A fish whose art is still to be drawn drops the old meat.)
+            t.ok(chunks[kind] or Game.ART_STANDIN[kind], "meat_chunks has no '" .. kind .. "'")
+        end
+    end,
+
+    -- The new fish's stand-in art (game.lua Game.ART_STANDIN) is only for
+    -- fish not yet drawn: once one's art lands, its entry must go.
+    ["a stand-in is only for a fish whose art is not drawn yet"] = function(t)
+        local m = loadManifest()
+        local Game = require("game")
+        for kind, stand in pairs(Game.ART_STANDIN) do
+            t.ok(Game.ENEMY_TYPES[kind], kind .. " is a fish")
+            t.ok(not m[kind], kind .. " has its art now: drop its stand-in")
+            t.ok(m[stand], kind .. "'s stand-in '" .. stand .. "' has art")
         end
     end,
 
