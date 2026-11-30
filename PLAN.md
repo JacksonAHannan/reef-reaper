@@ -959,7 +959,7 @@ The user asked for a proper start screen and a pause screen with settings to sel
 ## Next step
 
 Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
-- **Shipped:** playtest builds 5, 6 and 7 (`v0.5-playtest`, `v0.6-playtest`, `v0.7-playtest`).
+- **Shipped:** playtest builds 5, 6, 7 and 8 (`v0.5-playtest` to `v0.8-playtest`; build 8 is f20aaf4).
 - **Since build 7 (committed, not yet pushed):** glob effects on the glob, card art for all 118 items, the whole-card variant shader and the cards in the Collection (it scrolls), the water filter over the playfield, and the boss rework. The user is playtesting it locally.
 - **Next, in order** (the user, 2026-11-29: "implement the content in 4"):
   1. **Done: content** (9c8cfd4 and the endless commit): the new species, elite traits, the Riftworm and the giant shadow, endless mode; art for all five new entities (the Riftworm and the shadow drawn from reference photos).
@@ -1044,7 +1044,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [x] The threat level text on the creature screen overlapped; rework the screen. Reworked: the creature (name, description, traits, its record) on the left; a Threat picker on the right (the level in big type with up/down arrows, its Pearls bonus, ten pips for what is in force, the rule it adds in full); the call to hunt and the warning always fit. The controls table is gone: a run's footer shows every key it uses.
 - [x] Measured (bot, 60 runs per creature; `bot/reports/hp0-*`, `hp2-*`): the content pass took the bot from 63 wins in 360 (`boss12`) to 18, as it could not read the new telegraphs. Taught to read them (a Hookfang's lane, a Riftworm's seam, the gape, venom clouds), with sturdier fish and the wounding bite: 38 wins in 360. Deaths gather at waves 4-6 (73, 57, 59), where fish are sturdier before damage items and the Twilight's species arrive.
 - [x] Art from references (the user: "for every card and asset, try and find a reference picture online for the agent to use"): `art/REFERENCES.md` holds 1-3 verified Wikimedia Commons (or Wikipedia) references for 177 of 178 entries: every asset and all 118 cards, each with what to take from it (no reference fits `meat_chunks`). Some effects have no animal behind them (arcs, ink clouds, a whirlpool); those entries name the nearest real thing. The art agent draws from references from now on (the Riftworm and the leviathan shadow were).
-- [ ] Card art fidelity (the user: "maybe we just need a version of the assets that has more pixels to work with"): options to decide.
+- [ ] Card art fidelity (the user: "maybe we just need a version of the assets that has more pixels to work with"). Decided: full detail, every card illustration redrawn at 216x84 shown 1:1 (nine times the pixels), from `art/REFERENCES.md`.
 
 **Playtest notes, round 3 (2026-11-29)**
 - [x] A way into a creature's Workshop from its card on the creature screen: hovering a card shows an UPGRADES button that opens that creature's Workshop (the corner WORKSHOP button and Tab still work).
