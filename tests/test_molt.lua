@@ -78,14 +78,17 @@ return {
         t.eq(g.mode, "tide")
     end,
 
-    ["the molt offers one card from the build, at better odds"] = function(t)
+    -- At normal odds since the user's playtest, 2026-11-30 ("getting these
+    -- items is too consistent"): the molt keeps its four cards and its card
+    -- from the build, but its rarities are a plain pick's.
+    ["the molt offers one card from the build, at a plain pick's odds"] = function(t)
         local rng = RNG.new(11)
         local spit = Creatures.DEFS.spitfin.provides
         local held = { VENOM = 2 }
         local state = { items = { venom_glands = 1 }, upgrades = {} }
         local commons = { molt = 0, plain = 0 }
         for _ = 1, 400 do
-            local o = Pool.offer(rng, state, 4, { provides = spit, held = held, molt = true, build = true })
+            local o = Pool.offer(rng, state, 4, { provides = spit, held = held, build = true })
             local fromBuild = false
             for _, id in ipairs(o) do
                 if shareTag(id, held) then fromBuild = true end
@@ -96,7 +99,8 @@ return {
                 if Pool.rarity(id) == "common" then commons.plain = commons.plain + 1 end
             end
         end
-        t.ok(commons.molt < commons.plain * 0.7,
-            "fewer commons at the molt (" .. commons.molt .. " against " .. commons.plain .. ")")
+        t.ok(math.abs(commons.molt - commons.plain) < commons.plain * 0.15,
+            "about as many commons at the molt (" .. commons.molt .. " against " .. commons.plain .. ")")
+        t.eq(Pool.MOLT_RARITY, nil, "no molt odds table")
     end,
 }

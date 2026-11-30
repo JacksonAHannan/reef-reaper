@@ -532,7 +532,7 @@ local function handleEvent(e)
         Sound.play("pickup", 1.3)
     elseif kind == "moltpick" then
         -- The molt (the design review, 2026-11-30): the creature grows into the
-        -- next depth, and a pick of four at better odds opens with it. A low
+        -- next depth, and a pick of four opens with it. A low
         -- bell and a chime, a shake, a flash, a shockwave (fx.SHOCK), and the
         -- pick screen's MOLT banner swells in (drawDraft).
         Sound.play("levelup", 0.6)
@@ -4875,6 +4875,7 @@ local function drawFooter(state)
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" } }
             if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
+            if cards == 0 then list = { { p.take, "UPGRADE" } } end       -- the Blood Tide's spoils: no cards
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif menu then
@@ -6734,6 +6735,10 @@ local function syncDraftUI()
         draftUI.age = 0                       -- seconds open, counted in love.update
         local n = game.draft and #game.draft.offers or 0
         draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
+        -- The Blood Tide's spoils: only the upgrade row, in focus.
+        if game.draft and game.draft.kind == "spoils" and game:canDraftUpgrade() then
+            draftUI.focus, draftUI.rowId = DRAFT_ROW, nil
+        end
         draftUI.lastCard = 1                  -- the card BANISH takes: the last one in focus
         draftUI.denied = nil
         draftUI.cards = math.max(2, n)
@@ -7528,6 +7533,7 @@ end
 
 local function drawDraft(state)
     syncDraftUI()
+    if draftUI.focus == DRAFT_ROW and not draftUI.rowId then draftUI.rowId = rowStep(nil, 0) end   -- the spoils' row
     -- BANISH takes the card last in focus (by keys, stick or mouse).
     local nOffers = state.draft and #state.draft.offers or 0
     if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
@@ -7559,7 +7565,7 @@ local function drawDraft(state)
         local next = Waves.SECTORS[Waves.sector(state.wave + 1)] or "deep"
         sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
     elseif d.kind == "spoils" then
-        sub = "THE BLOOD TIDE'S SPOILS: A RARE OR EPIC ITEM"
+        sub = "THE BLOOD TIDE'S SPOILS: UPGRADE A CARD FREE"
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
     elseif not boss then
@@ -7621,9 +7627,15 @@ local function drawDraft(state)
     end
 
     local rr = state.rerolls or 0
-    drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
-    local bn = state.banishes or 0
-    drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
+    local spoils = d.kind == "spoils"                 -- the Blood Tide's: an upgrade, no cards
+    if spoils then
+        drawButton(DRAFT_REROLL, "REROLL", "NO CARDS HERE", false, IVORY)
+        drawButton(DRAFT_BANISH, "BANISH", "NO CARDS HERE", false, IVORY)
+    else
+        drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+        local bn = state.banishes or 0
+        drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
+    end
     local reward = game:skipReward()
     local skipDetail = (reward == "chitin" and "+1 CHITIN LAYER") or (reward == "pearls" and ("+" .. Game.SKIP_PEARLS .. " PEARLS"))
         or "NO ITEM"
@@ -7637,7 +7649,7 @@ local function drawDraft(state)
         local id = draftUI.rowId
         local next = Pool.tier(state, id) + 1
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. " INSTEAD",
+        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. (spoils and "" or " INSTEAD"),
             0, 544, VIEW_W, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.9))

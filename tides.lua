@@ -15,7 +15,7 @@
 -- Each tide pays its own reward (the design review, 2026-11-30):
 --   mend        Calm Waters: one chitin layer mended as the wave begins, or
 --               Pearls when none is missing
---   spoils      after the wave, a pick of rare and epic items
+--   spoils      after the wave, a free upgrade of a card grown
 --   banishes    + banishes, granted when the tide is chosen
 --   tierUp      the next item taken arrives this many tiers higher
 
@@ -25,7 +25,7 @@ Tides.DEFS = {
     calm = { name = "CALM WATERS", lamp = "glow", danger = "The wave as it comes.",
              reward = "A chitin layer mended, or Pearls if none is missing.", rules = { mend = true } },
     blood = { name = "BLOOD TIDE", lamp = "ember", danger = "Two more elites hunt in this wave.",
-              reward = "Meat feeds 50% more growth, and a rare or epic item after the wave.",
+              reward = "Meat feeds 50% more growth, and a free upgrade after the wave.",
               rules = { eliteBonus = 2, meat = 1.5, spoils = true } },
     riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
                 reward = "Meat feeds 30% more growth, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 } },

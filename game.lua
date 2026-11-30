@@ -161,8 +161,8 @@ local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
 -- The molt pick (the design review, 2026-11-30): after the first and second
 -- bosses, as the creature molts into the next depth, one more pick of
--- MOLT_CARDS cards at better odds (Pool.MOLT_RARITY), one of them from the
--- build. Measured overnight as a plain pick: bot wins 82 to 130 of 1,200.
+-- MOLT_CARDS cards, one of them from the build. At normal odds since the
+-- user's playtest, 2026-11-30 ("getting these items is too consistent").
 local MOLT_CARDS = 4
 -- No pick shows more than MAX_CARDS: four is all the pick screen fits (the
 -- user, 2026-11-30: the molt pick plus the Third Eye dealt five, off screen).
@@ -2515,7 +2515,7 @@ local function offersFor(state, kind, avoid, n)
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
-    molt = (kind == "molt"), build = (kind == "molt"),
+    build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
     locked = state.lockedItems,
     -- Until the run's first item is taken, its offers hold one the creature
@@ -2576,8 +2576,15 @@ local function continuePicks(state)
     state.moltPickDue = false
     openDraft(state, "molt")
   elseif state.spoilsPickDue then
-    state.spoilsPickDue = false                     -- the Blood Tide's spoils: rare and epic
-    openDraft(state, "spoils")
+    state.spoilsPickDue = false
+    -- The Blood Tide's spoils: a free upgrade of a card grown (the user,
+    -- 2026-11-30; was a rare pick). Nothing to upgrade: nothing to pay.
+    if #Pool.upgradeable(state) > 0 then
+      state.mode = "draft"
+      state.draft = { kind = "spoils", offers = {}, variants = {}, tiers = {} }
+    else
+      continuePicks(state)
+    end
   elseif state.bossAfterPicks then
     state.bossAfterPicks = false                    -- the picks are spent: now the boss
     startBoss(state)
@@ -2961,6 +2968,7 @@ end
 function Game:draftReroll()
   local state = self
   if state.mode ~= "draft" or state.rerolls <= 0 then return false end
+  if state.draft.kind == "spoils" then return false end   -- an upgrade only: no cards to reroll
   state.rerolls = state.rerolls - 1
   local d = state.draft
   markPassed(state, d.offers)

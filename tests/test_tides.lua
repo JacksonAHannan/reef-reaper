@@ -106,16 +106,36 @@ return {
         t.ok(H.hasEvent(whole, "skippearls"))
     end,
 
-    ["Blood Tide: after the wave, a pick of rare and epic items"] = function(t)
+    -- A free upgrade (the user, 2026-11-30; was a rare or epic pick).
+    ["Blood Tide: after the wave, a free upgrade of a card grown"] = function(t)
         local g = atTide(2, "blood")
         g:chooseTide(2)
+        local id = "venom_glands"
+        Pool.take(g, id)                                             -- a card grown, at I
+        local tier = Pool.tier(g, id)
         g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
         g:update(DT, {})
         H.run(g, 2.1)
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "spoils")
-        for _, id in ipairs(g.draft.offers) do t.ok(Pool.rarity(id) ~= "common", "no commons: " .. id) end
-        g:draftPick(1)
+        t.eq(#g.draft.offers, 0, "no cards: only the upgrade")
+        t.ok(g:canDraftUpgrade(), "an upgrade on offer")
+        local rerolls = g.rerolls
+        t.ok(not g:draftReroll(), "nothing to reroll"); t.eq(g.rerolls, rerolls, "no reroll spent")
+        t.ok(g:draftUpgrade(id), "upgraded")
+        t.eq(Pool.tier(g, id), tier + 1, "a tier up")
         t.eq(g.mode, "tide", "then the next tide")
+    end,
+
+    ["Blood Tide: nothing grown to upgrade, no spoils"] = function(t)
+        local g = atTide(2, "blood")
+        g:chooseTide(2)
+        g.tiers = g.tiers or {}
+        for _, id in ipairs(Pool.upgradeable(g)) do g.tiers[id] = Pool.MAX_TIER end   -- all at III
+        t.ok(not g:canDraftUpgrade() or g.mode ~= "draft", "nothing left to upgrade")
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.eq(g.mode, "tide", "straight on to the next tide")
     end,
 
     ["Deep Dark: the next item arrives a tier higher, once"] = function(t)

@@ -25,11 +25,9 @@ local Pool = {}
 
 Pool.MAX_TIER = 3
 Pool.ROMAN = { "I", "II", "III" }
-Pool.RARITY_WEIGHT = { common = 10, rare = 4, epic = 1.5, keystone = 1.5 }
--- The molt pick's better odds (opts.molt; the design review, 2026-11-30):
--- each rarity's weight times this, so commons fall from about 65% of a
--- pick to about 30%. Estimates, to tune with the bot.
-Pool.MOLT_RARITY = { common = 0.4, rare = 1.5, epic = 2.5, keystone = 1 }
+-- Rare and epic cards turn up less (the user, 2026-11-30: "getting these
+-- items is too consistent"; were rare 4, epic 1.5).
+Pool.RARITY_WEIGHT = { common = 10, rare = 3, epic = 1, keystone = 1.5 }
 -- Keystones (Phase 6) come only in a boss's spoils, a run holds at most one,
 -- and one stays out of every offer until a milestone opens it (opts.locked).
 Pool.BOSS_RARITIES = { rare = true, epic = true, keystone = true }
@@ -200,7 +198,6 @@ function Pool.offer(rng, state, n, opts)
         local def = Pool.def(id)
         local partner = Pool.partner(id)
         return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.tagBoost(def.tags, opts.held)
-            * (opts.molt and Pool.MOLT_RARITY[def.rarity or "common"] or 1)
             * ((partner and Pool.held(state, partner)) and Pool.PARTNER_MUL or 1)
             * Pool.PASSED_MUL ^ (passed[id] or 0)
     end
