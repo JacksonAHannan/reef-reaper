@@ -6966,13 +6966,35 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
 end
 
 -- An item's card art (the user's playtest notes, 2026-11-29: "items should
--- all have their own card art"; the art agent draws them in batches): its
--- frame in card_art, or nil until it is drawn.
+-- all have their own card art"; the art agent draws them in batches). Its
+-- full-detail frame when drawn (the user, 2026-11-30: "Full detail": 216x84,
+-- shown 1:1, in sheets card_hd_01.. of up to ten, by item id), else its first
+-- frame in card_art (72x28 at 3x), else nil. Returns { entity, frame, scale }.
+ui.ART_W, ui.ART_H = 216, 84                    -- the window: card_hd 1:1, card_art's 72x28 at 3x
+ui.HD_SHEETS = 20                               -- card_hd_01 .. card_hd_20 looked through
+ui.cardArtCache = {}
 function ui.cardArt(id)
-    if not (id and sprites and sprites:has("card_art", "art")) then return nil end
-    return sprites:named("card_art", "art", id)
+    if not (id and sprites) then return nil end
+    local hit = ui.cardArtCache[id]
+    if hit ~= nil then return hit or nil end
+    local found = false
+    for k = 1, ui.HD_SHEETS do
+        local name = string.format("card_hd_%02d", k)
+        local e = sprites.entities[name]
+        local a = e and e.anims.art
+        local f = a and a.index and a.index[id]
+        if f then
+            found = { name, f, 1 }
+            break
+        end
+    end
+    if not found and sprites:has("card_art", "art") then
+        local f = sprites:named("card_art", "art", id)
+        if f then found = { "card_art", f, Sprites.SCALE } end
+    end
+    ui.cardArtCache[id] = found
+    return found or nil
 end
-ui.ART_W, ui.ART_H = 216, 84                    -- card_art's 72x28 at 3x
 
 local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art)
     drawFrame(frame, x, y, w, CARD_H, 1)
@@ -6983,7 +7005,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         -- corner. On a narrow card (the four-card pick) the window crops the
         -- art's dark sides (in whole art pixels) rather than scaling it, so
         -- its pixels stay even.
-        local px = Sprites.SCALE
+        local px = art[3]
         local aw = math.min(ui.ART_W, math.floor((w - 24) / px) * px)
         local ah = ui.ART_H
         local ax, ay = math.floor(x + (w - aw) / 2), y + 16
@@ -6992,7 +7014,9 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         local x2, y2 = love.graphics.transformPoint(ax + aw, ay + ah)
         love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
             math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
-        sprites:drawTopLeft("card_art", "art", art, ax - (ui.ART_W - aw) / 2, ay, false, 1)
+        local e = sprites.entities[art[1]]
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(e.image, e.anims.art.quads[art[2]], ax - (ui.ART_W - aw) / 2, ay, 0, art[3], art[3])
         love.graphics.setScissor(sx, sy, sw, sh)
         love.graphics.push()
         love.graphics.translate(ax + aw - 20, ay + ah - 20)
