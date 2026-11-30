@@ -603,8 +603,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         scalding_wake, spined_hide, bone_shards, hatchlings (20 of 118).
   - [x] Sheet 3 (`card_hd_03`, batch 3): cuttle_decoy, detonating_roe,
         shrapnel_bones, rending_teeth, predators_eye, wounded_prey, ambush,
-        close_quarters, bloodlust, momentum (30 of 118).
-  - [ ] Sheets 4-12 (batches 4-12), fixing the weak reads on the way:
+        close_quarters, bloodlust, momentum (30 of 118). Review touch-up:
+        ambush's wobbegong given a lighter rim.
+  - [x] Sheet 4 (`card_hd_04`, batch 4): fat_reserves, quill_trail,
+        slipstream, predator_scent, adrenal_core, spore_pod, puffer_gland,
+        lamprey_mouth, red_tide_vial, serrated_tooth (40 of 118).
+  - [ ] Sheets 5-12 (batches 5-12), fixing the weak reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.
 - [x] New species and hazards (2026-11-29, the user asked for new species and

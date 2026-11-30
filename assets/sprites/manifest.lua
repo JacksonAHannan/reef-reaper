@@ -2037,6 +2037,29 @@ return {
             },
         },
     },
+    card_hd_04 = {
+        image = "card_hd_04.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "fat_reserves",
+                    "quill_trail",
+                    "slipstream",
+                    "predator_scent",
+                    "adrenal_core",
+                    "spore_pod",
+                    "puffer_gland",
+                    "lamprey_mouth",
+                    "red_tide_vial",
+                    "serrated_tooth",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

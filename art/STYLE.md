@@ -996,6 +996,29 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     piranha-toothed maw.
   - momentum: a sailfish at full speed (sail up, crescent tail, bill),
     speed streaks behind, spearing a fish.
+  - Touch-up (review): ambush's wobbegong got a lighter rim and saddle
+    blotches so its body reads against the seabed.
+- Sheet 4 (batch 4):
+  - fat_reserves: a deep round sunfish body (tall dorsal and anal fins,
+    scalloped clavus) ringed with growth layers, firing a heavy glob.
+  - quill_trail: porcupinefish quills planted along a dash path, a fish
+    swimming onto one.
+  - slipstream: globs riding the widening bow wave of a dash (dolphins in
+    a bow wave), the lead one piercing a fish.
+  - predator_scent: a shark's snout with its nostril pit scenting a kill
+    in a chain of five; the blood-scent trails sting two fish.
+  - adrenal_core: a fish heart (ventricle, atrium, bulbus) with a blazing
+    amber core, fed with meat, pulsing power into the Jaw.
+  - spore_pod: a pitted puffball pod bursting spores from its pore, eight
+    globs flying out, one striking a fish.
+  - puffer_gland: an inflated pufferfish with its spines up, ringed by
+    eight globs as a dash streaks away.
+  - lamprey_mouth: a lamprey's oral disc (rings of teeth round the
+    throat) latched on a poisoned fish, extra meat tumbling out.
+  - red_tide_vial: a poisoned fish dying belly-up in a crimson burst, the
+    poison rippling to two fish, dinoflagellate cells drifting.
+  - serrated_tooth: a serrated shark tooth edged with venom slashing a fish
+    as the dash streaks through.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
