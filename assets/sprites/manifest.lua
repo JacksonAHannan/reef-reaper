@@ -1642,7 +1642,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 51,
+                frames = 61,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1695,6 +1695,16 @@ return {
                     "ghostwater",
                     "eel_wave",
                     "orbit_eggs",
+                    "rapid_fire",
+                    "heavy_rounds",
+                    "velocity",
+                    "hull_plating",
+                    "evasive",
+                    "thrusters",
+                    "venom_glands",
+                    "rupture_cysts",
+                    "plated_hide",
+                    "molt_husk",
                 },
             },
         },

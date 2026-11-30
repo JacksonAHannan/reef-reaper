@@ -567,4 +567,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         rebound, ghostwater, eel_wave, orbit_eggs (51 of 118). Review
         touch-ups in the same commit: cleaner_shrimp, quill_trail and
         rending_teeth redrawn bigger and brighter.
-  - [ ] The rares (47), then the epics (16) and keystones (4).
+  - [x] Batch 6, the first ten ungated rares: rapid_fire, heavy_rounds,
+        velocity, hull_plating, evasive, thrusters, venom_glands,
+        rupture_cysts, plated_hide, molt_husk (61 of 118).
+  - [ ] The other rares (37), then the epics (16) and keystones (4).

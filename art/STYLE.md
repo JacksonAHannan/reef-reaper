@@ -880,7 +880,9 @@ across the upper part of its pick card, under the rarity/tags line.
   spore_pod, puffer_gland, lamprey_mouth, red_tide_vial, serrated_tooth.
   Batch 5 (the last commons): shock_reflex, reel_line, pinning_barb,
   glow_swarm, venom_bulb, warding_lights, seeker_barbs, rebound,
-  ghostwater, eel_wave, orbit_eggs.
+  ghostwater, eel_wave, orbit_eggs. Batch 6 (the first ungated rares):
+  rapid_fire, heavy_rounds, velocity, hull_plating, evasive, thrusters,
+  venom_glands, rupture_cysts, plated_hide, molt_husk.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
