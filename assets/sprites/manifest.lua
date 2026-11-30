@@ -1642,7 +1642,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 20,
+                frames = 30,
                 names = {
                     "razor_fins",
                     "feeding_frenzy",
@@ -1664,6 +1664,16 @@ return {
                     "spined_hide",
                     "bone_shards",
                     "hatchlings",
+                    "cuttle_decoy",
+                    "detonating_roe",
+                    "shrapnel_bones",
+                    "rending_teeth",
+                    "predators_eye",
+                    "wounded_prey",
+                    "ambush",
+                    "close_quarters",
+                    "bloodlust",
+                    "momentum",
                 },
             },
         },

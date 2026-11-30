@@ -555,4 +555,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 2, the next ten ungated commons: still_water, numbing_barbs,
         pilot_fish, cleaner_shrimp, blood_in_the_water, stinging_cells,
         scalding_wake, spined_hide, bone_shards, hatchlings (20 of 116).
-  - [ ] The other 30 commons, then the rares, epics and keystones.
+  - [x] Batch 3, the next ten ungated commons: cuttle_decoy, detonating_roe,
+        shrapnel_bones, rending_teeth, predators_eye, wounded_prey, ambush,
+        close_quarters, bloodlust, momentum (30 of 118).
+  - [ ] The other commons (four ungated, then the gated ones), then the
+        rares, epics and keystones.
