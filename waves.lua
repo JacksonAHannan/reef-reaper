@@ -2,7 +2,13 @@
 --
 -- A wave is a formation layout plus pacing. Layout rows run back (top) to
 -- front, one letter per column:
---   D drone   V diver   P plated   S sniper   U sporepuff (splitter)   . empty slot
+--   D drone   V diver   P plated   S sniper   U sporepuff (splitter)
+--   B spineburr (mine)   L lanternfish (Lantern Shoal)   H hookfang (lane rush)
+--   . empty slot
+-- mine / hook are mean seconds between a Spineburr's drift and a Hookfang's
+-- rush; rift is the mean seconds between Riftworms; shadow is when the giant
+-- shadow crosses (s into the wave), and gape whether it then gapes
+-- (hazards.lua; research/enemy-design.md 2.1-2.6).
 -- budget is the total number of enemies in the wave. When it is larger than
 -- the number of slots, reinforcement flights refill empty slots until the
 -- budget is spent; that is how later waves swell toward 120 enemies.
@@ -20,33 +26,40 @@ Waves.ROW_PITCH = 44
 Waves.TOP = 100            -- centre y of the back row
 Waves.LAST_DEFINED = 12
 
-local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "sporepuff" }
+local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "sporepuff",
+                 B = "spineburr", L = "lanternfish", H = "hookfang" }
 
 local TABLE = {
     { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
       layout = { "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
     { budget = 40, dive = 2.7, fire = 2.4, divers = 1,
       layout = { "VVVVVVVV", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
-    { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true,
-      layout = { ".P.P.P.P.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
-    { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true,
-      layout = { "..S...S..", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" } },
-    { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true,
-      layout = { "..S....S..", "PP..PP..PP", "VVVVVVVVVV", "DDDDDDDDDD", "DDUDDDDUDD" } },
-    { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true,
-      layout = { "..S.SS.S..", ".PPP..PPP.", "VVVVVVVVVV", "VVDDDDDDVV", "DUDDUUDDUD" } },
-    { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true,
-      layout = { ".S..SS..S.", "PPPP..PPPP", "VVVVVVVVVV", "DDDDDDDDDD", "DUDDUUDDUD", "DD.DDDD.DD" } },
-    { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true,
-      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DUDUDDUDUD", "DDDDDDDDDD" } },
-    { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true,
-      layout = { "S.S.SS.S.S", "PPPPPPPPPP", "VVVVVVVVVV", "VVVDDDDVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
-    { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true,
-      layout = { "SS.SSSS.SS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVDDVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
-    { budget = 116, dive = 1.4, fire = 1.4, divers = 5, snipe = 3.1, mothership = true,
-      layout = { "SS.SSSS.SS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
-    { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true,
-      layout = { "SSSSSSSSSS", "PPPPPPPPPP", "VVVVVVVVVV", "VVVVVVVVVV", "DDDDDDDDDD", "DDDDDDDDDD" } },
+    -- Wave 3: the first Spineburrs (the first mine ring).
+    { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true, mine = 7.0,
+      layout = { ".PBP.PBP.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
+    { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true, mine = 6.5,
+      layout = { ".BS...SB.", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" } },
+    -- Wave 5, the Twilight: the first Lantern Shoal and Hookfangs.
+    { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true, mine = 6.5, hook = 6.0,
+      layout = { ".HS....SH.", "PP.BPPB.PP", "VVVVVVVVVV", "LLLLLLLLLL", "DDUDDDDUDD" } },
+    { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true, mine = 6.0, hook = 5.5,
+      layout = { ".HS.SS.SH.", ".PPPBBPPP.", "VVVVVVVVVV", "VVDDDDDDVV", "LLLLLLLLLL", "DUDDUUDDUD" } },
+    { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true, mine = 5.5, hook = 5.2,
+      layout = { ".S.HSSH.S.", "PPPPBBPPPP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" } },
+    { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true, mine = 5.0, hook = 5.0,
+      layout = { "S.SHSSHS.S", "PPPPBBPPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DUDUDDUDUD", "LLLLLLLLLL" } },
+    -- The Abyss: every species, the Riftworms from wave 10, the giant shadow
+    -- on 11 and 12 (its gape on 12).
+    { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true, mine = 5.0, hook = 4.8,
+      layout = { "S.SHSSHS.S", "PPPBPPBPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DDDDDDDDDD", "LLLLLLLLLL" } },
+    { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true, mine = 4.8, hook = 4.6, rift = 7,
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVLLVVVV", "DDDDDDDDDD", "LLLLLLLLLL" } },
+    { budget = 116, dive = 1.4, fire = 1.4, divers = 5, snipe = 3.1, mothership = true, mine = 4.6, hook = 4.4, rift = 6.5,
+      shadow = 14,
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" } },
+    { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true, mine = 4.4, hook = 4.2, rift = 6,
+      shadow = 12, gape = true,
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" } },
 }
 
 -- Fish per school, per wave (extrapolated past wave 12).
@@ -104,6 +117,10 @@ function Waves.build(n)
         dive = src.dive * 0.95 ^ extra,
         fire = src.fire * 0.95 ^ extra,
         snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
+        mine = src.mine and src.mine * 0.95 ^ extra or nil,
+        hook = src.hook and src.hook * 0.95 ^ extra or nil,
+        rift = src.rift and src.rift * 0.95 ^ extra or nil,
+        shadow = src.shadow, gape = src.gape,
         divers = src.divers + math.floor(extra / 2),
         school = math.min(10, SCHOOL_SIZE[math.min(n, #SCHOOL_SIZE)] + math.floor(extra / 2)),
         mothership = src.mothership or false,

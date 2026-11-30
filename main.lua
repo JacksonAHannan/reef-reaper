@@ -257,7 +257,8 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
 }
 ]]
 fx.shocks = {}
-fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4, bossslam = 0.6 }
+fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbreak = 0.45, levelup = 0.4, bossslam = 0.6,
+    gape = 1, mineburst = 0.25, riftstrike = 0.35 }
 fx.SHOCK_LIFE = 0.65
 function fx.shock(x, y, k)
     if settings.reducedMotion or not (x and y) then return end
@@ -591,6 +592,27 @@ local function handleEvent(e)
     elseif kind == "bosscharge" then
         Sound.play("pounce", 0.8)
         shake(0.2)
+    -- The content pass: mines, hooks, shoals, rifts, elites, the shadow.
+    elseif kind == "minefuse" or kind == "hooklock" then
+        Sound.play("snipercharge", kind == "minefuse" and 0.6 or 0.9)
+    elseif kind == "mineburst" then
+        Sound.play("bomb", 0.5)
+        shake(0.12)
+    elseif kind == "hookrush" or kind == "riftstrike" then
+        Sound.play("pounce", 1)
+        shake(kind == "riftstrike" and 0.2 or 0.1)
+    elseif kind == "scatter" or kind == "blink" then
+        Sound.play("warp", 0.6)
+    elseif kind == "rifttell" then
+        Sound.play("dive", 0.6)
+    elseif kind == "cloud" then
+        Sound.play("hit", 0.6)
+    elseif kind == "shadow" or kind == "gapetell" then
+        Sound.play("bombready", kind == "shadow" and 0.5 or 0.9)
+    elseif kind == "gape" then
+        Sound.play("bossdeath", 0.8)
+        shake(0.7)
+        flash = math.max(flash, 0.25)
     elseif kind == "bossslam" then
         Sound.play("bomb", 0.8)
         shake(0.45)
@@ -1489,7 +1511,7 @@ end
 
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
-    frenzied = true }
+    frenzied = true, hooking = true, rushing = true, scatter = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -3317,6 +3339,27 @@ function fx.poseOf(a, t)
             return name, "recoil", sprites:frameAt(name, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
         end
         return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, heading or lean
+    elseif kind == "spineburr" and (s == "burst" or s == "fusing") then
+        -- Spent (its elder's second ring still to come), or swelling on its fuse.
+        if s == "burst" then return nil end
+        local el = Game.ENEMY_TYPES.spineburr.mine.fuse - (a.fuse or 0)
+        return name, "swell", sprites:frameAt(name, "swell", el), cx, cy, false, 0
+    elseif kind == "hookfang" and (s == "locking" or s == "rushing") then
+        -- Jaw first down its lane (up again on an adult's second rush).
+        if s == "locking" then
+            local el = Game.ENEMY_TYPES.hookfang.hook.lock - (a.lock or 0)
+            return name, "open", sprites:frameAt(name, "open", el), a.cx, a.cy, false, math.pi
+        end
+        return name, "rush", sprites:frameAt(name, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
+    elseif kind == "riftworm" then
+        -- Drawn up from the seabed (its pivot is its foot); unseen while it
+        -- telegraphs.
+        if s == "rifttell" then return nil end
+        local foot = a.cy + a.h / 2
+        if s == "riftstrike" then
+            return name, "strike", sprites:frameAt(name, "strike", 0.3 - (a.riftT or 0)), a.cx, foot, false, 0
+        end
+        return name, "exposed", sprites:frameAt(name, "exposed", t), a.cx, foot, false, 0
     elseif FLIGHT_STATES[s] then
         if up then
             -- Swimming free: the art turns to its heading, crown first. (The
@@ -3334,6 +3377,10 @@ function fx.poseOf(a, t)
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
         return name, "windup", sprites:frameAt(name, "windup", el), cx, cy, false, lean
+    elseif s == "windup" and kind == "lanternfish" then
+        -- A Lantern Shoal brightens before it dives.
+        local el = Game.ENEMY_TYPES.lanternfish.windup - (a.windup or 0)
+        return name, "bright", sprites:frameAt(name, "bright", el), cx, cy, false, lean
     end
     return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
 end
@@ -3382,7 +3429,8 @@ function fx.drawEliteCrust(a, t)
 end
 -- Every elite also wears a ring in its affix's colour, pulsing, so it is
 -- picked out of a dense school at a glance (drawn under the bodies).
-fx.ELITE_RING = { armoured = fx.CRUST, frenzied = fx.EMBER, parasitic = fx.SICK }
+fx.ELITE_RING = { armoured = fx.CRUST, frenzied = fx.EMBER, parasitic = fx.SICK,
+    venomous = hex("#9BFF3C"), ink = hex("#7A5CC8"), flashstep = hex("#BFF3FF") }
 function fx.drawEliteRing(a, t)
     local c = fx.ELITE_RING[a.elite]
     if not c then return end
@@ -3405,6 +3453,27 @@ function fx.drawEliteTell(a, t)
         drawEnemy(a, t, 0, 0, on)
         sprites.tint = nil
         love.graphics.setBlendMode("alpha")
+    elseif a.elite == "venomous" then
+        -- A slow green pulse washing over it.
+        local on = calm and 0.4 or (0.25 + 0.35 * (0.5 + 0.5 * math.sin(t * 4)))
+        love.graphics.setBlendMode(ui.splitBlend())
+        sprites.tint = fx.ELITE_RING.venomous
+        drawEnemy(a, t, 0, 0, on)
+        sprites.tint = nil
+        love.graphics.setBlendMode("alpha")
+    elseif a.elite == "ink" then
+        -- A dark stain dripping off it.
+        for i = 0, 2 do
+            local y = a.cy + a.h * 0.4 + ((calm and i * 8 or (t * 30 + i * 8)) % 24)
+            love.graphics.setColor(0.13, 0.09, 0.22, 0.85)
+            love.graphics.circle("fill", a.cx + (i - 1) * 6, y, 3, 8)
+        end
+    elseif a.elite == "flashstep" then
+        -- Its afterimage; a bright flash before it hops.
+        local off = calm and 0 or math.sin(t * 9) * 5
+        sprites.tint = fx.ELITE_RING.flashstep
+        drawEnemy(a, t, off, 0, a.blinkTell and 0.75 or 0.25)
+        sprites.tint = nil
     elseif a.elite == "parasitic" then
         -- Pale growths creeping round it.
         local k = calm and 0 or t * 0.8
@@ -3743,9 +3812,48 @@ end
 
 -- A charging sniper paints its locked aim: a pulsing line that brightens as
 -- the shot approaches.
+-- The content pass's telegraphs (research/enemy-design.md 2.8: every threat
+-- shows before it lands): a Hookfang's lane, a Riftworm's seam, a
+-- Spineburr's fuse.
+function fx.drawNewTells(state, a, t)
+    local calm = settings.reducedMotion
+    if a.type == "hookfang" and a.state == "locking" and a.laneX then
+        local k = 1 - (a.lock or 0) / Game.ENEMY_TYPES.hookfang.hook.lock
+        local w, top, bottom = a.w, a.cy + a.h / 2, state.world.h
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.25 * k)
+        love.graphics.rectangle("fill", a.laneX - w / 2, top, w, bottom - top)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.55 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(a.laneX - w / 2, top, a.laneX - w / 2, bottom)
+        love.graphics.line(a.laneX + w / 2, top, a.laneX + w / 2, bottom)
+        love.graphics.setLineWidth(1)
+    elseif a.type == "riftworm" and a.state == "rifttell" then
+        local k = 1 - (a.riftT or 0) / 1.0
+        local foot = a.cy + a.h / 2
+        local reach = a.fullH or 120
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.08 + 0.12 * k)
+        love.graphics.rectangle("fill", a.cx - a.w / 2, foot - reach, a.w, reach)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 + 0.45 * k)
+        love.graphics.rectangle("fill", a.cx - a.w * 1.2, foot - 6, a.w * 2.4, 6)
+        for i = 0, 5 do
+            local y = foot - ((calm and i * 20 or (t * 90 + i * 20)) % reach)
+            local x = a.cx + math.sin(i * 2.1 + (calm and 0 or t * 3)) * 5
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * k)
+            love.graphics.circle("line", x, y, 2 + (i % 2), 8)
+        end
+    elseif a.type == "spineburr" and a.state == "fusing" then
+        local k = 1 - (a.fuse or 0) / Game.ENEMY_TYPES.spineburr.mine.fuse
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.3 + 0.5 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", a.cx, a.cy, a.w * (1.5 - 0.6 * k), 20)
+        love.graphics.setLineWidth(1)
+    end
+end
+
 local function drawTelegraphs(state)
     local t = now()
     for _, a in ipairs(state.aliens or {}) do
+        fx.drawNewTells(state, a, t)
         if a.charge and a.aimX then
             local dx, dy = a.aimX - a.cx, a.aimY - a.cy
             local len = math.sqrt(dx * dx + dy * dy)
@@ -7476,10 +7584,43 @@ end
 
 -- Everything that lives in the world: drawn straight to the screen at scale
 -- 1, or into the world canvas when the camera has pulled back.
+-- Venom clouds (a Venomous elite's death: they grow until they sting) and
+-- ink (an Ink elite's: it swallows globs), from hazards.lua.
+function fx.drawClouds(state)
+    local clouds = state.clouds
+    if not clouds or #clouds == 0 then return end
+    local t = settings.reducedMotion and 0 or now()
+    for _, c in ipairs(clouds) do
+        local fade = math.min(1, (c.life - c.t) / 0.5)
+        local col, fill, edge
+        local r = c.r
+        if c.kind == "venom" then
+            local grow = math.min(1, c.t / math.max(c.arm or 0.01, 0.01))
+            local armed = c.t >= (c.arm or 0)
+            r = c.r * (0.45 + 0.55 * grow)
+            col, fill, edge = fx.ACID, armed and 0.3 or 0.12, armed and 0.75 or 0.3
+        else
+            col, fill, edge = { 0.13, 0.09, 0.22 }, 0.62, 0.35
+        end
+        for k = 0, 5 do
+            local ang = k * 1.047 + t * 0.6
+            local ox, oy = math.cos(ang) * r * 0.35, math.sin(ang) * r * 0.3
+            love.graphics.setColor(col[1], col[2], col[3], fill * fade)
+            love.graphics.circle("fill", c.x + ox, c.y + oy, r * 0.62, 18)
+        end
+        local ec = (c.kind == "venom") and fx.ACID or VIOLET
+        love.graphics.setColor(ec[1], ec[2], ec[3], edge * fade)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", c.x, c.y, r, 28)
+        love.graphics.setLineWidth(1)
+    end
+end
+
 local function drawWorld(state)
     drawShadows(state)
     fx.drawBlood(state)
     fx.drawArsenal(state, "ground")
+    fx.drawClouds(state)
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
@@ -7530,6 +7671,71 @@ end
 -- A world point in view coordinates (the water's shockwaves).
 fx.toView = function(x, y) return toScreen(game, x, y) end
 
+-- The giant shadow (hazards.lua): a leviathan crossing the far water behind
+-- everything, dimming it as it passes; at a gape it turns to the viewer.
+function fx.drawGiantShadow(state)
+    local S = state.shadow
+    if not S then return end
+    local u = math.min(1, S.t / S.dur)
+    local dim = math.sin(math.pi * u)
+    if S.gape then dim = 1 end
+    love.graphics.setColor(0, 0, 0, 0.28 * dim)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    local x = S.gape and VIEW_W / 2 or (S.dir > 0 and (-0.35 + 1.7 * u) or (1.35 - 1.7 * u)) * VIEW_W
+    local y = VIEW_H * 0.42
+    local k = 4
+    if sprites and sprites.entities.leviathan_shadow then
+        local anim = S.gape and "gape" or "swim"
+        if not sprites:has("leviathan_shadow", anim) then anim = "swim" end
+        local tt = S.gape and S.gape.t or now()
+        sprites.tint = { 0.25, 0.3, 0.38 }
+        love.graphics.push()
+        love.graphics.translate(x, y)
+        love.graphics.scale(k / Sprites.SCALE, k / Sprites.SCALE)
+        sprites:draw("leviathan_shadow", anim, sprites:frameAt("leviathan_shadow", anim, tt), 0, 0, S.dir < 0, 0.7)
+        love.graphics.pop()
+        sprites.tint = nil
+    else
+        -- Until its art: a dark body and two pale eyes.
+        love.graphics.setColor(0.02, 0.03, 0.05, 0.7)
+        love.graphics.ellipse("fill", x, y, 240, 80, 40)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5)
+        love.graphics.circle("fill", x + S.dir * 150, y - 18, 6, 10)
+        love.graphics.circle("fill", x + S.dir * 120, y - 22, 4, 10)
+    end
+end
+
+-- The gape over the world: everything outside the safe lane darkens red
+-- through the warning, the lane's edges lit; then the snap's flash.
+function fx.drawGape(state)
+    local S = state.shadow
+    local G = S and S.gape
+    if not G then return end
+    local W = state.world
+    local x0 = toScreen(state, G.x - G.half, 0)
+    local x1 = toScreen(state, G.x + G.half, 0)
+    local t = now()
+    if G.stage == "tell" then
+        local k = math.min(1, G.t / 1.5)
+        local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 10))
+        love.graphics.setColor(CORAL[1] * 0.6, 0.05, 0.08, (0.18 + 0.22 * k) * (0.7 + 0.3 * pulse))
+        love.graphics.rectangle("fill", 0, 0, x0, VIEW_H)
+        love.graphics.rectangle("fill", x1, 0, VIEW_W - x1, VIEW_H)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5 + 0.4 * k)
+        love.graphics.setLineWidth(3)
+        love.graphics.line(x0, 0, x0, VIEW_H)
+        love.graphics.line(x1, 0, x1, VIEW_H)
+        love.graphics.setLineWidth(1)
+    else
+        local f = math.max(0, 1 - G.t / 0.8)
+        if not settings.reducedMotion then
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55 * f)
+            love.graphics.rectangle("fill", 0, 0, x0, VIEW_H)
+            love.graphics.rectangle("fill", x1, 0, VIEW_W - x1, VIEW_H)
+        end
+    end
+end
+
 local function drawPlayfield(state)
     if background then
         background:draw(fx.parX, fx.parY)      -- the far water drifts a little with the creature
@@ -7537,6 +7743,7 @@ local function drawPlayfield(state)
         love.graphics.setColor(BG[1], BG[2], BG[3], 1)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     end
+    fx.drawGiantShadow(state)
     local m = fx.trauma * fx.trauma * fx.SHAKE_MAX
     local tt = now()
     local sx = m * (math.sin(tt * 47) + 0.5 * math.sin(tt * 83)) / 1.5
@@ -7554,6 +7761,7 @@ local function drawPlayfield(state)
         drawWorld(state)
     end
     love.graphics.pop()
+    fx.drawGape(state)
     fx.drawMotes()
     fx.drawCurrentEdge()
     if state.mode == "playing" then drawToast() end

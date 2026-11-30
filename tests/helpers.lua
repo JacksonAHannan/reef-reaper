@@ -85,6 +85,7 @@ end
 -- so a test controls every threat. Entry flights and reinforcements continue.
 function H.calm(g)
     g.diveTimer, g.fireTimer, g.snipeTimer = math.huge, math.huge, math.huge
+    g.mineTimer, g.hookTimer, g.riftTimer = math.huge, math.huge, math.huge   -- the content pass's attackers
     g.motherAt = nil
 end
 

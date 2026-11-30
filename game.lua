@@ -47,6 +47,7 @@ local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
 local Swarm = require("swarm")
+local Hazards = require("hazards")
 local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
 
 local Game = {}
@@ -178,6 +179,19 @@ local ENEMY_TYPES = {
                 deathSpawn = { kind = "fry", n = 3 } },
   fry      = { hp = 1, w = 21, h = 21, score = 20, meat = 1, crawl = 115 },
   parasite = { hp = 1, w = 18, h = 18, score = 15, meat = 0, crawl = 80 },
+  -- The content pass (2026-11-29; research/enemy-design.md 2.1-2.3; swarm.lua
+  -- and hazards.lua run them). The Spineburr: a mine that drifts to the
+  -- zone's edge and bursts into spines (mine). The Lantern Shoal: schooling
+  -- fish that brighten before they dive, no shots, scattering when their
+  -- leader dies. The Hookfang: hangs over the zone, locks a lane, rushes it
+  -- (hook). The Riftworm: strikes up from the seabed (h is its whole strike).
+  spineburr   = { hp = 2, w = 33, h = 33, score = 90, anchor = true, fireWeight = 0, meat = 1,
+                  mine = { drift = 55, fuse = 1.2, spokes = 8, speed = 0.75 } },
+  lanternfish = { hp = 1, w = 27, h = 27, score = 40, flyer = true, diveWeight = 2, windup = 0.5,
+                  diveSpeed = 300, homing = 1.0, diveShot = 0, fireWeight = 0, meat = 1 },
+  hookfang    = { hp = 2, w = 39, h = 57, score = 110, anchor = true, fireWeight = 0, meat = 2,
+                  hook = { glide = 300, lock = 0.8, rush = 720, wake = 6 } },
+  riftworm    = { hp = 2, w = 21, h = 120, score = 120, meat = 3 },
 }
 
 -- Growth (Stage B). At each new depth the creature molts, the camera pulls
@@ -597,6 +611,8 @@ local function killAlien(state, index, bite)
 
   local brood = a.deathSpawn or t.deathSpawn
   if brood then Swarm.spawnBrood(state, a, brood) end
+  if a.deathCloud then Hazards.cloud(state, a.deathCloud, a.cx, a.cy) end   -- Venomous, Ink elites
+  if a.type == "lanternfish" and a.school and not a.leader then Swarm.scatter(state, a) end
 
   -- Spore Pod: every Nth kill bursts a ring of globs.
   if state.items.spore_pod then
@@ -620,12 +636,20 @@ local function damageAlien(state, index, amount)
   else
     Traits.onAnyHit(state, a)                  -- Rending Teeth
     emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a })
+    -- An Ink elite leaves ink when hit, at most every INK_EVERY s.
+    if a.inky and (state.waveTime or 0) >= (a.inkAt or 0) then
+      a.inkAt = (state.waveTime or 0) + Hazards.INK_EVERY
+      Hazards.cloud(state, "ink", a.cx, a.cy)
+    end
   end
 end
 
 -- Enemies that can be shot or rammed right now.
+-- (Not a spent Spineburr waiting on its second ring, nor a Riftworm still
+-- under the seabed.)
+local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true }
 local function isSolid(a)
-  return a.state ~= "queued" and a.state ~= "warping"
+  return not NOT_SOLID[a.state]
 end
 
 -- The nearest other solid, living enemy within range of a, or nil.
@@ -1993,8 +2017,13 @@ local function stepWorld(state, dt, input)
     if a.state == "cruise" and (a.cx < -80 or a.cx > state.world.w + 80) then
       table.remove(aliens, i)                       -- the mothership got away
       emit(state, "mothergone", a.cx, a.cy)
+    elseif a.gone then
+      -- Spent: a Spineburr that burst, a Riftworm gone back under. No payout.
+      table.remove(aliens, i)
+      if a.slot and a.slot.occupant == a then a.slot.occupant = nil end
     end
   end
+  Hazards.update(state, dt)
   -- Venom and frenzied bites kill here, outside the loop above, so nothing is
   -- removed from the list while it is being walked.
   for i = #aliens, 1, -1 do
@@ -2231,6 +2260,7 @@ local function beginNextWave(state)
   state.dashBuffer = 0
   p.dashEnded = false
   p.invulnerable = math.max(p.invulnerable, 0.6)
+  Hazards.reset(state)
   Swarm.spawnWave(state)
   Traits.onWaveStart(state)
   state.mode = "playing"
@@ -2434,6 +2464,7 @@ function Game:start(seed)
   state.world = makeWorld(1)
   state.bullets = {}
   state.pickups = {}
+  Hazards.reset(state)
   Swarm.spawnWave(state)
   local events = state.events
   for i = #events, 1, -1 do events[i] = nil end
@@ -2692,6 +2723,7 @@ function Game:update(dt, input)
     updatePickups(state, dt)
     Game.advanceShots(state, dt)
     Traits.shotPass(state)
+    Hazards.settle(state, dt)          -- clouds fade, a crossing shadow finishes (no gape now)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0
@@ -2747,6 +2779,11 @@ function Game.poison(state, e)
 end
 
 -- What traits.lua may do to the world (research/build-design.md).
+Hazards.bind({
+  emit = emit, playerCenter = playerCenter, hurtPlayer = hurtPlayer, killAlien = killAlien,
+  newEnemy = function(state, kind, slot) return Swarm.newEnemy(state, kind, slot) end, place = place,
+})
+
 Swarm.bind({
   place = place, emit = emit, makeWorld = makeWorld, playerCenter = playerCenter,
   fireAlien = fireAlien, rotateAim = rotateAim,

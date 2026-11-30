@@ -345,12 +345,86 @@ local function startDive(state, e)
   emit(state, "dive", e.cx, e.cy, { type = e.type })
 end
 
+-- Spineburr (research/enemy-design.md 2.1 #5): its ring of spines, n spokes
+-- (four more from the adult on).
+local function mineRing(state, e, phase)
+  local mine = ENEMY_TYPES[e.type].mine
+  local n = (e.form >= 2) and (mine.spokes + 4) or mine.spokes
+  local v = PELLET_SPEED * mine.speed
+  for k = 0, n - 1 do
+    local a = phase + k / n * 2 * math.pi
+    fireAlien(state, e.cx, e.cy, e.cx + math.cos(a) * 100, e.cy + math.sin(a) * 100, v)
+  end
+end
+
+-- Its fuse runs out: the ring, and (an elder) a second one offset 22 degrees
+-- half a second later; then it is spent.
+local function burstMine(state, e)
+  e.ringPhase = state.rng:random() * 2 * math.pi
+  mineRing(state, e, e.ringPhase)
+  emit(state, "mineburst", e.cx, e.cy, { form = e.form })
+  if e.form >= 3 then
+    e.state, e.ringT = "burst", 0.5
+  else
+    e.gone = true
+  end
+end
+
+-- A Lantern Shoal's leader dies (killAlien): its school scatters outward
+-- ("flash expansion", research 2.2 #1), then swims home; an adult leader's
+-- death also throws 4 pellets.
+function Swarm.scatter(state, lead)
+  local n = 0
+  for _, a in ipairs(state.aliens) do
+    if a.leader == lead and (a.state == "windup" or a.state == "diving") then
+      local dx, dy = a.cx - lead.cx, a.cy - lead.cy
+      local d = math.sqrt(dx * dx + dy * dy)
+      if d < 1 then dx, dy, d = state.rng:random() - 0.5, -1, 1 end
+      a.state, a.scatterT = "scatter", 0.6
+      a.vx, a.vy = dx / d * 320, dy / d * 320
+      a.leader, a.school = nil, nil
+      n = n + 1
+    end
+  end
+  if n > 0 then
+    if (lead.form or 1) >= 2 then
+      for k = 0, 3 do
+        local ang = k * math.pi / 2 + math.pi / 4
+        fireAlien(state, lead.cx, lead.cy, lead.cx + math.cos(ang) * 100, lead.cy + math.sin(ang) * 100, PELLET_SPEED * 0.8)
+      end
+    end
+    emit(state, "scatter", lead.cx, lead.cy, { n = n })
+  end
+end
+
+-- Flashstep (elites.lua): a short hop sideways every few seconds, a flash
+-- first. Only a fish swimming free can hop (one in formation keeps its slot).
+local FREE = { diving = true, returning = true, entering = true, scatter = true, crawling = true }
+local function flashstep(state, e, dt)
+  e.blinkAt = (e.blinkAt or (3 + 3 * state.rng:random())) - dt
+  if e.blinkAt <= 0.5 and not e.blinkTell then
+    e.blinkTell = true
+    emit(state, "blinktell", e.cx, e.cy)
+  end
+  if e.blinkAt <= 0 then
+    e.blinkAt, e.blinkTell = 5.5 + 3.5 * state.rng:random(), false
+    if FREE[e.state] then
+      local W = state.world
+      local side = (state.rng:random() < 0.5) and -1 or 1
+      local x0 = e.cx
+      e.cx = math.max(W.left + e.w, math.min(W.right - e.w, e.cx + side * (70 + 40 * state.rng:random())))
+      emit(state, "blink", x0, e.cy, { tx = e.cx })
+    end
+  end
+end
+
 local function updateEnemy(state, e, dt)
   if e.slowT then                          -- Blood in the Water: half speed in a pool
     e.slowT = e.slowT - dt
     if e.slowT <= 0 then e.slowT = nil end
     dt = dt * Items.BLOOD_SLOW
   end
+  if e.elite == "flashstep" then flashstep(state, e, dt) end
   local s = e.state
   if s == "queued" then
     if state.waveTime >= e.launchAt then beginEntry(state, e) end
@@ -465,6 +539,106 @@ local function updateEnemy(state, e, dt)
     e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
   elseif s == "cruise" then
     e.cx = e.cx + e.vx * dt
+  elseif s == "drifting" then
+    -- A Spineburr sinking from its slot to the edge of the creature's zone.
+    local mine = ENEMY_TYPES[e.type].mine
+    local stopY = state.world.zoneTop - 30 * state.world.scale
+    e.vx, e.vy = 0, mine.drift * state.spec.speed
+    e.cy = math.min(stopY, e.cy + e.vy * dt)
+    if e.cy >= stopY then
+      e.state, e.fuse, e.vy = "fusing", mine.fuse, 0
+      emit(state, "minefuse", e.cx, e.cy, { form = e.form })
+    end
+  elseif s == "fusing" then
+    e.fuse = e.fuse - dt
+    if e.fuse <= 0 then burstMine(state, e) end
+  elseif s == "burst" then
+    e.ringT = e.ringT - dt
+    if e.ringT <= 0 then
+      mineRing(state, e, e.ringPhase + math.rad(22))
+      e.gone = true
+    end
+  elseif s == "hooking" then
+    -- A Hookfang (research 2.2 #2) swims to hang above the zone, following
+    -- the creature as it comes.
+    local hook = ENEMY_TYPES[e.type].hook
+    local px = playerCenter(state)
+    local W = state.world
+    e.hookX = e.hookX + (px - e.hookX) * math.min(1, dt * 1.5)
+    local tx = math.max(W.left + e.w, math.min(W.right - e.w, e.hookX))
+    local ty = W.zoneTop - 70 * W.scale
+    local dx, dy = tx - e.cx, ty - e.cy
+    local d = math.sqrt(dx * dx + dy * dy)
+    local step = hook.glide * state.spec.speed * dt
+    if d <= step then
+      e.cx, e.cy, e.vx, e.vy = tx, ty, 0, 0
+      e.state, e.lock, e.laneX = "locking", hook.lock, tx
+      emit(state, "hooklock", e.cx, e.cy, { form = e.form })
+    else
+      e.vx, e.vy = dx / d * hook.glide, dy / d * hook.glide
+      e.cx, e.cy = e.cx + dx / d * step, e.cy + dy / d * step
+    end
+  elseif s == "locking" then
+    -- Its lane drawn (main.lua), its jaw opening: then the rush.
+    e.lock = e.lock - dt
+    if e.lock <= 0 then
+      local hook = ENEMY_TYPES[e.type].hook
+      e.state, e.vx, e.vy = "rushing", 0, hook.rush
+      e.wakeLeft = hook.wake
+      e.wakeStep = (state.world.h - e.cy) / (hook.wake + 1)
+      e.nextWake = e.cy + e.wakeStep
+      emit(state, "hookrush", e.cx, e.cy)
+    end
+  elseif s == "rushing" then
+    -- Straight down its lane, leaving a line of slow pellets; an adult rushes
+    -- back up it.
+    e.cy = e.cy + e.vy * dt
+    if e.vy > 0 and e.wakeLeft > 0 and e.cy >= e.nextWake then
+      e.wakeLeft, e.nextWake = e.wakeLeft - 1, e.nextWake + e.wakeStep
+      fireAlien(state, e.cx, e.cy, nil, nil, 40)
+    end
+    if e.vy > 0 and e.cy > state.world.h + 60 then
+      if e.form >= 2 and not e.backRush then
+        e.backRush, e.vy = true, -ENEMY_TYPES[e.type].hook.rush
+        emit(state, "hookrush", e.cx, state.world.h)
+      else
+        e.state, e.backRush = "returning", nil
+        e.cx, e.cy = slotPos(state, e.slot)
+        e.cy, e.vx, e.vy = -40, 0, RETURN_SPEED
+      end
+    elseif e.vy < 0 and e.cy < -60 then
+      e.state, e.backRush = "returning", nil
+      e.cx = slotPos(state, e.slot)
+      e.vx, e.vy = 0, RETURN_SPEED
+    end
+  elseif s == "scatter" then
+    e.scatterT = e.scatterT - dt
+    local k = 1 - math.min(1, dt * 2)
+    e.vx, e.vy = e.vx * k, e.vy * k
+    e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+    if e.scatterT <= 0 then e.state = "returning" end
+  elseif s == "rifttell" then
+    -- A Riftworm (hazards.lua): its lane telegraphed at the seabed, then the
+    -- strike up the lane, then its head lies exposed.
+    e.riftT = e.riftT - dt
+    if e.riftT <= 0 then
+      local W = state.world
+      e.state, e.riftT = "riftstrike", 0.3
+      e.h = e.fullH
+      e.cy = W.bottom - e.h / 2
+      emit(state, "riftstrike", e.cx, W.bottom, { h = e.h })
+    end
+  elseif s == "riftstrike" then
+    e.riftT = e.riftT - dt
+    if e.riftT <= 0 then
+      local W = state.world
+      e.state, e.riftT = "riftexposed", 1.0
+      e.h = e.fullH * 0.3
+      e.cy = W.bottom - e.h / 2
+    end
+  elseif s == "riftexposed" then
+    e.riftT = e.riftT - dt
+    if e.riftT <= 0 then e.gone = true end
   end
   place(e)
 end
@@ -620,6 +794,47 @@ local function directSwarm(state, dt)
           a.fan = (a.form >= 3)
           emit(state, "snipercharge", a.cx, a.cy, { aimX = px, aimY = py })
         end
+      end
+    end
+  end
+
+  -- Spineburrs: every spec.mine s one in formation drifts down to the zone's
+  -- edge and fuses; at most two at once.
+  if spec.mine then
+    state.mineTimer = (state.mineTimer or spec.mine) - dt
+    if state.mineTimer <= 0 then
+      state.mineTimer = spec.mine * (0.7 + 0.6 * rng:random())
+      local live, burrs = 0, {}
+      for _, a in ipairs(state.aliens) do
+        if a.state == "drifting" or a.state == "fusing" or a.state == "burst" then live = live + 1 end
+      end
+      for _, a in ipairs(inFormation) do
+        if a.type == "spineburr" then burrs[#burrs + 1] = a end
+      end
+      if live < 2 and #burrs > 0 then
+        local a = burrs[rng:random(#burrs)]
+        a.state = "drifting"
+        emit(state, "minedrift", a.cx, a.cy)
+      end
+    end
+  end
+
+  -- Hookfangs: every spec.hook s one leaves the formation to hang over the
+  -- zone and rush a lane; one at a time.
+  if spec.hook then
+    state.hookTimer = (state.hookTimer or spec.hook) - dt
+    if state.hookTimer <= 0 then
+      state.hookTimer = spec.hook * (0.7 + 0.6 * rng:random())
+      local busy, fangs = false, {}
+      for _, a in ipairs(state.aliens) do
+        if a.state == "hooking" or a.state == "locking" or a.state == "rushing" then busy = true end
+      end
+      for _, a in ipairs(inFormation) do
+        if a.type == "hookfang" then fangs[#fangs + 1] = a end
+      end
+      if not busy and #fangs > 0 then
+        local a = fangs[rng:random(#fangs)]
+        a.state, a.hookX = "hooking", px
       end
     end
   end
