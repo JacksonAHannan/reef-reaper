@@ -621,10 +621,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 8 (`card_hd_08`, batch 8): electric_organ, flare_gland,
         leech_tendrils, jellyfish_halo, anemone, carrion_lice, giants_bane,
         last_stand, ink_mines, reef_heart (80 of 118).
-  - [ ] Sheets 9-12 (batches 9-12, plus orbit_eggs on 12), fixing the weak
-        reads on the way:
-        pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
-        corrosive_bile's subtle holes.
+  - [x] Sheet 9 (`card_hd_09`, batch 9): siphon, pierce (fish spaced
+        apart), spread, maddening_toxin, brood_sacs, arc_nerve,
+        caustic_burst, thrashing_jaw, cold_light, corrosive_bile (clear
+        see-through holes) (90 of 118).
+  - [ ] Sheets 10-12 (batches 10-12, plus orbit_eggs on 12), fixing the
+        weak reads on the way: maelstrom's rings, undertow's small U-turn.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.

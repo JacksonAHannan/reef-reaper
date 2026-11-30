@@ -2152,6 +2152,29 @@ return {
             },
         },
     },
+    card_hd_09 = {
+        image = "card_hd_09.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "siphon",
+                    "pierce",
+                    "spread",
+                    "maddening_toxin",
+                    "brood_sacs",
+                    "arc_nerve",
+                    "caustic_burst",
+                    "thrashing_jaw",
+                    "cold_light",
+                    "corrosive_bile",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

@@ -1105,6 +1105,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     last bursting as a fish nears.
   - reef_heart: a pulsing coral colony sending out a pulse that hits two
     fish and wipes the shots.
+- Sheet 9 (batch 9):
+  - siphon: a sea squirt drawing mint motes from two kills' skeletons in
+    through one siphon and out through the other to rebuild a chitin plate.
+  - pierce: a lionfish's banded spine streaking straight through three
+    well-spaced fish, each bleeding (the old crowded fish fixed).
+  - spread: the coral jaw spitting a three-way fan of spawn-bead globs at
+    three fish.
+  - maddening_toxin: a cone snail's harpoon in a fish stung three times, its
+    eye red with madness, biting its own schoolmate.
+  - brood_sacs: an egg-case glob trailing yolk eggs kills a fish and splits
+    into two small egg cases.
+  - arc_nerve: a crackling glob hits a fish and a jagged arc jumps to the
+    next.
+  - caustic_burst: a glob bursting into an acid splash, sticky threads
+    spattering two nearby fish.
+  - thrashing_jaw: a goblin shark's jaws thrust out to bite, a violet ghost
+    of the first bite behind the second.
+  - cold_light: a comb jelly's shimmering comb rows flashing cold light,
+    three fish frozen in ice.
+  - corrosive_bile: a tun shell's acid eating clear see-through holes in a
+    poisoned fish, a glob hitting it harder (the old subtle holes fixed).
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
