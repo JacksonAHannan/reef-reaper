@@ -49,11 +49,12 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick an item | Arrows or 1-3, then Enter, or click (R rerolls, C trades the level for a chitin layer; Down or U, or a click on a held item, upgrades it instead) | D-pad, A (Y rerolls; Down to upgrade) |
-| Pause menu: Resume, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
+| Pause menu: Resume, Your Items, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
+| Your items mid-run: what each one held does, at its tier (the run pauses) | I | Your Items in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings (HUD size, reduced motion, fullscreen, combat music) | O, or Options in a menu | View |
+| Settings (HUD size, reduced motion, fullscreen, combat music, dash aim assist) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
-| Workshop (spend Pearls; title or run summary) | Tab | Y |
+| Workshop (spend Pearls; title or run summary; Left / Right picks the creature) | Tab | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 

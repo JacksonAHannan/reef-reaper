@@ -3924,6 +3924,9 @@ local function drawFooter(state)
         else
             list = { { p.move, "MOVE" }, { p.dash, "DASH" } }
             if jawKind then list[#list + 1] = { p.bomb, jawWord } end
+            -- What the run's items do (ui.openHeld): a key on the keyboard,
+            -- the pause menu on a gamepad.
+            if p == Controls.PROMPTS.keyboard then list[#list + 1] = { "I", "ITEMS" } end
             list[#list + 1] = { p.pause, "PAUSE" }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         end
@@ -4400,6 +4403,7 @@ ui.MAIN_MENU = {
 }
 ui.PAUSE_MENU = {
     { id = "resume",  label = "RESUME",    lamp = "glow" },
+    { id = "items",   label = "YOUR ITEMS", lamp = "mint" },
     { id = "options", label = "OPTIONS",   lamp = "amber" },
     { id = "menu",    label = "MAIN MENU", lamp = "violet", confirm = "ABANDON RUN?" },
     { id = "quit",    label = "QUIT GAME", lamp = "ember", confirm = "QUIT? THE RUN ENDS" },
@@ -4738,6 +4742,8 @@ function ui.pauseActivate(i)
     if b.id == "resume" then
         Game.keypressed(game, "p")
         Sound.play("pickup")
+    elseif b.id == "items" then
+        ui.openHeld()
     elseif b.id == "options" then
         ui.openSettings()
     elseif b.id == "menu" then
@@ -4774,8 +4780,70 @@ ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS", "MILESTONES" 
 ui.collection = { open = false, tab = 1, index = 1 }
 
 function ui.openCollection()
-    ui.collection.open, ui.collection.t0 = true, now()
+    ui.collection.open, ui.collection.t0, ui.collection.held = true, now(), false
     Sound.play("pickup")
+end
+
+-- What the run's items do, mid-run (the user's playtest notes, 2026-11-29:
+-- "We should be able to toggle a view to see what upgrades do"): the
+-- Collection with one tab, YOUR ITEMS. I (or the pause menu) opens it; the
+-- run pauses while it is open and goes on when it closes.
+function ui.openHeld()
+    local C = ui.collection
+    if not game then return end
+    C.resumeAfter = false
+    if game.mode == "playing" or game.mode == "waveclear" then
+        Game.keypressed(game, "p")                   -- pause the run under it
+        C.resumeAfter = game.mode == "paused"
+    end
+    C.open, C.t0, C.held, C.index = true, now(), true, 1
+    Sound.play("pickup")
+end
+
+-- The Collection's tabs and entries: held mode has its own.
+function ui.collTabs()
+    return ui.collection.held and { "YOUR ITEMS" } or ui.COLLECTION_TABS
+end
+function ui.collList()
+    local C = ui.collection
+    if C.held then return ui.heldEntries() end
+    return ui.collectionItems(C.tab)
+end
+function ui.collLayoutTab()
+    local C = ui.collection
+    return C.held and 2 or C.tab                    -- held items lay out as the items tab
+end
+
+-- The run's items: each at its tier, in the creature's own words, with what
+-- III does and its evolution.
+function ui.heldEntries()
+    local out = {}
+    local state = game
+    if not state then return out end
+    local creature = state.creatureId
+    for _, id in ipairs(Pool.ORDER) do
+        if Pool.held(state, id) then
+            local def = Pool.def(id)
+            local tier = Pool.tier(state, id)
+            local text = Pool.text(id, creature, tier)
+            if tier < Pool.MAX_TIER then text = text .. "\nAt III: " .. Pool.text(id, creature, Pool.MAX_TIER) end
+            local partner = Pool.partner(id)
+            local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
+            local note
+            if evolved then
+                note = "EVOLVED."
+            elseif partner then
+                local evo = Upgrades.DEFS[id] and def.evolution or (Upgrades.DEFS[partner] and Upgrades.DEFS[partner].evolution)
+                note = evo and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            end
+            out[#out + 1] = { name = def.name:upper() .. " " .. (ROMAN[tier] or ""), text = text, note = note,
+                tags = def.tags, icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
+        end
+    end
+    if #out == 0 then
+        out[1] = { name = "NO ITEMS YET", text = "Level up to take your first.", icon = function() end }
+    end
+    return out
 end
 
 -- The entries of a tab: { name, text, note, tags, icon = function(cx, cy) }.
@@ -4897,19 +4965,19 @@ function ui.drawCollection()
     ui.layer("collection", x, y, w, h, function()
         drawPanel(x, y, w, h)
         love.graphics.setFont(fonts.mid)
-        ui.heading("COLLECTION", x, y + 26, w, AMBER, CORAL, 3)
+        ui.heading(C.held and "THIS RUN" or "COLLECTION", x, y + 26, w, AMBER, CORAL, 3)
         -- Tabs.
         local tx = x + 40
-        local nTabs = #ui.COLLECTION_TABS
+        local nTabs = #ui.collTabs()
         local tw = (w - 80 - (nTabs - 1) * 10) / nTabs
         -- One font for every tab: the small caps once any label is too wide
         -- (five tabs since the milestones), as the cards' long names do.
         local tabFont = fonts.hud
-        for _, name in ipairs(ui.COLLECTION_TABS) do
+        for _, name in ipairs(ui.collTabs()) do
             if fonts.hud:getWidth(name) > tw - 10 then tabFont = fonts.small end
         end
         C.tabRects = {}
-        for i, name in ipairs(ui.COLLECTION_TABS) do
+        for i, name in ipairs(ui.collTabs()) do
             local bx = tx + (i - 1) * (tw + 10)
             local on = C.tab == i
             ui.button(on and "focus" or "normal", bx, y + 66, tw, 36)
@@ -4920,9 +4988,9 @@ function ui.drawCollection()
             C.tabRects[i] = { bx, y + 66, tw, 36 }
         end
         -- The grid.
-        local items = ui.collectionItems(C.tab)
+        local items = ui.collList()
         C.index = math.max(1, math.min(#items, C.index))
-        local cols, cell, iconScale = ui.collGrid(C.tab)
+        local cols, cell, iconScale = ui.collGrid(ui.collLayoutTab())
         local gx, gy = x + 40, y + 124
         C.cellRects = {}
         for i, it in ipairs(items) do
@@ -4986,15 +5054,17 @@ function ui.drawCollection()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        love.graphics.printf(string.format("%d / %d      ARROWS  BROWSE   TAB  NEXT GROUP   %s  BACK",
-            C.index, #items, (lastDevice == "keyboard") and "ESC" or p.bombShort), x + 20, y + h - 40, w - 40, "center")
+        local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.bombShort
+        love.graphics.printf(string.format(C.held and "%d / %d      ARROWS  BROWSE   %s  RESUME"
+            or "%d / %d      ARROWS  BROWSE   TAB  NEXT GROUP   %s  BACK", C.index, #items, back),
+            x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
 end
 
 function ui.collectionKey(key)
     local C = ui.collection
-    local n = #ui.collectionItems(C.tab)
-    local cols = ui.collGrid(C.tab)
+    local n = #ui.collList()
+    local cols = ui.collGrid(ui.collLayoutTab())
     local moved = true
     if key == "left" or key == "a" then
         C.index = (C.index - 2) % n + 1
@@ -5004,12 +5074,17 @@ function ui.collectionKey(key)
         if C.index - cols >= 1 then C.index = C.index - cols end
     elseif key == "down" or key == "s" then
         if C.index + cols <= n then C.index = C.index + cols end
-    elseif key == "tab" or key == "e" or key == "pagedown" then
+    elseif (key == "tab" or key == "e" or key == "pagedown") and not C.held then
         C.tab, C.index = C.tab % #ui.COLLECTION_TABS + 1, 1
-    elseif key == "q" or key == "pageup" then
+    elseif (key == "q" or key == "pageup") and not C.held then
         C.tab, C.index = (C.tab - 2) % #ui.COLLECTION_TABS + 1, 1
-    elseif key == "escape" or key == "backspace" or key == "return" then
+    elseif key == "escape" or key == "backspace" or key == "return" or (key == "i" and C.held) then
         C.open = false
+        if C.held then
+            C.held = false
+            if C.resumeAfter and game and game.mode == "paused" then Game.keypressed(game, "p") end
+            C.resumeAfter = false
+        end
         Sound.play("pickup")
         return
     else
@@ -7186,6 +7261,10 @@ function love.keypressed(key, scancode, isrepeat)
     end
     if key == "tab" and game and (game.mode == "title" or game.mode == "gameover" or game.mode == "victory") then
         ui.openWorkshop()
+        return
+    end
+    if key == "i" and game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "paused") then
+        ui.openHeld()
         return
     end
 
