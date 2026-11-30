@@ -64,6 +64,10 @@ local TABLE = {
 
 -- Fish per school, per wave (extrapolated past wave 12).
 local SCHOOL_SIZE  = { 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8 }
+-- The swarm presses harder (the user, 2026-11-30: "You should constantly be
+-- getting swarmed with enemies"): every wave's fish budget x BUDGET, its
+-- dive and fire intervals x TIMERS, and SCHOOL more fish in every dive.
+Waves.PRESSURE = { BUDGET = 1.3, TIMERS = 0.7, SCHOOL = 1 }
 
 -- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
 -- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
@@ -124,9 +128,9 @@ function Waves.build(n)
     local spec = {
         wave = n,
         scale = k,
-        budget = math.floor((src.budget + extra * 12) * k * k + 0.5),
-        dive = src.dive * 0.95 ^ extra,
-        fire = src.fire * 0.95 ^ extra,
+        budget = math.floor((src.budget + extra * 12) * k * k * Waves.PRESSURE.BUDGET + 0.5),
+        dive = src.dive * 0.95 ^ extra * Waves.PRESSURE.TIMERS,
+        fire = src.fire * 0.95 ^ extra * Waves.PRESSURE.TIMERS,
         snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
         mine = src.mine and src.mine * 0.95 ^ extra or nil,
         hook = src.hook and src.hook * 0.95 ^ extra or nil,
@@ -136,7 +140,8 @@ function Waves.build(n)
         shadow = (extra == 0 or n % 2 == 0) and src.shadow or nil,
         gape = (extra == 0 and src.gape) or (extra > 0 and n % 4 == 0) or nil,
         divers = src.divers + math.floor(extra / 2),
-        school = math.min(10, SCHOOL_SIZE[math.min(n, #SCHOOL_SIZE)] + math.floor(extra / 2)),
+        school = math.min(10 + Waves.PRESSURE.SCHOOL,
+            SCHOOL_SIZE[math.min(n, #SCHOOL_SIZE)] + Waves.PRESSURE.SCHOOL + math.floor(extra / 2)),
         mothership = src.mothership or false,
         speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
         slots = {},

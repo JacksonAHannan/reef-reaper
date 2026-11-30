@@ -160,8 +160,15 @@ return {
             end
             return n
         end
+        -- Only drones dive here, so the schools' size is pinned to the old
+        -- one: wave 9's drones fill three schools of that size (the count of
+        -- schools is the point, not their size).
+        local Waves = require("waves")
+        local school = Waves.PRESSURE.SCHOOL
+        Waves.PRESSURE.SCHOOL = 0
         t.eq(schools(1), 1, "juveniles: one school")
         t.eq(schools(5), 2, "adults: a mirrored pair")
         t.eq(schools(9), 3, "elders: three")
+        Waves.PRESSURE.SCHOOL = school
     end,
 }

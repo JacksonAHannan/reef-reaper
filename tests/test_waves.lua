@@ -12,7 +12,7 @@ return {
         local n = countTypes(spec)
         t.eq(#spec.slots, 24)
         t.eq(n.drone, 24)
-        t.eq(spec.budget, 30)
+        t.eq(spec.budget, math.floor(30 * Waves.PRESSURE.BUDGET + 0.5), "30 fish, times the swarm's pressure")
         t.ok(not spec.mothership and not spec.snipe, "no mothership or snipers yet")
     end,
 
@@ -31,7 +31,8 @@ return {
             t.ok(spec.budget >= #spec.slots, "budget below slot count at wave " .. n)
             last = spec.budget
         end
-        t.eq(Waves.build(12).budget, math.floor(120 * 1.44 * 1.44 + 0.5), "120 times the Abyss scale squared")
+        t.eq(Waves.build(12).budget, math.floor(120 * 1.44 * 1.44 * Waves.PRESSURE.BUDGET + 0.5),
+            "120 times the Abyss scale squared, times the swarm's pressure")
         t.ok(#Waves.build(9).slots > 1.3 * #Waves.build(4).slots, "deeper formations hold far more fish")
         t.ok(Waves.build(15).budget > 120, "keeps growing past wave 12")
         t.ok(Waves.build(15).dive < Waves.build(12).dive, "and keeps speeding up")

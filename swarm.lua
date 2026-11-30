@@ -10,6 +10,9 @@ local Flight = require("flight")
 local Items = require("items")
 
 local Swarm = {}
+-- The dive timer's pace: the fast rate a thinned formation used to reach,
+-- now from the start of every wave (see directSwarm).
+Swarm.DIVE_PACE = 0.45
 
 -- Formation motion.
 local SWAY, SWAY_RATE = 28, 0.55          -- px, radians/second
@@ -722,16 +725,17 @@ local function directSwarm(state, dt)
     inFormation[stale] = nil
     stale = stale + 1
   end
-  local occupancy = alive / math.max(1, #state.slots)
 
   -- Dives go out as schools: a leader and its nearest row-mates launch one
   -- after another and follow it in a line, then each swims back to its slot.
   -- A school goes out every time the timer fires, however many are already
-  -- hunting (no cap: late waves swamp the screen); the timer runs faster as
-  -- the formation thins.
+  -- hunting (no cap: late waves swamp the screen). It used to dive at half
+  -- pace while the formation was full and speed up as it thinned; now it
+  -- dives at the full pace from the start (the user, 2026-11-30: "You should
+  -- constantly be getting swarmed").
   state.diveTimer = state.diveTimer - dt
   if state.diveTimer <= 0 then
-    state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * (0.45 + 0.55 * occupancy) / spec.speed
+    state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * Swarm.DIVE_PACE / spec.speed
     do
       local total = 0
       for _, a in ipairs(inFormation) do

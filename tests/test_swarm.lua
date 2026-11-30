@@ -131,10 +131,11 @@ return {
     ["empty slots are refilled while the budget lasts"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
-        t.eq(g.budgetLeft, 6)
+        local spare = require("waves").build(1).budget - 24      -- 24 slots in wave 1's formation
+        t.eq(g.budgetLeft, spare)
         for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         H.run(g, 1.5)
-        t.eq(g.budgetLeft, 2, "four reinforcements dispatched")
+        t.eq(g.budgetLeft, spare - 4, "four reinforcements dispatched")
         local occupied = 0
         for _, slot in ipairs(g.slots) do if slot.occupant then occupied = occupied + 1 end end
         t.eq(occupied, 24, "every slot is claimed again")
