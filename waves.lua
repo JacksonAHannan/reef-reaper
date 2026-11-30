@@ -99,8 +99,12 @@ local SCHOOL_SIZE  = { 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8 }
 -- getting swarmed with enemies"): every wave's fish budget x BUDGET, its
 -- dive and fire intervals x TIMERS, and SCHOOL more fish in every dive.
 -- BUDGET was 1.3 (the user, 2026-11-30, again: "Increase the number of
--- enemies"); the flanks' fish now come on top of it.
-Waves.PRESSURE = { BUDGET = 1.6, TIMERS = 0.7, SCHOOL = 1 }
+-- enemies"); the flanks' fish now come on top of it. Then eased (the owner
+-- after playing build 9, 2026-11-30: "Probably overtuned the difficulty";
+-- too hard in the early waves; they chose smaller waves): BUDGET 1.6 to
+-- 1.35, TIMERS 0.7 to 0.8 (dives and fire a little slower). The pressure was
+-- set when levels dealt about five cards a wave; the shop grows fewer.
+Waves.PRESSURE = { BUDGET = 1.35, TIMERS = 0.8, SCHOOL = 1 }
 
 -- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
 -- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
