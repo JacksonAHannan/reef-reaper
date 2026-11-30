@@ -12,6 +12,12 @@
 -- budget is the total number of enemies in the wave. When it is larger than
 -- the number of slots, reinforcement flights refill empty slots until the
 -- budget is spent; that is how later waves swell toward 120 enemies.
+-- flank is the two flank columns' layout (the user, 2026-11-30: "enemies
+-- coming on screen to create formations and attack you from the top, right,
+-- and left"): rows top to bottom, one letter per column from the wall
+-- inward, mirrored for the right wall. Only fish that dive and shoot (D V P
+-- L U) hold a flank. Its fish wait in the budget until their pulse
+-- (swarm.lua).
 -- dive / fire / snipe are mean seconds between dives, formation shots and
 -- sniper charges. Dives go out as schools: a leader and its row-mates
 -- following in a line (school = fish per school). There is deliberately no
@@ -31,35 +37,42 @@ local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "spor
 
 local TABLE = {
     { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
-      layout = { "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
+      layout = { "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" }, flank = { "DD", "DD", "DD" } },
     { budget = 40, dive = 2.7, fire = 2.4, divers = 1,
-      layout = { "VVVVVVVV", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" } },
+      layout = { "VVVVVVVV", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD" }, flank = { "DD", "VD", "VD", "DD" } },
     -- Wave 3: the first Spineburrs (the first mine ring).
     { budget = 52, dive = 2.4, fire = 2.2, divers = 2, mothership = true, mine = 7.0,
-      layout = { ".PBP.PBP.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" } },
+      layout = { ".PBP.PBP.", "VVVVVVVVV", "DDDDDDDDD", "DDDDDDDDD" }, flank = { "DD", "VV", "DD", "DD" } },
     { budget = 62, dive = 2.2, fire = 2.0, divers = 2, snipe = 5.0, mothership = true, mine = 6.5,
-      layout = { ".BS...SB.", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" } },
+      layout = { ".BS...SB.", ".PPP.PPP.", "VVVVVVVVV", "DDDDDDDDD", "DDUDDDUDD" }, flank = { "PD", "VV", "DD", "UD" } },
     -- Wave 5, the Twilight: the first Lantern Shoal and Hookfangs.
     { budget = 70, dive = 2.1, fire = 1.9, divers = 2, snipe = 4.6, mothership = true, mine = 6.5, hook = 6.0,
-      layout = { ".HS....SH.", "PP.BPPB.PP", "VVVVVVVVVV", "LLLLLLLLLL", "DDUDDDDUDD" } },
+      layout = { ".HS....SH.", "PP.BPPB.PP", "VVVVVVVVVV", "LLLLLLLLLL", "DDUDDDDUDD" }, flank = { "PD", "VV", "LL", "DD" } },
     { budget = 80, dive = 1.9, fire = 1.8, divers = 3, snipe = 4.2, mothership = true, mine = 6.0, hook = 5.5,
-      layout = { ".HS.SS.SH.", ".PPPBBPPP.", "VVVVVVVVVV", "VVDDDDDDVV", "LLLLLLLLLL", "DUDDUUDDUD" } },
+      layout = { ".HS.SS.SH.", ".PPPBBPPP.", "VVVVVVVVVV", "VVDDDDDDVV", "LLLLLLLLLL", "DUDDUUDDUD" },
+      flank = { "PP", "VV", "LL", "DD", "VV" } },
     { budget = 88, dive = 1.8, fire = 1.7, divers = 3, snipe = 4.0, mothership = true, mine = 5.5, hook = 5.2,
-      layout = { ".S.HSSH.S.", "PPPPBBPPPP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" } },
+      layout = { ".S.HSSH.S.", "PPPPBBPPPP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" },
+      flank = { "PP", "VV", "LL", "DD", "VV" } },
     { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true, mine = 5.0, hook = 5.0,
-      layout = { "S.SHSSHS.S", "PPPPBBPPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DUDUDDUDUD", "LLLLLLLLLL" } },
+      layout = { "S.SHSSHS.S", "PPPPBBPPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DUDUDDUDUD", "LLLLLLLLLL" },
+      flank = { "PP", "VV", "LL", "DD", "VV" } },
     -- The Abyss: every species, the Riftworms from wave 10, the giant shadow
     -- on 11 and 12 (its gape on 12).
     { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true, mine = 5.0, hook = 4.8,
-      layout = { "S.SHSSHS.S", "PPPBPPBPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DDDDDDDDDD", "LLLLLLLLLL" } },
+      layout = { "S.SHSSHS.S", "PPPBPPBPPP", "VVVVVVVVVV", "VVVLLLLVVV", "DDDDDDDDDD", "LLLLLLLLLL" },
+      flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true, mine = 4.8, hook = 4.6, rift = 7,
-      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVLLVVVV", "DDDDDDDDDD", "LLLLLLLLLL" } },
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVLLVVVV", "DDDDDDDDDD", "LLLLLLLLLL" },
+      flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 116, dive = 1.4, fire = 1.4, divers = 5, snipe = 3.1, mothership = true, mine = 4.6, hook = 4.4, rift = 6.5,
       shadow = 14,
-      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" } },
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" },
+      flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true, mine = 4.4, hook = 4.2, rift = 6,
       shadow = 12, gape = true,
-      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" } },
+      layout = { "SSHSSSSHSS", "PPPBPPBPPP", "VVVVVVVVVV", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" },
+      flank = { "PP", "VV", "LL", "VV", "DD" } },
 }
 
 -- Fish per school, per wave (extrapolated past wave 12).
@@ -154,8 +167,23 @@ function Waves.build(n)
                 spec.slots[#spec.slots + 1] = {
                     x0 = (col - (cols + 1) / 2) * Waves.COL_PITCH,
                     y0 = (row - 1) * Waves.ROW_PITCH,
-                    row = row, col = col, type = kind,
+                    row = row, col = col, type = kind, zone = "top",
                 }
+            end
+        end
+    end
+    -- The flanks: a column on each wall (col 1 against it), mirrored.
+    if src.flank then
+        local fl = widen(src.flank, k)
+        for _, zone in ipairs({ "left", "right" }) do
+            for row, line in ipairs(fl) do
+                for col = 1, #line do
+                    local kind = LETTER[line:sub(col, col)]
+                    if kind then
+                        spec.slots[#spec.slots + 1] = { x0 = 0, y0 = 0, row = row, col = col, rows = #fl,
+                            type = kind, zone = zone }
+                    end
+                end
             end
         end
     end

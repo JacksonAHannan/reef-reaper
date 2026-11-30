@@ -33,8 +33,11 @@ end
 
 -- Entry paths, written for a flight entering from the left (side = 1);
 -- side = -1 mirrors them. Each returns a start point and waypoints; the
--- flight then homes onto its formation slot. All loops stay above y = 390,
--- clear of the player's zone.
+-- flight then homes onto its formation slot. The top's loops stay above
+-- y = 250, well clear of the creature's waters (they used to dip to 385,
+-- straight through the spit: the user, 2026-11-30, "you can usually just
+-- passively kill enemies"); a flank's flight swims straight in from its
+-- wall at its column's height (y, screen units).
 local W = 960
 local function mirror(side, x) return side == 1 and x or W - x end
 
@@ -42,18 +45,23 @@ Flight.ENTRY = {
     -- Sweep in from the upper side, dip, loop back up into the formation.
     sweep = function(side)
         local m = function(x) return mirror(side, x) end
-        return m(-30), 150, {
-            { m(220), 220 }, { m(380), 330 }, { m(300), 385 }, { m(170), 330 }, { m(250), 230 },
+        return m(-30), 120, {
+            { m(190), 100 }, { m(340), 170 }, { m(260), 245 }, { m(160), 185 }, { m(240), 125 },
         }
     end,
     -- Drop in from the top, curl outward and climb to the formation.
     drop = function(side)
         local m = function(x) return mirror(side, x) end
         return m(380), -30, {
-            { m(330), 210 }, { m(200), 340 }, { m(110), 260 }, { m(190), 160 },
+            { m(330), 150 }, { m(220), 240 }, { m(130), 180 }, { m(200), 110 },
         }
     end,
+    -- A flank's flight: in from its wall at its column's height.
+    flank = function(side, y)
+        local m = function(x) return mirror(side, x) end
+        return m(-30), y or 360, { { m(30), y or 360 } }
+    end,
 }
-Flight.ENTRY_NAMES = { "sweep", "drop" }
+Flight.ENTRY_NAMES = { "sweep", "drop" }     -- the top's paths
 
 return Flight

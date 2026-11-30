@@ -14,6 +14,21 @@ local Swarm = {}
 -- now from the start of every wave (see directSwarm).
 Swarm.DIVE_PACE = 0.45
 
+-- The flanks (the user, 2026-11-30: "enemies coming on screen to create
+-- formations and attack you from the top, right, and left"): a column on
+-- each wall at mid-height, INSET px from the wall to the first column, COL
+-- between columns, ROW between rows, swaying SWAY px up and down.
+local FLANK = { INSET = 34, COL = 46, ROW = 48, SWAY = 14, SWAY_RATE = 0.8 }
+Swarm.FLANK = FLANK
+-- A wave comes in pulses: the top first, then one flank, then the other.
+-- The next opens once KILLS of the last pulse's fish have been killed and
+-- MIN_GAP s have passed, or LATEST s after the last, or as soon as nothing
+-- is left alive. Each flight is warned ENTRY_WARN s ahead by a ripple where
+-- it will enter (the "entrywarn" event).
+Swarm.PULSE = { KILLS = 0.6, MIN_GAP = 6, LATEST = 18 }
+local ENTRY_WARN = 0.8
+Swarm.ENTRY_WARN = ENTRY_WARN
+
 -- Formation motion.
 local SWAY, SWAY_RATE = 28, 0.55          -- px, radians/second
 local BREATHE, BREATHE_RATE = 0.06, 1.7   -- fraction, radians/second
@@ -57,8 +72,19 @@ Swarm.SECOND_BOLT, Swarm.WAKE_PELLETS = SECOND_BOLT, WAKE_PELLETS
 -- ---------------------------------------------------------------------------
 -- Formation and waves
 -- ---------------------------------------------------------------------------
+local function isFlank(slot) return slot ~= nil and (slot.zone == "left" or slot.zone == "right") end
+Swarm.isFlank = isFlank
+
 local function slotPos(state, slot)
   local f = state.formation
+  if isFlank(slot) then
+    local W = state.world
+    local dir = (slot.zone == "left") and 1 or -1
+    local wall = (dir == 1) and W.left or W.right
+    local mid = (W.top + W.zoneBottom) / 2
+    return wall + dir * (FLANK.INSET + (slot.col - 1) * FLANK.COL),
+      mid + (slot.row - ((slot.rows or 1) + 1) / 2) * FLANK.ROW + FLANK.SWAY * math.sin(f.t * FLANK.SWAY_RATE + dir)
+  end
   return f.cx + slot.x0 * f.k, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
 end
 
@@ -84,13 +110,20 @@ local function newEnemy(state, kind, slot)
   return e
 end
 
--- Queue a flight of flyers into their slots along one entry path.
+-- Queue a flight of flyers into their slots along one entry path, warned
+-- ENTRY_WARN s ahead by a ripple where it enters.
 local function queueFlight(state, slots, pathName, side, at)
+  local launch = math.max(at, (state.waveTime or 0) + ENTRY_WARN)
   for i, slot in ipairs(slots) do
     local e = newEnemy(state, slot.type, slot)
-    e.launchAt = at + (i - 1) * 0.13
+    e.launchAt = launch + (i - 1) * 0.13
     e.entry, e.side = pathName, side
   end
+  local k = state.world.scale
+  local _, y = slotPos(state, slots[1])
+  local sx, sy = Flight.ENTRY[pathName](side, y / k)
+  state.warns = state.warns or {}
+  state.warns[#state.warns + 1] = { at = launch - ENTRY_WARN, x = sx * k, y = sy * k, side = side, path = pathName }
 end
 
 local function queueWarp(state, slot, at)
@@ -109,7 +142,7 @@ local function spawnWave(state, instant)
   state.aliens = {}
   state.slots = {}
   for i, s in ipairs(spec.slots) do
-    state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type }
+    state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type, zone = s.zone or "top", rows = s.rows }
   end
   -- A new depth: the world grows. The creature and any sinking meat shift so
   -- they keep their place on screen (the camera pulls back around the
@@ -142,16 +175,33 @@ local function spawnWave(state, instant)
   state.motherAt = spec.mothership and (8 + 12 * state.rng:random()) or nil
   state.nextSchool = 0
   state.motherDone = false
+  -- The pulses: the top opens now; each flank waits its turn, its fish
+  -- held in the budget (so reinforcements cannot spend them).
+  state.warns = {}
+  state.zoneOpen = { top = true }
+  state.pulses = {}
+  local first = (state.rng:random(2) == 1) and "left" or "right"
+  local nTop = 0
+  for _, zone in ipairs({ first, first == "left" and "right" or "left" }) do
+    local n = 0
+    for _, slot in ipairs(state.slots) do if slot.zone == zone then n = n + 1 end end
+    if n > 0 then state.pulses[#state.pulses + 1] = { zone = zone, size = n } end
+  end
+  for _, slot in ipairs(state.slots) do if slot.zone == "top" then nTop = nTop + 1 end end
+  state.budgetLeft = spec.budget - nTop
+  state.pulseBase, state.pulseAt, state.pulseSize = (state.run and state.run.kills) or 0, 0, nTop
 
   if instant then
-    -- Title backdrop: everyone already in formation.
+    -- Title backdrop: the top formation already in place.
     for _, slot in ipairs(state.slots) do
-      local e = newEnemy(state, slot.type, slot)
-      e.state = "formation"
-      e.cx, e.cy = slotPos(state, slot)
-      place(e)
+      if slot.zone == "top" then
+        local e = newEnemy(state, slot.type, slot)
+        e.state = "formation"
+        e.cx, e.cy = slotPos(state, slot)
+        place(e)
+      end
     end
-    state.budgetLeft = 0
+    state.budgetLeft, state.pulses = 0, {}
     return
   end
 
@@ -159,12 +209,14 @@ local function spawnWave(state, instant)
   -- row split into a left flight and a right flight.
   local anchors, rows = {}, {}
   for _, slot in ipairs(state.slots) do
-    if ENEMY_TYPES[slot.type].anchor then
+    if slot.zone ~= "top" then
+      -- (a flank: its pulse)
+    elseif ENEMY_TYPES[slot.type].anchor then
       anchors[#anchors + 1] = slot
     else
       rows[slot.row] = rows[slot.row] or { left = {}, right = {} }
       local cols = 0
-      for _, s in ipairs(spec.slots) do if s.row == slot.row and s.col > cols then cols = s.col end end
+      for _, s in ipairs(spec.slots) do if s.zone == "top" and s.row == slot.row and s.col > cols then cols = s.col end end
       local half = (slot.col <= cols / 2) and "left" or "right"
       table.insert(rows[slot.row][half], slot)
     end
@@ -208,7 +260,7 @@ end
 function Swarm.nearestFreeSlot(state, x, y)
   local best, bestD
   for _, slot in ipairs(state.slots or {}) do
-    if not slot.occupant then
+    if not slot.occupant and (not state.zoneOpen or state.zoneOpen[slot.zone or "top"]) then
       local sx, sy = slotPos(state, slot)
       local d = (sx - x) ^ 2 + (sy - y) ^ 2
       if not bestD or d < bestD then best, bestD = slot, d end
@@ -243,30 +295,93 @@ end
 -- emptied: a strong build is held up by its own kill rate, never by spawns
 -- (deep waves took 45 s at the least, even killing every fish on arrival).
 -- It never holds more fish than the formation's slots.
+-- Flights of a flank's fish in from its wall, REINFORCE.flight at a time.
+local function queueFlank(state, slots, at)
+  table.sort(slots, function(a, b) if a.row ~= b.row then return a.row < b.row end return a.col < b.col end)
+  for k = 0, math.ceil(#slots / REINFORCE.flight) - 1 do
+    local flight = {}
+    for j = k * REINFORCE.flight + 1, math.min(#slots, (k + 1) * REINFORCE.flight) do flight[#flight + 1] = slots[j] end
+    queueFlight(state, flight, "flank", (flight[1].zone == "left") and 1 or -1, at + k * REINFORCE.gap)
+  end
+end
+
+-- The ripples that warn of each flight (queueFlight), when their time comes.
+local function sendWarns(state)
+  local w = state.warns
+  if not w then return end
+  for i = #w, 1, -1 do
+    if state.waveTime >= w[i].at then
+      emit(state, "entrywarn", w[i].x, w[i].y, { side = w[i].side, path = w[i].path, t = ENTRY_WARN })
+      table.remove(w, i)
+    end
+  end
+end
+
+-- Open the next pulse: its flank fills from its wall.
+local function openPulse(state)
+  local p = table.remove(state.pulses, 1)
+  state.zoneOpen[p.zone] = true
+  state.pulseBase, state.pulseAt, state.pulseSize = state.run.kills, state.waveTime, p.size
+  local slots = {}
+  for _, slot in ipairs(state.slots) do
+    if slot.zone == p.zone and not slot.occupant and #slots < state.budgetLeft then slots[#slots + 1] = slot end
+  end
+  if #slots > 0 then queueFlank(state, slots, state.waveTime) end
+  state.budgetLeft = state.budgetLeft - #slots
+  local W = state.world
+  emit(state, "pulse", (p.zone == "left") and W.left or W.right, (W.top + W.zoneBottom) / 2, { zone = p.zone })
+end
+
+local function updatePulses(state)
+  local p = state.pulses and state.pulses[1]
+  if not p or state.budgetLeft <= 0 or state.boss then return end
+  local since = state.waveTime - state.pulseAt
+  local killed = state.run.kills - state.pulseBase
+  local alive = false
+  for _, a in ipairs(state.aliens) do
+    if a.slot then alive = true; break end
+  end
+  if (killed >= Swarm.PULSE.KILLS * state.pulseSize and since >= Swarm.PULSE.MIN_GAP)
+     or since >= Swarm.PULSE.LATEST or (not alive and since >= 1 and state.waveTime >= REINFORCE.start) then
+    openPulse(state)
+  end
+end
+
 local function reinforce(state, dt)
-  if state.budgetLeft <= 0 or state.waveTime < REINFORCE.start then return end
+  sendWarns(state)
+  updatePulses(state)
+  -- The budget held for flanks still to open.
+  local reserved = 0
+  for _, p in ipairs(state.pulses or {}) do reserved = reserved + p.size end
+  local spend = state.budgetLeft - reserved
+  if spend <= 0 or state.waveTime < REINFORCE.start then return end
   state.reinforceTimer = state.reinforceTimer - dt
   if state.reinforceTimer > 0 then return end
   state.reinforceTimer = REINFORCE.every
 
   local empty = {}
   for _, slot in ipairs(state.slots) do
-    if not slot.occupant then empty[#empty + 1] = slot end
+    if not slot.occupant and (not state.zoneOpen or state.zoneOpen[slot.zone or "top"]) then empty[#empty + 1] = slot end
   end
   if #empty == 0 then return end
   for i = #empty, 2, -1 do                       -- seeded shuffle
     local j = state.rng:random(i)
     empty[i], empty[j] = empty[j], empty[i]
   end
-  local n = math.min(math.max(4, math.ceil(#empty * REINFORCE.share)), #empty, state.budgetLeft)
-  local flyers = {}
+  local n = math.min(math.max(4, math.ceil(#empty * REINFORCE.share)), #empty, spend)
+  local flyers, flank = {}, { left = {}, right = {} }
   for i = 1, n do
     local slot = empty[i]
-    if ENEMY_TYPES[slot.type].anchor then
+    if isFlank(slot) then
+      table.insert(flank[slot.zone], slot)
+    elseif ENEMY_TYPES[slot.type].anchor then
       queueWarp(state, slot, state.waveTime + (i - 1) * 0.1)
     else
       flyers[#flyers + 1] = slot
     end
+  end
+  for _, zone in ipairs({ "left", "right" }) do
+    if #flank[zone] > 0 then queueFlank(state, flank[zone], state.waveTime) end
   end
   if #flyers > 0 then
     local side = (state.rng:random(2) == 1) and 1 or -1
@@ -291,8 +406,9 @@ local function beginEntry(state, e)
     e.cx, e.cy = slotPos(state, e.slot)
     emit(state, "warp", e.cx, e.cy, { type = e.type })
   else
-    local sx, sy, wps = Flight.ENTRY[e.entry](e.side)
     local k = state.world.scale                       -- entry paths are drawn for the screen
+    local _, slotY = slotPos(state, e.slot)
+    local sx, sy, wps = Flight.ENTRY[e.entry](e.side, slotY / k)
     for _, wp in ipairs(wps) do wp[1], wp[2] = wp[1] * k, wp[2] * k end
     e.state = "entering"
     e.cx, e.cy, e.vx, e.vy = sx * k, sy * k, 0, 0
@@ -320,7 +436,7 @@ end
 
 local function copyWaypoints(list)
   local out = {}
-  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track } end
+  for i, wp in ipairs(list) do out[i] = { wp[1], wp[2], track = wp.track, tracky = wp.tracky } end
   return out
 end
 
@@ -334,8 +450,21 @@ local function startDive(state, e)
   e.state = "diving"
   e.shot = false
   e.looped, e.wakes, e.wakeTimer = false, 0, WAKE_EVERY
+  e.diveX0 = isFlank(e.slot) and e.cx or nil
   if e.leader and e.leader.diveWps then
     e.wps = copyWaypoints(e.leader.diveWps)
+  elseif isFlank(e.slot) then
+    -- From a flank: a rear-up against the wall, then across at the
+    -- creature's height and out the far wall.
+    local dir = (e.slot.zone == "left") and 1 or -1
+    local W = state.world
+    e.wps = {
+      { e.cx - dir * 20, e.cy - 40 },
+      { e.cx + dir * 140, (e.cy + py) / 2 },
+      { px, py, track = true, tracky = true },
+      { (dir == 1) and (W.w + 140) or -140, py + (py - e.cy) * 0.3 },
+    }
+    e.diveWps = copyWaypoints(e.wps)
   else
     e.wps = {
       { e.cx - side * 50, e.cy + 40 },                 -- a small hook away first
@@ -485,8 +614,9 @@ local function updateEnemy(state, e, dt)
     local t = ENEMY_TYPES[e.type]
     local wp = e.wps[e.wp]
     if wp and wp.track then
-      local px = playerCenter(state)
+      local px, py = playerCenter(state)
       wp[1] = wp[1] + (px - wp[1]) * math.min(1, dt * t.homing)
+      if wp.tracky then wp[2] = wp[2] + (py - wp[2]) * math.min(1, dt * t.homing) end
     end
     if wp then
       Flight.steer(e, wp[1], wp[2], e.speed, DIVE_TURN, dt)
@@ -505,7 +635,10 @@ local function updateEnemy(state, e, dt)
         end
       end
     end
-    if not e.shot and e.cy >= 300 * state.world.scale and e.vy > 0 then
+    local shotDue
+    if e.diveX0 then shotDue = math.abs(e.cx - e.diveX0) >= 150 * state.world.scale     -- a flank's, across
+    else shotDue = e.cy >= 300 * state.world.scale and e.vy > 0 end
+    if not e.shot and shotDue then
       e.shot = true
       if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = playerCenter(state)
@@ -527,8 +660,14 @@ local function updateEnemy(state, e, dt)
       -- bot found at Threat 10: the wave could never end).
       e.state = "returning"
       e.cx, e.cy = slotPos(state, e.slot)
-      e.cy = -40
-      e.vx, e.vy = 0, RETURN_SPEED
+      if isFlank(e.slot) then                         -- a flank's: back in from its own wall
+        local dir = (e.slot.zone == "left") and 1 or -1
+        e.cx = (dir == 1) and -40 or (state.world.w + 40)
+        e.vx, e.vy = dir * RETURN_SPEED, 0
+      else
+        e.cy = -40
+        e.vx, e.vy = 0, RETURN_SPEED
+      end
     end
   elseif s == "returning" then
     homeToSlot(state, e, RETURN_SPEED * state.spec.speed, dt)
@@ -651,23 +790,31 @@ end
 -- Send out a school led by leader: up to spec.school - 1 of its nearest
 -- row-mates that can dive follow it, launching SCHOOL_GAP apart.
 local launchSchool
+-- A school's line: the top's rows; a flank's columns.
+local function lineOf(slot)
+  if isFlank(slot) then return slot.zone .. slot.col end
+  return slot.row
+end
+local function posIn(slot) return isFlank(slot) and slot.row or slot.col end
+
 launchSchool = function(state, leader, inFormation, extra)
   state.nextSchool = state.nextSchool + 1
   local id = state.nextSchool
   local windup = ENEMY_TYPES[leader.type].windup
   leader.state, leader.windup, leader.school, leader.leader = "windup", windup, id, nil
   local mates = {}
+  local line = lineOf(leader.slot)
   for _, a in ipairs(inFormation) do
-    if a ~= leader and a.state == "formation" and a.slot.row == leader.slot.row
+    if a ~= leader and a.state == "formation" and lineOf(a.slot) == line
        and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
       mates[#mates + 1] = a
     end
   end
-  local col = leader.slot.col
+  local col = posIn(leader.slot)
   table.sort(mates, function(x, y)
-    local dx, dy = math.abs(x.slot.col - col), math.abs(y.slot.col - col)
+    local dx, dy = math.abs(posIn(x.slot) - col), math.abs(posIn(y.slot) - col)
     if dx ~= dy then return dx < dy end
-    return x.slot.col < y.slot.col
+    return posIn(x.slot) < posIn(y.slot)
   end)
   for i = 1, math.min((state.spec.school or 1) - 1, #mates) do
     local m = mates[i]
@@ -678,10 +825,10 @@ launchSchool = function(state, leader, inFormation, extra)
 
   -- Adult gnashers dive as a mirrored pair of schools; elders add a third
   -- from the middle of the row.
-  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra then
+  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra and not isFlank(leader.slot) then
     local lo, hi = math.huge, -math.huge
     for _, sl in ipairs(state.slots) do
-      if sl.row == leader.slot.row then lo, hi = math.min(lo, sl.col), math.max(hi, sl.col) end
+      if sl.zone == "top" and sl.row == leader.slot.row then lo, hi = math.min(lo, sl.col), math.max(hi, sl.col) end
     end
     local cols = { lo + hi - leader.slot.col }
     if leader.form >= 3 then cols[2] = math.floor((lo + hi) / 2 + 0.5) end
@@ -690,7 +837,7 @@ launchSchool = function(state, leader, inFormation, extra)
     for _, c in ipairs(cols) do
       local best, bestD
       for _, a in ipairs(inFormation) do
-        if a.state == "formation" and a.slot.row == leader.slot.row
+        if a.state == "formation" and not isFlank(a.slot) and a.slot.row == leader.slot.row
            and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
           local d = math.abs(a.slot.col - c)
           if not bestD or d < bestD then best, bestD = a, d end
@@ -768,7 +915,18 @@ local function directSwarm(state, dt)
           local w = ENEMY_TYPES[a.type].fireWeight or 0
           pick = pick - w
           if w > 0 and pick <= 0 then
-            if a.type == "plated" and a.form >= 2 then
+            if isFlank(a.slot) then
+              -- A flank shoots straight across, at its own height.
+              local dir = (a.slot.zone == "left") and 1 or -1
+              local x = a.cx + dir * a.w / 2
+              if a.type == "plated" and a.form >= 2 then
+                for _, ang in ipairs(PLATED_FAN_ANGLES) do
+                  fireAlien(state, x, a.cy, x + dir * math.cos(ang) * 100, a.cy + math.sin(ang) * 100, PELLET_SPEED, nil, a.type)
+                end
+              else
+                fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type)
+              end
+            elseif a.type == "plated" and a.form >= 2 then
               for _, ang in ipairs(PLATED_FAN_ANGLES) do
                 fireAlien(state, a.cx, a.cy + a.h / 2,
                   a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type)

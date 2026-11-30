@@ -114,6 +114,7 @@ return {
 
     ["Living Jaw: the Jaw strikes the thickest school on its own, free"] = function(t)
         local g = run({ "living_jaw" })
+        g.pulses = {}                                   -- no flank opens on its 12 s (swarm.lua pulses)
         local lone = fish(g, -300, -250, 5)
         local school = {}
         for k = 1, 4 do school[k] = fish(g, 150 + (k - 2) * 20, -250, 5) end

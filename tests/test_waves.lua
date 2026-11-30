@@ -10,8 +10,10 @@ return {
     ["wave 1 is a gentle all-drone formation"] = function(t)
         local spec = Waves.build(1)
         local n = countTypes(spec)
-        t.eq(#spec.slots, 24)
-        t.eq(n.drone, 24)
+        local top = 0
+        for _, s in ipairs(spec.slots) do if s.zone == "top" then top = top + 1 end end
+        t.eq(top, 24, "24 in the top formation")
+        t.eq(n.drone, #spec.slots, "all drones, flanks too")
         t.eq(spec.budget, math.floor(30 * Waves.PRESSURE.BUDGET + 0.5), "30 fish, times the swarm's pressure")
         t.ok(not spec.mothership and not spec.snipe, "no mothership or snipers yet")
     end,
@@ -51,17 +53,35 @@ return {
         t.eq(Waves.SECTORS[Waves.sector(12)], "abyss")
     end,
 
-    ["slots are unique and sit above the player's zone"] = function(t)
+    -- The top's slots sit above the player's zone; the flanks' columns stand
+    -- against the walls, clear of the top formation (swarm.lua FLANK).
+    ["slots are unique; the top sits above the zone, the flanks by the walls"] = function(t)
+        local F = require("swarm").FLANK
         for n = 1, 14 do
-            local seen = {}
+            local seen, topHalf, flanks = {}, 0, 0
+            local k = Waves.scale(n)
             for _, s in ipairs(Waves.build(n).slots) do
-                local key = s.x0 .. "," .. s.y0
+                local key = (s.zone == "top") and (s.x0 .. "," .. s.y0) or (s.zone .. s.row .. "," .. s.col)
                 t.ok(not seen[key], "duplicate slot in wave " .. n)
                 seen[key] = true
-                -- The world (zone, formation top, width) scales with depth.
-                local k = Waves.scale(n)
-                t.ok(Waves.TOP * k + s.y0 * 1.05 + 20 < 400 * k, "slot too low in wave " .. n)
-                t.ok(math.abs(s.x0) * 1.06 + 28 + 24 < 480 * k, "slot too wide in wave " .. n)
+                if s.zone == "top" then
+                    -- The world (zone, formation top, width) scales with depth.
+                    t.ok(Waves.TOP * k + s.y0 * 1.05 + 20 < 400 * k, "slot too low in wave " .. n)
+                    t.ok(math.abs(s.x0) * 1.06 + 28 + 24 < 480 * k, "slot too wide in wave " .. n)
+                    topHalf = math.max(topHalf, math.abs(s.x0) * 1.06 + 28 + 17)
+                else
+                    flanks = flanks + 1
+                    t.ok(s.zone == "left" or s.zone == "right", "a flank is left or right")
+                end
+            end
+            t.ok(flanks > 0, "flanks in wave " .. n)
+            for _, s in ipairs(Waves.build(n).slots) do
+                if s.zone ~= "top" then
+                    local edge = 48 * k + F.INSET + (s.col - 1) * F.COL + 17
+                    t.ok(edge < 480 * k - topHalf, "a flank overlaps the top formation in wave " .. n)
+                    local mid, half = (64 + 656) * k / 2, ((s.rows + 1) / 2) * F.ROW + F.SWAY + 15
+                    t.ok(mid - half > 64 * k and mid + half < 656 * k, "a flank leaves the water in wave " .. n)
+                end
             end
         end
     end,

@@ -131,14 +131,19 @@ return {
     ["empty slots are refilled while the budget lasts"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
-        local spare = require("waves").build(1).budget - 24      -- 24 slots in wave 1's formation
+        local spare = require("waves").build(1).budget - 24      -- 24 slots in wave 1's top formation
         t.eq(g.budgetLeft, spare)
+        -- The flanks' fish are held for their pulses: the top refills from the rest.
+        local held = 0
+        for _, p in ipairs(g.pulses) do held = held + p.size end
+        local sent = math.min(4, spare - held)
+        t.ok(sent > 0, "some budget for the top")
         for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         H.run(g, 1.5)
-        t.eq(g.budgetLeft, spare - 4, "four reinforcements dispatched")
+        t.eq(g.budgetLeft, spare - sent, "reinforcements dispatched")
         local occupied = 0
         for _, slot in ipairs(g.slots) do if slot.occupant then occupied = occupied + 1 end end
-        t.eq(occupied, 24, "every slot is claimed again")
+        t.eq(occupied, 20 + sent, "the refilled slots are claimed again")
     end,
 
     -- A strong build empties a deep formation faster than 4 fish a beat could

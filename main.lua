@@ -506,6 +506,9 @@ local function handleEvent(e)
         Sound.play("dive")
     elseif kind == "warp" then
         Sound.play("warp")
+    elseif kind == "entrywarn" then
+        -- A flight is about to swim in here (swarm.lua queueFlight).
+        fx.entryWarns[#fx.entryWarns + 1] = { x = x, y = y, side = e.side, path = e.path, t0 = now(), dur = e.t or 0.8 }
     elseif kind == "snipercharge" then
         Sound.play("snipercharge")
     elseif kind == "snipershot" then
@@ -4340,6 +4343,35 @@ fx.SHOT_GLOW = { 1, 0.28, 0.62 }
 -- The Anglerfish's aura (game.lua AURA): a soft glow out to its reach that
 -- swells on each pulse, with a faint rim to show where it ends. Interim, until
 -- its pixel-art sprite is drawn (the effects batch, 2026-11-30).
+-- Where a flight will swim in (the "entrywarn" event): ripples spreading
+-- from the edge for its warning time. Interim look, until its sprite.
+fx.entryWarns = {}
+function fx.drawEntryWarns(state)
+    local W = state.world
+    local t = now()
+    for i = #fx.entryWarns, 1, -1 do
+        local w = fx.entryWarns[i]
+        local age = t - w.t0
+        if age > w.dur + 0.2 or (game and game.mode == "title") then
+            table.remove(fx.entryWarns, i)
+        else
+            -- Pinned just inside the edge it comes through.
+            local x = math.max(W.left + 6, math.min(W.right - 6, w.x))
+            local y = math.max(W.top + 6, math.min(W.zoneBottom, w.y))
+            local fade = math.min(1, (w.dur + 0.2 - age) / 0.25)
+            love.graphics.setLineWidth(2)
+            for k = 0, 2 do
+                local p = ((age / 0.45) + k / 3) % 1
+                love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.7 * (1 - p) * fade)
+                love.graphics.circle("line", x, y, 6 + p * 34)
+            end
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.9 * fade)
+            love.graphics.circle("fill", x, y, 3)
+            love.graphics.setLineWidth(1)
+        end
+    end
+end
+
 function fx.drawAnglerAura(state)
     if not Creatures.get(state.creatureId).aura then return end
     local p = state.player
@@ -8005,6 +8037,7 @@ local function drawWorld(state)
     if m ~= "title" and m ~= "gameover" and m ~= "draft" and state.player then
         drawJaw(state)
         drawGhosts(state)
+        fx.drawEntryWarns(state)
         fx.drawAnglerAura(state)
         fx.drawLures(state)
         fx.drawRoll(state)

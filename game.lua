@@ -1245,6 +1245,7 @@ local function startBoss(state)
   state.bossBiteAt = {}
   state.aliens, state.bullets = {}, {}
   state.budgetLeft, state.motherAt, state.motherDone = 0, nil, true
+  state.pulses, state.warns = {}, {}                  -- no flanks in a boss fight
   state.dashBuffer = 0
   state.mode = "playing"
   -- What the boss sees and does (made once per fight).
