@@ -612,7 +612,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         reel_line, pinning_barb, glow_swarm, venom_bulb, warding_lights,
         seeker_barbs, rebound, ghostwater, eel_wave (50 of 118; orbit_eggs
         goes on sheet 12).
-  - [ ] Sheets 6-12 (batches 6-12, plus orbit_eggs on 12), fixing the weak
+  - [x] Sheet 6 (`card_hd_06`, batch 6): rapid_fire, heavy_rounds,
+        velocity, hull_plating, evasive, thrusters, venom_glands,
+        rupture_cysts, plated_hide, molt_husk (60 of 118).
+  - [ ] Sheets 7-12 (batches 7-12, plus orbit_eggs on 12), fixing the weak
         reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.

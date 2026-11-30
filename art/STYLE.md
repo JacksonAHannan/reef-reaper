@@ -1041,6 +1041,28 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     afterimages; the shots behind it erased, more ahead.
   - eel_wave: a glob weaving a wide eel-like wave that hits a fish above
     and one below.
+- Sheet 6 (batch 6):
+  - rapid_fire: a banded archerfish (pointed snout, upturned mouth)
+    spitting a rapid jet of droplets at a fish.
+  - heavy_rounds: an armoured placoderm head (bony plates, blade jaws)
+    firing a swollen glob with a bone shard inside.
+  - velocity: a squid jetting mantle-first, its jet behind; a glob
+    stretched thin by speed pierces a fish.
+  - hull_plating: a chiton's eight overlapping plates in mint, the newest
+    gleaming, shots glancing off.
+  - evasive: a cracking chitin plate whose wipe ring reaches twice as far,
+    shots crossed out on the far ring, a glowing cloud between.
+  - thrusters: a mint tuna (lunate tail, finlets, keel) kicking, speed
+    streaks behind, dash chevrons regrowing ahead.
+  - venom_glands: a stonefish with venom sacs on its grooved spines, one
+    spine stabbing a fish that floods green.
+  - rupture_cysts: a glassy cyst (bubble alga) bursting with sticky
+    threads (sea cucumber tubules), setting off a second burst; a third
+    fish swells with cysts.
+  - plated_hide: a boxfish of spotted fused plates with an acid sheen,
+    spitting an acid glob.
+  - molt_husk: a pale crab husk split at the back drifting beside the
+    fresh mint crab.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 

@@ -2083,6 +2083,29 @@ return {
             },
         },
     },
+    card_hd_06 = {
+        image = "card_hd_06.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "rapid_fire",
+                    "heavy_rounds",
+                    "velocity",
+                    "hull_plating",
+                    "evasive",
+                    "thrusters",
+                    "venom_glands",
+                    "rupture_cysts",
+                    "plated_hide",
+                    "molt_husk",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,
