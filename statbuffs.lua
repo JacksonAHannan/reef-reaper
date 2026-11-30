@@ -5,9 +5,9 @@
 -- evolutions, the set of items, and then stat buffs ... you have to push
 -- your limited major buffs for synergies and then for completion have to
 -- take weaker cards." A stat buff is small, never runs out and stacks: about
--- a third of a part card. Every level pick offers one, a slim card under the
--- part cards (the owner's choice), drawn favouring kinds the run has stacked
--- least. Stat buffs count toward no family. Besides the plain numbers there
+-- a third of a part card. Every level pick's Skip gives one (the owner,
+-- 2026-11-30: "the stat boost should be placed on the 'skip' button"),
+-- drawn favouring kinds the run has stacked least. Stat buffs count toward no family. Besides the plain numbers there
 -- are family-flavoured ones (the owner: "also enable stats like poison or
 -- acid (acid resulting in enemies taking more damage from sources)"):
 --   Venomous  each stack: a 20% chance your hit poisons (Game.poison).

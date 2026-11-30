@@ -210,20 +210,27 @@ return {
         t.eq(g.stats.shieldMax, 5); t.eq(g.shields, 2, "only the new layers are filled")
     end,
 
-    ["skipping a level pick mends a chitin layer"] = function(t)
+    -- Skip gives the pick's stat buff, and mends a missing layer (the owner,
+    -- 2026-11-30); it no longer pays Pearls.
+    ["skipping a level pick gives its stat buff and mends a chitin layer"] = function(t)
         local g = H.toDraft(H.started(1), nil, 3)
         g.shields = 0
         t.eq(g:skipReward(), "chitin")
-        t.ok(g:draftSkip())
+        t.ok(g.draft.stat, "the pick has a stat buff")
+        g.draft.stat = "sharper"                -- (not Thicker Shell, whose layer would come filled)
+        local stat = g.draft.stat
+        local ok, took = g:draftSkip()
+        t.ok(ok); t.eq(took, stat, "the stat buff taken")
+        t.eq(require("statbuffs").count(g, stat), 1)
         t.eq(g.shields, 1, "one layer back")
         t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
-        t.eq(g.run.bonusPearls, nil, "no Pearls while a layer was missing")
-        t.eq(g:skipReward(), "pearls", "now whole")
+        t.eq(g:skipReward(), nil, "now whole: no mend")
+        g.draft.stat = "sharper"
         g:draftSkip()
         t.eq(g.shields, 1, "never past the maximum")
-        t.eq(g.run.bonusPearls, Game.SKIP_PEARLS, "at full chitin a skip pays Pearls")
+        t.eq(g.run.bonusPearls, nil, "skips pay no Pearls")
     end,
 
     ["Pearls from skips are paid with the run"] = function(t)

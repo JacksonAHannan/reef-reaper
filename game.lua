@@ -2576,7 +2576,7 @@ local function openDraft(state, kind)
     state.pityCount = rare and 0 or ((state.pityCount or 0) + 1)
   end
   dressOffers(state, state.draft)
-  -- A level pick offers one stat buff too (statbuffs.lua), under the cards.
+  -- A level pick's Skip gives a stat buff (statbuffs.lua), shown on it.
   if kind == "item" then
     local c = Creatures.get(state.creatureId)
     state.draft.stat = require("statbuffs").roll(state.draftRng, state,
@@ -3019,53 +3019,42 @@ function Game:draftReroll()
   return true
 end
 
--- What skipping this pick pays: "chitin" (a level pick with a layer
--- missing), "pearls" (a level pick at full chitin), or nil (a boss pick).
+-- Whether skipping this pick also mends a layer: "chitin" (a level pick
+-- with a layer missing), or nil.
 function Game:skipReward()
   if self.mode ~= "draft" or self.draft.kind ~= "item" then return nil end
-  return (self.shields < self.stats.shieldMax) and "chitin" or "pearls"
+  return (self.shields < self.stats.shieldMax) and "chitin" or nil
 end
 
--- Pass on this pick. A level pick still spends its level, and pays for it
--- (the design review, 2026-11-30; the old "a level for a layer" button is
--- folded in): one chitin layer mended, or SKIP_PEARLS Pearls at full chitin.
--- Take the pick's stat buff instead of a card: it spends the pick as a
--- card does (statbuffs.lua).
-function Game:draftStat()
-  local state = self
-  local d = state.draft
-  if state.mode ~= "draft" or not (d and d.stat) then return false end
-  local kind = d.stat
-  require("statbuffs").take(state, kind, Waves.sector(state.wave))
-  markPassed(state, d.offers)
-  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
-  state.run.stats = state.run.stats or {}
-  state.run.stats[#state.run.stats + 1] = kind
-  applyUpgrades(state)
-  local x, y = playerCenter(state)
-  emit(state, "statbuff", x, y, { stat = kind })
-  continuePicks(state)
-  return true, kind
-end
-
+-- Pass on this pick's cards. A level pick still spends its level, and pays
+-- for it: the pick's stat buff (statbuffs.lua), and a chitin layer mended
+-- if one is missing (the owner, 2026-11-30: "the stat boost should be placed
+-- on the 'skip' button", mending too; skipping no longer pays Pearls).
+-- Returns true and the stat buff taken, if any.
 function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
-  markPassed(state, state.draft.offers)
+  local d = state.draft
+  markPassed(state, d.offers)
   local reward = state:skipReward()
-  if state.draft.kind == "item" then
+  if d.kind == "item" then
     state.levelsBanked = math.max(0, state.levelsBanked - 1)
   end
   local x, y = playerCenter(state)
+  local kind = (d.kind == "item") and d.stat or nil
+  if kind then
+    require("statbuffs").take(state, kind, Waves.sector(state.wave))
+    state.run.stats = state.run.stats or {}
+    state.run.stats[#state.run.stats + 1] = kind
+    applyUpgrades(state)
+    emit(state, "statbuff", x, y, { stat = kind })
+  end
   if reward == "chitin" then
-    state.shields = state.shields + 1
+    state.shields = math.min(state.stats.shieldMax, state.shields + 1)
     emit(state, "shieldup", x, y, { shields = state.shields })
-  elseif reward == "pearls" then
-    state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
-    emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
   end
   continuePicks(state)
-  return true
+  return true, kind
 end
 
 -- Banish offer i: it leaves the run's pool for good, and one new card takes

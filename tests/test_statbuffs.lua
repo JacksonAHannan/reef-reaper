@@ -30,7 +30,7 @@ local function fish(g, cx, cy, hp)
 end
 
 return {
-    ["every level pick offers a stat buff; a boss pick does not"] = function(t)
+    ["every level pick's Skip carries a stat buff; a boss pick's does not"] = function(t)
         local g = levelPick()
         t.eq(g.draft.kind, "item")
         t.ok(g.draft.stat and StatBuffs.DEFS[g.draft.stat], "a stat buff: " .. tostring(g.draft.stat))
@@ -41,11 +41,11 @@ return {
         if b.mode == "draft" then t.eq(b.draft.stat, nil, "the boss pick: cards only") end
     end,
 
-    ["taking a stat buff spends the pick, stacks, and counts for no family"] = function(t)
+    ["skipping takes the stat buff: it spends the pick, stacks, and counts for no family"] = function(t)
         local g = levelPick()
         g.draft.stat = "sharper"
         local banked, dmg = g.levelsBanked, g.stats.damageBonus or 0
-        t.ok(g:draftStat())
+        t.ok(g:draftSkip())
         t.eq(g.levelsBanked, banked - 1, "spent the pick")
         t.near(g.stats.damageBonus - dmg, 0.06, 1e-9, "+6% damage")
         t.eq(StatBuffs.count(g, "sharper"), 1)

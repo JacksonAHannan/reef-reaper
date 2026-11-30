@@ -6905,8 +6905,7 @@ local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also size
 -- Eye from the Workshop), left to right: reroll, banish, skip.
 -- The buttons: reroll, banish (the card last in focus; it was REGROW
 -- CHITIN until skip took that over, 2026-11-30), skip.
--- (9 is the level pick's stat buff, statbuffs.lua: first in the button row.)
-local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW, DRAFT_STAT = 5, 6, 7, 8, 9
+local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
@@ -6914,8 +6913,8 @@ local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AM
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0, 0 },
-    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9, -9 },
+    lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
+    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
     cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil }
 
 -- Two or three cards at full width, or four narrower ones.
@@ -6925,13 +6924,10 @@ local function cardX(i)
     return math.floor((VIEW_W - total) / 2) + (i - 1) * (w + gap)
 end
 
--- The button row, left to right: the level pick's stat buff (when it has
--- one), reroll, banish, skip. Four are narrower than three.
-local function draftButtons()
-    if game and game.draft and game.draft.stat then return { DRAFT_STAT, DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP } end
-    return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP }
-end
-local function buttonW() return (#draftButtons() == 4) and 204 or CARD_W end
+-- The button row, left to right: reroll, banish, skip (a level pick's Skip
+-- carries its stat buff).
+local function draftButtons() return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP } end
+local function buttonW() return CARD_W end
 local function buttonX(which)
     local list = draftButtons()
     local w, gap = buttonW(), (#list == 4) and 14 or 24
@@ -7276,25 +7272,16 @@ local function draftActivate(which)
         else
             deny(DRAFT_BANISH)
         end
-    elseif which == DRAFT_STAT then
-        -- The pick's stat buff instead of a card (statbuffs.lua).
-        draftUI.pressAt[DRAFT_STAT] = now()
-        local ok, kind = game:draftStat()
-        if ok then
-            local S = require("statbuffs").DEFS[kind]
-            Sound.play("shieldup")
-            toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
-        else
-            deny(DRAFT_STAT)
-        end
     elseif which == DRAFT_SKIP then
+        -- The pick's stat buff, and a missing layer mended (game.lua draftSkip).
         draftUI.pressAt[DRAFT_SKIP] = now()
         local reward = game:skipReward()
-        game:draftSkip()
-        Sound.play("pickup")
-        if reward == "chitin" then
-            toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() }
-        end                                     -- Pearls: the "skippearls" event's toast
+        local _, kind = game:draftSkip()
+        Sound.play(kind and "shieldup" or "pickup")
+        local S = kind and require("statbuffs").DEFS[kind]
+        local text = S and (S.name:upper() .. ": " .. S.short) or nil
+        if reward == "chitin" then text = (text and (text .. ", AND A LAYER MENDED")) or "A LAYER OF CHITIN MENDED" end
+        if text then toast = { text = text, color = MINT, t0 = now() } end
     end
 end
 
@@ -7896,22 +7883,20 @@ local function drawDraft(state)
         local bn = state.banishes or 0
         drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
     end
-    if d.stat then
-        -- The stat buff: a slim card in the row, its icon borrowed from the
-        -- card it folded (statbuffs.lua).
-        local S = require("statbuffs").DEFS[d.stat]
-        drawButton(DRAFT_STAT, S.name:upper(), S.short, true, MINT)
-        local bx = buttonX(DRAFT_STAT)
+    -- Skip: a level pick's stat buff (statbuffs.lua), with its icon borrowed
+    -- from the card it folded, and a missing layer mended.
+    local reward = game:skipReward()
+    local S = (d.kind == "item") and d.stat and require("statbuffs").DEFS[d.stat]
+    local skipDetail = (S and S.short) or ((reward == "chitin") and "+1 CHITIN LAYER") or "NO ITEM"
+    local skipLabel = (S and reward == "chitin") and "SKIP + MEND" or "SKIP"
+    drawButton(DRAFT_SKIP, skipLabel, skipDetail, true, (S or reward == "chitin") and MINT or IVORY)
+    if S then
         love.graphics.push()
-        love.graphics.translate(bx + 20, BTN_Y + BTN_H / 2)
+        love.graphics.translate(buttonX(DRAFT_SKIP) + 16, BTN_Y + 18)
         love.graphics.scale(0.5, 0.5)
         drawItemIconPlain(state, S.art, 0, 0, 0.9)
         love.graphics.pop()
     end
-    local reward = game:skipReward()
-    local skipDetail = (reward == "chitin" and "+1 CHITIN LAYER") or (reward == "pearls" and ("+" .. Game.SKIP_PEARLS .. " PEARLS"))
-        or "NO ITEM"
-    drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin" and MINT) or (reward == "pearls" and AMBER) or IVORY)
 
     -- The held items: the upgrade row. In focus, the item's next tier shows
     -- above it; out of focus, how to get there.
@@ -7934,13 +7919,14 @@ local function drawDraft(state)
             if fv == "negative" then c = IVORY end
             love.graphics.setColor(c[1], c[2], c[3], 1)
             love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
-        elseif draftUI.focus == DRAFT_STAT and d and d.stat then
+        elseif draftUI.focus == DRAFT_SKIP and d and d.kind == "item" and d.stat then
             local SB = require("statbuffs")
             local S = SB.DEFS[d.stat]
             local have = SB.count(state, d.stat)
             love.graphics.setColor(tint(MINT, 1))
-            love.graphics.printf("STAT BUFF, " .. S.name:upper() .. ": " .. S.text:upper() .. ". IT STACKS"
-                .. ((have > 0) and ("; YOU HAVE " .. have) or "") .. ".", 40, 548, VIEW_W - 80, "center")
+            love.graphics.printf("SKIP FOR A STAT BUFF, " .. S.name:upper() .. ": " .. S.text:upper() .. ". IT STACKS"
+                .. ((have > 0) and ("; YOU HAVE " .. have) or "")
+                .. ((game:skipReward() == "chitin") and ". A MISSING LAYER MENDS TOO." or "."), 40, 548, VIEW_W - 80, "center")
         elseif draftUI.focus == DRAFT_BANISH and d and d.offers[draftUI.lastCard or 1] then
             love.graphics.setColor(tint(CORAL, 1))
             love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
@@ -9122,7 +9108,7 @@ function love.update(dt)
             fx.barPop = math.min(1, fx.barPop + 0.35)
         end
     end
-    for i = 1, DRAFT_STAT do
+    for i = 1, DRAFT_ROW do
         local target = (draftUI.focus == i) and 1 or 0
         draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)
