@@ -334,6 +334,11 @@ local function playRun(creature, seed, threat, mortal, opts)
         elseif m == "paused" then
             g:keypressed("p")
         else
+            -- Damage by source over the Shallows (waves 1-3), kept as wave 4 begins.
+            if not r.damageEarly and g.wave >= 4 then
+                r.damageEarly = {}
+                for k, v in pairs(g.run.damage or {}) do r.damageEarly[k] = v end
+            end
             if not mortal then g.player.invulnerable = 999 end
             if tick % DECIDE_EVERY == 0 or m == "rescue" then input = decide(g, creature, not mortal) end
             tick = tick + 1
@@ -346,6 +351,16 @@ local function playRun(creature, seed, threat, mortal, opts)
     r.result = (t >= MAX_GAME_TIME) and "stuck" or ((g.mode == "victory") and "won" or "dead")
     r.wave, r.level, r.time, r.meat = g.wave, g.level, t, g.meat
     r.cause = (r.result == "dead") and Game.causeCode(g.run.cause) or ""   -- what landed the killing hit
+    -- Damage by source ("src=amount", most first): the run, and waves 1-3.
+    local function fmt(d)
+        local list = {}
+        for k, v in pairs(d or {}) do list[#list + 1] = { k, v } end
+        table.sort(list, function(a, b) return a[2] > b[2] end)
+        local out = {}
+        for _, e in ipairs(list) do out[#out + 1] = string.format("%s=%.0f", e[1], e[2]) end
+        return table.concat(out, " ")
+    end
+    r.damage, r.damage13 = fmt(g.run.damage), fmt(r.damageEarly or g.run.damage)
     r.meatAt[g.wave] = g.meat
     r.held = {}
     for _, id in ipairs(Pool.ORDER) do
@@ -424,7 +439,7 @@ function MODES.sweep(args)
 end
 
 -- Raw data: one CSV line per run.
-local CSV_HEAD = "creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides,cause"
+local CSV_HEAD = "creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides,cause,damage,damage13"
 
 function MODES.balance(args)
     local label = args[2] or "balance"
@@ -453,12 +468,12 @@ function MODES.balance(args)
                     of:write(string.format("%s,%d,%d,%d,%s,%s,%s\n", c, threat, seed, o.wave, o.kind, o.offers, o.taken))
                 end
                 of:flush()
-                f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
-                    r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " "), r.cause))
+                f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s,%s,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
+                    r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " "), r.cause, r.damage, r.damage13))
                 f:flush()
                 print(string.format("%-12s seed %3d: %-5s wave %2d  %4.0f s  %d items", c, seed, r.result, r.wave, r.time, #r.held))
             else
-                f:write(string.format("%s,%d,%d,crash,0,0,0,0,0,0,,,\n", c, threat, seed))
+                f:write(string.format("%s,%d,%d,crash,0,0,0,0,0,0,,,,,\n", c, threat, seed))
                 f:flush()
                 print("CRASH " .. c .. " seed " .. seed)
                 print(r)

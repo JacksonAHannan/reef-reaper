@@ -131,7 +131,10 @@ end
 function Harpoon.onFishHit(state, b, a)
     local m, T = b.mods, Harpoon.T
     if m.tip then
+        local prevSrc = state.dmgSrc
+        state.dmgSrc = "harpoon"
         api.hurtAround(state, a.cx, a.cy, T.tip.radius, b.damage * T.tip.share, a)
+        state.dmgSrc = prevSrc
         api.emit(state, "caustic", a.cx, a.cy, { radius = T.tip.radius })
     end
     local pin = tier(state, "pinning_barb")

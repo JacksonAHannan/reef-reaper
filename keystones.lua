@@ -60,7 +60,7 @@ local function undertow(state, dt, px, py)
                 local sp = math.sqrt(vx * vx + vy * vy)
                 if sp < 1 then vx, vy, sp = 0, -1, 1 end
                 local speed = state.stats.bulletSpeed
-                api.addGlob(state, bx, by, vx / sp * speed, vy / sp * speed, "basic", T.undertow.mul)
+                api.addGlob(state, bx, by, vx / sp * speed, vy / sp * speed, "basic", T.undertow.mul).src = "undertow"
                 api.emit(state, "undertow", bx, by)
                 S.undertowT = T.undertow.every[n]
                 return                                  -- one a beat (and out of the shot loop at once)

@@ -107,7 +107,7 @@ local function thickest(state, x, y, r, skip)
 end
 
 -- The attack, when the spit is due.
-function Shots.fire(state)
+local function fireInner(state)
     local id, t = Shots.held(state)
     if not id then return false end
     local S = shots(state)
@@ -175,7 +175,7 @@ function Shots.fire(state)
 end
 
 -- One tick of whatever is in flight.
-function Shots.update(state, dt)
+local function updateInner(state, dt)
     local S = state.shots
     if not S then return end
     local p = state.player
@@ -304,6 +304,22 @@ function Shots.update(state, dt)
             end
         end
     end
+end
+
+-- Everything a shot type does credits the shot type (game.lua credit).
+function Shots.fire(state)
+    local prev = state.dmgSrc
+    state.dmgSrc = Shots.held(state)
+    local r = fireInner(state)
+    state.dmgSrc = prev
+    return r
+end
+
+function Shots.update(state, dt)
+    local prev = state.dmgSrc
+    state.dmgSrc = Shots.held(state)
+    updateInner(state, dt)
+    state.dmgSrc = prev
 end
 
 return Shots

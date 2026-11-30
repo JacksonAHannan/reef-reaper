@@ -458,6 +458,7 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul)
     damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1)
       * state.stats.spitDamage,
     pierce = pierce, hits = (pierce > 0) and {} or nil,
+    src = state.dmgSrc,                       -- what made it (credit): nil for the spit
   }
   Traits.decorateGlob(state, b)               -- the phase 2 glob items (b.mods)
   state.bullets[#state.bullets + 1] = b
@@ -649,7 +650,7 @@ local function killAlien(state, index, bite)
     state.sporeKills = state.sporeKills + 1
     if state.sporeKills >= Items.SPORE_POD_EVERY[Items.tier(state.items, "spore_pod")] then
       state.sporeKills = 0
-      fireSporeRing(state, Items.SPORE_POD_GLOBS)
+      Game.withSrc("spore_pod", fireSporeRing)(state, Items.SPORE_POD_GLOBS)
     end
   end
   Traits.onKill(state, a, bite)
@@ -658,9 +659,39 @@ end
 
 -- Apply damage; the enemy dies once its HP reaches zero. Damage can be
 -- fractional, so a rounding-error sliver of HP counts as zero.
-local function damageAlien(state, index, amount)
+-- Damage by source (the summary's damage screen; the design review,
+-- 2026-11-30): every hit credits what dealt it, by the health it took
+-- (overkill left out), in state.run.damage. src: an item id, "set:<TAG>",
+-- one of the creature's own attacks ("spit", "shell", "harpoon", "bite",
+-- "burst", "jaw", "lures"), "poison" or "frenzy". Without one, the item
+-- whose effect is running (state.dmgSrc, set by withSrc and the item
+-- modules), else "other".
+local function credit(state, src, dealt)
+  if not (dealt and dealt > 0 and state.run) then return end
+  local d = state.run.damage
+  if not d then d = {}; state.run.damage = d end
+  src = src or state.dmgSrc or "other"
+  d[src] = (d[src] or 0) + dealt
+end
+Game.credit = credit
+
+-- fn with state.dmgSrc set to src while it runs (its hits credit src).
+local function withSrc(src, fn)
+  return function(state, ...)
+    local prev = state.dmgSrc
+    state.dmgSrc = src
+    local r1, r2, r3 = fn(state, ...)
+    state.dmgSrc = prev
+    return r1, r2, r3
+  end
+end
+Game.withSrc = withSrc
+
+local function damageAlien(state, index, amount, src)
   local a = state.aliens[index]
+  local hp0 = math.max(0, a.hp)
   a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a)   -- phase 5 (arsenal.lua)
+  credit(state, src, hp0 - math.max(0, a.hp))
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
@@ -704,7 +735,9 @@ end
 local function tickStatus(state, a, dt)
   if a.venom then
     a.venom = a.venom - dt
+    local hp0 = math.max(0, a.hp)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * dt
+    credit(state, "poison", hp0 - math.max(0, a.hp))
     if a.venom <= 0 then a.venom, a.venomDps = nil, nil end
   end
   if a.frenzy then
@@ -733,7 +766,9 @@ local function tickStatus(state, a, dt)
         a.frenzyCD = FRENZY_BITE_EVERY
         local older = (a.form or 1) > (prey.form or 1)
         local full = prey.maxHp or prey.hp
+        local hp0 = math.max(0, prey.hp)
         prey.hp = prey.hp - (older and full or full * FRENZY_DAMAGE)
+        credit(state, "frenzy", hp0 - math.max(0, prey.hp))
         emit(state, "frenzybite", prey.cx, prey.cy, { enemy = prey })
       end
     end
@@ -1223,12 +1258,13 @@ end
 -- Hurt one boss part. Returns Boss.damage's result.
 -- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
 -- venom on a fish takes no hit multiplier).
-local function hitBoss(state, part, amount, quiet)
+local function hitBoss(state, part, amount, quiet, src)
   local b = state.boss
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state)), quiet)   -- Giant's Bane
+  credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
   if r ~= "blocked" then
     addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
   end
@@ -1284,7 +1320,7 @@ local function updateBoss(state, dt)
       if part.dead or part.venom <= 0 then
         part.venom, part.venomStacks, part.venomDps = nil, nil, nil
       else
-        hitBoss(state, part, part.venomDps * part.venomStacks * dt, true)
+        hitBoss(state, part, part.venomDps * part.venomStacks * dt, true, "poison")
         if not state.boss then return end
       end
     end
@@ -1836,6 +1872,7 @@ local function jawDevour(state, x, y, struck, radius, echo)
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then
+        Game.credit(state, nil, math.max(0, a.hp))     -- the Jaw devours it whole
         killAlien(state, i, true)
         eaten = eaten + 1
       end
@@ -1913,7 +1950,9 @@ end
 
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a
 -- rescue) is wider and harder and swallows the enemy shots inside it.
-dashBurst = function(state, gorge, x, y, echo)
+local dashBurstInner
+dashBurst = function(...) return dashBurstInner(...) end
+dashBurstInner = function(state, gorge, x, y, echo)
   if not x then x, y = playerCenter(state) end
   local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
   local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
@@ -2045,6 +2084,7 @@ local function endDash(state)
 end
 
 local function stepWorld(state, dt, input)
+  state.dmgSrc = nil                            -- no item's effect is running yet (credit)
   local p = state.player
   local stats = state.stats
   state.waveTime = state.waveTime + dt
@@ -2103,7 +2143,7 @@ local function stepWorld(state, dt, input)
   if state.weapon.sporeStorm then
     state.ringTimer = state.ringTimer - dt
     if state.ringTimer <= 0 then
-      fireSporeRing(state, Upgrades.SPORE_RING_GLOBS)
+      Game.withSrc("spread", fireSporeRing)(state, Upgrades.SPORE_RING_GLOBS)   -- Spore Storm
       state.ringTimer = Upgrades.SPORE_RING_EVERY
     end
   end
@@ -2166,7 +2206,7 @@ local function stepWorld(state, dt, input)
         elseif not Harpoon.keep(b, target) then     -- Reel Line turns it for home instead
           b.spent, anySpent = true, true
         end
-        damageAlien(state, index, b.damage or 1)
+        damageAlien(state, index, b.damage or 1, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw
         if b.mods then Traits.onGlobHit(state, b, target) end
@@ -2180,7 +2220,8 @@ local function stepWorld(state, dt, input)
           elseif not Harpoon.keep(b, part) then
             b.spent, anySpent = true, true
           end
-          local r = hitBoss(state, part, b.damage or 1)
+          local r = hitBoss(state, part, b.damage or 1, nil,
+            b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
@@ -2475,6 +2516,17 @@ end
 -- ---------------------------------------------------------------------------
 -- opts.seed (optional) makes the whole session reproducible: run N always
 -- gets the same seed, and so the same enemy behaviour.
+-- What each attack's hits credit (the damage screen; withSrc above).
+splashAcid = withSrc("pierce", splashAcid)            -- Skewer
+detonateBomb = withSrc("hull_plating", detonateBomb)  -- Living Carapace
+sprayBarbs = withSrc("barbed_tongue", sprayBarbs)
+stepLureCast = withSrc("lures", stepLureCast)
+updateLures = withSrc("lures", updateLures)
+dashBite = withSrc("bite", dashBite)
+jawDevour = withSrc("jaw", jawDevour)
+updateJaw = withSrc("jaw", updateJaw)
+dashBurstInner = withSrc("burst", dashBurstInner)
+
 function Game.new(opts)
   opts = opts or {}
   local seed = opts.seed or defaultSeed()
@@ -2962,6 +3014,7 @@ Swarm.bind({
 
 Traits.bind({
   emit = emit,
+  credit = credit,                               -- damage by source (the damage screen)
   playerCenter = playerCenter,
   isSolid = isSolid,
   addGlob = addGlob,

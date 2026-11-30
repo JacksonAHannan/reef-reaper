@@ -8,7 +8,10 @@ picks, upgrades a third of the time, and random tides.
 From 2026-11-30 a 13th column, `cause`, names what landed a death's killing hit
 (`Game.causeCode`): `ram:<fish>`, `shot:<fish>/<shot kind>`, `boss:<boss>/<move>`
 (`touch` for its body, `charge` or `dive` mid-lunge), `cloud:venom` or `gape`.
-Batches before then have 12 columns.
+Batches before then have 12 columns. Later on 2026-11-30 two more: `damage`, the run's
+damage by source (`src=amount`, most first: an item id, `set:<TAG>`, or the creature's
+`spit`, `shell`, `harpoon`, `bite`, `burst`, `jaw`, `lures`, and `poison`, `frenzy`),
+and `damage13`, the same over waves 1-3.
 
 From 2026-11-30 each batch also writes `<label>-offers.csv`: every pick's offered
 cards and what was done (an id taken, `upgrade:<id>`, or `skip`). A batch run with

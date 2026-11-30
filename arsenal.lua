@@ -115,7 +115,11 @@ local function burn(state, x, y, r, amount)
     for _, a in ipairs(state.aliens) do
         if solid(a) then
             local d = math.max(a.w, a.h) / 2
-            if (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= (r + d) ^ 2 then a.hp = a.hp - amount end
+            if (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= (r + d) ^ 2 then
+                local hp0 = math.max(0, a.hp)
+                a.hp = a.hp - amount
+                api.credit(state, nil, hp0 - math.max(0, a.hp))
+            end
         end
     end
 end
@@ -240,12 +244,12 @@ function Arsenal.onKill(state, a)
     end
     n = tier(state, "death_bloom")
     if n > 0 and big(a) then
-        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
+        S.bursts[#S.bursts + 1] = { src = "death_bloom", x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
             poison = n >= 3, kind = "bloom" }
     end
     n = tier(state, "predator_scent")
     if n > 0 and (state.chain or 0) >= T.predator_scent.chain[n] then
-        S.bursts[#S.bursts + 1] = { x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state) * Items.power(state, "predator_scent"),
+        S.bursts[#S.bursts + 1] = { src = "predator_scent", x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state) * Items.power(state, "predator_scent"),
             except = a, kind = "scent" }
     end
     n = tier(state, "siphon")
@@ -395,7 +399,11 @@ local function wakes(state, dt, D)
                     local u = math.max(0, math.min(1, ((a.cx - w.x1) * dx + (a.cy - w.y1) * dy) / len2))
                     local ex, ey = w.x1 + dx * u - a.cx, w.y1 + dy * u - a.cy
                     local reach = Arsenal.WAKE.width + math.max(a.w, a.h) / 2
-                    if ex * ex + ey * ey <= reach * reach then a.hp = a.hp - Arsenal.WAKE.dps * D * dt end
+                    if ex * ex + ey * ey <= reach * reach then
+                        local hp0 = math.max(0, a.hp)
+                        a.hp = a.hp - Arsenal.WAKE.dps * D * dt
+                        api.credit(state, "razor_fins", hp0 - math.max(0, a.hp))   -- Razor Wake
+                    end
                 end
             end
         end
@@ -403,7 +411,7 @@ local function wakes(state, dt, D)
 end
 
 -- One tick (from Traits.tick, top level).
-function Arsenal.tick(state, dt)
+local function arsenalTick(state, dt)
     if not state.items then return end
     local S = A(state)
     S.dt = dt
@@ -418,7 +426,9 @@ function Arsenal.tick(state, dt)
         if not a.maxHp then a.maxHp = a.hp end
         if a.bleed then
             a.bleed = a.bleed - dt
+            local hp0 = math.max(0, a.hp)
             a.hp = a.hp - (a.bleedDps or 0) * dt
+            api.credit(state, "rending_teeth", hp0 - math.max(0, a.hp))       -- its bleed
             if a.bleed <= 0 then a.bleed, a.bleedStacks, a.bleedDps = nil, nil, nil end
         end
     end
@@ -428,6 +438,7 @@ function Arsenal.tick(state, dt)
     if S.ring > 0 then
         local n = S.ring
         S.ring = 0
+        state.dmgSrc = "spined_hide"                    -- (and Jaw Volley's rings)
         api.fireRing(state, n)
     end
     if #S.shrapnel > 0 then
@@ -438,7 +449,8 @@ function Arsenal.tick(state, dt)
         for _, s in ipairs(list) do
             for _ = 1, s.n do
                 local ang = state.rng:random() * 2 * math.pi
-                api.addGlob(state, s.x, s.y, math.cos(ang) * speed, math.sin(ang) * speed, "spread", share).shrapnel = true
+                local g = api.addGlob(state, s.x, s.y, math.cos(ang) * speed, math.sin(ang) * speed, "spread", share)
+                g.shrapnel, g.src = true, "shrapnel_bones"
             end
         end
     end
@@ -452,6 +464,7 @@ function Arsenal.tick(state, dt)
     local bursts = S.bursts
     S.bursts = {}
     for _, b in ipairs(bursts) do
+        state.dmgSrc = b.src
         api.hurtAround(state, b.x, b.y, b.r, b.amount, b.except)
         if b.poison then
             for _, a in ipairs(state.aliens) do
@@ -465,6 +478,7 @@ function Arsenal.tick(state, dt)
         r.t = r.t - dt
         if r.t <= 0 then
             table.remove(S.roe, i)
+            state.dmgSrc = "detonating_roe"
             api.hurtAround(state, r.x, r.y, T.detonating_roe.r, T.detonating_roe.dmg * D * Items.power(state, "detonating_roe"))
             api.emit(state, "arsenalburst", r.x, r.y, { radius = T.detonating_roe.r, burst = "roe" })
         end
@@ -479,6 +493,7 @@ function Arsenal.tick(state, dt)
                     a.para = math.max(a.para or 0, T.cuttle_decoy.stun)
                 end
             end
+            state.dmgSrc = "cuttle_decoy"
             api.hurtAround(state, d.x, d.y, d.r, T.cuttle_decoy.dmg * D * Items.power(state, "cuttle_decoy"))
             api.emit(state, "arsenalburst", d.x, d.y, { radius = d.r, burst = "decoy" })
         end
@@ -486,6 +501,7 @@ function Arsenal.tick(state, dt)
 
     -- Auras: Stinging Cells; Scalding Wake.
     local n = tier(state, "stinging_cells")
+    state.dmgSrc = "stinging_cells"
     if n > 0 then burn(state, px, py, T.stinging_cells.r[n], T.stinging_cells.dps[n] * D * dt) end
     n = tier(state, "scalding_wake")
     if n > 0 then
@@ -515,6 +531,7 @@ function Arsenal.tick(state, dt)
         local aliens = state.aliens
         for i = #aliens, 1, -1 do
             local a = aliens[i]
+            state.dmgSrc = "flare_gland"
             if a and solid(a) then api.damageAt(state, i, T.flare_gland.dmg[n] * D * Items.power(state, "flare_gland")) end
         end
         api.emit(state, "flare", px, py)
@@ -533,6 +550,7 @@ function Arsenal.tick(state, dt)
     end
     n = tier(state, "reef_heart")
     if n > 0 and timer(state, "reef_heart", T.reef_heart.every[n]) then
+        state.dmgSrc = "reef_heart"
         api.hurtAround(state, px, py, T.reef_heart.r, T.reef_heart.dmg * D * Items.power(state, "reef_heart"))
         api.clearShots(state, px, py, T.reef_heart.r)
         api.emit(state, "reefheart", px, py, { radius = T.reef_heart.r })
@@ -563,9 +581,11 @@ function Arsenal.tick(state, dt)
             if kind == "shard" then api.clearShots(state, o.x, o.y, spec.hit) end
         end
     end
+    state.dmgSrc = "bone_shards"
     orbiters("bone_shards", "shard", function(a, i) api.damageAt(state, i, T.bone_shards.dmg * D * Items.power(state, "bone_shards")) end)
     orbiters("jellyfish_halo", "jelly", function(a, i)
         api.poison(state, a)
+        state.dmgSrc = "jellyfish_halo"
         api.damageAt(state, i, T.jellyfish_halo.dmg * D * Items.power(state, "jellyfish_halo"))
     end)
 
@@ -587,11 +607,13 @@ function Arsenal.tick(state, dt)
                 if a and solid(a) and (a.cx - an.x) ^ 2 + (a.cy - an.y) ^ 2 <= T.anemone.r ^ 2
                    and ready(state, a, "anemone", T.anemone.rebite) then
                     api.sting(state, a)
+                    state.dmgSrc = "anemone"
                     api.damageAt(state, j, an.power * D)
                 end
             end
         end
     end
+    state.dmgSrc = "hatchlings"
     hunt(state, S.hatch, T.hatchlings.speed, dt, function(h, target)
         if not ready(state, target, "hatch", T.hatchlings.rebite) then return false end
         api.damageFish(state, target, T.hatchlings.dmg * D * Items.power(state, "hatchlings"))
@@ -602,6 +624,7 @@ function Arsenal.tick(state, dt)
         S.lice[i].life = S.lice[i].life - dt
         if S.lice[i].life <= 0 then table.remove(S.lice, i) end
     end
+    state.dmgSrc = "carrion_lice"
     hunt(state, S.lice, T.carrion_lice.speed, dt, function(_, target)
         state.liceKill = true                    -- a kill now is the lice's (game.lua killAlien)
         api.damageFish(state, target, T.carrion_lice.dmg * D * Items.power(state, "carrion_lice"))
@@ -631,6 +654,7 @@ function Arsenal.tick(state, dt)
         end
         if trip then
             table.remove(S.mines, i)
+            state.dmgSrc = "ink_mines"
             api.hurtAround(state, m.x, m.y, m.r, T.ink_mines.dmg * D * Items.power(state, "ink_mines"))
             api.emit(state, "arsenalburst", m.x, m.y, { radius = m.r, burst = "mine" })
         elseif m.life <= 0 then
@@ -661,6 +685,7 @@ function Arsenal.tick(state, dt)
         for i = #aliens, 1, -1 do
             local a = aliens[i]
             if a and solid(a) and math.abs(a.cx - px) <= w / 2 + a.w / 2 and a.cy < py then
+                state.dmgSrc = "leviathans_call"
                 api.damageAt(state, i, T.leviathans_call.dmg * D * Items.power(state, "leviathans_call"))
             end
         end
@@ -686,7 +711,10 @@ function Arsenal.tick(state, dt)
                     local dx, dy = m.x - a.cx, m.y - a.cy
                     local d2 = dx * dx + dy * dy
                     if d2 <= r * r then
+                        state.dmgSrc = "maelstrom"
+                        local hp0 = math.max(0, a.hp)
                         a.hp = a.hp - T.maelstrom.dps * D * dt
+                        api.credit(state, "maelstrom", hp0 - math.max(0, a.hp))
                         if a.state ~= "formation" and d2 > 25 then
                             local d = math.sqrt(d2)
                             a.cx, a.cy = a.cx + dx / d * T.maelstrom.pull * dt, a.cy + dy / d * T.maelstrom.pull * dt
@@ -714,7 +742,10 @@ function Arsenal.tick(state, dt)
             local w = T.hydrothermal_vent.width
             for _, a in ipairs(state.aliens) do
                 if solid(a) and math.abs(a.cx - v.x) <= w / 2 + a.w / 2 then
+                    state.dmgSrc = "hydrothermal_vent"
+                    local hp0 = math.max(0, a.hp)
                     a.hp = a.hp - T.hydrothermal_vent.dps * D * dt
+                    api.credit(state, "hydrothermal_vent", hp0 - math.max(0, a.hp))
                 end
             end
             api.biteBoss(state, v.x - w / 2, state.world.top, w, state.world.zoneBottom - state.world.top,
@@ -734,6 +765,14 @@ function Arsenal.tick(state, dt)
         S.cloak = S.cloak - dt
         if S.cloak <= 0 then S.cloak = nil end
     end
+end
+
+-- Each block of the tick names its item as the damage source (game.lua
+-- credit); the caller's source comes back after, whatever path it took.
+function Arsenal.tick(state, dt)
+    local prevSrc = state.dmgSrc
+    arsenalTick(state, dt)
+    state.dmgSrc = prevSrc
 end
 
 return Arsenal

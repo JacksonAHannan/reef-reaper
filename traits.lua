@@ -257,6 +257,7 @@ function Traits.onKill(state, a, bite)
             for k = 1, Traits.SPORE_COUNT do
                 local ang = (k - (Traits.SPORE_COUNT + 1) / 2) * 0.6
                 local g = api.addGlob(state, x, y - 16, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", 1)
+                g.src = "set:SPORE"                       -- Spore Mother
                 g.mods = g.mods or {}
                 g.mods.seek, g.mods.eggs = Traits.SPORE_SEEK, nil
             end
@@ -326,7 +327,12 @@ function Traits.onDash(state)
     local t = tr(state)
     t.dashBites = 0
     t.still = 0
-    if has(state, "puffer_gland") and state.weapon then api.fireRing(state, Traits.PUFFER_GLOBS[tier(state, "puffer_gland")]) end
+    if has(state, "puffer_gland") and state.weapon then
+        local prevSrc = state.dmgSrc
+        state.dmgSrc = "puffer_gland"
+        api.fireRing(state, Traits.PUFFER_GLOBS[tier(state, "puffer_gland")])
+        state.dmgSrc = prevSrc
+    end
     Arsenal.onDash(state, api.playerCenter(state))
 end
 
@@ -424,7 +430,9 @@ function Traits.tick(state, dt)
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
                         if dx * dx + dy * dy <= r2 then
                             if not pool.acid then a.slowT = 0.2 end       -- blood slows; acid only burns
+                            local hp0 = math.max(0, a.hp)
                             a.hp = a.hp - pool.dps * state.stats.damage * dt
+                            api.credit(state, pool.src, hp0 - math.max(0, a.hp))
                         end
                     end
                 end
@@ -473,6 +481,8 @@ function Traits.tick(state, dt)
     if #t.ruptures > 0 then
         local list = t.ruptures
         t.ruptures = {}
+        local prevSrc = state.dmgSrc
+        state.dmgSrc = "rupture_cysts"
         for _, r in ipairs(list) do
             api.hurtAround(state, r.x, r.y, Traits.RUPTURE_RADIUS, state.stats.damage * Traits.RUPTURE_DAMAGE)
             api.emit(state, "rupture", r.x, r.y, { radius = Traits.RUPTURE_RADIUS })
@@ -485,6 +495,7 @@ function Traits.tick(state, dt)
                 end
             end
         end
+        state.dmgSrc = prevSrc
     end
     -- Plague Bloom: poison leaps to the nearest clean neighbour each second.
     if evolved(state, "venom_glands") then
@@ -629,7 +640,10 @@ function Traits.onGlobHit(state, b, a)
     end
     if m.caustic then
         local r = Items.CAUSTIC_RADIUS[m.caustic]
+        local prevSrc = state.dmgSrc
+        state.dmgSrc = "caustic_burst"
         api.hurtAround(state, a.cx, a.cy, r, damage * Items.CAUSTIC_SHARE[m.caustic], a)
+        state.dmgSrc = prevSrc
         api.emit(state, "caustic", a.cx, a.cy, { radius = r })
     end
     if m.brood and a.dead then
@@ -641,6 +655,7 @@ function Traits.onGlobHit(state, b, a)
             local ang = heading + (k - (n + 1) / 2) * 0.5
             local c = api.addGlob(state, a.cx, a.cy - 6, math.cos(ang) * speed, math.sin(ang) * speed, "spread",
                 Items.BROOD_SHARE * damage / math.max(1e-9, state.stats.damage))
+            c.src = "brood_sacs"
             if c.mods then c.mods.brood = nil end
         end
         api.emit(state, "brood", a.cx, a.cy, { fish = "glob" })

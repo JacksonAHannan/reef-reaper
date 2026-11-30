@@ -40,6 +40,7 @@ local function remora(state, f, t, px, py, dt)
     local d = math.max(1, math.sqrt(dx * dx + dy * dy))
     local speed = state.stats.bulletSpeed
     local g = api.addGlob(state, r.x, r.y - 6, dx / d * speed, dy / d * speed, "spread", Items.REMORA_DAMAGE)
+    g.src = "remora"
     if g.mods then g.mods.eggs = nil end          -- its globs aim at fish, not the top
     r.aim = math.atan2(dy, dx)
     api.emit(state, "remora", r.x, r.y)
@@ -91,7 +92,10 @@ local function bait(state, f, t, px, py, dt)
                 if dx * dx + dy * dy <= reach * reach then
                     a.baitAt = state.waveTime + Items.BAIT_REBITE
                     api.emit(state, "baitnip", a.cx, a.cy)
+                    local prevSrc = state.dmgSrc
+                    state.dmgSrc = "bait_ball"
                     api.damageAt(state, i, damage)
+                    state.dmgSrc = prevSrc
                     break
                 end
             end
