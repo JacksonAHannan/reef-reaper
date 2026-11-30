@@ -53,7 +53,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Your items mid-run: what each one held does, at its tier (the run pauses) | I | Your Items in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, fullscreen, combat music, dash aim assist) | O, or Options in a menu | View |
-| Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group | RB / LB switch group |
+| Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; title or run summary; Left / Right picks the creature) | Tab | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
@@ -76,8 +76,8 @@ pays more Pearls. A win earns a numbered, coloured **badge** for its Threat, on
 the creature and on every item taken that run (the creature screen and the
 Collection show the best). A card can also come **shiny, foil, holographic or
 negative**: each makes its item stronger (foil adds damage, holographic growth,
-and a negative card doesn't spend your pick), and the Collection marks each one
-you've found. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
+and a negative card doesn't spend your pick). The Collection shows every item's
+card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an
 explosive tip.

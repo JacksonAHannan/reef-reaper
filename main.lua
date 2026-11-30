@@ -728,7 +728,10 @@ end
 -- fn(a, b, c) draws the content at its usual absolute position (x, y, w, h).
 ui.layers = {}
 ui.LAYER_MARGIN = 44                      -- room for jaw cursors and wobble
-function ui.layer(key, x, y, w, h, fn, a, b, c, rot, sc, dy, lift, alpha)
+-- look (optional, a card's): { variant, tx, ty, holes, dim } draws the layer
+-- through the card shader (fx.CARD_SHADER): the variant's effect over the
+-- whole card, a tilt toward tx/ty, holes (rects) left unshaded, dimmed by dim.
+function ui.layer(key, x, y, w, h, fn, a, b, c, rot, sc, dy, lift, alpha, look)
     local m, k = ui.LAYER_MARGIN, ui.screenScale or 1
     local cw, ch = math.ceil((w + 2 * m) * k), math.ceil((h + 2 * m) * k)
     local L = ui.layers[key]
@@ -766,8 +769,34 @@ function ui.layer(key, x, y, w, h, fn, a, b, c, rot, sc, dy, lift, alpha)
         love.graphics.draw(L.canvas, cx + sx, cy + dy + sy, rot, sc / k, sc / k, ox, oy)
     end
     love.graphics.setColor(alpha, alpha, alpha, alpha)
-    love.graphics.draw(L.canvas, cx, cy + dy, rot, sc / k, sc / k, ox, oy)
+    if not (look and fx.drawCardLayer(L, look, x, y, w, h, m, k, cx, cy + dy, rot, sc)) then
+        love.graphics.draw(L.canvas, cx, cy + dy, rot, sc / k, sc / k, ox, oy)
+    end
     love.graphics.setBlendMode("alpha")
+end
+
+-- A card's tilt (fx.CARD_SHADER): the focused card leans toward the mouse
+-- when it is over it, as if pressed there; otherwise every card sways
+-- gently, the focused one more. Eased; none with reduced motion. Radians.
+ui.tilts, ui.TILT_MAX = {}, 0.16
+function ui.cardTilt(key, cx, cy, w, h, focused, seed)
+    if settings.reducedMotion then return 0, 0 end
+    local t = now()
+    local tx, ty
+    local mv = ui.mouseView
+    if focused and mv and (t - (ui.mouseAt or -99)) < 3
+       and math.abs(mv[1] - cx) < w / 2 + 30 and math.abs(mv[2] - cy) < h / 2 + 30 then
+        tx = math.max(-1, math.min(1, (mv[1] - cx) / (w / 2)))
+        ty = math.max(-1, math.min(1, (mv[2] - cy) / (h / 2)))
+    else
+        local amp = focused and 0.55 or 0.25
+        tx, ty = amp * math.sin(t * 0.9 + seed), amp * 0.7 * math.sin(t * 0.7 + seed * 1.7)
+    end
+    local st = ui.tilts[key] or { 0, 0 }
+    local e = math.min(1, love.timer.getDelta() * 8)
+    st[1], st[2] = st[1] + (tx - st[1]) * e, st[2] + (ty - st[2]) * e
+    ui.tilts[key] = st
+    return st[1] * ui.TILT_MAX, st[2] * ui.TILT_MAX
 end
 
 -- The menu backdrop: a slow psychedelic swirl of bioluminescent ink behind
@@ -1488,37 +1517,208 @@ fx.ACID = hex("#9BFF3C")
 fx.EMBER = hex("#FF2E3F")
 
 -- Card variants (items.lua VARIANTS; the user's playtest notes, 2026-11-29):
--- one shader, its mode by variant. Shiny brightens and twinkles; foil turns
--- metallic under a sweeping sheen; holographic runs a rainbow through it with
--- place and time; negative inverts it. Applied to a card's frame and icon (and
--- held icons); the text stays plain to read.
+-- a mode per variant. A card wears its variant through the card shader
+-- (fx.CARD_SHADER, below); a held item's small icon through this one, the
+-- same looks in miniature: shiny richer with a glint, foil metal under a
+-- sheen, holographic a rainbow, negative inverted.
 fx.VARIANT_MODE = { shiny = 1, foil = 2, holo = 3, negative = 4 }
 fx.VARIANT_COLOR = { shiny = { 1, 0.97, 0.78 }, foil = { 0.82, 0.86, 0.92 }, holo = AMBER, negative = { 0.2, 0.2, 0.25 } }
 fx.VARIANT_SHADER = [[
 extern number mode;
 extern number time;
+vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+float band(float s, float pos, float w) {
+    float d = (s - pos) / w;
+    return floor(exp(-d * d) * 5.0) / 5.0;
+}
 vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     vec4 c = Texel(tex, tc) * color;
     if (c.a <= 0.0) return c;
+    vec2 cell = floor(sc / 3.0);
+    float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    float s = fract((cell.x * 0.75 + cell.y * 0.45) / 40.0 - time * 0.25);
     if (mode < 1.5) {
-        c.rgb *= 1.12;
-        float cell = fract(sin(dot(floor(sc / 5.0), vec2(12.9898, 78.233))) * 43758.5453);
-        c.rgb += step(0.975, fract(cell + time * 0.35)) * 0.6;
+        float lift = smoothstep(0.3, 0.85, l);
+        c.rgb = mix(c.rgb, vec3(l) * vec3(1.2, 1.0, 0.6) + c.rgb * 0.12, 0.5 * lift);
+        c.rgb += band(s, 0.5, 0.06) * (0.06 + 0.94 * lift) * vec3(1.0, 0.93, 0.7);
     } else if (mode < 2.5) {
-        float d = fract((sc.x + sc.y) * 0.0035 - time * 0.35);
-        float band = 1.0 - smoothstep(0.0, 0.08, abs(d - 0.5));
-        float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-        c.rgb = mix(c.rgb, vec3(lum) * vec3(1.05, 1.0, 0.92), 0.4) + band * 0.45;
+        vec3 m = mix(c.rgb, vec3(l), 0.6) * vec3(0.9, 0.97, 1.1);
+        c.rgb = (m - 0.45) * 1.2 + 0.48 + band(s, 0.5, 0.12) * 0.45 * vec3(0.85, 0.96, 1.1);
     } else if (mode < 3.5) {
-        vec3 rb = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + sc.x * 0.004 + sc.y * 0.003 + time * 0.25));
-        c.rgb = mix(c.rgb, c.rgb * 0.5 + rb * 0.7, 0.5);
+        vec3 rb = hue(fract(s * 2.0));
+        c.rgb = 1.0 - (1.0 - c.rgb) * (1.0 - rb * (0.3 + 0.45 * l));
     } else {
         c.rgb = vec3(1.0) - c.rgb;
     }
+    c.rgb = clamp(c.rgb, 0.0, 1.0);
     return c;
 }
 ]]
--- Set the variant's shader (nil: none). Returns whether one was set.
+-- The card shader (the user, 2026-11-29: card effects "should be done
+-- through lua filters and shaders"). A card is drawn into its layer's canvas
+-- (ui.layer), then the canvas through this shader on a subdivided mesh:
+-- - the vertex stage tilts the card in perspective (ui.cardTilt);
+-- - the pixel stage lays the variant's effect over the whole card (frame,
+--   art, text): its pattern snapped to the art's pixels, its light moving
+--   with the tilt and a slow drift. Shiny: richer colour, a glint sweeping
+--   across, pixel stars twinkling. Foil: brushed metal under two bands of
+--   light. Holographic: a rainbow that shifts as the card tilts, on a fine
+--   grid. Negative: inverted, a cool shine across it.
+-- Holes (the variant pill, the FUSION mark) stay unshaded; dim darkens it.
+fx.CARD_SHADER = [[
+uniform vec2 tilt;
+uniform vec2 res;
+uniform vec2 pivot;
+#ifdef VERTEX
+uniform float focal;
+vec4 position(mat4 transform_projection, vec4 vertex_position) {
+    vec2 p = (vertex_position.xy - pivot) * res;
+    float cy = cos(tilt.x), sy = sin(tilt.x);
+    float cx = cos(tilt.y), sx = sin(tilt.y);
+    vec3 q = vec3(p.x * cy, p.y, p.x * sy);
+    q = vec3(q.x, q.y * cx - q.z * sx, q.y * sx + q.z * cx);
+    float k = focal / (focal + q.z);
+    vertex_position.xy = pivot + q.xy * k / res;
+    return transform_projection * vertex_position;
+}
+#endif
+#ifdef PIXEL
+uniform float mode;
+uniform float time;
+uniform float px;
+uniform float dim;
+uniform vec4 rect;
+uniform vec4 hole1;
+uniform vec4 hole2;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+float band(float s, float pos, float w) {
+    float d = (s - pos) / w;
+    return floor(exp(-d * d) * 5.0) / 5.0;
+}
+bool inside(vec2 uv, vec4 r) { return uv.x >= r.x && uv.y >= r.y && uv.x <= r.z && uv.y <= r.w; }
+vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
+    vec4 t = Texel(tex, uv);
+    if (mode < 0.5 || t.a <= 0.003 || !inside(uv, rect) || inside(uv, hole1) || inside(uv, hole2)) {
+        return vec4(t.rgb * (1.0 - dim), t.a) * color;
+    }
+    vec2 rel = (uv - rect.xy) * res / px;
+    vec2 cell = floor(rel);
+    vec2 size = max(vec2(1.0), (rect.zw - rect.xy) * res / px);
+    vec2 q = cell / size;
+    vec3 c = t.rgb / t.a;
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    float lt = tilt.x * 2.6 + tilt.y * 1.4 + sin(time * 0.45) * 0.2;
+    float s = q.x * 0.75 + q.y * 0.45;
+    if (mode < 1.5) {
+        // Shiny: the bright parts (frame, text, art) take a gold lustre, a
+        // crisp glint crosses them (not the dark ground), stars twinkle.
+        float lift = smoothstep(0.3, 0.85, l);
+        c = mix(c, vec3(l) * vec3(1.2, 1.0, 0.6) + c * 0.12, 0.5 * lift);
+        c = mix(vec3(l), c, 1.2);
+        float g = band(s, fract(time * 0.2) * 2.0 - 0.4 + lt * 0.5, 0.045);
+        c += g * (0.06 + 0.94 * lift) * vec3(1.0, 0.93, 0.7);
+        vec2 home = floor(cell / 10.0);
+        float h = hash(home);
+        vec2 star = home * 10.0 + 3.0 + floor(vec2(hash(home + 7.1), hash(home + 3.3)) * 4.0);
+        vec2 sq = star / size;                    // not over the name and text block
+        bool clear = sq.y < 0.33 || sq.y > 0.8 || sq.x < 0.1 || sq.x > 0.9;
+        if (h > 0.5 && clear) {
+            vec2 d = abs(cell - star);
+            float tw = max(0.0, 1.0 - abs(fract(time * 0.35 + h * 7.0) - 0.5) * 4.0);
+            float arm = floor(tw * 3.99);
+            float on = (d.x + d.y < 0.5) ? 1.0
+                : (((d.x < 0.5 && d.y <= arm) || (d.y < 0.5 && d.x <= arm)) ? 0.8
+                : ((d.x < 1.5 && d.y < 1.5 && arm >= 2.0) ? 0.35 : 0.0));
+            c += on * tw * (1.0 - lift) * vec3(1.0, 0.95, 0.75) * 1.2;      // on the dark ground, not the text
+        }
+    } else if (mode < 2.5) {
+        vec3 m = mix(c, vec3(l), 0.6) * vec3(0.9, 0.97, 1.1);
+        m = (m - 0.45) * 1.2 + 0.48;
+        float brush = (mod(cell.x + cell.y, 3.0) < 1.0) ? 0.05 : -0.02;
+        float pos = 0.55 + lt * 0.8 + sin(time * 0.7) * 0.15;
+        float s2 = q.x * 0.6 - q.y * 0.55 + 0.3;
+        float b = band(s2, pos, 0.14) * 0.5 + band(s2, pos - 0.3, 0.05) * 0.4;
+        c = m + brush + b * vec3(0.85, 0.96, 1.1) * (0.35 + 0.65 * l);
+    } else if (mode < 3.5) {
+        vec3 rb = hue(fract(q.x * 0.8 + q.y * 0.55 + lt * 0.7 + time * 0.06));
+        float grid = (mod(cell.x, 4.0) < 1.0 || mod(cell.y, 4.0) < 1.0) ? 1.0 : 0.6;
+        float w = (0.25 + 0.45 * l) * grid;
+        c = 1.0 - (1.0 - c) * (1.0 - rb * w);
+        c += band(s, 0.6 + lt * 0.8 + sin(time * 0.5) * 0.25, 0.07) * rb * 0.55;
+    } else {
+        c = vec3(1.0) - c;
+        c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.85);
+        c += band(s, 0.5 + lt * 0.8 + sin(time * 0.6) * 0.2, 0.06) * vec3(0.7, 0.8, 1.0) * 0.4;
+    }
+    c = clamp(c, 0.0, 1.0) * (1.0 - dim);
+    return vec4(c * t.a, t.a) * color;
+}
+#endif
+]]
+function fx.cardShader()
+    if fx.cardShaderObj == nil then
+        local ok, sh = pcall(love.graphics.newShader, fx.CARD_SHADER)
+        fx.cardShaderObj = ok and sh or false
+        if not ok then print("card shader: " .. tostring(sh)) end
+    end
+    return fx.cardShaderObj or nil
+end
+-- A unit square in n x n cells, so the tilt's perspective bends smoothly.
+function fx.cardMesh()
+    if not fx.cardMeshObj then
+        local n, verts, map = 12, {}, {}
+        for j = 0, n do
+            for i = 0, n do verts[#verts + 1] = { i / n, j / n, i / n, j / n, 1, 1, 1, 1 } end
+        end
+        for j = 0, n - 1 do
+            for i = 0, n - 1 do
+                local a = j * (n + 1) + i + 1
+                local b, c = a + 1, a + n + 1
+                local d = c + 1
+                for _, v in ipairs({ a, b, c, b, d, c }) do map[#map + 1] = v end
+            end
+        end
+        fx.cardMeshObj = love.graphics.newMesh(verts, "triangles", "static")
+        fx.cardMeshObj:setVertexMap(map)
+    end
+    return fx.cardMeshObj
+end
+-- Draw a layer's canvas (ui.layer) through the card shader. Returns false
+-- when the shader is unavailable (the caller draws it plain).
+function fx.drawCardLayer(L, look, x, y, w, h, m, k, cx, cy, rot, sc)
+    local sh = fx.cardShader()
+    if not sh then return false end
+    local cw, ch = L.w, L.h
+    local function uv(x0, y0, x1, y1)
+        return { (m + x0 - x) * k / cw, (m + y0 - y) * k / ch, (m + x1 - x) * k / cw, (m + y1 - y) * k / ch }
+    end
+    local function send(name, value)
+        if sh:hasUniform(name) then sh:send(name, value) end
+    end
+    local px, py = (m + w / 2) * k / cw, (m + h / 2) * k / ch
+    send("mode", fx.VARIANT_MODE[look.variant] or 0)
+    send("time", settings.reducedMotion and 0 or now())
+    send("tilt", { look.tx or 0, look.ty or 0 })
+    send("res", { cw, ch })
+    send("pivot", { px, py })
+    send("focal", 1.8 * math.max(cw, ch))
+    send("px", Sprites.SCALE * k)
+    send("dim", look.dim or 0)
+    send("rect", uv(x, y, x + w, y + h))
+    local holes = look.holes or {}
+    send("hole1", holes[1] and uv(holes[1][1], holes[1][2], holes[1][3], holes[1][4]) or { -1, -1, -1, -1 })
+    send("hole2", holes[2] and uv(holes[2][1], holes[2][2], holes[2][3], holes[2][4]) or { -1, -1, -1, -1 })
+    local mesh = fx.cardMesh()
+    mesh:setTexture(L.canvas)
+    love.graphics.setShader(sh)
+    love.graphics.draw(mesh, cx, cy, rot, sc / k * cw, sc / k * ch, px, py)
+    love.graphics.setShader()
+    return true
+end
+
+-- Set the variant's shader (nil: none) for a small icon (a held item's).
+-- Returns whether one was set.
 function fx.useVariant(v)
     if not v then return false end
     if fx.variantShader == nil then
@@ -1542,6 +1742,17 @@ function fx.variantText(v)
         or (V.growth and ("; +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth while held"))
         or (V.free and "; free: your pick is not spent") or ""
     return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
+end
+
+-- What a variant does, short (the Collection's column).
+function fx.variantShort(v)
+    local V = Items.VARIANTS[v]
+    if not V then return "" end
+    local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
+    local extra = (V.damage and (", +" .. math.floor((V.damage - 1) * 100 + 0.5) .. "% damage"))
+        or (V.growth and (", +" .. math.floor((V.growth - 1) * 100 + 0.5) .. "% growth"))
+        or (V.free and ", a free pick") or ""
+    return V.name .. ": the item +" .. pct .. "%" .. extra .. "."
 end
 
 -- The Collection's marks for the variants found: a dot each, in the
@@ -5088,10 +5299,14 @@ end
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
 ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "SETS", "MILESTONES" }
-ui.collection = { open = false, tab = 1, index = 1 }
+ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
+-- The items tab shows each item's card (the user, 2026-11-29: "The cards
+-- should also be part of the collection"), in the variant chosen here.
+ui.COLL_VARIANTS = { "base", "shiny", "foil", "holo", "negative" }
 
 function ui.openCollection()
     ui.collection.open, ui.collection.t0, ui.collection.held = true, now(), false
+    ui.collection.scroll = 0
     Sound.play("pickup")
 end
 
@@ -5107,7 +5322,7 @@ function ui.openHeld()
         Game.keypressed(game, "p")                   -- pause the run under it
         C.resumeAfter = game.mode == "paused"
     end
-    C.open, C.t0, C.held, C.index = true, now(), true, 1
+    C.open, C.t0, C.held, C.index, C.scroll = true, now(), true, 1, 0
     Sound.play("pickup")
 end
 
@@ -5148,9 +5363,11 @@ function ui.heldEntries()
                 note = evo and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
             end
             local v = state.variants and state.variants[id]
+            local cardNote = evolved and "EVOLVED" or (partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper())) or nil
             if v then note = fx.variantText(v):upper() .. (note and ("  " .. note) or "") end
             out[#out + 1] = { name = (v and (Items.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
-                text = text, note = note,
+                text = text, note = note, id = id, tier = tier, variant = v, cardNote = cardNote,
+                atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
                 tags = def.tags, icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
         end
     end
@@ -5186,21 +5403,27 @@ function ui.collectionItems(tab)
             local partner = Pool.partner(id)
             local evo = Upgrades.DEFS[id] and def.evolution or (partner and Upgrades.DEFS[partner].evolution)
             local note = partner and ("EVOLVES: hold it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            local extra                                  -- what the card's footnote has no room for
             if def.keystone then
                 local m = Milestones.forKeystone(id)
                 local open = m and ui.profile and Milestones.done(ui.profile, m)
                 note = "KEYSTONE: in a boss's spoils, one a run."
                     .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
+                extra = "KEYSTONE: from a boss, one a run." .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
             elseif def.needs == "harpoon" then
                 note = "HARPOON: only the Harpoon Eel is offered it."
+                extra = note
             elseif def.orNeeds == "harpoon" then
                 note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
+                extra = "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             local found = {}
             for _, v in ipairs(Items.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
-                note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
+                id = id, tier = 1, atIII = def.text[3], extra = extra,
+                cardNote = partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper()) or nil,
+                note = note, tags = def.tags, icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
         end
     elseif tab == 5 then
         -- Milestones (Phase 6): goals across runs, their progress and reward.
@@ -5263,10 +5486,12 @@ function ui.collectionItems(tab)
 end
 
 ui.COLL_COLS, ui.COLL_CELL = 6, 72
--- A tab's grid: columns, cell size and icon scale. The items tab (58) packs
--- 9 smaller cells a row, icons at 2x (crisp pixels), so all fit.
+-- A tab's grid: columns, cell size and icon scale. The items tab packs 7
+-- smaller cells a row, icons at 2x (crisp pixels), leaving room for the
+-- card and its column. Grids taller than their room scroll (the wheel, the
+-- arrows).
 function ui.collGrid(tab)
-    if tab == 2 then return 9, 44, 2 / 3 end
+    if tab == 2 then return 7, 44, 2 / 3 end
     return ui.COLL_COLS, ui.COLL_CELL, 1
 end
 function ui.collectionRect()
@@ -5303,40 +5528,73 @@ function ui.drawCollection()
             love.graphics.printf(name, bx, y + 66 + math.floor((36 - font:getHeight()) / 2), tw, "center")
             C.tabRects[i] = { bx, y + 66, tw, 36 }
         end
-        -- The grid.
+        -- The grid: the rows that fit, scrolled to keep the focused one in
+        -- view (the user, 2026-11-29: "the item collection doesn't appear
+        -- to scroll"); the wheel scrolls it too.
         local items = ui.collList()
         C.index = math.max(1, math.min(#items, C.index))
         local cols, cell, iconScale = ui.collGrid(ui.collLayoutTab())
         local gx, gy = x + 40, y + 124
+        if C.lastTab ~= C.tab or C.lastHeld ~= C.held then C.scroll, C.lastTab, C.lastHeld = 0, C.tab, C.held end
+        -- The items tab views one variant at a time (chips under the grid):
+        -- its cells found in it wear it, the rest fade.
+        local chipsOn = ui.collLayoutTab() == 2 and not C.held
+        local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true) or 0
+        local view = chipsOn and ui.COLL_VARIANTS[C.variant or 1] or "base"
+        local rows = math.max(1, math.floor((y + h - 60 - gy - chipsH) / cell))
+        local totalRows = math.ceil(#items / cols)
+        local frow = math.floor((C.index - 1) / cols)
+        if C.follow then
+            if frow < C.scroll then C.scroll = frow elseif frow >= C.scroll + rows then C.scroll = frow - rows + 1 end
+            C.follow = false
+        end
+        C.scroll = math.max(0, math.min(math.max(0, totalRows - rows), math.floor(C.scroll or 0)))
         C.cellRects = {}
         for i, it in ipairs(items) do
-            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols) - C.scroll
             local cx, cy = gx + col * cell + cell / 2, gy + row * cell + cell / 2
-            if cy + cell / 2 <= y + h - 60 then
+            if row >= 0 and row < rows then
                 local on = C.index == i
                 love.graphics.setColor(1, 1, 1, on and 0.12 or 0.04)
                 love.graphics.rectangle("fill", cx - cell / 2 + 3, cy - cell / 2 + 3, cell - 6, cell - 6, 6, 6)
+                local has = view == "base" or (it.variants and it.variants[view])
+                local shaded = (view ~= "base" and has) and fx.useVariant(view)
                 if iconScale ~= 1 then
                     love.graphics.push()
                     love.graphics.translate(cx, cy)
                     love.graphics.scale(iconScale, iconScale)
-                    it.icon(0, 0)
+                    it.icon(0, 0, has and 1 or 0.28)
                     love.graphics.pop()
                 else
-                    it.icon(cx, cy)
+                    it.icon(cx, cy, has and 1 or 0.28)
                 end
+                if shaded then love.graphics.setShader() end
                 if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
                 if it.badge then ui.drawBadge(it.badge, cx + cell / 2 - 15, cy - cell / 2 + 14, 10) end
                 if it.variants then ui.drawVariantDots(it.variants, cx, cy + cell / 2 - 9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
         end
-        -- The focused entry's card.
+        -- The scrollbar, when the grid scrolls.
+        if totalRows > rows then
+            local tx0, th = gx + cols * cell + 6, rows * cell - 6
+            local bh = math.max(16, th * rows / totalRows)
+            local by = gy + 3 + (th - bh) * C.scroll / (totalRows - rows)
+            love.graphics.setColor(1, 1, 1, 0.08)
+            love.graphics.rectangle("fill", tx0, gy + 3, 6, th, 3, 3)
+            love.graphics.setColor(tint(MINT, 0.8))
+            love.graphics.rectangle("fill", tx0, by, 6, bh, 3, 3)
+        end
+        C.variantRects = {}
+        if chipsOn then ui.variantChips(items[C.index], gx, y + h - 60 - chipsH + 8, cols * cell) end
+        -- The focused entry: an item's card, or its own panel.
         local it = items[C.index]
         local px, pw = gx + cols * cell + 24, x + w - 40 - (gx + cols * cell + 24)
         love.graphics.setColor(0, 0, 0, 0.25)
         love.graphics.rectangle("fill", px, y + 124, pw, h - 124 - 60, 8, 8)
-        if it then
+        if it and it.id then
+            ui.drawCollCard(it, px, y + 124, pw, h - 124 - 60)
+        elseif it then
             love.graphics.push()
             love.graphics.translate(px + pw / 2, y + 190)
             love.graphics.scale(2, 2)
@@ -5395,8 +5653,11 @@ function ui.drawCollection()
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
         local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.bombShort
+        local variantKey = (not C.held and ui.collLayoutTab() == 2)
+            and (((lastDevice == "keyboard") and "V" or "Y") .. "  VARIANT   ") or ""
         love.graphics.printf(string.format(C.held and "%d / %d      ARROWS  BROWSE   %s  RESUME"
-            or "%d / %d      ARROWS  BROWSE   TAB  NEXT GROUP   %s  BACK", C.index, #items, back),
+            or "%d / %d      ARROWS  BROWSE   %sTAB  NEXT GROUP   %s  BACK", C.index, #items,
+            C.held and back or variantKey, C.held and "" or back),
             x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
 end
@@ -5414,6 +5675,8 @@ function ui.collectionKey(key)
         if C.index - cols >= 1 then C.index = C.index - cols end
     elseif key == "down" or key == "s" then
         if C.index + cols <= n then C.index = C.index + cols end
+    elseif key == "v" and not C.held and ui.collLayoutTab() == 2 then
+        C.variant = (C.variant or 1) % #ui.COLL_VARIANTS + 1
     elseif (key == "tab" or key == "e" or key == "pagedown") and not C.held then
         C.tab, C.index = C.tab % #ui.COLLECTION_TABS + 1, 1
     elseif (key == "q" or key == "pageup") and not C.held then
@@ -5430,7 +5693,10 @@ function ui.collectionKey(key)
     else
         moved = false
     end
-    if moved then Sound.play("hit", 1.6) end
+    if moved then
+        C.follow = true
+        Sound.play("hit", 1.6)
+    end
 end
 
 -- The collection under the mouse: a tab or a cell.
@@ -5443,6 +5709,9 @@ function ui.collectionHit(mx, my)
     end
     for i, r in pairs(C.cellRects or {}) do
         if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "cell", i end
+    end
+    for i, r in pairs(C.variantRects or {}) do
+        if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "variant", i end
     end
     return nil
 end
@@ -5772,7 +6041,18 @@ function ui.mouseTarget(mx, my)
     return i and "summary", i
 end
 
+-- The wheel scrolls the Collection's grid.
+function love.wheelmoved(dx, dy)
+    if game and ui.collection.open and dy ~= 0 then
+        ui.collection.scroll = (ui.collection.scroll or 0) - dy
+    end
+end
+
 function love.mousemoved(mx, my)
+    do
+        local scale, offX, offY = ui.letterbox()
+        ui.mouseView, ui.mouseAt = { (mx - offX) / scale, (my - offY) / scale }, now()
+    end
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
         ui.draftHover(i, id)
@@ -5831,6 +6111,9 @@ function love.mousepressed(mx, my, button)
         Sound.play("hit", 1.6)
     elseif what == "collcell" then
         ui.collection.index = i
+    elseif what == "collvariant" then
+        ui.collection.variant = i
+        Sound.play("hit", 1.6)
     end
 end
 
@@ -6292,14 +6575,6 @@ end
 
 -- A card pushed back while another holds the focus: darkened over its
 -- frame's own shape (the art's rounded corners stay clear).
-function ui.recedeCard(i, frame, x, y)
-    local r = draftUI.recede[i] or 0
-    if r <= 0.01 or not sprites then return end
-    sprites.tint = VOID
-    drawFrame(frame, x, y, draftUI.cardW, CARD_H, 0.32 * r)
-    sprites.tint = nil
-end
-
 local function drawFocus(x, y, w, h)
     -- The focused row or button wears the jellyfish lights (ui.lumenRim, the
     -- button theme); the draft's cards keep the rainbow rim. Shape and light
@@ -6365,13 +6640,8 @@ function ui.cardArt(id)
 end
 ui.ART_W, ui.ART_H = 216, 84                    -- card_art's 72x28 at 3x
 
-local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, tags, note, variant, art)
-    local focused = draftUI.focus == i
-    local x = cardX(i)
-    local y = CARD_Y
-    local shaded = fx.useVariant(variant)
-    drawFrame(frame, x, y, draftUI.cardW, CARD_H, 1)
-    if shaded then love.graphics.setShader() end
+local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art)
+    drawFrame(frame, x, y, w, CARD_H, 1)
     local nameY = y + 108
     if art then
         -- The art in a window under the frame's top border, the rarity and
@@ -6380,10 +6650,9 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, 
         -- art's dark sides (in whole art pixels) rather than scaling it, so
         -- its pixels stay even.
         local px = Sprites.SCALE
-        local aw = math.min(ui.ART_W, math.floor((draftUI.cardW - 24) / px) * px)
+        local aw = math.min(ui.ART_W, math.floor((w - 24) / px) * px)
         local ah = ui.ART_H
-        local ax, ay = math.floor(x + (draftUI.cardW - aw) / 2), y + 16
-        shaded = fx.useVariant(variant)
+        local ax, ay = math.floor(x + (w - aw) / 2), y + 16
         local sx, sy, sw, sh = love.graphics.getScissor()
         local x1, y1 = love.graphics.transformPoint(ax, ay)
         local x2, y2 = love.graphics.transformPoint(ax + aw, ay + ah)
@@ -6396,70 +6665,211 @@ local function drawCardShell(i, frame, label, labelColor, drawIcon, name, text, 
         love.graphics.scale(0.6, 0.6)
         drawIcon(0, 0)
         love.graphics.pop()
-        if shaded then love.graphics.setShader() end
         -- A dark band under the rarity and tags, over the art's top edge.
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
         love.graphics.rectangle("fill", ax, ay, aw, fonts.small:getHeight() + 6)
-        ui.drawCardLabel(x, y + 20, draftUI.cardW, label, labelColor, tags)
+        ui.drawCardLabel(x, y + 20, w, label, labelColor, tags)
         nameY = ay + ah + 6
     else
-        ui.drawCardLabel(x, y + 24, draftUI.cardW, label, labelColor, tags)
-        shaded = fx.useVariant(variant)
-        drawIcon(x + draftUI.cardW / 2, y + 74)
-        if shaded then love.graphics.setShader() end
+        ui.drawCardLabel(x, y + 24, w, label, labelColor, tags)
+        drawIcon(x + w / 2, y + 74)
     end
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
-    local fits = fonts.mid:getWidth(title) <= draftUI.cardW - 24
+    local fits = fonts.mid:getWidth(title) <= w - 24
     local font = fits and fonts.mid or fonts.small
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), draftUI.cardW - 20, "center")
+    love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), w - 20, "center")
     -- The text stops clear of the footnote (the user's playtest notes,
     -- 2026-11-29: "the item text always overlaps"). A text too long for the
     -- room under the tier pips starts higher, in the pips' place (a new item
     -- is always tier I); returns whether it did.
     local noteLines = 1
     if note then
-        local _, nl = fonts.small:getWrap(note, draftUI.cardW - 36)
+        local _, nl = fonts.small:getWrap(note, w - 36)
         noteLines = #nl
     end
     local function room(top) return CARD_H - 20 - noteLines * fonts.small:getHeight() - 8 - top end
-    local _, lines = fonts.body:getWrap(text, draftUI.cardW - 36)
+    local _, lines = fonts.body:getWrap(text, w - 36)
     local high = #lines * fonts.body:getHeight() > room(170)
     -- With art, the text follows the name (no pips: a levelled card's name
     -- says its tier); returned as high, so the caller draws no pips.
     local textTop = art and (nameY - y + font:getHeight() + 4) or (high and 146 or 170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(text, x + 18, y + textTop, draftUI.cardW - 36, "center")
+    love.graphics.printf(text, x + 18, y + textTop, w - 36, "center")
     return x, y, high or art ~= nil
 end
 
-local function footnote(x, y, text, color, alpha)
+local function footnote(x, y, w, text, color, alpha)
     -- Anchored to the card's foot; long ones take two lines.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
-    local _, lines = fonts.small:getWrap(text, draftUI.cardW - 36)
-    love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), draftUI.cardW - 36, "center")
+    local _, lines = fonts.small:getWrap(text, w - 36)
+    love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), w - 36, "center")
 end
 
 -- Tier pips under the name: the tier this card gives pulsing, the rest empty.
-local function drawTierPips(x, y, tier)
+local function drawTierPips(x, y, w, tier)
     local pip, gap = 21, 6
-    local px0 = x + draftUI.cardW / 2 - (Pool.MAX_TIER * pip + (Pool.MAX_TIER - 1) * gap) / 2 + pip / 2
+    local px0 = x + w / 2 - (Pool.MAX_TIER * pip + (Pool.MAX_TIER - 1) * gap) / 2 + pip / 2
     for k = 1, Pool.MAX_TIER do
         ui.pip((k < tier) and "filled" or ((k == tier) and "next" or "empty"), px0 + (k - 1) * (pip + gap), y + 150)
     end
 end
 
--- An offered item: its rarity and tags, icon, name, tier I pips and text,
--- and its evolution (now, when its partner is held; or with which item).
-local function drawItemCard(state, i, id)
+-- An item's card face at (x, y), w wide: its rarity and tags, art (or
+-- icon), name, tier pips and text at its tier, and its footnote. Returns its
+-- frame. The pick and the Collection draw it (its variant comes from the
+-- layer: fx.CARD_SHADER).
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, evolves)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
-    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
     local frame = evolves and "evolution" or rarity
+    local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
+    local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
+        function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
+        title, Pool.text(id, state and state.creatureId, tier), def.tags, note, ui.cardArt(id))
+    if not high then drawTierPips(x, y, w, tier) end
+    if note then footnote(x, y, w, note, noteColor, noteAlpha) end
+    return frame
+end
+
+-- The rects of a card's variant pill and FUSION mark (left unshaded).
+function ui.variantMarkRect(v, cx, y)
+    local V = Items.VARIANTS[v]
+    local font = fonts.small
+    local w, h = font:getWidth(V and V.name or "") + 24, font:getHeight() + 8
+    return { cx - w / 2, y - h / 2, cx + w / 2, y + h / 2 }
+end
+function ui.fusionMarkRect(cx, y)
+    local font = fonts.hud
+    local w, h = font:getWidth("FUSION!") + 28, font:getHeight() + 8
+    return { cx - w / 2, y + 8 - h / 2, cx + w / 2, y + 8 + h / 2 }
+end
+
+-- The Collection's card for an item entry (its items tab, and YOUR ITEMS):
+-- the item's card at its tier (I, or the run's), in the variant viewed (or
+-- the run's), tilting and shaded as in a pick. A variant not yet found
+-- shows faded, NOT FOUND YET. Beside it: its best win, what the variant
+-- does and how many items are found in it, what III does, and what the
+-- card's foot has no room for.
+function ui.drawCollCard(it, px, py, pw, ph)
+    local C = ui.collection
+    local cx0, cy0 = px + 8, py + math.floor((ph - CARD_H) / 2)
+    local v, found = it.variant, true
+    if not C.held then
+        local pick = ui.COLL_VARIANTS[C.variant or 1]
+        v = (pick ~= "base") and pick or nil
+        found = (v == nil) or (it.variants and it.variants[v]) or false
+    end
+    local state = C.held and game or nil
+    local saved = draftUI.held
+    draftUI.held = state and Traits.tagCounts(state) or {}
+    local holes = {}
+    if v then holes[1] = ui.variantMarkRect(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
+    local tx, ty = ui.cardTilt("collcard", cx0 + CARD_W / 2, cy0 + CARD_H / 2, CARD_W, CARD_H, true, 0.7)
+    ui.layer("collcard", cx0, cy0, CARD_W, CARD_H, function()
+        ui.drawItemFace(state, it.id, cx0, cy0, CARD_W, it.tier or 1, it.cardNote, AMBER, 0.6, false)
+        if v then ui.drawVariantMark(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
+    end, nil, nil, nil, 0, 1, 0, 0.3, found and 1 or 0.4, { variant = v, tx = tx, ty = ty, holes = holes })
+    draftUI.held = saved
+    local font = fonts.small
+    local lh = font:getHeight()
+    if not found then
+        local label = "NOT FOUND YET"
+        local w, h = font:getWidth(label) + 24, lh + 10
+        local mx, my = cx0 + CARD_W / 2, cy0 + CARD_H / 2
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
+        love.graphics.rectangle("fill", mx - w / 2, my - h / 2, w, h, h / 2, h / 2)
+        love.graphics.setFont(font)
+        love.graphics.setColor(tint(CORAL, 1))
+        love.graphics.printf(label, mx - w / 2, my - lh / 2 + (fonts.pixel and 1 or 0), w, "center")
+    end
+    -- The column beside the card, clipped to the panel.
+    local sx = cx0 + CARD_W + 14
+    local sw = px + pw - 8 - sx
+    local y = py + 6
+    local ssx, ssy, ssw, ssh = love.graphics.getScissor()
+    local x1, y1 = love.graphics.transformPoint(sx - 4, py)
+    local x2, y2 = love.graphics.transformPoint(sx + sw + 4, py + ph)
+    love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
+        math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
+    love.graphics.setFont(font)
+    local function para(text, color, alpha)
+        love.graphics.setColor(tint(color, alpha or 1))
+        love.graphics.printf(text, sx, y, sw, "left")
+        local _, lines = font:getWrap(text, sw)
+        y = y + #lines * lh + 6
+    end
+    if it.badge then
+        ui.drawBadge(it.badge, sx + 11, y + 11, 11)
+        local bc = fx.THREAT_COLORS[math.max(0, math.min(10, it.badge))]
+        love.graphics.setColor(bc[1], bc[2], bc[3], 1)
+        love.graphics.printf("BEST WIN: THREAT " .. it.badge, sx + 28, y + 11 - lh / 2, sw - 28, "left")
+        y = y + 28
+    end
+    love.graphics.setFont(font)
+    if v then
+        para(fx.variantShort(v), (v == "negative") and IVORY or fx.VARIANT_COLOR[v], found and 0.95 or 0.5)
+        if not C.held then
+            local n, all = 0, 0
+            for _, e in ipairs(ui.collList()) do
+                all = all + 1
+                if e.variants and e.variants[v] then n = n + 1 end
+            end
+            para(n .. " / " .. all .. " FOUND", IVORY, 0.6)
+        end
+    end
+    if it.atIII then para("AT III: " .. it.atIII, IVORY, 0.8) end
+    if it.extra then para(it.extra, MINT, 0.9) end
+    love.graphics.setScissor(ssx, ssy, ssw, ssh)
+end
+
+-- The Collection's variant chips (under the items grid): BASE and each
+-- variant, flowing in rows w wide from (x, y); each by name and a mark for
+-- the focused item (lit when found, a ring when not); the chosen one wears
+-- the lights. Returns their height; measure only draws nothing.
+function ui.variantChips(it, x, y, w, measure)
+    local C = ui.collection
+    local font = fonts.small
+    local lh = font:getHeight()
+    local chipH, gap = lh + 8, 5
+    local cx, cy = x, y
+    for k, key in ipairs(ui.COLL_VARIANTS) do
+        local name = (key == "base") and "BASE" or Items.VARIANTS[key].name:upper()
+        local cw = font:getWidth(name) + 28
+        if cx > x and cx + cw > x + w then cx, cy = x, cy + chipH + gap end
+        if not measure then
+            local on = (C.variant or 1) == k
+            local have = key == "base" or (it and it.variants and it.variants[key])
+            love.graphics.setColor(1, 1, 1, on and 0.14 or 0.05)
+            love.graphics.rectangle("fill", cx, cy, cw, chipH, 4, 4)
+            if on then ui.lumenRim(cx + cw / 2, cy + chipH / 2, cw, chipH, 0.8) end
+            local c = (key == "base" or key == "negative") and IVORY or fx.VARIANT_COLOR[key]
+            local ty = cy + 4 + (fonts.pixel and 1 or 0)
+            if key == "holo" then
+                ui.rainbowText(name, cx + 8 + font:getWidth(name) / 2, ty, font, have and 1 or 0.45, 0.4)
+            else
+                love.graphics.setFont(font)
+                love.graphics.setColor(c[1], c[2], c[3], (on or have) and 1 or 0.45)
+                love.graphics.print(name, cx + 8, ty)
+            end
+            love.graphics.setColor(c[1], c[2], c[3], have and 1 or 0.45)
+            love.graphics.circle(have and "fill" or "line", cx + cw - 10, cy + chipH / 2, 3.5, 10)
+            C.variantRects[k] = { cx, cy, cw, chipH }
+        end
+        cx = cx + cw + gap
+    end
+    return cy + chipH - y + 8
+end
+
+-- An offered item: its card face, and its evolution (now, when its partner
+-- is held; or with which item).
+local function drawItemCard(state, i, id)
+    local def = Pool.def(id)
+    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
     local partner = Pool.partner(id)
     local note, noteColor, noteAlpha = "NEW", IVORY, 0.6
     if partner then
@@ -6476,17 +6886,8 @@ local function drawItemCard(state, i, id)
     local d = state.draft
     local variant = d and d.variants and d.variants[i]
     local tier = (d and d.tiers and d.tiers[i]) or 1
-    local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
-    -- A negative card inverts whole, its text too (pale text on its pale
-    -- face would vanish); the others shade only the frame and icon.
-    local whole = variant == "negative" and fx.useVariant(variant)
-    local x, y, high = drawCardShell(i, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
-        function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state.creatureId, tier), def.tags, note, (not whole) and variant or nil, ui.cardArt(id))
-    if not high then drawTierPips(x, y, tier) end
-    footnote(x, y, note, noteColor, noteAlpha)
-    if whole then love.graphics.setShader() end
-    ui.recedeCard(i, frame, x, y)
+    local x, y = cardX(i), CARD_Y
+    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, evolves)
     -- ...and its FUSION mark on the top edge, and its variant on the foot.
     if evolves then ui.drawFusionMark(x + draftUI.cardW / 2, y) end
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
@@ -6578,9 +6979,19 @@ local function drawDraft(state)
             offY, rot = 0, 0
             sc = (cardFocus and i == f) and 1.08 or ((recede > 0) and 0.95 or 1)
         end
+        -- Its look: its variant's shader over the whole card, a tilt (toward
+        -- the mouse in focus), its marks unshaded, darker as it recedes.
+        local variant = d.variants and d.variants[i]
+        local cx = cardX(i) + draftUI.cardW / 2
+        local holes = {}
+        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, CARD_Y + CARD_H - 6) end
+        if Upgrades.evolvesNext(state.upgrades, state.items, id) then holes[#holes + 1] = ui.fusionMarkRect(cx, CARD_Y) end
+        local tx, ty = ui.cardTilt("card" .. i, cx, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H,
+            cardFocus and i == f, i * 2.1)
         ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
             drawItemCard, state, i, id,
-            rot, sc, offY, 0.25 + lift)
+            rot, sc, offY, 0.25 + lift, nil,
+            { variant = variant, tx = tx, ty = ty, holes = holes, dim = 0.3 * recede })
         if cardFocus and i == f then
             ui.rainbowRim(cardX(i) + draftUI.cardW / 2, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H, rot, sc,
                 settings.reducedMotion and 1 or lift)
@@ -7968,7 +8379,7 @@ function love.gamepadpressed(joystick, button)
     end
     if ui.collection.open then
         local k = ui.PAD_SETTINGS[button] or ((button == "rightshoulder") and "tab")
-            or ((button == "leftshoulder") and "q")
+            or ((button == "leftshoulder") and "q") or ((button == "y") and "v")
         if k then ui.collectionKey(k) end
         return
     end
