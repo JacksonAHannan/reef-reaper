@@ -1005,7 +1005,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
   - Prestige is per creature.
   - The old shared levels and prestige carried over to every creature once (`Workshop.migrate`).
   - The panel shows one creature's tree; left/right switches.
-- [ ] Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it).
+- [x] Difficulty badges: a coloured badge for each Threat level won, for each creature and for each item (the highest Threat won while holding it). A numbered pill in a cool-to-hot ramp (ivory at 0 to gold at 10; the number keeps colour from being the only cue) on the roster's creature cards and the Collection's creature and item cells, with "BEST WIN: THREAT N" on the card. Saved as `badge.<id>`; a creature's is its `threat`.
 - [ ] Anglerfish: many ways to upgrade the orbitals, and special items for single powerful orbs (new items need icons).
 
 Next, in order:

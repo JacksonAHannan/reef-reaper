@@ -43,7 +43,10 @@ function Save.defaults()
     -- beat: bosses beaten, by kind; milestone: milestones claimed (milestones.lua)
     -- tree: each creature's Workshop levels (workshop.lua); workshop and the
     -- top-level prestige are the old shared ones, read to migrate them.
-    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {} }
+    -- badge: each item's highest Threat won while holding it (the user's
+    -- playtest notes, 2026-11-29: a badge for each difficulty, for every
+    -- creature and item; a creature's is creature[id].threat).
+    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -84,6 +87,8 @@ function Save.parse(text)
                 p.beat[b] = n
             elseif a == "workshop" and b ~= "" and c == "" then
                 p.workshop[b] = math.floor(n)          -- workshop.lua ignores ids it does not know
+            elseif a == "badge" and b ~= "" and c == "" then
+                p.badge[b] = math.floor(n)
             elseif a == "tree" and b ~= "" and c ~= "" then
                 p.tree[b] = p.tree[b] or {}
                 p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
@@ -127,6 +132,10 @@ function Save.serialize(p)
     for id in pairs(p.workshop or {}) do items[#items + 1] = id end
     table.sort(items)
     for _, id in ipairs(items) do out[#out + 1] = "workshop." .. id .. " = " .. num(p.workshop[id]) end
+    local badged = {}
+    for id in pairs(p.badge or {}) do badged[#badged + 1] = id end
+    table.sort(badged)
+    for _, id in ipairs(badged) do out[#out + 1] = "badge." .. id .. " = " .. num(p.badge[id]) end
     local trees = {}
     for c in pairs(p.tree or {}) do trees[#trees + 1] = c end
     table.sort(trees)
@@ -190,6 +199,13 @@ function Save.record(p, run, score, creatureId)
             c.wins = c.wins + 1
         end
         if (run.wavesCleared or 0) > c.bestWave then c.bestWave = run.wavesCleared end
+    end
+    -- A win badges every item taken this run with its Threat (the highest).
+    if won then
+        p.badge = p.badge or {}
+        for _, id in ipairs(run.picks or {}) do
+            if (p.badge[id] or -1) < level then p.badge[id] = level end
+        end
     end
     return earned, beat
 end

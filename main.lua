@@ -4213,6 +4213,8 @@ function ui.drawRoster(state, x, y, w, out)
             sprites.tint = nil
             love.graphics.pop()
         end
+        local badge = ui.creatureBadge(id)
+        if badge then ui.drawBadge(badge, sx + slotW - 20, y + 18, 10) end
         ui.rosterRects[i] = { cx = cx, cy = cy, hw = slotW / 2, hh = h / 2 }
     end
     -- The arrows: left/right (or the D-pad) step through the roster.
@@ -4224,6 +4226,37 @@ function ui.drawRoster(state, x, y, w, out)
     love.graphics.print("<", x0 - arrowW + 4 - nudge, ay)
     love.graphics.print(">", x0 + rowW + arrowW - 4 - fonts.mid:getWidth(">") + nudge, ay)
     return y + h
+end
+
+-- Difficulty badges (the user's playtest notes, 2026-11-29): a creature's
+-- and an item's highest Threat won. Threat is ordered, so the colours climb
+-- one ramp, cool to hot (ivory at 0 to gold at 10), and the number is always
+-- printed on it: colour is never the only channel.
+fx.THREAT_COLORS = {
+    [0] = IVORY, MINT, hex("#4FD1C5"), hex("#5AB4F5"), hex("#6F8CF5"), VIOLET,
+    hex("#D46BE8"), hex("#F06BAA"), CORAL, hex("#FF9F45"), AMBER,
+}
+-- A pill r tall-half: as wide as its number needs (10 has two digits).
+function ui.drawBadge(level, cx, cy, r)
+    local c = fx.THREAT_COLORS[math.max(0, math.min(10, level))]
+    local font = (r >= 14) and fonts.hud or fonts.small
+    local label = tostring(level)
+    local hw = math.max(r, font:getWidth(label) / 2 + 5)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
+    love.graphics.rectangle("fill", cx - hw - 2, cy - r - 2, 2 * hw + 4, 2 * r + 4, r + 2, r + 2)
+    love.graphics.setColor(c[1], c[2], c[3], 1)
+    love.graphics.rectangle("fill", cx - hw, cy - r, 2 * hw, 2 * r, r, r)
+    love.graphics.setFont(font)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
+    love.graphics.print(label, math.floor(cx - font:getWidth(label) / 2 + 0.5),
+        math.floor(cy - font:getHeight() / 2 + (fonts.pixel and 1 or 0) + 0.5))
+end
+
+-- A creature's badge: the highest Threat it has won at, or nil.
+function ui.creatureBadge(id)
+    local e = ui.profile and ui.profile.creature and ui.profile.creature[id]
+    if e and (e.wins or 0) > 0 then return e.threat or 0 end
+    return nil
 end
 
 -- The roster well under a window point (index into Creatures.ORDER), if any.
@@ -4752,10 +4785,10 @@ function ui.collectionItems(tab)
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.get(id)
             local locked = game and game.unlocked and not game.unlocked[id]
-            local rec = ui.profile and ui.profile.creature[id]
-            local best = (rec and rec.wins > 0) and ("BEST WIN: THREAT " .. rec.threat .. ".") or nil
+            -- Its badge (the highest Threat won) shows on the card, with its line.
             out[#out + 1] = { name = c.name:upper(), text = c.blurb,
-                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or best, locked = locked,
+                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or nil, locked = locked,
+                badge = (not locked) and ui.creatureBadge(id) or nil,
                 icon = function(cx, cy)
                     local art = c.art
                     if not sprites:has(art, "idle") then art = c.fallbackArt or "interceptor" end
@@ -4782,6 +4815,7 @@ function ui.collectionItems(tab)
                 note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
+                badge = ui.profile and ui.profile.badge and ui.profile.badge[id],
                 note = note, tags = def.tags, icon = function(cx, cy) drawItemIcon(nil, id, cx, cy, 1) end }
         end
     elseif tab == 5 then
@@ -4908,6 +4942,7 @@ function ui.drawCollection()
                     it.icon(cx, cy)
                 end
                 if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
+                if it.badge then ui.drawBadge(it.badge, cx + cell / 2 - 15, cy - cell / 2 + 14, 10) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
         end
@@ -4922,6 +4957,7 @@ function ui.drawCollection()
             love.graphics.scale(2, 2)
             it.icon(0, 0)
             love.graphics.pop()
+            if it.badge then ui.drawBadge(it.badge, px + pw - 30, y + 150, 15) end
             love.graphics.setFont(fonts.mid)
             love.graphics.setColor(tint(it.locked and IVORY or AMBER, 1))
             love.graphics.printf(it.name, px + 10, y + 262, pw - 20, "center")
@@ -4938,6 +4974,13 @@ function ui.drawCollection()
             if it.note then
                 love.graphics.setColor(tint(it.locked and CORAL or MINT, 0.95))
                 love.graphics.printf(it.note, px + 16, ty, pw - 32, "center")
+                local _, noteLines = fonts.small:getWrap(it.note, pw - 32)
+                ty = ty + #noteLines * fonts.small:getHeight() + 8
+            end
+            if it.badge then
+                local bc = fx.THREAT_COLORS[math.max(0, math.min(10, it.badge))]
+                love.graphics.setColor(bc[1], bc[2], bc[3], 1)
+                love.graphics.printf("BEST WIN: THREAT " .. it.badge, px + 16, ty, pw - 32, "center")
             end
         end
         love.graphics.setFont(fonts.small)

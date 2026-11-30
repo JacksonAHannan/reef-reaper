@@ -51,6 +51,31 @@ return {
         t.eq(p.creature.spitfin.runs, 2); t.eq(p.creature.spitfin.bestWave, 4)
     end,
 
+    -- Difficulty badges (the user's playtest notes, 2026-11-29): a win marks
+    -- every item taken that run with its Threat, keeping the highest; a
+    -- creature's badge is its creature[id].threat.
+    ["a win badges every item taken with its Threat, keeping the highest"] = function(t)
+        local p = Save.defaults()
+        local function played(result, threat, picks)
+            local r = run({ waves = 12, result = result })
+            r.threat, r.picks = threat, picks
+            Save.record(p, r, 0, "spitfin")
+        end
+        played("dead", 5, { "bitter_bile" })
+        t.eq(p.badge.bitter_bile, nil, "a loss badges nothing")
+        played("won", 3, { "bitter_bile", "molt_husk" })
+        t.eq(p.badge.bitter_bile, 3); t.eq(p.badge.molt_husk, 3)
+        played("won", 1, { "bitter_bile" })
+        t.eq(p.badge.bitter_bile, 3, "a lower win keeps the higher badge")
+        played("won", 6, { "molt_husk" })
+        t.eq(p.badge.molt_husk, 6, "a higher one replaces it")
+        played("won", 0, { "tapeworm" })
+        t.eq(p.badge.tapeworm, 0, "Threat 0 is a badge too")
+        t.eq(p.creature.spitfin.threat, 6, "the creature's badge")
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.badge.molt_husk, 6); t.eq(q.badge.tapeworm, 0)
+    end,
+
     ["the fastest win is kept"] = function(t)
         local p = Save.defaults()
         local _, a = Save.record(p, run({ waves = 12, result = "won", time = 1300 }), 0)
