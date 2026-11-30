@@ -601,7 +601,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Sheet 2 (`card_hd_02`, batch 2): still_water, numbing_barbs,
         pilot_fish, cleaner_shrimp, blood_in_the_water, stinging_cells,
         scalding_wake, spined_hide, bone_shards, hatchlings (20 of 118).
-  - [ ] Sheets 3-12 (batches 3-12), fixing the weak reads on the way:
+  - [x] Sheet 3 (`card_hd_03`, batch 3): cuttle_decoy, detonating_roe,
+        shrapnel_bones, rending_teeth, predators_eye, wounded_prey, ambush,
+        close_quarters, bloodlust, momentum (30 of 118).
+  - [ ] Sheets 4-12 (batches 4-12), fixing the weak reads on the way:
         pierce's crowded fish, maelstrom's rings, undertow's small U-turn,
         corrosive_bile's subtle holes.
 - [x] New species and hazards (2026-11-29, the user asked for new species and

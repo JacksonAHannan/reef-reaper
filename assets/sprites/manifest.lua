@@ -2014,6 +2014,29 @@ return {
             },
         },
     },
+    card_hd_03 = {
+        image = "card_hd_03.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 10,
+                names = {
+                    "cuttle_decoy",
+                    "detonating_roe",
+                    "shrapnel_bones",
+                    "rending_teeth",
+                    "predators_eye",
+                    "wounded_prey",
+                    "ambush",
+                    "close_quarters",
+                    "bloodlust",
+                    "momentum",
+                },
+            },
+        },
+    },
     hud_icons = {
         image = "hud_icons.png",
         frameW = 8,

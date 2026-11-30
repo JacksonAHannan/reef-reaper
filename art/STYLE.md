@@ -975,6 +975,27 @@ an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
     mint core, one cutting a fish, one breaking a shot.
   - hatchlings: big-eyed larvae with yolk sacs streaming from a broken egg
     to bite a big fish.
+- Sheet 3 (batch 3):
+  - cuttle_decoy: the ink decoy in its cuttlefish maker's shape (zebra
+    mantle, fin skirt, W-pupil eye) bursting; two fish dazed with stars.
+  - detonating_roe: a cluster of amber roe (translucent, a bright spot
+    each) at a kill, one egg bursting into a blast that hits a fish.
+  - shrapnel_bones: a fish skull bursting in blood, bone splinters flying,
+    one lodged in a fish.
+  - rending_teeth: a wolffish head (heavy canines, banded) swiping at a big
+    fish carrying three bleeding gashes.
+  - predators_eye: a giant squid's huge amber eye in chromatophore-flecked
+    skin, its gaze brightening into a critical strike on a fish.
+  - wounded_prey: a big fish with a bite torn from its back and round
+    cookiecutter wounds, bleeding, mint globs closing in.
+  - ambush: a mottled wobbegong flat on the dark seabed (frill lobes at the
+    jaw), one mint eye open, striking a fish that never saw it.
+  - close_quarters: a mantis shrimp (stalked eyes, club) in a range ring,
+    punching the fish inside it; the fish outside is safe.
+  - bloodlust: a glob growing and reddening through a chain of kills into a
+    piranha-toothed maw.
+  - momentum: a sailfish at full speed (sail up, crescent tail, bill),
+    speed streaks behind, spearing a fish.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
