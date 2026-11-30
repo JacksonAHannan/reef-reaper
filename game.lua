@@ -152,7 +152,11 @@ local LEVEL_K = 6
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
-local BITE = { JAW_MEAT = 2, DASH_XP = 4 }
+-- A dash bite hurts DASH_DAMAGE x damage, once a fish per dash (the user,
+-- 2026-11-29: chained dashes were too strong when every bite killed
+-- outright): it still kills a young school fish in one, not an elder or a
+-- heavy. An Armoured elite is still killed outright (elites.lua).
+local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
 local REROLLS_PER_RUN = 3
@@ -162,19 +166,25 @@ local REROLLS_PER_RUN = 3
 --   meat = pieces dropped on death (times the chain multiplier);
 --   diveShot = chance of one aimed shot per dive; fireWeight = share of
 --   formation fire; shieldChance = chance of dropping a chitin shard.
+-- HP (the user, 2026-11-29: "We need enemies to just be overall more
+-- durable. There's too many things that can chain to clear an entire wave
+-- without any upgrades in damage just because most enemies are 1 hp"): about
+-- doubled, so a kill's knock-on (sprays, ruptures, arcs, rings) no longer
+-- one-shots the next fish without damage behind it. The small brood (fry,
+-- parasites) stays at one hit.
 local ENEMY_TYPES = {
-  drone  = { hp = 1, w = 33, h = 30, score = 50,  flyer = true, diveWeight = 1, windup = 0.15,
+  drone  = { hp = 2, w = 33, h = 30, score = 50,  flyer = true, diveWeight = 1, windup = 0.15,
              diveSpeed = 250, homing = 0.6, diveShot = 0.4, fireWeight = 1, meat = 1 },
-  diver  = { hp = 1, w = 33, h = 30, score = 80,  flyer = true, diveWeight = 3, windup = 0.40,
+  diver  = { hp = 2, w = 33, h = 30, score = 80,  flyer = true, diveWeight = 3, windup = 0.40,
              diveSpeed = 330, homing = 1.4, diveShot = 0.7, fireWeight = 0, meat = 1 },
-  plated = { hp = 3, w = 39, h = 33, score = 120, anchor = true, fireWeight = 3, meat = 2 },
-  sniper = { hp = 2, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, meat = 2 },
-  mothership = { hp = 4, w = 66, h = 24, score = 300, meat = 8, shieldChance = 0.4 },
+  plated = { hp = 5, w = 39, h = 33, score = 120, anchor = true, fireWeight = 3, meat = 2 },
+  sniper = { hp = 4, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, meat = 2 },
+  mothership = { hp = 8, w = 66, h = 24, score = 300, meat = 8, shieldChance = 0.4 },
   -- Phase 6. The Sporepuff is the Splitter (research/enemy-design.md 2.1 #6):
   -- a formation fish that bursts into fry when it dies. Fry swim to free
   -- slots; parasites crawl out of a parasitic elite (elites.lua). Both crawl
   -- at the creature (crawl px/s) when they have no slot, never dive or shoot.
-  sporepuff = { hp = 1, w = 33, h = 33, score = 70, flyer = true, diveWeight = 1, windup = 0.3,
+  sporepuff = { hp = 2, w = 33, h = 33, score = 70, flyer = true, diveWeight = 1, windup = 0.3,
                 diveSpeed = 220, homing = 0.5, diveShot = 0.2, fireWeight = 1, meat = 1,
                 deathSpawn = { kind = "fry", n = 3 } },
   fry      = { hp = 1, w = 21, h = 21, score = 20, meat = 1, crawl = 115 },
@@ -185,13 +195,13 @@ local ENEMY_TYPES = {
   -- fish that brighten before they dive, no shots, scattering when their
   -- leader dies. The Hookfang: hangs over the zone, locks a lane, rushes it
   -- (hook). The Riftworm: strikes up from the seabed (h is its whole strike).
-  spineburr   = { hp = 2, w = 33, h = 33, score = 90, anchor = true, fireWeight = 0, meat = 1,
+  spineburr   = { hp = 3, w = 33, h = 33, score = 90, anchor = true, fireWeight = 0, meat = 1,
                   mine = { drift = 55, fuse = 1.2, spokes = 8, speed = 0.75 } },
-  lanternfish = { hp = 1, w = 27, h = 27, score = 40, flyer = true, diveWeight = 2, windup = 0.5,
+  lanternfish = { hp = 2, w = 27, h = 27, score = 40, flyer = true, diveWeight = 2, windup = 0.5,
                   diveSpeed = 300, homing = 1.0, diveShot = 0, fireWeight = 0, meat = 1 },
-  hookfang    = { hp = 2, w = 39, h = 57, score = 110, anchor = true, fireWeight = 0, meat = 2,
+  hookfang    = { hp = 4, w = 39, h = 57, score = 110, anchor = true, fireWeight = 0, meat = 2,
                   hook = { glide = 300, lock = 0.8, rush = 720, wake = 6 } },
-  riftworm    = { hp = 2, w = 21, h = 120, score = 120, meat = 3 },
+  riftworm    = { hp = 4, w = 21, h = 120, score = 120, meat = 3 },
 }
 
 -- Growth (Stage B). At each new depth the creature molts, the camera pulls
@@ -324,7 +334,7 @@ Game.ENEMY_TYPES = ENEMY_TYPES
 Game.LAST_WAVE = LAST_WAVE
 Game.REROLLS_PER_RUN = REROLLS_PER_RUN
 Game.DRAFT_CARDS = DRAFT_CARDS
-Game.DASH_MEAT_MULT, Game.BITE_XP = BITE.JAW_MEAT, BITE.DASH_XP
+Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
 -- Meat needed to go from level n to n + 1.
@@ -1282,6 +1292,7 @@ local function startDash(state, input)
   p.dashSafe = DASH_TIME + state.stats.dashGrace
   p.dashGhosts = 1
   p.recover = 0
+  p.bitten = {}                                 -- each fish bitten once a dash
   -- Spend a charge; it starts regrowing at once, on its own timer.
   state.dashCharges = state.dashCharges - 1
   state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
@@ -1673,13 +1684,20 @@ local function dashBite(state)
   local reach = state.stats.biteReach + Traits.rollReach(state)      -- Death Roll spins the bite wider
   local box = { x = p.x - reach, y = p.y - reach, w = p.w + 2 * reach, h = p.h + 2 * reach }
   local victims = {}
+  p.bitten = p.bitten or {}
   for _, a in ipairs(state.aliens) do
-    if isSolid(a) and overlaps(box, a) then victims[#victims + 1] = a end
+    if isSolid(a) and not p.bitten[a] and overlaps(box, a) then victims[#victims + 1] = a end
   end
+  local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state)
   for _, v in ipairs(victims) do
+    p.bitten[v] = true
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
-      if aliens[i] == v then
+      if aliens[i] == v and v.elite ~= "armoured"
+         and v.hp - bite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
+        damageAlien(state, i, bite)                 -- a wound, not a kill
+        break
+      elseif aliens[i] == v then
         local worth = killAlien(state, i, "dash")
         local meat = gainMeat(state, worth * BITE.DASH_XP)      -- eaten whole
         emit(state, "bite", v.cx, v.cy, { type = v.type, meat = meat })

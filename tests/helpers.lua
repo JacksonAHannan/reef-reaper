@@ -138,6 +138,13 @@ function H.shootAt(g, a)
         owner = "player", vx = 0, vy = 0, damage = 1 }
 end
 
+-- A stationary player shot on an enemy that kills it outright (its whole
+-- health), for tests about what a kill does, not how many hits it takes.
+function H.shootDead(g, a)
+    g.bullets[#g.bullets + 1] = { x = a.x + a.w / 2 - 2, y = a.y + a.h / 2 - 2, w = 4, h = 4,
+        owner = "player", vx = 0, vy = 0, damage = a.hp / (a.taken or 1) + 1 }
+end
+
 function H.contains(list, item)
     for _, x in ipairs(list) do if x == item then return true end end
     return false

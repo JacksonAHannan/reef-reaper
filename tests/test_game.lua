@@ -8,6 +8,10 @@ local DT = H.DT
 -- Play a seeded run with scripted input and return a compact trace.
 local function replay(seed, seconds)
     local g = H.started(seed)
+    -- Kept alive (dev.lua's god mode) so the replay covers its whole span of
+    -- combat; since fish grew sturdier (2026-11-29) these inputs swam it into
+    -- the formation within 5 s, before any fish fired.
+    g.devGod = true
     local trace, sawAlienShot = {}, false
     for tick = 1, math.floor(seconds / DT) do
         local phase = math.floor(tick / 90) % 3
@@ -38,7 +42,7 @@ return {
         for _, a in ipairs(g.aliens) do
             t.eq(a.type, "drone")
             t.eq(a.state, "formation")
-            t.eq(a.hp, 1)
+            t.eq(a.hp, Game.ENEMY_TYPES.drone.hp)
         end
     end,
 
@@ -98,21 +102,22 @@ return {
         t.near(math.sqrt(dx * dx + dy * dy), straight, 1e-6)
     end,
 
-    ["a 3 HP plated enemy takes three hits"] = function(t)
+    ["a plated enemy takes as many hits as its health"] = function(t)
         local g = H.startAtWave(3)
         t.eq(g.wave, 3)
         local formed = H.settle(g)
         local plated
         for _, a in ipairs(formed) do if a.type == "plated" then plated = a; break end end
         t.ok(plated, "wave 3 has a plated enemy")
-        t.eq(plated.hp, 3)
-        for hit = 1, 2 do
+        local hp = Game.ENEMY_TYPES.plated.hp
+        t.eq(plated.hp, hp)
+        for hit = 1, hp - 1 do
             H.shootAt(g, plated); g:update(DT, {})
-            t.eq(plated.hp, 3 - hit)
+            t.eq(plated.hp, hp - hit)
             t.ok(H.hasEvent(g, "hit"), "hit event " .. hit)
         end
         H.shootAt(g, plated); g:update(DT, {})
-        t.ok(not H.contains(g.aliens, plated), "destroyed on the third hit")
+        t.ok(not H.contains(g.aliens, plated), "destroyed on the last hit")
         t.ok(H.hasEvent(g, "kill"), "kill event")
     end,
 
@@ -309,7 +314,7 @@ return {
         g.bombCharges, g.bombCharge = 0, 0          -- the Moray starts with one
         local ready = 0
         for i = 1, 8 do
-            H.shootAt(g, formed[i]); g:update(DT, {})
+            H.shootDead(g, formed[i]); g:update(DT, {})
             if H.hasEvent(g, "bombready") then ready = ready + 1 end
             if i == 1 then t.eq(g.bombCharges, 0, "not after one kill") end
             H.run(g, Game.CHAIN_WINDOW + 0.1)               -- let the chain lapse

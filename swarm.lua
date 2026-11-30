@@ -73,6 +73,7 @@ local function newEnemy(state, kind, slot)
   if older > 0 and form < #FORM_HP and state.rng:random() < older then form = form + 1 end
   local e = { type = kind, hp = t.hp * FORM_HP[form], w = t.w, h = t.h, slot = slot,
               form = form, state = "queued", cx = 0, cy = 0, vx = 0, vy = 0 }
+  e.maxHp = e.hp
   place(e)
   if slot then slot.occupant = e end
   state.aliens[#state.aliens + 1] = e

@@ -110,6 +110,32 @@ local function danger(g, dx, dy)
            and Boss.hitTest(g.boss, x - p.w / 2 - MARGIN, y - p.h / 2 - MARGIN, p.w + 2 * MARGIN, p.h + 2 * MARGIN) then
             total = total + 10 * weight
         end
+        -- The content pass's telegraphs, as a person sees them drawn: a
+        -- Hookfang's locked lane (and its rush), a Riftworm's seam up from the
+        -- seabed, the gape's jaws outside the safe lane, an arming venom cloud.
+        for _, a in ipairs(g.aliens) do
+            if a.type == "hookfang" and (a.state == "locking" or a.state == "rushing") and a.laneX then
+                if math.abs(x - a.laneX) < (a.w + p.w) / 2 + MARGIN and y > a.cy - a.h then
+                    total = total + 10 * weight
+                end
+            elseif a.type == "riftworm" and (a.state == "rifttell" or a.state == "riftstrike") then
+                local reach = a.fullH or 120
+                if math.abs(x - a.cx) < (a.w + p.w) / 2 + MARGIN and y + p.h / 2 > W.bottom - reach - MARGIN then
+                    total = total + 10 * weight
+                end
+            end
+        end
+        local G = g.shadow and g.shadow.gape
+        if G and G.stage == "tell" and math.abs(x - G.x) > G.half - p.w / 2 - MARGIN then
+            total = total + 10 * weight
+        end
+        for _, c in ipairs(g.clouds or {}) do
+            if c.kind == "venom" then
+                local dx, dy = x - c.x, y - c.y
+                local r = c.r + p.w / 2 + MARGIN
+                if dx * dx + dy * dy < r * r then total = total + 10 * weight end
+            end
+        end
         -- A boss's charge lane (boss.lua b.lane), as a person sees it drawn:
         -- the band from the boss to where it will lunge.
         local L = g.boss and g.boss.lane

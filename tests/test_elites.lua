@@ -96,13 +96,17 @@ return {
         local g = H.started(1)
         local a = lone(g, "drone")
         Elites.apply(a, "armoured")
-        t.eq(a.hp, 2)
+        local full = 2 * Game.ENEMY_TYPES.drone.hp
+        t.eq(a.hp, full)
         H.shootAt(g, a)
         g:update(DT, {})
-        t.near(a.hp, 1.5, 1e-9, "a glob does half")
+        t.near(a.hp, full - 0.5, 1e-9, "a glob does half")
         t.ok(not a.dead)
-        for _ = 1, 3 do H.shootAt(g, a); g:update(DT, {}) end
-        t.ok(a.dead, "four globs to kill a drone")
+        local globs = full / 0.5                -- twice the health at half the damage
+        for _ = 1, globs - 2 do H.shootAt(g, a); g:update(DT, {}) end
+        t.ok(not a.dead, "alive one glob short")
+        H.shootAt(g, a); g:update(DT, {})
+        t.ok(a.dead, globs .. " globs to kill an armoured drone")
     end,
 
     ["Frenzied: it dives half again as fast"] = function(t)

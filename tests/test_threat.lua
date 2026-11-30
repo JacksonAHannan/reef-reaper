@@ -75,7 +75,7 @@ return {
         local deep = runAt(10)
         for _, a in ipairs(deep.aliens) do
             if a.form == 2 then
-                t.near(a.hp, ({ drone = 1, diver = 1, plated = 3, sniper = 2 })[a.type] * Game.FORM_HP[2], 1e-9,
+                t.near(a.hp, Game.ENEMY_TYPES[a.type].hp * Game.FORM_HP[2], 1e-9,
                     "an older fish has its form's health")
                 break
             end

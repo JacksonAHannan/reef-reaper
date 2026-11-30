@@ -1319,68 +1319,84 @@ function ui.stepThreat(dir)
     return true
 end
 
--- The ladder on the creature screen (in place of the controls table once a
--- level is open): the level chosen, its Cores bonus, every rule (those in
--- force lit in coral, open ones dim, unopened fainter) and the newest rule.
--- Returns the y under it.
--- The ladder's height at width w, to lay out around it (mirrors the drawing).
-function ui.threatLadderHeight(w)
-    local level, narrow = ui.threatLevel(), w < 520
-    local perCol = math.ceil(#Threat.LEVELS / (narrow and 1 or 2))
-    local h = fonts.mid:getHeight() + 2 + fonts.small:getHeight() + 8 + perCol * (fonts.small:getHeight() + 1) + 6
-    if level > 0 then
-        local _, lines = fonts.small:getWrap(Threat.LEVELS[level].text, narrow and w or w - 60)
-        h = h + #lines * fonts.small:getHeight()
-    end
-    return h
+-- The Threat picker on the creature screen (reworked, the user's playtest
+-- notes, 2026-11-29: the ladder's text overlapped): the level in big type
+-- with its up/down hint, its Pearls bonus, a row of ten pips (in force lit
+-- coral, open dim, unopened faint, with the numbers under them), then the
+-- rule this level adds, by name and in full. Each level adds its rule to
+-- those below, so the pips show what is in force. With no level open yet: the
+-- base game, and what the first win opens. The pixel font draws a little
+-- taller than it reports, so each line keeps GAP clear of the next.
+ui.THREAT_GAP = 6
+function ui.threatPickLayout(w)
+    local open, level = ui.threatOpen(), ui.threatLevel()
+    local smallH, midH, bigH = fonts.small:getHeight(), fonts.mid:getHeight(), fonts.big:getHeight()
+    local G = ui.THREAT_GAP
+    local show = (level > 0) and level or 1
+    local lv = Threat.LEVELS[show]
+    local head = (level > 0) and lv.name:upper() or ("WIN A RUN TO OPEN THREAT 1: " .. lv.name:upper())
+    local _, headLines = fonts.small:getWrap(head, w)
+    local _, textLines = fonts.small:getWrap(lv.text, w)
+    local h = smallH + G + bigH + G + smallH + G + 14 + smallH + G + 4
+        + #headLines * smallH + 2 + #textLines * smallH
+    return { h = h, open = open, level = level, lv = lv, head = head, headLines = #headLines }
 end
 
-function ui.drawThreatLadder(x, y, w)
-    local open, level = ui.threatOpen(), ui.threatLevel()
-    local kb = lastDevice == "keyboard"
-    -- Two columns of rules when there is room, else one (the creature
-    -- screen's right column), with the title and hint on one left-aligned line.
-    local narrow = w < 520
-    love.graphics.setFont(fonts.mid)
-    local title = "THREAT " .. level
-    love.graphics.setColor(tint(level > 0 and CORAL or IVORY, 1))
-    love.graphics.printf(title, x, y, w, narrow and "left" or "center")
+function ui.drawThreatPick(x, y, w)
+    local L = ui.threatPickLayout(w)
+    local level, open = L.level, L.open
+    local smallH, bigH = fonts.small:getHeight(), fonts.big:getHeight()
+    local G = ui.THREAT_GAP
+    -- The label and the hint.
     love.graphics.setFont(fonts.small)
-    local tw = fonts.mid:getWidth(title)
-    love.graphics.setColor(tint(AMBER, 0.8))
-    local hint = kb and "UP / DOWN" or "D-PAD UP / DOWN"
-    if narrow then
-        love.graphics.printf(hint, x, y + (fonts.pixel and 6 or 2), w, "right")
-    else
-        love.graphics.print(hint, x + w / 2 + tw / 2 + 18, y + (fonts.pixel and 6 or 2))
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.print("THREAT", x, y)
+    if open > 0 then
+        love.graphics.setColor(tint(AMBER, 0.85))
+        love.graphics.printf((lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
     end
-    y = y + fonts.mid:getHeight() + 2
-    love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.6))
-    love.graphics.printf(level > 0 and string.format("+%d%% PEARLS", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
-        or "THE BASE GAME", x, y, w, narrow and "left" or "center")
-    y = y + fonts.small:getHeight() + 8
-    local lineH = fonts.small:getHeight() + 1
-    local cols = narrow and 1 or 2
-    local perCol = math.ceil(#Threat.LEVELS / cols)
-    local left = narrow and x or x + 40
-    local colW = (w - 80) / 2
-    for i, lv in ipairs(Threat.LEVELS) do
-        local col, row = math.floor((i - 1) / perCol), (i - 1) % perCol
-        local c, a = IVORY, 0.3
-        if i <= level then c, a = CORAL, 1 elseif i <= open then a = 0.6 end
+    y = y + smallH + G
+    -- The level, big, between its arrows when it can move.
+    love.graphics.setFont(fonts.big)
+    local num = tostring(level)
+    love.graphics.setColor(tint(level > 0 and CORAL or IVORY, 1))
+    love.graphics.print(num, x, y)
+    -- Up and down arrows beside it, lit when the level can move that way.
+    local nx = x + fonts.big:getWidth(num) + 22
+    local my = y + bigH / 2
+    love.graphics.setColor(tint(AMBER, level < open and 0.95 or 0.2))
+    love.graphics.polygon("fill", nx - 8, my - 6, nx + 8, my - 6, nx, my - 18)
+    love.graphics.setColor(tint(AMBER, level > 0 and 0.95 or 0.2))
+    love.graphics.polygon("fill", nx - 8, my + 6, nx + 8, my + 6, nx, my + 18)
+    love.graphics.setFont(fonts.small)
+    y = y + bigH + G
+    -- Its bonus.
+    love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.7))
+    love.graphics.print(level > 0 and string.format("+%d%% PEARLS", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
+        or "THE BASE GAME", x, y)
+    y = y + smallH + G
+    -- The pips: what is in force, what is open, what is not yet.
+    local n = #Threat.LEVELS
+    local step = math.min(26, math.floor(w / n))
+    for i = 1, n do
+        local px = x + (i - 1) * step + step / 2
+        local c, a, fill = IVORY, 0.18, false
+        if i <= level then c, a, fill = CORAL, 1, true elseif i <= open then c, a = IVORY, 0.55 end
         love.graphics.setColor(tint(c, a))
-        love.graphics.print(string.format("%2d  %s", i, lv.name:upper()), left + col * colW, y + row * lineH)
+        love.graphics.circle(fill and "fill" or "line", px, y + 6, 5, 12)
     end
-    y = y + perCol * lineH + 6
-    if level > 0 then
-        love.graphics.setColor(tint(IVORY, 0.85))
-        local text = Threat.LEVELS[level].text                      -- its name is lit above
-        local tx, tw2 = narrow and x or x + 30, narrow and w or w - 60
-        love.graphics.printf(text, tx, y, tw2, narrow and "left" or "center")
-        local _, lines = fonts.small:getWrap(text, tw2)
-        y = y + #lines * fonts.small:getHeight()
-    end
-    return y
+    y = y + 14 + G
+    love.graphics.setColor(tint(IVORY, 0.45))
+    love.graphics.print(level > 0 and string.format("1-%d IN FORCE", level) or "NONE IN FORCE", x, y)
+    y = y + smallH + G + 4
+    -- The rule this level adds (or the first, to come).
+    love.graphics.setColor(tint(level > 0 and CORAL or AMBER, 1))
+    love.graphics.printf(L.head, x, y, w, "left")
+    y = y + L.headLines * smallH + 2
+    love.graphics.setColor(tint(IVORY, 0.85))
+    love.graphics.printf(L.lv.text, x, y, w, "left")
+    local _, lines = fonts.small:getWrap(L.lv.text, w)
+    return y + #lines * smallH
 end
 
 -- Bank a finished run once (on its gameover or victory event) and keep what
@@ -3229,7 +3245,7 @@ function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
         end
     end
 end
-local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by HP 1..3
+local PLATED_ANIM = { "idle_broken", "idle_cracked", "idle_intact" }   -- by thirds of its HP
 
 -- One enemy, by type and state. Flyers in the air turn to their heading.
 -- Glow colours for code-drawn parts (tentacles), by palette ramp name: dark,
@@ -3329,7 +3345,7 @@ function fx.poseOf(a, t)
         return name, "fly", sprites:frameAt(name, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
-        local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp)))]
+        local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp / (a.maxHp or 3) * 3)))]
         return name, anim, sprites:frameAt(name, anim, tt), cx, cy, false, heading or lean
     elseif kind == "sniper" then
         if a.charge then
@@ -4810,25 +4826,29 @@ local function drawTitle(state, out)
             prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
-    -- The creature screen (reworked for clarity, 2026-11-29): the roster of
-    -- every creature across the top (where you are, which are locked); the
-    -- chosen one's name, description and what sets it apart on the left; the
-    -- controls (or, once a level is open, the Threat ladder) on the right; the
-    -- call to hunt under them. Everything is measured first and the panel
-    -- fits it, so nothing overlaps whatever the text.
+    -- The creature screen (reworked again, the user's playtest notes,
+    -- 2026-11-29: "the threat level text in the creature selection screen"
+    -- overlapped). The roster across the top; on the left the chosen one's
+    -- name, description, what sets it apart and its record; on the right the
+    -- Threat picker (ui.drawThreatPick); the call to hunt and the warning at
+    -- the foot. The controls table is gone: a run's footer shows every key it
+    -- uses, and this screen's footer its own. Everything is measured first
+    -- and the panel fits it, each line kept clear of the next (the pixel font
+    -- draws a little taller than it reports).
     local c = Creatures.get(state.creatureId)
     local locked = state.unlocked and not state.unlocked[state.creatureId]
     local p = prompts()
     local gorge = (c.jaw == "gorge")
     local glob = (c.weapon == "glob")
     local smallH, midH = fonts.small:getHeight(), fonts.mid:getHeight()
+    local G = ui.THREAT_GAP
     local lineH = smallH + 2
     local w = 800
-    local lw = 440                                   -- the left column
-    local rw = w - 48 - lw - 24                      -- the right column
-    local labelW, keyW = 96, 118
+    local lw = 410                                   -- the left column
+    local rw = w - 48 - lw - 40                      -- the right column
+    local labelW = 96
 
-    -- Measure: the left column (name, description, traits)...
+    -- Measure: the left column (name, description, traits, record)...
     local nameFont = (fonts.big:getWidth(c.name:upper()) <= lw) and fonts.big or fonts.mid
     local _, blurbLines = fonts.small:getWrap(c.blurb, lw)
     local traits = {
@@ -4837,37 +4857,20 @@ local function drawTitle(state, out)
         { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
     }
     if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", c.jawNote or "" } end
-    local leftH = nameFont:getHeight() + 4 + #blurbLines * smallH + 12
+    local rec = ui.profile and ui.profile.creature and ui.profile.creature[state.creatureId]
+    local record = (rec and (rec.runs or 0) > 0)
+        and string.format("RUNS %d   WINS %d   BEST WAVE %d", rec.runs or 0, rec.wins or 0, rec.bestWave or 0) or nil
+    local badge = ui.creatureBadge(state.creatureId)
+    local leftH = nameFont:getHeight() + G + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
         local _, lines = fonts.small:getWrap(r[2], lw - labelW)
         leftH = leftH + #lines * lineH
     end
-    -- ...the right column (the controls, or the Threat ladder in their place)...
-    local keys = {
-        { "CHOOSE", (lastDevice == "keyboard") and "LEFT / RIGHT" or "D-PAD" },
-        { "MOVE", p.move },
-        { "DASH", p.dash },
-        { "PAUSE", p.pause },
-        { "SETTINGS", p.settings },
-        { "WORKSHOP", p.workshop },
-    }
-    -- The Jaw's key only for a creature with a Jaw; mute after PAUSE.
-    if c.jaw then table.insert(keys, 4, { gorge and "GORGE" or "JAW", p.bomb }) end
-    if p.mute then table.insert(keys, c.jaw and 6 or 5, { "MUTE", p.mute }) end
-    local threat = ui.threatOpen() > 0
-    local rightH
-    if threat then
-        rightH = ui.threatLadderHeight(rw)
-    else
-        rightH = midH + 6
-        for _, r in ipairs(keys) do
-            local _, lines = fonts.small:getWrap(r[2], rw - keyW)
-            rightH = rightH + #lines * lineH
-        end
-    end
+    if record then leftH = leftH + 12 + smallH end
+    -- ...the right column (the Threat picker)...
+    local rightH = ui.threatPickLayout(rw).h
     local bodyH = math.max(leftH, rightH)
-    -- ...and the foot: the call to hunt (or the lock), then the warning,
-    -- which gives way when the screen has no room for it.
+    -- ...and the foot: the call to hunt (or the lock), then the warning.
     local inner = w - 48
     -- The rescue only for a creature with a Jaw (the Moray's; the Eel's gorge).
     local warn = "One hit with no chitin left ends the run." ..
@@ -4875,11 +4878,11 @@ local function drawTitle(state, out)
             or " A Jaw charge used as you're hit can save you."))
     local _, warnLines = fonts.small:getWrap(warn, inner)
     local warnH = #warnLines * smallH
-    local ctaH = midH + (locked and (smallH + 4) or 0)
+    local ctaH = midH + G + (locked and (smallH + 4) or 0)
     local y0 = top + 12
-    local h = 12 + ui.ROSTER_H + 16 + bodyH + 20 + ctaH + 26     -- the foot clears the frame
-    local showWarn = y0 + h + 10 + warnH <= VIEW_H - 14
-    if showWarn then h = h + 10 + warnH end
+    local h = 12 + ui.ROSTER_H + 18 + bodyH + 22 + ctaH + 24     -- the foot clears the frame
+    local showWarn = y0 + h + 8 + warnH <= VIEW_H - 14
+    if showWarn then h = h + 8 + warnH end
 
     local x, y = (VIEW_W - w) / 2, y0
     if out > 0 then
@@ -4888,15 +4891,16 @@ local function drawTitle(state, out)
     end
     drawPanel(x, y, w, h)
 
-    local bodyY = ui.drawRoster(state, x, y + 12, w, out) + 16
-    local lx, rx = x + 24, x + 24 + lw + 24
+    local bodyY = ui.drawRoster(state, x, y + 12, w, out) + 18
+    local lx, rx = x + 24, x + 24 + lw + 40
 
     -- The left column.
     local ly = bodyY
     love.graphics.setFont(nameFont)
     love.graphics.setColor(tint(IVORY, locked and 0.55 or 1))
     love.graphics.print(c.name:upper(), lx, ly)
-    ly = ly + nameFont:getHeight() + 4
+    if badge then ui.drawBadge(badge, lx + nameFont:getWidth(c.name:upper()) + 22, ly + nameFont:getHeight() / 2, 12) end
+    ly = ly + nameFont:getHeight() + G
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.85))
     love.graphics.printf(c.blurb, lx, ly, lw, "left")
@@ -4909,45 +4913,33 @@ local function drawTitle(state, out)
         local _, lines = fonts.small:getWrap(r[2], lw - labelW)
         ly = ly + #lines * lineH
     end
+    if record then
+        ly = ly + 12
+        love.graphics.setColor(tint(IVORY, 0.5))
+        love.graphics.print(record, lx, ly)
+    end
 
     -- The right column, behind a bone seam.
     love.graphics.setColor(tint(RULE, 1))
-    love.graphics.rectangle("fill", rx - 13, bodyY + 4, 2, bodyH - 8)
-    local ry = bodyY
-    if threat then
-        ui.drawThreatLadder(rx, ry, rw)
-    else
-        love.graphics.setFont(fonts.mid)
-        love.graphics.setColor(tint(AMBER, 0.9))
-        love.graphics.print("CONTROLS", rx, ry)
-        ry = ry + midH + 6
-        love.graphics.setFont(fonts.small)
-        for _, r in ipairs(keys) do
-            love.graphics.setColor(tint(IVORY, 0.6))
-            love.graphics.print(r[1], rx, ry)
-            love.graphics.setColor(tint(IVORY, 0.95))
-            love.graphics.printf(r[2], rx + keyW, ry, rw - keyW, "left")
-            local _, lines = fonts.small:getWrap(r[2], rw - keyW)
-            ry = ry + #lines * lineH
-        end
-    end
+    love.graphics.rectangle("fill", rx - 21, bodyY + 4, 2, bodyH - 8)
+    ui.drawThreatPick(rx, bodyY, rw)
 
     -- The foot.
-    local ctaY = bodyY + bodyH + 20
+    local ctaY = bodyY + bodyH + 22
     love.graphics.setFont(fonts.mid)
     if locked then
         local denied = fx.lockedAt and now() - fx.lockedAt < 0.4
         ui.heading("LOCKED", x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + 4, w, "center")
+        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + G, w, "center")
     else
         ui.heading("PRESS " .. p.start .. " TO HUNT", x, ctaY, w, AMBER, CORAL, 3)
     end
     if showWarn then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(CORAL, 0.95))
-        love.graphics.printf(warn, x + 24, ctaY + ctaH + 10, inner, "center")
+        love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
     end
 end
 
@@ -6969,7 +6961,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
         love.graphics.rectangle("fill", ax, ay, aw, fonts.small:getHeight() + 6)
         ui.drawCardLabel(x, y + 20, w, label, labelColor, tags)
-        nameY = ay + ah + 6
+        nameY = ay + ah + 10            -- clear of the art (the pixel font draws taller than it reports)
     else
         ui.drawCardLabel(x, y + 24, w, label, labelColor, tags)
         drawIcon(x + w / 2, y + 74)
@@ -6995,7 +6987,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     local high = #lines * fonts.body:getHeight() > room(170)
     -- With art, the text follows the name (no pips: a levelled card's name
     -- says its tier); returned as high, so the caller draws no pips.
-    local textTop = art and (nameY - y + font:getHeight() + 4) or (high and 146 or 170)
+    local textTop = art and (nameY - y + font:getHeight() + 10) or (high and 146 or 170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
     love.graphics.printf(text, x + 18, y + textTop, w - 36, "center")
@@ -7144,9 +7136,16 @@ function ui.variantChips(it, x, y, w, measure)
         if not measure then
             local on = (C.variant or 1) == k
             local have = key == "base" or (it and it.variants and it.variants[key])
-            love.graphics.setColor(1, 1, 1, on and 0.14 or 0.05)
+            -- The chosen chip: a brighter face and a crisp outline (a glow
+            -- would spill over its neighbours).
+            love.graphics.setColor(1, 1, 1, on and 0.16 or 0.05)
             love.graphics.rectangle("fill", cx, cy, cw, chipH, 4, 4)
-            if on then ui.lumenRim(cx + cw / 2, cy + chipH / 2, cw, chipH, 0.8) end
+            if on then
+                love.graphics.setColor(tint(AMBER, 0.95))
+                love.graphics.setLineWidth(2)
+                love.graphics.rectangle("line", cx + 1, cy + 1, cw - 2, chipH - 2, 4, 4)
+                love.graphics.setLineWidth(1)
+            end
             local c = (key == "base" or key == "negative") and IVORY or fx.VARIANT_COLOR[key]
             local ty = cy + 4 + (fonts.pixel and 1 or 0)
             if key == "holo" then

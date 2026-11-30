@@ -68,16 +68,23 @@ return {
     end,
 
     -- The user's playtest notes (2026-11-29): "Orbitals shouldn't one shot
-    -- early enemies, it should take two ticks".
-    ["an early fish takes two lure bites, not one"] = function(t)
+    -- early enemies, it should take two ticks". (Since fish grew more
+    -- durable, the same day, it takes as many as its health needs.)
+    ["an early fish takes more than one lure bite: as many as its health needs"] = function(t)
         local g = started()
-        local a = fishOnLure(g, Game.ENEMY_TYPES.drone.hp * Game.FORM_HP[1])
+        local hp = Game.ENEMY_TYPES.drone.hp * Game.FORM_HP[1]
+        local a = fishOnLure(g, hp)
         a.cx, a.cy = g.lures[1].x, g.lures[1].y
         g.stats.lureSpin = 0
         g:update(DT, {})
         t.ok(not a.dead and a.hp > 0, "one bite leaves it alive")
-        H.run(g, Game.LURE_REBITE + 0.02)
-        t.ok(a.dead or a.hp <= 1e-9, "the second kills it")
+        local perBite = hp - a.hp
+        local bites = 1
+        while not (a.dead or a.hp <= 1e-9) and bites < 20 do
+            H.run(g, Game.LURE_REBITE + 0.02)
+            bites = bites + 1
+        end
+        t.eq(bites, math.ceil(hp / perBite - 1e-9), "killed on the bite its health needs")
     end,
 
     -- Swallowing shots and drawing loose fish in were the base kit's; the

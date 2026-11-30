@@ -432,10 +432,10 @@ return {
         local g = H.started(1)
         local formed = H.settle(g)
         t.ok(g.run.time > 0, "time runs during play")
-        for i = 1, 3 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        for i = 1, 3 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         t.eq(g.run.kills, 3); t.eq(g.run.bestChain, 3); t.eq(g.run.bites, 0)
         H.run(g, 2.0)
-        H.shootAt(g, formed[4]); g:update(DT, {})
+        H.shootDead(g, formed[4]); g:update(DT, {})
         t.eq(g.run.bestChain, 3, "the best chain is kept")
         g.pickups = { H.meatOnPlayer(g) }
         g:update(DT, {})

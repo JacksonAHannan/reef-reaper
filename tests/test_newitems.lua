@@ -240,6 +240,7 @@ return {
 
     -- Verbs ---------------------------------------------------------------------
     ["Death Roll: a dash bites fish beside its path"] = function(t)
+        -- (A bite wounds rather than kills since 2026-11-29: compare health.)
         local function dashPast(items)
             local g = run(items)
             local x, y = center(g)
@@ -247,10 +248,10 @@ return {
             g.player.dashSafe = 0
             g:update(DT, { moveX = 1, dash = true })
             H.run(g, Game.DASH_TIME + DT)
-            return H.contains(g.aliens, a)
+            return a.hp
         end
-        t.ok(dashPast({}), "a plain dash misses it")
-        t.ok(not dashPast({ "death_roll" }), "the roll bites it")
+        t.eq(dashPast({}), 10, "a plain dash misses it")
+        t.ok(dashPast({ "death_roll" }) < 10, "the roll bites it")
     end,
 
     ["Blood in the Water: a kill leaves blood that slows and hurts"] = function(t)

@@ -55,7 +55,7 @@ return {
         t.ok(warping, "a plated enemy is warping in at 0.55s")
         t.eq(warping.type, "plated")
         H.shootAt(g, warping); g:update(DT, {})
-        t.eq(warping.hp, 3, "shots pass through a warp")
+        t.eq(warping.hp, Game.ENEMY_TYPES.plated.hp, "shots pass through a warp")
         H.run(g, Game.WARP_TIME + 0.1)
         t.eq(warping.state, "formation", "solid after the warp")
     end,
@@ -131,7 +131,7 @@ return {
         local g = H.started(1)
         local formed = H.settle(g)
         t.eq(g.budgetLeft, 6)
-        for i = 1, 4 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         H.run(g, 1.5)
         t.eq(g.budgetLeft, 2, "four reinforcements dispatched")
         local occupied = 0
@@ -165,10 +165,10 @@ return {
         local g = H.started(1)
         local formed = H.settle(g)
         g.budgetLeft = 0
-        for i = 1, #formed - 1 do H.shootAt(g, formed[i]) end
+        for i = 1, #formed - 1 do H.shootDead(g, formed[i]) end
         g:update(DT, {})
         t.eq(g.mode, "playing", "one enemy left")
-        H.shootAt(g, formed[#formed]); g:update(DT, {})
+        H.shootDead(g, formed[#formed]); g:update(DT, {})
         t.eq(g.mode, "waveclear")
         t.ok(H.hasEvent(g, "wave"), "wave event")
     end,
@@ -212,8 +212,9 @@ return {
         t.ok(m and m.state == "cruise", "it cruises")
         H.run(g, 1.0)
         local meatBefore = #g.pickups
-        for _ = 1, 4 do H.shootAt(g, m); g:update(DT, {}) end
-        t.ok(not H.contains(g.aliens, m), "destroyed after four hits")
+        local hits = math.ceil(m.hp)
+        for _ = 1, hits do H.shootAt(g, m); g:update(DT, {}) end
+        t.ok(not H.contains(g.aliens, m), "destroyed after its health in hits (" .. hits .. ")")
         t.ok(#g.pickups >= meatBefore + 8, "dropped a meat jackpot")
     end,
 
@@ -281,7 +282,7 @@ return {
         local formed = H.settle(g)
         local comboAt
         for i = 1, 6 do
-            H.shootAt(g, formed[i]); g:update(DT, {})
+            H.shootDead(g, formed[i]); g:update(DT, {})
             if H.hasEvent(g, "combo") then comboAt = i end
         end
         t.eq(g.chain, 6)
@@ -295,7 +296,7 @@ return {
     ["losing a shield ends the chain"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
-        for i = 1, 3 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        for i = 1, 3 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         t.eq(g.chain, 3)
         H.shootPlayer(g); g:update(DT, {})
         t.eq(g.chain, 0)
@@ -304,9 +305,9 @@ return {
     ["chains multiply score and bomb charge"] = function(t)
         local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
-        for i = 1, 4 do H.shootAt(g, formed[i]); g:update(DT, {}) end
+        for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
         local score4, charge4 = g.score, g.bombCharge
-        H.shootAt(g, formed[5]); g:update(DT, {})       -- 5th kill: x1.5
+        H.shootDead(g, formed[5]); g:update(DT, {})       -- 5th kill: x1.5
         t.eq(g.score - score4, 75, "a 50-point drone scores 75 at x1.5")
         t.near(g.bombCharge - charge4, 1.5 / g.stats.bombKills, 1e-9)
     end,
