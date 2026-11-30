@@ -603,4 +603,6 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         photophores that flare before the dive.
   - [x] `hookfang` (idle, open, rush): a viperfish lane-charger, its jaw
         unhinging through the lane lock.
-  - [ ] `riftworm`, `leviathan_shadow`.
+  - [x] `riftworm` (strike, exposed, idle): a bobbit worm striking up from the
+        seabed, drawn from reference photos.
+  - [ ] `leviathan_shadow`.

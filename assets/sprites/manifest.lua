@@ -1173,6 +1173,50 @@ return {
         },
         faces = "up",
     },
+    riftworm = {
+        image = "riftworm.png",
+        frameW = 11,
+        frameH = 40,
+        pivot = { 5, 39 },
+        hitbox = { x = 2, y = 0, w = 7, h = 40 },
+        anims = {
+            exposed = {
+                row = 2,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            exposed_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 1000 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 1,
+                durations = { 1000 },
+                loop = true,
+            },
+            strike = {
+                row = 4,
+                frames = 4,
+                durations = { 70, 80, 80, 70 },
+            },
+            strike_glow = {
+                row = 5,
+                frames = 4,
+                durations = { 70, 80, 80, 70 },
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
