@@ -202,8 +202,10 @@ return {
         local g = H.toDraft(H.started(1), { "hull_plating" })
         g:draftPick(1)
         t.eq(g.stats.shieldMax, 3, "Chitinous Layer: +2"); t.eq(g.shields, 3)
+        H.calmTide(g)                            -- (at full chitin: Calm Waters pays Pearls, mends nothing)
         g.shields = 0
-        H.giveItem(g, "molt_husk")
+        H.toDraft(g, { "molt_husk" })
+        g:draftPick(1)
         t.eq(g.stats.shieldMax, 4); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
@@ -216,18 +218,18 @@ return {
         t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
-        t.eq(g.run.skipPearls, nil, "no Pearls while a layer was missing")
+        t.eq(g.run.bonusPearls, nil, "no Pearls while a layer was missing")
         t.eq(g:skipReward(), "pearls", "now whole")
         g:draftSkip()
         t.eq(g.shields, 1, "never past the maximum")
-        t.eq(g.run.skipPearls, Game.SKIP_PEARLS, "at full chitin a skip pays Pearls")
+        t.eq(g.run.bonusPearls, Game.SKIP_PEARLS, "at full chitin a skip pays Pearls")
     end,
 
     ["Pearls from skips are paid with the run"] = function(t)
         local Save = require("save")
         local run = { wavesCleared = 0, bosses = 0, kills = 0, result = "dead" }
         local base = Save.payout(run)
-        run.skipPearls = 6
+        run.bonusPearls = 6
         t.eq(Save.payout(run), base + 6)
     end,
 

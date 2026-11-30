@@ -12,18 +12,26 @@
 --   dark        the water goes dark; only living light shows (main.lua)
 --   meat        x the growth each piece of meat gives
 --   rerolls     + reroll charges, granted when the tide is chosen
+-- Each tide pays its own reward (the design review, 2026-11-30):
+--   mend        Calm Waters: one chitin layer mended as the wave begins, or
+--               Pearls when none is missing
+--   spoils      after the wave, a pick of rare and epic items
+--   banishes    + banishes, granted when the tide is chosen
+--   tierUp      the next item taken arrives this many tiers higher
 
 local Tides = {}
 
 Tides.DEFS = {
-    calm = { name = "CALM WATERS", lamp = "glow", danger = "The wave as it comes.", reward = "Nothing extra.",
-             rules = {} },
+    calm = { name = "CALM WATERS", lamp = "glow", danger = "The wave as it comes.",
+             reward = "A chitin layer mended, or Pearls if none is missing.", rules = { mend = true } },
     blood = { name = "BLOOD TIDE", lamp = "ember", danger = "Two more elites hunt in this wave.",
-              reward = "Meat feeds 50% more growth.", rules = { eliteBonus = 2, meat = 1.5 } },
+              reward = "Meat feeds 50% more growth, and a rare or epic item after the wave.",
+              rules = { eliteBonus = 2, meat = 1.5, spoils = true } },
     riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
-                reward = "Meat feeds 30% more growth, and a reroll.", rules = { current = true, meat = 1.3, rerolls = 1 } },
+                reward = "Meat feeds 30% more growth, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 } },
     dark = { name = "DEEP DARK", lamp = "violet", danger = "The water goes dark. Only living light shows.",
-             reward = "Meat feeds 40% more growth.", rules = { dark = true, meat = 1.4 } },
+             reward = "Meat feeds 40% more growth, and your next item arrives a tier higher.",
+             rules = { dark = true, meat = 1.4, tierUp = 1 } },
 }
 Tides.RISKY = { "blood", "riptide", "dark" }
 
@@ -41,7 +49,8 @@ end
 function Tides.rules(id)
     local r = (Tides.DEFS[id] or Tides.DEFS.calm).rules
     return { eliteBonus = r.eliteBonus or 0, current = r.current or false, dark = r.dark or false,
-             meat = r.meat or 1, rerolls = r.rerolls or 0 }
+             meat = r.meat or 1, rerolls = r.rerolls or 0, mend = r.mend or false, spoils = r.spoils or false,
+             banishes = r.banishes or 0, tierUp = r.tierUp or 0 }
 end
 
 return Tides

@@ -2327,7 +2327,7 @@ local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
   local count = ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards
   return Pool.offer(state.draftRng, state, n or count, {
-    avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
+    avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
     molt = (kind == "molt"), build = (kind == "molt"),
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.tagCounts(state),
     locked = state.lockedItems,
@@ -2350,7 +2350,8 @@ local function dressOffers(state, d)
   d.variants, d.tiers = {}, {}
   for i, id in ipairs(d.offers) do
     d.variants[i] = Pool.rollVariant(state.draftRng)
-    d.tiers[i] = Pool.rollTier(state.draftRng, id)
+    -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
+    d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0))
   end
 end
 Game.dressOffers = dressOffers
@@ -2387,6 +2388,9 @@ local function continuePicks(state)
   elseif state.moltPickDue then
     state.moltPickDue = false
     openDraft(state, "molt")
+  elseif state.spoilsPickDue then
+    state.spoilsPickDue = false                     -- the Blood Tide's spoils: rare and epic
+    openDraft(state, "spoils")
   elseif state.bossAfterPicks then
     state.bossAfterPicks = false                    -- the picks are spent: now the boss
     startBoss(state)
@@ -2406,7 +2410,23 @@ function Game:chooseTide(i)
   local id = state.tideOffer and state.tideOffer[i]
   if not id then return false end
   Game.setTide(state, id)
-  state.rerolls = state.rerolls + state.tideRules.rerolls
+  local R = state.tideRules
+  state.rerolls = state.rerolls + R.rerolls
+  -- Each tide's reward (tides.lua): Calm mends (or pays Pearls when whole),
+  -- Riptide banishes, Blood a rare pick after the wave, Deep Dark a tier.
+  state.banishes = (state.banishes or 0) + R.banishes
+  if R.mend then
+    local x, y = playerCenter(state)
+    if state.shields < state.stats.shieldMax then
+      state.shields = state.shields + 1
+      emit(state, "shieldup", x, y, { shields = state.shields })
+    else
+      state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
+      emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
+    end
+  end
+  if R.spoils then state.spoilsPickDue = true end
+  state.tierUp = (state.tierUp or 0) + R.tierUp
   state.tideOffer = nil
   emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id })
   beginNextWave(state)
@@ -2562,7 +2582,7 @@ function Game:start(seed)
   state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
-  state.bossPickDue, state.moltPickDue = false, false
+  state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
   state.sporeKills = 0
   state.ringTimer = Upgrades.SPORE_RING_EVERY
   state.mode = "playing"
@@ -2708,6 +2728,8 @@ function Game:draftPick(i)
   if d.kind == "item" and not free then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
   if d.kind == "boss" and free then state.bossPickDue = true end
   if d.kind == "molt" and free then state.moltPickDue = true end
+  if d.kind == "spoils" and free then state.spoilsPickDue = true end
+  state.tierUp = 0                                  -- the Deep Dark's gift is spent
   state.run.picks[#state.run.picks + 1] = id
   applyUpgrades(state)
   continuePicks(state)
@@ -2772,7 +2794,7 @@ function Game:draftSkip()
     state.shields = state.shields + 1
     emit(state, "shieldup", x, y, { shields = state.shields })
   elseif reward == "pearls" then
-    state.run.skipPearls = (state.run.skipPearls or 0) + SKIP_PEARLS
+    state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
     emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
   end
   continuePicks(state)

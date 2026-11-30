@@ -514,6 +514,10 @@ local function handleEvent(e)
         elseif e.kind ~= "shield" and #fx.morsels < 40 then
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
         end
+    elseif kind == "skippearls" then
+        -- A skip, or Calm Waters, at full chitin pays Pearls.
+        toast = { text = "+" .. (e.pearls or 0) .. " PEARLS", color = AMBER, t0 = now() }
+        Sound.play("pickup", 1.3)
     elseif kind == "moltpick" then
         -- The molt (the design review, 2026-11-30): the creature grows into the
         -- next depth, and a pick of four at better odds opens with it. A low
@@ -6879,9 +6883,7 @@ local function draftActivate(which)
         Sound.play("pickup")
         if reward == "chitin" then
             toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() }
-        elseif reward == "pearls" then
-            toast = { text = "+" .. Game.SKIP_PEARLS .. " PEARLS", color = AMBER, t0 = now() }
-        end
+        end                                     -- Pearls: the "skippearls" event's toast
     end
 end
 
@@ -7355,6 +7357,10 @@ local function drawDraft(state)
     if molt then
         local next = Waves.SECTORS[Waves.sector(state.wave + 1)] or "deep"
         sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
+    elseif d.kind == "spoils" then
+        sub = "THE BLOOD TIDE'S SPOILS: A RARE OR EPIC ITEM"
+    elseif (state.tierUp or 0) > 0 then
+        sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
     elseif not boss then
         local left = state.levelsBanked or 1
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)

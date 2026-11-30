@@ -2,6 +2,7 @@
 -- riskier tide that pays more.
 local Game = require("game")
 local Tides = require("tides")
+local Pool = require("pool")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -54,11 +55,12 @@ return {
         t.near(growth(g) / growth(calm), 1.5, 1e-9)
     end,
 
-    ["Riptide: a reroll, then surges that push you and the shots, warned first"] = function(t)
+    ["Riptide: a banish, then surges that push you and the shots, warned first"] = function(t)
         local g = atTide(1, "riptide")
-        local rerolls = g.rerolls
+        local banishes, rerolls = g.banishes, g.rerolls
         g:chooseTide(2)
-        t.eq(g.rerolls, rerolls + 1, "a reroll")
+        t.eq(g.banishes, banishes + 1, "a banish")
+        t.eq(g.rerolls, rerolls, "no reroll now")
         H.calm(g)
         g.fireCooldown = math.huge
         g.player.invulnerable = 999
@@ -85,6 +87,56 @@ return {
         t.eq(glob.x, 500, "the creature's own globs hold their line")
         H.run(g, C.flow)
         t.eq(g.current.phase, "calm", "and the surge passes")
+    end,
+
+    ["Calm Waters mends a chitin layer, or pays Pearls when none is missing"] = function(t)
+        local g = atTide(1, "dark")
+        local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full chitin
+        g.shields = 0
+        g:chooseTide(1)
+        t.eq(g.tide, "calm"); t.eq(g.shields, 1, "a layer mended")
+        t.eq(g.run.bonusPearls or 0, pearls, "and no Pearls")
+        local whole = atTide(1, "dark")
+        pearls = whole.run.bonusPearls or 0
+        whole.shields = whole.stats.shieldMax
+        whole.events = {}
+        whole:chooseTide(1)
+        t.eq(whole.shields, whole.stats.shieldMax)
+        t.eq(whole.run.bonusPearls, pearls + Game.SKIP_PEARLS, "Pearls instead")
+        t.ok(H.hasEvent(whole, "skippearls"))
+    end,
+
+    ["Blood Tide: after the wave, a pick of rare and epic items"] = function(t)
+        local g = atTide(2, "blood")
+        g:chooseTide(2)
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "spoils")
+        for _, id in ipairs(g.draft.offers) do t.ok(Pool.rarity(id) ~= "common", "no commons: " .. id) end
+        g:draftPick(1)
+        t.eq(g.mode, "tide", "then the next tide")
+    end,
+
+    ["Deep Dark: the next item arrives a tier higher, once"] = function(t)
+        local g = atTide(2, "dark")
+        g:chooseTide(2)
+        t.eq(g.tierUp, 1)
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 2
+        g:update(DT, {})
+        H.run(g, 2.1)
+        t.eq(g.mode, "draft")
+        for i = 1, #g.draft.offers do t.ok(g.draft.tiers[i] >= 2, "card " .. i .. " a tier up") end
+        local id = g.draft.offers[1]
+        g:draftPick(1)
+        t.ok(Pool.tier(g, id) >= 2, "taken a tier higher")
+        t.eq(g.tierUp, 0, "spent")
+        t.eq(g.mode, "draft")
+        local commons = 0
+        for i, oid in ipairs(g.draft.offers) do
+            if Pool.rarity(oid) == "common" and g.draft.tiers[i] == 1 then commons = commons + 1 end
+        end
+        t.ok(commons > 0 or #g.draft.offers == 0, "the next pick is ordinary")
     end,
 
     ["a tide lasts its wave"] = function(t)
