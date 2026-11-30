@@ -16,6 +16,33 @@
 
 local Cards = {}
 
+-- The parts whose new cards are in the game (phase D goes part by part: a
+-- part goes live when its cards' behaviours are built and tested). A live
+-- part's new cards take its old cards' place in the pool, the body and the
+-- families (pool.lua, body.lua, families.lua), and its old cards retire
+-- (never offered). Cards.setLive switches one; listeners rebuild.
+Cards.LIVE = {}
+local listeners = {}
+function Cards.onChange(fn) listeners[#listeners + 1] = fn end
+function Cards.setLive(part, on)
+    Cards.LIVE[part] = on and true or nil
+    for _, fn in ipairs(listeners) do fn() end
+end
+
+-- Whether id is a new card in a live part.
+function Cards.live(id)
+    local d = Cards.DEFS[id]
+    return d ~= nil and Cards.LIVE[d.part] == true
+end
+
+-- Whether the run's creature can use card id (its creatures list).
+function Cards.forCreature(id, creature)
+    local d = Cards.DEFS[id]
+    if not (d and d.creatures) then return true end
+    for _, c in ipairs(d.creatures) do if c == creature then return true end end
+    return false
+end
+
 Cards.ORDER = {
     "venom_glands", "caustic_spit", "numbing_spit", "mindrot", "sepia_spit", "rending_teeth",
     "nacre_throat", "thrashing_jaw", "cold_light", "bone_crusher", "jaw_volley", "gastric_jaw",

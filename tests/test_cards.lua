@@ -21,7 +21,55 @@ local function texts(def)
     return out
 end
 
+-- Run fn with part live (restored after, even on a failure).
+local function withLive(part, fn)
+    Cards.setLive(part, true)
+    local ok, err = pcall(fn)
+    Cards.setLive(part, false)
+    if not ok then error(err, 0) end
+end
+
 return {
+    -- Phase D goes part by part: a live part's new cards replace its old
+    -- ones in the pool, the body and the families; the old ones retire.
+    ["a part going live swaps its cards in the pool, the body and the families, and back"] = function(t)
+        local Pool = require("pool")
+        local Body = require("body")
+        local Families = require("families")
+        local function inOrder(id)
+            for _, x in ipairs(Pool.ORDER) do if x == id then return true end end
+            return false
+        end
+        t.ok(not inOrder("caustic_spit"), "not live: the new Maw card is not in the pool")
+        t.ok(inOrder("acid_jet") and Body.slot("acid_jet") == "MAW", "the old Maw's Acid Jet is")
+        withLive("MAW", function()
+            t.ok(inOrder("caustic_spit"), "live: in the pool")
+            t.eq(Body.slot("caustic_spit"), "MAW")
+            t.eq(Pool.source("caustic_spit"), "card")
+            t.eq(Families.of("caustic_spit"), "ACID")
+            t.eq(#Body.MEMBERS.MAW, 12, "the Maw's twelve")
+            t.ok(Body.retired("acid_jet") and not inOrder("acid_jet"), "the old Maw cards retire")
+            t.eq(Pool.def("venom_glands").part, "MAW", "a returning id reads its new card")
+            local H = love.filesystem.load("helpers.lua")()
+            local g = H.started(1, "glass_medusa")
+            Pool.take(g, "venom_glands")
+            t.ok(Pool.held(g, "venom_glands") and Pool.tier(g, "venom_glands") == 1, "taken, at I")
+            t.eq(Pool.text("venom_glands", "glass_medusa", 1), Cards.DEFS.venom_glands.alt.glass_medusa[1], "the Medusa's own text")
+            t.ok(Pool.upgrade(g, "venom_glands")); t.eq(Pool.tier(g, "venom_glands"), 2)
+            local offered = {}
+            for _ = 1, 30 do
+                for _, id in ipairs(Pool.offer(g.draftRng, g, 4, { slot = "MAW" })) do offered[id] = true end
+            end
+            for id in pairs(offered) do
+                t.ok(not Body.retired(id), "never a retired card: " .. id)
+                t.ok(Cards.forCreature(id, "glass_medusa") or not Cards.live(id), "only cards for the Medusa: " .. id)
+            end
+        end)
+        t.ok(not inOrder("caustic_spit") and inOrder("acid_jet"), "and back")
+        t.eq(Body.slot("acid_jet"), "MAW")
+        t.eq(#Body.MEMBERS.MAW, 15, "the old Maw's fifteen")
+    end,
+
     ["106 cards, each once: 12 in every open part and 10 keystones in the Crest"] = function(t)
         local n, seen, byPart = 0, {}, {}
         each(function(id, def)

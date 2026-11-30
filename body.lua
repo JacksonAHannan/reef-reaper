@@ -24,6 +24,7 @@
 
 local Upgrades = require("upgrades")
 local Items = require("items")
+local Cards = require("cards")
 
 local Body = {}
 
@@ -58,17 +59,48 @@ local MEMBERS = {
               "reef_heart" },
     CREST = { "thrall", "undertow", "living_jaw", "meat_shield" },
 }
-local SLOT = {}
+local OLD_SLOT = {}
 for slot, ids in pairs(MEMBERS) do
     for _, id in ipairs(ids) do
-        assert(not SLOT[id], "item in two slots: " .. id)
-        SLOT[id] = slot
+        assert(not OLD_SLOT[id], "item in two slots: " .. id)
+        OLD_SLOT[id] = slot
     end
 end
-Body.MEMBERS = MEMBERS
+local OLD_MEMBERS = MEMBERS
 
--- An item's slot, or nil for a passive.
-function Body.slot(id) return SLOT[id] end
+-- The parts' cards: the old ones, and for a live part (cards.lua LIVE, phase
+-- D) its new ones. Rebuilt when a part goes live.
+Body.MEMBERS = {}
+local function rebuild()
+    for _, slot in ipairs(Body.ORDER) do
+        local list = {}
+        if Cards.LIVE[slot] then
+            for _, id in ipairs(Cards.ORDER) do
+                if Cards.DEFS[id].part == slot then list[#list + 1] = id end
+            end
+        else
+            for _, id in ipairs(OLD_MEMBERS[slot] or {}) do list[#list + 1] = id end
+        end
+        Body.MEMBERS[slot] = list
+    end
+end
+rebuild()
+Cards.onChange(rebuild)
+
+-- An item's slot, or nil for a passive (or a retired card).
+function Body.slot(id)
+    if Cards.live(id) then return Cards.DEFS[id].part end
+    local s = OLD_SLOT[id]
+    if s and Cards.LIVE[s] then return nil end
+    return s
+end
+
+-- An old card whose part has gone live with the new cards: never offered.
+function Body.retired(id)
+    if Cards.live(id) then return false end
+    local s = OLD_SLOT[id]
+    return (s and Cards.LIVE[s]) and true or false
+end
 
 local function held(state, id)
     if state.upgrades and (state.upgrades[id] or 0) > 0 then return true end
@@ -99,7 +131,7 @@ end
 function Body.occupants(state, slot)
     local out, seen = {}, {}
     local function add(id)
-        if not seen[id] and SLOT[id] == slot and held(state, id)
+        if not seen[id] and Body.slot(id) == slot and held(state, id)
            and not (state.variants and state.variants[id] == "negative") then
             seen[id] = true
             out[#out + 1] = id
@@ -123,7 +155,7 @@ end
 -- slot is full, the lowest tier there (the earliest taken on a tie). Its
 -- evolution partner does not count against the slot.
 function Body.replaces(state, id, variant)
-    local slot = SLOT[id]
+    local slot = Body.slot(id)
     if not slot or variant == "negative" or held(state, id) then return nil end
     local occ, mate = {}, partner(id)
     for _, o in ipairs(Body.occupants(state, slot)) do

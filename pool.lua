@@ -22,6 +22,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Families = require("families")
 local Body = require("body")
+local Cards = require("cards")
 
 local Pool = {}
 
@@ -45,19 +46,35 @@ Pool.ROLES = { "build", "native", "wild", "wild" }
 Pool.PITY_AFTER = 3
 Pool.PARTNER_MUL = 2      -- the run holds the other half of its evolution
 
--- Display order: the former mutations, then the former trophies.
+-- Display order: the former mutations, then the former trophies, then the
+-- new cards of the live parts (cards.lua, phase D); a retired card is left
+-- out. Rebuilt when a part goes live.
 Pool.ORDER = {}
-for _, id in ipairs(Upgrades.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
-for _, id in ipairs(Items.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
+local function rebuildOrder()
+    for k = #Pool.ORDER, 1, -1 do Pool.ORDER[k] = nil end
+    local function add(id)
+        if not Body.retired(id) and not Cards.live(id) then Pool.ORDER[#Pool.ORDER + 1] = id end
+    end
+    for _, id in ipairs(Upgrades.ORDER) do add(id) end
+    for _, id in ipairs(Items.ORDER) do add(id) end
+    for _, id in ipairs(Cards.ORDER) do
+        if Cards.live(id) then Pool.ORDER[#Pool.ORDER + 1] = id end
+    end
+end
+rebuildOrder()
+Cards.onChange(rebuildOrder)
 
--- "mutation" or "trophy" (which module holds its effects and art), or nil.
+-- "card" (cards.lua, a live part's), "mutation" or "trophy" (which module
+-- holds its effects and art), or nil.
 function Pool.source(id)
+    if Cards.live(id) then return "card" end
     if Upgrades.DEFS[id] then return "mutation" end
     if Items.DEFS[id] then return "trophy" end
     return nil
 end
 
 function Pool.def(id)
+    if Cards.live(id) then return Cards.DEFS[id] end
     return Upgrades.DEFS[id] or Items.DEFS[id]
 end
 
@@ -84,15 +101,15 @@ end
 local function apply(state, id, tier)
     state.tiers = state.tiers or {}
     state.tiers[id] = tier
-    if Upgrades.DEFS[id] then
+    if Pool.source(id) == "mutation" then
         state.upgrades[id] = Upgrades.power(id, tier)
     else
-        state.items[id] = tier
+        state.items[id] = tier                     -- (a trophy, or a new card: its tier)
     end
 end
 
 function Pool.held(state, id)
-    if Upgrades.DEFS[id] then return ((state.upgrades and state.upgrades[id]) or 0) > 0 end
+    if Pool.source(id) == "mutation" then return ((state.upgrades and state.upgrades[id]) or 0) > 0 end
     return (state.items and state.items[id]) and true or false
 end
 
@@ -104,7 +121,7 @@ end
 -- Let a held item go (a slot card replaced by another: body.lua).
 function Pool.remove(state, id)
     if state.tiers then state.tiers[id] = nil end
-    if Upgrades.DEFS[id] then
+    if Pool.source(id) == "mutation" then
         if state.upgrades then state.upgrades[id] = nil end
     elseif state.items then
         state.items[id] = nil
@@ -141,6 +158,7 @@ end
 
 -- The other half of item id's evolution, or nil.
 function Pool.partner(id)
+    if Cards.live(id) then return nil end       -- (the new cards have no evolution partners)
     local def = Upgrades.DEFS[id]
     if def then return def.evolution and def.evolution.item end
     def = Items.DEFS[id]
@@ -199,9 +217,10 @@ function Pool.offer(rng, state, n, opts)
         -- orNeeds: a second way in (the spit items the harpoon carries).
         local usable = not (def.needs and provides and not provides[def.needs]
             and not (def.orNeeds and provides[def.orNeeds]))
+            and (not Cards.live(id) or Cards.forCreature(id, state.creatureId))   -- (a live new card's creatures)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
-        local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id]
+        local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id] or Body.retired(id)
             or require("statbuffs").FOLDED[id]                    -- a stat buff now
         local slot = Body.slot(id)
         local fits = Body.isOpen(state, slot)

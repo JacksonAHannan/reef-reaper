@@ -114,11 +114,21 @@ Families.MEMBERS = MEMBERS
 
 -- An item's family ("GUT" for the neutral growth cards), or nil for an id
 -- that is not an item.
-function Families.of(id) return OF[id] end
+function Families.of(id)
+    local Cards = require("cards")
+    if Cards.live(id) then return Cards.DEFS[id].family or Families.GUT end   -- (Twin Maws: none)
+    return OF[id]
+end
 
 -- The families an item counts for: its own, and a bridge's second. Gut
 -- counts for none.
 function Families.list(id)
+    local Cards = require("cards")
+    if Cards.live(id) then
+        local d = Cards.DEFS[id]
+        if not d.family then return {} end
+        return d.bridge and { d.family, d.bridge } or { d.family }
+    end
     local f = OF[id]
     if not f or f == "GUT" then return {} end
     local b = Families.BRIDGE[id]
