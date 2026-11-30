@@ -381,7 +381,7 @@ Checkpoint before the pivot: `4f93452` on `phase-3-run-loop`.
 - [x] Measured at wave 12 (Abyss, 126 enemies), 40 simulated seconds: mean sim tick 0.02-0.05 ms, p99 at most 0.44 ms, against an 8.3 ms step. One 6.4 ms first-run spike (likely JIT warm-up or GC). Drawing cost not measured.
 - [x] Art: adult and elder versions of the five enemies (all ten done 2026-11-28).
 - [x] Art: the creatures' adult and leviathan forms (with sockets). (Reconciled: all six creatures have `_adult` and `_leviathan` sheets.)
-- [ ] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm).
+- [x] More of the enemy research: new species per depth (Spineburr, Sporepuff, Lantern Shoal, Hookfang...), elite affixes, environmental threats (current, darkness, giant shadow, Riftworm). (2026-11-29, 9c8cfd4: the Spineburr, Lantern Shoal and Hookfang; Venomous, Ink and Flashstep elites; the Riftworm and the giant shadow with its gape (hazards.lua). The Sporepuff, the current and the darkness came earlier as the splitter and the tides.)
 - [ ] Playtest: whether the Abyss density (249 per wave, unlimited schools) is a fun bullet hell or a wall; mid-tween readability of the shrinking art.
 - [x] **Feel pass (2026-11-28, user request "maximize dopamine"; techniques from research/ui-feel.md):**
   - Particles are blood and bone, not sparks: blood mist that swells and thins, plus sinking droplets and bone chips. Rings are blood red.
@@ -605,7 +605,7 @@ Bot balance runs at Threat 0 (raw runs in `bot/reports/p6*.csv`). The bot is a c
   - Keystones are not yet in any measured batch.
 
 ### After launch
-- [ ] Endless mode
+- [x] Endless mode (2026-11-29): from a win's summary, DIVE DEEPER carries the run on past wave 12 with everything held (`Game:diveDeeper`). The waves keep growing; the giant shadow crosses every other wave and gapes every fourth; the bosses come round again every fourth wave (Bloom, Shellwarden, Tidemother), their health grown by the wave over the wave each first closed (`Game.endlessBoss`). The win stays banked; the dive's end pays 15 Pearls for each wave cleared past the last (times the Threat bonus) and keeps the deepest (`best.endless`; `Save.recordEndless`). Tests: tests/test_endless.lua.
 
 ## Art track
 
@@ -962,7 +962,7 @@ Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the histor
 - **Shipped:** playtest builds 5, 6 and 7 (`v0.5-playtest`, `v0.6-playtest`, `v0.7-playtest`).
 - **Since build 7 (committed, not yet pushed):** glob effects on the glob, card art for all 118 items, the whole-card variant shader and the cards in the Collection (it scrolls), the water filter over the playfield, and the boss rework. The user is playtesting it locally.
 - **Next, in order** (the user, 2026-11-29: "implement the content in 4"):
-  1. **Content:** new species (Spineburr in the Shallows; Lantern Shoal and Hookfang in the Twilight), more elite affixes (Venomous, Ink, Flashstep), the Riftworm and the giant shadow in the Abyss, and an endless mode. Designs: `research/enemy-design.md` 2.1-2.6. Art for the new species by the art agent.
+  1. **Done: content** (9c8cfd4 and the endless commit): the new species, elite traits, the Riftworm and the giant shadow, endless mode; art for all five new entities (the Riftworm and the shadow drawn from reference photos).
   2. **Playtest feedback** on the boss rework and the card shaders (round 2's open items below).
   3. **Creature balance and the item pool:** at Threat 0 the bot wins 27 of 60 with the Harpoon Eel but 2 of 60 with the Deepshell (`bot/reports/boss12-*`). Run `lovec bot balance` and `bot report` on the 118 items, tune what dominates, then the weak creatures.
   4. **Smaller tracks:** a listening pass (the music's `DEPTH_MIX`; the boss charge and slam reuse "pounce" and "bomb"); the release downloads with pre-rewrite comments (rebuilt copies wait for the user's go-ahead); the local-only branches (`main`, `phase-0` to `phase-3-run-loop`, `art-set`) carry the old history and must not be pushed as they are; `shallows.wav` (10.75 MB) and the uncompressed `.pxo` writer.

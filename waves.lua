@@ -120,7 +120,10 @@ function Waves.build(n)
         mine = src.mine and src.mine * 0.95 ^ extra or nil,
         hook = src.hook and src.hook * 0.95 ^ extra or nil,
         rift = src.rift and src.rift * 0.95 ^ extra or nil,
-        shadow = src.shadow, gape = src.gape,
+        -- Past wave 12 (endless) the shadow crosses every other wave and gapes
+        -- every fourth.
+        shadow = (extra == 0 or n % 2 == 0) and src.shadow or nil,
+        gape = (extra == 0 and src.gape) or (extra > 0 and n % 4 == 0) or nil,
         divers = src.divers + math.floor(extra / 2),
         school = math.min(10, SCHOOL_SIZE[math.min(n, #SCHOOL_SIZE)] + math.floor(extra / 2)),
         mothership = src.mothership or false,

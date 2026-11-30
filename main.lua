@@ -1403,6 +1403,15 @@ end
 -- it earned for the summary, including any creature it unlocked. On fx, not ui: handleEvent, which calls it, is
 -- defined above ui.
 function fx.bankRun()
+    if game and game.endless and ui.bankedRun == game.run and ui.bankedEndless ~= game.run then
+        -- An endless dive ends: its win was banked when it was won; the
+        -- deeper waves are their own record and pay their own Pearls.
+        ui.bankedEndless = game.run
+        local earned, record = Save.recordEndless(ui.profile, game.run, game.wave, Threat.coreMul(game.run.threat or 0))
+        ui.payout = { earned = earned, beat = { endless = record }, unlocked = {}, milestones = {} }
+        pcall(Save.write, love.filesystem, ui.profile)
+        return
+    end
     if not (game and game.run) or ui.bankedRun == game.run then return end
     ui.bankedRun = game.run
     local before = Creatures.unlocked(ui.profile)
@@ -6017,12 +6026,24 @@ function ui.summaryRect()
     return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2), w, h
 end
 
--- The summary's buttons, 1 HUNT AGAIN and 2 MAIN MENU: where they are drawn
--- and where a click lands.
-function ui.summaryButton(i)
+-- The summary's buttons: HUNT AGAIN and MAIN MENU, and between them (a won
+-- run not yet diving) DIVE DEEPER, into endless waves (Game:diveDeeper).
+function ui.summaryChoices()
+    local p = prompts()
+    local list = { { id = "again", label = "HUNT AGAIN", key = p.restart } }
+    if game and game.mode == "victory" and not game.endless then
+        list[#list + 1] = { id = "deeper", label = "DIVE DEEPER", key = "ENDLESS WAVES" }
+    end
+    list[#list + 1] = { id = "menu", label = "MAIN MENU", key = (lastDevice == "keyboard") and "ESC" or p.settings }
+    return list
+end
+function ui.summaryButton(i, n)
+    n = n or #ui.summaryChoices()
     local x, y, w, h = ui.summaryRect()
-    local bw, bh, gap = 230, 46, 24
-    return x + (w - 2 * bw - gap) / 2 + (i - 1) * (bw + gap), y + h - 62, bw, bh
+    local gap = 24
+    local bw = (n >= 3) and 220 or 230
+    local bh = 46
+    return x + (w - n * bw - (n - 1) * gap) / 2 + (i - 1) * (bw + gap), y + h - 62, bw, bh
 end
 
 local function drawSummaryBody(state, x, y, w, h)
@@ -6036,6 +6057,11 @@ local function drawSummaryBody(state, x, y, w, h)
     love.graphics.setColor(tint(IVORY, 0.78))
     local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
         or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
+    if state.endless then
+        local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
+        sub = "The endless deep took it at wave " .. state.wave .. "." ..
+            (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
+    end
     if (run.threat or 0) > 0 then sub = sub .. "  At Threat " .. run.threat .. "." end
     love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
     local _, subLines = fonts.small:getWrap(sub, w - 48)
@@ -6052,8 +6078,9 @@ local function drawSummaryBody(state, x, y, w, h)
     -- NEW right after its label, its value in amber.
     local cols = {
         {
-            { "WAVES CLEARED", string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
-            { "DEPTH REACHED", depth:upper() },
+            { "WAVES CLEARED", state.endless and tostring(run.wavesCleared)
+                or string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
+            { "DEPTH REACHED", state.endless and "ENDLESS" or depth:upper() },
             { "TIME", formatTime(run.time), beat.winTime },
             { "LEVEL REACHED", tostring(state.level or 1) },
             { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
@@ -6123,12 +6150,13 @@ local function drawSummaryBody(state, x, y, w, h)
             x, y + h - 96, w, "center")
     end
 
-    -- Two buttons: hunt again, or back to the title (ui.summaryKey). The
-    -- Workshop's key is in the footer.
-    local p = prompts()
+    -- The buttons: hunt again, dive deeper (a won run), or back to the title
+    -- (ui.summaryKey). The Workshop's key is in the footer.
     local ready = (now() - ui.summaryT0()) >= ui.SUMMARY_LOCK
-    for i, b in ipairs({ { "HUNT AGAIN", p.restart }, { "MAIN MENU", (lastDevice == "keyboard") and "ESC" or p.settings } }) do
-        local bx, by, bw, bh = ui.summaryButton(i)
+    local choices = ui.summaryChoices()
+    for i, c in ipairs(choices) do
+        local b = { c.label, c.key }
+        local bx, by, bw, bh = ui.summaryButton(i, #choices)
         local focused = ui.summaryFocus == i
         ui.button(focused and "focus" or "normal", bx, by, bw, bh)
         love.graphics.setFont(fonts.hud)
@@ -6153,13 +6181,22 @@ ui.summaryFocus = 1
 
 function ui.summaryKey(key)
     local ready = (now() - ui.summaryT0()) >= ui.SUMMARY_LOCK
-    if key == "left" or key == "right" or key == "a" or key == "d" or key == "up" or key == "down" then
-        ui.summaryFocus = 3 - ui.summaryFocus
+    local choices = ui.summaryChoices()
+    local n = #choices
+    if key == "left" or key == "a" or key == "up" then
+        ui.summaryFocus = (math.max(1, math.min(n, ui.summaryFocus)) - 2) % n + 1
+        Sound.play("hit", 1.6)
+        return true
+    elseif key == "right" or key == "d" or key == "down" then
+        ui.summaryFocus = math.max(1, math.min(n, ui.summaryFocus)) % n + 1
         Sound.play("hit", 1.6)
         return true
     elseif key == "return" or key == "kpenter" then
         if ready then
-            if ui.summaryFocus == 1 then ui.huntAgain() else ui.toMenu() end
+            local c = choices[math.max(1, math.min(n, ui.summaryFocus))]
+            if c.id == "again" then ui.huntAgain()
+            elseif c.id == "deeper" then ui.diveDeeper()
+            else ui.toMenu() end
         end
         return true
     elseif key == "r" then
@@ -6174,6 +6211,10 @@ end
 
 function ui.huntAgain()
     Game.keypressed(game, "return")
+end
+
+function ui.diveDeeper()
+    if game:diveDeeper() then Sound.play("dive") end
 end
 
 -- Back to the title: a fresh game on the same creature (the run is banked).
@@ -6204,8 +6245,9 @@ function ui.summaryHit(mx, my)
     end
     local scale, offX, offY = ui.letterbox()
     local vx, vy = (mx - offX) / scale, (my - offY) / scale
-    for i = 1, 2 do
-        local bx, by, bw, bh = ui.summaryButton(i)
+    local n = #ui.summaryChoices()
+    for i = 1, n do
+        local bx, by, bw, bh = ui.summaryButton(i, n)
         if vx >= bx and vx <= bx + bw and vy >= by and vy <= by + bh then return i end
     end
     return nil

@@ -1075,11 +1075,21 @@ local function bossDue(state)
   return state.wave % BOSS.EVERY == 0 and state.bossWave ~= state.wave
 end
 
+-- Endless (past wave LAST_WAVE): the bosses come round again in order, every
+-- fourth wave, their health grown with the depth (the wave over the wave
+-- each first closed).
+function Game.endlessBoss(wave)
+  local i = (math.floor(wave / BOSS.EVERY) - 1) % #Boss.ORDER + 1
+  local kind = Boss.ORDER[i]
+  return kind, wave / (i * BOSS.EVERY)
+end
+
 local function startBoss(state)
-  local kind = Boss.forDepth(Waves.sector(state.wave))
+  local kind, grow = Boss.forDepth(Waves.sector(state.wave)), 1
+  if state.wave > LAST_WAVE then kind, grow = Game.endlessBoss(state.wave) end
   local b = Boss.new(kind, state.world)
   for _, part in ipairs(b.list) do
-    part.hp = part.hp * state.threatRules.bossHp
+    part.hp = part.hp * state.threatRules.bossHp * grow
     part.max = part.hp
   end
   state.boss, state.bossWave, state.bossShots = b, state.wave, 0
@@ -2432,7 +2442,19 @@ function Game.new(opts)
 end
 
 -- seed (optional) overrides the session's next run seed.
+-- Endless (the user's next steps, 2026-11-29): from a win's summary the run
+-- dives deeper, everything held, past wave LAST_WAVE until it dies. The win
+-- stays banked; the deeper waves are their own record (Save.recordEndless).
+function Game:diveDeeper()
+  if self.mode ~= "victory" or self.endless then return false end
+  self.endless = true
+  self.run.endlessFrom = self.wave
+  continuePicks(self)                    -- the last boss's pick, any banked levels, then wave 13
+  return true
+end
+
 function Game:start(seed)
+  self.endless = false
   local state = self
   Traits.reset(state)
   state.runSeed = seed or state.seedRng:random(1, 2147483646)
@@ -2755,7 +2777,7 @@ function Game:update(dt, input)
         else
           startBoss(state)
         end
-      elseif state.wave >= LAST_WAVE then
+      elseif state.wave >= LAST_WAVE and not state.endless then
         state.mode = "victory"
         state.run.result = "won"
         emit(state, "victory", state.world.w / 2, state.world.h / 2)

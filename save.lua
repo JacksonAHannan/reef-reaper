@@ -36,7 +36,7 @@ Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WI
 
 -- threat: the highest Threat level open (a win at a level opens the next).
 local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat" }
-local BEST = { "wave", "score", "chain", "kills", "winTime" }     -- winTime: the fastest win, s (0 = none)
+local BEST = { "wave", "score", "chain", "kills", "winTime", "endless" }   -- winTime: the fastest win, s (0 = none); endless: the deepest endless wave
 -- threat: the highest Threat level the creature has won at (when wins > 0).
 local PER_CREATURE = { "runs", "wins", "bestWave", "threat", "prestige" }   -- prestige: its Workshop tree's
 
@@ -180,6 +180,20 @@ end
 -- Bank a finished run into the profile: Cores, counts, records. Returns the
 -- Cores earned and the records it beat ({ wave = true, ... }); a win that
 -- opens the next Threat level reports beat.threat.
+-- An endless dive ends (its win was banked when it was won): the deepest
+-- wave reached, and ENDLESS_PEARLS for each wave cleared past the last, times
+-- the Threat bonus. Returns the Pearls earned and whether it is a record.
+Save.ENDLESS_PEARLS = 15
+function Save.recordEndless(p, run, wave, coreMul)
+    local cleared = math.max(0, (run.wavesCleared or wave) - (run.endlessFrom or wave))
+    local earned = math.floor(cleared * Save.ENDLESS_PEARLS * (coreMul or 1) + 0.5)
+    p.cores = p.cores + earned
+    p.coresEarned = p.coresEarned + earned
+    local record = wave > (p.best.endless or 0)
+    if record then p.best.endless = wave end
+    return earned, record
+end
+
 function Save.record(p, run, score, creatureId)
     local earned = Save.payout(run)
     local won = run.result == "won"

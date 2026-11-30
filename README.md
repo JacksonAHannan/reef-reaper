@@ -10,7 +10,10 @@ item has three tiers, two that belong together evolve, and three that share a
 tag complete a set. Some items replace your spit outright: a beam, a shock
 ring, a lashing tongue. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
-rises from below. Three bosses wait at the bottom of each depth, and
+rises from below. Mines drift down, viperfish rush their lanes, worms strike
+from the seabed, and in the deepest water a shadow passes. Three bosses wait
+at the bottom of each depth (beat the last and you can dive deeper, into
+endless waves), and
 each drops a rare pick, which can hold a **keystone**: a rare item that changes
 one rule of the game, such as enemy shots turning back as your own.
 Made with [LÖVE](https://love2d.org/) 11.5.
