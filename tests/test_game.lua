@@ -69,10 +69,11 @@ return {
         t.eq(b.vy, -Stats.BASE.bulletSpeed)
         -- The Spitfin's volley hits x its volley (research/damage-scaling.md R1).
         t.near(b.damage, Stats.BASE.damage * require("creatures").DEFS.spitfin.volley, 1e-9)
-        for _ = 2, 20 do g:update(DT, {}) end
-        t.eq(H.count(g, "player"), 1, "still cooling down at ~0.17s")
-        for _ = 21, 40 do g:update(DT, {}) end
-        t.eq(H.count(g, "player"), 2, "second shot after 0.26s")
+        local cool = math.ceil(Stats.BASE.fireCooldown / DT)
+        for _ = 2, cool - 2 do g:update(DT, {}) end
+        t.eq(H.count(g, "player"), 1, "still cooling down")
+        for _ = cool - 1, cool + 2 do g:update(DT, {}) end
+        t.eq(H.count(g, "player"), 2, "second shot after " .. Stats.BASE.fireCooldown .. " s")
     end,
 
     ["the creature swims anywhere from under the HUD to its zone's floor"] = function(t)

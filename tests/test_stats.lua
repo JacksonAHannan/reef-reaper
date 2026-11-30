@@ -4,7 +4,7 @@ return {
     ["original stats keep their old values"] = function(t)
         local b = Stats.BASE
         t.eq(b.moveSpeed, 340)
-        t.eq(b.fireCooldown, 0.26)
+        t.eq(b.fireCooldown, 0.39)       -- slower since the spit aims itself (2026-11-30; was 0.26)
         t.eq(b.bulletSpeed, 640)
         t.eq(b.invulnTime, 1.3)
         t.eq(b.damage, 1)
@@ -40,7 +40,7 @@ return {
             { stat = "fireCooldown", mul = 0.5 },
             { stat = "fireCooldown", mul = 0.5 },
         })
-        t.near(s.fireCooldown, 0.26 * 0.25)
+        t.near(s.fireCooldown, Stats.BASE.fireCooldown * 0.25)
     end,
 
     ["deriving twice from the same inputs is stable"] = function(t)

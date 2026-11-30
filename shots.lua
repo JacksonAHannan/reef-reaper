@@ -92,21 +92,16 @@ end
 -- radius r of it (ties: the nearest). A lob can land anywhere, so a school
 -- far across the screen or fry crawling up from below are fair game (the
 -- balance bot found runs stalled on fish the sac would not aim at).
--- The aim (game.lua state.aimX, aimY; the user, 2026-11-30: the spit and the
--- shot types go where they are aimed). Straight up when nothing is aimed.
+-- The aim (game.lua state.aimX, aimY: the nearest enemy, Game.autoAim):
+-- the shot types go where the spit does. Straight up when nothing is aimed.
 local function aim(state) return state.aimX or 0, state.aimY or -1 end
 Shots.aim = aim
 
--- ahead: when given, only fish within MORTAR_CONE of that direction count.
-local MORTAR_CONE = math.cos(math.rad(40))
-local function thickest(state, x, y, r, skip, ax, ay)
+local function thickest(state, x, y, r, skip)
     local best, bestN, bestD = nil, -1, math.huge
     local aliens = state.aliens
     for _, a in ipairs(aliens) do
-        local ox, oy = a.cx - x, a.cy - y
-        local od = math.sqrt(ox * ox + oy * oy)
-        local ahead = not ax or od < 1 or (ox * ax + oy * ay) / od >= MORTAR_CONE
-        if ahead and api.isSolid(a) and not a.dead and not (skip and skip[a]) then
+        if api.isSolid(a) and not a.dead and not (skip and skip[a]) then
             local n = 0
             for _, o in ipairs(aliens) do
                 if o ~= a and api.isSolid(o) and (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2 <= r * r then n = n + 1 end
@@ -160,7 +155,7 @@ local function fireInner(state)
         local skip = {}
         for _ = 1, Items.MORTAR_SACS[t] + twin do
             local ax, ay = aim(state)
-            local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip, ax, ay)
+            local target = thickest(state, px, py, Items.MORTAR_RADIUS[t], skip)   -- the thickest school, anywhere
             local tx, ty = px + ax * 300, py + ay * 300
             if target then
                 skip[target] = true

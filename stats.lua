@@ -13,7 +13,10 @@ local Stats = {}
 Stats.BASE = {
   -- Unchanged from the original game.
   moveSpeed    = 340,    -- px/second
-  fireCooldown = 0.26,   -- seconds between automatic shots
+  -- Seconds between automatic shots: 0.39 since the spit aims itself, a
+  -- third fewer than the 0.26 it fired straight up at (the user, 2026-11-30:
+  -- "make the rate of fire start slower").
+  fireCooldown = 0.39,
   bulletSpeed  = 640,    -- px/second, upward
   invulnTime   = 1.3,    -- seconds of invulnerability after a shield breaks
   damage       = 1,      -- HP removed per player bullet

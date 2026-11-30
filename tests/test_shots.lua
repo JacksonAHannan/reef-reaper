@@ -207,23 +207,13 @@ return {
 -- The bot's stalls (2026-11-29): the sac only aimed at fish above you
     -- and within 520 px, so fry crawling up from below, or a school far
     -- across the screen, were never hit. A lob can land anywhere.
-    -- Aimed (2026-11-30): it lobs at the thickest school ahead of the aim,
-    -- below you too when you aim down.
-    ["Roe Mortar: it lobs at the school ahead of your aim, even below you"] = function(t)
+    ["Roe Mortar: it aims at fish anywhere, even below you"] = function(t)
         local g = run({ "roe_mortar" })
         local x, y = center(g)
         local below = fish(g, x + 60, y + 30, 50)
-        g.fireCooldown = 0
-        g:update(DT, { fire = true, aimX = 0.6, aimY = 0.8 })        -- aimed down, toward it
+        fireOnce(g)
         local sac = g.shots.sacs[1]
         t.ok(sac and math.abs(sac.x1 - below.cx) < 1 and math.abs(sac.y1 - below.cy) < 1, "aimed at the fish below")
-        local up = run({ "roe_mortar" })
-        local ux, uy = center(up)
-        fish(up, ux + 60, uy + 30, 50)
-        up.fireCooldown = 0
-        up:update(DT, { fire = true, aimX = 0, aimY = -1 })           -- aimed up: not the fish behind
-        local s2 = up.shots.sacs[1]
-        t.ok(s2 and s2.y1 < uy - 100, "aimed up, it lobs ahead, not behind")
     end,
 
     ["a shot type's cycle runs at the creature's spit rate"] = function(t)

@@ -48,8 +48,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 |---|---|---|
 | Swim | Arrows or WASD | Left stick or D-pad |
 | Dash (and bite) | Shift | A or RB |
-| Aim and spit (the spit fires only while aimed; the Moray's Jaw strikes where you aim) | Mouse: aim with the cursor, hold the left button to spit | Right stick: aim, and spit while it is pushed |
-| Jaw (the Moray: strikes where you aim and also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
+| Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick an item | Arrows or 1-3, then Enter, or click (R rerolls, B banishes the card in focus for the run (2 a run), Skip mends a chitin layer or pays Pearls at full chitin; Down or U, or a click on a grown item, upgrades it instead) | D-pad, A (Y rerolls; Down to upgrade) |
@@ -62,7 +61,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 
-You spit automatically. Each creature plays differently: some don't spit at
+You spit automatically, at the nearest enemy. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
 
 Before each wave you choose the **tide**: Calm Waters, or a riskier tide that

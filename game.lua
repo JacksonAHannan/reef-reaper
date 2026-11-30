@@ -1438,21 +1438,19 @@ function Game.assistAim(state, dx, dy)
   return dx, dy
 end
 
--- The spit's gentle assist (a pad's stick; the user, 2026-11-30): it bends
--- at most SPIT_ASSIST.CONE toward the fish or open boss part most in line
--- within SPIT_ASSIST.RANGE. The mouse aims exactly.
-Game.SPIT_ASSIST = { CONE = math.rad(10), RANGE = 520 }
-function Game.assistSpit(state, dx, dy)
+-- The spit aims itself (the user, 2026-11-30: "Change it so that the spit
+-- auto-aims for the nearest enemy instead of having to control it ... On a
+-- controller, it is impossible to fire and dash at the same time"): at the
+-- nearest solid fish in the water, or open boss part. Straight up when
+-- there is none. The shot types and the Moray's Jaw follow the same aim.
+function Game.autoAim(state)
   local px, py = playerCenter(state)
-  local A = Game.SPIT_ASSIST
-  local best, bx, by = -1, nil, nil
-  local cosCone = math.cos(A.CONE)
+  local W = state.world
+  local best, bx, by = math.huge, nil, nil
   local function consider(x, y)
-    local ox, oy = x - px, y - py
-    local d = math.sqrt(ox * ox + oy * oy)
-    if d < 1 or d > A.RANGE then return end
-    local c = (ox * dx + oy * dy) / d
-    if c >= cosCone and c > best then best, bx, by = c, ox / d, oy / d end
+    if x < 0 or x > W.w or y < W.top or y > W.h then return end
+    local d = (x - px) ^ 2 + (y - py) ^ 2
+    if d > 1 and d < best then best, bx, by = d, x, y end
   end
   for _, a in ipairs(state.aliens) do
     if isSolid(a) and not a.dead then consider(a.cx, a.cy) end
@@ -1466,8 +1464,8 @@ function Game.assistSpit(state, dx, dy)
       end
     end
   end
-  if bx then return bx, by end
-  return dx, dy
+  if not bx then return 0, -1 end
+  return normalize(bx - px, by - py)
 end
 
 -- On unless the player turned it off (nil: on, as in the tests and the bot).
@@ -2259,20 +2257,13 @@ local function stepWorld(state, dt, input)
   local creature = Creatures.get(state.creatureId)
   endDash(state)
 
-  -- The spit fires while it is aimed (input.fire with input.aimX, aimY; the
-  -- user, 2026-11-30). input.fire == nil is the old auto-fire straight up,
-  -- kept for the tests and headless tools; the game always sends it.
-  local firing = true
-  if input.fire ~= nil then
-    firing = input.fire and true or false
-    local ax, ay = normalize(input.aimX or 0, input.aimY or 0)
-    if ax ~= 0 or ay ~= 0 then
-      if input.aimAssist and state.aimAssist ~= false then ax, ay = Game.assistSpit(state, ax, ay) end
-      state.aimX, state.aimY = ax, ay
-    end
-  else
-    state.aimX, state.aimY = 0, -1
-  end
+  -- The spit fires on its own, aimed at the nearest enemy (Game.autoAim).
+  -- input.aimX, aimY override the aim and input.fire = false holds it: for
+  -- the tests only; the game sends neither.
+  local firing = input.fire ~= false
+  local ax, ay = normalize(input.aimX or 0, input.aimY or 0)
+  if ax == 0 and ay == 0 then ax, ay = Game.autoAim(state) end
+  state.aimX, state.aimY = ax, ay
   if firing and state.fireCooldown <= 0 and creature.weapon == "glob" then
     local cycle = 1
     if (state.shellCharges or 0) > 0 then

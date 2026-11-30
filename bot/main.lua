@@ -219,28 +219,6 @@ local function axis(v)
 end
 
 -- One decision: the input for the next few ticks.
--- The nearest fish (or a boss's open part), for the aimed spit.
-local function nearestTarget(g)
-    local p = g.player
-    local px, py = p.x + p.w / 2, p.y + p.h / 2
-    local best, bx, by = math.huge, nil, nil
-    for _, a in ipairs(g.aliens or {}) do
-        if not a.dead and a.state ~= "queued" and a.state ~= "warping" then
-            local d = (a.cx - px) ^ 2 + (a.cy - py) ^ 2
-            if d < best then best, bx, by = d, a.cx, a.cy end
-        end
-    end
-    local b = g.boss
-    if not bx and b and (b.entering or 0) <= 0 then
-        local part = Boss.nearestVulnerable(b, px, py, 4000)
-        if part then
-            local x, y, w, h = Boss.box(b, part)
-            bx, by = x + w / 2, y + h / 2
-        end
-    end
-    return bx, by
-end
-
 local function decide(g, creature, god)
     local p = g.player
     local px, py = p.x + p.w / 2, p.y + p.h / 2
@@ -363,12 +341,6 @@ local function playRun(creature, seed, threat, mortal, opts)
             end
             if not mortal then g.player.invulnerable = 999 end
             if tick % DECIDE_EVERY == 0 or m == "rescue" then input = decide(g, creature, not mortal) end
-            -- The spit is aimed (2026-11-30): at the nearest fish, or a boss part.
-            local tx, ty = nearestTarget(g)
-            local p = g.player
-            input.fire = tx ~= nil
-            input.aimX = tx and (tx - (p.x + p.w / 2)) or 0
-            input.aimY = ty and (ty - (p.y + p.h / 2)) or -1
             tick = tick + 1
             g:update(DT, input)
             input.dash, input.bomb = false, false      -- presses, not holds

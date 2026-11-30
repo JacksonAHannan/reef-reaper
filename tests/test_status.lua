@@ -4,10 +4,13 @@ local Creatures = require("creatures")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
+-- The spit is held: it aims itself at the nearest fish (2026-11-30), and
+-- these fish are placed to test statuses, not to be spat at.
 local function quiet(g)
     H.calm(g)
     g.aliens, g.bullets, g.pickups = {}, {}, {}
     g.player.invulnerable = 99
+    g.fireCooldown = math.huge
     return g
 end
 
