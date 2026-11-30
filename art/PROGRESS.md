@@ -591,7 +591,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 12, the last epics and the four keystones: roe_mortar,
         tongue_lash, king_esca, undertow, living_jaw, thrall, meat_shield (118
         of 118).
-- [ ] New species and hazards (2026-11-29, the user asked for new species and
+- [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.
   - [x] `spineburr` (idle, swell): the Shallows' mine, a spiny
@@ -605,4 +605,5 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         unhinging through the lane lock.
   - [x] `riftworm` (strike, exposed, idle): a bobbit worm striking up from the
         seabed, drawn from reference photos.
-  - [ ] `leviathan_shadow`.
+  - [x] `leviathan_shadow` (swim, gape): a giant deep-fish silhouette for the
+        far background, drawn from reference pictures.

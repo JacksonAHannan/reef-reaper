@@ -1217,6 +1217,36 @@ return {
         },
         faces = "up",
     },
+    leviathan_shadow = {
+        image = "leviathan_shadow.png",
+        frameW = 120,
+        frameH = 48,
+        pivot = { 60, 24 },
+        anims = {
+            gape = {
+                row = 1,
+                frames = 3,
+                durations = { 500, 500, 500 },
+            },
+            gape_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 500, 500, 500 },
+            },
+            swim = {
+                row = 0,
+                frames = 4,
+                durations = { 400, 400, 400, 400 },
+                loop = true,
+            },
+            swim_glow = {
+                row = 2,
+                frames = 4,
+                durations = { 400, 400, 400, 400 },
+                loop = true,
+            },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,

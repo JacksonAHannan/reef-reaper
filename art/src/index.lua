@@ -40,6 +40,7 @@ return {
     { name = "lanternfish", tier = 1, group = "enemies" },
     { name = "hookfang", tier = 1, group = "enemies" },
     { name = "riftworm", tier = 1, group = "enemies" },
+    { name = "leviathan_shadow", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },
