@@ -296,8 +296,10 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- damage law, and DMG_GROW a level), and fish inside are slowed. A tick is
 -- at most half an early fish at the start (research/damage-scaling.md R2):
 -- two ticks to kill, and the slow gives time for the second. While a boss is
--- up it reaches BOSS_GROW times wider.
-local AURA = { RADIUS = 70, TICK = 0.5, DAMAGE = 1.0, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 2.5,
+-- up it reaches BOSS_GROW times wider. RADIUS was 70 until the owner's call,
+-- 2026-11-30: "Anglerfish aura needs to start out bigger"; MAX_GROW keeps
+-- the reach at most 175, as before.
+local AURA = { RADIUS = 100, TICK = 0.5, DAMAGE = 1.0, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 1.75,
                SLOW = 0.55, BOSS_GROW = 1.5 }
 Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 

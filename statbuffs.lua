@@ -24,7 +24,7 @@ StatBuffs.ORDER = { "sharper", "quicker", "swifter", "tail", "shell", "hungrier"
 -- name, the line shown, the art (an item whose icon it borrows), who may
 -- have it (needs: a Traits.provides key; aura: the Anglerfish).
 StatBuffs.DEFS = {
-    sharper  = { name = "Sharper", short = "+6% DAMAGE", text = "+6% damage", art = "heavy_rounds" },
+    sharper  = { name = "Sharper", short = "+10% DAMAGE", text = "+10% damage", art = "heavy_rounds" },
     quicker  = { name = "Quicker Spit", short = "+6% SPIT RATE", text = "+6% spit rate", art = "rapid_fire", needs = "glob" },
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob" },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
@@ -33,7 +33,7 @@ StatBuffs.DEFS = {
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
     glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison", art = "venom_glands", needs = "glob" },
-    acidic   = { name = "Acidic", short = "HITS CORRODE 5%", text = "Fish you hit take 5% more from everything for 3 s", art = "caustic_burst", needs = "glob" },
+    acidic   = { name = "Acidic", short = "HITS CORRODE 10%", text = "Fish you hit take 10% more from everything for 3 s", art = "caustic_burst", needs = "glob" },
 }
 
 -- The pure-number cards the stat buffs replace: never offered now.
@@ -88,7 +88,8 @@ end
 function StatBuffs.mods(state)
     local out = {}
     local function n(k) return count(state, k) end
-    if n("sharper") > 0 then out[#out + 1] = { stat = "damageBonus", add = 0.06 * n("sharper") } end   -- adds (the damage law)
+    -- Damage buffs come in 10% steps (the owner, 2026-11-30).
+    if n("sharper") > 0 then out[#out + 1] = { stat = "damageBonus", add = 0.10 * n("sharper") } end   -- adds (the damage law)
     if n("quicker") > 0 then out[#out + 1] = { stat = "fireCooldown", mul = 1 / (1 + 0.06 * n("quicker")) } end
     if n("swifter") > 0 then out[#out + 1] = { stat = "bulletSpeed", mul = 1 + 0.12 * n("swifter") } end
     if n("tail") > 0 then
@@ -108,7 +109,7 @@ function StatBuffs.onHit(state, a, poison)
     if v > 0 and state.rng:random() < 0.2 * v then poison(state, a) end
     local c = count(state, "acidic")
     if c > 0 then
-        a.corrode = 0.05 * c
+        a.corrode = 0.10 * c
         a.corrodeUntil = (state.waveTime or 0) + StatBuffs.ACID_TIME
     end
 end

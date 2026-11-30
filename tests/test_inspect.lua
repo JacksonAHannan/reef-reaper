@@ -30,7 +30,7 @@ return {
 
     ["a stat buff says what it does and the stacks grown"] = function(t)
         local s = text(Inspect.stat("sharper", 2))
-        t.ok(s:find("SHARPER x2", 1, true) and s:find("+6% damage", 1, true) and s:find("YOU HAVE 2", 1, true), s)
+        t.ok(s:find("SHARPER x2", 1, true) and s:find("+10% damage", 1, true) and s:find("YOU HAVE 2", 1, true), s)
         t.ok(text(Inspect.stat("sharper", 0, true)):find("TAKE IT", 1, true), "offered on a level's pick")
     end,
 

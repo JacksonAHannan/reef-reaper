@@ -50,7 +50,7 @@ return {
         local banked, dmg = g.levelsBanked, g.stats.damageBonus or 0
         t.ok(g:draftPick(1))
         t.eq(g.levelsBanked, banked - 1, "spent the pick")
-        t.near(g.stats.damageBonus - dmg, 0.06, 1e-9, "+6% damage")
+        t.near(g.stats.damageBonus - dmg, 0.10, 1e-9, "+10% damage (damage buffs in 10% steps)")
         t.eq(StatBuffs.count(g, "sharper"), 1)
         local counts = Traits.familyCounts(g)
         t.eq(next(counts), nil, "no family")
@@ -106,12 +106,21 @@ return {
         t.ok(a.venom and (a.venomStacks or 0) >= 1, "poisoned")
     end,
 
+    -- The owner (2026-11-30): "damage buffs should be in 10% increments".
+    ["every damage stat buff says a step of 10%"] = function(t)
+        for _, k in ipairs({ "sharper", "acidic" }) do
+            local S = StatBuffs.DEFS[k]
+            local pct = tonumber(S.text:match("(%d+)%%"))
+            t.ok(pct and pct % 10 == 0, k .. ": " .. S.text)
+        end
+    end,
+
     ["Acidic: a fish you hit takes more from everything for a while"] = function(t)
         local g = H.started(1)
         g.statBuffs = { acidic = 2 }
         local a, b = fish(g, 300, 200), fish(g, 400, 200)
         Traits.onHit(g, a)
-        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.10, 1e-9, "+10% from two stacks")
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.20, 1e-9, "+20% from two stacks")
         g.waveTime = g.waveTime + StatBuffs.ACID_TIME + DT
         t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1, 1e-9, "worn off")
     end,

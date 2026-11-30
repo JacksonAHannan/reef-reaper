@@ -193,6 +193,15 @@ return {
         t.eq(Game.auraReach(started("spitfin")) > 0, true)
     end,
 
+    -- The owner (2026-11-30): "Anglerfish aura needs to start out bigger".
+    ["the aura starts 100 px wide, and grows to at most 175"] = function(t)
+        local g = started("anglerfish")
+        g.level = 1
+        t.near(Game.auraReach(g), 100, 1e-6, "from the start")
+        g.level = 200
+        t.near(Game.auraReach(g), 175, 1e-6, "its old late reach, no further")
+    end,
+
     ["other creatures have no lure"] = function(t)
         local g = started("spitfin")
         g:update(DT, {})

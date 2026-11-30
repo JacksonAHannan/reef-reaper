@@ -24,8 +24,9 @@
 -- Prices grow with depth (DEPTH a wave), as the meat a wave brings does.
 -- Every number here is an Estimate for the owner's playtests: the plan's
 -- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
--- keystone 40; reroll 3, +2) scaled so wave 1 buys about one common card
--- and a reroll, its intent. The invulnerable bot ate about 145 meat in wave
+-- keystone 40; reroll 3, +2) scaled so wave 1 bought about one common card
+-- and a reroll, its intent; then halved, the owner finding them too high
+-- in play (2026-11-30): two or three commons in wave 1. The invulnerable bot ate about 145 meat in wave
 -- 1, 450 by wave 4, 850 by wave 8, 1100-1500 late (bot levels spitfin 3,
 -- 2026-11-30); a player eats less.
 
@@ -37,12 +38,12 @@ local Shop = {}
 
 Shop.SIZE = 4
 Shop.TRAY = 2
-Shop.PRICE = { common = 90, rare = 160, epic = 270, keystone = 360 }
+Shop.PRICE = { common = 45, rare = 80, epic = 135, keystone = 180 }   -- halved: "Prices are too high" (the owner, 2026-11-30)
 Shop.DEPTH = 0.4                   -- prices x(1 + this per wave after the first)
 Shop.TIER_COST = { 1, 1.75, 3.25 } -- an offer at II or III: a little under buying and upgrading
 Shop.VARIANT_PRICE = 1.25
 Shop.SELL = 0.5
-Shop.REROLL, Shop.STEP = 27, 18     -- (by depth too)
+Shop.REROLL, Shop.STEP = 14, 9      -- (by depth too)
 
 -- From game.lua (Shop.bind).
 local B = {}
