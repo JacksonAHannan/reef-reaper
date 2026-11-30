@@ -986,7 +986,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
 - [x] Homing shots home on a boss's open parts (5a5fb36).
 
 **Larger**
-- [ ] Frenzy: a fish turned on its school attacks one fish until it dies; one frenzied bite does not one-shot, except a bigger fish's bite on a small one.
+- [x] Frenzy: a fish turned on its school attacks one fish until it dies; one frenzied bite does not one-shot, except a bigger fish's bite on a small one. It leaves the school and chases the nearest fish within 320 px at 260 px/s, biting every 0.35 s for half its prey's health (an older form kills a younger in one bite). The frenzy ends with its prey (at most 6 s) and the fish swims home. Motherships never frenzy.
 - [x] A toggled view of what the held items and upgrades do: I in a run (or YOUR ITEMS in the pause menu) opens the Collection on one tab, THIS RUN's items, each at its tier in the creature's own words, with what III does and its evolution. The run pauses under it and goes on when it closes (I or Esc).
 - [x] More precision in the dash's direction (the user, 2026-11-29). A stick already aimed it exactly; the keyboard and D-pad gave 8 ways. The user chose aim assist: a dash bends up to 22.5 degrees toward the fish or open boss part most in line within 2.2 times its length (game.lua Game.assistAim), the Eel's harpoon with it. DASH AIM ASSIST in Settings turns it off.
 - Note (2026-11-29): the Spitfin now wins 33% of 150 bot runs, from 19% in the earlier batch (the item buffs, the bigger meat pickup and its pull). Re-measure every creature before the Threat checks.

@@ -1328,7 +1328,8 @@ local function drawShipShape(cx, cy, a)
 end
 
 -- Entities -----------------------------------------------------------------
-local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true }
+local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
+    frenzied = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,

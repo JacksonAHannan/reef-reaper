@@ -100,6 +100,58 @@ return {
         t.eq(g.run.kills, 1, "and the kill is the player's")
     end,
 
+    -- The frenzy reworked (the user's playtest notes, 2026-11-29): it hunts one
+    -- fish down, two bites to kill a peer, one for an older form on a younger,
+    -- and swims home when its prey is dead.
+    ["a frenzied fish chases its prey across the water and bites it until it dies"] = function(t)
+        local g = started()
+        local mad = fish(g, 300, 200, 50, "formation")
+        mad.slot = g.slots and g.slots[1] or { row = 1, col = 1 }
+        local prey = fish(g, 300 + Game.FRENZY_RANGE - 40, 260, 2)
+        prey.maxHp = 2
+        mad.frenzy, mad.frenzyCD = Game.FRENZY_TIME, 0
+        local d0 = math.abs(prey.cx - mad.cx)
+        g:update(DT, {})
+        t.eq(mad.state, "frenzied", "it leaves the school")
+        H.run(g, 0.3)
+        t.ok(math.abs(prey.cx - mad.cx) < d0 - 50, "it swims at its prey")
+        local bites = 0
+        for _ = 1, math.ceil(3 / DT) do
+            g:update(DT, {})
+            if H.hasEvent(g, "frenzybite") then bites = bites + 1 end
+            if prey.dead then break end
+        end
+        t.ok(prey.dead, "its prey dies")
+        t.eq(bites, 2, "two bites: one does not kill a peer")
+        g:update(DT, {})
+        t.eq(mad.frenzy, nil, "the frenzy ends with its prey")
+        t.eq(mad.state, "returning", "and it swims home")
+    end,
+
+    ["an older form's frenzied bite kills a younger fish at once"] = function(t)
+        local g = started()
+        local mad = fish(g, 300, 200, 50)
+        mad.form = 2
+        local prey = fish(g, 340, 200, 2)
+        prey.maxHp = 2
+        mad.frenzy, mad.frenzyCD = Game.FRENZY_TIME, 0
+        local bites = 0
+        for _ = 1, math.ceil(1 / DT) do
+            g:update(DT, {})
+            if H.hasEvent(g, "frenzybite") then bites = bites + 1 end
+            if prey.dead then break end
+        end
+        t.ok(prey.dead); t.eq(bites, 1, "one bite")
+    end,
+
+    ["a mothership never frenzies"] = function(t)
+        local g = started("glass_medusa")
+        local m = fish(g, 300, 200, 50, "cruise")
+        m.type = "mothership"
+        for _ = 1, 5 do Game.stingFish(g, m) end
+        t.eq(m.frenzy, nil)
+    end,
+
     ["the medusa's globs sting: venom on every hit, a frenzy on the third"] = function(t)
         local g = started("glass_medusa")
         t.ok(g.sting, "the medusa stings")

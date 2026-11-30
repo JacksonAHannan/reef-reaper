@@ -195,7 +195,16 @@ local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult,
 -- pay the player.
 local VENOM_TIME, VENOM_DPS = 3, 1
 local PARA_TIME, PARA_MEAT = 1.5, 1.5
-local FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE = 4, 0.5, 110, 1
+-- A frenzy (the user's playtest notes, 2026-11-29: a fish turned on its
+-- school "aggressively attacking an enemy until it dies"): it leaves the
+-- school and chases the nearest fish within FRENZY_RANGE px at
+-- FRENZY_SPEED, biting it every FRENZY_BITE_EVERY s for FRENZY_DAMAGE of its
+-- health ("one friendly attack shouldn't be enough to one-shot"), or all of
+-- it when the biter is an older form than its prey ("unless it's a tier-2
+-- enemy on a tier-1 enemy"). The frenzy ends with its prey (at most
+-- FRENZY_TIME s), and the fish swims home.
+local FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE = 6, 0.35, 320, 0.5
+local FRENZY_SPEED = 260
 
 -- The Deepshell (the user's design): dashing through enemy shots swallows
 -- them, and each swallowed shot or dash bite stores a charge (up to
@@ -266,6 +275,7 @@ Game.FORM_HP = FORM_HP
 Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VENOM_DPS, PARA_TIME, PARA_MEAT
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
+Game.FRENZY_SPEED = FRENZY_SPEED
 Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
@@ -634,17 +644,43 @@ local function tickStatus(state, a, dt)
     if a.venom <= 0 then a.venom, a.venomDps = nil, nil end
   end
   if a.frenzy then
+    if a.state ~= "frenzied" then a.frenzyFrom, a.state = a.state, "frenzied" end
     a.frenzy = a.frenzy - dt
     a.frenzyCD = (a.frenzyCD or 0) - dt
-    if a.frenzyCD <= 0 then
-      a.frenzyCD = FRENZY_BITE_EVERY
-      local target = nearestOther(state, a, FRENZY_RANGE)
-      if target then
-        target.hp = target.hp - FRENZY_DAMAGE
-        emit(state, "frenzybite", target.cx, target.cy, { enemy = target })
+    local prey = a.frenzyPrey
+    if prey and (prey.dead or prey.hp <= 1e-9) then
+      a.frenzy = 0                                  -- its prey is dead: the frenzy is spent
+    elseif not prey then
+      prey = nearestOther(state, a, FRENZY_RANGE)
+      a.frenzyPrey = prey
+      if not prey then a.frenzy = 0 end             -- nothing to hunt
+    end
+    if a.frenzy > 0 then
+      -- The chase: straight at the prey, until they touch.
+      local dx, dy = prey.cx - a.cx, prey.cy - a.cy
+      local d = math.sqrt(dx * dx + dy * dy)
+      local reach = (math.max(a.w, a.h) + math.max(prey.w, prey.h)) / 2
+      if d > 1e-6 then a.vx, a.vy = dx / d * FRENZY_SPEED, dy / d * FRENZY_SPEED end
+      if d > reach then
+        local step = math.min(d - reach, FRENZY_SPEED * dt)
+        a.cx, a.cy = a.cx + dx / d * step, a.cy + dy / d * step
+        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+      elseif a.frenzyCD <= 0 then
+        a.frenzyCD = FRENZY_BITE_EVERY
+        local older = (a.form or 1) > (prey.form or 1)
+        local full = prey.maxHp or prey.hp
+        prey.hp = prey.hp - (older and full or full * FRENZY_DAMAGE)
+        emit(state, "frenzybite", prey.cx, prey.cy, { enemy = prey })
       end
     end
-    if a.frenzy <= 0 then a.frenzy, a.frenzyCD = nil, nil end
+    if a.frenzy <= 0 then
+      -- Back to the school: home to its place, or on as it was.
+      a.frenzy, a.frenzyCD, a.frenzyPrey = nil, nil, nil
+      a.state = (a.slot and "returning") or a.frenzyFrom or "returning"
+      a.frenzyFrom = nil
+    else
+      return true                                   -- hunting: no ordinary update this tick
+    end
   end
   if a.para then
     a.para = a.para - dt
@@ -662,8 +698,9 @@ local function stingFish(state, e)
   e.venom = (s.venom or VENOM_TIME) + stats.venomTime
   e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul
   e.stings = (e.stings or 0) + 1
-  if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy then
+  if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
     e.stings = 0
+    e.maxHp = e.maxHp or e.hp
     e.frenzy, e.frenzyCD = FRENZY_TIME, 0.15
     emit(state, "frenzy", e.cx, e.cy, { enemy = e })
   end
