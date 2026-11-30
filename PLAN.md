@@ -978,7 +978,7 @@ The user went through every recommendation of the design review and the item ove
 - **Power, not softening:** the fish stay as sturdy as they are; the creature gains power at the molt. Chains stay, but one-shotting mid- and late-game fish should need a strong build.
 
 **Stage 1 (now):**
-- [ ] Cause of death: every hit records its source; the summary shows the killing hit as one line ("Devoured by a Diver's ram, wave 5"); a `cause` column in the bot CSV.
+- [x] Cause of death: every hit records its source (`hurtPlayer(state, cause)`; fish shots carry the fish's type, boss shots the boss and its move, a split shell's pieces their parent's); a death keeps it as `run.cause`. The summary finishes DEVOURED with it: "By a Comb Jelly's ram, at wave 5.", "By the Bloom Matriarch's spiral, at wave 4." (`Game.causeText`). Fish have player-facing names after their reference animals (Crown Jelly, Comb Jelly, Bonehelm, Loosejaw, Siphon Colony, and the rest by their species names). The bot CSV has a `cause` column (`Game.causeCode`). Checked: tests (tests/test_cause.lua), 12 bot runs on the overnight seeds identical to before with causes filled, and the summary rendered in the game.
 - [ ] Dying Breath offered only to creatures with a Jaw.
 - [ ] Shot types (Acid Jet, Shock Coil, Roe Mortar, Tongue Lash) keep the spit cards working, as Spine Burst does.
 - [ ] Pools stack freely: no shared limit for Blood in the Water, Corrosive Maw, Bone Crusher and Scalding Wake. Each gets its own look (art, drawn when designed). Watch frame time in long runs.

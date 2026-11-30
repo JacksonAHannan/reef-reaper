@@ -355,7 +355,7 @@ local function mineRing(state, e, phase)
   local v = PELLET_SPEED * mine.speed
   for k = 0, n - 1 do
     local a = phase + k / n * 2 * math.pi
-    fireAlien(state, e.cx, e.cy, e.cx + math.cos(a) * 100, e.cy + math.sin(a) * 100, v)
+    fireAlien(state, e.cx, e.cy, e.cx + math.cos(a) * 100, e.cy + math.sin(a) * 100, v, nil, e.type)
   end
 end
 
@@ -392,7 +392,7 @@ function Swarm.scatter(state, lead)
     if (lead.form or 1) >= 2 then
       for k = 0, 3 do
         local ang = k * math.pi / 2 + math.pi / 4
-        fireAlien(state, lead.cx, lead.cy, lead.cx + math.cos(ang) * 100, lead.cy + math.sin(ang) * 100, PELLET_SPEED * 0.8)
+        fireAlien(state, lead.cx, lead.cy, lead.cx + math.cos(ang) * 100, lead.cy + math.sin(ang) * 100, PELLET_SPEED * 0.8, nil, lead.type)
       end
     end
     emit(state, "scatter", lead.cx, lead.cy, { n = n })
@@ -456,11 +456,11 @@ local function updateEnemy(state, e, dt)
         e.charge = nil
         e.recoil = SNIPER_RECOIL
         local x, y = e.cx, e.cy + e.h / 2
-        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt")
+        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type)
         if e.fan then
           for _, ang in ipairs({ -SNIPER_FAN, SNIPER_FAN }) do
             local tx, ty = rotateAim(x, y, e.aimX, e.aimY, ang)
-            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt")
+            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt", e.type)
           end
         elseif e.form >= 2 then
           e.secondBolt = SECOND_BOLT
@@ -471,7 +471,7 @@ local function updateEnemy(state, e, dt)
       e.secondBolt = e.secondBolt - dt
       if e.secondBolt <= 0 then
         e.secondBolt = nil
-        fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt")
+        fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type)
       end
     end
   elseif s == "windup" then
@@ -498,7 +498,7 @@ local function updateEnemy(state, e, dt)
       if e.wakeTimer <= 0 then
         e.wakeTimer, e.wakes = WAKE_EVERY, e.wakes + 1
         if countAlienBullets(state) < maxAlienBullets(state) then
-          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED)
+          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED, nil, e.type)
         end
       end
     end
@@ -506,7 +506,7 @@ local function updateEnemy(state, e, dt)
       e.shot = true
       if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = playerCenter(state)
-        fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED)
+        fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED, nil, e.type)
       end
     end
     local outBottom = e.cy > state.world.h + 40
@@ -597,7 +597,7 @@ local function updateEnemy(state, e, dt)
     e.cy = e.cy + e.vy * dt
     if e.vy > 0 and e.wakeLeft > 0 and e.cy >= e.nextWake then
       e.wakeLeft, e.nextWake = e.wakeLeft - 1, e.nextWake + e.wakeStep
-      fireAlien(state, e.cx, e.cy, nil, nil, 40)
+      fireAlien(state, e.cx, e.cy, nil, nil, 40, nil, e.type)
     end
     if e.vy > 0 and e.cy > state.world.h + 60 then
       if e.form >= 2 and not e.backRush then
@@ -767,10 +767,10 @@ local function directSwarm(state, dt)
             if a.type == "plated" and a.form >= 2 then
               for _, ang in ipairs(PLATED_FAN_ANGLES) do
                 fireAlien(state, a.cx, a.cy + a.h / 2,
-                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED)
+                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type)
               end
             else
-              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED)
+              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED, nil, a.type)
             end
             break
           end

@@ -6055,11 +6055,15 @@ local function drawSummaryBody(state, x, y, w, h)
     ui.heading(won and "VICTORY" or "DEVOURED", x, y + 22, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
+    -- A death names its killing hit, finishing the heading: "DEVOURED / by a
+    -- Comb Jelly's ram, at wave 5." (game.lua Game.causeText).
+    local cause = not won and Game.causeText(run.cause)
     local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
+        or (cause and ("By " .. cause .. ", at wave " .. state.wave .. "."))
         or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
     if state.endless then
         local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
-        sub = "The endless deep took it at wave " .. state.wave .. "." ..
+        sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
             (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
     end
     if (run.threat or 0) > 0 then sub = sub .. "  At Threat " .. run.threat .. "." end

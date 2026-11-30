@@ -68,7 +68,7 @@ local function updateClouds(state, dt)
             if c.t >= c.arm and vulnerable(state) then
                 local dx, dy = px - c.x, py - c.y
                 if dx * dx + dy * dy < (c.r + pr) ^ 2 then
-                    hurtPlayer(state)
+                    hurtPlayer(state, { kind = "cloud", who = "venom" })
                 end
             end
         elseif c.kind == "ink" then
@@ -144,7 +144,7 @@ local function updateShadow(state, dt)
         -- The jaws close on everything outside the lane.
         local px = playerCenter(state)
         if math.abs(px - G.x) > G.half - state.player.w / 2 and vulnerable(state) then
-            hurtPlayer(state)
+            hurtPlayer(state, { kind = "gape" })
         end
         local aliens = state.aliens
         state.liceKill = true                     -- its kills carry no chain

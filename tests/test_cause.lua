@@ -1,0 +1,117 @@
+-- The cause of death (design review, 2026-11-30: "Text, killing hit only"):
+-- every hit carries what landed it (hurtPlayer's cause), a death keeps it on
+-- the run, the summary reads it after DEVOURED, and the bot's CSV logs it.
+local Game = require("game")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+-- A run at wave n with the boss arrived (as test_boss.lua's atBoss).
+local function atBoss(n)
+    local g = H.startAtWave(n)
+    g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g:update(DT, {})                          -- the wave ends
+    g.waveTimer = 0
+    g:update(DT, {})                          -- the boss arrives
+    g.player.invulnerable = 999
+    g.boss.entering, g.boss.cy = 0, g.boss.targetY
+    return g
+end
+
+return {
+    ["every fish type has a name a player reads"] = function(t)
+        for id, def in pairs(Game.ENEMY_TYPES) do
+            t.ok(type(def.name) == "string" and #def.name > 0, id .. " has a name")
+        end
+    end,
+
+    ["a ram that kills is the run's cause: a Comb Jelly's ram"] = function(t)
+        local g = H.started(1)
+        local a = H.settle(g)[1]
+        a.type = "diver"
+        local p = g.player
+        g.shields = 0
+        a.state, a.wps, a.wp, a.speed = "diving", { { p.x, 900 } }, 1, 100
+        a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2
+        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+        g:update(DT, {})
+        t.eq(g.mode, "gameover")
+        t.eq(g.run.cause.kind, "ram"); t.eq(g.run.cause.who, "diver")
+        t.eq(Game.causeText(g.run.cause), "a Comb Jelly's ram")
+        t.eq(Game.causeCode(g.run.cause), "ram:diver")
+    end,
+
+    ["a hit that only cracks a layer is remembered, not yet a cause"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.shields = 1
+        local p = g.player
+        g.bullets[#g.bullets + 1] = { x = p.x, y = p.y, w = 9, h = 9, owner = "alien", vx = 0, vy = 0,
+            kind = "bolt", from = "sniper" }
+        g:update(DT, {})
+        t.eq(g.mode, "playing"); t.eq(g.shields, 0)
+        t.eq(Game.causeText(g.lastHit), "a Loosejaw's bolt")
+        t.eq(g.run.cause, nil, "the run has no cause while it lives")
+    end,
+
+    ["the fish's own shots carry who fired them"] = function(t)
+        local g = H.startAtWave(6, 3)
+        g.player.invulnerable = 999
+        local seen, untagged = 0, 0
+        for _ = 1, 40 do
+            H.run(g, 0.5)
+            for _, b in ipairs(g.bullets) do
+                if b.owner == "alien" then
+                    seen = seen + 1
+                    if not (b.from and Game.ENEMY_TYPES[b.from]) then untagged = untagged + 1 end
+                end
+            end
+        end
+        t.ok(seen > 0, "the fish fired (" .. seen .. " shots seen)")
+        t.eq(untagged, 0, "every fish shot names its fish")
+    end,
+
+    ["a boss's shots carry the boss and its move"] = function(t)
+        local g = atBoss(4)
+        local seen, bad = 0, 0
+        for _ = 1, 30 do
+            H.run(g, 0.5)
+            for _, b in ipairs(g.bullets) do
+                if b.owner == "alien" then
+                    seen = seen + 1
+                    if b.from ~= "boss" or b.bossKind ~= "bloom" or type(b.move) ~= "string" then bad = bad + 1 end
+                end
+            end
+        end
+        t.ok(seen > 0, "the boss fired (" .. seen .. " shots seen)")
+        t.eq(bad, 0, "every boss shot names the boss and its move")
+    end,
+
+    ["a boss's shot or body reads as the boss's move"] = function(t)
+        t.eq(Game.causeText({ kind = "boss", who = "bloom", move = "spiral" }), "the Bloom Matriarch's spiral")
+        t.eq(Game.causeText({ kind = "boss", who = "shellwarden", move = "touch" }), "the Shellwarden's bulk")
+        t.eq(Game.causeText({ kind = "boss", who = "tidemother", move = "dive" }), "the Tidemother's rise")
+        t.eq(Game.causeCode({ kind = "boss", who = "bloom", move = "spiral" }), "boss:bloom/spiral")
+    end,
+
+    ["touching a charging boss is the charge"] = function(t)
+        local g = atBoss(4)
+        g.player.invulnerable, g.player.dashSafe, g.shields = 0, 0, 0
+        local p, b = g.player, g.boss
+        b.lunge = { kind = "charge", t = 0, stage = "tell", tell = 10, burst = 8, speed = 1,
+            x0 = b.cx, y0 = b.cy, x1 = b.cx, y1 = b.cy }       -- still telling: it holds where it is
+        p.x, p.y = b.cx - p.w / 2, b.cy - p.h / 2
+        g.bullets = {}
+        g:update(DT, {})
+        t.eq(g.mode, "gameover")
+        t.eq(Game.causeText(g.run.cause), "the Bloom Matriarch's charge")
+    end,
+
+    ["hazards and unknown shots still read"] = function(t)
+        t.eq(Game.causeText({ kind = "cloud", who = "venom" }), "a Venomous elite's dying cloud")
+        t.eq(Game.causeText({ kind = "gape" }), "the leviathan's jaws")
+        t.eq(Game.causeText({ kind = "shot" }), "a stray shot")
+        t.eq(Game.causeText({ kind = "ram", who = "riftworm" }), "a Riftworm's strike")
+        t.eq(Game.causeText(nil), nil)
+        t.eq(Game.causeCode(nil), "")
+    end,
+}

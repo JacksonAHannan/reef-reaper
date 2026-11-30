@@ -319,6 +319,7 @@ local function playRun(creature, seed, threat, mortal, opts)
     end
     r.result = (t >= MAX_GAME_TIME) and "stuck" or ((g.mode == "victory") and "won" or "dead")
     r.wave, r.level, r.time, r.meat = g.wave, g.level, t, g.meat
+    r.cause = (r.result == "dead") and Game.causeCode(g.run.cause) or ""   -- what landed the killing hit
     r.meatAt[g.wave] = g.meat
     r.held = {}
     for _, id in ipairs(Pool.ORDER) do
@@ -397,7 +398,7 @@ function MODES.sweep(args)
 end
 
 -- Raw data: one CSV line per run.
-local CSV_HEAD = "creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides"
+local CSV_HEAD = "creature,threat,seed,result,wave,level,time,picks,upgrades,bosspicks,held,tides,cause"
 
 function MODES.balance(args)
     local label = args[2] or "balance"
@@ -416,12 +417,12 @@ function MODES.balance(args)
             local ok, r = xpcall(function() return playRun(c, seed, threat, true, { randomTides = true }) end,
                 debug.traceback)
             if ok then
-                f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
-                    r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " ")))
+                f:write(string.format("%s,%d,%d,%s,%d,%d,%.1f,%d,%d,%d,%s,%s,%s\n", c, threat, seed, r.result, r.wave, r.level,
+                    r.time, r.picks, r.upgrades, r.bossPicks, table.concat(r.held, " "), table.concat(r.tides, " "), r.cause))
                 f:flush()
                 print(string.format("%-12s seed %3d: %-5s wave %2d  %4.0f s  %d items", c, seed, r.result, r.wave, r.time, #r.held))
             else
-                f:write(string.format("%s,%d,%d,crash,0,0,0,0,0,0,,\n", c, threat, seed))
+                f:write(string.format("%s,%d,%d,crash,0,0,0,0,0,0,,,\n", c, threat, seed))
                 f:flush()
                 print("CRASH " .. c .. " seed " .. seed)
                 print(r)

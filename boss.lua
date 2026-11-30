@@ -332,6 +332,7 @@ end
 local function fire(b, m, ctx, x, y, i, t)
     local v = ctx.pelletSpeed * (m.speed or 1)
     local kind = m.kind
+    ctx.move = kind                  -- its shots carry it (the cause of death)
     if kind == "fan" then
         fan(b, ctx, x, y, m.n, m.spread, v)
     elseif kind == "petals" then
@@ -487,6 +488,7 @@ local function updateLunge(b, dt, ctx)
                 b.lane = nil
                 L.stage, L.t = "back", 0
                 local x, y = partCentre(b, b.parts.core)
+                ctx.move = L.kind
                 ring(b, ctx, x, y, L.burst, ctx.pelletSpeed * 0.8, b.t)
                 ctx.emit("bossslam", b.cx, b.cy)
             end
@@ -518,6 +520,7 @@ local function updateLunge(b, dt, ctx)
             if L.t >= 0.8 then
                 b.lunge = nil
                 local x, y = partCentre(b, b.parts.core)
+                ctx.move = L.kind
                 ring(b, ctx, x, y, L.burst, ctx.pelletSpeed * 0.75, b.t)
                 ctx.emit("bossslam", b.cx, b.cy)
             end

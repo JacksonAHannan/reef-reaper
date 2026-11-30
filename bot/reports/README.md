@@ -5,6 +5,11 @@ is `research/balance-report.md` (`lovec bot report <labels>`); regenerate it
 rather than editing it. Every batch is mortal play at Threat 0, with random
 picks, upgrades a third of the time, and random tides.
 
+From 2026-11-30 a 13th column, `cause`, names what landed a death's killing hit
+(`Game.causeCode`): `ram:<fish>`, `shot:<fish>/<shot kind>`, `boss:<boss>/<move>`
+(`touch` for its body, `charge` or `dive` mid-lunge), `cloud:venom` or `gape`.
+Batches before then have 12 columns.
+
 | Label | Build | Notes |
 |---|---|---|
 | `baseline-*` | after phase 2 (c925bc6), before the shot types and sets | 20 runs per creature, seeds 1-20. The held-items field has no take wave. |

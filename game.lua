@@ -203,6 +203,14 @@ local ENEMY_TYPES = {
                   hook = { glide = 300, lock = 0.8, rush = 720, wake = 6 } },
   riftworm    = { hp = 4, w = 21, h = 120, score = 120, meat = 3 },
 }
+-- The names a player reads (the summary's cause of death), after each fish's
+-- reference animal (art/REFERENCES.md).
+local FISH_NAMES = {
+  drone = "Crown Jelly", diver = "Comb Jelly", plated = "Bonehelm", sniper = "Loosejaw",
+  mothership = "Siphon Colony", sporepuff = "Sporepuff", fry = "Fry", parasite = "Parasite",
+  spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
+}
+for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 
 -- Growth (Stage B). At each new depth the creature molts, the camera pulls
 -- back and the world grows by Waves.WORLD_SCALE: the arena, the swimming
@@ -508,7 +516,8 @@ local function rotateAim(x, y, tx, ty, ang)
 end
 
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
-local function fireAlien(state, x, y, tx, ty, speed, kind)
+-- from: the type of fish that fired it (the cause of death if it lands).
+local function fireAlien(state, x, y, tx, ty, speed, kind, from)
   speed = speed * state.threatRules.shotSpeed
   local dx, dy = 0, 1
   if tx then
@@ -519,7 +528,7 @@ local function fireAlien(state, x, y, tx, ty, speed, kind)
   local b = {
     x = x - PELLET_W / 2, y = y - PELLET_H / 2, w = PELLET_W, h = PELLET_H,
     owner = "alien", kind = kind or "pellet",
-    vx = dx * speed, vy = dy * speed,
+    vx = dx * speed, vy = dy * speed, from = from,
   }
   state.bullets[#state.bullets + 1] = b
   emit(state, kind == "bolt" and "snipershot" or "shoot", x, y, { owner = "alien" })
@@ -615,7 +624,7 @@ local function killAlien(state, index, bite)
     for i = 0, DEATH_RING - 1 do
       local ang = i / DEATH_RING * 2 * math.pi
       fireAlien(state, a.cx + math.sin(ang) * 20, a.cy + math.cos(ang) * 20,
-        a.cx + math.sin(ang) * 100, a.cy + math.cos(ang) * 100, DEATH_RING_SPEED)
+        a.cx + math.sin(ang) * 100, a.cy + math.cos(ang) * 100, DEATH_RING_SPEED, nil, a.type)
     end
   end
 
@@ -960,6 +969,7 @@ local function triggerGameover(state)
   state.mode = "gameover"
   state.waveTimer = 0
   state.run.result = "dead"
+  state.run.cause = state.lastHit             -- what landed the killing hit (hurtPlayer)
   state.corpse, state.deathT = { x = x, y = y }, 0
   emit(state, "gameover", x, y)
 end
@@ -1043,9 +1053,51 @@ local function detonateBomb(state, rescue, free)
   emit(state, "bomb", cx, cy, { radius = r, rescue = rescue or false, free = free or false })
 end
 
-local function hurtPlayer(state)
+-- What a hit cause (hurtPlayer) reads as, finishing the summary's DEVOURED:
+-- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
+local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite" }
+local SHOT_WORD = { bolt = "bolt" }
+local BOSS_MOVE = { touch = "bulk", dive = "rise" }       -- the rest read as their own name
+local function withArticle(name)
+  return (name:match("^[AEIOU]") and "an " or "a ") .. name
+end
+function Game.causeText(cause)
+  if not cause then return nil end
+  if cause.kind == "boss" then
+    local def = Boss.DEFS[cause.who or ""]
+    return "the " .. (def and def.name or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
+  elseif cause.kind == "ram" or cause.kind == "shot" then
+    local t = ENEMY_TYPES[cause.who or ""]
+    if not t then return "a stray shot" end
+    local word = cause.kind == "ram" and (RAM_WORD[cause.who] or "ram")
+      or (cause.who == "spineburr" and "spines") or SHOT_WORD[cause.move] or "shot"
+    return withArticle(t.name) .. "'s " .. word
+  elseif cause.kind == "cloud" then
+    return "a Venomous elite's dying cloud"
+  elseif cause.kind == "gape" then
+    return "the leviathan's jaws"
+  end
+  return nil
+end
+
+-- The same cause as a short code for the bot's CSV ("ram:diver",
+-- "shot:sniper/bolt", "boss:bloom/spiral", "cloud:venom", "gape").
+function Game.causeCode(cause)
+  if not cause then return "" end
+  local s = cause.kind
+  if cause.who then s = s .. ":" .. cause.who end
+  if cause.move then s = s .. "/" .. cause.move end
+  return s
+end
+
+-- cause: what hit the creature, kept as state.lastHit (a death's cause on
+-- the summary and in the bot's CSV): { kind = "shot" | "ram" | "boss" |
+-- "cloud" | "gape", who = a fish type or boss kind, move = a boss move or a
+-- shot's kind }.
+local function hurtPlayer(state, cause)
   if state.devGod then return end              -- the dev cheat (dev.lua)
   if Traits.phantom(state) then return end     -- Phantom: the wave's first hit passes through
+  state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
   state.chain, state.chainTimer = 0, 0
@@ -1107,13 +1159,16 @@ local function startBoss(state)
   local ctx
   ctx = {
     world = state.world, pelletSpeed = PELLET_SPEED * state.threatRules.shotSpeed, px = 0, py = 0, live = 0,
-    fire = function(x, y, ang, speed, pat)
+    -- move: the pattern it belongs to (boss.lua sets ctx.move; a split shell's
+    -- pieces keep their parent's), for the cause of death.
+    fire = function(x, y, ang, speed, pat, move)
       if ctx.live >= Boss.SHOT_CAP then return end
       ctx.live = ctx.live + 1
       local bs = state.bullets
       local w = (pat and pat.big) and PELLET_W * 2 or PELLET_W
       bs[#bs + 1] = { x = x - w / 2, y = y - w / 2, w = w, h = w, pat = pat,
-        owner = "alien", kind = "pellet", vx = math.cos(ang) * speed, vy = math.sin(ang) * speed }
+        owner = "alien", kind = "pellet", vx = math.cos(ang) * speed, vy = math.sin(ang) * speed,
+        from = "boss", bossKind = kind, move = move or ctx.move }
       state.bossShots = state.bossShots + 1
     end,
     emit = function(kind2, x, y, extra) emit(state, kind2, x, y, extra) end,
@@ -1906,9 +1961,10 @@ function Game.advanceShots(state, dt)
   local ctx, spawned = state.bossCtx, nil
   local tx, ty
   if ctx then tx, ty = ctx.px, ctx.py else tx, ty = playerCenter(state) end
+  local parentMove                              -- a splitting shell's pieces keep its move
   local function burst(x, y, ang, speed, pat)
     spawned = spawned or {}
-    spawned[#spawned + 1] = { x, y, ang, speed, pat }
+    spawned[#spawned + 1] = { x, y, ang, speed, pat, parentMove }
   end
   for i = 1, nb do
     local b = bullets[i]
@@ -1916,6 +1972,7 @@ function Game.advanceShots(state, dt)
     if b.mods and b.owner == "player" then
       gone = Traits.moveGlob(state, b, dt)       -- homing, weaving, bouncing, eggs
     else
+      parentMove = b.move
       if b.pat and Boss.moveShot(b, dt, tx, ty, burst) then gone = true end
       b.x = b.x + (b.vx or 0) * dt
       b.y = b.y + b.vy * dt
@@ -1936,7 +1993,7 @@ function Game.advanceShots(state, dt)
   end
   for i = kept + 1, nb do bullets[i] = nil end
   if spawned and ctx then
-    for _, s in ipairs(spawned) do ctx.fire(s[1], s[2], s[3], s[4], s[5]) end
+    for _, s in ipairs(spawned) do ctx.fire(s[1], s[2], s[3], s[4], s[5], s[6]) end
   end
   return globs
 end
@@ -2159,15 +2216,16 @@ local function stepWorld(state, dt, input)
   -- Touching a boss (once it has arrived) costs a shield.
   local boss = state.boss
   if boss and boss.entering <= 0 and Boss.hitTest(boss, p.x, p.y, p.w, p.h) then
-    hurtPlayer(state)
+    hurtPlayer(state, { kind = "boss", who = boss.kind, move = boss.lunge and boss.lunge.kind or "touch" })
     return
   end
 
   -- Ramming: an enemy touching the ship dies and costs a shield.
   for i = #aliens, 1, -1 do
     if isSolid(aliens[i]) and overlaps(aliens[i], p) then
+      local who = aliens[i].type
       killAlien(state, i)
-      hurtPlayer(state)
+      hurtPlayer(state, { kind = "ram", who = who })
       return
     end
   end
@@ -2177,7 +2235,11 @@ local function stepWorld(state, dt, input)
     local b = bullets[i]
     if b.owner == "alien" and overlaps(b, p) then
       table.remove(bullets, i)
-      hurtPlayer(state)
+      if b.from == "boss" then
+        hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move })
+      else
+        hurtPlayer(state, { kind = "shot", who = b.from, move = b.kind })
+      end
       return
     end
   end
