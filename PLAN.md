@@ -988,7 +988,7 @@ The user's notes, with their decisions. Done items are ticked when committed.
 **Larger**
 - [ ] Frenzy: a fish turned on its school attacks one fish until it dies; one frenzied bite does not one-shot, except a bigger fish's bite on a small one.
 - [ ] A toggled view of what the held items and upgrades do.
-- [ ] More precision in the dash's direction (the user, 2026-11-29). A gamepad stick already aims it exactly; the keyboard and D-pad give 8 ways. Options to put to the user (controls are approved as they are).
+- [x] More precision in the dash's direction (the user, 2026-11-29). A stick already aimed it exactly; the keyboard and D-pad gave 8 ways. The user chose aim assist: a dash bends up to 22.5 degrees toward the fish or open boss part most in line within 2.2 times its length (game.lua Game.assistAim), the Eel's harpoon with it. DASH AIM ASSIST in Settings turns it off.
 - Note (2026-11-29): the Spitfin now wins 33% of 150 bot runs, from 19% in the earlier batch (the item buffs, the bigger meat pickup and its pull). Re-measure every creature before the Threat checks.
 - [x] The currency is renamed Pearls (the user's choice), on screen and in the README. The profile's key stays `cores`, so saves keep their balance.
 - [ ] The Jaw becomes the Moray's alone (the user's choice). The others lose it and its rescue from a killing hit; the Eel keeps its gorging dash on that button. The Moray's Jaw starts much weaker, and its own upgrade tree restores it.

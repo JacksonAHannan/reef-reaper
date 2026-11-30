@@ -1104,6 +1104,7 @@ end
 -- Hand the game the creatures the profile has unlocked (all of them while
 -- the dev cheat says so).
 function ui.syncUnlocks()
+    if game then game:setAimAssist(settings.aimAssist ~= false) end
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
     if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.lockedKeystones(ui.profile) or nil) end
     if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
@@ -6398,15 +6399,16 @@ function ui.drawLogo(x, y)
 end
 
 -- Settings: a small panel over the title or pause screen.
-ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "COMBAT MUSIC", "BACK" }
+ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "COMBAT MUSIC", "DASH AIM ASSIST", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
     "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
     "",       -- the combat song's style (ui.settingHelp)
+    "Your dash bends a little toward the fish most in line with it.",
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 428
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 476
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -6430,6 +6432,7 @@ function ui.settingValue(i)
     if i == 2 then return settings.reducedMotion and "ON" or "OFF" end
     if i == 3 then return settings.fullscreen and "ON" or "OFF" end
     if i == 4 then return Settings.musicName(settings.music) end
+    if i == 5 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
     return ""
 end
 
@@ -6447,6 +6450,9 @@ function ui.changeSetting(i, dir)
         Sound.setCombatSong(settings.music)
         Sound.restartMusic()
         ui.musicPreview = true
+    elseif i == 5 then
+        settings.aimAssist = (settings.aimAssist == false)
+        if game then game:setAimAssist(settings.aimAssist) end
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")

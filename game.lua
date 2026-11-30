@@ -1131,6 +1131,47 @@ local function dashProgress(dist, u)
   return DASH_TIME * (vEnd * u + (v0 - vEnd) * (1 - (1 - u) ^ 3) / 3)
 end
 
+-- Aim assist (the user, 2026-11-29: "more precision with the dash
+-- directions"; a stick aims at any angle, the keyboard and D-pad only 8
+-- ways). A dash bends up to CONE toward the fish or open boss part most in
+-- line within RANGE times its length: the straightest first, then the
+-- nearest. Off with the setting (Game:setAimAssist).
+Game.AIM_ASSIST = { CONE = math.rad(22.5), RANGE = 2.2 }
+function Game.assistAim(state, dx, dy)
+  local px, py = playerCenter(state)
+  local A = Game.AIM_ASSIST
+  local range, cosCone = state.stats.dashDistance * A.RANGE, math.cos(A.CONE)
+  local best, bx, by = math.huge, nil, nil
+  local function consider(x, y)
+    local ox, oy = x - px, y - py
+    local d = math.sqrt(ox * ox + oy * oy)
+    if d < 1 or d > range then return end
+    local c = (ox * dx + oy * dy) / d
+    if c < cosCone then return end
+    local score = (1 - c) * 20 + d / range         -- the angle off weighs most
+    if score < best then best, bx, by = score, ox / d, oy / d end
+  end
+  for _, a in ipairs(state.aliens) do
+    if isSolid(a) and not a.dead then consider(a.cx, a.cy) end
+  end
+  local b = state.boss
+  if b and (b.entering or 0) <= 0 then
+    for _, part in ipairs(b.list) do
+      if not part.dead and not Boss.shielded(b, part) then
+        local x, y, w, h = Boss.box(b, part)
+        consider(x + w / 2, y + h / 2)
+      end
+    end
+  end
+  if bx then return bx, by end
+  return dx, dy
+end
+
+-- On unless the player turned it off (nil: on, as in the tests and the bot).
+function Game:setAimAssist(on)
+  self.aimAssist = on
+end
+
 local function startDash(state, input)
   local p = state.player
   local dx, dy = normalize(input.moveX or 0, input.moveY or 0)
@@ -1139,6 +1180,7 @@ local function startDash(state, input)
   local len = math.sqrt(dx * dx + dy * dy)
   if len < 1e-9 then dx, dy, len = 0, -1, 1 end
   dx, dy = dx / len, dy / len
+  if state.aimAssist ~= false then dx, dy = Game.assistAim(state, dx, dy) end
   p.dashDirX, p.dashDirY = dx, dy
   p.dashAimX, p.dashAimY = dx, dy              -- the harpoon flies this way, rebound or not
   p.dashDist = state.stats.dashDistance

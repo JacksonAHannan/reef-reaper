@@ -126,6 +126,7 @@ return {
             local keep = Game.HARPOON.SEEK
             Game.HARPOON.SEEK = seek
             local g = started()
+            g:setAimAssist(false)                       -- the harpoon's homing alone
             local x, y = centre(g)
             local a = fishAt(g, x + 50, y - g.stats.dashDistance - 200)
             throwUp(g)

@@ -44,4 +44,14 @@ return {
         t.eq(Settings.stepMusic(Settings.MUSIC[1].id, -1), Settings.MUSIC[#Settings.MUSIC].id, "and backwards")
         t.ok(#Settings.musicName("neon") > 0 and #Settings.musicStyle("neon") > 0, "each has a name and a style")
     end,
+
+    -- Dash aim assist (the user, 2026-11-29): on by default, saved, and
+    -- read back; anything but true or false keeps it on.
+    ["dash aim assist is on by default and round-trips"] = function(t)
+        t.eq(Settings.defaults().aimAssist, true)
+        local back = Settings.parse(Settings.serialize({ hudScale = 1, aimAssist = false }))
+        t.eq(back.aimAssist, false)
+        t.eq(Settings.parse("aimAssist = maybe\n").aimAssist, true)
+        t.eq(Settings.parse("hudScale = 1\n").aimAssist, true, "an older file: on")
+    end,
 }

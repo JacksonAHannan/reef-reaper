@@ -9,6 +9,8 @@
 --   fullscreen     desktop fullscreen; the whole game scales with the window.
 --   music          the combat song, an id from MUSIC (the user compares them,
 --                  2026-11-29); the title always plays Shallows.
+--   aimAssist      the dash bends toward the fish in line (game.lua
+--                  Game.assistAim): on by default (the user, 2026-11-29).
 
 local Settings = {}
 
@@ -46,7 +48,8 @@ function Settings.stepMusic(id, dir)
 end
 
 function Settings.defaults()
-    return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id }
+    return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
+        aimAssist = true }
 end
 
 local function validScale(n)
@@ -64,7 +67,7 @@ function Settings.parse(text)
         local k, v = line:match("^%s*([%w_]+)%s*=%s*(%S+)%s*$")
         if k == "hudScale" then
             s.hudScale = validScale(tonumber(v)) or s.hudScale
-        elseif k == "reducedMotion" or k == "fullscreen" then
+        elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -78,9 +81,9 @@ function Settings.parse(text)
 end
 
 function Settings.serialize(s)
-    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\n",
+    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
-        musicIndex(s.music) and s.music or Settings.MUSIC[1].id)
+        musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false))
 end
 
 -- The HUD scale dir steps away (1 = larger, -1 = smaller), wrapping round.
