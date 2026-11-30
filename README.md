@@ -7,7 +7,9 @@ play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. The meat you eat grows you and is also
 what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack), and after every wave a shop sells parts for your body
-for meat. Every item has three tiers (upgrade one in the shop), two that
+for meat. In the shop your creature swims beside its parts, big: pick a card up
+and put it onto its part, into the tray or on SELL, and watch your creature
+change. Every item has three tiers (upgrade one in the shop), two that
 belong together evolve, and each belongs to one of seven families: grow two,
 four or six of a family and it gains a new rule. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
@@ -57,8 +59,8 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level), or a boss's card | Arrows or 1-3, then Enter, or click (R rerolls; B banishes a card in focus for the run, 2 a run; Skip mends a chitin layer; on a boss's pick, Down or U upgrades a grown card instead) | D-pad, A (X rerolls) |
-| The shop (after every wave): buy, upgrade, sell, reroll, leave | Arrows or 1-4; Enter or a click buys the card in focus, upgrades a grown one, or grows a tray card back; X or a right-click sells it; R rerolls; B banishes the card last in focus | D-pad; A does it, X sells |
-| Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I in a pick or the shop for the one in focus | Y in a pick or the shop |
+| The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
+| Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick for the one in focus; in the shop, the panel says what the card in focus or under the mouse does | Y on a pick |
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
@@ -71,8 +73,8 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 You spit automatically, at the nearest enemy. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
 
-Before each wave you choose the **tide**: Calm Waters, or a riskier tide that
-pays more growth. Blood Tide brings extra elites, Riptide brings a current
+Leaving the shop, you choose the next wave's **tide**: Calm Waters, or a
+riskier tide that pays more meat. Blood Tide brings extra elites, Riptide brings a current
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 

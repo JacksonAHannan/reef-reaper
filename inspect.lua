@@ -82,8 +82,8 @@ end
 
 -- A stat buff: its kind and how many the run has (n), and what it would
 -- add as one more (offered).
-function Inspect.stat(kind, n, offered)
-    local S = StatBuffs.DEFS[kind]
+function Inspect.stat(kind, n, offered, state)
+    local S = StatBuffs.def(kind, state)
     if not S then return nil end
     n = n or 0
     local lines = { { text = S.text .. ".", color = C.ivory } }

@@ -70,17 +70,17 @@ Controls.PROMPTS = {
         move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
         pause = "P OR ESC", start = "ENTER", restart = "ENTER OR R",
         mute = "M", settings = "O", workshop = "TAB",
-        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R", banish = "B", inspect = "I / MOUSE", sell = "X / RIGHT-CLICK",
+        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R", banish = "B", inspect = "I / MOUSE", sell = "X / RIGHT-CLICK", upgrade = "U", putBack = "ESC",
     },
     xbox = {
         move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
         pause = "START", start = "START OR A", restart = "START",
-        choose = "D-PAD", take = "A", reroll = "X", settings = "VIEW", workshop = "Y", inspect = "Y", sell = "X",
+        choose = "D-PAD", take = "A", reroll = "X", settings = "VIEW", workshop = "Y", inspect = "Y", upgrade = "X", putBack = "B",
     },
     playstation = {
         move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
         pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
-        choose = "D-PAD", take = "CROSS", reroll = "SQUARE", settings = "SHARE", workshop = "TRIANGLE", inspect = "TRIANGLE", sell = "SQUARE",
+        choose = "D-PAD", take = "CROSS", reroll = "SQUARE", settings = "SHARE", workshop = "TRIANGLE", inspect = "TRIANGLE", upgrade = "SQUARE", putBack = "CIRCLE",
     },
 }
 

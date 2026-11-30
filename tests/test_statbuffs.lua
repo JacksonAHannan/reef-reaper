@@ -118,6 +118,24 @@ return {
         end
     end,
 
+    -- The owner (2026-11-30): "The poison stat upgrade for the medusa should
+    -- be to increase poison damage" (its stings poison every fish already).
+    ["the Glass Medusa's Venomous makes poison bite harder, 20% a stack"] = function(t)
+        local m = H.started(1, "glass_medusa")
+        local base = m.stats.venomMul
+        m.statBuffs = { venomous = 2 }
+        H.give(m, "rending_teeth")                           -- any pick rebuilds the stats
+        t.near(m.stats.venomMul, base * 1.4, 1e-9, "+40% from two stacks")
+        t.eq(StatBuffs.def("venomous", m).short, "+20% POISON DAMAGE")
+        -- Not for a creature whose hits do not poison of their own.
+        local s = H.started(1, "spitfin")
+        local sb = s.stats.venomMul
+        s.statBuffs = { venomous = 2 }
+        H.give(s, "rending_teeth")
+        t.near(s.stats.venomMul, sb, 1e-9, "the Spitfin's: a chance to poison, not more poison")
+        t.eq(StatBuffs.def("venomous", s).short, "20% HITS POISON")
+    end,
+
     ["Acidic: a fish you hit takes more from everything for a while"] = function(t)
         local g = H.started(1)
         g.statBuffs = { acidic = 2 }

@@ -21,17 +21,24 @@
 
 local Tides = {}
 
+-- (dangerShort and rewardShort: the shop's tide buttons, where the next
+-- wave is chosen since the owner put the tides there, 2026-11-30. Meat is
+-- growth and money since phase B: "more meat" fills both.)
 Tides.DEFS = {
     calm = { name = "CALM WATERS", lamp = "glow", danger = "The wave as it comes.",
-             reward = "A chitin layer mended, or Pearls if none is missing.", rules = { mend = true } },
+             reward = "A chitin layer mended, or Pearls if none is missing.", rules = { mend = true },
+             dangerShort = "NONE", rewardShort = "A LAYER MENDED" },
     blood = { name = "BLOOD TIDE", lamp = "ember", danger = "Two more elites hunt in this wave.",
-              reward = "Meat feeds 50% more growth, and a free upgrade after the wave.",
-              rules = { eliteBonus = 2, meat = 1.5, spoils = true } },
+              reward = "50% more meat, and a free upgrade after the wave.",
+              rules = { eliteBonus = 2, meat = 1.5, spoils = true },
+              dangerShort = "TWO MORE ELITES", rewardShort = "+50% MEAT, A FREE UPGRADE" },
     riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
-                reward = "Meat feeds 30% more growth, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 } },
+                reward = "30% more meat, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 },
+                dangerShort = "CURRENTS", rewardShort = "+30% MEAT, A BANISH" },
     dark = { name = "DEEP DARK", lamp = "violet", danger = "The water goes dark. Only living light shows.",
-             reward = "Meat feeds 40% more growth, and your next item arrives a tier higher.",
-             rules = { dark = true, meat = 1.4, tierUp = 1 } },
+             reward = "40% more meat, and the next card you buy arrives a tier higher.",
+             rules = { dark = true, meat = 1.4, tierUp = 1 },
+             dangerShort = "DARKNESS", rewardShort = "+40% MEAT, NEXT CARD A TIER UP" },
 }
 Tides.RISKY = { "blood", "riptide", "dark" }
 

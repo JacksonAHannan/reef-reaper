@@ -10,7 +10,11 @@
 -- favouring kinds the run has stacked least. Stat buffs count toward no family. Besides the plain numbers there
 -- are family-flavoured ones (the owner: "also enable stats like poison or
 -- acid (acid resulting in enemies taking more damage from sources)"):
---   Venomous  each stack: a 20% chance your hit poisons (Game.poison).
+--   Venomous  each stack: a 20% chance your hit poisons (Game.poison); for
+--             a creature whose own hits poison (the Glass Medusa's stings),
+--             +20% poison damage instead (the owner, 2026-11-30: "The poison
+--             stat upgrade for the medusa should be to increase poison
+--             damage"; StatBuffs.def).
 --   Acidic    each stack: a fish you hit takes 5% more from every source
 --             for ACID_TIME s.
 -- The nine pure-number cards fold into these (FOLDED: never offered; their
@@ -35,6 +39,25 @@ StatBuffs.DEFS = {
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison", art = "venom_glands", needs = "glob" },
     acidic   = { name = "Acidic", short = "HITS CORRODE 15%", text = "Fish you hit take 15% more from everything for 3 s", art = "caustic_burst", needs = "glob" },
 }
+
+-- The Glass Medusa's Venomous (its stings poison every fish already).
+StatBuffs.VENOM_DMG = 0.2               -- a stack: +20% poison damage (a step of 10%, the owner's rule)
+StatBuffs.STINGER = { name = "Venomous", short = "+20% POISON DAMAGE", text = "+20% poison damage",
+    art = "venom_glands", needs = "glob" }
+
+-- Whether the run's creature poisons with its own hits (creatures.lua
+-- provides.venom: the Glass Medusa).
+local function stinger(state)
+    local c = state and state.creatureId and require("creatures").get(state.creatureId)
+    return (c and c.provides and c.provides.venom) and true or false
+end
+StatBuffs.stinger = stinger
+
+-- kind's definition for this run: the Medusa's Venomous is its own.
+function StatBuffs.def(kind, state)
+    if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
+    return StatBuffs.DEFS[kind]
+end
 
 -- The pure-number cards the stat buffs replace: never offered now.
 StatBuffs.FOLDED = { heavy_rounds = true, exposed_nerve = true, bitter_bile = true, velocity = true,
@@ -100,13 +123,16 @@ function StatBuffs.mods(state)
     if n("hungrier") > 0 then out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * n("hungrier") } end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end
     if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.06 * n("glow") } end
+    if n("venomous") > 0 and stinger(state) then          -- the Medusa's: poison bites harder (adds)
+        out[#out + 1] = { stat = "venomMul", mul = 1 + StatBuffs.VENOM_DMG * n("venomous") }
+    end
     return out
 end
 
 -- A hit of yours on fish a (traits.lua onHit): Venomous and Acidic.
 function StatBuffs.onHit(state, a, poison)
     local v = count(state, "venomous")
-    if v > 0 and state.rng:random() < 0.2 * v then poison(state, a) end
+    if v > 0 and not stinger(state) and state.rng:random() < 0.2 * v then poison(state, a) end
     local c = count(state, "acidic")
     if c > 0 then
         a.corrode = 0.15 * c                  -- 15% a stack (the owner, 2026-11-30)
