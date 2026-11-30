@@ -905,6 +905,54 @@ across the upper part of its pick card, under the rarity/tags line.
   then the four keystones): roe_mortar, tongue_lash, king_esca, undertow,
   living_jaw, thrall, meat_shield. Every item now has card art.
 
+**Card art, full detail** (`card_hd_01`.., 2026-11-30 onward, the user:
+"Full detail"; hand-drawn in Pixelorama, `art/pxo/card_hd_NN.pxo` are the
+masters): every card scene redrawn at 216x84 and shown 1:1. The game draws
+an item's `card_hd` frame when one exists, else its 72x28 `card_art` frame.
+- **Format:** one sheet per `card_art` batch (batch k is `card_hd_k`), one
+  row of up to ten 216x84 frames, anim `art` with a `names` list of item ids.
+  Same `darkEdges` and `particles` flags as `card_art`. The old frames are
+  not upscaled; each scene is redrawn.
+- **Detail:** real detail at 1:1: crisp single-pixel lines, shading
+  (top-lit bands, darker undersides), texture (rings, warts, pores, scale
+  glitter), small lights (eye glints, sparks, marine snow). Game palette,
+  hard edges, no blur or anti-aliasing. Big shapes go down as row spans and
+  are then shaded and detailed by hand.
+- **References:** every scene is composed from its entry in
+  `art/REFERENCES.md` (photos and scientific illustrations of real animals
+  only), keeping the card's scene and idea and improving the composition
+  where the reference suggests.
+- **Layout zones:** the top 21 px sit under the rarity/tags band and the
+  bottom-right 21x21 px under the icon mark; the narrow four-card pick crops
+  15 px from each side, so subjects stay within columns 15-200 (bodies may
+  run on past the edge, as a barracuda's or piranha's does). The dark water
+  ground stays, so the variant shaders read over it.
+- **Shared parts:** the enemy fish is one 34x15 template (left-facing,
+  mirrored by reversing its rows), so prey reads the same on every card.
+- Sheet 1 (batch 1), each from its REFERENCES.md entry:
+  - razor_fins: a mint sail fin (sailfish dorsal) with bone scalpel blades
+    (surgeonfish spine), slicing a fish in two.
+  - feeding_frenzy: a gaping coral maw ringed with interlocking triangular
+    teeth (piranha and tiger shark), meat streaming in.
+  - barbed_tongue: a radula ribbon of hooked teeth lashing into a kill, barbs
+    spraying out, two fish speared.
+  - lure_light: the anglerfish esca (Himantolophus) as the only bright
+    thing, its amber pool, meat drawn in.
+  - blood_frenzy: three kills, each bigger, fish skeletons in blood clouds
+    linked by a chain of drops; a piranha (deep blunt head, underbite,
+    triangular teeth, red belly) bites the last.
+  - ink_gland: the ink cloud as a decoy in its maker's shape (a squid's
+    pseudomorph), shots dying in it as the dash streaks away.
+  - leech_barb: Pontobdella, ringed and warty with a sucker at each end,
+    feeding on meat; mint flows to a chitin plate whose crack seals.
+  - dying_breath: red gill arches (pike gills: bony arches, comb
+    filaments) safe in a violet bubble; an enemy's shot glances off.
+  - eel_coil: an electric eel in an S-coil (flat head, pale pores, the
+    ribbon anal fin along its belly) spitting a glob through two fish. No
+    longer read as a target.
+  - barracuda_fang: a barracuda head (long snout, jutting lower jaw, gold
+    eye, fang rows) biting through a fish, mint chevrons coming back.
+
 ## UI standard (Reef Reaper, 2026-11-28)
 
 One dark, blood-and-bone kit for every menu and HUD element. Future UI
