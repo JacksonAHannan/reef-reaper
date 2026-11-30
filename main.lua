@@ -5280,7 +5280,37 @@ end
 -- Held items as a centred row, each with its tier (I, II, III; amber once
 -- evolved). focusId marks the one the draft's upgrade row has in focus;
 -- while it does, items already at III are dimmed (they cannot be upgraded).
-local function drawIconRow(state, cy, maxW, ids, focusId)
+-- The run's damage by source (game.lua credit) as shares: { [item id] =
+-- percent } for the grown items, and one line for the rest (the creature's
+-- own attacks, poison, set bonuses), most first. nil when nothing was dealt.
+local SOURCE_NAMES = { spit = "SPIT", shell = "SHELLS", harpoon = "HARPOON", bite = "BITE", burst = "BURST",
+    jaw = "JAW", lures = "LURES", poison = "POISON", frenzy = "FRENZIED FISH", other = "OTHER" }
+function ui.damageShares(state)
+    local d = state.run and state.run.damage
+    if not d then return nil end
+    local total = 0
+    for _, v in pairs(d) do total = total + v end
+    if total <= 0 then return nil end
+    local share, rest = {}, {}
+    for src, v in pairs(d) do
+        local pct = math.floor(v / total * 100 + 0.5)
+        if Pool.held(state, src) then
+            share[src] = (pct < 1 and v > 0) and "<1" or pct
+        elseif pct >= 1 then
+            local tag = src:match("^set:(%u+)$")
+            local name = (tag and Traits.SETS[tag] and Traits.SETS[tag].name:upper()) or SOURCE_NAMES[src]
+                or (Pool.def(src) and Pool.def(src).name:upper()) or src:upper()
+            rest[#rest + 1] = { name, pct }
+        end
+    end
+    table.sort(rest, function(a, b) return a[2] > b[2] end)
+    local parts = {}
+    for i = 1, math.min(5, #rest) do parts[#parts + 1] = rest[i][1] .. " " .. rest[i][2] .. "%" end
+    return share, (#parts > 0) and table.concat(parts, "  /  ") or nil
+end
+
+-- share ({ [id] = percent }): the summary's damage screen, under each tier.
+local function drawIconRow(state, cy, maxW, ids, focusId, share)
     love.graphics.setFont(fonts.small)
     if #ids == 0 then
         love.graphics.setColor(tint(IVORY, 0.6))
@@ -5297,6 +5327,11 @@ local function drawIconRow(state, cy, maxW, ids, focusId)
         local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
         love.graphics.setColor(tint(evolved and AMBER or IVORY, maxed and 0.35 or (evolved and 1 or 0.75)))
         love.graphics.printf(ROMAN[tier] or "", cx - 30, cy + 28, 60, "center")
+        if share then
+            local pct = share[id]
+            love.graphics.setColor(tint(pct and AMBER or IVORY, pct and 1 or 0.35))
+            love.graphics.printf(pct and (pct .. "%") or "-", cx - 34, cy + 44, 68, "center")
+        end
         if id == focusId then ui.lumenRim(cx, cy + 6, math.max(40, step - 8), 64, 0.9) end
     end
 end
@@ -6239,14 +6274,22 @@ local function drawSummaryBody(state, x, y, w, h)
     local my = top + 5 * 26 + 16
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("ITEMS", x, my, w, "center")
+    -- The damage screen (the design review, 2026-11-30): each item's share
+    -- of the run's damage under it, and what wasn't an item on one line.
+    local share, rest = ui.damageShares(state)
+    love.graphics.printf(share and "ITEMS AND THEIR SHARE OF THE DAMAGE" or "ITEMS", x, my, w, "center")
     local held = ui.heldItems(state)
     if #held > 10 then
         local half = math.ceil(#held / 2)
-        drawIconRow(state, my + 44, w - 80, { unpack(held, 1, half) })
-        drawIconRow(state, my + 148, w - 80, { unpack(held, half + 1) })
+        drawIconRow(state, my + 40, w - 80, { unpack(held, 1, half) }, nil, share)
+        drawIconRow(state, my + (share and 124 or 148), w - 80, { unpack(held, half + 1) }, nil, share)
     else
-        drawIconRow(state, my + 70, w - 80, held)
+        drawIconRow(state, my + 70, w - 80, held, nil, share)
+    end
+    if rest then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.8))
+        love.graphics.printf(rest, x + 30, my + (#held > 10 and 190 or 136), w - 60, "center")
     end
 
     love.graphics.setFont(fonts.small)
