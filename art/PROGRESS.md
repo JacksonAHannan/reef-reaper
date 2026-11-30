@@ -577,4 +577,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Batch 8, the next ten ungated rares: electric_organ, flare_gland,
         leech_tendrils, jellyfish_halo, anemone, carrion_lice, giants_bane,
         last_stand, ink_mines, reef_heart (81 of 118).
-  - [ ] The other rares (17), then the epics (16) and keystones (4).
+  - [x] Batch 9, the last ungated rare and the first gated ones: siphon,
+        pierce, spread, maddening_toxin, brood_sacs, arc_nerve, caustic_burst,
+        thrashing_jaw, cold_light, corrosive_bile (91 of 118).
+  - [ ] The other rares (7), then the epics (16) and keystones (4).

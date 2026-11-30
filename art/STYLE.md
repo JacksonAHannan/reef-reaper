@@ -888,7 +888,10 @@ across the upper part of its pick card, under the rarity/tags line.
   heart_of_the_eaten, hollow_bones, tapeworm, bitter_bile, burst_bladder,
   remora, bait_ball, death_roll. Batch 8 (more ungated rares): electric_organ,
   flare_gland, leech_tendrils, jellyfish_halo, anemone, carrion_lice,
-  giants_bane, last_stand, ink_mines, reef_heart.
+  giants_bane, last_stand, ink_mines, reef_heart. Batch 9 (the last ungated
+  rare, then the gated ones): siphon, pierce, spread, maddening_toxin,
+  brood_sacs, arc_nerve, caustic_burst, thrashing_jaw, cold_light,
+  corrosive_bile.
 
 ## UI standard (Reef Reaper, 2026-11-28)
 
