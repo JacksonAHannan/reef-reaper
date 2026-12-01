@@ -39,6 +39,23 @@ recommendations."
 - [ ] The owner's playtest of the three bosses (feel, health, the parry),
   and the card expansion in play.
 
+## Itinerary (the owner, 2026-12-01, playtesting)
+
+- [x] Shrapnel Bones: a splinter takes 40% of a fish's health (7a4b157).
+- [x] Fish health compounds +20% a wave (41aad1b).
+- [x] The dash: 220 px over 0.24 s (b81da9c).
+- [ ] Bosses as large predators hunting (the owner's picks): sharp strikes
+  after a readable wind-up, attacking more often, slow area patterns rarer;
+  a parry on every boss (a dash bite on a limb mid-strike: 5x, the strike
+  breaks, the core opens 1.5 s); a close dodge (dashing through a strike as
+  it lands opens the core 1 s); stalk, coil, lunge (drifting toward and round
+  the creature at a hunting distance, eye or maw following it; the lunge a
+  held coil, a committed strike, an overshoot and a punishable recovery).
+- [ ] The shop: more slots to buy body parts, and its odds weighted a little
+  toward cards for the body parts you haven't filled.
+- [ ] More variety again: either more families, or more cards per family in
+  each body part (the owner's choice to make; after the expansion of 126).
+
 Next step: the next unchecked item.
 
 ## Decisions (2026-11-27)
