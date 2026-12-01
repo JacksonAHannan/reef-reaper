@@ -2695,6 +2695,21 @@ function fx.drawArsenal(state, layer)
             sprites.tint = nil
         end
     end
+    -- The Hide's (cardfx.lua): Cuttle Ghost's double (your creature in ink,
+    -- as the twin), Husk Pod's husks (your creature, pale and still).
+    if cf and (cf.ghost or (cf.husks and #cf.husks > 0)) and sprites then
+        local art = playerArt(state)
+        if art and sprites.entities[art] and sprites:has(art, "idle") then
+            if cf.ghost then
+                sprites.tint = fx.INK
+                sprites:draw(art, "idle", sprites:frameAt(art, "idle", t), cf.ghost.x, cf.ghost.y, false,
+                    0.7 * math.min(1, cf.ghost.t / 0.4), 0)
+            end
+            sprites.tint = IVORY
+            for _, h in ipairs(cf.husks or {}) do sprites:draw(art, "idle", 1, h.x, h.y, false, 0.45, 0) end
+            sprites.tint = nil
+        end
+    end
     for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end
     for _, l in ipairs(S.lice) do drawFamiliar("louse", l.x, l.y, l.heading or 0, true) end
     -- Vampire Squid: the ink cloak.

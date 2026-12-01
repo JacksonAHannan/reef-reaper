@@ -179,6 +179,9 @@ function CardFx.mods(state)
     if n > 0 and state.creatureId == "deepshell" then
         out[#out + 1] = { stat = "shellDamage", mul = CardFx.T.nacre.shellHit[n] }
     end
+    -- Ink Sac: you stay untouchable longer after a crack.
+    local es = tier(state, "evasive")
+    if es > 0 then out[#out + 1] = { stat = "invulnTime", add = CardFx.H.inksac.safe[es] } end
     -- Nautilus Eye II: one more chitin layer.
     if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "shieldMax", add = 1 } end
     -- Lantern Bulb: two glowing lures (three from II).
@@ -460,6 +463,7 @@ function CardFx.tick(state, dt)
     CardFx.gillsTick(state, dt)
     CardFx.eyesTick(state, dt)
     CardFx.bellyTick(state, dt)
+    CardFx.hideTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -627,6 +631,7 @@ function CardFx.onKill(state, a, bite)
     CardFx.gillsKill(state, a)
     CardFx.eyesKill(state, a)
     CardFx.bellyKill(state, a, bite)
+    CardFx.hideKill(state, a, bite)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -922,6 +927,11 @@ Cards.onChange(pinGills)
 -- Shadow Twin: where a fish's shot aimed at you goes instead (one in three,
 -- one in two from II): at the ink double. (game.lua fireAlien.)
 function CardFx.aimAt(state, tx, ty)
+    local gh = state.cardfx and state.cardfx.ghost
+    if gh and tx then                                   -- Cuttle Ghost (the Hide): every aimed shot
+        local px, py = api().playerCenter(state)
+        if (tx - px) ^ 2 + (ty - py) ^ 2 <= CardFx.G.twin.near ^ 2 then return gh.x, gh.y end
+    end
     local n = tier(state, "shadow_twin")
     local cf = state.cardfx
     local tw = cf and cf.twin
@@ -934,9 +944,9 @@ function CardFx.aimAt(state, tx, ty)
     return tx, ty
 end
 
--- You cracked (a shield layer lost: traits.lua onCrack): Pilot Fish III
+-- You cracked (a shield layer lost: CardFx.crackCards): Pilot Fish III
 -- swallows every shot within 150 px of it, each loading a shell.
-function CardFx.onCrack(state)
+function CardFx.pilotCrack(state)
     if tier(state, "pilot_fish") < 3 then return end
     local pf = state.familiars and state.familiars.pilot
     if not pf then return end
@@ -1463,6 +1473,241 @@ function CardFx.bellyTick(state, dt)
         end
     end)
     A.emit(state, "arsenalburst", px, py, { radius = B.r, burst = "flash" })
+end
+
+-- The Hide (card-set.md section 9): what happens when chitin cracks. Every
+-- family's crack; every card works for every creature. Estimates.
+CardFx.H = {
+    toxic   = { r = 200, stacks = { 4, 6, 6 }, again = 2 },
+    fevered = { mul = { 2, 2, 2 }, bare = 3, time = { 4, 6, 6 } },
+    caustic = { r = 200, stacks = { 3, 5, 5 }, poolR = 60, pool = 4 },
+    static  = { r = 220, para = { 1.5, 2, 2 }, again = 2 },
+    brood   = { n = { 3, 4, 4 }, more = 3, again = 2 },
+    husk    = { delay = 1, n = { 6, 9, 9 }, again = 2 },
+    inksac  = { safe = { 1, 1.5, 1.5 }, inkR = 250, ink = 2 },
+    ghost   = { time = { 2, 3, 3 }, burstR = 120, ink = 2 },
+    stand   = { mul = { 1.2, 1.4, 1.4 }, tempo = { 1.2, 1.3, 1.3 }, kills = 20 },
+    oath    = { r = { 200, 300, 300 }, below = 0.74, refund = 3 },
+    spined  = { n = { 8, 12, 12 }, again = 1 },
+    bulwark = { regrow = { 20, 14, 14 } },
+}
+
+-- The returning Hide cards' numbers while the Hide is live.
+local HIDE_OLD
+local function pinHide()
+    local T = require("arsenal").T
+    HIDE_OLD = HIDE_OLD or { spined = { unpack(T.spined_hide.n) }, standM = { unpack(T.last_stand.mul) },
+        standT = { unpack(T.last_stand.tempo) } }
+    local H, live, O = CardFx.H, Cards.LIVE.HIDE, HIDE_OLD
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.spined_hide.n, H.spined.n, O.spined)
+    set(T.last_stand.mul, H.stand.mul, O.standM)
+    set(T.last_stand.tempo, H.stand.tempo, O.standT)
+end
+pinHide()
+Cards.onChange(pinHide)
+
+-- fn, t seconds from now (a crack's second pulse, its later hatch).
+local function later(state, t, fn)
+    local cf = CardFx.state(state)
+    cf.later = cf.later or {}
+    cf.later[#cf.later + 1] = { t = t, fn = fn }
+end
+
+-- Fevered Hide: how many stacks one poisoning adds, and for how long
+-- (game.lua Game.poison): doubled while a layer is missing, tripled at III
+-- with none left; II and III's last 6 s.
+local function missing(state) return (state.shields or 0) < ((state.stats and state.stats.shieldMax) or 1) end
+function CardFx.poisonStacks(state)
+    local n = tier(state, "fevered_hide")
+    if n == 0 or not missing(state) then return 1 end
+    if n >= 3 and (state.shields or 0) == 0 then return CardFx.H.fevered.bare end
+    return CardFx.H.fevered.mul[n]
+end
+function CardFx.poisonTime(state, base)
+    local n = tier(state, "fevered_hide")
+    if n == 0 or not missing(state) then return base end
+    return math.max(base, CardFx.H.fevered.time[n])
+end
+
+-- Blood Oath: a crack keeps your kill chain (game.lua hurtPlayer).
+function CardFx.keepsChain(state) return tier(state, "blood_oath") > 0 end
+
+-- Every crack card, at once (a crack; Nacre Bulwark III's regrowth sets
+-- them off again).
+function CardFx.crackCards(state)
+    local H, A = CardFx.H, api()
+    local cf = CardFx.state(state)
+    local px, py = A.playerCenter(state)
+    local now = state.run and state.run.time or 0
+    CardFx.pilotCrack(state)                                -- Pilot Fish III (the Gills)
+    -- Toxic Hide: poison everything near; III stings the same fish again.
+    local n = tier(state, "toxic_hide")
+    if n > 0 then
+        local hit = {}
+        eachWithin(state, px, py, H.toxic.r, function(o) hit[#hit + 1] = o; Marks.poison(state, o, H.toxic.stacks[n]) end)
+        A.emit(state, "arsenalburst", px, py, { radius = H.toxic.r, burst = "bloom" })
+        if n >= 3 then
+            later(state, H.toxic.again, function()
+                for _, o in ipairs(hit) do if not o.dead then Marks.poison(state, o, H.toxic.stacks[3]) end end
+            end)
+        end
+    end
+    -- Caustic Hide: corrode everything near; III leaves acid where you were.
+    n = tier(state, "caustic_hide")
+    if n > 0 then
+        eachWithin(state, px, py, H.caustic.r, function(o) Marks.corrode(state, o, H.caustic.stacks[n]) end)
+        A.emit(state, "caustic", px, py, { radius = H.caustic.r })
+        local pools = state.trait and state.trait.pools
+        if n >= 3 and pools then
+            pools[#pools + 1] = { x = px, y = py, r = H.caustic.poolR, t = H.caustic.pool, life = H.caustic.pool,
+                dps = 0, corrode = 1, acid = true, kind = "acid", src = "caustic_hide" }
+        end
+    end
+    -- Static Hide: paralyse everything near; III pulses again.
+    n = tier(state, "static_hide")
+    if n > 0 then
+        local para = H.static.para[n]       -- (its own: n goes on to other cards before the second pulse)
+        local function pulse()
+            local x, y = A.playerCenter(state)
+            eachWithin(state, x, y, H.static.r, function(o) Marks.paralyse(state, o, para) end)
+            A.emit(state, "arsenalburst", x, y, { radius = H.static.r, burst = "flash" })
+        end
+        pulse()
+        if n >= 3 then later(state, H.static.again, pulse) end
+    end
+    -- Brood Hide: hatchlings; III's 3 more later.
+    n = tier(state, "brood_hide")
+    if n > 0 then
+        local Ar = require("arsenal")
+        for _ = 1, H.brood.n[n] do Ar.addHatchling(state, px, py) end
+        if n >= 3 then
+            later(state, H.brood.again, function()
+                local x, y = A.playerCenter(state)
+                for _ = 1, H.brood.more do Ar.addHatchling(state, x, y) end
+            end)
+        end
+    end
+    -- Husk Pod: your husk stays, and bursts into spores (III twice).
+    n = tier(state, "husk_pod")
+    if n > 0 then
+        cf.husks = cf.husks or {}
+        cf.husks[#cf.husks + 1] = { x = px, y = py, t = H.husk.delay, n = H.husk.n[n], bursts = n >= 3 and 2 or 1 }
+    end
+    -- Ink Sac III: ink the fish around.
+    if tier(state, "evasive") >= 3 then
+        eachWithin(state, px, py, H.inksac.inkR, function(o) Marks.ink(state, o, H.inksac.ink) end)
+        A.emit(state, "ink", px, py, { radius = H.inksac.inkR })
+    end
+    -- Cuttle Ghost: an ink double where you were draws every aimed shot.
+    n = tier(state, "cuttle_ghost")
+    if n > 0 then cf.ghost = { x = px, y = py, t = H.ghost.time[n], burst = n >= 3 } end
+    -- Blood Oath: every fish near is wounded (below 3/4 health); III's bite
+    -- kills refund your dash for 3 s.
+    n = tier(state, "blood_oath")
+    if n > 0 then
+        eachWithin(state, px, py, H.oath.r[n], function(o)
+            if o.maxHp and o.hp > o.maxHp * H.oath.below then
+                local hp0 = o.hp
+                o.hp = o.maxHp * H.oath.below
+                A.credit(state, "blood_oath", hp0 - o.hp)
+            end
+            o.wasWounded = true
+        end)
+        A.emit(state, "arsenalburst", px, py, { radius = H.oath.r[n], burst = "scent" })
+        if n >= 3 then cf.oathUntil = now + H.oath.refund end
+    end
+    -- Spined Hide III: 12 more spines a second later (its first ring is the
+    -- arsenal's: arsenal.lua onCrack).
+    if tier(state, "spined_hide") >= 3 then
+        later(state, H.spined.again, function()
+            local S = state.arsenal
+            if S then S.ring = S.ring + H.spined.n[3] end
+        end)
+    end
+end
+
+-- You cracked (traits.lua onCrack): the crack cards, and Nacre Bulwark's
+-- regrowth (once a wave).
+function CardFx.onCrack(state)
+    CardFx.crackCards(state)
+    local n = tier(state, "nacre_bulwark")
+    local cf = CardFx.state(state)
+    if n > 0 and cf.bulwarkWave ~= state.wave then
+        cf.bulwarkWave, cf.bulwarkT = state.wave, CardFx.H.bulwark.regrow[n]
+    end
+end
+
+-- A fish killed (CardFx.onKill): Last Stand III's layer; Blood Oath III's
+-- refund.
+function CardFx.hideKill(state, a, bite)
+    local cf = CardFx.state(state)
+    if tier(state, "last_stand") >= 3 and (state.shields or 0) == 0 and cf.standWave ~= state.wave then
+        cf.standKills = (cf.standKills or 0) + 1
+        if cf.standKills >= CardFx.H.stand.kills then
+            cf.standKills, cf.standWave = 0, state.wave
+            state.shields = state.shields + 1
+            local x, y = api().playerCenter(state)
+            api().emit(state, "shieldup", x, y, { shields = state.shields })
+        end
+    end
+    if bite and cf.oathUntil and (state.run and state.run.time or 0) <= cf.oathUntil then
+        CardFx.refundDash(state, 1, a.cx, a.cy)
+    end
+end
+
+-- Each tick: the crack cards' later pulses, the husks, the ghost, Nacre
+-- Bulwark's regrowth.
+function CardFx.hideTick(state, dt)
+    local cf = state.cardfx
+    if not cf then return end
+    local A = api()
+    if cf.later and #cf.later > 0 then
+        local due, keep = {}, {}
+        for _, e in ipairs(cf.later) do
+            e.t = e.t - dt
+            if e.t <= 0 then due[#due + 1] = e else keep[#keep + 1] = e end
+        end
+        cf.later = keep
+        for _, e in ipairs(due) do e.fn() end
+    end
+    if cf.husks then
+        for i = #cf.husks, 1, -1 do
+            local h = cf.husks[i]
+            h.t = h.t - dt
+            if h.t <= 0 then
+                CardFx.spores(state, h.x, h.y, h.n, "husk_pod")
+                h.bursts = h.bursts - 1
+                if h.bursts > 0 then h.t = CardFx.H.husk.again else table.remove(cf.husks, i) end
+            end
+        end
+    end
+    local g = cf.ghost
+    if g then
+        g.t = g.t - dt
+        if g.t <= 0 then
+            if g.burst then
+                eachWithin(state, g.x, g.y, CardFx.H.ghost.burstR, function(o) Marks.ink(state, o, CardFx.H.ghost.ink) end)
+                A.emit(state, "ink", g.x, g.y, { radius = CardFx.H.ghost.burstR })
+            end
+            cf.ghost = nil
+        end
+    end
+    if cf.bulwarkT then
+        cf.bulwarkT = cf.bulwarkT - dt
+        if cf.bulwarkT <= 0 then
+            cf.bulwarkT = nil
+            if (state.shields or 0) < state.stats.shieldMax then
+                state.shields = state.shields + 1
+                local x, y = A.playerCenter(state)
+                A.emit(state, "shieldup", x, y, { shields = state.shields })
+                if tier(state, "nacre_bulwark") >= 3 then          -- III: the crack cards again
+                    require("arsenal").onCrack(state)
+                    CardFx.crackCards(state)
+                end
+            end
+        end
+    end
 end
 
 return CardFx

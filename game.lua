@@ -1240,12 +1240,15 @@ local function hurtPlayer(state, cause)
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
-  state.chain, state.chainTimer = 0, 0
+  if not (CardFx.keepsChain(state) and state.shields > 0) then   -- Blood Oath: a crack keeps the chain
+    state.chain, state.chainTimer = 0, 0
+  end
   if Traits.meatShield(state) then return end    -- Meat Shield: growth takes the hit
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
-    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (((state.upgrades.evasive or 0) > 0) and 2 or 1))
+    local farther = (state.upgrades.evasive or 0) > 0 or CardFx.tier(state, "evasive") > 0   -- Ink Sac: twice as far
+    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (farther and 2 or 1))
     emit(state, "shieldbreak", x, y, { left = state.shields })
     Traits.onCrack(state)                       -- Living Reef
     if state.weapon.carapace then detonateBomb(state, false, true) end
@@ -3288,8 +3291,9 @@ end
 function Game.poison(state, e)
   if e.dead or e.type == "mothership" and false then return end
   local s = state.sting
-  e.venom = math.max(e.venom or 0, VENOM_TIME)
-  e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state), (e.venomStacks or 0) + 1)   -- every poisoning adds a stack
+  e.venom = math.max(e.venom or 0, CardFx.poisonTime(state, VENOM_TIME))          -- (Fevered Hide: longer)
+  e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state),
+    (e.venomStacks or 0) + CardFx.poisonStacks(state))   -- every poisoning adds a stack (Fevered Hide: more)
   e.venomDps = math.max(e.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
 end
 

@@ -1,0 +1,255 @@
+-- The Hide's new cards (cardfx.lua; the card set, phase D, D8): what
+-- happens when chitin cracks.
+local CardFx = require("cardfx")
+local Pool = require("pool")
+local Game = require("game")
+local Traits = require("traits")
+local Arsenal = require("arsenal")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+local function with(id, tier, creature)
+    local g = H.started(1, creature)
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups, g.budgetLeft = {}, {}, {}, 99
+    g.fireCooldown = math.huge
+    Pool.take(g, id)
+    for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+    Game.applyUpgrades(g)
+    return g
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+-- A crack, as the game has one (traits.lua onCrack: the arsenal's, then the cards').
+local function crack(g)
+    g.shields = math.max(0, (g.shields or 1) - 1)
+    Traits.onCrack(g)
+end
+
+local function wait(g, seconds) for _ = 1, math.ceil(seconds / DT) do CardFx.hideTick(g, DT) end end
+
+local function shot(x, y)
+    return { x = x - 3, y = y - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "pellet" }
+end
+
+local function hide(fn) H.withPart("HIDE", true, fn) end
+
+return {
+    ["Toxic Hide: a crack poisons fish within 200 px, 4 stacks (6 from II); III stings them again 2 s later"] = function(t)
+        hide(function()
+            local g = with("toxic_hide", 1)
+            local px, py = center(g)
+            local near, far = fish(g, px + 150, py, 500), fish(g, px + 260, py, 500)
+            crack(g)
+            t.eq(near.venomStacks, 4)
+            t.eq(far.venomStacks, nil, "200 px")
+            local g3 = with("toxic_hide", 3)
+            local x, y = center(g3)
+            local a = fish(g3, x + 100, y, 500)
+            crack(g3)
+            t.eq(a.venomStacks, 6)
+            a.venomStacks = 0
+            wait(g3, 2.05)
+            t.eq(a.venomStacks, 6, "stung again")
+        end)
+    end,
+
+    ["Fevered Hide: missing a layer, each poison stack counts as 2 (II: lasts 6 s); III: none left, triple"] = function(t)
+        hide(function()
+            local g = with("fevered_hide", 2)
+            local a = fish(g, 300, 200, 500)
+            g.shields = g.stats.shieldMax
+            Game.poison(g, a)
+            t.eq(a.venomStacks, 1, "whole: one")
+            g.shields = g.stats.shieldMax - 1
+            Game.poison(g, a)
+            t.eq(a.venomStacks, 3, "a layer missing: two")
+            t.near(a.venom, 6, 1e-9, "II: 6 s")
+            local g3 = with("fevered_hide", 3)
+            local b = fish(g3, 300, 200, 500)
+            g3.shields = 0
+            Game.poison(g3, b)
+            t.eq(b.venomStacks, 3, "none left: three")
+        end)
+    end,
+
+    ["Caustic Hide: a crack corrodes fish within 200 px, 3 stacks (5 from II); III leaves acid for 4 s"] = function(t)
+        hide(function()
+            local g = with("caustic_hide", 3)
+            local px, py = center(g)
+            local a = fish(g, px + 150, py, 500)
+            local n0 = #g.trait.pools
+            crack(g)
+            t.eq(a.corrodeStacks, 5)
+            local p = g.trait.pools[#g.trait.pools]
+            t.ok(#g.trait.pools == n0 + 1 and p.life == 4 and p.corrode == 1, "an acid pool where you were")
+        end)
+    end,
+
+    ["Static Hide: a crack paralyses fish within 220 px for 1.5 s (2 from II); III pulses again 2 s later"] = function(t)
+        hide(function()
+            local g = with("static_hide", 3)
+            local px, py = center(g)
+            local a = fish(g, px + 200, py, 500)
+            crack(g)
+            t.near(a.para, 2, 1e-9)
+            a.para = nil
+            wait(g, 2.05)
+            t.ok((a.para or 0) > 0, "again")
+        end)
+    end,
+
+    ["Brood Hide: a crack hatches 3 hatchlings (4 from II); III 3 more 2 s later"] = function(t)
+        hide(function()
+            local g = with("brood_hide", 3)
+            Traits.onDash(g)                           -- (the arsenal's state)
+            local n0 = #g.arsenal.hatch
+            crack(g)
+            t.eq(#g.arsenal.hatch - n0, 4)
+            wait(g, 2.05)
+            t.eq(#g.arsenal.hatch - n0, 7, "3 more")
+        end)
+    end,
+
+    ["Husk Pod: a crack leaves a husk that bursts into 6 spores 1 s later (9 from II); III again 2 s on"] = function(t)
+        hide(function()
+            local g = with("husk_pod", 3)
+            crack(g)
+            local function spores() local n = 0; for _, b in ipairs(g.bullets) do if b.spore then n = n + 1 end end; return n end
+            t.eq(#g.cardfx.husks, 1)
+            wait(g, 0.9)
+            t.eq(spores(), 0, "not yet")
+            wait(g, 0.2)
+            t.eq(spores(), 9)
+            wait(g, 2.05)
+            t.eq(spores(), 18, "III: again")
+            t.eq(#g.cardfx.husks, 0)
+        end)
+    end,
+
+    ["Ink Sac: a crack wipes shots twice as far, untouchable 1 s longer (1.5 from II); III inks fish within 250 px"] = function(t)
+        hide(function()
+            local base = H.started(1).stats.invulnTime
+            t.near(with("evasive", 1).stats.invulnTime - base, 1, 1e-9)
+            t.near(with("evasive", 2).stats.invulnTime - base, 1.5, 1e-9)
+            local g = with("evasive", 3)
+            local px, py = center(g)
+            local a = fish(g, px + 200, py - 100, 500)
+            crack(g)
+            t.ok((a.inkT or 0) > 0, "III inks")
+        end)
+    end,
+
+    ["Cuttle Ghost: a crack leaves an ink double that draws every aimed shot for 2 s (3 from II); III bursts"] = function(t)
+        hide(function()
+            local g = with("cuttle_ghost", 3)
+            local px, py = center(g)
+            crack(g)
+            local gh = g.cardfx.ghost
+            t.ok(gh, "the double")
+            g.player.x = g.player.x + 200                  -- (you swim away)
+            local x2, y2 = center(g)
+            local tx, ty = CardFx.aimAt(g, x2, y2)
+            t.ok(tx == gh.x and ty == gh.y, "aimed at it, not you")
+            local a = fish(g, px + 60, py, 500)
+            wait(g, 3.05)
+            t.eq(g.cardfx.ghost, nil, "gone after 3 s")
+            t.ok((a.inkT or 0) > 0, "III: it burst, inking")
+        end)
+    end,
+
+    ["Last Stand: no chitin, +20% damage and 20% tempo (+40%, 30% from II); III's 20 kills regrow a layer"] = function(t)
+        hide(function()
+            t.near(Arsenal.T.last_stand.mul[3], 1.4, 1e-9)
+            t.near(Arsenal.T.last_stand.tempo[3], 1.3, 1e-9)
+            local g = with("last_stand", 3)
+            g.shields = 0
+            for _ = 1, 19 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
+            t.eq(g.shields, 0)
+            CardFx.hideKill(g, fish(g, 300, 200, 1))
+            t.eq(g.shields, 1, "a layer back")
+            g.shields = 0
+            for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
+            t.eq(g.shields, 0, "once a wave")
+        end)
+    end,
+
+    ["Blood Oath: a crack keeps the chain and wounds fish within 200 px (300 from II); III's bite kills refund the dash"] = function(t)
+        hide(function()
+            local g = with("blood_oath", 3)
+            local px, py = center(g)
+            local a = fish(g, px + 250, py, 100)
+            g.shields = 2
+            g.chain, g.chainTimer = 7, 2
+            g.player.invulnerable, g.player.dashSafe = 0, 0
+            g.bullets = { shot(px, py) }
+            g:update(DT, {})
+            t.eq(g.shields, 1, "cracked")
+            t.eq(g.chain, 7, "the chain kept")
+            t.ok(a.hp <= 74 + 1e-9, "wounded")
+            g.dashCharges, g.dashRegen = g.stats.dashCharges - 1, { g.stats.dashCooldown }
+            CardFx.hideKill(g, a, "dash")
+            t.ok((g.dashRegen[1] or 0) <= 1e-9, "a bite kill gave the dash back")
+        end)
+    end,
+
+    ["Spined Hide: a crack throws 8 spines (12 from II); III 12 more 1 s later"] = function(t)
+        hide(function()
+            t.eq(Arsenal.T.spined_hide.n[3], 12)
+            local g = with("spined_hide", 3)
+            Traits.onDash(g)
+            crack(g)
+            t.eq(g.arsenal.ring, 12)
+            g.arsenal.ring = 0
+            wait(g, 1.05)
+            t.eq(g.arsenal.ring, 12, "12 more")
+        end)
+    end,
+
+    ["Nacre Bulwark: a cracked layer regrows after 20 s (14 from II), once a wave; III sets off the crack cards again"] = function(t)
+        hide(function()
+            local g = with("nacre_bulwark", 1)
+            g.shields = g.stats.shieldMax
+            crack(g)
+            local s = g.shields
+            wait(g, 19.9)
+            t.eq(g.shields, s, "not yet")
+            wait(g, 0.2)
+            t.eq(g.shields, s + 1, "regrown")
+            crack(g)
+            wait(g, 21)
+            t.eq(g.shields, s, "once a wave")
+            local g3 = with("nacre_bulwark", 3)
+            Pool.take(g3, "toxic_hide")
+            Game.applyUpgrades(g3)
+            local x, y = center(g3)
+            local a = fish(g3, x + 100, y, 500)
+            g3.shields = g3.stats.shieldMax
+            crack(g3)
+            a.venomStacks = 0
+            wait(g3, 14.1)
+            t.eq(a.venomStacks, 4, "III: Toxic Hide went off again")
+        end)
+    end,
+
+    ["not live, the old Hide numbers stand"] = function(t)
+        H.withOld(function()
+            t.eq(Arsenal.T.spined_hide.n[3], 16)
+            t.near(Arsenal.T.last_stand.mul[3], 1.5, 1e-9)
+            local g = H.started(1)
+            t.eq(CardFx.poisonStacks(g), 1)
+        end)
+    end,
+}
