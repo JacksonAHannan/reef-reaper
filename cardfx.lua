@@ -130,7 +130,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
             local o = A.nearestFish(state, a.cx, a.cy, T.numbing.arcR, { [a] = true })
             if o then
                 as(state, "numbing_spit", function() A.damageFish(state, o, dmg * T.numbing.arc) end)
-                A.emit(state, "arc", a.cx, a.cy, { x2 = o.cx, y2 = o.cy })
+                A.emit(state, "arc", a.cx, a.cy, { tx = o.cx, ty = o.cy })
             end
         end
     end
@@ -381,7 +381,7 @@ local function arcs(state, a, dmg, jumps, para)
         if not o then break end
         skip[o] = true
         as(state, "arc_nerve", function() A.damageFish(state, o, dmg * S.share) end)
-        A.emit(state, "arc", from.cx, from.cy, { x2 = o.cx, y2 = o.cy })
+        A.emit(state, "arc", from.cx, from.cy, { tx = o.cx, ty = o.cy })
         last, from = o, o
     end
     if para and last and not last.dead then Marks.paralyse(state, last, S.para) end
@@ -560,7 +560,7 @@ function CardFx.afterPulse(state, x, y, r, burn)
             inside[o] = true
             local d = math.sqrt((o.cx - x) ^ 2 + (o.cy - y) ^ 2)
             as(state, "arc_nerve", function() A.damageFish(state, o, burn * S.arc.share) end)
-            A.emit(state, "arc", x + (o.cx - x) / d * r, y + (o.cy - y) / d * r, { x2 = o.cx, y2 = o.cy })
+            A.emit(state, "arc", x + (o.cx - x) / d * r, y + (o.cy - y) / d * r, { tx = o.cx, ty = o.cy })
             last = o
         end
         if n >= 3 and last and not last.dead then Marks.paralyse(state, last, S.arc.para) end
@@ -646,7 +646,7 @@ function CardFx.onJawStrike(state, x, y, r, kind)
             as(state, "cold_light", function()
                 A.damageFish(state, o, T.cold.arc * state.stats.damage * A.damageMul(state))
             end)
-            A.emit(state, "arc", x, y, { x2 = o.cx, y2 = o.cy })
+            A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
         end
     end
 end

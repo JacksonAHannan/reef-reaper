@@ -56,6 +56,15 @@ return {
             CardFx.onHit(g, a, 4, "attack")
             t.ok(c.hp < 100, "two at III")
             t.ok((c.para or 0) > 0, "the last paralysed")
+            -- The arc is drawn from its event (main.lua fx.drawArcs reads tx, ty).
+            local arcs = 0
+            for _, e in ipairs(g.events) do
+                if e.kind == "arc" then
+                    arcs = arcs + 1
+                    t.ok(type(e.tx) == "number" and type(e.ty) == "number", "an arc's end, as the drawing reads it")
+                end
+            end
+            t.ok(arcs > 0, "arcs were emitted")
         end)
     end,
 
