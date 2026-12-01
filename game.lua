@@ -695,7 +695,7 @@ local function killAlien(state, index, bite)
 
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
   state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult * (a.worthMul or 1))
-  emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false })
+  emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false, enemy = a })   -- (enemy: its dissolve, main.lua)
   addBombCharge(state, mult / state.stats.bombKills)
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more

@@ -497,6 +497,7 @@ local function handleEvent(e)
         fx.coldFlash = now()
         Sound.play("bombready", 0.7)
     elseif kind == "kill" then
+        fx.dissolveFrom(e.enemy)                        -- its body burns away (fx.drawDying)
         -- The chain climbs the kill sound up to an octave.
         Sound.play("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
         if e.type == "drone" or e.type == "diver" then
@@ -1781,6 +1782,56 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     return vec4(color.rgb * (0.35 + 0.65 * l), p.a * color.a);
 }
 ]]
+-- Dissolving deaths (the visual polish plan C9; the owner's pick): a dead
+-- fish keeps its last pose for DISSOLVE_TIME and burns away art pixel by
+-- art pixel (noise on the sheet's own texels, so it stays pixel art), a
+-- glowing edge in the water's light running ahead of the hole.
+fx.DISSOLVE_TIME, fx.DISSOLVE_MAX = 0.42, 40
+fx.DISSOLVE_SHADER = [[
+extern number k;
+extern vec2 texel;
+extern vec3 edge;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 c = Texel(tex, tc) * color;
+    if (c.a <= 0.0) return c;
+    vec2 p = floor(tc / texel);
+    float n = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    if (n < k) return vec4(0.0);
+    if (n < k + 0.16) return vec4(edge, c.a);
+    return c;
+}
+]]
+fx.dying = {}
+-- A fish died: its pose now, to dissolve (the kill event's enemy).
+function fx.dissolveFrom(a)
+    if not (sprites and a) or a.type == "mothership" or #fx.dying >= fx.DISSOLVE_MAX then return end
+    local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, now())
+    if not name or warp or not sprites.entities[name] then return end
+    local c = fx.lightTint(cx)
+    fx.dying[#fx.dying + 1] = { name = name, anim = anim, frame = frame, x = cx, y = cy, flip = flip, rot = rot,
+        t0 = now(), edge = { 0.45 + 0.25 * c[1], 0.8 + 0.2 * c[2], 0.9 + 0.1 * c[3] } }   -- (bioluminescent, the light's tint on it)
+end
+function fx.drawDying()
+    if #fx.dying == 0 then return end
+    local sh = ui.shader("dissolve", fx.DISSOLVE_SHADER)
+    local t = now()
+    for i = #fx.dying, 1, -1 do
+        local d = fx.dying[i]
+        local k = (t - d.t0) / fx.DISSOLVE_TIME
+        if k >= 1 then
+            table.remove(fx.dying, i)
+        elseif sh then
+            local img = sprites.entities[d.name].image
+            sh:send("k", k)
+            sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
+            sh:send("edge", d.edge)
+            love.graphics.setShader(sh)
+            sprites:draw(d.name, d.anim, d.frame, d.x, d.y, d.flip, 1, d.rot)
+            love.graphics.setShader()
+        end
+    end
+end
+
 function fx.recolor()
     if fx.recolorShader == nil then
         local ok, sh = pcall(love.graphics.newShader, fx.RECOLOR_SHADER)
@@ -4196,6 +4247,7 @@ local function drawAliens(state)
             sprites.tint = nil
         end
     end
+    fx.drawDying()                                   -- the dead, dissolving (fx.dissolveFrom)
     love.graphics.setBlendMode("add")
     local anyStatus = false
     for i = 1, #aliens do
