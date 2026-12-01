@@ -92,6 +92,8 @@ function CardFx.onHit(state, a, dmg, src, glob)
     end
     if glob and glob.hatchling and a and a.dead then require("arsenal").addHatchling(state, a.cx, a.cy) end
     if glob and glob.corrode and a and not a.dead then Marks.corrode(state, a, glob.corrode) end   -- Remora III
+    if glob and glob.inkHit and a and not a.dead then Marks.ink(state, a, glob.inkHit) end      -- Undertow III
+    if src == "attack" and a and not a.dead and tier(state, "skewer") >= 3 then Marks.corrode(state, a, 1) end   -- Skewer III
     CardFx.finsHit(state, a, src, glob)
     CardFx.eyesHit(state, a, src)
     if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
@@ -184,6 +186,11 @@ function CardFx.mods(state)
     if es > 0 then out[#out + 1] = { stat = "invulnTime", add = CardFx.H.inksac.safe[es] } end
     -- Nautilus Eye II: one more chitin layer.
     if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "shieldMax", add = 1 } end
+    -- Skewer: your attack passes through every fish.
+    if tier(state, "skewer") > 0 then
+        out[#out + 1] = { stat = "globPierce", add = 1000 }
+        out[#out + 1] = { stat = "harpoonPierce", add = 1000 }
+    end
     -- Lantern Bulb: two glowing lures (three from II).
     n = tier(state, "lantern_bulb")
     if n > 0 then out[#out + 1] = { stat = "lureCount", add = CardFx.G.lures.n[n] } end
@@ -368,6 +375,7 @@ local function angler(state) return state.creatureId == "anglerfish" end
 -- A spitter's (or the Eel's harpoon's) weapon shape (game.lua applyUpgrades):
 -- Spore Sacs' fan.
 function CardFx.weapon(state, w)
+    if w and tier(state, "skewer") > 0 then w.skewer = true end        -- Skewer (the Crest): the splash
     local n = tier(state, "spread")
     if n <= 0 or state.creatureId == "harpoon_eel" then return end
     local Upgrades = require("upgrades")
@@ -634,6 +642,7 @@ function CardFx.onKill(state, a, bite)
     CardFx.bellyKill(state, a, bite)
     CardFx.hideKill(state, a, bite)
     CardFx.heartKill(state, a)
+    CardFx.crestKill(state, a)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -1162,7 +1171,7 @@ end
 -- (traits.lua hitMul): Stonefish Gaze, Brood Eye. Brood Eye III and
 -- Wounded Prey III remember the hit for the fish's death.
 function CardFx.hitMul(state, a)
-    local E, m = CardFx.E, 1
+    local E, m = CardFx.E, CardFx.stillingHit(state, a)     -- (Stilling Light: the Crest)
     if a.maxHp and (a.hp < a.maxHp * require("traits").WOUNDED or a.bleed) then a.wasWounded = true end
     if tier(state, "stonefish_gaze") > 0 and a.venom then m = m * (1 + E.stonefish.per * (a.venomStacks or 1)) end
     local n = tier(state, "brood_eye")
@@ -1193,7 +1202,8 @@ end
 
 -- Stonefish Gaze II: your poison stacks 2 higher (game.lua's cap).
 function CardFx.venomCap(state)
-    return tier(state, "stonefish_gaze") >= 2 and CardFx.E.stonefish.cap or 0
+    return (tier(state, "stonefish_gaze") >= 2 and CardFx.E.stonefish.cap or 0)
+        + (tier(state, "pestilence") >= 2 and CardFx.K.pestilence.cap or 0)      -- Pestilence II (the Crest)
 end
 
 -- Predator's Eye III: a triple hit arcs to the nearest fish (next tick: not
@@ -1879,6 +1889,122 @@ function CardFx.heartTick(state, dt)
         CardFx.state(state).coral = true
         state.shields = (state.shields or 0) + 1
         A.emit(state, "shieldup", px, py, { shields = state.shields })
+    end
+end
+
+-- The Crest (card-set.md section 11): keystones that change a rule. One a
+-- run, from a boss's spoils (pool.lua). Estimates.
+CardFx.K = {
+    pestilence = { cap = 2, passR = 300 },
+    skewer     = { share = { 0.5, 0.8, 0.8 } },
+    stilling   = { mul = { 2, 3, 3 }, para = 1 },
+    thrall     = { chance = { 0.10, 0.15, 0.15 } },
+    undertow   = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, ink = 2 },
+    jaw        = { every = { 12, 9, 9 }, chain = 2 },
+    hunger     = { sooner = 1.25, layerEvery = 25 },            -- sooner: the meat steps come a fifth sooner
+    meat       = { cost = { 15, 10, 10 }, clear = 120 },
+    thorn      = { layers = { 2, 1, 1 }, spines = 6, spine = 0.75 },
+    twin       = { maws = { 2, 2, 3 }, cheaper = 0.5 },
+}
+
+-- The returning keystones' numbers while the Crest is live.
+local CREST_OLD
+local function pinCrest()
+    local T = require("keystones").T
+    CREST_OLD = CREST_OLD or { thrall = { unpack(T.thrall.chance) }, uR = { unpack(T.undertow.r) },
+        uEvery = { unpack(T.undertow.every) }, jaw = { unpack(T.living_jaw.every) } }
+    local K, live, O = CardFx.K, Cards.LIVE.CREST, CREST_OLD
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.thrall.chance, K.thrall.chance, O.thrall)
+    set(T.undertow.r, K.undertow.r, O.uR)
+    set(T.undertow.every, K.undertow.every, O.uEvery)
+    set(T.living_jaw.every, K.jaw.every, O.jaw)
+end
+pinCrest()
+Cards.onChange(pinCrest)
+
+-- Pestilence: poison never wears off (game.lua tickStatus); II stacks 2
+-- higher (with Stonefish Gaze's: CardFx.venomCap).
+function CardFx.endlessPoison(state) return tier(state, "pestilence") > 0 end
+
+-- Skewer: the splash's share of the hit (game.lua splashAcid), or nil.
+function CardFx.skewerShare(state)
+    local n = tier(state, "skewer")
+    return n > 0 and CardFx.K.skewer.share[n] or nil
+end
+
+-- Stilling Light: a paralysed fish stays so until you hit it (game.lua's
+-- paralysis timer stands still).
+function CardFx.stills(state) return tier(state, "stilling_light") > 0 end
+
+-- Endless Hunger: the chain never times out (game.lua stepWorld); II's
+-- meat steps come a fifth sooner (the chain counted 25% longer).
+function CardFx.endlessChain(state) return tier(state, "endless_hunger") > 0 end
+function CardFx.chainSteps(state, chain)
+    if tier(state, "endless_hunger") >= 2 then return chain * CardFx.K.hunger.sooner end
+    return chain
+end
+
+-- Thornback: whether a fish that rams you dies without cracking you (game.lua
+-- stepWorld's ram check); III throws spines from it.
+function CardFx.thornback(state, a)
+    local n = tier(state, "thornback")
+    if n == 0 or (state.shields or 0) < CardFx.K.thorn.layers[n] then return false end
+    if n >= 3 then
+        local A, K = api(), CardFx.K.thorn
+        local speed = state.stats.bulletSpeed
+        for k = 1, K.spines do
+            local ang = (k / K.spines) * 2 * math.pi
+            local g = A.addGlob(state, a.cx, a.cy, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", K.spine)
+            g.src = "thornback"
+            if g.mods then g.mods.eggs = nil end
+        end
+    end
+    return true
+end
+
+-- Twin Maws: how many Maw cards the body holds (body.lua capacity), and
+-- what a Maw card's upgrade costs (shop.lua: half from II).
+function CardFx.maws(state)
+    local n = tier(state, "twin_cannons")
+    return n > 0 and CardFx.K.twin.maws[n] or nil
+end
+function CardFx.upgradeMul(state, id)
+    if tier(state, "twin_cannons") >= 2 and require("body").slot(id) == "MAW" then return CardFx.K.twin.cheaper end
+    return 1
+end
+
+-- Stilling Light's hit (CardFx.hitMul): it frees a held fish and hits
+-- double (triple from II); III paralyses the fish nearest it.
+local function stillingHit(state, a)
+    local n = tier(state, "stilling_light")
+    if n == 0 or (a.para or 0) <= 0 or a.boss then return 1 end
+    a.para = nil
+    if n >= 3 then
+        local o = api().nearestFish(state, a.cx, a.cy, 300, { [a] = true })
+        if o then Marks.paralyse(state, o, CardFx.K.stilling.para) end
+    end
+    return CardFx.K.stilling.mul[n]
+end
+CardFx.stillingHit = stillingHit
+
+-- A fish killed (CardFx.onKill): Pestilence III passes its stacks on;
+-- Living Jaw III's kills add to the chain; Endless Hunger III regrows a
+-- layer every 25 kills in one chain.
+function CardFx.crestKill(state, a)
+    local K, A = CardFx.K, api()
+    if tier(state, "pestilence") >= 3 and (a.venomStacks or 0) > 0 then
+        local o = A.nearestFish(state, a.cx, a.cy, K.pestilence.passR, { [a] = true })
+        if o then Marks.poison(state, o, a.venomStacks) end
+    end
+    if tier(state, "living_jaw") >= 3 and state.livingJawKill then
+        state.chain = (state.chain or 0) + K.jaw.chain
+    end
+    if tier(state, "endless_hunger") >= 3 and (state.chain or 0) > 0 and state.chain % K.hunger.layerEvery == 0
+       and (state.shields or 0) < state.stats.shieldMax then
+        state.shields = state.shields + 1
+        local x, y = A.playerCenter(state)
+        A.emit(state, "shieldup", x, y, { shields = state.shields })
     end
 end
 

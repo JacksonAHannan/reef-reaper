@@ -134,6 +134,7 @@ local MOTHER_Y = 70                -- the mothership's height (its speed: swarm.
 -- layer ends it.
 local CHAIN_WINDOW = Stats.BASE.chainWindow
 local CHAIN_TIERS = { { 30, 3 }, { 15, 2 }, { 5, 1.5 } }   -- {kills, multiplier}
+local CHAIN_MEAT_CAP = 2                                     -- the meat it brings stops at x2 (score goes on)
 
 -- Pickups: "meat", and "shield" (a chitin shard that restores one layer).
 local PICKUP_SINK = { meat = 65, shield = 45 }    -- px/second, terminal sink speed
@@ -678,7 +679,7 @@ local function killAlien(state, index, bite)
   if a.slot and a.slot.occupant == a then a.slot.occupant = nil end
   local t = ENEMY_TYPES[a.type]
 
-  local before = chainMultiplier(state.chain)
+  local before = chainMultiplier(CardFx.chainSteps(state, state.chain))
   -- A kill the lice made is still the run's, but it does not carry the kill
   -- chain (it ran on with no hand in it; the user's playtest notes).
   if not state.liceKill then
@@ -689,7 +690,7 @@ local function killAlien(state, index, bite)
   run.kills = run.kills + 1
   if bite then run.bites = run.bites + 1 end
   if state.chain > run.bestChain then run.bestChain = state.chain end
-  local mult = chainMultiplier(state.chain)
+  local mult = chainMultiplier(CardFx.chainSteps(state, state.chain))
   if mult > before then emit(state, "combo", a.cx, a.cy, { mult = mult, chain = state.chain }) end
 
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
@@ -698,7 +699,9 @@ local function killAlien(state, index, bite)
   addBombCharge(state, mult / state.stats.bombKills)
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
-  local worth = (t.meat or 0) * mult * held * (a.worthMul or 1)
+  -- The chain's meat bonus is capped at x2 (the owner, 2026-11-30: it fills
+  -- growth and the purse; Endless Hunger's endless chain included).
+  local worth = (t.meat or 0) * math.min(CHAIN_MEAT_CAP, mult) * held * (a.worthMul or 1)
   if bite ~= "dash" then
     local n = math.floor(worth * (bite and BITE.JAW_MEAT or 1) + 0.5)
     for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
@@ -812,7 +815,7 @@ end
 local function tickStatus(state, a, dt)
   Marks.tick(a, dt)                                 -- corrode and ink run down (marks.lua)
   if a.venom then
-    a.venom = a.venom - dt
+    if not CardFx.endlessPoison(state) then a.venom = a.venom - dt end   -- Pestilence: it never wears off
     local hp0 = math.max(0, a.hp)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
     credit(state, "poison", hp0 - math.max(0, a.hp))
@@ -867,7 +870,7 @@ local function tickStatus(state, a, dt)
     end
   end
   if a.para then
-    a.para = a.para - dt
+    if not (CardFx.stills(state) and not a.boss) then a.para = a.para - dt end   -- Stilling Light: held until hit
     if a.para > 0 then return true end
     a.para = nil
   end
@@ -1037,7 +1040,7 @@ local function splashAcid(state, target, damage)
   for k = 1, n do
     local a = splashList[k]
     splashList[k] = nil
-    if not a.dead then damageAlien(state, alienIndex(aliens, a), damage * Upgrades.SKEWER_SPLASH) end
+    if not a.dead then damageAlien(state, alienIndex(aliens, a), damage * (CardFx.skewerShare(state) or Upgrades.SKEWER_SPLASH)) end
   end
   emit(state, "splash", target.cx, target.cy)
 end
@@ -2294,7 +2297,7 @@ local function stepWorld(state, dt, input)
   if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
   regrowDashes(state, dt)
-  if state.chainTimer > 0 then
+  if state.chainTimer > 0 and not CardFx.endlessChain(state) then   -- Endless Hunger: only a crack ends it
     state.chainTimer = state.chainTimer - dt
     if state.chainTimer <= 0 then state.chain, state.chainTimer = Traits.chainFloor(state), 0 end
   end
@@ -2495,8 +2498,9 @@ local function stepWorld(state, dt, input)
   for i = #aliens, 1, -1 do
     if isSolid(aliens[i]) and overlaps(aliens[i], p) then
       local who = aliens[i].type
+      local spared = CardFx.thornback(state, aliens[i])   -- Thornback (the Crest): it dies, you don't crack
       killAlien(state, i)
-      hurtPlayer(state, { kind = "ram", who = who })
+      if not spared then hurtPlayer(state, { kind = "ram", who = who }) end
       return
     end
   end

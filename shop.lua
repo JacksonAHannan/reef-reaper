@@ -68,7 +68,7 @@ end
 function Shop.upgradeCost(state, id)
     local t = Pool.tier(state, id)
     if t < 1 or t >= Pool.MAX_TIER then return nil end
-    return math.floor(Shop.PRICE[Pool.rarity(id)] * depth(state) * t + 0.5)
+    return math.floor(Shop.PRICE[Pool.rarity(id)] * depth(state) * t * require("cardfx").upgradeMul(state, id) + 0.5)   -- (Twin Maws II)
 end
 
 -- What selling a card brings: SELL of what it cost (paid), or of its price.

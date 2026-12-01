@@ -122,6 +122,11 @@ end
 
 -- How many cards a slot holds: one, two Maws with Twin Maws.
 function Body.capacity(state, slot)
+    if slot == "MAW" and Cards.live("twin_cannons") then          -- the keystone: 2 Maws, 3 at III
+        local n = state.items and state.items.twin_cannons
+        if n then return n >= 3 and 3 or 2 end
+        return 1
+    end
     if slot == "MAW" and held(state, "twin_cannons") then return 2 end
     return 1
 end

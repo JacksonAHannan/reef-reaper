@@ -60,7 +60,9 @@ local function undertow(state, dt, px, py)
                 local sp = math.sqrt(vx * vx + vy * vy)
                 if sp < 1 then vx, vy, sp = 0, -1, 1 end
                 local speed = state.stats.bulletSpeed
-                api.addGlob(state, bx, by, vx / sp * speed, vy / sp * speed, "basic", T.undertow.mul).src = "undertow"
+                local g = api.addGlob(state, bx, by, vx / sp * speed, vy / sp * speed, "basic", T.undertow.mul)
+                g.src = "undertow"
+                if n >= 3 and require("cards").live("undertow") then g.inkHit = require("cardfx").K.undertow.ink end   -- III inks
                 api.emit(state, "undertow", bx, by)
                 S.undertowT = T.undertow.every[n]
                 return                                  -- one a beat (and out of the shot loop at once)
@@ -113,7 +115,9 @@ local function livingJaw(state, dt, px, py)
     end
     S.jawT = T.living_jaw.every[n]
     api.emit(state, "livingjaw", x, y)
+    state.livingJawKill = true                          -- (Living Jaw III: its kills add to the chain: cardfx.lua)
     api.jawEcho(state, x, y, state.stats.jawRadius, "launch")
+    state.livingJawKill = nil
 end
 
 -- Thrall: a kill may rise (queued from the kill, raised next tick, so no
@@ -122,6 +126,8 @@ end
 function Keystones.onKill(state, a)
     local n = tier(state, "thrall")
     if n <= 0 or a.type == "mothership" or not a.cx then return end
+    -- (The new card: a thrall's own kill rises only at III.)
+    if state.thrallKill and n < 3 and require("cards").live("thrall") then return end
     if state.rng:random() >= T.thrall.chance[n] then return end
     local S = K(state)
     S.rise[#S.rise + 1] = { x = a.cx, y = a.cy, type = a.type, form = a.form or 1 }
@@ -155,7 +161,9 @@ local function thralls(state, dt)
                 end
                 if h.cool <= 0 and d <= math.max(target.w, target.h) / 2 + 8 then
                     h.cool = T.thrall.rebite
+                    state.thrallKill = true
                     api.damageFish(state, target, damage)
+                    state.thrallKill = nil
                 end
             end
         end
@@ -168,13 +176,16 @@ end
 function Keystones.meatShield(state)
     local n = tier(state, "meat_shield")
     if n <= 0 then return false end
-    local cost = T.meat_shield.cost[n]
-    if (state.xp or 0) < cost then return false end
-    state.xp = state.xp - cost
+    -- (The new card takes purse meat, the owner's answer 8; III swallows shots.)
+    local live = require("cards").live("meat_shield")
+    local cost = live and require("cardfx").K.meat.cost[n] or T.meat_shield.cost[n]
+    local bank = live and "purse" or "xp"
+    if (state[bank] or 0) < cost then return false end
+    state[bank] = state[bank] - cost
     local p = state.player
     p.invulnerable = math.max(p.invulnerable or 0, T.meat_shield.invuln)
     local x, y = api.playerCenter(state)
-    api.clearShots(state, x, y, T.meat_shield.clear)
+    if not live or n >= 3 then api.clearShots(state, x, y, T.meat_shield.clear) end
     api.emit(state, "meatshield", x, y, { cost = cost })
     return true
 end

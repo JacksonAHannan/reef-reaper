@@ -1,0 +1,224 @@
+-- The Crest's keystones (cardfx.lua, keystones.lua; the card set, phase D,
+-- D10): one a run, each changing a rule.
+local CardFx = require("cardfx")
+local Pool = require("pool")
+local Game = require("game")
+local Traits = require("traits")
+local Keystones = require("keystones")
+local Body = require("body")
+local Shop = require("shop")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+local function with(id, tier, creature)
+    local g = H.started(1, creature)
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups, g.budgetLeft = {}, {}, {}, 99
+    g.fireCooldown = math.huge
+    Pool.take(g, id)
+    for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+    Game.applyUpgrades(g)
+    return g
+end
+
+local function center(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+local function crest(fn) H.withPart("CREST", true, fn) end
+
+return {
+    ["Pestilence: poison never wears off; II stacks 2 higher; III passes a dying fish's stacks on"] = function(t)
+        crest(function()
+            local g = with("pestilence", 1)
+            local a = fish(g, 300, 150, 5000)
+            Game.poison(g, a)
+            H.run(g, 6)
+            t.ok(a.venom and a.venom > 0, "still poisoned after 6 s (it lasts 4 s)")
+            t.ok(a.hp < 5000)
+            t.eq(CardFx.venomCap(with("pestilence", 2)), 2)
+            local g3 = with("pestilence", 3)
+            local d, n = fish(g3, 300, 200, 500), fish(g3, 400, 200, 500)
+            d.venomStacks, d.venom, d.dead = 7, 3, true
+            CardFx.crestKill(g3, d)
+            t.eq(n.venomStacks, 7)
+        end)
+    end,
+
+    ["Skewer: the attack passes through every fish, splashing half (80% from II); III corrodes what it touches"] = function(t)
+        crest(function()
+            local g = with("skewer", 1)
+            t.ok(g.weapon.skewer, "the splash")
+            t.ok(g.stats.globPierce >= 1000, "through every fish")
+            t.near(CardFx.skewerShare(g), 0.5, 1e-9)
+            t.near(CardFx.skewerShare(with("skewer", 2)), 0.8, 1e-9)
+            local g3 = with("skewer", 3)
+            local a = fish(g3, 300, 200, 500)
+            CardFx.onHit(g3, a, 1, "attack")
+            t.eq(a.corrodeStacks, 1)
+            t.ok(not require("cards").forCreature("skewer", "anglerfish"), "not the Anglerfish's")
+        end)
+    end,
+
+    ["Stilling Light: a paralysed fish stays so until hit; that hit doubles (triples from II); III paralyses the nearest"] = function(t)
+        crest(function()
+            local g = with("stilling_light", 1)
+            local a = fish(g, 300, 150, 500)
+            a.para = 0.5
+            H.run(g, 2)
+            t.ok((a.para or 0) > 0, "still held")
+            t.near(CardFx.hitMul(g, a), 2, 1e-9, "the hit doubles")
+            t.eq(a.para, nil, "and frees it")
+            t.near(CardFx.hitMul(g, a), 1, 1e-9)
+            local g3 = with("stilling_light", 3)
+            local b, c = fish(g3, 300, 200, 500), fish(g3, 350, 200, 500)
+            b.para = 1
+            t.near(CardFx.hitMul(g3, b), 3, 1e-9)
+            t.ok((c.para or 0) > 0, "III: the nearest")
+        end)
+    end,
+
+    ["Thrall: 10% (15% from II, and III); a thrall's own kill rises only at III"] = function(t)
+        crest(function()
+            t.near(Keystones.T.thrall.chance[3], 0.15, 1e-9)
+            local g = with("thrall", 2)
+            g.rng = { random = function() return 0 end }
+            g.thrallKill = true
+            Keystones.onKill(g, fish(g, 300, 200, 1))
+            t.eq(#((g.keystone or {}).rise or {}), 0, "II: no")
+            local g3 = with("thrall", 3)
+            g3.rng = { random = function() return 0 end }
+            g3.thrallKill = true
+            Keystones.onKill(g3, fish(g3, 300, 200, 1))
+            t.eq(#g3.keystone.rise, 1, "III: yes")
+        end)
+    end,
+
+    ["Undertow: 70 px every 0.6 s (85, 0.45 from II, and III); III's turned shots ink"] = function(t)
+        crest(function()
+            t.eq(Keystones.T.undertow.r[3], 85)
+            t.near(Keystones.T.undertow.every[3], 0.45, 1e-9)
+            local g = with("undertow", 3)
+            local px, py = center(g)
+            g.bullets = { { x = px - 3, y = py - 40, w = 6, h = 6, owner = "alien", vx = 0, vy = 200 } }
+            Keystones.tick(g, DT)
+            local turned
+            for _, b in ipairs(g.bullets) do if b.src == "undertow" then turned = b end end
+            t.ok(turned and turned.inkHit, "turned, inking")
+            local a = fish(g, 300, 200, 500)
+            CardFx.onHit(g, a, 1, "attack", turned)
+            t.ok((a.inkT or 0) > 0)
+        end)
+    end,
+
+    ["Living Jaw: every 12 s (9 from II, and III); III's kills add 2 each to the chain"] = function(t)
+        crest(function()
+            t.eq(Keystones.T.living_jaw.every[3], 9)
+            local g = with("living_jaw", 3, "moray")
+            g.chain = 3
+            g.livingJawKill = true
+            CardFx.crestKill(g, fish(g, 300, 200, 1))
+            g.livingJawKill = nil
+            t.eq(g.chain, 5)
+        end)
+    end,
+
+    ["Endless Hunger: the chain never times out; II's meat steps come a fifth sooner; III regrows a layer every 25"] = function(t)
+        crest(function()
+            local g = with("endless_hunger", 1)
+            g.chain, g.chainTimer = 6, 0.1
+            H.run(g, 3)
+            t.eq(g.chain, 6, "no time-out")
+            t.near(CardFx.chainSteps(with("endless_hunger", 2), 12), 15, 1e-9, "12 counts as 15")
+            local g3 = with("endless_hunger", 3)
+            g3.shields = 0
+            g3.chain = 25
+            CardFx.crestKill(g3, fish(g3, 300, 200, 1))
+            t.eq(g3.shields, 1)
+        end)
+    end,
+
+    ["the chain's meat bonus stops at x2 (the owner's answer 9)"] = function(t)
+        local function meatFrom(chain)
+            local g = H.started(1)
+            H.calm(g)
+            g.aliens, g.bullets, g.pickups = {}, {}, {}
+            g.fireCooldown = math.huge
+            local a = fish(g, 300, 150, 0.01)
+            g.chain, g.chainTimer = chain, 5
+            g.bullets = { { x = a.cx - 2, y = a.cy - 2, w = 4, h = 4, owner = "player", vx = 0, vy = 0, damage = 5, hits = {} } }
+            g:update(DT, {})
+            local n = 0
+            for _, k in ipairs(g.pickups) do if k.kind == "meat" then n = n + 1 end end
+            return n
+        end
+        local base, at15, at30 = meatFrom(0), meatFrom(15), meatFrom(30)
+        t.ok(at15 > base, "the bonus pays")
+        t.eq(at30, at15, "x2 at most: a chain of 30 (x3) pays as x2")
+    end,
+
+    ["Meat Shield: a hit takes 15 purse meat (10 from II) instead of chitin; III swallows the shots near"] = function(t)
+        crest(function()
+            local g = with("meat_shield", 1)
+            g.purse, g.xp = 20, 100
+            t.ok(Keystones.meatShield(g), "taken")
+            t.eq(g.purse, 5, "from the purse")
+            t.eq(g.xp, 100, "not growth")
+            t.ok(not Keystones.meatShield(g), "too little left")
+            local g3 = with("meat_shield", 3)
+            local px, py = center(g3)
+            g3.purse = 50
+            g3.bullets = { { x = px + 50, y = py, w = 6, h = 6, owner = "alien", vx = 0, vy = 0 } }
+            Keystones.meatShield(g3)
+            t.eq(g3.purse, 40)
+            t.eq(#g3.bullets, 0, "III swallows")
+        end)
+    end,
+
+    ["Thornback: with 2+ layers (1+ from II) a fish that rams you dies without cracking you; III's burst into spines"] = function(t)
+        crest(function()
+            local g = with("thornback", 1)
+            local p = g.player
+            g.shields = 2
+            p.invulnerable, p.dashSafe = 0, 0
+            local a = fish(g, p.x + p.w / 2, p.y + p.h / 2, 500)
+            g:update(DT, {})
+            t.ok(a.dead, "it died")
+            t.eq(g.shields, 2, "no crack")
+            local g1 = with("thornback", 1)
+            g1.shields = 1
+            g1.player.invulnerable, g1.player.dashSafe = 0, 0
+            fish(g1, g1.player.x + g1.player.w / 2, g1.player.y + g1.player.h / 2, 500)
+            g1:update(DT, {})
+            t.eq(g1.shields, 0, "one layer at I: it cracks you")
+            local g3 = with("thornback", 3)
+            g3.shields = 1
+            g3.player.invulnerable, g3.player.dashSafe = 0, 0
+            fish(g3, g3.player.x + g3.player.w / 2, g3.player.y + g3.player.h / 2, 500)
+            g3:update(DT, {})
+            local n = 0
+            for _, b in ipairs(g3.bullets) do if b.src == "thornback" then n = n + 1 end end
+            t.eq(n, 6, "6 spines")
+        end)
+    end,
+
+    ["Twin Maws: a second Maw (a third at III); II halves Maw upgrades"] = function(t)
+        crest(function()
+            t.eq(Body.capacity(with("twin_cannons", 1), "MAW"), 2)
+            t.eq(Body.capacity(with("twin_cannons", 3), "MAW"), 3)
+            local g = with("twin_cannons", 2)
+            Pool.take(g, "caustic_spit")
+            local plain = with("caustic_spit", 1)
+            t.eq(Shop.upgradeCost(g, "caustic_spit"), math.floor(Shop.upgradeCost(plain, "caustic_spit") * 0.5 + 0.5))
+        end)
+    end,
+}
