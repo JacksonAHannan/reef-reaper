@@ -48,8 +48,9 @@ CardFx.T = {
 CardFx.SPORE_DAMAGE, CardFx.SPORE_SPEED = 0.8, 0.7
 
 -- n spores out of (x, y) in a ring, credited to src; hatch: a spore's kill
--- hatches one more (which never hatches again).
-function CardFx.spores(state, x, y, n, src, hatch)
+-- hatches one more (which never hatches again); hatchling: a spore's kill
+-- hatches a hatchling (Spore Puff III: arsenal.lua).
+function CardFx.spores(state, x, y, n, src, hatch, hatchling)
     local A = api()
     local speed = state.stats.bulletSpeed * CardFx.SPORE_SPEED
     for k = 1, n do
@@ -59,6 +60,7 @@ function CardFx.spores(state, x, y, n, src, hatch)
         g.mods = g.mods or {}
         g.mods.seek, g.mods.eggs = require("traits").SPORE_SEEK, nil
         g.hatch = hatch or nil
+        g.hatchling = hatchling or nil
         g.spore = true
     end
     A.emit(state, "sporemother", x, y)
@@ -88,6 +90,8 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if glob and glob.hatch and a and a.dead then
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
+    if glob and glob.hatchling and a and a.dead then require("arsenal").addHatchling(state, a.cx, a.cy) end
+    CardFx.finsHit(state, a, src, glob)
     if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
         CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
     end
@@ -445,6 +449,7 @@ end
 -- Each tick: nettles, stuck spines, the Anglerfish's rolling rings and the
 -- nettles its glow leaves on fish.
 function CardFx.tick(state, dt)
+    CardFx.finsTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -608,6 +613,7 @@ function CardFx.onKill(state, a, bite)
        and (state.dmgSrc == "jaw" or (state.dmgSrc == "burst" and state.burstGorge)) then
         state.chain = (state.chain or 0) + CardFx.T.thrash.chain
     end
+    CardFx.finsKill(state, a, bite)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -647,6 +653,212 @@ function CardFx.onJawStrike(state, x, y, r, kind)
                 A.damageFish(state, o, T.cold.arc * state.stats.damage * A.damageMul(state))
             end)
             A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
+        end
+    end
+end
+
+-- The Fins (card-set.md section 5): what your dash does or leaves. Every
+-- card works for every creature; the Eel's burst counts as part of its
+-- dash. Numbers by tier; estimates.
+CardFx.F = {
+    barbed    = { stacks = { 3, 5, 5 }, leap = 2, leapR = 300 },
+    wake      = { time = { 2, 3, 3 }, r = 20, every = 40, dps = 0.5 },
+    decoy     = { delay = 1, para = { 1, 1.5, 1.5 }, flashes = { 1, 1, 2 }, r = 110 },
+    charged   = { rest = 2, r = { 100, 140, 140 }, para = 1, arcs = 3, arcR = 300, arc = 0.5 },
+    puff      = { n = { 3, 5, 5 } },
+    roe       = { r = { 60, 80, 80 }, dmg = 1, spores = 3, life = 6 },
+    ink       = { r = { 120, 170, 170 }, time = 2 },
+    slip      = { back = { 0.5, 0.75, 0.75 }, r = 120, ink = 2 },
+    razor     = { reach = { 40, 55, 55 }, back = 0.25 },
+    barracuda = { bites = { 3, 2, 2 }, chain = 2 },
+    pearl     = { hit = { 1, 1.3, 1.3 }, deepshell = { 1.3, 1.6, 1.6 }, every = 36, r = 16, time = 2 },
+    quill     = { n = { 4, 6, 6 }, swallowR = 14 },
+}
+
+-- Give back frac of a dash: the regrowing charge nearest done jumps ahead
+-- (as a boss bite's half dash does: game.lua dashBite).
+function CardFx.refundDash(state, frac, x, y)
+    local regen = state.dashRegen
+    if not regen or #regen == 0 then return end
+    local at = 1
+    for k, left in ipairs(regen) do if left < regen[at] then at = k end end
+    regen[at] = math.max(0, regen[at] - state.stats.dashCooldown * frac)
+    api().emit(state, "refund", x, y)
+end
+
+local function eachWithin(state, x, y, r, fn)
+    local A = api()
+    for _, o in ipairs(state.aliens) do
+        if not o.dead and A.isSolid(o) then
+            local dx, dy = o.cx - x, o.cy - y
+            if dx * dx + dy * dy <= r * r then fn(o) end
+        end
+    end
+end
+
+-- Barbed Fins: a fish your dash bites (or the Eel's dash bursts) gains
+-- poison; III's leaps to the 2 fish nearest it.
+function CardFx.dashBit(state, a)
+    local n = tier(state, "barbed_fins")
+    if n == 0 then return end
+    local F = CardFx.F.barbed
+    Marks.poison(state, a, F.stacks[n])
+    if n >= 3 then
+        local skip = { [a] = true }
+        for _ = 1, F.leap do
+            local o = api().nearestFish(state, a.cx, a.cy, F.leapR, skip)
+            if not o then break end
+            skip[o] = true
+            Marks.poison(state, o, F.stacks[n])
+        end
+    end
+end
+
+-- Razor Fins: how far past the creature its dash bites (0 without it).
+function CardFx.razorReach(state)
+    local n = tier(state, "razor_fins")
+    return n > 0 and CardFx.F.razor.reach[n] or 0
+end
+
+-- Pearl Gullet: the shells' hit (the Deepshell reads its own numbers).
+function CardFx.pearlHit(state)
+    local n = Items.tier(state.items, "pearl_gullet")
+    if not Cards.live("pearl_gullet") then return Items.PEARL_HIT[n] or 1 end
+    if n == 0 then return 1 end
+    local P = CardFx.F.pearl
+    return (state.creatureId == "deepshell" and P.deepshell or P.hit)[n]
+end
+
+-- A dash began at (x, y) (traits.lua onDash, after the arsenal's): Glow
+-- Decoy's decoy, Roe Drop's sac (both kept by the arsenal: arsenal.lua),
+-- Spore Puff's spores, Ink Gland III's ink; Charged Fins checks the rest.
+function CardFx.onDash(state, x, y)
+    local F = CardFx.F
+    local cf = CardFx.state(state)
+    cf.slipped, cf.cued = false, false
+    -- Charged Fins: a dash made 2 s after the last is rested; it flashes
+    -- where it ends.
+    local now = state.run and state.run.time or 0
+    cf.charged = tier(state, "charged_fins") > 0 and (not cf.lastDash or now - cf.lastDash >= F.charged.rest)
+    cf.lastDash = now
+    local S = state.arsenal
+    local n = tier(state, "glow_decoy")
+    if n > 0 and S then
+        S.decoys[#S.decoys + 1] = { x = x, y = y, t = F.decoy.delay, t0 = F.decoy.delay, r = F.decoy.r,
+            para = F.decoy.para[n], flashes = F.decoy.flashes[n], lure = true }
+    end
+    n = tier(state, "roe_drop")
+    if n > 0 and S then
+        S.mines[#S.mines + 1] = { x = x, y = y, life = F.roe.life, r = F.roe.r[n], dmg = F.roe.dmg,
+            src = "roe_drop", roe = true, spores = n >= 3 and F.roe.spores or nil }
+    end
+    n = tier(state, "spore_puff")
+    if n > 0 then CardFx.spores(state, x, y, F.puff.n[n], "spore_puff", false, n >= 3) end
+    if tier(state, "ink_gland") >= 3 then
+        eachWithin(state, x, y, F.ink.r[3], function(o) Marks.ink(state, o, F.ink.time) end)
+    end
+end
+
+-- A dash ended at (x, y), from (fx, fy) (arsenal.lua onDashEnd): Acid
+-- Wake's acid along it; a rested dash's flash (Charged Fins).
+function CardFx.dashEnd(state, fx, fy, x, y)
+    local F, A = CardFx.F, api()
+    local cf = CardFx.state(state)
+    local n = tier(state, "acid_wake")
+    local pools = state.trait and state.trait.pools
+    if n > 0 and pools then
+        local dx, dy = x - fx, y - fy
+        local k = math.floor(math.sqrt(dx * dx + dy * dy) / F.wake.every) + 1
+        for i = 0, k - 1 do
+            local u = k == 1 and 1 or i / (k - 1)
+            pools[#pools + 1] = { x = fx + dx * u, y = fy + dy * u, r = F.wake.r, t = F.wake.time[n],
+                life = F.wake.time[n], dps = n >= 3 and F.wake.dps or 0, corrode = 1, acid = true,
+                kind = "acid", src = "acid_wake" }
+        end
+    end
+    n = tier(state, "charged_fins")
+    if cf.charged and n > 0 then
+        cf.charged = false
+        local r, skip = F.charged.r[n], {}
+        eachWithin(state, x, y, r, function(o) skip[o] = true; Marks.paralyse(state, o, F.charged.para) end)
+        A.emit(state, "arsenalburst", x, y, { radius = r, burst = "flash" })
+        if n >= 3 then
+            for _ = 1, F.charged.arcs do
+                local o = A.nearestFish(state, x, y, F.charged.arcR, skip)
+                if not o then break end
+                skip[o] = true
+                Marks.paralyse(state, o, F.charged.para)
+                as(state, "charged_fins", function()
+                    A.damageFish(state, o, F.charged.arc * state.stats.damage * A.damageMul(state))
+                end)
+                A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
+            end
+        end
+    end
+end
+
+-- Slip Skin: once a dash, a dash through an enemy shot (a slip) gives part
+-- of a dash back; III inks fish nearby. (game.lua stepWorld, while dashing.)
+function CardFx.slip(state)
+    local n = tier(state, "slip_skin")
+    local cf = state.cardfx
+    if n == 0 or (cf and cf.slipped) then return end
+    local p, F = state.player, CardFx.F.slip
+    for _, b in ipairs(state.bullets) do
+        if b.owner == "alien" and overlap(p, b) then
+            CardFx.state(state).slipped = true
+            local x, y = p.x + p.w / 2, p.y + p.h / 2
+            CardFx.refundDash(state, F.back[n], x, y)
+            if n >= 3 then
+                eachWithin(state, x, y, F.r, function(o) Marks.ink(state, o, F.ink) end)
+                api().emit(state, "ink", x, y, { radius = F.r })
+            end
+            return
+        end
+    end
+end
+
+-- Every hit (CardFx.onHit): the Eel's dash burst carries Barbed Fins; the
+-- Deepshell's Pearl Gullet shells corrode what they pass through.
+function CardFx.finsHit(state, a, src, glob)
+    if not a then return end
+    if src == "burst" then CardFx.dashBit(state, a) end
+    if glob and glob.shell and state.creatureId == "deepshell" and tier(state, "pearl_gullet") > 0 then
+        Marks.corrode(state, a, 1)
+    end
+end
+
+-- A fish killed (CardFx.onKill): Razor Fins III and Barracuda Fang III on
+-- dash-bite kills.
+function CardFx.finsKill(state, a, bite)
+    if not bite then return end
+    if tier(state, "razor_fins") >= 3 then CardFx.refundDash(state, CardFx.F.razor.back, a.cx, a.cy) end
+    if tier(state, "barracuda_fang") >= 3 then state.chain = (state.chain or 0) + CardFx.F.barracuda.chain end
+end
+
+-- Each tick: Pearl Gullet III's shells leave a line of acid; Charged Fins'
+-- cue once the dash is rested again.
+function CardFx.finsTick(state, dt)
+    local P = CardFx.F.pearl
+    local pools = state.trait and state.trait.pools
+    if pools and tier(state, "pearl_gullet") >= 3 then
+        for _, b in ipairs(state.bullets) do
+            if b.shell and b.owner == "player" then
+                local x, y = b.x + b.w / 2, b.y + b.h / 2
+                if not b.lineX or (x - b.lineX) ^ 2 + (y - b.lineY) ^ 2 >= P.every * P.every then
+                    b.lineX, b.lineY = x, y
+                    pools[#pools + 1] = { x = x, y = y, r = P.r, t = P.time, life = P.time, dps = 0, corrode = 1,
+                        acid = true, kind = "acid", src = "pearl_gullet" }
+                end
+            end
+        end
+    end
+    local cf = state.cardfx
+    if cf and cf.lastDash and not cf.cued and tier(state, "charged_fins") > 0 then
+        if (state.run and state.run.time or 0) - cf.lastDash >= CardFx.F.charged.rest then
+            cf.cued = true
+            local x, y = api().playerCenter(state)
+            api().emit(state, "refund", x, y)              -- (a stand-in cue: the rested dash)
         end
     end
 end

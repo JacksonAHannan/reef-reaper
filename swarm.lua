@@ -88,6 +88,18 @@ function Swarm.bind(t)
   Attackers.bind(t)
 end
 
+-- Where diving fish aim: the newest glowing decoy (Glow Decoy: cardfx.lua,
+-- kept by the arsenal), else the creature. true third when lured.
+local function preyAt(state)
+  local ds = state.arsenal and state.arsenal.decoys
+  if ds then
+    for i = #ds, 1, -1 do
+      if ds[i].lure then return ds[i].x, ds[i].y, true end
+    end
+  end
+  return playerCenter(state)
+end
+
 Swarm.WARP_TIME, Swarm.SNIPER_CHARGE, Swarm.SNIPER_CHARGE_ELDER = WARP_TIME, SNIPER_CHARGE, SNIPER_CHARGE_ELDER
 Swarm.SECOND_BOLT, Swarm.WAKE_PELLETS = SECOND_BOLT, WAKE_PELLETS
 
@@ -481,7 +493,7 @@ end
 -- strings out in a line behind it.
 local function startDive(state, e)
   local t = ENEMY_TYPES[e.type]
-  local px, py = playerCenter(state)
+  local px, py = preyAt(state)
   local side = (px < e.cx) and -1 or 1
   e.state = "diving"
   e.shot = false
@@ -666,15 +678,16 @@ local function updateEnemy(state, e, dt)
     local t = ENEMY_TYPES[e.type]
     local wp = e.wps[e.wp]
     if wp and wp.track then
-      local px, py = playerCenter(state)
+      local px, py = preyAt(state)
       wp[1] = wp[1] + (px - wp[1]) * math.min(1, dt * t.homing)
       if wp.tracky then wp[2] = wp[2] + (py - wp[2]) * math.min(1, dt * t.homing) end
     end
     if wp and wp.hunt then
       -- On the creature, and where it is swimming; a pass gives up in time.
-      local px, py = playerCenter(state)
-      wp[1] = px + (state.preyVX or 0) * HUNT.LEAD
-      wp[2] = py + (state.preyVY or 0) * HUNT.LEAD
+      local px, py, lured = preyAt(state)
+      local lead = lured and 0 or HUNT.LEAD
+      wp[1] = px + (state.preyVX or 0) * lead
+      wp[2] = py + (state.preyVY or 0) * lead
       e.huntT = (e.huntT or 0) + dt
       if e.huntT > HUNT.PASS_TIME then e.wp, wp = e.wp + 1, nil end
     end
@@ -711,7 +724,7 @@ local function updateEnemy(state, e, dt)
     if outAny and (e.passes or 1) > 1 then
       -- A hunter missed: it turns back in at the creature for another pass.
       e.passes, e.huntT, e.looped = e.passes - 1, 0, true
-      local px, py = playerCenter(state)
+      local px, py = preyAt(state)
       e.wps, e.wp = { { px, py, hunt = true } }, 1
       local dx, dy = px - e.cx, py - e.cy
       local d = math.sqrt(dx * dx + dy * dy)

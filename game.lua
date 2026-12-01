@@ -575,7 +575,7 @@ local function fireShell(state)
     owner = "player", look = "shell", shell = true,
     vx = ax * state.stats.bulletSpeed * SHELL_SPEED, vy = ay * state.stats.bulletSpeed * SHELL_SPEED,
     damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state) * state.stats.shellDamage
-      * (Items.PEARL_HIT[Items.tier(state.items, "pearl_gullet")] or 1),
+      * CardFx.pearlHit(state),
     pierce = math.huge, hits = {},
   }
   emit(state, "shell", cx, p.y, { charges = state.shellCharges })
@@ -1542,7 +1542,7 @@ local function startDash(state, input)
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
-    local r = Items.INK_RADIUS[Items.tier(state.items, "ink_gland")]
+    local r = (require("cards").live("ink_gland") and CardFx.F.ink.r or Items.INK_RADIUS)[Items.tier(state.items, "ink_gland")]
     clearEnemyBullets(state, x, y, r)
     emit(state, "ink", x, y, { radius = r })
   end
@@ -1978,6 +1978,7 @@ local function dashBite(state)
   local p = state.player
   if p.dashTimer <= 0 then return end
   local reach = state.stats.biteReach + Traits.rollReach(state)      -- Death Roll spins the bite wider
+  reach = math.max(reach, CardFx.razorReach(state))                   -- Razor Fins cuts wide (cardfx.lua)
   local box = { x = p.x - reach, y = p.y - reach, w = p.w + 2 * reach, h = p.h + 2 * reach }
   local victims = {}
   p.bitten = p.bitten or {}
@@ -1987,6 +1988,7 @@ local function dashBite(state)
   local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state)
   for _, v in ipairs(victims) do
     p.bitten[v] = true
+    CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
       if aliens[i] == v and v.elite ~= "armoured" and not Traits.executes(state, v)
@@ -2452,6 +2454,7 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  if p.dashTimer > 0 then CardFx.slip(state) end   -- Slip Skin: a dash through a shot (cardfx.lua)
   -- The Deepshell swallows the enemy shots it dashes through.
   if state.absorbs and p.dashTimer > 0 then
     local box = { x = p.x - state.stats.biteReach, y = p.y - state.stats.biteReach,

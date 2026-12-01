@@ -302,14 +302,18 @@ function Arsenal.onDashEnd(state)
         S.mines[#S.mines + 1] = { x = x, y = y, life = T.ink_mines.life, r = T.ink_mines.r[n] }
     end
     n = tier(state, "quill_trail")
+    local live = require("cards").live("quill_trail")
     if n > 0 then
-        local q = T.quill_trail.n[n]
+        -- (The new card: III keeps II's 6; a quill cuts one fish, and III's
+        -- swallow the shots they touch: cardfx.lua.)
+        local q = (live and require("cardfx").F.quill.n or T.quill_trail.n)[n]
         for k = 1, q do
             local u = (k - 0.5) / q
             S.quills[#S.quills + 1] = { x = from.x + (x - from.x) * u, y = from.y + (y - from.y) * u,
-                life = T.quill_trail.life, hit = {} }
+                life = T.quill_trail.life, hit = {}, once = live or nil, swallow = (live and n >= 3) or nil }
         end
     end
+    require("cardfx").dashEnd(state, from.x, from.y, x, y)        -- the new Fins (cardfx.lua)
     S.dashFrom = nil
 end
 
@@ -368,6 +372,14 @@ function Arsenal.onWaveStart(state)
                 S.hatch[#S.hatch + 1] = { x = x + (k - 2) * 12, y = y - 10, bites = T.hatchlings.bites }
             end
         end
+    end
+end
+
+-- One more hatchling at (x, y), up to the cap (Spore Puff III: cardfx.lua).
+function Arsenal.addHatchling(state, x, y)
+    local S = A(state)
+    if #S.hatch < T.hatchlings.max then
+        S.hatch[#S.hatch + 1] = { x = x, y = y, bites = T.hatchlings.bites }
     end
 end
 
@@ -502,7 +514,18 @@ local function arsenalTick(state, dt)
     for i = #S.decoys, 1, -1 do
         local d = S.decoys[i]
         d.t = d.t - dt
-        if d.t <= 0 then
+        if d.t <= 0 and d.lure then
+            -- A glowing decoy (Glow Decoy, cardfx.lua): diving fish chase it
+            -- (swarm.lua); its flash paralyses, harmless; III's flashes again.
+            for _, a in ipairs(state.aliens) do
+                if solid(a) and (a.cx - d.x) ^ 2 + (a.cy - d.y) ^ 2 <= d.r * d.r then
+                    require("marks").paralyse(state, a, d.para)
+                end
+            end
+            api.emit(state, "arsenalburst", d.x, d.y, { radius = d.r, burst = "decoy" })
+            d.flashes = d.flashes - 1
+            if d.flashes > 0 then d.t = d.t0 else table.remove(S.decoys, i) end
+        elseif d.t <= 0 then
             table.remove(S.decoys, i)
             for _, a in ipairs(state.aliens) do
                 if solid(a) and a.type ~= "mothership" and (a.cx - d.x) ^ 2 + (a.cy - d.y) ^ 2 <= d.r * d.r then
@@ -670,9 +693,12 @@ local function arsenalTick(state, dt)
         end
         if trip then
             table.remove(S.mines, i)
-            state.dmgSrc = "ink_mines"
-            api.hurtAround(state, m.x, m.y, m.r, T.ink_mines.dmg * D * Items.power(state, "ink_mines"))
-            api.emit(state, "arsenalburst", m.x, m.y, { radius = m.r, burst = "mine" })
+            -- (A roe sac, Roe Drop's (cardfx.lua): its own damage, III's spores.)
+            state.dmgSrc = m.src or "ink_mines"
+            api.hurtAround(state, m.x, m.y, m.r,
+                m.src and m.dmg * D or T.ink_mines.dmg * D * Items.power(state, "ink_mines"))
+            api.emit(state, "arsenalburst", m.x, m.y, { radius = m.r, burst = m.roe and "roe" or "mine" })
+            if m.spores then require("cardfx").spores(state, m.x, m.y, m.spores, m.src) end
         elseif m.life <= 0 then
             table.remove(S.mines, i)
         end
@@ -683,11 +709,13 @@ local function arsenalTick(state, dt)
         if q.life <= 0 then
             table.remove(S.quills, i)
         else
+            if q.swallow then api.clearShots(state, q.x, q.y, require("cardfx").F.quill.swallowR) end
             for _, a in ipairs(state.aliens) do
                 if solid(a) and not q.hit[a]
                    and (a.cx - q.x) ^ 2 + (a.cy - q.y) ^ 2 <= (T.quill_trail.hit + math.max(a.w, a.h) / 2) ^ 2 then
                     q.hit[a] = true
                     api.damageFish(state, a, T.quill_trail.dmg * D * Items.power(state, "quill_trail"))
+                    if q.once then q.life = 0; break end         -- (the new card: one fish a quill)
                 end
             end
         end

@@ -2578,7 +2578,7 @@ function fx.drawArsenal(state, layer)
             love.graphics.line(q.x, q.y + 6, q.x, q.y - 8)
         end
         for _, d in ipairs(S.decoys) do
-            local u = 1 - d.t / 0.8
+            local u = 1 - d.t / (d.t0 or 0.8)        -- (a glowing decoy's own delay: cardfx.lua)
             love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.5 + 0.3 * u)
             love.graphics.circle("fill", d.x, d.y, 14 + 6 * u, 16)
             love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.3 * u)

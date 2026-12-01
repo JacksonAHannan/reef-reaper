@@ -315,7 +315,9 @@ function Traits.onBite(state, a)
     end
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
-    if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
+    local bites = require("cards").live("barracuda_fang") and require("cardfx").F.barracuda.bites
+        or Traits.BARRACUDA_BITES                    -- (the new card: III keeps II's 2)
+    if has(state, "barracuda_fang") and t.dashBites == bites[tier(state, "barracuda_fang")] then
         Traits.refundDash(state, a.cx, a.cy)
     end
 end
@@ -351,6 +353,7 @@ function Traits.onDash(state)
         state.dmgSrc = prevSrc
     end
     Arsenal.onDash(state, api.playerCenter(state))
+    require("cardfx").onDash(state, api.playerCenter(state))      -- the new Fins (cardfx.lua)
 end
 
 -- Meat was eaten (n whole pieces of growth).
@@ -437,6 +440,12 @@ function Traits.tick(state, dt)
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
                         if dx * dx + dy * dy <= r2 then
                             if not pool.acid then a.slowT = 0.2 end       -- blood slows; acid only burns
+                            if pool.corrode then      -- Acid Wake, Pearl Gullet III (cardfx.lua): a stack a second
+                                pool.cor = pool.cor or {}
+                                local c = (pool.cor[a] or 1) + dt
+                                if c >= 1 then c = c - 1; require("marks").corrode(state, a, pool.corrode) end
+                                pool.cor[a] = c
+                            end
                             local hp0 = math.max(0, a.hp)
                             a.hp = a.hp - pool.dps * state.stats.damage * dt
                             api.credit(state, pool.src, hp0 - math.max(0, a.hp))
