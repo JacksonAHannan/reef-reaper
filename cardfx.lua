@@ -135,7 +135,9 @@ function CardFx.onHit(state, a, dmg, src, glob)
         local every = (state.creatureId == "glass_medusa") and T.mindrot.medusa or T.mindrot.every[n]
         if a.mindHits >= every then
             a.mindHits = 0
-            Marks.turn(state, a)
+            if Marks.turn(state, a) and n >= 2 and state.creatureId == "glass_medusa" then
+                a.huntKills = 2                     -- the Medusa's II: it hunts until it kills 2
+            end
         end
     end
     -- Sepia Spit: hits ink fish (they can't aim at you) for 1.5 s, 2.5 s from
@@ -149,6 +151,8 @@ end
 
 -- Fish a was killed (bite: by a dash bite).
 function CardFx.onKill(state, a, bite)
+    -- Mindrot III: a turned fish that dies bursts into 2 spores.
+    if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
     -- Rending Teeth III: a bleeding fish that dies adds 2 more to your chain.
     if tier(state, "rending_teeth") >= 3 and a.bleed then state.chain = (state.chain or 0) + 2 end
     -- Thrashing Jaw III: fish the Jaw's strikes (a gorge's bursts) kill add

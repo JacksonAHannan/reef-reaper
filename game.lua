@@ -823,7 +823,14 @@ local function tickStatus(state, a, dt)
     a.frenzyCD = (a.frenzyCD or 0) - dt
     local prey = a.frenzyPrey
     if prey and (prey.dead or prey.hp <= 1e-9) then
-      a.frenzy = 0                                  -- its prey is dead: the frenzy is spent
+      if (a.huntKills or 1) > 1 then
+        a.huntKills = a.huntKills - 1               -- (Mindrot II, the Medusa's: it hunts on)
+        prey = nearestOther(state, a, FRENZY_RANGE)
+        a.frenzyPrey = prey
+        if not prey then a.frenzy = 0 end
+      else
+        a.frenzy = 0                                -- its prey is dead: the frenzy is spent
+      end
     elseif not prey then
       prey = nearestOther(state, a, FRENZY_RANGE)
       a.frenzyPrey = prey

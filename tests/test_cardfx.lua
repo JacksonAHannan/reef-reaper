@@ -239,6 +239,21 @@ return {
         end)
     end,
 
+    ["Mindrot III: a turned fish's death bursts into 2 spores; the Medusa's II hunts until it kills 2"] = function(t)
+        withLive("MAW", function()
+            local g = with("mindrot", 3)
+            local a = fish(g, 300, 200)
+            a.frenzy = 2
+            CardFx.onKill(g, a)
+            t.eq(#g.bullets, 2, "two spores")
+            local m = with("mindrot", 2, "glass_medusa")
+            local c = fish(m, 300, 200)
+            fish(m, 340, 200)
+            CardFx.onHit(m, c, 1); CardFx.onHit(m, c, 1)
+            t.eq(c.huntKills, 2, "it hunts until it kills 2")
+        end)
+    end,
+
     ["not live, the new cards do nothing"] = function(t)
         local g = H.started(1)
         H.calm(g)
