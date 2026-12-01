@@ -114,15 +114,19 @@ function Waves.sector(n)
     return math.min(#Waves.SECTORS, math.floor((math.max(1, n) - 1) / 4) + 1)
 end
 
--- Health grows a little with every wave (the user, 2026-11-30: "Enemies
--- should have slowly scaling health at each level as well. We need some
--- resistance for the kind of power curve we're giving"): HP_GROWTH of a
--- fish's health for each wave after the first, on top of its depth's form
--- (x1.18 by wave 4, x1.42 by 8, x1.66 by 12, on through endless). The small
--- brood (fry, parasites) keeps its one hit; bosses have their own.
-Waves.HP_GROWTH = 0.12   -- +12% a wave (2026-11-30, "it still just feels too easy"; was 6%)
+-- Health grows with every wave (the user, 2026-11-30: "Enemies should have
+-- slowly scaling health at each level as well. We need some resistance for
+-- the kind of power curve we're giving"), compounding HP_GROWTH a wave on
+-- top of its depth's form: x1.73 by wave 4, x3.58 by 8, x7.43 by 12, on
+-- through endless. Compounding, as the run's own power does (levels, the
+-- Workshop and the cards multiply): the owner, playtesting 2026-12-01, "even
+-- late it seems like 1 shot kills every enemy", chose +20% a wave
+-- compounding over the flat +12% (a drone: 3.5 HP at wave 4, 10.7 at 8,
+-- 29.7 at 12). The small brood (fry, parasites) keeps its one hit; bosses
+-- have their own.
+Waves.HP_GROWTH = 0.20
 function Waves.hpScale(n)
-    return 1 + Waves.HP_GROWTH * (math.max(1, n or 1) - 1)
+    return (1 + Waves.HP_GROWTH) ^ (math.max(1, n or 1) - 1)
 end
 
 -- World scale per depth: the creature molts at each new depth and the camera
