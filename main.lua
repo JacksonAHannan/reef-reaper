@@ -273,7 +273,7 @@ end
 -- The filter's canvas: love.draw draws the playfield into it, then back
 -- through the shader. Off (drawn straight) with reduced motion, as all its
 -- effects are, or without shaders.
--- How the 960 x 720 view fits a w x h window: the x scale, the x and y
+-- How the 1280 x 720 view (16:9) fits a w x h window: the x scale, the x and y
 -- offsets, the y scale. Fullscreen stretches it to fill the screen, whatever
 -- its shape (the owner, 2026-11-30: "automatically stretch to fill the screen
 -- on any sized monitor for fullscreen mode"); a window keeps the picture's
@@ -8751,7 +8751,11 @@ end
 -- ---------------------------------------------------------------------------
 local SH = {}
 SH.Body = require("body")
-SH.PANEL_X = 478                                          -- the shop's side starts here
+-- The shop is laid out on a 960-wide stage, centred in the 16:9 view (the
+-- 1280 x 720 rebuild): SH.OX its left edge, SH.VR its right.
+SH.OX = math.floor((VIEW_W - 960) / 2)
+SH.VR = SH.OX + 960
+SH.PANEL_X = 478 + SH.OX                                  -- the shop's side starts here
 SH.LEFT = { "MAW", "GILLS", "SPINE", "BELLY", "HIDE" }    -- the slots down the creature's left
 SH.RIGHT = { "CREST", "EYES", "FINS", "HEART" }            -- and down its right
 -- Where each part attaches: a socket of the creature's art (assets/sprites/
@@ -8759,9 +8763,9 @@ SH.RIGHT = { "CREST", "EYES", "FINS", "HEART" }            -- and down its right
 SH.SOCKET = { MAW = { "maw" }, GILLS = { "gill_l" }, SPINE = { "spine_l" }, BELLY = { "core" }, HIDE = { "tail" },
     CREST = { "crest" }, EYES = { "maw", "gill_r" }, FINS = { "fin_r" }, HEART = { "core", "crest" } }
 SH.SLOT_W, SH.SLOT_H, SH.SLOT_Y, SH.SLOT_PITCH = 104, 92, 80, 100
-SH.CX, SH.CY = 239, 262                                   -- the creature's place on the left
+SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's place on the left
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 106, 132, 24
-SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486, 238, 460, 220
+SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486 + SH.OX, 238, 460, 220
 SH.ROW_Y, SH.ROW_H = 466, 82                              -- the tray, SELL, REROLL and BANISH
 SH.TIDE_Y, SH.TIDE_H = 578, 104
 SH.IN_TIME, SH.OUT_TIME = 0.6, 0.65
@@ -8783,7 +8787,7 @@ end
 
 function SH.slotRect(slot)
     for k, s in ipairs(SH.LEFT) do
-        if s == slot then return 14, SH.SLOT_Y + (k - 1) * SH.SLOT_PITCH, SH.SLOT_W, SH.SLOT_H, -1 end
+        if s == slot then return 14 + SH.OX, SH.SLOT_Y + (k - 1) * SH.SLOT_PITCH, SH.SLOT_W, SH.SLOT_H, -1 end
     end
     for k, s in ipairs(SH.RIGHT) do
         if s == slot then return SH.PANEL_X - 14 - SH.SLOT_W, SH.SLOT_Y + (k - 1) * SH.SLOT_PITCH, SH.SLOT_W, SH.SLOT_H, 1 end
@@ -8792,7 +8796,7 @@ end
 
 function SH.offerX(i, n)
     local total = n * SH.OFFER_W + (n - 1) * 10
-    return math.floor(SH.PANEL_X + (VIEW_W - SH.PANEL_X - total) / 2) + (i - 1) * (SH.OFFER_W + 10)
+    return math.floor(SH.PANEL_X + (SH.VR - SH.PANEL_X - total) / 2) + (i - 1) * (SH.OFFER_W + 10)
 end
 
 -- Every place in the screen: { key, kind, x, y, w, h, ... }. Kinds: offer,
@@ -9589,7 +9593,7 @@ function SH.drawStream(alpha)
     local t = now()
     for k = 1, 16 do
         local speed = 60 + (k * 37) % 70
-        local x = 122 + (k * 53) % 236 + 6 * math.sin(t * 0.8 + k)
+        local x = 122 + SH.OX + (k * 53) % 236 + 6 * math.sin(t * 0.8 + k)
         local y = 70 + ((k * 97) + t * speed) % 540
         local r = 1.5 + (k % 3)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], (0.10 + 0.08 * (k % 2)) * alpha)
@@ -9686,10 +9690,10 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.mid)
     local cdef = Creatures.get(state.creatureId)
     love.graphics.setColor(tint(MINT, fade))
-    love.graphics.printf((cdef.name or ""):upper(), 0, 22, SH.PANEL_X, "center")
+    love.graphics.printf((cdef.name or ""):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
-    love.graphics.printf("LEVEL " .. (state.level or 1), 0, 54, SH.PANEL_X, "center")
+    love.graphics.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
     -- The slots and their cards.
     for _, slot in ipairs(SH.Body.ORDER) do
         local x = SH.slotRect(slot)
@@ -9719,7 +9723,7 @@ function ui.drawShop(state)
     local L = SH.stats(state)
     love.graphics.setFont(fonts.small)
     local fh = fonts.small:getHeight() + 2
-    local sx0, sw = 134, 212
+    local sx0, sw = 134 + SH.OX, 212
     local sy0 = 606 - #L * fh
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
     love.graphics.rectangle("fill", sx0 - 8, sy0 - 6, sw + 16, #L * fh + 10, 6, 6)
@@ -9775,9 +9779,9 @@ function ui.drawShop(state)
     local purse = state.purse or 0
     love.graphics.setFont(fonts.mid)
     if s.molt then
-        ui.heading("THE MOLT", SH.PANEL_X, 18, VIEW_W - SH.PANEL_X - 150, MINT, AMBER, 3)
+        ui.heading("THE MOLT", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, MINT, AMBER, 3)
     else
-        ui.heading("WAVE " .. state.wave .. " DEVOURED", SH.PANEL_X, 18, VIEW_W - SH.PANEL_X - 150, AMBER, CORAL, 3)
+        ui.heading("WAVE " .. state.wave .. " DEVOURED", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.7))
@@ -9789,20 +9793,20 @@ function ui.drawShop(state)
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: THE NEXT CARD, A TIER UP"
     end
-    love.graphics.printf(sub, SH.PANEL_X, 48, VIEW_W - SH.PANEL_X - 150, "center")
-    drawHudIcon(hudIconName("meat", "scrap"), VIEW_W - 120, 34, 1)
+    love.graphics.printf(sub, SH.PANEL_X, 48, SH.VR - SH.PANEL_X - 150, "center")
+    drawHudIcon(hudIconName("meat", "scrap"), SH.VR - 120, 34, 1)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
     local shown = tostring(math.floor(SH.ui.purseShown or purse))
-    SH.sprung("purse", VIEW_W - 104 + fonts.mid:getWidth(shown) / 2, 34, function()
-        love.graphics.print(shown, VIEW_W - 104, 34 - fonts.mid:getHeight() / 2)
+    SH.sprung("purse", SH.VR - 104 + fonts.mid:getWidth(shown) / 2, 34, function()
+        love.graphics.print(shown, SH.VR - 104, 34 - fonts.mid:getHeight() / 2)
     end)
     -- The offers.
     local n = #s.offers
     if n == 0 then
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(tint(IVORY, 0.45))
-        love.graphics.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, VIEW_W - SH.PANEL_X, "center")
+        love.graphics.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
     end
     for _, el in ipairs(E) do
         if el.kind == "offer" then
@@ -9928,7 +9932,7 @@ function ui.drawShop(state)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, VIEW_W - SH.PANEL_X, "center")
+    love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
     love.graphics.pop()
 
     -- Where a held card can go: lit. The focus: the jellyfish lights.
@@ -10679,19 +10683,26 @@ function ui.drawTitleReef(alpha)
     local f = sprites:frameAt("bg_title", bg, ui.t())
     local e = sprites.entities.bg_title
     local calm = settings.reducedMotion
+    -- Centred by its own width (16:9: a 4:3 sheet sits in dark water until
+    -- the wider one is drawn; the 427-wide one fills the view).
+    local bx = math.floor((VIEW_W - e.w * Sprites.SCALE) / 2)
+    if bx > 0 then
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], alpha)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
     local sh = ui.shader("reef", ui.REEF_SHADER)
     if sh then
         local scale, offX, offY, scaleY = ui.letterbox()
         local img = e.image
         sh:send("time", calm and 0 or now())
         sh:send("pix", { Sprites.SCALE * scale, Sprites.SCALE * scaleY })
-        sh:send("origin", { offX, offY })
+        sh:send("origin", { offX + bx * scale, offY })
         sh:send("caustic", 0.45)
         sh:send("warp", calm and 0 or 1)
         sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
         love.graphics.setShader(sh)
     end
-    sprites:drawTopLeft("bg_title", bg, f, 0, 0, false, alpha)
+    sprites:drawTopLeft("bg_title", bg, f, bx, 0, false, alpha)
     love.graphics.setShader()
     ui.drawReefRays(alpha)
     local glow = e.anims[bg].glow
@@ -10700,8 +10711,8 @@ function ui.drawTitleReef(alpha)
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
         ui.livingLight()
-        sprites:drawHalo("bg_title", glow, f, e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
-        sprites:drawTopLeft("bg_title", glow, f, 0, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
+        sprites:drawHalo("bg_title", glow, f, bx + e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
+        sprites:drawTopLeft("bg_title", glow, f, bx, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
         love.graphics.setShader()
         love.graphics.setBlendMode("alpha")
     end

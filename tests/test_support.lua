@@ -66,6 +66,7 @@ return {
 
     ["a Pilferer swims to the meat, grabs it and swims off with it"] = function(t)
         local g = quiet(4)
+        g.fireCooldown = math.huge                -- (the creature holds its fire: this is the thief's escape)
         meat(g, 6, 400, 450)
         local e = Attackers.pilfer(g)
         t.ok(e and e.state == "pilfering", "it came")

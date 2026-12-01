@@ -799,6 +799,13 @@ The user asked for a proper start screen and a pause screen with settings to sel
   - Recorded in art/STYLE.md, "Button theme". The main-menu row scale dropped to 1.2 so the wider buttons fit, and the settings panel widened to 720 for the music row.
 - **The main menu shows its footer of key prompts** (it was drawn under the menu's backdrop).
 
+## 16:9 rebuild (2026-11-30, the owner's request)
+
+- **The view is 1280 x 720** (the average monitor's 16:9; was 960 x 720). The owner chose **a wider sea**: the playfield itself widens (Game.WIDTH 1280); the swarm stays its size, centred; the enemy flight paths mirror across the new width (flight.lua Flight.W); the window opens at 16:9 (conf.lua).
+- **Screens**: the HUD, pause, the summary and the creature screen centre on the width; the shop's 960-wide stage is centred (SH.OX, SH.VR); the title's background is drawn centred by its own width (dark water beside the old 4:3 sheet).
+- **Art to come** (the art agent, after the depth zones): bg_title and bg_menu redrawn at 427 x 240 art px; the code already draws a wider sheet full-width.
+- Fullscreen still stretches to fill a monitor of any other shape (16:10, 21:9).
+
 ## Depth zones (2026-11-30, the owner's request)
 
 - **Five zones replace Threat 0-10** (`threat.lua`): Sunlight (the base game), Twilight, Midnight, Abyssal, Hadal. The ten rules below are kept and grouped: a zone holds every rule up to the old Threat 0, 2, 5, 8 and 10. Pearls: +15% a rule in force (+30%, +75%, +120%, +150%).

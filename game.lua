@@ -53,7 +53,7 @@ local Hazards = require("hazards")
 local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
 
 local Game = {}
-Game.WIDTH = 960
+Game.WIDTH = 1280      -- 16:9, the average monitor (the owner, 2026-11-30: "a wider sea"; was 960, 4:3)
 Game.HEIGHT = 720
 
 -- ---------------------------------------------------------------------------

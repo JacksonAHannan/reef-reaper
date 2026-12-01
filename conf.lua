@@ -30,8 +30,8 @@ local function fitWindow()
         -- The title bar: caption + sizing frame + padded border.
         local title = user32.GetSystemMetrics(4) + user32.GetSystemMetrics(33) + user32.GetSystemMetrics(92)
         local w, h = tonumber(work.right - work.left), tonumber(work.bottom - work.top)
-        local k = math.max(2 / 3, math.min((h - title) / 720, w / 960))
-        local ww, wh = math.floor(960 * k), math.floor(720 * k)
+        local k = math.max(2 / 3, math.min((h - title) / 720, w / 1280))      -- (16:9: 1280 x 720)
+        local ww, wh = math.floor(1280 * k), math.floor(720 * k)
         return { w = ww, h = wh, x = tonumber(work.left) + math.floor((w - ww) / 2), y = tonumber(work.top) + title }
     end)
     return ok and res or nil
@@ -43,10 +43,10 @@ function love.conf(t)
     t.console = false
 
     t.window.title = "Reef Reaper"
-    t.window.width = 960
+    t.window.width = 1280
     t.window.height = 720
     t.window.resizable = true
-    t.window.minwidth = 640
+    t.window.minwidth = 854
     t.window.minheight = 480
     local fit = fitWindow()
     if fit then

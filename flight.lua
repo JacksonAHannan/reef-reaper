@@ -38,8 +38,10 @@ end
 -- straight through the spit: the user, 2026-11-30, "you can usually just
 -- passively kill enemies"); a flank's flight swims straight in from its
 -- wall at its column's height (y, screen units).
-local W = 960
-local function mirror(side, x) return side == 1 and x or W - x end
+-- The world's width (game.lua Game.WIDTH; 1280 since the 16:9 rebuild, set
+-- there: requiring game.lua here would loop).
+Flight.W = 1280
+local function mirror(side, x) return side == 1 and x or Flight.W - x end
 
 Flight.ENTRY = {
     -- Sweep in from the upper side, dip, loop back up into the formation.
