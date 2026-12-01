@@ -640,11 +640,11 @@ local function updateEnemy(state, e, dt)
         e.charge = nil
         e.recoil = SNIPER_RECOIL
         local x, y = e.cx, e.cy + e.h / 2
-        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type)
+        fireAlien(state, x, y, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type, e)
         if e.fan then
           for _, ang in ipairs({ -SNIPER_FAN, SNIPER_FAN }) do
             local tx, ty = rotateAim(x, y, e.aimX, e.aimY, ang)
-            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt", e.type)
+            fireAlien(state, x, y, tx, ty, BOLT_SPEED, "bolt", e.type, e)
           end
         elseif e.form >= 2 then
           e.secondBolt = SECOND_BOLT
@@ -655,7 +655,7 @@ local function updateEnemy(state, e, dt)
       e.secondBolt = e.secondBolt - dt
       if e.secondBolt <= 0 then
         e.secondBolt = nil
-        fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type)
+        fireAlien(state, e.cx, e.cy + e.h / 2, e.aimX, e.aimY, BOLT_SPEED, "bolt", e.type, e)
       end
     end
   elseif s == "windup" then
@@ -703,7 +703,7 @@ local function updateEnemy(state, e, dt)
       e.shot = true
       if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = playerCenter(state)
-        fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED, nil, e.type)
+        fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED, nil, e.type, e)
       end
     end
     local outBottom = e.cy > state.world.h + 40

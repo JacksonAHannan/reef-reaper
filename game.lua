@@ -46,6 +46,7 @@ local Creatures = require("creatures")
 local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
+local Marks = require("marks")
 local Swarm = require("swarm")
 local Hazards = require("hazards")
 local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
@@ -600,8 +601,10 @@ end
 
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
 -- from: the type of fish that fired it (the cause of death if it lands).
-local function fireAlien(state, x, y, tx, ty, speed, kind, from)
+-- who: the fish aiming it, when it aims at you (an inked one can't: marks.lua).
+local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
   speed = speed * state.threatRules.shotSpeed
+  if who and Marks.inked(who) then tx, ty = nil, nil end
   local dx, dy = 0, 1
   if tx then
     dx, dy = tx - x, ty - y
@@ -804,6 +807,7 @@ end
 -- enemy is paralysed (it then skips its update: no moving, diving, firing or
 -- charging).
 local function tickStatus(state, a, dt)
+  Marks.tick(a, dt)                                 -- corrode and ink run down (marks.lua)
   if a.venom then
     a.venom = a.venom - dt
     local hp0 = math.max(0, a.hp)
@@ -835,10 +839,10 @@ local function tickStatus(state, a, dt)
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
       elseif a.frenzyCD <= 0 then
         a.frenzyCD = FRENZY_BITE_EVERY
-        local older = (a.form or 1) > (prey.form or 1)
-        local full = prey.maxHp or prey.hp
         local hp0 = math.max(0, prey.hp)
-        prey.hp = prey.hp - (older and full or full * FRENZY_DAMAGE)
+        -- (Its bite: a fixed bite scaled by your damage, the owner's call,
+        -- 2026-11-30; it was half its prey's health. marks.lua turnBite.)
+        prey.hp = prey.hp - Marks.turnBite(state, a, prey)
         credit(state, "frenzy", hp0 - math.max(0, prey.hp))
         emit(state, "frenzybite", prey.cx, prey.cy, { enemy = prey })
       end
@@ -871,9 +875,7 @@ local function stingFish(state, e)
   e.stings = (e.stings or 0) + 1
   if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
     e.stings = 0
-    e.maxHp = e.maxHp or e.hp
-    e.frenzy, e.frenzyCD = FRENZY_TIME, 0.15
-    emit(state, "frenzy", e.cx, e.cy, { enemy = e })
+    Marks.turn(state, e)
   end
   local para = (s.para or 0) + stats.stingPara
   if para > 0 and e.type ~= "mothership" and state.rng:random() < para then
@@ -3250,6 +3252,9 @@ Hazards.bind({
   emit = emit, playerCenter = playerCenter, hurtPlayer = hurtPlayer, killAlien = killAlien,
   newEnemy = function(state, kind, slot) return Swarm.newEnemy(state, kind, slot) end, place = place,
 })
+
+Marks.bind({ emit = emit, poison = function(state, a) return Game.poison(state, a) end,
+  FRENZY_TIME = FRENZY_TIME, damageMul = function(state) return Traits.damageMul(state) end })
 
 Swarm.bind({
   place = place, emit = emit, makeWorld = makeWorld, playerCenter = playerCenter,

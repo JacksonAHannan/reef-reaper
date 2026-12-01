@@ -105,14 +105,19 @@ return {
     end,
 
     -- The frenzy reworked (the user's playtest notes, 2026-11-29): it hunts one
-    -- fish down, two bites to kill a peer, one for an older form on a younger,
-    -- and swims home when its prey is dead.
+    -- fish down, one bite for an older form on a younger, and swims home when
+    -- its prey is dead. Its bite is a fixed bite scaled by your damage (the
+    -- owner, 2026-11-30; marks.lua TURN_BITE; it was half its prey's health),
+    -- so a fish 1.5 bites strong takes two.
     ["a frenzied fish chases its prey across the water and bites it until it dies"] = function(t)
+        local Marks = require("marks")
+        local Traits = require("traits")
         local g = started()
         local mad = fish(g, 300, 200, 50, "formation")
         mad.slot = g.slots and g.slots[1] or { row = 1, col = 1 }
-        local prey = fish(g, 300 + Game.FRENZY_RANGE - 40, 260, 2)
-        prey.maxHp = 2
+        local bite = Marks.TURN_BITE * g.stats.damage * Traits.damageMul(g)
+        local prey = fish(g, 300 + Game.FRENZY_RANGE - 40, 260, bite * 1.5)
+        prey.maxHp = bite * 1.5
         mad.frenzy, mad.frenzyCD = Game.FRENZY_TIME, 0
         local d0 = math.abs(prey.cx - mad.cx)
         g:update(DT, {})
