@@ -215,6 +215,7 @@ local GORE = Effects.GORE
 fx.WORLD_SHADER = [[
 uniform vec2 res;
 uniform float unit;
+uniform vec2 cell;
 uniform float time;
 uniform float aberr;
 uniform float caustic;
@@ -247,7 +248,7 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
     if (caustic > 0.0) {
         // A web of light: bright where two warped waves cancel, brightest
         // near the surface, fading with depth.
-        vec2 q = floor((uv * res - view.xy) / (3.0 * unit));
+        vec2 q = floor((uv * res - view.xy) / (3.0 * cell));
         vec2 p = q * 0.07;
         float w1 = sin(p.x + time * 0.7 + sin(p.y * 1.3 + time * 0.5));
         float w2 = sin(p.y * 1.1 - time * 0.6 + sin(p.x * 0.9 - time * 0.4));
@@ -272,6 +273,18 @@ end
 -- The filter's canvas: love.draw draws the playfield into it, then back
 -- through the shader. Off (drawn straight) with reduced motion, as all its
 -- effects are, or without shaders.
+-- How the 960 x 720 view fits a w x h window: the x scale, the x and y
+-- offsets, the y scale. Fullscreen stretches it to fill the screen, whatever
+-- its shape (the owner, 2026-11-30: "automatically stretch to fill the screen
+-- on any sized monitor for fullscreen mode"); a window keeps the picture's
+-- shape, letterboxed.
+function fx.letterbox(w, h)
+    w, h = w or love.graphics.getWidth(), h or love.graphics.getHeight()
+    if settings.fullscreen then return w / VIEW_W, 0, 0, h / VIEW_H end
+    local scale = math.min(w / VIEW_W, h / VIEW_H)
+    return scale, math.floor((w - VIEW_W * scale) / 2), math.floor((h - VIEW_H * scale) / 2), scale
+end
+
 function fx.screenBegin()
     if settings.reducedMotion or not fx.screenShader() then return false end
     local w, h = love.graphics.getDimensions()
@@ -291,17 +304,17 @@ function fx.screenEnd(caustics)
         if t - fx.shocks[i].t0 > fx.SHOCK_LIFE then table.remove(fx.shocks, i) end
     end
     local w, h = fx.screenCanvas:getDimensions()
-    local scale = math.min(w / VIEW_W, h / VIEW_H)             -- the letterbox (ui.letterbox)
-    local offX, offY = math.floor((w - VIEW_W * scale) / 2), math.floor((h - VIEW_H * scale) / 2)
+    local scale, offX, offY, scaleY = fx.letterbox(w, h)       -- (stretched in fullscreen)
     local list = {}
     for i = 1, 6 do
         local S = fx.shocks[i]
-        list[i] = S and { (offX + S.x * scale) / w, (offY + S.y * scale) / h, t - S.t0, S.k } or { 0, 0, 0, 0 }
+        list[i] = S and { (offX + S.x * scale) / w, (offY + S.y * scaleY) / h, t - S.t0, S.k } or { 0, 0, 0, 0 }
     end
     sh:send("shocks", unpack(list))
     sh:send("res", { w, h })
-    sh:send("view", { offX, offY, VIEW_W * scale, VIEW_H * scale })
-    sh:send("unit", scale)
+    sh:send("view", { offX, offY, VIEW_W * scale, VIEW_H * scaleY })
+    sh:send("unit", scaleY)
+    sh:send("cell", { scale, scaleY })                       -- an art pixel's screen size, each way
     sh:send("time", t)
     sh:send("aberr", 3.5 * scale * fx.trauma * fx.trauma)
     sh:send("caustic", caustics and 0.07 or 0)
@@ -5769,8 +5782,8 @@ end
 
 -- The roster well under a window point (index into Creatures.ORDER), if any.
 function ui.rosterAt(mx, my)
-    local scale, offX, offY = ui.letterbox()
-    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i, r in pairs(ui.rosterRects or {}) do
         if math.abs(vx - r.cx) <= r.hw and math.abs(vy - r.cy) <= r.hh then return i end
     end
@@ -6121,8 +6134,8 @@ end
 
 -- The button (key prefix and index) under a window point, if any.
 function ui.buttonAt(mx, my, prefix, n)
-    local scale, offX, offY = ui.letterbox()
-    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i = 1, n do
         local r = ui.menuRects[prefix .. i]
         if r and math.abs(vx - r.cx) <= r.hw and math.abs(vy - r.cy) <= r.hh then return i end
@@ -6739,8 +6752,8 @@ end
 -- The collection under the mouse: a tab or a cell.
 function ui.collectionHit(mx, my)
     local C = ui.collection
-    local scale, offX, offY = ui.letterbox()
-    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i, r in pairs(C.tabRects or {}) do
         if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "tab", i end
     end
@@ -6979,11 +6992,8 @@ function ui.toMenu()
 end
 
 -- The view's letterbox in the window: its scale and top-left offset.
-function ui.letterbox()
-    local winW, winH = love.graphics.getWidth(), love.graphics.getHeight()
-    local scale = math.min(winW / VIEW_W, winH / VIEW_H)
-    return scale, math.floor((winW - VIEW_W * scale) / 2), math.floor((winH - VIEW_H * scale) / 2)
-end
+-- The view's fit to the window: x scale, x and y offsets, y scale (fx.letterbox).
+function ui.letterbox() return fx.letterbox() end
 
 -- Which summary button (1 or 2) is under a window point, if any.
 function ui.summaryHit(mx, my)
@@ -6991,8 +7001,8 @@ function ui.summaryHit(mx, my)
         or ui.settingsOpen or ui.workshopOpen then
         return nil
     end
-    local scale, offX, offY = ui.letterbox()
-    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     local n = #ui.summaryChoices()
     for i = 1, n do
         local bx, by, bw, bh = ui.summaryButton(i, n)
@@ -7102,8 +7112,8 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "title" then
         local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
         if i then return "corner", i end
-        local scale, offX, offY = ui.letterbox()
-        local vx, vy = (mx - offX) / scale, (my - offY) / scale
+        local scale, offX, offY, scaleY = ui.letterbox()
+        local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
         for k, r in pairs(ui.rosterUpRects or {}) do
             if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "rosterup", k end
         end
@@ -7134,8 +7144,8 @@ end
 
 function love.mousemoved(mx, my)
     do
-        local scale, offX, offY = ui.letterbox()
-        ui.mouseView, ui.mouseAt = { (mx - offX) / scale, (my - offY) / scale }, now()
+        local scale, offX, offY, scaleY = ui.letterbox()
+        ui.mouseView, ui.mouseAt = { (mx - offX) / scale, (my - offY) / scaleY }, now()
     end
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
@@ -7859,8 +7869,8 @@ function ui.drawInspect()
     -- The mouse inspects when it is in use: not a pad player, or moved lately.
     if lastDevice ~= "gamepad" or now() - (ui.mouseAt or -9) < 3 then
         local mx, my = love.mouse.getPosition()
-        local scale, offX, offY = ui.letterbox()
-        local vx, vy = (mx - offX) / scale, (my - offY) / scale
+        local scale, offX, offY, scaleY = ui.letterbox()
+        local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
         for i = #items, 1, -1 do
             local it = items[i]
             if vx >= it.x and vx <= it.x + it.w and vy >= it.y and vy <= it.y + it.h then target = it; break end
@@ -8672,8 +8682,8 @@ function ui.draftHit(mx, my)
     local d = game and game.draft
     if not d then return nil end
     syncDraftUI()
-    local scale, offX, offY = ui.letterbox()
-    local vx, vy = (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i = 1, #d.offers do
         local x = cardX(i)
         if vx >= x and vx <= x + draftUI.cardW and vy >= CARD_Y and vy <= CARD_Y + CARD_H then return i end
@@ -9169,8 +9179,8 @@ function SH.at(vx, vy)
 end
 
 function SH.viewPoint(mx, my)
-    local scale, offX, offY = ui.letterbox()
-    return (mx - offX) / scale, (my - offY) / scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    return (mx - offX) / scale, (my - offY) / scaleY
 end
 
 function ui.shopMousePressed(mx, my, button)
@@ -10480,7 +10490,7 @@ end
 -- art. Reduced motion holds both still.
 ui.REEF_SHADER = [[
 extern number time;
-extern number pix;
+extern vec2 pix;
 extern vec2 origin;
 extern number caustic;
 extern number warp;
@@ -10590,10 +10600,10 @@ function ui.drawTitleReef(alpha)
     local calm = settings.reducedMotion
     local sh = ui.shader("reef", ui.REEF_SHADER)
     if sh then
-        local scale, offX, offY = ui.letterbox()
+        local scale, offX, offY, scaleY = ui.letterbox()
         local img = e.image
         sh:send("time", calm and 0 or now())
-        sh:send("pix", Sprites.SCALE * scale)
+        sh:send("pix", { Sprites.SCALE * scale, Sprites.SCALE * scaleY })
         sh:send("origin", { offX, offY })
         sh:send("caustic", 0.45)
         sh:send("warp", calm and 0 or 1)
@@ -11323,13 +11333,13 @@ function love.draw()
     fx.frameNo = (fx.frameNo or 0) + 1
     if background then background:render() end
     if game then renderWorld(game) end
-    local scale, offX, offY = ui.letterbox()
-    ui.screenScale = scale
+    local scale, offX, offY, scaleY = ui.letterbox()
+    ui.screenScale = math.max(scale, scaleY)
 
-    love.graphics.setScissor(offX, offY, math.floor(VIEW_W * scale), math.floor(VIEW_H * scale))
+    love.graphics.setScissor(offX, offY, math.floor(VIEW_W * scale), math.floor(VIEW_H * scaleY))
     love.graphics.push()
     love.graphics.translate(offX, offY)
-    love.graphics.scale(scale, scale)
+    love.graphics.scale(scale, scaleY)
 
     if game then
         local filtered = fx.screenBegin()
