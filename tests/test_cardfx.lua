@@ -6,6 +6,7 @@ local CardFx = require("cardfx")
 local Marks = require("marks")
 local Pool = require("pool")
 local Traits = require("traits")
+local Game = require("game")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -32,6 +33,7 @@ local function with(id, tier, creature)
     g.fireCooldown = math.huge
     Pool.take(g, id)
     for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+    Game.applyUpgrades(g)                         -- (the stats, as a purchase rebuilds them)
     return g
 end
 
@@ -251,6 +253,79 @@ return {
             fish(m, 340, 200)
             CardFx.onHit(m, c, 1); CardFx.onHit(m, c, 1)
             t.eq(c.huntKills, 2, "it hunts until it kills 2")
+        end)
+    end,
+
+    ["Nacre Throat: globs swallow shots, a shell every 3 (2 from II); III's shells swallow too"] = function(t)
+        withLive("MAW", function()
+            local g = with("nacre_throat", 1)
+            local function shot(x, y) g.bullets[#g.bullets + 1] = { x = x, y = y, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 } end
+            local function glob(x, y, shell)
+                g.bullets[#g.bullets + 1] = { x = x, y = y, w = 10, h = 10, owner = "player", vx = 0, vy = 0, damage = 1, shell = shell }
+            end
+            for k = 1, 3 do shot(100 * k, 300); glob(100 * k, 300) end
+            CardFx.swallowPass(g)
+            local aliens = 0
+            for _, b in ipairs(g.bullets) do if b.owner == "alien" then aliens = aliens + 1 end end
+            t.eq(aliens, 0, "all three swallowed")
+            t.eq(g.shellCharges, 1, "a shell loaded")
+            g.bullets = {}
+            shot(500, 300); glob(500, 300, true)
+            CardFx.swallowPass(g)
+            t.eq(#g.bullets, 2, "a shell does not swallow below III")
+            Pool.upgrade(g, "nacre_throat"); Pool.upgrade(g, "nacre_throat")
+            CardFx.swallowPass(g)
+            t.eq(#g.bullets, 1, "III: it does")
+        end)
+    end,
+
+    ["Nacre Throat, the Deepshell's: a shell each, and shells 20% harder (40% from II)"] = function(t)
+        withLive("MAW", function()
+            local g = with("nacre_throat", 1, "deepshell")
+            t.near(g.stats.shellDamage, require("stats").BASE.shellDamage * 1.2, 1e-9)
+            g.shellCharges = 0
+            g.bullets = { { x = 300, y = 300, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 },
+                          { x = 300, y = 300, w = 10, h = 10, owner = "player", vx = 0, vy = 0, damage = 1 } }
+            CardFx.swallowPass(g)
+            t.eq(g.shellCharges, 1, "one shot, one shell")
+        end)
+    end,
+
+    ["Nacre Throat, the Eel's: the harpoon swallows, every 3 prime a gorge; III counts the gorge's wipe"] = function(t)
+        withLive("MAW", function()
+            local g = with("nacre_throat", 1, "harpoon_eel")
+            g.gorgeReady = false
+            for k = 1, 3 do
+                g.bullets[#g.bullets + 1] = { x = 100 * k, y = 300, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 }
+                g.bullets[#g.bullets + 1] = { x = 100 * k, y = 300, w = 10, h = 10, owner = "player", vx = 0, vy = 0, harpoon = true }
+            end
+            CardFx.swallowPass(g)
+            t.ok(g.gorgeReady, "a gorging dash primed")
+            Pool.upgrade(g, "nacre_throat"); Pool.upgrade(g, "nacre_throat")
+            g.gorgeReady, g.nacreCount = false, 0
+            CardFx.gorgeWiped(g, 2, 300, 300)
+            t.ok(g.gorgeReady, "two wiped shots prime the next")
+        end)
+    end,
+
+    ["Nacre Throat, the Anglerfish's: each pulse swallows a shot; every 3 the next pulse is twice as wide"] = function(t)
+        withLive("MAW", function()
+            local g = with("nacre_throat", 1, "anglerfish")
+            local p = g.player
+            local px, py = p.x + p.w / 2, p.y + p.h / 2
+            local r = Game.auraReach(g)
+            local function pulse()
+                g.auraT = 0
+                g:update(DT, {})
+                return H.hasEvent(g, "aurapulse")
+            end
+            for k = 1, 3 do
+                g.bullets = { { x = px + 20, y = py - 20, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 } }
+                pulse()
+                t.eq(#g.bullets, 0, "pulse " .. k .. " swallowed it")
+            end
+            local e = pulse()
+            t.near(e.radius, r * 2, 1, "the next pulse is twice as wide")
         end)
     end,
 

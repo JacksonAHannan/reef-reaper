@@ -39,6 +39,8 @@ CardFx.T = {
     gastric = { stacks = { 3, 5, 5 }, reach = 2, pool = 3, dps = 1.0 },
     bone    = { time = { 2, 3, 3 } },
     thrash  = { chain = 2 },
+    -- Nacre Throat: shots swallowed for a shell (each creature's own).
+    nacre   = { every = { 3, 2, 2 }, shellHit = { 1.2, 1.4, 1.4 }, wide = 2 },
 }
 
 -- A spore (card-set.md 1.1): a small glob that hunts the nearest fish, at
@@ -146,6 +148,142 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if n > 0 then
         Marks.ink(state, a, T.sepia.time[n])
         if n >= 3 then a.slowT = math.max(a.slowT or 0, T.sepia.time[n]) end
+    end
+end
+
+-- Stat modifiers from live cards (stats.lua format; game.lua applyUpgrades).
+function CardFx.mods(state)
+    local out = {}
+    -- Nacre Throat, the Deepshell's: its shells hit 20% harder (40% from II).
+    local n = tier(state, "nacre_throat")
+    if n > 0 and state.creatureId == "deepshell" then
+        out[#out + 1] = { stat = "shellDamage", mul = CardFx.T.nacre.shellHit[n] }
+    end
+    return out
+end
+
+-- Nacre Throat (card-set.md M7): shots swallowed. The spitters load a shell
+-- every 3 (2 from II); the Deepshell a shell each, as its own swallow does;
+-- the Eel primes a gorging dash every 3 (2); the Anglerfish's next pulse
+-- grows twice as wide every 3 (2).
+function CardFx.swallowed(state, x, y, count)
+    local n = tier(state, "nacre_throat")
+    if n <= 0 then return end
+    local A = api()
+    for _ = 1, count or 1 do
+        A.emit(state, "ghost", x, y)
+        if state.creatureId == "deepshell" then
+            A.addShell(state, x, y)
+        else
+            state.nacreCount = (state.nacreCount or 0) + 1
+            if state.nacreCount >= CardFx.T.nacre.every[n] then
+                state.nacreCount = 0
+                if state.creatureId == "harpoon_eel" then
+                    if not state.gorgeReady then
+                        state.gorgeReady = true
+                        A.emit(state, "gorge", x, y)
+                    end
+                elseif state.creatureId == "anglerfish" then
+                    state.widePulse = true
+                else
+                    A.addShell(state, x, y)
+                end
+            end
+        end
+    end
+end
+
+local function overlap(e, g)
+    return e.x < g.x + g.w and e.x + e.w > g.x and e.y < g.y + g.h and e.y + e.h > g.y
+end
+
+-- Each tick, after the old shot pass: what swallows shots. A spitter's globs
+-- (the Eel's harpoon); from III, a spitter's shells too.
+function CardFx.swallowPass(state)
+    local n = tier(state, "nacre_throat")
+    if n <= 0 or state.creatureId == "anglerfish" then return end   -- (its glow swallows as it pulses)
+    local bullets = state.bullets
+    local eaters
+    for _, b in ipairs(bullets) do
+        if b.owner == "player" and not b.spent then
+            local eats
+            if state.creatureId == "harpoon_eel" then eats = b.harpoon
+            elseif b.shell then eats = n >= 3
+            else eats = not b.harpoon end
+            if eats then
+                eaters = eaters or {}
+                eaters[#eaters + 1] = b
+            end
+        end
+    end
+    if not eaters then return end
+    local kept = 0
+    for i = 1, #bullets do
+        local e = bullets[i]
+        local gone = false
+        if e.owner == "alien" then
+            for _, g in ipairs(eaters) do
+                if overlap(e, g) then
+                    gone = true
+                    CardFx.swallowed(state, e.x + e.w / 2, e.y + e.h / 2)
+                    break
+                end
+            end
+        end
+        if not gone then
+            kept = kept + 1
+            bullets[kept] = e
+        end
+    end
+    for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+end
+
+-- The Anglerfish's pulse at (x, y), reach r: Nacre Throat's swallow of the
+-- shot nearest in the glow, and the wide pulse. Returns the reach's multiplier
+-- for this pulse.
+function CardFx.pulse(state, x, y, r)
+    local n = tier(state, "nacre_throat")
+    if n <= 0 or state.creatureId ~= "anglerfish" then return 1 end
+    local mul = 1
+    local bullets = state.bullets
+    if state.widePulse then
+        state.widePulse = nil
+        mul = CardFx.T.nacre.wide
+        if n >= 3 then                                    -- III: a wide pulse swallows every shot inside it
+            local R = r * mul
+            for i = #bullets, 1, -1 do
+                local e = bullets[i]
+                if e.owner == "alien" then
+                    local dx, dy = e.x + e.w / 2 - x, e.y + e.h / 2 - y
+                    if dx * dx + dy * dy <= R * R then
+                        table.remove(bullets, i)
+                        CardFx.swallowed(state, x + dx, y + dy)
+                    end
+                end
+            end
+            return mul
+        end
+    end
+    local best, bestD = nil, r * r
+    for i, e in ipairs(bullets) do
+        if e.owner == "alien" then
+            local dx, dy = e.x + e.w / 2 - x, e.y + e.h / 2 - y
+            local d = dx * dx + dy * dy
+            if d <= bestD then best, bestD = i, d end
+        end
+    end
+    if best then
+        local e = table.remove(bullets, best)
+        CardFx.swallowed(state, e.x + e.w / 2, e.y + e.h / 2)
+    end
+    return mul
+end
+
+-- The Eel's gorging burst wiped count shots at (x, y): Nacre Throat III
+-- counts them as swallowed.
+function CardFx.gorgeWiped(state, count, x, y)
+    if count > 0 and tier(state, "nacre_throat") >= 3 and state.creatureId == "harpoon_eel" then
+        CardFx.swallowed(state, x, y, count)
     end
 end
 

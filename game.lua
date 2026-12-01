@@ -1077,9 +1077,11 @@ end
 Game.gainMeat = gainMeat
 
 -- Remove enemy shots, optionally only those within radius of (cx, cy).
+-- Returns how many it removed.
 local function clearEnemyBullets(state, cx, cy, radius)
   local bullets = state.bullets
   local r2 = radius and radius * radius
+  local n = 0
   for i = #bullets, 1, -1 do
     local b = bullets[i]
     if b.owner == "alien" then
@@ -1088,9 +1090,13 @@ local function clearEnemyBullets(state, cx, cy, radius)
         local dx, dy = b.x + b.w / 2 - cx, b.y + b.h / 2 - cy
         inside = dx * dx + dy * dy <= r2
       end
-      if inside then table.remove(bullets, i) end
+      if inside then
+        table.remove(bullets, i)
+        n = n + 1
+      end
     end
   end
+  return n
 end
 
 local function triggerGameover(state)
@@ -1790,6 +1796,7 @@ local function updateAura(state, dt)
   state.auraT = AURA.TICK / math.max(0.25, rate)
   local r, burn = Game.auraReach(state), Game.auraBurn(state)
   local x, y = playerCenter(state)
+  r = r * CardFx.pulse(state, x, y, r)                 -- Nacre Throat (cardfx.lua): a swallow, a wide pulse
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
@@ -2147,7 +2154,7 @@ dashBurstInner = function(state, gorge, x, y, echo)
     local part = Boss.nearestVulnerable(state.boss, x, y, r)
     if part then hitBoss(state, part, damage) end
   end
-  if gorge then clearEnemyBullets(state, x, y, r) end
+  if gorge then CardFx.gorgeWiped(state, clearEnemyBullets(state, x, y, r), x, y) end
   emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
   if gorge and not echo then Traits.onJawStrike(state, x, y, r, "gorge") end
 end
@@ -2357,6 +2364,7 @@ local function stepWorld(state, dt, input)
   local bullets = state.bullets
   local globs = Game.advanceShots(state, dt)
   Traits.shotPass(state)                       -- Ghostwater and Orbit Eggs erase shots
+  CardFx.swallowPass(state)                    -- Nacre Throat swallows them (cardfx.lua)
 
   -- Player shots vs enemies. A piercing glob carries on through its target.
   -- Many globs use the grid (Skewer's splash always does); a few scan the
@@ -2519,6 +2527,7 @@ local function applyUpgrades(state)
   for _, m in ipairs(Items.modifiers(state.items, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
+  for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
   state.modifiers = mods
   state.stats = Stats.derive(Stats.BASE, mods)
   state.weapon = Upgrades.weapon(state.upgrades, state.items)
@@ -3340,6 +3349,7 @@ Traits.bind({
     end
   end,
   addBombCharge = addBombCharge,
+  addShell = addShell,                            -- (Nacre Throat: cardfx.lua)
   fireRing = fireSporeRing,
   poison = function(state, a) if not a.dead then Game.poison(state, a) end end,
   clearShots = function(state, x, y, r) clearEnemyBullets(state, x, y, r) end,
@@ -3419,6 +3429,7 @@ Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, con
   chooseTide = function(state, i) return Game.chooseTide(state, i) end,
   offers = function(state, n, avoid) return offersFor(state, "shop", avoid, n) end, dress = dressOffers })
 Game.Shop = Shop
+Game.applyUpgrades = applyUpgrades                -- (rebuild the stats: tests)
 function Game:shopBuy(i) return Shop.buy(self, i) end
 function Game:shopSell(id, n) return Shop.sell(self, id, n) end
 function Game:shopFromTray(n) return Shop.fromTray(self, n) end
