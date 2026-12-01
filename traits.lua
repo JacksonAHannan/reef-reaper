@@ -178,6 +178,7 @@ function Traits.damageMul(state)
     local plated = stacks(state, "plated_hide")
     if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
     if t.heart > 0 then m = m * Traits.HEART_MUL end    -- Heart of the Eaten's window
+    m = m * require("cardfx").damageMul(state)          -- Nautilus Eye (the new Eyes)
     local S = (state.stats and state.stats.damageBonus) or 0
     return m * (1 + S + Traits.generalBonus(state)) / (1 + S)
 end
@@ -189,6 +190,7 @@ function Traits.hitMul(state, a)
     if a.para and Traits.rank(state, "LIGHT", 3) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
     m = m * require("statbuffs").corrodeMul(state, a)                                   -- Acidic (stat buffs)
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' mark)
+    m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
     if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
     return m
 end
@@ -550,6 +552,9 @@ function Traits.decorateGlob(state, b)
     if n > 0 and not require("cards").live("arc_nerve") then mods().arc = Items.ARC_JUMPS[n] end   -- (live: cardfx.lua)
     n = tier(state, "caustic_burst");  if n > 0 then mods().caustic = n end
     n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
+    -- Slipstream III (the new card): a charged attack erases the shots it crosses.
+    if tier(state, "slipstream") >= 3 and require("cards").live("slipstream")
+       and state.arsenal and (state.arsenal.slip or 0) > 0 then mods().ghost = mods().ghost or 1 end
     n = tier(state, "orbit_eggs");     if n > 0 then mods().eggs = Items.EGG_TIME[n] end
     n = tier(state, "reel_line")
     if n > 0 and not b.harpoon and require("cards").live("reel_line") then
@@ -840,7 +845,7 @@ Traits.WOUNDED = 0.75                                    -- Blood rank 6: below 
 -- (Rank steps are 2, 3 and 4: families.lua.)
 -- Virulence (Venom rank 2): how much higher poison stacks.
 function Traits.venomCap(state)
-    return Traits.rank(state, "VENOM", 2) and Traits.VIRULENCE or 0
+    return (Traits.rank(state, "VENOM", 2) and Traits.VIRULENCE or 0) + require("cardfx").venomCap(state)
 end
 
 -- Apex Jaws (Blood rank 6): a dash bite kills fish a outright when wounded.

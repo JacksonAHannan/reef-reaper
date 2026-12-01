@@ -170,15 +170,25 @@ function Arsenal.hitMul(state, a, g)
     local m, add = 1, 0
     local n = tier(state, "corrosive_bile");  if n > 0 and a.venom then m = m * T.corrosive_bile.mul[n] end
     n = tier(state, "shock_reflex");          if n > 0 and a.para then m = m * T.shock_reflex.mul[n] end
+    local live = require("cards").live
     n = tier(state, "wounded_prey")
-    if n > 0 and a.hp < (a.maxHp or a.hp) * T.wounded_prey.below then m = m * T.wounded_prey.mul[n] end
+    -- (The new card: a bleeding fish is wounded too; III remembers it for its death.)
+    if n > 0 and (a.hp < (a.maxHp or a.hp) * T.wounded_prey.below or (live("wounded_prey") and a.bleed)) then
+        m = m * T.wounded_prey.mul[n]
+        a.wasWounded = true
+    end
     n = tier(state, "ambush")
-    if n > 0 and not a.ambushed then
+    -- (The new card: every hit on an inked fish too; III's first hit inks: cardfx.lua.)
+    if n > 0 and (not a.ambushed or (live("ambush") and require("marks").inked(a))) then
+        if not a.ambushed then a.ambushFirst = true end
         a.ambushed = true
         m = m * T.ambush.mul[n]
     end
     n = tier(state, "giants_bane")
-    if n > 0 and big(a) then add = add + T.giants_bane.mul[n] - 1 end
+    if n > 0 and big(a) then
+        if live("giants_bane") then m = m * T.giants_bane.mul[n]       -- the new card: a payoff, it multiplies
+        else add = add + T.giants_bane.mul[n] - 1 end
+    end
     n = tier(state, "close_quarters")
     if n > 0 then
         local px, py = api.playerCenter(state)
@@ -189,6 +199,7 @@ function Arsenal.hitMul(state, a, g)
     if n > 0 and state.rng:random() < T.predators_eye.chance[n] then
         m = m * T.predators_eye.mul
         api.emit(state, "crit", a.cx, a.cy)
+        if live("predators_eye") then require("cardfx").critArc(state, a) end   -- III arcs (cardfx.lua)
     end
     return m
 end
@@ -197,6 +208,7 @@ end
 function Arsenal.bossMul(state, g)
     g = g or 1
     local n = tier(state, "giants_bane")
+    if n > 0 and require("cards").live("giants_bane") then return T.giants_bane.mul[n] end   -- (it multiplies)
     return (n > 0) and (g + T.giants_bane.mul[n] - 1) / g or 1
 end
 
@@ -211,7 +223,7 @@ function Arsenal.attackBonus(state, still, slip)
     n = tier(state, "last_stand");   if n > 0 and (state.shields or 0) == 0 then b = b + T.last_stand.mul[n] - 1 end
     n = tier(state, "fat_reserves"); if n > 0 then b = b + T.fat_reserves.per[n] * ((state.level or 1) - 1) end
     if slip and slip > 0 then b = b + T.slipstream.mul[math.max(1, tier(state, "slipstream"))] - 1 end
-    return b
+    return b + require("cardfx").attackBonus(state)          -- Fever Sight (the new Eyes)
 end
 
 function Arsenal.tempo(state)
@@ -281,7 +293,8 @@ function Arsenal.onDash(state, x, y)
     local S = A(state)
     S.dashFrom = { x = x, y = y }
     local n = tier(state, "slipstream")
-    if n > 0 then S.slip, S.slipT = T.slipstream.n[n], T.slipstream.window end
+    -- (The new card charges on a real slip, not every dash: cardfx.lua slip.)
+    if n > 0 and not require("cards").live("slipstream") then S.slip, S.slipT = T.slipstream.n[n], T.slipstream.window end
     n = tier(state, "cuttle_decoy")
     if n > 0 then S.decoys[#S.decoys + 1] = { x = x, y = y, t = T.cuttle_decoy.delay, r = T.cuttle_decoy.r[n] } end
     n = tier(state, "ink_mines")
@@ -356,6 +369,7 @@ end
 -- Slipstream: an attack made now pierces one more fish.
 function Arsenal.extraPierce(state)
     local S = state.arsenal
+    if require("cards").live("slipstream") then return 0 end    -- (the new card: harder, not further)
     return (S and S.slip > 0) and 1 or 0
 end
 

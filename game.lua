@@ -1236,6 +1236,7 @@ end
 local function hurtPlayer(state, cause)
   if state.devGod then return end              -- the dev cheat (dev.lua)
   if Traits.phantom(state) then return end     -- Phantom: the wave's first hit passes through
+  if CardFx.guard(state) then return end        -- Still Water III: kept still, a shot swallowed (cardfx.lua)
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
@@ -1357,7 +1358,7 @@ local function hitBoss(state, part, amount, quiet, src)
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
-  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state)), quiet)   -- Giant's Bane
+  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane
   credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
   if r ~= "blocked" then
     addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
@@ -1796,6 +1797,7 @@ local function updateAura(state, dt)
   local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
   state.auraT = AURA.TICK / math.max(0.25, rate)
   local r, burn = Game.auraReach(state), Game.auraBurn(state)
+  Traits.spent(state)                                  -- a pulse is an attack: it spends charges (Heart, Slipstream)
   local x, y = playerCenter(state)
   r = r * CardFx.pulse(state, x, y, r)                 -- Nacre Throat (cardfx.lua): a swallow, a wide pulse
   -- A Spine card shapes the glow (cardfx.lua): a beam ahead (Acid Jet), or a
@@ -2014,6 +2016,7 @@ local function dashBite(state)
   local part, cx, cy = biteBoss(state, box.x, box.y, box.w, box.h,
     state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state), "dash")
   if part then
+    CardFx.bossBite(state)                         -- Heart of the Eaten III (cardfx.lua)
     local x, y = playerCenter(state)
     emit(state, "bite", x, y - p.h / 2, { type = "boss" })
     -- Rebound away from the bitten part (and a little down, away from the
@@ -2407,7 +2410,9 @@ local function stepWorld(state, dt, input)
         elseif not Harpoon.keep(b, target) then     -- Reel Line turns it for home instead
           b.spent, anySpent = true, true
         end
+        state.hitGlob = b                          -- (Brood Eye: a spore's hit is brood: cardfx.lua)
         damageAlien(state, index, b.damage or 1, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
+        state.hitGlob = nil
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw
         CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)

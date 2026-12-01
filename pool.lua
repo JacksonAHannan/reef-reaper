@@ -215,7 +215,8 @@ function Pool.offer(rng, state, n, opts)
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
         -- orNeeds: a second way in (the spit items the harpoon carries).
-        local usable = not (def.needs and provides and not provides[def.needs]
+        local usable = require("cardfx").canCause(state, Cards.live(id) and def.requires or nil, provides)
+            and not (def.needs and provides and not provides[def.needs]
             and not (def.orNeeds and provides[def.orNeeds]))
             and (not Cards.live(id) or Cards.forCreature(id, state.creatureId))   -- (a live new card's creatures)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]

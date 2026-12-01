@@ -93,6 +93,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if glob and glob.hatchling and a and a.dead then require("arsenal").addHatchling(state, a.cx, a.cy) end
     if glob and glob.corrode and a and not a.dead then Marks.corrode(state, a, glob.corrode) end   -- Remora III
     CardFx.finsHit(state, a, src, glob)
+    CardFx.eyesHit(state, a, src)
     if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
         CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
     end
@@ -178,6 +179,8 @@ function CardFx.mods(state)
     if n > 0 and state.creatureId == "deepshell" then
         out[#out + 1] = { stat = "shellDamage", mul = CardFx.T.nacre.shellHit[n] }
     end
+    -- Nautilus Eye II: one more chitin layer.
+    if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "shieldMax", add = 1 } end
     -- Lantern Bulb: two glowing lures (three from II).
     n = tier(state, "lantern_bulb")
     if n > 0 then out[#out + 1] = { stat = "lureCount", add = CardFx.G.lures.n[n] } end
@@ -455,6 +458,7 @@ end
 function CardFx.tick(state, dt)
     CardFx.finsTick(state, dt)
     CardFx.gillsTick(state, dt)
+    CardFx.eyesTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -620,6 +624,7 @@ function CardFx.onKill(state, a, bite)
     end
     CardFx.finsKill(state, a, bite)
     CardFx.gillsKill(state, a)
+    CardFx.eyesKill(state, a)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -808,13 +813,14 @@ end
 function CardFx.slip(state)
     local n = tier(state, "slip_skin")
     local cf = state.cardfx
-    if n == 0 or (cf and cf.slipped) then return end
+    if (n == 0 and tier(state, "slipstream") == 0) or (cf and cf.slipped) then return end
     local p, F = state.player, CardFx.F.slip
     for _, b in ipairs(state.bullets) do
         if b.owner == "alien" and overlap(p, b) then
             CardFx.state(state).slipped = true
             local x, y = p.x + p.w / 2, p.y + p.h / 2
-            CardFx.refundDash(state, F.back[n], x, y)
+            CardFx.slipstream(state)                   -- Slipstream (the Eyes)
+            if n > 0 then CardFx.refundDash(state, F.back[n], x, y) end
             if n >= 3 then
                 eachWithin(state, x, y, F.r, function(o) Marks.ink(state, o, F.ink) end)
                 api().emit(state, "ink", x, y, { radius = F.r })
@@ -1060,6 +1066,239 @@ function CardFx.gillsTick(state, dt)
     else
         cf.twin = nil
     end
+end
+
+-- The Eyes (card-set.md section 7): payoffs and stances. A payoff (one a
+-- family) multiplies; a stance adds to the general sum (the damage law).
+-- Per-stack ramps are 10% a stack (the owner's answer 11). Estimates.
+CardFx.E = {
+    stonefish = { per = 0.10, cap = 2, passR = 300 },     -- cap: stacks past the usual, from II
+    fever     = { per = 0.10, max = { 8, 10, 10 } },       -- poisoned fish counted
+    bane      = { mul = { 1.2, 1.4, 1.4 } },
+    shock     = { mul = { 1.2, 1.4, 1.4 }, more = 0.5, most = 3 },
+    pred      = { chance = { 0.10, 0.15, 0.15 }, arcR = 300 },
+    brood     = { mul = { 1.2, 1.4, 1.4 }, every = 1 },
+    ambush    = { mul = { 1.2, 1.4, 1.4 }, ink = 1 },
+    slip      = { n = { 3, 5, 5 }, mul = 1.3 },
+    wounded   = { mul = { 1.2, 1.4, 1.4 }, chain = 0.5 },
+    heart     = { n = { 5, 8, 8 } },
+    nautilus  = { per = 0.10 },
+    still     = { dmg = { 1.2, 1.4, 1.4 }, rate = { 1.2, 1.3, 1.3 }, guard = 6 },
+}
+
+-- Brood: the damage your spores, hatchlings, little fish and lice deal
+-- (Brood Eye). A spore glob says so itself (game.lua sets state.hitGlob).
+CardFx.BROOD_SRC = { hatchlings = true, bait_ball = true, carrion_lice = true }
+local function broodHit(state)
+    local g = state.hitGlob
+    return (g and g.spore) or (not g and CardFx.BROOD_SRC[state.dmgSrc]) or false
+end
+
+-- The returning Eyes cards' numbers while the Eyes are live (III keeps
+-- II's); the old cards' numbers come back when they are not.
+local EYES_OLD
+local function pinEyes()
+    local T, Tr = require("arsenal").T, require("traits")
+    EYES_OLD = EYES_OLD or {
+        shock = { unpack(T.shock_reflex.mul) }, pred = { unpack(T.predators_eye.chance) },
+        wounded = { unpack(T.wounded_prey.mul) }, ambush = { unpack(T.ambush.mul) },
+        bane = { unpack(T.giants_bane.mul) }, slipN = { unpack(T.slipstream.n) },
+        slipMul = { unpack(T.slipstream.mul) }, heart = { unpack(Tr.HEART_CHARGES) },
+        stillD = { unpack(Tr.STILL_DAMAGE) }, stillR = { unpack(Tr.STILL_RATE) },
+    }
+    local E, live, O = CardFx.E, Cards.LIVE.EYES, EYES_OLD
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.shock_reflex.mul, E.shock.mul, O.shock)
+    set(T.predators_eye.chance, E.pred.chance, O.pred)
+    set(T.wounded_prey.mul, E.wounded.mul, O.wounded)
+    set(T.ambush.mul, E.ambush.mul, O.ambush)
+    set(T.giants_bane.mul, E.bane.mul, O.bane)
+    set(T.slipstream.n, E.slip.n, O.slipN)
+    set(T.slipstream.mul, { E.slip.mul, E.slip.mul, E.slip.mul }, O.slipMul)
+    set(Tr.HEART_CHARGES, E.heart.n, O.heart)
+    set(Tr.STILL_DAMAGE, E.still.dmg, O.stillD)
+    set(Tr.STILL_RATE, E.still.rate, O.stillR)
+end
+pinEyes()
+Cards.onChange(pinEyes)
+
+-- Whether the run can cause what a card requires (cards.lua requires:
+-- poison, paralyse, corrode, brood): the creature's own (provides), or a
+-- live card grown whose text causes it and does not itself need it.
+local CAUSE_WORDS = { poison = { "poison" }, paralyse = { "paralys" }, corrode = { "corrod", "acid" },
+    brood = { "spore", "hatchling", "little fish", "lice" } }
+local PROVIDES_KEY = { poison = "venom", paralyse = "freeze" }
+function CardFx.canCause(state, what, provides)
+    if not what then return true end
+    local key = PROVIDES_KEY[what]
+    if key and provides and provides[key] then return true end
+    for id, n in pairs(state.items or {}) do
+        local d = Cards.live(id) and Cards.DEFS[id]
+        if d and n > 0 and d.requires ~= what then
+            local text = (d.alt and d.alt[state.creatureId] or d.text)[math.min(n, 3)]:lower()
+            for _, w in ipairs(CAUSE_WORDS[what] or {}) do
+                if text:find(w, 1, true) then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- What fish a makes your hit on it worth, from the new Eyes payoffs
+-- (traits.lua hitMul): Stonefish Gaze, Brood Eye. Brood Eye III and
+-- Wounded Prey III remember the hit for the fish's death.
+function CardFx.hitMul(state, a)
+    local E, m = CardFx.E, 1
+    if tier(state, "stonefish_gaze") > 0 and a.venom then m = m * (1 + E.stonefish.per * (a.venomStacks or 1)) end
+    local n = tier(state, "brood_eye")
+    if n > 0 then
+        a.broodHit = broodHit(state) and true or nil
+        if a.broodHit then m = m * E.brood.mul[n] end
+    end
+    return m
+end
+
+-- How much you hit harder now, from the new Eyes (traits.lua damageMul):
+-- Nautilus Eye, 10% a chitin layer (III: a loaded shell is one).
+function CardFx.damageMul(state)
+    local n = tier(state, "nautilus_eye")
+    if n == 0 then return 1 end
+    local layers = (state.shields or 0) + (n >= 3 and (state.shellCharges or 0) or 0)
+    return 1 + CardFx.E.nautilus.per * layers
+end
+
+-- The general sum's share from the new Eyes stances (arsenal.lua
+-- attackBonus): Fever Sight, 10% a poisoned fish (counted each tick).
+function CardFx.attackBonus(state)
+    local n = tier(state, "fever_sight")
+    if n == 0 then return 0 end
+    local cf = state.cardfx
+    return CardFx.E.fever.per * math.min(CardFx.E.fever.max[n], cf and cf.fevered or 0)
+end
+
+-- Stonefish Gaze II: your poison stacks 2 higher (game.lua's cap).
+function CardFx.venomCap(state)
+    return tier(state, "stonefish_gaze") >= 2 and CardFx.E.stonefish.cap or 0
+end
+
+-- Predator's Eye III: a triple hit arcs to the nearest fish (next tick: not
+-- inside the hit that made it).
+function CardFx.critArc(state, a)
+    if tier(state, "predators_eye") < 3 then return end
+    local cf = CardFx.state(state)
+    cf.critArcs = cf.critArcs or {}
+    cf.critArcs[#cf.critArcs + 1] = a
+end
+
+-- Your dash bit a boss: Heart of the Eaten III fills its charges.
+function CardFx.bossBite(state)
+    if tier(state, "heart_of_the_eaten") >= 3 and state.trait then
+        state.trait.heart = CardFx.E.heart.n[3]
+    end
+end
+
+-- Giant's Bane III: a hit on a boss part corrodes it a stack; what the
+-- part takes from its corrode (game.lua hitBoss).
+function CardFx.partHit(state, part)
+    if tier(state, "giants_bane") < 3 then return 1 end
+    local m = Marks.corrodeMul(part)
+    Marks.corrode(state, part, 1)
+    return m
+end
+
+-- Still Water III: while you keep still, the next shot to hit you is
+-- swallowed (6 s between). True when it was (game.lua hurtPlayer).
+function CardFx.guard(state)
+    if tier(state, "still_water") < 3 then return false end
+    local t = state.trait
+    local Tr = require("traits")
+    if not (t and (t.still or 0) >= Tr.STILL_AFTER) then return false end
+    local cf = CardFx.state(state)
+    local now = state.run and state.run.time or 0
+    if cf.guardAt and now < cf.guardAt then return false end
+    cf.guardAt = now + CardFx.E.still.guard
+    local x, y = api().playerCenter(state)
+    api().emit(state, "absorb", x, y, { charges = state.shellCharges or 0 })
+    return true
+end
+
+-- Every hit (CardFx.onHit): Shock Reflex III holds a paralysed fish longer;
+-- Ambush III inks on a first hit; Fever Sight III poisons at its cap.
+function CardFx.eyesHit(state, a, src)
+    if not a or a.dead then return end
+    local E = CardFx.E
+    if tier(state, "shock_reflex") >= 3 and (a.para or 0) > 0 then
+        a.para = math.min(E.shock.most, a.para + E.shock.more)
+    end
+    if tier(state, "ambush") >= 3 and a.ambushFirst then
+        a.ambushFirst = nil
+        Marks.ink(state, a, E.ambush.ink)
+    end
+    local n = tier(state, "fever_sight")
+    if n >= 3 and state.cardfx and (state.cardfx.fevered or 0) >= E.fever.max[n] then Marks.poison(state, a, 1) end
+end
+
+-- A fish killed (CardFx.onKill): Stonefish Gaze III passes its stacks on;
+-- Brood Eye III's brood kill hatches a spore (once a second); Wounded Prey
+-- III keeps the chain alive longer.
+function CardFx.eyesKill(state, a)
+    local E, A = CardFx.E, api()
+    if tier(state, "stonefish_gaze") >= 3 and (a.venomStacks or 0) > 0 then
+        local o = A.nearestFish(state, a.cx, a.cy, E.stonefish.passR, { [a] = true })
+        if o then Marks.poison(state, o, a.venomStacks) end
+    end
+    if tier(state, "brood_eye") >= 3 and a.broodHit then
+        local cf = CardFx.state(state)
+        local now = state.run and state.run.time or 0
+        if not cf.broodAt or now - cf.broodAt >= E.brood.every then
+            cf.broodAt = now
+            CardFx.spores(state, a.cx, a.cy, 1, "brood_eye")
+        end
+    end
+    if tier(state, "wounded_prey") >= 3 and a.wasWounded then
+        state.chainTimer = (state.chainTimer or 0) + E.wounded.chain
+    end
+end
+
+-- Each tick: Fever Sight's count; Predator's Eye III's arcs; the corrode
+-- on boss parts (Giant's Bane III) wearing off.
+function CardFx.eyesTick(state, dt)
+    local cf = CardFx.state(state)
+    if tier(state, "fever_sight") > 0 then
+        local n = 0
+        for _, o in ipairs(state.aliens) do if o.venom and not o.dead then n = n + 1 end end
+        cf.fevered = n
+    end
+    if cf.critArcs and #cf.critArcs > 0 then
+        local A, list = api(), cf.critArcs
+        cf.critArcs = {}
+        for _, a in ipairs(list) do
+            local o = A.nearestFish(state, a.cx, a.cy, CardFx.E.pred.arcR, { [a] = true })
+            if o then
+                as(state, "predators_eye", function()
+                    A.damageFish(state, o, state.stats.damage * A.damageMul(state))
+                end)
+                A.emit(state, "arc", a.cx, a.cy, { tx = o.cx, ty = o.cy })
+            end
+        end
+    end
+    local b = state.boss
+    if b and b.parts then
+        for _, part in pairs(b.parts) do
+            if (part.corrodeT or 0) > 0 then
+                part.corrodeT = part.corrodeT - dt
+                if part.corrodeT <= 0 then part.corrodeT, part.corrodeStacks = nil, nil end
+            end
+        end
+    end
+end
+
+-- A slip (a dash through an enemy shot: CardFx.slip): Slipstream's charges.
+function CardFx.slipstream(state)
+    local n = tier(state, "slipstream")
+    if n == 0 then return end
+    local S = state.arsenal
+    if S then S.slip, S.slipT = CardFx.E.slip.n[n], math.huge end
 end
 
 return CardFx
