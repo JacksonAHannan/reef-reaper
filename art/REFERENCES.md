@@ -463,6 +463,16 @@ natural phenomena only.
   - [Active hydrothermal vent- Mushroom (OOI 222).jpg](https://commons.wikimedia.org/wiki/File:Active_hydrothermal_vent-_Mushroom_(OOI_222).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/6/69/Active_hydrothermal_vent-_Mushroom_%28OOI_222%29.jpg>)
   - [Luminous Fish of the Deep Sea.jpg](https://commons.wikimedia.org/wiki/File:Luminous_Fish_of_the_Deep_Sea.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/85/Luminous_Fish_of_the_Deep_Sea.jpg>)
 - Take: The vent shows a chimney against darkness; the illustration gathers deep-sea fish in one frame.
+- Lower walls (2026-11-30):
+  - [Lophelia pertusa, Leiopathes glabberima and anemones, NOAA.jpg](https://commons.wikimedia.org/wiki/File:Lophelia_pertusa,_Leiopathes_glabberima_and_anemones,_NOAA.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/73/Lophelia_pertusa%2C_Leiopathes_glabberima_and_anemones%2C_NOAA.jpg>)
+  - [Relicanthus daphneae 2016.jpg](https://commons.wikimedia.org/wiki/File:Relicanthus_daphneae_2016.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/08/Relicanthus_daphneae_2016.jpg>)
+  - [Pacific Feather Duster Sabellastarte sp.jpg](https://commons.wikimedia.org/wiki/File:Pacific_Feather_Duster_Sabellastarte_sp.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/81/Pacific_Feather_Duster_Sabellastarte_sp.jpg>)
+- Take (lower walls): below the lit coral crests the Lophelia wall is a
+  dark, dense mass studded with small anemones and pale polyps, with white
+  branching coral poking out and the light fading toward the bottom. That
+  became stacked lumps that dim toward the floor, polyps and bone sprigs.
+  The Relicanthus anemone (a pale column, tentacles sweeping one way) and
+  the feather duster's radial crown gave the small life.
 
 #### `depth_zones`: the depth bar (five difficulty zones, 2026-11-30)
 - Reference: the ocean's light zones top to bottom, and what lives in each.

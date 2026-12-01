@@ -743,3 +743,12 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       frame timing and `drift_glow` are as before; the code centres the
       sheet by width (bx = -1). `bg_menu.pxo` is now its master (don't
       rerun bggen `menu`).
+- [x] Title lower walls (2026-11-30, the owner: the flat flesh below the coral
+      "needs to be detailed so it doesn't look incongruous with the rest"):
+      `bg_title` rows 181-227 of both walls drawn by hand in Pixelorama, in
+      the upper wall's grammar (lumps lit on the water side, shadowed
+      crevices, polyps, feather dusters, anemones, bone sprigs), dimmer
+      toward the floor and quiet beside the PLAY and COLLECTION buttons; the
+      silhouette is unchanged. Sway, blinks and glow in all three drift
+      frames. References: NOAA's Lophelia wall with anemones, Relicanthus,
+      a feather duster (art/REFERENCES.md `bg_title`).

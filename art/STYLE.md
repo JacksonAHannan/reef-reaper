@@ -1575,10 +1575,20 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
     art px: the title card at 1.12x, centred (x 42-277, y 10-77); the
     creature (x 60-260, y 80-180); the creature screen's panel (x 57-263,
     y 80-236; since 2026-11-29 it is wider and covers x 27-293, y 53-215); the stats line (x 150-319, y 0-12); the corner buttons
-    (x 4-62, y 4-30). Below y 182 the walls are deep flesh only (coral_deep),
-    so the buttons and the footer read. A scratch check confirmed every
-    drift and glow frame is clean inside these zones.
-  - **At the walls** (y 31-181): stacked flesh lumps (lit on the water side,
+    (x 4-62, y 4-30). A scratch check confirmed every drift and glow frame
+    is clean inside these zones.
+  - **Lower walls** (y 181-227, the owner 2026-11-30: the flat flesh below
+    the coral heads looked "incongruous with the rest"): now detailed by
+    hand in the same grammar, dimmer toward the floor and quiet (coral_dark
+    and coral_deep) at the inner edge where the menu buttons sit. They have
+    stacked lumps with shadowed crevices under them (a panel slit), polyps
+    (two retract in turn), a violet and a blue-crowned feather duster on
+    banded stalks, a violet anemone on each wall, and bone sprigs. Crowns
+    and anemone tips sway a pixel each way across the drift frames, and
+    their light (violet-light and glow crowns, glow and magenta anemone
+    tips, mint polyps) is in `drift_glow`. Reference: NOAA's Lophelia wall
+    with anemones (`art/REFERENCES.md` `bg_title`).
+  - **At the walls** (y 31-227): stacked flesh lumps (lit on the water side,
     a darker rank behind); a red flesh-coral fan (top left) and bone coral
     (top right, left middle, right low); three feather-duster tube worms
     whose crowns glow (violet, blue, magenta); two violet anemones growing
@@ -1588,7 +1598,7 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
     faintly lit rim), marine snow, a little glowing snow near the walls.
   - **Dropped from the generated version:** the wall's angler lure (the lure
     card owns that motif now), the toothy maw, the blood drips and the
-    bones under the footer (the area below y 182 is deep flesh only).
+    bones under the footer.
   - **Light (`drift_glow`):** violet-light, glow and magenta crowns; glow and
     magenta anemone tips; mint and glow-mid polyps; glow-dark jelly rims;
     glow-mid snow.
