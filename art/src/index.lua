@@ -65,6 +65,10 @@ return {
     { name = "deflector", tier = 1, group = "effects" },
     { name = "cloud_venom", tier = 1, group = "effects" },
     { name = "cloud_ink", tier = 1, group = "effects" },
+    { name = "pool_blood", tier = 1, group = "effects" },
+    { name = "pool_acid", tier = 1, group = "effects" },
+    { name = "pool_wake", tier = 1, group = "effects" },
+    { name = "pool_bits", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

@@ -1613,6 +1613,125 @@ return {
             },
         },
     },
+    pool_blood = {
+        image = "pool_blood.png",
+        frameW = 25,
+        frameH = 25,
+        pivot = { 12, 12 },
+        anims = {
+            pool = {
+                row = 0,
+                frames = 4,
+                durations = { 260, 300, 240, 300 },
+                loop = true,
+            },
+            pool_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 260, 300, 240, 300 },
+                loop = true,
+            },
+        },
+    },
+    pool_acid = {
+        image = "pool_acid.png",
+        frameW = 37,
+        frameH = 37,
+        pivot = { 18, 18 },
+        anims = {
+            pool = {
+                row = 0,
+                frames = 4,
+                durations = { 220, 200, 240, 200 },
+                loop = true,
+            },
+            pool_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 220, 200, 240, 200 },
+                loop = true,
+            },
+        },
+    },
+    pool_wake = {
+        image = "pool_wake.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 7 },
+        anims = {
+            pool = {
+                row = 0,
+                frames = 4,
+                durations = { 90, 110, 90, 120 },
+                loop = true,
+            },
+            pool_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 90, 110, 90, 120 },
+                loop = true,
+            },
+        },
+    },
+    pool_bits = {
+        image = "pool_bits.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        anims = {
+            bubble = {
+                row = 1,
+                frames = 5,
+                durations = { 167, 167, 167, 167, 167 },
+            },
+            bubble_glow = {
+                row = 6,
+                frames = 5,
+                durations = { 167, 167, 167, 167, 167 },
+            },
+            chip = {
+                row = 4,
+                frames = 3,
+                durations = { 150, 130, 150 },
+                loop = true,
+            },
+            mote = {
+                row = 0,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+            speck = {
+                row = 5,
+                frames = 4,
+                durations = { 120, 90, 150, 130 },
+                loop = true,
+            },
+            speck_glow = {
+                row = 8,
+                frames = 4,
+                durations = { 120, 90, 150, 130 },
+                loop = true,
+            },
+            splinter = {
+                row = 3,
+                frames = 4,
+                durations = { 140, 120, 90, 120 },
+                loop = true,
+            },
+            splinter_glow = {
+                row = 7,
+                frames = 4,
+                durations = { 140, 120, 90, 120 },
+                loop = true,
+            },
+            steam = {
+                row = 2,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

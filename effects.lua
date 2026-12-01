@@ -98,6 +98,11 @@ function Effects.draw(list)
             -- A bubble: a thin pale ring that grows a little as it rises.
             love.graphics.setColor(p.c[1], p.c[2], p.c[3], 0.6 * a)
             love.graphics.circle("line", p.x, p.y, p.size * (1 + 0.5 * (1 - a)), 10)
+        elseif p.kind == "speck" and Effects.sprites and Effects.sprites:has("pool_bits", "speck") then
+            -- A fleck of venom off a poisoned fish: the hand-drawn speck
+            -- (art/src/pool_bits.lua), flashing as it fades.
+            local n = #Effects.sprites.entities.pool_bits.anims.speck.quads
+            Effects.sprites:draw("pool_bits", "speck", math.min(n, 1 + math.floor((1 - a) * n)), p.x, p.y)
         else
             love.graphics.setColor(p.c[1], p.c[2], p.c[3], a)
             love.graphics.rectangle("fill", p.x, p.y, p.size, p.size)

@@ -134,6 +134,42 @@ return {
         end
     end,
 
+    -- The pools are drawn at their own size, never stretched (main.lua
+    -- fx.drawBlood), so each sprite must match its pool's radius to within an
+    -- art pixel, and every light the code adds must have its body's frames.
+    ["the pool sprites fit their pools"] = function(t)
+        local m = loadManifest()
+        local Items, Traits, Arsenal = require("items"), require("traits"), require("arsenal")
+        local radius = { pool_blood = Items.BLOOD_RADIUS, pool_acid = Traits.ACID_POOL_RADIUS,
+            pool_wake = Arsenal.T.scalding_wake.r }
+        local function same(e, body, light, name)
+            local b, l = e.anims[body], e.anims[light]
+            t.ok(b and l, name .. " needs " .. body .. " and " .. light)
+            if b and l then
+                t.eq(l.frames, b.frames, name .. "." .. light .. " frames")
+                t.eq(table.concat(l.durations or {}, ","), table.concat(b.durations or {}, ","), name .. "." .. light .. " durations")
+            end
+        end
+        for name, r in pairs(radius) do
+            local e = m[name]
+            t.ok(e, "missing entity " .. name)
+            if e then
+                t.ok(e.frameW == e.frameH and e.pivot and e.pivot[1] == (e.frameW - 1) / 2, name .. " is centred")
+                t.ok(math.abs(e.frameW * 3 - 2 * r) <= 3, name .. " is " .. e.frameW * 3 .. " px across for a radius of " .. r)
+                t.ok(e.anims.pool and e.anims.pool.loop, name .. ".pool must loop")
+                same(e, "pool", "pool_glow", name)
+            end
+        end
+        local bits = m.pool_bits
+        t.ok(bits, "missing entity pool_bits")
+        if bits then
+            for _, anim in ipairs({ "mote", "bubble", "steam", "splinter", "chip", "speck" }) do
+                t.ok(bits.anims[anim], "pool_bits is missing " .. anim)
+            end
+            for _, anim in ipairs({ "bubble", "splinter", "speck" }) do same(bits, anim, anim .. "_glow", "pool_bits") end
+        end
+    end,
+
     ["every item has its icon, and every former mutation a mutation to grow"] = function(t)
         local Upgrades, Pool = require("upgrades"), require("pool")
         local m = loadManifest()

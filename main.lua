@@ -1653,14 +1653,14 @@ function fx.updateSwim(dt)
         local a = aliens[i]
         fx.stepSwim(fx.swimOf(a, a.cx, a.cy), a.cx, a.cy, dt, 0.3, 240)
         if a.venom and love.math.random() < dt * 6 then
-            Effects.spawn(a.cx + (love.math.random() - 0.5) * 16, a.cy, 1, fx.ACID, 20, 2, 70)
+            Effects.spawn(a.cx + (love.math.random() - 0.5) * 16, a.cy, 1, fx.ACID, 20, 2, 70, "speck")
         end
     end
     local boss = game.boss
     for _, part in ipairs((boss and boss.list) or {}) do
         if part.venom and not part.dead and love.math.random() < dt * 3 * (part.venomStacks or 1) then
             local px, py, pw, ph = Boss.box(boss, part)
-            Effects.spawn(px + love.math.random() * pw, py + ph * 0.8, 1, fx.ACID, 20, 2, 70)
+            Effects.spawn(px + love.math.random() * pw, py + ph * 0.8, 1, fx.ACID, 20, 2, 70, "speck")
         end
     end
 end
@@ -2317,20 +2317,109 @@ local function drawCrushPool(p, r, a, t, age)
     end
 end
 
+-- The hand-drawn pools (art/src/pool_blood.lua, pool_acid.lua, pool_wake.lua)
+-- at their own radius, translucent, and their moving bits (pool_bits.lua):
+-- blood motes sinking, acid bubbles swelling and popping, steam rising off
+-- the wake, and Bone Crusher's splinters and chips turning as they sink
+-- (crush has no pool, only its bits). The functions above stay as the
+-- fallback when the art is missing.
+fx.POOL_ART = { blood = "pool_blood", acid = "pool_acid", wake = "pool_wake" }
+fx.POOL_BODY = { blood = 0.75, acid = 0.7, wake = 0.85 }     -- how opaque
+fx.POOL_LIGHT = { blood = 0.15, acid = 0.6, wake = 0.8 }     -- how bright its light
+fx.POOL_BIT_GLOW = { bubble = "bubble_glow", splinter = "splinter_glow", speck = "speck_glow" }
+
+-- One bit (dx, dy) from pool p's centre, on the pool's art-pixel grid; with
+-- glow, its light instead (if it has one).
+function fx.drawPoolBit(p, anim, frame, dx, dy, alpha, glow)
+    if glow then
+        anim = fx.POOL_BIT_GLOW[anim]
+        if not anim then return end
+    end
+    local S = Sprites.SCALE
+    sprites:draw("pool_bits", anim, frame, p.x + S * math.floor(dx / S + 0.5),
+        p.y + S * math.floor(dy / S + 0.5), false, alpha)
+end
+
+-- A pool's bits, placed by its position hash as before.
+function fx.poolBits(p, kind, r, a, t, age, glow)
+    local anims = sprites.entities.pool_bits.anims
+    if kind == "blood" then
+        for k = 0, 3 do                                   -- motes sinking through it
+            local u = (poolHash(p, k + 20) + t * 0.35) % 1
+            fx.drawPoolBit(p, "mote", sprites:frameAt("pool_bits", "mote", t + k * 0.13),
+                (poolHash(p, k + 30) - 0.5) * r * 1.4, -r * 0.6 + u * r * 1.2, 0.85 * a * (1 - u), glow)
+        end
+    elseif kind == "acid" then
+        local n = #anims.bubble.quads
+        for k = 0, 5 do                                   -- bubbles: swell, then pop
+            local u = (poolHash(p, k) + t * (0.6 + 0.4 * poolHash(p, k + 7))) % 1
+            fx.drawPoolBit(p, "bubble", math.min(n, 1 + math.floor(u * n)), (poolHash(p, k + 11) - 0.5) * r * 1.2,
+                (poolHash(p, k + 17) - 0.5) * r * 1.2 - u * 4, 0.9 * a, glow)
+        end
+    elseif kind == "wake" then
+        local n = #anims.steam.quads
+        for k = 0, 2 do                                   -- steam rising off it
+            local u = (poolHash(p, k + 40) + t * 0.8) % 1
+            fx.drawPoolBit(p, "steam", math.min(n, 1 + math.floor(u * n)),
+                (poolHash(p, k + 50) - 0.5) * r + math.sin(t * 3 + k) * 3, -u * r * 1.6, 0.8 * a * (1 - 0.4 * u), glow)
+        end
+    elseif kind == "crush" then
+        local spread = math.min(1, age / 0.2)
+        for k = 0, 13 do                                  -- splinters and chips turning as they sink
+            local ang = poolHash(p, k) * 6.283
+            local d = r * (0.15 + 0.8 * poolHash(p, k + 20)) * spread
+            local anim = (k % 3 == 2) and "chip" or "splinter"
+            fx.drawPoolBit(p, anim, sprites:frameAt("pool_bits", anim, t * (0.7 + 0.6 * poolHash(p, k + 60)) + k * 0.37),
+                math.cos(ang) * d, math.sin(ang) * d + age * 6 * (0.5 + poolHash(p, k + 40)), 0.9 * a, glow)
+        end
+    end
+end
+
 function fx.drawBlood(state)
     local pools = state.trait and state.trait.pools
     if not pools or #pools == 0 then return end
-    local t = settings.reducedMotion and 0 or now()
-    for _, p in ipairs(pools) do
-        local r = p.r or Items.BLOOD_RADIUS
-        local a = math.min(1, p.t / 0.6)
-        local age = (p.life or p.t) - p.t
-        local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
-        if kind == "crush" then drawCrushPool(p, r, a, t, settings.reducedMotion and 1 or age)
-        elseif kind == "wake" then drawWakePool(p, r, a, t)
-        elseif kind == "acid" then drawAcidPool(p, r, a, t)
-        else drawBloodPool(p, r, a, t) end
+    local calm = settings.reducedMotion
+    local t = calm and 0 or now()
+    if not (sprites and sprites:has("pool_bits")) then
+        for _, p in ipairs(pools) do
+            local r = p.r or Items.BLOOD_RADIUS
+            local a = math.min(1, p.t / 0.6)
+            local age = (p.life or p.t) - p.t
+            local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
+            if kind == "crush" then drawCrushPool(p, r, a, t, calm and 1 or age)
+            elseif kind == "wake" then drawWakePool(p, r, a, t)
+            elseif kind == "acid" then drawAcidPool(p, r, a, t)
+            else drawBloodPool(p, r, a, t) end
+        end
+        return
     end
+    -- The pools, then their bits, then every light added on top (each pass
+    -- keeps its draws together).
+    for pass = 1, 3 do
+        if pass == 3 then love.graphics.setBlendMode("add") end
+        for _, p in ipairs(pools) do
+            local r = p.r or Items.BLOOD_RADIUS
+            local a = math.min(1, p.t / 0.6)
+            local age = calm and 1 or ((p.life or p.t) - p.t)
+            local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
+            local art = fx.POOL_ART[kind]
+            if pass ~= 2 and art then
+                -- Blood is lit from overhead, so it may turn; acid and the
+                -- wake keep their top-left light and only change phase.
+                local rot = (kind == "blood") and math.floor(poolHash(p, 2) * 4) * math.pi / 2 or nil
+                local f = sprites:frameAt(art, "pool", t + poolHash(p, 3) * sprites:duration(art, "pool"))
+                if pass == 1 then
+                    sprites:draw(art, "pool", f, p.x, p.y, false, fx.POOL_BODY[kind] * a, rot)
+                else
+                    local la = fx.POOL_LIGHT[kind] * a
+                    if kind ~= "blood" then sprites:drawHalo(art, "pool_glow", f, p.x, p.y, false, 0.35 * la, rot) end
+                    sprites:draw(art, "pool_glow", f, p.x, p.y, false, la, rot)
+                end
+            end
+            if pass >= 2 then fx.poolBits(p, kind, r, a, t, age, pass == 3) end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
 end
 
 -- Death Roll: the dash spins, a ring of teeth round its bite.
