@@ -164,6 +164,8 @@ return {
 
     -- The spit items that carry over ----------------------------------------------
     ["six spit items carry over to the harpoon, with the Eel's own wording"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local carried = { "seeker_barbs", "caustic_burst", "arc_nerve", "brood_sacs", "rebound", "ghostwater" }
         for _, id in ipairs(carried) do
             t.eq(Pool.def(id).orNeeds, "harpoon", id)
@@ -185,6 +187,7 @@ return {
         end
         for _, id in ipairs(carried) do t.ok(seen[id], "the Eel is offered " .. id) end
         t.ok(not seen.eel_wave and not seen.acid_jet, "but not the spit items that do not fit")
+        end)
     end,
 
     -- Its own items ------------------------------------------------------------------

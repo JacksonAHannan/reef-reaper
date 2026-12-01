@@ -177,7 +177,9 @@ return {
         for _, n in ipairs(m.icons_items.anims.icons.names) do icons[n] = true end
         -- One sheet names every item (the hand-drawn redo, 2026-11-29).
         for _, id in ipairs(Pool.ORDER) do
-            t.ok(icons[Upgrades.DEFS[id] and Upgrades.icon(id) or id], "icons_items has no '" .. id .. "'")
+            local d = Pool.def(id)                         -- (a new card may borrow an old card's: cards.lua art)
+            local key = (d and d.art) or (Upgrades.DEFS[id] and Upgrades.icon(id)) or id
+            t.ok(icons[key], "icons_items has no '" .. key .. "' (" .. id .. ")")
         end
         -- The mutation sprite each former mutation grows on the creature.
         for _, id in ipairs(Upgrades.ORDER) do

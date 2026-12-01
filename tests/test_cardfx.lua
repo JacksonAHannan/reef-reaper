@@ -11,9 +11,10 @@ local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
 local function withLive(part, fn)
+    local was = Cards.LIVE[part]
     Cards.setLive(part, true)
     local ok, err = pcall(fn)
-    Cards.setLive(part, false)
+    Cards.setLive(part, was)
     if not ok then error(err, 0) end
 end
 
@@ -330,6 +331,7 @@ return {
     end,
 
     ["not live, the new cards do nothing"] = function(t)
+        H.withPart("MAW", false, function()
         local g = H.started(1)
         H.calm(g)
         g.aliens = {}
@@ -337,5 +339,6 @@ return {
         local a = fish(g, 300, 200)
         CardFx.onHit(g, a, 1)
         t.eq(a.corrodeStacks, nil)
+        end)
     end,
 }

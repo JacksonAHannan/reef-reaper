@@ -11,8 +11,9 @@
 -- rarity (common, rare, epic, keystone); creatures (nil: all six; else the
 -- ids it is for); requires (brood, paralyse, corrode, poison: a card that
 -- needs another source to work); text[1..3], one a tier; alt[creature]
--- [1..3], a creature's own text. A card that returns under an old name keeps
--- its old id (its art and saves follow it).
+-- [1..3], a creature's own text; art, an old card whose icon and picture
+-- it borrows until its own are drawn. A card that returns under an old name
+-- keeps its old id (its art and saves follow it).
 
 local Cards = {}
 
@@ -21,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = {}
+Cards.LIVE = { MAW = true }   -- (the Maw went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -82,6 +83,7 @@ Cards.DEFS = {
     },
     caustic_spit = {
         name = "Caustic Spit", part = "MAW", family = "ACID", rarity = "common",
+        art = "caustic_burst",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your attack's hits corrode fish: each stack, up to 5, makes them take 10% more for 4 s.",
             "Your attack's hits corrode fish: each stack, up to 5, makes them take 10% more for 6 s.",
@@ -90,6 +92,7 @@ Cards.DEFS = {
     },
     numbing_spit = {
         name = "Numbing Spit", part = "MAW", family = "LIGHT", rarity = "common",
+        art = "numbing_barbs",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your attack's hits have a 10% chance to paralyse a fish for 1 s.",
             "Your attack's hits have a 15% chance to paralyse a fish for 1 s.",
@@ -98,6 +101,7 @@ Cards.DEFS = {
     },
     mindrot = {
         name = "Mindrot", part = "MAW", family = "SPORE", rarity = "rare",
+        art = "maddening_toxin",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 4th hit on the same fish turns it on its school until it kills one.",
             "Every 3rd hit on the same fish turns it on its school until it kills one.",
@@ -113,6 +117,7 @@ Cards.DEFS = {
     },
     sepia_spit = {
         name = "Sepia Spit", part = "MAW", family = "INK", rarity = "common",
+        art = "ink_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your attack's hits ink fish: they can't aim at you for 1.5 s.",
             "Your attack's hits ink fish: they can't aim at you for 2.5 s.",
@@ -129,6 +134,7 @@ Cards.DEFS = {
     },
     nacre_throat = {
         name = "Nacre Throat", part = "MAW", family = "SHELL", rarity = "epic",
+        art = "pearl_gullet",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your globs swallow the enemy shots they touch. Every 3 swallowed load a shell.",
             "Your globs swallow the enemy shots they touch. Every 2 swallowed load a shell.",
@@ -218,6 +224,7 @@ Cards.DEFS = {
     },
     gastric_jaw = {
         name = "Gastric Jaw", part = "MAW", family = "ACID", rarity = "rare",
+        art = "corrosive_bile",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "moray", "harpoon_eel" },
         text = {
             "Fish around the Jaw's strike, out to twice its reach, corrode 3 stacks.",

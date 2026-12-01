@@ -352,7 +352,9 @@ return {
         end
         local seen = {}
         for _ = 1, 3000 do
-            for _, id in ipairs(Pool.offer(rng, Game.new({ seed = 1 }), 3, { provides = Creatures.DEFS.harpoon_eel.provides })) do
+            local eel = Game.new({ seed = 1 })
+            eel:setCreature("harpoon_eel")                  -- (a new card is offered by the run's creature)
+            for _, id in ipairs(Pool.offer(rng, eel, 3, { provides = Creatures.DEFS.harpoon_eel.provides })) do
                 seen[id] = true
             end
         end

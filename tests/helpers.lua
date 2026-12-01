@@ -26,6 +26,17 @@ end
 
 -- After the picks the next wave's tide is chosen (tides.lua): take Calm
 -- Waters, the wave as it comes, when that screen is up.
+-- Run fn with part's new cards live (on) or the old ones (off), restored
+-- after even on a failure (the card set, phase D: cards.lua).
+function H.withPart(part, on, fn)
+    local Cards = require("cards")
+    local was = Cards.LIVE[part]
+    Cards.setLive(part, on)
+    local ok, err = pcall(fn)
+    Cards.setLive(part, was)
+    if not ok then error(err, 0) end
+end
+
 function H.calmTide(g)
     if g.mode == "shop" then g:shopLeave() end         -- the shop after every wave (shop.lua)
     if g.mode == "tide" then g:chooseTide(1) end

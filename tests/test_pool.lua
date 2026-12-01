@@ -5,6 +5,7 @@ local Upgrades = require("upgrades")
 local Items = require("items")
 local Creatures = require("creatures")
 local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
 
 -- A bare run state for offers.
 local function run(held)
@@ -17,7 +18,16 @@ local SPITFIN = Creatures.DEFS.spitfin.provides
 
 return {
     ["one pool: every former mutation and trophy, once"] = function(t)
-        t.eq(#Pool.ORDER, #Upgrades.ORDER + #Items.ORDER)
+        -- (With a part live, its new cards stand in its old ones' place: cards.lua.)
+        local Cards, Body = require("cards"), require("body")
+        local want, counted = 0, {}
+        for _, list in ipairs({ Upgrades.ORDER, Items.ORDER }) do
+            for _, id in ipairs(list) do
+                if not Body.retired(id) and not Cards.live(id) then want = want + 1 end
+            end
+        end
+        for _, id in ipairs(Cards.ORDER) do if Cards.live(id) then want = want + 1 end end
+        t.eq(#Pool.ORDER, want)
         local seen = {}
         for _, id in ipairs(Pool.ORDER) do
             t.ok(not seen[id], "listed twice: " .. id)
@@ -28,6 +38,8 @@ return {
     end,
 
     ["taking an item: a former mutation gets its power, a former trophy is held"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local s = run({ "venom_glands", "gorge" })
         t.eq(s.upgrades.venom_glands, 3, "its power at tier I")
         t.eq(s.items.gorge, 1, "its tier")
@@ -35,9 +47,12 @@ return {
         t.ok(Pool.held(s, "venom_glands") and Pool.held(s, "gorge"))
         t.ok(not Pool.held(s, "rapid_fire"))
         t.eq(Pool.count(s), 2)
+        end)
     end,
 
     ["upgrading: tiers I to III, the effects follow"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local s = run({ "venom_glands", "gorge" })
         t.ok(Pool.upgrade(s, "venom_glands"))
         t.eq(Pool.tier(s, "venom_glands"), 2); t.eq(s.upgrades.venom_glands, 4)
@@ -52,6 +67,7 @@ return {
                 t.eq(type(Pool.text(id, "spitfin", tier)), "string", id .. " has a text at " .. Pool.ROMAN[tier])
             end
         end
+        end)
     end,
 
     ["offers: two distinct items, never one held, the same by seed"] = function(t)

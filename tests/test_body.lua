@@ -28,7 +28,8 @@ end
 
 return {
     ["every slot card is an item; the slots hold what the design says"] = function(t)
-        local want = { MAW = 15, SPINE = 19, FINS = 11, GILLS = 10, EYES = 14, BELLY = 21, HIDE = 6, HEART = 7, CREST = 4 }
+        -- (The Maw: the new card set's twelve, live.)
+        local want = { MAW = 12, SPINE = 19, FINS = 11, GILLS = 10, EYES = 14, BELLY = 21, HIDE = 6, HEART = 7, CREST = 4 }
         for slot, n in pairs(want) do
             t.eq(#Body.MEMBERS[slot], n, slot)
             for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end
@@ -57,11 +58,11 @@ return {
     end,
 
     ["Twin Maws grows a second Maw"] = function(t)
-        local one = grown({ "venom_glands", "caustic_burst" })
+        local one = grown({ "venom_glands", "caustic_spit" })
         t.ok(not Pool.held(one, "venom_glands"), "one Maw: replaced")
-        local two = grown({ "twin_cannons", "venom_glands", "caustic_burst" })
-        t.ok(Pool.held(two, "venom_glands") and Pool.held(two, "caustic_burst"), "two Maws")
-        local three = grown({ "twin_cannons", "venom_glands", "caustic_burst", "rending_teeth" })
+        local two = grown({ "twin_cannons", "venom_glands", "caustic_spit" })
+        t.ok(Pool.held(two, "venom_glands") and Pool.held(two, "caustic_spit"), "two Maws")
+        local three = grown({ "twin_cannons", "venom_glands", "caustic_spit", "rending_teeth" })
         t.eq(#Body.occupants(three, "MAW"), 2, "still two")
     end,
 

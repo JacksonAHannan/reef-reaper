@@ -69,6 +69,8 @@ return {
 
     -- Shared creature mechanics ------------------------------------------------
     ["Venom Glands: any creature's hits poison"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local g = run("spitfin", { venom_glands = true })
         local a = fish(g, 300, 200)
         hit(g, a)
@@ -80,6 +82,7 @@ return {
         dash(e)                                      -- the Eel's burst at the dash's end
         t.ok(b.venom, "the Eel's dash burst poisons")
         t.near(g.sting.dpsMul, 2, 1e-9, "at double strength")
+        end)
     end,
 
     ["Lantern Bulb: lures for any creature"] = function(t)
@@ -284,6 +287,8 @@ return {
 
     -- Evolutions -----------------------------------------------------------------
     ["Plague Bloom: poison leaps to clean neighbours"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local g = run("spitfin", { venom_glands = true }, { "red_tide_vial" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "venom_glands"))
         local a = fish(g, 300, 200, 50)
@@ -291,6 +296,7 @@ return {
         a.venom, a.venomDps = 3, 0.01
         H.run(g, Traits.PLAGUE_EVERY + 0.05)
         t.ok(b.venom, "spread")
+        end)
     end,
 
     ["Storm Heart: every 10th kill pulses"] = function(t)
@@ -380,6 +386,8 @@ return {
 
     -- Offers ---------------------------------------------------------------------
     ["offers lean toward the tags a run holds"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local held = { VENOM = 2 }
         local function share(h)
             local r, venom, total = RNG.new(5), 0, 0
@@ -394,9 +402,12 @@ return {
             return venom / total
         end
         t.ok(share(held) > share(nil) * 1.1, "VENOM items come up more once VENOM is held")
+        end)
     end,
 
     ["cards that need a mechanic wait until the run has it"] = function(t)
+        -- (The old Maw cards: their code stays until phase D11.)
+        H.withPart("MAW", false, function()
         local g = run("spitfin")
         local p = Traits.provides(g, { glob = true }, false)
         t.ok(not p.venom and not p.burst)
@@ -405,6 +416,7 @@ return {
         t.ok(p2.venom, "Venom Glands provides venom")
         t.ok(p2.burst, "Burst Bladder provides bursts")
         t.ok(Traits.provides(run("harpoon_eel"), {}, true).burst, "the Eel provides bursts")
+        end)
     end,
 
     -- The user (2026-11-29): an item that pays off against a status waits

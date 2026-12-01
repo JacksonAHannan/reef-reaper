@@ -23,9 +23,10 @@ end
 
 -- Run fn with part live (restored after, even on a failure).
 local function withLive(part, fn)
+    local was = Cards.LIVE[part]
     Cards.setLive(part, true)
     local ok, err = pcall(fn)
-    Cards.setLive(part, false)
+    Cards.setLive(part, was)
     if not ok then error(err, 0) end
 end
 
@@ -40,6 +41,8 @@ return {
             for _, x in ipairs(Pool.ORDER) do if x == id then return true end end
             return false
         end
+        local was = Cards.LIVE.MAW
+        Cards.setLive("MAW", false)
         t.ok(not inOrder("caustic_spit"), "not live: the new Maw card is not in the pool")
         t.ok(inOrder("acid_jet") and Body.slot("acid_jet") == "MAW", "the old Maw's Acid Jet is")
         withLive("MAW", function()
@@ -68,6 +71,7 @@ return {
         t.ok(not inOrder("caustic_spit") and inOrder("acid_jet"), "and back")
         t.eq(Body.slot("acid_jet"), "MAW")
         t.eq(#Body.MEMBERS.MAW, 15, "the old Maw's fifteen")
+        Cards.setLive("MAW", was)
     end,
 
     ["106 cards, each once: 12 in every open part and 10 keystones in the Crest"] = function(t)

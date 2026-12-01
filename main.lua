@@ -5606,6 +5606,8 @@ local function drawItemIcon(state, id, cx, cy, alpha)
     return drawItemIconPlain(state, id, cx, cy, alpha)
 end
 drawItemIconPlain = function(state, id, cx, cy, alpha)
+    local d = Pool.def(id)
+    if d and d.art then id = d.art end        -- a new card borrowing an old card's pictures (cards.lua)
     local evolved = state and Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
     if evolved then return drawUpgradeIcon(id, cx, cy, alpha, true) end
     -- The redrawn sheet (art agent, 2026-11-29) names every item in
@@ -7818,6 +7820,8 @@ ui.HD_SHEETS = 20                               -- card_hd_01 .. card_hd_20 look
 ui.cardArtCache = {}
 function ui.cardArt(id)
     if not (id and sprites) then return nil end
+    local d = Pool.def(id)
+    if d and d.art then id = d.art end        -- a new card borrowing an old card's pictures (cards.lua)
     local hit = ui.cardArtCache[id]
     if hit ~= nil then return hit or nil end
     local found = false
@@ -8464,9 +8468,9 @@ SH.SOCKET = { MAW = { "maw" }, GILLS = { "gill_l" }, SPINE = { "spine_l" }, BELL
 SH.SLOT_W, SH.SLOT_H, SH.SLOT_Y, SH.SLOT_PITCH = 104, 92, 80, 100
 SH.CX, SH.CY = 239, 262                                   -- the creature's place on the left
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 106, 132, 24
-SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486, 238, 460, 204
-SH.ROW_Y, SH.ROW_H = 450, 82                              -- the tray, SELL, REROLL and BANISH
-SH.TIDE_Y, SH.TIDE_H = 562, 120
+SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486, 238, 460, 220
+SH.ROW_Y, SH.ROW_H = 466, 82                              -- the tray, SELL, REROLL and BANISH
+SH.TIDE_Y, SH.TIDE_H = 578, 104
 SH.IN_TIME, SH.OUT_TIME = 0.6, 0.65
 SH.ui = { shop = nil, inT0 = nil, out = nil, focus = nil, held = nil, press = nil, drag = nil, fly = nil,
     denied = nil, deniedAt = 0, navX = 0, navY = 0, navTimer = 0, lastOffer = 1, buttons = {} }
@@ -9212,17 +9216,20 @@ function SH.drawPane(state, e)
         local _, swl = font:getWrap(say[1], tw)
         sayH = #swl * font:getHeight() + 4
     end
+    -- The card's own text always shows; then what it would do; the rest
+    -- (its text at III, the rank it reaches) give way first.
     for k, l in ipairs(lines) do
         local _, wl = font:getWrap(l.text, tw)
         local last = say and k == #lines
-        if not last and ty + #wl * font:getHeight() > bottom - sayH then
-            if say then
+        if k > 1 and not last and ty + #wl * font:getHeight() > bottom - sayH then
+            if say and ty + sayH <= bottom + 6 then
                 local lc = say[2] or IVORY
                 love.graphics.setColor(lc[1], lc[2], lc[3], 1)
-                love.graphics.printf(say[1], x + pad, bottom - sayH, tw, "left")
+                love.graphics.printf(say[1], x + pad, ty, tw, "left")
             end
             break
         end
+        if last and ty + #wl * font:getHeight() > bottom + 6 then break end
         local lc = l.color or IVORY
         love.graphics.setColor(lc[1], lc[2], lc[3], 1)
         love.graphics.printf(l.text, x + pad, ty, tw, "left")
