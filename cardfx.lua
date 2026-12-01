@@ -1390,7 +1390,7 @@ function CardFx.bellyKill(state, a, bite)
     n = tier(state, "ink_gut")
     if n > 0 and cf.lastDash and now - cf.lastDash <= B.gut.after then
         eachWithin(state, a.cx, a.cy, B.gut.r[n], function(o) Marks.ink(state, o, B.gut.ink) end)
-        if n >= 3 then A.clearShots(state, a.cx, a.cy, B.gut.wipe) end
+        if n >= 3 then CardFx.clearLater(state, a.cx, a.cy, B.gut.wipe) end
         A.emit(state, "ink", a.cx, a.cy, { radius = B.gut.r[n] })
     end
     -- Ink Bladder: every 20 kills (15 from II) you vanish in ink.
@@ -1402,7 +1402,7 @@ function CardFx.bellyKill(state, a, bite)
             local p = state.player
             local px, py = A.playerCenter(state)
             p.invulnerable = math.max(p.invulnerable or 0, B.bladder.safe)
-            A.clearShots(state, px, py, B.bladder.r)
+            CardFx.clearLater(state, px, py, B.bladder.r)
             if n >= 3 then eachWithin(state, px, py, B.bladder.r, function(o) Marks.ink(state, o, B.bladder.ink) end) end
             if state.arsenal then state.arsenal.cloak = B.bladder.safe end     -- (drawn as the ink cloak)
             A.emit(state, "cloak", px, py, { radius = B.bladder.r })
@@ -1413,6 +1413,15 @@ function CardFx.bellyKill(state, a, bite)
     if n > 0 and a.wasWounded then
         for _ = 1, B.frenzy.meat[n] do A.spawnMeat(state, a.cx, a.cy, a.type) end
     end
+end
+
+-- Shots wiped at (x, y) within r, next tick: a kill can come in the middle
+-- of game.lua's loop over the shots, and taking shots out of the list then
+-- breaks it (the crash sweep found it: Ink Gut III, Ink Bladder).
+function CardFx.clearLater(state, x, y, r)
+    local cf = CardFx.state(state)
+    cf.clears = cf.clears or {}
+    cf.clears[#cf.clears + 1] = { x = x, y = y, r = r }
 end
 
 -- Meat was eaten (traits.lua onEat): Feeding Frenzy III's tempo, 3% a
@@ -1427,6 +1436,11 @@ end
 -- Each tick: Storm Gut's storm, when one is due.
 function CardFx.bellyTick(state, dt)
     local cf = state.cardfx
+    if cf and cf.clears and #cf.clears > 0 then
+        local list = cf.clears
+        cf.clears = {}
+        for _, c in ipairs(list) do api().clearShots(state, c.x, c.y, c.r) end
+    end
     if not (cf and cf.stormDue) then return end
     cf.stormDue = false
     local n = tier(state, "storm_gut")

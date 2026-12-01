@@ -66,12 +66,22 @@ return {
         end
         -- (With the Maw live, its twelve new cards replace its old fifteen; was
         -- VENOM 11, ACID 12, LIGHT 14, SPORE 12, INK 17, BLOOD 25, SHELL 20.)
-        local want = { VENOM = 12, ACID = 12, LIGHT = 10, SPORE = 14, INK = 17, BLOOD = 18, SHELL = 18, GUT = 7 }   -- (the Spine, Fins, Gills and Eyes live too)
+        local want = { VENOM = 10, ACID = 13, LIGHT = 11, SPORE = 12, INK = 17, BLOOD = 15, SHELL = 17, GUT = 5 }   -- (the Spine, Fins, Gills, Eyes and Belly live too)
         for f, n in pairs(want) do t.eq(count[f], n, f) end
+        -- (A live card's bridge is its own, cards.lua; the old table is the old cards'.)
+        local Cards = require("cards")
         for id, f in pairs(Families.BRIDGE) do
-            t.ok(Pool.def(id), id .. " is an item")
-            t.ok(f ~= Families.of(id), id .. " bridges to another family")
-            t.eq(#Families.list(id), 2, id .. " counts for two")
+            if not Cards.live(id) then
+                t.ok(Pool.def(id), id .. " is an item")
+                t.ok(f ~= Families.of(id), id .. " bridges to another family")
+                t.eq(#Families.list(id), 2, id .. " counts for two")
+            end
+        end
+        for _, id in ipairs(Cards.ORDER) do
+            local d = Cards.DEFS[id]
+            if Cards.live(id) then
+                t.eq(#Families.list(id), d.bridge and 2 or (d.family and 1 or 0), id .. ": its own families")
+            end
         end
         t.eq(#Families.list("gorge"), 0, "a Gut card counts for none")
         for _, c in ipairs(Creatures.ORDER) do

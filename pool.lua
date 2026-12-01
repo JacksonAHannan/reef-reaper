@@ -278,21 +278,28 @@ function Pool.offer(rng, state, n, opts)
             for _, id in ipairs(pool) do if Pool.rarity(id) ~= "common" then rare[#rare + 1] = id end end
             if #rare > 0 then cands, pityLeft = rare, false end
         end
+        -- A family is drawn by its role's lean times what it can deal (its
+        -- cards' rarity weights summed), so a family thinned to one epic is
+        -- drawn as rarely as that epic: a rarer card stays rarer (the owner,
+        -- 2026-11-30, as parts went live and families thinned).
         local fams, famW = {}, {}
+        local function contents(fam)
+            local sum = 0
+            for _, id in ipairs(cands) do if inFamily(id, fam) then sum = sum + weight(id) end end
+            return sum
+        end
         for _, fam in ipairs(Families.ORDER) do
             local w = 1
             if role == "build" then w = held[fam] or 0
             elseif role == "native" then w = natives[fam] and Families.NATIVE_LEAN or 1 end
             if w > 0 then
-                for _, id in ipairs(cands) do
-                    if inFamily(id, fam) then fams[#fams + 1] = fam; famW[fam] = w; break end
-                end
+                local c = contents(fam)
+                if c > 0 then fams[#fams + 1] = fam; famW[fam] = w * c end
             end
         end
         if role ~= "build" then
-            for _, id in ipairs(cands) do
-                if inFamily(id, Families.GUT) then fams[#fams + 1] = Families.GUT; famW[Families.GUT] = 1; break end
-            end
+            local c = contents(Families.GUT)
+            if c > 0 then fams[#fams + 1] = Families.GUT; famW[Families.GUT] = c end
         end
         if #fams == 0 then
             if role == "build" then return dealOne("native") end   -- nothing grown yet: a Native card

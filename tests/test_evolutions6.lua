@@ -71,6 +71,8 @@ return {
     end,
 
     ["Cascade Burst: a rupture throws a ring of globs"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "rupture_cysts", "puffer_gland" })
         local x, y = center(g)
         g.trait.ruptures = { { x = x, y = y - 200 } }
@@ -82,6 +84,7 @@ return {
         g2.trait.ruptures = { { x = x, y = y - 200 } }
         g2:update(DT, {})
         t.eq(#g2.bullets, 0, "without Puffer Gland, no ring")
+        end)
     end,
 
     ["Nacre Bulwark: a cracked layer regrows, and the spines fly again"] = function(t)

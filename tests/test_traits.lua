@@ -123,6 +123,8 @@ return {
     end,
 
     ["Feeding Frenzy: eating quickens the tempo, then it fades"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin", { feeding_frenzy = true })
         Traits.onEat(g, 2)
         t.near(Traits.tempo(g), 1.08, 1e-9)
@@ -130,6 +132,7 @@ return {
         t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3, 1e-9, "capped at +36%")
         H.run(g, Traits.HUNGER_TIME + 0.05)
         t.near(Traits.tempo(g), 1, 1e-9)
+        end)
     end,
 
     ["Adrenal Core: the Jaw grows faster, and from meat"] = function(t)
@@ -355,6 +358,8 @@ return {
     end,
 
     ["Endless Hunger: the frenzy climbs twice as high, and Tapeworm stops draining"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin", { feeding_frenzy = true }, { "tapeworm" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "feeding_frenzy"))
         g.xp = 5
@@ -362,6 +367,7 @@ return {
         t.eq(g.xp, 5, "no drain")
         Traits.onEat(g, 40)
         t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3 * 2, 1e-9, "capped at +72%, not +36%")
+        end)
     end,
 
     -- Every creature, random builds of the new cards, real waves, random play:

@@ -168,6 +168,8 @@ return {
             Traits.onDash(g)
             dies(g, a)
             t.ok((near.inkT or 0) > 0, "inked")
+            t.eq(#g.bullets, 1, "the wipe waits a tick (a kill can come mid-way through the loop over shots)")
+            CardFx.bellyTick(g, DT)
             t.eq(#g.bullets, 0, "III wipes shots")
             local late = with("ink_gut", 1)
             local b, c = fish(late, 300, 200, 500), fish(late, 350, 200, 500)
@@ -189,7 +191,8 @@ return {
             t.eq(g.player.invulnerable, 0, "not yet")
             dies(g, fish(g, 900, 100, 1))
             t.ok(g.player.invulnerable >= 1, "untouchable")
-            t.eq(#g.bullets, 0, "shots wiped")
+            CardFx.bellyTick(g, DT)
+            t.eq(#g.bullets, 0, "shots wiped (next tick)")
             t.ok((near.inkT or 0) > 0, "III inks")
         end)
     end,
@@ -250,6 +253,29 @@ return {
             g2.shields = g2.stats.shieldMax
             Traits.onEat(g2, 30)
             t.eq(g2.shields, g2.stats.shieldMax, "II: none at full")
+        end)
+    end,
+
+    ["a kill by a glob, mid-way through the loop over the shots, can wipe shots safely (the sweep's crash)"] = function(t)
+        belly(function()
+            local g = with("ink_gut", 3)
+            Pool.take(g, "ink_bladder")
+            Game.applyUpgrades(g)
+            local px, py = center(g)
+            Traits.onDash(g)
+            g.cardfx.bladderKills = 14
+            for k = 1, 6 do
+                local a = fish(g, px - 150 + k * 50, py - 200, 1)
+                g.bullets[#g.bullets + 1] = { x = a.cx - 2, y = a.cy - 2, w = 4, h = 4, owner = "player", vx = 0, vy = 0,
+                    damage = 5, hits = {} }
+                g.bullets[#g.bullets + 1] = shot(a.cx + 8, a.cy + 30)
+            end
+            local ok, err = pcall(function() g:update(DT, {}) end)
+            t.ok(ok, tostring(err))
+            g:update(DT, {})
+            local left = 0
+            for _, b in ipairs(g.bullets) do if b.owner == "alien" then left = left + 1 end end
+            t.ok(left < 6, "the wipes happened, a tick later")
         end)
     end,
 

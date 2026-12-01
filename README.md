@@ -25,7 +25,9 @@ you: acid bubbles, a veil of ink that slows shots, an ink double that draws
 fire. The Eyes, open after the first boss, hold your payoff: one card that
 multiplies your damage against the fish your build marks (poisoned, paralysed,
 inked, wounded), or a stance that pays for keeping still or slipping through
-shots. Others give any creature new ways to kill: bone shards
+shots. The Belly decides what kills and eating do: blooms of poison, storms,
+lice, ink to vanish in, more meat from wounded prey. Others give any creature
+new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait

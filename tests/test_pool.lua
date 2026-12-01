@@ -158,12 +158,12 @@ return {
             local rng, n = RNG.new(11), 0
             for _ = 1, 3000 do
                 for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = SPITFIN, passed = passed })) do
-                    if id == "barbed_tongue" then n = n + 1 end
+                    if id == "barbed_fins" then n = n + 1 end   -- (a common open from the start)
                 end
             end
             return n
         end
-        local fresh, once, twice = count({}), count({ barbed_tongue = 1 }), count({ barbed_tongue = 2 })
+        local fresh, once, twice = count({}), count({ barbed_fins = 1 }), count({ barbed_fins = 2 })
         t.ok(once < fresh and twice < once, string.format("%d > %d > %d", fresh, once, twice))
     end,
 

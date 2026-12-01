@@ -22,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true }   -- (the first five parts went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true, BELLY = true }   -- (the first six parts went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -751,6 +751,7 @@ Cards.DEFS = {
     },
     acid_bloat = {
         name = "Acid Bloat", part = "BELLY", family = "ACID", rarity = "common",
+        art = "second_stomach",                     -- (its pictures, borrowed until its own are drawn)
         requires = "corrode",
         text = {
             "A corroded fish that dies leaves an acid pool for 2 s: fish in it corrode 1 stack a second.",
@@ -760,6 +761,7 @@ Cards.DEFS = {
     },
     storm_gut = {
         name = "Storm Gut", part = "BELLY", family = "LIGHT", rarity = "epic",
+        art = "electric_organ",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 12th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",
             "Every 9th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",
@@ -784,6 +786,7 @@ Cards.DEFS = {
     },
     ink_gut = {
         name = "Ink Gut", part = "BELLY", family = "INK", rarity = "common",
+        art = "tapeworm",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Kills made within 1 s of a dash ink the fish within 100 px for 2 s.",
             "Kills made within 1 s of a dash ink the fish within 140 px for 2 s.",
@@ -792,6 +795,7 @@ Cards.DEFS = {
     },
     ink_bladder = {
         name = "Ink Bladder", part = "BELLY", family = "INK", rarity = "rare",
+        art = "siphon",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 20 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
             "Every 15 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
