@@ -349,6 +349,11 @@ local function shake(v)
 end
 
 -- Simulation events --------------------------------------------------------
+-- (Declared before the event handler, which reads both: ui is filled in
+-- below, at "Kept in one table".)
+local ROMAN = { "I", "II", "III", "IV", "V" }
+local ui
+
 local function handleEvent(e)
     local kind = e.kind
     if fx.SHOCK[kind] then fx.shock(e.x, e.y, fx.SHOCK[kind]) end
@@ -912,7 +917,7 @@ end
 -- focus cursor, bars, pips and shadowed text. Each draws a plain shape when
 -- the art is missing. Kept in one table (main.lua's chunk is near Lua's
 -- 200-local limit).
-local ui = { footerKey = nil, footerText = nil,
+ui = { footerKey = nil, footerText = nil,
     settingsOpen = false, settingsFocus = 1 }
 
 -- Motion gates for reduced motion: ui.wave is a -1..1 pulse that holds at 1
@@ -6714,7 +6719,6 @@ function ui.rosterAt(mx, my)
 end
 
 -- Icons: a card's, in icons_items.
-local ROMAN = { "I", "II", "III", "IV", "V" }
 
 local function drawFallbackIcon(cx, cy, alpha, color)
     local c = color or MINT
@@ -9013,8 +9017,8 @@ local function drawItemCard(state, i, id)
         note, noteColor, noteAlpha = "REPLACES " .. Pool.def(old).name:upper() .. " " .. ROMAN[Pool.tier(state, old)], CORAL, 0.9
     end
     -- A card that ranks a family up says so (the item overhaul's preview):
-    -- "VENOM 2: VIRULENCE". An evolution it completes says so first.
-    if not evolves then
+    -- "VENOM 2: VIRULENCE".
+    do
         local v = state.draft and state.draft.variants and state.draft.variants[i]
         local w = (v == "holo") and 2 or 1
         for _, f in ipairs(Families.list(id)) do
@@ -10850,10 +10854,6 @@ function fx.drawDark(state)
     end
     for _, a in ipairs(state.aliens or {}) do
         if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
-    end
-    if lit > 1 then                                      -- Lure Light's warm glow round you
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.18)
-        love.graphics.draw(fx.glowTex(), px, py, 0, R * 1.2 / 32, R * 1.2 / 32, 16, 16)
     end
     if Traits.rank(state, "LIGHT", 2) then              -- Abyssal Lantern: the lures cast light
         local tex = fx.glowTex()
