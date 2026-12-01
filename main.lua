@@ -9024,6 +9024,12 @@ function SH.place(h, dk)
         end
     end
     if not ok then return false end
+    -- The purchase beat (the polish plan A3): a card grown into a slot
+    -- springs the slot, the creature shivers, and its socket flashes.
+    if dk:sub(1, 5) == "slot:" then
+        SH.poke(dk, 1.4)
+        SH.ui.beat = { slot = dk:sub(6), t0 = now() }
+    end
     for evo in pairs(evolvedSet()) do
         if not before[evo] then
             local def = Upgrades.DEFS[evo]
@@ -9761,9 +9767,16 @@ function ui.drawShop(state)
     if p and p.w then
         local inv = p.invulnerable
         p.invulnerable = 0
+        -- (The purchase beat: a squash and stretch ringing out, 0.4 s.)
+        local q = 0
+        local beat = SH.ui.beat
+        if beat and not settings.reducedMotion then
+            local k = now() - beat.t0
+            if k < 0.4 then q = 0.07 * (settings.motion or 1) * math.exp(-k * 9) * math.sin(k * 40) end
+        end
         love.graphics.push()
         love.graphics.translate(px, py)
-        love.graphics.scale(sc, sc)
+        love.graphics.scale(sc * (1 + q), sc * (1 - q))
         love.graphics.translate(-wx, -wy)
         drawPlayer(state)
         love.graphics.pop()
@@ -9777,6 +9790,17 @@ function ui.drawShop(state)
         if SH.Body.isOpen(state, slot) then
             love.graphics.setColor(c[1], c[2], c[3], (#list > 0 and 0.95 or 0.5) * fade)
             love.graphics.circle("fill", a[1], a[2], #list > 0 and 3.5 or 2.5, 10)
+            -- The socket just grown into flashes: a ring of its family's colour.
+            local beat = SH.ui.beat
+            local k = beat and beat.slot == slot and (now() - beat.t0) / 0.5
+            if k and k < 1 then
+                love.graphics.setLineWidth(2)
+                love.graphics.setColor(c[1], c[2], c[3], (1 - k) * fade)
+                love.graphics.circle("line", a[1], a[2], 4 + 26 * k, 20)
+                love.graphics.setColor(1, 1, 1, 0.8 * (1 - k) * fade)
+                love.graphics.circle("fill", a[1], a[2], 5 * (1 - k) + 2, 10)
+                love.graphics.setLineWidth(1)
+            end
         end
     end
     -- The header: who, and how grown.
