@@ -499,6 +499,16 @@ natural phenomena only.
   amphipod photo the creamy curled body, and the Challenger Deep wall the
   blocky rock with lit tops over dark undersides.
 
+#### `zone_badges`: zone badges (deepest zone won, 2026-11-30)
+- Reference: the five bands of `depth_zones` and the reference pictures
+  listed there, with `art/reference/deep-sea/` `beroe-abyssicola_gok.jpg`
+  and `lobate-comb-jelly_noaa-sanctuaries.jpg` (comb rows) and
+  `melanocetus-johnsonii_ford.jpg` (fangs and esca).
+- Take: each emblem carries one thing from its band: sunlight's slanted
+  glints, the twilight blue, the comb jelly's lemon body and rainbow comb
+  plates, the anglerfish's fangs and amber esca, and the trench's V with its
+  faint glow.
+
 #### `card_style_frames`: Specimen plate frame (style frames, round 2)
 - Reference: the bones a fish's eye and back are built on: a sclerotic ring of bony plates, a vertebral column with its raked neural and haemal spines, and a venomous dorsal fin (separate spines joined by membrane).
 - Links:

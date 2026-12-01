@@ -107,6 +107,9 @@ return {
     { name = "ui_pips", tier = 1, group = "ui" },
     -- The depth bar (difficulty picker): five stacked zones, hand-drawn.
     { name = "depth_zones", tier = 1, group = "ui" },
+    -- Zone badges (deepest zone won), hand-drawn at each size: 20x20 and 30x30.
+    { name = "zone_badges_small", tier = 1, group = "ui" },
+    { name = "zone_badges_large", tier = 1, group = "ui" },
 
 
 

@@ -2948,6 +2948,32 @@ return {
             },
         },
     },
+    zone_badges_small = {
+        image = "zone_badges_small.png",
+        frameW = 20,
+        frameH = 20,
+        anims = {
+            zones = {
+                row = 0,
+                frames = 5,
+                names = { "sunlight", "twilight", "midnight", "abyssal", "hadal" },
+            },
+        },
+        plate = { x = 5, y = 5, w = 10, h = 10 },
+    },
+    zone_badges_large = {
+        image = "zone_badges_large.png",
+        frameW = 30,
+        frameH = 30,
+        anims = {
+            zones = {
+                row = 0,
+                frames = 5,
+                names = { "sunlight", "twilight", "midnight", "abyssal", "hadal" },
+            },
+        },
+        plate = { x = 8, y = 8, w = 14, h = 14 },
+    },
     mut_pierce = {
         image = "mut_pierce.png",
         frameW = 5,

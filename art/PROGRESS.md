@@ -752,3 +752,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       silhouette is unchanged. Sway, blinks and glow in all three drift
       frames. References: NOAA's Lophelia wall with anemones, Relicanthus,
       a feather duster (art/REFERENCES.md `bg_title`).
+- [x] Zone badges (2026-11-30, the owner: "custom detailed badges to label
+      which difficulty has been cleared"): `zone_badges_small` (20x20) and
+      `zone_badges_large` (30x30), hand-drawn in Pixelorama at each size;
+      anim `zones`, frames named sunlight, twilight, midnight, abyssal and
+      hadal (zone order 0-4); a flat dark plate (`meta.plate`) for the
+      initial and a dark outline. Shapes grow more elaborate with depth
+      (STYLE.md "Zone badges"). The code side (ui.drawBadge) wires them in.

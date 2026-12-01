@@ -29,7 +29,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
   `aura_beam`, `bolt`, `particles` and `fanfare`; the depth bar
-  `depth_zones`; and `bg_menu` (widened by hand for 16:9).
+  `depth_zones`; the zone badges `zone_badges_small` and
+  `zone_badges_large`; and `bg_menu` (widened by hand for 16:9).
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -1652,6 +1653,41 @@ the master copy.
   Midnight-to-Abyssal stretch and the trench walls dissolve, so draw the bar
   inside a frame, for example a bone rim one art px wide (lit top and left,
   steel bottom and right).
+
+## Zone badges (the owner, 2026-11-30)
+
+The owner asked for "custom detailed badges to label which difficulty has
+been cleared by the creatures and also which items have been completed".
+Five emblems, one per depth zone, mark a creature's deepest zone won and a
+card's deepest zone won while grown. They are hand-drawn in Pixelorama at
+two sizes, each drawn at its own size and never scaled:
+`zone_badges_small` (20x20, for the roster slots, Collection cells and
+inspect lines) and `zone_badges_large` (30x30, for the creature card and the
+Collection's detail panel). Each sheet has one anim, `zones`, with five
+named frames in zone order 0-4: `sunlight`, `twilight`, `midnight`,
+`abyssal`, `hadal`. Both are drawn 1:1.
+- **Shape as a second channel:** the silhouette grows more elaborate with
+  depth, so the badges differ by more than colour. Sunlight is a plain round
+  ring; Twilight adds four compass points; Midnight is a comb jelly's lemon
+  shape; Abyssal is a ring of outward fangs; Hadal is a shield with rock
+  spires, rivets and the trench's V.
+- **Colour ramp:** ivory, glow blue (the palette's nearest to #5AB4F5),
+  violet, coral, amber, each shaded lit from the top left. Each badge echoes
+  its own band in `depth_zones`: sun glints on the Sunlight ring, prism comb
+  plates on the Midnight jelly, the amber esca on the Abyssal fangs, the
+  faintest blue glow at the floor of the Hadal trench.
+- **Plate:** a flat dark centre plate (panel) where the game prints the
+  zone's initial. It is identical in all five: 10x10 small, 14x14 large,
+  corners rounded, sunk with a bevel (shadow at its top left, light at its
+  bottom right). It is `meta.plate`, and the frame's centre is the plate's
+  centre (no pivot).
+- **Outline:** a dark outline (void) all round, so a badge reads on the card
+  plates as well as the dark water (`darkEdges`, by request).
+- **Readability lessons:** a domed bell with a skirted fringe read as a
+  ghost, so Midnight became the comb jelly's lemon shape. A round body with
+  a stalk to a glowing bulb read as a bomb and its fuse (the rule under
+  "Theme"), and fangs hanging below the ring read as legs, so Abyssal's
+  fangs splay outward all round, and the esca sits on the ring.
 
 ## Inner jaw and predator pickups (Reef Reaper)
 
