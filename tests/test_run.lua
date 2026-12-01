@@ -300,7 +300,7 @@ return {
         t.eq(g.mode, "draft", "the picks come before the boss")
         g:draftSkip(); g:draftSkip()
         t.eq(g.mode, "playing", "the last wave leads to its boss")
-        t.eq(g.boss and g.boss.kind, "tidemother")
+        t.eq(g.boss and g.boss.kind, Boss.ORDER[3], "the last depth's boss")
         local b = g.boss
         b.entering, b.cy = 0, b.targetY                  -- skip its entrance
         for _, part in ipairs(b.list) do

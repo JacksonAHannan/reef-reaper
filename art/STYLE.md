@@ -2000,6 +2000,74 @@ References to gather into `art/REFERENCES.md` as `boss_eel_*`:
   - `ring`: the water ring a slam runs out, a tile repeated round a circle.
 - Ember stays the danger colour, magenta the wind-up (as everywhere).
 
+## Squid boss (rigged parts)
+
+The third reworked boss: the Abyss's (the owner, 2026-11-30: "a giant
+squid, and I'll let you get creative with the attack patterns"). Its working
+name is the Dread Squid. The code assembles it at runtime (`squid.lua`,
+main.lua `fx.drawSquid`, which draws stand-ins until these sheets land):
+- the mantle and head are one sprite hanging head-down at the top of the
+  water;
+- each arm and feeding tentacle is a chain of points (`rig.lua`) drawn as
+  one segment sprite per link.
+
+Its tells run on a clock: the mantle flashes red ever faster, and the move
+fires on the last flash. The flash is the code's (an additive tint over a
+`flash` frame), so the body needs a lit and an unlit state. All parts are
+hand-drawn in Pixelorama, two layers per `.pxo` (`body`, `glow`).
+
+References to gather into `art/REFERENCES.md` as `boss_squid_*`:
+- the giant squid (*Architeuthis*): eight arms and two long feeding
+  tentacles with suckered clubs, the huge eye;
+- the Humboldt squid's red-and-white flashing;
+- chromatophore bands rippling down a squid's mantle;
+- an ink pseudomorph (a squid-shaped ink decoy).
+
+- **Scale:** art px at 3x. The numbers below are the code's (`Squid.T`).
+  Change them only together with the code.
+- **Identity:** deep crimson flesh (wine to coral_deep), pale sucker rings
+  (coral_light, ivory):
+  - the eye is amber with a black slit, burning when bared (a window) and
+    lidded otherwise;
+  - the mantle's chromatophore bands are the tell canvas: they run down the
+    mantle before the rain and flash red and white on the clock;
+  - ember for strikes, magenta for the wind-up, as everywhere.
+- **The body, `boss_squid_body`:** 48x80 frames, pivot (24, 60), the head
+  under the mantle. In frame px:
+  - the mantle box at (2, 0, 44, 54);
+  - the eye at (14, 54, 20, 14);
+  - the funnel at (18, 68, 12, 10);
+  - the fins at (-2, -2, 14, 12) and (36, -2, 14, 12): they may overhang
+    the frame top, so widen the frame and keep the pivot's offset;
+  - the arm sockets (from the pivot) at (-14, 10), (14, 10), (-8, 14) and
+    (8, 14);
+  - the tentacle sockets at (-4, 16) and (4, 16).
+  - Write the sockets into `meta.anchors` (as the jellyfish's).
+  - Animations, each with a `_glow`: `idle` (the mantle breathing, the
+    bands drifting); `flash` (the bands lit red and white, for the clock);
+    `bands` (the rain's tell: stripes running down, 5 frames); `blanch`
+    (the ink's tell: gone pale); `jet` (the mantle squeezed, the funnel
+    flared); `stunned` (slack, the eye wide and bared); `eye_open` and
+    `eye_shut` (the eye on its own, drawn over the body: bared or lidded).
+- **The arms, `boss_squid_arm`:** one link. 18x18 frames, pivot (2, 9).
+  The links are 9 px apart, about 5 px thick, thinning to the tip, with a
+  row of suckers.
+  - Animations: `link`, `tip`, `tell` (lit magenta), `strike` (lit ember),
+    `stump`.
+- **The tentacles, `boss_squid_tentacle`:** one link of the long stalk.
+  20x12 frames, pivot (2, 6); the links are 10 px apart, thin.
+  - Animations: `link`, `tell`, `strike`, `stump`, and `club`: the
+    suckered club at the end, 22x22, its own pivot (4, 11), spread wide
+    when it strikes.
+- **The sweep's arm bar, `boss_squid_bar`:** a tile 60x24 repeated along a
+  bar 70 px thick at 3x (an arm sweeping across, suckers down), drawn
+  stretched along its length.
+- **The ink decoy, `boss_squid_ink`:** 40x56, a squid-shaped ink cloud
+  (dark violet, a dim rim), 3 frames of churning, and a `pop` (it bursts
+  into a ring).
+- **Effects, `boss_squid_fx`:** `snap` (the beak's snap at the ball's
+  centre) and `club_hit` (the club landing).
+
 ## Other Tier 2 conventions
 
 - **Lancer, Hornet, Bulwark:** creatures, generated with the Spitfin by

@@ -21,8 +21,9 @@ with the music. Bosses go further.
    stand-ins until it lands). Ready to start.
 3. [ ] **Squid boss parts:** a mantle with chromatophore bands that flash, a
    head and eye, eight arm segments, two long feeding tentacles with clubs,
-   a funnel, fins, ink. The contract will be in `STYLE.md` "Squid boss
-   (rigged parts)" with `squid.lua`.
+   a funnel, fins, ink. Contract: `STYLE.md` "Squid boss (rigged parts)"
+   (written with `squid.lua`, 2026-12-01; the code draws stand-ins until it
+   lands). Ready to start.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own

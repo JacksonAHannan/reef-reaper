@@ -1,0 +1,562 @@
+-- Reef Reaper -- the giant squid, the third depth's boss (the boss rework,
+-- 2026-11-30: "a giant squid, and I'll let you get creative with the attack
+-- patterns"; research/boss-rework.md section 6, local). Pure Lua: no LOVE
+-- calls. A rigged boss (boss.lua dispatches to def.rig).
+--
+-- It hangs head-down at the top of the water, its mantle up, eight arms
+-- (four parts, a pair each) and two long feeding tentacles below it. Its
+-- tells run on a clock: the mantle flashes red, faster and faster, and the
+-- move fires on the last flash (the dash's cue). Parts:
+--   * the eye (the core): covered except in windows (b.open);
+--   * the mantle: armour that soaks shots;
+--   * two feeding tentacles (the spear), four arm pairs (the sweep, the
+--     ball), the funnel (the jet, the ink) and two fins.
+-- Breaks take moves away: no funnel, no jet or ink; a lost tentacle leaves
+-- the other to spear twice; a lost arm leaves a gap in the sweep. With every
+-- other part broken the eye is bare.
+
+local Rig = require("rig")
+
+local Squid = {}
+
+local R = math.rad
+
+Squid.T = {
+    mantle = { w = 48, h = 80, pivot = { 24, 60 } },    -- the pivot: the head, under the mantle
+    eye = { -10, -6, 20, 14 }, mantleBox = { -22, -60, 44, 54 }, funnel = { -6, 8, 12, 10 },
+    fins = { { -26, -62, 14, 12 }, { 12, -62, 14, 12 } },
+    arms = { n = 10, seg = 9, r = 5, at = { { -14, 10 }, { 14, 10 }, { -8, 14 }, { 8, 14 } } },
+    tentacles = { n = 16, seg = 10, r = 3.5, club = 7, at = { { -4, 16 }, { 4, 16 } } },
+    hp = { eye = 500, mantle = 700, tentacle = 150, arm = 60, funnel = 100, fin = 30 },
+    clock = { from = 2, to = 4 },                    -- flashes a second, rising through a tell
+    tell = { first = 1.3, standard = 0.9, floor = 0.7, freeze = 0.25 },
+    rest = 0.8,
+    spear = { lane = 60, strike = 0.15, clamp = 0.6, retract = 1.2, reach = 1000 },
+    sweep = { thick = 70, speed = 700, gap = 0.55, gapPx = 150 },
+    jet = { tell = 1.3, lane = 240, speed = 950, ring = 12, stun = 1.8 },
+    ball = { tell = 1.4, r = 260, close = 0.8, pull = 140, snap = 120, open = 2.0 },
+    rain = { bands = 4, n = 6, speed = 0.55, turn = 0.6 },
+    ink = { n = 3, life = 4, every = 1.2, push = 160, r = 46, speed = 0.7 },
+    frenzy = { sweeps = 4, gap = 0.55, window = 2.5 },
+    moves = {
+        { "spear", "sweep", "rain", "spear", "sweep" },
+        { "jet", "spear", "ball", "sweep", "ink", "rain" },
+        { "frenzy", "spear", "jet", "ball", "ink", "sweep", "rain" },
+    },
+    phases = { 0.66, 0.33 },
+}
+Squid.HP_SCALE = 1
+
+-- Building -------------------------------------------------------------------------
+
+function Squid.new(kind, def, world)
+    local T = Squid.T
+    local k = world.scale or 1
+    local S = 3 * k
+    local b = { kind = kind, def = def, rig = Squid, k = k, S = S, t = 0, sway = 0, world = world,
+        cx = world.w / 2, targetY = world.top + T.mantle.pivot[2] * S + 20 * k,
+        entering = 2.0, parts = {}, list = {}, hazards = {}, open = 0, phase = 1, moveIdx = 0,
+        seen = {}, move = nil, restT = 1.2, flash = 0 }
+    b.cy = world.top - T.mantle.h * S
+    b.homeY = b.targetY
+    local function part(id, hp, extra)
+        local p = { id = id, hp = hp * Squid.HP_SCALE, max = hp * Squid.HP_SCALE, dead = false, tell = false, tellT = 0 }
+        for key, v in pairs(extra or {}) do p[key] = v end
+        b.parts[id] = p
+        b.list[#b.list + 1] = p
+        return p
+    end
+    part("eye", T.hp.eye, { core = true })
+    b.parts.core = b.parts.eye
+    part("mantle", T.hp.mantle, { mantle = true })
+    for i = 1, 2 do
+        local p = part("tentacle" .. i, T.hp.tentacle, { tentacle = i })
+        local x, y = Squid.at(b, T.tentacles.at[i][1], T.tentacles.at[i][2])
+        p.chain = Rig.chain(T.tentacles.n, T.tentacles.seg * S, x, y, math.pi / 2)
+    end
+    for i = 1, 4 do
+        local p = part("arm" .. i, T.hp.arm, { arm = i })
+        local x, y = Squid.at(b, T.arms.at[i][1], T.arms.at[i][2])
+        p.chain = Rig.chain(T.arms.n, T.arms.seg * S, x, y, math.pi / 2)
+    end
+    part("funnel", T.hp.funnel, { funnel = true })
+    part("fin1", T.hp.fin, { fin = 1 })
+    part("fin2", T.hp.fin, { fin = 2 })
+    return b
+end
+
+-- A point (art px from the pivot) in the water.
+function Squid.at(b, ax, ay) return b.cx + ax * b.S, b.cy + ay * b.S end
+
+local function rectAt(b, r) return b.cx + r[1] * b.S, b.cy + r[2] * b.S, r[3] * b.S, r[4] * b.S end
+local function overlap(ax, ay, aw, ah, bx, by, bw, bh)
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+end
+
+-- Geometry for boss.lua ----------------------------------------------------------------
+
+function Squid.box(b, part)
+    local T = Squid.T
+    if part.core then return rectAt(b, T.eye) end
+    if part.mantle then return rectAt(b, T.mantleBox) end
+    if part.funnel then return rectAt(b, T.funnel) end
+    if part.fin then return rectAt(b, T.fins[part.fin]) end
+    local c = part.chain
+    local i = math.max(1, math.floor(c.n * 0.6))
+    local r = 14 * b.k
+    return c.x[i] - r, c.y[i] - r, 2 * r, 2 * r
+end
+
+local function chainRadius(b, part)
+    local T = Squid.T
+    return ((part.tentacle and T.tentacles.r) or T.arms.r) * b.S + 3
+end
+
+-- The part a box touches: limbs in front, then the eye, the funnel, the
+-- fins, the mantle.
+function Squid.hitTest(b, x, y, w, h)
+    for _, p in ipairs(b.list) do
+        if not p.dead and p.chain and Rig.hits(p.chain, x, y, w, h, chainRadius(b, p)) then return p end
+    end
+    local T, P = Squid.T, b.parts
+    if not P.eye.dead and overlap(x, y, w, h, rectAt(b, T.eye)) then return P.eye end
+    if not P.funnel.dead and overlap(x, y, w, h, rectAt(b, T.funnel)) then return P.funnel end
+    for i = 1, 2 do
+        local f = P["fin" .. i]
+        if not f.dead and overlap(x, y, w, h, rectAt(b, T.fins[i])) then return f end
+    end
+    if not P.mantle.dead and overlap(x, y, w, h, rectAt(b, T.mantleBox)) then return P.mantle end
+    if overlap(x, y, w, h, rectAt(b, T.mantleBox)) then return P.eye end   -- (a broken mantle: the body still soaks)
+    return nil
+end
+
+Squid.HAZARD_MOVE = { bar = "sweep", club = "spear", ring = "jet", snap = "ball", ink = "ink" }
+function Squid.hurts(b, x, y, w, h)
+    if b.entering > 0 then return false end
+    local T = Squid.T
+    local m = b.move
+    if overlap(x, y, w, h, rectAt(b, T.mantleBox)) or overlap(x, y, w, h, rectAt(b, T.eye)) then
+        return true, (m and m.kind == "jet" and m.stage == "go") and "jet" or "touch"
+    end
+    -- An arm or tentacle in a strike kills along its length; at rest they
+    -- only sway (they block shots).
+    for _, p in ipairs(b.list) do
+        if not p.dead and p.chain and p.armed and Rig.hits(p.chain, x, y, w, h, chainRadius(b, p)) then
+            return true, p.tentacle and "spear" or "ball"
+        end
+    end
+    local cx, cy = x + w / 2, y + h / 2
+    local half = math.max(w, h) / 2
+    for _, z in ipairs(b.hazards) do
+        if z.t < 0 then
+            -- (still a warning: not landed yet)
+        elseif z.kind == "bar" then
+            if cy + half > z.y - z.thick / 2 and cy - half < z.y + z.thick / 2 and math.abs(cx - z.x) <= z.len / 2 + half then
+                return true, Squid.HAZARD_MOVE.bar
+            end
+        elseif z.kind == "club" or z.kind == "snap" then
+            if (cx - z.x) ^ 2 + (cy - z.y) ^ 2 <= (z.r + half) ^ 2 then return true, Squid.HAZARD_MOVE[z.kind] end
+        end
+    end
+    return false
+end
+
+function Squid.shielded(b, part)
+    if b.entering > 0 then return true end
+    if not part.core then return false end
+    for _, p in ipairs(b.list) do
+        if not p.core and not p.dead then return b.open <= 0 end
+    end
+    return false
+end
+
+function Squid.damageMul(b, part)
+    if part.tentacle and b.move and b.move.kind == "spear" and b.move.p == part and b.move.stage ~= "tell" then return 2 end
+    return 1
+end
+
+-- Moves ------------------------------------------------------------------------------
+
+local function alive(b, prefix, n)
+    local out = {}
+    for i = 1, n do local p = b.parts[prefix .. i]; if not p.dead then out[#out + 1] = p end end
+    return out
+end
+
+local function tellFor(b, kind, base)
+    local T = Squid.T.tell
+    local t = base or (b.seen[kind] and T.standard or T.first)
+    if b.phase >= 3 then t = t * 0.85 end
+    if b.parts.fin1.dead or b.parts.fin2.dead then t = t - 0.1 end
+    return math.max(T.floor, t)
+end
+
+local function shoot(b, ctx, x, y, ang, speed, pat)
+    pat = pat or {}
+    pat.tint = b.kind
+    ctx.fire(x, y, ang, speed, pat)
+end
+
+local function startMove(b, kind, ctx)
+    local P = b.parts
+    local m = { kind = kind, t = 0, stage = "tell" }
+    if kind == "spear" then
+        local list = alive(b, "tentacle", 2)
+        if #list == 0 then return nil end
+        m.p = list[(b.spears or 0) % #list + 1]
+        b.spears = (b.spears or 0) + 1
+        m.twice = (#list == 1)                            -- (one left: it spears twice)
+        m.tell = tellFor(b, kind)
+    elseif kind == "sweep" then
+        local arms = alive(b, "arm", 4)
+        if #arms == 0 then return nil end
+        m.tell = tellFor(b, kind, Squid.T.tell.standard)
+        m.bars = {}
+        local W = b.world
+        local slots = { 0.28, 0.5, 0.72, 0.9 }
+        for i = 1, 4 do
+            if not P["arm" .. i].dead and (b.phase >= 2 or i <= 2) then
+                m.bars[#m.bars + 1] = { y = W.top + (W.bottom - W.top) * slots[i], from = (i % 2 == 1) and -1 or 1 }
+            end
+        end
+        if #m.bars == 0 then return nil end
+    elseif kind == "jet" then
+        if P.funnel.dead then return nil end
+        m.tell = tellFor(b, kind, Squid.T.jet.tell)
+    elseif kind == "ball" then
+        if #alive(b, "arm", 4) == 0 then return nil end
+        m.tell = tellFor(b, kind, Squid.T.ball.tell)
+    elseif kind == "rain" then
+        m.tell = tellFor(b, kind, Squid.T.tell.standard)
+    elseif kind == "ink" then
+        if P.funnel.dead then return nil end
+        m.tell = tellFor(b, kind, 0.8)
+    elseif kind == "frenzy" then
+        if #alive(b, "arm", 4) == 0 then return nil end
+        m.tell = 1.5
+        m.done = 0
+    end
+    b.seen[kind] = true
+    ctx.move = kind
+    return m
+end
+
+local function endMove(b, m)
+    b.move = nil
+    b.lane, b.marker, b.pull = nil, nil, nil
+    for _, p in ipairs(b.list) do p.armed = false end
+    b.restT = Squid.T.rest
+end
+
+-- The flash clock: through a tell the mantle flashes ever faster; the last
+-- flash lands on the tell's end (b.flash 1 at each flash, fading).
+local function clock(b, m, dt)
+    local C = Squid.T.clock
+    local u = math.min(1, m.t / math.max(m.tell, 1e-6))
+    local rate = C.from + (C.to - C.from) * u
+    m.phaseAcc = (m.phaseAcc or 0) + rate * dt
+    if m.phaseAcc >= 1 then m.phaseAcc = m.phaseAcc - 1; b.flash = 1 end
+    if m.t >= m.tell - dt and not m.lastFlash then m.lastFlash = true; b.flash = 1 end
+end
+
+local function bar(b, y, from)
+    local W = b.world
+    local S = Squid.T.sweep
+    local len = W.w * 0.55
+    local x = (from < 0) and -len / 2 or W.w + len / 2
+    b.hazards[#b.hazards + 1] = { kind = "bar", x = x, y = y, len = len, thick = S.thick * b.k,
+        vx = -from * S.speed * b.k, t = 0, life = (W.w + len) / (S.speed * b.k) + 0.2 }
+end
+
+local function updateMove(b, m, dt, ctx)
+    local T, P = Squid.T, b.parts
+    m.t = m.t + dt
+    local frozen = m.stage == "tell" and m.t >= (m.tell or 0) - T.tell.freeze
+    if m.stage == "tell" and m.kind ~= "frenzy" then clock(b, m, dt) end
+    if m.kind == "spear" then
+        local Sp = T.spear
+        local c = m.p.chain
+        if m.stage == "tell" then
+            m.p.tell = true
+            if not frozen then m.tx, m.ty = ctx.px, ctx.py end
+            local sx, sy = c.x[1], c.y[1]
+            local dx, dy = m.tx - sx, m.ty - sy
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            b.lane = { x0 = sx, y0 = sy, x1 = sx + dx / d * Sp.reach * b.k, y1 = sy + dy / d * Sp.reach * b.k,
+                w = Sp.lane * b.k, locked = frozen }
+            m.ux, m.uy = dx / d, dy / d
+            if m.t >= m.tell then
+                m.p.tell = false
+                m.stage, m.t = "strike", 0
+                b.lane = nil
+                m.p.armed = true
+                m.reach = math.min(d + 60 * b.k, Sp.reach * b.k)
+            end
+        elseif m.stage == "strike" or m.stage == "clamp" or m.stage == "retract" then
+            local u
+            if m.stage == "strike" then u = math.min(1, m.t / Sp.strike)
+            elseif m.stage == "clamp" then u = 1
+            else u = 1 - math.min(1, m.t / Sp.retract) end
+            local L = m.reach * u
+            local sx, sy = c.x[1], c.y[1]
+            for i = 2, c.n do
+                local f = (i - 1) / (c.n - 1)
+                local wob = math.sin(f * math.pi) * 10 * b.k * (1 - u)
+                c.x[i] = sx + m.ux * L * f - m.uy * wob
+                c.y[i] = sy + m.uy * L * f + m.ux * wob
+            end
+            m.p.posed = true
+            if m.stage == "strike" and m.t >= Sp.strike then
+                m.stage, m.t = "clamp", 0
+                ctx.emit("bossslam", c.x[c.n], c.y[c.n])
+            elseif m.stage == "clamp" and m.t >= Sp.clamp then
+                m.stage, m.t = "retract", 0
+                m.p.armed = false
+            elseif m.stage == "retract" and m.t >= Sp.retract then
+                m.p.posed = false
+                if m.twice then
+                    m.twice = false
+                    m.stage, m.t, m.lastFlash, m.phaseAcc = "tell", 0, false, 0
+                    m.tell = 1.0
+                else
+                    return true
+                end
+            end
+        end
+    elseif m.kind == "sweep" or (m.kind == "frenzy" and m.stage ~= "tell") then
+        local Sw = T.sweep
+        if m.kind == "frenzy" and m.stage == "window" then
+            if m.t >= T.frenzy.window then return true end
+            return false
+        end
+        if m.stage == "tell" then
+            if m.t >= m.tell then m.stage, m.t, m.i = "bars", 0, 0 end
+        elseif m.stage == "bars" then
+            local due = math.floor(m.t / Sw.gap) + 1
+            while (m.i or 0) < math.min(due, #m.bars) do
+                m.i = m.i + 1
+                bar(b, m.bars[m.i].y, m.bars[m.i].from)
+                ctx.emit("bossslam", (m.bars[m.i].from < 0) and 0 or b.world.w, m.bars[m.i].y)
+            end
+            if m.i >= #m.bars and m.t >= #m.bars * Sw.gap + 0.4 then
+                if m.kind == "frenzy" then
+                    m.done = m.done + 1
+                    if m.done >= T.frenzy.sweeps then
+                        m.stage, m.t = "window", 0
+                        b.open = T.frenzy.window
+                    else
+                        m.t, m.i = 0, 0
+                        -- (between sweeps, a spear)
+                        local list = alive(b, "tentacle", 2)
+                        if #list > 0 then
+                            local p = list[m.done % #list + 1]
+                            local c = p.chain
+                            b.hazards[#b.hazards + 1] = { kind = "club", x = ctx.px, y = ctx.py, r = 26 * b.k, t = -0.6, life = 0.3,
+                                warnX = ctx.px, warnY = ctx.py }
+                        end
+                    end
+                else
+                    return true
+                end
+            end
+        end
+    elseif m.kind == "frenzy" then
+        b.flash = (math.floor(m.t * 8) % 2 == 0) and 1 or b.flash
+        if m.t >= m.tell then
+            m.stage, m.t = "bars", 0
+            m.i = 0
+            local W = b.world
+            m.bars = {}
+            local ys = { 0.3, 0.55, 0.8, 0.42 }
+            for i = 1, 4 do m.bars[i] = { y = W.top + (W.bottom - W.top) * ys[i], from = (i % 2 == 1) and -1 or 1 } end
+        end
+    elseif m.kind == "jet" then
+        local J = T.jet
+        if m.stage == "tell" then
+            if not frozen then m.tx, m.ty = ctx.px, ctx.py end
+            local dx, dy = m.tx - b.cx, m.ty - b.cy
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            m.ux, m.uy = dx / d, dy / d
+            b.lane = { x0 = b.cx, y0 = b.cy, x1 = b.cx + m.ux * 2000, y1 = b.cy + m.uy * 2000, w = J.lane * b.k, locked = frozen }
+            if m.t >= m.tell then m.stage, m.t = "go", 0; ctx.emit("bosscharge", b.cx, b.cy) end
+        elseif m.stage == "go" then
+            b.cx, b.cy = b.cx + m.ux * J.speed * b.k * dt, b.cy + m.uy * J.speed * b.k * dt
+            local W = b.world
+            local margin = 60 * b.k
+            if b.cx < margin or b.cx > W.w - margin or b.cy < W.top + margin or b.cy > W.bottom - margin or m.t > 1.4 then
+                b.cx = math.max(margin, math.min(W.w - margin, b.cx))
+                b.cy = math.max(W.top + margin, math.min(W.bottom - margin, b.cy))
+                b.lane = nil
+                for k = 0, J.ring - 1 do shoot(b, ctx, b.cx, b.cy, k / J.ring * 2 * math.pi, ctx.pelletSpeed) end
+                ctx.emit("bossslam", b.cx, b.cy)
+                m.stage, m.t = "stunned", 0
+                b.open = J.stun
+            end
+        elseif m.stage == "stunned" then
+            if m.t >= J.stun then return true end
+        end
+    elseif m.kind == "ball" then
+        local Bl = T.ball
+        local bx, by = Squid.at(b, 0, 26)
+        if m.stage == "tell" then
+            b.marker = { kind = "ball", x = bx, y = by, r = Bl.r * b.k, locked = frozen }
+            if m.t >= m.tell then
+                m.stage, m.t = "close", 0
+                for i = 1, 4 do if not P["arm" .. i].dead then P["arm" .. i].armed = true end end
+            end
+        elseif m.stage == "close" then
+            local u = math.min(1, m.t / Bl.close)
+            b.marker = { kind = "ball", x = bx, y = by, r = Bl.r * b.k * (1 - 0.6 * u), locked = true }
+            b.pull = { x = bx, y = by, speed = Bl.pull * b.k }
+            if m.t >= Bl.close + 0.2 then
+                b.pull, b.marker = nil, nil
+                b.hazards[#b.hazards + 1] = { kind = "snap", x = bx, y = by, r = Bl.snap * b.k, t = 0, life = 0.15 }
+                ctx.emit("bossslam", bx, by)
+                for i = 1, 4 do P["arm" .. i].armed = false end
+                m.stage, m.t = "drawn", 0
+                b.open = Bl.open
+            end
+        elseif m.stage == "drawn" then
+            if m.t >= Bl.open then return true end
+        end
+    elseif m.kind == "rain" then
+        local Ra = T.rain
+        if m.stage == "tell" then
+            b.bands = math.min(1, m.t / m.tell)
+            if m.t >= m.tell then
+                b.bands = nil
+                local mx, my = Squid.at(b, 0, -30)
+                local W = b.world
+                for band = 1, Ra.bands do
+                    for k = 1, Ra.n do
+                        local x = mx + (k - (Ra.n + 1) / 2) * 28 * b.k
+                        local y = my + band * 10 * b.k
+                        local ang = math.pi / 2 + (k - (Ra.n + 1) / 2) * 0.12
+                        shoot(b, ctx, x, y, ang, ctx.pelletSpeed * Ra.speed * (0.8 + band * 0.12),
+                            { turn = ((band % 2 == 0) and 1 or -1) * Ra.turn })
+                    end
+                end
+                return true
+            end
+        end
+    elseif m.kind == "ink" then
+        local I = T.ink
+        if m.stage == "tell" then
+            b.blanch = math.min(1, m.t / m.tell)
+            if m.t >= m.tell then
+                b.blanch = nil
+                local W = b.world
+                for k = 1, I.n do
+                    local x = W.w * (0.2 + 0.3 * (k - 1))
+                    local y = W.top + (W.bottom - W.top) * (0.35 + 0.15 * ((k + 1) % 2))
+                    b.hazards[#b.hazards + 1] = { kind = "ink", x = x, y = y, r = I.r * b.k, t = 0, life = I.life, fire = I.every * (0.5 + k * 0.3) }
+                end
+                -- it jets to another place
+                b.cx = (b.cx < W.w / 2) and W.w * 0.7 or W.w * 0.3
+                ctx.emit("ink", b.cx, b.cy)
+                b.open = 0.8
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function updateHazards(b, dt, ctx)
+    local list = b.hazards
+    for i = #list, 1, -1 do
+        local z = list[i]
+        z.t = z.t + dt
+        if z.kind == "bar" then z.x = z.x + z.vx * dt end
+        if z.kind == "ink" and ctx then
+            z.fire = z.fire - dt
+            if z.fire <= 0 then
+                z.fire = Squid.T.ink.every
+                shoot(b, ctx, z.x, z.y, math.atan2(ctx.py - z.y, ctx.px - z.x), ctx.pelletSpeed * Squid.T.ink.speed)
+            end
+        end
+        if z.t >= z.life then table.remove(list, i) end
+    end
+end
+
+local function phaseOf(b)
+    local hp, max = 0, 0
+    for _, p in ipairs(b.list) do hp, max = hp + p.hp, max + p.max end
+    local f = max > 0 and hp / max or 0
+    if f <= Squid.T.phases[2] then return 3 end
+    if f <= Squid.T.phases[1] then return 2 end
+    return 1
+end
+
+-- The limbs at rest: hanging from their sockets and swaying (no frozen
+-- effects: always, even while it enters).
+local function driveLimbs(b, dt)
+    local T = Squid.T
+    for _, p in ipairs(b.list) do
+        if p.chain and not p.dead and not p.posed then
+            local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
+            local x, y = Squid.at(b, at[1], at[2])
+            local splay = at[1] / 40
+            local wave = math.sin(b.sway * 1.3 + (p.arm or p.tentacle) * 1.7) * 0.25
+            local pose = {}
+            for i = 1, p.chain.n - 1 do pose[i] = math.sin(b.sway * 1.8 + i * 0.5 + (p.arm or 0)) * 0.06 end
+            Rig.swing(p.chain, dt, x, y, math.pi / 2 + splay + wave, pose, 0.3, 0.88)
+        elseif p.chain and not p.dead and p.posed then
+            local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
+            p.chain.x[1], p.chain.y[1] = Squid.at(b, at[1], at[2])
+        end
+    end
+end
+
+function Squid.update(b, dt, ctx)
+    b.t = b.t + dt
+    b.world = ctx.world or b.world
+    b.sway = b.sway + dt
+    b.flash = math.max(0, (b.flash or 0) - dt * 4)
+    for _, p in ipairs(b.list) do
+        if p.flash then
+            p.flash = p.flash - dt
+            if p.flash <= 0 then p.flash = nil end
+        end
+        p.tellT = p.tell and (p.tellT + dt) or 0
+    end
+    driveLimbs(b, dt)
+    updateHazards(b, dt, b.entering <= 0 and ctx or nil)
+    if b.entering > 0 then
+        b.entering = math.max(0, b.entering - dt)
+        local k = 1 - b.entering / 2.0
+        local e = 1 - (1 - k) * (1 - k)
+        local top = b.world.top - Squid.T.mantle.h * b.S
+        b.cy = top + (b.targetY - top) * e
+        return
+    end
+    b.open = math.max(0, b.open - dt)
+    local phase = phaseOf(b)
+    if phase ~= b.phase then
+        b.phase, b.moveIdx = phase, 0
+        ctx.emit("bossphase", b.cx, b.cy, { phase = phase })
+    end
+    local m = b.move
+    local holding = m and m.kind == "jet" and m.stage ~= "tell"
+    if not holding then
+        local W = b.world
+        b.homeX = W.w / 2 + math.sin(b.sway * 0.22) * W.w * 0.2
+        b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 0.9)
+        b.cy = b.cy + (b.homeY + math.sin(b.sway * 0.9) * 8 * b.k - b.cy) * math.min(1, dt * 1.5)
+    end
+    if b.move then
+        if updateMove(b, b.move, dt, ctx) then endMove(b, b.move) end
+    else
+        b.restT = b.restT - dt
+        if b.restT <= 0 then
+            local list = Squid.T.moves[b.phase]
+            for _ = 1, #list do
+                b.moveIdx = b.moveIdx % #list + 1
+                local mv = startMove(b, list[b.moveIdx], ctx)
+                if mv then b.move = mv; break end
+            end
+        end
+    end
+end
+
+return Squid

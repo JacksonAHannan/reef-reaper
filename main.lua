@@ -3372,13 +3372,162 @@ function fx.drawEelHazards(b, t)
     end
 end
 
+-- The giant squid (squid.lua), drawn in code until its art (art/QUEUE.md
+-- job 3): the arms and feeding tentacles hanging and swaying (lit ember in
+-- a strike, magenta through a tell), the mantle flashing red on the clock
+-- of its tells (faster and faster to the move), the eye covered by the arms
+-- except in windows, when it burns amber.
+fx.SQUID = { mantle = hex("#5A1A2E"), skin = hex("#8C2F45"), arm = hex("#6E2236"), sucker = hex("#F2B8C0"),
+    eye = hex("#FFB35C"), lid = hex("#3A0F1C") }
+function fx.drawSquid(state, ox, oy, alpha)
+    local b = state.boss
+    local Q, T = fx.SQUID, require("squid").T
+    local Squid = require("squid")
+    local t = now()
+    local S = b.S
+    if ox then
+        love.graphics.setColor(0, 0, 0, alpha or 0.3)
+        love.graphics.ellipse("fill", b.cx + ox, b.cy + oy, T.mantle.w * S * 0.5, T.mantle.w * S * 0.2)
+        return
+    end
+    love.graphics.setBlendMode(ui.splitBlend())
+    fx.drawAura(b.cx, b.cy - 30 * S, T.mantle.h * S * 0.8)
+    love.graphics.setBlendMode("alpha")
+    -- The limbs.
+    for _, p in ipairs(b.list) do
+        if p.chain and not p.dead then
+            local c = p.chain
+            local base = (p.tentacle and T.tentacles.r or T.arms.r) * S
+            for i = 2, c.n do
+                local f = (i - 2) / math.max(1, c.n - 2)
+                local w = base * (1.1 - 0.6 * f)
+                local col = Q.arm
+                if p.armed then col = fx.EMBER elseif p.tell then col = fx.SHOT_GLOW end
+                love.graphics.setLineWidth(w * 2)
+                love.graphics.setColor(col[1], col[2], col[3], 1)
+                love.graphics.line(c.x[i - 1], c.y[i - 1], c.x[i], c.y[i])
+                if i % 2 == 0 then
+                    love.graphics.setColor(Q.sucker[1], Q.sucker[2], Q.sucker[3], 0.8)
+                    love.graphics.circle("fill", c.x[i], c.y[i], math.max(1.5, w * 0.35), 6)
+                end
+            end
+            if p.tentacle then                                -- the club
+                love.graphics.setColor((p.armed and fx.EMBER or Q.skin)[1], (p.armed and fx.EMBER or Q.skin)[2], (p.armed and fx.EMBER or Q.skin)[3], 1)
+                love.graphics.circle("fill", c.x[c.n], c.y[c.n], T.tentacles.club * S * 0.6, 12)
+            end
+            if p.flash then
+                love.graphics.setColor(1, 1, 1, 0.7)
+                love.graphics.setLineWidth(base * 2)
+                love.graphics.line(c.x[1], c.y[1], c.x[c.n], c.y[c.n])
+            end
+            love.graphics.setLineWidth(1)
+        end
+    end
+    -- The mantle, its fins, flashing on the clock.
+    local mx, my, mw, mh = b.cx + T.mantleBox[1] * S, b.cy + T.mantleBox[2] * S, T.mantleBox[3] * S, T.mantleBox[4] * S
+    local fl = b.flash or 0
+    local blanch = b.blanch or 0
+    local r = Q.mantle[1] + (1 - Q.mantle[1]) * (fl * 0.6 + blanch)
+    local g = Q.mantle[2] + (0.9 - Q.mantle[2]) * (fl * 0.2 + blanch)
+    local bl = Q.mantle[3] + (0.9 - Q.mantle[3]) * (fl * 0.25 + blanch)
+    for i = 1, 2 do
+        local f = b.parts["fin" .. i]
+        if not f.dead then
+            local x, y, w, h = b.cx + T.fins[i][1] * S, b.cy + T.fins[i][2] * S, T.fins[i][3] * S, T.fins[i][4] * S
+            love.graphics.setColor(Q.skin[1], Q.skin[2], Q.skin[3], 1)
+            love.graphics.polygon("fill", x, y + h, x + w / 2, y, x + w, y + h)
+        end
+    end
+    love.graphics.setColor(r, g, bl, 1)
+    love.graphics.ellipse("fill", mx + mw / 2, my + mh / 2, mw / 2, mh / 2, 28)
+    -- chromatophore bands (the rain's tell runs them down the mantle)
+    for k = 1, 5 do
+        local y = my + mh * (k / 6)
+        local lit = b.bands and (k / 5 <= b.bands) and 1 or 0.35
+        love.graphics.setColor(Q.skin[1], Q.skin[2] * 0.8, Q.skin[3], lit)
+        love.graphics.ellipse("fill", mx + mw / 2, y, mw * 0.42, mh * 0.04, 16)
+    end
+    if b.parts.mantle.flash then love.graphics.setColor(1, 1, 1, 0.5); love.graphics.ellipse("fill", mx + mw / 2, my + mh / 2, mw / 2, mh / 2, 28) end
+    -- The head and eye.
+    local ex, ey, ew, eh = b.cx + T.eye[1] * S, b.cy + T.eye[2] * S, T.eye[3] * S, T.eye[4] * S
+    love.graphics.setColor(Q.skin[1], Q.skin[2], Q.skin[3], 1)
+    love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.75, eh * 0.9, 20)
+    local open = not Boss.shielded(b, b.parts.eye)
+    if open then
+        love.graphics.setColor(Q.eye[1], Q.eye[2], Q.eye[3], 0.75 + 0.25 * math.sin(t * 9))
+        love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.42, eh * 0.42, 16)
+        love.graphics.setColor(0.05, 0.02, 0.03, 1)
+        love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.12, eh * 0.32, 10)
+    else
+        love.graphics.setColor(Q.lid[1], Q.lid[2], Q.lid[3], 1)
+        love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.42, eh * 0.18, 16)
+    end
+    if b.parts.eye.flash then love.graphics.setColor(1, 1, 1, 0.6); love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.42, eh * 0.42, 16) end
+    -- the funnel
+    if not b.parts.funnel.dead then
+        local fx0, fy0, fw, fh = b.cx + T.funnel[1] * S, b.cy + T.funnel[2] * S, T.funnel[3] * S, T.funnel[4] * S
+        love.graphics.setColor(Q.mantle[1], Q.mantle[2], Q.mantle[3], 1)
+        love.graphics.rectangle("fill", fx0, fy0, fw, fh, 4, 4)
+    end
+end
+
+-- The squid's markers and hazards (over everything: drawWorld).
+function fx.drawSquidHazards(b, t)
+    for _, z in ipairs(b.hazards) do
+        if z.kind == "bar" then
+            local Q = fx.SQUID
+            love.graphics.setColor(Q.arm[1], Q.arm[2], Q.arm[3], 1)
+            love.graphics.rectangle("fill", z.x - z.len / 2, z.y - z.thick / 2, z.len, z.thick, 12, 12)
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.9)
+            love.graphics.setLineWidth(3)
+            love.graphics.rectangle("line", z.x - z.len / 2, z.y - z.thick / 2, z.len, z.thick, 12, 12)
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(Q.sucker[1], Q.sucker[2], Q.sucker[3], 0.9)
+            for k = 0, 9 do
+                love.graphics.circle("fill", z.x - z.len / 2 + (k + 0.5) / 10 * z.len, z.y + z.thick * 0.25, 4, 8)
+            end
+        elseif z.kind == "club" then
+            if z.t < 0 then
+                local u = 1 + z.t / 0.6
+                love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.4 + 0.6 * u)
+                love.graphics.setLineWidth(2)
+                love.graphics.circle("line", z.x, z.y, z.r, 20)
+                love.graphics.setLineWidth(1)
+            else
+                love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.8)
+                love.graphics.circle("fill", z.x, z.y, z.r, 20)
+            end
+        elseif z.kind == "snap" then
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.5)
+            love.graphics.circle("fill", z.x, z.y, z.r, 32)
+        elseif z.kind == "ink" then
+            local fade = math.min(1, (z.life - z.t) / 0.5)
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.85 * fade)
+            love.graphics.ellipse("fill", z.x, z.y, z.r, z.r * 1.4, 20)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.4 * fade)
+            love.graphics.ellipse("line", z.x, z.y, z.r, z.r * 1.4, 20)
+        end
+    end
+    local m = b.marker
+    if m and m.kind == "ball" then
+        local c = m.locked and fx.SHOT_GLOW or IVORY
+        love.graphics.setColor(c[1], c[2], c[3], m.locked and 0.9 or 0.5)
+        love.graphics.setLineWidth(m.locked and 3 or 2)
+        love.graphics.circle("line", m.x, m.y, m.r, 40)
+        love.graphics.setLineWidth(1)
+    end
+end
+
 -- A rigged boss's hazards, markers and lane, drawn with the enemy shots over
 -- everything (drawWorld).
 function fx.drawBossHazards(state)
     local b = state.boss
     if not (b and b.rig and b.hazards) then return end
     local t = now()
-    if b.def.rig == "eel" then fx.drawEelHazards(b, t) else fx.drawJellyHazards(b, t) end
+    local rig = b.def.rig
+    if rig == "eel" then fx.drawEelHazards(b, t)
+    elseif rig == "squid" then fx.drawSquidHazards(b, t)
+    else fx.drawJellyHazards(b, t) end
     if b.lane then fx.drawBossLane(b, t) end
 end
 
@@ -3522,7 +3671,10 @@ end
 -- column. ox, oy and alpha draw its shadow instead.
 function fx.drawBoss(state, ox, oy, alpha)
     local b = state.boss
-    if b and b.rig then return (b.def.rig == "eel" and fx.drawEel or fx.drawJelly)(state, ox, oy, alpha) end
+    if b and b.rig then
+        local rig = b.def.rig
+        return ((rig == "eel" and fx.drawEel) or (rig == "squid" and fx.drawSquid) or fx.drawJelly)(state, ox, oy, alpha)
+    end
     if not (b and sprites and sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil

@@ -67,7 +67,7 @@ return {
         kind, grow = Game.endlessBoss(20)
         t.eq(kind, require("boss").ORDER[2]); t.near(grow, 2.5, 1e-9)
         kind, grow = Game.endlessBoss(24)
-        t.eq(kind, "tidemother"); t.near(grow, 2, 1e-9)
+        t.eq(kind, require("boss").ORDER[3]); t.near(grow, 2, 1e-9)
         kind, grow = Game.endlessBoss(28)
         t.eq(kind, require("boss").ORDER[1]); t.near(grow, 7, 1e-9)
     end,
