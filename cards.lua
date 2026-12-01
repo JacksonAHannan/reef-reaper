@@ -1474,6 +1474,91 @@ local MORE = {
             "A sea turtle swims with you and takes two hits a wave that would crack you.",
             "Your sea turtle takes two hits a wave for you, each time shoving fish within 150 px away.",
         } } },
+    -- The Eyes.
+    { "necrotic_eye", { name = "Necrotic Eye", part = "EYES", family = "VENOM", rarity = "common", like = "stonefish_gaze",
+        text = {
+            "Poisoned fish below a quarter of their health die.",
+            "Poisoned fish below a third of their health die.",
+            "Poisoned fish below a third of their health die, spreading half their stacks within 60 px.",
+        } } },
+    { "lurking_eye", { name = "Lurking Eye", part = "EYES", family = "VENOM", rarity = "rare", like = "fever_sight",
+        text = {
+            "Keep still for 1 s: your hits add 1 more poison stack until you move.",
+            "Keep still for 1 s: your hits add 2 more poison stacks until you move.",
+            "Kept still 1 s, your hits add 2 more poison stacks and your poison lasts 2 s longer.",
+        } } },
+    { "weak_point", { name = "Weak Point", part = "EYES", family = "ACID", rarity = "common", like = "giants_bane",
+        text = {
+            "Your first hit on each elite or big fish corrodes it 3 stacks.",
+            "Your first hit on each elite or big fish corrodes it 5 stacks.",
+            "Your first hit on each elite or big fish corrodes it 5 stacks and fish within 60 px 1.",
+        } } },
+    { "etchers_eye", { name = "Etcher's Eye", part = "EYES", family = "ACID", rarity = "rare", like = "giants_bane",
+        text = {
+            "+10% damage for each corroded fish in the water, up to +40%.",
+            "+10% damage for each corroded fish in the water, up to +60%.",
+            "+10% damage per corroded fish, up to +60%. A corroded fish's death corrodes the nearest fish 2.",
+        } } },
+    { "flash_eye", { name = "Flash Eye", part = "EYES", family = "LIGHT", rarity = "common", like = "shock_reflex",
+        text = {
+            "Your first hit after each dash paralyses the fish for 1 s.",
+            "Your first hit after each dash paralyses the fish for 1.5 s.",
+            "Your first hit after each dash paralyses the fish 1.5 s and arcs to 2 more for half.",
+        } } },
+    { "storm_eye", { name = "Eye of the Storm", part = "EYES", family = "LIGHT", rarity = "epic", like = "predators_eye",
+        text = {
+            "+10% damage for each paralysed fish in the water, up to +60%.",
+            "+10% damage for each paralysed fish in the water, up to +80%.",
+            "+10% damage per paralysed fish, up to +80%. Paralysis you cause lasts 0.5 s longer.",
+        } } },
+    { "hive_eye", { name = "Hive Eye", part = "EYES", family = "SPORE", rarity = "common", like = "brood_eye",
+        text = {
+            "+10% damage for each of your brood alive, up to +40%.",
+            "+10% damage for each of your brood alive, up to +60%.",
+            "+10% damage per brood alive, up to +60%. Your brood's kills hatch a spore.",
+        } } },
+    { "puppeteer_eye", { name = "Puppeteer's Eye", part = "EYES", family = "SPORE", rarity = "rare", like = "brood_eye",
+        text = {
+            "Turned fish bite 50% harder.",
+            "Turned fish bite twice as hard.",
+            "Turned fish bite twice as hard, and a turned fish's kill turns the fish nearest it.",
+        } } },
+    { "far_sight", { name = "Far Sight", part = "EYES", family = "INK", rarity = "common", like = "ambush",
+        text = {
+            "Fish more than 300 px from you take 20% more from you.",
+            "Fish more than 300 px from you take 30% more from you.",
+            "Fish more than 300 px away take 30% more, and those hits ink them: they can't aim 1 s.",
+        } } },
+    { "calm_eye", { name = "Calm Eye", part = "EYES", family = "INK", rarity = "rare", like = "slipstream",
+        text = {
+            "With no enemy shot within 150 px of you: +20% damage.",
+            "With no enemy shot within 150 px of you: +30% damage.",
+            "With no enemy shot within 150 px of you: +30% damage and 20% faster tempo.",
+        } } },
+    { "chain_focus", { name = "Chain Focus", part = "EYES", family = "BLOOD", rarity = "common", like = "wounded_prey",
+        text = {
+            "+10% damage for every 5 in your kill chain, up to +30%.",
+            "+10% damage for every 5 in your kill chain, up to +50%.",
+            "+10% damage for every 5 in your chain, up to +50%. Each kill keeps the chain 0.5 s longer.",
+        } } },
+    { "killers_eye", { name = "Killer's Eye", part = "EYES", family = "BLOOD", rarity = "epic", like = "heart_of_the_eaten",
+        text = {
+            "Fish below a third of their health take 40% more from you.",
+            "Fish below a third of their health take 60% more from you.",
+            "Fish below a third of their health take 60% more; killing one gives back 10% of a dash.",
+        } } },
+    { "pearl_eye", { name = "Pearl Eye", part = "EYES", family = "SHELL", rarity = "common", like = "nautilus_eye",
+        text = {
+            "+10% damage for each shell you have loaded.",
+            "+20% damage for each shell you have loaded.",
+            "+20% damage per shell loaded. Firing your last shell wipes the shots within 150 px.",
+        } } },
+    { "bastion_eye", { name = "Bastion", part = "EYES", family = "SHELL", rarity = "rare", like = "still_water",
+        text = {
+            "Keep still for 1 s: enemy shots reaching 50 px of you are swallowed; every 4 load a shell.",
+            "Keep still for 1 s: enemy shots reaching 50 px of you are swallowed; every 3 load a shell.",
+            "Keep still for 1 s: enemy shots reaching 70 px of you are swallowed; every 3 load a shell.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do

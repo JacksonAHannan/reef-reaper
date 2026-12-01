@@ -805,6 +805,7 @@ end
 function X.onDash(state, x, y)
     local F, A, s = X.FINS, api(), S(state)
     s.dashBites, s.lunged = 0, false
+    if tier(state, "flash_eye") > 0 then s.flashReady = true end      -- Flash Eye (the Eyes)
     -- Corrosive Jet: acid sprays behind your start.
     local n = tier(state, "jet_spray")
     if n > 0 then
@@ -1395,18 +1396,249 @@ function X.guard(state)
 end
 
 ---------------------------------------------------------------------------
+-- The Eyes: payoffs (what a hit on a marked fish is worth: they multiply)
+-- and stances (how you fight now: they add to the general sum).
+
+X.EYES = {
+    necrotic  = { below = { 0.25, 1 / 3, 1 / 3 }, spreadR = 60 },
+    lurking   = { still = 1, more = { 1, 2, 2 }, longer = 2 },
+    weak      = { stacks = { 3, 5, 5 }, splashR = 60 },
+    etcher    = { per = 0.10, max = { 4, 6, 6 }, leap = 2, leapR = 200 },
+    flash     = { para = { 1, 1.5, 1.5 }, arcs = 2, arcR = 120, share = 0.5 },
+    storm     = { per = 0.10, max = { 6, 8, 8 }, longer = 0.5 },
+    hive      = { per = 0.10, max = { 4, 6, 6 } },
+    puppet    = { mul = { 1.5, 2, 2 }, turnR = 150 },
+    far       = { dist = 300, mul = { 1.2, 1.3, 1.3 }, ink = 1 },
+    calm      = { r = 150, bonus = { 0.2, 0.3, 0.3 }, tempo = 1.2 },
+    chain     = { per = 0.10, every = 5, max = { 3, 5, 5 }, longer = 0.5 },
+    killer    = { below = 1 / 3, mul = { 1.4, 1.6, 1.6 }, back = 0.1 },
+    pearl     = { per = { 0.1, 0.2, 0.2 }, wipeR = 150 },
+    bastion   = { still = 1, r = { 50, 50, 70 }, every = { 4, 3, 3 } },
+}
+
+local function stillFor(state)
+    return (state.trait and state.trait.still) or 0
+end
+local function bigFish(a) return a.elite or (a.maxHp or a.hp) >= 3 end
+
+-- What fish a makes a hit on it worth now: the payoffs (cardfx.lua hitMul).
+function X.hitMul(state, a)
+    local E, m = X.EYES, 1
+    local n = tier(state, "far_sight")
+    if n > 0 then
+        local p = state.player
+        local dx, dy = a.cx - (p.x + p.w / 2), a.cy - (p.y + p.h / 2)
+        if dx * dx + dy * dy >= E.far.dist * E.far.dist then
+            m = m * E.far.mul[n]
+            if n >= 3 then Marks.ink(state, a, E.far.ink) end
+        end
+    end
+    n = tier(state, "killers_eye")
+    if n > 0 and a.maxHp and a.hp < a.maxHp * E.killer.below then
+        m = m * E.killer.mul[n]
+        a.killerMarked = true
+    end
+    return m
+end
+
+-- The general sum's share now: the stances (cardfx.lua attackBonus).
+function X.attackBonus(state)
+    local E, s = X.EYES, state.cardfx2 or {}
+    local b = 0
+    local n = tier(state, "etchers_eye")
+    if n > 0 then b = b + E.etcher.per * math.min(E.etcher.max[n], s.corroded or 0) end
+    n = tier(state, "storm_eye")
+    if n > 0 then b = b + E.storm.per * math.min(E.storm.max[n], s.held or 0) end
+    n = tier(state, "hive_eye")
+    if n > 0 then b = b + E.hive.per * math.min(E.hive.max[n], s.brood or 0) end
+    n = tier(state, "calm_eye")
+    if n > 0 and s.calm then b = b + E.calm.bonus[n] end
+    n = tier(state, "chain_focus")
+    if n > 0 then b = b + E.chain.per * math.min(E.chain.max[n], math.floor((state.chain or 0) / E.chain.every)) end
+    n = tier(state, "pearl_eye")
+    if n > 0 then b = b + E.pearl.per[n] * (state.shellCharges or 0) end
+    return b
+end
+
+-- How much faster you spit and your dash regrows (traits.lua tempo).
+function X.tempo(state)
+    local s = state.cardfx2
+    if tier(state, "calm_eye") >= 3 and s and s.calm then return X.EYES.calm.tempo end
+    return 1
+end
+
+-- Seconds more that poison you apply lasts (cardfx.lua poisonTime).
+function X.poisonLonger(state)
+    if tier(state, "lurking_eye") >= 3 and stillFor(state) >= X.EYES.lurking.still then return X.EYES.lurking.longer end
+    return 0
+end
+
+-- Seconds more that paralysis you cause lasts (marks.lua paralyse).
+function X.paraLonger(state)
+    if tier(state, "storm_eye") >= 3 then return X.EYES.storm.longer end
+    return 0
+end
+
+-- A turned fish's bite, times this (marks.lua turnBite).
+function X.turnMul(state)
+    local n = tier(state, "puppeteer_eye")
+    return n > 0 and X.EYES.puppet.mul[n] or 1
+end
+
+-- Every hit of your attack (from X.onHit).
+function X.eyesHit(state, a, dmg, src)
+    local E, A, s = X.EYES, api(), S(state)
+    if not living(a) then return end
+    -- Lurking Eye: kept still, hits add poison.
+    local n = tier(state, "lurking_eye")
+    if n > 0 and stillFor(state) >= E.lurking.still then Marks.poison(state, a, E.lurking.more[n]) end
+    -- Weak Point: the first hit on an elite or big fish corrodes it.
+    n = tier(state, "weak_point")
+    if n > 0 and bigFish(a) and not a.weakHit then
+        a.weakHit = true
+        Marks.corrode(state, a, E.weak.stacks[n])
+        if n >= 3 then near(state, a.cx, a.cy, E.weak.splashR, function(o) Marks.corrode(state, o, 1) end, a) end
+    end
+    -- Flash Eye: the first hit after a dash paralyses; III arcs.
+    n = tier(state, "flash_eye")
+    if n > 0 and s.flashReady then
+        s.flashReady = false
+        Marks.paralyse(state, a, E.flash.para[n])
+        if n >= 3 then
+            local skip, from = { [a] = true }, a
+            for _ = 1, E.flash.arcs do
+                local o = A.nearestFish(state, from.cx, from.cy, E.flash.arcR, skip)
+                if not o then break end
+                skip[o] = true
+                as(state, "flash_eye", function() A.damageFish(state, o, (dmg or state.stats.damage) * E.flash.share) end)
+                A.emit(state, "arc", from.cx, from.cy, { tx = o.cx, ty = o.cy })
+                from = o
+            end
+        end
+    end
+end
+
+-- A fish died (from X.onKill).
+function X.eyesKill(state, a)
+    local E, A = X.EYES, api()
+    -- Killer's Eye III: a kill it marked gives back dash.
+    if a.killerMarked and tier(state, "killers_eye") >= 3 then
+        require("cardfx").refundDash(state, E.killer.back, a.cx, a.cy)
+    end
+    -- Etcher's Eye III: a corroded fish's death corrodes the nearest.
+    if (a.corrodeT or 0) > 0 and tier(state, "etchers_eye") >= 3 then
+        local o = nearestWhere(state, a.cx, a.cy, E.etcher.leapR, nil, { [a] = true })
+        if o then Marks.corrode(state, o, E.etcher.leap) end
+    end
+    -- Hive Eye III: your brood's kills hatch a spore.
+    if tier(state, "hive_eye") >= 3 then
+        local g = state.hitGlob
+        local CF = require("cardfx")
+        if (g and g.spore) or (not g and CF.BROOD_SRC[state.dmgSrc]) then
+            CF.spores(state, a.cx, a.cy, 1, "hive_eye")
+        end
+    end
+    -- Puppeteer's Eye III: a turned fish's kill turns the fish nearest it.
+    if a.turnBitAt and tier(state, "puppeteer_eye") >= 3 and (state.waveTime or 0) - a.turnBitAt <= 0.5 then
+        local o = nearestWhere(state, a.cx, a.cy, E.puppet.turnR, function(f) return not f.frenzy and isFish(f) end, { [a] = true })
+        if o then Marks.turn(state, o) end
+    end
+    -- Chain Focus III: the chain lasts longer.
+    if tier(state, "chain_focus") >= 3 then state.chainTimer = (state.chainTimer or 0) + E.chain.longer end
+end
+
+-- Each tick: what the stances count, and the Eyes that act on their own.
+function X.eyesTick(state, dt)
+    local E, A = X.EYES, api()
+    local s = state.cardfx2
+    local any = tier(state, "etchers_eye") + tier(state, "storm_eye") + tier(state, "hive_eye") + tier(state, "calm_eye")
+        + tier(state, "necrotic_eye") + tier(state, "pearl_eye") + tier(state, "bastion_eye") + tier(state, "flash_eye")
+    if any == 0 then return end
+    s = S(state)
+    local corroded, held = 0, 0
+    local nec = tier(state, "necrotic_eye")
+    local doomed
+    for _, a in ipairs(state.aliens) do
+        if not a.dead then
+            if (a.corrodeT or 0) > 0 then corroded = corroded + 1 end
+            if (a.para or 0) > 0 then held = held + 1 end
+            if nec > 0 and a.venom and isFish(a) and a.maxHp and a.hp > 1e-9 and a.hp < a.maxHp * E.necrotic.below[nec] then
+                doomed = doomed or {}
+                doomed[#doomed + 1] = a
+            end
+        end
+    end
+    s.corroded, s.held = corroded, held
+    -- Necrotic Eye: poisoned fish below a quarter (a third) die; III spreads.
+    if doomed then
+        for _, a in ipairs(doomed) do
+            local stacks = a.venomStacks or 0
+            local x, y = a.cx, a.cy
+            as(state, "necrotic_eye", function() A.damageFish(state, a, a.hp * 100 + 1) end)
+            if nec >= 3 and a.dead and stacks >= 2 then
+                near(state, x, y, E.necrotic.spreadR, function(o) Marks.poison(state, o, math.floor(stacks / 2)) end)
+            end
+        end
+    end
+    -- Hive Eye: your brood now.
+    if tier(state, "hive_eye") > 0 then
+        local Sa = state.arsenal
+        local n = Sa and ((#(Sa.hatch or {})) + (#(Sa.lice or {}))) or 0
+        for _, b in ipairs(state.bullets) do if b.spore then n = n + 1 end end
+        s.brood = n
+    end
+    -- Calm Eye: no enemy shot near you.
+    local p = state.player
+    if tier(state, "calm_eye") > 0 and p then
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local r2 = E.calm.r * E.calm.r
+        local calm = true
+        for _, b in ipairs(state.bullets) do
+            if b.owner == "alien" then
+                local dx, dy = b.x + b.w / 2 - px, b.y + b.h / 2 - py
+                if dx * dx + dy * dy <= r2 then calm = false; break end
+            end
+        end
+        s.calm = calm
+    end
+    -- Pearl Eye III: firing your last shell wipes the shots near you.
+    local shells = state.shellCharges or 0
+    if tier(state, "pearl_eye") >= 3 and p and (s.lastShells or 0) > 0 and shells == 0 then
+        X.wipeLater(state, p.x + p.w / 2, p.y + p.h / 2, E.pearl.wipeR)
+        A.emit(state, "pulse", p.x + p.w / 2, p.y + p.h / 2, { radius = E.pearl.wipeR })
+    end
+    s.lastShells = shells
+    -- Bastion: kept still, shots reaching you are swallowed.
+    local n = tier(state, "bastion_eye")
+    if n > 0 and p and stillFor(state) >= E.bastion.still then
+        local x, y = p.x + p.w / 2, p.y + p.h / 2
+        local got = A.clearShots(state, x, y, E.bastion.r[n]) or 0
+        if got > 0 then
+            A.emit(state, "absorb", x, y, { charges = state.shellCharges or 0 })
+            s.bastionN = (s.bastionN or 0) + got
+            while s.bastionN >= E.bastion.every[n] do
+                s.bastionN = s.bastionN - E.bastion.every[n]
+                X.loadShell(state, x, y)
+            end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
     if not a then return end
     X.mawHit(state, a, dmg, src, glob)
     X.spineHit(state, a, dmg, src, glob)
+    X.eyesHit(state, a, dmg, src)
 end
 
 function X.onKill(state, a, bite)
     X.mawKill(state, a, bite)
     X.spineKill(state, a)
     X.finsKill(state, a)
+    X.eyesKill(state, a)
 end
 
 function X.tick(state, dt)
@@ -1415,6 +1647,7 @@ function X.tick(state, dt)
     X.spineTick(state, dt)
     X.finsTick(state, dt)
     X.gillsTick(state, dt)
+    X.eyesTick(state, dt)
     X.trailTick(state, dt)
 end
 

@@ -47,6 +47,7 @@ end
 -- Hold a fish still for time s (the longest wins). False when it can't be.
 function Marks.paralyse(state, a, time)
     if immune(a) then return false end
+    time = time + require("cardfx2").paraLonger(state)        -- Eye of the Storm III
     a.para = math.max(a.para or 0, time)
     B.emit(state, "paralyse", a.cx, a.cy, { enemy = a })
     return true
@@ -71,8 +72,9 @@ end
 -- A turned fish's bite on its prey: TURN_BITE x your damage (an older form
 -- still swallows a younger whole).
 function Marks.turnBite(state, biter, prey)
+    prey.turnBitAt = state.waveTime or 0                         -- (Puppeteer's Eye III: cardfx2.lua)
     if (biter.form or 1) > (prey.form or 1) then return prey.maxHp or prey.hp end
-    return Marks.TURN_BITE * state.stats.damage * B.damageMul(state)
+    return Marks.TURN_BITE * state.stats.damage * B.damageMul(state) * require("cardfx2").turnMul(state)
 end
 
 -- Each tick: the marks' times run down.

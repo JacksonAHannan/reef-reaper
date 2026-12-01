@@ -169,6 +169,7 @@ function Traits.tempo(state)
     local t = tr(state)
     local m = 1 + t.hunger                           -- Feeding Frenzy III (cardfx.lua onEat)
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE[tier(state, "still_water")] end
+    m = m * require("cardfx2").tempo(state)              -- the expansion's (Calm Eye III)
     return m * Arsenal.tempo(state)
 end
 

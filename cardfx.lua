@@ -1121,7 +1121,7 @@ function CardFx.hitMul(state, a)
         a.broodHit = broodHit(state) and true or nil
         if a.broodHit then m = m * E.brood.mul[n] end
     end
-    return m
+    return m * require("cardfx2").hitMul(state, a)            -- the expansion's payoffs
 end
 
 -- How much you hit harder now, from the new Eyes (traits.lua damageMul):
@@ -1136,10 +1136,11 @@ end
 -- The general sum's share from the new Eyes stances (arsenal.lua
 -- attackBonus): Fever Sight, 10% a poisoned fish (counted each tick).
 function CardFx.attackBonus(state)
+    local more = require("cardfx2").attackBonus(state)         -- the expansion's stances
     local n = tier(state, "fever_sight")
-    if n == 0 then return 0 end
+    if n == 0 then return more end
     local cf = state.cardfx
-    return CardFx.E.fever.per * math.min(CardFx.E.fever.max[n], cf and cf.fevered or 0)
+    return more + CardFx.E.fever.per * math.min(CardFx.E.fever.max[n], cf and cf.fevered or 0)
 end
 
 -- Stonefish Gaze II: your poison stacks 2 higher (game.lua's cap).
@@ -1442,9 +1443,10 @@ function CardFx.poisonStacks(state)
     return CardFx.H.fevered.mul[n]
 end
 function CardFx.poisonTime(state, base)
+    local more = require("cardfx2").poisonLonger(state)        -- Lurking Eye III (the expansion)
     local n = tier(state, "fevered_hide")
-    if n == 0 or not missing(state) then return base end
-    return math.max(base, CardFx.H.fevered.time[n])
+    if n == 0 or not missing(state) then return base + more end
+    return math.max(base, CardFx.H.fevered.time[n]) + more
 end
 
 -- Blood Oath: a crack keeps your kill chain (game.lua hurtPlayer).
