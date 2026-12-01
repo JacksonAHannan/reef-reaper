@@ -1,0 +1,143 @@
+-- The new cards' behaviours (cardfx.lua; the card set, phase D), with their
+-- part switched live for the test. The Maw's marks so far: Venom Glands,
+-- Caustic Spit, Numbing Spit, Mindrot, Sepia Spit.
+local Cards = require("cards")
+local CardFx = require("cardfx")
+local Marks = require("marks")
+local Pool = require("pool")
+local Traits = require("traits")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function withLive(part, fn)
+    Cards.setLive(part, true)
+    local ok, err = pcall(fn)
+    Cards.setLive(part, false)
+    if not ok then error(err, 0) end
+end
+
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+-- A run in a quiet sea with card id grown at tier.
+local function with(id, tier, creature)
+    local g = H.started(1, creature)
+    H.calm(g)
+    g.aliens, g.bullets, g.budgetLeft = {}, {}, 99
+    g.fireCooldown = math.huge
+    Pool.take(g, id)
+    for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+    return g
+end
+
+return {
+    ["Venom Glands: every hit adds a poison stack, 6 s from II; III spills 2 at 8 stacks"] = function(t)
+        withLive("MAW", function()
+            local g = with("venom_glands", 1)
+            local a = fish(g, 300, 200)
+            CardFx.onHit(g, a, 1)
+            t.eq(a.venomStacks, 1); t.near(a.venom, 4, 1e-9)
+            Pool.upgrade(g, "venom_glands")
+            CardFx.onHit(g, a, 1)
+            t.eq(a.venomStacks, 2); t.near(a.venom, 6, 1e-9, "6 s at II")
+            Pool.upgrade(g, "venom_glands")
+            local b = fish(g, 340, 200)
+            for _ = 1, 6 do CardFx.onHit(g, a, 1) end
+            t.eq(a.venomStacks, 8)
+            t.eq(b.venomStacks, 2, "8 stacks spill 2 onto the fish beside it")
+        end)
+    end,
+
+    ["Caustic Spit: a corrode stack a hit; III splashes half a hit at 5 stacks"] = function(t)
+        withLive("MAW", function()
+            local g = with("caustic_spit", 3)
+            local a, b = fish(g, 300, 200), fish(g, 340, 200, 100)
+            for _ = 1, 5 do CardFx.onHit(g, a, 4) end
+            t.eq(a.corrodeStacks, 5)
+            t.eq(b.hp, 100, "no splash below 5 stacks")
+            CardFx.onHit(g, a, 4)
+            t.near(100 - b.hp, 2, 1e-9, "a hit at 5 stacks splashes half its damage")
+        end)
+    end,
+
+    ["Numbing Spit: hits may paralyse; III arcs from a paralysed fish for half"] = function(t)
+        withLive("MAW", function()
+            local saved = CardFx.T.numbing.chance
+            CardFx.T.numbing.chance = { 1, 1, 1 }
+            local ok, err = pcall(function()
+                local g = with("numbing_spit", 3)
+                local a, b = fish(g, 300, 200), fish(g, 360, 200, 100)
+                CardFx.onHit(g, a, 4)
+                t.ok((a.para or 0) > 0, "paralysed")
+                t.eq(a.venom, nil, "and not poisoned")
+                t.eq(b.hp, 100, "no arc from a fish not yet held")
+                CardFx.onHit(g, a, 4)
+                t.near(100 - b.hp, 2, 1e-9, "an arc for half")
+            end)
+            CardFx.T.numbing.chance = saved
+            if not ok then error(err, 0) end
+        end)
+    end,
+
+    ["Mindrot: every 4th hit turns a fish (3rd from II; every 2nd sting for the Medusa)"] = function(t)
+        withLive("MAW", function()
+            local g = with("mindrot", 1)
+            local a = fish(g, 300, 200)
+            fish(g, 340, 200)
+            for _ = 1, 3 do CardFx.onHit(g, a, 1) end
+            t.eq(a.frenzy, nil, "not yet")
+            CardFx.onHit(g, a, 1)
+            t.ok(a.frenzy, "the 4th turns it")
+            t.eq(a.venom, nil, "no poison")
+            local m = with("mindrot", 1, "glass_medusa")
+            local c = fish(m, 300, 200)
+            fish(m, 340, 200)
+            CardFx.onHit(m, c, 1); CardFx.onHit(m, c, 1)
+            t.ok(c.frenzy, "the Medusa: the 2nd")
+        end)
+    end,
+
+    ["Sepia Spit: hits ink fish so they can't aim; III slows them too"] = function(t)
+        withLive("MAW", function()
+            local g = with("sepia_spit", 1)
+            local a = fish(g, 300, 200)
+            CardFx.onHit(g, a, 1)
+            t.ok(Marks.inked(a)); t.near(a.inkT, 1.5, 1e-9)
+            t.eq(a.slowT, nil, "no slow at I")
+            Pool.upgrade(g, "sepia_spit"); Pool.upgrade(g, "sepia_spit")
+            CardFx.onHit(g, a, 1)
+            t.near(a.inkT, 2.5, 1e-9); t.near(a.slowT, 2.5, 1e-9, "III: half speed too")
+        end)
+    end,
+
+    ["the marks ride every attack: a Spitfin's glob, the Anglerfish's glow"] = function(t)
+        withLive("MAW", function()
+            local g = with("venom_glands", 1)
+            local a = fish(g, 480, 200, 50)
+            g.bullets[#g.bullets + 1] = { x = a.cx - 4, y = a.cy - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 1 }
+            g:update(DT, {})
+            t.eq(a.venomStacks, 1, "the glob poisoned it")
+            local ang = with("caustic_spit", 1, "anglerfish")
+            local p = ang.player
+            local b = fish(ang, p.x + p.w / 2 + 30, p.y + p.h / 2, 50)
+            ang.auraT = 0
+            ang:update(DT, {})
+            t.eq(b.corrodeStacks, 1, "the glow corroded it")
+        end)
+    end,
+
+    ["not live, the new cards do nothing"] = function(t)
+        local g = H.started(1)
+        H.calm(g)
+        g.aliens = {}
+        g.items.caustic_spit = 3
+        local a = fish(g, 300, 200)
+        CardFx.onHit(g, a, 1)
+        t.eq(a.corrodeStacks, nil)
+    end,
+}

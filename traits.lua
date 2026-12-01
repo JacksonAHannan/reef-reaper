@@ -47,6 +47,9 @@ local api = nil
 -- game.lua's helpers, bound once: emit, playerCenter, spawnMeat(state, x, y),
 -- addBombCharge(state, amount), fireRing(state, n), hurtAround(state, x, y,
 -- r, damage), poison(state, e), pulse(state, r, damage).
+-- game.lua's helpers, for the new cards' code (cardfx.lua).
+function Traits.api() return api end
+
 function Traits.bind(t)
     api = t
     require("familiars").bind(t)

@@ -1,0 +1,120 @@
+-- Reef Reaper -- the new cards' behaviours (the card set, phase D: cards.lua,
+-- marks.lua; research/card-set.md, local). Pure Lua: no LOVE calls.
+--
+-- Every hook reads live cards only (cards.lua LIVE), so a part's behaviours
+-- wake when it goes live; until then the old cards (traits.lua, arsenal.lua,
+-- items.lua, upgrades.lua) stay in charge. Hooks, called by game.lua:
+--   onHit(state, a, dmg, src)  every hit of your attack on a fish: globs,
+--       shells and the harpoon ("attack"), shot types ("shot"), each tick of
+--       the Anglerfish's glow ("aura"), the Eel's dash burst ("burst"). The
+--       draft's "one on-hit hook for every attack" (card-set.md 13.5); the old
+--       Traits.onHit stays on globs and shot types only.
+-- game.lua's helpers come through traits.lua's binding (Traits.api).
+
+local Cards = require("cards")
+local Marks = require("marks")
+
+local CardFx = {}
+
+local function api() return require("traits").api() end
+
+-- A live card's tier in the run: 0 when not grown, or not live.
+function CardFx.tier(state, id)
+    if not Cards.live(id) then return 0 end
+    return (state.items and state.items[id]) or 0
+end
+local tier = CardFx.tier
+
+-- The Maw's numbers (card-set.md section 3), by tier. Estimates.
+CardFx.T = {
+    venom   = { time = { 4, 6, 6 }, spillAt = 8, spill = 2, spillR = 60 },
+    caustic = { time = { 4, 6, 6 }, splashR = 50, splash = 0.5 },
+    numbing = { chance = { 0.10, 0.15, 0.15 }, time = 1, arcR = 120, arc = 0.5 },
+    mindrot = { every = { 4, 3, 3 }, medusa = 2 },
+    sepia   = { time = { 1.5, 2.5, 2.5 } },
+}
+
+-- Damage dealt for card id (credited to it on the damage screen).
+local function as(state, id, fn)
+    local prev = state.dmgSrc
+    state.dmgSrc = id
+    fn()
+    state.dmgSrc = prev
+end
+
+local function near(state, a, r, fn)
+    local A = api()
+    for _, o in ipairs(state.aliens) do
+        if o ~= a and not o.dead and A.isSolid(o) then
+            local dx, dy = o.cx - a.cx, o.cy - a.cy
+            if dx * dx + dy * dy <= r * r then fn(o) end
+        end
+    end
+end
+
+-- Every hit of your attack on fish a, for dmg (src: see above). The Maw's
+-- marks.
+function CardFx.onHit(state, a, dmg, src)
+    if not a or a.dead then return end
+    local T, A = CardFx.T, api()
+    dmg = dmg or state.stats.damage
+    -- Venom Glands: a poison stack a hit (the Medusa's sting adds its own:
+    -- two in all), lasting 6 s from II; III spills 2 onto fish near a fish
+    -- that reaches 8.
+    local n = tier(state, "venom_glands")
+    if n > 0 then
+        Marks.poison(state, a, 1)
+        a.venom = math.max(a.venom or 0, T.venom.time[n])
+        if n >= 3 and (a.venomStacks or 0) >= T.venom.spillAt and not a.spilled then
+            a.spilled = true
+            near(state, a, T.venom.spillR, function(o) Marks.poison(state, o, T.venom.spill) end)
+        end
+    end
+    -- Caustic Spit: a corrode stack a hit (4 s, 6 s from II); III: a hit on a
+    -- fish already at 5 stacks splashes half its damage within 50 px.
+    n = tier(state, "caustic_spit")
+    if n > 0 then
+        local full = (a.corrodeStacks or 0) >= Marks.CORRODE_MAX
+        Marks.corrode(state, a, 1, T.caustic.time[n])
+        if n >= 3 and full then
+            as(state, "caustic_spit", function()
+                A.hurtAround(state, a.cx, a.cy, T.caustic.splashR, dmg * T.caustic.splash, a)
+            end)
+            A.emit(state, "caustic", a.cx, a.cy, { radius = T.caustic.splashR })
+        end
+    end
+    -- Numbing Spit: a chance to paralyse for 1 s; III: a hit on a fish
+    -- already paralysed arcs to the nearest fish for half.
+    n = tier(state, "numbing_spit")
+    if n > 0 then
+        local held = (a.para or 0) > 0
+        if state.rng:random() < T.numbing.chance[n] then Marks.paralyse(state, a, T.numbing.time) end
+        if n >= 3 and held then
+            local o = A.nearestFish(state, a.cx, a.cy, T.numbing.arcR, { [a] = true })
+            if o then
+                as(state, "numbing_spit", function() A.damageFish(state, o, dmg * T.numbing.arc) end)
+                A.emit(state, "arc", a.cx, a.cy, { x2 = o.cx, y2 = o.cy })
+            end
+        end
+    end
+    -- Mindrot: every 4th hit on a fish (3rd from II; every 2nd sting for the
+    -- Medusa) turns it on its school.
+    n = tier(state, "mindrot")
+    if n > 0 and not a.frenzy then
+        a.mindHits = (a.mindHits or 0) + 1
+        local every = (state.creatureId == "glass_medusa") and T.mindrot.medusa or T.mindrot.every[n]
+        if a.mindHits >= every then
+            a.mindHits = 0
+            Marks.turn(state, a)
+        end
+    end
+    -- Sepia Spit: hits ink fish (they can't aim at you) for 1.5 s, 2.5 s from
+    -- II; III: inked fish swim at half speed too.
+    n = tier(state, "sepia_spit")
+    if n > 0 then
+        Marks.ink(state, a, T.sepia.time[n])
+        if n >= 3 then a.slowT = math.max(a.slowT or 0, T.sepia.time[n]) end
+    end
+end
+
+return CardFx

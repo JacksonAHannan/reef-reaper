@@ -47,6 +47,7 @@ local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
 local Marks = require("marks")
+local CardFx = require("cardfx")
 local Swarm = require("swarm")
 local Hazards = require("hazards")
 local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
@@ -1790,6 +1791,7 @@ local function updateAura(state, dt)
       if dx * dx + dy * dy <= reach * reach then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
         damageAlien(state, i, burn, "aura")
+        CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
       end
     end
   end
@@ -2124,6 +2126,7 @@ dashBurstInner = function(state, gorge, x, y, echo)
       if dx * dx + dy * dy <= r2 then
         -- Serrated Tooth II and III: poisoned fish take more.
         damageAlien(state, i, damage * ((serrated and a.venom) and Items.SERRATED_HIT[Items.tier(state.items, "serrated_tooth")] or 1))
+        CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
         if not a.dead then
           if state.sting then stingFish(state, a) end
           if serrated then Game.poison(state, a) end
@@ -2373,6 +2376,7 @@ local function stepWorld(state, dt, input)
         damageAlien(state, index, b.damage or 1, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw
+        CardFx.onHit(state, target, b.damage or 1, "attack")   -- the new cards' marks (cardfx.lua)
         if b.mods then Traits.onGlobHit(state, b, target) end
         if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
       elseif state.boss then
@@ -3272,7 +3276,7 @@ Traits.bind({
   damageMul = function(state) return Traits.damageMul(state) end,
   spent = function(state) Traits.spent(state) end,
   sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
-  onHit = function(state, a) Traits.onHit(state, a) end,
+  onHit = function(state, a) Traits.onHit(state, a); CardFx.onHit(state, a, nil, "shot") end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
   -- The centre of the boss's nearest open part, to aim at, and the part;
   -- nil without one.
