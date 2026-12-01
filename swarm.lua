@@ -191,11 +191,6 @@ local function spawnWave(state, instant)
       for _, k in ipairs(state.pickups) do k.cx, k.cy = k.cx + dx, k.cy + dy end
       if spec.scale > old.scale then
         emit(state, "molt", p.x + p.w / 2, p.y + p.h / 2, { form = Waves.sector(state.wave), scale = spec.scale })
-        -- Molt Husk: a lost chitin layer regrows with the new depth.
-        if state.items.molt_husk and state.shields < state.stats.shieldMax then
-          state.shields = state.shields + 1
-          emit(state, "shieldup", p.x + p.w / 2, p.y + p.h / 2, { shields = state.shields })
-        end
       end
     end
   end

@@ -140,8 +140,7 @@ return {
     ["the pool sprites fit their pools"] = function(t)
         local m = loadManifest()
         local Items, Traits, Arsenal = require("items"), require("traits"), require("arsenal")
-        local radius = { pool_blood = Items.BLOOD_RADIUS, pool_acid = Traits.ACID_POOL_RADIUS,
-            pool_wake = Arsenal.T.scalding_wake.r }
+        local radius = { pool_blood = Items.BLOOD_RADIUS, pool_acid = Traits.ACID_POOL_RADIUS }
         local function same(e, body, light, name)
             local b, l = e.anims[body], e.anims[light]
             t.ok(b and l, name .. " needs " .. body .. " and " .. light)

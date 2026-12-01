@@ -69,28 +69,12 @@ return {
 
     -- Shared creature mechanics ------------------------------------------------
 
-    ["Pearl Gullet and Burst Bladder grant the Deepshell's and the Eel's mechanics"] = function(t)
+    ["Pearl Gullet grants the Deepshell's shells"] = function(t)
         t.ok(run("spitfin", {}, { "pearl_gullet" }).absorbs, "shells for the Spitfin")
-        t.ok(run("spitfin", {}, { "burst_bladder" }).dashBurst, "bursts for the Spitfin")
-        t.ok(not run("spitfin").dashBurst)
-    end,
-
-    ["Numbing Barbs and Maddening Toxin add to the sting"] = function(t)
-        local g = run("spitfin", {}, { "numbing_barbs" })
-        t.near(g.sting.para, Traits.NUMB_CHANCE[1], 1e-9)
-        local m = run("spitfin", { venom_glands = true }, { "maddening_toxin" })
-        t.eq(m.sting.frenzyAt, Traits.MADDEN_AT[1])
+        t.ok(not run("spitfin").dashBurst, "no burst for the Spitfin")
     end,
 
     -- Mutations ----------------------------------------------------------------
-
-    ["Adrenal Core: the Jaw grows faster, and from meat"] = function(t)
-        local g = run("moray", { adrenal_core = true })      -- the Jaw is the Moray's
-        t.near(g.stats.bombKills, run("moray").stats.bombKills * 0.88 ^ 3, 1e-9, "32% sooner")
-        g.bombCharge = 0
-        Traits.onEat(g, 10)
-        t.near(g.bombCharge, 0.3, 1e-9, "3% of a charge per meat")
-    end,
 
     ["Rupture Cysts: a kill ruptures next tick and hurts fish nearby"] = function(t)
         local keep = Traits.RUPTURE_CHANCE
@@ -103,14 +87,6 @@ return {
         g:update(DT, {})
         t.ok(b.hp < 10, "the rupture hurt its neighbour")
         Traits.RUPTURE_CHANCE = keep
-    end,
-
-    ["Plated Hide: damage grows with chitin held"] = function(t)
-        local g = run("spitfin", { plated_hide = true })
-        g.shields = 3
-        t.near(Traits.damageMul(g), 1 + Traits.PLATED_PER_LAYER * 3 * 3, 1e-9, "a little a layer")
-        g.shields = 0
-        t.near(Traits.damageMul(g), 1, 1e-9)
     end,
 
     ["Exposed Nerve: harder hits, and no less safety"] = function(t)
@@ -143,31 +119,6 @@ return {
         t.eq(g.shields, 1)
     end,
 
-    ["Dying Breath: a longer rescue window"] = function(t)
-        local g = run("spitfin", {}, { "dying_breath" })
-        g.shields, g.bombCharges = 0, 1
-        g.player.invulnerable, g.player.dashSafe = 0, 0
-        H.shootPlayer(g)
-        g:update(DT, {})
-        t.eq(g.mode, "rescue")
-        t.near(g.rescueTimer, Game.RESCUE_WINDOW * 2, 1e-6)
-    end,
-
-    ["Eel Coil: chains pierce and quicken"] = function(t)
-        local g = run("spitfin", {}, { "eel_coil" })
-        g.chain = 5
-        t.eq(Traits.extraPierce(g), 1)
-        t.near(Traits.tempo(g), 1, 1e-9)
-        g.chain = 10
-        t.near(Traits.tempo(g), Traits.COIL_RATE, 1e-9)
-    end,
-
-    ["Puffer Gland: each dash starts with a ring of globs"] = function(t)
-        local g = run("spitfin", {}, { "puffer_gland" })
-        g:update(DT, { moveY = -1, dash = true })
-        t.ok(H.count(g, "player") >= Traits.PUFFER_GLOBS[1])
-    end,
-
     -- Hollow Bones keeps its lost layer (the user likes that trade); Bitter
     -- Bile's slower spit is gone.
     ["Hollow Bones trades a layer; Bitter Bile no longer does"] = function(t)
@@ -177,28 +128,6 @@ return {
         local b = run("spitfin", {}, { "bitter_bile" })
         t.near(b.stats.damage, Stats.BASE.damage * 1.2, 1e-9, "Bitter Bile: +20%")
         t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9, "no slower spit")
-    end,
-
-    -- Its drain without kills is back (the user's playtest notes,
-    -- 2026-11-29), but only while there are fish to kill.
-    ["Tapeworm: growth, but a drain without kills"] = function(t)
-        local g = run("spitfin", {}, { "tapeworm" })
-        t.near(g.stats.meatMult, Stats.BASE.meatMult + 0.6, 1e-9)
-        g.xp = 5
-        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
-        t.eq(g.xp, 3, "two seconds of drain")
-        -- A boss fight has no kills to be had: no drain there.
-        local b = H.startAtWave(4)
-        H.give(b, "tapeworm")
-        b.budgetLeft, b.aliens, b.bullets = 0, {}, {}
-        b:update(H.DT, {})                              -- the wave ends
-        b.waveTimer = 0
-        b:update(H.DT, {})                              -- the boss arrives
-        t.ok(b.boss, "a boss fight")
-        b.player.invulnerable, b.fireCooldown = 999, math.huge
-        b.xp = 5
-        H.run(b, Traits.TAPEWORM_GRACE + 2.05)
-        t.eq(b.xp, 5, "no drain while a boss is up")
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)
@@ -217,66 +146,7 @@ return {
         t.near(Traits.damageMul(g), 1, 1e-9, "moving ends it")
     end,
 
-    -- (Both are Belly cards now, body.lua: each in its own run.)
-    ["Lamprey Mouth and Red Tide: poisoned fish pay and spread it"] = function(t)
-        local g = run("spitfin", { venom_glands = true }, { "lamprey_mouth" })
-        local a = fish(g, 300, 200, 1)
-        a.venom = 2
-        hit(g, a)
-        t.ok(a.dead)
-        local meat = 0
-        for _, k in ipairs(g.pickups) do if k.kind == "meat" then meat = meat + 1 end end
-        t.eq(meat, 2, "its own meat and Lamprey's")
-        local r = run("spitfin", { venom_glands = true }, { "red_tide_vial" })
-        local b = fish(r, 300, 200, 1)
-        local near = fish(r, 340, 200, 50)
-        b.venom = 2
-        hit(r, b)
-        t.ok(near.venom, "the Red Tide reached its neighbour")
-    end,
-
-    ["Serrated Tooth: dash bursts poison"] = function(t)
-        local g = run("harpoon_eel", {}, { "serrated_tooth" })
-        local x, y = center(g)
-        local b = fish(g, x, y - g.stats.dashDistance - 60, 50)   -- past the dash, inside the burst
-        dash(g)
-        t.ok(b.venom)
-    end,
-
     -- Evolutions -----------------------------------------------------------------
-
-    ["Storm Heart: every 10th kill pulses"] = function(t)
-        local g = run("spitfin", { adrenal_core = true }, { "eel_coil" })
-        t.ok(Upgrades.evolved(g.upgrades, g.items, "adrenal_core"))
-        local x, y = center(g)
-        local near = fish(g, x + 60, y, 50)
-        for _ = 1, Traits.STORM_EVERY do Traits.onKill(g, { cx = 0, cy = 0 }) end
-        g:update(DT, {})                  -- the pulse goes off on the next tick
-        t.ok(near.hp < 50, "the pulse hurt it")
-        t.ok(H.hasEvent(g, "pulse"))
-    end,
-
--- A crash the balance bot found (2026-11-29, Threat 10): the pulse went
-    -- off inside the kill that set it off, mid-way through the loop over the
-    -- shots, and wiped shots that loop still meant to visit (the same in the
-    -- lures' loop over fish). Like Rupture Cysts' bursts, it now waits for
-    -- the next tick.
-    ["Storm Heart: a pulse set off mid-loop waits a tick"] = function(t)
-        local g = run("spitfin", { adrenal_core = true }, { "eel_coil" })
-        local x, y = center(g)
-        g.trait.stormKills = Traits.STORM_EVERY - 1
-        for k = 1, 6 do
-            g.bullets[#g.bullets + 1] = { x = x - 40 + k * 10, y = y - 60, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
-        end
-        local near = fish(g, x + 60, y, 50)
-        local target = fish(g, x, y - 240, 1)
-        hit(g, target)                     -- its glob is last: the shot loop visits it first
-        g:update(DT, {})
-        t.ok(near.hp < 50, "the pulse went off")
-        local shots = 0
-        for _, b in ipairs(g.bullets) do if b.owner == "alien" then shots = shots + 1 end end
-        t.eq(shots, 0, "and wiped the shots round you")
-    end,
 
 
 

@@ -99,89 +99,9 @@ return {
         t.eq(#g.shots.coils, 0, "the ring fades")
     end,
 
-    ["Roe Mortar: a sac lands on the thickest school and bursts"] = function(t)
-        local g = run({ "roe_mortar" })
-        local x, y = center(g)
-        local lone = fish(g, x - 200, y - 250, 50)
-        local a, b, c = fish(g, x + 150, y - 300, 50), fish(g, x + 180, y - 310, 50), fish(g, x + 160, y - 280, 50)
-        fireOnce(g)
-        t.eq(#g.shots.sacs, Items.MORTAR_SACS[1])
-        local events = 0
-        for _ = 1, math.floor((Items.MORTAR_FLIGHT + 0.1) / DT) do
-            g:update(DT, {})
-            if H.hasEvent(g, "mortar") then events = events + 1 end
-        end
-        t.eq(events, 1, "it burst")
-        local d = Items.MORTAR_DAMAGE * g.stats.damage
-        t.ok(a.hp <= 50 - d + 1e-6 and b.hp <= 50 - d + 1e-6 and c.hp <= 50 - d + 1e-6, "the school took it")
-        t.eq(lone.hp, 50, "not the lone fish")
-    end,
-
-    -- It sweeps an arc in front (the user's playtest notes, 2026-11-29: like a
-    -- sword): every fish in its reach across the arc is hit once a lash; one
-    -- beyond its reach, or behind, is not.
-    ["Tongue Lash: sweeps an arc in front, hitting each fish it crosses once"] = function(t)
-        local g = run({ "tongue_lash" })
-        local x, y = center(g)
-        local up = fish(g, x, y - 150, 50)
-        local left = fish(g, x - 150, y - 20, 50)
-        local right = fish(g, x + 150, y - 20, 50)
-        local far = fish(g, x + 40, y - Items.TONGUE_REACH[1] - 80, 50)
-        local below = fish(g, x, y + 160, 50)
-        fireOnce(g)
-        H.run(g, 2 * Items.TONGUE_OUT + Items.TONGUE_SWEEP[1] + 0.05)
-        local d = Items.TONGUE_DAMAGE * g.stats.damage
-        for name, a in pairs({ up = up, left = left, right = right }) do
-            t.near(a.hp, 50 - d, 1e-6, name .. ": hit once")
-        end
-        t.eq(far.hp, 50, "out of reach")
-        t.eq(below.hp, 50, "behind it")
-    end,
-
--- A bug the balance bot found (2026-11-29): with no fish to aim at, a
-    -- sac flew 300 px above you, so in a boss fight it mostly missed the
-    -- boss and a run holding Roe Mortar could stall there. It aims at the
-    -- boss's nearest open part instead.
-    ["Roe Mortar: in a boss fight, the sac aims at the boss"] = function(t)
-        local g = H.startAtWave(4)
-        H.give(g, "roe_mortar")
-        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
-        g:update(DT, {})
-        g.waveTimer = 0
-        g:update(DT, {})
-        t.ok(g.boss, "the boss arrived")
-        g.player.invulnerable = 999
-        g.boss.entering, g.boss.cy = 0, g.boss.targetY      -- arrived (as test_boss.lua does)
-        H.calm(g)
-        g.fireCooldown = math.huge
-        local function hp()
-            local n = 0
-            for _, p in pairs(g.boss.parts) do n = n + p.hp end
-            return n
-        end
-        local before = hp()
-        g.fireCooldown = 0
-        g:update(DT, {})
-        g.fireCooldown = math.huge
-        H.run(g, Items.MORTAR_FLIGHT + 0.1)
-        t.ok(g.boss and hp() < before, "it hurt the boss")
-    end,
-
--- The bot's stalls (2026-11-29): the sac only aimed at fish above you
-    -- and within 520 px, so fry crawling up from below, or a school far
-    -- across the screen, were never hit. A lob can land anywhere.
-    ["Roe Mortar: it aims at fish anywhere, even below you"] = function(t)
-        local g = run({ "roe_mortar" })
-        local x, y = center(g)
-        local below = fish(g, x + 60, y + 30, 50)
-        fireOnce(g)
-        local sac = g.shots.sacs[1]
-        t.ok(sac and math.abs(sac.x1 - below.cx) < 1 and math.abs(sac.y1 - below.cy) < 1, "aimed at the fish below")
-    end,
-
     ["a shot type's cycle runs at the creature's spit rate"] = function(t)
-        local g = run({ "tongue_lash" })
+        local g = run({ "shock_coil" })   -- (was Tongue Lash, retired)
         fireOnce(g)
-        t.near(g.fireCooldown, g.stats.fireCooldown * Items.TONGUE_CYCLE[1] / Stats.BASE.fireCooldown - DT, 0.02)
+        t.near(g.fireCooldown, g.stats.fireCooldown * Items.COIL_CYCLE[1] / Stats.BASE.fireCooldown - DT, 0.02)
     end,
 }

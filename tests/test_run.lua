@@ -345,27 +345,6 @@ return {
         t.eq(g.meat, 3, "the half carries over: two pieces are three")
     end,
 
-    ["Barbed Tongue: dash kills spray barbs at fish nearby"] = function(t)
-        local g = quiet(H.giveItem(H.started(1), "barbed_tongue"))
-        local p = g.player
-        local px, py = p.x + p.w / 2, p.y + p.h / 2
-        drone(g, px + 70, py)
-        local bystander = drone(g, px + 70, py - 60, 3)
-        g:update(DT, { moveX = 1, dash = true })
-        H.run(g, Game.DASH_TIME)
-        t.eq(bystander.hp, 3 - Items.BARB_DAMAGE[1])
-    end,
-
-    ["Spore Pod: every 12th kill bursts globs"] = function(t)
-        local g = quiet(H.giveItem(H.started(1), "spore_pod"))
-        for i = 1, Items.SPORE_POD_EVERY[1] do
-            local a = drone(g, 100 + i * 10, 150)
-            H.shootAt(g, a); g:update(DT, {})
-            if i < Items.SPORE_POD_EVERY[1] then t.eq(playerGlobs(g), 0, "no burst yet at kill " .. i) end
-        end
-        t.eq(playerGlobs(g), Items.SPORE_POD_GLOBS)
-    end,
-
     ["Second Stomach: two dashes back to back"] = function(t)
         local g = quiet(H.giveItem(H.started(1), "second_stomach"))
         t.eq(g.dashCharges, 2)
@@ -392,19 +371,17 @@ return {
 
     -- Every creature draws meat in from twice its reach, slowly (the user's
     -- playtest notes, 2026-11-29); Lure Light from farther, faster.
-    ["meat near you drifts in; Lure Light draws it from further away"] = function(t)
-        local function reach(withLure, k, seconds)
+    ["meat near you drifts in"] = function(t)
+        local function reach(k, seconds)
             local g = quiet(H.started(1))
-            if withLure then H.giveItem(g, "lure_light"); quiet(g) end
             local p = g.player
             local r = g.stats.pickupRadius
             g.pickups = { { kind = "meat", cx = p.x + p.w / 2 + r * k, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
             H.run(g, seconds or 0.5)
             return g.meat
         end
-        t.eq(reach(false, 1.6, 1), 1, "near meat drifts in without it")
-        t.eq(reach(false, 2.5, 1), 0, "farther meat does not")
-        t.eq(reach(true, 2.5), 1, "Lure Light pulls it in")
+        t.eq(reach(1.6, 1), 1, "near meat drifts in")
+        t.eq(reach(2.5, 1), 0, "farther meat does not")
     end,
 
     ["the run summary counts kills, bites, best chain, time and meat"] = function(t)

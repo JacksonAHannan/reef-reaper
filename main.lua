@@ -2249,53 +2249,6 @@ function fx.drawShots(state)
         end
     end
     love.graphics.setBlendMode("alpha")
-    -- Roe Mortar: a cluster of roe arcing to its mark, its shadow on the mark.
-    for _, sac in ipairs(S.sacs) do
-        local u = math.min(1, sac.t / Items.MORTAR_FLIGHT)
-        local x = sac.x0 + (sac.x1 - sac.x0) * u
-        local y = sac.y0 + (sac.y1 - sac.y0) * u - math.sin(u * math.pi) * 140
-        love.graphics.setColor(0, 0, 0, 0.25 + 0.25 * u)
-        love.graphics.ellipse("fill", sac.x1, sac.y1, 8 + 10 * u, 4 + 5 * u)
-        local roe = hex("#FFB35C")
-        for k = 0, 2 do
-            local a = k * 2.1 + t * 6
-            love.graphics.setColor(roe[1], roe[2], roe[3], 1)
-            love.graphics.circle("fill", x + math.cos(a) * 5, y + math.sin(a) * 5, 6, 10)
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9)
-            love.graphics.circle("fill", x + math.cos(a) * 5 - 2, y + math.sin(a) * 5 - 2, 2, 6)
-        end
-    end
-    -- Tongue Lash: a pink, segmented tongue with a barbed tip, sweeping an
-    -- arc, a fading pink swathe behind its tip.
-    local tg = S.tongue
-    if tg and tg.x and tg.len > 2 then
-        local pink = hex("#FF6FA8")
-        if #tg.trail > 1 and not settings.reducedMotion then
-            love.graphics.setBlendMode("add")
-            for k = 2, #tg.trail do
-                local a, b = tg.trail[k - 1], tg.trail[k]
-                local f = k / #tg.trail
-                love.graphics.setColor(pink[1], pink[2], pink[3], 0.35 * f)
-                love.graphics.polygon("fill", tg.x, tg.y, a[1], a[2], b[1], b[2])
-            end
-            love.graphics.setBlendMode("alpha")
-        end
-        love.graphics.push()
-        love.graphics.translate(tg.x, tg.y)
-        love.graphics.rotate(tg.ang or 0)
-        local top, W = -tg.len, Items.TONGUE_WIDTH
-        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 1)
-        love.graphics.rectangle("fill", -W / 2, top, W, tg.len)
-        love.graphics.setColor(pink[1], pink[2], pink[3], 1)
-        love.graphics.rectangle("fill", -W / 2 + 3, top, W - 6, tg.len)
-        for yy = top + 10, -6, 18 do
-            love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], 0.7)
-            love.graphics.rectangle("fill", -W / 2 + 3, yy, W - 6, 3)
-        end
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-        love.graphics.polygon("fill", -12, top + 8, 0, top - 10, 12, top + 8, 0, top + 2)
-        love.graphics.pop()
-    end
 end
 
 -- One arc as hand-drawn lightning (art/src/bolt.lua): segments chained
@@ -2573,24 +2526,6 @@ function fx.drawBlood(state)
     love.graphics.setBlendMode("alpha")
 end
 
--- Death Roll: the dash spins, a ring of teeth round its bite.
-function fx.drawRoll(state)
-    local p = state.player
-    if not (p and p.dashTimer and p.dashTimer > 0) then return end
-    local n = Items.tier(state.items, "death_roll")
-    if n <= 0 then return end
-    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
-    local r = math.max(p.w, p.h) / 2 + Items.ROLL_REACH[n]
-    local spin = settings.reducedMotion and 0 or now() * 18
-    for k = 0, 7 do
-        local a = spin + k * math.pi / 4
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55)
-        love.graphics.polygon("fill", cx + math.cos(a) * r, cy + math.sin(a) * r,
-            cx + math.cos(a + 0.18) * (r - 12), cy + math.sin(a + 0.18) * (r - 12),
-            cx + math.cos(a - 0.12) * (r - 10), cy + math.sin(a - 0.12) * (r - 10))
-    end
-end
-
 -- One familiar: its own art (the art agent's), turned to its heading, with
 -- its glow; until that art exists, a fry tinted in the creature's mint.
 local function drawFamiliar(name, x, y, heading, small)
@@ -2641,7 +2576,6 @@ function fx.drawFamiliars(state)
     if f.bait then
         for _, fish in ipairs(f.bait.fish) do drawFamiliar("bait_fish", fish.x, fish.y, fish.heading or 0, true) end
     end
-    if f.shrimp then drawFamiliar("cleaner_shrimp", f.shrimp.x, f.shrimp.y, f.shrimp.heading or 0) end
 end
 
 -- Phase 5 (arsenal.lua). On the sea floor ("ground", under the fish):
@@ -2692,17 +2626,6 @@ function fx.drawArsenal(state, layer)
     local p = state.player
     local px, py = p.x + p.w / 2, p.y + p.h / 2
     if layer == "ground" then
-        -- Razor Wake (evolution): a pale blade-line along each dash, fading.
-        for _, w in ipairs(S.wakes or {}) do
-            local fade = math.min(1, w.life / 0.5)
-            love.graphics.setLineWidth(6)
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.18 * fade)
-            love.graphics.line(w.x1, w.y1, w.x2, w.y2)
-            love.graphics.setLineWidth(2)
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.75 * fade)
-            love.graphics.line(w.x1, w.y1, w.x2, w.y2)
-        end
-        love.graphics.setLineWidth(1)
         for _, an in ipairs(S.anemones) do
             local fade = math.min(1, an.life / 0.6)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.06 * fade)
@@ -10286,10 +10209,7 @@ end
 function fx.drawDark(state)
     local p, W = state.player, state.world
     if not (p and p.w) then return end
-    -- Lure Light is a real light here (the user's playtest notes): the pool
-    -- opens wider by its tier.
-    local lit = Items.LURE_DARK[Items.tier(state.items or {}, "lure_light")] or 1
-    local R = math.floor(fx.DARK_R * lit * (W.scale or 1))
+    local R = math.floor(fx.DARK_R * (W.scale or 1))
     local px, py = math.floor(p.x + p.w / 2), math.floor(p.y + p.h / 2)
     local x0, y0, x1, y1 = -400, -400, math.ceil(W.w) + 400, math.ceil(W.h) + 400
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], fx.DARK_ALPHA * fx.dark)
@@ -10593,7 +10513,6 @@ local function drawWorld(state)
         fx.drawEntryWarns(state)
         fx.drawAnglerAura(state)
         fx.drawLures(state)
-        fx.drawRoll(state)
         drawPlayer(state)
         fx.drawFamiliars(state)
         fx.drawArsenal(state)

@@ -25,16 +25,12 @@ Harpoon.T = {
     SEEK = 2.0,
     -- The explosive tip (the Whaler milestone): a burst on every fish hit.
     tip = { radius = 60, share = 0.75 },
-    -- Twin Barbs: harpoons a throw, the fan's step (rad), and extra pierce.
+    -- Spore Sacs (the Eel's): harpoons a throw, the fan's step (rad), and extra pierce.
     twin = { n = { 2, 3, 3 }, step = 0.14, pierce = { 0, 0, 1 } },
     -- Reel Line: it turns back after range px (or at the water's edge, or
     -- when it would be spent) and swims home at speed, running through every
     -- fish on the way for back x its damage.
     reel = { range = { 380, 440, 500 }, back = { 0.5, 0.8, 1 }, speed = 1100, home = 24 },
-    -- Pinning Barb: a fish it hits is pinned (paralysed) this long.
-    pin = { time = { 0.6, 1.0, 1.4 } },
-    -- Blood Line: a harpoon that kills this many fish gives a dash back.
-    blood = { kills = { 3, 2, 1 } },
 }
 
 local api
@@ -64,14 +60,14 @@ local function make(state, x, y, dx, dy, pierce)
     return b
 end
 
--- Throw from the creature along the way its dash was aimed (Twin Barbs: a
+-- Throw from the creature along the way its dash was aimed (Spore Sacs: a
 -- fan of them).
 function Harpoon.throw(state)
     local p = state.player
     local x, y = api.playerCenter(state)
     local dx, dy = p.dashAimX or 0, p.dashAimY or -1
     local T = Harpoon.T
-    local twin = math.max(tier(state, "twin_barbs"), require("cardfx").harpoons(state) or 0)   -- (Spore Sacs, the Eel's)
+    local twin = require("cardfx").harpoons(state) or 0        -- (Spore Sacs, the Eel's)
     local n = twin > 0 and T.twin.n[twin] or 1
     local pierce = T.PIERCE + (twin > 0 and T.twin.pierce[twin] or 0) + state.stats.harpoonPierce
     local base = math.atan2(dy, dx)
@@ -142,16 +138,6 @@ function Harpoon.onFishHit(state, b, a)
         api.hurtAround(state, a.cx, a.cy, T.tip.radius, b.damage * T.tip.share, a)
         state.dmgSrc = prevSrc
         api.emit(state, "caustic", a.cx, a.cy, { radius = T.tip.radius })
-    end
-    local pin = tier(state, "pinning_barb")
-    if pin > 0 and not a.dead and a.type ~= "mothership" then
-        a.para = math.max(a.para or 0, T.pin.time[pin])
-        api.emit(state, "paralyse", a.cx, a.cy, { enemy = a })
-    end
-    local blood = tier(state, "blood_line")
-    if blood > 0 and a.dead then
-        b.kills = (b.kills or 0) + 1
-        if b.kills == T.blood.kills[blood] then require("traits").refundDash(state, a.cx, a.cy) end
     end
 end
 

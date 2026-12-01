@@ -166,24 +166,6 @@ return {
 
     -- The spit items that carry over ----------------------------------------------
 
-    -- Its own items ------------------------------------------------------------------
-    ["Twin Barbs throws a fan of harpoons"] = function(t)
-        local g = started(nil, { "twin_barbs" })
-        throwUp(g)
-        H.run(g, 0.25, {})
-        local list = harpoons(g)
-        t.eq(#list, 2, "two at I")
-        local a1 = math.atan2(list[1].vy, list[1].vx)
-        local a2 = math.atan2(list[2].vy, list[2].vx)
-        t.near(math.abs(a1 - a2), Game.HARPOON.twin.step, 1e-6, "a narrow fan")
-        local g3 = started(nil, { "twin_barbs" }, { twin_barbs = 3 })
-        throwUp(g3)
-        H.run(g3, 0.25, {})
-        list = harpoons(g3)
-        t.eq(#list, 3, "three at III")
-        t.eq(list[1].pierce, Game.HARPOON.PIERCE + 1, "each running through one more")
-    end,
-
     ["Reel Line: the harpoon swims home, hitting fish again on the way"] = function(t)
         local g = started(nil, { "reel_line" })
         local x, y = centre(g)
@@ -193,32 +175,6 @@ return {
         local d = g.stats.damage * Game.HARPOON.DAMAGE
         t.near(100 - a.hp, d * (1 + Game.HARPOON.reel.back[1]), 1e-6, "out, then back at half damage")
         t.eq(#harpoons(g), 0, "home again: gone")
-    end,
-
-    ["Pinning Barb pins the fish it hits, and opens the freeze items"] = function(t)
-        local g = started(nil, { "pinning_barb" })
-        local x, y = centre(g)
-        local a = fishAt(g, x, y - g.stats.dashDistance - 150)
-        throwUp(g)
-        t.ok(untilHit(g, a), "hit")
-        t.ok(a.para and a.para > Game.HARPOON.pin.time[1] - 0.05, "pinned")
-        local c = Creatures.get("harpoon_eel")
-        t.ok(Traits.provides(g, c.provides, c.dashBurst).freeze, "Shock Reflex can be offered now")
-    end,
-
-    ["Blood Line: a harpoon that kills enough fish gives the dash back"] = function(t)
-        local function charges(items, tiers)
-            local g = started("harpoon_eel", items, tiers)
-            local x, y = centre(g)
-            fishAt(g, x, y - g.stats.dashDistance - 150, 1)
-            throwUp(g)
-            H.run(g, 0.5, {})
-            return g.dashCharges, g.stats.dashCharges
-        end
-        local n, max = charges()
-        t.eq(n, max - 1, "without it, the dash is still regrowing")
-        n, max = charges({ "blood_line" }, { blood_line = 3 })
-        t.eq(n, max, "a kill gave it back (III: one kill)")
     end,
 
     -- The first pick ------------------------------------------------------------------

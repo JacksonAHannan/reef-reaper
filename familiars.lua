@@ -8,7 +8,6 @@
 --                                  every Items.PILOT_EVERY s (t > 0: resting)
 --   bait    { angle, fish = {{x, y}} } little fish circling you; each nips
 --                                  the fish it touches
---   shrimp  { x, y }               fetches the meat around you
 -- Familiars.update runs once a tick, outside every loop over fish or shots
 -- (game.lua stepWorld), so what it kills or removes cannot upset one.
 
@@ -123,31 +122,6 @@ local function bait(state, f, t, px, py, dt)
     end
 end
 
-local function shrimp(state, f, t, px, py, dt)
-    local s = f.shrimp or { x = px, y = py }
-    f.shrimp = s
-    local best, bi, bestD = nil, nil, Items.SHRIMP_RANGE * Items.SHRIMP_RANGE
-    for i, k in ipairs(state.pickups) do
-        if k.kind == "meat" then
-            local dx, dy = k.cx - px, k.cy - py
-            local d = dx * dx + dy * dy
-            if d < bestD then best, bi, bestD = k, i, d end
-        end
-    end
-    local tx, ty = px + 26, py + 12
-    if best then tx, ty = best.cx, best.cy end
-    local dx, dy = tx - s.x, ty - s.y
-    local d = math.sqrt(dx * dx + dy * dy)
-    local step = Items.SHRIMP_SPEED[t] * dt
-    if d > step then
-        s.x, s.y = s.x + dx / d * step, s.y + dy / d * step
-        s.heading = math.atan2(dy, dx) + math.pi / 2
-    else
-        s.x, s.y = tx, ty
-    end
-    if best and d <= 14 then api.eatPickup(state, bi) end
-end
-
 -- One tick of every familiar the run holds.
 function Familiars.update(state, dt)
     local f = state.familiars
@@ -156,8 +130,8 @@ function Familiars.update(state, dt)
         state.familiars = f
     end
     local px, py = api.playerCenter(state)
-    local list = { remora = remora, pilot_fish = pilot, bait_ball = bait, cleaner_shrimp = shrimp }
-    local key = { remora = "remora", pilot_fish = "pilot", bait_ball = "bait", cleaner_shrimp = "shrimp" }
+    local list = { remora = remora, pilot_fish = pilot, bait_ball = bait }
+    local key = { remora = "remora", pilot_fish = "pilot", bait_ball = "bait" }
     for id, fn in pairs(list) do
         local t = tier(state, id)
         if t > 0 then fn(state, f, t, px, py, dt) else f[key[id]] = nil end

@@ -108,7 +108,6 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 local BURST_DAMAGE = 2
 local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
-local BOMB_INVULN = 0.5
 -- The Jaw (the player-facing name of the Bomb): a second jaw launched
 -- straight up from the maw like a rocket. It flies until it meets a fish or
 -- reaches JAW_RANGE, then devours every fish within stats.jawRadius of the
@@ -499,7 +498,7 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul)
     size = { m, m }
     top = top - m / 2
   end
-  local pierce = state.weapon.pierce + Traits.extraPierce(state) + state.stats.globPierce
+  local pierce = state.weapon.pierce + state.stats.globPierce
   local b = {
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
     owner = "player", look = look,
@@ -724,14 +723,6 @@ local function killAlien(state, index, bite)
   if a.deathCloud then Hazards.cloud(state, a.deathCloud, a.cx, a.cy) end   -- Venomous, Ink elites
   if a.type == "lanternfish" and a.school and not a.leader then Swarm.scatter(state, a) end
 
-  -- Spore Pod: every Nth kill bursts a ring of globs.
-  if state.items.spore_pod then
-    state.sporeKills = state.sporeKills + 1
-    if state.sporeKills >= Items.SPORE_POD_EVERY[Items.tier(state.items, "spore_pod")] then
-      state.sporeKills = 0
-      Game.withSrc("spore_pod", fireSporeRing)(state, Items.SPORE_POD_GLOBS)
-    end
-  end
   Traits.onKill(state, a, bite)
   CardFx.onKill(state, a, bite)                     -- the new cards (cardfx.lua)
   return worth
@@ -1174,29 +1165,6 @@ local function fatalHit(state)
   emit(state, "secondmolt", x, y, { left = state.molts })
 end
 
--- Living Carapace's burst: clears every enemy shot and damages enemies near
--- the creature. It never touches the Jaw's charges.
-local function detonateBomb(state, rescue, free)
-  local p, stats = state.player, state.stats
-  local cx, cy = playerCenter(state)
-  local r = stats.bombRadius
-  clearEnemyBullets(state)
-
-  local aliens = state.aliens
-  for i = #aliens, 1, -1 do
-    local a = aliens[i]
-    if isSolid(a) then
-      local dx, dy = a.cx - cx, a.cy - cy
-      if dx * dx + dy * dy <= r * r then
-        damageAlien(state, i, stats.bombDamage)
-      end
-    end
-  end
-
-  p.invulnerable = math.max(p.invulnerable, rescue and RESCUE_INVULN or BOMB_INVULN)
-  emit(state, "bomb", cx, cy, { radius = r, rescue = rescue or false, free = free or false })
-end
-
 -- What a hit cause (hurtPlayer) reads as, finishing the summary's DEVOURED:
 -- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
 local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush" }
@@ -1252,14 +1220,13 @@ local function hurtPlayer(state, cause)
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
-    local farther = (state.upgrades.evasive or 0) > 0 or CardFx.tier(state, "evasive") > 0   -- Ink Sac: twice as far
+    local farther = CardFx.tier(state, "evasive") > 0   -- Ink Sac: twice as far
     clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (farther and 2 or 1))
     emit(state, "shieldbreak", x, y, { left = state.shields })
     Traits.onCrack(state)                       -- Living Reef
-    if state.weapon.carapace then detonateBomb(state, false, true) end
   elseif state.bombCharges >= 1 then
     state.mode = "rescue"
-    state.rescueTimer = Traits.rescueWindow(state, RESCUE_WINDOW)
+    state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
   else
     fatalHit(state)
@@ -1635,17 +1602,14 @@ local function eatPickup(state, i)
   end
 end
 
--- Pickups sink like debris in water; swimming through one eats it. With Lure
--- Light, meat within a wider ring drifts toward the creature.
+-- Pickups sink like debris in water; swimming through one eats it, and
+-- meat a little way off drifts toward the creature.
 local function updatePickups(state, dt)
   local px, py = playerCenter(state)
   local r2 = state.stats.pickupRadius ^ 2
-  local lure = state.items.lure_light
-  -- Every creature draws near meat in a little (Items.MEAT_PULL_*); Lure
-  -- Light draws it from farther, faster.
-  local pull2 = (state.stats.pickupRadius
-    * (Items.LURE_RANGE[Items.tier(state.items, "lure_light")] or Items.MEAT_PULL_RANGE)) ^ 2
-  local pullSpeed = lure and Items.LURE_SPEED or Items.MEAT_PULL_SPEED
+  -- Every creature draws near meat in a little (Items.MEAT_PULL_*).
+  local pull2 = (state.stats.pickupRadius * Items.MEAT_PULL_RANGE) ^ 2
+  local pullSpeed = Items.MEAT_PULL_SPEED
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -1675,20 +1639,6 @@ end
 -- Enemies
 -- ---------------------------------------------------------------------------
 -- (Fish flight, dives and the swarm director live in swarm.lua.)
-
--- Barbed Tongue: barbs from a dash kill hurt every fish near it.
-local function sprayBarbs(state, x, y)
-  local r2 = Items.BARB_RADIUS * Items.BARB_RADIUS
-  local aliens = state.aliens
-  for i = #aliens, 1, -1 do
-    local a = aliens[i]
-    if isSolid(a) then
-      local dx, dy = a.cx - x, a.cy - y
-      if dx * dx + dy * dy <= r2 then damageAlien(state, i, Items.BARB_DAMAGE[Items.tier(state.items, "barbed_tongue")]) end
-    end
-  end
-  emit(state, "barbs", x, y, { radius = Items.BARB_RADIUS })
-end
 
 -- A dashing creature bites every fish it passes through: each dies at once
 -- and drops extra meat. The bite reaches stats.biteReach px past the hitbox.
@@ -1864,27 +1814,16 @@ local function updateLures(state, dt)
     lures[k] = L
   end
   for i = #lures, n + 1, -1 do lures[i] = nil end
-  -- The lures' items: the first is Kingly Esca's great orb; the second (or
-  -- the only one) the Storm Lure.
-  local king = Items.tier(state.items, "king_esca")
-  local storm = Items.tier(state.items, "storm_lure")
-  for k = 1, n do
-    local L = lures[k]
-    L.size = (king > 0 and k == 1) and Items.KING_SIZE or 1
-    L.bite = (king > 0 and k == 1) and Items.KING_BITE[king] or 1
-    L.storm = storm > 0 and k == math.min(2, n)
-  end
   if Creatures.get(state.creatureId).castLure then stepLureCast(state, dt, lures, n, px, py) end
 
   local aliens = state.aliens
-  local gravity = Items.tier(state.items, "gravity_well")
   for i = #aliens, 1, -1 do
     local e = aliens[i]
     if isSolid(e) then
       for k = 1, n do
         local L = lures[k]
         local dx, dy = L.x - e.cx, L.y - e.cy
-        local reach = LURE_HIT * L.size + math.max(e.w, e.h) / 2
+        local reach = LURE_HIT + math.max(e.w, e.h) / 2
         local d2 = dx * dx + dy * dy
         if L.cast then
           -- A cast lure bites once, where it lands (stepLureCast).
@@ -1893,23 +1832,11 @@ local function updateLures(state, dt)
             e.lureAt = state.waveTime + LURE_REBITE
             emit(state, "lurebite", e.cx, e.cy, { enemy = e })
             state.lureKill = true                   -- a kill now is a lure's (cardfx.lua: Lantern Bulb III)
-            damageAlien(state, i, stats.lureDamage * L.bite * Traits.damageMul(state))
+            damageAlien(state, i, stats.lureDamage * Traits.damageMul(state))
             state.lureKill = nil
             if state.sting and not e.dead then stingFish(state, e) end
-            local bulb = Items.tier(state.items, "venom_bulb")        -- Venom Bulb
-            if bulb > 0 and not e.dead then
-              Game.poison(state, e)
-              e.venom = math.max(e.venom or 0, Items.VENOM_BULB_TIME[bulb])
-            end
             break
           end
-        elseif gravity > 0 and e.state ~= "formation" and e.state ~= "cruise"
-            and d2 <= Items.GRAVITY_RANGE[gravity] ^ 2 then
-          -- Gravity Well: loose fish are drawn toward the light.
-          local d = math.sqrt(d2)
-          local pull = Items.GRAVITY_PULL[gravity]
-          e.cx, e.cy = e.cx + dx / d * pull * dt, e.cy + dy / d * pull * dt
-          e.x, e.y = e.cx - e.w / 2, e.cy - e.h / 2
         end
       end
     end
@@ -1917,72 +1844,13 @@ local function updateLures(state, dt)
 
   for k = 1, n do
     local L = lures[k]
-    local h = LURE_HIT * L.size
+    local h = LURE_HIT
     if not L.cast and biteBoss(state, L.x - h, L.y - h, 2 * h, 2 * h,
-        stats.lureDamage * L.bite * BOSS.LURE_BITE * Traits.damageMul(state), k) then
+        stats.lureDamage * BOSS.LURE_BITE * Traits.damageMul(state), k) then
       emit(state, "lurebite", L.x, L.y)
     end
   end
 
-  -- The Storm Lure: every STORM_EVERY s it arcs to the nearest fish (or a
-  -- boss's nearest open part). Targets are found first, then hurt.
-  if storm > 0 then
-    state.stormT = (state.stormT or 0) - dt
-    if state.stormT <= 0 then
-      state.stormT = Items.STORM_EVERY[storm]
-      local L
-      for k = 1, n do if lures[k].storm then L = lures[k] end end
-      local amount = stats.lureDamage * Items.STORM_DAMAGE * Traits.damageMul(state)
-      local picked, r2 = {}, Items.STORM_RANGE * Items.STORM_RANGE
-      for _ = 1, Items.STORM_JUMPS do
-        local best, bestD = nil, r2
-        for _, e in ipairs(aliens) do
-          if isSolid(e) and not e.dead and e.hp > 1e-9 and not picked[e] then
-            local d = (e.cx - L.x) ^ 2 + (e.cy - L.y) ^ 2
-            if d < bestD then best, bestD = e, d end
-          end
-        end
-        if not best then break end
-        picked[best] = true
-        picked[#picked + 1] = best
-      end
-      for _, e in ipairs(picked) do
-        emit(state, "arc", L.x, L.y, { tx = e.cx, ty = e.cy })
-        for i = #aliens, 1, -1 do
-          if aliens[i] == e then damageAlien(state, i, amount); break end
-        end
-      end
-      local b = state.boss
-      if #picked == 0 and b and (b.entering or 0) <= 0 then
-        local part = Boss.nearestVulnerable(b, L.x, L.y, Items.STORM_RANGE * 1.5)
-        if part then
-          local bx, by, bw, bh = Boss.box(b, part)
-          emit(state, "arc", L.x, L.y, { tx = bx + bw / 2, ty = by + bh / 2 })
-          hitBoss(state, part, amount * BOSS.LURE_BITE)
-          if not state.boss then return end
-        end
-      end
-    end
-  end
-
-  -- Warding Lights: the lures swallow the enemy shots they touch.
-  local ward = Items.tier(state.items, "warding_lights")
-  local bullets = ward > 0 and state.bullets or {}
-  for i = #bullets, 1, -1 do
-    local b = bullets[i]
-    if b.owner == "alien" then
-      local bx, by = b.x + b.w / 2, b.y + b.h / 2
-      for k = 1, n do
-        local dx, dy = lures[k].x - bx, lures[k].y - by
-        local h = LURE_HIT * lures[k].size * Items.WARD_SIZE[ward]
-        if dx * dx + dy * dy <= h * h then
-          table.remove(bullets, i)
-          emit(state, "lureblock", bx, by)
-          break
-        end
-      end
-    end
-  end
 end
 
 local dashBurst                     -- below; a dash bite on a boss bursts on contact
@@ -1990,7 +1858,7 @@ local dashBurst                     -- below; a dash bite on a boss bursts on co
 local function dashBite(state)
   local p = state.player
   if p.dashTimer <= 0 then return end
-  local reach = state.stats.biteReach + Traits.rollReach(state)      -- Death Roll spins the bite wider
+  local reach = state.stats.biteReach
   reach = math.max(reach, CardFx.razorReach(state))                   -- Razor Fins cuts wide (cardfx.lua)
   local box = { x = p.x - reach, y = p.y - reach, w = p.w + 2 * reach, h = p.h + 2 * reach }
   local victims = {}
@@ -2016,7 +1884,6 @@ local function dashBite(state)
         Traits.onEat(state, meat)
         Traits.onBite(state, v)
         if state.absorbs then addShell(state, v.cx, v.cy) end
-        if state.items.barbed_tongue then sprayBarbs(state, v.cx, v.cy) end
         break
       end
     end
@@ -2107,7 +1974,7 @@ local function launchJaw(state, rescue)
   Traits.onJaw(state)                          -- Cold Light
   if rescue then
     clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
-    p.invulnerable = math.max(p.invulnerable, RESCUE_INVULN + Traits.rescueSafety(state))
+    p.invulnerable = math.max(p.invulnerable, RESCUE_INVULN)
   end
   emit(state, "jaw", cx, p.y, { rescue = rescue or false })
 end
@@ -2161,18 +2028,15 @@ dashBurstInner = function(state, gorge, x, y, echo)
   Traits.spent(state)
   local r2 = r * r
   local aliens = state.aliens
-  local serrated = state.items.serrated_tooth
   for i = #aliens, 1, -1 do
     local a = aliens[i]
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then
-        -- Serrated Tooth II and III: poisoned fish take more.
-        damageAlien(state, i, damage * ((serrated and a.venom) and Items.SERRATED_HIT[Items.tier(state.items, "serrated_tooth")] or 1))
+        damageAlien(state, i, damage)
         CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
         if not a.dead then
           if state.sting then stingFish(state, a) end
-          if serrated then Game.poison(state, a) end
         end
       end
     end
@@ -2349,14 +2213,7 @@ local function stepWorld(state, dt, input)
     else
       firePlayerVolley(state)
     end
-    state.fireCooldown = stats.fireCooldown * cycle / Traits.tempo(state) / Traits.spitRate(state)
-  end
-  if state.weapon.sporeStorm then
-    state.ringTimer = state.ringTimer - dt
-    if state.ringTimer <= 0 then
-      Game.withSrc("spread", fireSporeRing)(state, Upgrades.SPORE_RING_GLOBS)   -- Spore Storm
-      state.ringTimer = Upgrades.SPORE_RING_EVERY
-    end
+    state.fireCooldown = stats.fireCooldown * cycle / Traits.tempo(state)
   end
 
   -- Formation, enemies, reinforcements.
@@ -2795,8 +2652,6 @@ end
 -- gets the same seed, and so the same enemy behaviour.
 -- What each attack's hits credit (the damage screen; withSrc above).
 splashAcid = withSrc("pierce", splashAcid)            -- Skewer
-detonateBomb = withSrc("hull_plating", detonateBomb)  -- Living Carapace
-sprayBarbs = withSrc("barbed_tongue", sprayBarbs)
 stepLureCast = withSrc("lures", stepLureCast)
 updateLures = withSrc("lures", updateLures)
 dashBite = withSrc("bite", dashBite)
@@ -2844,8 +2699,6 @@ function Game.new(opts)
     level = 1,
     levelsBanked = 0,          -- levels gained this wave, spent at its end
     trophyDue = false,         -- a trophy pick follows this wave's levels
-    sporeKills = 0,            -- kills toward the next Spore Pod burst
-    ringTimer = Upgrades.SPORE_RING_EVERY,
     shields = stats.shieldMax, -- chitin layers
     bombCharge = 0,            -- 0..1 progress toward the next Jaw charge
     bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
@@ -2913,8 +2766,6 @@ function Game:start(seed)
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.purse, state.tray, state.paid, state.shopDone, state.shopSlots = 0, {}, {}, false, nil   -- the shop
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
-  state.sporeKills = 0
-  state.ringTimer = Upgrades.SPORE_RING_EVERY
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax
@@ -3280,7 +3131,7 @@ function Game:update(dt, input)
       state.rescueTimer = 0
       if Creatures.get(state.creatureId).jaw == "gorge" then
         state.bombCharges = state.bombCharges - 1
-        state.player.invulnerable = math.max(state.player.invulnerable, RESCUE_INVULN + Traits.rescueSafety(state))
+        state.player.invulnerable = math.max(state.player.invulnerable, RESCUE_INVULN)
         dashBurst(state, true)
       else
         launchJaw(state, true)
@@ -3427,33 +3278,6 @@ Traits.bind({
       if best then
         Game.poison(state, best)
         emit(state, "plague", best.cx, best.cy, { from = c })
-      end
-    end
-  end,
-  -- Storm Heart: a pulse round the creature.
-  pulse = function(state, r, damage)
-    local x, y = playerCenter(state)
-    local aliens = state.aliens
-    for i = #aliens, 1, -1 do
-      local a = aliens[i]
-      if a and isSolid(a) and not a.dead then
-        local dx, dy = a.cx - x, a.cy - y
-        if dx * dx + dy * dy <= r * r then damageAlien(state, i, damage) end
-      end
-    end
-    clearEnemyBullets(state, x, y, r)
-    emit(state, "pulse", x, y, { radius = r })
-  end,
-  -- Abyssal Constellation: lures eat the meat they touch.
-  luresEat = function(state)
-    local pickups = state.pickups
-    for _, L in ipairs(state.lures or {}) do
-      for i = #pickups, 1, -1 do
-        local k = pickups[i]
-        if k.kind == "meat" then
-          local dx, dy = k.cx - L.x, k.cy - L.y
-          if dx * dx + dy * dy <= (LURE_HIT + 10) ^ 2 then eatPickup(state, i) end
-        end
       end
     end
   end,

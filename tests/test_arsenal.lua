@@ -11,14 +11,16 @@ local H = love.filesystem.load("helpers.lua")()
 local Pool = require("pool")
 local DT = H.DT
 
+-- The cards arsenal.lua tunes (phase 5's; the rest of phase 5 retired with
+-- the old card set at phase D11).
 local PHASE5 = {
-    "stinging_cells", "electric_organ", "flare_gland", "scalding_wake", "leech_tendrils", "spined_hide",
-    "bone_shards", "jellyfish_halo", "anemone", "hatchlings", "pack_hunter", "cuttle_decoy",
-    "detonating_roe", "shrapnel_bones", "carrion_lice", "death_bloom", "rending_teeth", "corrosive_bile",
-    "shock_reflex", "predators_eye", "wounded_prey", "ambush", "giants_bane", "close_quarters",
-    "bloodlust", "momentum", "last_stand", "fat_reserves", "ink_mines", "quill_trail", "slipstream",
-    "jaw_volley", "bone_crusher", "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart",
-    "predator_scent", "siphon", "twin_jaw", "vampire_squid",
+    "stinging_cells", "flare_gland", "leech_tendrils", "spined_hide",
+    "bone_shards", "jellyfish_halo", "anemone", "hatchlings", "pack_hunter",
+    "shrapnel_bones", "carrion_lice", "death_bloom", "rending_teeth",
+    "shock_reflex", "predators_eye", "wounded_prey", "ambush", "giants_bane",
+    "last_stand", "quill_trail", "slipstream",
+    "bone_crusher", "leviathans_call", "maelstrom", "hydrothermal_vent", "reef_heart",
+    "predator_scent", "vampire_squid",
 }
 
 -- A started run holding items (each at tier, default I), then a quiet,
@@ -101,30 +103,21 @@ local function runCounting(g, seconds, kind, input)
 end
 
 return {
-    ["the 41 items are defined, each with a text for every tier, and offered"] = function(t)
-        t.eq(#PHASE5, 41)
+    ["the arsenal's cards are cards, each with a text for every tier, and offered"] = function(t)
+        local Cards = require("cards")
         for _, id in ipairs(PHASE5) do
-            local def = Items.DEFS[id]
+            local def = Cards.DEFS[id]
             t.ok(def and def.name, id)
             t.eq(#def.text, 3, id .. ": three tiers")
-            t.ok(has(Items.ORDER, id), id .. " is in the pool")
+            t.ok(has(Pool.ORDER, id), id .. " is in the pool")
             t.ok(Arsenal.T[id], id .. " is tuned in arsenal.lua")
         end
-        t.eq(#Upgrades.ORDER + #Items.ORDER, 118,
-            "the pool grows from 63 to 104, 4 keystones (phase 6) make 108, 4 harpoon items 112, 6 lure items 118")
+        for id in pairs(Arsenal.T) do
+            if id ~= "mines" then t.ok(has(PHASE5, id), id .. ": tuned, so listed here") end
+        end
     end,
 
     -- Auras ------------------------------------------------------------------------
-
-    ["the Electric Organ shocks the 3 nearest fish in range every 2 s"] = function(t)
-        local g = run({ "electric_organ" })
-        local list = { fish(g, 0, -60), fish(g, 60, -100), fish(g, -60, -150), fish(g, 0, -320) }
-        H.run(g, 1.9)
-        t.eq(list[1].hp, 10, "not yet")
-        H.run(g, 0.2)
-        for k = 1, 3 do t.near(list[k].hp, 10 - 1.5 * g.stats.damage, 1e-6, "fish " .. k) end
-        t.eq(list[4].hp, 10, "out of range")
-    end,
 
     ["the Flare Gland burns every fish in the water"] = function(t)
         local g = run({ "flare_gland" })
@@ -134,18 +127,6 @@ return {
         t.near(a.hp, 10 - g.stats.damage, 1e-6)
         t.near(b.hp, 10 - g.stats.damage, 1e-6)
         t.ok(H.hasEvent(g, "flare"), "a flash to draw")
-    end,
-
-    ["Scalding Wake leaves acid where you swim"] = function(t)
-        local g = run({ "scalding_wake" })
-        H.run(g, 0.6, { moveX = 1 })
-        local acid = 0
-        for _, p in ipairs(g.trait.pools) do if p.acid and p.r then acid = acid + 1 end end
-        t.ok(acid >= 2, "acid pools along the path: " .. acid)
-        H.run(g, 0.6)
-        local still = #g.trait.pools
-        H.run(g, 0.6)
-        t.ok(#g.trait.pools <= still, "and none while you stay put")
     end,
 
     ["Spined Hide: a cracked layer throws spines"] = function(t)
@@ -201,32 +182,6 @@ return {
             if e.kind == "packshadow" then found = e.tx ~= nil and e.ty ~= nil end
         end
         t.ok(found, "a packshadow event with its target")
-    end,
-
-    ["a Cuttle Decoy bursts where the dash began, stunning fish"] = function(t)
-        local g = run({ "cuttle_decoy" })
-        local a = fish(g, 0, -40)
-        g:update(DT, { moveX = 1, dash = true })
-        H.run(g, 0.9)
-        t.ok(a.hp < 10, "hurt")
-        t.ok((a.para or 0) > 0, "stunned")
-    end,
-
-    -- On kill ----------------------------------------------------------------------
-    ["Detonating Roe bursts after a kill"] = function(t)
-        local was = Arsenal.T.detonating_roe.chance
-        Arsenal.T.detonating_roe.chance = { 1, 1, 1 }
-        local ok, err = pcall(function()
-            local g = run({ "detonating_roe" })
-            local a, b = fish(g, 0, -120), fish(g, 0, -120)
-            killWithGlob(g, a)
-            b.cx, b.cy = a.cx + 40, a.cy
-            b.x, b.y = b.cx - b.w / 2, b.cy - b.h / 2
-            H.run(g, 0.6)
-            t.ok(b.hp < 10, "the roe burst")
-        end)
-        Arsenal.T.detonating_roe.chance = was
-        assert(ok, err)
     end,
 
     ["Shrapnel Bones: kills throw bone splinters"] = function(t)
@@ -288,14 +243,6 @@ return {
         t.ok(not hurt(0), "not at the start of one")
     end,
 
-    ["Siphon: every 25 kills regrows a layer"] = function(t)
-        local g = run({ "siphon" })
-        g.shields = g.stats.shieldMax - 1
-        g.arsenal.kills = 24
-        killWithGlob(g, fish(g, 0, -120))
-        t.eq(g.shields, g.stats.shieldMax)
-    end,
-
     -- What a hit is worth ----------------------------------------------------------
     ["a hit is worth more on poisoned, frozen, wounded and big fish"] = function(t)
         local function mul(id, set)
@@ -305,8 +252,6 @@ return {
             if set then set(a) end
             return Traits.hitMul(g, a)
         end
-        t.near(mul("corrosive_bile", function(a) a.venom = 1 end), Arsenal.T.corrosive_bile.mul[1], 1e-9, "Corrosive Bile")
-        t.near(mul("corrosive_bile"), 1, 1e-9, "not on a clean fish")
         t.near(mul("shock_reflex", function(a) a.para = 1 end), Arsenal.T.shock_reflex.mul[1], 1e-9, "Shock Reflex")
         t.near(mul("shock_reflex"), 1, 1e-9)
         t.near(mul("wounded_prey", function(a) a.hp = 4 end), Arsenal.T.wounded_prey.mul[1], 1e-9, "Wounded Prey")
@@ -323,12 +268,6 @@ return {
         local a = fish(g, 0, -300)
         t.near(Traits.hitMul(g, a), Arsenal.T.ambush.mul[1], 1e-9)
         t.near(Traits.hitMul(g, a), 1, 1e-9)
-    end,
-
-    ["Close Quarters: fish near you take more"] = function(t)
-        local g = run({ "close_quarters" })
-        t.near(Traits.hitMul(g, fish(g, 0, -100)), Arsenal.T.close_quarters.mul[1], 1e-9)
-        t.near(Traits.hitMul(g, fish(g, 0, -300)), 1, 1e-9)
     end,
 
     ["Predator's Eye: about 1 hit in 10 crits for triple"] = function(t)
@@ -361,51 +300,21 @@ return {
     end,
 
     -- What your state is worth ----------------------------------------------------
-    ["Bloodlust, Momentum, Last Stand and Fat Reserves raise your attacks"] = function(t)
-        local g = run({ "bloodlust" })
-        local base = Traits.damageMul(g)
-        g.chain = 5
-        t.near(Traits.damageMul(g) / base, 1 + 5 * Arsenal.T.bloodlust.per[1], 1e-9, "Bloodlust: a little a kill")
-        g.chain = 100
-        t.near(Traits.damageMul(g) / base, 1 + Arsenal.T.bloodlust.cap[1], 1e-9, "up to its cap")
-
-        local m = run({ "momentum" })
-        H.run(m, 0.1)
-        local still = Traits.damageMul(m)
-        m:update(DT, { moveX = 1 })                -- a tick measures the last tick's swim
-        m:update(DT, { moveX = 1 })
-        t.near(Traits.damageMul(m) / still, Arsenal.T.momentum.mul[1], 1e-9, "Momentum: while you swim")
-
+    ["Last Stand raises your attacks with no chitin left"] = function(t)
         local l = run({ "last_stand" })
         local whole, tempo = Traits.damageMul(l), Traits.tempo(l)
         l.shields = 0
         t.near(Traits.damageMul(l) / whole, Arsenal.T.last_stand.mul[1], 1e-9, "Last Stand")
         t.near(Traits.tempo(l) / tempo, 1.2, 1e-9, "and tempo")
-
-        local f = run({ "fat_reserves" })
-        local one = Traits.damageMul(f)
-        f.level = (f.level or 1) + 5
-        t.near(Traits.damageMul(f) / one, 1 + 5 * Arsenal.T.fat_reserves.per[1], 1e-9, "Fat Reserves: a little a level")
     end,
 
     -- Dash and Jaw ------------------------------------------------------------------
     -- (Both are Fins cards: one Fins slot holds one, body.lua; each alone.)
-    ["a dash lays Ink Mines and a Quill Trail"] = function(t)
-        local g = run({ "ink_mines" })
-        g:update(DT, { moveX = 1, dash = true })
-        t.eq(#g.arsenal.mines, 1, "a mine where it began")
+    ["a dash lays a Quill Trail"] = function(t)
         local q = run({ "quill_trail" })
         q:update(DT, { moveX = 1, dash = true })
         H.run(q, 0.3)
         t.eq(#q.arsenal.quills, 4, "quills along it")
-        local g2 = run({ "ink_mines" }, 2)
-        g2:update(DT, { moveX = 1, dash = true })
-        H.run(g2, 0.3)
-        t.eq(#g2.arsenal.mines, 2, "and one where it ended at II")
-        local a = fish(g2, 0, 0)
-        a.cx = g2.arsenal.mines[1].x
-        H.run(g2, 0.1)
-        t.ok(a.hp < 10, "a mine bursts when a fish comes near")
     end,
 
 
@@ -469,7 +378,7 @@ return {
         t.ok(not far.venom)
     end,
 
-    -- Every creature, random builds of the 41, real waves, random play: no
+    -- Every creature, random builds of these cards, real waves, random play: no
     -- combination may error.
     ["fuzz: random phase 5 builds on every creature play without error"] = function(t)
         local Creatures = require("creatures")
@@ -503,7 +412,7 @@ return {
                 t.ok(ok, id .. " seed " .. seed .. ": " .. tostring(err))
             end
         end
-        -- And all 41 at once, at III: as negative cards, which take no slot
+        -- And all of them at once, at III: as negative cards, which take no slot
         -- (body.lua), so every one is grown together.
         local g = Game.new({ seed = 3, creature = "spitfin" })
         g:keypressed("return")
@@ -523,6 +432,6 @@ return {
                 if g.mode == "tide" then g:chooseTide(1) end
             end
         end)
-        t.ok(ok, "all 41: " .. tostring(err))
+        t.ok(ok, "all at once: " .. tostring(err))
     end,
 }

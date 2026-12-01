@@ -7,7 +7,6 @@
 -- the world: rings of globs, area damage, meat, the Jaw pulse. Per-run
 -- scratch lives in state.trait (Traits.reset at each run's start).
 
-local Upgrades = require("upgrades")
 local Items = require("items")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 local Keystones = require("keystones")      -- phase 6: rule-changing keystones
@@ -17,30 +16,15 @@ local Families = require("families")        -- the item overhaul: families and t
 local Traits = {}
 
 -- Tuning (estimates; research/build-design.md).
-Traits.VENOM_PER_STACK = 0.5        -- Venom Glands: +50% poison per stack after the first
-Traits.RAZOR_REFUND = 0.10          -- Razor Fins: share of a dash's regrowth refunded per bite kill, per stack
-Traits.HUNGER_STEP, Traits.HUNGER_TIME, Traits.HUNGER_CAP = 0.04, 2.0, 0.12   -- Feeding Frenzy (cap per stack)
-Traits.ADRENAL_EAT = 0.01           -- Adrenal Core: Jaw charge per meat eaten, per stack
-Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.1, 60, 1   -- R2: was 0.07 and 2
+Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 60, 1   -- Rupture Cysts' bursts (R2: was 2)
 Traits.HEART_MUL = 1.5                -- Heart of the Eaten: its attacks hit this much harder (was double)
-Traits.PLATED_PER_LAYER = 0.025     -- Plated Hide: damage per chitin layer held, per stack (was 0.06)
 -- The former trophies' numbers are lists by tier (items.lua: I, II, III).
 Traits.HEART_CHARGES = { 5, 8, 8 }  -- Heart of the Eaten: doubled attacks after a dash-bite kill
 Traits.LEECH_MEAT = { 40, 30, 30 }  -- Leech Barb: meat per regrown layer (once per wave)
-Traits.RESCUE_MUL = { 2, 2.5, 3 }   -- Dying Breath
-Traits.RESCUE_SAFETY = { 0.5, 0.75, 1 }
-Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = { 5, 4, 3 }, { 10, 8, 6 }, 1.3   -- Eel Coil
-Traits.PUFFER_GLOBS = { 8, 12, 16 } -- Puffer Gland
 Traits.BARRACUDA_BITES = { 3, 2, 2 } -- Barracuda Fang: bites in one dash that refund it
-Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- Tapeworm: s without a kill, meat a second
 Traits.STILL_AFTER = 1.0            -- Still Water
 Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.2, 1.4, 1.4 }, { 1.2, 1.3, 1.3 }
-Traits.RED_TIDE_RADIUS = { 70, 105, 140 }   -- Red Tide Vial
-Traits.NUMB_CHANCE = { 0.12, 0.18, 0.24 }   -- Numbing Barbs
-Traits.MADDEN_AT = { 3, 2, 1 }      -- Maddening Toxin: stings to frenzy
-Traits.LAMPREY_MEAT = { 1, 2, 3 }   -- Lamprey Mouth: extra meat from a poisoned fish
-Traits.PLAGUE_EVERY, Traits.PLAGUE_RANGE = 1.0, 90  -- Plague Bloom
-Traits.STORM_EVERY, Traits.STORM_RADIUS, Traits.STORM_DAMAGE = 10, 150, 4      -- Storm Heart
+Traits.PLAGUE_RANGE = 90            -- Plague Carrier (Venom rank 4): how far poison spreads
 
 local api = nil
 
@@ -59,16 +43,14 @@ function Traits.bind(t)
     Harpoon.bind(t)
 end
 
-local function stacks(state, id) return (state.upgrades and state.upgrades[id]) or 0 end
 local function has(state, id) return state.items and state.items[id] end
--- A former trophy's tier (0 when not held).
+-- A card's tier (0 when not grown).
 local function tier(state, id) return Items.tier(state.items, id) end
-local function evolved(state, id) return Upgrades.evolved(state.upgrades, state.items, id) end
 
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
-        sinceKill = 0, drainT = 0, dashBites = 0, still = 0, lastX = nil, lastY = nil,
-        ruptures = {}, plagueT = 0, stormKills = 0, pulseDue = false, pools = {}, echoes = {}, nacre = {} }
+        dashBites = 0, still = 0, lastX = nil, lastY = nil,
+        ruptures = {}, pools = {}, echoes = {} }
     state.familiars, state.shots, state.arsenal = nil, nil, nil
     Keystones.reset(state)
 end
@@ -82,23 +64,20 @@ local function tr(state)
 end
 
 
--- The items that poison or freeze fish, each from the tier at which it does
--- (Venom Glands, a mutation, is checked on its own). Any sting poisons, so
--- Numbing Barbs and Maddening Toxin count; "freeze" is any paralysis
--- (a.para): Numbing Barbs, Cold Light, the Cuttle Decoy's stun.
-Traits.VENOM_SOURCES = { numbing_barbs = 1, maddening_toxin = 1, serrated_tooth = 1, jellyfish_halo = 1,
-    vampire_squid = 1, death_bloom = 3, venom_bulb = 1 }
-Traits.FREEZE_SOURCES = { numbing_barbs = 1, cold_light = 1, cuttle_decoy = 1, pinning_barb = 1 }
+-- The cards that poison or freeze fish, each from the tier at which it does
+-- ("freeze" is any paralysis, a.para). (The rest of the new cards are read
+-- from their text: cardfx.lua canCause.)
+Traits.VENOM_SOURCES = { jellyfish_halo = 1, vampire_squid = 1, death_bloom = 3 }
+Traits.FREEZE_SOURCES = { cold_light = 1 }
 
 -- What the run provides (the creature's provides, plus what its cards grant),
 -- for gating cards that need a mechanic ("needs").
 function Traits.provides(state, creatureProvides, creatureBurst)
     local p = {}
     for k, v in pairs(creatureProvides or {}) do p[k] = v end
-    if creatureBurst or has(state, "burst_bladder") then p.burst = true end
+    if creatureBurst then p.burst = true end
     -- A status opens the items that pay off against it (needs = "venom" or
     -- "freeze") once the run can cause it (the user, 2026-11-29).
-    if stacks(state, "venom_glands") > 0 then p.venom = true end
     for id, minTier in pairs(Traits.VENOM_SOURCES) do
         if tier(state, id) >= minTier then p.venom = true end
     end
@@ -106,7 +85,6 @@ function Traits.provides(state, creatureProvides, creatureBurst)
         if tier(state, id) >= minTier then p.freeze = true end
     end
     if Traits.rank(state, "SHELL", 2) then p.freeze = true end    -- Living Reef: a crack stuns
-    if stacks(state, "lantern_bulb") > 0 then p.orbit = true end
     if has(state, "pearl_gullet") then p.shell = true end
     for id in pairs(Items.NOT_GLOB) do
         if has(state, id) then
@@ -117,20 +95,12 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     return p
 end
 
--- The sting every hit carries: the creature's own (Glass Medusa) merged with
--- what the cards add. nil when nothing stings.
+-- The sting every hit carries: the creature's own (the Glass Medusa's), or
+-- nil when nothing stings. (The cards' marks are cardfx.lua's.)
 function Traits.sting(state, creatureSting)
-    local v = stacks(state, "venom_glands")
-    local numb, madden = has(state, "numbing_barbs"), has(state, "maddening_toxin")
-    if not (creatureSting or v > 0 or numb or madden) then return nil end
+    if not creatureSting then return nil end
     local s = {}
-    for k, val in pairs(creatureSting or {}) do s[k] = val end
-    if v > 0 then
-        s.venom = s.venom or 3
-        s.dpsMul = (s.dpsMul or 1) * (1 + Traits.VENOM_PER_STACK * (v - 1)) * ((creatureSting and creatureSting.venom) and 1.5 or 1)
-    end
-    if numb then s.para = (s.para or 0) + Traits.NUMB_CHANCE[tier(state, "numbing_barbs")] end
-    if madden then s.frenzyAt = math.min(s.frenzyAt or math.huge, Traits.MADDEN_AT[tier(state, "maddening_toxin")]) end
+    for k, val in pairs(creatureSting) do s[k] = val end
     return s
 end
 
@@ -139,20 +109,17 @@ function Traits.absorbs(state, creatureAbsorbs)
     return creatureAbsorbs or has(state, "pearl_gullet") or false
 end
 
--- Whether every dash ends in a burst (the Harpoon Eel, or Burst Bladder).
+-- Whether every dash ends in a burst (the Harpoon Eel).
 function Traits.dashBurst(state, creatureBurst)
-    return creatureBurst or has(state, "burst_bladder") or false
+    return creatureBurst or false
 end
 
--- Stat modifiers that depend on evolutions (stats.lua format).
+-- Stat modifiers from the family ranks (stats.lua format).
 function Traits.mods(state)
     local out = {}
     if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
     if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
     if Traits.rank(state, "BLOOD", 2) then out[#out + 1] = { stat = "chainWindow", add = Traits.BLOOD_FRENZY } end
-    if evolved(state, "lantern_bulb") then
-        out[#out + 1] = { stat = "lureDamage", mul = 2 }
-    end
     return out
 end
 
@@ -169,14 +136,12 @@ function Traits.generalBonus(state)
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then
         b = b + Traits.STILL_DAMAGE[tier(state, "still_water")] - 1
     end
-    return b + Arsenal.attackBonus(state, t.still, state.arsenal and state.arsenal.slip)
+    return b + Arsenal.attackBonus(state, state.arsenal and state.arsenal.slip)
 end
 
 function Traits.damageMul(state)
     local t = tr(state)
     local m = 1
-    local plated = stacks(state, "plated_hide")
-    if plated > 0 then m = m * (1 + Traits.PLATED_PER_LAYER * plated * (state.shields or 0)) end
     if t.heart > 0 then m = m * Traits.HEART_MUL end    -- Heart of the Eaten's window
     m = m * require("cardfx").damageMul(state)          -- Nautilus Eye (the new Eyes)
     local S = (state.stats and state.stats.damageBonus) or 0
@@ -199,34 +164,12 @@ function Traits.bossHitMul(state)
     return Arsenal.bossMul(state, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
 end
 
--- Frenzied Glands: how much faster you spit right now, 1.5x while swimming
--- (a spitter's; the Eel, Moray and Anglerfish read their own, alt in
--- upgrades.lua, through Upgrades.modifiers).
-Traits.GLANDS_RATE = { 1.5, 1.75, 2 }       -- by tier
-function Traits.spitRate(state)
-    local alt = Upgrades.DEFS.rapid_fire.alt
-    local n = stacks(state, "rapid_fire")
-    if n > 0 and not alt[state.creatureId] and tr(state).still == 0 then
-        return Traits.GLANDS_RATE[n]
-    end
-    return 1
-end
-
 -- Tempo: how much faster spit and dash regrowth run (cooldowns divide by it).
 function Traits.tempo(state)
     local t = tr(state)
-    local m = 1 + t.hunger
-    local coil = tier(state, "eel_coil")
-    if coil > 0 and (state.chain or 0) >= Traits.COIL_RATE_AT[coil] then m = m * Traits.COIL_RATE end
+    local m = 1 + t.hunger                           -- Feeding Frenzy III (cardfx.lua onEat)
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE[tier(state, "still_water")] end
     return m * Arsenal.tempo(state)
-end
-
-function Traits.extraPierce(state)
-    local coil = tier(state, "eel_coil")
-    local slip = Arsenal.extraPierce(state)           -- Slipstream
-    if coil > 0 and (state.chain or 0) >= Traits.COIL_PIERCE_AT[coil] then return 1 + slip end
-    return slip
 end
 
 -- An attack used one of Heart of the Eaten's doubled charges.
@@ -236,26 +179,12 @@ function Traits.spent(state)
     Arsenal.spent(state)
 end
 
-function Traits.rescueWindow(state, base)
-    return has(state, "dying_breath") and base * Traits.RESCUE_MUL[tier(state, "dying_breath")] or base
-end
-
-function Traits.rescueSafety(state)
-    return has(state, "dying_breath") and Traits.RESCUE_SAFETY[tier(state, "dying_breath")] or 0
-end
-
 -- Hooks -----------------------------------------------------------------------
 
 -- A fish died (a = the fish, bite = true for the Jaw, "dash" for a dash bite).
 function Traits.onKill(state, a, bite)
     local t = tr(state)
-    t.sinceKill, t.drainT = 0, 0                    -- Tapeworm
-    local cysts = stacks(state, "rupture_cysts")
-    if cysts > 0 and state.rng:random() < Traits.RUPTURE_CHANCE * cysts then
-        t.ruptures[#t.ruptures + 1] = { x = a.cx, y = a.cy }        -- burst next tick (it can chain)
-    end
     if a.venom then
-        for _ = 1, Traits.LAMPREY_MEAT[tier(state, "lamprey_mouth")] or 0 do api.spawnMeat(state, a.cx, a.cy, a.type) end
         -- Contagion (Venom rank 4): half its poison passes to the nearest fish.
         if Traits.rank(state, "VENOM", 3) and (a.venomStacks or 0) > 0 then
             local b = api.nearestFish(state, a.cx, a.cy, Traits.CONTAGION_RANGE, { [a] = true })
@@ -280,22 +209,6 @@ function Traits.onKill(state, a, bite)
             api.emit(state, "sporemother", x, y)
         end
     end
-    local blood = tier(state, "blood_in_the_water")
-    -- Pools stack freely, with no shared limit (the design review, 2026-11-30).
-    if blood > 0 then
-        t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Items.BLOOD_TIME[blood], life = Items.BLOOD_TIME[blood],
-            dps = Items.BLOOD_DPS[blood], kind = "blood", src = "blood_in_the_water" }
-    end
-    if evolved(state, "adrenal_core") then
-        t.stormKills = t.stormKills + 1
-        if t.stormKills >= Traits.STORM_EVERY then
-            -- The pulse goes off next tick (Traits.tick): it kills fish and
-            -- wipes shots, and this kill may be mid-way through a loop over
-            -- either (a crash the balance bot found).
-            t.stormKills = 0
-            t.pulseDue = true
-        end
-    end
     Arsenal.onKill(state, a)
     Keystones.onKill(state, a)                       -- Thrall
 end
@@ -303,15 +216,6 @@ end
 -- A dash bite killed a fish.
 function Traits.onBite(state, a)
     local t = tr(state)
-    local razor = stacks(state, "razor_fins")
-    -- Razor Fins: the regrowing charge nearest done gets its refund.
-    local regen = state.dashRegen
-    if razor > 0 and regen and #regen > 0 then
-        local at = 1
-        for i, s in ipairs(regen) do if s < regen[at] then at = i end end
-        regen[at] = math.max(0, regen[at] - state.stats.dashCooldown * Traits.RAZOR_REFUND * razor)
-        state.dashCooldown = regen[at]
-    end
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
     if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
@@ -319,7 +223,7 @@ function Traits.onBite(state, a)
     end
 end
 
--- Give a dash charge back (Barracuda Fang, Blood Line), at (x, y).
+-- Give a dash charge back (Barracuda Fang), at (x, y).
 function Traits.refundDash(state, x, y)
     state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
     -- The charge given back stops the regrowth furthest off.
@@ -343,12 +247,6 @@ function Traits.onDash(state)
     local t = tr(state)
     t.dashBites = 0
     t.still = 0
-    if has(state, "puffer_gland") and state.weapon then
-        local prevSrc = state.dmgSrc
-        state.dmgSrc = "puffer_gland"
-        api.fireRing(state, Traits.PUFFER_GLOBS[tier(state, "puffer_gland")])
-        state.dmgSrc = prevSrc
-    end
     Arsenal.onDash(state, api.playerCenter(state))
     require("cardfx").onDash(state, api.playerCenter(state))      -- the new Fins (cardfx.lua)
 end
@@ -357,14 +255,6 @@ end
 function Traits.onEat(state, n)
     if n <= 0 then return end
     local t = tr(state)
-    local hunger = stacks(state, "feeding_frenzy")
-    if hunger > 0 then
-        local cap = Traits.HUNGER_CAP * hunger * (evolved(state, "feeding_frenzy") and 2 or 1)
-        t.hunger = math.min(cap, t.hunger + Traits.HUNGER_STEP * n)
-        t.hungerT = Traits.HUNGER_TIME
-    end
-    local adrenal = stacks(state, "adrenal_core")
-    if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
     require("cardfx").onEat(state, n)                    -- Feeding Frenzy III (the new card)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
@@ -383,7 +273,6 @@ function Traits.onWaveStart(state)
     local t = tr(state)
     t.leechUsed = false
     t.ruptures = {}
-    t.pulseDue = false
     t.pools, t.echoes = {}, {}
     t.phantomUsed = false
     Arsenal.onWaveStart(state)
@@ -399,21 +288,6 @@ function Traits.tick(state, dt)
         t.hungerT = t.hungerT - dt
         if t.hungerT <= 0 then t.hunger = 0 end
     end
-    -- Tapeworm (its downside back, the user's playtest notes): after a while
-    -- without a kill, growth drains, unless Endless Hunger has evolved. Only
-    -- while fish are there to kill: not in a boss fight (no kills there) nor
-    -- in the meat collection after a clear.
-    if has(state, "tapeworm") and not evolved(state, "feeding_frenzy")
-       and state.mode == "playing" and not state.boss then
-        t.sinceKill = t.sinceKill + dt
-        if t.sinceKill >= Traits.TAPEWORM_GRACE then
-            t.drainT = t.drainT + dt
-            while t.drainT >= 1 / Traits.TAPEWORM_DRAIN do
-                t.drainT = t.drainT - 1 / Traits.TAPEWORM_DRAIN
-                if state.xp > 0 then state.xp = state.xp - 1 end
-            end
-        end
-    end
     -- Still Water: stillness since the creature last moved (or dashed).
     local p = state.player
     if p and p.x then
@@ -424,8 +298,9 @@ function Traits.tick(state, dt)
         end
         t.lastX, t.lastY = p.x, p.y
     end
-    -- Blood in the Water: fish in a pool slow (game.lua updateEnemy) and bleed;
-    -- like venom, the HP goes now and the deaths resolve after the enemy loop.
+    -- The pools (the cards' acid, crushed bone, the Acid rank's): fish in a
+    -- blood or bone pool slow (game.lua updateEnemy); like venom, the HP goes
+    -- now and the deaths resolve after the enemy loop.
     if #t.pools > 0 then
         for i = #t.pools, 1, -1 do
             local pool = t.pools[i]
@@ -472,26 +347,6 @@ function Traits.tick(state, dt)
             api.jawEcho(state, e.x, e.y, e.r, e.kind)
         end
     end
-    -- Storm Heart: a pulse set off last tick goes off now.
-    if t.pulseDue then
-        t.pulseDue = false
-        api.pulse(state, Traits.STORM_RADIUS, state.stats.damage * Traits.STORM_DAMAGE)
-    end
-    -- Nacre Bulwark: a cracked layer regrows, and its spines fly again.
-    if #t.nacre > 0 then
-        for i = #t.nacre, 1, -1 do
-            t.nacre[i] = t.nacre[i] - dt
-            if t.nacre[i] <= 0 then
-                table.remove(t.nacre, i)
-                if state.shields < state.stats.shieldMax then
-                    state.shields = state.shields + 1
-                    local x, y = api.playerCenter(state)
-                    api.emit(state, "shieldup", x, y, { shields = state.shields })
-                    Arsenal.onCrack(state)                   -- Spined Hide's ring, again
-                end
-            end
-        end
-    end
     -- Rupture Cysts: last tick's ruptures burst now (a rupture's kills may
     -- queue more, for next tick: a chain reaction, never a loop).
     if #t.ruptures > 0 then
@@ -506,34 +361,16 @@ function Traits.tick(state, dt)
             if tier(state, "rupture_cysts") >= 3 then
                 require("cardfx").spores(state, r.x, r.y, require("cardfx").B.cysts.spores, "rupture_cysts")
             end
-            -- Cascade Burst (Rupture Cysts + Puffer Gland): a ring of globs too.
-            if evolved(state, "rupture_cysts") then
-                local sp = state.stats.bulletSpeed * Traits.CASCADE_SPEED
-                for k = 1, Traits.CASCADE_GLOBS do
-                    local ang = (k - 0.5) / Traits.CASCADE_GLOBS * 2 * math.pi
-                    api.addGlob(state, r.x, r.y, math.cos(ang) * sp, math.sin(ang) * sp, "spread", Traits.CASCADE_DAMAGE)
-                end
-            end
         end
         state.dmgSrc = prevSrc
     end
-    -- Plague Bloom: poison leaps to the nearest clean neighbour each second.
-    if evolved(state, "venom_glands") then
-        t.plagueT = t.plagueT + dt
-        if t.plagueT >= Traits.PLAGUE_EVERY then
-            t.plagueT = 0
-            api.spreadPoison(state, Traits.PLAGUE_RANGE)
-        end
-    end
-    -- Abyssal Constellation: lures eat the meat they touch.
-    if evolved(state, "lantern_bulb") then api.luresEat(state) end
     Arsenal.tick(state, dt)                          -- phase 5
     Keystones.tick(state, dt)                        -- phase 6
 end
 
 -- Phase 2 items (items.lua; research/items-design.md) ------------------------
 
--- Tag a new glob with what the held glob items do to it (b.mods; nil when
+-- Tag a new glob with what the grown glob cards do to it (b.mods; nil when
 -- none). Called by game.lua addGlob.
 function Traits.decorateGlob(state, b)
     local m
@@ -541,22 +378,12 @@ function Traits.decorateGlob(state, b)
         m = m or {}
         return m
     end
-    local n = tier(state, "seeker_barbs");  if n > 0 then mods().seek = Items.SEEKER_TURN[n] end
-    n = tier(state, "eel_wave")
-    if n > 0 then
-        local w = b.w * Items.WAVE_WIDTH[n]
-        b.x, b.w = b.x - (w - b.w) / 2, w
-        mods().wave = { cx = b.x + b.w / 2, t = 0 }
-    end
-    n = tier(state, "rebound");        if n > 0 then mods().bounces = Items.REBOUNDS[n] end
-    n = tier(state, "brood_sacs");     if n > 0 then mods().brood = Items.BROOD_SPLIT[n] end
-    n = tier(state, "caustic_burst");  if n > 0 then mods().caustic = n end
+    local n = tier(state, "rebound");  if n > 0 then mods().bounces = Items.REBOUNDS[n] end
     n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
     -- Slipstream III (the new card): a charged attack erases the shots it crosses.
     if tier(state, "slipstream") >= 3 and state.arsenal and (state.arsenal.slip or 0) > 0 then
         mods().ghost = mods().ghost or 1
     end
-    n = tier(state, "orbit_eggs");     if n > 0 then mods().eggs = Items.EGG_TIME[n] end
     n = tier(state, "reel_line")
     if n > 0 and not b.harpoon then
         mods().reel = { tier = n, out = 0, glob = true }   -- Reel Line (the new card): home from the edge
@@ -568,16 +395,6 @@ end
 -- once it has left the water.
 function Traits.moveGlob(state, b, dt)
     local m, W = b.mods, state.world
-    if m.egg then
-        -- Orbit Eggs: circling the creature until its time runs out.
-        m.egg = m.egg - dt
-        if m.egg <= 0 then return true end
-        local px, py = api.playerCenter(state)
-        m.angle = m.angle + Items.EGG_SPIN * dt
-        b.x = px + math.cos(m.angle) * Items.EGG_ORBIT - b.w / 2
-        b.y = py + math.sin(m.angle) * Items.EGG_ORBIT - b.h / 2
-        return false
-    end
     if m.reel then
         -- Reel Line (harpoon.lua): homebound, it swims back on its own.
         local gone = Harpoon.reel(state, b, dt)
@@ -617,34 +434,19 @@ function Traits.moveGlob(state, b, dt)
             b.vx, b.vy = math.cos(cur + diff) * speed, math.sin(cur + diff) * speed
         end
     end
-    if m.wave then
-        -- Eel Wave: weave about a centre line that flies on.
-        m.wave.cx = m.wave.cx + b.vx * dt
-        m.wave.t = m.wave.t + dt
-        b.x = m.wave.cx + math.sin(m.wave.t * Items.WAVE_FREQ) * Items.WAVE_AMP - b.w / 2
-    else
-        b.x = b.x + b.vx * dt
-    end
+    b.x = b.x + b.vx * dt
     b.y = b.y + b.vy * dt
     if m.bounces and m.bounces > 0 then
         -- Rebound: off the side walls and the top.
         if (b.x < 0 and b.vx < 0) or (b.x + b.w > W.w and b.vx > 0) then
             b.vx, m.bounces = -b.vx, m.bounces - 1
             b.bounced = true
-            if m.wave then m.wave.cx = math.max(0, math.min(W.w, m.wave.cx)) end
             api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
         elseif b.y < W.top and b.vy < 0 then
             b.vy, m.bounces = -b.vy, m.bounces - 1
             b.bounced = true
             api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
         end
-    end
-    if m.eggs and b.y + b.h < W.top and b.vy < 0 and (state.eggCount or 0) < Items.EGG_MAX then
-        -- Orbit Eggs: off the top, it comes back to circle the creature.
-        m.egg, m.eggs, m.angle = m.eggs, nil, state.rng:random() * 2 * math.pi
-        state.eggCount = (state.eggCount or 0) + 1
-        api.emit(state, "egg", b.x + b.w / 2, W.top)
-        return false
     end
     return b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
 end
@@ -653,70 +455,28 @@ end
 -- this damages it finds afresh by identity (api.damageFish), as Skewer's
 -- splash does; it never removes a shot, so the pass over the shots holds.
 function Traits.onGlobHit(state, b, a)
-    local m = b.mods
-    -- What the glob's procs (arcs, splashes, brood) key off: its damage
-    -- without the Spitfin's volley x (direct fire only; research/damage-scaling.md R1).
-    local damage = (b.damage or 1) / (b.volley or 1)
-    if m.arc then
-        -- Arc Nerve: the hit jumps on, fish to fish.
-        local from, hit = a, { [a] = true }
-        for _ = 1, m.arc do
-            local nxt = api.nearestFish(state, from.cx, from.cy, Items.ARC_RANGE, hit)
-            if not nxt then break end
-            hit[nxt] = true
-            api.emit(state, "arc", from.cx, from.cy, { tx = nxt.cx, ty = nxt.cy })
-            api.damageFish(state, nxt, damage * Items.ARC_SHARE)
-            from = nxt
-        end
-    end
-    if m.caustic then
-        local r = Items.CAUSTIC_RADIUS[m.caustic]
-        local prevSrc = state.dmgSrc
-        state.dmgSrc = "caustic_burst"
-        api.hurtAround(state, a.cx, a.cy, r, damage * Items.CAUSTIC_SHARE[m.caustic], a)
-        state.dmgSrc = prevSrc
-        api.emit(state, "caustic", a.cx, a.cy, { radius = r })
-    end
-    if m.brood and a.dead then
-        -- Brood Sacs: a fan of small globs out of the kill (they do not split).
-        local n = m.brood
-        local speed = math.sqrt(b.vx * b.vx + b.vy * b.vy)
-        local heading = b.harpoon and math.atan2(b.vy, b.vx) or -math.pi / 2
-        for k = 1, n do
-            local ang = heading + (k - (n + 1) / 2) * 0.5
-            local c = api.addGlob(state, a.cx, a.cy - 6, math.cos(ang) * speed, math.sin(ang) * speed, "spread",
-                Items.BROOD_SHARE * damage / math.max(1e-9, state.stats.damage))
-            c.src = "brood_sacs"
-            if c.mods then c.mods.brood = nil end
-        end
-        api.emit(state, "brood", a.cx, a.cy, { fish = "glob" })
-    end
     if b.harpoon then Harpoon.onFishHit(state, b, a) end
 end
 
--- After the shots move: Ghostwater globs and Orbit Eggs erase the enemy shots
--- they touch (Ghostwater III turns them to meat). Removes in one pass after
--- the scan, so no list is walked while it shrinks.
+-- After the shots move: Ghostwater globs erase the enemy shots they touch
+-- (Ghostwater III inks a fish). Removes in one pass after the scan, so no
+-- list is walked while it shrinks.
 function Traits.shotPass(state)
     local bullets = state.bullets
-    local erasers, eggs = nil, 0
+    local erasers = nil
     for _, b in ipairs(bullets) do
         local m = b.owner == "player" and b.mods
-        if m then
-            if m.egg then eggs = eggs + 1 end
-            if m.ghost or m.egg then
-                erasers = erasers or {}
-                erasers[#erasers + 1] = b
-            end
+        if m and m.ghost then
+            erasers = erasers or {}
+            erasers[#erasers + 1] = b
         end
     end
-    state.eggCount = eggs
     if not erasers then return end
     local any = false
     for _, e in ipairs(bullets) do
         if e.owner == "alien" and not e.erased then
             for _, g in ipairs(erasers) do
-                local grow = g.mods.ghost and (Items.GHOST_REACH[g.mods.ghost] - 1) * g.w or 0
+                local grow = (Items.GHOST_REACH[g.mods.ghost] - 1) * g.w
                 if e.x < g.x + g.w + grow and e.x + e.w > g.x - grow
                    and e.y < g.y + g.h + grow and e.y + e.h > g.y - grow then
                     e.erased, any = true, true
@@ -770,12 +530,6 @@ function Traits.onJaw(state)
     end
     local x, y = api.playerCenter(state)
     api.emit(state, "coldlight", x, y)
-end
-
--- Death Roll: how much further a dash bites.
-function Traits.rollReach(state)
-    local n = tier(state, "death_roll")
-    return (n > 0) and Items.ROLL_REACH[n] or 0
 end
 
 -- The familiars, once a tick (familiars.lua).
@@ -890,18 +644,9 @@ function Traits.bossBiteMul(state)
 end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
--- Cascade Burst's ring, and Nacre Bulwark's regrowth.
-Traits.CASCADE_GLOBS, Traits.CASCADE_SPEED, Traits.CASCADE_DAMAGE = 6, 0.7, 0.6
-Traits.NACRE_REGROW = 12
-
 function Traits.onCrack(state)
     Arsenal.onCrack(state)                               -- Spined Hide
-    require("cardfx").onCrack(state)                     -- Pilot Fish III (cardfx.lua)
-    -- Nacre Bulwark (Plated Hide + Spined Hide): the cracked layer regrows.
-    if evolved(state, "plated_hide") then
-        local t = tr(state)
-        t.nacre[#t.nacre + 1] = Traits.NACRE_REGROW
-    end
+    require("cardfx").onCrack(state)                     -- the Hide cards, Pilot Fish III (cardfx.lua)
     if not Traits.rank(state, "SHELL", 2) then return end      -- Living Reef
     local x, y = api.playerCenter(state)
     local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS

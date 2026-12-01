@@ -156,11 +156,4 @@ return {
         t.eq(above.hp, 50, "the one it doesn't, doesn't")
     end,
 
-    ["Tongue Lash sweeps round the aim"] = function(t)
-        local g = run({ "tongue_lash" })
-        g.aliens, g.bullets = {}, {}
-        g.fireCooldown = 0
-        g:update(DT, { aimX = 0, aimY = 1 })                     -- aimed down
-        t.ok(g.shots.tongue and math.abs(g.shots.tongue.base - math.pi) < 1e-6, "its arc centres on the aim")
-    end,
 }

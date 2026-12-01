@@ -39,29 +39,4 @@ end
 
 return {
 
-    ["Nacre Bulwark: a cracked layer regrows, and the spines fly again"] = function(t)
-        local g = run({ "plated_hide", "spined_hide", "hull_plating" })
-        g.shields = g.stats.shieldMax
-        local full = g.shields
-        g.player.invulnerable, g.player.dashSafe = 0, 0
-        local p = g.player
-        g.bullets = { { x = p.x + p.w / 2 - 4, y = p.y + p.h / 2 - 4, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 } }
-        g:update(DT, {})
-        t.eq(g.shields, full - 1, "a layer cracked")
-        g.player.invulnerable = 99
-        g.bullets = {}
-        H.run(g, Traits.NACRE_REGROW - 0.5)
-        t.eq(g.shields, full - 1, "not yet")
-        local spines = 0
-        for _ = 1, math.ceil(1 / DT) do
-            g:update(DT, {})
-            if H.hasEvent(g, "shieldup") then
-                g:update(DT, {})                            -- the spine ring fires the next tick
-                for _, b in ipairs(g.bullets) do if b.owner == "player" then spines = spines + 1 end end
-                break
-            end
-        end
-        t.eq(g.shields, full, "it regrew after 12 s")
-        t.ok(spines >= 8, "and the spines flew again (" .. spines .. ")")
-    end,
 }

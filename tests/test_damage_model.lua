@@ -26,14 +26,11 @@ return {
         local cap = fodder(1) / 2
         local T = Arsenal.T
         local area = {
-            ["Death Bloom"] = T.death_bloom.dmg[1], ["Detonating Roe"] = T.detonating_roe.dmg,
-            ["Cuttle Decoy"] = T.cuttle_decoy.dmg, ["Ink Mines"] = T.ink_mines.dmg, ["Reef Heart"] = T.reef_heart.dmg,
+            ["Death Bloom"] = T.death_bloom.dmg[1], ["Reef Heart"] = T.reef_heart.dmg,
             ["Predator Scent"] = T.predator_scent.dmg[1], ["Flare Gland"] = T.flare_gland.dmg[1],
             ["Leviathan's Call"] = T.leviathans_call.dmg, ["Anemone"] = T.anemone.dmg[1],
-            ["Roe Mortar"] = Items.MORTAR_DAMAGE, ["Shock Coil"] = Items.COIL_DAMAGE[1],
-            ["Tongue Lash"] = Items.TONGUE_DAMAGE, ["Barbed Tongue"] = Items.BARB_DAMAGE[1],
-            ["Storm Lure"] = Items.STORM_DAMAGE * Stats.BASE.lureDamage, ["Rupture Cysts"] = Traits.RUPTURE_DAMAGE,
-            ["Caustic Burst"] = Items.CAUSTIC_SHARE[1], ["Arc Nerve"] = Items.ARC_SHARE,
+            ["Shock Coil"] = Items.COIL_DAMAGE[1], ["Rupture Cysts"] = Traits.RUPTURE_DAMAGE,
+            ["Roe Drop"] = require("cardfx").F.roe.dmg, ["Arc Nerve"] = require("cardfx").S.arc.share,
             ["Acid Jet (a tick)"] = Items.JET_DAMAGE[1],
         }
         for name, d in pairs(area) do
@@ -50,31 +47,24 @@ return {
     end,
 
     ["R5: general damage bonuses add; a payoff multiplies"] = function(t)
-        local function with(ids)
-            local g = H.started(1)
-            for _, id in ipairs(ids) do H.give(g, id) end
-            return g
-        end
-        local b1 = with({ "exposed_nerve" }).stats.damageBonus
-        local b2 = with({ "bitter_bile" }).stats.damageBonus
-        local g = with({ "exposed_nerve", "bitter_bile" })
-        t.ok(b1 > 0 and b2 > 0)
-        t.near(g.stats.damageBonus, b1 + b2, 1e-9, "the bonuses add")
-        t.near(g.stats.damage, Stats.BASE.damage * (1 + b1 + b2), 1e-9, "not (1 + b1) x (1 + b2)")
-        -- Momentum (while swimming) joins the same sum.
-        H.give(g, "momentum")
-        local T = Arsenal.T
-        g.trait = g.trait or {}
-        local still = Traits.damageMul(g)
-        g.trait.still = 0
-        local moving = Traits.damageMul(g)
-        t.near(g.stats.damage * moving, Stats.BASE.damage * (1 + b1 + b2 + T.momentum.mul[1] - 1), 1e-9,
+        -- (Ported to the stat buffs and the new cards at the phase D cleanup.)
+        local StatBuffs = require("statbuffs")
+        local g = H.started(1)
+        StatBuffs.take(g, "sharper", 1)
+        StatBuffs.take(g, "sharper", 1)
+        Game.applyUpgrades(g)
+        local b = g.stats.damageBonus
+        t.near(b, 0.2, 1e-9, "two Sharper: +10% each, added")
+        t.near(g.stats.damage, Stats.BASE.damage * (1 + b), 1e-9, "not 1.1 x 1.1")
+        -- Last Stand (no chitin left) joins the same sum.
+        H.give(g, "last_stand")
+        g.shields = 0
+        t.near(g.stats.damage * Traits.damageMul(g), Stats.BASE.damage * (1 + b + Arsenal.T.last_stand.mul[1] - 1), 1e-9,
             "the base and every general bonus, summed")
-        -- A payoff multiplies the hit: Corrosive Bile against a poisoned fish.
-        H.give(g, "corrosive_bile")
-        local a = { cx = 0, cy = 0, w = 10, h = 10, hp = 10, maxHp = 10, venom = 1 }
-        t.near(Traits.hitMul(g, a), T.corrosive_bile.mul[1], 1e-9)
-        t.ok(still > 0)
+        -- A payoff multiplies the hit: Shock Reflex against a paralysed fish.
+        H.give(g, "shock_reflex")
+        local a = { cx = 0, cy = 0, w = 10, h = 10, hp = 10, maxHp = 10, para = 1 }
+        t.near(Traits.hitMul(g, a), Arsenal.T.shock_reflex.mul[1], 1e-9)
     end,
 
     ["R4: poison starts below the spit and passes it after a few seconds"] = function(t)

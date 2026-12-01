@@ -165,7 +165,7 @@ return {
             g.bullets = { { x = p.x, y = p.y, w = 6, h = 6, owner = "alien", vx = 0, vy = 0 } }
             CardFx.slip(g)
             t.eq(g.arsenal.slip, 3, "a slip: three")
-            t.near(Arsenal.attackBonus(g, 1, g.arsenal.slip), 0.3, 1e-9, "30% into the sum")
+            t.near(Arsenal.attackBonus(g, g.arsenal.slip), 0.3, 1e-9, "30% into the sum")
             t.eq(Arsenal.extraPierce(g), 0, "harder, not further")
             local g3 = with("slipstream", 3)
             Traits.onDash(g3)                          -- (the arsenal's state, made)

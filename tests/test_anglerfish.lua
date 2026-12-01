@@ -102,43 +102,6 @@ return {
         t.eq(bites, math.ceil(hp / perBite - 1e-9), "killed on the bite its health needs")
     end,
 
-    -- Swallowing shots and drawing loose fish in were the base kit's; the
-    -- user (playtest notes, 2026-11-29): an instant win so early, fine as an
-    -- end state. Warding Lights and Gravity Well give them now.
-    ["only Warding Lights' lures swallow the enemy shots they meet"] = function(t)
-        local function swallowed(item)
-            local g = started()
-            if item then H.giveItem(g, item); H.calm(g); g.aliens = {} end
-            g.stats.lureSpin = 0
-            g:update(DT, {})
-            local L = g.lures[1]
-            g.bullets = { { x = L.x - 4, y = L.y - 4, w = 8, h = 8, owner = "alien", kind = "pellet", vx = 0, vy = 0 } }
-            g:update(DT, {})
-            return #g.bullets == 0
-        end
-        t.ok(not swallowed(nil), "the base lures let shots through")
-        t.ok(swallowed("warding_lights"), "Warding Lights' swallow them")
-    end,
-
-    ["only Gravity Well's lures draw loose fish in"] = function(t)
-        local function gap(item)
-            local g = started()
-            if item then H.giveItem(g, item); H.calm(g) end
-            g.stats.lureSpin = 0
-            g:update(DT, {})
-            local lx, ly = center(g)
-            lx = lx + g.stats.lureOrbit                     -- the lure's place at angle 0
-            local loose = { type = "drone", hp = 10, w = 33, h = 30, state = "returning", vx = 0, vy = 0,
-                cx = lx + 80, cy = ly, form = 1, slot = g.slots[1] }
-            loose.x, loose.y = loose.cx - 16, loose.cy - 15
-            g.aliens = { loose }
-            local x0 = loose.cx
-            g:update(DT, {})
-            return x0 - loose.cx
-        end
-        t.ok(gap("gravity_well") > gap(nil) + 0.5, "drawn in only with Gravity Well")
-    end,
-
     ["the anglerfish spits nothing"] = function(t)
         local g = started("anglerfish")
         g.fireCooldown = 0
@@ -231,66 +194,4 @@ return {
         t.eq(#g.lures, #plain.lures + 2 + rank, "two more at II")
     end,
 
-    ["Venom Bulb: a lure's bite poisons, and opens the venom items"] = function(t)
-        local g = started()
-        H.giveItem(g, "venom_bulb")
-        H.calm(g); g.aliens, g.bullets = {}, {}
-        g.stats.lureSpin = 0
-        local a = fishOnLure(g, 50)
-        a.cx, a.cy = g.lures[1].x, g.lures[1].y
-        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
-        g:update(DT, {})
-        t.ok(a.venom and a.venom >= Items.VENOM_BULB_TIME[1] - 0.05, "poisoned")
-        local c = require("creatures").get("spitfin")
-        t.ok(require("traits").provides(g, c.provides, c.dashBurst).venom, "venom items can be offered")
-    end,
-
-    ["Kingly Esca: the first lure is a great orb, reaching farther and biting harder"] = function(t)
-        local function bite(king)
-            local g = started()
-            if king then H.giveItem(g, "king_esca") end
-            H.calm(g); g.aliens, g.bullets = {}, {}
-            g.stats.lureSpin = 0
-            g:update(DT, {})
-            local L = g.lures[1]
-            -- Just beyond an ordinary lure's reach, within the great orb's.
-            local a = { type = "drone", hp = 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
-                cx = L.x + Game.LURE_HIT + 16 + 10, cy = L.y, form = 1 }
-            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
-            g.aliens = { a }
-            g:update(DT, {})
-            return 50 - a.hp, g.stats.lureDamage
-        end
-        t.eq(bite(false), 0, "an ordinary lure misses it")
-        local d, base = bite(true)
-        t.near(d, base * Items.KING_BITE[1], 1e-6, "the great orb bites it, three times as hard")
-    end,
-
-    ["Storm Lure arcs to the three nearest fish in reach"] = function(t)
-        local g = started()
-        H.giveItem(g, "storm_lure")
-        H.calm(g); g.aliens, g.bullets = {}, {}
-        g.stats.lureSpin = 0
-        g:update(DT, {})
-        local L
-        for _, l in ipairs(g.lures) do if l.storm then L = l end end
-        t.ok(L, "one lure crackles")
-        local fishes = {}
-        for k = 1, 5 do
-            -- Above the storm lure, out of every lure's bite, nearer first.
-            local a = { type = "drone", hp = 50, w = 20, h = 20, state = "cruise", vx = 0, vy = 0,
-                cx = L.x + (k - 3) * 25, cy = L.y - 60 - k * 16, form = 1 }
-            if k == 5 then a.cy = L.y - Items.STORM_RANGE - 40 end   -- out of reach
-            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
-            g.aliens[#g.aliens + 1] = a
-            fishes[k] = a
-        end
-        g.stormT = 0
-        g:update(DT, {})
-        local hit = 0
-        for k = 1, 5 do if fishes[k].hp < 50 then hit = hit + 1 end end
-        t.eq(hit, Items.STORM_JUMPS, "three fish struck")
-        t.eq(fishes[5].hp, 50, "not one out of reach")
-        t.near(50 - fishes[1].hp, g.stats.lureDamage * Items.STORM_DAMAGE, 1e-6, "for double a lure's bite")
-    end,
 }

@@ -93,23 +93,6 @@ return {
         t.ok(a.hp < 10, "and hit it")
     end,
 
-    ["Brood Sacs: a kill splits the glob into small ones that do not split again"] = function(t)
-        local g = run({ "brood_sacs" })
-        local x, y = center(g)
-        fish(g, x, y - 200, 0.5)
-        volley(g)
-        local damage = globs(g)[1].damage
-        local globsVolley = globs(g)[1].volley
-        H.run(g, 0.4)
-        local kids = globs(g)
-        t.eq(#kids, 2, "two children")
-        for _, c in ipairs(kids) do
-            -- Half the glob's damage without the Spitfin's volley x (procs are area: R1).
-            t.near(c.damage, damage / (globsVolley or 1) * Items.BROOD_SHARE, 1e-9, "at half damage")
-            t.ok(not (c.mods and c.mods.brood), "children never split")
-        end
-    end,
-
     ["Rebound: a glob bounces off the top, once at I"] = function(t)
         local g = run({ "rebound" })
         volley(g)
@@ -117,50 +100,6 @@ return {
         H.run(g, 1.3)
         t.ok(b.vy > 0, "it came back down")
         t.eq(b.mods.bounces, 0, "its one bounce spent")
-    end,
-
-    ["Caustic Burst: a hit splashes fish nearby, with no slower spit"] = function(t)
-        local g = run({ "caustic_burst" })
-        t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9)
-        local x, y = center(g)
-        local a = fish(g, x, y - 220, 10)
-        local near = fish(g, x + 30, y - 220, 10)
-        local far = fish(g, x + 120, y - 220, 10)
-        volley(g)
-        H.run(g, 0.5)
-        local d = g.stats.damage
-        local v = require("creatures").DEFS.spitfin.volley
-        t.near(a.hp, 10 - d * v, 1e-9, "the spit's own hit, x its volley")
-        t.near(near.hp, 10 - d * Items.CAUSTIC_SHARE[1], 1e-9, "splashed: from the base, not the volley")
-        t.eq(far.hp, 10)
-    end,
-
-    ["Eel Wave: wider globs that weave"] = function(t)
-        local g = run({ "eel_wave" })
-        volley(g)
-        local b = globs(g)[1]
-        t.near(b.w, 9 * Items.WAVE_WIDTH[1], 1e-9, "50% wider")
-        local xs = {}
-        for _ = 1, 8 do g:update(DT, {}); xs[#xs + 1] = b.x end
-        local lo, hi = math.huge, -math.huge
-        for _, v in ipairs(xs) do lo, hi = math.min(lo, v), math.max(hi, v) end
-        t.ok(hi - lo > 4, "it weaves")
-    end,
-
-    ["Orbit Eggs: a glob off the top circles you, blocks a shot, then goes"] = function(t)
-        local g = run({ "orbit_eggs" })
-        volley(g)
-        local b = globs(g)[1]
-        H.run(g, 1.3)
-        t.ok(b.mods.egg and b.mods.egg > 0, "it became an egg")
-        local x, y = center(g)
-        local dx, dy = b.x + b.w / 2 - x, b.y + b.h / 2 - y
-        t.near(math.sqrt(dx * dx + dy * dy), Items.EGG_ORBIT, 2, "circling you")
-        shotAt(g, b.x + b.w / 2, b.y + b.h / 2)
-        g:update(DT, {})
-        t.eq(enemyShots(g), 0, "it blocks a shot")
-        H.run(g, Items.EGG_TIME[1] + 0.1)
-        t.eq(#globs(g), 0, "and is gone")
     end,
 
     -- Familiars -------------------------------------------------------------------
@@ -198,48 +137,6 @@ return {
         H.upgrade(g, "bait_ball")
         g:update(DT, {})
         t.eq(#g.familiars.bait.fish, 4, "four at II")
-    end,
-
-    ["Cleaner Shrimp: it fetches meat you never touch"] = function(t)
-        local g = run({ "cleaner_shrimp" })
-        local x, y = center(g)
-        local k = H.meatOnPlayer(g)
-        k.cx, k.cy = x + 170, y - 60
-        g.pickups = { k }
-        g.meat = 0
-        H.run(g, 1.5)
-        t.eq(#g.pickups, 0, "eaten")
-        t.ok(g.meat > 0, "and it fed you")
-    end,
-
-    -- Verbs ---------------------------------------------------------------------
-    ["Death Roll: a dash bites fish beside its path"] = function(t)
-        -- (A bite wounds rather than kills since 2026-11-29: compare health.)
-        local function dashPast(items)
-            local g = run(items)
-            local x, y = center(g)
-            local a = fish(g, x + 80, y - 38, 10)
-            g.player.dashSafe = 0
-            g:update(DT, { moveX = 1, dash = true })
-            H.run(g, Game.DASH_TIME + DT)
-            return a.hp
-        end
-        t.eq(dashPast({}), 10, "a plain dash misses it")
-        t.ok(dashPast({ "death_roll" }) < 10, "the roll bites it")
-    end,
-
-    ["Blood in the Water: a kill leaves blood that slows and hurts"] = function(t)
-        local g = run({ "blood_in_the_water" })
-        local victim = fish(g, 300, 200, 1)
-        local near = fish(g, 312, 205, 10)
-        Game.killAlienForTest(g, 1)
-        t.eq(#g.trait.pools, 1, "a pool")
-        H.run(g, 1)
-        t.near(near.hp, 10 - Items.BLOOD_DPS[1] * g.stats.damage * 1, 0.02, "it bleeds")
-        t.ok(near.slowT, "and slows")
-        H.run(g, Items.BLOOD_TIME[1])
-        t.eq(#g.trait.pools, 0, "the blood clears")
-        t.ok(victim.dead)
     end,
 
     ["Thrashing Jaw: the Jaw strikes twice, three times at III"] = function(t)
