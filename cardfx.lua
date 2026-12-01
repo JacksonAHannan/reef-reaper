@@ -210,7 +210,7 @@ function CardFx.mods(state)
     -- Lantern Bulb: two glowing lures (three from II).
     n = tier(state, "lantern_bulb")
     if n > 0 then out[#out + 1] = { stat = "lureCount", add = CardFx.G.lures.n[n] } end
-    return out
+    return require("cardfx2").mods(state, out)                 -- Turtle Shell (the expansion's Crest)
 end
 
 -- Nacre Throat (card-set.md M7): shots swallowed. The spitters load a shell
@@ -913,6 +913,7 @@ CardFx.G = {
 -- Shadow Twin: where a fish's shot aimed at you goes instead (one in three,
 -- one in two from II): at the ink double. (game.lua fireAlien.)
 function CardFx.aimAt(state, tx, ty)
+    tx, ty = require("cardfx2").aimAt(state, tx, ty)             -- Smoke Body (the expansion's Crest)
     local gh = state.cardfx and state.cardfx.ghost
     if gh and tx then                                   -- Cuttle Ghost (the Hide): every aimed shot
         local px, py = api().playerCenter(state)
@@ -1150,7 +1151,8 @@ end
 
 -- Stonefish Gaze II: your poison stacks 2 higher (game.lua's cap).
 function CardFx.venomCap(state)
-    return (tier(state, "stonefish_gaze") >= 2 and CardFx.E.stonefish.cap or 0)
+    return require("cardfx2").venomCap(state)                     -- Blight (the expansion's Crest)
+        + (tier(state, "stonefish_gaze") >= 2 and CardFx.E.stonefish.cap or 0)
         + (tier(state, "pestilence") >= 2 and CardFx.K.pestilence.cap or 0)      -- Pestilence II (the Crest)
 end
 

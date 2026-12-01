@@ -23,8 +23,13 @@ recommendations."
   dark halo and rim, magenta hostile fire, meat lit amber, ENEMY SHOTS
   setting (660e38c).
 - [x] Art queue: art/QUEUE.md (every art job, in order).
-- [ ] The card expansion: 126 cards (research/card-expansion.md), part by
-  part, each with tests; behaviours in cardfx2.lua.
+- [x] The card expansion: 126 cards (research/card-expansion.md), part by
+  part, each with tests (tests/test_cardfx2_<part>.lua); behaviours in
+  cardfx2.lua; cards.lua MORE (Maw 7360efa, Spine 839b222, Fins 35b1ba1,
+  Gills 24f7cde, Eyes 999c73d, Belly d36d81c, Hide 20f3365, Heart 2f78f62,
+  the Crest after). 232 cards in all. Their pictures: art/QUEUE.md job 5.
+  Found on the way: the cards' tick never ran in the meat collection (fixed);
+  the Eel's burst tripped on a list shrunk by kills (707750c).
 - [ ] Jellyfish: health from the lab, timed effects in test_clear.lua, its
   art when the agent lands it, then Boss.ORDER.
 - [ ] Eel boss (the jaw as an oar, the parry), then the squid; their art

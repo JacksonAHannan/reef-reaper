@@ -969,6 +969,7 @@ function X.dashBit(state, a)
     end
     X.hideBit(state, a)                                     -- Vengeful Hide (the Hide)
     X.heartBit(state, a)                                    -- Killing Beat (the Heart)
+    X.crestBit(state, a)                                    -- Apex Predator (the Crest)
 end
 
 -- A fish died (X.onKill): Spawning Run's infected fish burst into spores.
@@ -1480,20 +1481,28 @@ function X.attackBonus(state)
     if n > 0 then b = b + E.chain.per * math.min(E.chain.max[n], math.floor((state.chain or 0) / E.chain.every)) end
     n = tier(state, "pearl_eye")
     if n > 0 then b = b + E.pearl.per[n] * (state.shellCharges or 0) end
-    return b + X.hideBonus(state)                           -- Blood Rage (the Hide)
+    return b + X.hideBonus(state) + X.crestBonus(state)     -- Blood Rage (the Hide), Bloodlust III
 end
 
 -- How much faster you spit and your dash regrows (traits.lua tempo).
 function X.tempo(state)
     local s = state.cardfx2
-    if tier(state, "calm_eye") >= 3 and s and s.calm then return X.EYES.calm.tempo end
-    return 1
+    local m = X.crestTempo(state)                           -- Bloodlust (the Crest)
+    if tier(state, "calm_eye") >= 3 and s and s.calm then m = m * X.EYES.calm.tempo end
+    return m
 end
 
 -- Seconds more that poison you apply lasts (cardfx.lua poisonTime).
 function X.poisonLonger(state)
-    if tier(state, "lurking_eye") >= 3 and stillFor(state) >= X.EYES.lurking.still then return X.EYES.lurking.longer end
-    return 0
+    local more = (tier(state, "blight") >= 2) and X.CREST.blight.longer or 0     -- Blight II (the Crest)
+    if tier(state, "lurking_eye") >= 3 and stillFor(state) >= X.EYES.lurking.still then return more + X.EYES.lurking.longer end
+    return more
+end
+
+-- How long corrode you apply lasts at least (marks.lua corrode): Deep Corrosion II.
+function X.corrodeTime(state)
+    local n = tier(state, "deep_corrosion")
+    return n > 0 and X.CREST.deep.time[n] or 0
 end
 
 -- Seconds more that paralysis you cause lasts (marks.lua paralyse).
@@ -1916,6 +1925,7 @@ end
 
 -- You cracked (cardfx.lua onCrack). state.crackWiped: the shots it wiped.
 function X.onCrack(state)
+    X.crestCrack(state)                                     -- Turtle Shell III (the Crest)
     local Hd, A, s = X.HIDE, api(), S(state)
     local p = state.player
     if not p then return end
@@ -2279,6 +2289,239 @@ function X.heartBit(state, a)
 end
 
 ---------------------------------------------------------------------------
+-- The Crest: keystones that change a rule.
+
+X.CREST = {
+    blight      = { cap = 12, longer = 2, at = 20, spread = 5, spreadR = 80 },
+    bloom       = { at = 8, stacks = { 4, 6, 6 }, r = { 80, 80, 120 }, dps = 0.5 },
+    deep        = { extra = 5, time = { 4, 6, 6 }, at = 10, splash = 2, splashR = 60 },
+    meltwater   = { r = 40, time = { 2, 3, 3 }, dps = 0.5 },
+    thunderclap = { every = { 10, 8, 8 }, more = 2, arcs = { 4, 4, 6 }, arcR = 150, share = 0.5 },
+    galvanic    = { para = { 0.2, 0.3, 0.3 }, arcR = 100 },
+    queen       = { n = { 1, 2, 2 } },
+    puppet      = { every = 6, turnR = 150 },
+    blackwater  = { mul = { 0.7, 0.6, 0.6 }, near = 100, nearMul = 0.4 },
+    smoke       = { lag = { 0.4, 0.6, 0.6 }, near = 150, ink = 0.3 },
+    apex        = { below = { 0.5, 0.6, 0.6 }, back = 1 / 3 },
+    frenzy      = { every = { 10, 5, 5 }, tempo = 0.1, dmg = 0.1 },
+    cannon      = { every = { 4, 3, 3 }, wipeR = 100 },
+    turtle      = { layers = { 2, 3, 3 }, slow = 0.8, r = 150, push = 60 },
+}
+
+-- Poison stacks this many past the usual (cardfx.lua venomCap).
+function X.venomCap(state) return tier(state, "blight") > 0 and X.CREST.blight.cap or 0 end
+-- Corrode stacks this many past the usual (marks.lua corrode).
+function X.corrodeExtra(state) return tier(state, "deep_corrosion") > 0 and X.CREST.deep.extra or 0 end
+
+-- Stat modifiers (cardfx.lua mods): Turtle Shell.
+function X.mods(state, out)
+    local n = tier(state, "turtle_shell")
+    if n > 0 then
+        out[#out + 1] = { stat = "shieldMax", add = X.CREST.turtle.layers[n] }
+        out[#out + 1] = { stat = "moveSpeed", mul = X.CREST.turtle.slow }
+    end
+    return out
+end
+
+-- Where a fish aims (cardfx.lua aimAt): Smoke Body, where you were.
+function X.aimAt(state, tx, ty)
+    local n = tier(state, "smoke_body")
+    local s = state.cardfx2
+    if n == 0 or not tx or not (s and s.trail0) then return tx, ty end
+    local lag = X.CREST.smoke.lag[n]
+    local list, now = s.trail0, s.gillsClock or 0
+    for i = #list, 1, -1 do
+        local e = list[i]
+        if now - e.t >= lag then return e.x, e.y end
+    end
+    return list[1].x, list[1].y
+end
+
+-- Every hit (from X.onHit).
+function X.crestHit(state, a, dmg)
+    local K, A, s = X.CREST, api(), S(state)
+    if not living(a) then return end
+    local n = tier(state, "thunderclap")
+    if n > 0 then
+        s.clap = (s.clap or 0) + 1
+        if s.clap >= K.thunderclap.every[n] then
+            s.clap = 0
+            local d = dmg or state.stats.damage
+            A.emit(state, "crit", a.cx, a.cy)
+            as(state, "thunderclap", function() A.damageFish(state, a, d * K.thunderclap.more) end)
+            local skip, from = { [a] = true }, a
+            for _ = 1, K.thunderclap.arcs[n] do
+                local o = A.nearestFish(state, from.cx, from.cy, K.thunderclap.arcR, skip)
+                if not o then break end
+                skip[o] = true
+                as(state, "thunderclap", function() A.damageFish(state, o, d * K.thunderclap.share) end)
+                A.emit(state, "arc", from.cx, from.cy, { tx = o.cx, ty = o.cy })
+                from = o
+            end
+        end
+    end
+    if not living(a) then return end
+    n = tier(state, "galvanic")
+    if n > 0 then
+        Marks.paralyse(state, a, K.galvanic.para[n])
+        if n >= 3 then
+            local o = A.nearestFish(state, a.cx, a.cy, K.galvanic.arcR, { [a] = true })
+            if o then Marks.paralyse(state, o, K.galvanic.para[n]) end
+        end
+    end
+    n = tier(state, "puppet_master")
+    if n >= 2 and isFish(a) then
+        a.puppetHits = (a.puppetHits or 0) + 1
+        if a.puppetHits >= K.puppet.every then a.puppetHits = 0; Marks.turn(state, a) end
+    end
+end
+
+-- Your dash bit fish a (from X.dashBit): Apex Predator.
+function X.crestBit(state, a)
+    local n = tier(state, "apex_predator")
+    if n == 0 or a.dead or not isFish(a) or not a.maxHp then return end
+    if a.hp < a.maxHp * X.CREST.apex.below[n] then
+        local A = api()
+        as(state, "apex_predator", function() A.damageFish(state, a, a.hp * 100 + 1) end)
+        if n >= 3 and a.dead then require("cardfx").refundDash(state, X.CREST.apex.back, a.cx, a.cy) end
+    end
+end
+
+-- A fish died (from X.onKill).
+function X.crestKill(state, a)
+    local K = X.CREST
+    local n = tier(state, "meltwater")
+    if n > 0 then X.pool(state, a.cx, a.cy, K.meltwater.r, K.meltwater.time[n], 1, n >= 3 and K.meltwater.dps or 0, "meltwater") end
+    n = tier(state, "spore_queen")
+    if n > 0 then require("cardfx").spores(state, a.cx, a.cy, K.queen.n[n], "spore_queen", n >= 3) end
+    n = tier(state, "puppet_master")
+    if n >= 3 and a.frenzy then
+        local o = nearestWhere(state, a.cx, a.cy, K.puppet.turnR, function(f) return isFish(f) and not f.frenzy end, { [a] = true })
+        if o then Marks.turn(state, o) end
+    end
+end
+
+-- How much faster you are (from X.tempo): Bloodlust, the chain.
+function X.crestTempo(state)
+    local n = tier(state, "frenzied_blood")
+    if n == 0 then return 1 end
+    local F = X.CREST.frenzy
+    return 1 + F.tempo * math.floor((state.chain or 0) / F.every[n])
+end
+-- The general sum's share (from X.attackBonus): Bloodlust III.
+function X.crestBonus(state)
+    local n = tier(state, "frenzied_blood")
+    if n < 3 then return 0 end
+    local F = X.CREST.frenzy
+    return F.dmg * math.floor((state.chain or 0) / 10)
+end
+
+-- Each tick.
+function X.crestTick(state, dt)
+    local K, A = X.CREST, api()
+    local s = S(state)
+    local p = state.player
+    -- Smoke Body: where you have been.
+    if tier(state, "smoke_body") > 0 and p then
+        s.trail0 = s.trail0 or {}
+        local list = s.trail0
+        local now = s.gillsClock or 0
+        list[#list + 1] = { t = now, x = p.x + p.w / 2, y = p.y + p.h / 2 }
+        while #list > 2 and now - list[1].t > 1 do table.remove(list, 1) end
+        if tier(state, "smoke_body") >= 3 then                  -- III: fish near you can't aim at all
+            local x, y = p.x + p.w / 2, p.y + p.h / 2
+            near(state, x, y, K.smoke.near, function(o) Marks.ink(state, o, K.smoke.ink) end)
+        end
+    end
+    -- Toxic Bloom: a fish reaching 8 stacks bursts.
+    local n = tier(state, "toxic_bloom")
+    local bloom
+    if n > 0 then
+        for _, a in ipairs(state.aliens) do
+            if not a.dead and (a.venomStacks or 0) >= K.bloom.at then
+                bloom = bloom or {}
+                bloom[#bloom + 1] = a
+            end
+        end
+    end
+    -- Blight III: a fish at 20 stacks spreads.
+    local blight = tier(state, "blight") >= 3
+    -- Deep Corrosion III: a fish reaching 10 corrode stacks splashes.
+    local deep = tier(state, "deep_corrosion") >= 3
+    local puppet = tier(state, "puppet_master") > 0
+    for _, a in ipairs(state.aliens) do
+        if not a.dead then
+            if blight and (a.venomStacks or 0) >= K.blight.at and not a.blighted then
+                a.blighted = true
+                near(state, a.cx, a.cy, K.blight.spreadR, function(o) Marks.poison(state, o, K.blight.spread) end, a)
+            end
+            if deep and (a.corrodeStacks or 0) >= K.deep.at and not a.deepSplash then
+                a.deepSplash = true
+                near(state, a.cx, a.cy, K.deep.splashR, function(o) Marks.corrode(state, o, K.deep.splash) end, a)
+            end
+            if puppet and a.frenzy then a.frenzy = math.max(a.frenzy, 1) end     -- Puppet Master: never wears off
+        end
+    end
+    if bloom then
+        local dmg = state.stats.damage * A.damageMul(state)
+        for _, a in ipairs(bloom) do
+            if not a.dead then
+                local burst = (a.venomStacks or 0) * K.bloom.dps * dmg * (a.venom or 0)
+                local x, y = a.cx, a.cy
+                a.venomStacks, a.venom = nil, nil
+                A.emit(state, "venom", x, y, { radius = K.bloom.r[n] })
+                as(state, "toxic_bloom", function() A.damageFish(state, a, burst) end)
+                near(state, x, y, K.bloom.r[n], function(o) Marks.poison(state, o, K.bloom.stacks[n]) end, a)
+            end
+        end
+    end
+    -- Blackwater: enemy shots slow (III: more, near you).
+    n = tier(state, "blackwater")
+    if n > 0 then
+        local px, py = p and (p.x + p.w / 2) or 0, p and (p.y + p.h / 2) or 0
+        local r2 = K.blackwater.near * K.blackwater.near
+        for _, b in ipairs(state.bullets) do
+            if b.owner == "alien" and not b.pat then
+                if not b.blackwater then
+                    b.blackwater = true
+                    b.vx, b.vy = (b.vx or 0) * K.blackwater.mul[n], (b.vy or 0) * K.blackwater.mul[n]
+                end
+                if n >= 3 and not b.blackNear and p then
+                    local dx, dy = b.x + b.w / 2 - px, b.y + b.h / 2 - py
+                    if dx * dx + dy * dy <= r2 then
+                        b.blackNear = true
+                        local k = K.blackwater.nearMul / K.blackwater.mul[n]
+                        b.vx, b.vy = b.vx * k, b.vy * k
+                    end
+                end
+            end
+        end
+    end
+    -- Pearl Cannon: a shell on its own; III's fired shell wipes shots.
+    n = tier(state, "pearl_cannon")
+    if n > 0 and p then
+        local x, y = p.x + p.w / 2, p.y + p.h / 2
+        s.cannonT = (s.cannonT or K.cannon.every[n]) - dt
+        if s.cannonT <= 0 then
+            s.cannonT = K.cannon.every[n]
+            X.loadShell(state, x, y)
+        end
+        local shells = state.shellCharges or 0
+        if n >= 3 and shells < (s.cannonShells or 0) then X.wipeLater(state, x, y, K.cannon.wipeR) end
+        s.cannonShells = shells
+    end
+end
+
+-- You cracked (from X.onCrack): Turtle Shell III shoves fish away.
+function X.crestCrack(state)
+    if tier(state, "turtle_shell") < 3 then return end
+    local p = state.player
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    near(state, x, y, X.CREST.turtle.r, function(o) X.shove(o, x, y, X.CREST.turtle.push) end)
+    api().emit(state, "pulse", x, y, { radius = X.CREST.turtle.r })
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
@@ -2288,6 +2531,7 @@ function X.onHit(state, a, dmg, src, glob)
     X.eyesHit(state, a, dmg, src)
     X.bellyHit(state, a)
     X.hideHit(state, a, dmg)
+    X.crestHit(state, a, dmg)
 end
 
 function X.onKill(state, a, bite)
@@ -2297,6 +2541,7 @@ function X.onKill(state, a, bite)
     X.eyesKill(state, a)
     X.bellyKill(state, a, bite)
     X.hideKill(state, a)
+    X.crestKill(state, a)
 end
 
 function X.tick(state, dt)
@@ -2309,6 +2554,7 @@ function X.tick(state, dt)
     X.bellyTick(state, dt)
     X.hideTick(state, dt)
     X.heartTick(state, dt)
+    X.crestTick(state, dt)
     X.trailTick(state, dt)
 end
 

@@ -34,8 +34,10 @@ end
 
 -- Add corrode stacks; the time refreshes to the longest.
 function Marks.corrode(state, a, stacks, time)
-    a.corrodeStacks = math.min(Marks.CORRODE_MAX, (a.corrodeStacks or 0) + (stacks or 1))
-    a.corrodeT = math.max(a.corrodeT or 0, time or Marks.CORRODE_TIME)
+    local X = require("cardfx2")                                -- Deep Corrosion (the expansion's Crest)
+    local cap = Marks.CORRODE_MAX + X.corrodeExtra(state)
+    a.corrodeStacks = math.min(cap, (a.corrodeStacks or 0) + (stacks or 1))
+    a.corrodeT = math.max(a.corrodeT or 0, time or Marks.CORRODE_TIME, X.corrodeTime(state))
 end
 
 -- How much more fish a takes from everything while corroded, as a multiplier.

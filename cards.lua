@@ -1814,7 +1814,91 @@ local MORE = {
             "Every 9 s you close your shell for 1 s: untouchable, and each shot that touches you loads a shell.",
             "Every 9 s you close your shell for 1.5 s: untouchable, and each shot that touches you loads a shell.",
         } } },
-    -- (MORE: the next part)
+    -- The Crest: keystones.
+    { "blight", { name = "Blight", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true, like = "pestilence",
+        text = {
+            "Poison stacks to 20 instead of 8.",
+            "Poison stacks to 20 instead of 8, and lasts 2 s longer.",
+            "Poison stacks to 20 and lasts 2 s longer; a fish reaching 20 spreads 5 within 80 px.",
+        } } },
+    { "toxic_bloom", { name = "Toxic Bloom", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true, like = "pestilence",
+        text = {
+            "A fish reaching 8 poison stacks bursts: its poison's damage all at once, and 4 stacks within 80 px.",
+            "A fish reaching 8 poison stacks bursts: its poison's damage all at once, and 6 stacks within 80 px.",
+            "A fish reaching 8 poison stacks bursts: its poison's damage at once, and 6 stacks within 120 px.",
+        } } },
+    { "deep_corrosion", { name = "Deep Corrosion", part = "CREST", family = "ACID", rarity = "keystone", keystone = true, like = "skewer",
+        text = {
+            "Corrode stacks to 10 instead of 5.",
+            "Corrode stacks to 10 instead of 5, and lasts 6 s.",
+            "Corrode stacks to 10 and lasts 6 s; a fish reaching 10 splashes 2 stacks within 60 px.",
+        } } },
+    { "meltwater", { name = "Meltwater", part = "CREST", family = "ACID", rarity = "keystone", keystone = true, like = "skewer",
+        text = {
+            "Every fish you kill leaves an acid pool for 2 s, corroding 1 stack a second.",
+            "Every fish you kill leaves an acid pool for 3 s, corroding 1 stack a second.",
+            "Every fish you kill leaves an acid pool for 3 s that corrodes and burns for half.",
+        } } },
+    { "thunderclap", { name = "Thunderclap", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true, like = "stilling_light",
+        text = {
+            "Every 10th hit is a thunderclap: triple damage, and it arcs to 4 fish for half.",
+            "Every 8th hit is a thunderclap: triple damage, and it arcs to 4 fish for half.",
+            "Every 8th hit is a thunderclap: triple damage, and it arcs to 6 fish for half.",
+        } } },
+    { "galvanic", { name = "Galvanic", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true, like = "stilling_light",
+        text = {
+            "Every hit of your attack paralyses its fish for 0.2 s.",
+            "Every hit of your attack paralyses its fish for 0.3 s.",
+            "Every hit paralyses its fish 0.3 s, and the fish nearest it too.",
+        } } },
+    { "spore_queen", { name = "Spore Queen", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true, like = "thrall",
+        text = {
+            "Every fish you kill releases a spore.",
+            "Every fish you kill releases 2 spores.",
+            "Every fish you kill releases 2 spores; their kills hatch one more.",
+        } } },
+    { "puppet_master", { name = "Puppet Master", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true, like = "thrall",
+        text = {
+            "Turned fish stay turned until they die.",
+            "Turned fish stay turned until they die, and every 6th hit on a fish turns it.",
+            "Turned fish stay turned; every 6th hit on a fish turns it; a turned fish's death turns its nearest.",
+        } } },
+    { "blackwater", { name = "Blackwater", part = "CREST", family = "INK", rarity = "keystone", keystone = true, like = "undertow",
+        text = {
+            "Enemy shots fly at 70% speed.",
+            "Enemy shots fly at 60% speed.",
+            "Enemy shots fly at 60% speed, and at 40% within 100 px of you.",
+        } } },
+    { "smoke_body", { name = "Smoke Body", part = "CREST", family = "INK", rarity = "keystone", keystone = true, like = "undertow",
+        text = {
+            "Fish aim where you were 0.4 s ago.",
+            "Fish aim where you were 0.6 s ago.",
+            "Fish aim where you were 0.6 s ago, and fish within 150 px of you can't aim at all.",
+        } } },
+    { "apex_predator", { name = "Apex Predator", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true, like = "endless_hunger",
+        text = {
+            "Your dash bites kill any fish below half its health.",
+            "Your dash bites kill any fish below 60% of its health.",
+            "Dash bites kill any fish below 60% of its health; each such kill gives back a third of a dash.",
+        } } },
+    { "frenzied_blood", { name = "Bloodlust", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true, like = "endless_hunger",
+        text = {
+            "+10% tempo for every 10 in your kill chain, without limit.",
+            "+10% tempo for every 5 in your kill chain, without limit.",
+            "+10% tempo for every 5 in your chain, and +10% damage for every 10, without limit.",
+        } } },
+    { "pearl_cannon", { name = "Pearl Cannon", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true, like = "meat_shield",
+        text = {
+            "A shell loads on its own every 4 s.",
+            "A shell loads on its own every 3 s.",
+            "A shell loads on its own every 3 s; firing one wipes the enemy shots within 100 px.",
+        } } },
+    { "turtle_shell", { name = "Turtle Shell", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true, like = "thornback",
+        text = {
+            "+2 chitin layers, but you swim 20% slower.",
+            "+3 chitin layers, but you swim 20% slower.",
+            "+3 chitin layers, but you swim 20% slower; a crack shoves fish within 150 px away.",
+        } } },
 }
 for _, e in ipairs(MORE) do
     local id, d = e[1], e[2]
