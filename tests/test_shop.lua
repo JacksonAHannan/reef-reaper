@@ -46,7 +46,7 @@ return {
     ["the shop opens after every wave, holding the world still, then the tide"] = function(t)
         local g = inShop()
         t.eq(g.mode, "shop")
-        t.eq(#g.shop.offers, Shop.SIZE, "four offers")
+        t.eq(#g.shop.offers, Shop.SIZE, "six offers")
         t.ok(H.hasEvent(g, "shopopen"))
         local x = g.player.x
         H.run(g, 0.5, { moveX = 1 })

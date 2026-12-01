@@ -17,6 +17,28 @@ end
 local SPITFIN = Creatures.DEFS.spitfin.provides
 
 return {
+    -- The owner, 2026-12-01: the shop's odds "slightly weighted towards
+    -- getting cards for unoccupied body parts".
+    ["in the shop, cards for an open, empty body part come up a little more"] = function(t)
+        local Body = require("body")
+        local g = H.started(4)
+        for _, id in ipairs({ "venom_glands", "pierce", "barbed_fins" }) do H.give(g, id) end
+        local function share(bias)
+            local rng, hits, total = RNG.new(11), 0, 0
+            for _ = 1, 300 do
+                for _, id in ipairs(Pool.offer(rng, g, 6, { emptyBias = bias, passed = {} })) do
+                    total = total + 1
+                    local slot = Body.slot(id)
+                    if slot ~= "CREST" and #Body.occupants(g, slot) == 0 then hits = hits + 1 end
+                end
+            end
+            return hits / total
+        end
+        local plain, tilted = share(nil), share(Pool.EMPTY_BIAS)
+        t.ok(tilted > plain + 0.03, string.format("empty parts: %.2f, tilted %.2f", plain, tilted))
+        t.ok(tilted < plain + 0.3, "only a little")
+    end,
+
     -- (Rewritten with the new cards at the phase D cleanup: the rules the
     -- old cards' versions of these tests guarded.)
     ["a creature is never offered a card it cannot use"] = function(t)

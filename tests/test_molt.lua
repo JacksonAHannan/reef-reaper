@@ -49,7 +49,7 @@ return {
         t.eq(g.mode, "shop", "then the molt's shop")
         t.ok(g.shop.molt, "a molt's")
         t.ok(H.hasEvent(g, "moltpick"), "the molt's fanfare")
-        t.eq(#g.shop.offers, Game.Shop.SIZE, "four cards")
+        t.eq(#g.shop.offers, Game.Shop.SIZE, "the shop's cards")
         for _, id in ipairs(g.shop.offers) do
             local slot = Body.slot(id)
             t.ok(slot == "HIDE" or slot == "EYES", "for the parts it grew: " .. id)
@@ -72,11 +72,12 @@ return {
         t.ok(last.mode == "victory" or not (last.shop and last.shop.molt), "no molt after the last boss")
     end,
 
-    ["with the Third Eye the shop still deals four: all the screen fits"] = function(t)
+    ["with the Third Eye the shop deals one more, up to all its side fits"] = function(t)
         local g = beatBoss(4)
         g.extraCards = 1                                 -- the Workshop's Third Eye
         g:draftSkip()
-        t.eq(#g.shop.offers, Game.MAX_CARDS)
+        t.eq(#g.shop.offers, Game.Shop.SIZE + 1)
+        t.ok(#g.shop.offers <= Game.Shop.MAX)
     end,
 
     ["the molt's shop spends no level"] = function(t)

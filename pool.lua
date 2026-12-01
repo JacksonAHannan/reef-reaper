@@ -28,6 +28,7 @@ Pool.RARITY_WEIGHT = { common = 10, rare = 3, epic = 1, keystone = 1.5 }
 -- and one stays out of every offer until a milestone opens it (opts.locked).
 Pool.BOSS_RARITIES = { rare = true, epic = true, keystone = true }
 Pool.PASSED_MUL = 0.5     -- per time an item was offered and not taken
+Pool.EMPTY_BIAS = 1.5                 -- a card for an open, empty body part, in the shop
 -- The item overhaul's offers (research/item-overhaul.md 6; the owner, "all
 -- four"): each card draws a family first, then an item in it. Card 1, the
 -- Build card, draws from the families the run has grown, by count; card 2,
@@ -192,9 +193,20 @@ function Pool.offer(rng, state, n, opts)
         if #only >= n then pool = only else first = only end
     end
 
+    -- A card for a body part the run has open and empty weighs a little more
+    -- (opts.emptyBias; the shop: the owner, 2026-12-01, "the odds being
+    -- slightly weighted towards getting cards for unoccupied body parts").
+    local empty = {}
+    if opts.emptyBias then
+        for _, s in ipairs(Body.ORDER) do
+            if s ~= "CREST" and Body.isOpen(state, s) and #Body.occupants(state, s) == 0 then empty[s] = true end
+        end
+    end
     local function weight(id)
         local def = Pool.def(id)
-        return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.PASSED_MUL ^ (passed[id] or 0)
+        local w = Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.PASSED_MUL ^ (passed[id] or 0)
+        if empty[Body.slot(id) or ""] then w = w * opts.emptyBias end
+        return w
     end
     -- Draw one of list by weight; returns its index.
     local function draw(list, w)

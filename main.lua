@@ -9423,9 +9423,17 @@ function SH.slotRect(slot)
     end
 end
 
+-- An offer's width: the full card for up to four, narrower so six or seven
+-- fit the shop's side (the owner, 2026-12-01: more cards to buy).
+function SH.offerW(n)
+    local room = SH.VR - SH.PANEL_X - 8
+    return math.min(SH.OFFER_W, math.floor((room - (n - 1) * 8) / math.max(1, n)))
+end
 function SH.offerX(i, n)
-    local total = n * SH.OFFER_W + (n - 1) * 10
-    return math.floor(SH.PANEL_X + (SH.VR - SH.PANEL_X - total) / 2) + (i - 1) * (SH.OFFER_W + 10)
+    local w = SH.offerW(n)
+    local gap = (w < SH.OFFER_W) and 8 or 10
+    local total = n * w + (n - 1) * gap
+    return math.floor(SH.PANEL_X + (SH.VR - SH.PANEL_X - total) / 2) + (i - 1) * (w + gap)
 end
 
 -- Every place in the screen: { key, kind, x, y, w, h, ... }. Kinds: offer,
@@ -9435,7 +9443,7 @@ function SH.layout(state)
     local n = #s.offers
     for i = 1, n do
         E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.OFFER_Y,
-            w = SH.OFFER_W, h = SH.OFFER_H }
+            w = SH.offerW(n), h = SH.OFFER_H }
     end
     local parts = SH.partCards(state)
     for _, slot in ipairs(SH.Body.ORDER) do

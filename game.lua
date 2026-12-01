@@ -2513,6 +2513,7 @@ local function offersFor(state, kind, avoid, n)
     -- the Wild card is one (the item overhaul, section 6).
     pity = (kind == "item" or kind == "shop") and (state.pityCount or 0) >= Pool.PITY_AFTER,
     locked = state.lockedItems,
+    emptyBias = (kind == "shop") and Pool.EMPTY_BIAS or nil,   -- (empty body parts, a little likelier)
     -- The body (body.lua): a run's first picks are slot cards, and the molt
     -- pick offers cards for the slot it just opened.
     slotOnly = (kind == "item" or (kind == "shop" and not state.shopSlots)) and #state.run.picks < require("body").FIRST_PICKS,

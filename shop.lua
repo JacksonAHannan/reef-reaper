@@ -41,7 +41,10 @@ local Items = require("items")
 
 local Shop = {}
 
-Shop.SIZE = 4
+-- Six cards to buy (the owner, 2026-12-01: "there need to be more slots to
+-- buy body parts"; was four), seven with the Third Eye: the row narrows to fit.
+Shop.SIZE = 6
+Shop.MAX = 7
 Shop.TRAY = 2
 Shop.PRICE = { common = 45, rare = 80, epic = 135, keystone = 180 }   -- halved: "Prices are too high" (the owner, 2026-11-30)
 Shop.DEPTH = 0.4                   -- prices x(1 + this per wave after the first)
@@ -95,7 +98,7 @@ end
 
 -- How many offers a shop deals: the Third Eye's extra card too.
 function Shop.size(state)
-    return math.min(B.maxCards or Shop.SIZE, Shop.SIZE + (state.extraCards or 0))
+    return math.min(Shop.MAX, Shop.SIZE + (state.extraCards or 0))
 end
 
 -- Dress offers (variants, tiers). The Deep Dark's gift (state.tierUp)
