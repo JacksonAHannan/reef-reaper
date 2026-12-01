@@ -44,15 +44,15 @@ recommendations."
 - [x] Shrapnel Bones: a splinter takes 40% of a fish's health (7a4b157).
 - [x] Fish health compounds +20% a wave (41aad1b).
 - [x] The dash: 220 px over 0.24 s (b81da9c).
-- [ ] Bosses as large predators hunting (the owner's picks): sharp strikes
+- [x] Bosses as large predators hunting (747242e; the owner's picks): sharp strikes
   after a readable wind-up, attacking more often, slow area patterns rarer;
   a parry on every boss (a dash bite on a limb mid-strike: 5x, the strike
   breaks, the core opens 1.5 s); a close dodge (dashing through a strike as
   it lands opens the core 1 s); stalk, coil, lunge (drifting toward and round
   the creature at a hunting distance, eye or maw following it; the lunge a
   held coil, a committed strike, an overshoot and a punishable recovery).
-- [ ] The shop: more slots to buy body parts, and its odds weighted a little
-  toward cards for the body parts you haven't filled.
+- [x] The shop: six cards to buy (seven with the Third Eye), and a card for
+  an open, empty body part weighs 1.5x there.
 - [ ] More variety again: either more families, or more cards per family in
   each body part (the owner's choice to make; after the expansion of 126).
 
