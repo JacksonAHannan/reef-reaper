@@ -37,7 +37,7 @@ return {
         local rng = RNG.new(4)
         local tiers = { common = {}, rare = {}, epic = {} }
         for _ = 1, 4000 do
-            for rarity, id in pairs({ common = "barbed_tongue", rare = "tapeworm", epic = "king_esca" }) do
+            for rarity, id in pairs({ common = "venom_glands", rare = "glow_decoy", epic = "razor_fins" }) do
                 local k = Pool.rollTier(rng, id)
                 tiers[rarity][k] = (tiers[rarity][k] or 0) + 1
             end
@@ -51,21 +51,6 @@ return {
         local g = offered("bitter_bile", nil, 3)
         g:draftPick(1)
         t.eq(Pool.tier(g, "bitter_bile"), 3)
-    end,
-
-    ["a variant makes its item stronger: its stat bonuses"] = function(t)
-        local plain = offered("bitter_bile")
-        plain:draftPick(1)
-        local shiny = offered("bitter_bile", "shiny")
-        shiny:draftPick(1)
-        t.eq(shiny.variants.bitter_bile, "shiny")
-        local B = Stats.BASE.damage
-        local bonus = plain.stats.damage / B - 1
-        t.near(shiny.stats.damage / B - 1, bonus * Items.VARIANT_POWER, 1e-9, "Bitter Bile's +50% is +62.5%")
-        -- Counts stay whole: a shiny Molt Husk still adds one layer.
-        local husk = offered("molt_husk", "shiny")
-        husk:draftPick(1)
-        t.eq(husk.stats.shieldMax, Stats.BASE.shieldMax + 1)
     end,
 
     ["a variant makes its item stronger: its damage"] = function(t)

@@ -13,7 +13,6 @@ local Waves = require("waves")
 local Attackers = require("attackers")
 local Families = require("families")
 local Inspect = require("inspect")
-local Upgrades = require("upgrades")
 local Pool = require("pool")
 local Items = require("items")
 local Traits = require("traits")
@@ -4515,17 +4514,23 @@ playerArt = function(state)
     return base
 end
 
--- The run's mutations, split by layer. Each shows the stage for its tier
--- (Upgrades.stage), or the highest stage drawn so far if that art is still
--- missing.
+-- The cards that show on the creature's body (mut_<id> art: the cards that
+-- kept an old mutation's id), split by layer. Each shows the stage for its
+-- tier, or the highest stage drawn so far if that art is still missing.
+-- Where a stage 3 drew an old evolution, the card stops at stage 2 until it
+-- is redrawn (fx.BODY_STAGE_CAP).
+fx.BODY_CARDS = { "pierce", "spread", "twin_cannons", "evasive", "venom_glands", "razor_fins", "feeding_frenzy",
+    "rupture_cysts", "lantern_bulb" }
+fx.BODY_STAGE_CAP = { pierce = 2, spread = 2, venom_glands = 2, razor_fins = 2, feeding_frenzy = 2,
+    rupture_cysts = 2, lantern_bulb = 2 }
 local function mutationLayers(state)
     local under, over = {}, {}
-    for _, id in ipairs(Upgrades.ORDER) do
-        local n = state.upgrades and Pool.tier(state, id) or 0
-        local name = "mut_" .. Upgrades.art(id)       -- its own, or borrowed until drawn
+    for _, id in ipairs(fx.BODY_CARDS) do
+        local n = state.items and Pool.tier(state, id) or 0
+        local name = "mut_" .. id
         if n > 0 and sprites:has(name) then
             local anim
-            for s = Upgrades.stage(n, id, state.upgrades, state.items), 1, -1 do
+            for s = math.min(n, fx.BODY_STAGE_CAP[id] or 3), 1, -1 do
                 if sprites:has(name, "stage" .. s) then anim = "stage" .. s; break end
             end
             if anim then
@@ -5819,44 +5824,13 @@ function ui.rosterAt(mx, my)
     return nil
 end
 
--- Icons: a mutation (or its evolution, once evolved) and trophies.
+-- Icons: a card's, in icons_items.
 local ROMAN = { "I", "II", "III", "IV", "V" }
 
 local function drawFallbackIcon(cx, cy, alpha, color)
     local c = color or MINT
     love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
     love.graphics.rectangle("fill", cx - 16, cy - 16, 32, 32, 4, 4)
-end
-
-local function drawUpgradeIcon(id, cx, cy, alpha, evolved)
-    if not sprites then return drawFallbackIcon(cx, cy, alpha) end
-    local def = Upgrades.DEFS[id]
-    if evolved and def.evolution and sprites:has("icons_evolutions", "icons") then
-        local f = sprites:named("icons_evolutions", "icons", def.evolution.id)
-        if f then
-            sprites:draw("icons_evolutions", "icons", f, cx, cy, false, alpha)
-            return
-        end
-    end
-    -- Every item's icon is in icons_items (redrawn by hand, 2026-11-29;
-    -- icons_upgrades is retired).
-    local f = sprites:named("icons_items", "icons", Upgrades.icon(id))
-    if f then sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
-end
-
--- Trophy icons come with their art (icons_items). Until then a trophy shows
--- its partner mutation's icon, or a plain amber tile.
-local function drawTrophyIcon(id, cx, cy, alpha)
-    if sprites and sprites:has("icons_items", "icons") then
-        local f = sprites:named("icons_items", "icons", id)
-        if f then
-            sprites:draw("icons_items", "icons", f, cx, cy, false, alpha)
-            return
-        end
-    end
-    local partner = Items.DEFS[id] and Items.DEFS[id].partner
-    if sprites and partner then return drawUpgradeIcon(partner, cx, cy, alpha) end
-    drawFallbackIcon(cx, cy, alpha, AMBER)
 end
 
 -- An item's icon: a former mutation's (or its evolution's, once evolved) or
@@ -5875,19 +5849,11 @@ end
 drawItemIconPlain = function(state, id, cx, cy, alpha)
     local d = Pool.def(id)
     if d and d.art then id = d.art end        -- a new card borrowing an old card's pictures (cards.lua)
-    local evolved = state and Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
-    if evolved then return drawUpgradeIcon(id, cx, cy, alpha, true) end
-    -- The redrawn sheet (art agent, 2026-11-29) names every item in
-    -- icons_items; until an id is in it, the older sheets stand in.
     if sprites and sprites:has("icons_items", "icons") then
         local f = sprites:named("icons_items", "icons", id)
         if f then return sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
     end
-    if Pool.source(id) == "mutation" then
-        drawUpgradeIcon(id, cx, cy, alpha, false)
-    else
-        drawTrophyIcon(id, cx, cy, alpha)
-    end
+    drawFallbackIcon(cx, cy, alpha, AMBER)
 end
 
 -- The items the run holds, in display order.
@@ -5947,8 +5913,7 @@ local function drawIconRow(state, cy, maxW, ids, focusId, share)
         local tier = Pool.tier(state, id)
         local maxed = focusId and tier >= Pool.MAX_TIER
         drawItemIcon(state, id, cx, cy, maxed and 0.35 or 1)
-        local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
-        love.graphics.setColor(tint(evolved and AMBER or IVORY, maxed and 0.35 or (evolved and 1 or 0.75)))
+        love.graphics.setColor(tint(IVORY, maxed and 0.35 or 0.75))
         love.graphics.printf(ROMAN[tier] or "", cx - 30, cy + 28, 60, "center")
         if share then
             local pct = share[id]
@@ -6377,7 +6342,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "EVOLUTIONS", "FAMILIES", "MILESTONES" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -6420,7 +6385,7 @@ function ui.collLayoutTab()
 end
 
 -- The run's items: each at its tier, in the creature's own words, with what
--- III does and its evolution.
+-- III does.
 function ui.heldEntries()
     local out = {}
     local state = game
@@ -6432,20 +6397,11 @@ function ui.heldEntries()
             local tier = Pool.tier(state, id)
             local text = Pool.text(id, creature, tier)
             if tier < Pool.MAX_TIER then text = text .. "\nAt III: " .. Pool.text(id, creature, Pool.MAX_TIER) end
-            local partner = Pool.partner(id)
-            local evolved = Upgrades.DEFS[id] and Upgrades.evolved(state.upgrades, state.items, id)
             local note
-            if evolved then
-                note = "EVOLVED."
-            elseif partner then
-                local evo = Upgrades.DEFS[id] and def.evolution or (Upgrades.DEFS[partner] and Upgrades.DEFS[partner].evolution)
-                note = evo and ("EVOLVES: grow it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
-            end
             local v = state.variants and state.variants[id]
-            local cardNote = evolved and "EVOLVED" or (partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper())) or nil
-            if v then note = fx.variantText(v):upper() .. (note and ("  " .. note) or "") end
+            if v then note = fx.variantText(v):upper() end
             out[#out + 1] = { name = (v and (Items.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
-                text = text, note = note, id = id, tier = tier, variant = v, cardNote = cardNote,
+                text = text, note = note, id = id, tier = tier, variant = v,
                 atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
                 tags = ui.cardFamilies(id), icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
         end
@@ -6476,12 +6432,10 @@ function ui.collectionItems(tab)
                 end }
         end
     elseif tab == 2 then
-        -- Every item: its tier I, what III does, and its evolution partner.
+        -- Every card: its tier I and what III does.
         for _, id in ipairs(Pool.ORDER) do
             local def = Pool.def(id)
-            local partner = Pool.partner(id)
-            local evo = Upgrades.DEFS[id] and def.evolution or (partner and Upgrades.DEFS[partner].evolution)
-            local note = partner and ("EVOLVES: grow it with " .. Pool.def(partner).name .. " to become " .. evo.name .. ".") or nil
+            local note
             local extra                                  -- what the card's footnote has no room for
             if def.keystone then
                 local m = Milestones.forKeystone(id)
@@ -6501,17 +6455,16 @@ function ui.collectionItems(tab)
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
                 id = id, tier = 1, atIII = def.text[3], extra = extra,
-                cardNote = partner and ("EVOLVES WITH " .. Pool.def(partner).name:upper()) or nil,
                 note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
         end
-    elseif tab == 5 then
+    elseif tab == 4 then
         -- Milestones (Phase 6): goals across runs, their progress and reward.
         for _, m in ipairs(Milestones.LIST) do
             local p = ui.profile
             local done = p and Milestones.done(p, m)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
-            local reward = "+" .. m.cores .. " PEARLS" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Items.DEFS[m.keystone].name:upper()) or "")
+            local reward = "+" .. m.cores .. " PEARLS" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
                 .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
             local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
             out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
@@ -6531,7 +6484,7 @@ function ui.collectionItems(tab)
                     end
                 end }
         end
-    elseif tab == 4 then
+    elseif tab == 3 then
         -- The families' ranks (the item overhaul): what each rank adds, and
         -- the run's count.
         local held = game and Traits.familyCounts(game) or {}
@@ -6554,16 +6507,6 @@ function ui.collectionItems(tab)
                     love.graphics.setFont(fonts.small)
                     love.graphics.printf(tag:sub(1, 1), cx - 20, cy - fonts.small:getHeight() / 2, 40, "center")
                 end }
-        end
-    else
-        for _, id in ipairs(Upgrades.ORDER) do
-            local def = Upgrades.DEFS[id]
-            local evo = def.evolution
-            if evo then
-                out[#out + 1] = { name = evo.name:upper(), text = evo.text,
-                    note = "FROM: " .. def.name .. ", grown with " .. Items.DEFS[evo.item].name .. ".",
-                    icon = function(cx, cy) drawUpgradeIcon(id, cx, cy, 1, true) end }
-            end
         end
     end
     return out
@@ -6934,7 +6877,7 @@ local function drawSummaryBody(state, x, y, w, h)
     elseif #reached > 0 then
         local m = reached[1]
         local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " PEARLS"
-        if m.keystone then line = line .. "  OPENS " .. Items.DEFS[m.keystone].name:upper() end
+        if m.keystone then line = line .. "  OPENS " .. Pool.def(m.keystone).name:upper() end
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
@@ -7212,7 +7155,6 @@ end
 
 function love.mousepressed(mx, my, button)
     if game and game.mode == "shop" then              -- pick up, put down; a right-click sells
-        if ui.fusionActive() then ui.skipFusion(); return end   -- (a click cuts the fanfare short, as a key does)
         ui.shopMousePressed(mx, my, button)
         return
     end
@@ -7425,11 +7367,6 @@ local function deny(which)
     Sound.play("hit")
 end
 
--- Fusion (an evolution: two held items become one; the user's playtest
--- notes, 2026-11-29): on the pick screen a choice that fuses wears a dancing
--- rainbow FUSION mark and, in focus, a rainbow halo; taking it plays a
--- fanfare. Reduced motion keeps the colours and drops the dance.
-
 -- Text in a rainbow, each letter its own hue, dancing up and down.
 function ui.rainbowText(text, cx, y, font, alpha, speed)
     love.graphics.setFont(font)
@@ -7449,226 +7386,6 @@ function ui.rainbowText(text, cx, y, font, alpha, speed)
     end
 end
 
--- The FUSION mark: a dark pill astride the card's top edge.
-function ui.drawFusionMark(cx, y)
-    local font = fonts.hud
-    local w = font:getWidth("FUSION!") + 28
-    local h = font:getHeight() + 8
-    y = y + 8                                   -- just inside the top edge: clear of the title above
-    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
-    love.graphics.rectangle("fill", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
-    local r, g, b = fx.rainbow(settings.reducedMotion and 0.1 or now() * 0.5)
-    love.graphics.setColor(r, g, b, 0.9)
-    love.graphics.setLineWidth(2)
-    love.graphics.rectangle("line", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
-    love.graphics.setLineWidth(1)
-    ui.rainbowText("FUSION!", cx, y - font:getHeight() / 2 + (fonts.pixel and 2 or 0), font, 1, 0.8)
-end
-
--- The halo round a fusing choice in focus: rainbow rings breathing out, and
--- sparks off its edge.
-function ui.drawFusionHalo(x, y, w, h)
-    local t = settings.reducedMotion and 0 or now()
-    love.graphics.setBlendMode("add")
-    for k = 1, 4 do
-        local grow = 4 + k * 5 + (settings.reducedMotion and 0 or 3 * math.sin(t * 4 + k))
-        local r, g, b = fx.rainbow(t * 0.5 + k * 0.12)
-        love.graphics.setColor(r, g, b, 0.32 - k * 0.05)
-        love.graphics.setLineWidth(4)
-        love.graphics.rectangle("line", x - grow, y - grow, w + 2 * grow, h + 2 * grow, 14, 14)
-    end
-    love.graphics.setLineWidth(1)
-    love.graphics.setBlendMode("alpha")
-    if not settings.reducedMotion and love.math.random() < 0.35 then
-        local side = love.math.random(4)
-        local sx = (side <= 2) and (x + love.math.random() * w) or ((side == 3) and x or x + w)
-        local sy = (side >= 3) and (y + love.math.random() * h) or ((side == 1) and y or y + h)
-        Effects.spawn(sx, sy, 1, { fx.rainbow(love.math.random()) }, 90, 2, -20, nil, Effects.ui)
-    end
-end
-
--- The fanfare: the two items fly together and burst into the evolved one.
-ui.FUSION_TIME, ui.FUSION_IMPACT = 2.6, 0.75
-function ui.startFusion(mutId)
-    local def = Upgrades.DEFS[mutId]
-    local itemId = def.evolution.item
-    local sparks = {}
-    for k = 1, 90 do
-        local a = love.math.random() * 2 * math.pi
-        local v = 180 + love.math.random() * 520
-        sparks[k] = { vx = math.cos(a) * v, vy = math.sin(a) * v - 120, hue = love.math.random(),
-            size = 3 + love.math.random(5) }
-    end
-    ui.fusion = { t0 = now(), mut = mutId, item = itemId, name = def.evolution.name,
-        from = { def.name, Pool.def(itemId).name }, sparks = sparks, hit = false }
-    Sound.play("bombready")
-    Sound.play("levelup", 0.8)
-end
-
-function ui.fusionActive()
-    return ui.fusion and now() - ui.fusion.t0 < ui.FUSION_TIME
-end
-
--- A key or click after the impact cuts it short (a short fade remains).
-function ui.skipFusion()
-    local F = ui.fusion
-    if not F then return end
-    local el = now() - F.t0
-    if el > ui.FUSION_IMPACT + 0.2 and el < ui.FUSION_TIME - 0.3 then F.t0 = now() - (ui.FUSION_TIME - 0.3) end
-end
-
-function ui.drawFusion()
-    local F = ui.fusion
-    if not F then return end
-    local el = now() - F.t0
-    if el >= ui.FUSION_TIME then ui.fusion = nil; return end
-    local motion = not settings.reducedMotion
-    local fade = math.min(1, el / 0.15) * math.min(1, (ui.FUSION_TIME - el) / 0.3)
-    local cx, cy = VIEW_W / 2, VIEW_H / 2 - 20
-    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.82 * fade)
-    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
-    local I = ui.FUSION_IMPACT
-    if el < I then
-        -- The two fly together, faster and faster, spinning in.
-        local k = el / I
-        local off = 300 * (1 - k * k * k)
-        local spin = motion and (1 - k) * 2.5 or 0
-        for side = -1, 1, 2 do
-            love.graphics.push()
-            love.graphics.translate(cx + side * off, cy)
-            love.graphics.rotate(side * spin)
-            love.graphics.scale(3, 3)
-            if side < 0 then drawUpgradeIcon(F.mut, 0, 0, fade, false) else drawItemIcon(nil, F.item, 0, 0, fade) end
-            love.graphics.pop()
-        end
-        love.graphics.setFont(fonts.mid)
-        love.graphics.setColor(tint(IVORY, 0.8 * fade))
-        love.graphics.printf(F.from[1]:upper() .. "  +  " .. F.from[2]:upper(), 0, cy + 110, VIEW_W, "center")
-        return
-    end
-    if not F.hit then
-        -- The impact: a sound, a flash, a shake, a rumble.
-        F.hit = true
-        Sound.play("bossdeath", 1.3)
-        Sound.play("wave")
-        flash = math.max(flash, 0.6)
-        shake(0.8)
-        rumble(1, 1, 0.5)
-    end
-    local e = el - I
-    if sprites and sprites:has("fanfare") and sprites:has("particles") then
-        fx.drawFanfareLight(F, e, cx, cy, fade, motion)
-    else
-        -- Rays wheeling behind it.
-        love.graphics.setBlendMode("add")
-        local rays = 14
-        for k = 1, rays do
-            local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
-            local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
-            love.graphics.setColor(r, g, b, 0.22 * fade)
-            love.graphics.polygon("fill", cx, cy, cx + math.cos(a - 0.09) * 520, cy + math.sin(a - 0.09) * 520,
-                cx + math.cos(a + 0.09) * 520, cy + math.sin(a + 0.09) * 520)
-        end
-        -- Shockwaves.
-        for k = 0, 2 do
-            local rr = (e - k * 0.12) * 900
-            if rr > 0 and rr < 700 then
-                local r, g, b = fx.rainbow(k * 0.3 + e)
-                love.graphics.setColor(r, g, b, 0.6 * (1 - rr / 700) * fade)
-                love.graphics.setLineWidth(6)
-                love.graphics.circle("line", cx, cy, rr, 64)
-            end
-        end
-        love.graphics.setLineWidth(1)
-        -- Sparks, flung out and falling.
-        for _, sp in ipairs(F.sparks) do
-            local x = cx + sp.vx * e
-            local y = cy + sp.vy * e + 260 * e * e
-            local r, g, b = fx.rainbow(sp.hue + e * 0.5)
-            love.graphics.setColor(r, g, b, math.max(0, 1 - e / 1.6) * fade)
-            love.graphics.rectangle("fill", x, y, sp.size, sp.size)
-        end
-        love.graphics.setBlendMode("alpha")
-    end
-    -- The evolved one bounces in.
-    local pop = motion and (1 + 0.45 * math.exp(-e * 5) * math.cos(e * 18)) or 1
-    love.graphics.push()
-    love.graphics.translate(cx, cy)
-    love.graphics.scale(4 * pop, 4 * pop)
-    drawItemIcon(game, F.mut, 0, 0, fade)
-    love.graphics.pop()
-    ui.rainbowText("FUSION!", cx, cy - 150, fonts.big, fade, 0.9)
-    love.graphics.setFont(fonts.mid)
-    love.graphics.setColor(tint(AMBER, fade))
-    love.graphics.printf(F.name:upper(), 0, cy + 100, VIEW_W, "center")
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.75 * fade))
-    love.graphics.printf(F.from[1]:upper() .. " + " .. F.from[2]:upper(), 0, cy + 140, VIEW_W, "center")
-end
-
--- The fanfare's light as hand-drawn pieces (art/src/fanfare.lua, tinted
--- through the rainbow): rays wheeling behind the evolved one, each a chain
--- of light that widens in steps as it reaches out; waves rolling out from
--- it; and the sparks flung out and falling as hand-drawn motes
--- (art/src/particles.lua spark). e is the time since the impact.
-fx.FANFARE_RAY = { { 10, 57, { 0 } }, { 57, 113, { -3, 0, 3 } }, { 113, 174, { -6, -3, 0, 3, 6 } } }
-function fx.drawFanfareLight(F, e, cx, cy, fade, motion)
-    local S = Sprites.SCALE
-    local rays = 14
-    for k = 1, rays do
-        local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
-        local ux, uy, px, py = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
-        local n = 0
-        for _, band in ipairs(fx.FANFARE_RAY) do
-            for j, off in ipairs(band[3]) do
-                local s0 = band[1] + (j % 2) * 4          -- side by side chains staggered, so no gaps line up
-                n = Effects.chainPieces(n, "ray", ux * s0 + px * off, uy * s0 + py * off,
-                    ux * band[2] + px * off, uy * band[2] + py * off, k)
-            end
-        end
-        local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
-        Effects.drawPieces("fanfare", n, cx, cy, 0, 0, 0.26 * fade, 0.2 * fade, { r, g, b })
-    end
-    for k = 0, 2 do                                   -- the waves
-        local rr = (e - k * 0.12) * 900
-        if rr > 0 and rr < 700 then
-            local n = Effects.ringPieces(0, "wave", rr / S, 7, k, 40 + k)
-            local r, g, b = fx.rainbow(k * 0.3 + e)
-            Effects.drawPieces("fanfare", n, cx, cy, 0, 0, 0.8 * (1 - rr / 700) * fade, 0.5 * (1 - rr / 700) * fade,
-                { r, g, b })
-        end
-    end
-    local pe = sprites.entities.particles
-    local quads, glow = pe.anims.spark.quads, pe.anims.spark_glow.quads
-    local life = math.max(0, 1 - e / 1.6)
-    for pass = 1, 3 do
-        if pass == 2 then love.graphics.setBlendMode("add") end
-        local img = (pass == 2) and pe.halo or pe.image     -- body, then the halo, then the light
-        for _, sp in ipairs(F.sparks) do
-            local x = cx + sp.vx * e
-            local y = cy + sp.vy * e + 260 * e * e
-            local r, g, b = fx.rainbow(sp.hue + e * 0.5)
-            local f = math.min(4, ((sp.size >= 6) and 1 or 2) + math.floor((1 - life) * 3))
-            local q = (pass == 1) and quads[f] or glow[f]
-            if q and img and life > 0 then
-                love.graphics.setColor(r, g, b, ((pass == 1) and 1 or 0.6) * life * fade)
-                love.graphics.draw(img, q, math.floor(x - pe.ax * S + 0.5) + pe.ax * S,
-                    math.floor(y - pe.ay * S + 0.5) + pe.ay * S, 0, S, S, pe.ax, pe.ay)
-            end
-        end
-    end
-    love.graphics.setBlendMode("alpha")
-end
-
--- Which evolutions the run has right now (to spot a new one after a pick).
-local function evolvedSet()
-    local set = {}
-    for _, id in ipairs(Upgrades.ORDER) do
-        if Upgrades.evolved(game.upgrades, game.items, id) then set[id] = true end
-    end
-    return set
-end
-
 -- Act on a card or button (the focused one when which is nil).
 local function draftActivate(which)
     syncDraftUI()
@@ -7686,7 +7403,6 @@ local function draftActivate(which)
         return
     end
     if which < DRAFT_REROLL or which == DRAFT_ROW then
-        local before = evolvedSet()
         local ok, id, tier
         local ccx, ccy
         if which == DRAFT_ROW then
@@ -7704,20 +7420,7 @@ local function draftActivate(which)
         ui.spin = 1.4                                  -- the backdrop whirls
         local p = game.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
-        local evolvedNow
-        for evo in pairs(evolvedSet()) do
-            if not before[evo] then evolvedNow = evo end
-        end
-        if evolvedNow then
-            local def = Upgrades.DEFS[evolvedNow]
-            toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
-            ui.startFusion(evolvedNow)                    -- the fanfare
-            Effects.gore(ccx, ccy, 5, Effects.ui)
-            Effects.spawn(px, py, 40, IVORY, 260, 3)
-            Effects.spawn(px, py, 24, MINT, 200, 3)
-            freeze(0.12)
-            shake(0.5)
-        else
+        do
             -- A new item, or one upgraded: its name and tier.
             local up = tier > 1
             local v = game.variants and game.variants[id]
@@ -8263,10 +7966,10 @@ end
 -- icon), name, tier pips and text at its tier, and its footnote. Returns its
 -- frame. The pick and the Collection draw it (its variant comes from the
 -- layer: fx.CARD_SHADER).
-function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, evolves)
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
-    local frame = evolves and "evolution" or rarity
+    local frame = rarity
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
@@ -8282,11 +7985,6 @@ function ui.variantMarkRect(v, cx, y)
     local font = fonts.small
     local w, h = font:getWidth(V and V.name or "") + 24, font:getHeight() + 8
     return { cx - w / 2, y - h / 2, cx + w / 2, y + h / 2 }
-end
-function ui.fusionMarkRect(cx, y)
-    local font = fonts.hud
-    local w, h = font:getWidth("FUSION!") + 28, font:getHeight() + 8
-    return { cx - w / 2, y + 8 - h / 2, cx + w / 2, y + 8 + h / 2 }
 end
 
 -- The Collection's card for an item entry (its items tab, and YOUR ITEMS):
@@ -8412,21 +8110,10 @@ function ui.variantChips(it, x, y, w, measure)
     return cy + chipH - y + 8
 end
 
--- An offered item: its card face, and its evolution (now, when its partner
--- is held; or with which item).
+-- An offered item: its card face.
 local function drawItemCard(state, i, id)
     local def = Pool.def(id)
-    local evolves = Upgrades.evolvesNext(state.upgrades, state.items, id)
-    local partner = Pool.partner(id)
     local note, noteColor, noteAlpha = "NEW", IVORY, 0.6
-    if partner then
-        local evo = (Upgrades.DEFS[id] and def.evolution) or Upgrades.DEFS[partner].evolution
-        if evolves then
-            note, noteColor, noteAlpha = "INTO " .. evo.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
-        else
-            note, noteColor, noteAlpha = "EVOLVES WITH " .. Pool.def(partner).name:upper(), AMBER, 0.6
-        end
-    end
     -- A slot card names its slot, or what it replaces (body.lua).
     local Body = require("body")
     local slot = Body.slot(id)
@@ -8463,16 +8150,13 @@ local function drawItemCard(state, i, id)
             if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.def(by).name:upper(), MINT, 0.8 end
         end
     end
-    -- A choice that fuses: its glow under the card when in focus.
-    if evolves and draftUI.focus == i then ui.drawFusionHalo(cardX(i), CARD_Y, draftUI.cardW, CARD_H) end
     -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
     local d = state.draft
     local variant = d and d.variants and d.variants[i]
     local tier = (d and d.tiers and d.tiers[i]) or 1
     local x, y = cardX(i), CARD_Y
-    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, evolves)
-    -- ...and its FUSION mark on the top edge, and its variant on the foot.
-    if evolves then ui.drawFusionMark(x + draftUI.cardW / 2, y) end
+    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha)
+    -- ...and its variant on the foot.
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
 end
 
@@ -8612,7 +8296,6 @@ local function drawDraft(state)
         local cx = cardX(i) + draftUI.cardW / 2
         local holes = {}
         if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, CARD_Y + CARD_H - 6) end
-        if d.kind ~= "stat" and Upgrades.evolvesNext(state.upgrades, state.items, id) then holes[#holes + 1] = ui.fusionMarkRect(cx, CARD_Y) end
         local tx, ty = ui.cardTilt("card" .. i, cx, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H,
             cardFocus and i == f, i * 2.1)
         ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
@@ -8941,7 +8624,6 @@ end
 -- Put held card h down at drop key dk. Returns true when something happened.
 function SH.place(h, dk)
     local state = game
-    local before = evolvedSet()
     local id, tier = SH.heldCard(state, h)
     local name = Pool.def(id).name:upper()
     local ok, a, b, c
@@ -8980,13 +8662,6 @@ function SH.place(h, dk)
     if dk:sub(1, 5) == "slot:" then
         SH.poke(dk, 1.4)
         SH.ui.beat = { slot = dk:sub(6), t0 = now() }
-    end
-    for evo in pairs(evolvedSet()) do
-        if not before[evo] then
-            local def = Upgrades.DEFS[evo]
-            toast = { text = def.name:upper() .. " EVOLVED INTO " .. def.evolution.name:upper(), color = AMBER, t0 = now() }
-            ui.startFusion(evo)
-        end
     end
     ui.spin = 1.0
     return true
@@ -9128,14 +8803,10 @@ end
 function SH.upgrade(key)
     local e = SH.find(SH.layout(game), key or SH.ui.focus)
     if not (e and e.kind == "body") then SH.deny(key or SH.ui.focus); return end
-    local before = evolvedSet()
     local ok, tier = game:shopUpgrade(e.id)
     if not ok then SH.deny(e.key); return end
     toast = { text = Pool.def(e.id).name:upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
     Sound.play("bombready")
-    for evo in pairs(evolvedSet()) do
-        if not before[evo] then ui.startFusion(evo) end
-    end
     Effects.spawn(e.x + e.w / 2, e.y + e.h / 2, 24, AMBER, 180, 3, nil, nil, Effects.ui)
 end
 
@@ -11507,11 +11178,6 @@ function love.update(dt)
         return
     end
 
-    -- The fusion fanfare holds the world still while it plays.
-    if ui.fusionActive() then
-        acc = 0
-        return
-    end
 
     -- A freeze frame: the world holds still for a heartbeat after a big hit.
     if fx.hitstop > 0 then
@@ -11622,7 +11288,6 @@ function love.draw()
         drawOverlay(game)
         if not footerUnder and not feeding then drawFooter(game) end
         Effects.draw(Effects.ui)
-        ui.drawFusion()
         ui.drawDev()
         if ui.body.open then ui.drawBody(game) end
         ui.drawInspect()
@@ -11636,7 +11301,6 @@ end
 
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
-    if ui.fusionActive() then ui.skipFusion(); return end     -- a key cuts the fanfare short
     lastDevice = "keyboard"
 
     -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).
@@ -11809,7 +11473,6 @@ function love.gamepadpressed(joystick, button)
         end
     end
     if game.mode == "shop" then
-        if ui.fusionActive() then ui.skipFusion(); return end
         local k = ({ a = "return", b = "escape", x = "u", y = "i" })[button]
         if k then ui.shopKey(k) end
         return

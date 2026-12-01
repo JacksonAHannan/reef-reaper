@@ -320,12 +320,6 @@ return {
 
     -- (Both are Maw cards now, body.lua: each in its own run.)
 
-    ["Second Bite widens the Jaw"] = function(t)
-        local plain = run({})
-        local g = run({ "twin_jaw" })
-        t.near(g.stats.jawRadius / plain.stats.jawRadius, 1.25, 1e-9)
-    end,
-
     -- The timed epics, and the rest -------------------------------------------------
     ["Leviathan's Call bites the column above you"] = function(t)
         local g = run({ "leviathans_call" })

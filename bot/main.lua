@@ -161,10 +161,9 @@ local function goal(g, creature)
     local hunter = creature == "harpoon_eel" or creature == "anglerfish"
     local low = W.zoneBottom - p.h - 40
     -- A short-range shot type wants to be within reach of its target (a
-    -- stall the bot hit: Tongue Lash from the bottom of the zone).
+    -- stall the bot hit: a short-range shot from the bottom of the zone).
     local reach
-    local tongue, coil = Items.tier(g.items, "tongue_lash"), Items.tier(g.items, "shock_coil")
-    if tongue > 0 then reach = Items.TONGUE_REACH[tongue] * 0.6 end
+    local coil = Items.tier(g.items, "shock_coil")
     if coil > 0 then reach = Items.COIL_RADIUS[coil] * 0.6 end
     local function fightY(ty)
         if reach then return math.max(W.ceiling + p.h, math.min(low, ty + reach)) end
@@ -279,7 +278,7 @@ end
 
 -- One whole run. Returns a report table; errors propagate to the caller.
 -- The build bot's choice: the offer of the families the run has grown most
--- (weighted by how many), +3 for an evolution partner grown; nil when none
+-- (weighted by how many); nil when none
 -- shares a family. Ties go to the rng.
 local function buildChoice(g, d, rng)
     local held = require("traits").familyCounts(g)
@@ -288,8 +287,6 @@ local function buildChoice(g, d, rng)
     for i, id in ipairs(d.offers) do
         local s = 0
         for _, f in ipairs(Families.list(id)) do s = s + (held[f] or 0) end
-        local partner = Pool.partner(id)
-        if partner and Pool.held(g, partner) then s = s + 3 end
         s = s + rng:random() * 0.01
         if s > bestS then bestI, bestS = i, s end
     end

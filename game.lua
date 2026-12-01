@@ -2410,20 +2410,12 @@ local function applyUpgrades(state)
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
   for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
-  -- The variants (items.lua VARIANTS): each item's power, and the foil's and
-  -- holographic's run-wide bonuses.
-  local power = {}
-  for id in pairs(state.variants or {}) do
-    power[id] = Items.VARIANT_POWER
-  end
-  for _, m in ipairs(Upgrades.modifiers(state.upgrades, state.creatureId, power)) do mods[#mods + 1] = m end
-  for _, m in ipairs(Items.modifiers(state.items, power)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
   state.modifiers = mods
   state.stats = Stats.derive(Stats.BASE, mods)
-  state.weapon = Upgrades.weapon(state.upgrades, state.items)
+  state.weapon = Upgrades.weapon()
   CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
   local s = state.stats
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
@@ -2689,7 +2681,7 @@ function Game.new(opts)
     bossPickDue = false,       -- a rare-or-epic pick follows this wave's levels
     modifiers = {},            -- derived from both, applied through Stats.derive
     stats = stats,
-    weapon = Upgrades.weapon({}, {}),
+    weapon = Upgrades.weapon(),
     run = newRun(),
     draft = nil,               -- { kind = "item"|"boss", offers = {ids} } while drafting
     rerolls = REROLLS_PER_RUN, -- reroll charges left this run

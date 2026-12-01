@@ -9,8 +9,8 @@ what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack), and after every wave a shop sells parts for your body
 for meat. In the shop your creature swims beside its parts, big: pick a card up
 and put it onto its part, into the tray or on SELL, and watch your creature
-change. Every item has three tiers (upgrade one in the shop), two that
-belong together evolve, and each belongs to one of seven families: grow two,
+change. Every item has three tiers (upgrade one in the shop), and each
+belongs to one of seven families: grow two,
 four or six of a family and it gains a new rule. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
 part holds two, and buying a third sends one of them to a tray of two

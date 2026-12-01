@@ -22,17 +22,10 @@ local function inShop(offers, seed)
     return g
 end
 
--- n Fins cards, no two of them evolution partners (a partner shares the part).
+-- The first n Fins cards.
 local function fins(n)
     local out = {}
-    for _, id in ipairs(Body.MEMBERS.FINS) do
-        local ok = true
-        for _, o in ipairs(out) do
-            if Pool.partner(id) == o or Pool.partner(o) == id then ok = false end
-        end
-        if ok then out[#out + 1] = id end
-        if #out == n then break end
-    end
+    for k = 1, n do out[k] = Body.MEMBERS.FINS[k] end
     return out
 end
 
@@ -67,7 +60,7 @@ return {
     end,
 
     ["buying pays the price and grows the card; short of meat, nothing"] = function(t)
-        local g = inShop({ "razor_fins", "scalding_wake" })
+        local g = inShop({ "razor_fins", "acid_wake" })
         local price = Shop.offerPrice(g, 1)
         t.eq(price, Shop.PRICE[Pool.rarity("razor_fins")], "a wave 1 price")
         g.purse = price - 1
@@ -77,7 +70,7 @@ return {
         t.ok(ok); t.eq(id, "razor_fins")
         t.eq(g.purse, 5, "paid")
         t.ok(Pool.held(g, "razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 1)
-        t.eq(#g.shop.offers, 1, "the offer is gone"); t.eq(g.shop.offers[1], "scalding_wake")
+        t.eq(#g.shop.offers, 1, "the offer is gone"); t.eq(g.shop.offers[1], "acid_wake")
         t.eq(g.run.picks[#g.run.picks], "razor_fins")
         t.eq(g.paid.razor_fins, price)
         t.ok(H.hasEvent(g, "shopbuy"))
@@ -175,7 +168,7 @@ return {
         t.eq(Shop.upgradeCost(g, "razor_fins"), nil)
         g.purse = 10000
         t.ok(not g:shopUpgrade("razor_fins"), "nothing past III")
-        t.ok(not g:shopUpgrade("scalding_wake"), "only a card grown")
+        t.ok(not g:shopUpgrade("acid_wake"), "only a card grown")
     end,
 
     ["a reroll costs more each time in a shop, and the next shop starts again"] = function(t)
@@ -252,14 +245,14 @@ return {
     end,
 
     ["a card can be bought straight into the tray, while a space is free"] = function(t)
-        local g = inShop({ "razor_fins", "scalding_wake", "ink_gland" })
+        local g = inShop({ "razor_fins", "acid_wake", "ink_gland" })
         g.purse = 10000
         local price = Shop.offerPrice(g, 1)
         t.ok(g:shopBuyToTray(1))
         t.eq(g.purse, 10000 - price, "paid")
         t.ok(not Pool.held(g, "razor_fins"), "not grown")
         t.eq(g.tray[1].id, "razor_fins"); t.eq(g.tray[1].paid, price)
-        t.eq(g.shop.offers[1], "scalding_wake", "the offer is gone")
+        t.eq(g.shop.offers[1], "acid_wake", "the offer is gone")
         t.ok(g:shopBuyToTray(1))
         t.ok(not g:shopBuyToTray(1), "the tray is full")
         t.ok(g:shopFromTray(1)); t.ok(Pool.held(g, "razor_fins"), "and grows from it")

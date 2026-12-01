@@ -169,24 +169,22 @@ return {
         end
     end,
 
-    ["every item has its icon, and every former mutation a mutation to grow"] = function(t)
-        local Upgrades, Pool = require("upgrades"), require("pool")
+    ["every card has its icon, and a card that grows on the body has its sprite"] = function(t)
+        local Pool = require("pool")
         local m = loadManifest()
         local icons = {}
         for _, n in ipairs(m.icons_items.anims.icons.names) do icons[n] = true end
-        -- One sheet names every item (the hand-drawn redo, 2026-11-29).
+        -- One sheet names every card (the hand-drawn redo, 2026-11-29).
         for _, id in ipairs(Pool.ORDER) do
-            local d = Pool.def(id)                         -- (a new card may borrow an old card's: cards.lua art)
-            local key = (d and d.art) or (Upgrades.DEFS[id] and Upgrades.icon(id)) or id
+            local d = Pool.def(id)                         -- (a card may borrow an old card's: cards.lua art)
+            local key = (d and d.art) or id
             t.ok(icons[key], "icons_items has no '" .. key .. "' (" .. id .. ")")
-        end
-        -- The mutation sprite each former mutation grows on the creature.
-        for _, id in ipairs(Upgrades.ORDER) do
-            local art = Upgrades.art(id)
-            local mut = m["mut_" .. art]
-            t.ok(mut, "missing mutation sprite mut_" .. art .. " (for " .. id .. ")")
-            t.ok(mut and mut.anims.stage1, "mut_" .. art .. " has no stage1")
-            t.ok(mut and mut.pivot and mut.sockets and #mut.sockets > 0, "mut_" .. art .. " needs a pivot and sockets")
+            -- The sprite a card grows on the creature (main.lua fx.BODY_CARDS).
+            local mut = m["mut_" .. id]
+            if mut then
+                t.ok(mut.anims.stage1, "mut_" .. id .. " has no stage1")
+                t.ok(mut.pivot and mut.sockets and #mut.sockets > 0, "mut_" .. id .. " needs a pivot and sockets")
+            end
         end
         t.ok(m.card_frames.nineSlice, "card_frames needs nine-slice margins")
         t.ok(m.interceptor.sockets and m.interceptor.sockets.idle, "the Spitfin needs sockets")
@@ -222,22 +220,14 @@ return {
         -- blurbs and footnotes use the mixed-case small font.
         local m = loadManifest()
         local caps, large, small = glyphSet(m, "font_pixel"), glyphSet(m, "font_pixel_large"), glyphSet(m, "font_pixel_small")
-        local Upgrades, Items, Creatures = require("upgrades"), require("items"), require("creatures")
+        local Cards, Creatures = require("cards"), require("creatures")
         local names, texts = {}, {}
-        for id, def in pairs(Upgrades.DEFS) do
+        for _, def in pairs(Cards.DEFS) do
             names[#names + 1] = def.name
             for _, line in ipairs(def.text) do texts[#texts + 1] = line end
             for _, alt in pairs(def.alt or {}) do
                 for _, line in ipairs(alt) do texts[#texts + 1] = line end
             end
-            if def.evolution then
-                names[#names + 1] = def.evolution.name
-                texts[#texts + 1] = def.evolution.text
-            end
-        end
-        for _, def in pairs(Items.DEFS) do
-            names[#names + 1] = def.name
-            for _, line in ipairs(def.text) do texts[#texts + 1] = line end
         end
         for _, def in pairs(Creatures.DEFS) do
             names[#names + 1] = def.name

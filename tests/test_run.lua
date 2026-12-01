@@ -337,24 +337,18 @@ return {
         t.eq(playerGlobs(g), 0, "and stops there")
     end,
 
-    ["Gorge's fractions carry over to later pieces"] = function(t)
-        local g = quiet(H.give(H.started(1), "gorge"))
+    ["meat's fractions carry over to later pieces"] = function(t)
+        -- (Ported from Gorge to the stat buffs at the phase D cleanup: five
+        -- Hungrier, +50% meat.)
+        local StatBuffs = require("statbuffs")
+        local g = H.started(1)
+        for _ = 1, 5 do StatBuffs.take(g, "hungrier", 1) end
+        Game.applyUpgrades(g)
+        g = quiet(g)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
         t.eq(g.meat, 1, "one piece at +50% is one and a half: one now")
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
         t.eq(g.meat, 3, "the half carries over: two pieces are three")
-    end,
-
-    ["Second Stomach: two dashes back to back"] = function(t)
-        local g = quiet(H.giveItem(H.started(1), "second_stomach"))
-        t.eq(g.dashCharges, 2)
-        g:update(DT, { moveX = -1, dash = true })
-        H.run(g, Game.DASH_TIME + DT)
-        g:update(DT, { moveX = 1, dash = true })
-        t.ok(H.hasEvent(g, "dash"), "second dash right away")
-        t.eq(g.dashCharges, 0)
-        g:update(DT, { moveX = 1, dash = true })
-        t.ok(not H.hasEvent(g, "dash"), "then empty")
     end,
 
     ["Ink Gland: a dash wipes enemy shots where it began"] = function(t)

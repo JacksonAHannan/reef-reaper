@@ -66,18 +66,6 @@ local function runCounting(g, seconds, kind, input)
 end
 
 return {
-    ["the 16 new items are defined, with a text for each tier"] = function(t)
-        local ids = { "seeker_barbs", "brood_sacs", "rebound", "arc_nerve", "caustic_burst", "ghostwater", "eel_wave",
-            "orbit_eggs", "remora", "pilot_fish", "bait_ball", "cleaner_shrimp", "death_roll", "blood_in_the_water",
-            "thrashing_jaw", "cold_light" }
-        for _, id in ipairs(ids) do
-            local def = Items.DEFS[id]
-            t.ok(def, id)
-            t.eq(#def.text, 3, id)
-            t.ok(def.tags and #def.tags >= 1, id .. " tags")
-        end
-    end,
-
     -- Glob modifiers -------------------------------------------------------------
     ["Seeker Barbs: a glob curves to a fish off its line"] = function(t)
         local g = run({ "seeker_barbs" })

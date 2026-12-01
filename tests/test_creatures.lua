@@ -225,22 +225,12 @@ return {
         end
     end,
 
-    ["shared cards are remapped for the eel"] = function(t)
-        local B = Stats.BASE
-        local s = Stats.derive(B, Upgrades.modifiers({ rapid_fire = 1, velocity = 1 }, "harpoon_eel"))
-        t.near(s.dashCooldown, B.dashCooldown * 0.7, 1e-12, "Frenzied Glands: faster dash regrowth")
-        t.near(s.damage, B.damage, 1e-12, "no softer bursts")
-        t.eq(s.fireCooldown, B.fireCooldown, "not fire rate")
-        t.near(s.burstRadius, B.burstRadius * 1.4, 1e-9, "Jet Gills: wider bursts")
-        t.eq(Pool.text("rapid_fire", "harpoon_eel"), Upgrades.DEFS.rapid_fire.alt.harpoon_eel[1])
-        t.eq(Pool.text("rapid_fire", "spitfin"), Upgrades.DEFS.rapid_fire.text[1])
-    end,
-
     ["no set of items regrows a dash faster than the floor"] = function(t)
+        -- (Ported to the stat buffs at the phase D cleanup: Stronger Tail stacks.)
         local g = eel()
-        for _, id in ipairs({ "rapid_fire", "thrusters", "hollow_bones" }) do
-            H.give(g, id); H.upgrade(g, id); H.upgrade(g, id)      -- each at III
-        end
+        local StatBuffs = require("statbuffs")
+        for _ = 1, 60 do StatBuffs.take(g, "tail", 1) end
+        Game.applyUpgrades(g)
         t.near(g.stats.dashCooldown, Game.DASH_COOLDOWN_FLOOR, 1e-12)
     end,
 
@@ -362,14 +352,4 @@ return {
         t.ok(not seen.twin_jaw, "but not Twin Jaw, which widens a launched Jaw")
     end,
 
-    ["shared cards feed the moray's Jaw instead"] = function(t)
-        local spit = Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1 }, "moray")
-        local derived = Stats.derive(Stats.BASE, spit)
-        t.near(derived.bombKills, Stats.BASE.bombKills * 0.7, 1e-9,
-            "Frenzied Glands regrow the Jaw sooner, and Bone Spit no longer slows it")
-        t.near(derived.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "no slower spit")
-        t.near(derived.jawRadius, Stats.BASE.jawRadius * 1.3, 1e-12, "Bone Spit widens the bite")
-        t.near(derived.damage, Stats.BASE.damage, 1e-12, "not the spit's damage")
-        t.ok(Pool.text("rapid_fire", "moray"):find("Jaw"), "and the cards say so")
-    end,
 }

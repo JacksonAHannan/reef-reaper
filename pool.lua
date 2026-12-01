@@ -1,25 +1,18 @@
 -- Reef Reaper -- the item pool (research/items-design.md): one pool of
 -- distinct items, each taken at most once a run. Pure Lua: no LOVE calls.
 --
--- Every item is either a former mutation (upgrades.lua) or a former trophy
--- (items.lua), and keeps its effects there. Every item has three tiers, I to
--- III (the user's idea, 2026-11-29): instead of taking an offer, a pick can
--- upgrade a held item. state.tiers[id] is a held item's tier, and:
---   a mutation item sets state.upgrades[id] to its power at that tier
---     (Upgrades.power), the stack count its effects read;
---   a trophy item sets state.items[id] to its tier.
--- Pool merges the two lists and decides what a pick offers:
+-- Every item is a card (cards.lua). Every card has three tiers, I to III
+-- (the user's idea, 2026-11-29): instead of taking an offer, a pick can
+-- upgrade a held card. state.tiers[id] and state.items[id] are a held
+-- card's tier. Pool decides what a pick offers:
 --   * each level-up offers 2 items (game.lua DRAFT_CARDS); a boss's pick
 --     offers rare and epic items only;
 --   * an item held is never offered again, and an item a creature cannot use
 --     (needs = "glob", "venom", "burst") is never offered to it; a run holds
 --     one shot type at most (def.shot: a creature has one maw);
---   * weight = rarity x a lean toward tags the run holds x 2 when the run
---     holds its evolution partner (so evolutions come within reach) x a
---     halving for each time the item was passed over, so new items surface.
+--   * weight = rarity x a halving for each time the item was passed over,
+--     so new items surface.
 
-local Upgrades = require("upgrades")
-local Items = require("items")
 local Families = require("families")
 local Body = require("body")
 local Cards = require("cards")
@@ -44,24 +37,13 @@ Pool.PASSED_MUL = 0.5     -- per time an item was offered and not taken
 -- the first Wild card is rare or better.
 Pool.ROLES = { "build", "native", "wild", "wild" }
 Pool.PITY_AFTER = 3
-Pool.PARTNER_MUL = 2      -- the run holds the other half of its evolution
 
 -- Display order: the cards' (cards.lua).
 Pool.ORDER = {}
 for _, id in ipairs(Cards.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
 
--- "card" (cards.lua, a live part's), "mutation" or "trophy" (which module
--- holds its effects and art), or nil.
-function Pool.source(id)
-    if Cards.live(id) then return "card" end
-    if Upgrades.DEFS[id] then return "mutation" end
-    if Items.DEFS[id] then return "trophy" end
-    return nil
-end
-
 function Pool.def(id)
-    if Cards.live(id) then return Cards.DEFS[id] end
-    return Upgrades.DEFS[id] or Items.DEFS[id]
+    return Cards.DEFS[id]
 end
 
 function Pool.rarity(id)
@@ -87,15 +69,10 @@ end
 local function apply(state, id, tier)
     state.tiers = state.tiers or {}
     state.tiers[id] = tier
-    if Pool.source(id) == "mutation" then
-        state.upgrades[id] = Upgrades.power(id, tier)
-    else
-        state.items[id] = tier                     -- (a trophy, or a new card: its tier)
-    end
+    state.items[id] = tier
 end
 
 function Pool.held(state, id)
-    if Pool.source(id) == "mutation" then return ((state.upgrades and state.upgrades[id]) or 0) > 0 end
     return (state.items and state.items[id]) and true or false
 end
 
@@ -107,11 +84,7 @@ end
 -- Let a held item go (a slot card replaced by another: body.lua).
 function Pool.remove(state, id)
     if state.tiers then state.tiers[id] = nil end
-    if Pool.source(id) == "mutation" then
-        if state.upgrades then state.upgrades[id] = nil end
-    elseif state.items then
-        state.items[id] = nil
-    end
+    if state.items then state.items[id] = nil end
     if state.variants then state.variants[id] = nil end
 end
 
@@ -140,15 +113,6 @@ function Pool.count(state)
         if Pool.held(state, id) then n = n + 1 end
     end
     return n
-end
-
--- The other half of item id's evolution, or nil.
-function Pool.partner(id)
-    if Cards.live(id) then return nil end       -- (the new cards have no evolution partners)
-    local def = Upgrades.DEFS[id]
-    if def then return def.evolution and def.evolution.item end
-    def = Items.DEFS[id]
-    return def and def.partner
 end
 
 
@@ -230,10 +194,7 @@ function Pool.offer(rng, state, n, opts)
 
     local function weight(id)
         local def = Pool.def(id)
-        local partner = Pool.partner(id)
-        return Pool.RARITY_WEIGHT[def.rarity or "common"]
-            * ((partner and Pool.held(state, partner)) and Pool.PARTNER_MUL or 1)
-            * Pool.PASSED_MUL ^ (passed[id] or 0)
+        return Pool.RARITY_WEIGHT[def.rarity or "common"] * Pool.PASSED_MUL ^ (passed[id] or 0)
     end
     -- Draw one of list by weight; returns its index.
     local function draw(list, w)

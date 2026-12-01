@@ -95,7 +95,13 @@ return {
                 t.ok(require("cards").DEFS[id], "only cards offered: " .. id)
             end
         end
-        for _, d in pairs(StatBuffs.DEFS) do t.ok(Pool.def(d.art), "its art is a card's: " .. d.art) end
+        -- Each buff borrows an old card's icon (icons_items, by name).
+        local src = love.filesystem.getSource():gsub("[/\\]+$", "")
+        local root = src:match("^(.*)[/\\][^/\\]+$") or "."
+        local man = assert(loadfile(root .. "/assets/sprites/manifest.lua"))()
+        local icons = {}
+        for _, n in ipairs(man.icons_items.anims.icons.names or {}) do icons[n] = true end
+        for _, d in pairs(StatBuffs.DEFS) do t.ok(icons[d.art], "its art is an icon: " .. d.art) end
     end,
 
     ["Venomous: your hits may poison"] = function(t)

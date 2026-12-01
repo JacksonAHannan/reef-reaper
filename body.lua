@@ -9,21 +9,16 @@
 -- keystone). Spine, Eyes and Belly came with the owner's system (2026-11-30;
 -- research/body-system.md): the old passives that change behaviour; the
 -- pure numbers became stat buffs (statbuffs.lua). A slot holds
--- one card; taking a card for a full slot replaces the old one, and the new
--- card inherits its tier (the owner: "The new card inherits the old card's
--- tier"). Passives (every other card) have no slot and no limit.
+-- two cards (Body.PLACES); taking a card for a full slot replaces one, and
+-- the new card inherits its tier (the owner: "The new card inherits the old
+-- card's tier").
 --   * Maw, Spine, Fins, Gills and Belly are open from the start; Hide and
 --     Eyes open after the first boss (the first molt), Heart after the
 --     second; the molt pick offers cards for the slots just opened.
---   * Twin Maws grows a second Maw: two Maw cards at once.
+--   * Twin Maws grows another Maw (two more at III).
 --   * A negative card takes no slot: it sits beside the slot's card.
 --   * The first two picks of a run offer slot cards only (Maw, Fins, Gills).
---   * A card never replaces its own evolution partner: the two halves of an
---     evolution share the organ (Razor Wake's are both Fins), until the
---     evolutions are redesigned (the overhaul's phase 5).
 
-local Upgrades = require("upgrades")
-local Items = require("items")
 local Cards = require("cards")
 
 local Body = {}
@@ -50,7 +45,6 @@ function Body.slot(id)
 end
 
 local function held(state, id)
-    if state.upgrades and (state.upgrades[id] or 0) > 0 then return true end
     return (state.items and state.items[id]) and true or false
 end
 
@@ -88,29 +82,16 @@ function Body.occupants(state, slot)
         end
     end
     for _, id in ipairs((state.run and state.run.picks) or {}) do add(id) end
-    for id in pairs(state.upgrades or {}) do add(id) end
     for id in pairs(state.items or {}) do add(id) end
     return out
 end
 
--- Item id's evolution partner, or nil (as pool.lua Pool.partner).
-local function partner(id)
-    local u = Upgrades.DEFS[id]
-    if u then return u.evolution and u.evolution.item end
-    local it = Items.DEFS[id]
-    return it and it.partner
-end
-
 -- The card that taking id (with variant) would replace, or nil: when its
--- slot is full, the lowest tier there (the earliest taken on a tie). Its
--- evolution partner does not count against the slot.
+-- slot is full, the lowest tier there (the earliest taken on a tie).
 function Body.replaces(state, id, variant)
     local slot = Body.slot(id)
     if not slot or variant == "negative" or held(state, id) then return nil end
-    local occ, mate = {}, partner(id)
-    for _, o in ipairs(Body.occupants(state, slot)) do
-        if o ~= mate and partner(o) ~= id then occ[#occ + 1] = o end
-    end
+    local occ = Body.occupants(state, slot)
     if #occ < Body.capacity(state, slot) then return nil end
     local best, bestT
     for _, o in ipairs(occ) do

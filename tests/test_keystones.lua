@@ -49,11 +49,11 @@ end
 return {
     ["the four keystones are defined, with three tiers, as keystone rarity"] = function(t)
         for _, id in ipairs(KEYSTONES) do
-            local def = Items.DEFS[id]
+            local def = Pool.def(id)
             t.ok(def and def.keystone, id)
             t.eq(def.rarity, "keystone", id)
             t.eq(#def.text, 3, id .. ": three tiers")
-            t.ok(count(Items.ORDER, id), id .. " is in the pool")
+            t.ok(count(Pool.ORDER, id), id .. " is in the pool")
         end
     end,
 
@@ -64,10 +64,10 @@ return {
         local r = RNG.new(3)
         for _ = 1, 300 do
             for _, id in ipairs(Pool.offer(r, g, 3, { provides = spitfin })) do
-                if Items.DEFS[id] and Items.DEFS[id].keystone then seenLevel = true end
+                if Pool.def(id).keystone then seenLevel = true end
             end
             for _, id in ipairs(Pool.offer(r, g, 3, { provides = spitfin, boss = true })) do
-                if Items.DEFS[id] and Items.DEFS[id].keystone then seenBoss = true end
+                if Pool.def(id).keystone then seenBoss = true end
             end
         end
         t.ok(not seenLevel, "never in a level-up pick")
@@ -76,7 +76,7 @@ return {
         local any = false
         for _ = 1, 300 do
             for _, id in ipairs(Pool.offer(r, g, 3, { provides = spitfin, boss = true, locked = locked })) do
-                if Items.DEFS[id] and Items.DEFS[id].keystone then any = true end
+                if locked[id] then any = true end
             end
         end
         t.ok(not any, "a locked keystone is never offered")
@@ -84,7 +84,7 @@ return {
         local other = false
         for _ = 1, 300 do
             for _, id in ipairs(Pool.offer(r, h, 3, { provides = spitfin, boss = true })) do
-                if Items.DEFS[id] and Items.DEFS[id].keystone then other = true end
+                if Pool.def(id).keystone then other = true end
             end
         end
         t.ok(not other, "a run that holds one is offered no other")

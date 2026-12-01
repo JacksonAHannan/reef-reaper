@@ -171,27 +171,4 @@ return {
         t.eq(#g.lures, 0)
     end,
 
-    ["shared cards feed the Anglerfish's aura"] = function(t)
-        local d = Stats.derive(Stats.BASE, Upgrades.modifiers({ rapid_fire = 1, heavy_rounds = 1, velocity = 1 }, "anglerfish"))
-        t.near(d.lureSpin, Stats.BASE.lureSpin * 1.35, 1e-12, "Frenzied Glands: it pulses faster")
-        t.near(d.lureDamage, Stats.BASE.lureDamage + 0.2, 1e-12, "Bone Spit: it burns 20% harder")
-        t.near(d.lureOrbit, Stats.BASE.lureOrbit * 1.3, 1e-12, "Jet Gills: it reaches wider")
-        t.near(d.fireCooldown, Stats.BASE.fireCooldown, 1e-12, "and nothing goes to globs")
-    end,
-
-    -- The lures' own items (the user's playtest notes, 2026-11-29: "lots of
-    -- ways to upgrade the orbitals, and special items for individual powerful
-    -- orbs").
-    ["Glow Swarm adds lures to the ring"] = function(t)
-        local plain = started()
-        local g = started()
-        H.giveItem(g, "glow_swarm"); H.upgrade(g, "glow_swarm")
-        H.calm(g); g.aliens, g.bullets = {}, {}
-        g:update(DT, {})
-        plain:update(DT, {})
-        -- (A second Light card would add Abyssal Lantern's lure: Light rank 2.)
-        local rank = (Traits.rank(g, "LIGHT", 2) and 1 or 0) - (Traits.rank(plain, "LIGHT", 2) and 1 or 0)
-        t.eq(#g.lures, #plain.lures + 2 + rank, "two more at II")
-    end,
-
 }

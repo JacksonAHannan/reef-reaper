@@ -69,10 +69,6 @@ function Inspect.card(state, id, tier, variant)
             if r then lines[#lines + 1] = { text = r, color = C.amber } end
         end
     end
-    local partner = Pool.partner(id)
-    if partner then
-        lines[#lines + 1] = { text = "EVOLVES WITH " .. Pool.def(partner).name:upper() .. ".", color = C.amber }
-    end
     if slot and not (state and Body.isOpen(state, slot)) and state then
         lines[#lines + 1] = { text = "ITS PART, THE " .. Body.NAME[slot]:upper() .. ", IS NOT GROWN YET.", color = C.coral }
     end

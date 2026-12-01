@@ -50,23 +50,6 @@ local function dash(g, dx)
 end
 
 return {
-    ["every new card is defined, tagged and listed"] = function(t)
-        local tags = {}
-        for _, tag in ipairs(Upgrades.TAGS) do tags[tag] = true end
-        for _, id in ipairs(Upgrades.ORDER) do
-            local d = Upgrades.DEFS[id]
-            t.ok(d.tags and #d.tags >= 1, id .. " has tags")
-            for _, tag in ipairs(d.tags) do t.ok(tags[tag], id .. ": unknown tag " .. tag) end
-        end
-        for _, id in ipairs(Items.ORDER) do
-            local d = Items.DEFS[id]
-            t.ok(d and d.name and d.text, id .. " defined")
-            t.ok(d.tags and #d.tags >= 1, id .. " has tags")
-            for _, tag in ipairs(d.tags) do t.ok(tags[tag], id .. ": unknown tag " .. tag) end
-        end
-        t.eq(#Items.ORDER, 101, "25 former trophies, 16 from phase 2, 5 shot types, 41 from phase 5, 4 keystones, 4 harpoon and 6 lure items")
-    end,
-
     -- Shared creature mechanics ------------------------------------------------
 
     ["Pearl Gullet grants the Deepshell's shells"] = function(t)
@@ -87,12 +70,6 @@ return {
         g:update(DT, {})
         t.ok(b.hp < 10, "the rupture hurt its neighbour")
         Traits.RUPTURE_CHANCE = keep
-    end,
-
-    ["Exposed Nerve: harder hits, and no less safety"] = function(t)
-        local g = run("spitfin", { exposed_nerve = true })
-        t.near(g.stats.damage, Stats.BASE.damage * 1.2, 1e-9, "+20%")
-        t.near(g.stats.invulnTime, Stats.BASE.invulnTime, 1e-9, "the same safety")
     end,
 
     -- Trophies -------------------------------------------------------------------
@@ -119,17 +96,6 @@ return {
         t.eq(g.shields, 1)
     end,
 
-    -- Hollow Bones keeps its lost layer (the user likes that trade); Bitter
-    -- Bile's slower spit is gone.
-    ["Hollow Bones trades a layer; Bitter Bile no longer does"] = function(t)
-        local g = run("spitfin", {}, { "hollow_bones" })
-        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax - 1, "Hollow Bones still costs a layer")
-        t.near(g.stats.moveSpeed, Stats.BASE.moveSpeed * 1.25, 1e-9)
-        local b = run("spitfin", {}, { "bitter_bile" })
-        t.near(b.stats.damage, Stats.BASE.damage * 1.2, 1e-9, "Bitter Bile: +20%")
-        t.near(b.stats.fireCooldown, Stats.BASE.fireCooldown, 1e-9, "no slower spit")
-    end,
-
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)
         local g = run("spitfin", {}, { "barracuda_fang" })
         g.dashCharges = 0
@@ -154,15 +120,16 @@ return {
     -- no combination may error, and every run still plays.
     ["fuzz: random builds on every creature play without error"] = function(t)
         local Creatures = require("creatures")
-        local newMuts = { "venom_glands", "razor_fins", "feeding_frenzy", "adrenal_core", "rupture_cysts",
-            "plated_hide", "exposed_nerve", "lantern_bulb", "spread", "twin_cannons", "pierce" }
+        local Pool = require("pool")
+        local newMuts = { "venom_glands", "razor_fins", "feeding_frenzy", "rupture_cysts",
+            "lantern_bulb", "spread", "twin_cannons", "pierce" }
         local r = RNG.new(99)
         for _, id in ipairs(Creatures.ORDER) do
             for seed = 1, 2 do
                 local g = Game.new({ seed = seed * 13, creature = id })
                 g:keypressed("return")
                 for _ = 1, 6 do H.give(g, newMuts[r:random(#newMuts)], r:random(1, 5)) end
-                for _ = 1, 6 do H.giveItem(g, Items.ORDER[r:random(#Items.ORDER)]) end
+                for _ = 1, 6 do H.giveItem(g, Pool.ORDER[r:random(#Pool.ORDER)]) end
                 g.shields, g.bombCharges = 9, 3
                 local ok, err = pcall(function()
                     for step = 1, 8 * 120 do

@@ -67,7 +67,7 @@ return {
         for _, id in ipairs(Pool.ORDER) do
             t.ok(not seen[id], "listed twice: " .. id)
             seen[id] = true
-            t.ok(Pool.source(id), id .. " has a source")
+            t.ok(Pool.def(id), id .. " is a card")
             t.ok(Pool.RARITY_WEIGHT[Pool.rarity(id)], id .. " rarity")
         end
     end,
