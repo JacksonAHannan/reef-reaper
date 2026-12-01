@@ -84,6 +84,20 @@ function X.loadShell(state, x, y)
     end
 end
 
+-- One whole dash back: the regrowing charge nearest ready (not one that is).
+function X.wholeDash(state, x, y)
+    local regen = state.dashRegen
+    if not regen then return end
+    local at
+    for k, left in ipairs(regen) do
+        if left > 0 and (not at or left < regen[at]) then at = k end
+    end
+    if at then
+        regen[at] = 0
+        api().emit(state, "refund", x, y)
+    end
+end
+
 -- Regrow one chitin layer, if one is missing. True when it did.
 function X.regrow(state)
     local max = (state.stats and state.stats.shieldMax) or 1
@@ -846,6 +860,12 @@ function X.dashEnd(state, fx, fy, x, y)
         X.trailAlong(state, fx, fy, x, y, F.coral.step, { t = F.coral.life[n], kind = "coral", wipeShots = true,
             blockShell = n >= 3 })
     end
+    -- Escape Reflex III: the dash after a crack leaves shot-wiping ink.
+    local s = S(state)
+    if s.inkDash then
+        s.inkDash = false
+        X.trailAlong(state, fx, fy, x, y, X.HIDE.escape.step, { t = X.HIDE.escape.life, kind = "ink", wipeShots = true })
+    end
     -- Venom Flare: venom bursts round where you stop.
     n = tier(state, "venom_flare")
     if n > 0 then
@@ -947,6 +967,7 @@ function X.dashBit(state, a)
             X.loadShell(state, a.cx, a.cy)
         end
     end
+    X.hideBit(state, a)                                     -- Vengeful Hide (the Hide)
 end
 
 -- A fish died (X.onKill): Spawning Run's infected fish burst into spores.
@@ -1458,7 +1479,7 @@ function X.attackBonus(state)
     if n > 0 then b = b + E.chain.per * math.min(E.chain.max[n], math.floor((state.chain or 0) / E.chain.every)) end
     n = tier(state, "pearl_eye")
     if n > 0 then b = b + E.pearl.per[n] * (state.shellCharges or 0) end
-    return b
+    return b + X.hideBonus(state)                           -- Blood Rage (the Hide)
 end
 
 -- How much faster you spit and your dash regrows (traits.lua tempo).
@@ -1863,6 +1884,201 @@ function X.bellyTick(state, dt)
 end
 
 ---------------------------------------------------------------------------
+-- The Hide: what happens when your chitin cracks.
+
+X.HIDE = {
+    weeping   = { time = { 3, 5, 5 }, r = { 80, 80, 120 }, every = 0.5 },
+    puffer    = { time = { 3, 5, 5 }, r = 34, stacks = { 4, 4, 6 }, hit = 1, cd = 0.5 },
+    acidblood = { r = 60, time = { 4, 6, 6 }, dps = 0.5 },
+    seeping   = { more = { 1, 2, 2 }, time = 6 },
+    charged   = { time = { 4, 6, 6 }, arcs = { 1, 1, 2 }, arcR = 120, share = 0.5 },
+    rod       = { n = { 5, 8, 8 }, hit = 2, para = 1, reach = 600 },
+    mould     = { every = { 2, 1.5, 1.5 }, n = { 1, 1, 2 } },
+    mindspore = { n = { 3, 5, 5 }, reach = 400 },
+    smoke     = { ink = { 2, 3, 3 } },
+    escape    = { dashes = { 1, 2, 2 }, step = 22, life = 2 },
+    rage      = { bonus = 0.3, time = { 5, 8, 8 } },
+    vengeful  = { bites = { 3, 5, 5 }, more = 2 },
+    shed      = { shells = { 2, 3, 3 }, safe = 0.5 },
+    gulping   = { every = { 3, 2, 2 } },
+}
+
+local function missingLayer(state)
+    return (state.shields or 0) < ((state.stats and state.stats.shieldMax) or 1)
+end
+
+-- How far a crack wipes shots, times the usual (game.lua hurtPlayer): twice
+-- for Ink Sac (the set's Evasive) and Gulping Hide III.
+function X.crackReach(state)
+    return (tier(state, "gulping_hide") >= 3) and 2 or 1
+end
+
+-- You cracked (cardfx.lua onCrack). state.crackWiped: the shots it wiped.
+function X.onCrack(state)
+    local Hd, A, s = X.HIDE, api(), S(state)
+    local p = state.player
+    if not p then return end
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    local now = s.gillsClock or 0
+    local n = tier(state, "weeping_hide")
+    if n > 0 then s.weepUntil, s.weepT = now + Hd.weeping.time[n], 0 end
+    n = tier(state, "puffer_hide")
+    if n > 0 then
+        s.puffUntil = now + Hd.puffer.time[n]
+        A.emit(state, "venom", x, y, { radius = Hd.puffer.r * 2 })
+    end
+    n = tier(state, "acid_blood")
+    if n > 0 then
+        X.pool(state, x, y, Hd.acidblood.r, Hd.acidblood.time[n], 1, n >= 3 and Hd.acidblood.dps or 0, "acid_blood")
+        A.emit(state, "caustic", x, y, { radius = Hd.acidblood.r })
+    end
+    n = tier(state, "charged_hide")
+    if n > 0 then s.chargedUntil = now + Hd.charged.time[n] end
+    n = tier(state, "lightning_rod")
+    if n > 0 then
+        local skip = {}
+        for _ = 1, Hd.rod.n[n] do
+            local o = nearestWhere(state, x, y, Hd.rod.reach, nil, skip)
+            if not o then break end
+            skip[o] = true
+            A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
+            as(state, "lightning_rod", function() A.damageFish(state, o, state.stats.damage * A.damageMul(state) * Hd.rod.hit) end)
+            if n >= 3 and not o.dead then Marks.paralyse(state, o, Hd.rod.para) end
+        end
+    end
+    n = tier(state, "mindspore_hide")
+    if n > 0 then
+        local skip = {}
+        for _ = 1, Hd.mindspore.n[n] do
+            local o = nearestWhere(state, x, y, Hd.mindspore.reach, function(f) return isFish(f) and not f.frenzy end, skip)
+            if not o then break end
+            skip[o] = true
+            if Marks.turn(state, o) and n >= 3 then o.infected = math.max(o.infected or 0, 1) end
+        end
+    end
+    n = tier(state, "smoke_screen")
+    if n > 0 then
+        for _, o in ipairs(state.aliens) do
+            if not o.dead then
+                Marks.ink(state, o, Hd.smoke.ink[n])
+                if n >= 3 then o.slowT = math.max(o.slowT or 0, Hd.smoke.ink[n]) end
+            end
+        end
+        A.emit(state, "ink", x, y, { radius = 300 })
+    end
+    n = tier(state, "escape_reflex")
+    if n > 0 then
+        for _ = 1, Hd.escape.dashes[n] do X.wholeDash(state, x, y) end
+        if n >= 3 then s.inkDash = true end
+    end
+    n = tier(state, "blood_rage")
+    if n > 0 then s.rageUntil = now + Hd.rage.time[n] end
+    n = tier(state, "vengeful_hide")
+    if n > 0 then s.vengeful = Hd.vengeful.bites[n] end
+    n = tier(state, "shed_skin")
+    if n > 0 then
+        for _ = 1, Hd.shed.shells[n] do X.loadShell(state, x, y) end
+        if n >= 3 then p.invulnerable = (p.invulnerable or 0) + Hd.shed.safe end
+    end
+    n = tier(state, "gulping_hide")
+    if n > 0 and (state.crackWiped or 0) > 0 then
+        s.gulped = (s.gulped or 0) + state.crackWiped
+        while s.gulped >= Hd.gulping.every[n] do
+            s.gulped = s.gulped - Hd.gulping.every[n]
+            X.loadShell(state, x, y)
+        end
+    end
+end
+
+-- The general sum's share from the Hide (X.attackBonus): Blood Rage.
+function X.hideBonus(state)
+    local s = state.cardfx2
+    if s and s.rageUntil and (s.gillsClock or 0) < s.rageUntil and tier(state, "blood_rage") > 0 then
+        return X.HIDE.rage.bonus
+    end
+    return 0
+end
+
+-- Every hit of your attack (from X.onHit): Seeping Hide, Charged Hide.
+function X.hideHit(state, a, dmg)
+    local Hd, A = X.HIDE, api()
+    if not living(a) then return end
+    local n = tier(state, "seeping_hide")
+    if n > 0 and missingLayer(state) then
+        Marks.corrode(state, a, Hd.seeping.more[n], n >= 3 and Hd.seeping.time or nil)
+    end
+    local s = state.cardfx2
+    n = tier(state, "charged_hide")
+    if n > 0 and s and s.chargedUntil and (s.gillsClock or 0) < s.chargedUntil then
+        local skip, from = { [a] = true }, a
+        for _ = 1, Hd.charged.arcs[n] do
+            local o = A.nearestFish(state, from.cx, from.cy, Hd.charged.arcR, skip)
+            if not o then break end
+            skip[o] = true
+            as(state, "charged_hide", function() A.damageFish(state, o, (dmg or state.stats.damage) * Hd.charged.share) end)
+            A.emit(state, "arc", from.cx, from.cy, { tx = o.cx, ty = o.cy })
+            from = o
+        end
+    end
+end
+
+-- Your dash bit fish a (from X.dashBit): Vengeful Hide's bites.
+function X.hideBit(state, a)
+    local s = state.cardfx2
+    if not (s and (s.vengeful or 0) > 0) or a.dead then return end
+    local n = tier(state, "vengeful_hide")
+    if n == 0 then return end
+    s.vengeful = s.vengeful - 1
+    local A = api()
+    as(state, "vengeful_hide", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state) * X.HIDE.vengeful.more) end)
+    if n >= 3 and not a.dead then X.bleed(state, a, "vengeful_hide") end
+end
+
+-- A fish died (from X.onKill): Blood Rage III's chain.
+function X.hideKill(state, a)
+    local s = state.cardfx2
+    if s and s.rageUntil and (s.gillsClock or 0) < s.rageUntil and tier(state, "blood_rage") >= 3 then
+        state.chain = (state.chain or 0) + 1
+    end
+end
+
+-- Each tick: the weeping venom, the puffed-up hide, the mould's spores.
+function X.hideTick(state, dt)
+    local s = state.cardfx2
+    local p = state.player
+    if not (s and p) then return end
+    local Hd, A = X.HIDE, api()
+    local now = s.gillsClock or 0
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    local n = tier(state, "weeping_hide")
+    if n > 0 and s.weepUntil and now < s.weepUntil then
+        s.weepT = (s.weepT or 0) - dt
+        if s.weepT <= 0 then
+            s.weepT = Hd.weeping.every
+            near(state, x, y, Hd.weeping.r[n], function(o) Marks.poison(state, o, 1) end)
+        end
+    end
+    n = tier(state, "puffer_hide")
+    if n > 0 and s.puffUntil and now < s.puffUntil then
+        near(state, x, y, Hd.puffer.r + 16, function(o)
+            if (o.pufferCD or -1) <= now then
+                o.pufferCD = now + Hd.puffer.cd
+                Marks.poison(state, o, Hd.puffer.stacks[n])
+                as(state, "puffer_hide", function() A.damageFish(state, o, state.stats.damage * A.damageMul(state) * Hd.puffer.hit) end)
+            end
+        end)
+    end
+    n = tier(state, "mould_hide")
+    if n > 0 and missingLayer(state) then
+        s.mouldT = (s.mouldT or Hd.mould.every[n]) - dt
+        if s.mouldT <= 0 then
+            s.mouldT = Hd.mould.every[n]
+            require("cardfx").spores(state, x, y, Hd.mould.n[n], "mould_hide")
+        end
+    end
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
@@ -1871,6 +2087,7 @@ function X.onHit(state, a, dmg, src, glob)
     X.spineHit(state, a, dmg, src, glob)
     X.eyesHit(state, a, dmg, src)
     X.bellyHit(state, a)
+    X.hideHit(state, a, dmg)
 end
 
 function X.onKill(state, a, bite)
@@ -1879,6 +2096,7 @@ function X.onKill(state, a, bite)
     X.finsKill(state, a)
     X.eyesKill(state, a)
     X.bellyKill(state, a, bite)
+    X.hideKill(state, a)
 end
 
 function X.tick(state, dt)
@@ -1889,6 +2107,7 @@ function X.tick(state, dt)
     X.gillsTick(state, dt)
     X.eyesTick(state, dt)
     X.bellyTick(state, dt)
+    X.hideTick(state, dt)
     X.trailTick(state, dt)
 end
 

@@ -1644,6 +1644,91 @@ local MORE = {
             "Killing an elite regrows a chitin layer, twice a wave.",
             "Killing an elite regrows a chitin layer, twice a wave, and loads a shell.",
         } } },
+    -- The Hide.
+    { "weeping_hide", { name = "Weeping Hide", part = "HIDE", family = "VENOM", rarity = "common", like = "toxic_hide",
+        text = {
+            "For 3 s after a crack, fish within 80 px of you gain a poison stack every 0.5 s.",
+            "For 5 s after a crack, fish within 80 px of you gain a poison stack every 0.5 s.",
+            "For 5 s after a crack, fish within 120 px of you gain a poison stack every 0.5 s.",
+        } } },
+    { "puffer_hide", { name = "Puffer Hide", part = "HIDE", family = "VENOM", rarity = "rare", like = "toxic_hide",
+        text = {
+            "A crack puffs you up for 3 s: fish touching you gain 4 poison stacks and take a hit.",
+            "A crack puffs you up for 5 s: fish touching you gain 4 poison stacks and take a hit.",
+            "A crack puffs you up for 5 s: fish touching you gain 6 poison stacks and take a hit.",
+        } } },
+    { "acid_blood", { name = "Acid Blood", part = "HIDE", family = "ACID", rarity = "common", like = "caustic_hide",
+        text = {
+            "A crack bleeds acid: a pool 120 px wide for 4 s, corroding 1 stack a second.",
+            "A crack bleeds acid: a pool 120 px wide for 6 s, corroding 1 stack a second.",
+            "A crack bleeds an acid pool 120 px wide for 6 s that corrodes and burns for half.",
+        } } },
+    { "seeping_hide", { name = "Seeping Hide", part = "HIDE", family = "ACID", rarity = "rare", like = "caustic_hide",
+        text = {
+            "While you're missing a chitin layer, your hits corrode 1 more stack.",
+            "While you're missing a chitin layer, your hits corrode 2 more stacks.",
+            "While missing a chitin layer, your hits corrode 2 more stacks, lasting 6 s.",
+        } } },
+    { "charged_hide", { name = "Charged Hide", part = "HIDE", family = "LIGHT", rarity = "common", like = "static_hide",
+        text = {
+            "For 4 s after a crack, your hits arc to 1 fish nearby for half damage.",
+            "For 6 s after a crack, your hits arc to 1 fish nearby for half damage.",
+            "For 6 s after a crack, your hits arc to 2 fish in a row for half damage.",
+        } } },
+    { "lightning_rod", { name = "Lightning Rod", part = "HIDE", family = "LIGHT", rarity = "epic", like = "static_hide",
+        text = {
+            "A crack strikes the 5 fish nearest you with lightning for double damage.",
+            "A crack strikes the 8 fish nearest you with lightning for double damage.",
+            "A crack strikes the 8 fish nearest you for double damage, paralysing them 1 s.",
+        } } },
+    { "mould_hide", { name = "Mould Hide", part = "HIDE", family = "SPORE", rarity = "common", like = "brood_hide",
+        text = {
+            "While you're missing a chitin layer, a spore leaves you every 2 s.",
+            "While you're missing a chitin layer, a spore leaves you every 1.5 s.",
+            "While you're missing a chitin layer, 2 spores leave you every 1.5 s.",
+        } } },
+    { "mindspore_hide", { name = "Mindspore Hide", part = "HIDE", family = "SPORE", rarity = "rare", like = "husk_pod",
+        text = {
+            "A crack turns the 3 fish nearest you on their school.",
+            "A crack turns the 5 fish nearest you on their school.",
+            "A crack turns the 5 fish nearest you; each bursts into a spore when it dies.",
+        } } },
+    { "smoke_screen", { name = "Smoke Screen", part = "HIDE", family = "INK", rarity = "common", like = "evasive",
+        text = {
+            "A crack inks every fish in the water: they can't aim at you for 2 s.",
+            "A crack inks every fish in the water: they can't aim at you for 3 s.",
+            "A crack inks every fish: for 3 s they can't aim at you and swim at half speed.",
+        } } },
+    { "escape_reflex", { name = "Escape Reflex", part = "HIDE", family = "INK", rarity = "rare", like = "cuttle_ghost",
+        text = {
+            "A crack gives you back a dash.",
+            "A crack gives you back two dashes.",
+            "A crack gives back two dashes, and your next dash leaves ink that wipes enemy shots.",
+        } } },
+    { "blood_rage", { name = "Blood Rage", part = "HIDE", family = "BLOOD", rarity = "common", like = "last_stand",
+        text = {
+            "For 5 s after a crack, +30% damage.",
+            "For 8 s after a crack, +30% damage.",
+            "For 8 s after a crack, +30% damage, and each kill adds 1 more to your chain.",
+        } } },
+    { "vengeful_hide", { name = "Vengeful Hide", part = "HIDE", family = "BLOOD", rarity = "epic", like = "blood_oath",
+        text = {
+            "After a crack, your next 3 dash bites hit three times as hard.",
+            "After a crack, your next 5 dash bites hit three times as hard.",
+            "After a crack, your next 5 dash bites hit three times as hard and make fish bleed.",
+        } } },
+    { "shed_skin", { name = "Shed Skin", part = "HIDE", family = "SHELL", rarity = "common", like = "spined_hide",
+        text = {
+            "A crack loads 2 shells.",
+            "A crack loads 3 shells.",
+            "A crack loads 3 shells, and you stay untouchable 0.5 s longer.",
+        } } },
+    { "gulping_hide", { name = "Gulping Hide", part = "HIDE", family = "SHELL", rarity = "rare", like = "nacre_bulwark",
+        text = {
+            "Every 3 shots a crack wipes load a shell.",
+            "Every 2 shots a crack wipes load a shell.",
+            "A crack wipes shots twice as far; every 2 it wipes load a shell.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do

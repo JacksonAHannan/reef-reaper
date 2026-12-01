@@ -170,6 +170,11 @@ function CardFx.volley(state, mx, my, ax, ay, speed, vm)
     require("cardfx2").volley(state, mx, my, ax, ay, speed, vm)
 end
 
+-- How far a crack wipes shots, times the usual (game.lua hurtPlayer).
+function CardFx.crackReach(state)
+    return math.max((tier(state, "evasive") > 0) and 2 or 1, require("cardfx2").crackReach(state))
+end
+
 -- Stat modifiers from live cards (stats.lua format; game.lua applyUpgrades).
 function CardFx.mods(state)
     local out = {}
@@ -1550,6 +1555,7 @@ end
 -- You cracked (traits.lua onCrack): the crack cards, and Nacre Bulwark's
 -- regrowth (once a wave).
 function CardFx.onCrack(state)
+    require("cardfx2").onCrack(state)                           -- the expansion's Hide
     CardFx.coralCrack(state)                           -- Coral Heart (the Heart)
     CardFx.crackCards(state)
     local n = tier(state, "nacre_bulwark")

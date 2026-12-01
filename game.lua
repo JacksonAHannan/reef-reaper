@@ -1221,8 +1221,8 @@ local function hurtPlayer(state, cause)
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
-    local farther = CardFx.tier(state, "evasive") > 0   -- Ink Sac: twice as far
-    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * (farther and 2 or 1))
+    -- Ink Sac, Gulping Hide III: twice as far; how many (Gulping Hide: cardfx2.lua).
+    state.crackWiped = clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * CardFx.crackReach(state))
     emit(state, "shieldbreak", x, y, { left = state.shields })
     Traits.onCrack(state)                       -- Living Reef
   elseif state.bombCharges >= 1 then
