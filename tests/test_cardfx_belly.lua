@@ -242,6 +242,20 @@ return {
         end)
     end,
 
+    -- The owner, 2026-12-01: "far too strong, it should hit for like 40% of
+    -- HP". A splinter takes 40% of a fish's health, however hard you hit.
+    ["Shrapnel Bones: a splinter takes 40% of a fish's health, whatever your damage"] = function(t)
+        belly(function()
+            local g = with("shrapnel_bones", 1)
+            g.stats.damage = 100
+            local a = fish(g, 300, 200, 50)
+            local s = require("traits").api().addGlob(g, 300, 190, 0, 0, "spread", 0.5)
+            s.hpShare, s.src = 0.4, "shrapnel_bones"
+            g:update(1 / 120, {})
+            t.near(a.hp, 30, 1e-6, "50 less 40%")
+        end)
+    end,
+
     ["Leech Barb: 40 meat regrows a layer (30 from II, and III); III grows a spare at full chitin"] = function(t)
         belly(function()
             t.eq(Traits.LEECH_MEAT[3], 30)

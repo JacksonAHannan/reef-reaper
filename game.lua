@@ -2315,7 +2315,9 @@ local function stepWorld(state, dt, input)
           b.spent, anySpent = true, true
         end
         state.hitGlob = b                          -- (Brood Eye: a spore's hit is brood: cardfx.lua)
-        damageAlien(state, index, b.damage or 1, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
+        -- (A glob with hpShare takes that share of a fish's health: Shrapnel Bones.)
+        local amount = (b.hpShare and target.maxHp) and target.maxHp * b.hpShare or (b.damage or 1)
+        damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         state.hitGlob = nil
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw

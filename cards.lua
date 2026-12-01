@@ -806,9 +806,9 @@ Cards.DEFS = {
     shrapnel_bones = {
         name = "Shrapnel Bones", part = "BELLY", family = "SHELL", rarity = "common",
         text = {
-            "Kills throw 3 bone splinters.",
-            "Kills throw 4 bone splinters.",
-            "Kills throw 4 bone splinters, plus 1 for each chitin layer you have.",
+            "Kills throw 3 bone splinters; each takes 40% of a fish's health.",
+            "Kills throw 4 bone splinters; each takes 40% of a fish's health.",
+            "Kills throw 4 bone splinters, 1 more a chitin layer; each takes 40% of a fish's health.",
         },
     },
     leech_barb = {

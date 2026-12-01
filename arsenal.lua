@@ -34,7 +34,11 @@ Arsenal.T = {
     anemone = { every = 12, life = { 8, 12, 12 }, r = 90, dmg = { 1, 1, 1 }, rebite = 0.5 },
     hatchlings = { n = { 2, 3, 3 }, speed = 210, dmg = 1, bites = 5, rebite = 0.5, max = 8 },   -- R3: two bites a fish (was 2 dmg, 3 bites)
     pack_hunter = { every = { 3, 2, 2 }, dmg = 2, range = 420 },
-    shrapnel_bones = { n = { 3, 4, 4 }, share = 0.5 },
+    -- A splinter takes hpShare of a fish's health, whatever your damage (the
+    -- owner, 2026-12-01: "far too strong, it should hit for like 40% of HP":
+    -- at a share of your damage, a strong build's splinters killed, and each
+    -- kill threw more). On a boss's part, share of your hit.
+    shrapnel_bones = { n = { 3, 4, 4 }, share = 0.5, hpShare = 0.4 },
     carrion_lice = { n = { 2, 3, 3 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
     death_bloom = { r = { 110, 130, 130 }, dmg = { 1, 1, 1 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
     -- (The new card, live with the Maw: II bleeds 50% harder, III keeps II's
@@ -394,6 +398,7 @@ local function arsenalTick(state, dt)
                 local ang = state.rng:random() * 2 * math.pi
                 local g = api.addGlob(state, s.x, s.y, math.cos(ang) * speed, math.sin(ang) * speed, "spread", share)
                 g.shrapnel, g.src = true, "shrapnel_bones"
+                g.hpShare = T.shrapnel_bones.hpShare
             end
         end
     end
