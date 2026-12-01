@@ -110,12 +110,21 @@ return {
             g:draftPick(1)
             return g
         end
-        local g = offered("acid_wake")
-        g:draftPick(1)
+        -- (Two places a part: the Fins full with Acid Wake and Glow Decoy.)
+        local function full()
+            local g = offered("acid_wake")
+            g:draftPick(1)
+            H.calmTide(g)
+            g.mode, g.levelsBanked, g.bossPickDue = "draft", 1, false
+            g.draft = { kind = "item", offers = { "glow_decoy" }, variants = {}, tiers = { 1 } }
+            g.wave = g.wave - 1
+            g:draftPick(1)
+            return g
+        end
+        local g = full()
         second(g, "negative")
-        t.ok(Pool.held(g, "acid_wake") and Pool.held(g, "quill_trail"), "both Fins grown")
-        local p = offered("acid_wake")
-        p:draftPick(1)
+        t.ok(Pool.held(g, "acid_wake") and Pool.held(g, "glow_decoy") and Pool.held(g, "quill_trail"), "three Fins grown")
+        local p = full()
         second(p, nil)
         t.ok(Pool.held(p, "quill_trail") and not Pool.held(p, "acid_wake"), "an ordinary one replaces")
     end,

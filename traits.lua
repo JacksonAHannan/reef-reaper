@@ -152,7 +152,7 @@ end
 -- damageAlien); a hit's bleed; a hit on a boss.
 function Traits.hitMul(state, a)
     local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
-    if a.para and Traits.rank(state, "LIGHT", 3) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
+    if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
     m = m * require("statbuffs").corrodeMul(state, a)                                   -- Acidic (stat buffs)
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' mark)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
@@ -186,7 +186,7 @@ function Traits.onKill(state, a, bite)
     local t = tr(state)
     if a.venom then
         -- Contagion (Venom rank 4): half its poison passes to the nearest fish.
-        if Traits.rank(state, "VENOM", 3) and (a.venomStacks or 0) > 0 then
+        if Traits.rank(state, "VENOM", 4) and (a.venomStacks or 0) > 0 then
             local b = api.nearestFish(state, a.cx, a.cy, Traits.CONTAGION_RANGE, { [a] = true })
             if b then
                 for _ = 1, math.ceil(a.venomStacks / 2) do api.poison(state, b) end
@@ -331,7 +331,7 @@ function Traits.tick(state, dt)
         end
     end
     -- Plague Carrier (Venom rank 6): poison spreads on its own.
-    if Traits.rank(state, "VENOM", 4) then
+    if Traits.rank(state, "VENOM", 6) then
         t.plagueSetT = (t.plagueSetT or 0) + dt
         if t.plagueSetT >= Traits.PLAGUE_SET_EVERY then
             t.plagueSetT = 0
@@ -592,7 +592,7 @@ Traits.CONTAGION_RANGE = 160                             -- Venom rank 4: px to 
 Traits.STUNNING_LIGHT = 1.5                              -- Light rank 4: paralysed fish take this much
 Traits.WOUNDED = 0.75                                    -- Blood rank 6: below this share of its health
 
--- (Rank steps are 2, 3 and 4: families.lua.)
+-- (Rank steps are 2, 4 and 6: families.lua.)
 -- Virulence (Venom rank 2): how much higher poison stacks.
 function Traits.venomCap(state)
     return (Traits.rank(state, "VENOM", 2) and Traits.VIRULENCE or 0) + require("cardfx").venomCap(state)
@@ -600,13 +600,13 @@ end
 
 -- Apex Jaws (Blood rank 6): a dash bite kills fish a outright when wounded.
 function Traits.executes(state, a)
-    return Traits.rank(state, "BLOOD", 4) and a.maxHp ~= nil and a.hp < a.maxHp * Traits.WOUNDED
+    return Traits.rank(state, "BLOOD", 6) and a.maxHp ~= nil and a.hp < a.maxHp * Traits.WOUNDED
 end
 
 -- Return to Sender (Shell rank 6): a swallowed shot is spat back at the
 -- nearest fish.
 function Traits.onSwallow(state)
-    if not Traits.rank(state, "SHELL", 4) then return end
+    if not Traits.rank(state, "SHELL", 6) then return end
     local x, y = api.playerCenter(state)
     local a = api.nearestFish(state, x, y, 4000)
     if not a then return end
@@ -640,7 +640,7 @@ end
 
 -- Apex Jaws (Blood rank 6): how much harder dash bites and the Jaw hit bosses.
 function Traits.bossBiteMul(state)
-    return Traits.rank(state, "BLOOD", 4) and Traits.APEX_BOSS or 1
+    return Traits.rank(state, "BLOOD", 6) and Traits.APEX_BOSS or 1
 end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
@@ -660,7 +660,7 @@ end
 
 -- Bloodrush: where a lapsed kill chain falls to.
 function Traits.chainFloor(state)
-    if Traits.rank(state, "BLOOD", 3) and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
+    if Traits.rank(state, "BLOOD", 4) and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
     return 0
 end
 

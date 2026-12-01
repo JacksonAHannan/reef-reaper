@@ -43,23 +43,24 @@ return {
     end,
 
     ["a new card for a full slot replaces the old one and takes its tier"] = function(t)
-        local g = grown({ "ink_gland", "razor_fins" }, { 3, 1 })
+        -- (Two places a part: the earliest of the lowest tier goes.)
+        local g = grown({ "ink_gland", "glow_decoy", "razor_fins" }, { 3, 3, 1 })
         t.ok(not Pool.held(g, "ink_gland"), "Ink Gland let go")
-        t.ok(Pool.held(g, "razor_fins"), "Razor Fins in its place")
+        t.ok(Pool.held(g, "glow_decoy") and Pool.held(g, "razor_fins"), "Razor Fins in its place")
         t.eq(Pool.tier(g, "razor_fins"), 3, "at Ink Gland's III")
         t.eq(#g.run.swaps, 1)
         t.eq(g.run.swaps[1].from, "ink_gland")
-        local passives = grown({ "heavy_rounds", "velocity" })
-        t.ok(Pool.held(passives, "heavy_rounds") and Pool.held(passives, "velocity"), "passives have no limit")
     end,
 
-    ["Twin Maws grows a second Maw"] = function(t)
-        local one = grown({ "venom_glands", "caustic_spit" })
-        t.ok(not Pool.held(one, "venom_glands"), "one Maw: replaced")
-        local two = grown({ "twin_cannons", "venom_glands", "caustic_spit" })
-        t.ok(Pool.held(two, "venom_glands") and Pool.held(two, "caustic_spit"), "two Maws")
+    ["two places a part; Twin Maws grows a third Maw (a fourth at III)"] = function(t)
+        local two = grown({ "venom_glands", "caustic_spit" })
+        t.ok(Pool.held(two, "venom_glands") and Pool.held(two, "caustic_spit"), "two places")
+        local full = grown({ "venom_glands", "caustic_spit", "rending_teeth" })
+        t.ok(not Pool.held(full, "venom_glands"), "a third Maw card replaces")
         local three = grown({ "twin_cannons", "venom_glands", "caustic_spit", "rending_teeth" })
-        t.eq(#Body.occupants(three, "MAW"), 2, "still two")
+        t.ok(Pool.held(three, "venom_glands") and Pool.held(three, "rending_teeth"), "Twin Maws: three Maws")
+        local more = grown({ "twin_cannons", "venom_glands", "caustic_spit", "rending_teeth", "mindrot" })
+        t.eq(#Body.occupants(more, "MAW"), 3, "still three at I")
     end,
 
     ["a card never replaces its own evolution partner"] = function(t)

@@ -1107,9 +1107,9 @@ Cards.DEFS = {
     twin_cannons = {
         name = "Twin Maws", part = "CREST", family = nil, rarity = "keystone", keystone = true,
         text = {
-            "Grow a second Maw, for a second Maw card.",
-            "Grow a second Maw, for a second Maw card. Maw upgrades cost half.",
-            "Grow a second and a third Maw. Maw upgrades cost half.",
+            "Grow a third Maw, for a third Maw card.",
+            "Grow a third Maw, for a third Maw card. Maw upgrades cost half.",
+            "Grow a third and a fourth Maw. Maw upgrades cost half.",
         },
     },
 }

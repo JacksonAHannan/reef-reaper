@@ -60,6 +60,25 @@ return {
         t.eq(g.shellCharges, 1)
     end,
 
+    -- The owner (2026-11-30): "a charge for dash-kills in addition to dashing
+    -- through the projectiles"; their pick: every fish the dash touches.
+    ["a dash bite that only wounds stores a charge too, one a fish a dash"] = function(t)
+        local g = started()
+        local p = g.player
+        local function fish(dx)
+            local a = { type = "drone", hp = 1000, maxHp = 1000, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+                cx = p.x + p.w / 2 + dx, cy = p.y - 30, form = 1 }
+            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+            g.aliens[#g.aliens + 1] = a
+            return a
+        end
+        local a, b = fish(-12), fish(12)
+        dash(g)
+        H.run(g, 0.1, { moveY = -1 })
+        t.ok(not a.dead and a.hp < 1000 and b.hp < 1000, "both wounded")
+        t.eq(g.shellCharges, 2, "a charge each, once")
+    end,
+
     ["a stored charge turns the next volley into one shell"] = function(t)
         local g = started()
         g.shellCharges = 2

@@ -67,15 +67,13 @@ function Body.isOpen(state, slot)
     return true
 end
 
--- How many cards a slot holds: one, two Maws with Twin Maws.
+-- How many cards a slot holds: two (the owner, 2026-11-30: "double the
+-- amount of body slots per creature"); Twin Maws, one more Maw, two at III.
+Body.PLACES = 2
 function Body.capacity(state, slot)
-    if slot == "MAW" and Cards.live("twin_cannons") then          -- the keystone: 2 Maws, 3 at III
-        local n = state.items and state.items.twin_cannons
-        if n then return n >= 3 and 3 or 2 end
-        return 1
-    end
-    if slot == "MAW" and held(state, "twin_cannons") then return 2 end
-    return 1
+    local n = slot == "MAW" and state.items and state.items.twin_cannons
+    if n then return Body.PLACES + (n >= 3 and 2 or 1) end
+    return Body.PLACES
 end
 
 -- The cards in a slot that take it up (a negative card does not), in the

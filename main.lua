@@ -8832,10 +8832,18 @@ function SH.layout(state)
             if #list == 0 then
                 E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x, y = y, w = w, h = h }
             else
-                local cw = w / #list
+                -- Its places (two a part; Twin Maws more): the cards, then
+                -- the free places as one empty place beside them.
+                local places = #list
+                if SH.Body.isOpen(state, slot) then places = math.max(places, SH.Body.capacity(state, slot)) end
+                local cw = w / places
                 for k, id in ipairs(list) do
                     E[#E + 1] = { key = "card:" .. id, kind = "body", id = id, slot = slot,
                         x = x + (k - 1) * cw, y = y, w = cw, h = h }
+                end
+                if places > #list then
+                    E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #list * cw, y = y,
+                        w = (places - #list) * cw, h = h, free = true }
                 end
             end
         end
@@ -9623,8 +9631,9 @@ function SH.drawStream(alpha)
     end
 end
 
-function SH.drawSlot(state, slot, alpha, highlight)
+function SH.drawSlot(state, slot, alpha, highlight, el)
     local x, y, w, h, side = SH.slotRect(slot)
+    if el then x, y, w, h = el.x, el.y, el.w, el.h end     -- a free place beside the part's cards
     local open = SH.Body.isOpen(state, slot)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.55 * alpha)
     love.graphics.rectangle("fill", x, y, w, h, 6, 6)
@@ -9633,11 +9642,13 @@ function SH.drawSlot(state, slot, alpha, highlight)
     love.graphics.rectangle("line", x + 1, y + 1, w - 2, h - 2, 6, 6)
     love.graphics.setLineWidth(1)
     love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
-    love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
+    if w >= 70 then
+        love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
+        love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
+    end
     love.graphics.setColor(tint(open and IVORY or CORAL, (open and 0.4 or 0.55) * alpha))
-    local note = open and "EMPTY" or ((slot == "HEART") and "AFTER BOSS 2" or "AFTER BOSS 1")
-    love.graphics.printf(note, x + 4, y + h / 2 + 4, w - 8, "center")
+    local note = open and ((w >= 70) and "EMPTY" or "+") or ((slot == "HEART") and "AFTER BOSS 2" or "AFTER BOSS 1")
+    love.graphics.printf(note, x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
 end
 
 function ui.drawShop(state)
@@ -9734,10 +9745,9 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
     love.graphics.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
-    -- The slots and their cards.
-    for _, slot in ipairs(SH.Body.ORDER) do
-        local x = SH.slotRect(slot)
-        if x and #(parts[slot] or {}) == 0 then SH.drawSlot(state, slot, fade) end
+    -- The slots and their cards (a free place beside a part's cards too).
+    for _, el in ipairs(E) do
+        if el.kind == "slot" then SH.drawSlot(state, el.slot, fade, nil, el.free and el or nil) end
     end
     for _, el in ipairs(E) do
         if el.kind == "body" then

@@ -226,10 +226,10 @@ return {
         end)
     end,
 
-    ["Twin Maws: a second Maw (a third at III); II halves Maw upgrades"] = function(t)
+    ["Twin Maws: a third Maw (a fourth at III); II halves Maw upgrades"] = function(t)
         crest(function()
-            t.eq(Body.capacity(with("twin_cannons", 1), "MAW"), 2)
-            t.eq(Body.capacity(with("twin_cannons", 3), "MAW"), 3)
+            t.eq(Body.capacity(with("twin_cannons", 1), "MAW"), 3)
+            t.eq(Body.capacity(with("twin_cannons", 3), "MAW"), 4)
             local g = with("twin_cannons", 2)
             Pool.take(g, "caustic_spit")
             local plain = with("caustic_spit", 1)

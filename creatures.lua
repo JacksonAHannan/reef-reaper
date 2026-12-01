@@ -106,7 +106,7 @@ Creatures.DEFS = {
     -- powerful basic attack. The plain spit is slow.
     deepshell = {
         name = "Deepshell", art = "bulwark",
-        blurb = "Dash through enemy shots or bite fish to store up to three charges. Each turns the next spit into a huge piercing shell.",
+        blurb = "Dash through enemy shots or into fish to store up to three charges. Each turns the next spit into a huge piercing shell.",
         weapon = "glob", spitNote = "dash in to load shells",
         provides = { glob = true, shell = true },
         absorbs = true,

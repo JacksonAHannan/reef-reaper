@@ -36,9 +36,9 @@ return {
     end,
 
     ["a family's rank lists its rules, marking those reached"] = function(t)
-        local s = text(Inspect.rank("VENOM", 3))
-        t.ok(s:find("* 2 VIRULENCE", 1, true) and s:find("* 3 CONTAGION", 1, true), "reached")
-        t.ok(s:find("  4 PLAGUE CARRIER", 1, true), "not yet")
+        local s = text(Inspect.rank("VENOM", 4))
+        t.ok(s:find("* 2 VIRULENCE", 1, true) and s:find("* 4 CONTAGION", 1, true), "reached")
+        t.ok(s:find("  6 PLAGUE CARRIER", 1, true), "not yet")
     end,
 
     ["a body part says it is locked until it grows, or what it holds"] = function(t)

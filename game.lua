@@ -1870,6 +1870,9 @@ local function dashBite(state)
   if #victims > 0 then CardFx.beatBit(state, playerCenter(state)) end
   for _, v in ipairs(victims) do
     p.bitten[v] = true
+    -- Every fish the dash touches loads a shell, killed or only wounded
+    -- (the Deepshell, Pearl Gullet; the owner, 2026-11-30).
+    if state.absorbs then addShell(state, v.cx, v.cy) end
     CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
@@ -1883,7 +1886,6 @@ local function dashBite(state)
         emit(state, "bite", v.cx, v.cy, { type = v.type, meat = meat })
         Traits.onEat(state, meat)
         Traits.onBite(state, v)
-        if state.absorbs then addShell(state, v.cx, v.cy) end
         break
       end
     end

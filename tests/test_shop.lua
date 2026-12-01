@@ -84,22 +84,20 @@ return {
     end,
 
     ["a full part gives its card to the tray; the tray full, the card is sold"] = function(t)
-        local f = fins(4)
-        local g = inShop({ f[2], f[3], f[4] })
+        local f = fins(5)
+        local g = inShop({ f[1], f[2], f[3], f[4] })
         g.purse = 10000
-        g:shopBuy(1)                                         -- (a buy and its card)
-        g.shop.offers, g.shop.tiers, g.shop.gifts = { f[1], f[3], f[4] }, { 1, 1, 1 }, { 0, 0, 0 }
-        Pool.remove(g, f[2]); g.paid[f[2]] = nil
-        g:shopBuy(1)                                         -- the Fins hold f[1]
+        g:shopBuy(1)                                         -- f[1]
+        g:shopBuy(1)                                         -- f[2]: the Fins' two places full
         local ok, _, fate, old = g:shopBuy(1)                -- f[3]
         t.ok(ok); t.eq(fate, "tray"); t.eq(old, f[1])
         t.ok(not Pool.held(g, f[1]), "off the body"); t.eq(g.tray[1].id, f[1], "into the tray")
         t.ok(Pool.held(g, f[3]))
-        g.tray[2] = { id = "spore_pod", tier = 1, paid = 10 }
-        local purse = g.purse
+        g.tray[2] = { id = f[5], tier = 1, paid = 10 }
+        local purse, paid2 = g.purse, g.paid[f[2]]
         local ok2, _, fate2, old2 = g:shopBuy(1)             -- f[4]: the tray is full
-        t.ok(ok2); t.eq(fate2, "sold"); t.eq(old2, f[3])
-        t.eq(g.purse, purse - g.paid[f[4]] + Shop.sellValue(g, f[3], Shop.PRICE[Pool.rarity(f[3])]), "sold for half")
+        t.ok(ok2); t.eq(fate2, "sold"); t.eq(old2, f[2])
+        t.eq(g.purse, purse - g.paid[f[4]] + Shop.sellValue(g, f[2], paid2), "sold for half")
         t.eq(#g.tray, 2)
     end,
 
@@ -116,21 +114,21 @@ return {
         t.ok(ok); t.eq(v, math.floor(paid / 2 + 0.5)); t.eq(g.purse, purse + v)
         t.ok(not Pool.held(g, "razor_fins"), "gone")
         t.ok(not g:shopSell("razor_fins"), "not twice")
-        g.tray = { { id = "spore_pod", tier = 2, paid = 40 } }
+        g.tray = { { id = "acid_wake", tier = 2, paid = 40 } }
         local ok2, v2 = g:shopSell(nil, 1)
         t.ok(ok2); t.eq(v2, 20); t.eq(#g.tray, 0)
     end,
 
     ["a tray card snaps back onto its part, trading places with what is there"] = function(t)
-        local f = fins(2)
-        local g = inShop({ f[1] })
+        local f = fins(3)
+        local g = inShop({ f[1], f[2] })
         g.purse = 10000
-        g:shopBuy(1)
-        g.tray = { { id = f[2], tier = 2, variant = "holo", paid = 77 } }
+        g:shopBuy(1); g:shopBuy(1)                           -- the Fins' two places full
+        g.tray = { { id = f[3], tier = 2, variant = "holo", paid = 77 } }
         local ok, old = g:shopFromTray(1)
         t.ok(ok); t.eq(old, f[1])
-        t.ok(Pool.held(g, f[2])); t.eq(Pool.tier(g, f[2]), 2, "its tier kept")
-        t.eq(g.variants[f[2]], "holo", "its variant kept"); t.eq(g.paid[f[2]], 77)
+        t.ok(Pool.held(g, f[3])); t.eq(Pool.tier(g, f[3]), 2, "its tier kept")
+        t.eq(g.variants[f[3]], "holo", "its variant kept"); t.eq(g.paid[f[3]], 77)
         t.eq(g.tray[1].id, f[1], "the other to the tray"); t.eq(g.tray[1].tier, 1)
     end,
 
