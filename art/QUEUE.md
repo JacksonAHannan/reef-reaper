@@ -15,10 +15,6 @@ with the music. Bosses go further.
 
 ## Open
 
-1. [ ] **Jellyfish boss parts** (in progress, 2026-11-30): `boss_jelly_bell`,
-   `boss_jelly_whip`, `boss_jelly_arm`, `boss_jelly_fx` and the mock
-   `boss_jelly_mock.pxo`. Contract: `STYLE.md` "Jellyfish boss (rigged
-   parts)". Code: `jelly.lua`, `main.lua` fx.drawJelly.
 2. [ ] **Eel boss parts:** a head with a hinged jaw (the jaw swings like an
    oar), body segments, a tail lure, effects. The contract will be written
    to `STYLE.md` "Eel boss (rigged parts)" with the eel's code (`eel.lua`).
@@ -54,3 +50,11 @@ with the music. Bosses go further.
 ## Done
 
 (Ticked jobs move here, with their commits.)
+
+1. [x] **Jellyfish boss parts** (2026-12-01): `boss_jelly_bell`,
+   `boss_jelly_whip`, `boss_jelly_arm`, `boss_jelly_fx` (commit 7318543) and
+   the mock `art/pxo/boss_jelly_mock.pxo` (the commit that ticks this).
+   Contract: `STYLE.md` "Jellyfish boss (rigged parts)". Code: `jelly.lua`,
+   `main.lua` fx.drawJelly. The chain sockets are in `meta.anchors` (the
+   build reserves `meta.sockets` for the creatures), which `sprites.lua`
+   does not copy yet; `Jelly.setSockets` takes them from the pivot.
