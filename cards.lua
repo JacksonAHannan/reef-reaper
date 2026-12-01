@@ -1389,6 +1389,91 @@ local MORE = {
             "Your dash leaves a coral line for 3 s that blocks enemy shots.",
             "Your dash leaves a coral line for 3 s that blocks enemy shots; every 4 blocked load a shell.",
         } } },
+    -- The Gills.
+    { "urchin", { name = "Sea Urchin", part = "GILLS", family = "VENOM", rarity = "common", like = "stinging_cells",
+        text = {
+            "A sea urchin circles close to you; fish it touches gain 2 poison stacks.",
+            "Two sea urchins circle close to you; fish they touch gain 2 poison stacks.",
+            "Two urchins circle close: 2 stacks a touch; a fish already at 8 spills 2 within 60 px.",
+        } } },
+    { "pufferfish", { name = "Pufferfish", part = "GILLS", family = "VENOM", rarity = "rare", like = "jellyfish_halo",
+        text = {
+            "A pufferfish swims with you; every 4 s it puffs: fish within 80 px gain 2 poison stacks.",
+            "A pufferfish swims with you; every 3 s it puffs: fish within 80 px gain 2 poison stacks.",
+            "Every 3 s your pufferfish puffs: fish within 80 px gain 2 stacks; poisoned ones also take a hit.",
+        } } },
+    { "acid_mist", { name = "Acid Mist", part = "GILLS", family = "ACID", rarity = "common", like = "acid_bubbles",
+        text = {
+            "Fish within 70 px of you corrode a stack every second.",
+            "Fish within 100 px of you corrode a stack every second.",
+            "Fish within 100 px corrode a stack a second; those at 5 stacks also burn for half.",
+        } } },
+    { "sea_cucumber", { name = "Sea Cucumber", part = "GILLS", family = "ACID", rarity = "rare", like = "remora",
+        text = {
+            "A sea cucumber spews acid on the nearest thick school every 5 s: a corroding pool for 2 s.",
+            "A sea cucumber spews acid on the nearest thick school every 4 s: a corroding pool for 2 s.",
+            "A sea cucumber spews acid every 4 s: a pool for 2 s that corrodes and burns for half.",
+        } } },
+    { "firefly_squid", { name = "Firefly Squid", part = "GILLS", family = "LIGHT", rarity = "common", like = "lantern_bulb",
+        text = {
+            "A firefly squid circles you, zapping the nearest fish within 160 px every 2 s.",
+            "A firefly squid circles you, zapping the nearest fish within 160 px every 1.5 s.",
+            "A firefly squid zaps the nearest fish every 1.5 s, paralysing it for 0.5 s.",
+        } } },
+    { "light_ring", { name = "Comb Ring", part = "GILLS", family = "LIGHT", rarity = "epic", like = "lantern_bulb",
+        text = {
+            "A ring of light 80 px round you paralyses fish crossing into it for 0.5 s.",
+            "A ring of light 80 px round you paralyses fish crossing into it for 1 s.",
+            "Fish crossing your 80 px light ring are paralysed 1 s; held fish inside take a hit a second.",
+        } } },
+    { "polyp_ring", { name = "Polyp Ring", part = "GILLS", family = "SPORE", rarity = "common", like = "bait_ball",
+        text = {
+            "Every 4 s a polyp grows round you, up to 4; a fish touching one bursts it into 2 spores.",
+            "Every 3 s a polyp grows round you, up to 4; a fish touching one bursts it into 2 spores.",
+            "Every 3 s a polyp grows round you, up to 4; a fish touching one bursts it into 3 spores.",
+        } } },
+    { "egg_clutch", { name = "Egg Clutch", part = "GILLS", family = "SPORE", rarity = "rare", like = "bait_ball",
+        text = {
+            "Three eggs circle you; a fish touching one hatches it into a hatchling. Each regrows in 5 s.",
+            "Three eggs circle you; a fish touching one hatches it into a hatchling. Each regrows in 4 s.",
+            "Four eggs circle you; a fish touching one hatches a hatchling. Each regrows in 4 s.",
+        } } },
+    { "ink_halo", { name = "Ink Halo", part = "GILLS", family = "INK", rarity = "common", like = "ink_veil",
+        text = {
+            "Fish within 90 px of you are inked: they can't aim at you.",
+            "Fish within 120 px of you are inked: they can't aim at you.",
+            "Fish within 120 px of you can't aim at you, and swim at half speed.",
+        } } },
+    { "sea_hare", { name = "Sea Hare", part = "GILLS", family = "INK", rarity = "rare", like = "ink_veil",
+        text = {
+            "A sea hare follows you; every 5 s it squirts ink, wiping enemy shots within 100 px of it.",
+            "A sea hare follows you; every 4 s it squirts ink, wiping enemy shots within 100 px of it.",
+            "Every 4 s your sea hare's ink wipes shots within 100 px; fish there can't aim for 2 s.",
+        } } },
+    { "lampreys", { name = "Lampreys", part = "GILLS", family = "BLOOD", rarity = "common", like = "leech_tendrils",
+        text = {
+            "Two lampreys latch onto the nearest fish within 140 px, draining 30% damage a second for 3 s.",
+            "Three lampreys latch onto the nearest fish within 140 px, draining 30% damage a second for 3 s.",
+            "Three lampreys latch onto fish within 140 px, draining 30% damage a second; their fish bleed.",
+        } } },
+    { "cookiecutter", { name = "Cookiecutter", part = "GILLS", family = "BLOOD", rarity = "rare", like = "pack_hunter",
+        text = {
+            "A cookiecutter shark circles you; every 2 s it bites a tenth of the nearest fish's health away.",
+            "A cookiecutter shark circles you; every 1.5 s it bites a tenth of the nearest fish's health away.",
+            "Every 1.5 s your cookiecutter bites a tenth of the nearest fish's health away, and it bleeds.",
+        } } },
+    { "pearl_orbit", { name = "Pearl Orbit", part = "GILLS", family = "SHELL", rarity = "common", like = "bone_shards",
+        text = {
+            "A pearl circles you, swallowing the enemy shots it touches; every 4 load a shell.",
+            "Two pearls circle you, swallowing the enemy shots they touch; every 4 load a shell.",
+            "Two pearls circle you, swallowing the shots they touch; every 3 load a shell.",
+        } } },
+    { "sea_turtle", { name = "Sea Turtle", part = "GILLS", family = "SHELL", rarity = "epic", like = "pilot_fish",
+        text = {
+            "A sea turtle swims with you and takes one hit a wave that would crack you.",
+            "A sea turtle swims with you and takes two hits a wave that would crack you.",
+            "Your sea turtle takes two hits a wave for you, each time shoving fish within 150 px away.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do

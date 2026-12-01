@@ -2658,6 +2658,102 @@ function fx.drawExpansion(state, layer)
         end
         return
     end
+    -- The Gills' companions (cardfx2.lua X.gillsTick), round the creature.
+    local g = s.gills
+    local p = state.player
+    if g and p then
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local t = now()
+        if g.mist then
+            love.graphics.setColor(fx.ACID[1], fx.ACID[2], fx.ACID[3], 0.07)
+            love.graphics.circle("fill", px, py, g.mist, 32)
+        end
+        if g.halo then
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.25)
+            love.graphics.setLineWidth(6)
+            love.graphics.circle("line", px, py, g.halo, 40)
+            love.graphics.setLineWidth(1)
+        end
+        if g.ring then
+            love.graphics.setColor(0.55, 0.85, 1, 0.35 + 0.2 * fx.light.beat)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", px, py, g.ring, 48)
+            love.graphics.setLineWidth(1)
+        end
+        for _, u in ipairs(g.urchin or {}) do
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 1)
+            for k = 0, 7 do
+                local a = k / 8 * 2 * math.pi + t
+                love.graphics.line(u.x, u.y, u.x + math.cos(a) * 10, u.y + math.sin(a) * 10)
+            end
+            love.graphics.setColor(0.2, 0.08, 0.3, 1)
+            love.graphics.circle("fill", u.x, u.y, 6, 10)
+        end
+        if g.puffer then
+            local r = (g.puffer.puff or 0) > 0 and 14 or 9
+            love.graphics.setColor(0.95, 0.85, 0.45, 1)
+            love.graphics.circle("fill", g.puffer.x, g.puffer.y, r, 14)
+            love.graphics.setColor(0.3, 0.2, 0.05, 1)
+            love.graphics.circle("fill", g.puffer.x + r * 0.4, g.puffer.y - 2, 2, 6)
+        end
+        if g.cucumber then
+            love.graphics.setColor(fx.ACID[1] * 0.6, fx.ACID[2] * 0.6, fx.ACID[3] * 0.4, 1)
+            love.graphics.ellipse("fill", g.cucumber.x, g.cucumber.y, 12, 6)
+        end
+        if g.firefly then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(0.45, 0.75, 1, 0.5)
+            love.graphics.draw(fx.glowTex(), g.firefly.x, g.firefly.y, 0, 1, 1, 16, 16)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(0.8, 0.95, 1, 1)
+            love.graphics.circle("fill", g.firefly.x, g.firefly.y, 3, 8)
+        end
+        for _, pl in ipairs(g.polyps and g.polyps.list or {}) do
+            if pl.x then
+                love.graphics.setColor(1, 0.55, 0.8, 1)
+                love.graphics.circle("fill", pl.x, pl.y, 6, 10)
+                love.graphics.setColor(1, 0.85, 0.95, 1)
+                love.graphics.circle("fill", pl.x, pl.y - 2, 2, 6)
+            end
+        end
+        for _, e in ipairs(g.eggs or {}) do
+            if e.x then
+                local a = (e.regrow or 0) > 0 and 0.25 or 1
+                love.graphics.setColor(0.45, 0.3, 0.08, a)
+                love.graphics.circle("fill", e.x, e.y, 6, 10)
+                love.graphics.setColor(1, 0.86, 0.45, a)
+                love.graphics.circle("fill", e.x - 1, e.y - 1, 4, 10)
+            end
+        end
+        if g.hare then
+            love.graphics.setColor(0.55, 0.35, 0.7, 1)
+            love.graphics.ellipse("fill", g.hare.x, g.hare.y, 11 + 3 * (g.hare.squirt or 0), 7)
+        end
+        for _, l in ipairs(g.lampreys or {}) do
+            if l.x then
+                love.graphics.setColor(0.35, 0.12, 0.15, 1)
+                love.graphics.setLineWidth(3)
+                love.graphics.line(l.x - 6, l.y + 4, l.x + 6, l.y - 4)
+                love.graphics.setLineWidth(1)
+            end
+        end
+        if g.cookie then
+            love.graphics.setColor(0.6, 0.65, 0.7, 1)
+            love.graphics.ellipse("fill", g.cookie.x, g.cookie.y, 9, 4)
+        end
+        for _, pe in ipairs(g.pearls or {}) do
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.circle("fill", pe.x, pe.y, 6, 12)
+            love.graphics.setColor(0.75, 0.7, 0.85, 1)
+            love.graphics.circle("line", pe.x, pe.y, 6, 12)
+        end
+        if g.turtle then
+            love.graphics.setColor(0.25, 0.55, 0.35, 1)
+            love.graphics.circle("fill", g.turtle.x, g.turtle.y, 10, 12)
+            love.graphics.setColor(0.6, 0.85, 0.5, 1)
+            love.graphics.circle("line", g.turtle.x, g.turtle.y, 6, 6)
+        end
+    end
     local latches = s.latches
     if latches and #latches > 0 then
         love.graphics.setLineWidth(3)

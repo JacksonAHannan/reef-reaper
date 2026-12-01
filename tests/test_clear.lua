@@ -87,6 +87,17 @@ return {
         t.near(g.cardfx2.sparks[1].t, 0.7, 0.03, "a spark fades")
     end,
 
+    ["the card expansion's companions keep circling in the clear"] = function(t)
+        local g = cleared("spitfin", { "urchin", "polyp_ring" })
+        H.run(g, 0.1, {})
+        local u = g.cardfx2.gills.urchin[1]
+        local x0, y0 = u.x, u.y
+        H.run(g, 0.3, {})
+        t.eq(g.mode, "waveclear")
+        u = g.cardfx2.gills.urchin[1]
+        t.ok(math.abs(u.x - x0) + math.abs(u.y - y0) > 5, "the urchin moves on")
+    end,
+
     ["a spent dash regrows in the clear"] = function(t)
         local g = cleared("spitfin", nil, function(s)
             s:update(DT, { moveX = 1, dash = true })

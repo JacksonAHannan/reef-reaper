@@ -1176,6 +1176,7 @@ end
 -- Still Water III: while you keep still, the next shot to hit you is
 -- swallowed (6 s between). True when it was (game.lua hurtPlayer).
 function CardFx.guard(state)
+    if require("cardfx2").guard(state) then return true end    -- Sea Turtle (the expansion's Gills)
     if tier(state, "still_water") < 3 then return false end
     local t = state.trait
     local Tr = require("traits")

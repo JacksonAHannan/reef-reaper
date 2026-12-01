@@ -1007,6 +1007,394 @@ function X.finsTick(state, dt)
 end
 
 ---------------------------------------------------------------------------
+-- The Gills: what circles or surrounds you. Companions sit at an angle and
+-- radius round you (s.gills[id], each {x, y, ...}), moved each tick.
+
+X.GILLS = {
+    urchin    = { n = { 1, 2, 2 }, r = 42, period = 1.4, size = 12, stacks = 2, cd = 0.5, spillAt = 8, spill = 2, spillR = 60 },
+    puffer    = { r = 58, period = 6, every = { 4, 3, 3 }, puffR = 80, stacks = 2, hit = 1 },
+    mist      = { r = { 70, 100, 100 }, every = 1, dps = 0.5 },
+    cucumber  = { r = 50, period = 8, every = { 5, 4, 4 }, reach = 250, poolR = 60, pool = 2, dps = 0.5 },
+    firefly   = { r = 64, period = 2.2, every = { 2, 1.5, 1.5 }, reach = 160, hit = 1, para = 0.5 },
+    ring      = { r = 80, para = { 0.5, 1, 1 }, again = 3, hit = 1 },
+    polyp     = { every = { 4, 3, 3 }, max = 4, r = 70, period = 5, size = 10, spores = { 2, 2, 3 } },
+    eggs      = { n = { 3, 3, 4 }, r = 55, period = 3, size = 10, regrow = { 5, 4, 4 } },
+    halo      = { r = { 90, 120, 120 }, ink = 0.3 },
+    hare      = { lag = 0.35, every = { 5, 4, 4 }, r = 100, ink = 2 },
+    lampreys  = { n = { 2, 3, 3 }, reach = 140, time = 3, dps = 0.3, rest = 1 },
+    cookie    = { r = 48, period = 2.6, every = { 2, 1.5, 1.5 }, reach = 120, bite = 0.1, min = 0.5 },
+    pearls    = { n = { 1, 2, 2 }, r = 45, period = 1.8, size = 12, every = { 4, 4, 3 } },
+    turtle    = { saves = { 1, 2, 2 }, r = 150, push = 60, safe = 0.6 },
+}
+
+-- Companion k of n of a kind, round (px, py): its place this tick.
+local function orbitAt(px, py, r, period, k, n, t, phase)
+    local a = (phase or 0) + (k - 1) / n * 2 * math.pi + t / period * 2 * math.pi
+    return px + math.cos(a) * r, py + math.sin(a) * r
+end
+
+-- The thickest school within reach of (x, y): the fish with most others
+-- within 80 px; nil when none.
+function X.thickest(state, x, y, reach)
+    local best, bestN = nil, -1
+    for _, a in ipairs(state.aliens) do
+        if not a.dead and api().isSolid(a) then
+            local dx, dy = a.cx - x, a.cy - y
+            if not reach or dx * dx + dy * dy <= reach * reach then
+                local n = 0
+                for _, o in ipairs(state.aliens) do
+                    if o ~= a and not o.dead then
+                        local ex, ey = o.cx - a.cx, o.cy - a.cy
+                        if ex * ex + ey * ey <= 6400 then n = n + 1 end
+                    end
+                end
+                if n > bestN then best, bestN = a, n end
+            end
+        end
+    end
+    return best
+end
+
+local function touching(a, x, y, size)
+    local dx, dy = a.cx - x, a.cy - y
+    local r = size + math.max(a.w, a.h) * 0.4
+    return dx * dx + dy * dy <= r * r
+end
+
+-- A hit of n x your damage on fish a, credited to id.
+local function strike(state, a, id, k)
+    local A = api()
+    as(state, id, function() A.damageFish(state, a, state.stats.damage * A.damageMul(state) * k) end)
+end
+
+function X.gillsTick(state, dt)
+    local p = state.player
+    if not p then return end
+    local G, A = X.GILLS, api()
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    local s = S(state)
+    local g = s.gills or {}
+    s.gills = g
+    local t = state.waveTime or 0
+    local clock = (s.gillsClock or 0) + dt
+    s.gillsClock = clock
+    local now = clock
+    -- Sea Urchin: close, poisoning fish it touches.
+    local n = tier(state, "urchin")
+    if n > 0 then
+        local list = {}
+        for k = 1, G.urchin.n[n] do
+            local x, y = orbitAt(px, py, G.urchin.r, G.urchin.period, k, G.urchin.n[n], clock)
+            list[k] = { x = x, y = y }
+            for _, a in ipairs(state.aliens) do
+                if not a.dead and touching(a, x, y, G.urchin.size) and (a.urchinCD or -1) <= now then
+                    a.urchinCD = now + G.urchin.cd
+                    local full = (a.venomStacks or 0) >= G.urchin.spillAt
+                    Marks.poison(state, a, G.urchin.stacks)
+                    if n >= 3 and full then
+                        near(state, a.cx, a.cy, G.urchin.spillR, function(o) Marks.poison(state, o, G.urchin.spill) end, a)
+                    end
+                end
+            end
+        end
+        g.urchin = list
+    else
+        g.urchin = nil
+    end
+    -- Pufferfish: puffs every 4 (3) s.
+    n = tier(state, "pufferfish")
+    if n > 0 then
+        local x, y = orbitAt(px, py, G.puffer.r, G.puffer.period, 1, 1, clock, 2.0)
+        local pf = g.puffer or { t = G.puffer.every[n] }
+        pf.x, pf.y = x, y
+        pf.t = pf.t - dt
+        pf.puff = math.max(0, (pf.puff or 0) - dt)
+        if pf.t <= 0 then
+            pf.t, pf.puff = G.puffer.every[n], 0.4
+            A.emit(state, "venom", x, y, { radius = G.puffer.puffR })
+            near(state, x, y, G.puffer.puffR, function(o)
+                local was = o.venom
+                Marks.poison(state, o, G.puffer.stacks)
+                if n >= 3 and was then strike(state, o, "pufferfish", G.puffer.hit) end
+            end)
+        end
+        g.puffer = pf
+    else
+        g.puffer = nil
+    end
+    -- Acid Mist: fish near you corrode a stack a second; III burns full ones.
+    n = tier(state, "acid_mist")
+    if n > 0 then
+        s.mistT = (s.mistT or G.mist.every) - dt
+        if s.mistT <= 0 then
+            s.mistT = G.mist.every
+            near(state, px, py, G.mist.r[n], function(o)
+                if n >= 3 and (o.corrodeStacks or 0) >= Marks.CORRODE_MAX then strike(state, o, "acid_mist", G.mist.dps * G.mist.every) end
+                if not o.dead then Marks.corrode(state, o, 1) end
+            end)
+        end
+        g.mist = G.mist.r[n]
+    else
+        g.mist = nil
+    end
+    -- Sea Cucumber: acid at the thickest school.
+    n = tier(state, "sea_cucumber")
+    if n > 0 then
+        local x, y = orbitAt(px, py, G.cucumber.r, G.cucumber.period, 1, 1, clock, 4.0)
+        local c = g.cucumber or { t = G.cucumber.every[n] }
+        c.x, c.y = x, y
+        c.t = c.t - dt
+        if c.t <= 0 then
+            local a = X.thickest(state, x, y, G.cucumber.reach)
+            if a then
+                c.t = G.cucumber.every[n]
+                X.pool(state, a.cx, a.cy, G.cucumber.poolR, G.cucumber.pool, 1, n >= 3 and G.cucumber.dps or 0, "sea_cucumber")
+                A.emit(state, "caustic", a.cx, a.cy, { radius = G.cucumber.poolR })
+            else
+                c.t = 0.25
+            end
+        end
+        g.cucumber = c
+    else
+        g.cucumber = nil
+    end
+    -- Firefly Squid: zaps the nearest fish.
+    n = tier(state, "firefly_squid")
+    if n > 0 then
+        local x, y = orbitAt(px, py, G.firefly.r, G.firefly.period, 1, 1, clock, 1.0)
+        local f = g.firefly or { t = G.firefly.every[n] }
+        f.x, f.y = x, y
+        f.t = f.t - dt
+        if f.t <= 0 then
+            local a = nearestWhere(state, x, y, G.firefly.reach)
+            if a then
+                f.t = G.firefly.every[n]
+                A.emit(state, "arc", x, y, { tx = a.cx, ty = a.cy })
+                strike(state, a, "firefly_squid", G.firefly.hit)
+                if n >= 3 and not a.dead then Marks.paralyse(state, a, G.firefly.para) end
+            else
+                f.t = 0.2
+            end
+        end
+        g.firefly = f
+    else
+        g.firefly = nil
+    end
+    -- Comb Ring: fish crossing in are paralysed; III hits those held inside.
+    n = tier(state, "light_ring")
+    if n > 0 then
+        local r2 = G.ring.r * G.ring.r
+        s.ringT = (s.ringT or 1) - dt
+        local hitNow = s.ringT <= 0
+        if hitNow then s.ringT = 1 end
+        for _, a in ipairs(state.aliens) do
+            if not a.dead then
+                local dx, dy = a.cx - px, a.cy - py
+                local inside = dx * dx + dy * dy <= r2
+                if inside and not a.inRing and (a.ringAt or -99) + G.ring.again <= now then
+                    a.ringAt = now
+                    Marks.paralyse(state, a, G.ring.para[n])
+                end
+                if inside and hitNow and n >= 3 and (a.para or 0) > 0 then strike(state, a, "light_ring", G.ring.hit) end
+                a.inRing = inside or nil
+            end
+        end
+        g.ring = G.ring.r
+    else
+        g.ring = nil
+    end
+    -- Polyp Ring: polyps grow; a fish bursts one into spores.
+    n = tier(state, "polyp_ring")
+    if n > 0 then
+        local pr = g.polyps or { list = {}, t = G.polyp.every[n] }
+        pr.t = pr.t - dt
+        if pr.t <= 0 then
+            pr.t = G.polyp.every[n]
+            if #pr.list < G.polyp.max then pr.list[#pr.list + 1] = {} end
+        end
+        for k = #pr.list, 1, -1 do
+            local x, y = orbitAt(px, py, G.polyp.r, G.polyp.period, k, G.polyp.max, clock)
+            pr.list[k].x, pr.list[k].y = x, y
+            for _, a in ipairs(state.aliens) do
+                if not a.dead and touching(a, x, y, G.polyp.size) then
+                    table.remove(pr.list, k)
+                    require("cardfx").spores(state, x, y, G.polyp.spores[n], "polyp_ring")
+                    break
+                end
+            end
+        end
+        g.polyps = pr
+    else
+        g.polyps = nil
+    end
+    -- Egg Clutch: eggs hatch on a fish's touch and regrow.
+    n = tier(state, "egg_clutch")
+    if n > 0 then
+        local eg = g.eggs or {}
+        local count = G.eggs.n[n]
+        for k = 1, count do
+            local e = eg[k] or { regrow = 0 }
+            eg[k] = e
+            e.x, e.y = orbitAt(px, py, G.eggs.r, G.eggs.period, k, count, clock, 0.6)
+            if e.regrow > 0 then
+                e.regrow = e.regrow - dt
+            else
+                for _, a in ipairs(state.aliens) do
+                    if not a.dead and touching(a, e.x, e.y, G.eggs.size) then
+                        e.regrow = G.eggs.regrow[n]
+                        require("arsenal").addHatchling(state, e.x, e.y)
+                        A.emit(state, "brood", e.x, e.y)
+                        break
+                    end
+                end
+            end
+        end
+        for k = #eg, count + 1, -1 do eg[k] = nil end
+        g.eggs = eg
+    else
+        g.eggs = nil
+    end
+    -- Ink Halo: fish within the ring can't aim; III slows them too.
+    n = tier(state, "ink_halo")
+    if n > 0 then
+        near(state, px, py, G.halo.r[n], function(o)
+            Marks.ink(state, o, G.halo.ink)
+            if n >= 3 then o.slowT = math.max(o.slowT or 0, G.halo.ink) end
+        end)
+        g.halo = G.halo.r[n]
+    else
+        g.halo = nil
+    end
+    -- Sea Hare: trails you; squirts ink that wipes shots.
+    n = tier(state, "sea_hare")
+    if n > 0 then
+        local h = g.hare or { x = px, y = py + 40, t = G.hare.every[n] }
+        local k = math.min(1, dt / G.hare.lag)
+        h.x, h.y = h.x + (px - 30 - h.x) * k, h.y + (py + 40 - h.y) * k
+        h.t = h.t - dt
+        h.squirt = math.max(0, (h.squirt or 0) - dt)
+        if h.t <= 0 then
+            h.t, h.squirt = G.hare.every[n], 0.5
+            X.wipeLater(state, h.x, h.y, G.hare.r)
+            A.emit(state, "ink", h.x, h.y, { radius = G.hare.r })
+            if n >= 3 then near(state, h.x, h.y, G.hare.r, function(o) Marks.ink(state, o, G.hare.ink) end) end
+        end
+        g.hare = h
+    else
+        g.hare = nil
+    end
+    -- Lampreys: latch on the nearest fish, drain it, come back.
+    n = tier(state, "lampreys")
+    if n > 0 then
+        local L = g.lampreys or {}
+        local count = G.lampreys.n[n]
+        local taken = {}
+        for _, l in ipairs(L) do if l.target and not l.target.dead then taken[l.target] = true end end
+        for k = 1, count do
+            local l = L[k] or { rest = 0 }
+            L[k] = l
+            if l.target and (l.target.dead or l.t <= 0) then
+                l.target, l.rest = nil, G.lampreys.rest
+            end
+            if l.target then
+                l.t = l.t - dt
+                l.x, l.y = l.target.cx, l.target.cy
+                strike(state, l.target, "lampreys", G.lampreys.dps * dt)
+                if n >= 3 and not l.target.dead and not l.target.bleed then X.bleed(state, l.target, "lampreys") end
+            else
+                l.x, l.y = orbitAt(px, py, 30, 1.2, k, count, clock)
+                l.rest = math.max(0, (l.rest or 0) - dt)
+                if l.rest <= 0 then
+                    local a = nearestWhere(state, px, py, G.lampreys.reach, nil, taken)
+                    if a then l.target, l.t, taken[a] = a, G.lampreys.time, true end
+                end
+            end
+        end
+        for k = #L, count + 1, -1 do L[k] = nil end
+        g.lampreys = L
+    else
+        g.lampreys = nil
+    end
+    -- Cookiecutter: bites a chunk out of the nearest fish.
+    n = tier(state, "cookiecutter")
+    if n > 0 then
+        local x, y = orbitAt(px, py, G.cookie.r, G.cookie.period, 1, 1, clock, 3.0)
+        local c = g.cookie or { t = G.cookie.every[n] }
+        c.x, c.y = x, y
+        c.t = c.t - dt
+        if c.t <= 0 then
+            local a = nearestWhere(state, x, y, G.cookie.reach, function(o) return isFish(o) end)
+            if a then
+                c.t = G.cookie.every[n]
+                local chunk = math.max((a.maxHp or a.hp) * G.cookie.bite, state.stats.damage * G.cookie.min)
+                as(state, "cookiecutter", function() A.damageFish(state, a, chunk) end)
+                A.emit(state, "bite", a.cx, a.cy, { type = a.type })
+                if n >= 3 and not a.dead then X.bleed(state, a, "cookiecutter") end
+            else
+                c.t = 0.25
+            end
+        end
+        g.cookie = c
+    else
+        g.cookie = nil
+    end
+    -- Pearl Orbit: pearls swallow the shots they touch.
+    n = tier(state, "pearl_orbit")
+    if n > 0 then
+        local list = {}
+        for k = 1, G.pearls.n[n] do
+            local x, y = orbitAt(px, py, G.pearls.r, G.pearls.period, k, G.pearls.n[n], clock, 1.3)
+            list[k] = { x = x, y = y }
+            local got = A.clearShots(state, x, y, G.pearls.size) or 0
+            if got > 0 then
+                s.pearlSwallow = (s.pearlSwallow or 0) + got
+                A.emit(state, "absorb", x, y, { charges = state.shellCharges or 0 })
+                while s.pearlSwallow >= G.pearls.every[n] do
+                    s.pearlSwallow = s.pearlSwallow - G.pearls.every[n]
+                    X.loadShell(state, x, y)
+                end
+            end
+        end
+        g.pearls = list
+    else
+        g.pearls = nil
+    end
+    -- Sea Turtle: a new wave, its saves again.
+    n = tier(state, "sea_turtle")
+    if n > 0 then
+        if s.turtleWave ~= state.wave then s.turtleWave, s.turtleSaves = state.wave, G.turtle.saves[n] end
+        if (s.turtleSaves or 0) > 0 then
+            local x, y = orbitAt(px, py, 36, 9, 1, 1, clock, 5.0)
+            g.turtle = { x = x, y = y }
+        else
+            g.turtle = nil
+        end
+    else
+        g.turtle = nil
+    end
+end
+
+-- A hit would crack you (cardfx.lua guard): the Sea Turtle takes it, once
+-- (twice) a wave. True when it did.
+function X.guard(state)
+    local n = tier(state, "sea_turtle")
+    if n == 0 then return false end
+    local s, G = S(state), X.GILLS.turtle
+    if s.turtleWave ~= state.wave then s.turtleWave, s.turtleSaves = state.wave, G.saves[n] end
+    if (s.turtleSaves or 0) <= 0 then return false end
+    s.turtleSaves = s.turtleSaves - 1
+    local p = state.player
+    p.invulnerable = math.max(p.invulnerable or 0, G.safe)
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    api().emit(state, "shieldbreak", x, y)
+    if n >= 3 then
+        near(state, x, y, G.r, function(o) X.shove(o, x, y, G.push) end)
+        api().emit(state, "pulse", x, y, { radius = G.r })
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
@@ -1026,6 +1414,7 @@ function X.tick(state, dt)
     X.mawTick(state, dt)
     X.spineTick(state, dt)
     X.finsTick(state, dt)
+    X.gillsTick(state, dt)
     X.trailTick(state, dt)
 end
 
