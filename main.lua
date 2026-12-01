@@ -2910,8 +2910,6 @@ function fx.drawJelly(state, ox, oy, alpha)
         love.graphics.ellipse("fill", x + w / 2 + ox, y + h / 2 + oy, w / 2, h / 2)
         return
     end
-    fx.drawJellyHazards(b, t)
-    if b.lane then fx.drawBossLane(b, t) end
     love.graphics.setBlendMode(ui.splitBlend())
     fx.drawAura(b.cx, b.cy, T.bell.w * b.S * 0.75)
     love.graphics.setBlendMode("alpha")
@@ -2989,6 +2987,16 @@ function fx.drawJelly(state, ox, oy, alpha)
             love.graphics.arc("fill", "pie", cx, cy, rx, -math.pi, 0, 40)
         end
     end
+end
+
+-- A rigged boss's hazards, markers and lane, drawn with the enemy shots over
+-- everything (drawWorld).
+function fx.drawBossHazards(state)
+    local b = state.boss
+    if not (b and b.rig and b.hazards) then return end
+    local t = now()
+    fx.drawJellyHazards(b, t)
+    if b.lane then fx.drawBossLane(b, t) end
 end
 
 -- The jellyfish's hazards and markers: shock rings and stinging clouds,
@@ -4530,7 +4538,7 @@ function fx.drawAttackTells(state, a, t)
         -- The aim line: following the creature, then held (amber) before it fires.
         local k = 1 - a.beamT / A.BEAM.CHARGE
         local locked = a.beamT <= A.BEAM.LOCK
-        local c = locked and AMBER or CORAL
+        local c = locked and fx.SHOT_GLOW or fx.EMBER
         love.graphics.push()
         love.graphics.translate(a.cx, a.cy)
         love.graphics.rotate(a.beamAim)
@@ -4542,9 +4550,9 @@ function fx.drawAttackTells(state, a, t)
         love.graphics.push()
         love.graphics.translate(a.cx, a.cy)
         love.graphics.rotate(a.beamAng)
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.25)
+        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.25)
         love.graphics.rectangle("fill", 0, -w, A.BEAM.LEN, w * 2)
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85)
+        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.85)
         love.graphics.rectangle("fill", 0, -w / 2, A.BEAM.LEN, w)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95)
         love.graphics.rectangle("fill", 0, -w / 6, A.BEAM.LEN, w / 3)
@@ -4563,7 +4571,7 @@ function fx.drawAttackTells(state, a, t)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.4 * k)
         love.graphics.ellipse("fill", a.spotX, a.spotY, rx, rx * 0.62)
         if a.tellTotal - a.tell >= A.AMBUSH.TRACK then
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.85 * flashing(a.tell, t))
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.85 * flashing(a.tell, t))
             love.graphics.setLineWidth(2)
             love.graphics.ellipse("line", a.spotX, a.spotY, rx + 4, rx * 0.62 + 3)
             love.graphics.setLineWidth(1)
@@ -4589,7 +4597,7 @@ function fx.drawAttackTells(state, a, t)
             love.graphics.setColor(0.85, 0.25, 0.25, 1)
             love.graphics.circle("fill", a.cx - 8 + (k - 1) * 8, a.cy + a.h / 2 + 4, 3, 8)
         end
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.6 + 0.4 * math.sin(t * 12))
+        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.6 + 0.4 * math.sin(t * 12))
         love.graphics.circle("line", a.cx, a.cy, a.w * 0.9, 20)
     elseif a.state == "sweepwind" then
         -- The lane it will sweep, across the water at its height.
@@ -4597,7 +4605,7 @@ function fx.drawAttackTells(state, a, t)
         local k = 1 - (a.sweepT or 0) / A.SWEEP.WINDUP
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.18 + 0.2 * k)
         love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, a.h)
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.3 + 0.5 * k) * flashing(a.sweepT or 0, t))
+        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], (0.3 + 0.5 * k) * flashing(a.sweepT or 0, t))
         love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, 2)
         love.graphics.rectangle("fill", W.left, a.cy + a.h / 2 - 2, W.right - W.left, 2)
     end
@@ -4610,9 +4618,10 @@ function fx.drawLobs(state)
         local total = L.FLIGHT + L.FUSE
         local k = math.min(1, l.t / total)
         local f = flashing(total - l.t, now())
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.2 * k) * f)
+        local E = fx.EMBER
+        love.graphics.setColor(E[1], E[2], E[3], (0.08 + 0.2 * k) * f)
         love.graphics.circle("fill", l.x1, l.y1, l.r, 32)
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.45 + 0.45 * k) * f)
+        love.graphics.setColor(E[1], E[2], E[3], (0.45 + 0.45 * k) * f)
         love.graphics.setLineWidth(2)
         love.graphics.circle("line", l.x1, l.y1, l.r, 32)
         love.graphics.setLineWidth(1)
@@ -4621,10 +4630,18 @@ function fx.drawLobs(state)
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.35)
             love.graphics.ellipse("fill", x, y, 7, 4)
         end
-        love.graphics.setColor(0.35, 0.2, 0.12, 1)
+        -- The sac: a lit shot (a magenta glow, an ember rim), never a lump
+        -- of meat (research/projectile-clarity.md R4).
+        love.graphics.setBlendMode(ui.splitBlend())
+        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.6)
+        love.graphics.draw(fx.glowTex(), x, y - h, 0, 40 / 32, 40 / 32, 16, 16)
+        love.graphics.setBlendMode("alpha")
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
+        love.graphics.circle("fill", x, y - h, 10, 14)
+        love.graphics.setColor(E[1], E[2], E[3], 1)
         love.graphics.circle("fill", x, y - h, 8, 12)
-        love.graphics.setColor(1, 0.72, 0.42, 1)
-        love.graphics.circle("fill", x - 1, y - h - 1, 6, 12)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+        love.graphics.circle("fill", x - 1, y - h - 1, 4, 10)
     end
 end
 
@@ -4964,7 +4981,19 @@ local GLOB_ART = { basic = "shot_basic", heavy = "shot_heavy", pierce = "shot_pi
 -- with it at depth). Meat is matte and drifts; a shot glows hot magenta (no
 -- meat or pickup glows that colour), has a white-hot core and streaks back
 -- along its flight, so luminance and motion set it apart, not hue alone.
-fx.SHOT_GLOW = { 1, 0.28, 0.62 }
+fx.SHOT_GLOW = hex("#FF5FE0")                  -- magenta: hostile fire (research/projectile-clarity.md R4)
+fx.SHOT_BODY = hex("#FF5FE0")                  -- the pellet's body, tinted until its magenta repaint (art/QUEUE.md)
+-- How strongly enemy shots stand out (the ENEMY SHOTS setting): the dark
+-- halo's alpha and the radius it grows by, the dark rim's offset in screen
+-- px (one art pixel at 3x), and how much the player's own glob glow and
+-- glob bodies are quieted. HIGH CONTRAST draws every enemy shot one way
+-- (an ivory body), whatever its boss.
+fx.SHOT_LEVELS = {
+    { halo = 0.6, grow = 0, rim = 3, globGlow = 0.6, globAlpha = 1 },
+    { halo = 0.75, grow = 4, rim = 4, globGlow = 0.45, globAlpha = 0.8 },
+    { halo = 0.85, grow = 8, rim = 4, globGlow = 0.2, globAlpha = 0.6, plain = true },
+}
+function fx.shotLevel() return fx.SHOT_LEVELS[settings.shotContrast or 1] or fx.SHOT_LEVELS[1] end
 
 -- A soft round glow (white, its alpha falling off to the rim), made once.
 -- Where a flight will swim in (the "entrywarn" event): ripples spreading
@@ -5160,15 +5189,16 @@ end
 -- pulsing halo (pass "glow"); over them, the white-hot core (pass "core").
 function fx.drawShotGlow(bullets, pass)
     local tex = fx.glowTex()
-    local c = fx.SHOT_GLOW
-    local t = now()
     local motion = not settings.reducedMotion
+    -- The whole pattern swells together on the music's kick (fx.light).
+    local beat = motion and math.min(1, 0.3 + 0.7 * fx.light.beat) or 0.5
     love.graphics.setBlendMode(ui.splitBlend())
     for i = 1, #bullets do
         local b = bullets[i]
         if b.owner == "alien" then
             local cx, cy = b.x + b.w / 2, b.y + b.h / 2
             local bolt = b.kind == "bolt"
+            local c = bolt and fx.EMBER or fx.SHOT_GLOW     -- (the aimed shot: ember)
             if pass == "core" then
                 love.graphics.setColor(1, 1, 1, 0.9)
                 love.graphics.draw(tex, cx, cy, 0, 11 / 32, 11 / 32, 16, 16)
@@ -5181,7 +5211,7 @@ function fx.drawShotGlow(bullets, pass)
                     love.graphics.draw(tex, cx - vx / speed * len * 0.55, cy - vy / speed * len * 0.55,
                         math.atan2(vy, vx), len * 1.5 / 32, (bolt and 12 or 15) / 32, 16, 16)
                 end
-                local pulse = motion and (0.5 + 0.5 * math.sin(t * 11 + i * 1.7)) or 0.5
+                local pulse = beat
                 local r = (bolt and 40 or 38) + 7 * pulse
                 love.graphics.setColor(c[1], c[2], c[3], 0.55 + 0.25 * pulse)
                 love.graphics.draw(tex, cx, cy, 0, r / 32, r / 32, 16, 16)
@@ -5278,7 +5308,7 @@ function fx.drawGlobsUnder(state, bullets)
         for k = 2, n do
             local f = k / n
             love.graphics.setLineWidth(1 + 5 * f)
-            love.graphics.setColor(c[1], c[2], c[3], 0.55 * f)
+            love.graphics.setColor(c[1], c[2], c[3], 0.35 * f)
             love.graphics.line(tr[2 * k - 3], tr[2 * k - 2], tr[2 * k - 1], tr[2 * k])
         end
         love.graphics.setLineWidth(2)
@@ -5300,12 +5330,13 @@ function fx.drawGlobsUnder(state, bullets)
     end
     -- Additive, the glow texture: a glow per effect, each pulsing out of step.
     local tex = fx.glowTex()
+    local quiet = fx.shotLevel().globGlow                -- (enemy shots read first: R6)
     for _, g in ipairs(list) do
         for k, e in ipairs(g.fx) do
             if k > 3 then break end
             local pulse = motion and (0.5 + 0.5 * math.sin(t * 9 + k * 1.7 + g.seed)) or 0.5
-            love.graphics.setColor(e.color[1], e.color[2], e.color[3], (0.55 + 0.25 * pulse) / k)
-            local r = (34 + 8 * pulse - (k - 1) * 6) / 32
+            love.graphics.setColor(e.color[1], e.color[2], e.color[3], quiet * (0.55 + 0.25 * pulse) / k)
+            local r = (28 + 8 * pulse - (k - 1) * 6) / 32
             love.graphics.draw(tex, g.cx, g.cy, 0, r, r, 16, 16)
         end
     end
@@ -5359,95 +5390,172 @@ function fx.drawGlobsUnder(state, bullets)
     end
 end
 
--- A boss's pattern shots (boss.lua: pat), in one pass through the recolor
--- shader: each in its boss's colour (petal pink, shell amber, abyss violet),
--- a heavy orb twice the size, and a hanging pollen shot pulsing before it
--- turns on the creature. Shape and size tell them apart as well as colour.
-fx.patShots = {}
-fx.PAT_TINT = { bloom = hex("#FF8FC8"), shellwarden = AMBER, tidemother = hex("#B48CFF") }
-function fx.drawPatShots(frame)
-    local list = fx.patShots
-    if #list == 0 then return end
-    local sh = fx.recolor()
-    if sh then love.graphics.setShader(sh) end
-    local t = now()
-    for i = 1, #list do
-        local b = list[i]
-        local p = b.pat
-        sprites.tint = fx.PAT_TINT[p.tint] or CORAL
-        local cx, cy = b.x + b.w / 2, b.y + b.h / 2
-        local k = p.big and 2 or 1
+-- Enemy shots (research/projectile-clarity.md): drawn last in the world, over
+-- every fish, effect and the depth's dark, so nothing hides them; each on a
+-- soft dark halo and a dark rim (VOID), so its glow and white-hot core read
+-- against anything behind it, whatever its colour. Hostile fire is magenta;
+-- the aimed bolt ember. A boss's pattern shots keep their boss's tint (shape
+-- and size tell them apart too: a heavy orb twice the size, a hanging pollen
+-- shot pulsing before it turns on the creature). Meat is lit amber, never a
+-- shot's colour.
+fx.enemyShots = {}
+local function enemyPose(b, frame, t)
+    if b.kind == "bolt" then
+        local f, rot = Sprites.heading(b.vx or 0, b.vy)
+        return "sniper_bolt", f, rot, 1
+    end
+    local k = 1
+    local p = b.pat
+    if p then
+        if p.big then k = 2 end
         if p.wait and not p.waited and (p.t or 0) >= (p.stop or 0) then
             k = k * (1.15 + (settings.reducedMotion and 0 or 0.2 * math.sin(t * 18)))
         end
-        if k ~= 1 then
-            sprites:drawScaled("enemy_pellet", "fly", frame, cx, cy, 0, k, 1)
-        else
-            sprites:draw("enemy_pellet", "fly", frame, cx, cy)
-        end
-        list[i] = nil
     end
-    sprites.tint = nil
-    if sh then love.graphics.setShader() end
+    return "enemy_pellet", frame, 0, k
+end
+local function drawEnemySprite(name, frame, x, y, rot, k)
+    if k ~= 1 then
+        sprites:drawScaled(name, "fly", frame, x, y, rot, k, 1)
+    else
+        sprites:draw(name, "fly", frame, x, y, false, 1, rot)
+    end
+end
+function fx.drawEnemyShots(state)
+    local bullets = state.bullets
+    if not bullets then return end
+    local list, n = fx.enemyShots, 0
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if b.owner == "alien" then n = n + 1; list[n] = b end
+    end
+    for i = #list, n + 1, -1 do list[i] = nil end
+    if n == 0 then return end
+    local L = fx.shotLevel()
+    local t = now()
+    if not sprites then
+        for i = 1, n do
+            local b = list[i]
+            love.graphics.setColor(fx.SHOT_BODY[1], fx.SHOT_BODY[2], fx.SHOT_BODY[3], 1)
+            love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
+        end
+        return
+    end
+    -- The dark halo (alpha blended; lighter in a dense pattern).
+    local tex = fx.glowTex()
+    local a = L.halo
+    if n > 120 and not L.plain then a = math.min(a, 0.35) end
+    love.graphics.setBlendMode("alpha")
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], a)
+    for i = 1, n do
+        local b = list[i]
+        local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+        local r
+        if b.kind == "bolt" then
+            r = 22 + L.grow
+            local vx, vy = b.vx or 0, b.vy or 0
+            local sp = math.sqrt(vx * vx + vy * vy)
+            if sp > 1 then
+                local ox, oy = vx / sp * 7, vy / sp * 7
+                love.graphics.draw(tex, cx - ox, cy - oy, 0, r / 16, r / 16, 16, 16)
+                cx, cy = cx + ox, cy + oy
+            end
+        else
+            r = ((b.pat and b.pat.big) and 30 or 16) + L.grow
+        end
+        love.graphics.draw(tex, cx, cy, 0, r / 16, r / 16, 16, 16)
+    end
+    -- The magenta (ember) glow and streak.
+    fx.drawShotGlow(list, "glow")
+    -- The dark rim, then the bodies, through the recolor shader.
+    local frame = sprites:frameAt("enemy_pellet", "fly", t)
+    local sh = fx.recolor()
+    if sh then
+        love.graphics.setShader(sh)
+        sprites.tint = VOID
+        local o = L.rim
+        for i = 1, n do
+            local b = list[i]
+            local name, f, rot, k = enemyPose(b, frame, t)
+            local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+            drawEnemySprite(name, f, cx - o, cy, rot, k)
+            drawEnemySprite(name, f, cx + o, cy, rot, k)
+            drawEnemySprite(name, f, cx, cy - o, rot, k)
+            drawEnemySprite(name, f, cx, cy + o, rot, k)
+        end
+        for i = 1, n do
+            local b = list[i]
+            if b.kind ~= "bolt" or L.plain then
+                local name, f, rot, k = enemyPose(b, frame, t)
+                if L.plain then
+                    sprites.tint = IVORY
+                else
+                    sprites.tint = (b.pat and fx.PAT_TINT[b.pat.tint]) or fx.SHOT_BODY
+                end
+                drawEnemySprite(name, f, b.x + b.w / 2, b.y + b.h / 2, rot, k)
+            end
+        end
+        sprites.tint = nil
+        love.graphics.setShader()
+    end
+    for i = 1, n do
+        local b = list[i]
+        if (b.kind == "bolt" and not L.plain) or not sh then
+            local name, f, rot, k = enemyPose(b, frame, t)
+            drawEnemySprite(name, f, b.x + b.w / 2, b.y + b.h / 2, rot, k)
+        end
+    end
+    fx.drawShotGlow(list, "core")
 end
 
+-- The player's shots (globs, the harpoon, the shell): drawn in the world's
+-- order, under the fish's light; enemy shots come last (fx.drawEnemyShots).
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
-    fx.drawShotGlow(bullets, "glow")
     if sprites then fx.drawGlobsUnder(state, bullets) end
-    local pelletFrame = sprites and sprites:frameAt("enemy_pellet", "fly", now())
+    local globAlpha = fx.shotLevel().globAlpha
     for i = 1, #bullets do
         local b = bullets[i]
         local cx, cy = b.x + b.w / 2, b.y + b.h / 2
-        if sprites then
-            if b.kind == "bolt" then
-                local frame, rot = Sprites.heading(b.vx or 0, b.vy)
-                sprites:draw("sniper_bolt", "fly", frame, cx, cy, false, 1, rot)
-            elseif b.owner == "alien" and b.pat then
-                fx.patShots[#fx.patShots + 1] = b       -- drawn below, in their boss's colour
-            elseif b.owner == "alien" then
-                sprites:draw("enemy_pellet", "fly", pelletFrame, cx, cy)
-            else
-                if b.harpoon then
-                    -- Reel Line: the line runs back to the creature, and a
-                    -- harpoon reeled home comes back tail first.
-                    local reel = b.mods and b.mods.reel
-                    local hx, hy = b.vx or 0, b.vy
-                    if reel then
-                        local p = state.player
-                        love.graphics.setLineWidth(2)
-                        love.graphics.setColor(MINT[1], MINT[2], MINT[3], reel.back and 0.6 or 0.35)
-                        love.graphics.line(p.x + p.w / 2, p.y + p.h / 2, cx, cy)
-                        love.graphics.setLineWidth(1)
-                        love.graphics.setColor(1, 1, 1, 1)
-                        if reel.back then hx, hy = -hx, -hy end
-                    end
-                    if sprites:has("harpoon_shot", "fly") then
-                        local frame, rot = Sprites.heading(hx, hy)
-                        sprites:draw("harpoon_shot", "fly", frame, cx, cy, false, 1, rot)
-                    else
-                        sprites:draw("shot_pierce", "fly", 1, cx, cy, false, 1, math.atan2(b.vy, b.vx or 0) + math.pi / 2)
-                    end
-                elseif b.shell and sprites:has("shot_heavy", "fly") then
-                    -- The Deepshell's shell: the heavy glob, huge, in its own glow.
-                    love.graphics.setBlendMode("add")
-                    sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4, 0.3)
-                    love.graphics.setBlendMode("alpha")
-                    sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
-                else
-                    local art, rot = globPose(b)
-                    sprites:draw(art, "fly", 1, cx, cy, false, (b.mods and b.mods.ghost) and 0.6 or 1, rot)
+        if b.owner == "alien" then
+            -- (fx.drawEnemyShots)
+        elseif sprites then
+            if b.harpoon then
+                -- Reel Line: the line runs back to the creature, and a
+                -- harpoon reeled home comes back tail first.
+                local reel = b.mods and b.mods.reel
+                local hx, hy = b.vx or 0, b.vy
+                if reel then
+                    local p = state.player
+                    love.graphics.setLineWidth(2)
+                    love.graphics.setColor(MINT[1], MINT[2], MINT[3], reel.back and 0.6 or 0.35)
+                    love.graphics.line(p.x + p.w / 2, p.y + p.h / 2, cx, cy)
+                    love.graphics.setLineWidth(1)
+                    love.graphics.setColor(1, 1, 1, 1)
+                    if reel.back then hx, hy = -hx, -hy end
                 end
+                if sprites:has("harpoon_shot", "fly") then
+                    local frame, rot = Sprites.heading(hx, hy)
+                    sprites:draw("harpoon_shot", "fly", frame, cx, cy, false, 1, rot)
+                else
+                    sprites:draw("shot_pierce", "fly", 1, cx, cy, false, 1, math.atan2(b.vy, b.vx or 0) + math.pi / 2)
+                end
+            elseif b.shell and sprites:has("shot_heavy", "fly") then
+                -- The Deepshell's shell: the heavy glob, huge, in its own glow.
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4, 0.3)
+                love.graphics.setBlendMode("alpha")
+                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
+            else
+                local art, rot = globPose(b)
+                sprites:draw(art, "fly", 1, cx, cy, false, ((b.mods and b.mods.ghost) and 0.6 or 1) * globAlpha, rot)
             end
         else
-            local col = (b.owner == "alien") and CORAL or IVORY
-            love.graphics.setColor(col[1], col[2], col[3], 1)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
             love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
         end
     end
-    fx.drawPatShots(pelletFrame)
-    fx.drawShotGlow(bullets, "core")
 end
 
 -- HUD ----------------------------------------------------------------------
@@ -10213,7 +10321,6 @@ function fx.drawDark(state)
     end
     love.graphics.setBlendMode("alpha")
     drawTelegraphs(state)
-    drawBullets(state)
 end
 
 -- The depth light map (the visual polish plan D13; the owner's pick): the
@@ -10255,7 +10362,7 @@ function fx.drawDepthLight(state)
         if b.owner == "player" then light(b.x + b.w / 2, b.y + b.h / 2, 40, 0.9, MINT) end
     end
     for _, k in ipairs(state.pickups or {}) do
-        if k.cx then light(k.cx, k.cy, 30, 0.8, CORAL) end
+        if k.cx then light(k.cx, k.cy, 26, 0.7, AMBER) end      -- (amber, as the HUD shows meat: never a shot's colour)
     end
     local b = state.boss
     if b and b.cx then light(b.cx, b.cy or W.h * 0.25, 320, 1.2, IVORY) end
@@ -10270,7 +10377,6 @@ function fx.drawDepthLight(state)
     end
     love.graphics.setBlendMode("alpha")
     drawTelegraphs(state)
-    drawBullets(state)
 end
 
 -- Everything that lives in the world: drawn straight to the screen at scale
@@ -10498,6 +10604,8 @@ local function drawWorld(state)
     Effects.draw()
     fx.drawDepthLight(state)                          -- the depths darken; the lights cut them
     if fx.dark > 0.01 then fx.drawDark(state) end
+    fx.drawBossHazards(state)                         -- what can hurt you, over everything
+    fx.drawEnemyShots(state)
 end
 
 -- Draw the world into its canvas (before the screen transform is set).
@@ -10821,7 +10929,7 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "COMBAT MUSIC",
-    "DASH AIM ASSIST", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -10830,9 +10938,10 @@ ui.SETTINGS_HELP = {
     "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
     "",       -- the combat song's style (ui.settingHelp)
     "Your dash bends a little toward the fish most in line with it.",
+    "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 572
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 620
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -10859,6 +10968,7 @@ function ui.settingValue(i)
     if i == 5 then return settings.fullscreen and "ON" or "OFF" end
     if i == 6 then return Settings.musicName(settings.music) end
     if i == 7 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
+    if i == 8 then return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end
     return ""
 end
 
@@ -10883,6 +10993,8 @@ function ui.changeSetting(i, dir)
     elseif i == 7 then
         settings.aimAssist = (settings.aimAssist == false)
         if game then game:setAimAssist(settings.aimAssist) end
+    elseif i == 8 then
+        settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir)
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")

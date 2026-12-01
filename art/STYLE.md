@@ -81,6 +81,13 @@ the rare colours carry meaning*):
     player's mint (it shares mint_light's hue).
   - `ember`: danger. Red means danger, and it is the only red light: use it
     for aimed shots and their sources, never decoratively.
+  - **Enemy shots** (research/projectile-clarity.md): hostile fire is
+    magenta (`#FF5FE0`): the pellet's body (tinted in code until its repaint,
+    art/QUEUE.md) and every shot's glow. The aimed bolt and the lethal
+    tells (beams, landing rings) are ember. The code draws every enemy shot
+    last, on a soft VOID halo and a one-art-pixel VOID rim, so a shot sprite
+    needs no dark outline of its own. Meat stays coral and is lit amber:
+    never draw a shot in the coral or amber ramps.
 - **Rainbow only on comb rows.** The `prism` ladder (ember, amber_mid,
   amber, acid, glow, glow_mid, violet, magenta) travels along a
   ctenophore's comb rows and appears nowhere else. It reuses existing

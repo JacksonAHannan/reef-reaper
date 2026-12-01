@@ -56,7 +56,16 @@ end
 
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
-        aimAssist = true, motion = 1, reduceFlash = false }
+        aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1 }
+end
+
+-- How strongly enemy shots stand out (main.lua fx.SHOT_LEVELS): research/
+-- projectile-clarity.md, R9.
+Settings.SHOT_CONTRAST = { "STANDARD", "CLEAR", "HIGH CONTRAST" }
+
+-- The contrast step dir away (1 = more), stopping at the ends.
+function Settings.stepContrast(current, dir)
+    return math.max(1, math.min(#Settings.SHOT_CONTRAST, (current or 1) + dir))
 end
 
 local function validScale(n)
@@ -87,6 +96,9 @@ function Settings.parse(text)
             end
         elseif k == "music" and musicIndex(v) then
             s.music = v
+        elseif k == "shotContrast" then
+            local n = tonumber(v)
+            if n and Settings.SHOT_CONTRAST[n] then s.shotContrast = n end
         end
     end
     return s
@@ -94,10 +106,11 @@ end
 
 function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
-        "motion = %g\nreduceFlash = %s\n",
+        "motion = %g\nreduceFlash = %s\nshotContrast = %d\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
-        s.motion or 1, tostring(s.reduceFlash == true))
+        s.motion or 1, tostring(s.reduceFlash == true),
+        Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1)
 end
 
 -- The motion scale dir steps away (1 = more), stopping at the ends.

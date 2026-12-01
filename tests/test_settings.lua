@@ -12,6 +12,14 @@ return {
         t.eq(back.hudScale, 1.5); t.eq(back.reducedMotion, true); t.eq(back.fullscreen, true)
     end,
 
+    ["the enemy shots' contrast: standard by default, kept, and stepped within its three"] = function(t)
+        t.eq(Settings.defaults().shotContrast, 1)
+        t.eq(Settings.parse(Settings.serialize({ hudScale = 1, shotContrast = 3 })).shotContrast, 3)
+        t.eq(Settings.parse("shotContrast = 9").shotContrast, 1, "an unknown step is ignored")
+        t.eq(Settings.stepContrast(3, 1), 3); t.eq(Settings.stepContrast(1, -1), 1); t.eq(Settings.stepContrast(1, 1), 2)
+        t.eq(#Settings.SHOT_CONTRAST, 3)
+    end,
+
     ["a damaged or foreign file falls back to defaults"] = function(t)
         local s = Settings.parse("hudScale = 7\nreducedMotion = maybe\ngarbage line\nfullscreen=true\r\n")
         t.eq(s.hudScale, 1, "an unknown scale is ignored")
