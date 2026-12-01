@@ -1832,6 +1832,24 @@ function fx.drawDying()
     end
 end
 
+-- A fish warping in dissolves in from the dark (the polish plan C9): its
+-- body, the dissolve run backwards over the warp (1 at the start, 0 when
+-- it has arrived), under the warp's own ring.
+function fx.drawSpawnIn(a, t)
+    if not (sprites and a.state == "warping") then return end
+    local name = fx.formArt(a)
+    if not (sprites.entities[name] and sprites:has(name, "idle")) then return end
+    local sh = ui.shader("dissolve", fx.DISSOLVE_SHADER)
+    if not sh then return end
+    local img = sprites.entities[name].image
+    sh:send("k", math.max(0, math.min(1, (a.warp or 0) / Game.WARP_TIME)))
+    sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
+    sh:send("edge", { 0.45, 0.9, 1 })
+    love.graphics.setShader(sh)
+    sprites:draw(name, "idle", sprites:frameAt(name, "idle", t), a.cx, a.cy, false, 1, 0)
+    love.graphics.setShader()
+end
+
 function fx.recolor()
     if fx.recolorShader == nil then
         local ok, sh = pcall(love.graphics.newShader, fx.RECOLOR_SHADER)
@@ -4232,6 +4250,7 @@ local function drawAliens(state)
             if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
             sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
                 or (tinted and fx.FORM_TINT[a.form]) or nil
+            fx.drawSpawnIn(a, t)                      -- a warping fish's body, dissolving in
             drawEnemy(a, t)
             if a.elite then fx.drawEliteTell(a, t) end
             local f = fx.hitFlash[a]
