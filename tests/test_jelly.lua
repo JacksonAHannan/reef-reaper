@@ -301,4 +301,19 @@ return {
             t.ok(seen[kind], "saw " .. kind)
         end
     end,
+    -- The art (art/QUEUE.md job 1): its pivot, body box and idle anchors are
+    -- the numbers the fight uses.
+    ["the bell's geometry is its art's: pivot, body and sockets"] = function(t)
+        local src = love.filesystem.getSource():gsub("[/\\]+$", "")
+        local root = src:match("^(.*)[/\\][^/\\]+$") or "."
+        local m = assert(loadfile(root .. "/assets/sprites/manifest.lua"))()
+        local T = Jelly.T
+        t.ok(Jelly.useArt(m), "the manifest has the bell")
+        local e = m.boss_jelly_bell
+        t.eq(T.bell.pivot[1], e.pivot[1]); t.eq(T.bell.pivot[2], e.pivot[2])
+        t.eq(T.bell.box[3], e.parts.bell.w)
+        local a = e.anchors.idle[1]
+        t.eq(T.sockets.whip1[1], a.whip1[1] - e.pivot[1]); t.eq(T.sockets.whip1[2], a.whip1[2] - e.pivot[2])
+        t.eq(T.sockets.arm_r[1], a.arm_r[1] - e.pivot[1])
+    end,
 }

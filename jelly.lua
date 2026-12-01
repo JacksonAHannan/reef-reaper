@@ -32,11 +32,14 @@ local R = math.rad
 
 -- Tuning (art px are drawn at the boss's S = Boss.SCALE x its depth's scale).
 Jelly.T = {
-    bell = { w = 97, h = 73, pivot = { 48, 36 } },
-    -- Where the chains hang, art px from the bell's pivot (the art's sockets
-    -- replace these when they are read from the manifest: Jelly.setSockets).
-    sockets = { whip1 = { -42, 24 }, whip2 = { -15, 31 }, whip3 = { 15, 31 }, whip4 = { 42, 24 },
-                arm_l = { -7, 28 }, arm_r = { 7, 28 }, core = { 0, 2 } },
+    -- The bell's frame, its pivot, and its body (the hit box: meta.parts.bell),
+    -- in art px; the art's (assets/sprites/manifest.lua boss_jelly_bell), read
+    -- again at load by Jelly.useArt.
+    bell = { w = 97, h = 73, pivot = { 48, 29 }, box = { 6, 8, 85, 43 } },
+    -- Where the chains hang, art px from the bell's pivot: the art's anchors
+    -- on its idle frame (meta.anchors).
+    sockets = { whip1 = { -36, 20 }, whip2 = { -18, 23 }, whip3 = { 18, 23 }, whip4 = { 37, 20 },
+                arm_l = { -4, 27 }, arm_r = { 4, 27 }, core = { 0, -3 } },
     whip = { n = 24, seg = 8, lethal = 0.3, r = { 3.5, 2.5, 1.5, 2.5 } },   -- r: root, mid, thin, tip (art px)
     arm = { n = 8, seg = 9, r = 3 },
     hp = { bell = 180, whip = 45, arm = 45 },        -- (Jelly.HP_SCALE: set from the scaling lab)
@@ -115,6 +118,27 @@ function Jelly.setSockets(list)
     for key, v in pairs(list or {}) do Jelly.T.sockets[key] = v end
 end
 
+-- The bell's geometry from the art's manifest (main.lua at load): its frame,
+-- pivot, body box (meta.parts.bell) and its idle frame's anchors. Missing
+-- entries keep the numbers above.
+function Jelly.useArt(manifest)
+    local e = manifest and manifest.boss_jelly_bell
+    if not e then return false end
+    local B = Jelly.T.bell
+    B.w, B.h = e.frameW or B.w, e.frameH or B.h
+    if e.pivot then B.pivot = { e.pivot[1], e.pivot[2] } end
+    local meta = e.meta or e                             -- (the art tool writes them on the entry)
+    local box = meta.parts and meta.parts.bell
+    if box then B.box = { box.x or box[1], box.y or box[2], box.w or box[3], box.h or box[4] } end
+    local idle = meta.anchors and meta.anchors.idle and meta.anchors.idle[1]
+    if idle then
+        local list = {}
+        for key, v in pairs(idle) do list[key] = { v[1] - B.pivot[1], v[2] - B.pivot[2] } end
+        Jelly.setSockets(list)
+    end
+    return true
+end
+
 function Jelly.socket(b, id)
     local s = Jelly.T.sockets[id] or Jelly.T.sockets.core
     local squeeze = b.squeeze or 0                    -- (a squeezing bell draws its margin in)
@@ -131,8 +155,10 @@ end
 
 local function bellBox(b)
     local T, S = Jelly.T.bell, b.S
-    local w, h = T.w * S * 0.86, T.h * S * 0.82 * (1 - 0.15 * (b.squeeze or 0))
-    return b.cx - w / 2, b.cy - T.pivot[2] * S * 0.86, w, h
+    local bx = T.box
+    local sq = 1 - 0.15 * (b.squeeze or 0)               -- (a squeezing bell draws in)
+    local w, h = bx[3] * S, bx[4] * S * sq
+    return b.cx + (bx[1] - T.pivot[1]) * S, b.cy + (bx[2] - T.pivot[2]) * S, w, h
 end
 
 -- A part's box (effects, aim): the bell's body, or a chain's middle stretch.

@@ -5590,6 +5590,9 @@ end
 -- shot pulsing before it turns on the creature). Meat is lit amber, never a
 -- shot's colour.
 fx.enemyShots = {}
+-- A boss's pattern shots, in its colour (on the palette: petal pink, ember,
+-- abyss violet; research/projectile-clarity.md R4).
+fx.PAT_TINT = { bloom = hex("#FFB8F0"), shellwarden = fx.EMBER, tidemother = hex("#E9CCFA") }
 local function enemyPose(b, frame, t)
     if b.kind == "bolt" then
         local f, rot = Sprites.heading(b.vx or 0, b.vy)
@@ -11597,6 +11600,8 @@ function love.load()
     local err
     sprites, err = Sprites.load()
     Effects.sprites = sprites
+    -- The jellyfish boss's geometry from its art (jelly.lua useArt).
+    pcall(function() require("jelly").useArt(love.filesystem.load("assets/sprites/manifest.lua")()) end)
     if not sprites then
         print("Sprites unavailable, drawing shapes instead: " .. tostring(err))
     end
