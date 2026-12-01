@@ -42,6 +42,7 @@ local function remora(state, f, t, px, py, dt)
     local g = api.addGlob(state, r.x, r.y - 6, dx / d * speed, dy / d * speed, "spread", Items.REMORA_DAMAGE)
     g.src = "remora"
     if g.mods then g.mods.eggs = nil end          -- its globs aim at fish, not the top
+    if t >= 3 and require("cards").live("remora") then g.corrode = require("cardfx").G.remora.corrode end
     r.aim = math.atan2(dy, dx)
     api.emit(state, "remora", r.x, r.y)
 end
@@ -61,6 +62,7 @@ local function pilot(state, f, t, px, py, dt)
             if dx * dx + dy * dy <= reach * reach then
                 table.remove(bullets, i)
                 pf.t = Items.PILOT_EVERY[t]
+                if require("cards").live("pilot_fish") then api.addShell(state, pf.x, pf.y) end   -- swallowed: a shell
                 api.emit(state, "pilotblock", pf.x, pf.y)
                 return
             end
@@ -81,6 +83,24 @@ local function bait(state, f, t, px, py, dt)
         bb.fish[k] = fish
     end
     for k = #bb.fish, n + 1, -1 do bb.fish[k] = nil end
+    -- Bait Ball III (the new card): each darts out to nip a fish within 120
+    -- px of you, then returns to its circle.
+    if t >= 3 and require("cards").live("bait_ball") then
+        local B = require("cardfx").G.bait
+        for _, fish in ipairs(bb.fish) do
+            fish.wait = (fish.wait or 0) - dt
+            if fish.dart then
+                fish.dart.t = fish.dart.t + dt
+                local u = math.min(1, fish.dart.t / B.time)
+                local s = math.sin(math.pi * u)
+                fish.x, fish.y = fish.x + (fish.dart.x - fish.x) * s, fish.y + (fish.dart.y - fish.y) * s
+                if u >= 1 then fish.dart, fish.wait = nil, B.every end
+            elseif fish.wait <= 0 then
+                local o = api.nearestFish(state, px, py, B.reach)
+                if o then fish.dart = { x = o.cx, y = o.cy, t = 0 } end
+            end
+        end
+    end
     local aliens = state.aliens
     local damage = Items.BAIT_DAMAGE[t] * state.stats.damage * Items.power(state, "bait_ball")
     for i = #aliens, 1, -1 do

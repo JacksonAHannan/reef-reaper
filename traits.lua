@@ -895,6 +895,7 @@ Traits.NACRE_REGROW = 12
 
 function Traits.onCrack(state)
     Arsenal.onCrack(state)                               -- Spined Hide
+    require("cardfx").onCrack(state)                     -- Pilot Fish III (cardfx.lua)
     -- Nacre Bulwark (Plated Hide + Spined Hide): the cracked layer regrows.
     if evolved(state, "plated_hide") then
         local t = tr(state)

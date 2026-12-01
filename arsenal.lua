@@ -375,6 +375,15 @@ function Arsenal.onWaveStart(state)
     end
 end
 
+-- Open (or deepen) a bleed on fish a, dpsEach x your damage a stack (Leech
+-- Tendrils III: cardfx.lua). Rending Teeth's own runs through onHit.
+function Arsenal.bleed(state, a, dpsEach)
+    if a.dead then return end
+    a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
+    a.bleed = T.rending_teeth.time
+    a.bleedDps = a.bleedStacks * dpsEach * dmg(state)
+end
+
 -- One more hatchling at (x, y), up to the cap (Spore Puff III: cardfx.lua).
 function Arsenal.addHatchling(state, x, y)
     local S = A(state)
@@ -541,7 +550,9 @@ local function arsenalTick(state, dt)
     -- Auras: Stinging Cells; Scalding Wake.
     local n = tier(state, "stinging_cells")
     state.dmgSrc = "stinging_cells"
-    if n > 0 then burn(state, px, py, T.stinging_cells.r[n], T.stinging_cells.dps[n] * D * dt) end
+    if n > 0 and not require("cards").live("stinging_cells") then   -- (the new card poisons: cardfx.lua)
+        burn(state, px, py, T.stinging_cells.r[n], T.stinging_cells.dps[n] * D * dt)
+    end
     n = tier(state, "scalding_wake")
     if n > 0 then
         if S.lastX then S.wake = (S.wake or 0) + math.sqrt((px - S.lastX) ^ 2 + (py - S.lastY) ^ 2) end
@@ -581,6 +592,9 @@ local function arsenalTick(state, dt)
         for _, a in ipairs(nearestN(state, px, py, T.leech_tendrils.range, T.leech_tendrils.n[n])) do
             S.links[#S.links + 1] = { x = a.cx, y = a.cy, t = 0.2 }
             api.damageFish(state, a, T.leech_tendrils.dmg * D * Items.power(state, "leech_tendrils"))
+            if n >= 3 and require("cards").live("leech_tendrils") then   -- the new card's III: a bleed
+                Arsenal.bleed(state, a, require("cardfx").G.tendril.bleedDps)
+            end
         end
     end
     for i = #S.links, 1, -1 do
@@ -617,13 +631,33 @@ local function arsenalTick(state, dt)
                     end
                 end
             end
-            if kind == "shard" then api.clearShots(state, o.x, o.y, spec.hit) end
+            if kind == "shard" then
+                local blocked = api.clearShots(state, o.x, o.y, spec.hit) or 0
+                -- Bone Shards III (the new card): a block flings a splinter.
+                if blocked > 0 and k >= 3 and require("cards").live(id) then
+                    local G = require("cardfx").G.shards
+                    local target = api.nearestFish(state, o.x, o.y, G.range)
+                    if target then
+                        local dx, dy = target.cx - o.x, target.cy - o.y
+                        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                        local speed = state.stats.bulletSpeed
+                        local g = api.addGlob(state, o.x, o.y, dx / d * speed, dy / d * speed, "spread", G.splinter)
+                        g.src = "bone_shards"
+                        if g.mods then g.mods.eggs = nil end
+                    end
+                end
+            end
         end
     end
     state.dmgSrc = "bone_shards"
     orbiters("bone_shards", "shard", function(a, i) api.damageAt(state, i, T.bone_shards.dmg * D * Items.power(state, "bone_shards")) end)
     orbiters("jellyfish_halo", "jelly", function(a, i)
         api.poison(state, a)
+        -- Jellyfish Halo III (the new card): a fish at 4 stacks or more is paralysed.
+        if tier(state, "jellyfish_halo") >= 3 and require("cards").live("jellyfish_halo")
+           and (a.venomStacks or 0) >= require("cardfx").G.halo.at then
+            require("marks").paralyse(state, a, require("cardfx").G.halo.para)
+        end
         state.dmgSrc = "jellyfish_halo"
         api.damageAt(state, i, T.jellyfish_halo.dmg * D * Items.power(state, "jellyfish_halo"))
     end)
@@ -676,7 +710,13 @@ local function arsenalTick(state, dt)
         if #list > 0 then
             local a = list[math.floor(state.rng:random() * #list) + 1]
             api.emit(state, "packshadow", px, py, { tx = a.cx, ty = a.cy })   -- not "shadow": the leviathan's
-            api.damageFish(state, a, T.pack_hunter.dmg * D * Items.power(state, "pack_hunter"))
+            local bite = T.pack_hunter.dmg * D * Items.power(state, "pack_hunter")
+            -- Pack Hunter III (the new card): its bite kills a wounded fish outright.
+            if n >= 3 and require("cards").live("pack_hunter") and a.maxHp
+               and a.hp < a.maxHp * require("traits").WOUNDED then
+                bite = math.max(bite, (a.hp + 1) * 4)
+            end
+            api.damageFish(state, a, bite)
         end
     end
 

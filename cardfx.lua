@@ -91,6 +91,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
     if glob and glob.hatchling and a and a.dead then require("arsenal").addHatchling(state, a.cx, a.cy) end
+    if glob and glob.corrode and a and not a.dead then Marks.corrode(state, a, glob.corrode) end   -- Remora III
     CardFx.finsHit(state, a, src, glob)
     if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
         CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
@@ -177,6 +178,9 @@ function CardFx.mods(state)
     if n > 0 and state.creatureId == "deepshell" then
         out[#out + 1] = { stat = "shellDamage", mul = CardFx.T.nacre.shellHit[n] }
     end
+    -- Lantern Bulb: two glowing lures (three from II).
+    n = tier(state, "lantern_bulb")
+    if n > 0 then out[#out + 1] = { stat = "lureCount", add = CardFx.G.lures.n[n] } end
     return out
 end
 
@@ -450,6 +454,7 @@ end
 -- nettles its glow leaves on fish.
 function CardFx.tick(state, dt)
     CardFx.finsTick(state, dt)
+    CardFx.gillsTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -614,6 +619,7 @@ function CardFx.onKill(state, a, bite)
         state.chain = (state.chain or 0) + CardFx.T.thrash.chain
     end
     CardFx.finsKill(state, a, bite)
+    CardFx.gillsKill(state, a)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -860,6 +866,199 @@ function CardFx.finsTick(state, dt)
             local x, y = api().playerCenter(state)
             api().emit(state, "refund", x, y)              -- (a stand-in cue: the rested dash)
         end
+    end
+end
+
+-- The Gills (card-set.md section 6): what circles or surrounds you. Every
+-- card works for every creature; orbiters keep R3 (at most 1.0 a bite, a
+-- slow re-bite on each fish). Numbers by tier; estimates.
+CardFx.G = {
+    cells   = { r = { 60, 80, 80 }, every = 1, spillR = 200 },
+    halo    = { n = { 1, 2, 2 }, at = 4, para = 1 },
+    remora  = { every = { 0.8, 0.6, 0.6 }, corrode = 2 },
+    bubbles = { n = { 3, 4, 4 }, r = 64, spin = 2.6, hit = 10, stacks = 2, regrow = 2, splash = 40 },
+    lures   = { n = { 2, 3, 3 } },
+    bait    = { n = { 3, 4, 4 }, reach = 120, every = 1, time = 0.4 },
+    pilot   = { every = { 3, 2, 2 }, crackR = 150 },
+    shards  = { n = { 2, 3, 3 }, splinter = 0.75, range = 400 },
+    veil    = { r = { 100, 140, 140 }, slow = 0.5, ink = 0.5 },
+    twin    = { every = { 3, 2, 2 }, near = 80, side = 56, back = 16, hit = 12, burstR = 100, ink = 2, reform = 2 },
+    tendril = { n = { 1, 1, 1 }, bleedDps = 0.4 },
+    pack    = { every = { 3, 2, 2 } },
+}
+
+-- The returning Gills cards' numbers while the Gills are live (III keeps
+-- II's); the old cards' numbers come back when they are not.
+local GILLS_OLD
+local function pinGills()
+    local T = require("arsenal").T
+    GILLS_OLD = GILLS_OLD or {
+        shards = { unpack(T.bone_shards.n) }, halo = { unpack(T.jellyfish_halo.n) },
+        tendril = { unpack(T.leech_tendrils.n) }, pack = { unpack(T.pack_hunter.every) },
+        remora = { unpack(Items.REMORA_EVERY) }, pilot = { unpack(Items.PILOT_EVERY) },
+        bait = { unpack(Items.BAIT_FISH) },
+    }
+    local G, live = CardFx.G, Cards.LIVE.GILLS
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.bone_shards.n, G.shards.n, GILLS_OLD.shards)
+    set(T.jellyfish_halo.n, G.halo.n, GILLS_OLD.halo)
+    set(T.leech_tendrils.n, G.tendril.n, GILLS_OLD.tendril)
+    set(T.pack_hunter.every, G.pack.every, GILLS_OLD.pack)
+    set(Items.REMORA_EVERY, G.remora.every, GILLS_OLD.remora)
+    set(Items.PILOT_EVERY, G.pilot.every, GILLS_OLD.pilot)
+    set(Items.BAIT_FISH, G.bait.n, GILLS_OLD.bait)
+end
+pinGills()
+Cards.onChange(pinGills)
+
+-- Shadow Twin: where a fish's shot aimed at you goes instead (one in three,
+-- one in two from II): at the ink double. (game.lua fireAlien.)
+function CardFx.aimAt(state, tx, ty)
+    local n = tier(state, "shadow_twin")
+    local cf = state.cardfx
+    local tw = cf and cf.twin
+    if n == 0 or not tx or not tw or tw.gone then return tx, ty end
+    local G = CardFx.G.twin
+    local px, py = api().playerCenter(state)
+    if (tx - px) ^ 2 + (ty - py) ^ 2 > G.near * G.near then return tx, ty end
+    cf.twinShots = (cf.twinShots or 0) + 1
+    if cf.twinShots % G.every[n] == 0 then return tw.x, tw.y end
+    return tx, ty
+end
+
+-- You cracked (a shield layer lost: traits.lua onCrack): Pilot Fish III
+-- swallows every shot within 150 px of it, each loading a shell.
+function CardFx.onCrack(state)
+    if tier(state, "pilot_fish") < 3 then return end
+    local pf = state.familiars and state.familiars.pilot
+    if not pf then return end
+    local A = api()
+    local n = A.clearShots(state, pf.x, pf.y, CardFx.G.pilot.crackR) or 0
+    for _ = 1, math.min(n, 6) do A.addShell(state, pf.x, pf.y) end
+    A.emit(state, "pilotblock", pf.x, pf.y)
+end
+
+-- A fish killed (CardFx.onKill): Stinging Cells III spills a poisoned
+-- fish's stacks onto the nearest; Lantern Bulb III's lure kills burst into
+-- a spore.
+function CardFx.gillsKill(state, a)
+    local G = CardFx.G
+    local n = tier(state, "stinging_cells")
+    if n >= 3 and (a.venomStacks or 0) > 0 then
+        local px, py = api().playerCenter(state)
+        local r = G.cells.r[n]
+        if (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= r * r then
+            local o = api().nearestFish(state, a.cx, a.cy, G.cells.spillR, { [a] = true })
+            if o then Marks.poison(state, o, a.venomStacks) end
+        end
+    end
+    if tier(state, "lantern_bulb") >= 3 and state.lureKill then
+        CardFx.spores(state, a.cx, a.cy, 1, "lantern_bulb")
+    end
+end
+
+-- Each tick: Stinging Cells' stacks, the Acid Bubbles, the Ink Veil, the
+-- Shadow Twin.
+function CardFx.gillsTick(state, dt)
+    local G, A = CardFx.G, api()
+    local cf = CardFx.state(state)
+    local px, py = A.playerCenter(state)
+    -- Stinging Cells: a poison stack a second on fish around you.
+    local n = tier(state, "stinging_cells")
+    if n > 0 then
+        cf.cellsT = (cf.cellsT or 0) + dt
+        if cf.cellsT >= G.cells.every then
+            cf.cellsT = cf.cellsT - G.cells.every
+            eachWithin(state, px, py, G.cells.r[n], function(o) Marks.poison(state, o, 1) end)
+        end
+    end
+    -- Acid Bubbles: each pops on a fish (corroding it) and regrows.
+    n = tier(state, "acid_bubbles")
+    if n > 0 then
+        local B, S = G.bubbles, state.arsenal
+        cf.bubbles = cf.bubbles or {}
+        cf.bubbleSpin = (cf.bubbleSpin or 0) + dt * B.spin
+        local count = B.n[n]
+        for j = 1, count do
+            local bub = cf.bubbles[j] or { t = 0 }
+            cf.bubbles[j] = bub
+            bub.t = math.max(0, bub.t - dt)
+            local ang = cf.bubbleSpin + 2 * math.pi * (j - 1) / count
+            bub.x, bub.y = px + math.cos(ang) * B.r, py + math.sin(ang) * B.r
+            if bub.t <= 0 then
+                for _, o in ipairs(state.aliens) do
+                    if not o.dead and A.isSolid(o) then
+                        local reach = B.hit + math.max(o.w, o.h) / 2
+                        if (o.cx - bub.x) ^ 2 + (o.cy - bub.y) ^ 2 <= reach * reach then
+                            Marks.corrode(state, o, B.stacks)
+                            if n >= 3 then
+                                eachWithin(state, o.cx, o.cy, B.splash, function(q)
+                                    if q ~= o then Marks.corrode(state, q, B.stacks) end
+                                end)
+                            end
+                            A.emit(state, "caustic", bub.x, bub.y, { radius = n >= 3 and B.splash or 16 })
+                            bub.t = B.regrow
+                            break
+                        end
+                    end
+                end
+                if bub.t <= 0 and S and S.orbit then
+                    S.orbit[#S.orbit + 1] = { x = bub.x, y = bub.y, kind = "bubble", ang = ang }
+                end
+            end
+        end
+        for j = #cf.bubbles, count + 1, -1 do cf.bubbles[j] = nil end
+    else
+        cf.bubbles = nil
+    end
+    -- Ink Veil: an enemy shot crossing the ring slows to half, once.
+    n = tier(state, "ink_veil")
+    if n > 0 then
+        local r = G.veil.r[n]
+        cf.veil = r
+        for _, b in ipairs(state.bullets) do
+            if b.owner == "alien" and not b.veiled then
+                local dx, dy = b.x + b.w / 2 - px, b.y + b.h / 2 - py
+                if dx * dx + dy * dy <= r * r then
+                    b.veiled = true
+                    b.vx, b.vy = (b.vx or 0) * G.veil.slow, (b.vy or 0) * G.veil.slow
+                end
+            end
+        end
+        if n >= 3 then eachWithin(state, px, py, r, function(o) Marks.ink(state, o, G.veil.ink) end) end
+    else
+        cf.veil = nil
+    end
+    -- Shadow Twin: an ink double a step behind (the side away from your
+    -- swim); III's bursts when a shot hits it, inking fish, and reforms.
+    n = tier(state, "shadow_twin")
+    if n > 0 then
+        local W = G.twin
+        local tw = cf.twin or { x = px - W.side, y = py + W.back, side = -1 }
+        cf.twin = tw
+        local vx = state.preyVX or 0
+        if vx > 20 then tw.side = -1 elseif vx < -20 then tw.side = 1 end
+        local k = math.min(1, dt * 6)
+        tw.x = tw.x + (px + tw.side * W.side - tw.x) * k
+        tw.y = tw.y + (py + W.back - tw.y) * k
+        if tw.gone then
+            tw.gone = tw.gone - dt
+            if tw.gone <= 0 then tw.gone = nil end
+        elseif n >= 3 then
+            local bullets = state.bullets
+            for i = #bullets, 1, -1 do
+                local b = bullets[i]
+                if b.owner == "alien" and (b.x + b.w / 2 - tw.x) ^ 2 + (b.y + b.h / 2 - tw.y) ^ 2 <= W.hit * W.hit then
+                    table.remove(bullets, i)
+                    eachWithin(state, tw.x, tw.y, W.burstR, function(o) Marks.ink(state, o, W.ink) end)
+                    A.emit(state, "ink", tw.x, tw.y, { radius = W.burstR })
+                    tw.gone = W.reform
+                    break
+                end
+            end
+        end
+    else
+        cf.twin = nil
     end
 end
 

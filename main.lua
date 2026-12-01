@@ -2640,8 +2640,32 @@ function fx.drawArsenal(state, layer)
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
             love.graphics.polygon("fill", 0, -8, 3, 0, 0, 8, -3, 0)
             love.graphics.pop()
+        elseif o.kind == "bubble" then
+            -- Acid Bubbles (cardfx.lua): a stand-in until its art is drawn.
+            love.graphics.setColor(0.55, 0.95, 0.35, 0.35)
+            love.graphics.circle("fill", o.x, o.y, 7, 14)
+            love.graphics.setColor(0.75, 1, 0.5, 0.9)
+            love.graphics.circle("line", o.x, o.y, 7, 14)
+            love.graphics.points(o.x - 2, o.y - 3)
         else
             drawFamiliar("halo_jelly", o.x, o.y, 0, true)
+        end
+    end
+    -- The Gills' other stand-ins (cardfx.lua) until their art is drawn: the
+    -- Ink Veil's ring, the Shadow Twin (your creature in ink).
+    local cf = state.cardfx
+    if cf and cf.veil then
+        love.graphics.setLineWidth(3)
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.12)
+        love.graphics.circle("line", px, py, cf.veil, 48)
+        love.graphics.setLineWidth(1)
+    end
+    if cf and cf.twin and not cf.twin.gone and sprites then
+        local art = playerArt(state)
+        if art and sprites.entities[art] and sprites:has(art, "idle") then
+            sprites.tint = fx.INK
+            sprites:draw(art, "idle", sprites:frameAt(art, "idle", t), cf.twin.x, cf.twin.y, false, 0.7, 0)
+            sprites.tint = nil
         end
     end
     for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end

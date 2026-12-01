@@ -606,6 +606,7 @@ end
 local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
   speed = speed * state.threatRules.shotSpeed
   if who and Marks.inked(who) then tx, ty = nil, nil end
+  tx, ty = CardFx.aimAt(state, tx, ty)             -- Shadow Twin: some shots aim at the double (cardfx.lua)
   local dx, dy = 0, 1
   if tx then
     dx, dy = tx - x, ty - y
@@ -1881,7 +1882,9 @@ local function updateLures(state, dt)
           if state.waveTime >= (e.lureAt or -1) then
             e.lureAt = state.waveTime + LURE_REBITE
             emit(state, "lurebite", e.cx, e.cy, { enemy = e })
+            state.lureKill = true                   -- a kill now is a lure's (cardfx.lua: Lantern Bulb III)
             damageAlien(state, i, stats.lureDamage * L.bite * Traits.damageMul(state))
+            state.lureKill = nil
             if state.sting and not e.dead then stingFish(state, e) end
             local bulb = Items.tier(state.items, "venom_bulb")        -- Venom Bulb
             if bulb > 0 and not e.dead then
@@ -3368,7 +3371,7 @@ Traits.bind({
   addShell = addShell,                            -- (Nacre Throat: cardfx.lua)
   fireRing = fireSporeRing,
   poison = function(state, a) if not a.dead then Game.poison(state, a) end end,
-  clearShots = function(state, x, y, r) clearEnemyBullets(state, x, y, r) end,
+  clearShots = function(state, x, y, r) return clearEnemyBullets(state, x, y, r) end,   -- (how many)
   spawnMeat = function(state, x, y, src) spawnPickup(state, "meat", x, y, src) end,
   -- Hurt every solid fish within r of (x, y) (but except).
   hurtAround = function(state, x, y, r, damage, except)
