@@ -83,6 +83,34 @@ return {
         t.ok(H.hasEvent(g, "shopbuy"))
     end,
 
+    -- The owner's bug report (2026-11-30): buying a card beside one with a
+    -- variant slid the other along without its variant (the variants list
+    -- has holes, which table.remove did not shift past).
+    ["an offer that leaves the row takes only its own variant"] = function(t)
+        -- (The variants are set a slot at a time, as the shop deals them. A
+        -- variant on the third offer alone leaves the list's length at 0, so
+        -- table.remove moved nothing: the third card slid left without its
+        -- variant, and the fourth slid under it.)
+        local function row()
+            local g = inShop({ "acid_wake", "glow_decoy", "quill_trail", "remora" })
+            local v = {}
+            for i, x in ipairs({ false, false, "holo", false }) do v[i] = x or nil end
+            g.shop.variants = v
+            g.purse = 10000
+            return g
+        end
+        local g = row()
+        t.ok(g:shopBuy(1))
+        t.eq(g.shop.offers[2], "quill_trail"); t.eq(g.shop.variants[2], "holo", "Quill Trail kept its variant")
+        t.eq(g.shop.variants[3], nil, "Remora did not take it")
+        local tr = row()
+        t.ok(tr:shopBuyToTray(1))
+        t.eq(tr.shop.variants[2], "holo", "into the tray, too"); t.eq(tr.shop.variants[3], nil)
+        local b = row()
+        require("shop").dropOffer(b.shop, 1)                -- (as a banish with nothing left to deal)
+        t.eq(b.shop.variants[2], "holo"); t.eq(b.shop.variants[3], nil); t.eq(#b.shop.offers, 3)
+    end,
+
     ["a full part gives its card to the tray; the tray full, the card is sold"] = function(t)
         local f = fins(5)
         local g = inShop({ f[1], f[2], f[3], f[4] })

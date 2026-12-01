@@ -162,6 +162,18 @@ local function makeRoom(state, old)
     return "sold", v
 end
 
+-- Take offer i out of the row, its lists in step. The variants list has
+-- holes (most offers roll none), which table.remove does not shift past, so
+-- each list shifts by the offers' count.
+local function dropOffer(s, i)
+    local n = #s.offers
+    for _, list in ipairs({ s.offers, s.variants, s.tiers, s.gifts }) do
+        for k = i, n - 1 do list[k] = list[k + 1] end
+        list[n] = nil
+    end
+end
+Shop.dropOffer = dropOffer
+
 -- Pay for offer i (false when short): the Deep Dark's gift is spent on it,
 -- and the other offers drop back.
 local function pay(state, i)
@@ -196,7 +208,7 @@ function Shop.buy(state, i)
     grow(state, id, tier, variant, price)
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
-    table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+    dropOffer(s, i)
     B.apply(state)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, old = old, fate = fate })
@@ -215,7 +227,7 @@ function Shop.buyToTray(state, i)
     state.tray[#state.tray + 1] = { id = id, tier = tier, variant = variant, paid = price }
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
-    table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+    dropOffer(s, i)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, tray = true })
     return true, id
@@ -311,7 +323,7 @@ function Shop.banish(state, i)
         local d = dress(state, { new })
         s.variants[i], s.tiers[i], s.gifts[i] = d.variants[1], d.tiers[1], d.gifts[1]
     else
-        table.remove(s.offers, i); table.remove(s.variants, i); table.remove(s.tiers, i); table.remove(s.gifts, i)
+        dropOffer(s, i)
     end
     return true, id
 end

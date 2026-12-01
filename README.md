@@ -13,8 +13,8 @@ change. Every item has three tiers (upgrade one in the shop), two that
 belong together evolve, and each belongs to one of seven families: grow two,
 four or six of a family and it gains a new rule. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
-part holds one, and buying a new one sends the old to a tray of two spares,
-to grow back later or sell. The Maw decides what your hits do to a fish
+part holds two, and buying a third sends one of them to a tray of two
+spares, to grow back later or sell. The Maw decides what your hits do to a fish
 (poison, corrode, paralyse, ink, turn it on its school); the Spine shapes your
 attack, and its rarest cards replace your spit outright: an acid beam, a shock
 ring, a cone of spines (the Anglerfish's glow takes each shape its own way).
@@ -22,15 +22,14 @@ The Fins decide what your dash does or leaves behind: acid along its path, a
 glowing decoy the divers chase, a flash when you dash after a rest, a dash
 back for slipping through a shot. The Gills decide what circles or surrounds
 you: acid bubbles, a veil of ink that slows shots, an ink double that draws
-fire. The Eyes, open after the first boss, hold your payoff: one card that
-multiplies your damage against the fish your build marks (poisoned, paralysed,
-inked, wounded), or a stance that pays for keeping still or slipping through
+fire. The Eyes, open after the first boss, hold your payoffs: cards that
+multiply your damage against the fish your build marks (poisoned, paralysed,
+inked, wounded), or stances that pay for keeping still or slipping through
 shots. The Belly decides what kills and eating do: blooms of poison, storms,
 lice, ink to vanish in, more meat from wounded prey. The Hide decides what
 happens when your chitin cracks, and the Heart beats out one big pulse every
 few seconds. Others give any creature new ways to kill: bone shards
-that circle you, an electric organ, hatchlings that hunt, a leviathan that
-rises from below. Mines drift down, viperfish rush their lanes, worms strike
+that circle you, hatchlings that hunt, a leviathan that rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait
 at the bottom of each depth (beat the last and you can dive deeper, into
 endless waves), and
@@ -73,7 +72,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level), or a boss's card | Arrows or 1-3, then Enter, or click (R rerolls; B banishes a card in focus for the run, 2 a run; Skip mends a chitin layer; on a boss's pick, Down or U upgrades a grown card instead) | D-pad, A (X rerolls) |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
-| Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick for the one in focus; in the shop, the panel says what the card in focus or under the mouse does | Y on a pick |
+| Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
@@ -99,8 +98,8 @@ prestige it for permanent power. Winning a run lets you dive deeper: five
 **depth zones**, from the Sunlight Zone (the base game) through the Twilight,
 Midnight and Abyssal Zones to the Hadal Zone, chosen with up/down on the
 creature screen's depth bar. Each zone adds its rules to every zone above it
-and pays more Pearls. A win earns a coloured **badge** with its zone's
-initial, on the creature and on every item taken that run (the creature
+and pays more Pearls. A win earns the zone's **badge**, a hand-drawn emblem with
+its initial, on the creature and on every item taken that run (the creature
 screen and the Collection show the deepest). A card can also come **glowing, nacre, iridescent
 or abyssal**: each makes its item stronger, and each has a job: a nacre card
 arrives a tier higher, an iridescent one counts twice toward its family, and

@@ -5767,12 +5767,30 @@ end
 -- Hadal), and the zone's initial is always printed on it: colour is never
 -- the only channel.
 fx.THREAT_COLORS = { [0] = IVORY, hex("#5AB4F5"), VIOLET, CORAL, AMBER }
--- A pill r tall-half.
+-- The hand-drawn badges (zone_badges_small 20 px, zone_badges_large 30 px,
+-- shown 1:1 like the card art), a frame a zone; the zone's initial is
+-- printed on the badge's dark plate, in the zone's colour. A plain pill
+-- r tall-half until the art loads.
+ui.ZONE_FRAME = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
 function ui.drawBadge(level, cx, cy, r)
     level = Threat.clamp(level)
     local c = fx.THREAT_COLORS[level]
-    local font = (r >= 14) and fonts.hud or fonts.small
     local label = Threat.ZONES[level].initial
+    local sheet = (r >= 14) and "zone_badges_large" or "zone_badges_small"
+    if sprites and sprites.entities[sheet] then
+        local x, y = math.floor(cx + 0.5), math.floor(cy + 0.5)
+        sprites:drawScaled(sheet, "zones", sprites:named(sheet, "zones", ui.ZONE_FRAME[level]), x, y, 0, 1 / Sprites.SCALE, 1)
+        -- (The pixel font at the badge's own scale, 1x or 2x, to fit its plate.)
+        local k = (r >= 14) and 2 or 1
+        ui.badgeFonts = ui.badgeFonts or {}
+        if ui.badgeFonts[k] == nil then ui.badgeFonts[k] = sprites:font("font_pixel_small", k) or false end
+        local font = ui.badgeFonts[k] or fonts.small
+        love.graphics.setFont(font)
+        love.graphics.setColor(c[1], c[2], c[3], 1)
+        love.graphics.print(label, math.floor(x - font:getWidth(label) / 2 + 0.5), math.floor(y - font:getHeight() / 2 + 0.5))
+        return
+    end
+    local font = (r >= 14) and fonts.hud or fonts.small
     local hw = math.max(r, font:getWidth(label) / 2 + 5)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
     love.graphics.rectangle("fill", cx - hw - 2, cy - r - 2, 2 * hw + 4, 2 * r + 4, r + 2, r + 2)
@@ -8779,6 +8797,7 @@ SH.RIGHT = { "CREST", "EYES", "FINS", "HEART" }            -- and down its right
 SH.SOCKET = { MAW = { "maw" }, GILLS = { "gill_l" }, SPINE = { "spine_l" }, BELLY = { "core" }, HIDE = { "tail" },
     CREST = { "crest" }, EYES = { "maw", "gill_r" }, FINS = { "fin_r" }, HEART = { "core", "crest" } }
 SH.SLOT_W, SH.SLOT_H, SH.SLOT_Y, SH.SLOT_PITCH = 104, 92, 80, 100
+SH.NAME_STRIP = 16                                        -- a part's name, over its cards
 SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's place on the left
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 106, 132, 24
 SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486 + SH.OX, 238, 460, 220
@@ -8836,14 +8855,15 @@ function SH.layout(state)
                 -- the free places as one empty place beside them.
                 local places = #list
                 if SH.Body.isOpen(state, slot) then places = math.max(places, SH.Body.capacity(state, slot)) end
-                local cw = w / places
+                -- (A strip above them names the part: the cards are too narrow to.)
+                local cw, top = w / places, SH.NAME_STRIP
                 for k, id in ipairs(list) do
                     E[#E + 1] = { key = "card:" .. id, kind = "body", id = id, slot = slot,
-                        x = x + (k - 1) * cw, y = y, w = cw, h = h }
+                        x = x + (k - 1) * cw, y = y + top, w = cw, h = h - top }
                 end
                 if places > #list then
-                    E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #list * cw, y = y,
-                        w = (places - #list) * cw, h = h, free = true }
+                    E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #list * cw, y = y + top,
+                        w = (places - #list) * cw, h = h - top, free = true }
                 end
             end
         end
@@ -9198,6 +9218,9 @@ function ui.shopKey(key)
         end
     elseif SH.busy() then return
     elseif key == "u" then SH.upgrade()
+    elseif key == "i" then                               -- inspect: a tooltip on the focused thing
+        ui.insp.padOn = not ui.insp.padOn
+        Sound.play("hit", ui.insp.padOn and 1.4 or 1.1)
     elseif key == "x" or key == "delete" then SH.sell()
     elseif key == "r" then SH.activate("reroll")
     elseif key == "b" then
@@ -9668,6 +9691,29 @@ function ui.drawShop(state)
     local E = SH.layout(state)
     local h = u.drag and u.drag.held or u.held
     local T = h and SH.targets(state, h)
+    -- What can be inspected (the mouse's tooltip; I, or a pad's Y / Triangle,
+    -- for the focused one), once the shop is in and nothing is in hand.
+    if e >= 0.99 and not h then
+        state.familyCounts = Traits.familyCounts(state)
+        for _, el in ipairs(E) do
+            local info
+            if el.kind == "offer" then
+                local id, tier, v = s.offers[el.i], s.tiers[el.i] or 1, s.variants[el.i]
+                info = function() return Inspect.card(state, id, tier, v) end
+            elseif el.kind == "body" then
+                local id = el.id
+                info = function() return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id]) end
+            elseif el.kind == "tray" then
+                local rec = state.tray and state.tray[el.n]
+                if rec then info = function() return Inspect.card(state, rec.id, rec.tier or 1, rec.variant) end end
+            elseif el.kind == "slot" then
+                local slot = el.slot
+                info = function() return Inspect.part(state, slot) end
+            end
+            if info then ui.inspectable(el.key, el.x, el.y, el.w, el.h, info) end
+        end
+        if ui.insp.padOn then ui.insp.padKey = u.focus end
+    end
     local motion = not settings.reducedMotion
     local t = now()
 
@@ -9745,9 +9791,18 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
     love.graphics.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
-    -- The slots and their cards (a free place beside a part's cards too).
+    -- The slots and their cards (a free place beside a part's cards too);
+    -- over a part's cards, its name.
     for _, el in ipairs(E) do
         if el.kind == "slot" then SH.drawSlot(state, el.slot, fade, nil, el.free and el or nil) end
+    end
+    love.graphics.setFont(fonts.small)
+    for _, slot in ipairs(SH.Body.ORDER) do
+        local x, y, w = SH.slotRect(slot)
+        if x and #(parts[slot] or {}) > 0 then
+            love.graphics.setColor(tint(IVORY, 0.6 * fade))
+            love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, w, "center")
+        end
     end
     for _, el in ipairs(E) do
         if el.kind == "body" then
@@ -11755,7 +11810,7 @@ function love.gamepadpressed(joystick, button)
     end
     if game.mode == "shop" then
         if ui.fusionActive() then ui.skipFusion(); return end
-        local k = ({ a = "return", b = "escape", x = "u" })[button]
+        local k = ({ a = "return", b = "escape", x = "u", y = "i" })[button]
         if k then ui.shopKey(k) end
         return
     end

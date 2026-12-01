@@ -3023,7 +3023,13 @@ function Game:draftBanish(i)
     d.variants[i] = Pool.rollVariant(state.draftRng)
     d.tiers[i] = Pool.rollTier(state.draftRng, new)
   else
-    table.remove(d.offers, i); table.remove(d.variants, i); table.remove(d.tiers, i)
+    -- (variants has holes, which table.remove does not shift past: shift
+    -- each list by the offers' count, so they stay in step.)
+    local n = #d.offers
+    for _, list in ipairs({ d.offers, d.variants, d.tiers }) do
+      for k = i, n - 1 do list[k] = list[k + 1] end
+      list[n] = nil
+    end
   end
   return true
 end
