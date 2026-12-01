@@ -22,7 +22,10 @@ The Fins decide what your dash does or leaves behind: acid along its path, a
 glowing decoy the divers chase, a flash when you dash after a rest, a dash
 back for slipping through a shot. The Gills decide what circles or surrounds
 you: acid bubbles, a veil of ink that slows shots, an ink double that draws
-fire. Others give any creature new ways to kill: bone shards
+fire. The Eyes, open after the first boss, hold your payoff: one card that
+multiplies your damage against the fish your build marks (poisoned, paralysed,
+inked, wounded), or a stance that pays for keeping still or slipping through
+shots. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait

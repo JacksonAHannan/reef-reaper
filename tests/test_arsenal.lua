@@ -442,6 +442,8 @@ return {
     end,
 
     ["Slipstream: after a dash, the next 3 attacks hit harder and pierce"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "slipstream" })
         local before = Traits.damageMul(g)
         g:update(DT, { moveX = 1, dash = true })
@@ -455,6 +457,7 @@ return {
         H.run(g, 2.1)
         t.eq(g.arsenal.slip, 0, "and the rest lapse after 2 s")
         t.eq(Traits.extraPierce(g), 0)
+        end)
     end,
 
     -- (Both are Maw cards now, body.lua: each in its own run.)

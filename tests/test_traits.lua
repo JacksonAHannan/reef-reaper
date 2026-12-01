@@ -431,6 +431,8 @@ return {
     -- The user (2026-11-29): an item that pays off against a status waits
     -- until the run can cause that status.
     ["status items wait for a way to cause the status"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local Pool = require("pool")
         local Creatures = require("creatures")
         t.eq(Items.DEFS.corrosive_bile.needs, "venom")
@@ -468,5 +470,6 @@ return {
         t.ok(Traits.provides(bloom, {}, false).venom, "at III it does")
         local med = Traits.provides(run("glass_medusa"), Creatures.DEFS.glass_medusa.provides, false)
         t.ok(med.venom and med.freeze, "the Glass Medusa's sting does both from the start")
+        end)
     end,
 }

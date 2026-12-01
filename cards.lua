@@ -22,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true }   -- (the first four parts went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true }   -- (the first five parts went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -630,6 +630,7 @@ Cards.DEFS = {
     },
     stonefish_gaze = {
         name = "Stonefish Gaze", part = "EYES", family = "VENOM", rarity = "rare",
+        art = "venom_bulb",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "Poisoned fish take 10% more from you for each poison stack.",
@@ -639,6 +640,7 @@ Cards.DEFS = {
     },
     fever_sight = {
         name = "Fever Sight", part = "EYES", family = "VENOM", rarity = "common",
+        art = "bloodlust",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "+10% damage for each poisoned fish in the water, up to +80%.",
@@ -673,6 +675,7 @@ Cards.DEFS = {
     },
     brood_eye = {
         name = "Brood Eye", part = "EYES", family = "SPORE", rarity = "rare",
+        art = "hatchlings",                     -- (its pictures, borrowed until its own are drawn)
         requires = "brood",
         text = {
             "Your brood hits 20% harder.",
@@ -714,6 +717,7 @@ Cards.DEFS = {
     },
     nautilus_eye = {
         name = "Nautilus Eye", part = "EYES", family = "SHELL", rarity = "rare",
+        art = "plated_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "You deal 10% more for each chitin layer you have.",
             "You deal 10% more for each chitin layer you have, and you have one more layer.",
