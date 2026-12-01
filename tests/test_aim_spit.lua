@@ -120,26 +120,6 @@ return {
         t.ok(math.abs(n - want) <= 1.5, "about one every " .. g.stats.fireCooldown .. " s: " .. n)
     end,
 
-    ["the maws sit across the aim, and the fan spreads round it"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "twin_cannons", "spread" })
-        g.aliens, g.bullets = {}, {}
-        g.fireCooldown = 0
-        g:update(DT, { aimX = 1, aimY = 0 })
-        local ys, angles = {}, {}
-        for _, b in ipairs(globs(g)) do
-            if math.abs(b.vy) < 1e-6 then ys[#ys + 1] = b.y end
-            angles[#angles + 1] = heading(b)
-        end
-        t.eq(#ys, 2, "two maws firing right")
-        t.ok(math.abs(ys[1] - ys[2]) > 5, "one above the other")
-        local spread = 0
-        for _, a in ipairs(angles) do spread = math.max(spread, math.abs(a)) end
-        t.ok(spread > 0.1 and spread < 1, "the fan fans round the right")
-        end)
-    end,
-
     ["a shell flies at the nearest fish"] = function(t)
         local g = run(nil, "deepshell")
         local x, y = center(g)

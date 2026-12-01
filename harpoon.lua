@@ -30,7 +30,7 @@ Harpoon.T = {
     -- Reel Line: it turns back after range px (or at the water's edge, or
     -- when it would be spent) and swims home at speed, running through every
     -- fish on the way for back x its damage.
-    reel = { range = { 380, 440, 500 }, back = { 0.5, 0.75, 1 }, speed = 1100, home = 24 },
+    reel = { range = { 380, 440, 500 }, back = { 0.5, 0.8, 1 }, speed = 1100, home = 24 },
     -- Pinning Barb: a fish it hits is pinned (paralysed) this long.
     pin = { time = { 0.6, 1.0, 1.4 } },
     -- Blood Line: a harpoon that kills this many fish gives a dash back.
@@ -89,8 +89,7 @@ local function turnBack(b, keep)
     m.reel.back, m.seek = true, nil
     b.hits = keep and { [keep] = true } or {}
     b.pierce = math.huge
-    local back = require("cards").live("reel_line") and require("cardfx").S.reel.back or Harpoon.T.reel.back
-    b.damage = b.damage * back[m.reel.tier]
+    b.damage = b.damage * Harpoon.T.reel.back[m.reel.tier]
 end
 
 -- The shot pass would spend harpoon b on target: Reel Line turns it back

@@ -165,32 +165,6 @@ return {
     end,
 
     -- The spit items that carry over ----------------------------------------------
-    ["six spit items carry over to the harpoon, with the Eel's own wording"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local carried = { "seeker_barbs", "caustic_burst", "arc_nerve", "brood_sacs", "rebound", "ghostwater" }
-        for _, id in ipairs(carried) do
-            t.eq(Pool.def(id).orNeeds, "harpoon", id)
-            t.ok(Pool.text(id, "harpoon_eel", 1):find("harpoon"), id .. " reads as a harpoon card for the Eel")
-            t.ok(not Pool.text(id, "spitfin", 1):find("harpoon"), id .. " and as a glob card for the others")
-        end
-        local g = started(nil, { "seeker_barbs", "caustic_burst" })
-        throwUp(g)
-        H.run(g, 0.25, {})
-        local b = harpoons(g)[1]
-        t.ok(b.mods.seek, "Seeker Barbs rides on it")
-        t.eq(b.mods.caustic, 1, "Caustic Burst rides on it")
-        local seen = {}
-        local rng = RNG.new(5)
-        local provides = Creatures.DEFS.harpoon_eel.provides
-        local fresh = started()
-        for _ = 1, 3000 do
-            for _, id in ipairs(Pool.offer(rng, fresh, 3, { provides = provides })) do seen[id] = true end
-        end
-        for _, id in ipairs(carried) do t.ok(seen[id], "the Eel is offered " .. id) end
-        t.ok(not seen.eel_wave and not seen.acid_jet, "but not the spit items that do not fit")
-        end)
-    end,
 
     -- Its own items ------------------------------------------------------------------
     ["Twin Barbs throws a fan of harpoons"] = function(t)

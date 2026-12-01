@@ -37,7 +37,7 @@ local function run(fn, seconds) for _ = 1, math.ceil(seconds / DT) do fn() end e
 
 local function spores(g) local n = 0; for _, b in ipairs(g.bullets) do if b.spore then n = n + 1 end end; return n end
 
-local function heart(fn) H.withPart("HEART", true, fn) end
+local function heart(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Anemone Seed: every 12 s an anemone stings 8 s (12 from II): a hit and a poison stack; III's grow on deaths"] = function(t)
@@ -214,11 +214,4 @@ return {
         end)
     end,
 
-    ["not live, the old Heart numbers stand"] = function(t)
-        H.withOld(function()
-            t.eq(Arsenal.T.hydrothermal_vent.dps, 3)
-            t.eq(Arsenal.T.maelstrom.life[3], 5)
-            t.eq(Arsenal.T.hatchlings.n[3], 4)
-        end)
-    end,
 }

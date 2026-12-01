@@ -44,7 +44,7 @@ local function dashUp(g)
     H.run(g, Game.DASH_TIME + DT, {})
 end
 
-local function fins(fn) H.withPart("FINS", true, fn) end
+local function fins(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Barbed Fins: a dash bite poisons 3 (5 from II); III's leaps to the 2 nearest; the Eel's burst too"] = function(t)
@@ -337,15 +337,4 @@ return {
         end)
     end,
 
-    ["not live, the old Fins numbers stand"] = function(t)
-        H.withOld(function()
-            local g = with("quill_trail", 3)
-            Traits.onDash(g)
-            Arsenal.onDashEnd(g)
-            t.eq(#g.arsenal.quills, 8, "the old III's 8")
-            t.eq(CardFx.razorReach(g), 0)
-            local i = with("ink_gland", 3)
-            t.eq(i.cardfx and i.cardfx.charged or false, false)
-        end)
-    end,
 }

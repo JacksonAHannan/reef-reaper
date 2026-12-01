@@ -28,47 +28,47 @@ end
 Arsenal.T = {
     stinging_cells = { r = { 50, 60, 70 }, dps = { 1, 1.5, 2 } },
     electric_organ = { every = { 2, 2, 1.6 }, n = { 3, 4, 5 }, range = 220, dmg = 1.5 },
-    flare_gland = { every = { 6, 6, 5 }, dmg = { 1, 1.25, 1.5 } },
+    flare_gland = { every = { 6, 5, 5 }, dmg = { 1, 1, 1 } },
     scalding_wake = { step = 36, time = { 0.8, 1.2, 1.2 }, dps = { 0.8, 0.8, 1.2 }, r = 22 },
-    leech_tendrils = { every = { 0.7, 0.55, 0.55 }, n = { 1, 1, 2 }, range = 150, dmg = 1 },
-    spined_hide = { n = { 8, 12, 16 } },
-    bone_shards = { n = { 2, 3, 4 }, r = 42, spin = 5, dmg = 1, rebite = 0.4, hit = 8 },
-    jellyfish_halo = { n = { 1, 2, 3 }, r = 110, spin = 2.2, rebite = 0.6, hit = 12, dmg = 0.5 },
-    anemone = { every = 12, life = { 8, 10, 12 }, r = 90, dmg = { 1, 1, 1.5 }, rebite = 0.5 },
-    hatchlings = { n = { 2, 3, 4 }, speed = 210, dmg = 1, bites = 5, rebite = 0.5, max = 8 },   -- R3: two bites a fish (was 2 dmg, 3 bites)
-    pack_hunter = { every = { 3, 2, 1.5 }, dmg = 2, range = 420 },
+    leech_tendrils = { every = { 0.7, 0.55, 0.55 }, n = { 1, 1, 1 }, range = 150, dmg = 1 },
+    spined_hide = { n = { 8, 12, 12 } },
+    bone_shards = { n = { 2, 3, 3 }, r = 42, spin = 5, dmg = 1, rebite = 0.4, hit = 8 },
+    jellyfish_halo = { n = { 1, 2, 2 }, r = 110, spin = 2.2, rebite = 0.6, hit = 12, dmg = 0.5 },
+    anemone = { every = 12, life = { 8, 12, 12 }, r = 90, dmg = { 1, 1, 1 }, rebite = 0.5 },
+    hatchlings = { n = { 2, 3, 3 }, speed = 210, dmg = 1, bites = 5, rebite = 0.5, max = 8 },   -- R3: two bites a fish (was 2 dmg, 3 bites)
+    pack_hunter = { every = { 3, 2, 2 }, dmg = 2, range = 420 },
     cuttle_decoy = { delay = 0.8, r = { 70, 90, 110 }, dmg = 1, stun = 1 },   -- area cap (damage-scaling R2): was 1.5
     detonating_roe = { chance = { 0.25, 0.35, 0.45 }, delay = 0.5, r = 65, dmg = 1 },   -- area cap (damage-scaling R2): was 3   -- r 50, dmg 2 before the balance pass
-    shrapnel_bones = { n = { 3, 4, 5 }, share = 0.5 },
-    carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
-    death_bloom = { r = { 110, 130, 150 }, dmg = { 1, 1.25, 1.5 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
+    shrapnel_bones = { n = { 3, 4, 4 }, share = 0.5 },
+    carrion_lice = { n = { 2, 3, 3 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
+    death_bloom = { r = { 110, 130, 130 }, dmg = { 1, 1, 1 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
     -- (The new card, live with the Maw: II bleeds 50% harder, III keeps II's
     -- bleed and adds to the chain instead: cardfx.lua.)
-    rending_teeth = { dps = { 0.4, 0.6, 0.8 }, newDps = { 0.4, 0.6, 0.6 }, time = 4, stacks = 3 },
+    rending_teeth = { dps = { 0.4, 0.6, 0.6 }, time = 4, stacks = 3 },
     corrosive_bile = { mul = { 1.2, 1.35, 1.5 } },  -- genre-sized steps (research/damage-scaling.md)
-    shock_reflex = { mul = { 1.2, 1.35, 1.5 } },
-    predators_eye = { chance = { 0.1, 0.15, 0.2 }, mul = 3 },
-    wounded_prey = { mul = { 1.2, 1.35, 1.5 }, below = 0.75 },   -- below half health before the balance pass
-    ambush = { mul = { 1.2, 1.35, 1.5 } },
-    giants_bane = { mul = { 1.2, 1.35, 1.5 } },
+    shock_reflex = { mul = { 1.2, 1.4, 1.4 } },
+    predators_eye = { chance = { 0.1, 0.15, 0.15 }, mul = 3 },
+    wounded_prey = { mul = { 1.2, 1.4, 1.4 }, below = 0.75 },   -- below half health before the balance pass
+    ambush = { mul = { 1.2, 1.4, 1.4 } },
+    giants_bane = { mul = { 1.2, 1.4, 1.4 } },
     close_quarters = { r = 150, mul = { 1.2, 1.35, 1.5 } },
     bloodlust = { per = { 0.02, 0.025, 0.03 }, cap = { 0.2, 0.35, 0.5 } },
     momentum = { mul = { 1.2, 1.35, 1.5 } },
-    last_stand = { mul = { 1.2, 1.35, 1.5 }, tempo = { 1.2, 1.3, 1.4 } },
+    last_stand = { mul = { 1.2, 1.4, 1.4 }, tempo = { 1.2, 1.3, 1.3 } },
     fat_reserves = { per = { 0.01, 0.0175, 0.025 } },
     ink_mines = { ends = { 1, 2, 2 }, r = { 60, 60, 80 }, dmg = 1, trigger = 40, life = 6 },   -- area cap (damage-scaling R2): was 2
-    quill_trail = { n = { 4, 6, 8 }, life = 2, dmg = 1, hit = 10 },
-    slipstream = { n = { 3, 4, 5 }, mul = { 1.2, 1.35, 1.5 }, window = 2 },   -- window: s (a creature that never spits can't spend them)
+    quill_trail = { n = { 4, 6, 6 }, life = 2, dmg = 1, hit = 10 },
+    slipstream = { n = { 3, 5, 5 }, mul = { 1.3, 1.3, 1.3 } },   -- window: s (a creature that never spits can't spend them)
     jaw_volley = { n = { 12, 18, 24 } },
-    bone_crusher = { time = { 2, 3, 4 }, dps = 2 },
-    leviathans_call = { every = { 10, 8, 6 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
-    maelstrom = { every = { 10, 9, 8 }, life = { 3, 4, 5 }, r = 110, dps = 2, pull = 120 },
-    hydrothermal_vent = { every = { 8, 6, 5 }, life = 1, width = 44, dps = 3 },
-    reef_heart = { every = { 10, 8, 6.5 }, r = 160, dmg = 1 },   -- area cap (damage-scaling R2): was 2, every 15/12/10
-    predator_scent = { chain = { 5, 4, 3 }, r = 60, dmg = { 1, 1.25, 1.5 } },
+    bone_crusher = { time = { 2, 3, 3 }, dps = 2 },
+    leviathans_call = { every = { 10, 8, 8 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
+    maelstrom = { every = { 10, 10, 10 }, life = { 3, 4, 4 }, r = 110, grind = 1, pull = 120 },
+    hydrothermal_vent = { every = { 8, 6, 6 }, life = 1, width = 44, dps = 1 },
+    reef_heart = { every = { 10, 8, 8 }, r = 160, dmg = 1 },   -- area cap (damage-scaling R2): was 2, every 15/12/10
+    predator_scent = { chain = { 5, 4, 4 }, r = 60, dmg = { 1, 1, 1 } },
     siphon = { kills = { 25, 20, 15 } },
     twin_jaw = { mul = { 1.25, 1.4, 1.55 } },
-    vampire_squid = { every = { 12, 10, 8 }, safe = { 2, 2, 3 }, r = 120 },
+    vampire_squid = { every = { 12, 10, 10 }, safe = { 2, 2, 2 }, r = 120 },
 }
 local T = Arsenal.T
 
@@ -172,25 +172,21 @@ function Arsenal.hitMul(state, a, g)
     local m, add = 1, 0
     local n = tier(state, "corrosive_bile");  if n > 0 and a.venom then m = m * T.corrosive_bile.mul[n] end
     n = tier(state, "shock_reflex");          if n > 0 and a.para then m = m * T.shock_reflex.mul[n] end
-    local live = require("cards").live
     n = tier(state, "wounded_prey")
     -- (The new card: a bleeding fish is wounded too; III remembers it for its death.)
-    if n > 0 and (a.hp < (a.maxHp or a.hp) * T.wounded_prey.below or (live("wounded_prey") and a.bleed)) then
+    if n > 0 and (a.hp < (a.maxHp or a.hp) * T.wounded_prey.below or a.bleed) then
         m = m * T.wounded_prey.mul[n]
         a.wasWounded = true
     end
     n = tier(state, "ambush")
     -- (The new card: every hit on an inked fish too; III's first hit inks: cardfx.lua.)
-    if n > 0 and (not a.ambushed or (live("ambush") and require("marks").inked(a))) then
+    if n > 0 and (not a.ambushed or require("marks").inked(a)) then
         if not a.ambushed then a.ambushFirst = true end
         a.ambushed = true
         m = m * T.ambush.mul[n]
     end
     n = tier(state, "giants_bane")
-    if n > 0 and big(a) then
-        if live("giants_bane") then m = m * T.giants_bane.mul[n]       -- the new card: a payoff, it multiplies
-        else add = add + T.giants_bane.mul[n] - 1 end
-    end
+    if n > 0 and big(a) then m = m * T.giants_bane.mul[n] end     -- a payoff: it multiplies
     n = tier(state, "close_quarters")
     if n > 0 then
         local px, py = api.playerCenter(state)
@@ -201,7 +197,7 @@ function Arsenal.hitMul(state, a, g)
     if n > 0 and state.rng:random() < T.predators_eye.chance[n] then
         m = m * T.predators_eye.mul
         api.emit(state, "crit", a.cx, a.cy)
-        if live("predators_eye") then require("cardfx").critArc(state, a) end   -- III arcs (cardfx.lua)
+        require("cardfx").critArc(state, a)                               -- III arcs (cardfx.lua)
     end
     return m
 end
@@ -210,8 +206,7 @@ end
 function Arsenal.bossMul(state, g)
     g = g or 1
     local n = tier(state, "giants_bane")
-    if n > 0 and require("cards").live("giants_bane") then return T.giants_bane.mul[n] end   -- (it multiplies)
-    return (n > 0) and (g + T.giants_bane.mul[n] - 1) / g or 1
+    return (n > 0) and T.giants_bane.mul[n] or 1                      -- (it multiplies)
 end
 
 -- On any attack you make now (Traits.damageMul): your chain, swimming,
@@ -239,8 +234,7 @@ function Arsenal.onHit(state, a)
     if n <= 0 or a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
     a.bleed, a.bleedSrc = T.rending_teeth.time, "rending_teeth"
-    local dps = require("cards").live("rending_teeth") and T.rending_teeth.newDps or T.rending_teeth.dps
-    a.bleedDps = a.bleedStacks * dps[n] * dmg(state) * Items.power(state, "rending_teeth")
+    a.bleedDps = a.bleedStacks * T.rending_teeth.dps[n] * dmg(state) * Items.power(state, "rending_teeth")
 end
 
 -- Events ------------------------------------------------------------------------
@@ -256,7 +250,7 @@ function Arsenal.onKill(state, a)
     end
     n = tier(state, "shrapnel_bones")
     if n > 0 then
-        local extra = (n >= 3 and require("cards").live("shrapnel_bones")) and (state.shields or 0) or 0   -- III: a layer, one more
+        local extra = (n >= 3) and (state.shields or 0) or 0   -- III: a layer, one more
         S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
     end
     -- Carrion Lice: not from a kill the lice made themselves (they bred on
@@ -273,13 +267,13 @@ function Arsenal.onKill(state, a)
     if n > 0 and big(a) then
         S.bursts[#S.bursts + 1] = { src = "death_bloom", x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
             poison = n >= 3, kind = "bloom",
-            stacks = (n >= 3 and require("cards").live("death_bloom")) and require("cardfx").B.bloom.stacks or nil }
+            stacks = (n >= 3) and require("cardfx").B.bloom.stacks or nil }
     end
     n = tier(state, "predator_scent")
     if n > 0 and (state.chain or 0) >= T.predator_scent.chain[n] then
         S.bursts[#S.bursts + 1] = { src = "predator_scent", x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state) * Items.power(state, "predator_scent"),
             except = a, kind = "scent",
-            bleed = (n >= 3 and require("cards").live("predator_scent")) and require("cardfx").B.scent.bleed or nil }
+            bleed = (n >= 3) and require("cardfx").B.scent.bleed or nil }
     end
     n = tier(state, "siphon")
     if n > 0 then
@@ -299,10 +293,7 @@ end
 function Arsenal.onDash(state, x, y)
     local S = A(state)
     S.dashFrom = { x = x, y = y }
-    local n = tier(state, "slipstream")
-    -- (The new card charges on a real slip, not every dash: cardfx.lua slip.)
-    if n > 0 and not require("cards").live("slipstream") then S.slip, S.slipT = T.slipstream.n[n], T.slipstream.window end
-    n = tier(state, "cuttle_decoy")
+    local n = tier(state, "cuttle_decoy")
     if n > 0 then S.decoys[#S.decoys + 1] = { x = x, y = y, t = T.cuttle_decoy.delay, r = T.cuttle_decoy.r[n] } end
     n = tier(state, "ink_mines")
     if n > 0 then S.mines[#S.mines + 1] = { x = x, y = y, life = T.ink_mines.life, r = T.ink_mines.r[n] } end
@@ -322,26 +313,17 @@ function Arsenal.onDashEnd(state)
         S.mines[#S.mines + 1] = { x = x, y = y, life = T.ink_mines.life, r = T.ink_mines.r[n] }
     end
     n = tier(state, "quill_trail")
-    local live = require("cards").live("quill_trail")
     if n > 0 then
-        -- (The new card: III keeps II's 6; a quill cuts one fish, and III's
-        -- swallow the shots they touch: cardfx.lua.)
-        local q = (live and require("cardfx").F.quill.n or T.quill_trail.n)[n]
+        -- (A quill cuts one fish; III's swallow the shots they touch.)
+        local q = T.quill_trail.n[n]
         for k = 1, q do
             local u = (k - 0.5) / q
             S.quills[#S.quills + 1] = { x = from.x + (x - from.x) * u, y = from.y + (y - from.y) * u,
-                life = T.quill_trail.life, hit = {}, once = live or nil, swallow = (live and n >= 3) or nil }
+                life = T.quill_trail.life, hit = {}, once = true, swallow = (n >= 3) or nil }
         end
     end
     require("cardfx").dashEnd(state, from.x, from.y, x, y)        -- the new Fins (cardfx.lua)
     S.dashFrom = nil
-end
-
--- The Jaw was used (traits.lua onJaw): Jaw Volley's ring, next tick.
-function Arsenal.onJaw(state)
-    local n = tier(state, "jaw_volley")
-    if require("cards").live("jaw_volley") then return end    -- (the new card: spores at the strike, cardfx.lua)
-    if n > 0 then A(state).ring = A(state).ring + T.jaw_volley.n[n] end
 end
 
 -- The Jaw struck at (x, y) with radius r: Bone Crusher leaves a cloud of crushed
@@ -351,12 +333,11 @@ function Arsenal.onJawStrike(state, x, y, r)
     if n <= 0 then return end
     local pools = state.trait and state.trait.pools
     if pools then
-        -- (The new card, live with the Maw: 2 s, then 3 s; III swallows shots.)
-        local live = require("cards").live("bone_crusher")
-        local time = live and require("cardfx").T.bone.time[n] or T.bone_crusher.time[n]
+        -- (2 s, then 3 s; III swallows shots.)
+        local time = T.bone_crusher.time[n]
         pools[#pools + 1] = { x = x, y = y, r = r * 0.8, t = time, life = time,
             dps = T.bone_crusher.dps, crush = true, kind = "crush", src = "bone_crusher",
-            swallow = (live and n >= 3) or nil }
+            swallow = (n >= 3) or nil }
     end
 end
 
@@ -373,27 +354,14 @@ function Arsenal.spent(state)
     if S and S.slip > 0 then S.slip = S.slip - 1 end
 end
 
--- Slipstream: an attack made now pierces one more fish.
-function Arsenal.extraPierce(state)
-    local S = state.arsenal
-    if require("cards").live("slipstream") then return 0 end    -- (the new card: harder, not further)
-    return (S and S.slip > 0) and 1 or 0
-end
+-- Slipstream's charges hit harder, not further: no extra pierce.
+function Arsenal.extraPierce(state) return 0 end
 
 -- A wave began: Hatchlings.
 function Arsenal.onWaveStart(state)
     local S = A(state)
     S.roe, S.bursts, S.mines, S.quills, S.decoys, S.maelstroms, S.vents = {}, {}, {}, {}, {}, {}, {}
     S.shrapnel, S.lice, S.links, S.ring, S.slip, S.dashFrom = {}, {}, {}, 0, 0, nil
-    local n = tier(state, "hatchlings")
-    if n > 0 and not require("cards").live("hatchlings") then
-        local x, y = api.playerCenter(state)
-        for k = 1, T.hatchlings.n[n] do
-            if #S.hatch < T.hatchlings.max then
-                S.hatch[#S.hatch + 1] = { x = x + (k - 2) * 12, y = y - 10, bites = T.hatchlings.bites }
-            end
-        end
-    end
 end
 
 -- Open (or deepen) a bleed on fish a, dpsEach x your damage a stack (Leech
@@ -571,13 +539,8 @@ local function arsenalTick(state, dt)
         end
     end
 
-    -- Auras: Stinging Cells; Scalding Wake.
-    local n = tier(state, "stinging_cells")
-    state.dmgSrc = "stinging_cells"
-    if n > 0 and not require("cards").live("stinging_cells") then   -- (the new card poisons: cardfx.lua)
-        burn(state, px, py, T.stinging_cells.r[n], T.stinging_cells.dps[n] * D * dt)
-    end
-    n = tier(state, "scalding_wake")
+    -- Auras: Scalding Wake. (Stinging Cells poisons: cardfx.lua.)
+    local n = tier(state, "scalding_wake")
     if n > 0 then
         if S.lastX then S.wake = (S.wake or 0) + math.sqrt((px - S.lastX) ^ 2 + (py - S.lastY) ^ 2) end
         S.lastX, S.lastY = px, py
@@ -607,7 +570,7 @@ local function arsenalTick(state, dt)
             local a = aliens[i]
             state.dmgSrc = "flare_gland"
             if a and solid(a) then
-                if n >= 3 and require("cards").live("flare_gland") then
+                if n >= 3 then
                     require("marks").paralyse(state, a, require("cardfx").P.flare.para)
                 end
                 api.damageAt(state, i, T.flare_gland.dmg[n] * D * Items.power(state, "flare_gland"))
@@ -622,7 +585,7 @@ local function arsenalTick(state, dt)
         for _, a in ipairs(nearestN(state, px, py, T.leech_tendrils.range, T.leech_tendrils.n[n])) do
             S.links[#S.links + 1] = { x = a.cx, y = a.cy, t = 0.2 }
             api.damageFish(state, a, T.leech_tendrils.dmg * D * Items.power(state, "leech_tendrils"))
-            if n >= 3 and require("cards").live("leech_tendrils") then   -- the new card's III: a bleed
+            if n >= 3 then                                -- III: a bleed
                 Arsenal.bleed(state, a, require("cardfx").G.tendril.bleedDps, "leech_tendrils")
             end
         end
@@ -636,7 +599,7 @@ local function arsenalTick(state, dt)
         state.dmgSrc = "reef_heart"
         api.hurtAround(state, px, py, T.reef_heart.r, T.reef_heart.dmg * D * Items.power(state, "reef_heart"))
         local swallowed = api.clearShots(state, px, py, T.reef_heart.r) or 0
-        if n >= 3 and require("cards").live("reef_heart") then
+        if n >= 3 then
             for _ = 1, math.min(swallowed, require("cardfx").P.reef.shells) do api.addShell(state, px, py) end
         end
         api.emit(state, "reefheart", px, py, { radius = T.reef_heart.r })
@@ -667,7 +630,7 @@ local function arsenalTick(state, dt)
             if kind == "shard" then
                 local blocked = api.clearShots(state, o.x, o.y, spec.hit) or 0
                 -- Bone Shards III (the new card): a block flings a splinter.
-                if blocked > 0 and k >= 3 and require("cards").live(id) then
+                if blocked > 0 and k >= 3 then
                     local G = require("cardfx").G.shards
                     local target = api.nearestFish(state, o.x, o.y, G.range)
                     if target then
@@ -687,8 +650,7 @@ local function arsenalTick(state, dt)
     orbiters("jellyfish_halo", "jelly", function(a, i)
         api.poison(state, a)
         -- Jellyfish Halo III (the new card): a fish at 4 stacks or more is paralysed.
-        if tier(state, "jellyfish_halo") >= 3 and require("cards").live("jellyfish_halo")
-           and (a.venomStacks or 0) >= require("cardfx").G.halo.at then
+        if tier(state, "jellyfish_halo") >= 3 and (a.venomStacks or 0) >= require("cardfx").G.halo.at then
             require("marks").paralyse(state, a, require("cardfx").G.halo.para)
         end
         state.dmgSrc = "jellyfish_halo"
@@ -712,7 +674,7 @@ local function arsenalTick(state, dt)
                 local a = aliens[j]
                 if a and solid(a) and (a.cx - an.x) ^ 2 + (a.cy - an.y) ^ 2 <= T.anemone.r ^ 2
                    and ready(state, a, "anemone", T.anemone.rebite) then
-                    if require("cards").live("anemone") then api.poison(state, a) else api.sting(state, a) end
+                    api.poison(state, a)
                     state.dmgSrc = "anemone"
                     api.damageAt(state, j, an.power * D)
                 end
@@ -725,7 +687,7 @@ local function arsenalTick(state, dt)
         api.damageFish(state, target, T.hatchlings.dmg * D * Items.power(state, "hatchlings"))
         h.bites = h.bites - 1
         -- Hatchery III (the new card): a hatchling done biting splits into 2 spores.
-        if h.bites <= 0 and tier(state, "hatchlings") >= 3 and require("cards").live("hatchlings") then
+        if h.bites <= 0 and tier(state, "hatchlings") >= 3 then
             require("cardfx").spores(state, h.x, h.y, require("cardfx").P.hatchery.split, "hatchlings")
         end
         return h.bites <= 0
@@ -750,7 +712,7 @@ local function arsenalTick(state, dt)
             state.dmgSrc = "pack_hunter"            -- (was left as the last source set: Carrion Lice)
             local bite = T.pack_hunter.dmg * D * Items.power(state, "pack_hunter")
             -- Pack Hunter III (the new card): its bite kills a wounded fish outright.
-            if n >= 3 and require("cards").live("pack_hunter") and a.maxHp
+            if n >= 3 and a.maxHp
                and a.hp < a.maxHp * require("traits").WOUNDED then
                 bite = math.max(bite, (a.hp + 1) * 4)
             end
@@ -809,7 +771,7 @@ local function arsenalTick(state, dt)
             if a and solid(a) and math.abs(a.cx - px) <= w / 2 + a.w / 2 and a.cy < py then
                 state.dmgSrc = "leviathans_call"
                 local bite = T.leviathans_call.dmg * D * Items.power(state, "leviathans_call")
-                if n >= 3 and require("cards").live("leviathans_call") and a.maxHp
+                if n >= 3 and a.maxHp
                    and (a.hp < a.maxHp * require("traits").WOUNDED or a.bleed) then
                     bite = math.max(bite, (a.hp + 1) * 4)                  -- eaten whole
                     api.spawnMeat(state, a.cx, a.cy, a.type)               -- and its meat with it
@@ -841,9 +803,8 @@ local function arsenalTick(state, dt)
                     if d2 <= r * r then
                         state.dmgSrc = "maelstrom"
                         local hp0 = math.max(0, a.hp)
-                        local live = require("cards").live("maelstrom")
-                        a.hp = a.hp - (live and require("cardfx").P.maelstrom.grind / m.max or T.maelstrom.dps) * D * dt
-                        if live and n >= 3 then require("marks").ink(state, a, require("cardfx").P.maelstrom.ink) end
+                        a.hp = a.hp - T.maelstrom.grind / m.max * D * dt          -- 1.0 over its life (R2)
+                        if n >= 3 then require("marks").ink(state, a, require("cardfx").P.maelstrom.ink) end
                         api.credit(state, "maelstrom", hp0 - math.max(0, a.hp))
                         if a.state ~= "formation" and d2 > 25 then
                             local d = math.sqrt(d2)
@@ -876,7 +837,7 @@ local function arsenalTick(state, dt)
                     local hp0 = math.max(0, a.hp)
                     a.hp = a.hp - T.hydrothermal_vent.dps * D * dt
                     api.credit(state, "hydrothermal_vent", hp0 - math.max(0, a.hp))
-                    if n >= 3 and require("cards").live("hydrothermal_vent") then
+                    if n >= 3 then
                         require("marks").corrode(state, a, require("cardfx").P.vent.corrode)
                     end
                 end
@@ -891,7 +852,7 @@ local function arsenalTick(state, dt)
         for _, a in ipairs(state.aliens) do
             if solid(a) and (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= T.vampire_squid.r ^ 2 then
                 api.poison(state, a)
-                if n >= 3 and require("cards").live("vampire_squid") then
+                if n >= 3 then
                     require("marks").ink(state, a, require("cardfx").P.squid.ink)
                 end
             end

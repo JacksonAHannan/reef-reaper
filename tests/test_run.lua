@@ -323,30 +323,6 @@ return {
 
     -- The user's diagnosis (2026-11-29): "The triple and double shot were just
     -- always going to be the strongest build". Extra shots now add.
-    ["extra shots add: Twin Maws and Spore Sacs spit 4, not 6"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = H.give(H.started(1), "twin_cannons")        -- a second maw
-        H.give(g, "spread")                                   -- a 3-way fan
-        H.calm(g)
-        g.bullets, g.fireCooldown = {}, 0
-        g:update(DT, {})
-        t.eq(playerGlobs(g), 4, "two straight from the maws, two angled from the centre")
-        t.eq(count(g.bullets, function(b) return b.owner == "player" and b.vx ~= 0 end), 2, "one fan")
-        local xs = {}
-        for _, b in ipairs(g.bullets) do
-            if b.owner == "player" and b.vx == 0 then xs[math.floor(b.x + b.w / 2 + 0.5)] = true end
-        end
-        local maws = 0
-        for _ in pairs(xs) do maws = maws + 1 end
-        t.eq(maws, 2, "from two maws")
-        for _, b in ipairs(g.bullets) do
-            if b.owner == "player" then
-                t.near(b.damage, g.stats.damage * Upgrades.TWIN_DAMAGE * (b.volley or 1), 1e-9, "each glob at your full damage")
-            end
-        end
-        end)
-    end,
 
     ["a piercing glob hits each fish in its path once"] = function(t)
         local g = quiet(H.give(H.started(1), "pierce", 1))
@@ -357,39 +333,6 @@ return {
         t.eq(low.hp, 2, "the first fish is hit once, not once per tick")
         t.eq(high.hp, 2, "the glob carries on into the second")
         t.eq(playerGlobs(g), 0, "and stops there")
-    end,
-
-    ["Skewer: Barbed Spines plus Barbed Tongue splash acid"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = H.give(H.started(1), "pierce")
-        t.ok(not g.weapon.skewer, "no evolution without its partner")
-        H.giveItem(g, "barbed_tongue")
-        t.ok(g.weapon.skewer, "evolved")
-        quiet(g)
-        local target = drone(g, 300, 200, 5)
-        local near, far = drone(g, 354, 200, 5), drone(g, 440, 200, 5)
-        H.shootAt(g, target)
-        g:update(DT, {})
-        t.eq(target.hp, 4)
-        t.near(near.hp, 5 - Upgrades.SKEWER_SPLASH, 1e-12, "the neighbour is splashed")
-        t.eq(far.hp, 5, "fish out of range are not")
-        end)
-    end,
-
-    ["Spore Storm: Spore Sacs plus Spore Pod burst rings"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = H.give(H.started(1), "spread")
-        H.giveItem(g, "spore_pod")
-        t.ok(g.weapon.sporeStorm)
-        quiet(g)
-        g.ringTimer = DT / 2
-        g:update(DT, {})
-        t.eq(playerGlobs(g), Upgrades.SPORE_RING_GLOBS)
-        t.ok(H.hasEvent(g, "sporering"))
-        t.near(g.ringTimer, Upgrades.SPORE_RING_EVERY, 1e-9)
-        end)
     end,
 
     ["Living Carapace: a chitin crack sets off a free Bomb"] = function(t)

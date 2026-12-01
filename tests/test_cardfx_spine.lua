@@ -26,7 +26,7 @@ local function with(id, tier, creature)
     return g
 end
 
-local function spine(fn) H.withPart("SPINE", true, fn) end
+local function spine(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Barbed Spines: globs pierce 1 more (2 from II, all at III, corroding); the Eel's harpoon 2 more"] = function(t)
@@ -84,14 +84,12 @@ return {
     end,
 
     ["the shot types' numbers: III keeps II's while the Spine is live, and come back after"] = function(t)
-        local old = 1.3                          -- (the old Acid Jet III's heat)
         spine(function()
             t.near(Items.JET_DAMAGE[3], Items.JET_DAMAGE[2], 1e-9, "Acid Jet III: II's heat")
             t.near(Items.JET_DAMAGE[2], Items.JET_DAMAGE[1] * 1.3, 0.01, "II: 30% hotter")
             t.eq(Items.SPINE_COUNT[3], 16)
             t.eq(Items.COIL_DAMAGE[2], 1, "the ring: no harder (R2)")
         end)
-        H.withPart("SPINE", false, function() t.near(Items.JET_DAMAGE[3], old, 1e-9, "the old numbers back") end)
     end,
 
     ["Shock Coil III: a fish two rings hit in a row is paralysed"] = function(t)

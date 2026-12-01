@@ -115,16 +115,6 @@ return {
     end,
 
     -- Auras ------------------------------------------------------------------------
-    ["Stinging Cells burn the fish beside you, not the fish far off"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "stinging_cells" })
-        local near, far = fish(g, 0, -40), fish(g, 0, -300)
-        H.run(g, 1)
-        t.near(near.hp, 10 - 1 * g.stats.damage, 0.05, "1 a second")
-        t.eq(far.hp, 10)
-        end)
-    end,
 
     ["the Electric Organ shocks the 3 nearest fish in range every 2 s"] = function(t)
         local g = run({ "electric_organ" })
@@ -156,21 +146,6 @@ return {
         local still = #g.trait.pools
         H.run(g, 0.6)
         t.ok(#g.trait.pools <= still, "and none while you stay put")
-    end,
-
-    ["Leech Tendrils lash the nearest fish in reach"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "leech_tendrils" })
-        local near, far = fish(g, 0, -100), fish(g, 0, -300)
-        H.run(g, 0.75)
-        t.ok(near.hp < 10, "lashed")
-        t.eq(far.hp, 10, "out of reach")
-        local g3 = run({ "leech_tendrils" }, 3)
-        local a, b = fish(g3, 0, -60), fish(g3, 40, -100)
-        H.run(g3, 0.6)
-        t.ok(a.hp < 10 and b.hp < 10, "two tendrils at III")
-        end)
     end,
 
     ["Spined Hide: a cracked layer throws spines"] = function(t)
@@ -210,17 +185,6 @@ return {
         local a = fish(g, 50, 0)
         H.run(g, 0.6)
         t.ok(a.hp < 10, "stung")
-    end,
-
-    ["Hatchlings hatch at the wave's start and hunt fish"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "hatchlings" })
-        t.eq(#g.arsenal.hatch, 2, "two at I")
-        local a = fish(g, 0, -150, 100)
-        H.run(g, 2)
-        t.ok(a.hp < 100, "bitten")
-        end)
     end,
 
     ["the Pack Hunter's shadow lunges at a fish"] = function(t)
@@ -444,48 +408,8 @@ return {
         t.ok(a.hp < 10, "a mine bursts when a fish comes near")
     end,
 
-    ["Slipstream: after a dash, the next 3 attacks hit harder and pierce"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "slipstream" })
-        local before = Traits.damageMul(g)
-        g:update(DT, { moveX = 1, dash = true })
-        t.eq(g.arsenal.slip, 3)
-        t.near(Traits.damageMul(g) / before, 1.5, 0.35, "harder")
-        t.eq(Traits.extraPierce(g), 1, "pierces")
-        g.fireCooldown = 0
-        g:update(DT, {})
-        t.eq(g.arsenal.slip, 2, "an attack spends one")
-        g.fireCooldown = math.huge
-        H.run(g, 2.1)
-        t.eq(g.arsenal.slip, 0, "and the rest lapse after 2 s")
-        t.eq(Traits.extraPierce(g), 0)
-        end)
-    end,
 
     -- (Both are Maw cards now, body.lua: each in its own run.)
-    ["Jaw Volley rings out globs with the Jaw; Bone Crusher leaves crushed bone"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "jaw_volley" }, 1, "moray")
-        fish(g, 0, -150, 100)
-        g.bombCharges = 1
-        g:update(DT, { bomb = true })
-        H.run(g, 0.05)
-        t.ok(count(g, "player") >= 12, "12 globs: " .. count(g, "player"))
-        g = run({ "bone_crusher" }, 1, "moray")
-        fish(g, 0, -150, 100)
-        g.bombCharges = 1
-        g:update(DT, { bomb = true })
-        local crushed = false
-        for _ = 1, 180 do                            -- the Jaw travels, then strikes
-            g:update(DT, {})
-            for _, p in ipairs(g.trait.pools) do crushed = crushed or p.crush end
-            if crushed then break end
-        end
-        t.ok(crushed, "a cloud of crushed bone")
-        end)
-    end,
 
     ["Second Bite widens the Jaw"] = function(t)
         local plain = run({})

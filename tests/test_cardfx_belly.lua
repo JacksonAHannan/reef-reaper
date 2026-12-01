@@ -44,7 +44,7 @@ local function shot(x, y)
     return { x = x - 3, y = y - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "pellet" }
 end
 
-local function belly(fn) H.withPart("BELLY", true, fn) end
+local function belly(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Red Tide Vial: a poisoned fish's death poisons fish within 70 px (105 from II), 2 stacks; III's last twice as long"] = function(t)
@@ -279,12 +279,4 @@ return {
         end)
     end,
 
-    ["not live, the old Belly numbers stand"] = function(t)
-        H.withOld(function()
-            t.eq(Arsenal.T.death_bloom.r[3], 150)
-            t.eq(Arsenal.T.carrion_lice.n[3], 4)
-            t.eq(Traits.LEECH_MEAT[3], 20)
-            t.eq(Arsenal.T.shrapnel_bones.n[3], 5)
-        end)
-    end,
 }

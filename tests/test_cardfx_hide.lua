@@ -44,7 +44,7 @@ local function shot(x, y)
     return { x = x - 3, y = y - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "pellet" }
 end
 
-local function hide(fn) H.withPart("HIDE", true, fn) end
+local function hide(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Toxic Hide: a crack poisons fish within 200 px, 4 stacks (6 from II); III stings them again 2 s later"] = function(t)
@@ -244,12 +244,4 @@ return {
         end)
     end,
 
-    ["not live, the old Hide numbers stand"] = function(t)
-        H.withOld(function()
-            t.eq(Arsenal.T.spined_hide.n[3], 16)
-            t.near(Arsenal.T.last_stand.mul[3], 1.5, 1e-9)
-            local g = H.started(1)
-            t.eq(CardFx.poisonStacks(g), 1)
-        end)
-    end,
 }

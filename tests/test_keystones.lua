@@ -153,28 +153,6 @@ return {
         t.eq(#g.keystone.thralls, 0, "it is gone when its time runs out")
     end,
 
-    ["Meat Shield: a hit eats growth instead of cracking the chitin"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run({ "meat_shield" })
-        local cost = Keystones.T.meat_shield.cost[1]
-        g.shields, g.xp = 1, cost + 5
-        g.player.invulnerable = 0
-        g.bullets = {}
-        local p = g.player
-        g.bullets[1] = { x = p.x + p.w / 2 - 4, y = p.y + p.h / 2 - 4, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
-        g:update(DT, {})
-        t.ok(H.hasEvent(g, "meatshield"), "the meat took it")
-        t.eq(g.shields, 1, "the chitin held")
-        t.eq(g.xp, 5, "and the growth paid")
-        -- Without enough growth, the chitin cracks as before.
-        g.xp, p.invulnerable, p.dashSafe = cost - 1, 0, 0
-        g.bullets = { { x = p.x + p.w / 2 - 4, y = p.y + p.h / 2 - 4, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 } }
-        g:update(DT, {})
-        t.eq(g.shields, 0, "too little meat: the chitin cracked")
-        end)
-    end,
-
     ["every creature runs with each keystone at III without error"] = function(t)
         for _, c in ipairs(Creatures.ORDER) do
             for _, id in ipairs(KEYSTONES) do

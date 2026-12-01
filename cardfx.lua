@@ -346,29 +346,7 @@ CardFx.S = {
     reel    = { back = { 0.5, 0.8, 1.0 } },
 }
 
--- The shot types' numbers while the Spine is live: tier III keeps II's and
--- adds a behaviour (the draft's rule); Shock Coil's ring gains reach and
--- rhythm, not damage (R2). The old cards' numbers come back when it is not.
 local Items = require("items")
-local OLD = {
-    JET_TIME = { 0.6, 0.75, 0.9 }, JET_DAMAGE = { 0.9, 1.1, 1.3 }, JET_WIDTH = { 20, 26, 32 },
-    SPINE_COUNT = { 12, 16, 20 },
-    COIL_CYCLE = { 0.75, 0.65, 0.55 }, COIL_RADIUS = { 220, 260, 300 }, COIL_DAMAGE = { 1, 1.25, 1.5 },
-}
-local NEW = {
-    JET_TIME = { 0.6, 0.75, 0.75 }, JET_DAMAGE = { 0.9, 1.17, 1.17 }, JET_WIDTH = { 20, 26, 26 },
-    SPINE_COUNT = { 12, 16, 16 },
-    COIL_CYCLE = { 0.75, 0.65, 0.65 }, COIL_RADIUS = { 220, 260, 260 }, COIL_DAMAGE = { 1, 1, 1 },
-}
-local function pinShots()
-    local src = Cards.LIVE.SPINE and NEW or OLD
-    for k, v in pairs(src) do
-        for i = 1, 3 do Items[k][i] = v[i] end
-    end
-end
-pinShots()
-Cards.onChange(pinShots)
-
 local function held(state, id) return tier(state, id) > 0 end
 local function angler(state) return state.creatureId == "anglerfish" end
 
@@ -752,7 +730,6 @@ end
 -- Pearl Gullet: the shells' hit (the Deepshell reads its own numbers).
 function CardFx.pearlHit(state)
     local n = Items.tier(state.items, "pearl_gullet")
-    if not Cards.live("pearl_gullet") then return Items.PEARL_HIT[n] or 1 end
     if n == 0 then return 1 end
     local P = CardFx.F.pearl
     return (state.creatureId == "deepshell" and P.deepshell or P.hit)[n]
@@ -910,30 +887,6 @@ CardFx.G = {
     tendril = { n = { 1, 1, 1 }, bleedDps = 0.4 },
     pack    = { every = { 3, 2, 2 } },
 }
-
--- The returning Gills cards' numbers while the Gills are live (III keeps
--- II's); the old cards' numbers come back when they are not.
-local GILLS_OLD
-local function pinGills()
-    local T = require("arsenal").T
-    GILLS_OLD = GILLS_OLD or {
-        shards = { unpack(T.bone_shards.n) }, halo = { unpack(T.jellyfish_halo.n) },
-        tendril = { unpack(T.leech_tendrils.n) }, pack = { unpack(T.pack_hunter.every) },
-        remora = { unpack(Items.REMORA_EVERY) }, pilot = { unpack(Items.PILOT_EVERY) },
-        bait = { unpack(Items.BAIT_FISH) },
-    }
-    local G, live = CardFx.G, Cards.LIVE.GILLS
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.bone_shards.n, G.shards.n, GILLS_OLD.shards)
-    set(T.jellyfish_halo.n, G.halo.n, GILLS_OLD.halo)
-    set(T.leech_tendrils.n, G.tendril.n, GILLS_OLD.tendril)
-    set(T.pack_hunter.every, G.pack.every, GILLS_OLD.pack)
-    set(Items.REMORA_EVERY, G.remora.every, GILLS_OLD.remora)
-    set(Items.PILOT_EVERY, G.pilot.every, GILLS_OLD.pilot)
-    set(Items.BAIT_FISH, G.bait.n, GILLS_OLD.bait)
-end
-pinGills()
-Cards.onChange(pinGills)
 
 -- Shadow Twin: where a fish's shot aimed at you goes instead (one in three,
 -- one in two from II): at the ink double. (game.lua fireAlien.)
@@ -1116,34 +1069,6 @@ local function broodHit(state)
     local g = state.hitGlob
     return (g and g.spore) or (not g and CardFx.BROOD_SRC[state.dmgSrc]) or false
 end
-
--- The returning Eyes cards' numbers while the Eyes are live (III keeps
--- II's); the old cards' numbers come back when they are not.
-local EYES_OLD
-local function pinEyes()
-    local T, Tr = require("arsenal").T, require("traits")
-    EYES_OLD = EYES_OLD or {
-        shock = { unpack(T.shock_reflex.mul) }, pred = { unpack(T.predators_eye.chance) },
-        wounded = { unpack(T.wounded_prey.mul) }, ambush = { unpack(T.ambush.mul) },
-        bane = { unpack(T.giants_bane.mul) }, slipN = { unpack(T.slipstream.n) },
-        slipMul = { unpack(T.slipstream.mul) }, heart = { unpack(Tr.HEART_CHARGES) },
-        stillD = { unpack(Tr.STILL_DAMAGE) }, stillR = { unpack(Tr.STILL_RATE) },
-    }
-    local E, live, O = CardFx.E, Cards.LIVE.EYES, EYES_OLD
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.shock_reflex.mul, E.shock.mul, O.shock)
-    set(T.predators_eye.chance, E.pred.chance, O.pred)
-    set(T.wounded_prey.mul, E.wounded.mul, O.wounded)
-    set(T.ambush.mul, E.ambush.mul, O.ambush)
-    set(T.giants_bane.mul, E.bane.mul, O.bane)
-    set(T.slipstream.n, E.slip.n, O.slipN)
-    set(T.slipstream.mul, { E.slip.mul, E.slip.mul, E.slip.mul }, O.slipMul)
-    set(Tr.HEART_CHARGES, E.heart.n, O.heart)
-    set(Tr.STILL_DAMAGE, E.still.dmg, O.stillD)
-    set(Tr.STILL_RATE, E.still.rate, O.stillR)
-end
-pinEyes()
-Cards.onChange(pinEyes)
 
 -- Whether the run can cause what a card requires (cards.lua requires:
 -- poison, paralyse, corrode, brood): the creature's own (provides), or a
@@ -1343,29 +1268,6 @@ CardFx.B = {
     leech    = { meat = { 40, 30, 30 } },
 }
 
--- The returning Belly cards' numbers while the Belly is live.
-local BELLY_OLD
-local function pinBelly()
-    local T, Tr = require("arsenal").T, require("traits")
-    BELLY_OLD = BELLY_OLD or {
-        bloomR = { unpack(T.death_bloom.r) }, bloomD = { unpack(T.death_bloom.dmg) },
-        lice = { unpack(T.carrion_lice.n) }, scentC = { unpack(T.predator_scent.chain) },
-        scentD = { unpack(T.predator_scent.dmg) }, shrapnel = { unpack(T.shrapnel_bones.n) },
-        leech = { unpack(Tr.LEECH_MEAT) },
-    }
-    local B, live, O = CardFx.B, Cards.LIVE.BELLY, BELLY_OLD
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.death_bloom.r, B.bloom.r, O.bloomR)
-    set(T.death_bloom.dmg, B.bloom.dmg, O.bloomD)
-    set(T.carrion_lice.n, B.lice.n, O.lice)
-    set(T.predator_scent.chain, B.scent.chain, O.scentC)
-    set(T.predator_scent.dmg, B.scent.dmg, O.scentD)
-    set(T.shrapnel_bones.n, B.shrapnel.n, O.shrapnel)
-    set(Tr.LEECH_MEAT, B.leech.meat, O.leech)
-end
-pinBelly()
-Cards.onChange(pinBelly)
-
 -- A fish killed (CardFx.onKill): the Belly's own.
 function CardFx.bellyKill(state, a, bite)
     local B, A = CardFx.B, api()
@@ -1503,21 +1405,6 @@ CardFx.H = {
     spined  = { n = { 8, 12, 12 }, again = 1 },
     bulwark = { regrow = { 20, 14, 14 } },
 }
-
--- The returning Hide cards' numbers while the Hide is live.
-local HIDE_OLD
-local function pinHide()
-    local T = require("arsenal").T
-    HIDE_OLD = HIDE_OLD or { spined = { unpack(T.spined_hide.n) }, standM = { unpack(T.last_stand.mul) },
-        standT = { unpack(T.last_stand.tempo) } }
-    local H, live, O = CardFx.H, Cards.LIVE.HIDE, HIDE_OLD
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.spined_hide.n, H.spined.n, O.spined)
-    set(T.last_stand.mul, H.stand.mul, O.standM)
-    set(T.last_stand.tempo, H.stand.tempo, O.standT)
-end
-pinHide()
-Cards.onChange(pinHide)
 
 -- fn, t seconds from now (a crack's second pulse, its later hatch).
 local function later(state, t, fn)
@@ -1741,38 +1628,6 @@ CardFx.P = {
     coral    = { every = { 20, 16, 16 }, spines = 8 },
 }
 
--- The returning Heart cards' numbers while the Heart is live.
-local HEART_OLD
-local function pinHeart()
-    local T = require("arsenal").T
-    HEART_OLD = HEART_OLD or {
-        aLife = { unpack(T.anemone.life) }, aDmg = { unpack(T.anemone.dmg) },
-        sEvery = { unpack(T.vampire_squid.every) }, sSafe = { unpack(T.vampire_squid.safe) },
-        vEvery = { unpack(T.hydrothermal_vent.every) }, vDps = T.hydrothermal_vent.dps,
-        fEvery = { unpack(T.flare_gland.every) }, fDmg = { unpack(T.flare_gland.dmg) },
-        lEvery = { unpack(T.leviathans_call.every) },
-        mEvery = { unpack(T.maelstrom.every) }, mLife = { unpack(T.maelstrom.life) },
-        rEvery = { unpack(T.reef_heart.every) }, hN = { unpack(T.hatchlings.n) },
-    }
-    local P, live, O = CardFx.P, Cards.LIVE.HEART, HEART_OLD
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.anemone.life, P.anemone.life, O.aLife)
-    set(T.anemone.dmg, P.anemone.dmg, O.aDmg)
-    set(T.vampire_squid.every, P.squid.every, O.sEvery)
-    set(T.vampire_squid.safe, P.squid.safe, O.sSafe)
-    set(T.hydrothermal_vent.every, P.vent.every, O.vEvery)
-    T.hydrothermal_vent.dps = live and P.vent.dps or O.vDps
-    set(T.flare_gland.every, P.flare.every, O.fEvery)
-    set(T.flare_gland.dmg, P.flare.dmg, O.fDmg)
-    set(T.leviathans_call.every, P.leviathan.every, O.lEvery)
-    set(T.maelstrom.every, P.maelstrom.every, O.mEvery)
-    set(T.maelstrom.life, P.maelstrom.life, O.mLife)
-    set(T.reef_heart.every, P.reef.every, O.rEvery)
-    set(T.hatchlings.n, P.hatchery.n, O.hN)
-end
-pinHeart()
-Cards.onChange(pinHeart)
-
 -- A card's own clock (the new Heart cards'): true when it comes round.
 local function every(state, key, period, dt)
     local cf = CardFx.state(state)
@@ -1906,22 +1761,6 @@ CardFx.K = {
     thorn      = { layers = { 2, 1, 1 }, spines = 6, spine = 0.75 },
     twin       = { maws = { 2, 2, 3 }, cheaper = 0.5 },
 }
-
--- The returning keystones' numbers while the Crest is live.
-local CREST_OLD
-local function pinCrest()
-    local T = require("keystones").T
-    CREST_OLD = CREST_OLD or { thrall = { unpack(T.thrall.chance) }, uR = { unpack(T.undertow.r) },
-        uEvery = { unpack(T.undertow.every) }, jaw = { unpack(T.living_jaw.every) } }
-    local K, live, O = CardFx.K, Cards.LIVE.CREST, CREST_OLD
-    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
-    set(T.thrall.chance, K.thrall.chance, O.thrall)
-    set(T.undertow.r, K.undertow.r, O.uR)
-    set(T.undertow.every, K.undertow.every, O.uEvery)
-    set(T.living_jaw.every, K.jaw.every, O.jaw)
-end
-pinCrest()
-Cards.onChange(pinCrest)
 
 -- Pestilence: poison never wears off (game.lua tickStatus); II stacks 2
 -- higher (with Stonefish Gaze's: CardFx.venomCap).

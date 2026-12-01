@@ -34,7 +34,7 @@ local function center(g)
     return p.x + p.w / 2, p.y + p.h / 2
 end
 
-local function crest(fn) H.withPart("CREST", true, fn) end
+local function crest(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Pestilence: poison never wears off; II stacks 2 higher; III passes a dying fish's stacks on"] = function(t)

@@ -1552,7 +1552,7 @@ local function startDash(state, input)
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
-    local r = (require("cards").live("ink_gland") and CardFx.F.ink.r or Items.INK_RADIUS)[Items.tier(state.items, "ink_gland")]
+    local r = Items.INK_RADIUS[Items.tier(state.items, "ink_gland")]
     clearEnemyBullets(state, x, y, r)
     emit(state, "ink", x, y, { radius = r })
   end

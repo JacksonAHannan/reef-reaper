@@ -25,16 +25,16 @@ Traits.RUPTURE_CHANCE, Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 0.1, 60, 1
 Traits.HEART_MUL = 1.5                -- Heart of the Eaten: its attacks hit this much harder (was double)
 Traits.PLATED_PER_LAYER = 0.025     -- Plated Hide: damage per chitin layer held, per stack (was 0.06)
 -- The former trophies' numbers are lists by tier (items.lua: I, II, III).
-Traits.HEART_CHARGES = { 5, 8, 12 } -- Heart of the Eaten: doubled attacks after a dash-bite kill
-Traits.LEECH_MEAT = { 40, 30, 20 }  -- Leech Barb: meat per regrown layer (once per wave)
+Traits.HEART_CHARGES = { 5, 8, 8 }  -- Heart of the Eaten: doubled attacks after a dash-bite kill
+Traits.LEECH_MEAT = { 40, 30, 30 }  -- Leech Barb: meat per regrown layer (once per wave)
 Traits.RESCUE_MUL = { 2, 2.5, 3 }   -- Dying Breath
 Traits.RESCUE_SAFETY = { 0.5, 0.75, 1 }
 Traits.COIL_PIERCE_AT, Traits.COIL_RATE_AT, Traits.COIL_RATE = { 5, 4, 3 }, { 10, 8, 6 }, 1.3   -- Eel Coil
 Traits.PUFFER_GLOBS = { 8, 12, 16 } -- Puffer Gland
-Traits.BARRACUDA_BITES = { 3, 2, 1 } -- Barracuda Fang: bites in one dash that refund it
+Traits.BARRACUDA_BITES = { 3, 2, 2 } -- Barracuda Fang: bites in one dash that refund it
 Traits.TAPEWORM_GRACE, Traits.TAPEWORM_DRAIN = 3, 1   -- Tapeworm: s without a kill, meat a second
 Traits.STILL_AFTER = 1.0            -- Still Water
-Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.2, 1.35, 1.5 }, { 1.2, 1.3, 1.4 }
+Traits.STILL_DAMAGE, Traits.STILL_RATE = { 1.2, 1.4, 1.4 }, { 1.2, 1.3, 1.3 }
 Traits.RED_TIDE_RADIUS = { 70, 105, 140 }   -- Red Tide Vial
 Traits.NUMB_CHANCE = { 0.12, 0.18, 0.24 }   -- Numbing Barbs
 Traits.MADDEN_AT = { 3, 2, 1 }      -- Maddening Toxin: stings to frenzy
@@ -256,9 +256,6 @@ function Traits.onKill(state, a, bite)
     end
     if a.venom then
         for _ = 1, Traits.LAMPREY_MEAT[tier(state, "lamprey_mouth")] or 0 do api.spawnMeat(state, a.cx, a.cy, a.type) end
-        if has(state, "red_tide_vial") and not require("cards").live("red_tide_vial") then   -- (the new card: cardfx.lua)
-            api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
-        end
         -- Contagion (Venom rank 4): half its poison passes to the nearest fish.
         if Traits.rank(state, "VENOM", 3) and (a.venomStacks or 0) > 0 then
             local b = api.nearestFish(state, a.cx, a.cy, Traits.CONTAGION_RANGE, { [a] = true })
@@ -317,9 +314,7 @@ function Traits.onBite(state, a)
     end
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
-    local bites = require("cards").live("barracuda_fang") and require("cardfx").F.barracuda.bites
-        or Traits.BARRACUDA_BITES                    -- (the new card: III keeps II's 2)
-    if has(state, "barracuda_fang") and t.dashBites == bites[tier(state, "barracuda_fang")] then
+    if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
         Traits.refundDash(state, a.cx, a.cy)
     end
 end
@@ -374,8 +369,7 @@ function Traits.onEat(state, n)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
         -- Leech Barb III (the new card): at full chitin, a spare layer instead.
-        local spare = tier(state, "leech_barb") >= 3 and require("cards").live("leech_barb")
-            and state.shields == state.stats.shieldMax
+        local spare = tier(state, "leech_barb") >= 3 and state.shields == state.stats.shieldMax
         if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (state.shields < state.stats.shieldMax or spare) then
             t.leechMeat, t.leechUsed = 0, true
             state.shields = state.shields + 1
@@ -509,7 +503,7 @@ function Traits.tick(state, dt)
             api.hurtAround(state, r.x, r.y, Traits.RUPTURE_RADIUS, state.stats.damage * Traits.RUPTURE_DAMAGE)
             api.emit(state, "rupture", r.x, r.y, { radius = Traits.RUPTURE_RADIUS })
             -- Rupture Cysts III (the new card): each throws 3 hunting spores.
-            if tier(state, "rupture_cysts") >= 3 and require("cards").live("rupture_cysts") then
+            if tier(state, "rupture_cysts") >= 3 then
                 require("cardfx").spores(state, r.x, r.y, require("cardfx").B.cysts.spores, "rupture_cysts")
             end
             -- Cascade Burst (Rupture Cysts + Puffer Gland): a ring of globs too.
@@ -556,16 +550,15 @@ function Traits.decorateGlob(state, b)
     end
     n = tier(state, "rebound");        if n > 0 then mods().bounces = Items.REBOUNDS[n] end
     n = tier(state, "brood_sacs");     if n > 0 then mods().brood = Items.BROOD_SPLIT[n] end
-    n = tier(state, "arc_nerve")
-    if n > 0 and not require("cards").live("arc_nerve") then mods().arc = Items.ARC_JUMPS[n] end   -- (live: cardfx.lua)
     n = tier(state, "caustic_burst");  if n > 0 then mods().caustic = n end
     n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
     -- Slipstream III (the new card): a charged attack erases the shots it crosses.
-    if tier(state, "slipstream") >= 3 and require("cards").live("slipstream")
-       and state.arsenal and (state.arsenal.slip or 0) > 0 then mods().ghost = mods().ghost or 1 end
+    if tier(state, "slipstream") >= 3 and state.arsenal and (state.arsenal.slip or 0) > 0 then
+        mods().ghost = mods().ghost or 1
+    end
     n = tier(state, "orbit_eggs");     if n > 0 then mods().eggs = Items.EGG_TIME[n] end
     n = tier(state, "reel_line")
-    if n > 0 and not b.harpoon and require("cards").live("reel_line") then
+    if n > 0 and not b.harpoon then
         mods().reel = { tier = n, out = 0, glob = true }   -- Reel Line (the new card): home from the edge
     end
     b.mods = m
@@ -730,13 +723,9 @@ function Traits.shotPass(state)
                     local x, y = e.x + e.w / 2, e.y + e.h / 2
                     api.emit(state, "ghost", x, y)
                     if g.mods.ghost == 3 then
-                        if require("cards").live("ghostwater") then
-                            -- Ghostwater III (the new card): the erased shot inks the fish nearest it.
-                            local o = api.nearestFish(state, x, y, 400, nil)
-                            if o then require("marks").ink(state, o, 1.5) end
-                        else
-                            api.spawnMeat(state, x, y, "drone")
-                        end
+                        -- Ghostwater III: the erased shot inks the fish nearest it.
+                        local o = api.nearestFish(state, x, y, 400, nil)
+                        if o then require("marks").ink(state, o, 1.5) end
                     end
                     break
                 end
@@ -771,10 +760,9 @@ end
 -- The Jaw was used: Cold Light freezes every fish (bosses and the
 -- mothership shrug it off).
 function Traits.onJaw(state)
-    Arsenal.onJaw(state)                                 -- Jaw Volley
     local n = tier(state, "cold_light")
     if n <= 0 then return end
-    local freeze = require("cards").live("cold_light") and require("cardfx").T.cold.freeze or Items.COLD_FREEZE
+    local freeze = Items.COLD_FREEZE
     for _, a in ipairs(state.aliens) do
         if api.isSolid(a) and not a.dead and a.type ~= "mothership" then
             a.para = math.max(a.para or 0, freeze[n])

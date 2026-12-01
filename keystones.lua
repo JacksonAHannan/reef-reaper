@@ -17,10 +17,10 @@ local Keystones = {}
 
 -- Tuning by tier (first guesses; the balance bot and play will judge).
 Keystones.T = {
-    undertow    = { r = { 70, 85, 100 }, every = { 0.6, 0.45, 0.3 }, mul = 1.5 },
-    living_jaw  = { every = { 12, 9, 6 }, school = 90 },
-    thrall      = { chance = { 0.10, 0.15, 0.20 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12 },
-    meat_shield = { cost = { 40, 30, 20 }, invuln = 1.0, clear = 120 },
+    undertow    = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, mul = 1.5 },
+    living_jaw  = { every = { 12, 9, 9 }, school = 90 },
+    thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12 },
+    meat_shield = { cost = { 15, 10, 10 }, invuln = 1.0, clear = 120 }   -- purse meat (the owner, answer 8),
 }
 local T = Keystones.T
 
@@ -62,7 +62,7 @@ local function undertow(state, dt, px, py)
                 local speed = state.stats.bulletSpeed
                 local g = api.addGlob(state, bx, by, vx / sp * speed, vy / sp * speed, "basic", T.undertow.mul)
                 g.src = "undertow"
-                if n >= 3 and require("cards").live("undertow") then g.inkHit = require("cardfx").K.undertow.ink end   -- III inks
+                if n >= 3 then g.inkHit = require("cardfx").K.undertow.ink end                       -- III inks
                 api.emit(state, "undertow", bx, by)
                 S.undertowT = T.undertow.every[n]
                 return                                  -- one a beat (and out of the shot loop at once)
@@ -126,8 +126,7 @@ end
 function Keystones.onKill(state, a)
     local n = tier(state, "thrall")
     if n <= 0 or a.type == "mothership" or not a.cx then return end
-    -- (The new card: a thrall's own kill rises only at III.)
-    if state.thrallKill and n < 3 and require("cards").live("thrall") then return end
+    if state.thrallKill and n < 3 then return end          -- a thrall's own kill rises only at III
     if state.rng:random() >= T.thrall.chance[n] then return end
     local S = K(state)
     S.rise[#S.rise + 1] = { x = a.cx, y = a.cy, type = a.type, form = a.form or 1 }
@@ -179,16 +178,14 @@ end
 function Keystones.meatShield(state)
     local n = tier(state, "meat_shield")
     if n <= 0 then return false end
-    -- (The new card takes purse meat, the owner's answer 8; III swallows shots.)
-    local live = require("cards").live("meat_shield")
-    local cost = live and require("cardfx").K.meat.cost[n] or T.meat_shield.cost[n]
-    local bank = live and "purse" or "xp"
-    if (state[bank] or 0) < cost then return false end
-    state[bank] = state[bank] - cost
+    -- (It takes purse meat, the owner's answer 8; III swallows shots.)
+    local cost = T.meat_shield.cost[n]
+    if (state.purse or 0) < cost then return false end
+    state.purse = state.purse - cost
     local p = state.player
     p.invulnerable = math.max(p.invulnerable or 0, T.meat_shield.invuln)
     local x, y = api.playerCenter(state)
-    if not live or n >= 3 then api.clearShots(state, x, y, T.meat_shield.clear) end
+    if n >= 3 then api.clearShots(state, x, y, T.meat_shield.clear) end
     api.emit(state, "meatshield", x, y, { cost = cost })
     return true
 end

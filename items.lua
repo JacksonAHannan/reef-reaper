@@ -109,7 +109,7 @@ Items.WARD_SIZE = { 1, 1.3, 1.6 }
 -- notes, 2026-11-29: "light attraction when nearby"): from this many times
 -- the pickup radius, at this speed.
 Items.MEAT_PULL_RANGE, Items.MEAT_PULL_SPEED = 2, 90
-Items.INK_RADIUS = { 120, 170, 220 }   -- Ink Gland: px of enemy shots wiped where a dash starts
+Items.INK_RADIUS = { 120, 170, 170 }   -- Ink Gland: px of enemy shots wiped where a dash starts
 Items.SERRATED_HIT = { 1, 1.5, 2 }     -- Serrated Tooth: burst damage on a poisoned fish
 Items.PEARL_HIT = { 1, 1.3, 1.6 }      -- Pearl Gullet: shell damage
 Items.BURST_REACH = { 1, 1.25, 1.5 }   -- Burst Bladder: burst radius
@@ -129,11 +129,11 @@ Items.WAVE_WIDTH = { 1.5, 1.75, 2 }    -- Eel Wave: the glob's hit, wider
 Items.WAVE_AMP, Items.WAVE_FREQ = 16, 12
 Items.EGG_TIME = { 2, 3, 4 }           -- Orbit Eggs: seconds an egg circles you
 Items.EGG_ORBIT, Items.EGG_SPIN, Items.EGG_MAX = 56, 3.2, 8
-Items.REMORA_EVERY = { 0.8, 0.6, 0.45 } -- Remora: seconds between its globs
+Items.REMORA_EVERY = { 0.8, 0.6, 0.6 }  -- Remora: seconds between its globs
 Items.REMORA_DAMAGE = 0.75             -- its globs' share of your damage
-Items.PILOT_EVERY = { 3, 2, 1.25 }     -- Pilot Fish: seconds between blocked shots
+Items.PILOT_EVERY = { 3, 2, 2 }        -- Pilot Fish: seconds between blocked shots
 Items.PILOT_REACH = 26
-Items.BAIT_FISH = { 3, 4, 5 }          -- Bait Ball: fish circling you
+Items.BAIT_FISH = { 3, 4, 4 }          -- Bait Ball: fish circling you
 Items.BAIT_DAMAGE = { 0.5, 0.5, 0.75 } -- their nip, as a share of your damage
 Items.BAIT_ORBIT, Items.BAIT_SPIN, Items.BAIT_HIT, Items.BAIT_REBITE = 44, 4.2, 9, 0.5
 Items.SHRIMP_SPEED = { 240, 300, 360 } -- Cleaner Shrimp
@@ -144,21 +144,21 @@ Items.BLOOD_DPS = { 0.5, 0.75, 1 }     -- its damage a second, as a share of you
 Items.BLOOD_RADIUS, Items.BLOOD_SLOW = 36, 0.5
 Items.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
 Items.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
-Items.COLD_FREEZE = { 1, 1.5, 2 }      -- Cold Light: seconds every fish freezes
+Items.COLD_FREEZE = { 1, 1.5, 1.5 }      -- Cold Light: seconds every fish freezes
 
 -- Phase 3, the shot types (shots.lua), by tier. A cycle is in seconds at the
 -- base spit rate; the creature's own rate and the spit-rate items scale it.
 Items.JET_CYCLE, Items.JET_TICK = 1.2, 0.15             -- Acid Jet
-Items.JET_TIME = { 0.6, 0.75, 0.9 }
-Items.JET_DAMAGE = { 0.9, 1.1, 1.3 }                    -- per tick, a share of your damage
-Items.JET_WIDTH = { 20, 26, 32 }
+Items.JET_TIME = { 0.6, 0.75, 0.75 }
+Items.JET_DAMAGE = { 0.9, 1.17, 1.17 }                    -- per tick, a share of your damage
+Items.JET_WIDTH = { 20, 26, 26 }
 Items.SPINE_CYCLE, Items.SPINE_CONE, Items.SPINE_DAMAGE = 1.0, math.rad(40), 0.55   -- Spine Burst
-Items.SPINE_COUNT = { 12, 16, 20 }
+Items.SPINE_COUNT = { 12, 16, 16 }
 -- Shock Coil: the weakest item in the balance pass (12 deaths where 4.6 were
 -- expected): it was about 1 damage a second per fish, and nothing at range.
-Items.COIL_CYCLE = { 0.75, 0.65, 0.55 }          -- faster: its hit is capped (damage-scaling R2)
-Items.COIL_RADIUS = { 220, 260, 300 }
-Items.COIL_DAMAGE = { 1, 1.25, 1.5 }            -- was 2.5, 3, 3.5
+Items.COIL_CYCLE = { 0.75, 0.65, 0.65 }          -- faster: its hit is capped (damage-scaling R2)
+Items.COIL_RADIUS = { 220, 260, 260 }
+Items.COIL_DAMAGE = { 1, 1, 1 }                  -- was 2.5, 3, 3.5
 Items.COIL_SPEED = 420
 Items.MORTAR_CYCLE, Items.MORTAR_FLIGHT, Items.MORTAR_DAMAGE = 1.4, 0.9, 1   -- Roe Mortar (damage was 4: R2)
 Items.MORTAR_SACS = { 2, 2, 3 }                 -- more sacs for the capped hit (was 1, 1, 2)

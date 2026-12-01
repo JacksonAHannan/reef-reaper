@@ -68,32 +68,6 @@ return {
     end,
 
     -- Shared creature mechanics ------------------------------------------------
-    ["Venom Glands: any creature's hits poison"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { venom_glands = true })
-        local a = fish(g, 300, 200)
-        hit(g, a)
-        t.ok(a.venom, "a glob poisons")
-        local e = run("harpoon_eel", { venom_glands = true })
-        local x, y = center(e)
-        local b = fish(e, x, y - e.stats.dashDistance - 60, 50)   -- past the dash, inside the burst
-        e.player.dashSafe = 0
-        dash(e)                                      -- the Eel's burst at the dash's end
-        t.ok(b.venom, "the Eel's dash burst poisons")
-        t.near(g.sting.dpsMul, 2, 1e-9, "at double strength")
-        end)
-    end,
-
-    ["Lantern Bulb: lures for any creature"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        t.eq(run("spitfin", { lantern_bulb = true }).stats.lureCount, 2, "two lures")
-        t.eq(run("anglerfish", { lantern_bulb = true }).stats.lureCount, 2, "the Anglerfish too, beside its aura")
-        local g = run("harpoon_eel", { lantern_bulb = true })
-        t.near(g.stats.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-9, "biting 0.5 harder")
-        end)
-    end,
 
     ["Pearl Gullet and Burst Bladder grant the Deepshell's and the Eel's mechanics"] = function(t)
         t.ok(run("spitfin", {}, { "pearl_gullet" }).absorbs, "shells for the Spitfin")
@@ -109,31 +83,6 @@ return {
     end,
 
     -- Mutations ----------------------------------------------------------------
-    ["Razor Fins: a longer bite that refunds the dash"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { razor_fins = true })
-        t.eq(g.stats.biteReach, Stats.BASE.biteReach + 15, "15 px further")
-        g.dashRegen = { 0.8, 0.5 }                     -- two spent charges regrowing
-        Traits.onBite(g, { cx = 0, cy = 0 })
-        t.near(g.dashCooldown, 0.5 - g.stats.dashCooldown * 0.3, 1e-9, "30% of a dash back")
-        t.near(g.dashRegen[2], 0.5 - g.stats.dashCooldown * 0.3, 1e-9, "on the charge nearest done")
-        t.near(g.dashRegen[1], 0.8, 1e-9, "the other keeps its time")
-        end)
-    end,
-
-    ["Feeding Frenzy: eating quickens the tempo, then it fades"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { feeding_frenzy = true })
-        Traits.onEat(g, 2)
-        t.near(Traits.tempo(g), 1.08, 1e-9)
-        Traits.onEat(g, 10)
-        t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3, 1e-9, "capped at +36%")
-        H.run(g, Traits.HUNGER_TIME + 0.05)
-        t.near(Traits.tempo(g), 1, 1e-9)
-        end)
-    end,
 
     ["Adrenal Core: the Jaw grows faster, and from meat"] = function(t)
         local g = run("moray", { adrenal_core = true })      -- the Jaw is the Moray's
@@ -295,18 +244,6 @@ return {
     end,
 
     -- Evolutions -----------------------------------------------------------------
-    ["Plague Bloom: poison leaps to clean neighbours"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { venom_glands = true }, { "red_tide_vial" })
-        t.ok(Upgrades.evolved(g.upgrades, g.items, "venom_glands"))
-        local a = fish(g, 300, 200, 50)
-        local b = fish(g, 360, 200, 50)
-        a.venom, a.venomDps = 3, 0.01
-        H.run(g, Traits.PLAGUE_EVERY + 0.05)
-        t.ok(b.venom, "spread")
-        end)
-    end,
 
     ["Storm Heart: every 10th kill pulses"] = function(t)
         local g = run("spitfin", { adrenal_core = true }, { "eel_coil" })
@@ -341,34 +278,7 @@ return {
         t.eq(shots, 0, "and wiped the shots round you")
     end,
 
-    ["Abyssal Constellation: lures bite twice as hard and eat meat"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { lantern_bulb = true }, { "lure_light" })
-        t.ok(Upgrades.evolved(g.upgrades, g.items, "lantern_bulb"))
-        t.near(g.stats.lureDamage, (Stats.BASE.lureDamage + 0.5) * 2, 1e-9)
-        g.stats.lureSpin = 0
-        g:update(DT, {})
-        local L = g.lures[1]
-        g.pickups = { { kind = "meat", cx = L.x, cy = L.y, vx = 0, vy = 0, t = 0, phase = 0 } }
-        local meat = g.meat
-        g:update(DT, {})
-        t.ok(g.meat > meat, "the lure ate it")
-        end)
-    end,
 
-    ["Endless Hunger: the frenzy climbs twice as high, and Tapeworm stops draining"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin", { feeding_frenzy = true }, { "tapeworm" })
-        t.ok(Upgrades.evolved(g.upgrades, g.items, "feeding_frenzy"))
-        g.xp = 5
-        H.run(g, Traits.TAPEWORM_GRACE + 2.05)
-        t.eq(g.xp, 5, "no drain")
-        Traits.onEat(g, 40)
-        t.near(Traits.tempo(g), 1 + Traits.HUNGER_CAP * 3 * 2, 1e-9, "capped at +72%, not +36%")
-        end)
-    end,
 
     -- Every creature, random builds of the new cards, real waves, random play:
     -- no combination may error, and every run still plays.
@@ -400,82 +310,8 @@ return {
     end,
 
     -- Offers ---------------------------------------------------------------------
-    ["offers lean toward the tags a run holds"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local held = { VENOM = 2 }
-        local function share(h)
-            local r, venom, total = RNG.new(5), 0, 0
-            for _ = 1, 4000 do
-                for _, id in ipairs(Pool.offer(r, { upgrades = {}, items = {} }, 2, { provides = { glob = true }, held = h })) do
-                    total = total + 1
-                    for _, tag in ipairs(Pool.def(id).tags) do
-                        if tag == "VENOM" then venom = venom + 1 end
-                    end
-                end
-            end
-            return venom / total
-        end
-        t.ok(share(held) > share(nil) * 1.1, "VENOM items come up more once VENOM is held")
-        end)
-    end,
 
-    ["cards that need a mechanic wait until the run has it"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local g = run("spitfin")
-        local p = Traits.provides(g, { glob = true }, false)
-        t.ok(not p.venom and not p.burst)
-        local v = run("spitfin", { venom_glands = true }, { "burst_bladder" })
-        local p2 = Traits.provides(v, { glob = true }, false)
-        t.ok(p2.venom, "Venom Glands provides venom")
-        t.ok(p2.burst, "Burst Bladder provides bursts")
-        t.ok(Traits.provides(run("harpoon_eel"), {}, true).burst, "the Eel provides bursts")
-        end)
-    end,
 
     -- The user (2026-11-29): an item that pays off against a status waits
     -- until the run can cause that status.
-    ["status items wait for a way to cause the status"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local Pool = require("pool")
-        local Creatures = require("creatures")
-        t.eq(Items.DEFS.corrosive_bile.needs, "venom")
-        t.eq(Items.DEFS.shock_reflex.needs, "freeze")
-        local function offered(g, provides, id)
-            local r = RNG.new(5)
-            for _ = 1, 400 do
-                for _, o in ipairs(Pool.offer(r, g, 3, { provides = provides })) do
-                    if o == id then return true end
-                end
-            end
-            return false
-        end
-        local g = run("spitfin")
-        local p = Traits.provides(g, Creatures.DEFS.spitfin.provides, false)
-        t.ok(not p.venom and not p.freeze, "a bare Spitfin can neither poison nor freeze")
-        t.ok(not offered(g, p, "corrosive_bile"), "so Corrosive Bile never shows")
-        t.ok(not offered(g, p, "shock_reflex"), "nor Shock Reflex")
-        local halo = run("spitfin", {}, { "jellyfish_halo" })
-        halo.run.bosses = 1                     -- (Corrosive Bile is an Eyes card: open after the first boss)
-        local ph = Traits.provides(halo, Creatures.DEFS.spitfin.provides, false)
-        t.ok(ph.venom and not ph.freeze, "Jellyfish Halo poisons, it does not freeze")
-        t.ok(offered(halo, ph, "corrosive_bile"), "Corrosive Bile opens")
-        t.ok(not offered(halo, ph, "shock_reflex"), "Shock Reflex still waits")
-        local cold = run("spitfin", {}, { "cold_light" })
-        cold.run.bosses = 1                     -- (Shock Reflex is an Eyes card too)
-        local pc = Traits.provides(cold, Creatures.DEFS.spitfin.provides, false)
-        t.ok(pc.freeze, "Cold Light freezes")
-        t.ok(offered(cold, pc, "shock_reflex"), "so Shock Reflex opens")
-        local numb = Traits.provides(run("spitfin", {}, { "numbing_barbs" }), Creatures.DEFS.spitfin.provides, false)
-        t.ok(numb.venom and numb.freeze, "Numbing Barbs' sting poisons and paralyses")
-        local bloom = run("spitfin", {}, { "death_bloom" })
-        t.ok(not Traits.provides(bloom, {}, false).venom, "Death Bloom poisons only at III")
-        H.upgrade(bloom, "death_bloom"); H.upgrade(bloom, "death_bloom")
-        t.ok(Traits.provides(bloom, {}, false).venom, "at III it does")
-        local med = Traits.provides(run("glass_medusa"), Creatures.DEFS.glass_medusa.provides, false)
-        t.ok(med.venom and med.freeze, "the Glass Medusa's sting does both from the start")
-        end)
-    end,
 }

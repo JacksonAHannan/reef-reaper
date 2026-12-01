@@ -39,7 +39,7 @@ end
 
 local function ticks(fn, seconds) for _ = 1, math.ceil(seconds / DT) do fn() end end
 
-local function gills(fn) H.withPart("GILLS", true, fn) end
+local function gills(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Stinging Cells: a poison stack a second within 60 px (80 from II); III spills a dying fish's poison"] = function(t)
@@ -82,7 +82,6 @@ return {
             t.ok(paralysedAny(3), "III paralyses")
             t.ok(not paralysedAny(2), "II does not")
         end)
-        H.withPart("GILLS", false, function() t.eq(Arsenal.T.jellyfish_halo.n[3], 3, "the old III's three") end)
     end,
 
     ["Remora: spits at the nearest fish (faster from II, and III); III's spit corrodes 2"] = function(t)
@@ -288,12 +287,4 @@ return {
         end)
     end,
 
-    ["not live, the old Gills numbers stand"] = function(t)
-        H.withOld(function()
-            t.eq(Arsenal.T.bone_shards.n[3], 4)
-            t.eq(Items.BAIT_FISH[3], 5)
-            t.near(Items.PILOT_EVERY[3], 1.25, 1e-9)
-            t.near(Arsenal.T.pack_hunter.every[3], 1.5, 1e-9)
-        end)
-    end,
 }

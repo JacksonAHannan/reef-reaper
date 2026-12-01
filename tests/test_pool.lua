@@ -17,6 +17,49 @@ end
 local SPITFIN = Creatures.DEFS.spitfin.provides
 
 return {
+    -- (Rewritten with the new cards at the phase D cleanup: the rules the
+    -- old cards' versions of these tests guarded.)
+    ["a creature is never offered a card it cannot use"] = function(t)
+        local rng = RNG.new(5)
+        local Game = require("game")
+        for _ = 1, 400 do
+            local g = Game.new({ seed = 1 })
+            g:setCreature("deepshell")
+            g:keypressed("return")
+            for _, id in ipairs(Pool.offer(rng, g, 4, { provides = Creatures.DEFS.deepshell.provides })) do
+                t.ok(id ~= "ink_gland", "Ink Gland is not the Deepshell's")
+            end
+        end
+        local a = Game.new({ seed = 1 })
+        a:setCreature("anglerfish")
+        a:keypressed("return")
+        for _ = 1, 400 do
+            for _, id in ipairs(Pool.offer(rng, a, 4, { provides = Creatures.DEFS.anglerfish.provides })) do
+                t.ok(id ~= "skewer", "Skewer is not the Anglerfish's")
+            end
+        end
+    end,
+
+    ["a card that needs a mark is not offered until the run can cause it"] = function(t)
+        local rng, seen = RNG.new(9), false
+        local Game = require("game")
+        local g = Game.new({ seed = 1 })
+        g:keypressed("return")
+        g.run.bosses = 2                                  -- (every slot open)
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, g, 4, { provides = SPITFIN })) do
+                t.ok(id ~= "stonefish_gaze" and id ~= "red_tide_vial", "nothing poisons yet: " .. id)
+            end
+        end
+        Pool.take(g, "barbed_fins")                       -- a card that poisons
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, g, 4, { provides = SPITFIN })) do
+                if id == "stonefish_gaze" or id == "red_tide_vial" then seen = true end
+            end
+        end
+        t.ok(seen, "with poison, its payoffs come")
+    end,
+
     ["one pool: every former mutation and trophy, once"] = function(t)
         -- (With a part live, its new cards stand in its old ones' place: cards.lua.)
         local Cards, Body = require("cards"), require("body")
@@ -37,39 +80,6 @@ return {
         end
     end,
 
-    ["taking an item: a former mutation gets its power, a former trophy is held"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local s = run({ "venom_glands", "gorge" })
-        t.eq(s.upgrades.venom_glands, 3, "its power at tier I")
-        t.eq(s.items.gorge, 1, "its tier")
-        t.eq(Pool.tier(s, "venom_glands"), 1)
-        t.ok(Pool.held(s, "venom_glands") and Pool.held(s, "gorge"))
-        t.ok(not Pool.held(s, "rapid_fire"))
-        t.eq(Pool.count(s), 2)
-        end)
-    end,
-
-    ["upgrading: tiers I to III, the effects follow"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local s = run({ "venom_glands", "gorge" })
-        t.ok(Pool.upgrade(s, "venom_glands"))
-        t.eq(Pool.tier(s, "venom_glands"), 2); t.eq(s.upgrades.venom_glands, 4)
-        t.ok(Pool.upgrade(s, "venom_glands"))
-        t.eq(s.upgrades.venom_glands, 5, "the old maximum at III")
-        t.eq(Pool.upgrade(s, "venom_glands"), false, "nothing past III")
-        t.ok(Pool.upgrade(s, "gorge")); t.eq(s.items.gorge, 2)
-        t.eq(Pool.upgrade(s, "rapid_fire"), false, "only held items")
-        t.eq(table.concat(Pool.upgradeable(s), ","), "gorge", "III is not upgradeable")
-        for _, id in ipairs(Pool.ORDER) do
-            for tier = 1, 3 do
-                t.eq(type(Pool.text(id, "spitfin", tier)), "string", id .. " has a text at " .. Pool.ROMAN[tier])
-            end
-        end
-        end)
-    end,
-
     ["offers: two distinct items, never one held, the same by seed"] = function(t)
         local s = run({ "gorge", "rapid_fire" })
         local a, b = RNG.new(5), RNG.new(5)
@@ -83,48 +93,6 @@ return {
         local all = {}
         for _, id in ipairs(Pool.ORDER) do all[#all + 1] = id end
         t.eq(#Pool.offer(RNG.new(1), run(all), 2), 0, "everything held: nothing offered")
-    end,
-
-    ["a creature is never offered an item it cannot use"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local rng = RNG.new(3)
-        local eel = Creatures.DEFS.harpoon_eel.provides
-        for _ = 1, 400 do
-            for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = eel })) do
-                local def = Pool.def(id)
-                t.ok(def.needs ~= "glob" or def.orNeeds == "harpoon", "the eel was offered " .. id)
-            end
-        end
-        local seen = {}
-        for _ = 1, 2000 do                     -- 58 items: the epic Twin Maws needs more draws to show
-            for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = SPITFIN })) do seen[id] = true end
-        end
-        t.ok(seen.pierce and seen.spread and seen.twin_cannons, "the Spitfin still gets the spit items")
-        end)
-    end,
-
-    ["Dying Breath is offered only to a creature with a Jaw"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local rng = RNG.new(5)
-        -- (A Hide card: offered once the Hide opens, after the first boss.)
-        local function afterBoss() local s = run(); s.run = { bosses = 1 }; return s end
-        for _, cid in ipairs({ "spitfin", "glass_medusa", "deepshell", "anglerfish" }) do
-            for _ = 1, 600 do
-                for _, id in ipairs(Pool.offer(rng, afterBoss(), 3, { provides = Creatures.DEFS[cid].provides })) do
-                    t.ok(id ~= "dying_breath", "Dying Breath offered to the " .. cid)
-                end
-            end
-        end
-        local seen = false
-        for _ = 1, 3000 do
-            for _, id in ipairs(Pool.offer(rng, afterBoss(), 3, { provides = Creatures.DEFS.moray.provides })) do
-                if id == "dying_breath" then seen = true end
-            end
-        end
-        t.ok(seen, "the Moray is still offered it")
-        end)
     end,
 
     ["a boss's pick offers rare and epic items only"] = function(t)
@@ -170,24 +138,6 @@ return {
         t.ok(once < fresh and twice < once, string.format("%d > %d > %d", fresh, once, twice))
     end,
 
-    ["holding one half of an evolution favours the other"] = function(t)
-        -- (The old cards: their code stays until phase D11.)
-        H.withOld(function()
-        local function count(held)
-            local rng, n = RNG.new(11), 0
-            for _ = 1, 3000 do
-                for _, id in ipairs(Pool.offer(rng, run(held), 2, { provides = SPITFIN })) do
-                    if id == "barbed_tongue" then n = n + 1 end
-                end
-            end
-            return n
-        end
-        t.ok(count({ "pierce" }) > count({}), "Barbed Tongue is favoured with Barbed Spines held")
-        t.eq(Pool.partner("pierce"), "barbed_tongue")
-        t.eq(Pool.partner("barbed_tongue"), "pierce")
-        t.eq(Pool.partner("rapid_fire"), nil)
-        end)
-    end,
 
     -- The item overhaul's offers (research/item-overhaul.md 6): card 1 is
     -- the Build card, from a family the run has grown.

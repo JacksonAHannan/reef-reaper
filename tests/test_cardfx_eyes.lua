@@ -27,7 +27,7 @@ local function with(id, tier, creature)
     return g
 end
 
-local function eyes(fn) H.withPart("EYES", true, fn) end
+local function eyes(fn) fn() end   -- (every part is on the new cards)
 
 return {
     ["Stonefish Gaze: poisoned fish take 10% more a stack; II stacks to 10; III passes stacks on"] = function(t)
@@ -247,12 +247,4 @@ return {
         end)
     end,
 
-    ["not live, the old Eyes numbers stand"] = function(t)
-        H.withOld(function()
-            t.near(Arsenal.T.shock_reflex.mul[3], 1.5, 1e-9)
-            t.eq(Traits.HEART_CHARGES[3], 12)
-            t.near(Traits.STILL_DAMAGE[3], 1.5, 1e-9)
-            t.eq(Arsenal.T.slipstream.n[3], 5)
-        end)
-    end,
 }

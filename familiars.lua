@@ -42,7 +42,7 @@ local function remora(state, f, t, px, py, dt)
     local g = api.addGlob(state, r.x, r.y - 6, dx / d * speed, dy / d * speed, "spread", Items.REMORA_DAMAGE)
     g.src = "remora"
     if g.mods then g.mods.eggs = nil end          -- its globs aim at fish, not the top
-    if t >= 3 and require("cards").live("remora") then g.corrode = require("cardfx").G.remora.corrode end
+    if t >= 3 then g.corrode = require("cardfx").G.remora.corrode end                 -- III corrodes
     r.aim = math.atan2(dy, dx)
     api.emit(state, "remora", r.x, r.y)
 end
@@ -62,7 +62,7 @@ local function pilot(state, f, t, px, py, dt)
             if dx * dx + dy * dy <= reach * reach then
                 table.remove(bullets, i)
                 pf.t = Items.PILOT_EVERY[t]
-                if require("cards").live("pilot_fish") then api.addShell(state, pf.x, pf.y) end   -- swallowed: a shell
+                api.addShell(state, pf.x, pf.y)               -- swallowed: a shell
                 api.emit(state, "pilotblock", pf.x, pf.y)
                 return
             end
@@ -85,7 +85,7 @@ local function bait(state, f, t, px, py, dt)
     for k = #bb.fish, n + 1, -1 do bb.fish[k] = nil end
     -- Bait Ball III (the new card): each darts out to nip a fish within 120
     -- px of you, then returns to its circle.
-    if t >= 3 and require("cards").live("bait_ball") then
+    if t >= 3 then
         local B = require("cardfx").G.bait
         for _, fish in ipairs(bb.fish) do
             fish.wait = (fish.wait or 0) - dt

@@ -330,15 +330,4 @@ return {
         end)
     end,
 
-    ["not live, the new cards do nothing"] = function(t)
-        H.withOld(function()
-        local g = H.started(1)
-        H.calm(g)
-        g.aliens = {}
-        g.items.caustic_spit = 3
-        local a = fish(g, 300, 200)
-        CardFx.onHit(g, a, 1)
-        t.eq(a.corrodeStacks, nil)
-        end)
-    end,
 }
