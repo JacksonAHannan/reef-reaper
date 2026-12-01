@@ -74,6 +74,16 @@ return {
         t.near(g.trait.pools[1].t, 0.7, 0.03, "an acid pool counts down")
     end,
 
+    ["the card expansion's trails and latches keep fading in the clear"] = function(t)
+        local g = cleared()
+        g.cardfx2 = { pools = {}, things = {}, trails = { { x = 300, y = 300, t = 1, kind = "ink" } },
+            latches = { { a = { cx = 0, cy = 0, w = 10, h = 10, hp = 5, dead = true }, bites = 2, t = 0.3, dmg = 1 } } }
+        H.run(g, 0.3, {})
+        t.eq(g.mode, "waveclear")
+        t.near(g.cardfx2.trails[1].t, 0.7, 0.03, "a trail point fades")
+        t.eq(#g.cardfx2.latches, 0, "a latch on a dead fish lets go")
+    end,
+
     ["a spent dash regrows in the clear"] = function(t)
         local g = cleared("spitfin", nil, function(s)
             s:update(DT, { moveX = 1, dash = true })

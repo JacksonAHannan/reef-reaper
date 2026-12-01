@@ -547,6 +547,7 @@ local function firePlayerVolley(state)
       addGlob(state, mx + fx * 18, my + fy * 18, fx * speed, fy * speed, "spread", vm).volley = vm
     end
   end
+  CardFx.volley(state, mx, my, ax, ay, speed, vm)   -- Siphon Spout's globs behind you (cardfx2.lua)
   Traits.spent(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
 end
@@ -3095,6 +3096,7 @@ function Game:update(dt, input)
     regrowDashes(state, dt)
     endDash(state)
     Traits.tick(state, dt)
+    CardFx.tick(state, dt)                      -- the cards' nettles, spines, trails (no frozen effects)
     updateLures(state, dt)
     updateAura(state, dt)                       -- its pulse keeps time in the clear (no frozen effects)
     Traits.familiars(state, dt)

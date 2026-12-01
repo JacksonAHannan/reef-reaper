@@ -168,7 +168,9 @@ return {
         g.bullets[#g.bullets + 1] = { x = 500, y = 200, w = 9, h = 9, owner = "alien", kind = "pellet", vx = 0, vy = 0 }
         g.dashRegen = { 1.0 }
         CardFx.onHit(g, a, 1)
-        t.eq(enemyShots(g), 1, "the shot by the fish is wiped, the far one kept")
+        t.eq(enemyShots(g), 2, "not inside the shot pass")
+        X.tick(g, 0)
+        t.eq(enemyShots(g), 1, "the next tick: the shot by the fish is wiped, the far one kept")
         t.ok(g.dashRegen[1] < 1.0, "III: some dash back")
     end,
 

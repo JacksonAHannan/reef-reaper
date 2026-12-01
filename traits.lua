@@ -389,6 +389,7 @@ function Traits.decorateGlob(state, b)
         mods().reel = { tier = n, out = 0, glob = true }   -- Reel Line (the new card): home from the edge
     end
     b.mods = m
+    require("cardfx2").decorate(state, b)                -- the expansion's Spine (cardfx2.lua)
 end
 
 -- Move a glob that carries mods one tick (game.lua advanceShots). Returns true

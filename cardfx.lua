@@ -165,9 +165,19 @@ function CardFx.onHit(state, a, dmg, src, glob)
     end
 end
 
+-- The spit fired a volley (game.lua firePlayerVolley): the expansion's.
+function CardFx.volley(state, mx, my, ax, ay, speed, vm)
+    require("cardfx2").volley(state, mx, my, ax, ay, speed, vm)
+end
+
 -- Stat modifiers from live cards (stats.lua format; game.lua applyUpgrades).
 function CardFx.mods(state)
     local out = {}
+    -- Acid Lance III (the expansion): your attack passes through 1 more fish.
+    if tier(state, "acid_lance") >= 3 then
+        out[#out + 1] = { stat = "globPierce", add = 1 }
+        out[#out + 1] = { stat = "harpoonPierce", add = 1 }
+    end
     -- Nacre Throat, the Deepshell's: its shells hit 20% harder (40% from II).
     -- Barbed Spines: globs (the Eel's harpoon) pass through more fish.
     local p = tier(state, "pierce")
@@ -434,6 +444,7 @@ end
 -- A glob of yours left the water (game.lua's shot pass): Spine Burst III's
 -- spines that hit nothing stick where they left, cutting fish 2 s.
 function CardFx.globGone(state, b)
+    require("cardfx2").globGone(state, b)                       -- the expansion's Spine
     if b.spine and not next(b.hits or {}) and tier(state, "spine_burst") >= 3 then
         local W = state.world
         local cf = CardFx.state(state)

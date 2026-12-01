@@ -124,6 +124,26 @@ function X.pool(state, x, y, r, time, corrode, dps, src)
         acid = true, kind = "acid", src = src }
 end
 
+-- Wipe the enemy shots within r of (x, y) at the next tick (a hit happens
+-- inside the shot pass, which must not see the list shrink); refund: that
+-- much of a dash back for each shot wiped.
+function X.wipeLater(state, x, y, r, refund)
+    local w = S(state)
+    w.wipes = w.wipes or {}
+    w.wipes[#w.wipes + 1] = { x = x, y = y, r = r, refund = refund }
+end
+local function doWipes(state)
+    local s = state.cardfx2
+    local list = s and s.wipes
+    if not list or #list == 0 then return end
+    s.wipes = {}
+    local A = api()
+    for _, w in ipairs(list) do
+        local n = A.clearShots(state, w.x, w.y, w.r) or 0
+        if w.refund and n > 0 then require("cardfx").refundDash(state, w.refund * n, w.x, w.y) end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- The Maw: what your attack does when it hits.
 
@@ -253,10 +273,7 @@ function X.mawHit(state, a, dmg, src, glob)
     end
     -- Shroud Spit: hits wipe enemy shots near the fish; III gives dash back.
     n = tier(state, "shroud_spit")
-    if n > 0 then
-        local wiped = A.clearShots(state, a.cx, a.cy, M.shroud.r[n]) or 0
-        if n >= 3 and wiped > 0 then require("cardfx").refundDash(state, M.shroud.refund * wiped, a.cx, a.cy) end
-    end
+    if n > 0 then X.wipeLater(state, a.cx, a.cy, M.shroud.r[n], n >= 3 and M.shroud.refund or nil) end
     -- Serrated Teeth: hits on wounded fish make them bleed.
     n = tier(state, "serrated_teeth")
     if n > 0 and wounded(a) then
@@ -341,19 +358,394 @@ function X.mawTick(state, dt)
 end
 
 ---------------------------------------------------------------------------
+-- The Spine: the shape of your attack. Its cards mark the creature's own
+-- globs as they are made (X.decorate: the spit, the harpoon; not spores,
+-- darts or buds, which carry a card's src), and act on them in flight.
+
+X.SPINE = {
+    streamers = { life = { 1, 1.5, 1.5 }, every = 0.08, r = 16, cd = 1, spreadR = 50, spread = 2 },
+    darts     = { every = 2, n = { 2, 3, 3 }, reach = 400, stacks = 2, spreadR = 40, dmg = 0.3, speed = 0.8 },
+    lance     = { speed = 1.3, stacks = { 1, 2, 2 } },
+    bursting  = { r = 40, time = { 1.5, 2.5, 2.5 }, dps = 0.5 },
+    wake      = { r = { 30, 50, 50 }, dmg = 0.3, para = 0.3 },
+    bulbs     = { every = 3, r = { 60, 90, 90 }, para = 0.5, hit = 0.5 },
+    seeking   = { turn = { 2.5, 4.5, 4.5 } },
+    budding   = { n = { 2, 3, 3 }, dmg = 0.4, spread = 0.45 },
+    siphon    = { n = { 1, 2, 2 }, spread = 0.25, ink = 1.5 },
+    inklines  = { life = { 1, 2, 2 }, every = 0.08, r = 14, slow = 0.5 },
+    hound     = { reach = 300 },
+    lamprey   = { every = { 4, 3, 3 }, bites = 3, gap = 1 / 3, dmg = 0.3 },
+    heavy     = { size = { 1.5, 2, 2 }, speed = 0.9, push = 30 },
+    orbit     = { every = { 4, 3, 3 }, r = 56, time = 0.8, block = 16, shell = 4 },
+}
+
+-- A glob of the creature's own attack was made (traits.lua decorateGlob).
+function X.decorate(state, b)
+    if b.src or b.owner ~= "player" then return end      -- (a card's glob, a spore: not the spit)
+    local P, s = X.SPINE, S(state)
+    local function mods() b.mods = b.mods or {}; return b.mods end
+    local n = tier(state, "venom_streamers"); if n > 0 then b.trail, b.trailT = "venom", 0 end
+    n = tier(state, "ink_lines"); if n > 0 then b.trail, b.trailT = b.trail and "both" or "ink", 0 end
+    n = tier(state, "acid_lance")
+    if n > 0 then
+        b.vx, b.vy = b.vx * P.lance.speed, b.vy * P.lance.speed
+        b.lance = n
+    end
+    if tier(state, "bursting_globs") > 0 then b.burster = true end
+    if tier(state, "static_wake") > 0 then b.wake = {} end
+    if tier(state, "flash_bulbs") > 0 then
+        s.bulbs = (s.bulbs or 0) + 1
+        if s.bulbs >= P.bulbs.every then s.bulbs, b.bulb = 0, true end
+    end
+    n = tier(state, "seeking_spit")
+    if n > 0 and not b.harpoon then mods().seek = math.max(mods().seek or 0, P.seeking.turn[n]); b.seeker = n end
+    if tier(state, "budding_globs") > 0 then b.budding = true end
+    if tier(state, "bloodhound") > 0 then b.hound = true end
+    n = tier(state, "lamprey_globs")
+    if n > 0 and not b.harpoon then
+        s.lampreyN = (s.lampreyN or 0) + 1
+        if s.lampreyN >= P.lamprey.every[n] then s.lampreyN, b.lamprey = 0, true end
+    end
+    n = tier(state, "heavy_pearls")
+    if n > 0 then
+        local k = P.heavy.size[n]
+        local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+        b.w, b.h = b.w * k, b.h * k
+        b.x, b.y = cx - b.w / 2, cy - b.h / 2
+        b.scale = (b.scale or 1) * k
+        b.vx, b.vy = b.vx * P.heavy.speed, b.vy * P.heavy.speed
+        if n >= 3 then b.heavyShove = true end
+    end
+    n = tier(state, "orbit_pearls")
+    if n > 0 and not b.harpoon then
+        s.orbitN = (s.orbitN or 0) + 1
+        if s.orbitN >= P.orbit.every[n] then
+            s.orbitN = 0
+            local p = state.player
+            local px, py = p.x + p.w / 2, p.y + p.h / 2
+            b.orbit = { t = 0, a0 = math.atan2(b.y + b.h / 2 - py, b.x + b.w / 2 - px),
+                speed = math.sqrt(b.vx * b.vx + b.vy * b.vy) }
+            b.vx, b.vy = 0, 0
+        end
+    end
+end
+
+-- The spit fired a volley from the maw (mx, my) along (ax, ay) (game.lua
+-- firePlayerVolley): Siphon Spout's globs behind you.
+function X.volley(state, mx, my, ax, ay, speed, vm)
+    local n = tier(state, "siphon_spout")
+    if n == 0 then return end
+    local P, A = X.SPINE.siphon, api()
+    local look = state.weapon and state.weapon.look or "basic"
+    as(state, "siphon_spout", function()
+        for k = 1, P.n[n] do
+            local ang = (P.n[n] == 1) and 0 or ((k - 1.5) * 2 * P.spread)
+            local c, sn = math.cos(ang), math.sin(ang)
+            local dx, dy = -(ax * c - ay * sn), -(ax * sn + ay * c)
+            local g = A.addGlob(state, mx + dx * 18, my + dy * 18, dx * speed, dy * speed, look, vm)
+            g.volley = vm
+            if n >= 3 then g.siphonInk = true end
+        end
+    end)
+end
+
+-- A glob of yours hit fish a (from X.onHit).
+function X.spineHit(state, a, dmg, src, glob)
+    if not glob then return end
+    local P, A, s = X.SPINE, api(), S(state)
+    if glob.venomDart and not a.dead then                    -- Venom Darts land
+        Marks.poison(state, a, P.darts.stacks)
+        if glob.venomDart >= 3 then
+            near(state, a.cx, a.cy, P.darts.spreadR, function(o) Marks.poison(state, o, 1) end, a)
+        end
+    end
+    if glob.siphonInk and not a.dead then Marks.ink(state, a, P.siphon.ink) end
+    if glob.lance and not a.dead then Marks.corrode(state, a, P.lance.stacks[glob.lance]) end
+    if glob.houndBleed and not a.dead then
+        glob.houndBleed = nil
+        X.bleed(state, a, "bloodhound")
+    end
+    if glob.heavyShove and not glob.shoved and not a.dead then
+        glob.shoved = true
+        X.shove(a, a.cx - (glob.vx or 0), a.cy - (glob.vy or 0), P.heavy.push)
+    end
+    -- Budding Globs: the first hit buds 2 (3) globs flying on.
+    if glob.budding and not glob.budded then
+        glob.budded = true
+        local n = math.max(1, tier(state, "budding_globs"))
+        local sp = math.sqrt((glob.vx or 0) ^ 2 + (glob.vy or 0) ^ 2)
+        local base = math.atan2(glob.vy or -1, glob.vx or 0)
+        if sp < 1 then sp, base = state.stats.bulletSpeed, -math.pi / 2 end
+        as(state, "budding_globs", function()
+            for k = 1, P.budding.n[n] do
+                local ang = base + (k - (P.budding.n[n] + 1) / 2) * P.budding.spread
+                local g = A.addGlob(state, a.cx, a.cy, math.cos(ang) * sp, math.sin(ang) * sp, "spread", P.budding.dmg)
+                g.hits = g.hits or {}
+                g.hits[a] = true
+                if n >= 3 then
+                    g.mods = g.mods or {}
+                    g.mods.seek = require("traits").SPORE_SEEK
+                end
+            end
+        end)
+    end
+    -- Lamprey Globs: this glob latches on, biting on.
+    if glob.lamprey and not glob.latched and not a.dead then
+        glob.latched = true
+        s.latches = s.latches or {}
+        s.latches[#s.latches + 1] = { a = a, bites = P.lamprey.bites, t = P.lamprey.gap,
+            dmg = (glob.damage or dmg or state.stats.damage) * P.lamprey.dmg, bleed = tier(state, "lamprey_globs") >= 3 }
+    end
+    -- Bloodhound: a glob that kills turns to the nearest wounded fish (any
+    -- fish from II) and flies on, once.
+    if glob.hound and a.dead and glob.spent and not glob.hounded then
+        local n = math.max(1, tier(state, "bloodhound"))
+        local o = nearestWhere(state, a.cx, a.cy, P.hound.reach, (n < 2) and wounded or nil, glob.hits)
+        if o then
+            glob.hounded, glob.spent = true, nil
+            glob.hits = glob.hits or {}
+            glob.hits[a] = true
+            local sp = math.max(1, math.sqrt((glob.vx or 0) ^ 2 + (glob.vy or 0) ^ 2))
+            local dx, dy = o.cx - a.cx, o.cy - a.cy
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            glob.vx, glob.vy = dx / d * sp, dy / d * sp
+            if n >= 3 then glob.houndBleed = true end
+        end
+    end
+    -- Bursting Globs and Flash Bulbs: a glob that stops on this fish ends here.
+    if glob.spent then X.globEnded(state, glob, a.cx, a.cy) end
+end
+
+-- Where a glob of yours ended (on a fish, or leaving the water).
+function X.globEnded(state, b, x, y)
+    if b.ended then return end
+    b.ended = true
+    local P, A = X.SPINE, api()
+    local n = tier(state, "bursting_globs")
+    if b.burster and n > 0 then
+        X.pool(state, x, y, P.bursting.r, P.bursting.time[n], 1, n >= 3 and P.bursting.dps or 0, "bursting_globs")
+    end
+    n = tier(state, "flash_bulbs")
+    if b.bulb and n > 0 then
+        local r = P.bulbs.r[n]
+        A.emit(state, "reefstun", x, y, { radius = r })
+        local dmg = b.damage or state.stats.damage
+        near(state, x, y, r, function(o)
+            Marks.paralyse(state, o, P.bulbs.para)
+            if n >= 3 then as(state, "flash_bulbs", function() A.damageFish(state, o, dmg * P.bulbs.hit) end) end
+        end)
+    end
+    n = tier(state, "seeking_spit")
+    if b.seeker and n >= 3 and not next(b.hits or {}) then   -- a seeker that missed
+        local W = state.world
+        local sx = math.max(10, math.min(W.w - 10, x))
+        local sy = math.max(W.top + 10, math.min(W.bottom - 10, y))
+        require("cardfx").spores(state, sx, sy, 1, "seeking_spit")
+    end
+end
+
+-- A glob of yours left the water (cardfx.lua globGone).
+function X.globGone(state, b)
+    X.globEnded(state, b, b.x + b.w / 2, b.y + b.h / 2)
+end
+
+-- Each tick: trails, wakes, orbits, latches, darts.
+function X.spineTick(state, dt)
+    local P, A, s = X.SPINE, api(), state.cardfx2
+    local p = state.player
+    -- Venom Darts: every 2 s, 2 (3) darts at the fish near you.
+    local n = tier(state, "venom_darts")
+    if n > 0 and p and #state.aliens > 0 then
+        s = S(state)
+        s.dartT = (s.dartT or P.darts.every) - dt
+        if s.dartT <= 0 then
+            s.dartT = P.darts.every
+            local px, py = p.x + p.w / 2, p.y + p.h / 2
+            local skip = {}
+            local sp = state.stats.bulletSpeed * P.darts.speed
+            as(state, "venom_darts", function()
+                for _ = 1, P.darts.n[n] do
+                    local o = nearestWhere(state, px, py, P.darts.reach, nil, skip)
+                    if not o then break end
+                    skip[o] = true
+                    local dx, dy = o.cx - px, o.cy - py
+                    local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                    local g = A.addGlob(state, px, py, dx / d * sp, dy / d * sp, "spread", P.darts.dmg)
+                    g.venomDart = n
+                    g.mods = g.mods or {}
+                    g.mods.seek = require("traits").SPORE_SEEK
+                end
+            end)
+        end
+    end
+    if not s then return end
+    -- The globs in flight: trails, wakes, orbits.
+    local trails = s.trails
+    local blocks
+    local bullets = state.bullets
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if b.owner == "player" then
+            local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+            if b.trail then
+                b.trailT = (b.trailT or 0) - dt
+                if b.trailT <= 0 then
+                    b.trailT = P.streamers.every
+                    trails = trails or {}
+                    s.trails = trails
+                    if b.trail ~= "ink" then
+                        trails[#trails + 1] = { x = cx, y = cy, t = P.streamers.life[math.max(1, tier(state, "venom_streamers"))], kind = "venom" }
+                    end
+                    if b.trail ~= "venom" then
+                        trails[#trails + 1] = { x = cx, y = cy, t = P.inklines.life[math.max(1, tier(state, "ink_lines"))], kind = "ink" }
+                    end
+                end
+            end
+            if b.wake then                                   -- Static Wake: zap fish it passes
+                local wn = math.max(1, tier(state, "static_wake"))
+                local r = P.wake.r[wn]
+                local dmg = (b.damage or state.stats.damage) * P.wake.dmg
+                near(state, cx, cy, r, function(o)
+                    if not b.wake[o] then
+                        b.wake[o] = true
+                        blocks = blocks or {}
+                        blocks[#blocks + 1] = { zap = o, dmg = dmg, x = cx, y = cy, para = wn >= 3 }
+                    end
+                end)
+            end
+            local o = b.orbit
+            if o and p then                                  -- Orbit Pearls: once round you, then off
+                o.t = o.t + dt
+                local px, py = p.x + p.w / 2, p.y + p.h / 2
+                if o.t < P.orbit.time then
+                    local ang = o.a0 + o.t / P.orbit.time * 2 * math.pi
+                    b.x, b.y = px + math.cos(ang) * P.orbit.r - b.w / 2, py + math.sin(ang) * P.orbit.r - b.h / 2
+                    b.vx, b.vy = 0, 0
+                    blocks = blocks or {}
+                    blocks[#blocks + 1] = { x = px + math.cos(ang) * P.orbit.r, y = py + math.sin(ang) * P.orbit.r, block = true }
+                else
+                    b.orbit = nil
+                    local f = nearestWhere(state, cx, cy, 2000)
+                    local dx, dy = 0, -1
+                    if f then
+                        dx, dy = f.cx - cx, f.cy - cy
+                        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                        dx, dy = dx / d, dy / d
+                    end
+                    b.vx, b.vy = dx * o.speed, dy * o.speed
+                end
+            end
+        end
+    end
+    -- (After the walk over the shots: zaps and blocks change the lists.)
+    if blocks then
+        local on = tier(state, "orbit_pearls")
+        for _, k in ipairs(blocks) do
+            if k.zap then
+                if not k.zap.dead then
+                    as(state, "static_wake", function() A.damageFish(state, k.zap, k.dmg) end)
+                    A.emit(state, "arc", k.x, k.y, { tx = k.zap.cx, ty = k.zap.cy })
+                    if k.para and not k.zap.dead then Marks.paralyse(state, k.zap, P.wake.para) end
+                end
+            elseif k.block then
+                local got = A.clearShots(state, k.x, k.y, P.orbit.block) or 0
+                if got > 0 and on >= 3 then
+                    s.orbitSwallow = (s.orbitSwallow or 0) + got
+                    while s.orbitSwallow >= P.orbit.shell do
+                        s.orbitSwallow = s.orbitSwallow - P.orbit.shell
+                        X.loadShell(state, k.x, k.y)
+                    end
+                end
+            end
+        end
+    end
+    -- The trails: venom stings fish in them; ink slows (III: wipes) shots.
+    if trails and #trails > 0 then
+        local vn, inkn = tier(state, "venom_streamers"), tier(state, "ink_lines")
+        local now = state.waveTime or 0
+        local r2 = P.streamers.r * P.streamers.r
+        local ir2 = P.inklines.r * P.inklines.r
+        local wipe
+        for i = #trails, 1, -1 do
+            local tr = trails[i]
+            tr.t = tr.t - dt
+            if tr.t <= 0 then
+                table.remove(trails, i)
+            elseif tr.kind == "venom" and vn > 0 then
+                for _, a in ipairs(state.aliens) do
+                    if not a.dead and (a.streamCD or -1) <= now then
+                        local dx, dy = a.cx - tr.x, a.cy - tr.y
+                        if dx * dx + dy * dy <= r2 + (a.w * 0.5) ^ 2 then
+                            a.streamCD = now + P.streamers.cd
+                            a.streamedAt = now
+                            Marks.poison(state, a, 1)
+                        end
+                    end
+                end
+            elseif tr.kind == "ink" and inkn > 0 then
+                for _, b in ipairs(bullets) do
+                    if b.owner == "alien" then
+                        local dx, dy = b.x + b.w / 2 - tr.x, b.y + b.h / 2 - tr.y
+                        if dx * dx + dy * dy <= ir2 then
+                            if inkn >= 3 then
+                                wipe = wipe or {}
+                                wipe[#wipe + 1] = tr
+                            elseif not b.inkSlowed then
+                                b.inkSlowed = true
+                                b.vx, b.vy = (b.vx or 0) * P.inklines.slow, (b.vy or 0) * P.inklines.slow
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if wipe then
+            for _, tr in ipairs(wipe) do A.clearShots(state, tr.x, tr.y, P.inklines.r) end
+        end
+    end
+    -- Lamprey Globs: latched globs bite on.
+    local latches = s.latches
+    if latches and #latches > 0 then
+        for i = #latches, 1, -1 do
+            local L = latches[i]
+            L.t = L.t - dt
+            if L.a.dead or L.bites <= 0 then
+                table.remove(latches, i)
+            elseif L.t <= 0 then
+                L.t, L.bites = P.lamprey.gap, L.bites - 1
+                as(state, "lamprey_globs", function() A.damageFish(state, L.a, L.dmg) end)
+                if L.bleed and not L.a.dead then X.bleed(state, L.a, "lamprey_globs") end
+            end
+        end
+    end
+end
+
+-- A fish died (X.onKill): Venom Streamers III, a fish dying in the venom.
+function X.spineKill(state, a)
+    if a.streamedAt and tier(state, "venom_streamers") >= 3 and (state.waveTime or 0) - a.streamedAt <= 1.0 then
+        local P = X.SPINE.streamers
+        near(state, a.cx, a.cy, P.spreadR, function(o) Marks.poison(state, o, P.spread) end, a)
+    end
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
     if not a then return end
     X.mawHit(state, a, dmg, src, glob)
+    X.spineHit(state, a, dmg, src, glob)
 end
 
 function X.onKill(state, a, bite)
     X.mawKill(state, a, bite)
+    X.spineKill(state, a)
 end
 
 function X.tick(state, dt)
+    doWipes(state)
     X.mawTick(state, dt)
+    X.spineTick(state, dt)
 end
 
 return X

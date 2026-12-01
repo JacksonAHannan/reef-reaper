@@ -2617,6 +2617,43 @@ function fx.drawThralls(state)
     love.graphics.setBlendMode("alpha")
 end
 
+-- The card expansion's things in the water (cardfx2.lua), drawn in code
+-- until their art (art/QUEUE.md): on the ground, the venom streamers' and
+-- ink lines' trails; over the fish, the lamprey globs latched on.
+function fx.drawExpansion(state, layer)
+    local s = state.cardfx2
+    if not s then return end
+    if layer == "ground" then
+        local trails = s.trails
+        if trails and #trails > 0 then
+            for i = 1, #trails do
+                local tr = trails[i]
+                local k = math.min(1, tr.t / 0.4)
+                if tr.kind == "venom" then
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.55 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 3, math.floor(tr.y) - 3, 6, 6)
+                else
+                    love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.7 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 4, math.floor(tr.y) - 4, 8, 8)
+                end
+            end
+        end
+        return
+    end
+    local latches = s.latches
+    if latches and #latches > 0 then
+        love.graphics.setLineWidth(3)
+        for i = 1, #latches do
+            local L = latches[i]
+            if not L.a.dead then
+                love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.85)
+                love.graphics.arc("line", "open", L.a.cx, L.a.cy, math.max(L.a.w, L.a.h) * 0.45, -2.4, -0.7, 8)
+            end
+        end
+        love.graphics.setLineWidth(1)
+    end
+end
+
 function fx.drawArsenal(state, layer)
     local S = state.arsenal
     if not (S and state.player) then return end
@@ -5549,7 +5586,12 @@ local function drawBullets(state)
                 sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
             else
                 local art, rot = globPose(b)
-                sprites:draw(art, "fly", 1, cx, cy, false, ((b.mods and b.mods.ghost) and 0.6 or 1) * globAlpha, rot)
+                local alpha = ((b.mods and b.mods.ghost) and 0.6 or 1) * globAlpha
+                if b.scale then                       -- Heavy Pearls (cardfx2.lua): a bigger glob
+                    sprites:drawScaled(art, "fly", 1, cx, cy, rot, b.scale, alpha)
+                else
+                    sprites:draw(art, "fly", 1, cx, cy, false, alpha, rot)
+                end
             end
         else
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
@@ -10575,6 +10617,7 @@ local function drawWorld(state)
     drawShadows(state)
     fx.drawBlood(state)
     fx.drawArsenal(state, "ground")
+    fx.drawExpansion(state, "ground")
     fx.drawClouds(state)
     drawTelegraphs(state)
     drawPickups(state)
@@ -10596,6 +10639,7 @@ local function drawWorld(state)
         drawPlayer(state)
         fx.drawFamiliars(state)
         fx.drawArsenal(state)
+        fx.drawExpansion(state)
         fx.drawThralls(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
