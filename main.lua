@@ -10262,6 +10262,63 @@ function fx.drawDark(state)
     drawBullets(state)
 end
 
+-- The depth light map (the visual polish plan D13; the owner's pick): the
+-- water darkens sector by sector to a deep blue (DEPTH_AMBIENT), eased as
+-- you dive, and the lights cut it: your creature, the lures, every fish,
+-- your shots, the meat, a boss. Drawn as a light canvas multiplied over the
+-- world. The fish's own glow layers are drawn again over the dark (the Abyss
+-- dark and alive with light), and the enemy shots and telegraphs last, so
+-- they stay the clearest thing. The Deep Dark tide keeps its own (fx.drawDark).
+fx.DEPTH_AMBIENT = { 1, 0.74, 0.52 }          -- the Shallows, the Twilight, the Abyss (waves.lua sectors)
+function fx.drawDepthLight(state)
+    local W, p = state.world, state.player
+    if not (W and p and p.w) then return end
+    local target = (state.mode == "title") and 1 or (fx.DEPTH_AMBIENT[Waves.sector(state.wave or 1)] or 1)
+    fx.ambient = (fx.ambient or 1) + (target - (fx.ambient or 1)) * math.min(1, love.timer.getDelta() * 1.2)
+    local a = fx.ambient
+    if a > 0.985 or fx.dark > 0.01 then return end
+    local cw, ch = math.ceil(W.w), math.ceil(W.h)
+    if not fx.lightCanvas or fx.lightCanvas:getWidth() ~= cw or fx.lightCanvas:getHeight() ~= ch then
+        fx.lightCanvas = love.graphics.newCanvas(cw, ch)
+    end
+    love.graphics.push("all")
+    love.graphics.setCanvas(fx.lightCanvas)
+    love.graphics.origin()
+    love.graphics.setScissor()
+    love.graphics.clear(a * 0.78, a * 0.86, a, 1)          -- the deep blue the water falls to
+    love.graphics.setBlendMode("add")
+    local tex, lit = fx.glowTex(), 1 - a                   -- a light fills the dark it is in
+    local function light(x, y, r, k, c)
+        love.graphics.setColor(c[1] * lit * k, c[2] * lit * k, c[3] * lit * k, 1)
+        love.graphics.draw(tex, x, y, 0, r / 16, r / 16, 16, 16)
+    end
+    light(p.x + p.w / 2, p.y + p.h / 2, 170, 1.6, MINT)
+    for _, L in ipairs(state.lures or {}) do light(L.x, L.y, 120, 1.4, AMBER) end
+    for _, e in ipairs(state.aliens or {}) do
+        if e.state ~= "queued" and not e.dead then light(e.cx, e.cy, math.max(e.w, e.h) * 1.6, 1.1, IVORY) end
+    end
+    for _, b in ipairs(state.bullets or {}) do
+        if b.owner == "player" then light(b.x + b.w / 2, b.y + b.h / 2, 40, 0.9, MINT) end
+    end
+    for _, k in ipairs(state.pickups or {}) do
+        if k.cx then light(k.cx, k.cy, 30, 0.8, CORAL) end
+    end
+    local b = state.boss
+    if b and b.cx then light(b.cx, b.cy or W.h * 0.25, 320, 1.2, IVORY) end
+    love.graphics.pop()
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setBlendMode("multiply", "premultiplied")
+    love.graphics.draw(fx.lightCanvas, 0, 0)
+    love.graphics.setBlendMode("add")
+    local t = now()
+    for _, e in ipairs(state.aliens or {}) do
+        if e.state ~= "queued" then fx.drawEnemyGlow(e, t, "glow") end
+    end
+    love.graphics.setBlendMode("alpha")
+    drawTelegraphs(state)
+    drawBullets(state)
+end
+
 -- Everything that lives in the world: drawn straight to the screen at scale
 -- 1, or into the world canvas when the camera has pulled back.
 -- Venom clouds (a Venomous elite's death: they grow until they sting) and
@@ -10486,6 +10543,7 @@ local function drawWorld(state)
     end
     Effects.drawSprites()
     Effects.draw()
+    fx.drawDepthLight(state)                          -- the depths darken; the lights cut them
     if fx.dark > 0.01 then fx.drawDark(state) end
 end
 
