@@ -14,8 +14,11 @@ belong together evolve, and each belongs to one of seven families: grow two,
 four or six of a family and it gains a new rule. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
 part holds one, and buying a new one sends the old to a tray of two spares,
-to grow back later or sell. Some items replace your spit outright: a beam, a shock
-ring, a lashing tongue. Others give any creature new ways to kill: bone shards
+to grow back later or sell. The Maw decides what your hits do to a fish
+(poison, corrode, paralyse, ink, turn it on its school); the Spine shapes your
+attack, and its rarest cards replace your spit outright: an acid beam, a shock
+ring, a cone of spines (the Anglerfish's glow takes each shape its own way).
+Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait

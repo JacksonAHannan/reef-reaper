@@ -357,6 +357,8 @@ return {
     end,
 
     ["Skewer: Barbed Spines plus Barbed Tongue splash acid"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = H.give(H.started(1), "pierce")
         t.ok(not g.weapon.skewer, "no evolution without its partner")
         H.giveItem(g, "barbed_tongue")
@@ -369,9 +371,12 @@ return {
         t.eq(target.hp, 4)
         t.near(near.hp, 5 - Upgrades.SKEWER_SPLASH, 1e-12, "the neighbour is splashed")
         t.eq(far.hp, 5, "fish out of range are not")
+        end)
     end,
 
     ["Spore Storm: Spore Sacs plus Spore Pod burst rings"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = H.give(H.started(1), "spread")
         H.giveItem(g, "spore_pod")
         t.ok(g.weapon.sporeStorm)
@@ -381,6 +386,7 @@ return {
         t.eq(playerGlobs(g), Upgrades.SPORE_RING_GLOBS)
         t.ok(H.hasEvent(g, "sporering"))
         t.near(g.ringTimer, Upgrades.SPORE_RING_EVERY, 1e-9)
+        end)
     end,
 
     ["Living Carapace: a chitin crack sets off a free Bomb"] = function(t)

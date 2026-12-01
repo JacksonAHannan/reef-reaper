@@ -66,7 +66,7 @@ return {
         end
         -- (With the Maw live, its twelve new cards replace its old fifteen; was
         -- VENOM 11, ACID 12, LIGHT 14, SPORE 12, INK 17, BLOOD 25, SHELL 20.)
-        local want = { VENOM = 11, ACID = 11, LIGHT = 13, SPORE = 13, INK = 18, BLOOD = 22, SHELL = 20, GUT = 7 }
+        local want = { VENOM = 11, ACID = 11, LIGHT = 9, SPORE = 13, INK = 18, BLOOD = 20, SHELL = 19, GUT = 7 }   -- (the Spine live too)
         for f, n in pairs(want) do t.eq(count[f], n, f) end
         for id, f in pairs(Families.BRIDGE) do
             t.ok(Pool.def(id), id .. " is an item")

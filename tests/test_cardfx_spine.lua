@@ -75,7 +75,7 @@ return {
     end,
 
     ["the shot types' numbers: III keeps II's while the Spine is live, and come back after"] = function(t)
-        local old = Items.JET_DAMAGE[3]
+        local old = 1.3                          -- (the old Acid Jet III's heat)
         spine(function()
             t.near(Items.JET_DAMAGE[3], Items.JET_DAMAGE[2], 1e-9, "Acid Jet III: II's heat")
             t.near(Items.JET_DAMAGE[2], Items.JET_DAMAGE[1] * 1.3, 0.01, "II: 30% hotter")

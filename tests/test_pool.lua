@@ -38,8 +38,8 @@ return {
     end,
 
     ["taking an item: a former mutation gets its power, a former trophy is held"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local s = run({ "venom_glands", "gorge" })
         t.eq(s.upgrades.venom_glands, 3, "its power at tier I")
         t.eq(s.items.gorge, 1, "its tier")
@@ -51,8 +51,8 @@ return {
     end,
 
     ["upgrading: tiers I to III, the effects follow"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local s = run({ "venom_glands", "gorge" })
         t.ok(Pool.upgrade(s, "venom_glands"))
         t.eq(Pool.tier(s, "venom_glands"), 2); t.eq(s.upgrades.venom_glands, 4)
@@ -86,6 +86,8 @@ return {
     end,
 
     ["a creature is never offered an item it cannot use"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local rng = RNG.new(3)
         local eel = Creatures.DEFS.harpoon_eel.provides
         for _ = 1, 400 do
@@ -99,6 +101,7 @@ return {
             for _, id in ipairs(Pool.offer(rng, run(), 2, { provides = SPITFIN })) do seen[id] = true end
         end
         t.ok(seen.pierce and seen.spread and seen.twin_cannons, "the Spitfin still gets the spit items")
+        end)
     end,
 
     ["Dying Breath is offered only to a creature with a Jaw"] = function(t)
@@ -165,6 +168,8 @@ return {
     end,
 
     ["holding one half of an evolution favours the other"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local function count(held)
             local rng, n = RNG.new(11), 0
             for _ = 1, 3000 do
@@ -178,6 +183,7 @@ return {
         t.eq(Pool.partner("pierce"), "barbed_tongue")
         t.eq(Pool.partner("barbed_tongue"), "pierce")
         t.eq(Pool.partner("rapid_fire"), nil)
+        end)
     end,
 
     -- The item overhaul's offers (research/item-overhaul.md 6): card 1 is

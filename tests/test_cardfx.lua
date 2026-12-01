@@ -331,7 +331,7 @@ return {
     end,
 
     ["not live, the new cards do nothing"] = function(t)
-        H.withPart("MAW", false, function()
+        H.withOld(function()
         local g = H.started(1)
         H.calm(g)
         g.aliens = {}

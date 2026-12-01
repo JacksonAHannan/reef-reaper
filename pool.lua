@@ -345,7 +345,11 @@ function Pool.offer(rng, state, n, opts)
     if g then
         ensure(function(id)
             local def = Pool.def(id)
-            return def.needs == g or def.orNeeds == g
+            if def.needs == g or def.orNeeds == g then return true end
+            -- A new card shapes the Eel's harpoon when its own text for the
+            -- Eel names it (cards.lua alt).
+            local own = Cards.live(id) and def.alt and def.alt.harpoon_eel
+            return own and own[1]:lower():find(g, 1, true) ~= nil or false
         end)
     end
     if opts.build and opts.held and next(opts.held) then

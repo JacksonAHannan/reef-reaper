@@ -69,8 +69,8 @@ return {
 
     -- Shared creature mechanics ------------------------------------------------
     ["Venom Glands: any creature's hits poison"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin", { venom_glands = true })
         local a = fish(g, 300, 200)
         hit(g, a)
@@ -287,8 +287,8 @@ return {
 
     -- Evolutions -----------------------------------------------------------------
     ["Plague Bloom: poison leaps to clean neighbours"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin", { venom_glands = true }, { "red_tide_vial" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "venom_glands"))
         local a = fish(g, 300, 200, 50)
@@ -386,8 +386,8 @@ return {
 
     -- Offers ---------------------------------------------------------------------
     ["offers lean toward the tags a run holds"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local held = { VENOM = 2 }
         local function share(h)
             local r, venom, total = RNG.new(5), 0, 0
@@ -406,8 +406,8 @@ return {
     end,
 
     ["cards that need a mechanic wait until the run has it"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin")
         local p = Traits.provides(g, { glob = true }, false)
         t.ok(not p.venom and not p.burst)

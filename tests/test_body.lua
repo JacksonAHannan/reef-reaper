@@ -28,8 +28,8 @@ end
 
 return {
     ["every slot card is an item; the slots hold what the design says"] = function(t)
-        -- (The Maw: the new card set's twelve, live.)
-        local want = { MAW = 12, SPINE = 19, FINS = 11, GILLS = 10, EYES = 14, BELLY = 21, HIDE = 6, HEART = 7, CREST = 4 }
+        -- (The Maw and the Spine: the new card set's twelve each, live.)
+        local want = { MAW = 12, SPINE = 12, FINS = 11, GILLS = 10, EYES = 14, BELLY = 21, HIDE = 6, HEART = 7, CREST = 4 }
         for slot, n in pairs(want) do
             t.eq(#Body.MEMBERS[slot], n, slot)
             for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end

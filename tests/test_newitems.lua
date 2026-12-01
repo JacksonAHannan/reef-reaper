@@ -120,6 +120,8 @@ return {
     end,
 
     ["Arc Nerve: the hit jumps to a fish nearby for half"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "arc_nerve" })
         local x, y = center(g)
         local a = fish(g, x, y - 220, 10)
@@ -132,6 +134,7 @@ return {
         t.near(a.hp, 10 - d * v, 1e-9, "the spit's own hit, x its volley")
         t.near(near.hp, 10 - d * Items.ARC_SHARE, 1e-9, "the arc: half the base, not the volley")
         t.eq(far.hp, 10, "out of reach")
+        end)
     end,
 
     ["Caustic Burst: a hit splashes fish nearby, with no slower spit"] = function(t)
@@ -151,6 +154,8 @@ return {
     end,
 
     ["Ghostwater: a glob erases the shot it crosses; at III the shot turns to meat"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "ghostwater" })
         local x, y = center(g)
         shotAt(g, x, y - 120)
@@ -165,6 +170,7 @@ return {
         H.run(g, 0.3)
         t.eq(enemyShots(g), 0)
         t.ok(#g.pickups >= 1, "a piece of meat where it was")
+        end)
     end,
 
     ["Eel Wave: wider globs that weave"] = function(t)

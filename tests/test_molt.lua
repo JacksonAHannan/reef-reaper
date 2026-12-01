@@ -92,6 +92,8 @@ return {
     -- items is too consistent"): the molt keeps its four cards and its card
     -- from the build, but its rarities are a plain pick's.
     ["the molt offers one card from the build, at a plain pick's odds"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local rng = RNG.new(11)
         local spit = Creatures.DEFS.spitfin.provides
         local held = { VENOM = 2 }
@@ -112,5 +114,6 @@ return {
         t.ok(math.abs(commons.molt - commons.plain) < commons.plain * 0.15,
             "about as many commons at the molt (" .. commons.molt .. " against " .. commons.plain .. ")")
         t.eq(Pool.MOLT_RARITY, nil, "no molt odds table")
+        end)
     end,
 }

@@ -77,7 +77,9 @@ end
 
 local function isHarpoonItem(id)
     local def = Pool.def(id)
-    return def.needs == "harpoon" or def.orNeeds == "harpoon"
+    if def.needs == "harpoon" or def.orNeeds == "harpoon" then return true end
+    local own = def.alt and def.alt.harpoon_eel             -- (a new card's own text for the Eel)
+    return own and own[1]:lower():find("harpoon", 1, true) ~= nil or false
 end
 
 return {
@@ -164,8 +166,8 @@ return {
 
     -- The spit items that carry over ----------------------------------------------
     ["six spit items carry over to the harpoon, with the Eel's own wording"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local carried = { "seeker_barbs", "caustic_burst", "arc_nerve", "brood_sacs", "rebound", "ghostwater" }
         for _, id in ipairs(carried) do
             t.eq(Pool.def(id).orNeeds, "harpoon", id)

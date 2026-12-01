@@ -22,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true }   -- (the Maw went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true }   -- (the Maw and the Spine went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -320,6 +320,7 @@ Cards.DEFS = {
     },
     sporing_glow = {
         name = "Sporing Glow", part = "SPINE", family = "SPORE", rarity = "common",
+        art = "spore_pod",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "anglerfish" },
         text = {
             "Each pulse throws a spore from your glow's edge to hunt the nearest fish.",
@@ -345,6 +346,7 @@ Cards.DEFS = {
     },
     tidal_glow = {
         name = "Tidal Glow", part = "SPINE", family = "INK", rarity = "common",
+        art = "undertow",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "anglerfish" },
         text = {
             "Each pulse shoves the fish in your glow 40 px outward.",
@@ -395,6 +397,7 @@ Cards.DEFS = {
     },
     nettle_burst = {
         name = "Nettle Burst", part = "SPINE", family = "VENOM", rarity = "common",
+        art = "stinging_cells",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your attack bursts into nettles on a hit: fish within 40 px gain a poison stack.",
             "Your attack bursts into nettles on a hit: fish within 60 px gain a poison stack.",

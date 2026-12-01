@@ -37,6 +37,18 @@ function H.withPart(part, on, fn)
     if not ok then error(err, 0) end
 end
 
+-- Run fn with the old card set: every live part switched off (restored
+-- after). For the tests of the old cards' code, until phase D11 removes it.
+function H.withOld(fn)
+    local Cards = require("cards")
+    local was = {}
+    for p in pairs(Cards.LIVE) do was[#was + 1] = p end
+    for _, p in ipairs(was) do Cards.setLive(p, false) end
+    local ok, err = pcall(fn)
+    for _, p in ipairs(was) do Cards.setLive(p, true) end
+    if not ok then error(err, 0) end
+end
+
 function H.calmTide(g)
     if g.mode == "shop" then g:shopLeave() end         -- the shop after every wave (shop.lua)
     if g.mode == "tide" then g:chooseTide(1) end

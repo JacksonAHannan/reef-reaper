@@ -66,6 +66,8 @@ return {
     end,
 
     ["Twin Maws and Spore Sacs shape the shot types"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local Shots = require("shots")
         local SH = Shots.SHAPE
         -- Acid Jet: a beam per maw, wider with Spore Sacs.
@@ -98,6 +100,7 @@ return {
         t.eq(first.again, 1)
         H.run(l, 2 * Items.TONGUE_OUT + first.sweep + DT * 2)
         t.ok(l.shots.tongue and l.shots.tongue.dir == -first.dir, "then a lash back the other way")
+        end)
     end,
 
     ["Acid Jet: a beam instead of a volley, burning its column"] = function(t)

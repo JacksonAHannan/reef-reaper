@@ -453,8 +453,8 @@ return {
 
     -- (Both are Maw cards now, body.lua: each in its own run.)
     ["Jaw Volley rings out globs with the Jaw; Bone Crusher leaves crushed bone"] = function(t)
-        -- (The old Maw cards: their code stays until phase D11.)
-        H.withPart("MAW", false, function()
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "jaw_volley" }, 1, "moray")
         fish(g, 0, -150, 100)
         g.bombCharges = 1

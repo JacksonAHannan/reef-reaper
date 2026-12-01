@@ -3,6 +3,7 @@
 -- the owner's rules (2026-11-30): "paralyse" everywhere, inked fish can't
 -- aim, damage in 10% steps, at most 20 words a tier.
 local Cards = require("cards")
+local H = love.filesystem.load("helpers.lua")()
 local Creatures = require("creatures")
 
 local OPEN = { "MAW", "SPINE", "FINS", "GILLS", "EYES", "BELLY", "HIDE", "HEART" }
@@ -41,6 +42,7 @@ return {
             for _, x in ipairs(Pool.ORDER) do if x == id then return true end end
             return false
         end
+        H.withOld(function()                     -- (the old set: Acid Jet in the old Maw)
         local was = Cards.LIVE.MAW
         Cards.setLive("MAW", false)
         t.ok(not inOrder("caustic_spit"), "not live: the new Maw card is not in the pool")
@@ -72,6 +74,7 @@ return {
         t.eq(Body.slot("acid_jet"), "MAW")
         t.eq(#Body.MEMBERS.MAW, 15, "the old Maw's fifteen")
         Cards.setLive("MAW", was)
+        end)
     end,
 
     ["106 cards, each once: 12 in every open part and 10 keystones in the Crest"] = function(t)
