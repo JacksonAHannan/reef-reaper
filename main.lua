@@ -6232,11 +6232,16 @@ function ui.drawMainMenu(state)
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
         local motion = not settings.reducedMotion
         local t = now()
+        -- Larger for the 16:9 view (ui.LOGO_MENU; was 1.12x): a layer scales
+        -- about its centre, so its box is set down by half the growth and
+        -- its top edge stays where it was.
+        local S = ui.LOGO_MENU
         local lx = math.floor((VIEW_W - lw) / 2)
-        ui.layer("logo", lx, top, lw, lh, ui.drawLogo, lx, top, nil,
-            motion and 0.03 * math.sin(t * 0.9) or 0, motion and (1.12 + 0.02 * math.sin(t * 1.3)) or 1.12,
+        local ly = top + math.floor(lh * (S - 1.12) / 2)
+        ui.layer("logo", lx, ly, lw, lh, ui.drawLogo, lx, ly, nil,
+            motion and 0.03 * math.sin(t * 0.9) or 0, motion and (S + 0.02 * math.sin(t * 1.3)) or S,
             motion and 3 * math.sin(t * 1.7) or 0, 0.5)
-        top = top + math.floor(lh * 1.12)
+        top = top + math.floor(lh * S)
     else
         love.graphics.setFont(fonts.big)
         love.graphics.setColor(tint(MINT, 1))
@@ -10865,6 +10870,7 @@ end
 -- away from the lure stay dark and the pool reads; no RGB-split fringe. In
 -- its layer canvas, so the glow is plain alpha there (ui.splitBlend).
 ui.LOGO_SMALL = 0.62             -- its scale on the creature screen
+ui.LOGO_MENU = 1.45              -- and on the main menu (16:9; was 1.12)
 function ui.drawLogo(x, y)
     local f = sprites:frameAt("logo", "drip", ui.t())
     sprites:drawTopLeft("logo", "drip", f, x, y)
