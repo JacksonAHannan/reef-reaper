@@ -2113,6 +2113,7 @@ end
 local dashBurstInner
 dashBurst = function(...) return dashBurstInner(...) end
 dashBurstInner = function(state, gorge, x, y, echo)
+  state.burstGorge = gorge and true or nil          -- (Thrashing Jaw III counts a gorge's kills: cardfx.lua)
   if not x then x, y = playerCenter(state) end
   local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
   local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
@@ -2377,7 +2378,7 @@ local function stepWorld(state, dt, input)
         damageAlien(state, index, b.damage or 1, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         if state.sting and not target.dead then stingFish(state, target) end
         Traits.onHit(state, target)                -- Corrosive Maw
-        CardFx.onHit(state, target, b.damage or 1, "attack")   -- the new cards' marks (cardfx.lua)
+        CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)
         if b.mods then Traits.onGlobHit(state, b, target) end
         if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
       elseif state.boss then

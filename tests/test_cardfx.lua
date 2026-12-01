@@ -154,6 +154,91 @@ return {
         end)
     end,
 
+    ["Gastric Jaw: fish out to twice the strike's reach corrode; III leaves an acid pool"] = function(t)
+        withLive("MAW", function()
+            local g = with("gastric_jaw", 1, "moray")
+            local near, far = fish(g, 450, 200), fish(g, 650, 200)
+            CardFx.onJawStrike(g, 300, 200, 100, "jaw")
+            t.eq(near.corrodeStacks, 3, "within twice the reach: 3 stacks")
+            t.eq(far.corrodeStacks, nil, "beyond it: none")
+            Pool.upgrade(g, "gastric_jaw"); Pool.upgrade(g, "gastric_jaw")
+            local pools = #g.trait.pools
+            CardFx.onJawStrike(g, 300, 200, 100, "jaw")
+            t.eq(near.corrodeStacks, 5)
+            t.eq(#g.trait.pools, pools + 1, "III: an acid pool")
+        end)
+    end,
+
+    ["Jaw Volley: a strike throws 6 hunting spores (9 from II); III's spore kills hatch one more"] = function(t)
+        withLive("MAW", function()
+            local g = with("jaw_volley", 1, "moray")
+            fish(g, 300, 100)
+            CardFx.onJawStrike(g, 300, 300, 100, "jaw")
+            local spores = 0
+            for _, b in ipairs(g.bullets) do if b.owner == "player" and b.mods and b.mods.seek then spores = spores + 1 end end
+            t.eq(spores, 6, "six spores that seek")
+            g.bullets = {}
+            Pool.upgrade(g, "jaw_volley"); Pool.upgrade(g, "jaw_volley")
+            CardFx.onJawStrike(g, 300, 300, 100, "jaw")
+            t.eq(#g.bullets, 9, "nine at III")
+            t.ok(g.bullets[1].hatch, "they hatch")
+            local dead = fish(g, 400, 200, 0); dead.dead = true
+            local before = #g.bullets
+            CardFx.onHit(g, dead, 1, "attack", { hatch = true, src = "jaw_volley" })
+            t.eq(#g.bullets, before + 1, "a spore's kill hatches one more")
+            t.ok(not g.bullets[#g.bullets].hatch, "which never hatches again")
+        end)
+    end,
+
+    ["Cold Light: the Jaw paralyses every fish 1 s (1.5 from II); III's strike arcs to 4 fish"] = function(t)
+        withLive("MAW", function()
+            local g = with("cold_light", 1, "moray")
+            local a = fish(g, 300, 200)
+            Traits.onJaw(g)
+            t.near(a.para, 1, 1e-9)
+            Pool.upgrade(g, "cold_light"); Pool.upgrade(g, "cold_light")
+            Traits.onJaw(g)
+            t.near(a.para, 1.5, 1e-9, "III keeps II's 1.5 s")
+            local hits = {}
+            for k = 1, 5 do hits[k] = fish(g, 300 + k * 30, 400, 50) end
+            CardFx.onJawStrike(g, 300, 400, 100, "jaw")
+            local hurt = 0
+            for _, f in ipairs(hits) do if f.hp < 50 then hurt = hurt + 1 end end
+            t.eq(hurt, 4, "arcs to the 4 nearest")
+        end)
+    end,
+
+    ["Bone Crusher: bone hangs 2 s (3 from II); III's bone swallows shots"] = function(t)
+        withLive("MAW", function()
+            local A = require("arsenal")
+            local g = with("bone_crusher", 1, "moray")
+            A.onJawStrike(g, 300, 200, 100)
+            local p = g.trait.pools[#g.trait.pools]
+            t.near(p.life, 2, 1e-9); t.eq(p.swallow, nil)
+            Pool.upgrade(g, "bone_crusher"); Pool.upgrade(g, "bone_crusher")
+            A.onJawStrike(g, 300, 200, 100)
+            p = g.trait.pools[#g.trait.pools]
+            t.near(p.life, 3, 1e-9, "III keeps II's 3 s"); t.ok(p.swallow)
+            g.bullets = { { x = 296, y = 196, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 } }
+            g:update(DT, {})
+            t.eq(#g.bullets, 0, "the shot drifting in is swallowed")
+        end)
+    end,
+
+    ["Thrashing Jaw III: fish its strikes kill add 2 more to the chain"] = function(t)
+        withLive("MAW", function()
+            local g = with("thrashing_jaw", 3, "moray")
+            g.chain = 4
+            g.dmgSrc = "jaw"
+            CardFx.onKill(g, fish(g, 300, 200))
+            t.eq(g.chain, 6)
+            g.dmgSrc = "spit"
+            CardFx.onKill(g, fish(g, 300, 200))
+            t.eq(g.chain, 6, "not a glob's kill")
+            g.dmgSrc = nil
+        end)
+    end,
+
     ["not live, the new cards do nothing"] = function(t)
         local g = H.started(1)
         H.calm(g)

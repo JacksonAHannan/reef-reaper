@@ -431,6 +431,7 @@ function Traits.tick(state, dt)
             if pool.t <= 0 then
                 table.remove(t.pools, i)
             else
+                if pool.swallow then api.clearShots(state, pool.x, pool.y, pool.r) end   -- Bone Crusher III
                 for _, a in ipairs(state.aliens) do
                     if api.isSolid(a) and not a.dead then
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
@@ -721,6 +722,7 @@ end
 -- burst): Thrashing Jaw queues its extra strikes (Traits.tick runs them).
 function Traits.onJawStrike(state, x, y, r, kind)
     Arsenal.onJawStrike(state, x, y, r)                  -- Bone Crusher
+    require("cardfx").onJawStrike(state, x, y, r, kind)  -- the new Jaw cards (cardfx.lua)
     local n = tier(state, "thrashing_jaw")
     if n <= 0 then return end
     local t = tr(state)
@@ -735,9 +737,10 @@ function Traits.onJaw(state)
     Arsenal.onJaw(state)                                 -- Jaw Volley
     local n = tier(state, "cold_light")
     if n <= 0 then return end
+    local freeze = require("cards").live("cold_light") and require("cardfx").T.cold.freeze or Items.COLD_FREEZE
     for _, a in ipairs(state.aliens) do
         if api.isSolid(a) and not a.dead and a.type ~= "mothership" then
-            a.para = math.max(a.para or 0, Items.COLD_FREEZE[n])
+            a.para = math.max(a.para or 0, freeze[n])
         end
     end
     local x, y = api.playerCenter(state)

@@ -316,6 +316,7 @@ end
 -- The Jaw was used (traits.lua onJaw): Jaw Volley's ring, next tick.
 function Arsenal.onJaw(state)
     local n = tier(state, "jaw_volley")
+    if require("cards").live("jaw_volley") then return end    -- (the new card: spores at the strike, cardfx.lua)
     if n > 0 then A(state).ring = A(state).ring + T.jaw_volley.n[n] end
 end
 
@@ -326,8 +327,12 @@ function Arsenal.onJawStrike(state, x, y, r)
     if n <= 0 then return end
     local pools = state.trait and state.trait.pools
     if pools then
-        pools[#pools + 1] = { x = x, y = y, r = r * 0.8, t = T.bone_crusher.time[n], life = T.bone_crusher.time[n],
-            dps = T.bone_crusher.dps, crush = true, kind = "crush", src = "bone_crusher" }
+        -- (The new card, live with the Maw: 2 s, then 3 s; III swallows shots.)
+        local live = require("cards").live("bone_crusher")
+        local time = live and require("cardfx").T.bone.time[n] or T.bone_crusher.time[n]
+        pools[#pools + 1] = { x = x, y = y, r = r * 0.8, t = time, life = time,
+            dps = T.bone_crusher.dps, crush = true, kind = "crush", src = "bone_crusher",
+            swallow = (live and n >= 3) or nil }
     end
 end
 

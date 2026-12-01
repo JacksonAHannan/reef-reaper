@@ -33,7 +33,33 @@ CardFx.T = {
     numbing = { chance = { 0.10, 0.15, 0.15 }, time = 1, arcR = 120, arc = 0.5 },
     mindrot = { every = { 4, 3, 3 }, medusa = 2 },
     sepia   = { time = { 1.5, 2.5, 2.5 } },
+    -- The Jaw cards (the Moray's Jaw; the Eel's gorge, kind "gorge").
+    cold    = { freeze = { 1, 1.5, 1.5 }, arcs = 4, arc = 1.0, arcR = 400 },
+    volley  = { n = { 6, 9, 9 } },
+    gastric = { stacks = { 3, 5, 5 }, reach = 2, pool = 3, dps = 1.0 },
+    bone    = { time = { 2, 3, 3 } },
+    thrash  = { chain = 2 },
 }
+
+-- A spore (card-set.md 1.1): a small glob that hunts the nearest fish, at
+-- SPORE_DAMAGE x your damage.
+CardFx.SPORE_DAMAGE, CardFx.SPORE_SPEED = 0.8, 0.7
+
+-- n spores out of (x, y) in a ring, credited to src; hatch: a spore's kill
+-- hatches one more (which never hatches again).
+function CardFx.spores(state, x, y, n, src, hatch)
+    local A = api()
+    local speed = state.stats.bulletSpeed * CardFx.SPORE_SPEED
+    for k = 1, n do
+        local ang = (k / n) * 2 * math.pi
+        local g = A.addGlob(state, x, y, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", CardFx.SPORE_DAMAGE)
+        g.src = src
+        g.mods = g.mods or {}
+        g.mods.seek, g.mods.eggs = require("traits").SPORE_SEEK, nil
+        g.hatch = hatch or nil
+    end
+    A.emit(state, "sporemother", x, y)
+end
 
 -- Damage dealt for card id (credited to it on the damage screen).
 local function as(state, id, fn)
@@ -55,7 +81,10 @@ end
 
 -- Every hit of your attack on fish a, for dmg (src: see above). The Maw's
 -- marks.
-function CardFx.onHit(state, a, dmg, src)
+function CardFx.onHit(state, a, dmg, src, glob)
+    if glob and glob.hatch and a and a.dead then
+        CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
+    end
     if not a or a.dead then return end
     local T, A = CardFx.T, api()
     dmg = dmg or state.stats.damage
@@ -122,6 +151,53 @@ end
 function CardFx.onKill(state, a, bite)
     -- Rending Teeth III: a bleeding fish that dies adds 2 more to your chain.
     if tier(state, "rending_teeth") >= 3 and a.bleed then state.chain = (state.chain or 0) + 2 end
+    -- Thrashing Jaw III: fish the Jaw's strikes (a gorge's bursts) kill add
+    -- 2 more each.
+    if tier(state, "thrashing_jaw") >= 3
+       and (state.dmgSrc == "jaw" or (state.dmgSrc == "burst" and state.burstGorge)) then
+        state.chain = (state.chain or 0) + CardFx.T.thrash.chain
+    end
+end
+
+-- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
+-- burst). Not for Thrashing Jaw's echoes.
+function CardFx.onJawStrike(state, x, y, r, kind)
+    local T, A = CardFx.T, api()
+    -- Gastric Jaw: fish out to twice the reach corrode 3 stacks (5 from II);
+    -- III leaves an acid pool for 3 s.
+    local n = tier(state, "gastric_jaw")
+    if n > 0 then
+        local reach = r * T.gastric.reach
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and A.isSolid(o) then
+                local dx, dy = o.cx - x, o.cy - y
+                if dx * dx + dy * dy <= reach * reach then Marks.corrode(state, o, T.gastric.stacks[n]) end
+            end
+        end
+        if n >= 3 and state.trait and state.trait.pools then
+            local p = state.trait.pools
+            p[#p + 1] = { x = x, y = y, r = r, t = T.gastric.pool, life = T.gastric.pool, dps = T.gastric.dps,
+                acid = true, kind = "acid", src = "gastric_jaw" }
+        end
+        A.emit(state, "caustic", x, y, { radius = reach })
+    end
+    -- Jaw Volley: 6 spores (9 from II); III: a spore's kill hatches another.
+    n = tier(state, "jaw_volley")
+    if n > 0 then CardFx.spores(state, x, y, T.volley.n[n], "jaw_volley", n >= 3) end
+    -- Cold Light III: the strike arcs to the 4 nearest fish.
+    n = tier(state, "cold_light")
+    if n >= 3 then
+        local skip = {}
+        for _ = 1, T.cold.arcs do
+            local o = A.nearestFish(state, x, y, T.cold.arcR, skip)
+            if not o then break end
+            skip[o] = true
+            as(state, "cold_light", function()
+                A.damageFish(state, o, T.cold.arc * state.stats.damage * A.damageMul(state))
+            end)
+            A.emit(state, "arc", x, y, { x2 = o.cx, y2 = o.cy })
+        end
+    end
 end
 
 return CardFx
