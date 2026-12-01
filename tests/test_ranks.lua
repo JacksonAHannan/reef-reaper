@@ -66,7 +66,7 @@ return {
         end
         -- (With the Maw live, its twelve new cards replace its old fifteen; was
         -- VENOM 11, ACID 12, LIGHT 14, SPORE 12, INK 17, BLOOD 25, SHELL 20.)
-        local want = { VENOM = 13, ACID = 15, LIGHT = 12, SPORE = 15, INK = 16, BLOOD = 17, SHELL = 18, GUT = 5 }   -- (every part but the Crest live)
+        local want = { VENOM = 14, ACID = 16, LIGHT = 13, SPORE = 15, INK = 16, BLOOD = 18, SHELL = 19, GUT = 5 }   -- (every part live)
         for f, n in pairs(want) do t.eq(count[f], n, f) end
         -- (A live card's bridge is its own, cards.lua; the old table is the old cards'.)
         local Cards = require("cards")

@@ -324,6 +324,8 @@ return {
     -- The user's diagnosis (2026-11-29): "The triple and double shot were just
     -- always going to be the strongest build". Extra shots now add.
     ["extra shots add: Twin Maws and Spore Sacs spit 4, not 6"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = H.give(H.started(1), "twin_cannons")        -- a second maw
         H.give(g, "spread")                                   -- a 3-way fan
         H.calm(g)
@@ -343,6 +345,7 @@ return {
                 t.near(b.damage, g.stats.damage * Upgrades.TWIN_DAMAGE * (b.volley or 1), 1e-9, "each glob at your full damage")
             end
         end
+        end)
     end,
 
     ["a piercing glob hits each fish in its path once"] = function(t)

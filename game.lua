@@ -1040,7 +1040,9 @@ local function splashAcid(state, target, damage)
   for k = 1, n do
     local a = splashList[k]
     splashList[k] = nil
-    if not a.dead then damageAlien(state, alienIndex(aliens, a), damage * (CardFx.skewerShare(state) or Upgrades.SKEWER_SPLASH)) end
+    if not a.dead then   -- (credited to Skewer: it took the last source set, such as "pierce")
+      damageAlien(state, alienIndex(aliens, a), damage * (CardFx.skewerShare(state) or Upgrades.SKEWER_SPLASH), "skewer")
+    end
   end
   emit(state, "splash", target.cx, target.cy)
 end

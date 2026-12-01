@@ -23,7 +23,7 @@ local Cards = {}
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
 Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true, BELLY = true,
-    HIDE = true, HEART = true }   -- (all but the Crest went live 2026-11-30)
+    HIDE = true, HEART = true, CREST = true }   -- (every part live, 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -1043,6 +1043,7 @@ Cards.DEFS = {
     },
     pestilence = {
         name = "Pestilence", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true,
+        art = "red_tide_vial",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Poison never wears off: stacks stay until the fish dies.",
             "Poison never wears off, and it stacks 2 higher.",
@@ -1051,6 +1052,7 @@ Cards.DEFS = {
     },
     skewer = {
         name = "Skewer", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
+        art = "barbed_tongue",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
         text = {
             "Your attack passes through every fish, splashing acid on the fish beside each for half damage.",
@@ -1060,6 +1062,7 @@ Cards.DEFS = {
     },
     stilling_light = {
         name = "Stilling Light", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true,
+        art = "cold_light",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Paralysed fish stay paralysed until you hit them again; that hit deals double.",
             "Paralysed fish stay paralysed until you hit them again; that hit deals triple.",
@@ -1093,6 +1096,7 @@ Cards.DEFS = {
     },
     endless_hunger = {
         name = "Endless Hunger", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
+        art = "tapeworm",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your kill chain never times out: only a crack ends it.",
             "Your kill chain never times out, and its meat steps come a fifth sooner.",
@@ -1109,6 +1113,7 @@ Cards.DEFS = {
     },
     thornback = {
         name = "Thornback", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
+        art = "spined_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "While you have 2 or more chitin layers, fish that ram you die without cracking you.",
             "While you have 1 or more chitin layers, fish that ram you die without cracking you.",

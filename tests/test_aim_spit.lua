@@ -121,6 +121,8 @@ return {
     end,
 
     ["the maws sit across the aim, and the fan spreads round it"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "twin_cannons", "spread" })
         g.aliens, g.bullets = {}, {}
         g.fireCooldown = 0
@@ -135,6 +137,7 @@ return {
         local spread = 0
         for _, a in ipairs(angles) do spread = math.max(spread, math.abs(a)) end
         t.ok(spread > 0.1 and spread < 1, "the fan fans round the right")
+        end)
     end,
 
     ["a shell flies at the nearest fish"] = function(t)

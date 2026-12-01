@@ -154,6 +154,8 @@ return {
     end,
 
     ["Meat Shield: a hit eats growth instead of cracking the chitin"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "meat_shield" })
         local cost = Keystones.T.meat_shield.cost[1]
         g.shields, g.xp = 1, cost + 5
@@ -170,6 +172,7 @@ return {
         g.bullets = { { x = p.x + p.w / 2 - 4, y = p.y + p.h / 2 - 4, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 } }
         g:update(DT, {})
         t.eq(g.shields, 0, "too little meat: the chitin cracked")
+        end)
     end,
 
     ["every creature runs with each keystone at III without error"] = function(t)

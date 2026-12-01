@@ -45,6 +45,8 @@ end
 
 return {
     ["one shot type at a time; the non-glob ones end the spit items but the two that shape them"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "acid_jet" })
         local c = Creatures.get("spitfin")
         local provides = Traits.provides(g, c.provides, c.dashBurst)
@@ -63,6 +65,7 @@ return {
         t.ok(seen.spread and seen.twin_cannons, "Spore Sacs and Twin Maws still offered: they shape it")
         local s = run({ "spine_burst" })
         t.ok(Traits.provides(s, c.provides, c.dashBurst).glob, "Spine Burst still fires globs")
+        end)
     end,
 
     ["Twin Maws and Spore Sacs shape the shot types"] = function(t)

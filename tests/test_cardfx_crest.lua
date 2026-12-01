@@ -66,6 +66,14 @@ return {
             CardFx.onHit(g3, a, 1, "attack")
             t.eq(a.corrodeStacks, 1)
             t.ok(not require("cards").forCreature("skewer", "anglerfish"), "not the Anglerfish's")
+            -- Its splash is its own on the damage screen.
+            local s = with("skewer", 2)
+            local hit, beside = fish(s, 300, 150, 500), fish(s, 330, 150, 500)
+            s.bullets = { { x = hit.cx - 2, y = hit.cy - 2, w = 4, h = 4, owner = "player", vx = 0, vy = 0, damage = 5,
+                hits = {}, pierce = 1000 } }
+            s:update(DT, {})
+            t.ok(beside.hp < 500, "splashed")
+            t.ok(((s.run.damage or {}).skewer or 0) > 0, "credited to Skewer")
         end)
     end,
 
@@ -100,6 +108,13 @@ return {
             g3.thrallKill = true
             Keystones.onKill(g3, fish(g3, 300, 200, 1))
             t.eq(#g3.keystone.rise, 1, "III: yes")
+            -- A thrall's bites are its own on the damage screen.
+            g3.thrallKill = nil
+            Keystones.tick(g3, DT)                          -- (it rises)
+            local h = g3.keystone.thralls[1]
+            local prey = fish(g3, h.x, h.y, 500)
+            Keystones.tick(g3, DT)
+            t.ok(prey.hp < 500 and ((g3.run.damage or {}).thrall or 0) > 0, "bitten, credited to Thrall")
         end)
     end,
 

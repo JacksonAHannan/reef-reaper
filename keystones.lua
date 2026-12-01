@@ -162,7 +162,10 @@ local function thralls(state, dt)
                 if h.cool <= 0 and d <= math.max(target.w, target.h) / 2 + 8 then
                     h.cool = T.thrall.rebite
                     state.thrallKill = true
+                    local prevSrc = state.dmgSrc
+                    state.dmgSrc = "thrall"                 -- (its bites were credited to "other")
                     api.damageFish(state, target, damage)
+                    state.dmgSrc = prevSrc
                     state.thrallKill = nil
                 end
             end
