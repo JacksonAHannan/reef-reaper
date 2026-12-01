@@ -1729,6 +1729,91 @@ local MORE = {
             "Every 2 shots a crack wipes load a shell.",
             "A crack wipes shots twice as far; every 2 it wipes load a shell.",
         } } },
+    -- The Heart.
+    { "sea_wasp", { name = "Sea Wasp", part = "HEART", family = "VENOM", rarity = "common", like = "anemone",
+        text = {
+            "Every 8 s, venom pulses from you: fish within 140 px gain 3 poison stacks.",
+            "Every 8 s, venom pulses from you: fish within 180 px gain 3 poison stacks.",
+            "Every 8 s, fish within 180 px gain 3 poison stacks; those at 8 also take a hit.",
+        } } },
+    { "plague_heart", { name = "Plague Heart", part = "HEART", family = "VENOM", rarity = "rare", like = "vampire_squid",
+        text = {
+            "Every 10 s, every poisoned fish passes 1 poison stack to its nearest neighbour.",
+            "Every 7 s, every poisoned fish passes 1 poison stack to its nearest neighbour.",
+            "Every 7 s, every poisoned fish passes 2 poison stacks to its nearest neighbour.",
+        } } },
+    { "bile_heart", { name = "Bile Heart", part = "HEART", family = "ACID", rarity = "common", like = "hydrothermal_vent",
+        text = {
+            "Every 8 s, acid spills round you: a pool 140 px wide for 3 s, corroding 1 stack a second.",
+            "Every 8 s, acid spills round you: a pool 140 px wide for 4 s, corroding 1 stack a second.",
+            "Every 8 s, an acid pool 140 px wide spills round you for 4 s, corroding and burning for half.",
+        } } },
+    { "meltdown", { name = "Meltdown", part = "HEART", family = "ACID", rarity = "epic", like = "acid_rain",
+        text = {
+            "Every 12 s, each corroded fish takes half your damage for each corrode stack on it.",
+            "Every 9 s, each corroded fish takes half your damage for each corrode stack on it.",
+            "Every 9 s, each corroded fish takes half your damage per corrode stack, and its stacks refresh.",
+        } } },
+    { "thunderheart", { name = "Thunderheart", part = "HEART", family = "LIGHT", rarity = "common", like = "flare_gland",
+        text = {
+            "Every 7 s, lightning strikes the 3 fish nearest you: a hit, and paralysed for 1 s.",
+            "Every 7 s, lightning strikes the 5 fish nearest you: a hit, and paralysed for 1 s.",
+            "Every 7 s, lightning strikes the 5 fish nearest you, paralysing them 1 s, and arcs on from each.",
+        } } },
+    { "lighthouse", { name = "Lighthouse", part = "HEART", family = "LIGHT", rarity = "rare", like = "flare_gland",
+        text = {
+            "Every 10 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 0.5 s.",
+            "Every 8 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 0.5 s.",
+            "Every 8 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 1 s.",
+        } } },
+    { "bloom_heart", { name = "Bloom Heart", part = "HEART", family = "SPORE", rarity = "common", like = "spore_storm",
+        text = {
+            "Every 8 s, a spore bloom bursts at the thickest school: 6 spores.",
+            "Every 8 s, a spore bloom bursts at the thickest school: 8 spores.",
+            "Every 8 s, a bloom bursts 8 spores at the thickest school; their kills hatch one more.",
+        } } },
+    { "puppet_heart", { name = "Puppet Heart", part = "HEART", family = "SPORE", rarity = "rare", like = "hatchlings",
+        text = {
+            "Every 10 s, the healthiest fish within 250 px of you turns on its school.",
+            "Every 7 s, the healthiest fish within 250 px of you turns on its school.",
+            "Every 7 s, the 2 healthiest fish within 250 px of you turn on their school.",
+        } } },
+    { "ink_heart", { name = "Ink Heart", part = "HEART", family = "INK", rarity = "common", like = "maelstrom",
+        text = {
+            "Every 8 s, ink bursts from you: fish within 160 px can't aim at you for 3 s.",
+            "Every 8 s, ink bursts from you: fish within 220 px can't aim at you for 3 s.",
+            "Every 8 s, ink bursts 220 px round you: fish can't aim for 3 s, and shots there are wiped.",
+        } } },
+    { "tidal_heart", { name = "Tidal Heart", part = "HEART", family = "INK", rarity = "rare", like = "maelstrom",
+        text = {
+            "Every 8 s, a dash regrows at once.",
+            "Every 6 s, a dash regrows at once.",
+            "Every 6 s, a dash regrows at once, and your next dash leaves ink that wipes enemy shots.",
+        } } },
+    { "blood_pulse", { name = "Blood Pulse", part = "HEART", family = "BLOOD", rarity = "common", like = "pounding_heart",
+        text = {
+            "Every 8 s, fish within 150 px of you bleed 2 stacks.",
+            "Every 8 s, fish within 200 px of you bleed 2 stacks.",
+            "Every 8 s, fish within 200 px of you bleed 3 stacks.",
+        } } },
+    { "killing_beat", { name = "Killing Beat", part = "HEART", family = "BLOOD", rarity = "epic", like = "leviathans_call",
+        text = {
+            "Every 10 s, your next dash bite kills any fish below half its health.",
+            "Every 7 s, your next dash bite kills any fish below half its health.",
+            "Every 7 s, your next dash bite kills any fish below half its health and adds 3 to the chain.",
+        } } },
+    { "pearl_heart", { name = "Pearl Heart", part = "HEART", family = "SHELL", rarity = "common", like = "coral_heart",
+        text = {
+            "Every 15 s, load a shell.",
+            "Every 12 s, load a shell.",
+            "Every 12 s, load a shell; with 3 loaded, wipe the shots within 150 px instead.",
+        } } },
+    { "clam_heart", { name = "Clam Heart", part = "HEART", family = "SHELL", rarity = "rare", like = "reef_heart",
+        text = {
+            "Every 12 s you close your shell for 1 s: untouchable, and each shot that touches you loads a shell.",
+            "Every 9 s you close your shell for 1 s: untouchable, and each shot that touches you loads a shell.",
+            "Every 9 s you close your shell for 1.5 s: untouchable, and each shot that touches you loads a shell.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do

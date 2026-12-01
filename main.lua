@@ -2774,6 +2774,26 @@ function fx.drawExpansion(state, layer)
             love.graphics.circle("line", g.turtle.x, g.turtle.y, 6, 6)
         end
     end
+    if g and p and s.beam and s.beam.angle then          -- Lighthouse: the sweeping beam
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local a = s.beam.angle
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(0.55, 0.85, 1, 0.35)
+        love.graphics.setLineWidth(10)
+        love.graphics.line(px, py, px + math.cos(a) * 420, py + math.sin(a) * 420)
+        love.graphics.setColor(1, 1, 1, 0.6)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(px, py, px + math.cos(a) * 420, py + math.sin(a) * 420)
+        love.graphics.setLineWidth(1)
+        love.graphics.setBlendMode("alpha")
+    end
+    if p and (s.clamShut or 0) > 0 then                 -- Clam Heart: the shut shell
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5)
+        love.graphics.setLineWidth(4)
+        love.graphics.circle("line", px, py, 34, 24)
+        love.graphics.setLineWidth(1)
+    end
     local latches = s.latches
     if latches and #latches > 0 then
         love.graphics.setLineWidth(3)

@@ -968,6 +968,7 @@ function X.dashBit(state, a)
         end
     end
     X.hideBit(state, a)                                     -- Vengeful Hide (the Hide)
+    X.heartBit(state, a)                                    -- Killing Beat (the Heart)
 end
 
 -- A fish died (X.onKill): Spawning Run's infected fish burst into spores.
@@ -2079,6 +2080,205 @@ function X.hideTick(state, dt)
 end
 
 ---------------------------------------------------------------------------
+-- The Heart: one big pulse every few seconds. Each card's timer runs in
+-- s.beats[id]; it keeps counting in the meat collection.
+
+X.HEART = {
+    sea_wasp      = { every = { 8, 8, 8 }, r = { 140, 180, 180 }, stacks = 3, at = 8, hit = 1 },
+    plague_heart  = { every = { 10, 7, 7 }, stacks = { 1, 1, 2 }, reach = 200 },
+    bile_heart    = { every = { 8, 8, 8 }, r = 70, time = { 3, 4, 4 }, dps = 0.5 },
+    meltdown      = { every = { 12, 9, 9 }, per = 0.5, refresh = 4 },
+    thunderheart  = { every = { 7, 7, 7 }, n = { 3, 5, 5 }, reach = 500, hit = 1, para = 1, arcR = 120 },
+    lighthouse    = { every = { 10, 8, 8 }, sweep = 1, reach = 420, hit = 1, para = { 0.5, 0.5, 1 }, width = 0.12 },
+    bloom_heart   = { every = { 8, 8, 8 }, spores = { 6, 8, 8 } },
+    puppet_heart  = { every = { 10, 7, 7 }, n = { 1, 1, 2 }, reach = 250 },
+    ink_heart     = { every = { 8, 8, 8 }, r = { 160, 220, 220 }, ink = 3 },
+    tidal_heart   = { every = { 8, 6, 6 } },
+    blood_pulse   = { every = { 8, 8, 8 }, r = { 150, 200, 200 }, stacks = { 2, 2, 3 } },
+    killing_beat  = { every = { 10, 7, 7 }, below = 0.5, chain = 3 },
+    pearl_heart   = { every = { 15, 12, 12 }, wipeR = 150 },
+    clam_heart    = { every = { 12, 9, 9 }, shut = { 1, 1, 1.5 }, r = 34 },
+}
+X.HEART_ORDER = { "sea_wasp", "plague_heart", "bile_heart", "meltdown", "thunderheart", "lighthouse", "bloom_heart",
+    "puppet_heart", "ink_heart", "tidal_heart", "blood_pulse", "killing_beat", "pearl_heart", "clam_heart" }
+
+-- Card id's beat, now (n: its tier; at (x, y): you).
+local BEAT = {}
+function BEAT.sea_wasp(state, n, x, y, P, A)
+    A.emit(state, "venom", x, y, { radius = P.r[n] })
+    near(state, x, y, P.r[n], function(o)
+        Marks.poison(state, o, P.stacks)
+        if n >= 3 and (o.venomStacks or 0) >= P.at then strike(state, o, "sea_wasp", P.hit) end
+    end)
+end
+function BEAT.plague_heart(state, n, x, y, P, A)
+    local sick = {}
+    for _, o in ipairs(state.aliens) do if o.venom and not o.dead then sick[#sick + 1] = o end end
+    for _, o in ipairs(sick) do
+        local m = nearestWhere(state, o.cx, o.cy, P.reach, nil, { [o] = true })
+        if m then Marks.poison(state, m, P.stacks[n]); A.emit(state, "plague", m.cx, m.cy) end
+    end
+end
+function BEAT.bile_heart(state, n, x, y, P, A)
+    X.pool(state, x, y, P.r, P.time[n], 1, n >= 3 and P.dps or 0, "bile_heart")
+    A.emit(state, "caustic", x, y, { radius = P.r })
+end
+function BEAT.meltdown(state, n, x, y, P, A)
+    local list = {}
+    for _, o in ipairs(state.aliens) do
+        if not o.dead and (o.corrodeT or 0) > 0 then list[#list + 1] = o end
+    end
+    for _, o in ipairs(list) do
+        local k = o.corrodeStacks or 0
+        A.emit(state, "caustic", o.cx, o.cy, { radius = 30 })
+        strike(state, o, "meltdown", P.per * k)
+        if n >= 3 and not o.dead then o.corrodeT = math.max(o.corrodeT or 0, P.refresh) end
+    end
+end
+function BEAT.thunderheart(state, n, x, y, P, A)
+    local skip = {}
+    for _ = 1, P.n[n] do
+        local o = nearestWhere(state, x, y, P.reach, nil, skip)
+        if not o then break end
+        skip[o] = true
+        A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
+        strike(state, o, "thunderheart", P.hit)
+        if not o.dead then Marks.paralyse(state, o, P.para) end
+        if n >= 3 then
+            local m = nearestWhere(state, o.cx, o.cy, P.arcR, nil, skip)
+            if m then
+                skip[m] = true
+                A.emit(state, "arc", o.cx, o.cy, { tx = m.cx, ty = m.cy })
+                strike(state, m, "thunderheart", P.hit * 0.5)
+                if not m.dead then Marks.paralyse(state, m, P.para) end
+            end
+        end
+    end
+end
+function BEAT.lighthouse(state, n, x, y, P, A)
+    local s = S(state)
+    s.beam = { t = 0, a0 = -math.pi / 2, hit = {}, para = P.para[n] }
+end
+function BEAT.bloom_heart(state, n, x, y, P, A)
+    local a = X.thickest(state, x, y)
+    if a then
+        require("cardfx").spores(state, a.cx, a.cy, P.spores[n], "bloom_heart", n >= 3)
+        A.emit(state, "sporering", a.cx, a.cy)
+    end
+end
+function BEAT.puppet_heart(state, n, x, y, P, A)
+    for _ = 1, P.n[n] do
+        local best
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and isFish(o) and not o.frenzy and A.isSolid(o) then
+                local dx, dy = o.cx - x, o.cy - y
+                if dx * dx + dy * dy <= P.reach * P.reach and (not best or o.hp > best.hp) then best = o end
+            end
+        end
+        if not best then break end
+        Marks.turn(state, best)
+    end
+end
+function BEAT.ink_heart(state, n, x, y, P, A)
+    near(state, x, y, P.r[n], function(o) Marks.ink(state, o, P.ink) end)
+    A.emit(state, "ink", x, y, { radius = P.r[n] })
+    if n >= 3 then X.wipeLater(state, x, y, P.r[n]) end
+end
+function BEAT.tidal_heart(state, n, x, y, P, A)
+    X.wholeDash(state, x, y)
+    if n >= 3 then S(state).inkDash = true end
+end
+function BEAT.blood_pulse(state, n, x, y, P, A)
+    A.emit(state, "pulse", x, y, { radius = P.r[n] })
+    near(state, x, y, P.r[n], function(o)
+        for _ = 1, P.stacks[n] do X.bleed(state, o, "blood_pulse") end
+    end)
+end
+function BEAT.killing_beat(state, n, x, y, P, A)
+    S(state).killReady = true
+    A.emit(state, "beat", x, y)
+end
+function BEAT.pearl_heart(state, n, x, y, P, A)
+    if n >= 3 and (state.shellCharges or 0) >= 3 then
+        X.wipeLater(state, x, y, P.wipeR)
+        A.emit(state, "pulse", x, y, { radius = P.wipeR })
+    else
+        X.loadShell(state, x, y)
+    end
+end
+function BEAT.clam_heart(state, n, x, y, P, A)
+    local p = state.player
+    local s = S(state)
+    s.clamShut = P.shut[n]
+    p.invulnerable = math.max(p.invulnerable or 0, P.shut[n])
+    A.emit(state, "shieldup", x, y)
+end
+
+function X.heartTick(state, dt)
+    local p = state.player
+    if not p then return end
+    local s, A = S(state), api()
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    s.beats = s.beats or {}
+    for _, id in ipairs(X.HEART_ORDER) do
+        local n = tier(state, id)
+        if n > 0 then
+            local P = X.HEART[id]
+            local t = (s.beats[id] or P.every[n]) - dt
+            if t <= 0 then
+                t = P.every[n]
+                BEAT[id](state, n, x, y, P, A)
+            end
+            s.beats[id] = t
+        else
+            s.beats[id] = nil
+        end
+    end
+    -- The lighthouse's beam sweeping round.
+    local beam = s.beam
+    if beam then
+        local P = X.HEART.lighthouse
+        local a0 = beam.a0 + beam.t / P.sweep * 2 * math.pi
+        beam.t = beam.t + dt
+        local a1 = beam.a0 + beam.t / P.sweep * 2 * math.pi
+        beam.angle = a1
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and not beam.hit[o] then
+                local dx, dy = o.cx - x, o.cy - y
+                if dx * dx + dy * dy <= P.reach * P.reach then
+                    local a = math.atan2(dy, dx)
+                    local d = (a - a0) % (2 * math.pi)
+                    if d <= (a1 - a0) + P.width then
+                        beam.hit[o] = true
+                        strike(state, o, "lighthouse", P.hit)
+                        if not o.dead then Marks.paralyse(state, o, beam.para) end
+                    end
+                end
+            end
+        end
+        if beam.t >= P.sweep then s.beam = nil end
+    end
+    -- The clam heart's shut shell swallows the shots that touch it.
+    if (s.clamShut or 0) > 0 then
+        s.clamShut = s.clamShut - dt
+        local got = A.clearShots(state, x, y, X.HEART.clam_heart.r) or 0
+        for _ = 1, got do X.loadShell(state, x, y) end
+    end
+end
+
+-- Your dash bit fish a (from X.dashBit): Killing Beat's ready bite.
+function X.heartBit(state, a)
+    local s = state.cardfx2
+    if not (s and s.killReady) or a.dead or not isFish(a) then return end
+    local n = tier(state, "killing_beat")
+    if n == 0 or not (a.maxHp and a.hp < a.maxHp * X.HEART.killing_beat.below) then return end
+    s.killReady = false
+    local A = api()
+    as(state, "killing_beat", function() A.damageFish(state, a, a.hp * 100 + 1) end)
+    if n >= 3 and a.dead then state.chain = (state.chain or 0) + X.HEART.killing_beat.chain end
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
@@ -2108,6 +2308,7 @@ function X.tick(state, dt)
     X.eyesTick(state, dt)
     X.bellyTick(state, dt)
     X.hideTick(state, dt)
+    X.heartTick(state, dt)
     X.trailTick(state, dt)
 end
 

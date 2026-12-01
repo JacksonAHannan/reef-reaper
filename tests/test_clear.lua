@@ -101,6 +101,18 @@ return {
         t.ok(math.abs(u.x - x0) + math.abs(u.y - y0) > 5, "the urchin moves on")
     end,
 
+    ["the card expansion's heart beats keep time in the clear"] = function(t)
+        local g = cleared("spitfin", { "lighthouse" })
+        H.run(g, 0.1, {})
+        local t0 = g.cardfx2.beats.lighthouse
+        H.run(g, 0.3, {})
+        t.eq(g.mode, "waveclear")
+        t.near(t0 - g.cardfx2.beats.lighthouse, 0.3, 0.03, "its beat counts down")
+        g.cardfx2.beam = { t = 0, a0 = 0, hit = {}, para = 0.5 }
+        H.run(g, 0.3, {})
+        t.ok(g.cardfx2.beam and g.cardfx2.beam.t > 0.25, "a sweeping beam sweeps on")
+    end,
+
     ["a spent dash regrows in the clear"] = function(t)
         local g = cleared("spitfin", nil, function(s)
             s:update(DT, { moveX = 1, dash = true })
