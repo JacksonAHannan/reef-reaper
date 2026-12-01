@@ -44,13 +44,13 @@ return {
     ["creature wins count toward Every Predator and the Threat milestones"] = function(t)
         local p = profile()
         for _, id in ipairs({ "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
-            p.creature[id] = { runs = 1, wins = 1, bestWave = 12, threat = (id == "moray") and 10 or 0 }
+            p.creature[id] = { runs = 1, wins = 1, bestWave = 12, threat = (id == "moray") and 4 or 0 }
         end
         p.wins = 6
         local ids = {}
         for _, m in ipairs(Milestones.claim(p)) do ids[m.id] = true end
         t.ok(ids.every_predator, "a win with every creature")
-        t.ok(ids.rising_tide and ids.deep_wakes, "a win at Threat 10 is also a win at 3 or higher")
+        t.ok(ids.rising_tide and ids.deep_wakes, "a win in the Hadal Zone is also a win in the Midnight or deeper")
     end,
 
     ["claimed milestones survive a save"] = function(t)

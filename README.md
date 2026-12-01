@@ -95,11 +95,13 @@ Every run earns **Pearls**. Spend them in the **Workshop** (Tab on the title or
 the run summary; left/right picks the creature) on permanent upgrades. Each
 creature has its own, led by a few that are only its own, such as the Moray's
 Jaw regrowth or the Harpoon Eel's harpoon. Max out a creature's Workshop to
-prestige it for permanent power. Winning a run opens **Threat** levels
-(up/down on the creature screen): each adds one rule on top of the last, and
-pays more Pearls. A win earns a numbered, coloured **badge** for its Threat, on
-the creature and on every item taken that run (the creature screen and the
-Collection show the best). A card can also come **glowing, nacre, iridescent
+prestige it for permanent power. Winning a run lets you dive deeper: five
+**depth zones**, from the Sunlight Zone (the base game) through the Twilight,
+Midnight and Abyssal Zones to the Hadal Zone, chosen with up/down on the
+creature screen's depth bar. Each zone adds its rules to every zone above it
+and pays more Pearls. A win earns a coloured **badge** with its zone's
+initial, on the creature and on every item taken that run (the creature
+screen and the Collection show the deepest). A card can also come **glowing, nacre, iridescent
 or abyssal**: each makes its item stronger, and each has a job: a nacre card
 arrives a tier higher, an iridescent one counts twice toward its family, and
 an abyssal one grows an extra slot in its body part. The Collection shows every item's

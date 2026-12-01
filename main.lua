@@ -1371,88 +1371,115 @@ function ui.stepThreat(dir)
     local before = ui.threatLevel()
     ui.threatChoice = math.max(0, math.min(open, before + dir))
     if game then game:setThreat(ui.threatChoice) end
-    if ui.threatChoice ~= before then Sound.play("hit", 1.5 - 0.06 * ui.threatChoice) end
+    if ui.threatChoice ~= before then Sound.play("hit", 1.5 - 0.15 * ui.threatChoice) end   -- deeper, lower
     return true
 end
 
--- The Threat picker on the creature screen (reworked, the user's playtest
--- notes, 2026-11-29: the ladder's text overlapped): the level in big type
--- with its up/down hint, its Pearls bonus, a row of ten pips (in force lit
--- coral, open dim, unopened faint, with the numbers under them), then the
--- rule this level adds, by name and in full. Each level adds its rule to
--- those below, so the pips show what is in force. With no level open yet: the
--- base game, and what the first win opens. The pixel font draws a little
--- taller than it reports, so each line keeps GAP clear of the next.
+-- The depth picker on the creature screen (the owner, 2026-11-30: five
+-- zones, "a bar going down indicating what the difficulty is set to and
+-- detailed pixel art for each layer"). The water column, surface to trench,
+-- one band a zone (the depth_zones art; plain bands of the zone's water until
+-- it is drawn), the chosen band bracketed and zones not yet opened dimmed.
+-- Beside it: the zone's name, its Pearls bonus, and the rules it adds to the
+-- zones above (deeper holds everything above it). The pixel font draws a
+-- little taller than it reports, so each line keeps GAP clear of the next.
 ui.THREAT_GAP = 6
+ui.DEPTH_BAND = { w = 108, h = 39 }           -- a band: 36 x 13 art px at 3x
+ui.DEPTH_ANIM = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
+ui.DEPTH_WATER = { [0] = hex("#5CC2EB"), hex("#2159A0"), hex("#0F1F4D"), hex("#0D0A24"), hex("#07050F") }
 function ui.threatPickLayout(w)
     local open, level = ui.threatOpen(), ui.threatLevel()
-    local smallH, midH, bigH = fonts.small:getHeight(), fonts.mid:getHeight(), fonts.big:getHeight()
+    local smallH = fonts.small:getHeight()
     local G = ui.THREAT_GAP
-    local show = (level > 0) and level or 1
-    local lv = Threat.LEVELS[show]
-    local head = (level > 0) and lv.name:upper() or ("WIN A RUN TO OPEN THREAT 1: " .. lv.name:upper())
-    local _, headLines = fonts.small:getWrap(head, w)
-    local _, textLines = fonts.small:getWrap(lv.text, w)
-    local h = smallH + G + bigH + G + smallH + G + 14 + smallH + G + 4
-        + #headLines * smallH + 2 + #textLines * smallH
-    return { h = h, open = open, level = level, lv = lv, head = head, headLines = #headLines }
+    local tw = w - ui.DEPTH_BAND.w - 20
+    -- The text column, as lines: { text, font, color, alpha }.
+    local lines = {}
+    local function add(text, font, color, alpha) lines[#lines + 1] = { text, font, color, alpha } end
+    add(Threat.name(level):upper(), fonts.mid, level > 0 and CORAL or IVORY, 1)
+    add(level > 0 and string.format("+%d%% PEARLS", math.floor((Threat.coreMul(level) - 1) * 100 + 0.5))
+        or "THE BASE GAME", fonts.small, AMBER, level > 0 and 1 or 0.75)
+    -- What it adds to the zones above, a few words a rule (threat.lua short).
+    local rules = Threat.added(level)
+    if #rules > 0 then
+        add(level > 1 and "ADDS, TO ALL ABOVE:" or "ADDS:", fonts.small, IVORY, 0.45)
+        for _, r in ipairs(rules) do add("+ " .. r.short, fonts.small, IVORY, 0.9) end
+    end
+    if level == open and open < Threat.MAX then add("WIN HERE TO DIVE DEEPER.", fonts.small, AMBER, 0.6) end
+    -- Each wrapped line printed on its own (the pixel font draws taller than
+    -- it reports: the big name's two lines overlapped).
+    local textH = 0
+    for k, l in ipairs(lines) do
+        local _, wrapped = l[2]:getWrap(l[1], tw)
+        l.wrapped, l.lineH = wrapped, l[2]:getHeight() + ((l[2] == fonts.mid) and 6 or 2)
+        l.h = #wrapped * l.lineH
+        textH = textH + l.h + ((k <= 2) and G or 2)
+    end
+    local barH = (Threat.MAX + 1) * ui.DEPTH_BAND.h
+    local h = smallH + G + math.max(barH, textH)
+    return { h = h, open = open, level = level, tw = tw, lines = lines, barH = barH }
 end
 
 function ui.drawThreatPick(x, y, w)
     local L = ui.threatPickLayout(w)
     local level, open = L.level, L.open
-    local smallH, bigH = fonts.small:getHeight(), fonts.big:getHeight()
+    local smallH = fonts.small:getHeight()
     local G = ui.THREAT_GAP
+    local B = ui.DEPTH_BAND
+    local t = now()
     -- The label and the hint.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.print("THREAT", x, y)
+    love.graphics.print("DEPTH", x, y)
     if open > 0 then
         love.graphics.setColor(tint(AMBER, 0.85))
         love.graphics.printf((lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
     end
     y = y + smallH + G
-    -- The level, big, between its arrows when it can move.
-    love.graphics.setFont(fonts.big)
-    local num = tostring(level)
-    love.graphics.setColor(tint(level > 0 and CORAL or IVORY, 1))
-    love.graphics.print(num, x, y)
-    -- Up and down arrows beside it, lit when the level can move that way.
-    local nx = x + fonts.big:getWidth(num) + 22
-    local my = y + bigH / 2
-    love.graphics.setColor(tint(AMBER, level < open and 0.95 or 0.2))
-    love.graphics.polygon("fill", nx - 8, my - 6, nx + 8, my - 6, nx, my - 18)
-    love.graphics.setColor(tint(AMBER, level > 0 and 0.95 or 0.2))
-    love.graphics.polygon("fill", nx - 8, my + 6, nx + 8, my + 6, nx, my + 18)
-    love.graphics.setFont(fonts.small)
-    y = y + bigH + G
-    -- Its bonus.
-    love.graphics.setColor(tint(AMBER, level > 0 and 1 or 0.7))
-    love.graphics.print(level > 0 and string.format("+%d%% PEARLS", math.floor(Threat.CORE_BONUS * 100 * level + 0.5))
-        or "THE BASE GAME", x, y)
-    y = y + smallH + G
-    -- The pips: what is in force, what is open, what is not yet.
-    local n = #Threat.LEVELS
-    local step = math.min(26, math.floor(w / n))
-    for i = 1, n do
-        local px = x + (i - 1) * step + step / 2
-        local c, a, fill = IVORY, 0.18, false
-        if i <= level then c, a, fill = CORAL, 1, true elseif i <= open then c, a = IVORY, 0.55 end
-        love.graphics.setColor(tint(c, a))
-        love.graphics.circle(fill and "fill" or "line", px, y + 6, 5, 12)
+    -- The water column: a band a zone, surface to trench.
+    local art = sprites and sprites.entities.depth_zones and sprites or nil
+    for z = 0, Threat.MAX do
+        local by = y + z * B.h
+        local anim = ui.DEPTH_ANIM[z]
+        local dim = (z > open) and 0.35 or 1
+        if art and art:has("depth_zones", anim) then
+            art:draw("depth_zones", anim, art:frameAt("depth_zones", anim, t), x + B.w / 2, by + B.h / 2, false, dim, 0)
+            if art:has("depth_zones", anim .. "_glow") and z <= open then
+                love.graphics.setBlendMode("add")
+                art:draw("depth_zones", anim .. "_glow", art:frameAt("depth_zones", anim .. "_glow", t),
+                    x + B.w / 2, by + B.h / 2, false, 0.8, 0)
+                love.graphics.setBlendMode("alpha")
+            end
+        else
+            local c = ui.DEPTH_WATER[z]
+            love.graphics.setColor(c[1], c[2], c[3], dim)
+            love.graphics.rectangle("fill", x, by, B.w, B.h)
+        end
+        if z > open then                               -- not yet opened: dark water over it, and said
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45)
+            love.graphics.rectangle("fill", x, by, B.w, B.h)
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(IVORY, 0.4))
+            love.graphics.printf("LOCKED", x, by + (B.h - smallH) / 2, B.w, "center")
+        end
     end
-    y = y + 14 + G
-    love.graphics.setColor(tint(IVORY, 0.45))
-    love.graphics.print(level > 0 and string.format("1-%d IN FORCE", level) or "NONE IN FORCE", x, y)
-    y = y + smallH + G + 4
-    -- The rule this level adds (or the first, to come).
-    love.graphics.setColor(tint(level > 0 and CORAL or AMBER, 1))
-    love.graphics.printf(L.head, x, y, w, "left")
-    y = y + L.headLines * smallH + 2
-    love.graphics.setColor(tint(IVORY, 0.85))
-    love.graphics.printf(L.lv.text, x, y, w, "left")
-    local _, lines = fonts.small:getWrap(L.lv.text, w)
-    return y + #lines * smallH
+    -- The chosen band: an amber bracket and a pointer at its side.
+    local pulse = settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(3))
+    local sy = y + level * B.h
+    love.graphics.setLineWidth(3)
+    love.graphics.setColor(tint(AMBER, pulse))
+    love.graphics.rectangle("line", x - 1, sy - 1, B.w + 2, B.h + 2)
+    love.graphics.setLineWidth(1)
+    love.graphics.polygon("fill", x + B.w + 4, sy + B.h / 2, x + B.w + 12, sy + B.h / 2 - 7, x + B.w + 12, sy + B.h / 2 + 7)
+    -- Beside it: the zone, its bonus, the rules it adds.
+    local tx, ty = x + B.w + 20, y
+    for k, l in ipairs(L.lines) do
+        love.graphics.setFont(l[2])
+        love.graphics.setColor(tint(l[3], l[4]))
+        for m, line in ipairs(l.wrapped) do love.graphics.print(line, tx, ty + (m - 1) * l.lineH) end
+        ty = ty + l.h + ((k <= 2) and G or 2)
+    end
+    love.graphics.setFont(fonts.small)
+    return y + math.max(L.barH, ty - y)
 end
 
 -- Bank a finished run once (on its gameover or victory event) and keep what
@@ -5315,7 +5342,7 @@ local function drawHUD(state)
     love.graphics.setFont(fonts.small)
     local waveText = state.boss and state.boss.def.name:upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
     local runThreat = state.run and state.run.threat or 0
-    if runThreat > 0 and state.mode ~= "title" then waveText = waveText .. "   THREAT " .. runThreat end
+    if runThreat > 0 and state.mode ~= "title" then waveText = waveText .. "   " .. Threat.name(runThreat):upper() end
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
     if live and shields == 0 then
@@ -5711,18 +5738,17 @@ function ui.drawRoster(state, x, y, w, out)
 end
 
 -- Difficulty badges (the user's playtest notes, 2026-11-29): a creature's
--- and an item's highest Threat won. Threat is ordered, so the colours climb
--- one ramp, cool to hot (ivory at 0 to gold at 10), and the number is always
--- printed on it: colour is never the only channel.
-fx.THREAT_COLORS = {
-    [0] = IVORY, MINT, hex("#4FD1C5"), hex("#5AB4F5"), hex("#6F8CF5"), VIOLET,
-    hex("#D46BE8"), hex("#F06BAA"), CORAL, hex("#FF9F45"), AMBER,
-}
--- A pill r tall-half: as wide as its number needs (10 has two digits).
+-- and an item's deepest zone won. The zones are ordered, so the colours
+-- climb one ramp, cool to hot (ivory at the Sunlight Zone to gold at the
+-- Hadal), and the zone's initial is always printed on it: colour is never
+-- the only channel.
+fx.THREAT_COLORS = { [0] = IVORY, hex("#5AB4F5"), VIOLET, CORAL, AMBER }
+-- A pill r tall-half.
 function ui.drawBadge(level, cx, cy, r)
-    local c = fx.THREAT_COLORS[math.max(0, math.min(10, level))]
+    level = Threat.clamp(level)
+    local c = fx.THREAT_COLORS[level]
     local font = (r >= 14) and fonts.hud or fonts.small
-    local label = tostring(level)
+    local label = Threat.ZONES[level].initial
     local hw = math.max(r, font:getWidth(label) / 2 + 5)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
     love.graphics.rectangle("fill", cx - hw - 2, cy - r - 2, 2 * hw + 4, 2 * r + 4, r + 2, r + 2)
@@ -6239,7 +6265,7 @@ function ui.drawPauseMenu(state)
     love.graphics.setFont(fonts.small)
     local info = string.format("WAVE %d   LEVEL %d   %s", state.wave or 1, state.level or 1,
         Creatures.get(state.creatureId).name:upper())
-    if state.run and (state.run.threat or 0) > 0 then info = info .. "   THREAT " .. state.run.threat end
+    if state.run and (state.run.threat or 0) > 0 then info = info .. "   " .. Threat.name(state.run.threat):upper() end
     ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
     local w, h, base = 0, 42, 1.3
     for _, b in ipairs(ui.PAUSE_MENU) do w = math.max(w, ui.bigButtonW(b)) end
@@ -6655,9 +6681,9 @@ function ui.drawCollection()
                 ty = ty + font:getHeight() + 6
             end
             if it.badge then
-                local bc = fx.THREAT_COLORS[math.max(0, math.min(10, it.badge))]
+                local bc = fx.THREAT_COLORS[Threat.clamp(it.badge)]
                 love.graphics.setColor(bc[1], bc[2], bc[3], 1)
-                love.graphics.printf("BEST WIN: THREAT " .. it.badge, px + 16, ty, pw - 32, "center")
+                love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), px + 16, ty, pw - 32, "center")
             end
         end
         love.graphics.setFont(fonts.small)
@@ -6776,7 +6802,7 @@ local function drawSummaryBody(state, x, y, w, h)
         sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
             (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
     end
-    if (run.threat or 0) > 0 then sub = sub .. "  At Threat " .. run.threat .. "." end
+    if (run.threat or 0) > 0 then sub = sub .. "  In the " .. Threat.name(run.threat) .. "." end
     love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
     local _, subLines = fonts.small:getWrap(sub, w - 48)
     local top = y + 76 + #subLines * fonts.small:getHeight() + 12
@@ -6868,7 +6894,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.printf(line, x, y + h - 96, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("THREAT " .. ui.profile.threat .. " OPENED: " .. Threat.LEVELS[ui.profile.threat].name:upper(),
+        love.graphics.printf("THE " .. Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
             x, y + h - 96, w, "center")
     end
 
@@ -8275,9 +8301,9 @@ function ui.drawCollCard(it, px, py, pw, ph)
     end
     if it.badge then
         ui.drawBadge(it.badge, sx + 11, y + 11, 11)
-        local bc = fx.THREAT_COLORS[math.max(0, math.min(10, it.badge))]
+        local bc = fx.THREAT_COLORS[Threat.clamp(it.badge)]
         love.graphics.setColor(bc[1], bc[2], bc[3], 1)
-        love.graphics.printf("BEST WIN: THREAT " .. it.badge, sx + 28, y + 11 - lh / 2, sw - 28, "left")
+        love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), sx + 28, y + 11 - lh / 2, sw - 28, "left")
         y = y + 28
     end
     love.graphics.setFont(font)
@@ -10770,7 +10796,7 @@ function ui.devKey(key)
     elseif key == "f10" then
         ui.devAllCreatures = not ui.devAllCreatures
         ui.syncUnlocks()
-        label = ui.devAllCreatures and "ALL CREATURES AND THREATS OPEN" or "CREATURE AND THREAT LOCKS BACK"
+        label = ui.devAllCreatures and "ALL CREATURES AND ZONES OPEN" or "CREATURE AND ZONE LOCKS BACK"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)

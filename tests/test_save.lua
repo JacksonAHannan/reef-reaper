@@ -61,19 +61,19 @@ return {
             r.threat, r.picks = threat, picks
             Save.record(p, r, 0, "spitfin")
         end
-        played("dead", 5, { "bitter_bile" })
+        played("dead", 4, { "bitter_bile" })
         t.eq(p.badge.bitter_bile, nil, "a loss badges nothing")
-        played("won", 3, { "bitter_bile", "molt_husk" })
-        t.eq(p.badge.bitter_bile, 3); t.eq(p.badge.molt_husk, 3)
+        played("won", 2, { "bitter_bile", "molt_husk" })
+        t.eq(p.badge.bitter_bile, 2); t.eq(p.badge.molt_husk, 2)
         played("won", 1, { "bitter_bile" })
-        t.eq(p.badge.bitter_bile, 3, "a lower win keeps the higher badge")
-        played("won", 6, { "molt_husk" })
-        t.eq(p.badge.molt_husk, 6, "a higher one replaces it")
+        t.eq(p.badge.bitter_bile, 2, "a lower win keeps the higher badge")
+        played("won", 3, { "molt_husk" })
+        t.eq(p.badge.molt_husk, 3, "a higher one replaces it")
         played("won", 0, { "tapeworm" })
-        t.eq(p.badge.tapeworm, 0, "Threat 0 is a badge too")
-        t.eq(p.creature.spitfin.threat, 6, "the creature's badge")
+        t.eq(p.badge.tapeworm, 0, "the Sunlight Zone is a badge too")
+        t.eq(p.creature.spitfin.threat, 3, "the creature's badge")
         local q = Save.parse(Save.serialize(p))
-        t.eq(q.badge.molt_husk, 6); t.eq(q.badge.tapeworm, 0)
+        t.eq(q.badge.molt_husk, 3); t.eq(q.badge.tapeworm, 0)
     end,
 
     -- Card variants found (the user's playtest notes, 2026-11-29): tracked
