@@ -98,8 +98,8 @@ return {
         local baseDist, baseSafe = dashFrom(spit)
         t.near(baseDist, Stats.BASE.dashDistance, 1, "the Spitfin keeps the base dash")
         t.near(eelDist, Stats.BASE.dashDistance * 1.4, 1, "the Eel's dash runs 40% farther")
-        t.near(baseSafe, Game.DASH_TIME + Stats.BASE.dashGrace, 2 * DT, "base: untouchable 0.23 s")
-        t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.14, 2 * DT, "the Eel: 0.37 s")
+        t.near(baseSafe, Game.DASH_TIME + Stats.BASE.dashGrace, 2 * DT, "base: untouchable for the dash and its grace")
+        t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.14, 2 * DT, "the Eel: 0.14 s more")
     end,
 
     -- The user (2026-11-29): double-dashing had a delay (the second press
@@ -120,7 +120,7 @@ return {
             end
         end
         t.ok(secondAt, "the early press fired")
-        t.near(secondAt, Game.DASH_CHAIN, 1e-9, "at 0.05 s, not after the 0.17 s dash")
+        t.near(secondAt, Game.DASH_CHAIN, 1e-9, "at 0.05 s, not after the whole dash")
         t.ok(burstAtCut, "the cut-short dash still bursts")
         t.eq(g.dashCharges, 0, "both charges spent")
         t.eq(#g.arsenal.quills, 2 * 4, "Quill Trail: both dashes dropped their quills")

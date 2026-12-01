@@ -89,7 +89,7 @@ local BOLT_SPEED = 540                           -- sniper bolts
 -- DASH_EXIT_SPEED at the end, then a brief planted slowdown. A press is kept
 -- for DASH_BUFFER seconds, so one made just before the cooldown ends still
 -- fires when it does.
-local DASH_TIME = 0.17            -- seconds a dash takes
+local DASH_TIME = 0.24            -- seconds a dash takes (0.17 for 155 px until 2026-12-01: the same speed)
 -- (The untouchable time after a dash is stats.dashGrace: longer for the Eel.)
 local DASH_EXIT_SPEED = 120       -- px/second at the end of the ease-out
 local DASH_RECOVER_TIME = 0.05    -- seconds of slowed movement after a dash

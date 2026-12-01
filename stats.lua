@@ -24,7 +24,7 @@ Stats.BASE = {
   -- Phase 1: one hit with no chitin layers ends the run.
   shieldMax    = 1,      -- chitin layers at the start of a run
   dashCooldown = 0.9,    -- seconds to regrow one dash charge
-  dashDistance = 155,    -- px covered by one dash (research/dash-feel.md)
+  dashDistance = 220,    -- px covered by one dash (the owner, 2026-12-01: 155 -> 220, the same speed)
   dashCharges  = 1,      -- dashes available back to back
   dashGrace    = 0.06,   -- seconds still untouchable after a dash ends
   bombKills    = 30,     -- kills to grow one Jaw charge (the player-facing name of the Bomb)
