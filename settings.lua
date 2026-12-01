@@ -11,11 +11,18 @@
 --                  2026-11-29); the title always plays Shallows.
 --   aimAssist      the dash bends toward the fish in line (game.lua
 --                  Game.assistAim): on by default (the user, 2026-11-29).
+--   motion         how much things move, one of MOTION_STEPS (0 to 1): screen
+--                  shake, the shop's springs, the cards' sway (the visual
+--                  polish plan F20). Reduced motion still holds everything.
+--   reduceFlash    full-screen flashes capped low and the music light's
+--                  colour changing at most three times a second (before the
+--                  bosses strobe to the music).
 
 local Settings = {}
 
 Settings.FILE = "settings.txt"
 Settings.HUD_SCALES = { 1, 1.25, 1.5 }
+Settings.MOTION_STEPS = { 0, 0.25, 0.5, 0.75, 1 }
 
 -- The combat songs (assets/music/<id>.wav), in the order the option cycles.
 Settings.MUSIC = {
@@ -49,7 +56,7 @@ end
 
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
-        aimAssist = true }
+        aimAssist = true, motion = 1, reduceFlash = false }
 end
 
 local function validScale(n)
@@ -67,7 +74,12 @@ function Settings.parse(text)
         local k, v = line:match("^%s*([%w_]+)%s*=%s*(%S+)%s*$")
         if k == "hudScale" then
             s.hudScale = validScale(tonumber(v)) or s.hudScale
-        elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" then
+        elseif k == "motion" then
+            local n = tonumber(v)
+            for _, ok in ipairs(Settings.MOTION_STEPS) do
+                if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
+            end
+        elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -81,9 +93,20 @@ function Settings.parse(text)
 end
 
 function Settings.serialize(s)
-    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n",
+    return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
+        "motion = %g\nreduceFlash = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
-        musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false))
+        musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
+        s.motion or 1, tostring(s.reduceFlash == true))
+end
+
+-- The motion scale dir steps away (1 = more), stopping at the ends.
+function Settings.stepMotion(current, dir)
+    local list, at = Settings.MOTION_STEPS, #Settings.MOTION_STEPS
+    for i, v in ipairs(list) do
+        if math.abs(v - (current or 1)) < 1e-6 then at = i end
+    end
+    return list[math.max(1, math.min(#list, at + dir))]
 end
 
 -- The HUD scale dir steps away (1 = larger, -1 = smaller), wrapping round.

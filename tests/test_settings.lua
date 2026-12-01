@@ -54,4 +54,17 @@ return {
         t.eq(Settings.parse("aimAssist = maybe\n").aimAssist, true)
         t.eq(Settings.parse("hudScale = 1\n").aimAssist, true, "an older file: on")
     end,
+
+    -- The motion scale and reduced flashes (the visual polish plan F20).
+    ["the motion scale steps 0-100% and round-trips; reduced flashes too"] = function(t)
+        local d = Settings.defaults()
+        t.eq(d.motion, 1); t.eq(d.reduceFlash, false)
+        t.eq(Settings.stepMotion(1, -1), 0.75)
+        t.eq(Settings.stepMotion(0, -1), 0, "stops at none")
+        t.eq(Settings.stepMotion(1, 1), 1, "stops at full")
+        local back = Settings.parse(Settings.serialize({ hudScale = 1, motion = 0.25, reduceFlash = true }))
+        t.eq(back.motion, 0.25); t.eq(back.reduceFlash, true)
+        t.eq(Settings.parse("motion = 0.3\n").motion, 1, "not a step: the default")
+        t.eq(Settings.parse("hudScale = 1\n").motion, 1, "an older file: full motion")
+    end,
 }

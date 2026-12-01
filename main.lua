@@ -346,7 +346,7 @@ end
 
 local function shake(v)
     if settings.reducedMotion then return end
-    fx.trauma = math.min(1, fx.trauma + v)
+    fx.trauma = math.min(1, fx.trauma + v * (settings.motion or 1))     -- the motion scale (settings.lua)
 end
 
 -- Simulation events --------------------------------------------------------
@@ -3969,9 +3969,14 @@ function fx.updateLight()
     local beat, body, spark = Sound.pulse()
     local L = fx.light
     local calm = settings.reducedMotion
-    if beat > 0.6 and L.beat <= 0.6 and not calm then L.hue = (L.hue + 1 / 7) % 1 end
+    -- (Reduced flashes: the colour changes at most three times a second, and
+    -- the beat's light swings less.)
+    local soft = settings.reduceFlash
+    if beat > 0.6 and L.beat <= 0.6 and not calm and (not soft or now() - (L.hueAt or -1) >= 1 / 3) then
+        L.hue, L.hueAt = (L.hue + 1 / 7) % 1, now()
+    end
     L.beat, L.body, L.spark = beat, body, spark
-    local k = calm and 0.25 or 1
+    local k = calm and 0.25 or (soft and 0.45 or 1)
     L.halo = 0.3 + 0.12 * body + k * 0.55 * beat
     L.glow = 0.7 + 0.15 * body + k * 0.3 * math.max(beat, 0.6 * spark)
 end
@@ -9020,7 +9025,7 @@ function SH.squash(key)
     local t = now() - p.t0
     if t < 0 then return 1 - 0.05 * p.k end                 -- (a dealt card waiting its turn, tucked in)
     if t > 0.45 then SH.pokes[key] = nil; return 1 end
-    return 1 - 0.07 * p.k * math.exp(-t * 8) * math.cos(t * 26)
+    return 1 - 0.07 * p.k * (settings.motion or 1) * math.exp(-t * 8) * math.cos(t * 26)
 end
 -- fn drawn at key's spring, about (cx, cy).
 function SH.sprung(key, cx, cy, fn)
@@ -9468,7 +9473,7 @@ end
 function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColor, opts)
     opts = opts or {}
     local motion = not settings.reducedMotion
-    local rot = opts.rot or (motion and 0.015 * math.sin(now() * 1.1 + #key) or 0)
+    local rot = opts.rot or (motion and 0.015 * (settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
     ui.layer("sh:" .. key, x, y, w, h, function()
         SH.miniFace(state, id, tier, x, y, w, h, label, labelColor)
     end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
@@ -10602,7 +10607,7 @@ local function drawPlayfield(state)
     if state.mode == "playing" then drawToast() end
 
     if flash > 0 and not settings.reducedMotion then
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], flash)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], settings.reduceFlash and math.min(flash, 0.05) or flash)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     end
     local cold = 1 - (now() - fx.coldFlash) / 0.5
@@ -10801,21 +10806,24 @@ function ui.drawLogo(x, y)
 end
 
 -- Settings: a small panel over the title or pause screen.
-ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "FULLSCREEN", "COMBAT MUSIC", "DASH AIM ASSIST", "BACK" }
+ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "COMBAT MUSIC",
+    "DASH AIM ASSIST", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
+    "How much the screen shakes and the cards spring and sway.",
+    "Reduced: softer screen flashes and slower colour changes.",
     "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
     "",       -- the combat song's style (ui.settingHelp)
     "Your dash bends a little toward the fish most in line with it.",
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 476
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 572
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
 function ui.settingHelp(i)
-    if i == 4 then
+    if i == 6 then
         return Settings.musicStyle(settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
     end
     return ui.SETTINGS_HELP[i]
@@ -10832,9 +10840,11 @@ end
 function ui.settingValue(i)
     if i == 1 then return string.format("%d%%", math.floor(settings.hudScale * 100 + 0.5)) end
     if i == 2 then return settings.reducedMotion and "ON" or "OFF" end
-    if i == 3 then return settings.fullscreen and "ON" or "OFF" end
-    if i == 4 then return Settings.musicName(settings.music) end
-    if i == 5 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
+    if i == 3 then return string.format("%d%%", math.floor((settings.motion or 1) * 100 + 0.5)) end
+    if i == 4 then return settings.reduceFlash and "REDUCED" or "FULL" end
+    if i == 5 then return settings.fullscreen and "ON" or "OFF" end
+    if i == 6 then return Settings.musicName(settings.music) end
+    if i == 7 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
     return ""
 end
 
@@ -10844,15 +10854,19 @@ function ui.changeSetting(i, dir)
     elseif i == 2 then
         settings.reducedMotion = not settings.reducedMotion
     elseif i == 3 then
+        settings.motion = Settings.stepMotion(settings.motion, dir)
+    elseif i == 4 then
+        settings.reduceFlash = not settings.reduceFlash
+    elseif i == 5 then
         settings.fullscreen = not settings.fullscreen
         ui.applyFullscreen()
-    elseif i == 4 then
+    elseif i == 6 then
         -- The next combat song, previewed (unmuffled) while the panel is open.
         settings.music = Settings.stepMusic(settings.music, dir)
         Sound.setCombatSong(settings.music)
         Sound.restartMusic()
         ui.musicPreview = true
-    elseif i == 5 then
+    elseif i == 7 then
         settings.aimAssist = (settings.aimAssist == false)
         if game then game:setAimAssist(settings.aimAssist) end
     else
