@@ -638,6 +638,25 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Touch-ups: evasive's wipe ring (solid), remora clinging to the
         shark's belly, arc_nerve and brood_sacs filled out, cold_light's
         comb jelly lit, hydrothermal_vent's fish moved off the column.
+- [ ] Plate-style pictures for the expansion and the borrowing cards
+      (QUEUE.md jobs 4 and 5, 2026-12-01 onward): each card its own icon in
+      `icons_items` and its own plate in `card_hd_13`.., one body part at a
+      time (STYLE.md "Plate sheets for the expansion"); its `like =` or
+      `art =` line in cards.lua removed once both exist.
+  - [x] Job 5, Maw (14): lionfish_barbs, cone_dart, acid_drool,
+        dissolving_spit, static_spit, photophore_spit, seeding_spit,
+        cordyceps_bite, murk_spit, shroud_spit (`card_hd_13`),
+        serrated_teeth, gutting_bite, pearl_spit, clam_lip (`card_hd_14`
+        1-4); icons 119-132. Water and frame checked pixel for pixel
+        against the approved plate; icons pass the edge rule.
+  - [ ] Job 4, Maw (6): caustic_spit, numbing_spit, mindrot, sepia_spit,
+        nacre_throat, gastric_jaw (`card_hd_14` 5-10).
+  - [ ] Then Spine, Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5
+        and 4 each); the Crest's keystones take the action style, no plate.
+  - Lessons: there is no tab switch in the MCP bridge, so save before
+    opening any other file (an unsaved project is lost to reach); the
+    frame layer is copied once into a blank base and each sheet starts from
+    it; `duplicate_frame` is cheaper than `add_frame` on small sheets.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.

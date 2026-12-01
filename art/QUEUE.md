@@ -35,6 +35,13 @@ with the music. Bosses go further.
    part by part: cards.lua `MORE`). The same as job 4, for each new card
    as it lands; each borrows the pictures of the old card its `like =`
    names until then, so the code edit is removing its `like =`.
+   - Progress (2026-12-01, plates in the approved plate style, one part at
+     a time): **Maw done** (14 cards: `card_hd_13` frames 1-10,
+     `card_hd_14` frames 1-4, `icons_items` frames 119-132; the commit that
+     adds this line). Next: job 4's Maw (`card_hd_14` frames 5-10), then
+     the Spine. The coordinator moved job 2 (the eel) ahead of the rest.
+   - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
+     jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
    for new enemy shot sprites (outlines, cores, shapes by threat).
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink

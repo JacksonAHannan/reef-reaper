@@ -23,7 +23,7 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
 - **If Pixelorama isn't reachable, stop** and say so. Never fall back to a
   script.
 - **Hand-drawn so far:** `logo` (the lure title card), `bg_title` (the title
-  reef), `icons_items` (all 104 item icons), `icons_evolutions`, the
+  reef), `icons_items` (every card's icon), `icons_evolutions`, the
   familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, the
   phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
@@ -1441,6 +1441,36 @@ rebuilding the item set, so it may be redesigned.
 - **Fish fins, not insect wings:** a fin is a fan of rays from one base
   with a scalloped membrane between them, set where a fish's fin grows;
   never a veined panel or a symmetrical pair that reads as wings.
+- **Plate sheets for the expansion (art/QUEUE.md jobs 4 and 5, 2026-12-01
+  onward):** `card_hd_13` on, one body part at a time, ten plates a sheet
+  filled in order across parts.
+  - **Building a sheet:** the water and frame layers are the approved round-2
+    plate's, copied exactly (checked pixel for pixel against
+    `card_style_frames` frame 9); every card is a duplicate of that blank
+    plate, its gems recoloured by family, its prey the round-2 enemy-blue fish
+    (42x21, mirrored or turned belly-up when the scene needs it). A sheet's
+    master keeps ten frames; its source lists only the drawn ones.
+  - **Sheet 13 (the expansion's Maw):** lionfish_barbs (a lionfish's banded
+    spine fan on violet venom glands, barbs in a poisoned fish), cone_dart (a
+    textile cone shell's venom dart), acid_drool (a drooling maw over a fish
+    corroding in an acid puddle), dissolving_spit (an acid stream bored
+    through a fish pitted five times), static_spit (a glob with three static
+    nodes arcing into a frost-rimmed fish), photophore_spit (a photophore
+    organ; a lit fish dies belly-up in a flash that freezes a neighbour),
+    seeding_spit (a puffball; spore stalks sprouting from a fish),
+    cordyceps_bite (a cordyceps club rising from a green-eyed fish that bites
+    its schoolmate), murk_spit (an ink sac; a fish mired in dragging ink),
+    shroud_spit (a ring of ink breaking enemy shots).
+  - **Sheet 14:** serrated_teeth (a serrated tooth; three blood ribbons),
+    gutting_bite (hooked jaws; a fish bitten in two), pearl_spit (an oyster's
+    pearl knitting a chitin plate from many hits' nacre), clam_lip (a giant
+    clam snapping at a close fish, a scallop shell loading).
+  - **Readability lessons:** straight drips under a fish read as legs (use a
+    smear dragging behind); a gum band seen side-on reads as a bar (draw the
+    whole gaping maw); a clam with straight ribs reads as stacked blocks (broad
+    folds shaded as cylinders, lobed margins); a ring of ink reads as a second
+    porthole until its edge billows; a broken enemy shot drawn as three
+    touching pixels reads as a heart (scatter the fragments).
 - **Review step:** before a batch goes in, render every card in the real
   card window, wide and narrow, with two of them under foil and negative,
   and check at 1:1: the emblem reads as one idea, the struck fish reads,

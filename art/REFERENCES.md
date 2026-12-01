@@ -1593,3 +1593,30 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   - [Brittle star Whiting Seamount 29 April 2015.png](https://commons.wikimedia.org/wiki/File:Brittle_star_Whiting_Seamount_29_April_2015.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/b/b8/Brittle_star_Whiting_Seamount_29_April_2015.png>)
   - [Core Banks - Hermit Crab - 1.JPG](https://commons.wikimedia.org/wiki/File:Core_Banks_-_Hermit_Crab_-_1.JPG) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/21/Core_Banks_-_Hermit_Crab_-_1.JPG>)
 - Take: Brittle stars shed their arms; hermit crabs hide in a borrowed shell.
+
+#### The card expansion's Maw (plates, `card_hd_13` and `card_hd_14`, 2026-12-01)
+The animals each plate is built from. The lionfish and cone-shell links are
+the entries above (`venom_glands`); for the rest, no new photo was fetched
+this session, so the species are named for a later reference pass.
+- lionfish_barbs: the lionfish's banded, separate dorsal spines joined by
+  membrane (Pterois volitans, `venom_glands` above), rooted in stonefish-style
+  venom glands.
+- cone_dart: a textile cone (Conus textile) shell, its tented pattern, and the
+  cone snail's hollow radular harpoon tooth (`venom_glands` above).
+- acid_drool: a moray's gaping, toothed jaws, strings of mucus between them.
+- dissolving_spit: a tunicate-like acid gland (Clavelina, `card_style_frames`
+  above) and a bored, corroded wound.
+- static_spit: an electric ray's discharge as a charged glob; frost for
+  paralysis.
+- photophore_spit: a lanternfish or hatchetfish photophore in section
+  (pigment cup, reflector, lens).
+- seeding_spit: a puffball's spore burst; fungal fruiting stalks.
+- cordyceps_bite: Ophiocordyceps / Cordyceps militaris club-shaped stroma
+  with perithecia, rising from its host.
+- murk_spit: a cuttlefish ink sac and duct (Sepia officinalis, `ink_gland`).
+- shroud_spit: cephalopod ink clouds billowing round the target.
+- serrated_teeth: a great white shark's serrated tooth.
+- gutting_bite: hooked fangs of a moray or viperfish closing.
+- pearl_spit: a pearl oyster (Pinctada) with its nacre lining and pearl.
+- clam_lip: a giant clam (Tridacna) with its folded, lobed valves and
+  spotted mantle.
