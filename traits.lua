@@ -256,7 +256,7 @@ function Traits.onKill(state, a, bite)
     end
     if a.venom then
         for _ = 1, Traits.LAMPREY_MEAT[tier(state, "lamprey_mouth")] or 0 do api.spawnMeat(state, a.cx, a.cy, a.type) end
-        if has(state, "red_tide_vial") then
+        if has(state, "red_tide_vial") and not require("cards").live("red_tide_vial") then   -- (the new card: cardfx.lua)
             api.poisonAround(state, a.cx, a.cy, Traits.RED_TIDE_RADIUS[tier(state, "red_tide_vial")])
         end
         -- Contagion (Venom rank 4): half its poison passes to the nearest fish.
@@ -370,9 +370,13 @@ function Traits.onEat(state, n)
     end
     local adrenal = stacks(state, "adrenal_core")
     if adrenal > 0 then api.addBombCharge(state, Traits.ADRENAL_EAT * adrenal * n) end
+    require("cardfx").onEat(state, n)                    -- Feeding Frenzy III (the new card)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
-        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and state.shields < state.stats.shieldMax then
+        -- Leech Barb III (the new card): at full chitin, a spare layer instead.
+        local spare = tier(state, "leech_barb") >= 3 and require("cards").live("leech_barb")
+            and state.shields == state.stats.shieldMax
+        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (state.shields < state.stats.shieldMax or spare) then
             t.leechMeat, t.leechUsed = 0, true
             state.shields = state.shields + 1
             local x, y = api.playerCenter(state)
@@ -504,6 +508,10 @@ function Traits.tick(state, dt)
         for _, r in ipairs(list) do
             api.hurtAround(state, r.x, r.y, Traits.RUPTURE_RADIUS, state.stats.damage * Traits.RUPTURE_DAMAGE)
             api.emit(state, "rupture", r.x, r.y, { radius = Traits.RUPTURE_RADIUS })
+            -- Rupture Cysts III (the new card): each throws 3 hunting spores.
+            if tier(state, "rupture_cysts") >= 3 and require("cards").live("rupture_cysts") then
+                require("cardfx").spores(state, r.x, r.y, require("cardfx").B.cysts.spores, "rupture_cysts")
+            end
             -- Cascade Burst (Rupture Cysts + Puffer Gland): a ring of globs too.
             if evolved(state, "rupture_cysts") then
                 local sp = state.stats.bulletSpeed * Traits.CASCADE_SPEED

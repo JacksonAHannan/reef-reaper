@@ -253,11 +253,14 @@ function Arsenal.onKill(state, a)
         S.roe[#S.roe + 1] = { x = x, y = y, t = T.detonating_roe.delay }
     end
     n = tier(state, "shrapnel_bones")
-    if n > 0 then S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] } end
+    if n > 0 then
+        local extra = (n >= 3 and require("cards").live("shrapnel_bones")) and (state.shields or 0) or 0   -- III: a layer, one more
+        S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
+    end
     -- Carrion Lice: not from a kill the lice made themselves (they bred on
     -- their own kills, a runaway chain; the user's playtest notes, 2026-11-29).
     n = tier(state, "carrion_lice")
-    if n > 0 and not state.liceKill then
+    if n > 0 and not state.liceKill and not (state.hitGlob and state.hitGlob.fromLice) then
         for k = 1, T.carrion_lice.n[n] do
             if #S.lice < T.carrion_lice.max then
                 S.lice[#S.lice + 1] = { x = x + (k - 1) * 4, y = y, life = T.carrion_lice.life }
@@ -267,12 +270,14 @@ function Arsenal.onKill(state, a)
     n = tier(state, "death_bloom")
     if n > 0 and big(a) then
         S.bursts[#S.bursts + 1] = { src = "death_bloom", x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
-            poison = n >= 3, kind = "bloom" }
+            poison = n >= 3, kind = "bloom",
+            stacks = (n >= 3 and require("cards").live("death_bloom")) and require("cardfx").B.bloom.stacks or nil }
     end
     n = tier(state, "predator_scent")
     if n > 0 and (state.chain or 0) >= T.predator_scent.chain[n] then
         S.bursts[#S.bursts + 1] = { src = "predator_scent", x = x, y = y, r = T.predator_scent.r, amount = T.predator_scent.dmg[n] * dmg(state) * Items.power(state, "predator_scent"),
-            except = a, kind = "scent" }
+            except = a, kind = "scent",
+            bleed = (n >= 3 and require("cards").live("predator_scent")) and require("cardfx").B.scent.bleed or nil }
     end
     n = tier(state, "siphon")
     if n > 0 then
@@ -391,10 +396,10 @@ end
 
 -- Open (or deepen) a bleed on fish a, dpsEach x your damage a stack (Leech
 -- Tendrils III: cardfx.lua). Rending Teeth's own runs through onHit.
-function Arsenal.bleed(state, a, dpsEach)
+function Arsenal.bleed(state, a, dpsEach, src)
     if a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
-    a.bleed, a.bleedSrc = T.rending_teeth.time, "leech_tendrils"
+    a.bleed, a.bleedSrc = T.rending_teeth.time, src or "leech_tendrils"
     a.bleedDps = a.bleedStacks * dpsEach * dmg(state)
 end
 
@@ -517,9 +522,12 @@ local function arsenalTick(state, dt)
     for _, b in ipairs(bursts) do
         state.dmgSrc = b.src
         api.hurtAround(state, b.x, b.y, b.r, b.amount, b.except)
-        if b.poison then
+        if b.poison or b.bleed then
             for _, a in ipairs(state.aliens) do
-                if solid(a) and (a.cx - b.x) ^ 2 + (a.cy - b.y) ^ 2 <= b.r * b.r then api.poison(state, a) end
+                if solid(a) and a ~= b.except and (a.cx - b.x) ^ 2 + (a.cy - b.y) ^ 2 <= b.r * b.r then
+                    if b.poison then for _ = 1, b.stacks or 1 do api.poison(state, a) end end
+                    if b.bleed then Arsenal.bleed(state, a, b.bleed, b.src) end   -- Blood Scent III
+                end
             end
         end
         api.emit(state, "arsenalburst", b.x, b.y, { radius = b.r, burst = b.kind })
@@ -608,7 +616,7 @@ local function arsenalTick(state, dt)
             S.links[#S.links + 1] = { x = a.cx, y = a.cy, t = 0.2 }
             api.damageFish(state, a, T.leech_tendrils.dmg * D * Items.power(state, "leech_tendrils"))
             if n >= 3 and require("cards").live("leech_tendrils") then   -- the new card's III: a bleed
-                Arsenal.bleed(state, a, require("cardfx").G.tendril.bleedDps)
+                Arsenal.bleed(state, a, require("cardfx").G.tendril.bleedDps, "leech_tendrils")
             end
         end
     end

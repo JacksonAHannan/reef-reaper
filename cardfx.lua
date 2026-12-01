@@ -459,6 +459,7 @@ function CardFx.tick(state, dt)
     CardFx.finsTick(state, dt)
     CardFx.gillsTick(state, dt)
     CardFx.eyesTick(state, dt)
+    CardFx.bellyTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -625,6 +626,7 @@ function CardFx.onKill(state, a, bite)
     CardFx.finsKill(state, a, bite)
     CardFx.gillsKill(state, a)
     CardFx.eyesKill(state, a)
+    CardFx.bellyKill(state, a, bite)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -1149,6 +1151,7 @@ end
 -- Wounded Prey III remember the hit for the fish's death.
 function CardFx.hitMul(state, a)
     local E, m = CardFx.E, 1
+    if a.maxHp and (a.hp < a.maxHp * require("traits").WOUNDED or a.bleed) then a.wasWounded = true end
     if tier(state, "stonefish_gaze") > 0 and a.venom then m = m * (1 + E.stonefish.per * (a.venomStacks or 1)) end
     local n = tier(state, "brood_eye")
     if n > 0 then
@@ -1299,6 +1302,153 @@ function CardFx.slipstream(state)
     if n == 0 then return end
     local S = state.arsenal
     if S then S.slip, S.slipT = CardFx.E.slip.n[n], math.huge end
+end
+
+-- The Belly (card-set.md section 8): what kills and eating do. On-kill
+-- area keeps R2 (at most 1.0 a hit at tier I). Estimates.
+CardFx.B = {
+    tide     = { r = { 70, 105, 105 }, stacks = 2, long = 8 },      -- long: III's poison time (twice the usual 4 s)
+    bloom    = { r = { 110, 130, 130 }, dmg = { 1, 1, 1 }, stacks = 4 },
+    bloat    = { time = { 2, 3, 3 }, r = 40, dps = 0.5 },
+    storm    = { every = { 12, 9, 9 }, r = 150, para = 1, dmg = 1, arcs = 4, arcR = 400 },
+    cysts    = { chance = { 0.15, 0.2, 0.2 }, spores = 3 },
+    lice     = { n = { 2, 3, 3 } },
+    gut      = { after = 1, r = { 100, 140, 140 }, ink = 2, wipe = 100 },
+    bladder  = { every = { 20, 15, 15 }, safe = 1, r = 140, ink = 2 },
+    scent    = { chain = { 5, 4, 4 }, dmg = { 1, 1, 1 }, bleed = 0.4 },
+    frenzy   = { meat = { 1, 2, 2 }, step = 0.03, cap = 0.30, time = 2 },
+    shrapnel = { n = { 3, 4, 4 } },
+    leech    = { meat = { 40, 30, 30 } },
+}
+
+-- The returning Belly cards' numbers while the Belly is live.
+local BELLY_OLD
+local function pinBelly()
+    local T, Tr = require("arsenal").T, require("traits")
+    BELLY_OLD = BELLY_OLD or {
+        bloomR = { unpack(T.death_bloom.r) }, bloomD = { unpack(T.death_bloom.dmg) },
+        lice = { unpack(T.carrion_lice.n) }, scentC = { unpack(T.predator_scent.chain) },
+        scentD = { unpack(T.predator_scent.dmg) }, shrapnel = { unpack(T.shrapnel_bones.n) },
+        leech = { unpack(Tr.LEECH_MEAT) },
+    }
+    local B, live, O = CardFx.B, Cards.LIVE.BELLY, BELLY_OLD
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.death_bloom.r, B.bloom.r, O.bloomR)
+    set(T.death_bloom.dmg, B.bloom.dmg, O.bloomD)
+    set(T.carrion_lice.n, B.lice.n, O.lice)
+    set(T.predator_scent.chain, B.scent.chain, O.scentC)
+    set(T.predator_scent.dmg, B.scent.dmg, O.scentD)
+    set(T.shrapnel_bones.n, B.shrapnel.n, O.shrapnel)
+    set(Tr.LEECH_MEAT, B.leech.meat, O.leech)
+end
+pinBelly()
+Cards.onChange(pinBelly)
+
+-- A fish killed (CardFx.onKill): the Belly's own.
+function CardFx.bellyKill(state, a, bite)
+    local B, A = CardFx.B, api()
+    local cf = CardFx.state(state)
+    local now = state.run and state.run.time or 0
+    -- Red Tide Vial: a poisoned fish's death poisons those near it, 2 stacks
+    -- (III's last twice as long).
+    local n = tier(state, "red_tide_vial")
+    if n > 0 and a.venom then
+        eachWithin(state, a.cx, a.cy, B.tide.r[n], function(o)
+            Marks.poison(state, o, B.tide.stacks)
+            if n >= 3 then o.venom = math.max(o.venom or 0, B.tide.long) end
+        end)
+    end
+    -- Acid Bloat: a corroded fish leaves an acid pool.
+    n = tier(state, "acid_bloat")
+    local pools = state.trait and state.trait.pools
+    if n > 0 and (a.corrodeT or 0) > 0 and pools then
+        pools[#pools + 1] = { x = a.cx, y = a.cy, r = B.bloat.r, t = B.bloat.time[n], life = B.bloat.time[n],
+            dps = n >= 3 and B.bloat.dps or 0, corrode = 1, acid = true, kind = "acid", src = "acid_bloat" }
+    end
+    -- Storm Gut: every 12th kill (9th from II), a storm (next tick).
+    n = tier(state, "storm_gut")
+    if n > 0 then
+        cf.stormKills = (cf.stormKills or 0) + 1
+        if cf.stormKills >= B.storm.every[n] then cf.stormKills, cf.stormDue = 0, true end
+    end
+    -- Rupture Cysts: a kill may rupture (traits.lua bursts it next tick; it
+    -- can chain).
+    n = tier(state, "rupture_cysts")
+    if n > 0 and state.trait and state.rng:random() < B.cysts.chance[n] then
+        local r = state.trait.ruptures
+        r[#r + 1] = { x = a.cx, y = a.cy }
+    end
+    -- Carrion Lice III: a louse's kill hatches a spore (whose own kills
+    -- release no lice: no runaway chain).
+    if tier(state, "carrion_lice") >= 3 and state.liceKill then
+        local before = #state.bullets
+        CardFx.spores(state, a.cx, a.cy, 1, "carrion_lice")
+        for i = before + 1, #state.bullets do state.bullets[i].fromLice = true end
+    end
+    -- Ink Gut: a kill within 1 s of a dash inks the fish near it (III wipes
+    -- shots too).
+    n = tier(state, "ink_gut")
+    if n > 0 and cf.lastDash and now - cf.lastDash <= B.gut.after then
+        eachWithin(state, a.cx, a.cy, B.gut.r[n], function(o) Marks.ink(state, o, B.gut.ink) end)
+        if n >= 3 then A.clearShots(state, a.cx, a.cy, B.gut.wipe) end
+        A.emit(state, "ink", a.cx, a.cy, { radius = B.gut.r[n] })
+    end
+    -- Ink Bladder: every 20 kills (15 from II) you vanish in ink.
+    n = tier(state, "ink_bladder")
+    if n > 0 then
+        cf.bladderKills = (cf.bladderKills or 0) + 1
+        if cf.bladderKills >= B.bladder.every[n] then
+            cf.bladderKills = 0
+            local p = state.player
+            local px, py = A.playerCenter(state)
+            p.invulnerable = math.max(p.invulnerable or 0, B.bladder.safe)
+            A.clearShots(state, px, py, B.bladder.r)
+            if n >= 3 then eachWithin(state, px, py, B.bladder.r, function(o) Marks.ink(state, o, B.bladder.ink) end) end
+            if state.arsenal then state.arsenal.cloak = B.bladder.safe end     -- (drawn as the ink cloak)
+            A.emit(state, "cloak", px, py, { radius = B.bladder.r })
+        end
+    end
+    -- Feeding Frenzy: a wounded fish you kill drops more meat.
+    n = tier(state, "feeding_frenzy")
+    if n > 0 and a.wasWounded then
+        for _ = 1, B.frenzy.meat[n] do A.spawnMeat(state, a.cx, a.cy, a.type) end
+    end
+end
+
+-- Meat was eaten (traits.lua onEat): Feeding Frenzy III's tempo, 3% a
+-- piece for 2 s, to 30%.
+function CardFx.onEat(state, n)
+    if tier(state, "feeding_frenzy") < 3 or not state.trait then return end
+    local F, t = CardFx.B.frenzy, state.trait
+    t.hunger = math.min(F.cap, (t.hunger or 0) + F.step * n)
+    t.hungerT = F.time
+end
+
+-- Each tick: Storm Gut's storm, when one is due.
+function CardFx.bellyTick(state, dt)
+    local cf = state.cardfx
+    if not (cf and cf.stormDue) then return end
+    cf.stormDue = false
+    local n = tier(state, "storm_gut")
+    if n == 0 then return end
+    local B, A = CardFx.B.storm, api()
+    local px, py = A.playerCenter(state)
+    local hit, skip = state.stats.damage * B.dmg * A.damageMul(state), {}
+    eachWithin(state, px, py, B.r, function(o) skip[o] = true; Marks.paralyse(state, o, B.para) end)
+    as(state, "storm_gut", function()
+        A.hurtAround(state, px, py, B.r, hit)
+        if n >= 3 then
+            for _ = 1, B.arcs do
+                local o = A.nearestFish(state, px, py, B.arcR, skip)
+                if not o then break end
+                skip[o] = true
+                Marks.paralyse(state, o, B.para)
+                A.damageFish(state, o, hit)
+                A.emit(state, "arc", px, py, { tx = o.cx, ty = o.cy })
+            end
+        end
+    end)
+    A.emit(state, "arsenalburst", px, py, { radius = B.r, burst = "flash" })
 end
 
 return CardFx
