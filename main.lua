@@ -2632,11 +2632,29 @@ function fx.drawExpansion(state, layer)
                 if tr.kind == "venom" then
                     love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.55 * k)
                     love.graphics.rectangle("fill", math.floor(tr.x) - 3, math.floor(tr.y) - 3, 6, 6)
+                elseif tr.kind == "coral" then
+                    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.75 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 5, math.floor(tr.y) - 5, 10, 10)
+                    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 2, math.floor(tr.y) - 4, 3, 3)
                 else
                     love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.7 * k)
                     love.graphics.rectangle("fill", math.floor(tr.x) - 4, math.floor(tr.y) - 4, 8, 8)
                 end
             end
+        end
+        for _, pod in ipairs(s.pods or {}) do                -- Seed Pod: an egg swelling to hatch
+            local k = 1 + 0.25 * math.max(0, 1 - pod.t)
+            love.graphics.setColor(0.45, 0.3, 0.08, 1)
+            love.graphics.circle("fill", pod.x, pod.y, 7 * k, 10)
+            love.graphics.setColor(1, 0.86, 0.45, 1)
+            love.graphics.circle("fill", pod.x - 1, pod.y - 1, 5 * k, 10)
+        end
+        local t = now()
+        for _, sp in ipairs(s.sparks or {}) do               -- Spark Trail: a flickering spark
+            local f = settings.reducedMotion and 0.8 or (0.6 + 0.4 * math.sin(t * 20 + sp.x))
+            love.graphics.setColor(0.55, 0.85, 1, f)
+            love.graphics.polygon("fill", sp.x, sp.y - 6, sp.x + 4, sp.y, sp.x, sp.y + 6, sp.x - 4, sp.y)
         end
         return
     end

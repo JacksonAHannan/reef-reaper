@@ -594,10 +594,14 @@ function X.spineTick(state, dt)
                     trails = trails or {}
                     s.trails = trails
                     if b.trail ~= "ink" then
-                        trails[#trails + 1] = { x = cx, y = cy, t = P.streamers.life[math.max(1, tier(state, "venom_streamers"))], kind = "venom" }
+                        local vn = math.max(1, tier(state, "venom_streamers"))
+                        trails[#trails + 1] = { x = cx, y = cy, t = P.streamers.life[vn], kind = "venom", venom = true,
+                            spread = vn >= 3 }
                     end
                     if b.trail ~= "venom" then
-                        trails[#trails + 1] = { x = cx, y = cy, t = P.inklines.life[math.max(1, tier(state, "ink_lines"))], kind = "ink" }
+                        local inkn = math.max(1, tier(state, "ink_lines"))
+                        trails[#trails + 1] = { x = cx, y = cy, t = P.inklines.life[inkn], kind = "ink",
+                            slowShots = inkn < 3, wipeShots = inkn >= 3 }
                     end
                 end
             end
@@ -659,50 +663,6 @@ function X.spineTick(state, dt)
             end
         end
     end
-    -- The trails: venom stings fish in them; ink slows (III: wipes) shots.
-    if trails and #trails > 0 then
-        local vn, inkn = tier(state, "venom_streamers"), tier(state, "ink_lines")
-        local now = state.waveTime or 0
-        local r2 = P.streamers.r * P.streamers.r
-        local ir2 = P.inklines.r * P.inklines.r
-        local wipe
-        for i = #trails, 1, -1 do
-            local tr = trails[i]
-            tr.t = tr.t - dt
-            if tr.t <= 0 then
-                table.remove(trails, i)
-            elseif tr.kind == "venom" and vn > 0 then
-                for _, a in ipairs(state.aliens) do
-                    if not a.dead and (a.streamCD or -1) <= now then
-                        local dx, dy = a.cx - tr.x, a.cy - tr.y
-                        if dx * dx + dy * dy <= r2 + (a.w * 0.5) ^ 2 then
-                            a.streamCD = now + P.streamers.cd
-                            a.streamedAt = now
-                            Marks.poison(state, a, 1)
-                        end
-                    end
-                end
-            elseif tr.kind == "ink" and inkn > 0 then
-                for _, b in ipairs(bullets) do
-                    if b.owner == "alien" then
-                        local dx, dy = b.x + b.w / 2 - tr.x, b.y + b.h / 2 - tr.y
-                        if dx * dx + dy * dy <= ir2 then
-                            if inkn >= 3 then
-                                wipe = wipe or {}
-                                wipe[#wipe + 1] = tr
-                            elseif not b.inkSlowed then
-                                b.inkSlowed = true
-                                b.vx, b.vy = (b.vx or 0) * P.inklines.slow, (b.vy or 0) * P.inklines.slow
-                            end
-                        end
-                    end
-                end
-            end
-        end
-        if wipe then
-            for _, tr in ipairs(wipe) do A.clearShots(state, tr.x, tr.y, P.inklines.r) end
-        end
-    end
     -- Lamprey Globs: latched globs bite on.
     local latches = s.latches
     if latches and #latches > 0 then
@@ -720,11 +680,329 @@ function X.spineTick(state, dt)
     end
 end
 
--- A fish died (X.onKill): Venom Streamers III, a fish dying in the venom.
+-- A fish died (X.onKill): a fish dying in a spreading venom trail (Venom
+-- Streamers III, Nettle Wake III) spreads 2 stacks.
 function X.spineKill(state, a)
-    if a.streamedAt and tier(state, "venom_streamers") >= 3 and (state.waveTime or 0) - a.streamedAt <= 1.0 then
+    if a.streamSpread and a.streamedAt and (state.waveTime or 0) - a.streamedAt <= 1.0 then
         local P = X.SPINE.streamers
         near(state, a.cx, a.cy, P.spreadR, function(o) Marks.poison(state, o, P.spread) end, a)
+    end
+end
+
+-- Trail points (s.trails), left by globs and dashes, each with its own
+-- effects: venom stings fish in it a stack a second (spread: its fish
+-- spread at death); inkFish inks fish crossing it for that long;
+-- slowShots halves enemy shots crossing it, once; wipeShots wipes them
+-- (blockShell: every 4 wiped load a shell, Coral Wake III).
+X.TRAIL_R, X.SHOT_R = 16, 14
+function X.trailTick(state, dt)
+    local s = state.cardfx2
+    local trails = s and s.trails
+    if not trails or #trails == 0 then return end
+    local A = api()
+    local now = state.waveTime or 0
+    local r2, sr2 = X.TRAIL_R * X.TRAIL_R, X.SHOT_R * X.SHOT_R
+    local bullets = state.bullets
+    local doomed, blocked
+    for i = #trails, 1, -1 do
+        local tr = trails[i]
+        tr.t = tr.t - dt
+        if tr.t <= 0 then
+            table.remove(trails, i)
+        else
+            if tr.venom or tr.inkFish then
+                for _, a in ipairs(state.aliens) do
+                    if not a.dead then
+                        local dx, dy = a.cx - tr.x, a.cy - tr.y
+                        if dx * dx + dy * dy <= r2 + (a.w * 0.5) ^ 2 then
+                            if tr.venom and (a.streamCD or -1) <= now then
+                                a.streamCD = now + X.SPINE.streamers.cd
+                                a.streamedAt, a.streamSpread = now, tr.spread or nil
+                                Marks.poison(state, a, 1)
+                            end
+                            if tr.inkFish then Marks.ink(state, a, tr.inkFish) end
+                        end
+                    end
+                end
+            end
+            if tr.slowShots or tr.wipeShots then
+                for _, b in ipairs(bullets) do
+                    if b.owner == "alien" and not (doomed and doomed[b]) then
+                        local dx, dy = b.x + b.w / 2 - tr.x, b.y + b.h / 2 - tr.y
+                        if dx * dx + dy * dy <= sr2 then
+                            if tr.wipeShots then
+                                doomed = doomed or {}
+                                doomed[b] = true
+                                if tr.blockShell then blocked = (blocked or 0) + 1 end
+                            elseif not b.inkSlowed then
+                                b.inkSlowed = true
+                                b.vx, b.vy = (b.vx or 0) * X.SPINE.inklines.slow, (b.vy or 0) * X.SPINE.inklines.slow
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if doomed then
+        local kept = 0
+        for i = 1, #bullets do
+            local b = bullets[i]
+            if not doomed[b] then kept = kept + 1; bullets[kept] = b end
+        end
+        for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+    end
+    if blocked then
+        s.coralBlocked = (s.coralBlocked or 0) + blocked
+        local p = state.player
+        while s.coralBlocked >= 4 do
+            s.coralBlocked = s.coralBlocked - 4
+            X.loadShell(state, p.x + p.w / 2, p.y + p.h / 2)
+        end
+    end
+end
+
+-- Points every step px from (x0, y0) to (x1, y1), each a copy of proto.
+function X.trailAlong(state, x0, y0, x1, y1, step, proto)
+    local s = S(state)
+    s.trails = s.trails or {}
+    local dx, dy = x1 - x0, y1 - y0
+    local k = math.floor(math.sqrt(dx * dx + dy * dy) / step) + 1
+    for i = 0, k - 1 do
+        local u = (k == 1) and 1 or i / (k - 1)
+        local tr = { x = x0 + dx * u, y = y0 + dy * u }
+        for key, v in pairs(proto) do tr[key] = v end
+        s.trails[#s.trails + 1] = tr
+    end
+end
+
+---------------------------------------------------------------------------
+-- The Fins: what your dash does or leaves.
+
+X.FINS = {
+    nettle   = { life = { 2, 3, 3 }, step = 22 },
+    flare    = { r = { 90, 120, 120 }, stacks = 2, leapR = 150 },
+    jet      = { r = 80, stacks = { 2, 3, 3 }, poolR = 60, pool = 2 },
+    melting  = { stacks = { 2, 3, 3 }, at = 5 },
+    sparks   = { n = { 3, 5, 5 }, life = 2, r = 18, para = 0.5, arcR = 110 },
+    storm    = { n = { 3, 5, 5 }, reach = 70, share = 0.5, para = 0.5 },
+    pod      = { hatch = { 2, 1, 1 }, r = 22, spores = 3 },
+    spawning = { spores = { 2, 3, 3 }, turnAt = 3 },
+    inktrail = { life = { 2, 3, 3 }, ink = { 2, 3, 3 }, step = 22 },
+    phantom  = { safe = { 0.3, 0.5, 0.5 } },
+    lunge    = { back = { 1 / 3, 0.5, 0.5 } },
+    tearing  = { stacks = { 2, 3, 3 } },
+    pearlbite = { every = { 5, 3, 3 }, wipeR = 150 },
+    coral    = { life = { 2, 3, 3 }, step = 18 },
+}
+
+local function playerAt(state)
+    local p = state.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+-- A dash began at (x, y) (cardfx.lua onDash).
+function X.onDash(state, x, y)
+    local F, A, s = X.FINS, api(), S(state)
+    s.dashBites, s.lunged = 0, false
+    -- Corrosive Jet: acid sprays behind your start.
+    local n = tier(state, "jet_spray")
+    if n > 0 then
+        near(state, x, y, F.jet.r, function(o) Marks.corrode(state, o, F.jet.stacks[n]) end)
+        A.emit(state, "caustic", x, y, { radius = F.jet.r })
+        if n >= 3 then X.pool(state, x, y, F.jet.poolR, F.jet.pool, 1, 0, "jet_spray") end
+    end
+    -- Seed Pod: a pod at your start hatches a hatchling.
+    n = tier(state, "seed_pod")
+    if n > 0 then
+        s.pods = s.pods or {}
+        s.pods[#s.pods + 1] = { x = x, y = y, t = F.pod.hatch[n], burst = n >= 3 }
+    end
+    -- Pearl Bite III: a dash with 3 shells loaded wipes the shots near you.
+    if tier(state, "pearl_bite") >= 3 and (state.shellCharges or 0) >= 3 then
+        X.wipeLater(state, x, y, F.pearlbite.wipeR)
+        A.emit(state, "pulse", x, y, { radius = F.pearlbite.wipeR })
+    end
+end
+
+-- A dash ended at (x, y), from (fx, fy) (cardfx.lua dashEnd).
+function X.dashEnd(state, fx, fy, x, y)
+    local F, A = X.FINS, api()
+    -- Nettle Wake: nettles along the path.
+    local n = tier(state, "nettle_wake")
+    if n > 0 then
+        X.trailAlong(state, fx, fy, x, y, F.nettle.step, { t = F.nettle.life[n], kind = "venom", venom = true, spread = n >= 3 })
+    end
+    -- Ink Trail: ink along the path.
+    n = tier(state, "ink_trail")
+    if n > 0 then
+        X.trailAlong(state, fx, fy, x, y, F.inktrail.step, { t = F.inktrail.life[n], kind = "ink", inkFish = F.inktrail.ink[n],
+            wipeShots = n >= 3 })
+    end
+    -- Coral Wake: a coral line that blocks shots.
+    n = tier(state, "coral_wake")
+    if n > 0 then
+        X.trailAlong(state, fx, fy, x, y, F.coral.step, { t = F.coral.life[n], kind = "coral", wipeShots = true,
+            blockShell = n >= 3 })
+    end
+    -- Venom Flare: venom bursts round where you stop.
+    n = tier(state, "venom_flare")
+    if n > 0 then
+        local hit = {}
+        near(state, x, y, F.flare.r[n], function(o) Marks.poison(state, o, F.flare.stacks); hit[#hit + 1] = o end)
+        A.emit(state, "venom", x, y, { radius = F.flare.r[n] })
+        if n >= 3 then
+            for _, o in ipairs(hit) do
+                local m = nearestWhere(state, o.cx, o.cy, F.flare.leapR, nil, { [o] = true })
+                if m then Marks.poison(state, m, 1) end
+            end
+        end
+    end
+    -- Spark Trail: sparks along the path.
+    n = tier(state, "spark_trail")
+    if n > 0 then
+        local s = S(state)
+        s.sparks = s.sparks or {}
+        local k = F.sparks.n[n]
+        for i = 1, k do
+            local u = (i - 0.5) / k
+            s.sparks[#s.sparks + 1] = { x = fx + (x - fx) * u, y = fy + (y - fy) * u, t = F.sparks.life, arc = n >= 3 }
+        end
+    end
+    -- Storm Dash: arcs to the fish near the path.
+    n = tier(state, "storm_dash")
+    if n > 0 then
+        local dx, dy = x - fx, y - fy
+        local L2 = math.max(1, dx * dx + dy * dy)
+        local list = {}
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and A.isSolid(o) then
+                local u = math.max(0, math.min(1, ((o.cx - fx) * dx + (o.cy - fy) * dy) / L2))
+                local qx, qy = fx + dx * u, fy + dy * u
+                local d2 = (o.cx - qx) ^ 2 + (o.cy - qy) ^ 2
+                if d2 <= F.storm.reach * F.storm.reach then list[#list + 1] = { o = o, d = d2, x = qx, y = qy } end
+            end
+        end
+        table.sort(list, function(a, b) return a.d < b.d end)
+        local dmg = state.stats.damage * A.damageMul(state) * F.storm.share
+        for i = 1, math.min(#list, F.storm.n[n]) do
+            local e = list[i]
+            as(state, "storm_dash", function() A.damageFish(state, e.o, dmg) end)
+            A.emit(state, "arc", e.x, e.y, { tx = e.o.cx, ty = e.o.cy })
+            if n >= 3 and not e.o.dead then Marks.paralyse(state, e.o, F.storm.para) end
+        end
+    end
+    -- Phantom Fins: enemy shots pass through you a moment longer.
+    n = tier(state, "phantom_fins")
+    if n > 0 and state.player then
+        local p = state.player
+        p.dashSafe = math.max(p.dashSafe or 0, F.phantom.safe[n])
+        S(state).phantomT = F.phantom.safe[n]
+        A.emit(state, "phantom", x, y)
+    end
+end
+
+-- Your dash bit fish a (cardfx.lua dashBit: before the bite's damage).
+function X.dashBit(state, a)
+    local F, A, s = X.FINS, api(), S(state)
+    s.dashBites = (s.dashBites or 0) + 1
+    -- Melting Fins: corrode; III: a bite on a fish at 5 stacks hits twice.
+    local n = tier(state, "melting_fins")
+    if n > 0 then
+        local full = (a.corrodeStacks or 0) >= F.melting.at and (a.corrodeT or 0) > 0
+        Marks.corrode(state, a, F.melting.stacks[n])
+        if n >= 3 and full then
+            as(state, "melting_fins", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state)) end)
+        end
+    end
+    -- Tearing Fins: bleed; III: a bite on a bleeding fish bites twice.
+    n = tier(state, "tearing_fins")
+    if n > 0 and not a.dead then
+        local was = a.bleed
+        for _ = 1, F.tearing.stacks[n] do X.bleed(state, a, "tearing_fins") end
+        if n >= 3 and was and not a.dead then
+            as(state, "tearing_fins", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state)) end)
+        end
+    end
+    -- Spawning Run: the fish is infected; III turns the 3rd fish a dash bites.
+    n = tier(state, "spawning_run")
+    if n > 0 and not a.dead then
+        a.infected = F.spawning.spores[n]
+        if n >= 3 and s.dashBites == F.spawning.turnAt and a.type ~= "mothership" and not a.boss then Marks.turn(state, a) end
+    end
+    -- Hunter's Lunge: a bite on a wounded fish gives back dash, once a dash.
+    n = tier(state, "hunters_lunge")
+    if n > 0 and not s.lunged and not a.dead and wounded(a) then
+        s.lunged = true
+        require("cardfx").refundDash(state, F.lunge.back[n], a.cx, a.cy)
+        if n >= 3 then state.chain = (state.chain or 0) + 1 end
+    end
+    -- Pearl Bite: every 5th (3rd) dash bite loads a shell.
+    n = tier(state, "pearl_bite")
+    if n > 0 then
+        s.pearlBites = (s.pearlBites or 0) + 1
+        if s.pearlBites >= F.pearlbite.every[n] then
+            s.pearlBites = 0
+            X.loadShell(state, a.cx, a.cy)
+        end
+    end
+end
+
+-- A fish died (X.onKill): Spawning Run's infected fish burst into spores.
+function X.finsKill(state, a)
+    if a.infected then
+        require("cardfx").spores(state, a.cx, a.cy, a.infected, "spawning_run")
+        a.infected = nil
+    end
+end
+
+-- Each tick: pods hatch, sparks catch fish, the phantom's slips.
+function X.finsTick(state, dt)
+    local s = state.cardfx2
+    if not s then return end
+    local F, A = X.FINS, api()
+    local pods = s.pods
+    if pods and #pods > 0 then
+        for i = #pods, 1, -1 do
+            local pod = pods[i]
+            pod.t = pod.t - dt
+            local touched = pod.burst and nearestWhere(state, pod.x, pod.y, F.pod.r + 16)
+            if touched then
+                table.remove(pods, i)
+                require("cardfx").spores(state, pod.x, pod.y, F.pod.spores, "seed_pod")
+            elseif pod.t <= 0 then
+                table.remove(pods, i)
+                require("arsenal").addHatchling(state, pod.x, pod.y)
+                A.emit(state, "brood", pod.x, pod.y)
+            end
+        end
+    end
+    local sparks = s.sparks
+    if sparks and #sparks > 0 then
+        for i = #sparks, 1, -1 do
+            local sp = sparks[i]
+            sp.t = sp.t - dt
+            local o = sp.t > 0 and nearestWhere(state, sp.x, sp.y, F.sparks.r + 16)
+            if o then
+                table.remove(sparks, i)
+                Marks.paralyse(state, o, F.sparks.para)
+                A.emit(state, "arc", sp.x, sp.y, { tx = o.cx, ty = o.cy })
+                if sp.arc then
+                    local m = nearestWhere(state, o.cx, o.cy, F.sparks.arcR, nil, { [o] = true })
+                    if m then
+                        Marks.paralyse(state, m, F.sparks.para)
+                        A.emit(state, "arc", o.cx, o.cy, { tx = m.cx, ty = m.cy })
+                    end
+                end
+            elseif sp.t <= 0 then
+                table.remove(sparks, i)
+            end
+        end
+    end
+    -- Phantom Fins III: a shot through you in the grace is a slip.
+    if s.phantomT and s.phantomT > 0 then
+        s.phantomT = s.phantomT - dt
+        if tier(state, "phantom_fins") >= 3 then require("cardfx").slip(state, true) end
     end
 end
 
@@ -740,12 +1018,15 @@ end
 function X.onKill(state, a, bite)
     X.mawKill(state, a, bite)
     X.spineKill(state, a)
+    X.finsKill(state, a)
 end
 
 function X.tick(state, dt)
     doWipes(state)
     X.mawTick(state, dt)
     X.spineTick(state, dt)
+    X.finsTick(state, dt)
+    X.trailTick(state, dt)
 end
 
 return X

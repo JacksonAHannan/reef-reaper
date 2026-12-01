@@ -720,6 +720,7 @@ end
 -- Barbed Fins: a fish your dash bites (or the Eel's dash bursts) gains
 -- poison; III's leaps to the 2 fish nearest it.
 function CardFx.dashBit(state, a)
+    require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
     local n = tier(state, "barbed_fins")
     if n == 0 then return end
     local F = CardFx.F.barbed
@@ -753,6 +754,7 @@ end
 -- Decoy's decoy, Roe Drop's sac (both kept by the arsenal: arsenal.lua),
 -- Spore Puff's spores, Ink Gland III's ink; Charged Fins checks the rest.
 function CardFx.onDash(state, x, y)
+    require("cardfx2").onDash(state, x, y)                      -- the expansion's Fins
     local F = CardFx.F
     local cf = CardFx.state(state)
     cf.slipped, cf.cued = false, false
@@ -782,6 +784,7 @@ end
 -- A dash ended at (x, y), from (fx, fy) (arsenal.lua onDashEnd): Acid
 -- Wake's acid along it; a rested dash's flash (Charged Fins).
 function CardFx.dashEnd(state, fx, fy, x, y)
+    require("cardfx2").dashEnd(state, fx, fy, x, y)            -- the expansion's Fins
     local F, A = CardFx.F, api()
     local cf = CardFx.state(state)
     local n = tier(state, "acid_wake")

@@ -168,6 +168,8 @@ return {
         X.tick(g, DT)
         t.near(e.vy, 150, 1e-6)
         Pool.upgrade(g, "ink_lines"); Pool.upgrade(g, "ink_lines")
+        g.cardfx2.trails = {}
+        g.bullets[1].trailT = 0                                -- (its next point, at III)
         g.bullets[#g.bullets + 1] = { x = 300, y = 400, w = 9, h = 9, owner = "alien", kind = "pellet", vx = 0, vy = 300 }
         X.tick(g, DT)
         local n = 0

@@ -1304,6 +1304,91 @@ local MORE = {
             "Every 3rd glob circles you once, blocking enemy shots, then flies at the nearest fish.",
             "Every 3rd glob circles you once, swallowing shots (4 load a shell), then flies at a fish.",
         } } },
+    -- The Fins.
+    { "nettle_wake", { name = "Nettle Wake", part = "FINS", family = "VENOM", rarity = "common", like = "barbed_fins",
+        text = {
+            "Your dash leaves nettles along its path for 2 s; fish touching them gain a poison stack a second.",
+            "Your dash leaves nettles along its path for 3 s; fish touching them gain a poison stack a second.",
+            "Your dash leaves nettles 3 s, a stack a second; a fish dying in them spreads 2 within 50 px.",
+        } } },
+    { "venom_flare", { name = "Venom Flare", part = "FINS", family = "VENOM", rarity = "rare", like = "barbed_fins",
+        text = {
+            "Where your dash ends, venom flares: fish within 90 px gain 2 poison stacks.",
+            "Where your dash ends, venom flares: fish within 120 px gain 2 poison stacks.",
+            "Where your dash ends, fish within 120 px gain 2 poison stacks, and each passes 1 to a neighbour.",
+        } } },
+    { "jet_spray", { name = "Corrosive Jet", part = "FINS", family = "ACID", rarity = "common", like = "acid_wake",
+        text = {
+            "Each dash sprays acid where it starts: fish within 80 px corrode 2 stacks.",
+            "Each dash sprays acid where it starts: fish within 80 px corrode 3 stacks.",
+            "Each dash sprays acid where it starts: fish within 80 px corrode 3, and a pool stays 2 s.",
+        } } },
+    { "melting_fins", { name = "Melting Fins", part = "FINS", family = "ACID", rarity = "rare", like = "acid_wake",
+        text = {
+            "Fish your dash bites corrode 2 stacks.",
+            "Fish your dash bites corrode 3 stacks.",
+            "Dash bites corrode 3 stacks; a bite on a fish already at 5 stacks bites twice.",
+        } } },
+    { "spark_trail", { name = "Spark Trail", part = "FINS", family = "LIGHT", rarity = "common", like = "charged_fins",
+        text = {
+            "Your dash leaves 3 sparks along its path for 2 s; a fish touching one is paralysed 0.5 s.",
+            "Your dash leaves 5 sparks along its path for 2 s; a fish touching one is paralysed 0.5 s.",
+            "Your dash leaves 5 sparks for 2 s; one touched paralyses its fish 0.5 s and arcs to another.",
+        } } },
+    { "storm_dash", { name = "Storm Dash", part = "FINS", family = "LIGHT", rarity = "rare", like = "charged_fins",
+        text = {
+            "Where your dash ends, lightning arcs to up to 3 fish near its path, for half damage.",
+            "Where your dash ends, lightning arcs to up to 5 fish near its path, for half damage.",
+            "Where your dash ends, lightning arcs to 5 fish near its path for half, paralysing them 0.5 s.",
+        } } },
+    { "seed_pod", { name = "Seed Pod", part = "FINS", family = "SPORE", rarity = "common", like = "spore_puff",
+        text = {
+            "Each dash plants a pod where it starts; 2 s later it hatches a hatchling.",
+            "Each dash plants a pod where it starts; 1 s later it hatches a hatchling.",
+            "Each dash plants a pod that hatches a hatchling in 1 s; a fish touching it bursts 3 spores.",
+        } } },
+    { "spawning_run", { name = "Spawning Run", part = "FINS", family = "SPORE", rarity = "epic", like = "roe_drop",
+        text = {
+            "Fish your dash bites are infected: when they die, they burst into 2 spores.",
+            "Fish your dash bites are infected: when they die, they burst into 3 spores.",
+            "Dash-bitten fish burst into 3 spores when they die; the 3rd fish a dash bites turns.",
+        } } },
+    { "ink_trail", { name = "Ink Trail", part = "FINS", family = "INK", rarity = "common", like = "ink_gland",
+        text = {
+            "Your dash leaves ink for 2 s; fish crossing it can't aim at you for 2 s.",
+            "Your dash leaves ink for 3 s; fish crossing it can't aim at you for 3 s.",
+            "Your dash leaves ink for 3 s; fish crossing it can't aim at you, and shots crossing it are wiped.",
+        } } },
+    { "phantom_fins", { name = "Phantom Fins", part = "FINS", family = "INK", rarity = "rare", like = "slip_skin",
+        text = {
+            "For 0.3 s after each dash, enemy shots still pass through you.",
+            "For 0.5 s after each dash, enemy shots still pass through you.",
+            "For 0.5 s after each dash, shots pass through you, and one doing so counts as a slip.",
+        } } },
+    { "hunters_lunge", { name = "Hunter's Lunge", part = "FINS", family = "BLOOD", rarity = "common", like = "barracuda_fang",
+        text = {
+            "A dash bite on a wounded fish gives back a third of a dash, once a dash.",
+            "A dash bite on a wounded fish gives back half a dash, once a dash.",
+            "Once a dash, a bite on a wounded fish gives back half a dash and adds 1 to the chain.",
+        } } },
+    { "tearing_fins", { name = "Tearing Fins", part = "FINS", family = "BLOOD", rarity = "rare", like = "razor_fins",
+        text = {
+            "Fish your dash bites bleed 2 stacks.",
+            "Fish your dash bites bleed 3 stacks.",
+            "Dash-bitten fish bleed 3 stacks; a bite on a fish already bleeding bites twice.",
+        } } },
+    { "pearl_bite", { name = "Pearl Bite", part = "FINS", family = "SHELL", rarity = "common", like = "pearl_gullet",
+        text = {
+            "Every 5th fish your dash bites loads a shell.",
+            "Every 3rd fish your dash bites loads a shell.",
+            "Every 3rd fish your dash bites loads a shell; a dash with 3 loaded wipes shots within 150 px.",
+        } } },
+    { "coral_wake", { name = "Coral Wake", part = "FINS", family = "SHELL", rarity = "epic", like = "quill_trail",
+        text = {
+            "Your dash leaves a coral line for 2 s that blocks enemy shots.",
+            "Your dash leaves a coral line for 3 s that blocks enemy shots.",
+            "Your dash leaves a coral line for 3 s that blocks enemy shots; every 4 blocked load a shell.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do
