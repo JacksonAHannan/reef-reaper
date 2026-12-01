@@ -22,7 +22,8 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true, BELLY = true }   -- (the first six parts went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true, EYES = true, BELLY = true,
+    HIDE = true, HEART = true }   -- (all but the Crest went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -836,6 +837,7 @@ Cards.DEFS = {
     },
     toxic_hide = {
         name = "Toxic Hide", part = "HIDE", family = "VENOM", rarity = "common",
+        art = "venom_bulb",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack poisons every fish within 200 px: 4 stacks.",
             "A crack poisons every fish within 200 px: 6 stacks.",
@@ -844,6 +846,7 @@ Cards.DEFS = {
     },
     fevered_hide = {
         name = "Fevered Hide", part = "HIDE", family = "VENOM", rarity = "rare",
+        art = "maddening_toxin",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "While you're missing a chitin layer, each poison stack you apply counts as 2.",
@@ -853,6 +856,7 @@ Cards.DEFS = {
     },
     caustic_hide = {
         name = "Caustic Hide", part = "HIDE", family = "ACID", rarity = "common",
+        art = "corrosive_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack sprays acid: fish within 200 px corrode 3 stacks.",
             "A crack sprays acid: fish within 200 px corrode 5 stacks.",
@@ -861,6 +865,7 @@ Cards.DEFS = {
     },
     static_hide = {
         name = "Static Hide", part = "HIDE", family = "LIGHT", rarity = "common",
+        art = "electric_organ",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack paralyses every fish within 220 px for 1.5 s.",
             "A crack paralyses every fish within 220 px for 2 s.",
@@ -869,6 +874,7 @@ Cards.DEFS = {
     },
     brood_hide = {
         name = "Brood Hide", part = "HIDE", family = "SPORE", rarity = "common",
+        art = "spore_pod",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack hatches 3 hatchlings that hunt fish.",
             "A crack hatches 4 hatchlings that hunt fish.",
@@ -877,6 +883,7 @@ Cards.DEFS = {
     },
     husk_pod = {
         name = "Husk Pod", part = "HIDE", family = "SPORE", rarity = "rare",
+        art = "molt_husk",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack leaves your husk behind; 1 s later it bursts into 6 hunting spores.",
             "A crack leaves your husk behind; 1 s later it bursts into 9 hunting spores.",
@@ -893,6 +900,7 @@ Cards.DEFS = {
     },
     cuttle_ghost = {
         name = "Cuttle Ghost", part = "HIDE", family = "INK", rarity = "rare",
+        art = "cuttle_decoy",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack leaves an ink double where you were; fish aim at it for 2 s.",
             "A crack leaves an ink double where you were; fish aim at it for 3 s.",
@@ -909,6 +917,7 @@ Cards.DEFS = {
     },
     blood_oath = {
         name = "Blood Oath", part = "HIDE", family = "BLOOD", rarity = "epic",
+        art = "blood_in_the_water",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack doesn't break your kill chain, and it wounds every fish within 200 px.",
             "A crack doesn't break your kill chain, and it wounds every fish within 300 px.",
@@ -925,6 +934,7 @@ Cards.DEFS = {
     },
     nacre_bulwark = {
         name = "Nacre Bulwark", part = "HIDE", family = "SHELL", rarity = "epic",
+        art = "plated_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A cracked layer regrows after 20 s, once a wave.",
             "A cracked layer regrows after 14 s, once a wave.",
@@ -957,6 +967,7 @@ Cards.DEFS = {
     },
     acid_rain = {
         name = "Acid Rain", part = "HEART", family = "ACID", rarity = "rare",
+        art = "bitter_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 10 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",
             "Every 8 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",
@@ -989,6 +1000,7 @@ Cards.DEFS = {
     },
     spore_storm = {
         name = "Spore Storm", part = "HEART", family = "SPORE", rarity = "rare",
+        art = "puffer_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 4 s, a ring of 8 spores bursts out of you.",
             "Every 3 s, a ring of 8 spores bursts out of you.",
@@ -1005,6 +1017,7 @@ Cards.DEFS = {
     },
     pounding_heart = {
         name = "Pounding Heart", part = "HEART", family = "BLOOD", rarity = "rare",
+        art = "adrenal_core",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 6 s your heart pounds; a dash bite in the next second hits three times as hard.",
             "Every 5 s your heart pounds; a dash bite in the next second hits three times as hard.",
@@ -1021,6 +1034,7 @@ Cards.DEFS = {
     },
     coral_heart = {
         name = "Coral Heart", part = "HEART", family = "SHELL", rarity = "rare",
+        art = "hollow_bones",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 20 s, a coral layer grows over you: an extra chitin layer until it cracks.",
             "Every 16 s, a coral layer grows over you: an extra chitin layer until it cracks.",

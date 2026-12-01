@@ -105,6 +105,8 @@ return {
     end,
 
     ["Dying Breath is offered only to a creature with a Jaw"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local rng = RNG.new(5)
         -- (A Hide card: offered once the Hide opens, after the first boss.)
         local function afterBoss() local s = run(); s.run = { bosses = 1 }; return s end
@@ -122,6 +124,7 @@ return {
             end
         end
         t.ok(seen, "the Moray is still offered it")
+        end)
     end,
 
     ["a boss's pick offers rare and epic items only"] = function(t)

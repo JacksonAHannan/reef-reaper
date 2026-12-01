@@ -213,11 +213,14 @@ return {
     end,
 
     ["Hatchlings hatch at the wave's start and hunt fish"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "hatchlings" })
         t.eq(#g.arsenal.hatch, 2, "two at I")
         local a = fish(g, 0, -150, 100)
         H.run(g, 2)
         t.ok(a.hp < 100, "bitten")
+        end)
     end,
 
     ["the Pack Hunter's shadow lunges at a fish"] = function(t)
