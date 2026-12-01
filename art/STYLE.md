@@ -2029,6 +2029,18 @@ References to gather into `art/REFERENCES.md` as `boss_eel_*`:
   - `clap`: the gulp's snap;
   - `ring`: the water ring a slam runs out, a tile repeated round a circle.
 - Ember stays the danger colour, magenta the wind-up (as everywhere).
+- **Drawn so far (2026-12-01):** `boss_eel_head`, hand-drawn in Pixelorama
+  (`art/pxo/boss_eel_head.pxo`, layers `body` and `glow`). Frame counts, for
+  the code: `idle` 2 (900, 700 ms, loop), `rear` 1 (400), `gape` 2 (300, 700:
+  the core kindling, then the snout lifted 3 px and the core burning),
+  `bulge` 1 (loop), `stunned` 1 (loop), `plateless` 1 (loop); each with its
+  `_glow`. `meta.anchors[anim][frame]` holds `hinge` (50, 34), `maw` (65, 33:
+  the pouch's centre) and `neck` (4, 28), moved 2 px up in `rear` and the
+  maw to (65, 32) when the snout lifts; `meta.parts` holds the contract's
+  maw and plate boxes. The light: blue canal lights down the flank, the
+  eye's glint, the gills on the pulse, the amber core only in `gape` and
+  `stunned`, the inner teeth magenta in `bulge`. Still to draw: the jaw, the
+  body links, the lure, the inner jaw and the effects.
 
 ## Squid boss (rigged parts)
 

@@ -4429,6 +4429,144 @@ return {
             },
         },
     },
+    boss_eel_head = {
+        image = "boss_eel_head.png",
+        frameW = 72,
+        frameH = 48,
+        pivot = { 36, 24 },
+        anims = {
+            bulge = {
+                row = 3,
+                frames = 1,
+                durations = { 500 },
+                loop = true,
+            },
+            bulge_glow = {
+                row = 9,
+                frames = 1,
+                durations = { 500 },
+                loop = true,
+            },
+            gape = {
+                row = 2,
+                frames = 2,
+                durations = { 300, 700 },
+                loop = false,
+            },
+            gape_glow = {
+                row = 8,
+                frames = 2,
+                durations = { 300, 700 },
+                loop = false,
+            },
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 900, 700 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 6,
+                frames = 2,
+                durations = { 900, 700 },
+                loop = true,
+            },
+            plateless = {
+                row = 5,
+                frames = 1,
+                durations = { 900 },
+                loop = true,
+            },
+            plateless_glow = {
+                row = 11,
+                frames = 1,
+                durations = { 900 },
+                loop = true,
+            },
+            rear = {
+                row = 1,
+                frames = 1,
+                durations = { 400 },
+                loop = false,
+            },
+            rear_glow = {
+                row = 7,
+                frames = 1,
+                durations = { 400 },
+                loop = false,
+            },
+            stunned = {
+                row = 4,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            stunned_glow = {
+                row = 10,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+        },
+        anchors = {
+            bulge = {
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 33 },
+                    neck = { 4, 28 },
+                },
+            },
+            gape = {
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 33 },
+                    neck = { 4, 28 },
+                },
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 32 },
+                    neck = { 4, 28 },
+                },
+            },
+            idle = {
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 33 },
+                    neck = { 4, 28 },
+                },
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 33 },
+                    neck = { 4, 28 },
+                },
+            },
+            plateless = {
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 33 },
+                    neck = { 4, 28 },
+                },
+            },
+            rear = {
+                {
+                    hinge = { 50, 32 },
+                    maw = { 65, 31 },
+                    neck = { 4, 26 },
+                },
+            },
+            stunned = {
+                {
+                    hinge = { 50, 34 },
+                    maw = { 65, 32 },
+                    neck = { 4, 28 },
+                },
+            },
+        },
+        parts = {
+            maw = { x = 54, y = 22, w = 22, h = 22 },
+            plate = { x = 26, y = 2, w = 30, h = 16 },
+        },
+    },
     lancer = {
         image = "lancer.png",
         frameW = 19,

@@ -1620,3 +1620,13 @@ this session, so the species are named for a later reference pass.
 - pearl_spit: a pearl oyster (Pinctada) with its nacre lining and pearl.
 - clam_lip: a giant clam (Tridacna) with its folded, lobed valves and
   spotted mantle.
+
+#### `boss_eel_head`: Eel boss, the head
+- Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
+  skull and eye ahead of a huge, folded, pleated gape; the moray's
+  pharyngeal second jaw for the bulge's inner teeth. No photo was fetched
+  this session; links to gather in a later reference pass.
+- Take: the gape became a near-black pleated pouch under a lip of small
+  teeth, an amber core at its heart that burns only when open; the skull
+  carries a domed, studded plate (the breakable part); the gills and a cheek
+  ridge give the deep-teal head its structure.

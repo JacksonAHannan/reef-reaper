@@ -152,6 +152,7 @@ return {
     { name = "boss_jelly_whip", tier = 2, group = "bosses" },
     { name = "boss_jelly_arm", tier = 2, group = "bosses" },
     { name = "boss_jelly_fx", tier = 2, group = "bosses" },
+    { name = "boss_eel_head", tier = 2, group = "bosses" },
 
     { name = "lancer", tier = 2, group = "ships" },
     { name = "moray", tier = 2, group = "ships" },
