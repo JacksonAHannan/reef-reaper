@@ -156,6 +156,18 @@ return {
         t.eq(left, 0, "the burst and its carries killed them all")
     end,
 
+    -- The kill sweep after poison and turned bites killed by place in the
+    -- list too (the crash sweep, 2026-12-01: game.lua stepWorld, "attempt
+    -- to index a nil value").
+    ["Blood Trail: a poison death's carry chaining on doesn't trip the kill sweep"] = function(t)
+        local g = with("blood_trail", 2)
+        local f1, f2 = fish(g, 300, 200, 0.1, 2), fish(g, 380, 200, 0.1, 2)
+        local f3 = fish(g, 250, 200, 1, 2)
+        f3.hp = -0.5                                       -- (as poison left it)
+        g:update(DT, {})
+        t.ok(f1.dead and f2.dead and f3.dead, "all three gone, the carry chaining on")
+    end,
+
     ["Glutton: every 10th kill in a chain drops 2 more meat"] = function(t)
         local g = with("glutton", 1)
         g.pickups = {}

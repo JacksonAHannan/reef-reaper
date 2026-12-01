@@ -47,7 +47,7 @@ return {
         g:draftSkip(); g:draftSkip()
         t.ok(g.boss, "the boss arrives")
         t.eq(g.mode, "playing", "no tide before a boss")
-        t.eq(g.boss.kind, "bloom")
+        t.eq(g.boss.kind, require("boss").ORDER[1], "the first depth's boss")
         t.eq(Dev.nextBoss(g), nil, "not during a fight")
     end,
 

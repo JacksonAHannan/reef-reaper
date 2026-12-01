@@ -173,9 +173,12 @@ end
 
 -- Whether touching this box hurts: the bell's body, an armed whip's lethal
 -- stretch, and the hazards. (A whip's root, an arm, or an unarmed whip: no.)
+-- Whether a box touching the jellyfish is hurt, and by what (the cause of
+-- death: "touch", "lash", or the hazard's move).
+Jelly.HAZARD_MOVE = { ring = "shock", cloud = "sting", column = "reach", curtain = "curtain" }
 function Jelly.hurts(b, x, y, w, h)
     if b.entering > 0 then return false end
-    if not b.parts.bell.dead and boxHitsBell(b, x, y, w, h) then return true end
+    if not b.parts.bell.dead and boxHitsBell(b, x, y, w, h) then return true, "touch" end
     local T = Jelly.T
     for i = 1, 4 do
         local p = b.parts["whip" .. i]
@@ -184,7 +187,7 @@ function Jelly.hurts(b, x, y, w, h)
             local from = math.floor(c.n * (1 - T.whip.lethal))
             local sub = { n = c.n - from + 1, x = {}, y = {} }
             for j = from, c.n do sub.x[j - from + 1], sub.y[j - from + 1] = c.x[j], c.y[j] end
-            if Rig.hits(sub, x, y, w, h, function(j) return whipRadius(b, from + j - 1, c.n) end) then return true end
+            if Rig.hits(sub, x, y, w, h, function(j) return whipRadius(b, from + j - 1, c.n) end) then return true, "lash" end
         end
     end
     local cx, cy = x + w / 2, y + h / 2
@@ -193,17 +196,17 @@ function Jelly.hurts(b, x, y, w, h)
         if z.live then
             if z.kind == "ring" then
                 local d = math.sqrt((cx - z.x) ^ 2 + (cy - z.y) ^ 2)
-                if math.abs(d - z.r) <= z.thick / 2 + half then return true end
+                if math.abs(d - z.r) <= z.thick / 2 + half then return true, Jelly.HAZARD_MOVE.ring end
             elseif z.kind == "cloud" then
-                if (cx - z.x) ^ 2 + (cy - z.y) ^ 2 <= (z.r + half) ^ 2 then return true end
+                if (cx - z.x) ^ 2 + (cy - z.y) ^ 2 <= (z.r + half) ^ 2 then return true, Jelly.HAZARD_MOVE.cloud end
             elseif z.kind == "column" then
                 if cx + half > z.x - z.w / 2 and cx - half < z.x + z.w / 2 and cy + half > z.top and cy - half < z.bottom then
-                    return true
+                    return true, Jelly.HAZARD_MOVE.column
                 end
             elseif z.kind == "curtain" then
                 if cx + half > z.x - z.thick / 2 and cx - half < z.x + z.thick / 2
                    and not (cy - half > z.gapY - z.gap / 2 and cy + half < z.gapY + z.gap / 2) then
-                    return true
+                    return true, Jelly.HAZARD_MOVE.curtain
                 end
             end
         end
@@ -215,6 +218,12 @@ function Jelly.shielded(b, part)
     if b.entering > 0 then return true end
     if not part.core then return false end
     if b.open > 0 then return false end
+    -- With every whip and arm broken, nothing guards the bell.
+    local limb = false
+    for _, p in ipairs(b.list) do
+        if not p.core and not p.dead then limb = true; break end
+    end
+    if not limb then return false end
     if b.bare and not (b.move and b.move.kind == "lunge" and b.move.stage ~= "recoil") then return false end
     return true
 end

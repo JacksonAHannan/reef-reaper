@@ -2,16 +2,21 @@
 -- every hit carries what landed it (hurtPlayer's cause), a death keeps it on
 -- the run, the summary reads it after DEVOURED, and the bot's CSV logs it.
 local Game = require("game")
+local Boss = require("boss")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
 -- A run at wave n with the boss arrived (as test_boss.lua's atBoss).
-local function atBoss(n)
+-- (order: the boss list to fight from; the depth's own by default.)
+local function atBoss(n, order)
+    local saved = Boss.ORDER
+    if order then Boss.ORDER = order end
     local g = H.startAtWave(n)
     g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
     g:update(DT, {})                          -- the wave ends
     g.waveTimer = 0
     g:update(DT, {})                          -- the boss arrives
+    Boss.ORDER = saved
     g.player.invulnerable = 999
     g.boss.entering, g.boss.cy = 0, g.boss.targetY
     return g
@@ -78,7 +83,7 @@ return {
             for _, b in ipairs(g.bullets) do
                 if b.owner == "alien" then
                     seen = seen + 1
-                    if b.from ~= "boss" or b.bossKind ~= "bloom" or type(b.move) ~= "string" then bad = bad + 1 end
+                    if b.from ~= "boss" or b.bossKind ~= g.boss.kind or type(b.move) ~= "string" then bad = bad + 1 end
                 end
             end
         end
@@ -94,7 +99,7 @@ return {
     end,
 
     ["touching a charging boss is the charge"] = function(t)
-        local g = atBoss(4)
+        local g = atBoss(4, { "bloom", "shellwarden", "tidemother" })      -- (a part boss's charge)
         g.player.invulnerable, g.player.dashSafe, g.shields = 0, 0, 0
         local p, b = g.player, g.boss
         b.lunge = { kind = "charge", t = 0, stage = "tell", tell = 10, burst = 8, speed = 1,

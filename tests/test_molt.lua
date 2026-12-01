@@ -19,8 +19,8 @@ local function beatBoss(n)
     g.player.invulnerable = 999
     local b = g.boss
     b.entering, b.cy = 0, b.targetY
-    for _, p in ipairs(b.list) do
-        if p.guard then p.hp, p.dead = 0, true end
+    for _, p in ipairs(b.list) do                 -- (every part but the core: guards, whips, arms)
+        if not p.core then p.hp, p.dead = 0, true end
     end
     b.parts.core.hp = 0.5
     local x, y, w, h = Boss.box(b, b.parts.core)

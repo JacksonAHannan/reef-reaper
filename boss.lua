@@ -31,7 +31,10 @@ local Boss = {}
 -- on screen, not shrink.
 Boss.SCALE = 3
 Boss.ENTER_TIME = 2.0
-Boss.ORDER = { "bloom", "shellwarden", "tidemother" }   -- by depth
+-- (The boss rework, 2026-11-30: the jellyfish replaces the Bloom at the first
+-- depth; the eel and the squid replace the others as they land. The old
+-- bosses stay defined for their tests and the endless cycle's art.)
+Boss.ORDER = { "jelly", "shellwarden", "tidemother" }   -- by depth
 Boss.SHOT_CAP = 220            -- enemy shots in the water at once, at most, in a boss fight
 
 -- Part boxes are art px on the sheet (they mirror the manifest's meta.parts;
@@ -262,6 +265,7 @@ end
 
 -- Whether touching the box hurts the creature (a rigged boss decides: a
 -- whip's root is a safe pocket; the old bosses hurt wherever they are).
+-- Whether a box touching boss b is hurt; a rigged boss also says by what.
 function Boss.hurts(b, x, y, w, h)
     if b.rig then return b.rig.hurts(b, x, y, w, h) end
     return Boss.hitTest(b, x, y, w, h) ~= nil

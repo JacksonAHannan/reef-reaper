@@ -2252,7 +2252,8 @@ local function stepWorld(state, dt, input)
   -- Venom and frenzied bites kill here, outside the loop above, so nothing is
   -- removed from the list while it is being walked.
   for i = #aliens, 1, -1 do
-    if aliens[i].hp <= 1e-9 then killAlien(state, i) end
+    local a = aliens[i]                           -- (a kill's cards may kill others: the list can shrink)
+    if a and a.hp <= 1e-9 then killAlien(state, i) end
   end
   Swarm.directSwarm(state, dt)
   updateBoss(state, dt)
@@ -2364,9 +2365,12 @@ local function stepWorld(state, dt, input)
 
   -- Touching a boss (once it has arrived) costs a shield.
   local boss = state.boss
-  if boss and boss.entering <= 0 and Boss.hurts(boss, p.x, p.y, p.w, p.h) then
-    hurtPlayer(state, { kind = "boss", who = boss.kind, move = boss.lunge and boss.lunge.kind or "touch" })
-    return
+  if boss and boss.entering <= 0 then
+    local hit, what = Boss.hurts(boss, p.x, p.y, p.w, p.h)
+    if hit then
+      hurtPlayer(state, { kind = "boss", who = boss.kind, move = what or (boss.lunge and boss.lunge.kind) or "touch" })
+      return
+    end
   end
 
   -- Ramming: an enemy touching the ship dies and costs a shield.

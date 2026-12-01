@@ -17,7 +17,11 @@ local function loadManifest()
 end
 
 -- A run at wave n whose wave has just cleared and whose boss has arrived.
-local function atBoss(n, creature)
+-- The part-built bosses (the rigged ones, jelly.lua, have their own tests:
+-- tests/test_jelly.lua). The engine's tests here fight these at each depth.
+local PART_ORDER = { "bloom", "shellwarden", "tidemother" }
+
+local function bossAt(n, creature)
     local g = H.startAtWave(n)
     if creature then
         g.mode = "title"
@@ -33,6 +37,14 @@ local function atBoss(n, creature)
     g.waveTimer = 0
     g:update(DT, {})                          -- the boss arrives
     g.player.invulnerable = 999
+    return g
+end
+local function atBoss(n, creature, realOrder)
+    local saved = Boss.ORDER
+    if not realOrder then Boss.ORDER = PART_ORDER end
+    local ok, g = pcall(bossAt, n, creature)
+    Boss.ORDER = saved                        -- (restored on any error too)
+    if not ok then error(g, 0) end
     return g
 end
 
@@ -118,8 +130,8 @@ return {
     end,
 
     ["a boss closes each depth, after waves 4, 8 and 12"] = function(t)
-        for n, kind in pairs({ [4] = "bloom", [8] = "shellwarden", [12] = "tidemother" }) do
-            local g = atBoss(n)
+        for n, kind in pairs({ [4] = "jelly", [8] = "shellwarden", [12] = "tidemother" }) do
+            local g = atBoss(n, nil, true)
             t.eq(g.mode, "playing", "wave " .. n)
             t.ok(g.boss, "a boss after wave " .. n)
             t.eq(g.boss.kind, kind)
@@ -649,7 +661,10 @@ return {
         g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
         g:update(DT, {})
         g.waveTimer = 0
+        local saved = Boss.ORDER
+        Boss.ORDER = PART_ORDER                       -- (the Bloom's arm)
         g:update(DT, {})
+        Boss.ORDER = saved
         g.player.invulnerable = 999
         g.fireCooldown = math.huge
         local b = arrived(g)
@@ -725,7 +740,7 @@ return {
     -- The rework (the user's playtest notes, 2026-11-29: dynamic attackers,
     -- complex patterns). Every one of every boss's core moves tells first.
     ["every core move of every boss tells before it fires"] = function(t)
-        for _, kind in ipairs(Boss.ORDER) do
+        for _, kind in ipairs(PART_ORDER) do
             local def = Boss.DEFS[kind]
             for ph = 1, #def.core do
                 for mi, m in ipairs(def.core[ph].moves) do
@@ -839,7 +854,7 @@ return {
     end,
 
     ["every boss roams and stays in the water"] = function(t)
-        for _, kind in ipairs(Boss.ORDER) do
+        for _, kind in ipairs(PART_ORDER) do
             local world = Game.makeWorld(1)
             local b = Boss.new(kind, world)
             b.entering = 0

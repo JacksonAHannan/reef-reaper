@@ -148,7 +148,8 @@ return {
         g.waveTimer = 0
         g:update(DT, {})
         t.ok(g.boss, "the boss arrived")
-        t.near(g.boss.parts.core.max, Boss.DEFS.bloom.parts[3].hp * 1.3, 1e-9)
+        local plain = Boss.new(g.boss.kind, g.world)                -- (its unscaled health)
+        t.near(g.boss.parts.core.max, plain.parts.core.max * 1.3, 1e-9)
         t.near(g.boss.parts.core.hp, g.boss.parts.core.max, 1e-9, "at full health")
     end,
 
