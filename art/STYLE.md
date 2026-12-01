@@ -30,7 +30,10 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
   `aura_beam`, `bolt`, `particles` and `fanfare`; the depth bar
   `depth_zones`; the zone badges `zone_badges_small` and
-  `zone_badges_large`; and `bg_menu` (widened by hand for 16:9).
+  `zone_badges_large`; `bg_menu` (widened by hand for 16:9); and the
+  jellyfish boss's parts `boss_jelly_bell`, `boss_jelly_whip`,
+  `boss_jelly_arm` and `boss_jelly_fx` (see "Jellyfish boss (rigged
+  parts)").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -1813,6 +1816,119 @@ language: dark bodies rimmed in a safe edge colour, light only in `_glow`.
 | Bloom Matriarch | Shallows teal | a dark teal anemone bulb with radial ridges, a crown of tapering teal tentacles with coral tips, a coral oral disc ringed with ivory fangs round the great eye, four small violet eyes, a lip hung with fangs; arms are coral petal-pods (a bud of three petals over a fanged mouth) on teal stalks | one light running round the tentacle tips, the eye, a bead down each stalk; tells: the crown lights magenta and the eye heats ember, a pod's three petals open and light magenta (its 3-pellet fan) |
 | Shellwarden | Twilight violet | a violet nautilus shell with dark tiger-stripe chamber walls round the whorl and umbilicus, photophores set in the walls; a dark coral hood with the great eye, four small eyes, an ivory beak and violet tentacles; claws (still `turret_*`) are pincers on armour knuckles; armour plates with seams | a light sweeping the shell's photophores; tells: the tentacle tips light magenta and the eye heats ember, a claw opens and its five photophores light magenta (its 5-pellet fan) over an ember knuckle; plates' photophores chase |
 | Tidemother | Abyss black | a black manta body rimmed in glow_dark, photophore rows, a crest of bone spines, a siphon of small bells trailing behind, a broad head with a mouth of needle fangs and three eyes, and a bone lure curling off the brow to a dark esca; black wing membranes on dim fin rays; stinger tendrils | the esca flickers magenta, a light climbs the siphon, ripples run out across the wings; tells: the crest lights magenta and the eyes heat ember as the lure flares, a wing lights its rays and kindles five magenta photophores (its ring), the tendril tips burn ember |
+
+## Jellyfish boss (rigged parts)
+
+The first of the reworked bosses (the owner, 2026-11-30: "a giant jellyfish
+with the kind of dynamic tentacles that smaller enemies have, except used
+as the main form of attack, kind of like whips ... modular, highly detailed,
+and large enough to justify being called bosses"). It is the Shallows' boss.
+Unlike the part-based bosses above, the code assembles it at runtime: the
+bell is one sprite, and every whip and oral arm is a chain of points
+(`rig.lua`) drawn one segment sprite a link, turned along the chain, so the
+whips lash and crack procedurally (`jelly.lua`, main.lua `fx.drawJelly`).
+All hand-drawn in Pixelorama, two layers per `.pxo` (`body`, `glow`).
+References: `art/REFERENCES.md` `boss_jelly_*`.
+
+- **Scale:** art px are drawn at 3x (the boss grows further at deeper
+  depths). A regular jelly is about 11x10 art px; the bell is 85x43.
+- **Light:** only in the `_glow` twins (same frames and durations, listed
+  after the body animations). The code adds them additively and strobes
+  them to the music, so the body carries dim versions of the lit organs.
+- **The bell, `boss_jelly_bell`:** 97x73 frames (odd width, a centre
+  column), pivot (48, 29), the bell's centre.
+  - Body: a violet glass shell (violet_deep, a lit violet crest and glint at
+    the upper left, a glow_dark rim on the shadow side) over a blue window
+    into the cavity (glow_deep). Through it: the coral stomach core (the weak
+    point) in a clockwise pinwheel of four frilly gonad lobes, and the radial
+    canals running down the dome as meridians (glow_dark). Below: the dark
+    subumbrella (coral_deep) with the mouth's folds, the back margin seen
+    through it, and a scalloped front margin of lappets with photophore
+    sockets between them, marginal stubs, four coral whip-root knobs, and
+    the lips the oral arms hang from.
+  - Animations: `idle` 8 frames, 1.4 s (rest 260, a fast contraction
+    80/100/140, a slow relaxation 160/180, a wide flat overshoot 220, rest
+    260); `squeeze` 3 frames (140/180/240), the tell before it jets down a
+    lane: the bell fills wide and full, magenta kindles to a blaze and the
+    core goes ember, ending on its fullest, brightest frame; `jet` 2 frames
+    (70/70, loops), squeezed into a tall bullet, every photophore flashing as
+    it discharges; `recoil` 3 frames (140/220/260), deflated and slumped, the
+    shell thin blue glass, the core exposed and blazing ivory (the window
+    when it can be hurt); `damaged`, the idle pulse with two scallops torn
+    from each side, a broken stub, two cracks on the shoulders leaking blue
+    light and dim photophores.
+  - Glow: one light steps clockwise round the pinwheel, a light chases along
+    the rim photophores (the Atolla's burglar alarm), the core swells on the
+    contraction (ivory only at the fullest squeeze), and a pulse runs down
+    the canals while contracted.
+  - Sockets, `meta.anchors[anim][frame] = { name = {x, y} }` in frame px
+    (the same shape as `meta.sockets`, which the build reserves for the
+    creatures' mutation sockets). They move with the pulse. `whip1`-`whip4`
+    are the whip-root knobs on the margin (the outer pair near the edges, the
+    inner pair nearer the middle), `arm_l` / `arm_r` the lips under the core,
+    `core` the stomach's centre. Idle frame 1, frame px (and from the pivot,
+    the form `Jelly.setSockets` takes):
+
+    | Socket | Frame px | From the pivot |
+    |---|---|---|
+    | whip1 | 12, 49 | -36, 20 |
+    | whip2 | 30, 52 | -18, 23 |
+    | whip3 | 66, 52 | 18, 23 |
+    | whip4 | 85, 49 | 37, 20 |
+    | arm_l | 44, 56 | -4, 27 |
+    | arm_r | 52, 56 | 4, 27 |
+    | core | 48, 26 | 0, -3 |
+
+  - `meta.parts`: `bell` (6, 8, 85x43) and `core` (42, 21, 13x11), on idle
+    frame 1; in the other frames the core box follows `anchors.core`.
+- **The whips, `boss_jelly_whip`:** 11x11 segment pieces, each pointing
+  along +x, pivot (0, 5) at the joint it hangs from, the next joint 8 px to
+  the right (`meta.link`), so pieces chain end to end every 8 px (the last
+  2 px overlap the next piece and hide the joints on bends). Each
+  animation 3 frames (a slow nematocyst twinkle) with a `_glow` twin:
+  `root` (7 px wide), `mid` (5), `thin` (3), `tip` (a 7-wide barbed lance,
+  the dangerous end) and `stump` (a torn-off root end leaking light). A
+  translucent violet tentacle (violet_dark rim, violet_deep core, a violet
+  axis) beaded every 8 px with a nematocyst battery (a coral ring round a
+  pale heart). The thinner pieces are brighter, and the tip is the
+  brightest (ivory, with magenta barbs). Lit from overhead, symmetric across
+  the width, so every rotation reads.
+- **The oral arms, `boss_jelly_arm`:** 13x13 pieces, pointing along +x,
+  pivot (0, 6), the next joint 9 px right (`meta.link`). `frill` (3 frames:
+  a coral axis between two translucent coral_dark membranes whose edges
+  ruffle in a wave; the wave repeats every 9 px, so chained frills read as
+  one curtain, and travels 3 px a frame), `end` (the frayed lower end,
+  threads beaded with coral) and `stump`, each with a `_glow` twin (the
+  passing crests and the axis beads catch light).
+- **The effects, `boss_jelly_fx`:** one sheet, so one frame size: 21x21,
+  pivot (10, 10). `crack` (5 frames, 360 ms, played once) sits in the
+  central 15x15: a sharp, lopsided snap, longest along +x (the lash), that
+  breaks into a spreading ring of coral, ivory and magenta spark clusters
+  and fades. `sting` (4-frame loop) is the lingering stinging cloud: six
+  nematocyst capsules (magenta glassy seeds with ivory hearts) trailing
+  everted threads, each drifting on its own 1 px loop, with sparks winking
+  in and out. Never a soft blob (see "Effects and area attacks").
+- **The mock, `art/pxo/boss_jelly_mock.pxo`** (200x200, not built into the
+  game): the bell's idle frame 1 with the four whips laid out from their
+  sockets (one mid-lash, swept out and coiled) and the two oral arms
+  hanging, from copies of the pieces, for the owner to approve the whole.
+- **Colour identity:** a violet glass bell (the violet ramp is otherwise
+  kept for Cores, the epic rarity and eyes) with a coral heart and coral
+  and ivory lights, over the enemies' blue home light on the rim and
+  canals. Magenta is the wind-up (the squeeze, the whips' barbs), ember the
+  core about to fire, ivory the exposed weak point. It reads apart from the
+  red Crown Jelly and the blue Comb Jelly while speaking their language:
+  a translucent dark body, a safe glow_dark or violet rim, light only in
+  `_glow`.
+- **How the frames were made:** the idle frame A was drawn by hand in
+  passes (silhouette and bands, the window, the margin and fringe, the
+  canals, the organs, the glints); the other shapes were made from it in
+  Pixelorama by lifting the upper bell with its organs and pulling or
+  pushing the side walls and margin (tapered, so the outline stays smooth),
+  then the seams, knobs and lappets were repaired by hand. Lessons: an organ
+  stack (a round core on a U on a straight manubrium) read as a goblet; an X
+  of gonad lobes read as crossed bones; a pinwheel reads as one organ. A
+  pleated arm read as a worm; ruffled edges have to lead.
 
 ## Other Tier 2 conventions
 

@@ -759,3 +759,24 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       hadal (zone order 0-4); a flat dark plate (`meta.plate`) for the
       initial and a dark outline. Shapes grow more elaborate with depth
       (STYLE.md "Zone badges"). The code side (ui.drawBadge) wires them in.
+- [x] Jellyfish boss parts (2026-11-30, QUEUE.md job 1; the owner: a giant
+      jellyfish whose tentacles are the main attack, "kind of like whips",
+      modular and large): hand-drawn in Pixelorama, two layers each (body,
+      glow). STYLE.md "Jellyfish boss (rigged parts)" is the contract.
+  - `boss_jelly_bell` (97x73, pivot 48,29): idle 8, squeeze 3, jet 2,
+    recoil 3, damaged 8, each with `_glow`; chain sockets per frame in
+    `meta.anchors` (whip1-4, arm_l/r, core); `meta.parts` bell and core.
+  - `boss_jelly_whip` (11x11, pivot 0,5, link 8): root, mid, thin, tip,
+    stump, 3 frames each. `boss_jelly_arm` (13x13, pivot 0,6, link 9):
+    frill, end, stump. `boss_jelly_fx` (21x21, pivot 10,10): crack 5,
+    sting 4. The mock `art/pxo/boss_jelly_mock.pxo` (200x200, not built).
+  - References: lion's mane, sea nettle (new local copies in
+    `art/reference/deep-sea/`), Atolla, Halitrephes, Periphylla, Deepstaria
+    (REFERENCES.md `boss_jelly_*`).
+  - Lessons: the pulse frames were made from frame A in Pixelorama by moving
+    the upper bell and pulling the walls (tapered), then repairing seams,
+    whip-root knobs and lappets by hand; check every frame's edges, since
+    the moves exposed glow_deep on the outline. A goblet (core on U on a
+    stalk) and crossed bones (an X of lobes) both misread; a pinwheel
+    reads as one organ. Pleated arms read as worms; let the ruffled edges
+    lead.

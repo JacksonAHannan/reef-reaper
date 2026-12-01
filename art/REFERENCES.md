@@ -351,6 +351,52 @@ natural phenomena only.
   - [Himantolophus sp.jpg](https://commons.wikimedia.org/wiki/File:Himantolophus_sp.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/c/c5/Himantolophus_sp.jpg>)
 - Take: The broad wing outline with the head fins (cephalic lobes); the lure from the angler.
 
+#### `boss_jelly_bell`: Giant jellyfish, the bell
+- Reference: lion's mane (a huge lobed bell lit from a central star), Atolla
+  (rim photophores flashing in a burglar-alarm pinwheel), Halitrephes
+  (radial canals running down a clear bell, a central stomach), Periphylla
+  and Deepstaria (a vast, thin, translucent bell).
+- Links (local copies in `art/reference/deep-sea/`, see its `SOURCES.md`):
+  - [Lion's mane jellyfish in Gullmarn fjord at Sämstad 3.jpg](https://commons.wikimedia.org/wiki/File:Lion%27s_mane_jellyfish_in_Gullmarn_fjord_at_S%C3%A4mstad_3.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/d/d9/Lion%27s_mane_jellyfish_in_Gullmarn_fjord_at_S%C3%A4mstad_3.jpg>), local `cyanea-capillata_wcarter.jpg`
+  - [Cyanea capillata, North Sea off Blyth, Northumberland 1.jpg](https://commons.wikimedia.org/wiki/File:Cyanea_capillata,_North_Sea_off_Blyth,_Northumberland_1.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/18/Cyanea_capillata%2C_North_Sea_off_Blyth%2C_Northumberland_1.jpg>), local `cyanea-capillata_mpf.jpg`
+  - [Atolla wyvillei (Operation Deep Scope 2004).jpg](https://commons.wikimedia.org/wiki/File:Atolla_wyvillei_(Operation_Deep_Scope_2004).jpg), local `atolla-wyvillei_noaa-deepscope.jpg`
+  - [Halitrephes Maasi.jpg](https://commons.wikimedia.org/wiki/File:Halitrephes_Maasi.jpg), local `halitrephes-maasi_noaa.jpg`
+  - [Periphylla periphylla 231613607.jpg](https://commons.wikimedia.org/wiki/File:Periphylla_periphylla_231613607.jpg), local `periphylla-periphylla_rudyi.jpg`
+  - [Cnido deepstaria jellyfish.jpg](https://commons.wikimedia.org/wiki/File:Cnido_deepstaria_jellyfish.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/4/40/Cnido_deepstaria_jellyfish.jpg>): link only, its provenance is unclear (see `SOURCES.md`).
+- Take: the wide lobed bell with a glassy shell over a see-through cavity;
+  the stomach and gonads read through it as one organ (drawn as a
+  clockwise pinwheel round the core); canals as meridians; a scalloped
+  margin of lappets with photophores between them, flashing in a chase.
+
+#### `boss_jelly_whip`: Giant jellyfish, the whip tentacles
+- Reference: sea nettle and lion's mane tentacles: long, thin, translucent,
+  beaded with nematocyst batteries.
+- Links:
+  - [Pacific Sea Nettle Chrysaora fuscescens 0093.jpg](https://commons.wikimedia.org/wiki/File:Pacific_Sea_Nettle_Chrysaora_fuscescens_0093.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/25/Pacific_Sea_Nettle_Chrysaora_fuscescens_0093.jpg>), local `chrysaora-fuscescens_imageperson.jpg`
+  - [Lion's mane jellyfish in Gullmarn fjord at Sämstad 3.jpg](https://commons.wikimedia.org/wiki/File:Lion%27s_mane_jellyfish_in_Gullmarn_fjord_at_S%C3%A4mstad_3.jpg), local `cyanea-capillata_wcarter.jpg`
+  - [Halitrephes Maasi.jpg](https://commons.wikimedia.org/wiki/File:Halitrephes_Maasi.jpg) (the banded tentacles), local `halitrephes-maasi_noaa.jpg`
+- Take: a tentacle that thins from root to tip, beaded at even steps with
+  stinging-cell clusters; the tip as the sharpest, brightest part.
+
+#### `boss_jelly_arm`: Giant jellyfish, the oral arms
+- Reference: the sea nettle's and lion's mane's oral arms: frilly, ruffled
+  curtains hanging from the mouth.
+- Links:
+  - [Pacific Sea Nettle Chrysaora fuscescens 0093.jpg](https://commons.wikimedia.org/wiki/File:Pacific_Sea_Nettle_Chrysaora_fuscescens_0093.jpg), local `chrysaora-fuscescens_imageperson.jpg`
+  - [Chrysaora fuscescens underside.png](https://commons.wikimedia.org/wiki/File:Chrysaora_fuscescens_underside.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/4/45/Chrysaora_fuscescens_underside.png>): link only
+  - [Cyanea capillata, North Sea off Blyth, Northumberland 1.jpg](https://commons.wikimedia.org/wiki/File:Cyanea_capillata,_North_Sea_off_Blyth,_Northumberland_1.jpg), local `cyanea-capillata_mpf.jpg`
+- Take: a central axis with membranes whose edges ruffle in a wave, the
+  crests catching light.
+
+#### `boss_jelly_fx`: Giant jellyfish, effects
+- Reference: a whip's crack (a sharp snap and a ring of sparks) and a cloud
+  of discharged nematocysts (capsules trailing everted threads).
+- Links:
+  - [Dinoflagellate blue flash](https://commons.wikimedia.org/wiki/File:Potential_Mechanism_for_Dazzling_Blue_Flashes_of_Light_in_Oceans_Identified_(6300345394).jpg), local `dinoflagellate-flash_nsf.jpg` (how single sparks scatter)
+  - [Pacific Sea Nettle Chrysaora fuscescens 0093.jpg](https://commons.wikimedia.org/wiki/File:Pacific_Sea_Nettle_Chrysaora_fuscescens_0093.jpg) (the stinging threads), local `chrysaora-fuscescens_imageperson.jpg`
+- Take: sparks as clusters that break apart and fade, never a soft glow; the
+  capsules as small glassy seeds with threads.
+
 ### Companions and allies
 
 #### `remora`: Remora
