@@ -30,11 +30,14 @@ recommendations."
   the Crest after). 232 cards in all. Their pictures: art/QUEUE.md job 5.
   Found on the way: the cards' tick never ran in the meat collection (fixed);
   the Eel's burst tripped on a list shrunk by kills (707750c).
-- [ ] Jellyfish: health from the lab, timed effects in test_clear.lua, its
-  art when the agent lands it, then Boss.ORDER.
-- [ ] Eel boss (the jaw as an oar, the parry), then the squid; their art
-  contracts in art/STYLE.md for the queue.
-- [ ] The lab: report check, triples, commit.
+- [x] Jellyfish: its art (7318543), the first depth's boss (1e8960d, e31de10).
+  Health 450 (2.1x the old: the lab's dps is an ideal; see the lab's notes).
+- [x] Eel boss (f27359f): the oar, the parry; the squid (904432f). Their art
+  contracts are in art/STYLE.md (art/QUEUE.md jobs 2 and 3).
+- [x] The lab committed; its readings and what is left are under "The
+  scaling lab".
+- [ ] The owner's playtest of the three bosses (feel, health, the parry),
+  and the card expansion in play.
 
 Next step: the next unchecked item.
 
@@ -1008,6 +1011,8 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - [x] The enemy side from the game's tables (waves.lua build, swarm.lua newEnemy, threat.lua rules): fish, health and meat per wave and depth zone; the levels a run reaches (game.lua levelNeed, eating `MEAT_EATEN` of the meat).
 - [x] Assumptions in `lab/ladder.lua` (seeds, meat eaten, the stat-buff order, the card wave, the ladder's cards and tiers by wave); results and `lab/out/report.html` git-ignored.
 - [ ] The trios (about 830,000 measurements, about 4 hours on 6 processes): run when the machine is free (`Lab.cmd`).
+- [ ] Rerun with the card expansion (232 cards; 2026-12-01): `lovec lab cards` and `ladder` are minutes; the pairs grow to about 27,000 and the trios past reach, so they need sampling first.
+- Readings so far (2026-12-01, before the expansion): the duel dps is an ideal (a stationary fish, no dodging, no shields), about 15x what a boss fight sees (the old first boss: 210 HP in 45-70 s against about 68 dps). Boss health is calibrated from the old fights instead (boss.lua, jelly.lua). In the school, kill-chain cards (Death Bloom, Predator Scent) read thousands a second because the school respawns at once: a measuring artefact, not the game. Only 2 of the 6 pair shards finished (the run's hour ran out).
 
 ## Boss rework (the owner, 2026-11-30)
 

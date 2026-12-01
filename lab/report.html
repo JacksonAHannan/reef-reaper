@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling Lab</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17;
+  --z0: #84b9f3; --z1: #519ced; --z2: #2370cd; --z3: #1757ac; --z4: #0e3d7e;
+  --muted: #b3b3b3; --muted-2: #8a8a8a; --good: #006c10; --bad: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23;
+    --z0: #1757ac; --z1: #2370cd; --z2: #338ced; --z3: #84b9f3; --z4: #cce3fd;
+    --muted: #555555; --muted-2: #7a7a7a; --good: #53c556; --bad: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23;
+  --z0: #1757ac; --z1: #2370cd; --z2: #338ced; --z3: #84b9f3; --z4: #cce3fd;
+  --muted: #555555; --muted-2: #7a7a7a; --good: #53c556; --bad: #eb6263;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 17px; margin: 32px 0 4px; font-weight: 600; }
+.sub { color: var(--ink-2); margin: 0 0 16px; max-width: 80ch; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; position: sticky; top: 0; z-index: 5;
+  background: var(--page); padding: 10px 0 12px; border-bottom: 1px solid var(--grid); }
+.filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--ink-2); gap: 4px; }
+select, button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; min-width: 0; }
+.card h3 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.card .note { color: var(--ink-2); font-size: 12.5px; margin: 0 0 10px; }
+.cardhead { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 6px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--ring);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; z-index: 20;
+  display: none; min-width: 160px; }
+.tip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip .row b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tip .row span { color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.tip .row i { width: 12px; height: 2px; display: inline-block; }
+.tip .head { color: var(--ink-2); margin-bottom: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink-2); font-weight: 500; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tablewrap { max-height: 420px; overflow: auto; }
+.bars { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 64px; gap: 4px 10px; align-items: center; font-size: 12.5px; }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars .name small { color: var(--ink-2); }
+.bars .track { position: relative; height: 12px; }
+.bars .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.bars .bar { position: absolute; top: 2px; height: 8px; border-radius: 0 4px 4px 0; }
+.bars .bar.neg { border-radius: 4px 0 0 4px; }
+.bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+.empty { color: var(--ink-2); padding: 12px 0; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 4px 10px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+</style>
+</head>
+<body>
+<main>
+<h1>Scaling lab</h1>
+<p class="sub" id="gen"></p>
+
+<div class="filters" role="group" aria-label="Filters">
+  <label>Creature <select id="f-creature"></select></label>
+  <label>Build <select id="f-build">
+    <option value="ladder">Reference ladder (cards + stat buffs)</option>
+    <option value="buffs">Stat buffs only</option>
+    <option value="base">Base creature</option>
+  </select></label>
+  <label>Target <select id="f-target">
+    <option value="school">A school (16 fish)</option>
+    <option value="duel">One fish at a time</option>
+  </select></label>
+  <label>Depth zone <select id="f-zone"></select></label>
+  <label>Card tier <select id="f-tier"><option value="1">I</option><option value="2" selected>II</option><option value="3">III</option></select></label>
+</div>
+
+<h2>Can the creatures keep up?</h2>
+<p class="sub">A wave's fish, from the game's own wave tables, against the health each creature strips off the target fish a second. Lower is faster.</p>
+<div class="grid2">
+  <section class="card" id="c-clear"></section>
+  <section class="card" id="c-growth"></section>
+</div>
+
+<h2>Damage and kills by wave</h2>
+<p class="sub">Measured in the real game code: each creature and build attacks respawning target fish at that wave's health for 30 s, with a fixed script (auto-aimed spit, a dash at the nearest fish every 1.2 s, the Jaw when charged, a crack every 6 s). Not bot play: the same inputs every time.</p>
+<div class="grid2">
+  <section class="card" id="c-dps"></section>
+  <section class="card" id="c-kps"></section>
+</div>
+
+<h2>Each card's gain</h2>
+<p class="sub" id="cards-sub"></p>
+<section class="card" id="c-cards"></section>
+
+<h2>Synergies</h2>
+<p class="sub" id="syn-sub"></p>
+<section class="card" id="c-syn"></section>
+
+<h2>The fish</h2>
+<p class="sub">Every wave's fish by depth zone: base health x juvenile/adult/elder by depth x 12% more a wave, with the zones' older fish and bigger shoals.</p>
+<div class="grid2">
+  <section class="card" id="c-enemy"></section>
+  <section class="card" id="c-enemy-table"></section>
+</div>
+
+<h2>Assumptions</h2>
+<section class="card" id="c-assume"></section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+/*DATA*/
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const CREATURE_VAR = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+const ZONE_VAR = ["--z0", "--z1", "--z2", "--z3", "--z4"];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ROMAN = ["", "I", "II", "III"];
+const S = { creature: "all", build: "ladder", target: "school", zone: 0, tier: 2, combo: "pairs", synSort: "top" };
+const creatures = DATA.creatures;
+const nameOf = (id) => (creatures.find((c) => c.id === id) || { name: id }).name;
+const colorOf = (id) => `var(${CREATURE_VAR[creatures.findIndex((c) => c.id === id)] || "--muted"})`;
+const waves = (DATA.enemy && DATA.enemy.waves.map((w) => w.wave)) || DATA.settings.waves;
+
+function fmt(v, d) {
+  if (v == null || !isFinite(v)) return "-";
+  const a = Math.abs(v);
+  if (d != null) return v.toFixed(d);
+  if (a >= 1000) return Math.round(v).toLocaleString();
+  if (a >= 100) return v.toFixed(0);
+  if (a >= 10) return v.toFixed(1);
+  return v.toFixed(2);
+}
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function svgEl(tag, attrs) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+// The data ------------------------------------------------------------------------
+function waveRow(w) { return DATA.enemy.waves.find((r) => r.wave === w); }
+function waveHp(w, z) { const r = waveRow(w); return r ? r.zones[z].hp : null; }
+function measured(c, w, build, target) {
+  const i = waves.indexOf(w);
+  if (build === "ladder") {
+    const L = DATA.ladder && DATA.ladder[c];
+    return L && L[i] ? L[i].r[target] : null;
+  }
+  const B = DATA.buffs && DATA.buffs[c];
+  if (!B || !B[i]) return null;
+  return build === "base" ? B[i].base[target] : B[i].withBuffs[target];
+}
+function buildLabel() {
+  return { ladder: "the reference ladder", buffs: "stat buffs only", base: "the base creature" }[S.build];
+}
+function targetLabel() { return S.target === "school" ? "a school" : "one fish at a time"; }
+
+// A line chart: x = waves; series = [{ name, color, values, emph, dash }].
+function lineChart(host, opt) {
+  host.replaceChildren();
+  const head = el("div", { class: "cardhead" });
+  const titles = el("div");
+  titles.append(el("h3", {}, opt.title), el("p", { class: "note" }, opt.note));
+  const tbtn = el("button", { type: "button", "aria-pressed": "false" }, "Table");
+  head.append(titles, tbtn);
+  host.append(head);
+  const series = opt.series.filter((s) => s.values.some((v) => v != null && isFinite(v) && (!opt.log || v > 0)));
+  if (!series.length) { host.append(el("p", { class: "empty" }, opt.empty || "No data yet: run the lab.")); return; }
+  if (series.length > 1) {
+    const lg = el("div", { class: "legend" });
+    for (const s of series) {
+      const sp = el("span"); const i = el("i"); i.style.background = s.color;
+      if (s.emph === false) i.style.opacity = "0.45";
+      sp.append(i, document.createTextNode(s.name)); lg.append(sp);
+    }
+    host.append(lg);
+  }
+  const W = 560, H = 280, m = { l: 52, r: 96, t: 10, b: 30 };
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opt.title });
+  const xs = waves, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const all = series.flatMap((s) => s.values).filter((v) => v != null && isFinite(v) && (!opt.log || v > 0));
+  let lo = opt.log ? Math.min(...all) : 0, hi = Math.max(...all);
+  if (opt.log) { lo = Math.pow(10, Math.floor(Math.log10(lo))); hi = Math.pow(10, Math.ceil(Math.log10(hi))); }
+  else { hi = niceMax(hi); }
+  const X = (i) => m.l + (xs.length === 1 ? pw / 2 : (i / (xs.length - 1)) * pw);
+  const Y = (v) => opt.log ? m.t + ph - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * ph
+                           : m.t + ph - (v - lo) / (hi - lo) * ph;
+  // grid and axes
+  const ticks = opt.log ? logTicks(lo, hi) : linTicks(hi);
+  for (const t of ticks) {
+    svg.append(svgEl("line", { x1: m.l, x2: m.l + pw, y1: Y(t), y2: Y(t), stroke: "var(--grid)", "stroke-width": 1 }));
+    const tx = svgEl("text", { x: m.l - 6, y: Y(t) + 3.5, "text-anchor": "end" }); tx.textContent = fmtTick(t); svg.append(tx);
+  }
+  svg.append(svgEl("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph, y2: m.t + ph, stroke: "var(--axis)", "stroke-width": 1 }));
+  xs.forEach((w, i) => { const tx = svgEl("text", { x: X(i), y: H - 10, "text-anchor": "middle" }); tx.textContent = w; svg.append(tx); });
+  const xl = svgEl("text", { x: m.l + pw, y: H - 10, "text-anchor": "start", dx: 8 }); xl.textContent = "wave"; svg.append(xl);
+  // lines (muted first so the emphasised sit on top)
+  const ordered = series.slice().sort((a, b) => (a.emph === false ? 0 : 1) - (b.emph === false ? 0 : 1));
+  for (const s of ordered) {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => {
+      if (v == null || !isFinite(v) || (opt.log && v <= 0)) { pen = false; return; }
+      d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); pen = true;
+    });
+    const muted = s.emph === false;
+    svg.append(svgEl("path", { d, fill: "none", stroke: muted ? "var(--muted)" : s.color, "stroke-width": 2,
+      "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": s.dash || "" }));
+    // the end: a dot and, for the emphasised, a direct label
+    let li = -1; s.values.forEach((v, i) => { if (v != null && isFinite(v) && (!opt.log || v > 0)) li = i; });
+    if (li >= 0 && !muted) {
+      svg.append(svgEl("circle", { cx: X(li), cy: Y(s.values[li]), r: 4, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 }));
+      if (series.filter((q) => q.emph !== false).length <= 4) {
+        const t = svgEl("text", { x: X(li) + 8, y: Y(s.values[li]) + 3.5 }); t.textContent = s.short || s.name; svg.append(t);
+      }
+    }
+  }
+  // the crosshair
+  const cross = svgEl("line", { y1: m.t, y2: m.t + ph, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  svg.append(cross);
+  const hit = svgEl("rect", { x: m.l - 10, y: m.t, width: pw + 20, height: ph, fill: "transparent", tabindex: 0 });
+  svg.append(hit);
+  const show = (i, cx, cy) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    const rows = series.map((s) => ({ s, v: s.values[i] })).filter((r) => r.v != null && isFinite(r.v))
+      .sort((a, b) => b.v - a.v);
+    tip(cx, cy, `${opt.xName || "Wave"} ${xs[i]}`, rows.map((r) => [r.s.name, fmt(r.v) + (opt.unit || ""), r.s.emph === false ? "var(--muted)" : r.s.color]));
+  };
+  hit.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(xs.length - 1, Math.round((px - m.l) / pw * (xs.length - 1))));
+    show(i, e.clientX, e.clientY);
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  hit.addEventListener("focus", () => { const r = svg.getBoundingClientRect(); show(xs.length - 1, r.right - 40, r.top + 20); });
+  hit.addEventListener("blur", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  host.append(svg);
+  // the table view
+  const tw = el("div", { class: "tablewrap", hidden: "" });
+  const tb = el("table"); const tr = el("tr"); tr.append(el("th", {}, opt.xName || "Wave"));
+  for (const s of series) tr.append(el("th", { class: "num" }, s.name));
+  tb.append(tr);
+  xs.forEach((w, i) => {
+    const row = el("tr"); row.append(el("td", {}, String(w)));
+    for (const s of series) row.append(el("td", { class: "num" }, fmt(s.values[i])));
+    tb.append(row);
+  });
+  tw.append(tb); host.append(tw);
+  tbtn.addEventListener("click", () => {
+    const on = tw.hidden; tw.hidden = !on; svg.style.display = on ? "none" : "";
+    tbtn.setAttribute("aria-pressed", String(on)); tbtn.textContent = on ? "Chart" : "Table";
+  });
+}
+function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
+function linTicks(hi) { const st = hi / 5; const out = []; for (let i = 0; i <= 5; i++) out.push(st * i); return out; }
+function logTicks(lo, hi) { const out = []; for (let p = lo; p <= hi * 1.0001; p *= 10) { out.push(p); if (p * 3 < hi) out.push(p * 3); } return out; }
+function fmtTick(t) { if (t >= 1000) return (t / 1000).toLocaleString() + "K"; if (t >= 1) return String(+t.toFixed(1)); return String(+t.toPrecision(2)); }
+
+const tipEl = $("tip");
+function tip(x, y, head, rows) {
+  tipEl.replaceChildren(el("div", { class: "head" }, head));
+  for (const [name, val, color] of rows) {
+    const r = el("div", { class: "row" }); const sp = el("span"); const i = el("i");
+    i.style.background = color || "var(--ink-2)"; sp.append(i, document.createTextNode(name));
+    r.append(sp, el("b", {}, val)); tipEl.append(r);
+  }
+  tipEl.style.display = "block";
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(window.innerWidth - w - 8, x + 14) + "px";
+  tipEl.style.top = Math.min(window.innerHeight - h - 8, y + 14) + "px";
+}
+function hideTip() { tipEl.style.display = "none"; }
+
+// The views -------------------------------------------------------------------------
+function emph(c) { return S.creature === "all" || S.creature === c; }
+function focusCreature() { return S.creature === "all" ? creatures[0].id : S.creature; }
+const zoneName = () => DATA.enemy ? DATA.enemy.zones[S.zone].name : "";
+
+function drawClear() {
+  lineChart($("c-clear"), {
+    title: "Seconds to clear a wave",
+    note: `The wave's total fish health (${zoneName()}) / the health a creature strips a second, on ${targetLabel()}, with ${buildLabel()}. Log scale.`,
+    log: true, unit: " s",
+    series: creatures.map((c) => ({ name: c.name, color: colorOf(c.id), emph: emph(c.id),
+      values: waves.map((w) => { const m = measured(c.id, w, S.build, S.target); const hp = waveHp(w, S.zone);
+        return (m && m.dps > 0 && hp) ? hp / m.dps : null; }) })),
+  });
+}
+function drawGrowth() {
+  const c = focusCreature();
+  const base = (arr) => arr.map((v) => (v != null && arr[0] > 0) ? v / arr[0] : null);
+  const hp = waves.map((w) => waveHp(w, S.zone));
+  const unit = waves.map((w) => { const r = waveRow(w); return r && r.unitHp; });
+  const dps = waves.map((w) => { const m = measured(c, w, S.build, S.target); return m && m.dps; });
+  lineChart($("c-growth"), {
+    title: `Growth since wave 1: ${nameOf(c)}`,
+    note: `Each line as a multiple of its wave 1 value (log scale): a wave's fish health (${zoneName()}), one fish's health, and ${nameOf(c)}'s damage on ${targetLabel()} with ${buildLabel()}.`,
+    log: true, unit: "x",
+    series: [
+      { name: "Wave's fish health", short: "Wave health", color: "var(--ink)", values: base(hp) },
+      { name: "One fish's health", short: "Fish health", color: "var(--muted-2)", values: base(unit), dash: "" },
+      { name: `${nameOf(c)} damage`, short: "Damage", color: colorOf(c), values: base(dps) },
+    ],
+  });
+}
+function drawDps() {
+  lineChart($("c-dps"), {
+    title: "Health stripped a second",
+    note: `On ${targetLabel()}, with ${buildLabel()}. Read off the fish, so a bite that eats a fish whole counts.`,
+    unit: " hp/s",
+    series: creatures.map((c) => ({ name: c.name, color: colorOf(c.id), emph: emph(c.id),
+      values: waves.map((w) => { const m = measured(c.id, w, S.build, S.target); return m && m.dps; }) })),
+  });
+}
+function drawKps() {
+  lineChart($("c-kps"), {
+    title: "Kills a second",
+    note: `On ${targetLabel()} at each wave's fish health, with ${buildLabel()}. A dead fish's place refills the next tick, so this is the build's throughput.`,
+    unit: "/s",
+    series: creatures.map((c) => ({ name: c.name, color: colorOf(c.id), emph: emph(c.id),
+      values: waves.map((w) => { const m = measured(c.id, w, S.build, S.target); return m && m.kps; }) })),
+  });
+}
+
+function drawCards() {
+  const host = $("c-cards"); host.replaceChildren();
+  const c = focusCreature();
+  const D = DATA.cards && DATA.cards[c];
+  $("cards-sub").textContent = `Each card alone added to ${nameOf(c)} with its stat buffs at wave ${DATA.settings.cardWave}, at tier ${ROMAN[S.tier]}, on ${targetLabel()}: the % more health stripped a second than without it.` +
+    (S.creature === "all" ? " (Pick a creature above; showing the first.)" : "");
+  if (!D) { host.append(el("p", { class: "empty" }, "No card data yet: run the lab.")); return; }
+  const base = D.base[S.target].dps;
+  const rows = D.cards.map((r) => { const t = r.tiers[S.tier - 1];            // (tiers: a JSON array, I first)
+    return { name: r.name, part: r.part, family: r.family, v: base > 0 ? (t[S.target].dps / base - 1) * 100 : 0, dps: t[S.target].dps }; })
+    .sort((a, b) => b.v - a.v);
+  const head = el("div", { class: "cardhead" });
+  head.append(el("h3", {}, `${nameOf(c)}: ${rows.length} cards, base ${fmt(base)} hp/s`));
+  host.append(head);
+  const lo = Math.min(0, ...rows.map((r) => r.v)), hi = Math.max(1, ...rows.map((r) => r.v));
+  const span = hi - lo, z = (-lo / span) * 100;
+  const box = el("div", { class: "bars" });
+  for (const r of rows) {
+    const nm = el("div", { class: "name", title: `${r.name} (${r.part}, ${r.family || "no family"})` });
+    nm.append(document.createTextNode(r.name + " "), el("small", {}, (r.part || "").toLowerCase()));
+    const tr = el("div", { class: "track" });
+    const zero = el("div", { class: "zero" }); zero.style.left = z + "%"; tr.append(zero);
+    const b = el("div", { class: "bar" + (r.v < 0 ? " neg" : "") });
+    const w = Math.abs(r.v) / span * 100;
+    b.style.left = (r.v < 0 ? z - w : z) + "%"; b.style.width = Math.max(0.3, w) + "%";
+    b.style.background = colorOf(c);
+    tr.append(b);
+    tr.addEventListener("pointermove", (e) => tip(e.clientX, e.clientY, r.name, [["Gain", fmt(r.v, 1) + "%", colorOf(c)], ["Health stripped", fmt(r.dps) + " hp/s"]]));
+    tr.addEventListener("pointerleave", hideTip);
+    box.append(nm, tr, el("div", { class: "val" }, (r.v >= 0 ? "+" : "") + fmt(r.v, 1) + "%"));
+  }
+  host.append(box);
+}
+
+function synergyRows(c) {
+  const D = DATA.cards && DATA.cards[c];
+  if (!D) return [];
+  const T = DATA.settings.synergyTier, key = S.target;
+  const single = {};
+  for (const r of D.cards) { const t = r.tiers[T - 1]; single[r.id] = t[key].dps1 != null ? t[key].dps1 : t[key].dps; }
+  const base = D.base[key].dps1 != null ? D.base[key].dps1 : D.base[key].dps;
+  const src = S.combo === "pairs" ? DATA.pairs : DATA.triples;
+  const col = key === "school" ? 4 : 2;
+  const out = [];
+  for (const row of src || []) {
+    if (row[0] !== c) continue;
+    const ids = row[1].split("+");
+    if (ids.some((id) => single[id] == null)) continue;
+    const alone = ids.reduce((s, id) => s + single[id], 0) - (ids.length - 1) * base;
+    const together = row[col];
+    out.push({ ids, together, alone, syn: together - alone, pct: base > 0 ? (together - alone) / base * 100 : 0 });
+  }
+  return out;
+}
+function drawSyn() {
+  const host = $("c-syn"); host.replaceChildren();
+  const c = focusCreature();
+  const n = S.combo === "pairs" ? 2 : 3;
+  $("syn-sub").textContent = `Every ${n === 2 ? "pair" : "trio"} of ${nameOf(c)}'s cards at tier ${ROMAN[DATA.settings.synergyTier]} (wave ${DATA.settings.cardWave}, with its stat buffs), on ${targetLabel()}: the health stripped a second together, against what the cards add alone (their gains summed). Synergy is the difference; one seed, so differences of a few percent are noise.` +
+    (S.creature === "all" ? " (Pick a creature above; showing the first.)" : "");
+  const head = el("div", { class: "cardhead" });
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Combinations" });
+  for (const [k, label] of [["pairs", "Pairs"], ["triples", "Trios"]]) {
+    const b = el("button", { type: "button", "aria-pressed": String(S.combo === k) }, label);
+    b.addEventListener("click", () => { S.combo = k; drawSyn(); }); seg.append(b);
+  }
+  const seg2 = el("div", { class: "seg", role: "group", "aria-label": "Order" });
+  for (const [k, label] of [["top", "Strongest"], ["bottom", "Weakest"]]) {
+    const b = el("button", { type: "button", "aria-pressed": String(S.synSort === k) }, label);
+    b.addEventListener("click", () => { S.synSort = k; drawSyn(); }); seg2.append(b);
+  }
+  const rows = synergyRows(c);
+  const title = el("h3", {}, rows.length ? `${rows.length.toLocaleString()} ${n === 2 ? "pairs" : "trios"} measured` : "");
+  const ctl = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }); ctl.append(seg, seg2);
+  head.append(title, ctl); host.append(head);
+  if (!rows.length) { host.append(el("p", { class: "empty" }, `No ${n === 2 ? "pair" : "trio"} data yet: the lab measures these after the cards (they take longest).`)); return; }
+  rows.sort((a, b) => S.synSort === "top" ? b.syn - a.syn : a.syn - b.syn);
+  const tw = el("div", { class: "tablewrap" });
+  const tb = el("table");
+  const tr = el("tr");
+  for (const [h, num] of [["Cards", false], ["Together", true], ["Alone, summed", true], ["Synergy", true], ["Of base", true]]) tr.append(el("th", num ? { class: "num" } : {}, h));
+  tb.append(tr);
+  for (const r of rows.slice(0, 60)) {
+    const row = el("tr");
+    row.append(el("td", {}, r.ids.map((id) => DATA.cardNames[id] || id).join(" + ")),
+      el("td", { class: "num" }, fmt(r.together)), el("td", { class: "num" }, fmt(r.alone)),
+      el("td", { class: "num" }, (r.syn >= 0 ? "+" : "") + fmt(r.syn)), el("td", { class: "num" }, (r.pct >= 0 ? "+" : "") + fmt(r.pct, 1) + "%"));
+    tb.append(row);
+  }
+  tw.append(tb); host.append(tw);
+}
+
+function drawEnemy() {
+  if (!DATA.enemy) { $("c-enemy").append(el("p", { class: "empty" }, "No data yet: run the lab.")); return; }
+  lineChart($("c-enemy"), {
+    title: "A wave's total fish health",
+    note: "By depth zone (the zones' Older Blood, The Deep Wakes and Bigger Shoals). Endless waves repeat past 12.",
+    unit: " hp",
+    series: DATA.enemy.zones.map((z, i) => ({ name: z.name, short: z.name.replace(" Zone", ""), color: `var(${ZONE_VAR[i]})`,
+      emph: true, values: waves.map((w) => waveHp(w, i)) })),
+  });
+  const host = $("c-enemy-table"); host.replaceChildren();
+  host.append(el("h3", {}, `The waves, ${zoneName()}`),
+    el("p", { class: "note" }, "Fish a wave brings, their average health, the meat they drop, and the levels a run has at the wave's start (eating the share of meat in Assumptions)."));
+  const tw = el("div", { class: "tablewrap" }); const tb = el("table"); const tr = el("tr");
+  for (const h of ["Wave", "Fish", "Avg health", "Total health", "Meat", "Levels"]) tr.append(el("th", h === "Wave" ? {} : { class: "num" }, h));
+  tb.append(tr);
+  for (const r of DATA.enemy.waves) {
+    const z = r.zones[S.zone]; const row = el("tr");
+    row.append(el("td", {}, String(r.wave)), el("td", { class: "num" }, String(z.budget)), el("td", { class: "num" }, fmt(z.avgHp)),
+      el("td", { class: "num" }, fmt(z.hp)), el("td", { class: "num" }, fmt(z.meat)),
+      el("td", { class: "num" }, String((DATA.enemy.levels && (DATA.enemy.levels[r.wave - 1] ?? DATA.enemy.levels[String(r.wave)])) ?? "-")));
+    tb.append(row);
+  }
+  tw.append(tb); host.append(tw);
+}
+
+function drawAssume() {
+  const host = $("c-assume"); host.replaceChildren();
+  const s = DATA.settings, m = s.measure;
+  const dl = el("dl", { class: "kv" });
+  const add = (k, v) => dl.append(el("dt", {}, k), el("dd", {}, v));
+  add("Meat eaten", `${Math.round(s.meatEaten * 100)}% of every wave's (sets the levels, so the stat buffs)`);
+  add("Stat buffs, in turn", s.buffOrder.join(", ") + " (one a level; a buff a creature cannot take is skipped)");
+  add("Reference ladder", `cards held by wave ${s.waves.join(" ")}: ${s.cards.join(" ")}, at tiers ${s.tier.join(" ")}; picked: ${s.pick === "best" ? "the best by measured gain that fit a free place" : "the lists in lab/ladder.lua"}`);
+  add("Card gains", `measured at wave ${s.cardWave}`);
+  add("Synergies", `tier ${ROMAN[s.synergyTier]}, one seed (${s.seeds[0]}); the rest average seeds ${s.seeds.join(", ")}`);
+  add("A measurement", `${m.warmup} s to settle, then ${m.t} s measured; a dash every ${m.dashEvery} s, a crack every ${m.hitEvery} s, a dead fish's place refilled the next tick; the creature holds ${m.hold} of its dash below the fish (the Anglerfish ${m.holdAura} of its aura)`);
+  add("Edit", "lab/ladder.lua; rerun Lab.cmd");
+  host.append(dl);
+}
+
+function drawAll() { drawClear(); drawGrowth(); drawDps(); drawKps(); drawCards(); drawSyn(); drawEnemy(); drawAssume(); }
+
+// Filters ------------------------------------------------------------------------------
+(function init() {
+  $("gen").textContent = `Generated ${DATA.generated} from the game's code. Every number is measured or read from the game's own tables; the assumptions are listed at the end.`;
+  const fc = $("f-creature"); fc.append(el("option", { value: "all" }, "All creatures"));
+  for (const c of creatures) fc.append(el("option", { value: c.id }, c.name));
+  const fz = $("f-zone");
+  (DATA.enemy ? DATA.enemy.zones : [{ name: "Sunlight Zone" }]).forEach((z, i) => fz.append(el("option", { value: String(i) }, z.name)));
+  if (!DATA.ladder) { $("f-build").value = "buffs"; S.build = "buffs"; }
+  fc.addEventListener("change", () => { S.creature = fc.value; drawAll(); });
+  $("f-build").addEventListener("change", (e) => { S.build = e.target.value; drawAll(); });
+  $("f-target").addEventListener("change", (e) => { S.target = e.target.value; drawAll(); });
+  fz.addEventListener("change", () => { S.zone = +fz.value; drawAll(); });
+  $("f-tier").addEventListener("change", (e) => { S.tier = +e.target.value; drawCards(); });
+  drawAll();
+})();
+</script>
+</body>
+</html>

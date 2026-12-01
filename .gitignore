@@ -12,3 +12,6 @@ dist/
 
 # Research notes: kept locally, not published (the user, 2026-11-29)
 research/
+
+# The scaling lab's results and report (lab/main.lua; regenerate with Lab.cmd)
+lab/out/
