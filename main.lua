@@ -8949,6 +8949,35 @@ function SH.shake(key)
     return math.floor(math.sin(k * 60) * 6 * (1 - k / 0.3) + 0.5)
 end
 
+-- One spring for every shop thing (the visual polish plan A1; the owner's
+-- pick, "the shop comes alive"): a poke squashes it and lets it ring out
+-- over about 0.45 s. Hovering, a click, a buy, a sale, a reroll's deal, a
+-- purse step and a changed stat poke what they touch; SH.squash is the
+-- scale to draw it at now. Held still with reduced motion.
+SH.pokes = {}
+function SH.poke(key, strength, delay)
+    SH.pokes[key] = { t0 = now() + (delay or 0), k = strength or 1 }
+end
+function SH.squash(key)
+    local p = SH.pokes[key]
+    if not p or settings.reducedMotion then return 1 end
+    local t = now() - p.t0
+    if t < 0 then return 1 - 0.05 * p.k end                 -- (a dealt card waiting its turn, tucked in)
+    if t > 0.45 then SH.pokes[key] = nil; return 1 end
+    return 1 - 0.07 * p.k * math.exp(-t * 8) * math.cos(t * 26)
+end
+-- fn drawn at key's spring, about (cx, cy).
+function SH.sprung(key, cx, cy, fn)
+    local s = SH.squash(key)
+    if s == 1 then return fn() end
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.scale(s, s)
+    love.graphics.translate(-cx, -cy)
+    fn()
+    love.graphics.pop()
+end
+
 -- How far the view is open: 0 in the water, 1 in the shop (the swim in and
 -- out; none with reduced motion).
 function SH.openness()
@@ -8996,6 +9025,7 @@ end
 function SH.setFocus(key)
     if key and key ~= SH.ui.focus then
         SH.ui.focus = key
+        SH.poke(key, 0.5)
         Sound.play("hit", 1.6)
     end
 end
@@ -9081,6 +9111,7 @@ function SH.activate(key)
     local E = SH.layout(state)
     local e = SH.find(E, key)
     if not e then return end
+    SH.poke(e.key, 1)
     local h = SH.ui.held
     if h then
         if e.key == h.key then SH.ui.held = nil; Sound.play("hit", 1.2); return end   -- put back
@@ -9094,7 +9125,12 @@ function SH.activate(key)
     end
     if e.kind == "tide" then SH.leave(e.i)
     elseif e.key == "reroll" then
-        if state:shopReroll() then Sound.play("pickup"); ui.spin = 1.0 else SH.deny(e.key) end
+        if state:shopReroll() then
+            Sound.play("pickup"); ui.spin = 1.0
+            for i = 1, #state.shop.offers do SH.poke("offer" .. i, 1.8, (i - 1) * 0.07) end
+        else
+            SH.deny(e.key)
+        end
     elseif e.key == "banish" then
         local j = SH.ui.lastOffer or 1
         local id = state.shop.offers[j]
@@ -9379,7 +9415,7 @@ function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColo
     local rot = opts.rot or (motion and 0.015 * math.sin(now() * 1.1 + #key) or 0)
     ui.layer("sh:" .. key, x, y, w, h, function()
         SH.miniFace(state, id, tier, x, y, w, h, label, labelColor)
-    end, nil, nil, nil, rot, opts.sc or 1, opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
+    end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
         { variant = variant, dim = opts.dim or 0 })
 end
 
@@ -9687,12 +9723,27 @@ function ui.drawShop(state)
     local sy0 = 606 - #L * fh
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
     love.graphics.rectangle("fill", sx0 - 8, sy0 - 6, sw + 16, #L * fh + 10, 6, 6)
+    -- (A line that changed since it was last drawn, this run, flashes: mint
+    -- when its number rose, coral when it fell; the polish plan B8.)
+    local u0 = SH.ui
+    if u0.statRun ~= state.run then u0.statWas, u0.statFlash, u0.statRun = {}, {}, state.run end
     for k, row in ipairs(L) do
         local ry = sy0 + (k - 1) * fh
+        local was = u0.statWas[row[1]]
+        if was and was ~= row[2] then
+            local a, b = tonumber(was:match("%-?[%d%.]+")), tonumber(row[2]:match("%-?[%d%.]+"))
+            u0.statFlash[row[1]] = { t0 = now(), up = not (a and b) or b >= a }
+            SH.poke("stat:" .. row[1], 0.8)
+        end
+        u0.statWas[row[1]] = row[2]
         love.graphics.setColor(tint(IVORY, 0.55 * fade))
         love.graphics.print(row[1], sx0, ry)
-        love.graphics.setColor(tint(AMBER, fade))
-        love.graphics.printf(row[2], sx0, ry, sw, "right")
+        local fl = u0.statFlash[row[1]]
+        local lit = fl and (now() - fl.t0) < 0.9
+        love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
+        SH.sprung("stat:" .. row[1], sx0 + sw - fonts.small:getWidth(row[2]) / 2, ry + fh / 2, function()
+            love.graphics.printf(row[2], sx0, ry, sw, "right")
+        end)
     end
     local counts = Traits.familyCounts(state)
     local chips, cx = {}, 0
@@ -9742,7 +9793,10 @@ function ui.drawShop(state)
     drawHudIcon(hudIconName("meat", "scrap"), VIEW_W - 120, 34, 1)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print(tostring(purse), VIEW_W - 104, 34 - fonts.mid:getHeight() / 2)
+    local shown = tostring(math.floor(SH.ui.purseShown or purse))
+    SH.sprung("purse", VIEW_W - 104 + fonts.mid:getWidth(shown) / 2, 34, function()
+        love.graphics.print(shown, VIEW_W - 104, 34 - fonts.mid:getHeight() / 2)
+    end)
     -- The offers.
     local n = #s.offers
     if n == 0 then
@@ -9805,6 +9859,13 @@ function ui.drawShop(state)
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
     for _, el in ipairs(E) do
+        local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide") and SH.squash(el.key) or 1
+        if sq ~= 1 then
+            love.graphics.push()
+            love.graphics.translate(el.x + el.w / 2, el.y + el.h / 2)
+            love.graphics.scale(sq, sq)
+            love.graphics.translate(-(el.x + el.w / 2), -(el.y + el.h / 2))
+        end
         if el.kind == "tray" then
             local rec = state.tray and state.tray[el.n]
             local hot = T and T["tray" .. el.n]
@@ -9863,6 +9924,7 @@ function ui.drawShop(state)
             love.graphics.setColor(tint(MINT, 0.95))
             love.graphics.printf(def.rewardShort or def.reward:upper(), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
         end
+        if sq ~= 1 then love.graphics.pop() end
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
@@ -9918,6 +9980,25 @@ function ui.shopUpdate(dt, padX, padY)
         return
     end
     if not SH.busy() then SH.updateNav(dt, padX, padY) end
+    -- The purse counts to its value (a run's first shop starts where it is;
+    -- later ones count the wave's meat in), a click a step, climbing in pitch
+    -- as it gains and falling as it spends (the polish plan B6, E17).
+    local purse = game.purse or 0
+    if u.purseFor ~= game.run then u.purseShown, u.purseFor = purse, game.run end
+    if u.purseShown ~= purse then
+        local diff = purse - u.purseShown
+        local step = math.max(1, math.floor(math.abs(diff) * math.min(1, dt * 10) + 0.5))
+        u.purseShown = u.purseShown + ((diff > 0) and math.min(step, diff) or math.max(-step, diff))
+        u.purseTick = (u.purseTick or 0) - dt
+        if u.purseTick <= 0 then
+            u.purseTick, u.purseSteps = 0.045, (u.purseSteps or 0) + 1
+            local pitch = (diff > 0) and math.min(2.2, 1.1 + 0.06 * u.purseSteps) or math.max(0.6, 1.1 - 0.04 * u.purseSteps)
+            Sound.play("hit", pitch)
+            SH.poke("purse", 0.6)
+        end
+    else
+        u.purseSteps = 0
+    end
 end
 function ui.shopHolding() return SH.ui.held ~= nil end
 
