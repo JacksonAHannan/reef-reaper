@@ -64,7 +64,7 @@ return {
         t.eq(g.wave, 8)
         g:update(DT, {})
         H.run(g, 2.1)
-        t.eq(g.boss and g.boss.kind, "shellwarden")
+        t.eq(g.boss and g.boss.kind, require("boss").ORDER[2])
     end,
 
     ["hurt boss breaks the guards, then takes the core down by quarters"] = function(t)

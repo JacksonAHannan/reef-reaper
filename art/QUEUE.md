@@ -16,9 +16,9 @@ with the music. Bosses go further.
 ## Open
 
 2. [ ] **Eel boss parts:** a head with a hinged jaw (the jaw swings like an
-   oar), body segments, a tail lure, effects. The contract will be written
-   to `STYLE.md` "Eel boss (rigged parts)" with the eel's code (`eel.lua`).
-   Wait for that section before starting.
+   oar), body segments, a tail lure, effects. Contract: `STYLE.md` "Eel
+   boss (rigged parts)" (written with `eel.lua`, 2026-12-01; the code draws
+   stand-ins until it lands). Ready to start.
 3. [ ] **Squid boss parts:** a mantle with chromatophore bands that flash, a
    head and eye, eight arm segments, two long feeding tentacles with clubs,
    a funnel, fins, ink. The contract will be in `STYLE.md` "Squid boss

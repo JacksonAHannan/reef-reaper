@@ -3180,13 +3180,205 @@ function fx.drawJelly(state, ox, oy, alpha)
     end
 end
 
+-- The gulping eel (eel.lua), drawn in code until its art (art/QUEUE.md job
+-- 2): its body coils off to its side, the tail lure glowing (flashing as it
+-- tells, dark through the gulp), the head with its skull plate and maw (the
+-- maw burning amber when open), and the jaw, the oar, its lethal outer
+-- stretch lit magenta through a tell and ember while it swings.
+fx.EEL = { body = hex("#173B3A"), belly = hex("#2C6B5E"), canal = hex("#4FD8FF"), plate = hex("#3A3550"),
+    maw = hex("#0B0E16"), core = hex("#FFB35C"), lure = hex("#FF5FE0"), tooth = hex("#EDF0DF") }
+function fx.drawEel(state, ox, oy, alpha)
+    local b = state.boss
+    local E, T = fx.EEL, require("eel").T
+    local Eel = require("eel")
+    local t = now()
+    local S = b.S
+    if ox then                                                  -- (its seabed shadow)
+        love.graphics.setColor(0, 0, 0, alpha or 0.3)
+        love.graphics.ellipse("fill", b.cx + ox, b.cy + oy + 30, T.head.w * S * 0.5, T.head.h * S * 0.25)
+        return
+    end
+    love.graphics.setBlendMode(ui.splitBlend())
+    fx.drawAura(b.cx, b.cy, T.head.w * S * 0.8)
+    love.graphics.setBlendMode("alpha")
+    -- The body, tail first (the coils' links thicker).
+    local c = b.body
+    for i = c.n, 1, -1 do
+        local f = 1 - (i - 1) / c.n
+        local r = T.body.r * S * (0.45 + 0.55 * f)
+        local coil
+        for k, span in ipairs(T.coils) do
+            if i >= span[1] and i <= span[2] then coil = b.parts["coil" .. k] end
+        end
+        local col = E.body
+        if coil and coil.dead then col = { E.body[1] * 0.6, E.body[2] * 0.6, E.body[3] * 0.6 } end
+        love.graphics.setColor(col[1], col[2], col[3], 1)
+        love.graphics.circle("fill", c.x[i], c.y[i], r, 16)
+        love.graphics.setColor(E.belly[1], E.belly[2], E.belly[3], 1)
+        love.graphics.circle("fill", c.x[i], c.y[i] + r * 0.35, r * 0.55, 12)
+        if coil and coil.flash then
+            love.graphics.setColor(1, 1, 1, 0.6)
+            love.graphics.circle("fill", c.x[i], c.y[i], r, 16)
+        end
+        if i % 2 == 0 then                                     -- canal lights pulsing down the body
+            local L = fx.light
+            love.graphics.setColor(E.canal[1], E.canal[2], E.canal[3], 0.35 + 0.4 * L.body * (0.5 + 0.5 * math.sin(t * 4 - i * 0.6)))
+            love.graphics.rectangle("fill", math.floor(c.x[i]) - 2, math.floor(c.y[i] - r * 0.55), 4, 4)
+        end
+    end
+    -- The tail lure.
+    if not b.parts.lure.dead then
+        local lx, ly = c.x[c.n], c.y[c.n]
+        local on = b.lureDark and 0.15 or (b.lureFlash and (0.6 + 0.4 * math.sin(t * 30)) or (0.55 + 0.35 * fx.light.beat))
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(E.lure[1], E.lure[2], E.lure[3], 0.6 * on)
+        love.graphics.draw(fx.glowTex(), lx, ly, 0, 2.2 * b.k, 2.2 * b.k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+        love.graphics.setColor(1, 0.75 + 0.25 * on, 0.9, 1)
+        love.graphics.circle("fill", lx, ly, T.lure.r * S * 0.5, 12)
+        if b.parts.lure.flash then love.graphics.setColor(1, 1, 1, 0.8); love.graphics.circle("fill", lx, ly, T.lure.r * S * 0.5, 12) end
+    end
+    -- The head.
+    local face = -b.side
+    love.graphics.setColor(E.body[1], E.body[2], E.body[3], 1)
+    love.graphics.ellipse("fill", b.cx, b.cy, T.head.w * S / 2, T.head.h * S / 2, 28)
+    love.graphics.setColor(E.belly[1], E.belly[2], E.belly[3], 1)
+    love.graphics.ellipse("fill", b.cx + face * 6 * S, b.cy + 10 * S, T.head.w * S * 0.36, T.head.h * S * 0.22, 20)
+    -- the maw, burning when open
+    local mx, my = Eel.at(b, T.maw[1] + T.maw[3] / 2, T.maw[2] + T.maw[4] / 2)
+    local open = not Boss.shielded(b, b.parts.maw)
+    local gape = (b.move and b.move.kind == "gulp") and 1.4 or 1
+    love.graphics.setColor(E.maw[1], E.maw[2], E.maw[3], 1)
+    love.graphics.ellipse("fill", mx, my, T.maw[3] * S * 0.55 * gape, T.maw[4] * S * 0.45 * gape, 18)
+    if open then
+        love.graphics.setColor(E.core[1], E.core[2], E.core[3], 0.65 + 0.35 * math.sin(t * 10))
+        love.graphics.circle("fill", mx, my, T.maw[4] * S * 0.25, 14)
+    end
+    if (b.bulge or 0) > 0 then                                -- the throat bulging (the second jaw's tell)
+        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.4 + 0.6 * b.bulge)
+        love.graphics.circle("line", mx, my, T.maw[4] * S * (0.4 + 0.3 * b.bulge), 16)
+    end
+    if b.parts.maw.flash then love.graphics.setColor(1, 1, 1, 0.6); love.graphics.ellipse("fill", mx, my, T.maw[3] * S * 0.55, T.maw[4] * S * 0.45, 18) end
+    -- the eye
+    local ex, ey = Eel.at(b, 6, -10)
+    love.graphics.setColor(1, 0.85, 0.4, 1)
+    love.graphics.circle("fill", ex, ey, 3 * S, 10)
+    love.graphics.setColor(0.05, 0.05, 0.08, 1)
+    love.graphics.circle("fill", ex + face * S, ey, 1.4 * S, 8)
+    -- the skull plate
+    if not b.parts.plate.dead then
+        local px, py = Eel.at(b, T.plate[1] + T.plate[3] / 2, T.plate[2] + T.plate[4] / 2)
+        love.graphics.setColor(E.plate[1], E.plate[2], E.plate[3], 1)
+        love.graphics.ellipse("fill", px, py, T.plate[3] * S / 2, T.plate[4] * S / 2, 16)
+        love.graphics.setColor(0.6, 0.55, 0.8, 0.7)
+        love.graphics.ellipse("line", px, py, T.plate[3] * S / 2, T.plate[4] * S / 2, 16)
+        if b.parts.plate.flash then love.graphics.setColor(1, 1, 1, 0.6); love.graphics.ellipse("fill", px, py, T.plate[3] * S / 2, T.plate[4] * S / 2, 16) end
+    end
+    -- The jaw, the oar.
+    if not b.parts.jaw.dead then
+        local hx, hy, a, L, jx, jy = Eel.jaw(b)
+        local r = T.jaw.r * S
+        local cut = 1 - T.jaw.lethal
+        local kx, ky = hx + math.cos(a) * L * cut, hy + math.sin(a) * L * cut
+        love.graphics.setLineWidth(r * 2)
+        love.graphics.setColor(E.body[1] * 1.2, E.body[2] * 1.2, E.body[3] * 1.2, 1)
+        love.graphics.line(hx, hy, kx, ky)
+        local lc = E.belly
+        if b.jawArmed then lc = fx.EMBER elseif b.parts.jaw.tell then lc = fx.SHOT_GLOW end
+        love.graphics.setColor(lc[1], lc[2], lc[3], 1)
+        love.graphics.line(kx, ky, jx, jy)
+        love.graphics.setLineWidth(1)
+        -- teeth along the lethal stretch
+        love.graphics.setColor(E.tooth[1], E.tooth[2], E.tooth[3], 1)
+        local nx, ny = -math.sin(a), math.cos(a)
+        for k = 0, 5 do
+            local u = cut + (1 - cut) * k / 5
+            local x, y = hx + math.cos(a) * L * u, hy + math.sin(a) * L * u
+            love.graphics.polygon("fill", x - math.cos(a) * 3, y - math.sin(a) * 3, x + math.cos(a) * 3, y + math.sin(a) * 3,
+                x + nx * r * 1.6, y + ny * r * 1.6)
+        end
+        if b.parts.jaw.flash then
+            love.graphics.setLineWidth(r * 2)
+            love.graphics.setColor(1, 1, 1, 0.7)
+            love.graphics.line(hx, hy, jx, jy)
+            love.graphics.setLineWidth(1)
+        end
+    end
+end
+
+-- The eel's markers and hazards (drawn over everything: drawWorld).
+function fx.drawEelHazards(b, t)
+    local J = fx.JELLY
+    local calm = settings.reducedMotion
+    for _, z in ipairs(b.hazards) do
+        local fade = 1 - z.t / math.max(z.life, 1e-6)
+        if z.kind == "ring" then
+            local n = math.max(12, math.floor(z.r / 6))
+            for k = 0, n - 1 do
+                local a = k / n * 2 * math.pi
+                love.graphics.setColor(J.lethal[1], J.lethal[2], J.lethal[3], 0.85 * fade)
+                love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * z.r) - 2, math.floor(z.y + math.sin(a) * z.r) - 2, 4, 4)
+            end
+        elseif z.kind == "impact" or z.kind == "clap" then
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.5 * fade)
+            love.graphics.circle("fill", z.x, z.y, z.r, 32)
+        elseif z.kind == "inner" then
+            love.graphics.setLineWidth(z.r * 1.2)
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.9)
+            love.graphics.line(z.x0, z.y0, z.x1, z.y1)
+            love.graphics.setLineWidth(1)
+        elseif z.kind == "coilring" then
+            local n = 48
+            for k = 0, n - 1 do
+                local a = k / n * 2 * math.pi
+                local off = (a - z.gapA + math.pi) % (2 * math.pi) - math.pi
+                if math.abs(off) > z.gap / 2 then
+                    love.graphics.setColor(fx.EEL.body[1], fx.EEL.body[2], fx.EEL.body[3], 0.95)
+                    love.graphics.circle("fill", z.x + math.cos(a) * z.r, z.y + math.sin(a) * z.r, z.thick / 2, 10)
+                end
+            end
+        end
+    end
+    local m = b.marker
+    if m then
+        local c = m.locked and fx.SHOT_GLOW or IVORY
+        love.graphics.setColor(c[1], c[2], c[3], m.locked and 0.9 or 0.5)
+        love.graphics.setLineWidth(m.locked and 3 or 2)
+        if m.kind == "arc" then
+            local base = (m.face > 0) and 0 or math.pi
+            local steps = 24
+            for k = 0, steps - 1 do
+                local a1 = m.a0 + (m.a1 - m.a0) * k / steps
+                local a2 = m.a0 + (m.a1 - m.a0) * (k + 1) / steps
+                local A1, A2 = base + m.face * a1, base + m.face * a2
+                love.graphics.line(m.x + math.cos(A1) * m.r, m.y + math.sin(A1) * m.r, m.x + math.cos(A2) * m.r, m.y + math.sin(A2) * m.r)
+                love.graphics.line(m.x + math.cos(A1) * m.r * m.from, m.y + math.sin(A1) * m.r * m.from,
+                    m.x + math.cos(A2) * m.r * m.from, m.y + math.sin(A2) * m.r * m.from)
+            end
+        elseif m.kind == "slam" or m.kind == "gulp" then
+            love.graphics.circle("line", m.x, m.y, m.r, 32)
+        elseif m.kind == "coil" then
+            local n = 48
+            for k = 0, n - 1 do
+                local a = k / n * 2 * math.pi
+                local off = (a - m.gapA + math.pi) % (2 * math.pi) - math.pi
+                if math.abs(off) > m.gap / 2 and k % 2 == 0 then
+                    local a2 = a + 2 * math.pi / n
+                    love.graphics.line(m.x + math.cos(a) * m.r, m.y + math.sin(a) * m.r, m.x + math.cos(a2) * m.r, m.y + math.sin(a2) * m.r)
+                end
+            end
+        end
+        love.graphics.setLineWidth(1)
+    end
+end
+
 -- A rigged boss's hazards, markers and lane, drawn with the enemy shots over
 -- everything (drawWorld).
 function fx.drawBossHazards(state)
     local b = state.boss
     if not (b and b.rig and b.hazards) then return end
     local t = now()
-    fx.drawJellyHazards(b, t)
+    if b.def.rig == "eel" then fx.drawEelHazards(b, t) else fx.drawJellyHazards(b, t) end
     if b.lane then fx.drawBossLane(b, t) end
 end
 
@@ -3330,7 +3522,7 @@ end
 -- column. ox, oy and alpha draw its shadow instead.
 function fx.drawBoss(state, ox, oy, alpha)
     local b = state.boss
-    if b and b.rig then return fx.drawJelly(state, ox, oy, alpha) end
+    if b and b.rig then return (b.def.rig == "eel" and fx.drawEel or fx.drawJelly)(state, ox, oy, alpha) end
     if not (b and sprites and sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil

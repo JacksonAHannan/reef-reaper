@@ -1372,6 +1372,14 @@ local function biteBoss(state, x, y, w, h, amount, key)
   if not part then return nil end
   at[key] = state.waveTime + BOSS.REBITE
   local px, py, pw, ph = Boss.box(b, part)
+  -- A rigged boss may answer a dash bite (the eel's jaw: a parry, eel.lua).
+  if key == "dash" and b.rig and b.rig.onBite then
+    local k = b.rig.onBite(b, part)
+    if k and k ~= 1 then
+      amount = amount * k
+      emit(state, "bossblock", px + pw / 2, py + ph / 2, { parry = true })
+    end
+  end
   hitBoss(state, part, amount)
   return part, px + pw / 2, py + ph / 2
 end
@@ -1385,6 +1393,18 @@ local function updateBoss(state, dt)
   ctx.live = countAlienBullets(state)
   state.bossShots = 0
   Boss.update(b, dt * state.threatRules.bossTempo, ctx)
+  -- A boss that pulls (the eel's gulp): the creature drifts toward it.
+  local pull = b.pull
+  if pull and state.player then
+    local p = state.player
+    local x, y = playerCenter(state)
+    local dx, dy = pull.x - x, pull.y - y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d > 1 then
+      local step = math.min(d, pull.speed * dt)
+      p.x, p.y = p.x + dx / d * step, p.y + dy / d * step
+    end
+  end
   if state.bossShots > 0 then
     emit(state, "bossfire", b.cx, b.cy, { n = state.bossShots })
   end

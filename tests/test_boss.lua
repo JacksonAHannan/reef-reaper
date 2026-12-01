@@ -130,7 +130,7 @@ return {
     end,
 
     ["a boss closes each depth, after waves 4, 8 and 12"] = function(t)
-        for n, kind in pairs({ [4] = "jelly", [8] = "shellwarden", [12] = "tidemother" }) do
+        for n, kind in pairs({ [4] = Boss.ORDER[1], [8] = Boss.ORDER[2], [12] = Boss.ORDER[3] }) do
             local g = atBoss(n, nil, true)
             t.eq(g.mode, "playing", "wave " .. n)
             t.ok(g.boss, "a boss after wave " .. n)

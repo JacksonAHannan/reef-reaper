@@ -1930,6 +1930,76 @@ References: `art/REFERENCES.md` `boss_jelly_*`.
   of gonad lobes read as crossed bones; a pinwheel reads as one organ. A
   pleated arm read as a worm; ruffled edges have to lead.
 
+## Eel boss (rigged parts)
+
+The second reworked boss: the Twilight's (the owner, 2026-11-30: "a gulping
+eel that lunges at the attacker and uses its jaw like an oar"). Its working
+name is the Rift Gulper. Like the jellyfish, the code assembles it at runtime
+(`eel.lua`, main.lua `fx.drawEel`, which draws stand-ins until these sheets
+land):
+- the head is one sprite on one side of the water, facing in, mirrored on the
+  right side;
+- the jaw is a lever turned about its hinge;
+- the body is a chain of points (`rig.lua`) drawn as one segment sprite per
+  link, off behind the head, with the tail lure at its end.
+
+All parts are hand-drawn in Pixelorama, two layers per `.pxo` (`body`,
+`glow`), the light only in the `_glow` twins.
+
+References to gather into `art/REFERENCES.md` as `boss_eel_*`:
+- the pelican or gulper eel (*Eurypharynx pelecanoides*): the huge hinged
+  lower jaw a quarter of its length, the folded gape that unfolds, the long
+  whip tail with a glowing pink-red tip organ;
+- the moray's pharyngeal second jaw.
+
+- **Scale:** art px at 3x (larger at deeper depths). The numbers below are
+  the code's (`Eel.T`). Change them only together with the code.
+- **Identity:** the deep teal of a body seen in the dark:
+  - the hide is glow_deep to a teal mid, the belly lighter;
+  - blue canal lights (glow) run down the body;
+  - the maw is near-black, with an amber core that burns only when open (a
+    window);
+  - the lure is magenta and ember (pink and red), the one bright thing on it
+    at rest, strobing with the music.
+- **The head, `boss_eel_head`:** 72x48 frames, pivot (36, 24), drawn facing
+  right. In frame px (the code's numbers):
+  - the jaw's hinge at (50, 34);
+  - the maw at (54, 22, 22, 22), x y w h;
+  - the skull plate at (26, 2, 30, 16);
+  - the neck, where the body joins, at (4, 28);
+  - the eye near (42, 14).
+  - Animations: `idle` (a slow breathing gill pulse); `rear` (the slam's
+    lift); `gape` (the gulp: the mouth unfolding wide, the lure gone dark);
+    `bulge` (the second jaw's tell: the throat swelling, the inner teeth
+    glowing); `stunned` (after a lunge: slack, the maw open, the core
+    blazing); `plateless` (the idle with the skull plate broken away).
+  - Write the hinge, maw and neck into `meta.anchors` (as the jellyfish's)
+    so the code can read them.
+- **The jaw, `boss_eel_jaw`:** the oar.
+  - 124x24 frames, pivot (2, 12), at the hinge. The jaw runs right from the
+    pivot 120 px long.
+  - Its outer 40% (from x 74) is the lethal stretch: the teeth.
+  - Animations, each with a `_glow`: `idle`; `tell` (the teeth lit magenta:
+    the cue); `swing` (lit ember, a motion streak along the outer edge);
+    `lodged` (stuck after the sweep or slam: cracked, dim, the teeth
+    jammed).
+- **The body, `boss_eel_body`:** one link of the coil.
+  - 30x30 frames, pivot (15, 15). The links sit 14 px apart, about 13 px
+    thick at the head, thinning toward the tail.
+  - Animations: `link` (the hide with a canal light), `coil` (the three coil
+    parts' links: thicker, armoured ridges, the soak), `broken` (a broken
+    coil, dim).
+- **The tail lure, `boss_eel_lure`:** 20x20, pivot (10, 10).
+  - Animations: `idle` (a slow pink-red pulse); `flash` (the lunge's and the
+    lure V's tell, strobing); `dark` (the gulp: almost out).
+- **The inner jaw, `boss_eel_innerjaw`:** 28x14, pivot (0, 7). The
+  pharyngeal jaw shot out of the maw: teeth on a thin pale stalk.
+- **Effects, `boss_eel_fx`:**
+  - `impact`: the slam's strike, about 50 px across;
+  - `clap`: the gulp's snap;
+  - `ring`: the water ring a slam runs out, a tile repeated round a circle.
+- Ember stays the danger colour, magenta the wind-up (as everywhere).
+
 ## Other Tier 2 conventions
 
 - **Lancer, Hornet, Bulwark:** creatures, generated with the Spitfin by

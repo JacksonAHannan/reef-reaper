@@ -34,7 +34,7 @@ Boss.ENTER_TIME = 2.0
 -- (The boss rework, 2026-11-30: the jellyfish replaces the Bloom at the first
 -- depth; the eel and the squid replace the others as they land. The old
 -- bosses stay defined for their tests and the endless cycle's art.)
-Boss.ORDER = { "jelly", "shellwarden", "tidemother" }   -- by depth
+Boss.ORDER = { "jelly", "eel", "tidemother" }   -- by depth
 Boss.SHOT_CAP = 220            -- enemy shots in the water at once, at most, in a boss fight
 
 -- Part boxes are art px on the sheet (they mirror the manifest's meta.parts;
@@ -74,6 +74,7 @@ Boss.DEFS = {
     -- depth order until its art and its playtest; Boss.new("jelly") builds it.
     -- (Its name is a working name.)
     jelly = { name = "Lantern Queen", rig = "jelly", meat = 18, score = 2000 },
+    eel = { name = "Rift Gulper", rig = "eel", meat = 24, score = 3000 },     -- (working name)
     -- Shallows: a coral-anemone mother; two petal arms guard the bulb. It
     -- drifts between three places, petals crossing from its arms; the bulb
     -- unfolds flowers, spirals and pollen, and at the last uproots and
