@@ -19,6 +19,10 @@ with the music. Bosses go further.
    oar), body segments, a tail lure, effects. Contract: `STYLE.md` "Eel
    boss (rigged parts)" (written with `eel.lua`, 2026-12-01; the code draws
    stand-ins until it lands). Ready to start.
+   - Progress (2026-12-01): **the head is drawn** (`boss_eel_head`, commit
+     d3976e9; frame counts and anchors in STYLE.md). Still to draw:
+     `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`, `boss_eel_innerjaw`,
+     `boss_eel_fx`.
 3. [ ] **Squid boss parts:** a mantle with chromatophore bands that flash, a
    head and eye, eight arm segments, two long feeding tentacles with clubs,
    a funnel, fins, ink. Contract: `STYLE.md` "Squid boss (rigged parts)"

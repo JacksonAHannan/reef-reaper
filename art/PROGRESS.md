@@ -638,6 +638,13 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Touch-ups: evasive's wipe ring (solid), remora clinging to the
         shark's belly, arc_nerve and brood_sacs filled out, cold_light's
         comb jelly lit, hydrothermal_vent's fish moved off the column.
+- [ ] Eel boss parts (QUEUE.md job 2, contract STYLE.md "Eel boss (rigged
+      parts)"), hand-drawn in Pixelorama, layers body and glow.
+  - [x] `boss_eel_head` (72x48, pivot 36,24; d3976e9): idle 2, rear 1,
+        gape 2, bulge 1, stunned 1, plateless 1, each with `_glow`; anchors
+        hinge, maw, neck per frame.
+  - [ ] `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`,
+        `boss_eel_innerjaw`, `boss_eel_fx`.
 - [ ] Plate-style pictures for the expansion and the borrowing cards
       (QUEUE.md jobs 4 and 5, 2026-12-01 onward): each card its own icon in
       `icons_items` and its own plate in `card_hd_13`.., one body part at a
