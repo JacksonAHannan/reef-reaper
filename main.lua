@@ -2516,8 +2516,15 @@ function fx.drawThralls(state)
     sprites.tint = MINT
     for _, h in ipairs(S.thralls) do
         local name = fx.formArt({ type = h.type, form = h.form })
+        -- Its swimming art; an armoured fish has only its plated idles, the
+        -- mothership its "fly" (a risen fish of any kind must draw).
+        local anim
         if sprites.entities[name] then
-            local anim = sprites:has(name, "flight") and "flight" or "idle"
+            for _, try in ipairs({ "flight", "idle", "idle_intact", "fly" }) do
+                if sprites:has(name, try) then anim = try; break end
+            end
+        end
+        if anim then
             sprites:draw(name, anim, sprites:frameAt(name, anim, now()), h.x, h.y, false,
                 0.9 * math.min(1, h.life / 1.0), h.heading or 0)
         end
