@@ -9734,34 +9734,192 @@ end
 -- Everything that lives in the world: drawn straight to the screen at scale
 -- 1, or into the world canvas when the camera has pulled back.
 -- Venom clouds (a Venomous elite's death: they grow until they sting) and
--- ink (an Ink elite's: it swallows globs), from hazards.lua.
+-- ink (an Ink elite's: it swallows globs), from hazards.lua. Each is heaped
+-- from hand-drawn lobes (art/src/cloud_venom.lua, cloud_ink.lua): a ring of
+-- outward-facing lobes (`edge`, or `diag` on the diagonals, in quarter
+-- turns), then `core` lobes over the middle. The lobes are drawn at 1x into
+-- a small canvas, so every one sits on the same art-pixel grid, and the
+-- canvas is laid over the water at 3x, translucent. The lights (`*_glow`
+-- with their baked halos; `*_dim` while a venom cloud is still arming) are
+-- added on that grid. The ring's phases are staggered, so the armed rim
+-- light runs round the cloud like the Crown Jelly's pinwheel.
+fx.CLOUD_ART = { venom = "cloud_venom", ink = "cloud_ink" }
+fx.cloudCanvases, fx.cloudLobeList, fx.cloudOrder = {}, {}, {}
+fx.CLOUD_LIGHT = {
+    _glow = { edge = "edge_glow", diag = "diag_glow", core = "core_glow" },
+    _dim = { edge = "edge_dim", diag = "diag_dim", core = "core_dim" },
+}
+
+-- The lobes of cloud c at radius R (art px) at time t, as reused tables
+-- { anim, x, y, rot, phase }: the ring first, then the core lobes. Returns
+-- the list, how many, and how many of them are the ring.
+function fx.cloudLobe(n, anim, x, y, rot, phase)
+    local list = fx.cloudLobeList
+    local o = list[n] or {}
+    list[n] = o
+    o.anim, o.x, o.y, o.rot, o.phase = anim, x, y, rot, phase
+end
+
+function fx.cloudLobes(c, art, R, t, calm)
+    local n = 0
+    local loop = sprites:duration(art, "edge")
+    local d = math.max(1, R - 6)                     -- ring lobes reach the rim
+    local ring = math.max(8, math.floor(2 * math.pi * d / 9 + 0.5))
+    local turn = poolHash(c, 1) * 6.283 + t * 0.15
+    for k = 0, ring - 1 do
+        -- Each lobe a little off the even ring (from the cloud's hash), so the
+        -- outline billows unevenly instead of scalloping like a flower.
+        local a = turn + (k + 0.6 * (poolHash(c, k + 40) - 0.5)) / ring * 6.283
+        local dk = d + 3 * (poolHash(c, k + 60) - 0.5)
+            + (calm and 0 or 0.8 * math.sin(t * 1.7 + k * 2.1))       -- breathing
+        local dir = math.floor((a + math.pi / 2) / (math.pi / 4) + 0.5) % 8  -- 0 faces up, clockwise
+        n = n + 1
+        fx.cloudLobe(n, (dir % 2 == 0) and "edge" or "diag", math.floor(math.cos(a) * dk + 0.5),
+            math.floor(math.sin(a) * dk + 0.5), math.floor(dir / 2) * math.pi / 2, (1 - k / ring) * loop)
+    end
+    local d2 = d * 0.5
+    local inner = (d2 >= 3) and math.max(3, math.floor(2 * math.pi * d2 / 9 + 0.5)) or 0
+    for k = 0, inner - 1 do
+        local a = (k + 0.5) / inner * 6.283 - turn * 0.7
+        n = n + 1
+        fx.cloudLobe(n, "core", math.floor(math.cos(a) * d2 + 0.5), math.floor(math.sin(a) * d2 + 0.5), 0,
+            poolHash(c, k + 10) * 2)
+    end
+    n = n + 1
+    fx.cloudLobe(n, "core", 0, 0, 0, poolHash(c, 3) * 2)
+    return fx.cloudLobeList, n, ring
+end
+
+-- Painter's order for the lobes: the ring top to bottom, then the core.
+fx.cloudRing = 0
+function fx.cloudBefore(i, j)
+    local list, ring = fx.cloudLobeList, fx.cloudRing
+    local ci, cj = i > ring, j > ring
+    if ci ~= cj then return cj end
+    if list[i].y ~= list[j].y then return list[i].y < list[j].y end
+    return i < j
+end
+
+-- A canvas for a cloud of half-size half (art px), kept per size.
+function fx.cloudCanvas(half)
+    local cv = fx.cloudCanvases[half]
+    if not cv then
+        cv = love.graphics.newCanvas(2 * half + 1, 2 * half + 1)
+        cv:setFilter("nearest", "nearest")
+        fx.cloudCanvases[half] = cv
+    end
+    return cv
+end
+
+-- Without the art: the old drawn shapes.
+function fx.drawCloudShape(c, t)
+    local fade = math.min(1, (c.life - c.t) / 0.5)
+    local col, fill, edge
+    local r = c.r
+    if c.kind == "venom" then
+        local grow = math.min(1, c.t / math.max(c.arm or 0.01, 0.01))
+        local armed = c.t >= (c.arm or 0)
+        r = c.r * (0.45 + 0.55 * grow)
+        col, fill, edge = fx.ACID, armed and 0.3 or 0.12, armed and 0.75 or 0.3
+    else
+        col, fill, edge = { 0.13, 0.09, 0.22 }, 0.62, 0.35
+    end
+    for k = 0, 5 do
+        local ang = k * 1.047 + t * 0.6
+        local ox, oy = math.cos(ang) * r * 0.35, math.sin(ang) * r * 0.3
+        love.graphics.setColor(col[1], col[2], col[3], fill * fade)
+        love.graphics.circle("fill", c.x + ox, c.y + oy, r * 0.62, 18)
+    end
+    local ec = (c.kind == "venom") and fx.ACID or VIOLET
+    love.graphics.setColor(ec[1], ec[2], ec[3], edge * fade)
+    love.graphics.setLineWidth(2)
+    love.graphics.circle("line", c.x, c.y, r, 28)
+    love.graphics.setLineWidth(1)
+end
+
 function fx.drawClouds(state)
     local clouds = state.clouds
     if not clouds or #clouds == 0 then return end
-    local t = settings.reducedMotion and 0 or now()
+    local calm = settings.reducedMotion
+    local t = calm and 0 or now()
+    local S, L = Sprites.SCALE, fx.light
     for _, c in ipairs(clouds) do
-        local fade = math.min(1, (c.life - c.t) / 0.5)
-        local col, fill, edge
-        local r = c.r
-        if c.kind == "venom" then
-            local grow = math.min(1, c.t / math.max(c.arm or 0.01, 0.01))
-            local armed = c.t >= (c.arm or 0)
-            r = c.r * (0.45 + 0.55 * grow)
-            col, fill, edge = fx.ACID, armed and 0.3 or 0.12, armed and 0.75 or 0.3
+        local art = fx.CLOUD_ART[c.kind]
+        if not (sprites and art and sprites:has(art)) then
+            fx.drawCloudShape(c, t)
         else
-            col, fill, edge = { 0.13, 0.09, 0.22 }, 0.62, 0.35
+            local e = sprites.entities[art]
+            local fade = math.min(1, (c.life - c.t) / 0.5)
+            local r, armed, body, flash = c.r, true, 0.86, 0
+            if c.kind == "venom" then
+                local grow = math.min(1, c.t / math.max(c.arm or 0.01, 0.01))
+                armed = c.t >= (c.arm or 0)
+                r = c.r * (0.45 + 0.55 * grow)
+                body = armed and 0.8 or 0.55              -- it thickens as it arms
+                flash = armed and math.max(0, 1 - (c.t - (c.arm or 0)) / 0.25) or 0
+            end
+            local list, n, ring = fx.cloudLobes(c, art, r / S, t, calm)
+            local order = fx.cloudOrder
+            for i = 1, n do order[i] = i end
+            for i = n + 1, #order do order[i] = nil end
+            fx.cloudRing = ring
+            table.sort(order, fx.cloudBefore)
+            local half = math.ceil(c.r / S) + 8
+            local cv = fx.cloudCanvas(half)
+            love.graphics.push("all")
+            love.graphics.setCanvas(cv)
+            love.graphics.origin()
+            love.graphics.setShader()
+            love.graphics.setScissor()
+            love.graphics.clear(0, 0, 0, 0)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(1, 1, 1, 1)
+            for k = 1, n do
+                local o = list[order[k]]
+                local quads = e.anims[o.anim].quads
+                love.graphics.draw(e.image, quads[sprites:frameAt(art, o.anim, t + o.phase)],
+                    half + o.x + 0.5, half + o.y + 0.5, o.rot, 1, 1, e.ax, e.ay)
+            end
+            love.graphics.pop()
+            local x0 = math.floor(c.x - (half + 0.5) * S + 0.5)
+            local y0 = math.floor(c.y - (half + 0.5) * S + 0.5)
+            love.graphics.setColor(1, 1, 1, body * fade)
+            love.graphics.draw(cv, x0, y0, 0, S, S)
+            -- The lights: armed, the rim and specks with their halos, crackling;
+            -- arming, only the dim specks.
+            local glow = armed and "_glow" or "_dim"
+            local ga, ha
+            if not armed then
+                ga, ha = 0.75 * fade, 0
+            elseif c.kind == "venom" then
+                local crackle = calm and 1 or (0.72 + 0.28 * (math.floor(t * 12 + poolHash(c, 5) * 4) % 2))
+                ga = math.min(1, (L.glow * crackle + flash) * fade)
+                ha = math.min(1, (L.halo + 0.6 * flash) * fade)
+            else
+                ga, ha = 0.7 * L.glow * fade, 0.45 * L.halo * fade    -- ink stays dark
+            end
+            love.graphics.setBlendMode("add")
+            for pass = 1, 2 do
+                local img, a = e.image, ga
+                if pass == 1 then img, a = e.halo, ha end
+                if img and a > 0 then
+                    love.graphics.setColor(1, 1, 1, a)
+                    for k = 1, n do
+                        local i = order[k]
+                        local o = list[i]
+                        local anim = fx.CLOUD_LIGHT[glow][o.anim]
+                        -- The ring and the centre carry the light; the inner
+                        -- ring's specks would only sprinkle the middle.
+                        if e.anims[anim] and (i <= ring or i == n) then
+                            local quads = e.anims[anim].quads
+                            love.graphics.draw(img, quads[sprites:frameAt(art, anim, t + o.phase)],
+                                x0 + (half + o.x + 0.5) * S, y0 + (half + o.y + 0.5) * S, o.rot, S, S, e.ax, e.ay)
+                        end
+                    end
+                end
+            end
+            love.graphics.setBlendMode("alpha")
         end
-        for k = 0, 5 do
-            local ang = k * 1.047 + t * 0.6
-            local ox, oy = math.cos(ang) * r * 0.35, math.sin(ang) * r * 0.3
-            love.graphics.setColor(col[1], col[2], col[3], fill * fade)
-            love.graphics.circle("fill", c.x + ox, c.y + oy, r * 0.62, 18)
-        end
-        local ec = (c.kind == "venom") and fx.ACID or VIOLET
-        love.graphics.setColor(ec[1], ec[2], ec[3], edge * fade)
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", c.x, c.y, r, 28)
-        love.graphics.setLineWidth(1)
     end
 end
 

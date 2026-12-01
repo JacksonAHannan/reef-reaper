@@ -63,6 +63,8 @@ return {
     { name = "scrap_sparkle", tier = 1, group = "effects" },
     { name = "hurt_burst", tier = 1, group = "effects" },
     { name = "deflector", tier = 1, group = "effects" },
+    { name = "cloud_venom", tier = 1, group = "effects" },
+    { name = "cloud_ink", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

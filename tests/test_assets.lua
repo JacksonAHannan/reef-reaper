@@ -99,6 +99,41 @@ return {
         end
     end,
 
+    -- The clouds are heaped from lobes (main.lua fx.drawClouds): ring lobes
+    -- are turned in quarter turns about a centre pixel, each body has its
+    -- lights frame for frame, and the ring's two lobes share one loop so the
+    -- staggered rim light runs round the cloud.
+    ["the cloud lobes fit the heaping code"] = function(t)
+        local m = loadManifest()
+        local lights = { cloud_venom = { "_glow", "_dim" }, cloud_ink = { "_glow" } }
+        for name, suffixes in pairs(lights) do
+            local e = m[name]
+            t.ok(e, "missing entity " .. name)
+            if e then
+                t.ok(e.frameW == e.frameH and e.frameW % 2 == 1, name .. " frames must be odd squares")
+                t.ok(e.pivot and e.pivot[1] == (e.frameW - 1) / 2 and e.pivot[2] == (e.frameH - 1) / 2,
+                    name .. " pivot must be the centre pixel")
+                for _, lobe in ipairs({ "edge", "diag", "core" }) do
+                    local body = e.anims[lobe]
+                    t.ok(body and body.loop, name .. "." .. lobe .. " must loop")
+                    for _, s in ipairs(suffixes) do
+                        local light = e.anims[lobe .. s]
+                        t.ok(light, name .. " is missing " .. lobe .. s)
+                        if body and light then
+                            t.eq(light.frames, body.frames, name .. "." .. lobe .. s .. " frames")
+                            t.eq(table.concat(light.durations, ","), table.concat(body.durations, ","),
+                                name .. "." .. lobe .. s .. " durations")
+                        end
+                    end
+                end
+                local sum = function(a) local s = 0 for _, d in ipairs(a.durations) do s = s + d end return s end
+                if e.anims.edge and e.anims.diag then
+                    t.eq(sum(e.anims.edge), sum(e.anims.diag), name .. " edge and diag loops")
+                end
+            end
+        end
+    end,
+
     ["every item has its icon, and every former mutation a mutation to grow"] = function(t)
         local Upgrades, Pool = require("upgrades"), require("pool")
         local m = loadManifest()
