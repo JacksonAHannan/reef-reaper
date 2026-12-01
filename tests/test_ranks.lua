@@ -66,8 +66,12 @@ return {
         end
         -- (The new card set: twelve a part, ten keystones; Twin Maws has no family.)
         local want = { VENOM = 14, ACID = 13, LIGHT = 13, SPORE = 15, INK = 15, BLOOD = 17, SHELL = 18, GUT = 1 }
-        for f, n in pairs(want) do t.eq(count[f], n, f) end
         local Cards = require("cards")
+        for _, id in ipairs(Cards.ORDER) do                  -- (the expansion's: two a family a part)
+            local d = Cards.DEFS[id]
+            if d.more then want[d.family] = want[d.family] + 1 end
+        end
+        for f, n in pairs(want) do t.eq(count[f], n, f) end
         for _, id in ipairs(Cards.ORDER) do
             local d = Cards.DEFS[id]
             if Cards.live(id) then

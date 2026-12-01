@@ -9,6 +9,30 @@ Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
 - You draft upgrades that stack and evolve until your ship clears the screen, yet one unshielded hit ends the run.
 - Permanent Workshop power carries the long climb to a first win.
 
+## Overnight work (2026-11-30, the owner's standing approval)
+
+The owner, going to sleep: "I'm going to pre-emptively approve whatever
+you're doing for the rest of the bosses ... drastically increase the item
+variety, adding two more of every kind of body part to every family in the
+item pool. I want all art to be queued up for the art bot ... research
+visual clarity for enemy projectiles ... You have my approval on all
+recommendations."
+
+- [x] Jellyfish boss: mechanics, code drawing, dev key F11 (88a3bf6).
+- [x] Projectile clarity: research/projectile-clarity.md; shots drawn last,
+  dark halo and rim, magenta hostile fire, meat lit amber, ENEMY SHOTS
+  setting (660e38c).
+- [x] Art queue: art/QUEUE.md (every art job, in order).
+- [ ] The card expansion: 126 cards (research/card-expansion.md), part by
+  part, each with tests; behaviours in cardfx2.lua.
+- [ ] Jellyfish: health from the lab, timed effects in test_clear.lua, its
+  art when the agent lands it, then Boss.ORDER.
+- [ ] Eel boss (the jaw as an oar, the parry), then the squid; their art
+  contracts in art/STYLE.md for the queue.
+- [ ] The lab: report check, triples, commit.
+
+Next step: the next unchecked item.
+
 ## Decisions (2026-11-27)
 
 | Topic | Decision | Notes |
@@ -970,6 +994,24 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - **The rim:** a deep-sea rainbow round the focused card, like a comb jelly's iridescent rows. Light travels round it, with pulses along it like beating comb plates. It's a shader (`ui.RIM_SHADER`), sampled in art pixels so it stays pixel art.
 - **Accessibility:** size, position, shadow and light all mark focus, so it never rests on colour alone (design library: hierarchy, coordinated cues; accessibility, multiple channels). With reduced motion the sizes hold and the colours stand still.
 - **Not changed:** the settings rows still use the jaw cursor. Change them too if the jaws should go everywhere.
+
+
+## The scaling lab (the owner, 2026-11-30)
+
+"A tool for seeing dps curves vs enemy kills and hp ... more objective tools for how we look at scaling of both creatures and enemies." The owner's picks: a report page; damage measured in the simulation; builds: a reference ladder, each card's gain, stat buffs only, and all two- and three-card synergies.
+- [x] `lab/` (Lab.cmd; `lovec lab all|quick|report|...`): each creature and build attacks respawning target fish (one at a time, and a 4x4 school at the formation's spacing) at each wave's health in the real game code for 30 s, with a fixed script (auto-aimed spit, a dash at the nearest fish every 1.2 s, the Jaw when charged, a crack every 6 s), averaged over two seeds. Deterministic, not bot play. Damage is the health the fish lose (so a bite that eats a fish whole counts); kills a second; the game's own damage credits by source.
+- [x] The enemy side from the game's tables (waves.lua build, swarm.lua newEnemy, threat.lua rules): fish, health and meat per wave and depth zone; the levels a run reaches (game.lua levelNeed, eating `MEAT_EATEN` of the meat).
+- [x] Assumptions in `lab/ladder.lua` (seeds, meat eaten, the stat-buff order, the card wave, the ladder's cards and tiers by wave); results and `lab/out/report.html` git-ignored.
+- [ ] The trios (about 830,000 measurements, about 4 hours on 6 processes): run when the machine is free (`Lab.cmd`).
+
+## Boss rework (the owner, 2026-11-30)
+
+"Rework the bosses": a giant jellyfish whose whip tentacles are its main attack; a gulping eel that lunges and swings its jaw like an oar; a giant squid; "modular, highly detailed, and large enough to justify being called bosses ... significantly more health". Research: `research/boss-rework.md` (local). The owner's picks (2026-11-30): the jellyfish first, built and playtested before the eel and the squid; fights 2x, 2.5x and 3x as long as today's (about 100, 140 and 180 s), each boss's health set from the lab's single-target damage for the reference build at its depth; the eel's jaw sweep can be parried with a dash bite on the jaw.
+- [x] `rig.lua`: chains (follow, swing, capsule hits).
+- [ ] The jellyfish's art (art agent, in progress): the bell (idle, squeeze, jet, recoil, damaged; sockets for 4 whips, 2 oral arms and the core), whip pieces (root, mid, thin, tip, stump), oral-arm pieces, a crack and a sting cloud; a hand-drawn mock for approval.
+- [ ] The engine for rigged bosses: limb parts on chains with capsule hits, a lethal zone (a whip's last 30%) apart from the part's hit zone, a window flag that opens a shielded core, a track-then-freeze lane, the contact rules (a part's safe zone does not hurt).
+- [ ] The jellyfish's moves (research/boss-rework.md 4.2): Lash, Drop-lash, Pincer, Reaching, Curtain, Bell lunge, Sting volley, Alarm, Net drop; phases; whip and arm breaks; its health from the lab; every timed effect keeps updating in the meat collection (tests/test_clear.lua).
+- [ ] The owner's playtest; then the eel, then the squid.
 
 ## Next step
 

@@ -30,6 +30,11 @@ return {
     ["every slot card is an item; the slots hold what the design says"] = function(t)
         -- (Every part: the new card set's twelve each, and the Crest's ten keystones, live.)
         local want = { MAW = 12, SPINE = 12, FINS = 12, GILLS = 12, EYES = 12, BELLY = 12, HIDE = 12, HEART = 12, CREST = 10 }
+        local Cards = require("cards")
+        for _, id in ipairs(Cards.ORDER) do                  -- (the expansion's, as it lands)
+            local d = Cards.DEFS[id]
+            if d.more then want[d.part] = want[d.part] + 1 end
+        end
         for slot, n in pairs(want) do
             t.eq(#Body.MEMBERS[slot], n, slot)
             for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end

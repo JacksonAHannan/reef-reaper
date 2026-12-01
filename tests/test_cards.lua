@@ -28,40 +28,60 @@ return {
     -- Phase D goes part by part: a live part's new cards replace its old
     -- ones in the pool, the body and the families; the old ones retire.
 
-    ["106 cards, each once: 12 in every open part and 10 keystones in the Crest"] = function(t)
-        local n, seen, byPart = 0, {}, {}
+    ["106 cards, each once: 12 in every open part and 10 keystones in the Crest; the expansion's 14 a part"] = function(t)
+        local n, seen, byPart, more = 0, {}, {}, {}
         each(function(id, def)
-            n = n + 1
             t.ok(def, "a definition for " .. id)
             t.ok(not seen[id], "once: " .. id); seen[id] = true
-            byPart[def.part] = (byPart[def.part] or 0) + 1
+            if def.more then
+                more[def.part] = (more[def.part] or 0) + 1
+            else
+                n = n + 1
+                byPart[def.part] = (byPart[def.part] or 0) + 1
+            end
         end)
         t.eq(n, 106)
         for id in pairs(Cards.DEFS) do t.ok(seen[id], "in the order: " .. id) end
         for _, p in ipairs(OPEN) do t.eq(byPart[p], 12, p) end
         t.eq(byPart.CREST, 10, "CREST")
+        -- The expansion (2026-11-30) lands part by part: 14 in a part, or none yet.
+        for p, k in pairs(more) do t.eq(k, 14, "the expansion's " .. p) end
     end,
 
     ["rarities: 46 common, 32 rare, 18 epic, 10 keystones (the Crest's)"] = function(t)
-        local n = {}
+        local n, more = {}, {}
         each(function(id, def)
-            n[def.rarity] = (n[def.rarity] or 0) + 1
+            if def.more then
+                more[def.part] = more[def.part] or {}
+                more[def.part][def.rarity] = (more[def.part][def.rarity] or 0) + 1
+            else
+                n[def.rarity] = (n[def.rarity] or 0) + 1
+            end
             t.eq(def.keystone == true, def.rarity == "keystone", id)
             if def.keystone then t.eq(def.part, "CREST", id .. " is a keystone in the Crest") end
         end)
         t.eq(n.common, 46); t.eq(n.rare, 32); t.eq(n.epic, 18); t.eq(n.keystone, 10)
+        -- The expansion: 7 common, 5 rare and 2 epic a part; the Crest's 14 keystones.
+        for p, r in pairs(more) do
+            if p == "CREST" then
+                t.eq(r.keystone, 14, p)
+            else
+                t.eq(r.common, 7, p .. " common"); t.eq(r.rare, 5, p .. " rare"); t.eq(r.epic, 2, p .. " epic")
+            end
+        end
     end,
 
     ["every family has one or two cards in every part; only Twin Maws has none"] = function(t)
-        local count = {}
+        local count, more = {}, {}
         each(function(id, def)
             if not def.family then
                 t.eq(id, "twin_cannons", "the one card with no family")
                 return
             end
+            local into = def.more and more or count
             for _, f in ipairs({ def.family, def.bridge }) do
-                count[def.part] = count[def.part] or {}
-                count[def.part][f] = (count[def.part][f] or 0) + 1
+                into[def.part] = into[def.part] or {}
+                into[def.part][f] = (into[def.part][f] or 0) + 1
             end
         end)
         for _, p in ipairs(OPEN) do
@@ -69,6 +89,10 @@ return {
                 local n = count[p][f] or 0
                 t.ok(n >= 1 and n <= 2, p .. " " .. f .. ": " .. n)
             end
+        end
+        -- The expansion: two more for every family in every part it has reached.
+        for p, fams in pairs(more) do
+            for _, f in ipairs(FAMILIES) do t.eq(fams[f] or 0, 2, "the expansion's " .. p .. " " .. f) end
         end
     end,
 

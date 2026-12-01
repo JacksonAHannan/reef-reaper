@@ -35,8 +35,9 @@ with the music. Bosses go further.
    line in `cards.lua` (the one code edit an art job makes).
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
-   part by part). The same as job 4, for each new card as it lands; the
-   cards borrow a placeholder picture until then.
+   part by part: cards.lua `MORE`). The same as job 4, for each new card
+   as it lands; each borrows the pictures of the old card its `like =`
+   names until then, so the code edit is removing its `like =`.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
    for new enemy shot sprites (outlines, cores, shapes by threat).
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink

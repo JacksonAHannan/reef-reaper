@@ -87,6 +87,7 @@ end
 -- Every hit of your attack on fish a, for dmg (src: see above). The Maw's
 -- marks.
 function CardFx.onHit(state, a, dmg, src, glob)
+    require("cardfx2").onHit(state, a, dmg, src, glob)          -- the expansion's (first: "poisoned" is before this hit)
     if glob and glob.hatch and a and a.dead then
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
@@ -445,6 +446,7 @@ end
 -- Each tick: nettles, stuck spines, the Anglerfish's rolling rings and the
 -- nettles its glow leaves on fish.
 function CardFx.tick(state, dt)
+    require("cardfx2").tick(state, dt)                         -- the expansion's
     CardFx.finsTick(state, dt)
     CardFx.gillsTick(state, dt)
     CardFx.eyesTick(state, dt)
@@ -621,6 +623,7 @@ function CardFx.onKill(state, a, bite)
     CardFx.hideKill(state, a, bite)
     CardFx.heartKill(state, a)
     CardFx.crestKill(state, a)
+    require("cardfx2").onKill(state, a, bite)                  -- the expansion's
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
