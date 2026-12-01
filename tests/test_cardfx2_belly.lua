@@ -1,0 +1,174 @@
+-- The card expansion's Belly (cardfx2.lua; research/card-expansion.md): what
+-- kills and eating do.
+local CardFx = require("cardfx")
+local X = require("cardfx2")
+local Marks = require("marks")
+local Pool = require("pool")
+local Game = require("game")
+local Traits = require("traits")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+local function fish(g, cx, cy, hp, max)
+    local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = max or a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+local function with(id, tier, creature)
+    local g = H.started(1, creature)
+    H.calm(g)
+    g.aliens, g.bullets, g.budgetLeft = {}, {}, 99
+    g.fireCooldown = math.huge
+    Pool.take(g, id)
+    for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+    Game.applyUpgrades(g)
+    return g
+end
+local function repeatFor(seconds, fn)
+    for _ = 1, math.floor(seconds / DT + 0.5) do fn(DT) end
+end
+local function kill(g, a, amount) Traits.api().damageFish(g, a, amount or 999) end
+local function spores(g)
+    local n = 0
+    for _, b in ipairs(g.bullets) do if b.spore then n = n + 1 end end
+    return n
+end
+local function enemyShots(g)
+    local n = 0
+    for _, b in ipairs(g.bullets) do if b.owner == "alien" then n = n + 1 end end
+    return n
+end
+
+return {
+    ["Toxic Carcass: a poisoned fish's death leaves a venom cloud"] = function(t)
+        local g = with("toxic_carcass", 1)
+        local a = fish(g, 300, 200)
+        Marks.poison(g, a, 1)
+        kill(g, a)
+        local b = fish(g, 330, 200)
+        X.tick(g, DT)
+        t.eq(b.venomStacks, 1, "a fish in the cloud is poisoned")
+    end,
+
+    ["Bile Sac: 10 meat charges your next 3 hits with 3 stacks"] = function(t)
+        local g = with("bile_sac", 1)
+        local a = fish(g, 300, 200, 999)
+        CardFx.onEat(g, 10)
+        for _ = 1, 4 do CardFx.onHit(g, a, 1) end
+        t.eq(a.venomStacks, 8, "three hits of 3 (capped at 8)")
+        local b = fish(g, 500, 200, 999)
+        CardFx.onHit(g, b, 1)
+        t.eq(b.venomStacks, nil, "then spent")
+    end,
+
+    ["Digestive Acid: kills corrode the fish round them"] = function(t)
+        local g = with("digestive_acid", 2)
+        local a, b = fish(g, 300, 200), fish(g, 340, 200)
+        kill(g, a)
+        t.eq(b.corrodeStacks, 2)
+    end,
+
+    ["Acid Reflux: 20 meat throws acid on the thickest school"] = function(t)
+        local g = with("acid_reflux", 1)
+        local a, b = fish(g, 300, 200, 100), fish(g, 330, 200, 100)
+        CardFx.onEat(g, 19)
+        t.eq(a.corrodeStacks, nil)
+        CardFx.onEat(g, 1)
+        t.eq(a.corrodeStacks, 3)
+        t.ok(b.hp < 100, "and a hit")
+    end,
+
+    ["Flash Gut: kills paralyse the fish round them"] = function(t)
+        local g = with("flash_gut", 1)
+        local a, b = fish(g, 300, 200), fish(g, 340, 200)
+        kill(g, a)
+        t.near(b.para, 0.3, 1e-9)
+    end,
+
+    ["Lure Gut: 10 meat grows a lure that hunts and bites"] = function(t)
+        local g = with("lure_gut", 1)
+        local a = fish(g, 400, 200, 100)
+        CardFx.onEat(g, 10)
+        t.eq(#g.cardfx2.lures, 1)
+        repeatFor(5, function(dt) X.tick(g, dt) end)
+        t.ok(a.hp < 100, "it reached the fish and bit")
+        repeatFor(1.1, function(dt) X.tick(g, dt) end)
+        t.eq(#g.cardfx2.lures, 0, "gone after 6 s")
+    end,
+
+    ["Brood Feast: 10 meat hatches a hatchling; III throws spores"] = function(t)
+        local g = with("brood_feast", 3)
+        CardFx.onEat(g, 8)
+        t.eq(#g.arsenal.hatch, 1)
+        t.eq(spores(g), 2)
+    end,
+
+    ["Fruiting Body: every 8th kill grows a body that bursts into 5 spores"] = function(t)
+        local g = with("fruiting_body", 1)
+        for _ = 1, 8 do kill(g, fish(g, 300, 200, 1)) end
+        t.eq(#g.cardfx2.fruits, 1)
+        repeatFor(2.05, function(dt) X.tick(g, dt) end)
+        t.eq(spores(g), 5)
+    end,
+
+    ["Snuffing Gut: kills wipe the shots round them"] = function(t)
+        local g = with("snuffing_gut", 1)
+        local a = fish(g, 300, 200)
+        g.bullets[#g.bullets + 1] = { x = 320, y = 200, w = 9, h = 9, owner = "alien", kind = "pellet", vx = 0, vy = 0 }
+        kill(g, a)
+        X.tick(g, 0)
+        t.eq(enemyShots(g), 0)
+    end,
+
+    ["Ink Reserve: 25 meat banks one dodge"] = function(t)
+        local g = with("ink_reserve", 1)
+        t.ok(not CardFx.guard(g), "nothing banked")
+        CardFx.onEat(g, 60)
+        t.ok(CardFx.guard(g), "a dodge")
+        g.player.invulnerable = 0
+        t.ok(not CardFx.guard(g), "only one banked")
+    end,
+
+    ["Blood Trail: a kill's leftover damage carries on"] = function(t)
+        local g = with("blood_trail", 1)
+        local a, b = fish(g, 300, 200, 5), fish(g, 350, 200, 100)
+        kill(g, a, 25)
+        t.ok(b.hp < 100 and b.hp > 70, "about 20 carried")
+    end,
+
+    ["Glutton: every 10th kill in a chain drops 2 more meat"] = function(t)
+        local g = with("glutton", 1)
+        g.pickups = {}
+        g.chain = 9
+        kill(g, fish(g, 300, 200, 1))
+        local meat = 0
+        for _, k in ipairs(g.pickups) do if k.src == "glutton" then meat = meat + 1 end end
+        t.eq(meat, 2)
+    end,
+
+    ["Calcified Gut: 50 meat loads a shell"] = function(t)
+        local g = with("calcified_gut", 1)
+        g.shellCharges = 0
+        CardFx.onEat(g, 49)
+        t.eq(g.shellCharges, 0)
+        CardFx.onEat(g, 1)
+        t.eq(g.shellCharges, 1)
+    end,
+
+    ["Bone Feast: killing an elite regrows a layer once a wave"] = function(t)
+        local g = with("bone_feast", 1)
+        g.shields = 0
+        kill(g, fish(g, 300, 200, 1))
+        t.eq(g.shields, 0, "a plain fish: nothing")
+        local e = fish(g, 300, 200, 1)
+        e.elite = "armoured"
+        kill(g, e)
+        t.eq(g.shields, 1)
+        local e2 = fish(g, 300, 200, 1)
+        e2.elite = "armoured"
+        kill(g, e2)
+        t.eq(g.shields, 1, "once a wave")
+    end,
+}

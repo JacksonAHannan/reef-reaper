@@ -714,7 +714,7 @@ function X.trailTick(state, dt)
                 for _, a in ipairs(state.aliens) do
                     if not a.dead then
                         local dx, dy = a.cx - tr.x, a.cy - tr.y
-                        if dx * dx + dy * dy <= r2 + (a.w * 0.5) ^ 2 then
+                        if dx * dx + dy * dy <= (tr.r and tr.r * tr.r or r2) + (a.w * 0.5) ^ 2 then
                             if tr.venom and (a.streamCD or -1) <= now then
                                 a.streamCD = now + X.SPINE.streamers.cd
                                 a.streamedAt, a.streamSpread = now, tr.spread or nil
@@ -1378,6 +1378,7 @@ end
 -- A hit would crack you (cardfx.lua guard): the Sea Turtle takes it, once
 -- (twice) a wave. True when it did.
 function X.guard(state)
+    if X.dodge(state) then return true end                -- Ink Reserve (the Belly)
     local n = tier(state, "sea_turtle")
     if n == 0 then return false end
     local s, G = S(state), X.GILLS.turtle
@@ -1625,6 +1626,243 @@ function X.eyesTick(state, dt)
 end
 
 ---------------------------------------------------------------------------
+-- The Belly: what kills and eating do.
+
+X.BELLY = {
+    carcass   = { r = { 50, 50, 80 }, life = { 2, 3, 3 } },
+    bile      = { meat = 10, hits = { 3, 5, 5 }, stacks = 3, spreadR = 40 },
+    digest    = { r = 50, stacks = { 1, 2, 2 }, splash = 0.5 },
+    reflux    = { meat = { 20, 15, 15 }, r = 80, stacks = 3, hit = 1, pool = 2 },
+    flashgut  = { r = { 50, 70, 70 }, para = 0.3, arcAt = 3, arcR = 120, share = 0.5 },
+    luregut   = { meat = 10, life = { 6, 8, 8 }, speed = 160, r = 16, bite = 1, again = 0.3, para = 0.3 },
+    broodfeast = { meat = { 10, 8, 8 }, spores = 2 },
+    fruiting  = { every = { 8, 6, 6 }, ripe = 2, spores = 5 },
+    snuff     = { r = { 50, 80, 80 }, refund = 0.1 },
+    reserve   = { meat = { 25, 20, 20 }, inkR = 150, ink = 2, safe = 0.6 },
+    bloodtrail = { r = { 100, 150, 150 } },
+    glutton   = { every = 10, meat = { 2, 3, 3 }, longer = 0.5 },
+    calcified = { meat = { 50, 35, 35 }, splinters = 2, dmg = 0.5 },
+    bonefeast = { times = { 1, 2, 2 } },
+}
+
+-- You ate n meat (cardfx.lua onEat).
+function X.onEat(state, n)
+    local B, A, s = X.BELLY, api(), S(state)
+    local p = state.player
+    local px, py = p and (p.x + p.w / 2) or 0, p and (p.y + p.h / 2) or 0
+    local function every(key, per)
+        s[key] = (s[key] or 0) + n
+        local k = 0
+        while s[key] >= per do s[key] = s[key] - per; k = k + 1 end
+        return k
+    end
+    local t = tier(state, "bile_sac")
+    if t > 0 and every("bileMeat", B.bile.meat) > 0 then s.bileHits = B.bile.hits[t] end
+    t = tier(state, "acid_reflux")
+    if t > 0 then
+        for _ = 1, every("refluxMeat", B.reflux.meat[t]) do
+            local a = X.thickest(state, px, py)
+            if a then
+                local x, y = a.cx, a.cy
+                A.emit(state, "caustic", x, y, { radius = B.reflux.r })
+                near(state, x, y, B.reflux.r, function(o)
+                    Marks.corrode(state, o, B.reflux.stacks)
+                    as(state, "acid_reflux", function() A.damageFish(state, o, state.stats.damage * A.damageMul(state) * B.reflux.hit) end)
+                end)
+                if t >= 3 then X.pool(state, x, y, B.reflux.r, B.reflux.pool, 1, 0, "acid_reflux") end
+            end
+        end
+    end
+    t = tier(state, "lure_gut")
+    if t > 0 then
+        for _ = 1, every("lureMeat", B.luregut.meat) do
+            s.lures = s.lures or {}
+            s.lures[#s.lures + 1] = { x = px, y = py, t = B.luregut.life[t], para = t >= 3, bit = {} }
+        end
+    end
+    t = tier(state, "brood_feast")
+    if t > 0 then
+        for _ = 1, every("broodMeat", B.broodfeast.meat[t]) do
+            require("arsenal").addHatchling(state, px, py)
+            A.emit(state, "brood", px, py)
+            if t >= 3 then require("cardfx").spores(state, px, py, B.broodfeast.spores, "brood_feast") end
+        end
+    end
+    t = tier(state, "ink_reserve")
+    if t > 0 and every("reserveMeat", B.reserve.meat[t]) > 0 and not s.dodge then
+        s.dodge = true
+        A.emit(state, "cloak", px, py)
+    end
+    t = tier(state, "calcified_gut")
+    if t > 0 then
+        for _ = 1, every("calcMeat", B.calcified.meat[t]) do X.loadShell(state, px, py) end
+    end
+end
+
+-- Every hit of your attack (from X.onHit): Bile Sac's charged hits.
+function X.bellyHit(state, a)
+    local s = state.cardfx2
+    if not (s and (s.bileHits or 0) > 0) or not living(a) then return end
+    local B = X.BELLY
+    s.bileHits = s.bileHits - 1
+    Marks.poison(state, a, B.bile.stacks)
+    if tier(state, "bile_sac") >= 3 then
+        near(state, a.cx, a.cy, B.bile.spreadR, function(o) Marks.poison(state, o, 1) end, a)
+    end
+end
+
+-- A hit would crack you (from X.guard): Ink Reserve's banked dodge.
+function X.dodge(state)
+    local s = state.cardfx2
+    if not (s and s.dodge) or tier(state, "ink_reserve") == 0 then return false end
+    s.dodge = false
+    local p = state.player
+    p.invulnerable = math.max(p.invulnerable or 0, X.BELLY.reserve.safe)
+    local x, y = p.x + p.w / 2, p.y + p.h / 2
+    api().emit(state, "ink", x, y, { radius = X.BELLY.reserve.inkR })
+    if tier(state, "ink_reserve") >= 3 then
+        near(state, x, y, X.BELLY.reserve.inkR, function(o) Marks.ink(state, o, X.BELLY.reserve.ink) end)
+    end
+    require("cardfx").slip(state)                         -- (a slip, not a crack)
+    return true
+end
+
+-- A fish died (from X.onKill).
+function X.bellyKill(state, a, bite)
+    local B, A, s = X.BELLY, api(), S(state)
+    local x, y = a.cx, a.cy
+    -- Toxic Carcass: a poisoned fish's death leaves a venom cloud.
+    local n = tier(state, "toxic_carcass")
+    if n > 0 and a.venom then
+        s.trails = s.trails or {}
+        s.trails[#s.trails + 1] = { x = x, y = y, t = B.carcass.life[n], kind = "cloud", venom = true, r = B.carcass.r[n] }
+    end
+    -- Digestive Acid: kills corrode the fish round them; III's corroded kills splash.
+    n = tier(state, "digestive_acid")
+    if n > 0 then
+        local corroded = (a.corrodeT or 0) > 0
+        near(state, x, y, B.digest.r, function(o)
+            Marks.corrode(state, o, B.digest.stacks[n])
+            if n >= 3 and corroded then
+                as(state, "digestive_acid", function() A.damageFish(state, o, state.stats.damage * A.damageMul(state) * B.digest.splash) end)
+            end
+        end, a)
+    end
+    -- Flash Gut: kills flash; III's flash catching 3 arcs on.
+    n = tier(state, "flash_gut")
+    if n > 0 then
+        local caught, skip = 0, { [a] = true }
+        near(state, x, y, B.flashgut.r[n], function(o)
+            Marks.paralyse(state, o, B.flashgut.para)
+            caught, skip[o] = caught + 1, true
+        end, a)
+        if n >= 3 and caught >= B.flashgut.arcAt then
+            local o = A.nearestFish(state, x, y, B.flashgut.arcR, skip)
+            if o then
+                Marks.paralyse(state, o, B.flashgut.para)
+                as(state, "flash_gut", function() A.damageFish(state, o, state.stats.damage * A.damageMul(state) * B.flashgut.share) end)
+                A.emit(state, "arc", x, y, { tx = o.cx, ty = o.cy })
+            end
+        end
+    end
+    -- Fruiting Body: every 8th (6th) kill grows a body that bursts.
+    n = tier(state, "fruiting_body")
+    if n > 0 then
+        s.fruitKills = (s.fruitKills or 0) + 1
+        if s.fruitKills >= B.fruiting.every[n] then
+            s.fruitKills = 0
+            s.fruits = s.fruits or {}
+            s.fruits[#s.fruits + 1] = { x = x, y = y, t = B.fruiting.ripe, hatch = n >= 3 }
+        end
+    end
+    -- Snuffing Gut: kills wipe the shots round them.
+    n = tier(state, "snuffing_gut")
+    if n > 0 then X.wipeLater(state, x, y, B.snuff.r[n], n >= 3 and B.snuff.refund or nil) end
+    -- Blood Trail: a kill's leftover damage carries to the nearest fish.
+    n = tier(state, "blood_trail")
+    if n > 0 and a.hp < -1e-6 and not bite then
+        local o = nearestWhere(state, x, y, B.bloodtrail.r[n], nil, { [a] = true })
+        if o then
+            local carry = -a.hp
+            as(state, "blood_trail", function() A.damageFish(state, o, carry) end)
+            A.emit(state, "blood", o.cx, o.cy)
+            if n >= 3 and not o.dead then X.bleed(state, o, "blood_trail") end
+        end
+    end
+    -- Glutton: every 10th kill in a chain drops more meat.
+    n = tier(state, "glutton")
+    if n > 0 and (state.chain or 0) > 0 and state.chain % B.glutton.every == 0 then
+        for _ = 1, B.glutton.meat[n] do A.spawnMeat(state, x, y, "glutton") end
+        if n >= 3 then state.chainTimer = (state.chainTimer or 0) + B.glutton.longer end
+    end
+    -- Calcified Gut III: with 3 shells loaded, kills throw splinters.
+    if tier(state, "calcified_gut") >= 3 and (state.shellCharges or 0) >= 3 and not a.boss then
+        local sp = state.stats.bulletSpeed * 0.7
+        as(state, "calcified_gut", function()
+            for k = 1, B.calcified.splinters do
+                local ang = (k - 0.5) / B.calcified.splinters * 2 * math.pi + x * 0.01
+                local g = A.addGlob(state, x, y, math.cos(ang) * sp, math.sin(ang) * sp, "spread", B.calcified.dmg)
+                g.hits = g.hits or {}
+                g.hits[a] = true
+            end
+        end)
+    end
+    -- Bone Feast: killing an elite regrows a layer, once (twice) a wave.
+    n = tier(state, "bone_feast")
+    if n > 0 and a.elite then
+        if s.feastWave ~= state.wave then s.feastWave, s.feasts = state.wave, 0 end
+        if s.feasts < B.bonefeast.times[n] then
+            if X.regrow(state) then s.feasts = s.feasts + 1 end
+            if n >= 3 then X.loadShell(state, x, y) end
+        end
+    end
+end
+
+-- Each tick: fruiting bodies ripen; lures hunt.
+function X.bellyTick(state, dt)
+    local s = state.cardfx2
+    if not s then return end
+    local B, A = X.BELLY, api()
+    local fruits = s.fruits
+    if fruits and #fruits > 0 then
+        for i = #fruits, 1, -1 do
+            local f = fruits[i]
+            f.t = f.t - dt
+            if f.t <= 0 then
+                table.remove(fruits, i)
+                require("cardfx").spores(state, f.x, f.y, B.fruiting.spores, "fruiting_body", f.hatch)
+            end
+        end
+    end
+    local lures = s.lures
+    if lures and #lures > 0 then
+        local now = s.gillsClock or 0
+        for i = #lures, 1, -1 do
+            local L = lures[i]
+            L.t = L.t - dt
+            if L.t <= 0 then
+                table.remove(lures, i)
+            else
+                local o = nearestWhere(state, L.x, L.y, 2000)
+                if o then
+                    local dx, dy = o.cx - L.x, o.cy - L.y
+                    local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                    local step = math.min(d, B.luregut.speed * dt)
+                    L.x, L.y = L.x + dx / d * step, L.y + dy / d * step
+                end
+                near(state, L.x, L.y, B.luregut.r + 14, function(f)
+                    if (L.bit[f] or -1) <= now then
+                        L.bit[f] = now + B.luregut.again
+                        as(state, "lure_gut", function() A.damageFish(state, f, state.stats.damage * A.damageMul(state) * B.luregut.bite) end)
+                        if L.para and not f.dead then Marks.paralyse(state, f, B.luregut.para) end
+                    end
+                end)
+            end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
 -- The hooks cardfx.lua calls (each part adds its own).
 
 function X.onHit(state, a, dmg, src, glob)
@@ -1632,6 +1870,7 @@ function X.onHit(state, a, dmg, src, glob)
     X.mawHit(state, a, dmg, src, glob)
     X.spineHit(state, a, dmg, src, glob)
     X.eyesHit(state, a, dmg, src)
+    X.bellyHit(state, a)
 end
 
 function X.onKill(state, a, bite)
@@ -1639,6 +1878,7 @@ function X.onKill(state, a, bite)
     X.spineKill(state, a)
     X.finsKill(state, a)
     X.eyesKill(state, a)
+    X.bellyKill(state, a, bite)
 end
 
 function X.tick(state, dt)
@@ -1648,6 +1888,7 @@ function X.tick(state, dt)
     X.finsTick(state, dt)
     X.gillsTick(state, dt)
     X.eyesTick(state, dt)
+    X.bellyTick(state, dt)
     X.trailTick(state, dt)
 end
 

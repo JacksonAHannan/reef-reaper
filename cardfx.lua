@@ -1370,6 +1370,7 @@ end
 -- Meat was eaten (traits.lua onEat): Feeding Frenzy III's tempo, 3% a
 -- piece for 2 s, to 30%.
 function CardFx.onEat(state, n)
+    require("cardfx2").onEat(state, n)                          -- the expansion's Belly
     if tier(state, "feeding_frenzy") < 3 or not state.trait then return end
     local F, t = CardFx.B.frenzy, state.trait
     t.hunger = math.min(F.cap, (t.hunger or 0) + F.step * n)

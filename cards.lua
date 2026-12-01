@@ -1559,6 +1559,91 @@ local MORE = {
             "Keep still for 1 s: enemy shots reaching 50 px of you are swallowed; every 3 load a shell.",
             "Keep still for 1 s: enemy shots reaching 70 px of you are swallowed; every 3 load a shell.",
         } } },
+    -- The Belly.
+    { "toxic_carcass", { name = "Toxic Carcass", part = "BELLY", family = "VENOM", rarity = "common", like = "red_tide_vial",
+        text = {
+            "A poisoned fish that dies leaves a venom cloud for 2 s: fish in it gain a stack a second.",
+            "A poisoned fish that dies leaves a venom cloud for 3 s: fish in it gain a stack a second.",
+            "A poisoned fish that dies leaves a wide venom cloud for 3 s: a stack a second in it.",
+        } } },
+    { "bile_sac", { name = "Bile Sac", part = "BELLY", family = "VENOM", rarity = "rare", like = "red_tide_vial",
+        text = {
+            "Every 10 meat you eat, your next 3 hits add 3 poison stacks each.",
+            "Every 10 meat you eat, your next 5 hits add 3 poison stacks each.",
+            "Every 10 meat eaten, your next 5 hits add 3 poison stacks, and 1 to fish within 40 px.",
+        } } },
+    { "digestive_acid", { name = "Digestive Acid", part = "BELLY", family = "ACID", rarity = "common", like = "acid_bloat",
+        text = {
+            "Kills corrode the fish within 50 px 1 stack.",
+            "Kills corrode the fish within 50 px 2 stacks.",
+            "Kills corrode fish within 50 px 2 stacks; a corroded fish's kill also splashes them for half.",
+        } } },
+    { "acid_reflux", { name = "Acid Reflux", part = "BELLY", family = "ACID", rarity = "rare", like = "acid_bloat",
+        text = {
+            "Every 20 meat you eat, you spit acid on the thickest school: 3 corrode stacks and a hit.",
+            "Every 15 meat you eat, you spit acid on the thickest school: 3 corrode stacks and a hit.",
+            "Every 15 meat eaten, acid lands on the thickest school: 3 stacks, a hit, and a pool for 2 s.",
+        } } },
+    { "flash_gut", { name = "Flash Gut", part = "BELLY", family = "LIGHT", rarity = "common", like = "storm_gut",
+        text = {
+            "Kills flash: fish within 50 px are paralysed for 0.3 s.",
+            "Kills flash: fish within 70 px are paralysed for 0.3 s.",
+            "Kills flash, paralysing fish within 70 px 0.3 s; a flash catching 3 arcs to 1 more.",
+        } } },
+    { "lure_gut", { name = "Lure Gut", part = "BELLY", family = "LIGHT", rarity = "rare", like = "storm_gut",
+        text = {
+            "Every 10 meat you eat grows a lure for 6 s that hunts fish and bites what it touches.",
+            "Every 10 meat you eat grows a lure for 8 s that hunts fish and bites what it touches.",
+            "Every 10 meat eaten grows a hunting lure for 8 s; its bites paralyse fish 0.3 s.",
+        } } },
+    { "brood_feast", { name = "Brood Feast", part = "BELLY", family = "SPORE", rarity = "common", like = "carrion_lice",
+        text = {
+            "Every 10 meat you eat hatches a hatchling.",
+            "Every 8 meat you eat hatches a hatchling.",
+            "Every 8 meat you eat hatches a hatchling and throws 2 spores.",
+        } } },
+    { "fruiting_body", { name = "Fruiting Body", part = "BELLY", family = "SPORE", rarity = "epic", like = "rupture_cysts",
+        text = {
+            "Every 8th kill grows a fruiting body that bursts 2 s later into 5 spores.",
+            "Every 6th kill grows a fruiting body that bursts 2 s later into 5 spores.",
+            "Every 6th kill grows a fruiting body that bursts into 5 spores; their kills hatch one more.",
+        } } },
+    { "snuffing_gut", { name = "Snuffing Gut", part = "BELLY", family = "INK", rarity = "common", like = "ink_gut",
+        text = {
+            "Kills wipe the enemy shots within 50 px.",
+            "Kills wipe the enemy shots within 80 px.",
+            "Kills wipe enemy shots within 80 px; every 5 wiped give back half a dash.",
+        } } },
+    { "ink_reserve", { name = "Ink Reserve", part = "BELLY", family = "INK", rarity = "epic", like = "ink_bladder",
+        text = {
+            "Every 25 meat you eat banks a dodge: the next hit on you is a slip, not a crack.",
+            "Every 20 meat you eat banks a dodge: the next hit on you is a slip, not a crack.",
+            "Every 20 meat banks a dodge: the next hit on you is a slip, and inks fish near you.",
+        } } },
+    { "blood_trail", { name = "Blood Trail", part = "BELLY", family = "BLOOD", rarity = "common", like = "predator_scent",
+        text = {
+            "Damage left over from a kill carries to the nearest fish within 100 px.",
+            "Damage left over from a kill carries to the nearest fish within 150 px.",
+            "A kill's leftover damage carries to the nearest fish within 150 px and makes it bleed.",
+        } } },
+    { "glutton", { name = "Glutton", part = "BELLY", family = "BLOOD", rarity = "rare", like = "feeding_frenzy",
+        text = {
+            "Every 10th kill in a chain drops 2 more meat.",
+            "Every 10th kill in a chain drops 3 more meat.",
+            "Every 10th kill in a chain drops 3 more meat and keeps the chain 0.5 s longer.",
+        } } },
+    { "calcified_gut", { name = "Calcified Gut", part = "BELLY", family = "SHELL", rarity = "common", like = "leech_barb",
+        text = {
+            "Every 50 meat you eat loads a shell.",
+            "Every 35 meat you eat loads a shell.",
+            "Every 35 meat eaten loads a shell; with 3 loaded, kills throw 2 bone splinters.",
+        } } },
+    { "bone_feast", { name = "Bone Feast", part = "BELLY", family = "SHELL", rarity = "rare", like = "shrapnel_bones",
+        text = {
+            "Killing an elite regrows a chitin layer, once a wave.",
+            "Killing an elite regrows a chitin layer, twice a wave.",
+            "Killing an elite regrows a chitin layer, twice a wave, and loads a shell.",
+        } } },
     -- (MORE: the next part)
 }
 for _, e in ipairs(MORE) do

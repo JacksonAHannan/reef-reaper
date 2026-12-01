@@ -2632,6 +2632,11 @@ function fx.drawExpansion(state, layer)
                 if tr.kind == "venom" then
                     love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.55 * k)
                     love.graphics.rectangle("fill", math.floor(tr.x) - 3, math.floor(tr.y) - 3, 6, 6)
+                elseif tr.kind == "cloud" then              -- Toxic Carcass: a venom cloud
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.16 * k)
+                    love.graphics.circle("fill", tr.x, tr.y, tr.r or 50, 24)
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.4 * k)
+                    love.graphics.circle("line", tr.x, tr.y, tr.r or 50, 24)
                 elseif tr.kind == "coral" then
                     love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.75 * k)
                     love.graphics.rectangle("fill", math.floor(tr.x) - 5, math.floor(tr.y) - 5, 10, 10)
@@ -2642,6 +2647,21 @@ function fx.drawExpansion(state, layer)
                     love.graphics.rectangle("fill", math.floor(tr.x) - 4, math.floor(tr.y) - 4, 8, 8)
                 end
             end
+        end
+        for _, f in ipairs(s.fruits or {}) do                -- Fruiting Body: a bulb swelling to burst
+            local k = 1 + 0.6 * math.max(0, 1 - f.t / 2)
+            love.graphics.setColor(0.55, 0.25, 0.45, 1)
+            love.graphics.rectangle("fill", f.x - 2, f.y, 4, 10)
+            love.graphics.setColor(1, 0.55, 0.8, 1)
+            love.graphics.circle("fill", f.x, f.y, 7 * k, 12)
+        end
+        for _, L in ipairs(s.lures or {}) do                 -- Lure Gut: a hunting lure
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45)
+            love.graphics.draw(fx.glowTex(), L.x, L.y, 0, 1.2, 1.2, 16, 16)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(1, 0.95, 0.7, 1)
+            love.graphics.circle("fill", L.x, L.y, 4, 8)
         end
         for _, pod in ipairs(s.pods or {}) do                -- Seed Pod: an egg swelling to hatch
             local k = 1 + 0.25 * math.max(0, 1 - pod.t)

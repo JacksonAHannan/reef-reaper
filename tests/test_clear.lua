@@ -78,13 +78,16 @@ return {
         local g = cleared()
         g.cardfx2 = { pools = {}, things = {}, trails = { { x = 300, y = 300, t = 1, kind = "ink" } },
             latches = { { a = { cx = 0, cy = 0, w = 10, h = 10, hp = 5, dead = true }, bites = 2, t = 0.3, dmg = 1 } },
-            pods = { { x = 300, y = 300, t = 1 } }, sparks = { { x = 400, y = 300, t = 1 } } }
+            pods = { { x = 300, y = 300, t = 1 } }, sparks = { { x = 400, y = 300, t = 1 } },
+            fruits = { { x = 300, y = 300, t = 1 } }, lures = { { x = 300, y = 300, t = 1, bit = {} } } }
         H.run(g, 0.3, {})
         t.eq(g.mode, "waveclear")
         t.near(g.cardfx2.trails[1].t, 0.7, 0.03, "a trail point fades")
         t.eq(#g.cardfx2.latches, 0, "a latch on a dead fish lets go")
         t.near(g.cardfx2.pods[1].t, 0.7, 0.03, "a seed pod ripens")
         t.near(g.cardfx2.sparks[1].t, 0.7, 0.03, "a spark fades")
+        t.near(g.cardfx2.fruits[1].t, 0.7, 0.03, "a fruiting body ripens")
+        t.near(g.cardfx2.lures[1].t, 0.7, 0.03, "a gut lure fades")
     end,
 
     ["the card expansion's companions keep circling in the clear"] = function(t)
