@@ -6514,7 +6514,7 @@ return {
     },
     bg_title = {
         image = "bg_title.png",
-        frameW = 320,
+        frameW = 427,
         frameH = 240,
         pivot = { 0, 0 },
         anims = {
@@ -6534,7 +6534,7 @@ return {
     },
     bg_menu = {
         image = "bg_menu.png",
-        frameW = 320,
+        frameW = 427,
         frameH = 240,
         pivot = { 0, 0 },
         anims = {

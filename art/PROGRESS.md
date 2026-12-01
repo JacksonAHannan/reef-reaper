@@ -732,3 +732,14 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     reads as a ledge); a contraction with straight sides reads as a bucket.
   - The deep bands share the screen panel's dark steps, so the bar needs a
     frame (a bone rim) to read as one column; checked by rendering.
+- [x] 16:9 backdrops (2026-11-30, the view is now 1280x720): `bg_title` and
+      `bg_menu` widened by hand in Pixelorama from 320 to 427 art px, from
+      their existing `.pxo`. Everything left of x 160 stays put, everything
+      from x 160 on moved 107 px right, and the 107 new middle columns are
+      open water drawn in the same bands (their stepped or wavy edges
+      carried on across), with new snow (sinking across the three `drift`
+      frames), blood motes and rubble. Checked by script: the old art is
+      unchanged pixel for pixel on both sides of the gap. Animations,
+      frame timing and `drift_glow` are as before; the code centres the
+      sheet by width (bx = -1). `bg_menu.pxo` is now its master (don't
+      rerun bggen `menu`).

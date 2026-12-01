@@ -29,11 +29,13 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
   `aura_beam`, `bolt`, `particles` and `fanfare`; the depth bar
-  `depth_zones`.
+  `depth_zones`; and `bg_menu` (widened by hand for 16:9).
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
-  specs (stubs); the scratch icon compositor (never in the repo). Existing
-  generated art, such as `bg_menu` (bggen `menu`), the creatures
+  specs (stubs); the scratch icon compositor (never in the repo); bggen
+  `menu` in practice (`bg_menu` was widened by hand for 16:9, so its `.pxo`
+  is the master; the generator still writes the old 320-wide sheet, so
+  don't run it). Existing generated art, such as the creatures
   (creaturegen), `icons_upgrades` and `icons_keystones`, stays as it is until
   someone asks for it to be redrawn by hand.
 
@@ -1552,8 +1554,17 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
 
 ## Menu backdrops (Reef Reaper, 2026-11-28)
 
-- **`bg_title`:** 320x240 art px, drawn at 3x to fill the 960x720 view,
-  pivot (0,0). `drift` (3 frames, loops 900/700/800 ms) and `drift_glow`
+- **16:9 (2026-11-30):** both backdrops are 427x240 art px, drawn at 3x to
+  fill the 1280x720 view (the last column falls just off the edge); the code
+  centres them by width. They were widened by hand, not stretched or tiled:
+  everything left of x 160 stays put, everything from x 160 on moved 107 px
+  right, and the 107 new middle columns are open water drawn in the same
+  bands (their stepped or wavy edges carried on across), with new marine
+  snow, blood motes and rubble. The calm-zone coordinates below are the
+  4:3 ones; on the wider sheets the walls are at x 0-55 and from about x
+  369 (`bg_title`), x 0-40 and from about x 387 (`bg_menu`).
+- **`bg_title`:** 427x240 art px (was 320x240), drawn at 3x to fill the
+  1280x720 view, pivot (0,0). `drift` (3 frames, loops 900/700/800 ms) and `drift_glow`
   (the same frames: the soft lights, drawn additively with the baked halo and
   pulsed to the music). Redrawn by hand in Pixelorama 2026-11-29 ("redraw
   the reef as well"), keeping the 8fe559c design: the user kept the colour
@@ -1583,14 +1594,15 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
     glow-mid snow.
   - **Motion** (slow, three frames): crowns, anemones and the tentacle sway,
     the jellies pulse, a few polyps blink off in turn, the snow sinks.
-- **`bg_menu`:** the calm variant for the draft, pause and summary screens.
+- **`bg_menu`:** 427x240 art px, the calm variant for the draft, pause and summary screens.
   Darker water, the walls pulled back to the edges, no creatures. One
   animation, `still` (1 frame).
-- **Source:** `bg_title` is hand-drawn (see "How art is made"): re-import
-  it with `--from-pxo=bg_title`, never `--pxo-only` or `--pxo-force`.
-  `bg_menu` is still written by `art/tool/drafting/bggen menu`, which is
-  deterministic: rerunning it reproduces the source byte for byte (checked
-  when `title` was retired).
+- **Source:** both are hand-drawn now (see "How art is made"): re-import
+  them with `--from-pxo=bg_title` and `--from-pxo=bg_menu`, never
+  `--pxo-only` or `--pxo-force`. `bg_menu` was first written by
+  `art/tool/drafting/bggen menu`; since it was widened by hand (2026-11-30)
+  `art/pxo/bg_menu.pxo` is the master, and rerunning bggen `menu` would
+  bring back the 320-wide sheet.
 - **Edges:** each animation sets `darkEdges` (the frame border is the screen
   edge, not a silhouette) and `particles` (marine snow).
 
