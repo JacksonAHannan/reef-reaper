@@ -186,15 +186,15 @@ return {
     end,
 
     ["prices grow with depth; a tier up or a variant costs more"] = function(t)
-        local g = inShop({ "razor_fins" })
-        local p1 = Shop.price(g, "razor_fins", 1)
+        local g = inShop({ "barracuda_fang" })                -- (a common: Razor Fins is an epic now)
+        local p1 = Shop.price(g, "barracuda_fang", 1)
         g.wave = 5
-        t.eq(Shop.price(g, "razor_fins", 1), math.floor(p1 * (1 + 4 * Shop.DEPTH) + 0.5), "deeper")
+        t.eq(Shop.price(g, "barracuda_fang", 1), math.floor(p1 * (1 + 4 * Shop.DEPTH) + 0.5), "deeper")
         g.wave = 1
-        t.ok(Shop.price(g, "razor_fins", 2) > p1 and Shop.price(g, "razor_fins", 3) > Shop.price(g, "razor_fins", 2))
-        t.ok(Shop.price(g, "razor_fins", 2) < 2 * p1, "a tier up: less than buying and upgrading")
-        t.ok(Shop.price(g, "razor_fins", 1, "foil") > p1, "a variant")
-        t.ok(Shop.price(g, "razor_fins", 1, nil) < Shop.price(g, "giants_bane", 1), "rarer, dearer")
+        t.ok(Shop.price(g, "barracuda_fang", 2) > p1 and Shop.price(g, "barracuda_fang", 3) > Shop.price(g, "barracuda_fang", 2))
+        t.ok(Shop.price(g, "barracuda_fang", 2) < 2 * p1, "a tier up: less than buying and upgrading")
+        t.ok(Shop.price(g, "barracuda_fang", 1, "foil") > p1, "a variant")
+        t.ok(Shop.price(g, "barracuda_fang", 1, nil) < Shop.price(g, "giants_bane", 1), "rarer, dearer")
     end,
 
     ["the first shop offers cards for the parts open from the start"] = function(t)

@@ -10,6 +10,8 @@ local function text(info) return Inspect.text(info) end
 
 return {
     ["a card says its part, family, rarity, its text and its text at III"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = H.started(1)
         local s = text(Inspect.card(g, "razor_fins", 1))
         t.ok(s:find("FINS", 1, true) and s:find("BLOOD", 1, true) and s:find("COMMON", 1, true), s)
@@ -17,15 +19,19 @@ return {
         t.ok(s:find("AT III: " .. Pool.text("razor_fins", g.creatureId, 3), 1, true), "and at III")
         local top = text(Inspect.card(g, "razor_fins", 3))
         t.ok(not top:find("AT III", 1, true), "no 'at III' at III")
+        end)
     end,
 
     ["a card offered says what it ranks up, what its variant does, and its partner"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = H.started(1)
         g.familyCounts = { BLOOD = 1 }
         local s = text(Inspect.card(g, "razor_fins", 1, "holo"))
         t.ok(s:find("BLOOD 1 TO 2", 1, true), "the rank it reaches")
         t.ok(s:find("IRIDESCENT", 1, true) and s:find("twice", 1, true), "the variant's job")
         t.ok(s:find("EVOLVES WITH", 1, true), "its evolution partner")
+        end)
     end,
 
     ["a stat buff says what it does and the stacks grown"] = function(t)

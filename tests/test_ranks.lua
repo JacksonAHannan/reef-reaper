@@ -48,7 +48,7 @@ local OF = {
     INK = { "ink_gland", "ghostwater" },
     LIGHT = { "lantern_bulb", "seeker_barbs" },
     VENOM6 = { "venom_glands", "lamprey_mouth", "stinging_cells", "corrosive_bile" },
-    BLOOD6 = { "razor_fins", "barracuda_fang", "wounded_prey", "rending_teeth" },
+    BLOOD6 = { "razor_fins", "rending_teeth", "wounded_prey", "leech_tendrils" },   -- (one a part: Fins, Maw, Eyes, Gills)
 }
 local function first(list, n)
     local out = {}
@@ -66,7 +66,7 @@ return {
         end
         -- (With the Maw live, its twelve new cards replace its old fifteen; was
         -- VENOM 11, ACID 12, LIGHT 14, SPORE 12, INK 17, BLOOD 25, SHELL 20.)
-        local want = { VENOM = 11, ACID = 11, LIGHT = 9, SPORE = 13, INK = 18, BLOOD = 20, SHELL = 19, GUT = 7 }   -- (the Spine live too)
+        local want = { VENOM = 11, ACID = 11, LIGHT = 11, SPORE = 13, INK = 17, BLOOD = 19, SHELL = 19, GUT = 7 }   -- (the Spine and the Fins live too)
         for f, n in pairs(want) do t.eq(count[f], n, f) end
         for id, f in pairs(Families.BRIDGE) do
             t.ok(Pool.def(id), id .. " is an item")

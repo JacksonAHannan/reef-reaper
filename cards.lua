@@ -22,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true, SPINE = true }   -- (the Maw and the Spine went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true, FINS = true }   -- (the Maw, the Spine and the Fins went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -413,6 +413,7 @@ Cards.DEFS = {
     },
     barbed_fins = {
         name = "Barbed Fins", part = "FINS", family = "VENOM", rarity = "common",
+        art = "serrated_tooth",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Fish your dash bites gain 3 poison stacks.",
             "Fish your dash bites gain 5 poison stacks.",
@@ -428,6 +429,7 @@ Cards.DEFS = {
     },
     acid_wake = {
         name = "Acid Wake", part = "FINS", family = "ACID", rarity = "common",
+        art = "scalding_wake",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your dash leaves acid along its path for 2 s; fish in it corrode 1 stack a second.",
             "Your dash leaves acid along its path for 3 s; fish in it corrode 1 stack a second.",
@@ -436,6 +438,7 @@ Cards.DEFS = {
     },
     glow_decoy = {
         name = "Glow Decoy", part = "FINS", family = "LIGHT", rarity = "rare",
+        art = "cuttle_decoy",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1 s.",
             "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1.5 s.",
@@ -444,6 +447,7 @@ Cards.DEFS = {
     },
     charged_fins = {
         name = "Charged Fins", part = "FINS", family = "LIGHT", rarity = "rare",
+        art = "flare_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A dash made after 2 s without dashing ends in a flash, paralysing fish within 100 px for 1 s.",
             "A dash made after 2 s without dashing ends in a flash, paralysing fish within 140 px for 1 s.",
@@ -452,6 +456,7 @@ Cards.DEFS = {
     },
     spore_puff = {
         name = "Spore Puff", part = "FINS", family = "SPORE", rarity = "common",
+        art = "puffer_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash sheds 3 spores that hunt the nearest fish.",
             "Each dash sheds 5 spores that hunt the nearest fish.",
@@ -460,6 +465,7 @@ Cards.DEFS = {
     },
     roe_drop = {
         name = "Roe Drop", part = "FINS", family = "SPORE", rarity = "rare",
+        art = "detonating_roe",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 60 px.",
             "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 80 px.",
@@ -477,6 +483,7 @@ Cards.DEFS = {
     },
     slip_skin = {
         name = "Slip Skin", part = "FINS", family = "INK", rarity = "rare",
+        art = "slipstream",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A slip (a dash through an enemy shot) gives back half a dash.",
             "A slip gives back three quarters of a dash.",

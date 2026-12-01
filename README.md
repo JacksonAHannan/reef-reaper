@@ -18,7 +18,9 @@ to grow back later or sell. The Maw decides what your hits do to a fish
 (poison, corrode, paralyse, ink, turn it on its school); the Spine shapes your
 attack, and its rarest cards replace your spit outright: an acid beam, a shock
 ring, a cone of spines (the Anglerfish's glow takes each shape its own way).
-Others give any creature new ways to kill: bone shards
+The Fins decide what your dash does or leaves behind: acid along its path, a
+glowing decoy the divers chase, a flash when you dash after a rest, a dash
+back for slipping through a shot. Others give any creature new ways to kill: bone shards
 that circle you, an electric organ, hatchlings that hunt, a leviathan that
 rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait

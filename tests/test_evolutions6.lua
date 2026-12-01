@@ -39,6 +39,8 @@ end
 
 return {
     ["each new evolution needs both halves"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         for _, p in ipairs(PAIRS) do
             local mut, item, evo = p[1], p[2], p[3]
             t.eq(Upgrades.DEFS[mut].evolution.id, evo)
@@ -47,9 +49,12 @@ return {
             local g = run({ mut, item })
             t.ok(Upgrades.evolved(g.upgrades, g.items, mut), evo .. " from " .. mut .. " + " .. item)
         end
+        end)
     end,
 
     ["Razor Wake: a dash leaves a wake that cuts fish crossing it"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "razor_fins", "serrated_tooth" })
         local x0, y0 = center(g)
         g:update(DT, { moveX = -1, dash = true })
@@ -62,6 +67,7 @@ return {
         t.eq(away.hp, 50, "one off the path was not")
         H.run(g, Arsenal.WAKE.life)
         t.eq(#g.arsenal.wakes, 0, "the wake fades")
+        end)
     end,
 
     ["Cascade Burst: a rupture throws a ring of globs"] = function(t)

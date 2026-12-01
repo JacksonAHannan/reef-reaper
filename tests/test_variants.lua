@@ -110,14 +110,14 @@ return {
             g:draftPick(1)
             return g
         end
-        local g = offered("ink_mines")
+        local g = offered("acid_wake")
         g:draftPick(1)
         second(g, "negative")
-        t.ok(Pool.held(g, "ink_mines") and Pool.held(g, "quill_trail"), "both Fins grown")
-        local p = offered("ink_mines")
+        t.ok(Pool.held(g, "acid_wake") and Pool.held(g, "quill_trail"), "both Fins grown")
+        local p = offered("acid_wake")
         p:draftPick(1)
         second(p, nil)
-        t.ok(Pool.held(p, "quill_trail") and not Pool.held(p, "ink_mines"), "an ordinary one replaces")
+        t.ok(Pool.held(p, "quill_trail") and not Pool.held(p, "acid_wake"), "an ordinary one replaces")
     end,
 
     ["the run keeps what variants it took"] = function(t)
