@@ -224,7 +224,7 @@ function Arsenal.onHit(state, a)
     local n = tier(state, "rending_teeth")
     if n <= 0 or a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
-    a.bleed = T.rending_teeth.time
+    a.bleed, a.bleedSrc = T.rending_teeth.time, "rending_teeth"
     local dps = require("cards").live("rending_teeth") and T.rending_teeth.newDps or T.rending_teeth.dps
     a.bleedDps = a.bleedStacks * dps[n] * dmg(state) * Items.power(state, "rending_teeth")
 end
@@ -380,7 +380,7 @@ end
 function Arsenal.bleed(state, a, dpsEach)
     if a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
-    a.bleed = T.rending_teeth.time
+    a.bleed, a.bleedSrc = T.rending_teeth.time, "leech_tendrils"
     a.bleedDps = a.bleedStacks * dpsEach * dmg(state)
 end
 
@@ -465,7 +465,7 @@ local function arsenalTick(state, dt)
             a.bleed = a.bleed - dt
             local hp0 = math.max(0, a.hp)
             a.hp = a.hp - (a.bleedDps or 0) * dt
-            api.credit(state, "rending_teeth", hp0 - math.max(0, a.hp))       -- its bleed
+            api.credit(state, a.bleedSrc or "rending_teeth", hp0 - math.max(0, a.hp))   -- its bleed
             if a.bleed <= 0 then a.bleed, a.bleedStacks, a.bleedDps = nil, nil, nil end
         end
     end
@@ -588,6 +588,7 @@ local function arsenalTick(state, dt)
     end
     n = tier(state, "leech_tendrils")
     if n > 0 and timer(state, "leech_tendrils", T.leech_tendrils.every[n]) then
+        state.dmgSrc = "leech_tendrils"             -- (was left as the last source set: Stinging Cells)
         S.links = {}
         for _, a in ipairs(nearestN(state, px, py, T.leech_tendrils.range, T.leech_tendrils.n[n])) do
             S.links[#S.links + 1] = { x = a.cx, y = a.cy, t = 0.2 }
@@ -710,6 +711,7 @@ local function arsenalTick(state, dt)
         if #list > 0 then
             local a = list[math.floor(state.rng:random() * #list) + 1]
             api.emit(state, "packshadow", px, py, { tx = a.cx, ty = a.cy })   -- not "shadow": the leviathan's
+            state.dmgSrc = "pack_hunter"            -- (was left as the last source set: Carrion Lice)
             local bite = T.pack_hunter.dmg * D * Items.power(state, "pack_hunter")
             -- Pack Hunter III (the new card): its bite kills a wounded fish outright.
             if n >= 3 and require("cards").live("pack_hunter") and a.maxHp

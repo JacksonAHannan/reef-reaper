@@ -116,11 +116,14 @@ return {
 
     -- Auras ------------------------------------------------------------------------
     ["Stinging Cells burn the fish beside you, not the fish far off"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "stinging_cells" })
         local near, far = fish(g, 0, -40), fish(g, 0, -300)
         H.run(g, 1)
         t.near(near.hp, 10 - 1 * g.stats.damage, 0.05, "1 a second")
         t.eq(far.hp, 10)
+        end)
     end,
 
     ["the Electric Organ shocks the 3 nearest fish in range every 2 s"] = function(t)
@@ -156,6 +159,8 @@ return {
     end,
 
     ["Leech Tendrils lash the nearest fish in reach"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run({ "leech_tendrils" })
         local near, far = fish(g, 0, -100), fish(g, 0, -300)
         H.run(g, 0.75)
@@ -165,6 +170,7 @@ return {
         local a, b = fish(g3, 0, -60), fish(g3, 40, -100)
         H.run(g3, 0.6)
         t.ok(a.hp < 10 and b.hp < 10, "two tendrils at III")
+        end)
     end,
 
     ["Spined Hide: a cracked layer throws spines"] = function(t)

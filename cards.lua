@@ -22,7 +22,7 @@ local Cards = {}
 -- part's new cards take its old cards' place in the pool, the body and the
 -- families (pool.lua, body.lua, families.lua), and its old cards retire
 -- (never offered). Cards.setLive switches one; listeners rebuild.
-Cards.LIVE = { MAW = true, SPINE = true, FINS = true }   -- (the Maw, the Spine and the Fins went live 2026-11-30)
+Cards.LIVE = { MAW = true, SPINE = true, FINS = true, GILLS = true }   -- (the first four parts went live 2026-11-30)
 local listeners = {}
 function Cards.onChange(fn) listeners[#listeners + 1] = fn end
 function Cards.setLive(part, on)
@@ -555,6 +555,7 @@ Cards.DEFS = {
     },
     acid_bubbles = {
         name = "Acid Bubbles", part = "GILLS", family = "ACID", rarity = "common",
+        art = "bitter_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Three acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
             "Four acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
@@ -595,6 +596,7 @@ Cards.DEFS = {
     },
     ink_veil = {
         name = "Ink Veil", part = "GILLS", family = "INK", rarity = "common",
+        art = "ghostwater",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Enemy shots crossing a ring 100 px around you slow to half speed.",
             "Enemy shots crossing a ring 140 px around you slow to half speed.",
@@ -603,6 +605,7 @@ Cards.DEFS = {
     },
     shadow_twin = {
         name = "Shadow Twin", part = "GILLS", family = "INK", rarity = "rare",
+        art = "vampire_squid",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "An ink double swims a step behind you. One fish shot in three aims at it.",
             "An ink double swims a step behind you. One fish shot in two aims at it.",

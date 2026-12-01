@@ -86,10 +86,13 @@ return {
     end,
 
     ["Lantern Bulb: lures for any creature"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         t.eq(run("spitfin", { lantern_bulb = true }).stats.lureCount, 2, "two lures")
         t.eq(run("anglerfish", { lantern_bulb = true }).stats.lureCount, 2, "the Anglerfish too, beside its aura")
         local g = run("harpoon_eel", { lantern_bulb = true })
         t.near(g.stats.lureDamage, Stats.BASE.lureDamage + 0.5, 1e-9, "biting 0.5 harder")
+        end)
     end,
 
     ["Pearl Gullet and Burst Bladder grant the Deepshell's and the Eel's mechanics"] = function(t)
@@ -336,6 +339,8 @@ return {
     end,
 
     ["Abyssal Constellation: lures bite twice as hard and eat meat"] = function(t)
+        -- (The old cards: their code stays until phase D11.)
+        H.withOld(function()
         local g = run("spitfin", { lantern_bulb = true }, { "lure_light" })
         t.ok(Upgrades.evolved(g.upgrades, g.items, "lantern_bulb"))
         t.near(g.stats.lureDamage, (Stats.BASE.lureDamage + 0.5) * 2, 1e-9)
@@ -346,6 +351,7 @@ return {
         local meat = g.meat
         g:update(DT, {})
         t.ok(g.meat > meat, "the lure ate it")
+        end)
     end,
 
     ["Endless Hunger: the frenzy climbs twice as high, and Tapeworm stops draining"] = function(t)

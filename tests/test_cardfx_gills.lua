@@ -261,6 +261,11 @@ return {
             ticks(function() Arsenal.tick(g, DT) end, 0.6)
             t.ok(a.hp < 500, "lashed")
             t.ok(a.bleed and a.bleed > 0, "bleeding")
+            ticks(function() Arsenal.tick(g, DT) end, 0.3)
+            local dmg = g.run.damage or {}
+            t.ok((dmg.leech_tendrils or 0) > 0, "its lashes and bleed are its own on the damage screen")
+            t.eq(dmg.stinging_cells, nil, "not Stinging Cells'")
+            t.eq(dmg.rending_teeth, nil, "nor Rending Teeth's")
         end)
     end,
 
@@ -273,6 +278,7 @@ return {
             a.hp = 700                                      -- (wounded: under 75%)
             ticks(function() Arsenal.tick(g, DT) end, 2.05)
             t.ok(a.dead or a.hp <= 0, "killed outright")
+            t.ok(((g.run.damage or {}).pack_hunter or 0) > 0, "credited to Pack Hunter")
             local g2 = with("pack_hunter", 2)
             local x, y = center(g2)
             local b = fish(g2, x + 100, y - 100, 1000)
