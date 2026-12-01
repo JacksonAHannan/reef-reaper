@@ -654,3 +654,23 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         seabed, drawn from reference photos.
   - [x] `leviathan_shadow` (swim, gape): a giant deep-fish silhouette for the
         far background, drawn from reference pictures.
+- [x] Effects batch 1 (2026-11-30, the owner: the poison clouds "look
+      completely out of step"): hand-drawn in Pixelorama, each with an
+      additive light layer; the full design is in STYLE.md "Clouds and pools".
+  - [x] `cloud_venom`: a sickly-green bloom; `*_dim` while it arms, `*_glow`
+        when armed (a lit rim, a pinwheel light round the cloud, crackle).
+  - [x] `cloud_ink`: dense dark billows, wisps curling off and shedding
+        luminous blobs, a few blue-green specks.
+  - [x] `pool_blood`, `pool_acid`, `pool_wake`: one sprite each at its exact
+        radius, translucent, with its own light.
+  - [x] `pool_bits`: blood motes, acid bubbles, hot wisps, bone splinters and
+        chips (Bone Crusher), venom specks for poisoned fish.
+  - Radii, timers, damage, arming and the position hashes are unchanged; the
+    old shapes remain as the no-art fallback; reduced motion holds them
+    still (checked by rendering).
+  - References: Nodularia bloom (Baltic Sea, Wikimedia Commons), ink
+    diffusing in water (Commons), the Champagne vent white smokers (NOAA),
+    `art/reference/deep-sea/dinoflagellate-flash_nsf.jpg` and the Atolla
+    photos (the pinwheel), and the item cards for the pool colours.
+  - [ ] Next batches: every other particle, burst, ring and aura (the
+        Anglerfish's aura, shock rings, the gore mist, the bubble rings).

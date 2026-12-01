@@ -24,8 +24,10 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   script.
 - **Hand-drawn so far:** `logo` (the lure title card), `bg_title` (the title
   reef), `icons_items` (all 104 item icons), `icons_evolutions`, the
-  familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, and the
-  phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`.
+  familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, the
+  phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
+  and the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
+  `pool_acid`, `pool_wake` and `pool_bits`.
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo). Existing
@@ -194,6 +196,44 @@ particle, burst, cloud, ring and aura (the Anglerfish's included).
   where it is a cloud or a liquid.
 - Animated in frames; Lua shaders may add the glow and the strobe, as they
   do for the fish.
+
+### Clouds and pools (batch 1, 2026-11-30)
+
+The first batch, hand-drawn in Pixelorama: the venom and ink clouds, the
+four pools and the venom specks on poisoned fish. Each source file's header
+names its references.
+
+- **Clouds of any radius are heaped from lobes** (`cloud_venom`, `cloud_ink`,
+  13x13, pivot at the centre):
+  - a ring of outward-facing lobes (`edge`, or `diag` on the diagonals,
+    turned in quarter turns) with `core` lobes over the middle;
+  - drawn at 1x into a small canvas, so every lobe shares one art-pixel
+    grid, then laid over the water at 3x, translucent;
+  - one big image is never stretched to the radius.
+  - main.lua `fx.drawClouds` places them from the cloud's position hash.
+  - The ring's phases are staggered, so a light running across each lobe
+    runs round the whole cloud, like the Crown Jelly's pinwheel.
+- **A state change is a change of light, drawn as its own layer:** the venom
+  cloud has `*_dim` (arming: specks only) and `*_glow` (armed: a lit rim and
+  bright specks, with the halo and a crackle).
+- **Fixed-size pools are one sprite at their exact radius** (`pool_blood`
+  25x25, `pool_acid` 37x37, `pool_wake` 15x15). `tests/test_assets.lua`
+  checks each against its gameplay radius.
+  - Their moving parts (motes, bubbles, wisps, splinters, chips, specks) are
+    small sprites in `pool_bits`, placed by the pool's hash.
+  - Bone Crusher, whose radius follows the jaw, is made only of these parts.
+- **Turning:** an overhead-lit sprite (blood) may turn in quarter turns for
+  variety; a top-left-lit one (acid, the wake) only changes phase.
+- **Light that moves without spinning:** a rim lit in quarter-arcs in an
+  irregular order shimmers. A lit arc stepping round in order reads as a
+  loading spinner, and alternating single pixels read as a cog or sunburst
+  (both found and fixed in this batch).
+- **Interiors:** keep the inside of a heaped cloud calm. Outlining every lobe
+  read as lettuce, cells or frogspawn, so inner crests are drawn one step
+  darker than the rim, with no scattered trough dashes.
+- **Colour follows the card:** Scalding Wake is acid green with green wisps,
+  as its card shows, not the orange fire the old code drew (nothing burns
+  underwater).
 
 ## Theme
 
