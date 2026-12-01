@@ -255,10 +255,13 @@ fanfare's light. Each source file's header names its references.
     `Effects.piece` places one piece.
 - **What they build:**
   - The glow's circle (`aura_rim`) is a band of lure light round the
-    reach, with plankton motes drifting out through it. Each pulse swells
-    it and sends a wave of light out to the rim.
-  - Acid Jet's beam (`aura_beam`) is lined with acid edge pieces along its
-    sides and round its ends, with streaks of acid pouring out along it.
+    reach. Plankton motes drift out through it; at rest each is a faint
+    speck, so together they faintly light the water inside. Each pulse
+    swells the circle and sends a wave of light out to the rim. The wave
+    is faint as it leaves the creature, brightest halfway out, and gone at
+    the rim (the owner: "tone the inner rim down").
+  - Acid Jet's beam (`aura_beam`) is lined with edge pieces along its
+    sides and round its ends, with streaks of light pouring out along it.
   - Arcs, and Shock Coil's rolling rings (`bolt`), are lightning segments
     chained end to end.
   - The shock rings (`particles` `ring_*`) are rings of blood blown
@@ -278,9 +281,18 @@ fanfare's light. Each source file's header names its references.
   read as a regular sawtooth. Turn about half of them end for end and
   alternate their frames (`Effects.varyPieces`). Side-by-side chains whose
   gaps line up read as ladder rungs, so stagger them.
-- **Colour:** the circle's light stays the glow ramp it had. The beam is
-  acid, as the Acid Jet card shows. Lightning is glow with an ivory core,
-  as the fish carry it.
+- **Colour: the Anglerfish's glow is amber, like its lure** (the owner,
+  2026-11-30: "Amber, like the lure"):
+  - The circle, the beam, the motes and the pulse wave: `amber_dark`
+    crests over a translucent `coral_deep` band, with light in
+    `amber_mid`, `amber` and `amber_light`.
+  - Why: the glow is the lure's light reaching out. Matching the amber
+    esca and lure orbs ties the glow to the lure, and keeps the player's
+    attack off the blue-green that is the enemies' home light.
+  - It replaces the glow-ramp blue the glow first had, and the acid green
+    of the first beam.
+  - Lightning (the arcs and Shock Coil's rings) stays glow with an ivory
+    core, as the fish carry it.
 
 ## Theme
 

@@ -4706,8 +4706,9 @@ function fx.drawAnglerAura(state)
     local R = r * (1 + 0.04 * k) / S
     local n = Effects.ringPieces(0, "rim", R, 8, 0, 1)
     -- Motes: as many as the area holds, each drifting out from the middle
-    -- (u) and turning slowly, on its own flash clock.
-    local motes = math.min(70, math.floor(R * R / 70))
+    -- (u) and turning slowly, on its own flash clock; resting, each is a
+    -- faint speck, so together they light the water inside the reach.
+    local motes = math.min(90, math.floor(R * R / 50))
     for i = 1, motes do
         local u = (Effects.hash(2, i) + t * (0.05 + 0.04 * Effects.hash(3, i))) % 1
         local d = (R - 4) * math.sqrt(u)
@@ -4717,9 +4718,12 @@ function fx.drawAnglerAura(state)
     Effects.drawPieces("aura_rim", n, x, y, t, 0.55, math.min(1, 0.85 * L.glow + 0.4 * k),
         math.min(1, 0.35 * L.halo + 0.3 * k))
     if k > 0 then
-        -- The pulse: a wave of light from the middle out to the rim.
-        n = Effects.ringPieces(0, "rim", R * (0.3 + 0.7 * (1 - k)), 8, 0.2, 7)
-        Effects.drawPieces("aura_rim", n, x, y, t, 0, 0.7 * k, 0.5 * k)
+        -- The pulse: a wave of light out to the rim, faint as it leaves the
+        -- creature (the owner, 2026-11-30: "tone the inner rim down"),
+        -- brightest halfway out, gone as it reaches the rim.
+        local w = math.sin(math.pi * (1 - k))
+        n = Effects.ringPieces(0, "rim", R * (0.45 + 0.55 * (1 - k)), 8, 0.2, 7)
+        Effects.drawPieces("aura_rim", n, x, y, t, 0, 0.45 * w, 0.25 * w)
     end
 end
 
@@ -4792,7 +4796,7 @@ end
 
 -- The glow's old drawn shapes (the fallback without the art).
 function fx.drawAuraShape(state, x, y, r, k)
-    local c = (ui.LUMEN and ui.LUMEN.glow and ui.LUMEN.glow[2]) or MINT
+    local c = AMBER                                  -- the lure's light (art/STYLE.md)
     love.graphics.setBlendMode("add")
     if state.auraShape == "beam" then
         -- Acid Jet's: the glow pours into a beam ahead (cardfx.lua inBeam).
@@ -4800,7 +4804,7 @@ function fx.drawAuraShape(state, x, y, r, k)
         local B = require("cardfx").S.beam
         local len, wid = r * B.reach, r * B.width
         local rot = math.atan2(ay, ax)
-        love.graphics.setColor(fx.ACID[1], fx.ACID[2], fx.ACID[3], 0.22 + 0.3 * k)
+        love.graphics.setColor(c[1], c[2], c[3], 0.22 + 0.3 * k)
         love.graphics.draw(fx.glowTex(), x + ax * len / 2, y + ay * len / 2, rot, len * 1.2 / 32, wid * 2.4 / 32, 16, 16)
     elseif state.auraShape == "ring" then
         -- Shock Coil's: rings rolling outward (cardfx.lua ringPulse).

@@ -705,5 +705,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       palette per frame.
     - Count every row's width. A 12-character row in an 11-wide grid
       shifted two pixels; `read_pixels` caught it.
-  - [ ] Second pass: see the batch 2 report (the shot types' own beam and
-        coil in fx.drawShots, the entry warnings, the glow's brightness).
+  - [x] The owner's verdict ("approve, tone the inner rim down"; the glow
+        "amber, like the lure"): `aura_rim` and `aura_beam` redrawn in
+        amber. The pulse wave is faint near the creature, and the resting
+        motes give a faint fill.
+  - [ ] Second pass: the shot types' own beam and coil in fx.drawShots,
+        the entry warnings, the circle's slight facets.
