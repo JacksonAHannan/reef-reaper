@@ -138,6 +138,24 @@ return {
         t.ok(b.hp < 100 and b.hp > 70, "about 20 carried")
     end,
 
+    -- The Eel's burst hit each fish in reach by its place in the list; a kill
+    -- that killed others (Blood Trail's carry) shrank the list under it (the
+    -- crash sweep, 2026-12-01: "attempt to index local 'a' (a nil value)").
+    ["Blood Trail: kills chaining inside an eel's burst don't trip the burst"] = function(t)
+        local g = with("blood_trail", 2, "harpoon_eel")
+        local p = g.player
+        local endX = p.x + p.w / 2 - g.stats.dashDistance
+        local cy = p.y + p.h / 2
+        -- (Past the dash's end and above its line: the burst reaches most of
+        -- them before any bite or the harpoon, and its kill's carry chains.)
+        for k = 1, 8 do fish(g, endX - 20 - (k % 4) * 8, cy - 64 - math.floor(k / 4) * 4, 0.05, 2) end
+        g:update(DT, { moveX = -1, dash = true })
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) + 2 do g:update(DT, {}) end
+        local left = 0
+        for _, a in ipairs(g.aliens) do if not a.dead then left = left + 1 end end
+        t.eq(left, 0, "the burst and its carries killed them all")
+    end,
+
     ["Glutton: every 10th kill in a chain drops 2 more meat"] = function(t)
         local g = with("glutton", 1)
         g.pickups = {}

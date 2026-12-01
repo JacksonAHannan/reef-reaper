@@ -781,8 +781,10 @@ end
 -- (Not a spent Spineburr waiting on its second ring, nor a Riftworm still
 -- under the seabed.)
 local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
+-- (Nil-safe: a kill's cards may kill other fish mid-loop, so a loop by index
+-- can find the list shorter than it was.)
 local function isSolid(a)
-  return not NOT_SOLID[a.state]
+  return a ~= nil and not NOT_SOLID[a.state]
 end
 
 -- The nearest other solid, living enemy within range of a, or nil.
@@ -2034,16 +2036,24 @@ dashBurstInner = function(state, gorge, x, y, echo)
   Traits.spent(state)
   local r2 = r * r
   local aliens = state.aliens
+  -- (The fish in reach first: a hit's cards may kill others, shrinking the
+  -- list, so each is then hit by identity.)
+  local inside = {}
   for i = #aliens, 1, -1 do
     local a = aliens[i]
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
-      if dx * dx + dy * dy <= r2 then
-        damageAlien(state, i, damage)
-        CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
-        if not a.dead then
-          if state.sting then stingFish(state, a) end
-        end
+      if dx * dx + dy * dy <= r2 then inside[#inside + 1] = a end
+    end
+  end
+  for _, a in ipairs(inside) do
+    if not a.dead then
+      for i = #aliens, 1, -1 do
+        if aliens[i] == a then damageAlien(state, i, damage); break end
+      end
+      CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
+      if not a.dead then
+        if state.sting then stingFish(state, a) end
       end
     end
   end
