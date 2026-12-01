@@ -31,8 +31,10 @@ happens when your chitin cracks, and the Heart beats out one big pulse every
 few seconds. Others give any creature new ways to kill: bone shards
 that circle you, hatchlings that hunt, a leviathan that rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait
-at the bottom of each depth (beat the last and you can dive deeper, into
-endless waves), and
+at the bottom of each depth: a giant jellyfish lashing whip tentacles, a
+gulping eel that swings its jaw like an oar (bite the swinging jaw to parry
+it), and a giant squid whose tells flash faster and faster before it
+strikes. Beat the last and you can dive deeper, into endless waves, and
 each drops a rare pick, which can hold a **keystone**: a rare item that changes
 one rule of the game, such as enemy shots turning back as your own.
 Made with [LÖVE](https://love2d.org/) 11.5.
@@ -125,6 +127,7 @@ them:
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
 | F10 | Unlock every creature, keystone and milestone perk (this session) |
+| F11 | Summon the jellyfish boss here |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.
