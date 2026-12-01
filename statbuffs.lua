@@ -17,8 +17,7 @@
 --             damage"; StatBuffs.def).
 --   Acidic    each stack: a fish you hit takes 5% more from every source
 --             for ACID_TIME s.
--- The nine pure-number cards fold into these (FOLDED: never offered; their
--- ids stay for the Collection and saves, and their art is the buffs' art).
+-- (The nine pure-number cards folded into these; the buffs keep their art.)
 
 local StatBuffs = {}
 
@@ -58,10 +57,6 @@ function StatBuffs.def(kind, state)
     if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
     return StatBuffs.DEFS[kind]
 end
-
--- The pure-number cards the stat buffs replace: never offered now.
-StatBuffs.FOLDED = { heavy_rounds = true, exposed_nerve = true, bitter_bile = true, velocity = true,
-    thrusters = true, hull_plating = true, gorge = true, lure_light = true, fat_reserves = true }
 
 local function count(state, kind)
     return (state.statBuffs and state.statBuffs[kind]) or 0

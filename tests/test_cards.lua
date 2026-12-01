@@ -22,14 +22,7 @@ local function texts(def)
     return out
 end
 
--- Run fn with part live (restored after, even on a failure).
-local function withLive(part, fn)
-    local was = Cards.LIVE[part]
-    Cards.setLive(part, true)
-    local ok, err = pcall(fn)
-    Cards.setLive(part, was)
-    if not ok then error(err, 0) end
-end
+local function withLive(_, fn) fn() end   -- (every part is on the new cards)
 
 return {
     -- Phase D goes part by part: a live part's new cards replace its old

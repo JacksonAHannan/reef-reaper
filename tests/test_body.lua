@@ -39,11 +39,7 @@ return {
             if Pool.def(id).keystone then t.eq(Body.slot(id), "CREST", id .. ": a keystone is a Crest") end
         end
         t.eq(Body.slot("heavy_rounds"), nil, "a stat card has no slot")
-        local StatBuffs = require("statbuffs")
-        for _, id in ipairs(Pool.ORDER) do
-            t.ok(Body.slot(id) or StatBuffs.FOLDED[id] or id == "twin_cannons" or id == "blood_frenzy",
-                id .. ": every card is a part card, a stat buff or a body rule")
-        end
+        for _, id in ipairs(Pool.ORDER) do t.ok(Body.slot(id), id .. ": every card is a part's") end
     end,
 
     ["a new card for a full slot replaces the old one and takes its tier"] = function(t)

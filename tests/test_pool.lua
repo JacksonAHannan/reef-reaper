@@ -60,17 +60,9 @@ return {
         t.ok(seen, "with poison, its payoffs come")
     end,
 
-    ["one pool: every former mutation and trophy, once"] = function(t)
-        -- (With a part live, its new cards stand in its old ones' place: cards.lua.)
-        local Cards, Body = require("cards"), require("body")
-        local want, counted = 0, {}
-        for _, list in ipairs({ Upgrades.ORDER, Items.ORDER }) do
-            for _, id in ipairs(list) do
-                if not Body.retired(id) and not Cards.live(id) then want = want + 1 end
-            end
-        end
-        for _, id in ipairs(Cards.ORDER) do if Cards.live(id) then want = want + 1 end end
-        t.eq(#Pool.ORDER, want)
+    ["one pool: every card, once"] = function(t)
+        local Cards = require("cards")
+        t.eq(#Pool.ORDER, #Cards.ORDER)
         local seen = {}
         for _, id in ipairs(Pool.ORDER) do
             t.ok(not seen[id], "listed twice: " .. id)

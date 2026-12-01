@@ -96,7 +96,7 @@ return {
     end,
 
     ["a holographic card counts twice toward its family's rank"] = function(t)
-        local g = offered("bitter_bile", "holo")
+        local g = offered("caustic_spit", "holo")
         g:draftPick(1)
         t.eq(g.ranks.ACID, 2, "one Acid card, rank 2")
     end,

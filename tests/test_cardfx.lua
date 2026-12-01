@@ -10,13 +10,7 @@ local Game = require("game")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
-local function withLive(part, fn)
-    local was = Cards.LIVE[part]
-    Cards.setLive(part, true)
-    local ok, err = pcall(fn)
-    Cards.setLive(part, was)
-    if not ok then error(err, 0) end
-end
+local function withLive(_, fn) fn() end   -- (every part is on the new cards)
 
 local function fish(g, cx, cy, hp)
     local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }

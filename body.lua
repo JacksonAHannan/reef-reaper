@@ -35,71 +35,18 @@ Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = tr
 Body.MOLT_OPENS = { { "HIDE", "EYES" }, { "HEART" } }           -- the first and second molts open these
 Body.FIRST_PICKS = 2                                             -- picks that offer slot cards only
 
-local MEMBERS = {
-    MAW   = { "venom_glands", "caustic_burst", "acid_jet", "numbing_barbs", "shock_coil", "roe_mortar",
-              "tongue_lash", "rending_teeth", "spine_burst",
-              -- the Jaw cards: the Jaw is a Jaw creature's maw
-              "adrenal_core", "thrashing_jaw", "cold_light", "jaw_volley", "bone_crusher", "twin_jaw" },
-    SPINE = { "pierce", "spread", "rebound", "eel_wave", "brood_sacs", "arc_nerve", "ghostwater", "orbit_eggs",
-              "seeker_barbs", "reel_line", "twin_barbs", "pinning_barb", "blood_line", "glow_swarm", "king_esca",
-              "storm_lure", "gravity_well", "warding_lights", "venom_bulb" },
-    EYES  = { "predators_eye", "ambush", "giants_bane", "shock_reflex", "corrosive_bile", "wounded_prey",
-              "close_quarters", "plated_hide", "still_water", "momentum", "rapid_fire", "slipstream", "bloodlust",
-              "heart_of_the_eaten" },
-    BELLY = { "rupture_cysts", "spore_pod", "detonating_roe", "carrion_lice", "shrapnel_bones", "death_bloom",
-              "red_tide_vial", "lamprey_mouth", "maddening_toxin", "barbed_tongue", "barracuda_fang",
-              "blood_in_the_water", "predator_scent", "eel_coil", "feeding_frenzy", "leech_barb", "siphon",
-              "tapeworm", "cleaner_shrimp", "second_stomach", "vampire_squid" },
-    FINS  = { "serrated_tooth", "scalding_wake", "puffer_gland", "burst_bladder", "ink_gland", "cuttle_decoy",
-              "ink_mines", "razor_fins", "death_roll", "pearl_gullet", "quill_trail" },
-    GILLS = { "stinging_cells", "jellyfish_halo", "remora", "lantern_bulb", "electric_organ", "bait_ball",
-              "leech_tendrils", "pack_hunter", "pilot_fish", "bone_shards" },
-    HIDE  = { "evasive", "dying_breath", "last_stand", "molt_husk", "spined_hide", "hollow_bones" },
-    HEART = { "anemone", "hydrothermal_vent", "flare_gland", "hatchlings", "maelstrom", "leviathans_call",
-              "reef_heart" },
-    CREST = { "thrall", "undertow", "living_jaw", "meat_shield" },
-}
-local OLD_SLOT = {}
-for slot, ids in pairs(MEMBERS) do
-    for _, id in ipairs(ids) do
-        assert(not OLD_SLOT[id], "item in two slots: " .. id)
-        OLD_SLOT[id] = slot
-    end
-end
-local OLD_MEMBERS = MEMBERS
-
--- The parts' cards: the old ones, and for a live part (cards.lua LIVE, phase
--- D) its new ones. Rebuilt when a part goes live.
+-- The parts' cards (cards.lua), in its order.
 Body.MEMBERS = {}
-local function rebuild()
-    for _, slot in ipairs(Body.ORDER) do
-        local list = {}
-        if Cards.LIVE[slot] then
-            for _, id in ipairs(Cards.ORDER) do
-                if Cards.DEFS[id].part == slot then list[#list + 1] = id end
-            end
-        else
-            for _, id in ipairs(OLD_MEMBERS[slot] or {}) do list[#list + 1] = id end
-        end
-        Body.MEMBERS[slot] = list
-    end
+for _, slot in ipairs(Body.ORDER) do Body.MEMBERS[slot] = {} end
+for _, id in ipairs(Cards.ORDER) do
+    local list = Body.MEMBERS[Cards.DEFS[id].part]
+    if list then list[#list + 1] = id end
 end
-rebuild()
-Cards.onChange(rebuild)
 
--- An item's slot, or nil for a passive (or a retired card).
+-- A card's slot, or nil for an id that is not a card.
 function Body.slot(id)
-    if Cards.live(id) then return Cards.DEFS[id].part end
-    local s = OLD_SLOT[id]
-    if s and Cards.LIVE[s] then return nil end
-    return s
-end
-
--- An old card whose part has gone live with the new cards: never offered.
-function Body.retired(id)
-    if Cards.live(id) then return false end
-    local s = OLD_SLOT[id]
-    return (s and Cards.LIVE[s]) and true or false
+    local d = Cards.DEFS[id]
+    return d and d.part or nil
 end
 
 local function held(state, id)

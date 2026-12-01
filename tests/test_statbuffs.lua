@@ -92,7 +92,7 @@ return {
         local s = { upgrades = {}, items = {}, run = { bosses = 2 } }
         for _ = 1, 600 do
             for _, id in ipairs(Pool.offer(rng, s, 3, { provides = SPITFIN })) do
-                t.ok(not StatBuffs.FOLDED[id], "a folded card offered: " .. id)
+                t.ok(require("cards").DEFS[id], "only cards offered: " .. id)
             end
         end
         for _, d in pairs(StatBuffs.DEFS) do t.ok(Pool.def(d.art), "its art is a card's: " .. d.art) end

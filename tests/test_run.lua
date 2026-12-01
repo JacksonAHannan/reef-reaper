@@ -173,29 +173,29 @@ return {
     -- versions of themselves. If you don't like your choice of items, you can
     -- choose to upgrade an existing item instead."
     ["a pick can upgrade a held item instead of taking an offer"] = function(t)
-        local g = H.give(H.started(1), "heavy_rounds")
-        local d1 = g.stats.spitDamage
-        H.toDraft(g, { "velocity", "gorge" }, 2)
+        -- (Ported to the new cards at the phase D cleanup.)
+        local g = H.give(H.started(1), "caustic_spit")
+        H.toDraft(g, { "acid_wake", "remora" }, 2)
         t.ok(g:canDraftUpgrade())
-        local ok, id, tier = g:draftUpgrade("heavy_rounds")
-        t.ok(ok); t.eq(id, "heavy_rounds"); t.eq(tier, 2)
-        t.near(g.stats.spitDamage, d1 + 0.15, 1e-9, "Bone Spit II: +35% instead of +20%")
+        local ok, id, tier = g:draftUpgrade("caustic_spit")
+        t.ok(ok); t.eq(id, "caustic_spit"); t.eq(tier, 2)
+        t.eq(Pool.tier(g, "caustic_spit"), 2, "Caustic Spit II")
         t.eq(g.levelsBanked, 1, "it used up the pick's level")
-        t.eq(g.passed.velocity, 1, "the offers were passed over")
-        t.ok(not Pool.held(g, "velocity") and not Pool.held(g, "gorge"))
+        t.eq(g.passed.acid_wake, 1, "the offers were passed over")
+        t.ok(not Pool.held(g, "acid_wake") and not Pool.held(g, "remora"))
         t.eq(g.mode, "draft", "the second level's pick")
         t.eq(g.draft.kind, "stat", "a stat pick (shop.lua)")
-        t.ok(not g:draftUpgrade("heavy_rounds"), "upgrades no card")
+        t.ok(not g:draftUpgrade("caustic_spit"), "upgrades no card")
         g.draft.kind = "item"                     -- (as a card pick, for the rule)
-        t.ok(g:draftUpgrade("heavy_rounds"), "up to III")
-        t.eq(Pool.tier(g, "heavy_rounds"), 3)
+        t.ok(g:draftUpgrade("caustic_spit"), "up to III")
+        t.eq(Pool.tier(g, "caustic_spit"), 3)
         t.eq(g.mode, "shop")
         t.eq(#g.run.upgrades, 2)
         H.calmTide(g)
-        H.toDraft(g, { "gorge" }, 1)
-        t.ok(not g:draftUpgrade("heavy_rounds"), "nothing past III")
+        H.toDraft(g, { "remora" }, 1)
+        t.ok(not g:draftUpgrade("caustic_spit"), "nothing past III")
         t.ok(not g:canDraftUpgrade(), "nothing else to upgrade")
-        t.ok(not g:draftUpgrade("velocity"), "only held items")
+        t.ok(not g:draftUpgrade("acid_wake"), "only held items")
     end,
 
     ["skipping an item pick spends its level"] = function(t)
@@ -208,15 +208,17 @@ return {
     end,
 
     ["new chitin layers arrive filled"] = function(t)
-        local g = H.toDraft(H.started(1), { "hull_plating" })
+        -- (Ported to the new cards at the phase D cleanup.)
+        local g = H.toDraft(H.started(1), { "quill_trail" })
         g:draftPick(1)
-        t.eq(g.stats.shieldMax, 3, "Chitinous Layer: +2"); t.eq(g.shields, 3)
+        local base = g.stats.shieldMax
+        t.eq(g.shields, base)
         H.calmTide(g)                            -- (at full chitin: Calm Waters pays Pearls, mends nothing)
         g.shields = 0
-        H.toDraft(g, { "molt_husk" })
+        H.toDraft(g, { "bone_shards" })
         g:draftPick(1)
         -- Two Shell cards: Living Reef (Shell rank 2) adds a layer of its own.
-        t.eq(g.stats.shieldMax, 5); t.eq(g.shields, 2, "only the new layers are filled")
+        t.eq(g.stats.shieldMax, base + 1); t.eq(g.shields, 1, "only the new layer is filled")
     end,
 
     -- Skipping a level's pick mends a missing layer (the owner, 2026-11-30);
@@ -333,33 +335,6 @@ return {
         t.eq(low.hp, 2, "the first fish is hit once, not once per tick")
         t.eq(high.hp, 2, "the glob carries on into the second")
         t.eq(playerGlobs(g), 0, "and stops there")
-    end,
-
-    ["Living Carapace: a chitin crack sets off a free Bomb"] = function(t)
-        -- The Moray: its own Jaw charge must be left alone. (The free blast
-        -- is the item's, so a creature without a Jaw has it too: below.)
-        local g = H.give(H.started(1, "moray"), "hull_plating")
-        H.giveItem(g, "molt_husk")
-        t.ok(g.weapon.carapace)
-        t.eq(g.shields, 5, "1 + 2 (Chitinous Layer) + 1 (Molt Husk) + 1 (Living Reef: Shell rank 2)")
-        quiet(g)
-        local p = g.player
-        local victim = drone(g, p.x + p.w / 2 + 150, p.y - 60)
-        g.bombCharge = 0.5
-        H.shootPlayer(g)
-        g:update(DT, {})
-        t.eq(g.shields, 4, "a layer cracked")
-        local bomb = H.hasEvent(g, "bomb")
-        t.ok(bomb and bomb.free, "a free bomb went off")
-        t.ok(g.bombCharge >= 0.5, "the Bomb's own charge is not spent")
-        t.ok(not H.contains(g.aliens, victim), "it hits fish in range")
-        local s = H.give(H.started(1), "hull_plating")        -- the Spitfin, no Jaw
-        H.giveItem(s, "molt_husk")
-        quiet(s)
-        H.shootPlayer(s)
-        s:update(DT, {})
-        local free = H.hasEvent(s, "bomb")
-        t.ok(free and free.free, "a creature without a Jaw still gets the free blast")
     end,
 
     ["Gorge's fractions carry over to later pieces"] = function(t)

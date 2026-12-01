@@ -46,23 +46,9 @@ Pool.ROLES = { "build", "native", "wild", "wild" }
 Pool.PITY_AFTER = 3
 Pool.PARTNER_MUL = 2      -- the run holds the other half of its evolution
 
--- Display order: the former mutations, then the former trophies, then the
--- new cards of the live parts (cards.lua, phase D); a retired card is left
--- out. Rebuilt when a part goes live.
+-- Display order: the cards' (cards.lua).
 Pool.ORDER = {}
-local function rebuildOrder()
-    for k = #Pool.ORDER, 1, -1 do Pool.ORDER[k] = nil end
-    local function add(id)
-        if not Body.retired(id) and not Cards.live(id) then Pool.ORDER[#Pool.ORDER + 1] = id end
-    end
-    for _, id in ipairs(Upgrades.ORDER) do add(id) end
-    for _, id in ipairs(Items.ORDER) do add(id) end
-    for _, id in ipairs(Cards.ORDER) do
-        if Cards.live(id) then Pool.ORDER[#Pool.ORDER + 1] = id end
-    end
-end
-rebuildOrder()
-Cards.onChange(rebuildOrder)
+for _, id in ipairs(Cards.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
 
 -- "card" (cards.lua, a live part's), "mutation" or "trophy" (which module
 -- holds its effects and art), or nil.
@@ -215,14 +201,13 @@ function Pool.offer(rng, state, n, opts)
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
         -- orNeeds: a second way in (the spit items the harpoon carries).
-        local usable = require("cardfx").canCause(state, Cards.live(id) and def.requires or nil, provides)
+        local usable = require("cardfx").canCause(state, def.requires, provides)
             and not (def.needs and provides and not provides[def.needs]
             and not (def.orNeeds and provides[def.orNeeds]))
-            and (not Cards.live(id) or Cards.forCreature(id, state.creatureId))   -- (a live new card's creatures)
+            and Cards.forCreature(id, state.creatureId)                   -- (a card's creatures)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
-        local banished = (opts.banished and opts.banished[id]) or Families.MERGED[id] or Body.retired(id)
-            or require("statbuffs").FOLDED[id]                    -- a stat buff now
+        local banished = opts.banished and opts.banished[id]
         local slot = Body.slot(id)
         local fits = Body.isOpen(state, slot)
             and not (opts.slotOnly and not (slot and Body.OPENING[slot]))

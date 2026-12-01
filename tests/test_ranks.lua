@@ -42,12 +42,12 @@ end
 -- part (body.lua: two in one part would replace each other). Ranks are at
 -- 2, 3 and 4 (families.lua).
 local OF = {
-    ACID = { "heavy_rounds", "velocity" },
-    SHELL = { "hull_plating", "molt_husk" },
-    SPORE = { "spore_pod", "spread" },
+    ACID = { "caustic_spit", "acid_wake" },
+    SHELL = { "quill_trail", "bone_shards" },
+    SPORE = { "spore_puff", "brood_hide" },
     INK = { "ink_gland", "ghostwater" },
-    LIGHT = { "lantern_bulb", "seeker_barbs" },
-    VENOM6 = { "venom_glands", "lamprey_mouth", "stinging_cells", "corrosive_bile" },
+    LIGHT = { "lantern_bulb", "glow_decoy" },
+    VENOM6 = { "venom_glands", "barbed_fins", "toxic_hide", "anemone" },
     BLOOD6 = { "razor_fins", "rending_teeth", "wounded_prey", "leech_tendrils" },   -- (one a part: Fins, Maw, Eyes, Gills)
 }
 local function first(list, n)
@@ -64,26 +64,17 @@ return {
             t.ok(f, id .. " has a family")
             count[f] = (count[f] or 0) + 1
         end
-        -- (With the Maw live, its twelve new cards replace its old fifteen; was
-        -- VENOM 11, ACID 12, LIGHT 14, SPORE 12, INK 17, BLOOD 25, SHELL 20.)
-        local want = { VENOM = 14, ACID = 16, LIGHT = 13, SPORE = 15, INK = 16, BLOOD = 18, SHELL = 19, GUT = 5 }   -- (every part live)
+        -- (The new card set: twelve a part, ten keystones; Twin Maws has no family.)
+        local want = { VENOM = 14, ACID = 13, LIGHT = 13, SPORE = 15, INK = 15, BLOOD = 17, SHELL = 18, GUT = 1 }
         for f, n in pairs(want) do t.eq(count[f], n, f) end
-        -- (A live card's bridge is its own, cards.lua; the old table is the old cards'.)
         local Cards = require("cards")
-        for id, f in pairs(Families.BRIDGE) do
-            if not Cards.live(id) then
-                t.ok(Pool.def(id), id .. " is an item")
-                t.ok(f ~= Families.of(id), id .. " bridges to another family")
-                t.eq(#Families.list(id), 2, id .. " counts for two")
-            end
-        end
         for _, id in ipairs(Cards.ORDER) do
             local d = Cards.DEFS[id]
             if Cards.live(id) then
                 t.eq(#Families.list(id), d.bridge and 2 or (d.family and 1 or 0), id .. ": its own families")
             end
         end
-        t.eq(#Families.list("gorge"), 0, "a Gut card counts for none")
+        t.eq(#Families.list("twin_cannons"), 0, "Twin Maws counts for none")
         for _, c in ipairs(Creatures.ORDER) do
             local nat = Families.NATIVE[c]
             t.ok(nat and #nat == 2, c .. " has two native families")
@@ -91,16 +82,16 @@ return {
     end,
 
     ["a family's count: a bridge counts for both, a holographic card twice"] = function(t)
-        t.eq(Families.counts({ "corrosive_bile" }).VENOM, 1)
-        t.eq(Families.counts({ "corrosive_bile" }).ACID, 1, "the bridge")
-        t.eq(Families.counts({ "heavy_rounds" }, { heavy_rounds = "holo" }).ACID, 2, "holographic")
-        t.eq(Families.counts({ "heavy_rounds" }, { heavy_rounds = "foil" }).ACID, 1)
+        t.eq(Families.counts({ "pearl_gullet" }).SHELL, 1)
+        t.eq(Families.counts({ "pearl_gullet" }).ACID, 1, "the bridge")
+        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "holo" }).ACID, 2, "holographic")
+        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "foil" }).ACID, 1)
     end,
 
     ["two cards of a family reach rank 2, announced once"] = function(t)
-        local g = run({ "heavy_rounds" })
+        local g = run({ "caustic_spit" })
         t.ok(not Traits.rank(g, "ACID", 2), "one is not enough")
-        H.give(g, "velocity")
+        H.give(g, "acid_wake")
         t.ok(Traits.rank(g, "ACID", 2), "two are")
         local ev = H.hasEvent(g, "rank")
         t.ok(ev and ev.family == "ACID" and ev.rank == 2 and ev.name == "Corrosive Maw", "announced")
@@ -126,8 +117,7 @@ return {
 
     ["Living Reef (Shell 2): +1 layer, and a crack stuns the fish around you"] = function(t)
         local g = run(OF.SHELL)
-        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 2 + 1 + 1,
-            "Chitinous Layer I (+2), Molt Husk I (+1), and the rank's own (+1)")
+        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 1, "the rank's own (+1)")
         local x, y = center(g)
         local near, far = fish(g, x + 100, y - 40, 10), fish(g, x + 400, y - 300, 10)
         H.shootPlayer(g)
@@ -164,7 +154,7 @@ return {
     end,
 
     ["Stunning Light (Light 3): paralysed fish take half again as much"] = function(t)
-        local g = run({ "lantern_bulb", "seeker_barbs", "shock_reflex" })
+        local g = run({ "lantern_bulb", "glow_decoy", "shock_reflex" })
         t.ok(Traits.rank(g, "LIGHT", 3))
         local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
         b.para = 1
@@ -203,7 +193,7 @@ return {
     ["Blood Frenzy (Blood 2): kill chains last longer; the card folded into the rank"] = function(t)
         local g, plain = run(first(OF.BLOOD6, 2)), run({ "razor_fins" })
         t.near(g.stats.chainWindow, plain.stats.chainWindow + Traits.BLOOD_FRENZY, 1e-9)
-        t.ok(Families.MERGED.blood_frenzy, "Blood Frenzy is the rank now")
+        t.eq(require("cards").DEFS.blood_frenzy, nil, "Blood Frenzy is the rank, not a card")
     end,
 
     ["Bloodrush (Blood 3): a lapsed chain falls to 3, not 0"] = function(t)
@@ -233,7 +223,7 @@ return {
 
     ["Return to Sender (Shell 4): a swallowed shot is spat back at the nearest fish"] = function(t)
         -- (Four Shell cards, each in its own part.)
-        local g = run({ "hull_plating", "plated_hide", "leech_barb", "rebound" }, "deepshell")
+        local g = run({ "quill_trail", "bone_shards", "leech_barb", "rebound" }, "deepshell")
         t.ok(Traits.rank(g, "SHELL", 4))
         local x, y = center(g)
         local a = fish(g, x + 200, y, 50)
@@ -241,7 +231,7 @@ return {
         Traits.onSwallow(g)
         local glob = g.bullets[1]
         t.ok(glob and glob.owner == "player" and glob.vx > 0 and math.abs(glob.vy) < 1e-6, "at the fish")
-        local plain = run({ "hull_plating" }, "deepshell")
+        local plain = run({ "quill_trail" }, "deepshell")
         fish(plain, x + 200, y, 50)
         plain.bullets = {}
         Traits.onSwallow(plain)
@@ -249,7 +239,7 @@ return {
     end,
 
     ["a card that ranks a family up says so on the pick"] = function(t)
-        local g = run({ "heavy_rounds" })
+        local g = run({ "caustic_spit" })
         local counts = Traits.familyCounts(g)
         local step = Families.nextStep(counts.ACID)
         t.eq(step, 2)
