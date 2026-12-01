@@ -408,7 +408,9 @@ local function handleEvent(e)
         Sound.play("bomb", 1.3)
         shake(0.25)
     elseif kind == "arc" then
-        fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = e.tx, y2 = e.ty, t0 = now() }
+        -- (The Spine's cards name the far end x2, y2; the others tx, ty.)
+        local x2, y2 = e.tx or e.x2, e.ty or e.y2
+        if x2 and y2 then fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = x2, y2 = y2, t0 = now() } end
     -- Phase 5 (arsenal.lua): more sources of damage.
     elseif kind == "crit" then                       -- Predator's Eye
         Effects.spawn(x, y, 7, AMBER, 150, 2, -30)
@@ -2172,6 +2174,29 @@ function fx.drawShots(state)
     end
 end
 
+-- One arc as hand-drawn lightning (art/src/bolt.lua): segments chained
+-- along its jagged path, on one art-pixel grid; the channel flashes, kinks
+-- the other way and fades over the arc's 0.15 s (k, 0..1). A Pack Hunter
+-- lunge (shadow) is the same channel dark and violet, its light faint.
+function fx.drawBolt(a, pts, k, t)
+    local S = Sprites.SCALE
+    local cx, cy = (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2
+    local frame = (k < 0.33) and 1 or ((k < 0.7) and 2 or 3)
+    if (a.t0 * 7) % 1 < 0.5 and frame < 3 then frame = 3 - frame end    -- some arcs kink the other way first
+    local n = 0
+    for i = 1, #pts - 2, 2 do
+        n = Effects.chainPieces(n, "bolt", (pts[i] - cx) / S, (pts[i + 1] - cy) / S,
+            (pts[i + 2] - cx) / S, (pts[i + 3] - cy) / S, a.t0 + i, frame)
+    end
+    Effects.varyPieces(1, n, a.t0, frame)
+    local fade = 1 - 0.5 * k
+    if a.shadow then
+        Effects.drawPieces("bolt", n, cx, cy, t, 0.9 * fade, 0.35 * fade, 0.2 * fade, VIOLET)
+    else
+        Effects.drawPieces("bolt", n, cx, cy, t, 0.7 * fade, fade, 0.7 * fade)
+    end
+end
+
 -- Arc Nerve: a jagged bolt from fish to fish, gone in 0.15 s.
 function fx.drawArcs()
     local t = now()
@@ -2190,7 +2215,9 @@ function fx.drawArcs()
                 pts[#pts + 1] = a.y1 + (a.y2 - a.y1) * u + jy
             end
             pts[#pts + 1], pts[#pts + 2] = a.x2, a.y2
-            if a.shadow then
+            if sprites and sprites:has("bolt") then
+                fx.drawBolt(a, pts, k, t)
+            elseif a.shadow then
                 love.graphics.setLineWidth(9)
                 love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.55 * (1 - k))
                 love.graphics.line(a.x1, a.y1, a.x2, a.y2)
@@ -4628,9 +4655,6 @@ local GLOB_ART = { basic = "shot_basic", heavy = "shot_heavy", pierce = "shot_pi
 fx.SHOT_GLOW = { 1, 0.28, 0.62 }
 
 -- A soft round glow (white, its alpha falling off to the rim), made once.
--- The Anglerfish's aura (game.lua AURA): a soft glow out to its reach that
--- swells on each pulse, with a faint rim to show where it ends. Interim, until
--- its pixel-art sprite is drawn (the effects batch, 2026-11-30).
 -- Where a flight will swim in (the "entrywarn" event): ripples spreading
 -- from the edge for its warning time. Interim look, until its sprite.
 fx.entryWarns = {}
@@ -4660,12 +4684,114 @@ function fx.drawEntryWarns(state)
     end
 end
 
+-- The glow as hand-drawn pieces (art/src/aura_rim.lua, effects.lua
+-- Effects.drawPieces): the circle is a band of lure light round the reach,
+-- its glints shimmering, plankton motes flashing as they drift out through
+-- it; each pulse (fx.auraAt) swells it, brightens it and sends a wave of
+-- light out to the rim. Lit by the music like the fish (fx.light). Without
+-- the art, the old drawn shapes (fx.drawAuraShape).
 function fx.drawAnglerAura(state)
     if not Creatures.get(state.creatureId).aura then return end
     local p = state.player
     local x, y = p.x + p.w / 2, p.y + p.h / 2
     local r = Game.auraReach(state)
-    local k = settings.reducedMotion and 0 or math.max(0, 1 - (now() - (fx.auraAt or -9)) / 0.3)
+    local calm = settings.reducedMotion
+    local k = calm and 0 or math.max(0, 1 - (now() - (fx.auraAt or -9)) / 0.3)
+    local shape = state.auraShape
+    local art = (shape == "beam" and "aura_beam") or (shape == "ring" and "bolt") or "aura_rim"
+    if not (sprites and sprites:has(art)) then return fx.drawAuraShape(state, x, y, r, k) end
+    local t, L, S = calm and 0 or now(), fx.light, Sprites.SCALE
+    if shape == "beam" then return fx.drawAuraBeam(state, x, y, r / S, k, t) end
+    if shape == "ring" then return fx.drawAuraRings(state, x, y, k, t) end
+    local R = r * (1 + 0.04 * k) / S
+    local n = Effects.ringPieces(0, "rim", R, 8, 0, 1)
+    -- Motes: as many as the area holds, each drifting out from the middle
+    -- (u) and turning slowly, on its own flash clock.
+    local motes = math.min(70, math.floor(R * R / 70))
+    for i = 1, motes do
+        local u = (Effects.hash(2, i) + t * (0.05 + 0.04 * Effects.hash(3, i))) % 1
+        local d = (R - 4) * math.sqrt(u)
+        local a = Effects.hash(4, i) * 6.283 + t * 0.12 * (Effects.hash(5, i) - 0.5)
+        n = Effects.piece(n + 1, "mote", nil, math.cos(a) * d, math.sin(a) * d, Effects.hash(6, i) * 1.1)
+    end
+    Effects.drawPieces("aura_rim", n, x, y, t, 0.55, math.min(1, 0.85 * L.glow + 0.4 * k),
+        math.min(1, 0.35 * L.halo + 0.3 * k))
+    if k > 0 then
+        -- The pulse: a wave of light from the middle out to the rim.
+        n = Effects.ringPieces(0, "rim", R * (0.3 + 0.7 * (1 - k)), 8, 0.2, 7)
+        Effects.drawPieces("aura_rim", n, x, y, t, 0, 0.7 * k, 0.5 * k)
+    end
+end
+
+-- Acid Jet's beam (art/src/aura_beam.lua): its sides and rounded ends lined
+-- with acid edge pieces round the band cardfx.lua inBeam burns (from 0.2 of
+-- the reach behind the creature to 3 reaches ahead, 0.45 of the reach
+-- either side of the aim), streaks of acid streaming out along it, and on
+-- each pulse a front of light running down it. R is the reach in art px.
+function fx.drawAuraBeam(state, x, y, R, k, t)
+    local B, L = require("cardfx").S.beam, fx.light
+    local ax, ay = state.aimX or 0, state.aimY or -1
+    local a = math.atan2(ay, ax)
+    local px, py = -ay, ax
+    local len, W, s0 = R * B.reach, R * B.width, -0.2 * R
+    local gap, n = 8, 0
+    -- The two sides, then the far and near caps.
+    local steps = math.max(1, math.floor((len - s0 - 2 * W) / gap + 0.5))
+    for side = -1, 1, 2 do
+        local th = math.atan2(side * py, side * px) + math.pi / 2
+        for i = 0, steps do
+            local s = s0 + W + (len - s0 - 2 * W) * i / steps
+            n = Effects.piece(n + 1, "edge", th, ax * s + side * px * W, ay * s + side * py * W,
+                Effects.hash(8 + side, i) * 2)
+        end
+    end
+    local caps = math.max(2, math.floor(math.pi * W / gap + 0.5))
+    for c = 0, 1 do
+        local cs = (c == 0) and (len - W) or (s0 + W)
+        for i = 1, caps - 1 do
+            local phi = a - math.pi / 2 + math.pi * i / caps + c * math.pi
+            n = Effects.piece(n + 1, "edge", phi + math.pi / 2, ax * cs + math.cos(phi) * W,
+                ay * cs + math.sin(phi) * W, Effects.hash(11 + c, i) * 2)
+        end
+    end
+    -- Streaks of acid pouring out along it.
+    local dashes = math.min(60, math.floor((len - s0) * W / 45))
+    for i = 1, dashes do
+        local u = (Effects.hash(13, i) + t * (0.5 + 0.4 * Effects.hash(14, i))) % 1
+        local s = s0 + W * 0.5 + u * (len - s0 - W)
+        local off = (2 * Effects.hash(15, i) - 1) * (W - 4)
+        n = Effects.piece(n + 1, "dash", a, ax * s + px * off, ay * s + py * off, Effects.hash(16, i))
+    end
+    Effects.drawPieces("aura_beam", n, x, y, t, 0.5, math.min(1, 0.85 * L.glow + 0.4 * k),
+        math.min(1, 0.35 * L.halo + 0.3 * k))
+    if k > 0 then
+        -- The pulse: a front of light running out along the jet.
+        local s, m = s0 + (1 - k) * (len - s0), 0
+        for off = -W + 3, W - 3, 6 do
+            m = Effects.piece(m + 1, "dash", a + math.pi / 2, ax * s + px * off, ay * s + py * off, 0, 2)
+        end
+        Effects.drawPieces("aura_beam", m, x, y, t, 0, k, 0.6 * k)
+    end
+end
+
+-- Shock Coil's rings (cardfx.lua ringPulse): each a ring of lightning
+-- (art/src/bolt.lua) rolling out from where the pulse began, its segments
+-- crackling on their own clocks and fading as it reaches its end.
+function fx.drawAuraRings(state, x, y, k, t)
+    local S, L = Sprites.SCALE, fx.light
+    for gi, g in ipairs((state.cardfx and state.cardfx.rings) or {}) do
+        local fade = math.max(0, 1 - g.r / g.max)
+        if g.r > 3 and fade > 0 then
+            local n = Effects.ringPieces(0, "bolt", g.r / S, 10, gi * 0.7, 20 + gi)
+            Effects.varyPieces(1, n, 30 + gi)
+            Effects.drawPieces("bolt", n, g.x, g.y, t * 1.6, 0.6 * fade, math.min(1, (0.8 + 0.2 * L.glow) * fade),
+                0.6 * fade)
+        end
+    end
+end
+
+-- The glow's old drawn shapes (the fallback without the art).
+function fx.drawAuraShape(state, x, y, r, k)
     local c = (ui.LUMEN and ui.LUMEN.glow and ui.LUMEN.glow[2]) or MINT
     love.graphics.setBlendMode("add")
     if state.auraShape == "beam" then

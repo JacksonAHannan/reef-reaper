@@ -69,6 +69,10 @@ return {
     { name = "pool_acid", tier = 1, group = "effects" },
     { name = "pool_wake", tier = 1, group = "effects" },
     { name = "pool_bits", tier = 1, group = "effects" },
+    { name = "aura_rim", tier = 1, group = "effects" },
+    { name = "aura_beam", tier = 1, group = "effects" },
+    { name = "bolt", tier = 1, group = "effects" },
+    { name = "particles", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
