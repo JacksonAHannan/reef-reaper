@@ -1456,11 +1456,12 @@ function ui.drawThreatPick(x, y, w)
         local anim = ui.DEPTH_ANIM[z]
         local dim = (z > open) and 0.35 or 1
         if art and art:has("depth_zones", anim) then
-            art:draw("depth_zones", anim, art:frameAt("depth_zones", anim, t), x + B.w / 2, by + B.h / 2, false, dim, 0)
+            -- (Its pivot is its top-left corner: drawn from there.)
+            art:drawTopLeft("depth_zones", anim, art:frameAt("depth_zones", anim, t), x, by, false, dim)
             if art:has("depth_zones", anim .. "_glow") and z <= open then
                 love.graphics.setBlendMode("add")
-                art:draw("depth_zones", anim .. "_glow", art:frameAt("depth_zones", anim .. "_glow", t),
-                    x + B.w / 2, by + B.h / 2, false, 0.8, 0)
+                art:drawTopLeft("depth_zones", anim .. "_glow", art:frameAt("depth_zones", anim .. "_glow", t),
+                    x, by, false, 0.8)
                 love.graphics.setBlendMode("alpha")
             end
         else
@@ -1476,6 +1477,17 @@ function ui.drawThreatPick(x, y, w)
             love.graphics.printf("LOCKED", x, by + (B.h - smallH) / 2, B.w, "center")
         end
     end
+    -- A bone rim round the column, an art pixel wide, lit top and left and
+    -- steel bottom and right: the deep bands are the panel's own dark, and
+    -- without it the Midnight down to the trench melted into it (the art
+    -- agent's note, 2026-11-30).
+    local P, H = Sprites.SCALE, (Threat.MAX + 1) * B.h
+    love.graphics.setColor(fx.CRUST[1], fx.CRUST[2], fx.CRUST[3], 0.9)
+    love.graphics.rectangle("fill", x - P, y - P, B.w + 2 * P, P)
+    love.graphics.rectangle("fill", x - P, y, P, H)
+    love.graphics.setColor(0.35, 0.39, 0.53, 0.9)                  -- steel
+    love.graphics.rectangle("fill", x - P, y + H, B.w + 2 * P, P)
+    love.graphics.rectangle("fill", x + B.w, y, P, H)
     -- The chosen band: an amber bracket and a pointer at its side.
     local pulse = settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(3))
     local sy = y + level * B.h
@@ -10796,7 +10808,9 @@ end
 
 -- Light rays slanting down through the water from the surface, swaying
 -- slowly (as in the Shallows: background.lua), and drawn additive.
-ui.REEF_RAYS = { { 250, 42, 0.07 }, { 470, 30, 0.05 }, { 690, 52, 0.06 }, { 860, 26, 0.04 } }
+-- (Spread across the 16:9 view, between the widened walls; five where the
+-- 960-wide title had four.)
+ui.REEF_RAYS = { { 250, 42, 0.07 }, { 480, 30, 0.05 }, { 700, 52, 0.06 }, { 900, 34, 0.05 }, { 1080, 26, 0.04 } }
 function ui.drawReefRays(alpha)
     local t = settings.reducedMotion and 0 or now()
     local c = hex("#CFF5A6")
