@@ -71,7 +71,7 @@ function Harpoon.throw(state)
     local x, y = api.playerCenter(state)
     local dx, dy = p.dashAimX or 0, p.dashAimY or -1
     local T = Harpoon.T
-    local twin = tier(state, "twin_barbs")
+    local twin = math.max(tier(state, "twin_barbs"), require("cardfx").harpoons(state) or 0)   -- (Spore Sacs, the Eel's)
     local n = twin > 0 and T.twin.n[twin] or 1
     local pierce = T.PIERCE + (twin > 0 and T.twin.pierce[twin] or 0) + state.stats.harpoonPierce
     local base = math.atan2(dy, dx)
@@ -89,7 +89,8 @@ local function turnBack(b, keep)
     m.reel.back, m.seek = true, nil
     b.hits = keep and { [keep] = true } or {}
     b.pierce = math.huge
-    b.damage = b.damage * Harpoon.T.reel.back[m.reel.tier]
+    local back = require("cards").live("reel_line") and require("cardfx").S.reel.back or Harpoon.T.reel.back
+    b.damage = b.damage * back[m.reel.tier]
 end
 
 -- The shot pass would spend harpoon b on target: Reel Line turns it back
@@ -114,7 +115,8 @@ function Harpoon.reel(state, b, dt)
         m.reel.out = m.reel.out + speed * dt
         local nx, ny = b.x + b.vx * dt, b.y + b.vy * dt
         local leaving = ny < W.top or ny + b.h > W.bottom or nx < 0 or nx + b.w > W.w
-        if m.reel.out >= R.range[m.reel.tier] or leaving then turnBack(b) else return nil end
+        local range = m.reel.glob and math.huge or R.range[m.reel.tier]   -- (a glob turns only at the edge)
+        if m.reel.out >= range or leaving then turnBack(b) else return nil end
     end
     local px, py = api.playerCenter(state)
     local cx, cy = b.x + b.w / 2, b.y + b.h / 2
@@ -124,6 +126,11 @@ function Harpoon.reel(state, b, dt)
     local step = math.min(d, R.speed * dt)
     b.vx, b.vy = dx / d * R.speed, dy / d * R.speed
     b.x, b.y = b.x + dx / d * step, b.y + dy / d * step
+    local f = m.reel.drag                         -- Reel Line III: the fish it drags home
+    if f and not f.dead then
+        f.cx, f.cy = b.x + b.w / 2, b.y + b.h / 2
+        f.x, f.y = f.cx - f.w / 2, f.cy - f.h / 2
+    end
     return false
 end
 

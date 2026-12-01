@@ -1797,13 +1797,21 @@ local function updateAura(state, dt)
   local r, burn = Game.auraReach(state), Game.auraBurn(state)
   local x, y = playerCenter(state)
   r = r * CardFx.pulse(state, x, y, r)                 -- Nacre Throat (cardfx.lua): a swallow, a wide pulse
+  -- A Spine card shapes the glow (cardfx.lua): a beam ahead (Acid Jet), or a
+  -- ring rolling out (Shock Coil, which then burns nothing in the circle).
+  local shape = CardFx.auraShape(state)
+  state.auraShape = shape
+  if shape == "ring" then CardFx.ringPulse(state, x, y, r, burn) end
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
-    if a and isSolid(a) and not a.dead then
+    if a and isSolid(a) and not a.dead and shape ~= "ring" then
       local reach = r + math.max(a.w, a.h) / 2
       local dx, dy = a.cx - x, a.cy - y
-      if dx * dx + dy * dy <= reach * reach then
+      local inside
+      if shape == "beam" then inside = CardFx.inBeam(state, a, x, y, r)
+      else inside = dx * dx + dy * dy <= reach * reach end
+      if inside then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
         damageAlien(state, i, burn, "aura")
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
@@ -1815,6 +1823,7 @@ local function updateAura(state, dt)
     local part = Boss.nearestVulnerable(boss, x, y, r)
     if part then hitBoss(state, part, burn, nil, "aura") end
   end
+  CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
   state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow
   emit(state, "aurapulse", x, y, { radius = r })
 end
@@ -2220,6 +2229,8 @@ function Game.advanceShots(state, dt)
       kept = kept + 1
       bullets[kept] = b
       if b.owner == "player" then globs = globs + 1 end
+    elseif b.owner == "player" then
+      CardFx.globGone(state, b)                     -- Spine Burst III's spines stick (cardfx.lua)
     end
   end
   for i = kept + 1, nb do bullets[i] = nil end
@@ -2365,6 +2376,7 @@ local function stepWorld(state, dt, input)
   local globs = Game.advanceShots(state, dt)
   Traits.shotPass(state)                       -- Ghostwater and Orbit Eggs erase shots
   CardFx.swallowPass(state)                    -- Nacre Throat swallows them (cardfx.lua)
+  CardFx.tick(state, dt)                       -- nettles, stuck spines, rolling rings (cardfx.lua)
 
   -- Player shots vs enemies. A piercing glob carries on through its target.
   -- Many globs use the grid (Skewer's splash always does); a few scan the
@@ -2531,6 +2543,7 @@ local function applyUpgrades(state)
   state.modifiers = mods
   state.stats = Stats.derive(Stats.BASE, mods)
   state.weapon = Upgrades.weapon(state.upgrades, state.items)
+  CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
   local s = state.stats
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)

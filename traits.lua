@@ -537,10 +537,15 @@ function Traits.decorateGlob(state, b)
     end
     n = tier(state, "rebound");        if n > 0 then mods().bounces = Items.REBOUNDS[n] end
     n = tier(state, "brood_sacs");     if n > 0 then mods().brood = Items.BROOD_SPLIT[n] end
-    n = tier(state, "arc_nerve");      if n > 0 then mods().arc = Items.ARC_JUMPS[n] end
+    n = tier(state, "arc_nerve")
+    if n > 0 and not require("cards").live("arc_nerve") then mods().arc = Items.ARC_JUMPS[n] end   -- (live: cardfx.lua)
     n = tier(state, "caustic_burst");  if n > 0 then mods().caustic = n end
     n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
     n = tier(state, "orbit_eggs");     if n > 0 then mods().eggs = Items.EGG_TIME[n] end
+    n = tier(state, "reel_line")
+    if n > 0 and not b.harpoon and require("cards").live("reel_line") then
+        mods().reel = { tier = n, out = 0, glob = true }   -- Reel Line (the new card): home from the edge
+    end
     b.mods = m
 end
 
@@ -610,10 +615,12 @@ function Traits.moveGlob(state, b, dt)
         -- Rebound: off the side walls and the top.
         if (b.x < 0 and b.vx < 0) or (b.x + b.w > W.w and b.vx > 0) then
             b.vx, m.bounces = -b.vx, m.bounces - 1
+            b.bounced = true
             if m.wave then m.wave.cx = math.max(0, math.min(W.w, m.wave.cx)) end
             api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
         elseif b.y < W.top and b.vy < 0 then
             b.vy, m.bounces = -b.vy, m.bounces - 1
+            b.bounced = true
             api.emit(state, "rebound", b.x + b.w / 2, b.y + b.h / 2)
         end
     end
@@ -700,7 +707,15 @@ function Traits.shotPass(state)
                     e.erased, any = true, true
                     local x, y = e.x + e.w / 2, e.y + e.h / 2
                     api.emit(state, "ghost", x, y)
-                    if g.mods.ghost == 3 then api.spawnMeat(state, x, y, "drone") end
+                    if g.mods.ghost == 3 then
+                        if require("cards").live("ghostwater") then
+                            -- Ghostwater III (the new card): the erased shot inks the fish nearest it.
+                            local o = api.nearestFish(state, x, y, 400, nil)
+                            if o then require("marks").ink(state, o, 1.5) end
+                        else
+                            api.spawnMeat(state, x, y, "drone")
+                        end
+                    end
                     break
                 end
             end

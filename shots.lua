@@ -141,6 +141,7 @@ local function fireInner(state)
                 Items.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
             g.pierce = math.max(g.pierce or 0, 1)
             g.hits = g.hits or {}
+            g.spine = true                                         -- (Spine Burst III: cardfx.lua globGone)
         end
         api.emit(state, "spines", px, p.y)
     elseif id == "shock_coil" then

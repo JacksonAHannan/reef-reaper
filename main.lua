@@ -4637,12 +4637,32 @@ function fx.drawAnglerAura(state)
     local k = settings.reducedMotion and 0 or math.max(0, 1 - (now() - (fx.auraAt or -9)) / 0.3)
     local c = (ui.LUMEN and ui.LUMEN.glow and ui.LUMEN.glow[2]) or MINT
     love.graphics.setBlendMode("add")
-    love.graphics.setColor(c[1], c[2], c[3], 0.24 + 0.25 * k)
-    love.graphics.draw(fx.glowTex(), x, y, 0, r * 2.4 / 32, r * 2.4 / 32, 16, 16)
-    love.graphics.setColor(c[1], c[2], c[3], 0.3 + 0.35 * k)
-    love.graphics.setLineWidth(2)
-    love.graphics.circle("line", x, y, r * (1 + 0.04 * k), 56)
-    love.graphics.setLineWidth(1)
+    if state.auraShape == "beam" then
+        -- Acid Jet's: the glow pours into a beam ahead (cardfx.lua inBeam).
+        local ax, ay = state.aimX or 0, state.aimY or -1
+        local B = require("cardfx").S.beam
+        local len, wid = r * B.reach, r * B.width
+        local rot = math.atan2(ay, ax)
+        love.graphics.setColor(fx.ACID[1], fx.ACID[2], fx.ACID[3], 0.22 + 0.3 * k)
+        love.graphics.draw(fx.glowTex(), x + ax * len / 2, y + ay * len / 2, rot, len * 1.2 / 32, wid * 2.4 / 32, 16, 16)
+    elseif state.auraShape == "ring" then
+        -- Shock Coil's: rings rolling outward (cardfx.lua ringPulse).
+        love.graphics.setLineWidth(3)
+        for _, g in ipairs((state.cardfx and state.cardfx.rings) or {}) do
+            love.graphics.setColor(c[1], c[2], c[3], 0.7 * (1 - g.r / g.max))
+            love.graphics.circle("line", g.x, g.y, g.r, 48)
+        end
+        love.graphics.setLineWidth(1)
+        love.graphics.setColor(c[1], c[2], c[3], 0.12)
+        love.graphics.draw(fx.glowTex(), x, y, 0, r * 2.4 / 32, r * 2.4 / 32, 16, 16)
+    else
+        love.graphics.setColor(c[1], c[2], c[3], 0.24 + 0.25 * k)
+        love.graphics.draw(fx.glowTex(), x, y, 0, r * 2.4 / 32, r * 2.4 / 32, 16, 16)
+        love.graphics.setColor(c[1], c[2], c[3], 0.3 + 0.35 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", x, y, r * (1 + 0.04 * k), 56)
+        love.graphics.setLineWidth(1)
+    end
     love.graphics.setBlendMode("alpha")
 end
 

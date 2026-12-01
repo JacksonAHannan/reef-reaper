@@ -59,6 +59,7 @@ function CardFx.spores(state, x, y, n, src, hatch)
         g.mods = g.mods or {}
         g.mods.seek, g.mods.eggs = require("traits").SPORE_SEEK, nil
         g.hatch = hatch or nil
+        g.spore = true
     end
     A.emit(state, "sporemother", x, y)
 end
@@ -87,7 +88,11 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if glob and glob.hatch and a and a.dead then
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
+    if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
+        CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
+    end
     if not a or a.dead then return end
+    CardFx.spineHit(state, a, dmg or state.stats.damage, src, glob)
     local T, A = CardFx.T, api()
     dmg = dmg or state.stats.damage
     -- Venom Glands: a poison stack a hit (the Medusa's sting adds its own:
@@ -155,6 +160,15 @@ end
 function CardFx.mods(state)
     local out = {}
     -- Nacre Throat, the Deepshell's: its shells hit 20% harder (40% from II).
+    -- Barbed Spines: globs (the Eel's harpoon) pass through more fish.
+    local p = tier(state, "pierce")
+    if p > 0 then
+        if state.creatureId == "harpoon_eel" then
+            out[#out + 1] = { stat = "harpoonPierce", add = CardFx.S.pierce.eel[p] }
+        else
+            out[#out + 1] = { stat = "globPierce", add = CardFx.S.pierce.glob[p] }
+        end
+    end
     local n = tier(state, "nacre_throat")
     if n > 0 and state.creatureId == "deepshell" then
         out[#out + 1] = { stat = "shellDamage", mul = CardFx.T.nacre.shellHit[n] }
@@ -201,15 +215,16 @@ end
 -- (the Eel's harpoon); from III, a spitter's shells too.
 function CardFx.swallowPass(state)
     local n = tier(state, "nacre_throat")
-    if n <= 0 or state.creatureId == "anglerfish" then return end   -- (its glow swallows as it pulses)
+    if (n <= 0 and tier(state, "rebound") < 3) or state.creatureId == "anglerfish" then return end   -- (its glow swallows as it pulses)
     local bullets = state.bullets
     local eaters
     for _, b in ipairs(bullets) do
-        if b.owner == "player" and not b.spent then
+        if b.owner == "player" and not b.spent and (n > 0 or b.bounced) then
             local eats
             if state.creatureId == "harpoon_eel" then eats = b.harpoon
             elseif b.shell then eats = n >= 3
             else eats = not b.harpoon end
+            if b.bounced and tier(state, "rebound") >= 3 then eats = true end
             if eats then
                 eaters = eaters or {}
                 eaters[#eaters + 1] = b
@@ -223,8 +238,10 @@ function CardFx.swallowPass(state)
         local gone = false
         if e.owner == "alien" then
             for _, g in ipairs(eaters) do
-                if overlap(e, g) then
+                if overlap(e, g) and not (g.bounced and g.ateOne and tier(state, "nacre_throat") <= 0
+                                          and not g.harpoon) then
                     gone = true
+                    if g.bounced and not g.harpoon then g.ateOne = true end   -- (Rebound III: the next shot)
                     CardFx.swallowed(state, e.x + e.w / 2, e.y + e.h / 2)
                     break
                 end
@@ -285,6 +302,298 @@ function CardFx.gorgeWiped(state, count, x, y)
     if count > 0 and tier(state, "nacre_throat") >= 3 and state.creatureId == "harpoon_eel" then
         CardFx.swallowed(state, x, y, count)
     end
+end
+
+-- ---------------------------------------------------------------------------
+-- The Spine: the shape of your attack (card-set.md section 4). The shot types
+-- (Acid Jet, Shock Coil, Spine Burst) keep their engine (shots.lua; their
+-- numbers pinned below while the Spine is live); the Anglerfish's cards shape
+-- its glow instead: a beam, a rolling ring, edge arcs, edge spores, a shove,
+-- nettles.
+-- ---------------------------------------------------------------------------
+CardFx.S = {
+    pierce  = { glob = { 1, 2, 1000 }, eel = { 2, 3, 1000 } },
+    arc     = { jumps = { 1, 2, 2 }, range = 100, share = 0.5, para = 0.5 },
+    fan     = { 1, 2, 2 },                       -- Spore Sacs: a 3-, 5- or 5-way fan (pairs either side)
+    coil    = { para = 1, window = 1.2 },        -- Shock Coil III: two rings in a row paralyse
+    stick   = { time = 2, r = 10, share = 0.55 },-- Spine Burst III: spines that miss stick
+    nettle  = { r = { 40, 60, 60 }, linger = 1.5, every = 0.5, carry = { 3, 5, 5 } },
+    tidal   = { push = { 40, 80, 80 }, ink = 1.5 },
+    sporing = { n = { 1, 2, 2 } },
+    beam    = { reach = 3, width = 0.45 },       -- the Anglerfish's Acid Jet: 3x its reach, a band
+    ring    = { reach = { 2, 2.5, 2.5 }, speed = 520, band = 26 },
+    reel    = { back = { 0.5, 0.8, 1.0 } },
+}
+
+-- The shot types' numbers while the Spine is live: tier III keeps II's and
+-- adds a behaviour (the draft's rule); Shock Coil's ring gains reach and
+-- rhythm, not damage (R2). The old cards' numbers come back when it is not.
+local Items = require("items")
+local OLD = {
+    JET_TIME = { 0.6, 0.75, 0.9 }, JET_DAMAGE = { 0.9, 1.1, 1.3 }, JET_WIDTH = { 20, 26, 32 },
+    SPINE_COUNT = { 12, 16, 20 },
+    COIL_CYCLE = { 0.75, 0.65, 0.55 }, COIL_RADIUS = { 220, 260, 300 }, COIL_DAMAGE = { 1, 1.25, 1.5 },
+}
+local NEW = {
+    JET_TIME = { 0.6, 0.75, 0.75 }, JET_DAMAGE = { 0.9, 1.17, 1.17 }, JET_WIDTH = { 20, 26, 26 },
+    SPINE_COUNT = { 12, 16, 16 },
+    COIL_CYCLE = { 0.75, 0.65, 0.65 }, COIL_RADIUS = { 220, 260, 260 }, COIL_DAMAGE = { 1, 1, 1 },
+}
+local function pinShots()
+    local src = Cards.LIVE.SPINE and NEW or OLD
+    for k, v in pairs(src) do
+        for i = 1, 3 do Items[k][i] = v[i] end
+    end
+end
+pinShots()
+Cards.onChange(pinShots)
+
+local function held(state, id) return tier(state, id) > 0 end
+local function angler(state) return state.creatureId == "anglerfish" end
+
+-- A spitter's (or the Eel's harpoon's) weapon shape (game.lua applyUpgrades):
+-- Spore Sacs' fan.
+function CardFx.weapon(state, w)
+    local n = tier(state, "spread")
+    if n <= 0 or state.creatureId == "harpoon_eel" then return end
+    local Upgrades = require("upgrades")
+    w.fan = {}
+    for k = 1, CardFx.S.fan[n] do
+        w.fan[#w.fan + 1] = -k * Upgrades.FAN_STEP
+        w.fan[#w.fan + 1] = k * Upgrades.FAN_STEP
+    end
+end
+
+-- The Eel's harpoons a throw (Spore Sacs, the Eel's: 2, 3, 3), or nil.
+function CardFx.harpoons(state)
+    local n = tier(state, "spread")
+    if n > 0 and state.creatureId == "harpoon_eel" then return n end
+    return nil
+end
+
+-- Arcs from fish a: up to jumps fish, one after another, each for share of
+-- dmg; III paralyses the last.
+local function arcs(state, a, dmg, jumps, para)
+    local A, S = api(), CardFx.S.arc
+    local from, skip, last = a, { [a] = true }, nil
+    for _ = 1, jumps do
+        local o = A.nearestFish(state, from.cx, from.cy, S.range, skip)
+        if not o then break end
+        skip[o] = true
+        as(state, "arc_nerve", function() A.damageFish(state, o, dmg * S.share) end)
+        A.emit(state, "arc", from.cx, from.cy, { x2 = o.cx, y2 = o.cy })
+        last, from = o, o
+    end
+    if para and last and not last.dead then Marks.paralyse(state, last, S.para) end
+end
+
+-- The Spine's part of a hit (from CardFx.onHit).
+function CardFx.spineHit(state, a, dmg, src, glob)
+    local S = CardFx.S
+    local n = tier(state, "pierce")                 -- Barbed Spines III: a hit corrodes
+    if n >= 3 and src == "attack" then Marks.corrode(state, a, 1) end
+    n = tier(state, "arc_nerve")                    -- Arc Nerve (the Anglerfish's arcs from its pulse)
+    if n > 0 and src ~= "aura" then arcs(state, a, dmg, S.arc.jumps[n], n >= 3) end
+    if src == "shot" then
+        local Shots = require("shots")
+        local id, t = Shots.held(state)
+        if id == "acid_jet" and t >= 3 then Marks.corrode(state, a, 1) end           -- Acid Jet III
+        if id == "shock_coil" and t >= 3 then                                         -- Shock Coil III
+            local now = state.waveTime or 0
+            if a.coilAt and now - a.coilAt <= S.coil.window then Marks.paralyse(state, a, S.coil.para) end
+            a.coilAt = now
+        end
+    end
+    n = tier(state, "nettle_burst")                 -- Nettle Burst (the Anglerfish's: fish leaving its glow)
+    if n > 0 and not angler(state) then
+        local r = S.nettle.r[n]
+        Marks.poison(state, a, 1)
+        near(state, a, r, function(o) Marks.poison(state, o, 1) end)
+        if n >= 3 then
+            local cf = CardFx.state(state)
+            cf.nettles[#cf.nettles + 1] = { x = a.cx, y = a.cy, r = r, t = S.nettle.linger, tick = S.nettle.every }
+        end
+    end
+    if glob and glob.mods and glob.mods.reel and glob.mods.reel.back and tier(state, "reel_line") >= 3
+       and not glob.mods.reel.drag and a.type ~= "mothership" and not a.boss then
+        glob.mods.reel.drag = a                     -- Reel Line III: the first fish it meets comes home with it
+    end
+end
+
+-- The cards' own state in a run.
+function CardFx.state(state)
+    local cf = state.cardfx
+    if not cf then
+        cf = { nettles = {}, spines = {}, rings = {}, inGlow = {} }
+        state.cardfx = cf
+    end
+    return cf
+end
+
+-- A glob of yours left the water (game.lua's shot pass): Spine Burst III's
+-- spines that hit nothing stick where they left, cutting fish 2 s.
+function CardFx.globGone(state, b)
+    if b.spine and not next(b.hits or {}) and tier(state, "spine_burst") >= 3 then
+        local W = state.world
+        local cf = CardFx.state(state)
+        cf.spines[#cf.spines + 1] = { x = math.max(0, math.min(W.w, b.x + b.w / 2)),
+            y = math.max(W.top, math.min(W.bottom, b.y + b.h / 2)), t = CardFx.S.stick.time,
+            damage = (b.damage or state.stats.damage), hit = {} }
+    end
+end
+
+-- Each tick: nettles, stuck spines, the Anglerfish's rolling rings and the
+-- nettles its glow leaves on fish.
+function CardFx.tick(state, dt)
+    local cf = state.cardfx
+    if not cf then return end
+    local A, S = api(), CardFx.S
+    for i = #cf.nettles, 1, -1 do
+        local f = cf.nettles[i]
+        f.t, f.tick = f.t - dt, f.tick - dt
+        if f.tick <= 0 then
+            f.tick = S.nettle.every
+            for _, o in ipairs(state.aliens) do
+                if not o.dead and A.isSolid(o) then
+                    local dx, dy = o.cx - f.x, o.cy - f.y
+                    if dx * dx + dy * dy <= f.r * f.r then Marks.poison(state, o, 1) end
+                end
+            end
+        end
+        if f.t <= 0 then table.remove(cf.nettles, i) end
+    end
+    for i = #cf.spines, 1, -1 do
+        local sp = cf.spines[i]
+        sp.t = sp.t - dt
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and not sp.hit[o] and A.isSolid(o) then
+                local dx, dy = o.cx - sp.x, o.cy - sp.y
+                local reach = S.stick.r + math.max(o.w, o.h) / 2
+                if dx * dx + dy * dy <= reach * reach then
+                    sp.hit[o] = true
+                    as(state, "spine_burst", function() A.damageFish(state, o, sp.damage) end)
+                end
+            end
+        end
+        if sp.t <= 0 then table.remove(cf.spines, i) end
+    end
+    for i = #cf.rings, 1, -1 do
+        local g = cf.rings[i]
+        g.r = g.r + S.ring.speed * dt
+        for _, o in ipairs(state.aliens) do
+            if not o.dead and not g.hit[o] and A.isSolid(o) then
+                local dx, dy = o.cx - g.x, o.cy - g.y
+                local d = math.sqrt(dx * dx + dy * dy)
+                if d <= g.r + math.max(o.w, o.h) / 2 and d >= g.r - S.ring.band then
+                    g.hit[o] = true
+                    if g.para and o.coilAt and (state.waveTime or 0) - o.coilAt <= S.coil.window * 2 then
+                        Marks.paralyse(state, o, S.coil.para)
+                    end
+                    o.coilAt = state.waveTime or 0
+                    as(state, "shock_coil", function() A.damageFish(state, o, g.damage) end)
+                    CardFx.onHit(state, o, g.damage, "aura")
+                end
+            end
+        end
+        if g.r >= g.max then table.remove(cf.rings, i) end
+    end
+    for _, o in ipairs(state.aliens) do
+        if o.nettleT and not o.dead then
+            o.nettleT = o.nettleT - dt
+            o.nettleTick = (o.nettleTick or 1) - dt
+            if o.nettleTick <= 0 then
+                o.nettleTick = 1
+                Marks.poison(state, o, 1)
+            end
+            if o.nettleT <= 0 then o.nettleT, o.nettleTick = nil, nil end
+        end
+    end
+end
+
+-- The Anglerfish's glow takes a Spine card's shape: "beam" (Acid Jet),
+-- "ring" (Shock Coil), or nil for the circle.
+function CardFx.auraShape(state)
+    if not angler(state) then return nil end
+    if held(state, "acid_jet") then return "beam" end
+    if held(state, "shock_coil") then return "ring" end
+    return nil
+end
+
+-- Whether fish a is in the glow's shape at (x, y), reach r (the circle's
+-- test is game.lua's).
+function CardFx.inBeam(state, a, x, y, r)
+    local ax, ay = state.aimX or 0, state.aimY or -1
+    local len = r * CardFx.S.beam.reach
+    local dx, dy = a.cx - x, a.cy - y
+    local along = dx * ax + dy * ay
+    local across = math.abs(dx * ay - dy * ax)
+    return along >= -r * 0.2 and along <= len and across <= r * CardFx.S.beam.width + math.max(a.w, a.h) / 2
+end
+
+-- A pulse's ring (the Anglerfish's Shock Coil): it rolls out from (x, y).
+function CardFx.ringPulse(state, x, y, r, burn)
+    local n = tier(state, "shock_coil")
+    local cf = CardFx.state(state)
+    cf.rings[#cf.rings + 1] = { x = x, y = y, r = 0, max = r * CardFx.S.ring.reach[n], damage = burn,
+        para = n >= 3, hit = {} }
+end
+
+-- After the Anglerfish's pulse at (x, y), reach r: edge arcs, edge spores,
+-- the shove, and nettles on fish that left the glow.
+function CardFx.afterPulse(state, x, y, r, burn)
+    if not angler(state) then return end
+    local A, S = api(), CardFx.S
+    local inside = {}
+    for _, o in ipairs(state.aliens) do
+        if not o.dead and A.isSolid(o) then
+            local dx, dy = o.cx - x, o.cy - y
+            local reach = r + math.max(o.w, o.h) / 2
+            if dx * dx + dy * dy <= reach * reach then inside[o] = true end
+        end
+    end
+    local n = tier(state, "arc_nerve")              -- arcs from the edge to the nearest fish outside
+    if n > 0 then
+        local last
+        for _ = 1, S.arc.jumps[n] do
+            local o = A.nearestFish(state, x, y, r + 400, inside)
+            if not o then break end
+            inside[o] = true
+            local d = math.sqrt((o.cx - x) ^ 2 + (o.cy - y) ^ 2)
+            as(state, "arc_nerve", function() A.damageFish(state, o, burn * S.arc.share) end)
+            A.emit(state, "arc", x + (o.cx - x) / d * r, y + (o.cy - y) / d * r, { x2 = o.cx, y2 = o.cy })
+            last = o
+        end
+        if n >= 3 and last and not last.dead then Marks.paralyse(state, last, S.arc.para) end
+    end
+    n = tier(state, "sporing_glow")                 -- spores from the edge
+    if n > 0 then
+        local o = A.nearestFish(state, x, y, 2000, nil)
+        local ang = o and math.atan2(o.cy - y, o.cx - x) or -math.pi / 2
+        for k = 1, S.sporing.n[n] do
+            local a2 = ang + (k - (S.sporing.n[n] + 1) / 2) * 0.5
+            CardFx.spores(state, x + math.cos(a2) * r, y + math.sin(a2) * r, 1, "sporing_glow")
+        end
+    end
+    n = tier(state, "tidal_glow")                   -- the shove
+    if n > 0 then
+        for o in pairs(inside) do
+            if not o.dead and o.type ~= "mothership" then
+                local dx, dy = o.cx - x, o.cy - y
+                local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                o.cx, o.cy = o.cx + dx / d * S.tidal.push[n], o.cy + dy / d * S.tidal.push[n]
+                o.x, o.y = o.cx - o.w / 2, o.cy - o.h / 2
+                if n >= 3 then Marks.ink(state, o, S.tidal.ink) end
+            end
+        end
+    end
+    n = tier(state, "nettle_burst")                 -- nettles on fish that left the glow
+    local cf = CardFx.state(state)
+    if n > 0 then
+        for o in pairs(cf.inGlow) do
+            if not inside[o] and not o.dead then o.nettleT, o.nettleTick = S.nettle.carry[n], 1 end
+        end
+    end
+    cf.inGlow = inside
 end
 
 -- Fish a was killed (bite: by a dash bite).
