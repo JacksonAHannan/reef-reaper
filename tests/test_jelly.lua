@@ -33,6 +33,12 @@ local function box(x, y, r) r = r or 10; return x - r, y - r, 2 * r, 2 * r end
 
 -- Bring the whole boss to a health fraction (its phase follows), then start
 -- the move at index i of that phase's list.
+-- Where kind stands in phase ph's list of moves.
+local function slot(ph, kind)
+    for i, k in ipairs(Jelly.T.moves[ph]) do if k == kind then return i end end
+    error("no " .. kind .. " in phase " .. ph)
+end
+
 local function phaseAt(b, log, frac, i)
     for _, p in ipairs(b.list) do p.hp = p.max * frac end
     b.move = nil
@@ -111,7 +117,7 @@ return {
     ["the bell's lunge: a lane that tracks then locks, and the recoil opens the core"] = function(t)
         local b, log = jelly(900, 560)
         run(b, log, 2.1)
-        local m = phaseAt(b, log, 0.6, 3)                -- (phase 2's third: the lunge)
+        local m = phaseAt(b, log, 0.6, slot(2, "lunge"))
         Boss.update(b, DT, log.ctx)                      -- (its lane is drawn on its first tick)
         t.ok(m and m.kind == "lunge", "a lunge")
         t.eq(b.lane.w, Jelly.T.lunge.lane, "a 220 px lane: walking cannot clear it, a dash can")
@@ -167,7 +173,7 @@ return {
         local b, log = jelly(640, 560)
         run(b, log, 2.1)
         b.seen.drop = true
-        b.move, b.restT, b.moveIdx = nil, 0, 2           -- (phase 1's list: the drop is third)
+        b.move, b.restT, b.moveIdx = nil, 0, slot(1, "drop") - 1
         run(b, log, 0.05)
         local m = b.move
         t.eq(m.kind, "drop")
@@ -192,7 +198,7 @@ return {
     ["the curtain sweeps edge to edge with one gap; the gap is safe"] = function(t)
         local b, log = jelly(400, 500)
         run(b, log, 2.1)
-        local m = phaseAt(b, log, 0.6, #Jelly.T.moves[2])   -- (the curtain is phase 2's last)
+        local m = phaseAt(b, log, 0.3, slot(3, "curtain"))
         t.eq(m.kind, "curtain")
         run(b, log, m.tell + 0.5)
         local wall = m.wall
@@ -251,11 +257,12 @@ return {
                 g:update(DT, input)
                 g.bullets = {}                          -- (only the whip itself is on trial)
                 if m and m.t > m.tell + Jelly.T.lash.time + Jelly.T.lash.follow + 0.1 then break end
+                if m and b.move ~= m then break end      -- (the lash over: dashed through, or parried)
             end
             return shields - g.shields
         end
         t.ok(fight(nil) >= 1, "standing in the sweep, the tip hits")
-        t.eq(fight(0.12), 0, "a dash in the freeze carries it through")
+        t.eq(fight(0.12), 0, "a dash in the freeze carries it through (or bites the lit whip: a parry)")
     end,
 
     -- No error anywhere in a whole fight: random swimming and dashing, the
@@ -273,7 +280,7 @@ return {
             local r = RNG.new(seed * 13)
             local phases, ok, err = {}, true, nil
             ok, err = pcall(function()
-                for step = 1, 120 * 150 do
+                for step = 1, 120 * 200 do
                     g.player.invulnerable = 1
                     g.shields = 3
                     g.fireCooldown = math.huge                -- (no spit: the steady wear below paces the fight)
@@ -284,12 +291,12 @@ return {
                     phases[b.phase] = true
                     -- Wear it down evenly: the healthiest part it can be hurt
                     -- in (so every move keeps its whips into phase 2).
-                    if step % 120 == 0 then
+                    if step % 180 == 0 then
                         local best
                         for _, p in ipairs(b.list) do
                             if not p.dead and not Boss.shielded(b, p) and (not best or p.hp / p.max > best.hp / best.max) then best = p end
                         end
-                        if best then Boss.damage(b, best, best.max * 0.09) end
+                        if best then Boss.damage(b, best, best.max * 0.06) end
                     end
                     if g.mode ~= "playing" and g.mode ~= "waveclear" then g.mode = "playing" end
                 end

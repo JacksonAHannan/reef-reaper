@@ -49,25 +49,36 @@ Jelly.T = {
     -- start: the range the sweep may start in (a left whip; the right ones
     -- mirror it); lead: how far before the creature it starts; windup: how far
     -- past that the coil draws it back.
-    lash = { sweep = R(160), time = 0.45, follow = 0.3, limp = 1.4, ring = 6,
+    lash = { sweep = R(160), time = 0.25, follow = 0.2, limp = 1.4, ring = 6,
              start = { R(100), R(215) }, lead = R(15), windup = R(30) },
     drop = { ring = { thick = 28, speed = 400, life = 1.2 }, cloud = { r = 70, life = 2 }, planted = 1.2, hit = 0.12 },
     pincer = { gap = 1.0, limp = 1.0 },
     reach = { cols = { 3, 5 }, lead = 0.7, step = 0.35, height = 190, w = 34, life = 0.4, planted = 0.8 },
     curtain = { thick = 80, speed = 500, gap = 220, bare = 1.5 },
-    lunge = { pulses = 3, lane = 220, speed = 900, recoil = 1.8, burst = 10 },
+    -- The lunge, its signature (the owner, 2026-12-01: "large predators
+    -- hunting"): pulses on the beat while the lane tracks, then a held coil
+    -- (drawn back coil px, still) through the freeze, a committed strike at
+    -- speed that overshoots past the creature, and a recoil to punish.
+    lunge = { pulses = 3, lane = 220, speed = 1500, recoil = 1.8, burst = 10, coil = 0.45, back = 50, over = 130 },
     volley = { n = 5, spread = 0.16, speed = 1.25, rest = 1.0 },
     alarm = { rings = 2, n = 16, gap = 1.0, speed = 0.6 },
     net = { close = 0.5, limp = 1.5, reach = 260 },
     phases = { 0.66, 0.33 },                          -- health fractions where phases 2 and 3 begin
     -- The moves in turn, by phase (each picks the whips it needs; one with
     -- no whip left to use is skipped).
+    -- (2026-12-01: quick strikes to dash through or parry, the slow area
+    -- patterns rarer.)
     moves = {
-        { "lash", "volley", "drop", "lash", "volley" },
-        { "pincer", "drop", "lunge", "reaching", "volley", "lash", "curtain" },
-        { "curtain", "net", "lunge", "pincer", "drop", "reaching", "lash" },
+        { "lash", "lunge", "drop", "lash", "volley", "lash" },
+        { "lash", "curtain", "pincer", "lunge", "lash", "reaching", "drop", "lunge" },
+        { "lunge", "curtain", "pincer", "lash", "lunge", "net", "reaching", "lash" },
     },
-    rest = 0.7,                                       -- s between moves
+    rest = 0.45,                                      -- s between moves
+    -- Hunting: it drifts toward and round the creature, dist px above it
+    -- (follow: how quickly its place follows; circle: its drift to the sides).
+    hunt = { dist = 280, follow = 0.7, circle = 140, low = 0.42 },
+    parry = { mul = 5, open = 1.5, limp = 1.4 },
+    dodgeOpen = 1.0,
     breakMul = 0.85,                                  -- tells after each broken whip (never under the floor)
     breakWindow = 0.4,                                -- s more of a window for each broken whip
     bare = { every = 6 },                             -- no whips left: a lunge every 6 s, the bell open between
@@ -202,9 +213,14 @@ end
 -- Whether a box touching the jellyfish is hurt, and by what (the cause of
 -- death: "touch", "lash", or the hazard's move).
 Jelly.HAZARD_MOVE = { ring = "shock", cloud = "sting", column = "reach", curtain = "curtain" }
+-- The strikes a dash through earns a close dodge (boss.lua closeDodge).
+Jelly.DODGEABLE = { lash = true, lunge = true, reach = true }
 function Jelly.hurts(b, x, y, w, h)
     if b.entering > 0 then return false end
-    if not b.parts.bell.dead and boxHitsBell(b, x, y, w, h) then return true, "touch" end
+    if not b.parts.bell.dead and boxHitsBell(b, x, y, w, h) then
+        local m = b.move
+        return true, (m and m.kind == "lunge" and m.stage == "go") and "lunge" or "touch"
+    end
     local T = Jelly.T
     for i = 1, 4 do
         local p = b.parts["whip" .. i]
@@ -262,15 +278,18 @@ end
 
 -- Moves ------------------------------------------------------------------------------
 
+-- (A whip limp from a parry sits out the moves until it recovers.)
+local function ready(p) return not p.dead and (p.limpT or 0) <= 0 end
+
 local function alive(b, ids)
     local out = {}
-    for _, id in ipairs(ids) do if not b.parts[id].dead then out[#out + 1] = b.parts[id] end end
+    for _, id in ipairs(ids) do if ready(b.parts[id]) then out[#out + 1] = b.parts[id] end end
     return out
 end
 
 local function whips(b)
     local out = {}
-    for i = 1, 4 do local p = b.parts["whip" .. i]; if not p.dead then out[#out + 1] = p end end
+    for i = 1, 4 do local p = b.parts["whip" .. i]; if ready(p) then out[#out + 1] = p end end
     return out
 end
 
@@ -399,7 +418,13 @@ local function driveWhip(b, p, dt)
     local ang, pose, k, damp = rest, nil, 0.12, 0.93
     local sway = math.sin(b.t * 1.3 + (p.left and 0 or 1.7) + p.id:byte(-1)) * 0.22
     if p.state == "idle" then
-        ang = rest + sway
+        -- (leaning toward the creature it hunts)
+        local lean = 0
+        if b.lookX then
+            local d = (math.atan2(b.lookY - sy, b.lookX - sx) - rest + math.pi) % (2 * math.pi) - math.pi
+            lean = math.max(-0.45, math.min(0.45, d)) * 0.55
+        end
+        ang = rest + sway + lean
         pose = p.idlePose or {}
         for i = 1, c.n - 1 do pose[i] = math.sin(b.t * 2.1 - i * 0.45 + p.id:byte(-1)) * 0.06 end
         p.idlePose = pose
@@ -602,10 +627,27 @@ local function updateMove(b, m, dt, ctx)
                 m.x1 = math.max(b.S * 40, math.min(ctx.world.w - b.S * 40, ctx.px))
                 m.y1 = math.max(b.cy, math.min(ctx.py, ctx.world.zoneBottom - Jelly.T.bell.h * b.S * 0.35))
             end
+            -- The held coil: drawn back from the lane, squeezed and still.
+            if t >= m.tell - Lg.coil then
+                local dx, dy = m.x1 - m.x0, m.y1 - m.y0
+                local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                b.squeeze = 1
+                b.cx = b.cx + (m.x0 - dx / d * Lg.back * b.k - b.cx) * math.min(1, dt * 16)
+                b.cy = b.cy + (m.y0 - dy / d * Lg.back * b.k - b.cy) * math.min(1, dt * 16)
+                b.coiled = true
+            end
             b.lane = { x0 = b.cx, y0 = b.cy, x1 = m.x1, y1 = m.y1, w = Lg.lane, locked = t >= m.tell - T.tell.freeze }
             if t >= m.tell then
                 m.stage, m.t = "go", 0
-                m.dur = math.max(0.2, math.sqrt((m.x1 - m.x0) ^ 2 + (m.y1 - m.y0) ^ 2) / Lg.speed)
+                b.coiled = false
+                -- Committed: past the creature by over px, kept in the water.
+                local dx, dy = m.x1 - b.cx, m.y1 - b.cy
+                local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+                local W = ctx.world
+                m.x0, m.y0 = b.cx, b.cy
+                m.x1 = math.max(b.S * 40, math.min(W.w - b.S * 40, m.x1 + dx / d * Lg.over * b.k))
+                m.y1 = math.max(W.top + 40, math.min(W.zoneBottom - Jelly.T.bell.h * b.S * 0.35, m.y1 + dy / d * Lg.over * b.k))
+                m.dur = math.max(0.15, math.sqrt((m.x1 - m.x0) ^ 2 + (m.y1 - m.y0) ^ 2) / (Lg.speed * b.k))
                 ctx.emit("bosscharge", b.cx, b.cy)
             end
         elseif m.stage == "go" then
@@ -683,7 +725,8 @@ function Jelly.update(b, dt, ctx)
     -- The chains always move (no frozen effects), even while it enters.
     for _, p in ipairs(b.list) do
         if not p.dead and p.whip then
-            if not p.busy and p.state ~= "idle" then p.state, p.armed, p.lit = "idle", false, false end
+            p.limpT = math.max(0, (p.limpT or 0) - dt)
+            if not p.busy and p.state ~= "idle" and p.limpT <= 0 then p.state, p.armed, p.lit = "idle", false, false end
             driveWhip(b, p, dt)
         elseif not p.dead and p.arm then
             driveArm(b, p, dt)
@@ -737,8 +780,15 @@ function Jelly.update(b, dt, ctx)
     end
     -- Its place: hovering and swaying at the top, unless a move holds it.
     local holding = b.move and b.move.kind == "lunge" and b.move.stage ~= "tell"
-    if not holding then
-        b.homeX = ctx.world.w / 2 + math.sin(b.sway * 0.25) * ctx.world.w * 0.16
+    b.lookX, b.lookY = ctx.px, ctx.py
+    if not holding and not b.coiled then
+        -- Hunting: drifting toward and round the creature, a little above it.
+        local W, Hn = ctx.world, Jelly.T.hunt
+        local wantX = math.max(W.w * 0.15, math.min(W.w * 0.85, ctx.px + math.sin(b.sway * 0.35) * Hn.circle * b.k))
+        local wantY = math.max(b.targetY, math.min(W.top + (W.zoneBottom - W.top) * Hn.low, ctx.py - Hn.dist * b.k))
+        local f = math.min(1, dt * Hn.follow)
+        b.homeX = b.homeX + (wantX - b.homeX) * f
+        b.homeY = b.homeY + (wantY - b.homeY) * f
         b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 1.5)
         b.cy = b.cy + (b.homeY + math.sin(b.sway * 1.1) * 6 * b.k - b.cy) * math.min(1, dt * 2)
         if not (b.move and (b.move.kind == "curtain" or b.move.kind == "lunge")) then
@@ -768,4 +818,21 @@ function Jelly.update(b, dt, ctx)
     end
 end
 
+
+-- A dash bite on part (game.lua biteBoss): on a whip mid-lash (lit or armed),
+-- a parry: five times the bite, the whip limp, the move broken off, the bell
+-- open. Returns the bite's multiplier.
+function Jelly.onBite(b, part)
+    local P = Jelly.T.parry
+    if part.whip and (part.armed or part.lit) and b.move then
+        part.armed, part.lit = false, false
+        part.state, part.limpT = "limp", P.limp
+        b.open = math.max(b.open, P.open)
+        b.parried = (b.parried or 0) + 1
+        endMove(b, b.move)
+        part.busy = nil
+        return P.mul
+    end
+    return 1
+end
 return Jelly

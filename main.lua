@@ -625,8 +625,26 @@ local function handleEvent(e)
         Effects.gore(x, y, 0.5)
         Sound.play("hit", 0.8)
     elseif kind == "bossblock" then
-        Effects.spawn(x, y, 3, IVORY, 120, 2)
-        Sound.play("hit", 1.9)
+        if e.parry then                                  -- a parry: a dash bite on a limb mid-strike
+            Effects.addRing(x, y, 120, 0.35)
+            Effects.spawn(x, y, 22, IVORY, 320, 3)
+            Effects.spawn(x, y, 10, fx.EMBER, 220, 2)
+            toast = { text = "PARRIED", color = AMBER, t0 = now() }
+            Sound.play("shieldup", 1.3)
+            Sound.play("bomb", 1.6)
+            flash = math.max(flash, 0.12)
+            freeze(0.08)
+            shake(0.35)
+        else
+            Effects.spawn(x, y, 3, IVORY, 120, 2)
+            Sound.play("hit", 1.9)
+        end
+    elseif kind == "closedodge" then                     -- a dash through a strike as it lands
+        Effects.addRing(x, y, 90, 0.3)
+        Effects.spawn(x, y, 14, MINT, 260, 2)
+        toast = { text = "CLOSE DODGE", color = MINT, t0 = now() }
+        Sound.play("shieldup", 1.6)
+        freeze(0.05)
     elseif kind == "bosspart" then
         Sound.play("bomb")
         if e.boss then fx.breakPart(e.boss, e.boss.parts[e.part], 1) end

@@ -30,19 +30,26 @@ Squid.T = {
     hp = { eye = 500, mantle = 700, tentacle = 150, arm = 60, funnel = 100, fin = 30 },
     clock = { from = 2, to = 4 },                    -- flashes a second, rising through a tell
     tell = { first = 1.3, standard = 0.9, floor = 0.7, freeze = 0.25 },
-    rest = 0.8,
-    spear = { lane = 60, strike = 0.15, clamp = 0.6, retract = 1.2, reach = 1000 },
-    sweep = { thick = 70, speed = 700, gap = 0.55, gapPx = 150 },
-    jet = { tell = 1.3, lane = 240, speed = 950, ring = 12, stun = 1.8 },
+    rest = 0.5,
+    -- (2026-12-01: sharp strikes after their wind-ups, to dash through or
+    -- parry; the jet, its lunge, coiled: drawn back and still before it.)
+    spear = { lane = 60, strike = 0.12, clamp = 0.4, retract = 0.8, reach = 1000 },
+    sweep = { thick = 70, speed = 1100, gap = 0.45, gapPx = 150 },
+    jet = { tell = 1.3, lane = 240, speed = 1500, ring = 12, stun = 1.8, coil = 0.45, back = 60 },
     ball = { tell = 1.4, r = 260, close = 0.8, pull = 140, snap = 120, open = 2.0 },
     rain = { bands = 4, n = 6, speed = 0.55, turn = 0.6 },
     ink = { n = 3, life = 4, every = 1.2, push = 160, r = 46, speed = 0.7 },
     frenzy = { sweeps = 4, gap = 0.55, window = 2.5 },
     moves = {
-        { "spear", "sweep", "rain", "spear", "sweep" },
-        { "jet", "spear", "ball", "sweep", "ink", "rain" },
-        { "frenzy", "spear", "jet", "ball", "ink", "sweep", "rain" },
+        { "spear", "jet", "sweep", "spear", "rain" },
+        { "jet", "spear", "ball", "spear", "sweep", "ink" },
+        { "frenzy", "jet", "spear", "ball", "jet", "spear", "sweep" },
     },
+    -- Hunting: it hangs dist px above the creature, drifting after it and to
+    -- either side (circle px); high: the lowest it comes, as a share of the water.
+    hunt = { dist = 330, follow = 0.6, circle = 120, high = 0.4 },
+    parry = { mul = 5, open = 1.5 },
+    dodgeOpen = 1.0,
     phases = { 0.66, 0.33 },
 }
 Squid.HP_SCALE = 1
@@ -131,6 +138,8 @@ function Squid.hitTest(b, x, y, w, h)
 end
 
 Squid.HAZARD_MOVE = { bar = "sweep", club = "spear", ring = "jet", snap = "ball", ink = "ink" }
+-- The strikes a dash through earns a close dodge (boss.lua closeDodge).
+Squid.DODGEABLE = { spear = true, sweep = true, jet = true, ball = true }
 function Squid.hurts(b, x, y, w, h)
     if b.entering > 0 then return false end
     local T = Squid.T
@@ -374,11 +383,22 @@ local function updateMove(b, m, dt, ctx)
         local J = T.jet
         if m.stage == "tell" then
             if not frozen then m.tx, m.ty = ctx.px, ctx.py end
+            -- The coil: for the last of the tell, drawn back from the lane
+            -- and still.
+            b.coiled = m.t >= m.tell - J.coil
+            if b.coiled then
+                local ex, ey = m.tx - b.cx, m.ty - b.cy
+                local ed = math.max(1, math.sqrt(ex * ex + ey * ey))
+                m.backX = m.backX or (b.cx - ex / ed * J.back * b.k)
+                m.backY = m.backY or (b.cy - ey / ed * J.back * b.k)
+                b.cx = b.cx + (m.backX - b.cx) * math.min(1, dt * 8)
+                b.cy = b.cy + (m.backY - b.cy) * math.min(1, dt * 8)
+            end
             local dx, dy = m.tx - b.cx, m.ty - b.cy
             local d = math.max(1, math.sqrt(dx * dx + dy * dy))
             m.ux, m.uy = dx / d, dy / d
             b.lane = { x0 = b.cx, y0 = b.cy, x1 = b.cx + m.ux * 2000, y1 = b.cy + m.uy * 2000, w = J.lane * b.k, locked = frozen }
-            if m.t >= m.tell then m.stage, m.t = "go", 0; ctx.emit("bosscharge", b.cx, b.cy) end
+            if m.t >= m.tell then m.stage, m.t, b.coiled = "go", 0, false; ctx.emit("bosscharge", b.cx, b.cy) end
         elseif m.stage == "go" then
             b.cx, b.cy = b.cx + m.ux * J.speed * b.k * dt, b.cy + m.uy * J.speed * b.k * dt
             local W = b.world
@@ -538,9 +558,15 @@ function Squid.update(b, dt, ctx)
     end
     local m = b.move
     local holding = m and m.kind == "jet" and m.stage ~= "tell"
-    if not holding then
-        local W = b.world
-        b.homeX = W.w / 2 + math.sin(b.sway * 0.22) * W.w * 0.2
+    b.lookX, b.lookY = ctx.px, ctx.py
+    if not holding and not b.coiled then
+        -- Hunting: hanging above the creature, drifting after it.
+        local W, Hn = b.world, Squid.T.hunt
+        local wantX = math.max(W.w * 0.15, math.min(W.w * 0.85, ctx.px + math.sin(b.sway * 0.3) * Hn.circle * b.k))
+        local wantY = math.max(b.targetY, math.min(W.top + (W.bottom - W.top) * Hn.high, ctx.py - Hn.dist * b.k))
+        local f = math.min(1, dt * Hn.follow)
+        b.homeX = (b.homeX or b.cx) + (wantX - (b.homeX or b.cx)) * f
+        b.homeY = b.homeY + (wantY - b.homeY) * f
         b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 0.9)
         b.cy = b.cy + (b.homeY + math.sin(b.sway * 0.9) * 8 * b.k - b.cy) * math.min(1, dt * 1.5)
     end
@@ -559,4 +585,25 @@ function Squid.update(b, dt, ctx)
     end
 end
 
+
+-- A dash bite on part (game.lua biteBoss): on the striking club (a spear's
+-- strike or clamp) or an arm closing in the ball, a parry: five times the
+-- bite, the strike broken off, the eye bared. Returns the bite's multiplier.
+function Squid.onBite(b, part)
+    local m, P = b.move, Squid.T.parry
+    if not (m and part.armed) then return 1 end
+    if part.tentacle and m.kind == "spear" and m.p == part and (m.stage == "strike" or m.stage == "clamp") then
+        part.armed = false
+        m.stage, m.t, m.twice = "retract", 0, false
+    elseif part.arm and m.kind == "ball" and m.stage == "close" then
+        for i = 1, 4 do b.parts["arm" .. i].armed = false end
+        b.pull, b.marker = nil, nil
+        m.stage, m.t = "drawn", 0
+    else
+        return 1
+    end
+    b.open = math.max(b.open, P.open)
+    b.parried = (b.parried or 0) + 1
+    return P.mul
+end
 return Squid

@@ -36,15 +36,18 @@ Eel.T = {
     lure = { r = 10 },
     hp = { maw = 400, jaw = 200, plate = 60, coil = 80, lure = 100 },
     tell = { first = 1.3, standard = 1.0, snap = 0.6, floor = 0.8, freeze = 0.25 },
-    rest = 0.8,
+    rest = 0.5,
     -- E1, the oar sweep: 180 degrees out, a pause, back; then lodged open.
-    sweep = { arc = R(180), time = 0.5, pause = 0.6, lodged = 1.2 },
+    -- (2026-12-01: a sharp strike after its wind-up, to dash through or parry.)
+    sweep = { arc = R(180), time = 0.28, pause = 0.35, lodged = 1.2 },
     -- E2, the slam: on a locked point; rings run out (two in phase 3).
     slam = { lift = 0.9, r = 70, ring = { thick = 30, speed = 380, life = 1.6 }, again = 1.0, lodged = 1.5 },
     -- E3, the lunge: a lane tracks, freezes; the head crosses; stunned open.
-    lunge = { tell = 1.3, lane = 220, speed = 1800, stun = 1.5, lureLonger = 0.2 },
+    -- (its signature: the last coil s of the tell held still, drawn back
+    -- back px from the creature, then the strike.)
+    lunge = { tell = 1.3, lane = 220, speed = 1800, stun = 1.5, lureLonger = 0.2, coil = 0.45, back = 70 },
     -- E4, the gulp: the pull, the clap, a fan; then the throat bulges.
-    gulp = { tell = 1.4, inhale = 1.5, pull = 120, clap = 160, fan = 9, spread = 0.9, speed = 1.2, window = 1.2 },
+    gulp = { tell = 1.4, inhale = 1.2, pull = 120, clap = 160, fan = 9, spread = 0.9, speed = 1.2, window = 1.2 },
     -- E5, the second jaw: out of the maw after a window.
     bite2 = { tell = 0.6, reach = 280, r = 30, out = 0.3 },
     -- E7, the lure's V: orbs crossing from the tail's side, one gap.
@@ -52,10 +55,14 @@ Eel.T = {
     -- E6, the coil: a ring closing in with one turning gap (phase 3).
     coil = { tell = 1.5, from = 560, to = 320, time = 2.0, thick = 70, gap = R(70), spin = R(60) },
     moves = {
-        { "sweep", "lurev", "slam", "sweep", "lurev" },
-        { "lunge", "sweep", "gulp", "slam", "lurev", "lunge" },
-        { "coil", "lunge", "sweep", "gulp", "slam", "lurev" },
+        { "sweep", "lunge", "slam", "sweep", "lurev", "lunge" },
+        { "lunge", "sweep", "slam", "lunge", "gulp", "sweep", "lurev" },
+        { "lunge", "sweep", "coil", "lunge", "slam", "gulp", "sweep" },
     },
+    -- Hunting: it stalks at its jaw's reach beside the creature, turning to
+    -- face it (dist px across; follow: how quickly; weave: px up and down).
+    hunt = { dist = 340, follow = 0.8, weave = 70, turn = 80 },
+    dodgeOpen = 1.0,
     phases = { 0.66, 0.33 },
     parry = { mul = 5, open = 1.5 },
 }
@@ -208,6 +215,8 @@ end
 
 -- Whether a box touching the eel is hurt, and by what (the cause of death).
 Eel.HAZARD_MOVE = { ring = "slam", clap = "gulp", inner = "second jaw", coilring = "coil", impact = "slam" }
+-- The strikes a dash through earns a close dodge (boss.lua closeDodge).
+Eel.DODGEABLE = { sweep = true, slam = true, lunge = true, ["second jaw"] = true }
 function Eel.hurts(b, x, y, w, h)
     if b.entering > 0 then return false end
     local m = b.move
@@ -399,7 +408,13 @@ local function updateMove(b, m, dt, ctx)
     elseif m.kind == "lunge" then
         local L = T.lunge
         if m.stage == "tell" then
-            b.cx = b.cx + (Eel.anchorX(b, b.side) + b.side * 40 * b.k - b.cx) * math.min(1, dt * 4)   -- drawn back
+            -- Drawn back from the creature, and for the last of the tell held
+            -- still: the coil before the strike.
+            if m.t < m.tell - L.coil then
+                local bx = ctx.px + b.side * (Eel.T.hunt.dist + L.back) * b.k
+                b.cx = b.cx + (bx - b.cx) * math.min(1, dt * 3)
+            end
+            b.coiled = m.t >= m.tell - L.coil
             if not frozen then m.tx, m.ty = ctx.px, ctx.py end
             local hx, hy = b.cx, b.cy
             b.lane = { x0 = hx, y0 = hy, x1 = m.tx, y1 = m.ty, w = L.lane, locked = frozen }
@@ -410,7 +425,7 @@ local function updateMove(b, m, dt, ctx)
             b.lane.x1, b.lane.y1 = hx + dx / d * reach, hy + dy / d * reach
             m.dx, m.dy = dx / d, dy / d
             b.lureFlash = true
-            if m.t >= m.tell then m.stage, m.t = "go", 0; b.lureFlash = false; ctx.emit("bosscharge", b.cx, b.cy) end
+            if m.t >= m.tell then m.stage, m.t = "go", 0; b.lureFlash, b.coiled = false, false; ctx.emit("bosscharge", b.cx, b.cy) end
         elseif m.stage == "go" then
             b.cx, b.cy = b.cx + m.dx * L.speed * b.k * dt, b.cy + m.dy * L.speed * b.k * dt
             local W = b.world
@@ -577,11 +592,22 @@ function Eel.update(b, dt, ctx)
     -- Its place: on its side, weaving up and down, unless a move holds it.
     local m = b.move
     local holding = m and (m.kind == "lunge" and m.stage ~= "tell")
-    if not holding then
-        local W = b.world
-        b.homeX = Eel.anchorX(b, b.side)
-        local mid = (W.top + W.bottom) * 0.45
-        b.homeY = mid + math.sin(b.sway * 0.4) * (W.bottom - W.top) * 0.18
+    b.lookX, b.lookY = ctx.px, ctx.py
+    if not holding and not b.coiled then
+        -- Hunting: stalking beside the creature at its jaw's reach, facing it;
+        -- between moves it turns when the creature slips past it.
+        local W, Hn = b.world, Eel.T.hunt
+        if not m then
+            if ctx.px < b.cx - Hn.turn * b.k then b.side = 1
+            elseif ctx.px > b.cx + Hn.turn * b.k then b.side = -1 end
+        end
+        local wantX = ctx.px + b.side * Hn.dist * b.k
+        wantX = math.max(W.w * 0.1, math.min(W.w * 0.9, wantX))
+        local wantY = ctx.py - 30 * b.k + math.sin(b.sway * 0.5) * Hn.weave * b.k
+        wantY = math.max(W.top + 90 * b.k, math.min(W.bottom - 120 * b.k, wantY))
+        local f = math.min(1, dt * Hn.follow)
+        b.homeX = b.homeX + (wantX - b.homeX) * f
+        b.homeY = b.homeY + (wantY - b.homeY) * f
         if not (m and m.kind == "lunge") then
             b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 1.6)
         end

@@ -267,6 +267,20 @@ end
 
 -- Whether touching the box hurts the creature (a rigged boss decides: a
 -- whip's root is a safe pocket; the old bosses hurt wherever they are).
+-- A close dodge (the owner, 2026-12-01): a dash through a rigged boss's
+-- strike as it lands (what: Boss.hurts's answer, a strike the boss lists in
+-- DODGEABLE) opens its core for a moment, once a move. True when it did.
+function Boss.closeDodge(b, what)
+    local rig = b.rig
+    if not (rig and rig.DODGEABLE and rig.DODGEABLE[what]) then return false end
+    local key = b.move or what
+    if b.dodged == key then return false end
+    b.dodged = key
+    b.open = math.max(b.open or 0, (rig.T and rig.T.dodgeOpen) or 1.0)
+    b.dodges = (b.dodges or 0) + 1
+    return true
+end
+
 -- Whether a box touching boss b is hurt; a rigged boss also says by what.
 function Boss.hurts(b, x, y, w, h)
     if b.rig then return b.rig.hurts(b, x, y, w, h) end

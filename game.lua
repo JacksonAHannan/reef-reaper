@@ -2383,6 +2383,16 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  -- A close dodge: a dash through a rigged boss's strike as it lands opens
+  -- its core (boss.lua closeDodge; the owner, 2026-12-01).
+  local hunter = state.boss
+  if p.dashTimer > 0 and hunter and hunter.rig and hunter.entering <= 0 then
+    local hit, what = Boss.hurts(hunter, p.x, p.y, p.w, p.h)
+    if hit and Boss.closeDodge(hunter, what) then
+      emit(state, "closedodge", p.x + p.w / 2, p.y + p.h / 2, { boss = hunter })
+    end
+  end
+
   if p.invulnerable > 0 or p.dashSafe > 0 then return end
 
   -- Touching a boss (once it has arrived) costs a shield.
