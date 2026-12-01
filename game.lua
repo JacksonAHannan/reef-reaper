@@ -729,6 +729,7 @@ local function killAlien(state, index, bite)
     end
   end
   Traits.onKill(state, a, bite)
+  CardFx.onKill(state, a, bite)                     -- the new cards (cardfx.lua)
   return worth
 end
 

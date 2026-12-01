@@ -131,6 +131,29 @@ return {
         end)
     end,
 
+    ["Rending Teeth: hits bleed, 50% harder from II; III: a bleeding fish's death adds 2 to the chain"] = function(t)
+        withLive("MAW", function()
+            local g = with("rending_teeth", 1)
+            local a = fish(g, 300, 200, 50)
+            require("arsenal").onHit(g, a)
+            local d1 = a.bleedDps
+            t.ok(d1 and d1 > 0, "it bleeds")
+            Pool.upgrade(g, "rending_teeth")
+            local b = fish(g, 400, 200, 50)
+            require("arsenal").onHit(g, b)
+            t.near(b.bleedDps, d1 * 1.5, 1e-9, "50% harder at II")
+            Pool.upgrade(g, "rending_teeth")
+            local c = fish(g, 500, 200, 50)
+            require("arsenal").onHit(g, c)
+            t.near(c.bleedDps, d1 * 1.5, 1e-9, "III keeps II's bleed")
+            g.chain = 3
+            CardFx.onKill(g, c)
+            t.eq(g.chain, 5, "2 more for a bleeding fish's death")
+            CardFx.onKill(g, fish(g, 600, 200))
+            t.eq(g.chain, 5, "none for a clean one")
+        end)
+    end,
+
     ["not live, the new cards do nothing"] = function(t)
         local g = H.started(1)
         H.calm(g)

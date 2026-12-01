@@ -42,7 +42,9 @@ Arsenal.T = {
     shrapnel_bones = { n = { 3, 4, 5 }, share = 0.5 },
     carrion_lice = { n = { 2, 3, 4 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
     death_bloom = { r = { 110, 130, 150 }, dmg = { 1, 1.25, 1.5 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
-    rending_teeth = { dps = { 0.4, 0.6, 0.8 }, time = 4, stacks = 3 },
+    -- (The new card, live with the Maw: II bleeds 50% harder, III keeps II's
+    -- bleed and adds to the chain instead: cardfx.lua.)
+    rending_teeth = { dps = { 0.4, 0.6, 0.8 }, newDps = { 0.4, 0.6, 0.6 }, time = 4, stacks = 3 },
     corrosive_bile = { mul = { 1.2, 1.35, 1.5 } },  -- genre-sized steps (research/damage-scaling.md)
     shock_reflex = { mul = { 1.2, 1.35, 1.5 } },
     predators_eye = { chance = { 0.1, 0.15, 0.2 }, mul = 3 },
@@ -223,7 +225,8 @@ function Arsenal.onHit(state, a)
     if n <= 0 or a.dead then return end
     a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
     a.bleed = T.rending_teeth.time
-    a.bleedDps = a.bleedStacks * T.rending_teeth.dps[n] * dmg(state) * Items.power(state, "rending_teeth")
+    local dps = require("cards").live("rending_teeth") and T.rending_teeth.newDps or T.rending_teeth.dps
+    a.bleedDps = a.bleedStacks * dps[n] * dmg(state) * Items.power(state, "rending_teeth")
 end
 
 -- Events ------------------------------------------------------------------------

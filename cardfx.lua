@@ -4,6 +4,7 @@
 -- Every hook reads live cards only (cards.lua LIVE), so a part's behaviours
 -- wake when it goes live; until then the old cards (traits.lua, arsenal.lua,
 -- items.lua, upgrades.lua) stay in charge. Hooks, called by game.lua:
+--   onKill(state, a, bite)      a fish killed (after the old cards' onKill)
 --   onHit(state, a, dmg, src)  every hit of your attack on a fish: globs,
 --       shells and the harpoon ("attack"), shot types ("shot"), each tick of
 --       the Anglerfish's glow ("aura"), the Eel's dash burst ("burst"). The
@@ -115,6 +116,12 @@ function CardFx.onHit(state, a, dmg, src)
         Marks.ink(state, a, T.sepia.time[n])
         if n >= 3 then a.slowT = math.max(a.slowT or 0, T.sepia.time[n]) end
     end
+end
+
+-- Fish a was killed (bite: by a dash bite).
+function CardFx.onKill(state, a, bite)
+    -- Rending Teeth III: a bleeding fish that dies adds 2 more to your chain.
+    if tier(state, "rending_teeth") >= 3 and a.bleed then state.chain = (state.chain or 0) + 2 end
 end
 
 return CardFx
