@@ -672,5 +672,38 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     diffusing in water (Commons), the Champagne vent white smokers (NOAA),
     `art/reference/deep-sea/dinoflagellate-flash_nsf.jpg` and the Atolla
     photos (the pinwheel), and the item cards for the pool colours.
-  - [ ] Next batches: every other particle, burst, ring and aura (the
-        Anglerfish's aura, shock rings, the gore mist, the bubble rings).
+  - [x] Polish after the owner's review ("approve, with polish"): scum on
+        the acid pool's flat middle, a calmer arming venom cloud (a dim
+        streak along each filament instead of scattered specks), fainter
+        seams inside the ink cloud.
+- [x] Effects batch 2 (2026-11-30, the owner: "update all particle and aoe
+      effects to fit with the pixel art style"): hand-drawn in Pixelorama;
+      the design is in STYLE.md "Glow, arcs, particles and rings".
+  - [x] `aura_rim`: the Anglerfish's glow, a band of lure light with
+        shimmering glints and drifting plankton motes, and a wave of light
+        on each pulse.
+  - [x] `aura_beam`: Acid Jet's beam, acid edges and streaks pouring out.
+  - [x] `bolt`: lightning segments for the arcs and Shock Coil's rings.
+  - [x] `particles`: motes, blood drops, bone chips, blood mist, bubbles
+        and the blood shock-ring pieces.
+  - [x] `fanfare`: the fusion fanfare's rays and waves; its sparks and the
+        level-up sparks are `particles` motes.
+  - Radii, timings and damage are unchanged. The old shapes remain as the
+    fallback without the art, and reduced motion holds the glow still
+    (checked by rendering).
+  - References: a lightning strike over the sea ("Lightning over the
+    Atlantic - Flickr - aparlette.jpg") and a Lichtenberg figure
+    ("Lichtenberg figure in block of Plexiglas.jpg") for the arcs; a blue
+    tide ("Blue Tide- Noctiluca.jpeg") and sea sparkle ("Mareel -
+    Bioluminescence in Norra Grundsund harbor 1.jpg") for the glow and the
+    motes (all Wikimedia Commons); and `art/reference/deep-sea/` (the
+    Atolla photos, the dinoflagellate flash, the Beroe comb rows).
+  - Lessons from drawing it through the MCP bridge:
+    - Plan frame counts first: every `add_frame` and tag call is one
+      round trip.
+    - Animate glints cheaply with `draw_pixels_in_frames`: one grid, a
+      palette per frame.
+    - Count every row's width. A 12-character row in an 11-wide grid
+      shifted two pixels; `read_pixels` caught it.
+  - [ ] Second pass: see the batch 2 report (the shot types' own beam and
+        coil in fx.drawShots, the entry warnings, the glow's brightness).

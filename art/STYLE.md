@@ -26,8 +26,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   reef), `icons_items` (all 104 item icons), `icons_evolutions`, the
   familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, the
   phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
-  and the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
-  `pool_acid`, `pool_wake` and `pool_bits`.
+  the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
+  `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
+  `aura_beam`, `bolt`, `particles` and `fanfare`.
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo). Existing
@@ -234,6 +235,52 @@ names its references.
 - **Colour follows the card:** Scalding Wake is acid green with green wisps,
   as its card shows, not the orange fire the old code drew (nothing burns
   underwater).
+
+### Glow, arcs, particles and rings (batch 2, 2026-11-30)
+
+The second batch, hand-drawn in Pixelorama: the Anglerfish's glow in its
+three shapes, the arcs, every particle and shock ring, and the fusion
+fanfare's light. Each source file's header names its references.
+
+- **Any size from three drawn directions** (effects.lua
+  `Effects.drawPieces`):
+  - An outline is built from pieces drawn facing up (`_n`), 22.5 degrees
+    clockwise (`_nne`) and 45 degrees (`_ne`). Quarter turns and a mirror
+    give the other 13 directions.
+  - The pieces are drawn at 1x into a small canvas on one art-pixel grid,
+    which is laid over the water at 3x, translucent. Their light (`_glow`
+    and its baked halo) is added on the same grid.
+  - `Effects.ringPieces` places pieces round a circle,
+    `Effects.chainPieces` chains segments along a line, and
+    `Effects.piece` places one piece.
+- **What they build:**
+  - The glow's circle (`aura_rim`) is a band of lure light round the
+    reach, with plankton motes drifting out through it. Each pulse swells
+    it and sends a wave of light out to the rim.
+  - Acid Jet's beam (`aura_beam`) is lined with acid edge pieces along its
+    sides and round its ends, with streaks of acid pouring out along it.
+  - Arcs, and Shock Coil's rolling rings (`bolt`), are lightning segments
+    chained end to end.
+  - The shock rings (`particles` `ring_*`) are rings of blood blown
+    outward.
+  - The fanfare (`fanfare`) has rays that widen in steps and waves rolling
+    out.
+- **Particles are small flipbooks** (`particles`): each frame is picked by
+  how much of the particle's life is left, turned in quarter turns by the
+  particle's own turn.
+  - Blood (drops, mist) and bone (chips) keep their own colours.
+  - Things the code tints (motes, bubbles, the fanfare's light) are drawn
+    in the neutral steps (steel, haze, ivory), because a tint multiplies.
+- **Light that strobes, not a neon tube:** a crest lit solid all the way
+  round a ring reads as a glowing tube. Break it into clusters, like
+  photophores, that flash in turn on each piece's own clock.
+- **Chains must not repeat:** lightning segments all on the same frame
+  read as a regular sawtooth. Turn about half of them end for end and
+  alternate their frames (`Effects.varyPieces`). Side-by-side chains whose
+  gaps line up read as ladder rungs, so stagger them.
+- **Colour:** the circle's light stays the glow ramp it had. The beam is
+  acid, as the Acid Jet card shows. Lightning is glow with an ivory core,
+  as the fish carry it.
 
 ## Theme
 

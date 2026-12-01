@@ -7464,36 +7464,40 @@ function ui.drawFusion()
         rumble(1, 1, 0.5)
     end
     local e = el - I
-    -- Rays wheeling behind it.
-    love.graphics.setBlendMode("add")
-    local rays = 14
-    for k = 1, rays do
-        local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
-        local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
-        love.graphics.setColor(r, g, b, 0.22 * fade)
-        love.graphics.polygon("fill", cx, cy, cx + math.cos(a - 0.09) * 520, cy + math.sin(a - 0.09) * 520,
-            cx + math.cos(a + 0.09) * 520, cy + math.sin(a + 0.09) * 520)
-    end
-    -- Shockwaves.
-    for k = 0, 2 do
-        local rr = (e - k * 0.12) * 900
-        if rr > 0 and rr < 700 then
-            local r, g, b = fx.rainbow(k * 0.3 + e)
-            love.graphics.setColor(r, g, b, 0.6 * (1 - rr / 700) * fade)
-            love.graphics.setLineWidth(6)
-            love.graphics.circle("line", cx, cy, rr, 64)
+    if sprites and sprites:has("fanfare") and sprites:has("particles") then
+        fx.drawFanfareLight(F, e, cx, cy, fade, motion)
+    else
+        -- Rays wheeling behind it.
+        love.graphics.setBlendMode("add")
+        local rays = 14
+        for k = 1, rays do
+            local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
+            local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
+            love.graphics.setColor(r, g, b, 0.22 * fade)
+            love.graphics.polygon("fill", cx, cy, cx + math.cos(a - 0.09) * 520, cy + math.sin(a - 0.09) * 520,
+                cx + math.cos(a + 0.09) * 520, cy + math.sin(a + 0.09) * 520)
         end
+        -- Shockwaves.
+        for k = 0, 2 do
+            local rr = (e - k * 0.12) * 900
+            if rr > 0 and rr < 700 then
+                local r, g, b = fx.rainbow(k * 0.3 + e)
+                love.graphics.setColor(r, g, b, 0.6 * (1 - rr / 700) * fade)
+                love.graphics.setLineWidth(6)
+                love.graphics.circle("line", cx, cy, rr, 64)
+            end
+        end
+        love.graphics.setLineWidth(1)
+        -- Sparks, flung out and falling.
+        for _, sp in ipairs(F.sparks) do
+            local x = cx + sp.vx * e
+            local y = cy + sp.vy * e + 260 * e * e
+            local r, g, b = fx.rainbow(sp.hue + e * 0.5)
+            love.graphics.setColor(r, g, b, math.max(0, 1 - e / 1.6) * fade)
+            love.graphics.rectangle("fill", x, y, sp.size, sp.size)
+        end
+        love.graphics.setBlendMode("alpha")
     end
-    love.graphics.setLineWidth(1)
-    -- Sparks, flung out and falling.
-    for _, sp in ipairs(F.sparks) do
-        local x = cx + sp.vx * e
-        local y = cy + sp.vy * e + 260 * e * e
-        local r, g, b = fx.rainbow(sp.hue + e * 0.5)
-        love.graphics.setColor(r, g, b, math.max(0, 1 - e / 1.6) * fade)
-        love.graphics.rectangle("fill", x, y, sp.size, sp.size)
-    end
-    love.graphics.setBlendMode("alpha")
     -- The evolved one bounces in.
     local pop = motion and (1 + 0.45 * math.exp(-e * 5) * math.cos(e * 18)) or 1
     love.graphics.push()
@@ -7508,6 +7512,60 @@ function ui.drawFusion()
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.75 * fade))
     love.graphics.printf(F.from[1]:upper() .. " + " .. F.from[2]:upper(), 0, cy + 140, VIEW_W, "center")
+end
+
+-- The fanfare's light as hand-drawn pieces (art/src/fanfare.lua, tinted
+-- through the rainbow): rays wheeling behind the evolved one, each a chain
+-- of light that widens in steps as it reaches out; waves rolling out from
+-- it; and the sparks flung out and falling as hand-drawn motes
+-- (art/src/particles.lua spark). e is the time since the impact.
+fx.FANFARE_RAY = { { 10, 57, { 0 } }, { 57, 113, { -3, 0, 3 } }, { 113, 174, { -6, -3, 0, 3, 6 } } }
+function fx.drawFanfareLight(F, e, cx, cy, fade, motion)
+    local S = Sprites.SCALE
+    local rays = 14
+    for k = 1, rays do
+        local a = (motion and e * 0.8 or 0) + k / rays * 2 * math.pi
+        local ux, uy, px, py = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
+        local n = 0
+        for _, band in ipairs(fx.FANFARE_RAY) do
+            for j, off in ipairs(band[3]) do
+                local s0 = band[1] + (j % 2) * 4          -- side by side chains staggered, so no gaps line up
+                n = Effects.chainPieces(n, "ray", ux * s0 + px * off, uy * s0 + py * off,
+                    ux * band[2] + px * off, uy * band[2] + py * off, k)
+            end
+        end
+        local r, g, b = fx.rainbow(k / rays + (motion and e * 0.3 or 0))
+        Effects.drawPieces("fanfare", n, cx, cy, 0, 0, 0.26 * fade, 0.2 * fade, { r, g, b })
+    end
+    for k = 0, 2 do                                   -- the waves
+        local rr = (e - k * 0.12) * 900
+        if rr > 0 and rr < 700 then
+            local n = Effects.ringPieces(0, "wave", rr / S, 7, k, 40 + k)
+            local r, g, b = fx.rainbow(k * 0.3 + e)
+            Effects.drawPieces("fanfare", n, cx, cy, 0, 0, 0.8 * (1 - rr / 700) * fade, 0.5 * (1 - rr / 700) * fade,
+                { r, g, b })
+        end
+    end
+    local pe = sprites.entities.particles
+    local quads, glow = pe.anims.spark.quads, pe.anims.spark_glow.quads
+    local life = math.max(0, 1 - e / 1.6)
+    for pass = 1, 3 do
+        if pass == 2 then love.graphics.setBlendMode("add") end
+        local img = (pass == 2) and pe.halo or pe.image     -- body, then the halo, then the light
+        for _, sp in ipairs(F.sparks) do
+            local x = cx + sp.vx * e
+            local y = cy + sp.vy * e + 260 * e * e
+            local r, g, b = fx.rainbow(sp.hue + e * 0.5)
+            local f = math.min(4, ((sp.size >= 6) and 1 or 2) + math.floor((1 - life) * 3))
+            local q = (pass == 1) and quads[f] or glow[f]
+            if q and img and life > 0 then
+                love.graphics.setColor(r, g, b, ((pass == 1) and 1 or 0.6) * life * fade)
+                love.graphics.draw(img, q, math.floor(x - pe.ax * S + 0.5) + pe.ax * S,
+                    math.floor(y - pe.ay * S + 0.5) + pe.ay * S, 0, S, S, pe.ax, pe.ay)
+            end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
 end
 
 -- Which evolutions the run has right now (to spot a new one after a pick).

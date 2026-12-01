@@ -1977,6 +1977,74 @@ return {
             },
         },
     },
+    fanfare = {
+        image = "fanfare.png",
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 4 },
+        anims = {
+            ray_n = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+            },
+            ray_n_glow = {
+                row = 6,
+                frames = 1,
+                durations = { 167 },
+            },
+            ray_ne = {
+                row = 2,
+                frames = 1,
+                durations = { 167 },
+            },
+            ray_ne_glow = {
+                row = 8,
+                frames = 1,
+                durations = { 167 },
+            },
+            ray_nne = {
+                row = 1,
+                frames = 1,
+                durations = { 167 },
+            },
+            ray_nne_glow = {
+                row = 7,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_n = {
+                row = 3,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_n_glow = {
+                row = 9,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_ne = {
+                row = 5,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_ne_glow = {
+                row = 11,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_nne = {
+                row = 4,
+                frames = 1,
+                durations = { 167 },
+            },
+            wave_nne_glow = {
+                row = 10,
+                frames = 1,
+                durations = { 167 },
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

@@ -73,6 +73,7 @@ return {
     { name = "aura_beam", tier = 1, group = "effects" },
     { name = "bolt", tier = 1, group = "effects" },
     { name = "particles", tier = 1, group = "effects" },
+    { name = "fanfare", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
