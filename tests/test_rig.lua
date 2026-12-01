@@ -33,15 +33,24 @@ return {
         t.near(a, 1.0, 0.05, "the last segment turned by the bends' sum")
     end,
 
-    ["a sudden change of pose cracks: the tip outruns the root's turn"] = function(t)
-        local c = Rig.chain(10, 14, 0, 0, 0)
-        for _ = 1, 200 do Rig.swing(c, 1 / 120, 0, 0, -1.2, nil) end   -- coiled back
-        local fastest = 0
-        for _ = 1, 120 do
-            Rig.swing(c, 1 / 120, 0, 0, 1.2, nil)                       -- the lash
-            fastest = math.max(fastest, Rig.tipSpeed(c, 1 / 120))
+    ["a sweep whips: the tip trails the root, then carries on past it and snaps back"] = function(t)
+        local c = Rig.chain(20, 14, 0, 0, 0)
+        local dt = 1 / 120
+        for _ = 1, 240 do Rig.swing(c, dt, 0, 0, -1.2, nil, 0.5, 0.9) end   -- held back
+        local sweep, time = 2.4, 0.4
+        local steps = math.floor(time / dt)
+        local function tipAngle() return math.atan2(c.y[c.n] - c.y[c.n - 1], c.x[c.n] - c.x[c.n - 1]) end
+        local trail, past = 0, -math.huge
+        for s = 1, steps + 90 do
+            local u = math.min(1, s / steps)
+            local root = -1.2 + sweep * u * u
+            Rig.swing(c, dt, 0, 0, root, nil, 0.5, 0.9)
+            if s == math.floor(steps * 0.8) then trail = root - tipAngle() end
+            if s > steps then past = math.max(past, tipAngle() - root) end
         end
-        t.ok(fastest > 2000, "the tip whips: " .. math.floor(fastest) .. " px/s")
+        t.ok(trail > 0.2, "mid-sweep the tip trails by " .. string.format("%.2f", trail) .. " rad")
+        t.ok(past > 0.05, "then overshoots the root's stop by " .. string.format("%.2f", past) .. " rad")
+        t.near(tipAngle(), 1.2, 0.05, "and settles")
         lengthsHold(t, c)
     end,
 

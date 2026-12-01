@@ -2864,40 +2864,278 @@ end
 
 fx.bossAnims, fx.bossFrames = {}, {}          -- per draw slot, reused each frame
 
+-- A charge's lane (boss.lua, jelly.lua): a band from the boss to where the
+-- creature was, brightening through the tell (steady once it locks: the
+-- dash's cue), chevrons running down it toward the end.
+function fx.drawBossLane(b, t)
+    local L = b.lane
+    local dx, dy = L.x1 - L.x0, L.y1 - L.y0
+    local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+    local ux, uy = dx / len, dy / len
+    local nx, ny = -uy * L.w / 2, ux * L.w / 2
+    local lu = b.lunge or b.move
+    local k = (lu and lu.stage == "tell" and lu.tell) and math.min(1, lu.t / math.max(lu.tell, 0.01)) or 1
+    if L.locked then k = 1 end
+    local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 14))
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.1 * k) * (0.7 + 0.3 * pulse))
+    love.graphics.polygon("fill", L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny, L.x1 - nx, L.y1 - ny, L.x0 - nx, L.y0 - ny)
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
+    love.graphics.setLineWidth(2)
+    love.graphics.line(L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny)
+    love.graphics.line(L.x0 - nx, L.y0 - ny, L.x1 - nx, L.y1 - ny)
+    local step, run = 46, settings.reducedMotion and 0 or (t * 120) % 46
+    for d = run, len - 10, step do
+        local px, py = L.x0 + ux * d, L.y0 + uy * d
+        local cw = L.w * 0.22
+        love.graphics.line(px - uy * cw - ux * 10, py + ux * cw - uy * 10, px, py, px + uy * cw - ux * 10, py - ux * cw - uy * 10)
+    end
+    love.graphics.setLineWidth(1)
+end
+
+-- The giant jellyfish (jelly.lua): its hazards and markers, its whips and
+-- oral arms on their chains, its bell. Its hand-drawn pieces (boss_jelly_*)
+-- when the art is in; until then the small jellies' glowing tentacle mesh and
+-- a drawn bell stand in. A lit whip (the freeze: the dash's cue) burns
+-- magenta at its tip; an armed one, its lethal stretch ivory and magenta; a
+-- limp one dims. The bell strobes with the music (fx.light).
+fx.JELLY = { body = hex("#123A4A"), rim = hex("#4FD8FF"), canal = hex("#1FA0E6"), core = hex("#FFB35C"),
+    lit = hex("#FF5FE0"), lethal = hex("#FFC4CC") }
+function fx.drawJelly(state, ox, oy, alpha)
+    local b = state.boss
+    local J, T = fx.JELLY, require("jelly").T
+    local t = now()
+    if ox then                                                  -- (its seabed shadow)
+        local x, y, w, h = Boss.box(b, b.parts.bell)
+        love.graphics.setColor(0, 0, 0, alpha or 0.3)
+        love.graphics.ellipse("fill", x + w / 2 + ox, y + h / 2 + oy, w / 2, h / 2)
+        return
+    end
+    fx.drawJellyHazards(b, t)
+    if b.lane then fx.drawBossLane(b, t) end
+    love.graphics.setBlendMode(ui.splitBlend())
+    fx.drawAura(b.cx, b.cy, T.bell.w * b.S * 0.75)
+    love.graphics.setBlendMode("alpha")
+    local art = sprites and sprites.entities.boss_jelly_whip and sprites.entities.boss_jelly_bell
+    -- The chains.
+    if art then
+        fx.drawJellyChainsArt(b, t)
+    else
+        fx.tentBegin()
+        for _, p in ipairs(b.list) do
+            if not p.dead and p.chain then
+                local c = p.chain
+                local n = c.n
+                local from = p.whip and math.floor(n * (1 - T.whip.lethal)) or n + 1
+                for i = 2, n do
+                    local f = (i - 2) / math.max(1, n - 2)
+                    local w = p.whip and ((f < 0.35) and 3.5 or (f < 0.7) and 2.5 or (f < 0.95) and 1.6 or 2.4) or T.arm.r
+                    local col, a = J.canal, 0.75 - 0.35 * f
+                    if p.state == "limp" then a = a * 0.5 end
+                    if i > from and (p.armed or p.lit) then
+                        col = (p.armed and (i % 2 == 0)) and J.lethal or J.lit
+                        a = 0.95
+                    elseif i > from then
+                        col = J.rim
+                    end
+                    if p.flash then col, a = IVORY, 1 end
+                    fx.tentQuad(c.x[i - 1], c.y[i - 1], c.x[i], c.y[i], w * b.S / 2, fx.packColor(col[1], col[2], col[3], a))
+                end
+            elseif p.dead and p.chain and p.whip then
+                local c = p.chain                                -- a stump
+                fx.tentQuad(c.x[1], c.y[1], c.x[1] + (c.x[3] - c.x[1]) * 0.5, c.y[1] + (c.y[3] - c.y[1]) * 0.5,
+                    1.8 * b.S, fx.packColor(J.lit[1], J.lit[2], J.lit[3], 0.6))
+            end
+        end
+        fx.tentFlush()
+    end
+    -- The bell.
+    if art then
+        fx.drawJellyBellArt(b, t)
+    else
+        local bell = b.parts.bell
+        local x, y, w, h = Boss.box(b, bell)
+        local cx, cy = x + w / 2, y + h * 0.42
+        local sq = b.squeeze or 0
+        local rx, ry = w / 2 * (1 - 0.12 * sq), h * 0.5 * (1 + 0.08 * sq)
+        local L = fx.light
+        love.graphics.setColor(J.body[1], J.body[2], J.body[3], 0.82)
+        love.graphics.arc("fill", "pie", cx, cy, rx, ry > 0 and -math.pi or 0, 0, 40)
+        love.graphics.ellipse("fill", cx, cy, rx, ry * 0.22)
+        -- radial canals
+        love.graphics.setColor(J.canal[1], J.canal[2], J.canal[3], 0.35 + 0.25 * L.body)
+        love.graphics.setLineWidth(2)
+        for k = 1, 9 do
+            local a = math.pi + k / 10 * math.pi
+            love.graphics.line(cx, cy - ry * 0.15, cx + math.cos(a) * rx * 0.92, cy + math.sin(a) * ry * 0.92)
+        end
+        love.graphics.setLineWidth(1)
+        -- the core: dim, or burning amber when it is open
+        local open = not Boss.shielded(b, bell)
+        local cc = open and J.core or J.canal
+        love.graphics.setColor(cc[1], cc[2], cc[3], open and (0.65 + 0.35 * math.sin(t * 10)) or 0.45)
+        love.graphics.circle("fill", cx, cy - ry * 0.35, rx * 0.2, 24)
+        -- rim photophores, strobing with the music (the hue walks round)
+        love.graphics.setBlendMode("add")
+        for k = 0, 23 do
+            local a = math.pi + (k + 0.5) / 24 * math.pi
+            local px, py = cx + math.cos(a) * rx, cy + math.sin(a) * ry
+            local r, g, bb = fx.rainbow(L.hue + k / 24 + t * 0.15)
+            love.graphics.setColor(r, g, bb, 0.35 + 0.65 * L.beat * ((k + math.floor(t * 8)) % 3 == 0 and 1 or 0.4))
+            love.graphics.rectangle("fill", math.floor(px) - 3, math.floor(py) - 3, 6, 6)
+        end
+        love.graphics.setBlendMode("alpha")
+        if bell.flash then
+            love.graphics.setColor(1, 1, 1, 0.6)
+            love.graphics.arc("fill", "pie", cx, cy, rx, -math.pi, 0, 40)
+        end
+    end
+end
+
+-- The jellyfish's hazards and markers: shock rings and stinging clouds,
+-- the reaching columns and their warnings, the curtain and its gap, the
+-- drop's marker (tracking, then locked: the dash's cue) and the net's ring.
+function fx.drawJellyHazards(b, t)
+    local J = fx.JELLY
+    local calm = settings.reducedMotion
+    for _, z in ipairs(b.hazards) do
+        local fade = 1 - z.t / math.max(z.life, 1e-6)
+        if z.kind == "ring" then
+            local n = math.max(12, math.floor(z.r / 6))
+            for k = 0, n - 1 do
+                local a = k / n * 2 * math.pi + (calm and 0 or t * 0.6)
+                for j = -1, 1 do
+                    local rr = z.r + j * z.thick / 3
+                    love.graphics.setColor((j == 0) and J.lethal[1] or J.lit[1], (j == 0) and J.lethal[2] or J.lit[2],
+                        (j == 0) and J.lethal[3] or J.lit[3], 0.8 * fade)
+                    love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * rr) - 2, math.floor(z.y + math.sin(a) * rr) - 2, 4, 4)
+                end
+            end
+        elseif z.kind == "cloud" then
+            for k = 1, 26 do
+                local a = k * 2.4 + (calm and 0 or t * (0.8 + (k % 3) * 0.3))
+                local rr = z.r * (0.25 + 0.7 * ((k * 0.618) % 1))
+                local c = (k % 3 == 0) and IVORY or J.lit
+                love.graphics.setColor(c[1], c[2], c[3], 0.55 * fade)
+                love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * rr) - 2, math.floor(z.y + math.sin(a) * rr * 0.8) - 2, 3, 3)
+            end
+        elseif z.kind == "warn" then
+            local u = z.t / math.max(z.life, 1e-6)
+            love.graphics.setColor(J.lit[1], J.lit[2], J.lit[3], 0.4 + 0.6 * u)
+            love.graphics.circle("fill", z.x, z.y - 6, 4 + 6 * u, 12)
+            for k = 1, 6 do
+                love.graphics.setColor(0.8, 0.75, 0.6, 0.5 * u)
+                love.graphics.rectangle("fill", z.x + (k - 3.5) * 9, z.y - 4 - ((k * 37) % 11) * u, 3, 3)
+            end
+        elseif z.kind == "column" then
+            local up = math.min(1, z.t / 0.08)
+            local top = z.bottom - (z.bottom - z.top) * up
+            local c = z.live and J.lethal or J.canal
+            love.graphics.setColor(c[1], c[2], c[3], z.live and 0.9 or 0.45)
+            love.graphics.rectangle("fill", z.x - z.w / 4, top, z.w / 2, z.bottom - top)
+            love.graphics.setColor(J.lit[1], J.lit[2], J.lit[3], z.live and 1 or 0.4)
+            love.graphics.polygon("fill", z.x - z.w / 2, top + 14, z.x, top - 8, z.x + z.w / 2, top + 14)
+        elseif z.kind == "curtain" then
+            local x0 = z.x - z.thick / 2
+            for k = 0, 9 do
+                local sx = x0 + (k + 0.5) / 10 * z.thick + (calm and 0 or math.sin(t * 9 + k) * 3)
+                local c = (k % 2 == 0) and J.lit or J.lethal
+                love.graphics.setColor(c[1], c[2], c[3], 0.8)
+                love.graphics.rectangle("fill", sx - 1, b.cy, 2, z.gapY - z.gap / 2 - b.cy)
+                love.graphics.rectangle("fill", sx - 1, z.gapY + z.gap / 2, 2, 2000)
+            end
+        end
+    end
+    local m = b.marker
+    if m then
+        local c = m.locked and J.lit or IVORY
+        love.graphics.setColor(c[1], c[2], c[3], m.locked and 1 or 0.55)
+        love.graphics.setLineWidth(m.locked and 3 or 2)
+        if m.kind == "drop" or m.kind == "net" then
+            local r = (m.kind == "net") and require("jelly").T.net.reach or 52   -- (wider than the creature's own aura ring)
+            local n = 16
+            for k = 0, n - 1 do
+                if m.locked or k % 2 == 0 then
+                    local a1 = k / n * 2 * math.pi + (m.locked and 0 or t * 2)
+                    local a2 = a1 + math.pi / n
+                    love.graphics.line(m.x + math.cos(a1) * r, m.y + math.sin(a1) * r, m.x + math.cos(a2) * r, m.y + math.sin(a2) * r)
+                end
+            end
+        elseif m.kind == "gap" then
+            love.graphics.line(m.x - 20, m.y - m.gap / 2, m.x + 20, m.y - m.gap / 2)
+            love.graphics.line(m.x - 20, m.y + m.gap / 2, m.x + 20, m.y + m.gap / 2)
+        end
+        love.graphics.setLineWidth(1)
+    end
+end
+
+-- The jellyfish's pieces (art: boss_jelly_bell, boss_jelly_whip,
+-- boss_jelly_arm): one segment sprite a link, turned along its chain; the
+-- glow twins added over, the lit and armed stretch brightest.
+function fx.drawJellyChainsArt(b, t)
+    local T = require("jelly").T
+    local function piece(p, i, n)
+        if p.arm then return (i == n - 1) and "end" or "frill" end
+        local f = (i - 1) / math.max(1, n - 2)
+        return (i == n - 1) and "tip" or (f < 0.35) and "root" or (f < 0.7) and "mid" or "thin"
+    end
+    for pass = 1, 2 do
+        if pass == 2 then love.graphics.setBlendMode("add") end
+        for _, p in ipairs(b.list) do
+            if p.chain then
+                local c = p.chain
+                local name = p.whip and "boss_jelly_whip" or "boss_jelly_arm"
+                local from = p.whip and math.floor(c.n * (1 - T.whip.lethal)) or c.n + 1
+                local last = p.dead and 1 or c.n - 1
+                for i = 1, last do
+                    local anim = p.dead and "stump" or piece(p, i, c.n)
+                    if pass == 2 then anim = anim .. "_glow" end
+                    if sprites:has(name, anim) then
+                        local a = math.atan2(c.y[i + 1] - c.y[i], c.x[i + 1] - c.x[i])
+                        local alpha = 1
+                        if pass == 2 then
+                            alpha = fx.light.glow * ((i > from and (p.armed or p.lit)) and 1.4 or (p.state == "limp" and 0.5 or 0.9))
+                        end
+                        sprites:drawScaled(name, anim, sprites:frameAt(name, anim, t + i * 0.07), c.x[i], c.y[i], a, b.k, alpha)
+                    end
+                end
+            end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+end
+
+function fx.drawJellyBellArt(b, t)
+    local name = "boss_jelly_bell"
+    local m = b.move
+    local anim = "idle"
+    if m and m.kind == "lunge" then anim = (m.stage == "tell") and "squeeze" or (m.stage == "go") and "jet" or "recoil"
+    elseif b.parts.bell.hp < b.parts.bell.max * 0.5 then anim = "damaged" end
+    if not sprites:has(name, anim) then anim = "idle" end
+    local frame = sprites:frameAt(name, anim, t)
+    sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 1)
+    if sprites:has(name, anim .. "_glow") then
+        love.graphics.setBlendMode("add")
+        local open = not Boss.shielded(b, b.parts.bell)
+        sprites:drawScaled(name, anim .. "_glow", frame, b.cx, b.cy, 0, b.k, fx.light.glow * (open and 1.3 or 1))
+        love.graphics.setBlendMode("alpha")
+    end
+    if b.parts.bell.flash then
+        sprites.tint = IVORY
+        sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 0.6)
+        sprites.tint = nil
+    end
+end
+
 -- The boss (art/STYLE.md, "Bosses (part-based)"): every part's frame at the
 -- shared origin, back to front, mirrored parts flipped about the centre
 -- column. ox, oy and alpha draw its shadow instead.
 function fx.drawBoss(state, ox, oy, alpha)
     local b = state.boss
+    if b and b.rig then return fx.drawJelly(state, ox, oy, alpha) end
     if not (b and sprites and sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil
-    if not shadow and b.lane then
-        -- A charge's lane (boss.lua): a band from the boss to where the
-        -- creature was, brightening through the tell, chevrons running down
-        -- it toward the end.
-        local L = b.lane
-        local dx, dy = L.x1 - L.x0, L.y1 - L.y0
-        local len = math.max(1, math.sqrt(dx * dx + dy * dy))
-        local ux, uy = dx / len, dy / len
-        local nx, ny = -uy * L.w / 2, ux * L.w / 2
-        local lu = b.lunge
-        local k = (lu and lu.stage == "tell") and math.min(1, lu.t / math.max(lu.tell, 0.01)) or 1
-        local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 14))
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.1 * k) * (0.7 + 0.3 * pulse))
-        love.graphics.polygon("fill", L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny, L.x1 - nx, L.y1 - ny, L.x0 - nx, L.y0 - ny)
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
-        love.graphics.setLineWidth(2)
-        love.graphics.line(L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny)
-        love.graphics.line(L.x0 - nx, L.y0 - ny, L.x1 - nx, L.y1 - ny)
-        local step, run = 46, settings.reducedMotion and 0 or (t * 120) % 46
-        for d = run, len - 10, step do
-            local px, py = L.x0 + ux * d, L.y0 + uy * d
-            local cw = L.w * 0.22
-            love.graphics.line(px - uy * cw - ux * 10, py + ux * cw - uy * 10, px, py, px + uy * cw - ux * 10, py - ux * cw - uy * 10)
-        end
-        love.graphics.setLineWidth(1)
-    end
+    if not shadow and b.lane then fx.drawBossLane(b, t) end
     if not shadow then
         -- Its beat aura, behind it (music-synced light).
         love.graphics.setBlendMode(ui.splitBlend())
@@ -10741,6 +10979,8 @@ function ui.devKey(key)
         ui.devAllCreatures = not ui.devAllCreatures
         ui.syncUnlocks()
         label = ui.devAllCreatures and "ALL CREATURES AND ZONES OPEN" or "CREATURE AND ZONE LOCKS BACK"
+    elseif key == "f11" then
+        label = Dev.jelly(game)
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)

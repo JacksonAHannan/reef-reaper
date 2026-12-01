@@ -87,6 +87,7 @@ return {
     ["part boxes, mirrors, layers and anims match the art manifest"] = function(t)
         local m = loadManifest()
         for kind, def in pairs(Boss.DEFS) do
+          if not def.rig then                          -- (a rigged boss's art: tests/test_jelly.lua)
             local e = m[def.art]
             t.ok(e, def.art .. " is in the manifest")
             t.eq(e.frameW, def.frameW, kind .. " frameW"); t.eq(e.frameH, def.frameH, kind .. " frameH")
@@ -106,6 +107,7 @@ return {
             end
             t.eq(#def.draw, #e.layers, kind .. " layer count")
             for i, layer in ipairs(e.layers) do t.eq(def.draw[i], layer.name, kind .. " layer " .. i) end
+          end
         end
     end,
 

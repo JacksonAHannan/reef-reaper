@@ -101,6 +101,15 @@ function Dev.nextSpeed(current)
 end
 
 -- The keys (F1 itself toggles dev mode in main.lua).
+-- The new jellyfish boss, in this water now (the boss rework: to playtest
+-- it before it replaces the first depth's boss).
+function Dev.jelly(g)
+    if g.boss or g.mode ~= "playing" then return nil end
+    g.aliens, g.bullets = {}, {}
+    require("game").startBoss(g, "jelly")
+    return "THE JELLYFISH"
+end
+
 Dev.KEYS = {
     { key = "f2", short = "GOD", label = "GOD MODE" },
     { key = "f3", short = "CLEAR", label = "CLEAR WAVE / KILL BOSS" },
@@ -111,6 +120,7 @@ Dev.KEYS = {
     { key = "f8", short = "SPEED", label = "SPEED" },
     { key = "f9", short = "+500 PEARLS", label = "+500 PEARLS (saved to the profile)" },
     { key = "f10", short = "ALL CREATURES", label = "UNLOCK EVERY CREATURE (this session)" },
+    { key = "f11", short = "JELLY", label = "THE NEW JELLYFISH BOSS, HERE" },
 }
 
 return Dev

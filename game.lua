@@ -1251,9 +1251,10 @@ function Game.endlessBoss(wave)
   return kind, wave / (i * BOSS.EVERY)
 end
 
-local function startBoss(state)
-  local kind, grow = Boss.forDepth(Waves.sector(state.wave)), 1
-  if state.wave > LAST_WAVE then kind, grow = Game.endlessBoss(state.wave) end
+-- force: a boss kind to fight instead of the depth's (tests; the dev keys).
+local function startBoss(state, force)
+  local kind, grow = force or Boss.forDepth(Waves.sector(state.wave)), 1
+  if state.wave > LAST_WAVE and not force then kind, grow = Game.endlessBoss(state.wave) end
   local b = Boss.new(kind, state.world)
   for _, part in ipairs(b.list) do
     part.hp = part.hp * state.threatRules.bossHp * grow
@@ -1292,6 +1293,8 @@ local function startBoss(state)
   state.bossCtx = ctx
   emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
 end
+
+Game.startBoss = startBoss
 
 local function bossDefeated(state)
   local b = state.boss
@@ -2350,7 +2353,7 @@ local function stepWorld(state, dt, input)
 
   -- Touching a boss (once it has arrived) costs a shield.
   local boss = state.boss
-  if boss and boss.entering <= 0 and Boss.hitTest(boss, p.x, p.y, p.w, p.h) then
+  if boss and boss.entering <= 0 and Boss.hurts(boss, p.x, p.y, p.w, p.h) then
     hurtPlayer(state, { kind = "boss", who = boss.kind, move = boss.lunge and boss.lunge.kind or "touch" })
     return
   end

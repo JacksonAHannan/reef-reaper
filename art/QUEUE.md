@@ -1,0 +1,55 @@
+# Art queue
+
+The owner (2026-11-30): "I want all art to be queued up for the art bot." The
+jobs in order. An art agent takes the first open job, does it to `STYLE.md`'s
+rules (hand-drawn in Pixelorama through the MCP; the `.pxo` is the master;
+scripts only check and build; `lovec art/tool --check` passes; only its own
+files staged; commit, never push; no game named anywhere), ticks it here in
+the same commit, and reports. Each job's contract (sizes, pivots, sockets,
+animation names) is in `STYLE.md` or in the job itself; the code is written
+to it.
+
+The bar for everything: the bioluminescent jellies and comb jellies
+(`drone`, `diver`), translucent and layered, light only in `_glow`, strobing
+with the music. Bosses go further.
+
+## Open
+
+1. [ ] **Jellyfish boss parts** (in progress, 2026-11-30): `boss_jelly_bell`,
+   `boss_jelly_whip`, `boss_jelly_arm`, `boss_jelly_fx` and the mock
+   `boss_jelly_mock.pxo`. Contract: `STYLE.md` "Jellyfish boss (rigged
+   parts)". Code: `jelly.lua`, `main.lua` fx.drawJelly.
+2. [ ] **Eel boss parts:** a head with a hinged jaw (the jaw swings like an
+   oar), body segments, a tail lure, effects. The contract will be written
+   to `STYLE.md` "Eel boss (rigged parts)" with the eel's code (`eel.lua`).
+   Wait for that section before starting.
+3. [ ] **Squid boss parts:** a mantle with chromatophore bands that flash, a
+   head and eye, eight arm segments, two long feeding tentacles with clubs,
+   a funnel, fins, ink. The contract will be in `STYLE.md` "Squid boss
+   (rigged parts)" with `squid.lua`.
+4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
+   `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
+   its own icon in `icons_items` (16x16, by the card's id) and its own
+   plate in the `card_hd_*` sheets (216x84 at 1:1), in the approved plate
+   style (`STYLE.md`). When a card has its own picture, remove its `art =`
+   line in `cards.lua` (the one code edit an art job makes).
+5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
+   two more cards for every family in every body part, 126 cards, landing
+   part by part). The same as job 4, for each new card as it lands; the
+   cards borrow a placeholder picture until then.
+6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
+   for new enemy shot sprites (outlines, cores, shapes by threat).
+7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
+   veil's ring, the shadow twin, Husk Pod's husk, Pounding Heart's beat cue,
+   Roe Drop's sac (drawn as an ink mine).
+8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
+   drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
+   venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
+   Redraw each stage 3 as the card's own tier III; then drop its cap.
+9. [ ] **Enemy art standard:** the newer fish to the jellies' standard
+   (`PLAN.md` "Enemy art standard"): sporepuff, fry, parasite, spineburr,
+   lanternfish, hookfang, riftworm, and the stand-ins in `Game.ART_STANDIN`.
+
+## Done
+
+(Ticked jobs move here, with their commits.)

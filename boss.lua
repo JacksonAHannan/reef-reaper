@@ -21,6 +21,11 @@
 -- dives. Three phases each, faster and denser as the core weakens.
 
 local Boss = {}
+
+-- Rigged bosses (the boss rework, 2026-11-30): a def with `rig` names a
+-- module (jelly.lua) that builds the boss and answers its geometry, hits,
+-- contact, shielding and update; the rest of this module (damage, health,
+-- the nearest part) works on its parts as on any boss's.
 -- Art px to world px. A boss also grows with its depth's world (world.scale):
 -- the camera pulls back at each depth, and a deeper boss should loom larger
 -- on screen, not shrink.
@@ -61,6 +66,11 @@ Boss.SHOT_CAP = 220            -- enemy shots in the water at once, at most, in 
 -- px below its place) every `every` s, or `orbit`s, when not charging or
 -- diving.
 Boss.DEFS = {
+    -- The boss rework (2026-11-30): the giant jellyfish (jelly.lua), rigged:
+    -- a bell, four whip tentacles and two oral arms on chains. Not in the
+    -- depth order until its art and its playtest; Boss.new("jelly") builds it.
+    -- (Its name is a working name.)
+    jelly = { name = "Lantern Queen", rig = "jelly", meat = 18, score = 2000 },
     -- Shallows: a coral-anemone mother; two petal arms guard the bulb. It
     -- drifts between three places, petals crossing from its arms; the bulb
     -- unfolds flowers, spirals and pollen, and at the last uproots and
@@ -186,6 +196,7 @@ end
 -- A new boss of kind entering from above the world (game.lua's world table).
 function Boss.new(kind, world)
     local def = assert(Boss.DEFS[kind], "unknown boss " .. tostring(kind))
+    if def.rig then return require(def.rig).new(kind, def, world) end
     local k = world.scale or 1
     local S = Boss.SCALE * k
     local targetY = world.top + 56 + def.pivot[2] * S
@@ -208,6 +219,7 @@ end
 
 -- A part's box in the world.
 function Boss.box(b, part)
+    if b.rig then return b.rig.box(b, part) end
     local S = b.S
     local ax, ay = b.def.pivot[1] + 0.5, b.def.pivot[2] + 0.5
     return b.cx + (part.bx - ax) * S, b.cy + (part.by - ay) * S, part.bw * S, part.bh * S
@@ -223,6 +235,7 @@ end
 -- Whether a part takes no damage right now (entering, or the core while any
 -- guard lives).
 function Boss.shielded(b, part)
+    if b.rig then return b.rig.shielded(b, part) end
     if b.entering > 0 then return true end
     return part.core and Boss.guardsAlive(b)
 end
@@ -234,6 +247,7 @@ end
 -- The part a box overlaps, armour and guards before the core (they sit over
 -- it), or nil.
 function Boss.hitTest(b, x, y, w, h)
+    if b.rig then return b.rig.hitTest(b, x, y, w, h) end
     local core
     for _, p in ipairs(b.list) do
         if not p.dead then
@@ -244,6 +258,13 @@ function Boss.hitTest(b, x, y, w, h)
         end
     end
     return core
+end
+
+-- Whether touching the box hurts the creature (a rigged boss decides: a
+-- whip's root is a safe pocket; the old bosses hurt wherever they are).
+function Boss.hurts(b, x, y, w, h)
+    if b.rig then return b.rig.hurts(b, x, y, w, h) end
+    return Boss.hitTest(b, x, y, w, h) ~= nil
 end
 
 -- The part nearest (x, y) that can take damage, within range, or nil.
@@ -266,6 +287,7 @@ end
 function Boss.damage(b, part, amount, quiet)
     if part.dead then return "blocked" end
     if Boss.shielded(b, part) then return "blocked" end
+    if b.rig and b.rig.damageMul then amount = amount * b.rig.damageMul(b, part) end   -- (a limp whip, double)
     part.hp = part.hp - amount
     if not quiet then part.flash = 0.08 end
     if part.hp > 1e-9 then return "hit" end
@@ -611,6 +633,7 @@ local function updateCore(b, dt, ctx)
 end
 
 function Boss.update(b, dt, ctx)
+    if b.rig then return b.rig.update(b, dt, ctx) end
     b.t = b.t + dt
     for _, p in ipairs(b.list) do
         if p.flash then
