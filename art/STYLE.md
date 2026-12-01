@@ -28,7 +28,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
-  `aura_beam`, `bolt`, `particles` and `fanfare`.
+  `aura_beam`, `bolt`, `particles` and `fanfare`; the depth bar
+  `depth_zones`.
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo). Existing
@@ -1592,6 +1593,43 @@ Pixelorama (see "How art is made"); `art/pxo/logo.pxo` is the master copy.
   when `title` was retired).
 - **Edges:** each animation sets `darkEdges` (the frame border is the screen
   edge, not a silhouette) and `particles` (marine snow).
+
+## Depth bar (the owner, 2026-11-30)
+
+The difficulty picker is five zones named for the ocean's depths, shown as
+a bar going down: "a bar going down indicating what the difficulty is set
+to and detailed pixel art for each layer". It is hand-drawn in Pixelorama;
+`art/pxo/depth_zones.pxo` (layers `body` and `glow`, one tag per zone) is
+the master copy.
+- **Slot:** `depth_zones`, 36x13 art px a band, pivot (0,0), drawn at 3x
+  (108x39) and stacked top to bottom: `sunlight`, `twilight`, `midnight`,
+  `abyssal`, `hadal`, each 4 looping frames of 150-200 ms, each with its
+  `_glow` (same frames and timing). The code draws a marker beside the
+  chosen zone.
+- **One column of water:** each band's bottom row continues into the next
+  band's top row, in colour and in light. The light comes down as slanted
+  tongues of the next lighter step that narrow into rays, so the colour
+  steps follow the light instead of ruling straight lines across. Two rays
+  carry through Twilight and die there. The water then steps down shaft,
+  bg, panel and void. The abyssal band ends on the abyssal plain's two
+  lips, and the hadal walls start under them and close in to a slot.
+- **What lives at each depth** (references: `art/REFERENCES.md`
+  `depth_zones`): a school of silver fish under the shimmering surface;
+  a hatchetfish against the last ray and two lanternfish; a red crown
+  jelly, a comb jelly and a small clear jelly; an anglerfish and its
+  amber esca in marine snow; a snailfish and amphipods in the trench.
+- **Light:** the comb jelly's ten comb plates strobe the prism ladder,
+  scrolling down a plate a frame. The left row carries ember, amber, glow
+  and violet, the right row amber_mid, acid, glow_mid and magenta, so all
+  eight prism colours show and the loop closes in four frames. Elsewhere
+  the light stays in its families: blue-green photophores and jelly rims,
+  the amber esca (the Anglerfish's colour), a violet cast on the anglerfish
+  and the snow, and the faintest blue-green at the trench floor.
+- **Frame it:** the falloff takes the deep water through the same dark
+  steps as the screen's panels (bg, panel, void). On a plain panel the
+  Midnight-to-Abyssal stretch and the trench walls dissolve, so draw the bar
+  inside a frame, for example a bone rim one art px wide (lit top and left,
+  steel bottom and right).
 
 ## Inner jaw and predator pickups (Reef Reaper)
 

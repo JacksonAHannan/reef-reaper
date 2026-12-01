@@ -464,6 +464,31 @@ natural phenomena only.
   - [Luminous Fish of the Deep Sea.jpg](https://commons.wikimedia.org/wiki/File:Luminous_Fish_of_the_Deep_Sea.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/8/85/Luminous_Fish_of_the_Deep_Sea.jpg>)
 - Take: The vent shows a chimney against darkness; the illustration gathers deep-sea fish in one frame.
 
+#### `depth_zones`: the depth bar (five difficulty zones, 2026-11-30)
+- Reference: the ocean's light zones top to bottom, and what lives in each.
+- Links:
+  - [Pelagiczone.svg](https://commons.wikimedia.org/wiki/File:Pelagiczone.svg) (direct: <https://upload.wikimedia.org/wikipedia/commons/b/bc/Pelagiczone.svg>)
+  - Sunlight: [Sphyraena barracuda and caustic in Kona.jpg](https://commons.wikimedia.org/wiki/File:Sphyraena_barracuda_and_caustic_in_Kona.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/2c/Sphyraena_barracuda_and_caustic_in_Kona.jpg>), [Ripples dispersing sunlight into underwater rainbows in Brofjorden.jpg](https://commons.wikimedia.org/wiki/File:Ripples_dispersing_sunlight_into_underwater_rainbows_in_Brofjorden.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/9/97/Ripples_dispersing_sunlight_into_underwater_rainbows_in_Brofjorden.jpg>), [A school of fish (29882069786).jpg](https://commons.wikimedia.org/wiki/File:A_school_of_fish_(29882069786).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/6/64/A_school_of_fish_%2829882069786%29.jpg>)
+  - Twilight: [Myctophum punctatum1.jpg](https://commons.wikimedia.org/wiki/File:Myctophum_punctatum1.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/b/b7/Myctophum_punctatum1.jpg>), [Argyropelecus hemigymnus.jpg](https://commons.wikimedia.org/wiki/File:Argyropelecus_hemigymnus.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/02/Argyropelecus_hemigymnus.jpg>), and `art/reference/deep-sea/hatchetfish_noaa-photo-library.jpg`
+  - Midnight: `art/reference/deep-sea/` `atolla-wyvillei_*.jpg`, `halitrephes-maasi_noaa.jpg`, `beroe-abyssicola_gok.jpg`, `lobate-comb-jelly_noaa-sanctuaries.jpg`
+  - Abyssal: `art/reference/deep-sea/melanocetus-johnsonii_ford.jpg`, [Marinesnow-splash.jpg](https://commons.wikimedia.org/wiki/File:Marinesnow-splash.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/f/f8/Marinesnow-splash.jpg>)
+  - Hadal: [Pseudoliparis swirei.png](https://commons.wikimedia.org/wiki/File:Pseudoliparis_swirei.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0b/Pseudoliparis_swirei.png>), [Pseudoliparis amblystomopsis 2.jpg](https://commons.wikimedia.org/wiki/File:Pseudoliparis_amblystomopsis_2.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/7f/Pseudoliparis_amblystomopsis_2.jpg>), [Hirondellea gigas.jpg](https://commons.wikimedia.org/wiki/File:Hirondellea_gigas.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/e/e2/Hirondellea_gigas.jpg>), [Challenger Deep Dive 071222 by V Vescovo in DSV Limiting Factor - Southern Wall of Western Pool.jpg](https://commons.wikimedia.org/wiki/File:Challenger_Deep_Dive_071222_by_V_Vescovo_in_DSV_Limiting_Factor_-_Southern_Wall_of_Western_Pool.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/1a/Challenger_Deep_Dive_071222_by_V_Vescovo_in_DSV_Limiting_Factor_-_Southern_Wall_of_Western_Pool.jpg>)
+- Take: The zone diagram gives the column: bright blue, deep blue, navy,
+  black, then the trench cut into the abyssal plain, so the abyssal band
+  ends on the plain's lips and the hadal walls start under them. The
+  barracuda and Brofjorden photos give the surface's scalloped underside and
+  the caustic net; the school photo gives the slanted slivers with white
+  flashes along the belly. The lanternfish plate gives the big eye at a
+  blunt head and the photophores along the belly; the hatchetfish drawing
+  and photo give the hatchet outline (deep keel up front, thin stalk to a
+  small tail) and the keel's photophores. The jellies are the game's own
+  (the Atolla's red bell and lappet ring, the Beroe's comb rows, the
+  Halitrephes' lit canals). The Melanocetus plate gives the globe body, the
+  oblique gape and the illicium; the marine snow photo the streaks. The
+  snailfish photos give the pale, pink-translucent tadpole shape, the
+  amphipod photo the creamy curled body, and the Challenger Deep wall the
+  blocky rock with lit tops over dark undersides.
+
 #### `card_style_frames`: Specimen plate frame (style frames, round 2)
 - Reference: the bones a fish's eye and back are built on: a sclerotic ring of bony plates, a vertebral column with its raked neural and haemal spines, and a venomous dorsal fin (separate spines joined by membrane).
 - Links:

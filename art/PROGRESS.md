@@ -711,3 +711,24 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         motes give a faint fill.
   - [ ] Second pass: the shot types' own beam and coil in fx.drawShots,
         the entry warnings, the circle's slight facets.
+- [x] Depth bar (2026-11-30, the owner: five difficulty zones "with a bar
+      going down ... and detailed pixel art for each layer"): `depth_zones`,
+      hand-drawn in Pixelorama, five 36x13 bands stacked into one column of
+      ocean (STYLE.md "Depth bar"): `sunlight`, `twilight`, `midnight`,
+      `abyssal`, `hadal`, 4 frames each at 150-200 ms, each with its `_glow`.
+  - Sunlight: the surface line and its caustic net, light tongues narrowing
+    into rays, a school of five silver fish with a glint passing through.
+    Twilight: the last two rays, a hatchetfish against one, two lanternfish
+    with photophore chases. Midnight: a red crown jelly squeezing with a
+    pinwheel light, a comb jelly strobing the prism ladder, a small clear
+    jelly. Abyssal: an anglerfish lit by its drifting amber esca, violet
+    rims, marine snow, the plain's lips. Hadal: blocky walls closing to a
+    slot with the faintest glow, a snailfish, two amphipods.
+  - References in `art/REFERENCES.md` `depth_zones`.
+  - Lessons: the first fish read as pills and the first lanternfish as faces
+    (two lights on a dark blob); a round dark-violet anglerfish with a wedge
+    mouth read as a generic mouth-blob, not a fish; flat violet haze read as
+    bars; void cracks in rock read as windows (a shadow over a lit block top
+    reads as a ledge); a contraction with straight sides reads as a bucket.
+  - The deep bands share the screen panel's dark steps, so the bar needs a
+    frame (a bone rim) to read as one column; checked by rendering.
