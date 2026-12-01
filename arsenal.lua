@@ -142,6 +142,8 @@ local function thickest(state, x, y, r)
     return best
 end
 
+Arsenal.thickest = thickest                -- (Acid Rain: cardfx.lua)
+
 -- The n nearest fish within range of (x, y).
 local function nearestN(state, x, y, range, n)
     local list = {}
@@ -384,7 +386,7 @@ function Arsenal.onWaveStart(state)
     S.roe, S.bursts, S.mines, S.quills, S.decoys, S.maelstroms, S.vents = {}, {}, {}, {}, {}, {}, {}
     S.shrapnel, S.lice, S.links, S.ring, S.slip, S.dashFrom = {}, {}, {}, 0, 0, nil
     local n = tier(state, "hatchlings")
-    if n > 0 then
+    if n > 0 and not require("cards").live("hatchlings") then
         local x, y = api.playerCenter(state)
         for k = 1, T.hatchlings.n[n] do
             if #S.hatch < T.hatchlings.max then
@@ -604,7 +606,12 @@ local function arsenalTick(state, dt)
         for i = #aliens, 1, -1 do
             local a = aliens[i]
             state.dmgSrc = "flare_gland"
-            if a and solid(a) then api.damageAt(state, i, T.flare_gland.dmg[n] * D * Items.power(state, "flare_gland")) end
+            if a and solid(a) then
+                if n >= 3 and require("cards").live("flare_gland") then
+                    require("marks").paralyse(state, a, require("cardfx").P.flare.para)
+                end
+                api.damageAt(state, i, T.flare_gland.dmg[n] * D * Items.power(state, "flare_gland"))
+            end
         end
         api.emit(state, "flare", px, py)
     end
@@ -628,7 +635,10 @@ local function arsenalTick(state, dt)
     if n > 0 and timer(state, "reef_heart", T.reef_heart.every[n]) then
         state.dmgSrc = "reef_heart"
         api.hurtAround(state, px, py, T.reef_heart.r, T.reef_heart.dmg * D * Items.power(state, "reef_heart"))
-        api.clearShots(state, px, py, T.reef_heart.r)
+        local swallowed = api.clearShots(state, px, py, T.reef_heart.r) or 0
+        if n >= 3 and require("cards").live("reef_heart") then
+            for _ = 1, math.min(swallowed, require("cardfx").P.reef.shells) do api.addShell(state, px, py) end
+        end
         api.emit(state, "reefheart", px, py, { radius = T.reef_heart.r })
     end
 
@@ -702,7 +712,7 @@ local function arsenalTick(state, dt)
                 local a = aliens[j]
                 if a and solid(a) and (a.cx - an.x) ^ 2 + (a.cy - an.y) ^ 2 <= T.anemone.r ^ 2
                    and ready(state, a, "anemone", T.anemone.rebite) then
-                    api.sting(state, a)
+                    if require("cards").live("anemone") then api.poison(state, a) else api.sting(state, a) end
                     state.dmgSrc = "anemone"
                     api.damageAt(state, j, an.power * D)
                 end
@@ -714,6 +724,10 @@ local function arsenalTick(state, dt)
         if not ready(state, target, "hatch", T.hatchlings.rebite) then return false end
         api.damageFish(state, target, T.hatchlings.dmg * D * Items.power(state, "hatchlings"))
         h.bites = h.bites - 1
+        -- Hatchery III (the new card): a hatchling done biting splits into 2 spores.
+        if h.bites <= 0 and tier(state, "hatchlings") >= 3 and require("cards").live("hatchlings") then
+            require("cardfx").spores(state, h.x, h.y, require("cardfx").P.hatchery.split, "hatchlings")
+        end
         return h.bites <= 0
     end)
     for i = #S.lice, 1, -1 do
@@ -794,7 +808,13 @@ local function arsenalTick(state, dt)
             local a = aliens[i]
             if a and solid(a) and math.abs(a.cx - px) <= w / 2 + a.w / 2 and a.cy < py then
                 state.dmgSrc = "leviathans_call"
-                api.damageAt(state, i, T.leviathans_call.dmg * D * Items.power(state, "leviathans_call"))
+                local bite = T.leviathans_call.dmg * D * Items.power(state, "leviathans_call")
+                if n >= 3 and require("cards").live("leviathans_call") and a.maxHp
+                   and (a.hp < a.maxHp * require("traits").WOUNDED or a.bleed) then
+                    bite = math.max(bite, (a.hp + 1) * 4)                  -- eaten whole
+                    api.spawnMeat(state, a.cx, a.cy, a.type)               -- and its meat with it
+                end
+                api.damageAt(state, i, bite)
             end
         end
         api.biteBoss(state, px - w / 2, state.world.top, w, py - state.world.top, T.leviathans_call.dmg * D * Items.power(state, "leviathans_call"), "leviathan")
@@ -821,7 +841,9 @@ local function arsenalTick(state, dt)
                     if d2 <= r * r then
                         state.dmgSrc = "maelstrom"
                         local hp0 = math.max(0, a.hp)
-                        a.hp = a.hp - T.maelstrom.dps * D * dt
+                        local live = require("cards").live("maelstrom")
+                        a.hp = a.hp - (live and require("cardfx").P.maelstrom.grind / m.max or T.maelstrom.dps) * D * dt
+                        if live and n >= 3 then require("marks").ink(state, a, require("cardfx").P.maelstrom.ink) end
                         api.credit(state, "maelstrom", hp0 - math.max(0, a.hp))
                         if a.state ~= "formation" and d2 > 25 then
                             local d = math.sqrt(d2)
@@ -854,6 +876,9 @@ local function arsenalTick(state, dt)
                     local hp0 = math.max(0, a.hp)
                     a.hp = a.hp - T.hydrothermal_vent.dps * D * dt
                     api.credit(state, "hydrothermal_vent", hp0 - math.max(0, a.hp))
+                    if n >= 3 and require("cards").live("hydrothermal_vent") then
+                        require("marks").corrode(state, a, require("cardfx").P.vent.corrode)
+                    end
                 end
             end
             api.biteBoss(state, v.x - w / 2, state.world.top, w, state.world.zoneBottom - state.world.top,
@@ -864,7 +889,12 @@ local function arsenalTick(state, dt)
     if n > 0 and timer(state, "vampire_squid", T.vampire_squid.every[n]) then
         state.player.invulnerable = math.max(state.player.invulnerable, T.vampire_squid.safe[n])
         for _, a in ipairs(state.aliens) do
-            if solid(a) and (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= T.vampire_squid.r ^ 2 then api.poison(state, a) end
+            if solid(a) and (a.cx - px) ^ 2 + (a.cy - py) ^ 2 <= T.vampire_squid.r ^ 2 then
+                api.poison(state, a)
+                if n >= 3 and require("cards").live("vampire_squid") then
+                    require("marks").ink(state, a, require("cardfx").P.squid.ink)
+                end
+            end
         end
         S.cloak = T.vampire_squid.safe[n]
         api.emit(state, "cloak", px, py, { radius = T.vampire_squid.r })

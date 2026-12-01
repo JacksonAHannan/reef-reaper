@@ -464,6 +464,7 @@ function CardFx.tick(state, dt)
     CardFx.eyesTick(state, dt)
     CardFx.bellyTick(state, dt)
     CardFx.hideTick(state, dt)
+    CardFx.heartTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
     local A, S = api(), CardFx.S
@@ -632,6 +633,7 @@ function CardFx.onKill(state, a, bite)
     CardFx.eyesKill(state, a)
     CardFx.bellyKill(state, a, bite)
     CardFx.hideKill(state, a, bite)
+    CardFx.heartKill(state, a)
 end
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge": a gorging
@@ -1630,6 +1632,7 @@ end
 -- You cracked (traits.lua onCrack): the crack cards, and Nacre Bulwark's
 -- regrowth (once a wave).
 function CardFx.onCrack(state)
+    CardFx.coralCrack(state)                           -- Coral Heart (the Heart)
     CardFx.crackCards(state)
     local n = tier(state, "nacre_bulwark")
     local cf = CardFx.state(state)
@@ -1707,6 +1710,175 @@ function CardFx.hideTick(state, dt)
                 end
             end
         end
+    end
+end
+
+-- The Heart (card-set.md section 10): one big pulse every few seconds.
+-- Pulses keep R2: an area pulse hits for at most 1.0 at tier I, and gains
+-- rhythm at II. Estimates.
+CardFx.P = {
+    anemone  = { life = { 8, 12, 12 }, dmg = { 1, 1, 1 }, grow = 2 },
+    squid    = { every = { 12, 10, 10 }, safe = { 2, 2, 2 }, ink = 2 },
+    vent     = { every = { 8, 6, 6 }, dps = 1, corrode = 5 },        -- dps x its 1 s life: 1.0 an eruption
+    rain     = { every = { 10, 8, 8 }, r = 110, stacks = 3, dmg = 1, poolR = 70, pool = 3 },
+    flare    = { every = { 6, 5, 5 }, dmg = { 1, 1, 1 }, para = 0.5 },
+    leviathan = { every = { 10, 8, 8 } },
+    hatchery = { every = 15, n = { 2, 3, 3 }, split = 2 },
+    storm    = { every = { 4, 3, 3 }, n = 8, again = 3 },
+    maelstrom = { every = { 10, 10, 10 }, life = { 3, 4, 4 }, grind = 1, ink = 1 },   -- grind: 1.0 over its life
+    beat     = { every = { 6, 5, 5 }, window = 1, mul = 3 },
+    reef     = { every = { 10, 8, 8 }, shells = 6 },
+    coral    = { every = { 20, 16, 16 }, spines = 8 },
+}
+
+-- The returning Heart cards' numbers while the Heart is live.
+local HEART_OLD
+local function pinHeart()
+    local T = require("arsenal").T
+    HEART_OLD = HEART_OLD or {
+        aLife = { unpack(T.anemone.life) }, aDmg = { unpack(T.anemone.dmg) },
+        sEvery = { unpack(T.vampire_squid.every) }, sSafe = { unpack(T.vampire_squid.safe) },
+        vEvery = { unpack(T.hydrothermal_vent.every) }, vDps = T.hydrothermal_vent.dps,
+        fEvery = { unpack(T.flare_gland.every) }, fDmg = { unpack(T.flare_gland.dmg) },
+        lEvery = { unpack(T.leviathans_call.every) },
+        mEvery = { unpack(T.maelstrom.every) }, mLife = { unpack(T.maelstrom.life) },
+        rEvery = { unpack(T.reef_heart.every) }, hN = { unpack(T.hatchlings.n) },
+    }
+    local P, live, O = CardFx.P, Cards.LIVE.HEART, HEART_OLD
+    local function set(t, new, old) for i = 1, 3 do t[i] = (live and new or old)[i] end end
+    set(T.anemone.life, P.anemone.life, O.aLife)
+    set(T.anemone.dmg, P.anemone.dmg, O.aDmg)
+    set(T.vampire_squid.every, P.squid.every, O.sEvery)
+    set(T.vampire_squid.safe, P.squid.safe, O.sSafe)
+    set(T.hydrothermal_vent.every, P.vent.every, O.vEvery)
+    T.hydrothermal_vent.dps = live and P.vent.dps or O.vDps
+    set(T.flare_gland.every, P.flare.every, O.fEvery)
+    set(T.flare_gland.dmg, P.flare.dmg, O.fDmg)
+    set(T.leviathans_call.every, P.leviathan.every, O.lEvery)
+    set(T.maelstrom.every, P.maelstrom.every, O.mEvery)
+    set(T.maelstrom.life, P.maelstrom.life, O.mLife)
+    set(T.reef_heart.every, P.reef.every, O.rEvery)
+    set(T.hatchlings.n, P.hatchery.n, O.hN)
+end
+pinHeart()
+Cards.onChange(pinHeart)
+
+-- A card's own clock (the new Heart cards'): true when it comes round.
+local function every(state, key, period, dt)
+    local cf = CardFx.state(state)
+    cf.clocks = cf.clocks or {}
+    cf.clocks[key] = (cf.clocks[key] or period) - dt
+    if cf.clocks[key] <= 0 then
+        cf.clocks[key] = period
+        return true
+    end
+    return false
+end
+
+-- Pounding Heart: a dash bite in the beat's second hits three times as hard
+-- (game.lua dashBite, fish and boss parts).
+function CardFx.beatMul(state)
+    local cf = state.cardfx
+    if tier(state, "pounding_heart") == 0 or not (cf and cf.beatUntil) then return 1 end
+    return (state.run and state.run.time or 0) <= cf.beatUntil and CardFx.P.beat.mul or 1
+end
+-- A dash bite landed in the beat: III gives the dash back (once a beat).
+function CardFx.beatBit(state, x, y)
+    local cf = state.cardfx
+    if tier(state, "pounding_heart") < 3 or CardFx.beatMul(state) == 1 or cf.beatPaid then return end
+    cf.beatPaid = true
+    CardFx.refundDash(state, 1, x, y)
+end
+
+-- A fish killed (CardFx.onKill): Anemone Seed III grows its anemones;
+-- Spore Storm III counts a ring's kills.
+function CardFx.heartKill(state, a)
+    local P = CardFx.P
+    local S = state.arsenal
+    if tier(state, "anemone") >= 3 and S and S.anemones then
+        local r = require("arsenal").T.anemone.r
+        for _, an in ipairs(S.anemones) do
+            if (a.cx - an.x) ^ 2 + (a.cy - an.y) ^ 2 <= r * r then an.life = an.life + P.anemone.grow end
+        end
+    end
+    local g = state.hitGlob
+    if tier(state, "spore_storm") >= 3 and g and g.ring then
+        local cf = CardFx.state(state)
+        cf.ringKills = cf.ringKills or {}
+        cf.ringKills[g.ring] = (cf.ringKills[g.ring] or 0) + 1
+        if cf.ringKills[g.ring] == P.storm.again then CardFx.sporeRing(state) end   -- another, at once
+    end
+end
+
+-- Spore Storm: a ring of 8 spores out of you, tagged with its ring.
+function CardFx.sporeRing(state)
+    local cf = CardFx.state(state)
+    cf.rings = cf.rings or {}
+    cf.ringN = (cf.ringN or 0) + 1
+    local x, y = api().playerCenter(state)
+    local before = #state.bullets
+    CardFx.spores(state, x, y, CardFx.P.storm.n, "spore_storm")
+    for i = before + 1, #state.bullets do state.bullets[i].ring = cf.ringN end
+end
+
+-- A crack (CardFx.onCrack): the coral layer is the one that goes; III
+-- throws spines.
+function CardFx.coralCrack(state)
+    local cf = state.cardfx
+    if not (cf and cf.coral) then return end
+    cf.coral = nil
+    if tier(state, "coral_heart") >= 3 and state.arsenal then
+        state.arsenal.ring = state.arsenal.ring + CardFx.P.coral.spines
+    end
+end
+
+-- Each tick: the new Heart cards' clocks (Acid Rain, Hatchery, Spore
+-- Storm, Pounding Heart, Coral Heart).
+function CardFx.heartTick(state, dt)
+    local P, A = CardFx.P, api()
+    local px, py = A.playerCenter(state)
+    local now = state.run and state.run.time or 0
+    -- Acid Rain on the thickest school.
+    local n = tier(state, "acid_rain")
+    if n > 0 and every(state, "acid_rain", P.rain.every[n], dt) then
+        local c = require("arsenal").thickest(state, px, py, P.rain.r)
+        if c then
+            local x, y = c.cx, c.cy
+            eachWithin(state, x, y, P.rain.r, function(o) Marks.corrode(state, o, P.rain.stacks) end)
+            as(state, "acid_rain", function()
+                A.hurtAround(state, x, y, P.rain.r, P.rain.dmg * state.stats.damage * A.damageMul(state))
+            end)
+            local pools = state.trait and state.trait.pools
+            if n >= 3 and pools then
+                pools[#pools + 1] = { x = x, y = y, r = P.rain.poolR, t = P.rain.pool, life = P.rain.pool,
+                    dps = 0, corrode = 1, acid = true, kind = "acid", src = "acid_rain" }
+            end
+            A.emit(state, "caustic", x, y, { radius = P.rain.r })
+        end
+    end
+    -- Hatchery: hatchlings on a clock (not each wave).
+    n = tier(state, "hatchlings")
+    if n > 0 and Cards.live("hatchlings") and every(state, "hatchery", P.hatchery.every, dt) then
+        local Ar = require("arsenal")
+        for k = 1, P.hatchery.n[n] do Ar.addHatchling(state, px + (k - 2) * 12, py - 10) end
+    end
+    -- Spore Storm: a ring of spores.
+    n = tier(state, "spore_storm")
+    if n > 0 and every(state, "spore_storm", P.storm.every[n], dt) then CardFx.sporeRing(state) end
+    -- Pounding Heart: the beat.
+    n = tier(state, "pounding_heart")
+    if n > 0 and every(state, "pounding_heart", P.beat.every[n], dt) then
+        local cf = CardFx.state(state)
+        cf.beatUntil, cf.beatPaid = now + P.beat.window, false
+        A.emit(state, "beat", px, py)
+    end
+    -- Coral Heart: a coral layer over you, one at a time.
+    n = tier(state, "coral_heart")
+    local cf = state.cardfx
+    if n > 0 and not (cf and cf.coral) and every(state, "coral_heart", P.coral.every[n], dt) then
+        CardFx.state(state).coral = true
+        state.shields = (state.shields or 0) + 1
+        A.emit(state, "shieldup", px, py, { shields = state.shields })
     end
 end
 

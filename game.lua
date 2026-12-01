@@ -1993,7 +1993,8 @@ local function dashBite(state)
   for _, a in ipairs(state.aliens) do
     if isSolid(a) and not p.bitten[a] and overlaps(box, a) then victims[#victims + 1] = a end
   end
-  local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state)
+  local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state) * CardFx.beatMul(state)   -- Pounding Heart
+  if #victims > 0 then CardFx.beatBit(state, playerCenter(state)) end
   for _, v in ipairs(victims) do
     p.bitten[v] = true
     CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
@@ -2017,9 +2018,10 @@ local function dashBite(state)
   end
   if p.rebound then return end                     -- bouncing off: no second bite
   local part, cx, cy = biteBoss(state, box.x, box.y, box.w, box.h,
-    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state), "dash")
+    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state) * CardFx.beatMul(state), "dash")
   if part then
     CardFx.bossBite(state)                         -- Heart of the Eaten III (cardfx.lua)
+    CardFx.beatBit(state, playerCenter(state))     -- Pounding Heart III
     local x, y = playerCenter(state)
     emit(state, "bite", x, y - p.h / 2, { type = "boss" })
     -- Rebound away from the bitten part (and a little down, away from the
