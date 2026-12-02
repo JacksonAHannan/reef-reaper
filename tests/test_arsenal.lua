@@ -191,6 +191,20 @@ return {
         t.eq(count(g, "player", "shrapnel"), 3)
     end,
 
+    -- The owner's pick, 2026-12-01 (a run that snowballed).
+    ["Shrapnel Bones: a kill a splinter made throws none"] = function(t)
+        local g = run({ "shrapnel_bones" })
+        local a = fish(g, 0, -120)
+        a.hp = 1e-3
+        g.bullets = { { x = a.cx - 4, y = a.cy - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0,
+            damage = 1, shrapnel = true, src = "shrapnel_bones" } }
+        g.fireCooldown = math.huge
+        g:update(DT, {})
+        t.ok(a.dead, "the splinter killed it")
+        g:update(DT, {})
+        t.eq(count(g, "player", "shrapnel"), 0, "no splinters from it")
+    end,
+
     ["Carrion Lice crawl from a kill to bite the nearest fish"] = function(t)
         local g = run({ "carrion_lice" })
         local other = fish(g, 150, -200, 100)

@@ -119,6 +119,28 @@ return {
         t.ok(acid and acid.r == Traits.ACID_POOL_RADIUS, "a pool")
     end,
 
+    -- The owner's pick, 2026-12-01 (a run that snowballed): one pool to a spot.
+    ["Corrosive Maw: a hit in a burning pool keeps it burning instead of adding another"] = function(t)
+        local g = run(OF.ACID)
+        local x, y = center(g)
+        local a = fish(g, x, y - 220, 50)
+        local function pools()
+            local n, last = 0, nil
+            for _, p in ipairs(g.trait.pools) do if p.src == "rank:ACID" then n, last = n + 1, p end end
+            return n, last
+        end
+        Traits.onHit(g, a)
+        local n, p = pools()
+        t.eq(n, 1, "a pool")
+        p.t = 1
+        Traits.onHit(g, a)
+        t.eq(select(1, pools()), 1, "still one")
+        t.eq(p.t, p.life, "kept burning: its time full again")
+        local far = fish(g, x + 300, y - 220, 50)
+        Traits.onHit(g, far)
+        t.eq(select(1, pools()), 2, "a fish outside it: a pool of its own")
+    end,
+
     ["Living Reef (Shell 2): +1 layer, and a crack stuns the fish around you"] = function(t)
         local g = run(OF.SHELL)
         t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 1, "the rank's own (+1)")

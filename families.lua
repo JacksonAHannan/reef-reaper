@@ -39,7 +39,7 @@ Families.RANKS = {
         [6] = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
     },
     ACID = {
-        [2] = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool on the fish that burns for 2.5 s." },
+        [2] = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool that burns for 2.5 s; a hit in it keeps it burning." },
     },
     LIGHT = {
         [2] = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },

@@ -635,6 +635,16 @@ function Traits.onHit(state, a)
     require("statbuffs").onHit(state, a, function(s, f) if not f.dead then api.poison(s, f) end end)   -- Venomous, Acidic
     if not Traits.rank(state, "ACID", 2) then return end
     local t = tr(state)
+    -- One pool to a spot: a hit on a fish inside one of the Maw's burning
+    -- pools keeps that pool burning instead of adding another (the owner's
+    -- pick, 2026-12-01: a pool for every hit stacked into the hundreds,
+    -- every splinter's hit one more).
+    for _, pool in ipairs(t.pools) do
+        if pool.src == "rank:ACID" and (pool.x - a.cx) ^ 2 + (pool.y - a.cy) ^ 2 <= pool.r * pool.r then
+            pool.t = pool.life
+            return
+        end
+    end
     t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, life = Traits.ACID_POOL_TIME,
         dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "rank:ACID",
         r = Traits.ACID_POOL_RADIUS }

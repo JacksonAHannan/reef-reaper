@@ -224,7 +224,10 @@ function Arsenal.onKill(state, a)
     local S = A(state)
     local x, y = a.cx, a.cy
     local n = tier(state, "shrapnel_bones")
-    if n > 0 then
+    -- (Not from a kill a splinter made: Shrapnel Bones fed on its own kills,
+    -- a chain no fish's health could stop; the owner's pick, 2026-12-01,
+    -- after a run that snowballed.)
+    if n > 0 and not (state.hitGlob and state.hitGlob.shrapnel) then
         local extra = (n >= 3) and (state.shields or 0) or 0   -- III: a layer, one more
         S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
     end
