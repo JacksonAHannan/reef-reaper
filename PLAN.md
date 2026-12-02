@@ -155,6 +155,13 @@ recommendations."
     Deepshell's own): a borrowed shell hits 3 fish at most, the owner's pick
     (1a50535; the probe, wave 4, III, one fish: Spitfin 93 to 23.5 hp/s,
     Medusa 45 to 15; the Deepshell unchanged at 70). Its text corrected.
+- [x] The Anglerfish (the owner, 2026-12-02: "way too weak ... Initial light
+  needs to be both wider and kill lvl 1 enemies in two ticks. Attack speed
+  stat upgrades should upgrade the ticks"; d91fe0b): measured, a wave-1 fish
+  already took two pulses, wave 2-3 three, wave 4 four; their picks: burn
+  1.25 (two pulses through wave 2), reach 130 px growing to 227, and Quicker
+  Glow (+6% pulse rate). The lab, one fish: wave 2 8.7 to 12.0 hp/s, wave 4
+  5.0 to 6.0. Its playtest still to come.
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
