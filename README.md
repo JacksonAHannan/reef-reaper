@@ -35,7 +35,9 @@ at the bottom of each depth: a giant jellyfish trailing a net of long
 tentacles (only their crackling tips sting, until it overcharges), a
 gulping eel that swings its jaw like an oar (bite the swinging jaw to parry
 it), and a giant squid whose tells flash faster and faster before it
-strikes. Beat the last and you can dive deeper, into endless waves, and
+strikes. Every boss chases you between strings of quick attacks, wears
+armor that regrows if you stop hitting, lies open after each string, and
+has one big channelled move that three dash bites break. Beat the last and you can dive deeper, into endless waves, and
 each drops a rare pick, which can hold a **keystone**: a rare item that changes
 one rule of the game, such as enemy shots turning back as your own.
 Made with [LÖVE](https://love2d.org/) 11.5.

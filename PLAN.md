@@ -66,6 +66,15 @@ recommendations."
   overcharged), overcharge; the closed bell takes 35% of a hit, open (a
   recoil, a parry, a close dodge, spent) all of it; its bell glows and
   strobes with the music.
+- [x] Boss fights that keep you moving (the owner's picks, 2026-12-01;
+  bosskit.lua): armor that regrows (30% of the core, after 1 s unhit),
+  strings of moves with snap tells and a 2.2 s open recovery, the chase to
+  each move's range, from phase 2 marks (0.75 s fuse) and summons (3 at
+  most), and a channel each (jelly overcharge, eel gulp, squid ink) that
+  three dash bites break, or the boss enrages. Measured: tells 50% of a
+  fight (was 75%), 0.67 s on average (was 1.0); open 33-44% (was 12-36%).
+- [ ] The owner's playtest of the boss rework; tune the armor share, the
+  recovery and the tells by it.
 - [ ] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
   the eel's jaw and the squid's club next, with their art.

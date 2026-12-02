@@ -3450,7 +3450,8 @@ function fx.drawEelArt(b, t, glowOnly)
     local m = b.move
     local anim = "idle"
     if P.plate.dead then anim = "plateless"
-    elseif m and m.kind == "lunge" and m.stage == "stunned" then anim = "stunned"
+    elseif (b.stunned or 0) > 0 or (not m and (b.recover or 0) > 0 and (b.lastMove == "lunge" or b.lastMove == "lunge2")) then
+        anim = "stunned"                                   -- (a channel broken; a lunge string's recovery)
     elseif m and m.kind == "gulp" then anim = "gape"
     elseif (b.bulge or 0) > 0 then anim = "bulge"
     elseif m and m.kind == "slam" and m.stage == "tell" then anim = "rear" end
@@ -3458,7 +3459,7 @@ function fx.drawEelArt(b, t, glowOnly)
     local hf = sprites:frameAt("boss_eel_head", anim, m and m.t or t)
     piece("boss_eel_head", anim, hf, b.cx, b.cy, 0, face < 0, false, P.maw.flash or P.plate.flash)
     -- The maw open: the core burning amber in its gullet ring.
-    if not Boss.shielded(b, P.maw) then
+    if (b.open or 0) > 0 then
         local mx, my = Eel.at(b, T.maw[1] + T.maw[3] / 2, T.maw[2] + T.maw[4] / 2)
         love.graphics.setBlendMode("add")
         love.graphics.setColor(fx.EEL.core[1], fx.EEL.core[2], fx.EEL.core[3], 0.6 + 0.4 * math.sin(t * 12))
@@ -3535,7 +3536,7 @@ function fx.drawEel(state, ox, oy, alpha)
     love.graphics.ellipse("fill", b.cx + face * 6 * S, b.cy + 10 * S, T.head.w * S * 0.36, T.head.h * S * 0.22, 20)
     -- the maw, burning when open
     local mx, my = Eel.at(b, T.maw[1] + T.maw[3] / 2, T.maw[2] + T.maw[4] / 2)
-    local open = not Boss.shielded(b, b.parts.maw)
+    local open = (b.open or 0) > 0
     local gape = (b.move and b.move.kind == "gulp") and 1.4 or 1
     love.graphics.setColor(E.maw[1], E.maw[2], E.maw[3], 1)
     love.graphics.ellipse("fill", mx, my, T.maw[3] * S * 0.55 * gape, T.maw[4] * S * 0.45 * gape, 18)
@@ -3753,7 +3754,8 @@ function fx.drawSquidArt(b, t, glowOnly)
     local m = b.move
     local anim = "idle"
     if m and m.kind == "jet" and m.stage == "go" then anim = "jet"
-    elseif m and m.kind == "jet" and m.stage == "stunned" then anim = "stunned"
+    elseif (b.stunned or 0) > 0 or (not m and (b.recover or 0) > 0 and b.lastMove == "jet") then
+        anim = "stunned"                                   -- (a channel broken; a jet string's recovery)
     elseif (b.blanch or 0) > 0.5 then anim = "blanch"
     elseif b.bands then anim = "bands"
     elseif (b.flash or 0) > 0.5 then anim = "flash" end
@@ -3762,7 +3764,7 @@ function fx.drawSquidArt(b, t, glowOnly)
         or sprites:frameAt("boss_squid_body", anim, t)
     piece("boss_squid_body", anim, frame, b.cx, b.cy, 0, false, P.mantle.flash)
     -- The eye over it: open in its windows, burning amber.
-    local open = not Boss.shielded(b, P.eye)
+    local open = (b.open or 0) > 0
     local ea = open and "eye_open" or "eye_shut"
     if sprites:has("boss_squid_body", ea) then
         piece("boss_squid_body", ea, 1, b.cx, b.cy, 0, false, P.eye.flash)
@@ -3852,7 +3854,7 @@ function fx.drawSquid(state, ox, oy, alpha)
     local ex, ey, ew, eh = b.cx + T.eye[1] * S, b.cy + T.eye[2] * S, T.eye[3] * S, T.eye[4] * S
     love.graphics.setColor(Q.skin[1], Q.skin[2], Q.skin[3], 1)
     love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.75, eh * 0.9, 20)
-    local open = not Boss.shielded(b, b.parts.eye)
+    local open = (b.open or 0) > 0
     if open then
         love.graphics.setColor(Q.eye[1], Q.eye[2], Q.eye[3], 0.75 + 0.25 * math.sin(t * 9))
         love.graphics.ellipse("fill", ex + ew / 2, ey + eh / 2, ew * 0.42, eh * 0.42, 16)

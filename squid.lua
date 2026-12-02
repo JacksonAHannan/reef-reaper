@@ -7,15 +7,21 @@
 -- (four parts, a pair each) and two long feeding tentacles below it. Its
 -- tells run on a clock: the mantle flashes red, faster and faster, and the
 -- move fires on the last flash (the dash's cue). Parts:
---   * the eye (the core): covered except in windows (b.open);
+--   * the eye (the core): always hit, its armor soaking first (bosskit.lua);
 --   * the mantle: armour that soaks shots;
 --   * two feeding tentacles (the spear), four arm pairs (the sweep, the
 --     ball), the funnel (the jet, the ink) and two fins.
 -- Breaks take moves away: no funnel, no jet or ink; a lost tentacle leaves
--- the other to spear twice; a lost arm leaves a gap in the sweep. With every
--- other part broken the eye is bare.
+-- the other to spear twice; a lost arm leaves a gap in the sweep.
+-- What the bosses share (bosskit.lua; the owner's picks, 2026-12-01: "keeps
+-- us moving and dodging, rewarding skill"): its moves come in strings
+-- (T.strings), each ending in a recovery, open; between moves it closes to
+-- the next move's range (T.range), hanging above the creature; the ink is
+-- its channel (it pumps out its decoys: three dash bites break it); from
+-- phase 2, marks and Lanternfish.
 
 local Rig = require("rig")
+local Kit = require("bosskit")
 
 local Squid = {}
 
@@ -29,30 +35,40 @@ Squid.T = {
     tentacles = { n = 16, seg = 10, r = 3.5, club = 7, at = { { -4, 16 }, { 4, 16 } } },
     hp = { eye = 500, mantle = 700, tentacle = 150, arm = 60, funnel = 100, fin = 30 },
     clock = { from = 2, to = 4 },                    -- flashes a second, rising through a tell
-    tell = { first = 1.3, standard = 0.9, floor = 0.7, freeze = 0.25 },
-    rest = 0.5,
+    tell = Kit.T.tell,                                -- (the bosses' own: bosskit.lua)
     -- (2026-12-01: sharp strikes after their wind-ups, to dash through or
     -- parry; the jet, its lunge, coiled: drawn back and still before it.)
     spear = { lane = 60, strike = 0.12, clamp = 0.4, retract = 0.8, reach = 1000 },
     sweep = { thick = 70, speed = 1100, gap = 0.45, gapPx = 150 },
-    jet = { tell = 1.3, lane = 240, speed = 1500, ring = 12, stun = 1.8, coil = 0.45, back = 60 },
-    ball = { tell = 1.4, r = 260, close = 0.8, pull = 140, snap = 120, open = 2.0 },
+    -- (turn: s it holds after the jet; a string's end leaves it stunned,
+    -- open: the recovery)
+    jet = { tell = 0.9, lane = 240, speed = 1500, ring = 12, turn = 0.2, coil = 0.45, back = 60 },
+    ball = { tell = 1.0, r = 260, close = 0.8, pull = 140, snap = 120, open = 2.0 },
     rain = { bands = 4, n = 6, speed = 0.55, turn = 0.6 },
-    ink = { n = 3, life = 4, every = 1.2, push = 160, r = 46, speed = 0.7 },
+    -- The ink, its channel: it pumps out a decoy every pumpEvery s through
+    -- pump s (three dash bites break it); left alone it jets elsewhere and
+    -- enrages.
+    ink = { n = 3, life = 4, every = 1.2, push = 160, r = 46, speed = 0.7, pump = 2.4, pumpEvery = 0.8 },
     frenzy = { sweeps = 4, gap = 0.55, window = 2.5 },
-    moves = {
-        { "spear", "jet", "sweep", "spear", "rain" },
-        { "jet", "spear", "ball", "spear", "sweep", "ink" },
-        { "frenzy", "jet", "spear", "ball", "jet", "spear", "sweep" },
+    -- The strings, by phase (bosskit.lua): each string's moves back to back,
+    -- then a recovery, open.
+    strings = {
+        { { "spear", "spear", "jet" }, { "sweep", "spear" }, { "rain", "spear" }, { "ink" } },
+        { { "jet", "spear", "spear" }, { "ball", "spear" }, { "sweep", "jet" }, { "ink" }, { "spear", "rain", "spear" } },
+        { { "frenzy" }, { "jet", "spear", "jet" }, { "ball", "spear", "spear" }, { "ink" }, { "sweep", "spear", "jet" } },
     },
-    -- Hunting: it hangs dist px above the creature, drifting after it and to
-    -- either side (circle px); high: the lowest it comes, as a share of the water.
-    hunt = { dist = 330, follow = 0.6, circle = 120, high = 0.4 },
+    -- Each move's range: px from its head to the creature (it closes to the
+    -- middle, above it, before the move starts).
+    range = { spear = { 150, 650 }, jet = { 250, 900 }, ball = { 100, 450 }, default = { 220, 420 } },
+    -- Where it hangs: high: the lowest it comes, as a share of the water.
+    hunt = { high = 0.45 },
     parry = { mul = 5, open = 1.5 },
     dodgeOpen = 1.0,
     phases = { 0.66, 0.33 },
 }
 Squid.HP_SCALE = 1
+Squid.SUMMON = "lanternfish"                          -- its summons, from phase 2 (bosskit.lua)
+function Squid.summonAt(b) return b.cx, b.cy + 20 * b.S end
 
 -- Building -------------------------------------------------------------------------
 
@@ -170,13 +186,9 @@ function Squid.hurts(b, x, y, w, h)
     return false
 end
 
+-- Always hit once arrived: the eye's armor soaks instead (bosskit.lua).
 function Squid.shielded(b, part)
-    if b.entering > 0 then return true end
-    if not part.core then return false end
-    for _, p in ipairs(b.list) do
-        if not p.core and not p.dead then return b.open <= 0 end
-    end
-    return false
+    return b.entering > 0
 end
 
 function Squid.damageMul(b, part)
@@ -192,12 +204,12 @@ local function alive(b, prefix, n)
     return out
 end
 
-local function tellFor(b, kind, base)
-    local T = Squid.T.tell
-    local t = base or (b.seen[kind] and T.standard or T.first)
-    if b.phase >= 3 then t = t * 0.85 end
+-- A move's tell (bosskit.lua), never under the move's own least; a lost fin
+-- quickens it a little.
+local function tellFor(b, kind, least)
+    local t = math.max(Kit.tell(b, kind), (least or 0) * Kit.tempo(b))
     if b.parts.fin1.dead or b.parts.fin2.dead then t = t - 0.1 end
-    return math.max(T.floor, t)
+    return math.max(Kit.T.tell.floor, t)
 end
 
 local function shoot(b, ctx, x, y, ang, speed, pat)
@@ -219,7 +231,7 @@ local function startMove(b, kind, ctx)
     elseif kind == "sweep" then
         local arms = alive(b, "arm", 4)
         if #arms == 0 then return nil end
-        m.tell = tellFor(b, kind, Squid.T.tell.standard)
+        m.tell = tellFor(b, kind)
         m.bars = {}
         local W = b.world
         local slots = { 0.28, 0.5, 0.72, 0.9 }
@@ -236,10 +248,11 @@ local function startMove(b, kind, ctx)
         if #alive(b, "arm", 4) == 0 then return nil end
         m.tell = tellFor(b, kind, Squid.T.ball.tell)
     elseif kind == "rain" then
-        m.tell = tellFor(b, kind, Squid.T.tell.standard)
+        m.tell = tellFor(b, kind)
     elseif kind == "ink" then
         if P.funnel.dead then return nil end
         m.tell = tellFor(b, kind, 0.8)
+        Kit.channelStart(b)
     elseif kind == "frenzy" then
         if #alive(b, "arm", 4) == 0 then return nil end
         m.tell = 1.5
@@ -252,9 +265,10 @@ end
 
 local function endMove(b, m)
     b.move = nil
-    b.lane, b.marker, b.pull = nil, nil, nil
+    b.lane, b.marker, b.pull, b.blanch = nil, nil, nil, nil
+    b.channel, b.lastMove = nil, m.kind
     for _, p in ipairs(b.list) do p.armed = false end
-    b.restT = Squid.T.rest
+    Kit.moveDone(b, Squid.T.strings)                  -- (the next in its string, or a recovery)
 end
 
 -- The flash clock: through a tell the mantle flashes ever faster; the last
@@ -409,11 +423,10 @@ local function updateMove(b, m, dt, ctx)
                 b.lane = nil
                 for k = 0, J.ring - 1 do shoot(b, ctx, b.cx, b.cy, k / J.ring * 2 * math.pi, ctx.pelletSpeed) end
                 ctx.emit("bossslam", b.cx, b.cy)
-                m.stage, m.t = "stunned", 0
-                b.open = J.stun
+                m.stage, m.t = "turn", 0
             end
-        elseif m.stage == "stunned" then
-            if m.t >= J.stun then return true end
+        elseif m.stage == "turn" then
+            if m.t >= J.turn then return true end
         end
     elseif m.kind == "ball" then
         local Bl = T.ball
@@ -461,22 +474,31 @@ local function updateMove(b, m, dt, ctx)
         end
     elseif m.kind == "ink" then
         local I = T.ink
+        local W = b.world
         if m.stage == "tell" then
             b.blanch = math.min(1, m.t / m.tell)
-            if m.t >= m.tell then
-                b.blanch = nil
-                local W = b.world
-                for k = 1, I.n do
-                    local x = W.w * (0.2 + 0.3 * (k - 1))
-                    local y = W.top + (W.bottom - W.top) * (0.35 + 0.15 * ((k + 1) % 2))
-                    b.hazards[#b.hazards + 1] = { kind = "ink", x = x, y = y, r = I.r * b.k, t = 0, life = I.life, fire = I.every * (0.5 + k * 0.3) }
-                end
-                -- it jets to another place
+            if m.t >= m.tell then m.stage, m.t, m.dropped = "pump", 0, 0 end
+        elseif m.stage == "pump" then
+            -- It pumps out its decoys, one a pumpEvery s: three dash bites
+            -- break it (onBite).
+            b.blanch = 1
+            while m.dropped < math.min(I.n, math.floor(m.t / I.pumpEvery) + 1) do
+                m.dropped = m.dropped + 1
+                local k = m.dropped
+                local x = W.w * (0.2 + 0.3 * (k - 1))
+                local y = W.top + (W.bottom - W.top) * (0.35 + 0.15 * ((k + 1) % 2))
+                b.hazards[#b.hazards + 1] = { kind = "ink", x = x, y = y, r = I.r * b.k, t = 0, life = I.life, fire = I.every * (0.5 + k * 0.3) }
+                ctx.emit("ink", x, y)
+            end
+            if m.t >= I.pump then
+                -- not broken: it jets to another place, and enrages
                 b.cx = (b.cx < W.w / 2) and W.w * 0.7 or W.w * 0.3
-                ctx.emit("ink", b.cx, b.cy)
-                b.open = 0.8
+                b.homeX = b.cx
+                Kit.channelDone(b, ctx)
                 return true
             end
+        elseif m.stage == "broken" then                     -- (three bites: bosskit.lua stuns it)
+            return true
         end
     end
     return false
@@ -530,6 +552,7 @@ end
 
 function Squid.update(b, dt, ctx)
     b.t = b.t + dt
+    b.ctx = ctx                                       -- (onBite's channel bites emit through it)
     b.world = ctx.world or b.world
     b.sway = b.sway + dt
     b.flash = math.max(0, (b.flash or 0) - dt * 4)
@@ -553,33 +576,45 @@ function Squid.update(b, dt, ctx)
     b.open = math.max(0, b.open - dt)
     local phase = phaseOf(b)
     if phase ~= b.phase then
-        b.phase, b.moveIdx = phase, 0
+        b.phase = phase
+        Kit.resetStrings(b)
         ctx.emit("bossphase", b.cx, b.cy, { phase = phase })
     end
+    -- Its place: the chase (bosskit.lua), hanging above the creature,
+    -- unless a jet holds it; stunned, it sinks a little; recovering, it
+    -- hangs where it is.
+    local T = Squid.T
     local m = b.move
     local holding = m and m.kind == "jet" and m.stage ~= "tell"
     b.lookX, b.lookY = ctx.px, ctx.py
-    if not holding and not b.coiled then
-        -- Hunting: hanging above the creature, drifting after it.
-        local W, Hn = b.world, Squid.T.hunt
-        local wantX = math.max(W.w * 0.15, math.min(W.w * 0.85, ctx.px + math.sin(b.sway * 0.3) * Hn.circle * b.k))
-        local wantY = math.max(b.targetY, math.min(W.top + (W.bottom - W.top) * Hn.high, ctx.py - Hn.dist * b.k))
-        local f = math.min(1, dt * Hn.follow)
-        b.homeX = (b.homeX or b.cx) + (wantX - (b.homeX or b.cx)) * f
-        b.homeY = b.homeY + (wantY - b.homeY) * f
-        b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 0.9)
-        b.cy = b.cy + (b.homeY + math.sin(b.sway * 0.9) * 8 * b.k - b.cy) * math.min(1, dt * 1.5)
+    if Kit.stunned(b) then
+        b.cy = math.min(b.cy + 20 * b.k * dt, b.world.bottom - 200 * b.k)
+    elseif not holding and not b.coiled and not m and not Kit.recovering(b) then
+        local r = T.range[Kit.peek(b, T.strings)] or T.range.default
+        local dist = (r[1] + math.min(r[2], 600)) / 2
+        local ux, uy = math.sin(b.sway * 0.3) * 0.5, -1
+        local d = math.sqrt(ux * ux + uy * uy)
+        local wx, wy = Kit.standOff(b, ctx, dist * b.k, ux / d, uy / d)
+        local W = b.world
+        wy = math.max(b.targetY, math.min(W.top + (W.bottom - W.top) * T.hunt.high, wy))
+        Kit.approach(b, dt, ctx, wx, wy + math.sin(b.sway * 0.9) * 8 * b.k)
     end
+    -- The moves: its strings, one move at a time; each starts once the
+    -- creature is in its range (or after the chase's wait).
     if b.move then
         if updateMove(b, b.move, dt, ctx) then endMove(b, b.move) end
-    else
+    elseif not Kit.stunned(b) then
         b.restT = b.restT - dt
         if b.restT <= 0 then
-            local list = Squid.T.moves[b.phase]
-            for _ = 1, #list do
-                b.moveIdx = b.moveIdx % #list + 1
-                local mv = startMove(b, list[b.moveIdx], ctx)
-                if mv then b.move = mv; break end
+            local kind = Kit.peek(b, T.strings)
+            local r = T.range[kind] or { 0, 9999 }
+            b.chaseT = (b.chaseT or 0) + dt
+            if Kit.inRange(ctx, b.cx, b.cy, { r[1] * b.k, r[2] * b.k }) or b.chaseT >= Kit.T.chase.wait then
+                b.chaseT = 0
+                local _, first = Kit.advance(b, T.strings)
+                if first then b.snapNext = false end
+                local mv = startMove(b, kind, ctx)
+                if mv then b.move = mv else Kit.moveDone(b, T.strings) end   -- (it cannot: on with the string)
             end
         end
     end
@@ -591,6 +626,11 @@ end
 -- bite, the strike broken off, the eye bared. Returns the bite's multiplier.
 function Squid.onBite(b, part)
     local m, P = b.move, Squid.T.parry
+    -- The ink's channel: three dash bites on it break it.
+    if m and m.kind == "ink" and b.channel then
+        if Kit.channelBite(b, b.ctx) then m.stage, m.t = "broken", 0 end
+        return 1
+    end
     if not (m and part.armed) then return 1 end
     if part.tentacle and m.kind == "spear" and m.p == part and (m.stage == "strike" or m.stage == "clamp") then
         part.armed = false
@@ -604,6 +644,7 @@ function Squid.onBite(b, part)
     end
     b.open = math.max(b.open, P.open)
     b.parried = (b.parried or 0) + 1
+    b.strPos = 1e9                                    -- (a parry ends its string: it recovers, open)
     return P.mul
 end
 return Squid

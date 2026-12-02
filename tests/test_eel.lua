@@ -2,6 +2,7 @@
 -- research/boss-rework.md section 5).
 local Boss = require("boss")
 local Eel = require("eel")
+local Kit = require("bosskit")
 local Game = require("game")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -24,11 +25,16 @@ end
 local function run(b, ctx, seconds)
     for _ = 1, math.floor(seconds / DT + 0.5) do Boss.update(b, DT, ctx) end
 end
--- Start move kind now.
+-- Aim its strings at kind: the next move taken, at once (no chase wait).
 local function force(b, kind)
-    b.move, b.restT, b.queued = nil, 0, nil
-    local list = Eel.T.moves[b.phase]
-    for i, k in ipairs(list) do if k == kind then b.moveIdx = i - 1 end end
+    Kit.ready(b)
+    b.move, b.restT, b.stunned, b.recover = nil, 0, 0, 0
+    for si, str in ipairs(Eel.T.strings[b.phase]) do
+        for pos, k in ipairs(str) do
+            if k == kind then b.strIdx, b.strPos = si, pos - 1; b.chaseT = 99; return end
+        end
+    end
+    error("no " .. kind .. " in phase " .. b.phase)
 end
 local function atPhase(b, f) for _, p in ipairs(b.list) do p.hp = p.max * f end end
 local function box(x, y) return x - 12, y - 12, 24, 24 end
@@ -45,16 +51,19 @@ return {
         t.near(total, 1000, 1e-9, "1000 in all (2.5x the old second boss's 400)")
     end,
 
-    ["it rises into place on its side; the maw is shielded until a window"] = function(t)
+    ["it rises on its side; then its maw is always hit, its armor soaking first"] = function(t)
         local W = world()
         local b = Boss.new("eel", W)
         t.ok(b.cy > W.bottom, "below the water at first")
+        t.ok(Boss.shielded(b, b.parts.maw), "shielded only while it rises")
+        b.restT = 99
         run(b, ctxFor(W), 2.1)
-        t.near(b.cy, b.targetY, 20, "risen (and weaving on)")
         t.ok(b.cx < W.w / 2, "on the left")
-        t.ok(Boss.shielded(b, b.parts.maw))
-        b.open = 1
-        t.ok(not Boss.shielded(b, b.parts.maw), "open in a window")
+        t.ok(not Boss.shielded(b, b.parts.maw), "risen: always hit")
+        local maw = b.parts.maw
+        local hp = maw.hp
+        t.eq(Boss.damage(b, maw, 10), "armor", "its armor took it")
+        t.eq(maw.hp, hp)
     end,
 
     ["the oar sweep: the tell locks; the outer jaw kills, the hinge pocket is safe"] = function(t)
@@ -79,17 +88,25 @@ return {
         t.ok(not hit or what ~= "sweep", "the pocket by the hinge does not")
     end,
 
-    ["the sweep returns, then lodges open; the maw is bared"] = function(t)
+    ["a string of sweeps and a slam, back to back; it ends lodged, open"] = function(t)
         local W = world()
         local b = arrived(W)
         local ctx = ctxFor(W)
-        force(b, "sweep")
+        force(b, "sweep")                                   -- (phase 1's first string: sweep, sweep, slam)
         run(b, ctx, DT)
         local m = b.move
         run(b, ctx, m.tell + Eel.T.sweep.time + Eel.T.sweep.pause + Eel.T.sweep.time + 0.05)
         t.eq(m.stage, "lodged")
-        t.ok(not Boss.shielded(b, b.parts.maw), "open")
         t.eq(Eel.damageMul(b, b.parts.jaw), 2, "the lodged jaw takes double")
+        local kinds = {}
+        for _ = 1, math.floor(12 / DT) do
+            Boss.update(b, DT, ctx)
+            if b.move and b.move ~= m then m = b.move; kinds[#kinds + 1] = m.kind end
+            if not b.move and Kit.recovering(b) then break end
+        end
+        t.eq(table.concat(kinds, " "), "sweep slam", "the rest of its string")
+        t.ok(Kit.recovering(b) and b.open > 0, "the string over: recovering, open")
+        t.ok(b.lodged, "its jaw lodged")
     end,
 
     ["a dash bite on the swinging jaw is a parry: five times, the sweep breaks off, the maw opens"] = function(t)
@@ -103,8 +120,10 @@ return {
         t.eq(Eel.onBite(b, b.parts.jaw), Eel.T.parry.mul)
         t.eq(b.move.stage, "parried")
         t.ok(not b.jawArmed, "disarmed")
-        t.ok(not Boss.shielded(b, b.parts.maw), "the maw opens")
+        t.ok(b.open > 0, "the maw opens")
         t.eq(Eel.onBite(b, b.parts.jaw), 1, "a bite on a still jaw is a plain bite")
+        run(b, ctx, Eel.T.parry.open + 0.1)
+        t.ok(Kit.recovering(b), "a parry ends its string: it recovers, open")
     end,
 
     ["in the game a dash bite on the swinging jaw parries, safely"] = function(t)
@@ -153,16 +172,15 @@ return {
         for _, z in ipairs(b.hazards) do if z.kind == "ring" then rings = rings + 1 end end
         t.eq(rings, 1)
         t.ok((Boss.hurts(b, box(820, 450))), "the strike point")
-        t.ok(not Boss.shielded(b, b.parts.maw), "lodged: the maw bared")
+        t.ok(b.lodged, "lodged")
     end,
 
-    ["the lunge's lane tracks then locks; the head crosses and is stunned open on the far side"] = function(t)
+    ["the lunge's lane tracks then locks; the head crosses; a second lunge tracks; then it is stunned, open"] = function(t)
         local W = world()
         local b = arrived(W)
-        atPhase(b, 0.6)
         local ctx = ctxFor(W, 900, 400)
         run(b, ctx, DT)
-        force(b, "lunge")
+        force(b, "lunge")                                   -- (phase 1: lunge, lunge2)
         run(b, ctx, 2 * DT)
         local m = b.move
         t.eq(m.kind, "lunge")
@@ -173,39 +191,73 @@ return {
         t.eq(m.stage, "go")
         local hit, what = Boss.hurts(b, box(b.cx, b.cy))
         t.ok(hit and what == "lunge", "the lunging head kills")
-        run(b, ctx, 1.3)
-        t.eq(m.stage, "stunned")
+        for _ = 1, math.floor(3 / DT) do
+            Boss.update(b, DT, ctx)
+            if b.move and b.move ~= m then break end
+        end
         t.eq(b.side, 1, "it holds the far side now")
-        t.ok(not Boss.shielded(b, b.parts.maw), "stunned open")
+        t.eq(b.move and b.move.kind, "lunge2", "a second lunge")
+        t.near(b.move.tell, Kit.T.tell.snap, 1e-6, "on a snap tell")
+        local m2 = b.move
+        ctx.px = 300
+        run(b, ctx, 0.1)
+        t.near(m2.tx, 300, 1, "it tracks the creature")
+        for _ = 1, math.floor(4 / DT) do
+            Boss.update(b, DT, ctx)
+            if not b.move then break end
+        end
+        t.ok(Kit.recovering(b) and b.open > 0, "then stunned, open")
     end,
 
-    ["the gulp pulls the creature, claps, and spits a fan"] = function(t)
+    ["the gulp, its channel: it pulls, claps and spits a fan; left alone, it enrages"] = function(t)
         local W = world()
         local b = arrived(W)
-        atPhase(b, 0.6)
         local ctx = ctxFor(W, 900, 400)
         run(b, ctx, DT)
         force(b, "gulp")
         run(b, ctx, DT)
+        t.ok(b.channel, "channelling")
         run(b, ctx, b.move.tell + 0.1)
         t.ok(b.pull and b.pull.speed > 0, "pulling")
         run(b, ctx, Eel.T.gulp.inhale)
         t.eq(b.pull, nil)
         t.eq(#ctx.fired, Eel.T.gulp.fan, "a fan of shots")
-        t.ok(not Boss.shielded(b, b.parts.maw), "the throat open")
+        t.ok(b.enraged > 0, "not broken: enraged")
     end,
 
-    ["the second jaw follows a window from phase 2"] = function(t)
+    ["three dash bites through the gulp break it: stunned, open, its armor gone"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W, 900, 400)
+        run(b, ctx, DT)
+        force(b, "gulp")
+        run(b, ctx, b.move and 0.3 or DT)
+        local m = b.move
+        t.eq(m.kind, "gulp")
+        Eel.onBite(b, b.parts.maw); Eel.onBite(b, b.parts.plate)
+        t.eq(b.move, m, "two: still gulping")
+        Eel.onBite(b, b.parts.maw)
+        run(b, ctx, DT)
+        t.eq(b.move, nil, "three: broken")
+        t.ok(Kit.stunned(b) and b.open > 0, "stunned, open")
+        t.eq(b.armor, 0, "its armor gone")
+        t.eq(b.enraged, 0)
+    end,
+
+    ["from phase 2 its strings carry the second jaw"] = function(t)
         local W = world()
         local b = arrived(W)
         atPhase(b, 0.6)
         local ctx = ctxFor(W)
         run(b, ctx, DT)
-        force(b, "sweep")
-        run(b, ctx, DT)
-        run(b, ctx, b.move.tell + 0.5 + 0.6 + 0.5 + Eel.T.sweep.lodged + 0.1)
-        run(b, ctx, Eel.T.rest + 0.05)
-        t.eq(b.move and b.move.kind, "bite2", "the closing tax")
+        t.eq(b.phase, 2)
+        force(b, "lunge2")                                  -- (phase 2: lunge, lunge2, bite2)
+        local seen
+        for _ = 1, math.floor(6 / DT) do
+            Boss.update(b, DT, ctx)
+            if b.move and b.move.kind == "bite2" then seen = true; break end
+        end
+        t.ok(seen, "the second jaw after the lunges")
     end,
 
     ["the lure's V crosses from the tail's side with one gap"] = function(t)
@@ -240,7 +292,7 @@ return {
         t.ok((Boss.hurts(b, box(ox, oy))), "the coil itself")
     end,
 
-    ["breaks: no jaw, no sweeps; no lure, no V and a longer lunge tell; nothing left, the maw bare"] = function(t)
+    ["breaks: no jaw, no sweeps; no lure, no V and a longer lunge tell"] = function(t)
         local W = world()
         local b = arrived(W)
         local ctx = ctxFor(W)
@@ -279,7 +331,10 @@ return {
                         for _, p in ipairs(b.list) do
                             if not p.dead and not Boss.shielded(b, p) and (not best or p.hp / p.max > best.hp / best.max) then best = p end
                         end
-                        if best then Boss.damage(b, best, best.max * 0.07) end
+                        if best then
+                            b.open = math.max(b.open, 1e-3)    -- (past the armor: the wear paces the phases)
+                            Boss.damage(b, best, best.max * 0.07)
+                        end
                     end
                 end
             end)

@@ -93,7 +93,7 @@ return {
         b.move = { kind = "sweep" }
         t.ok(not Boss.closeDodge(b, "touch"), "touching its body is no dodge")
         t.ok(Boss.closeDodge(b, "sweep"), "through the sweep")
-        t.ok(not Boss.shielded(b, b.parts.maw), "the maw opens")
+        t.ok(b.open > 0, "the maw opens")
         t.ok(not Boss.closeDodge(b, "sweep"), "once a move")
         b.move = { kind = "slam" }
         t.ok(Boss.closeDodge(b, "slam"), "the next move's strike counts again")
@@ -146,7 +146,8 @@ return {
         local ctx = ctxFor(W, 1000, 400)
         run(b, ctx, 6)
         t.eq(b.side, -1, "left of the creature, facing right")
-        t.near(ctx.px - b.cx, Eel.T.hunt.dist, 80, "at its reach")
+        local r = Eel.T.range.sweep
+        t.near(ctx.px - b.cx, (r[1] + r[2]) / 2, 80, "at its first move's reach")
         ctx.px = 150
         run(b, ctx, 8)
         t.eq(b.side, 1, "turned: right of it now")

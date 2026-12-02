@@ -6,7 +6,7 @@
 -- The eel holds one side of the water, its head facing in, its body coiling
 -- off behind it (a chain the head leads: rig.lua follow), its glowing tail
 -- lure trailing. Its parts:
---   * the maw (the core): shielded except in its windows (b.open);
+--   * the maw (the core): always hit, its armor soaking first (bosskit.lua);
 --   * the jaw, the oar: hinged at the head, swung through wide arcs; only its
 --     outer stretch is lethal, the pocket by the hinge is safe; a dash bite
 --     on the swinging jaw is a parry (it takes five times the bite, the
@@ -15,10 +15,18 @@
 --   * three body coils and the tail lure.
 -- Every move tells first: the first sight of it long, then standard, the
 -- last part frozen (the dash's cue). Phases by its whole health; breaks
--- change the moves (no jaw: no sweeps or slams, the second jaw after every
--- lunge; no lure: no V, a longer lunge tell).
+-- change the moves (no jaw: no sweeps or slams; no lure: no V, a longer
+-- lunge tell).
+-- What the bosses share (bosskit.lua; the owner's picks, 2026-12-01: "keeps
+-- us moving and dodging, rewarding skill"): its moves come in strings
+-- (T.strings) and each string ends in a recovery, open (lodged, or stunned
+-- after a lunge); between moves it closes to the next move's range
+-- (T.range) beside the creature; the lunge needs the creature far, and a
+-- second lunge tracks it; the gulp is its channel (three dash bites while
+-- it inhales break it); from phase 2, marks and Fry.
 
 local Rig = require("rig")
+local Kit = require("bosskit")
 
 local Eel = {}
 
@@ -35,38 +43,51 @@ Eel.T = {
     coils = { { 3, 8 }, { 9, 14 }, { 15, 19 } },        -- chain links for each coil part
     lure = { r = 10 },
     hp = { maw = 400, jaw = 200, plate = 60, coil = 80, lure = 100 },
-    tell = { first = 1.3, standard = 1.0, snap = 0.6, floor = 0.8, freeze = 0.25 },
-    rest = 0.5,
+    tell = Kit.T.tell,                                     -- (the bosses' own: bosskit.lua)
     -- E1, the oar sweep: 180 degrees out, a pause, back; then lodged open.
     -- (2026-12-01: a sharp strike after its wind-up, to dash through or parry.)
-    sweep = { arc = R(180), time = 0.28, pause = 0.35, lodged = 1.2 },
+    sweep = { arc = R(180), time = 0.28, pause = 0.35, lodged = 0.15 },   -- (a string's end: its recovery, lodged)
     -- E2, the slam: on a locked point; rings run out (two in phase 3).
-    slam = { lift = 0.9, r = 70, ring = { thick = 30, speed = 380, life = 1.6 }, again = 1.0, lodged = 1.5 },
+    slam = { lift = 0.7, r = 70, ring = { thick = 30, speed = 380, life = 1.6 }, again = 1.0, lodged = 0.35 },
     -- E3, the lunge: a lane tracks, freezes; the head crosses; stunned open.
     -- (its signature: the last coil s of the tell held still, drawn back
     -- back px from the creature, then the strike.)
-    lunge = { tell = 1.3, lane = 220, speed = 1800, stun = 1.5, lureLonger = 0.2, coil = 0.45, back = 70 },
+    -- (turn: s it holds after crossing before the next move; a string's end
+    -- leaves it stunned, open, the recovery.)
+    lunge = { tell = 0.9, lane = 220, speed = 1800, turn = 0.2, lureLonger = 0.2, coil = 0.45, back = 70 },
     -- E4, the gulp: the pull, the clap, a fan; then the throat bulges.
-    gulp = { tell = 1.4, inhale = 1.2, pull = 120, clap = 160, fan = 9, spread = 0.9, speed = 1.2, window = 1.2 },
+    -- (its channel: three dash bites through the tell and the inhale break it)
+    gulp = { tell = 1.0, inhale = 1.6, pull = 120, clap = 160, fan = 9, spread = 0.9, speed = 1.2, swallow = 0.3 },
     -- E5, the second jaw: out of the maw after a window.
     bite2 = { tell = 0.6, reach = 280, r = 30, out = 0.3 },
     -- E7, the lure's V: orbs crossing from the tail's side, one gap.
     lurev = { n = 7, rows = 4, gapAt = 4, speed = 0.75, step = 60 },
     -- E6, the coil: a ring closing in with one turning gap (phase 3).
-    coil = { tell = 1.5, from = 560, to = 320, time = 2.0, thick = 70, gap = R(70), spin = R(60) },
-    moves = {
-        { "sweep", "lunge", "slam", "sweep", "lurev", "lunge" },
-        { "lunge", "sweep", "slam", "lunge", "gulp", "sweep", "lurev" },
-        { "lunge", "sweep", "coil", "lunge", "slam", "gulp", "sweep" },
+    coil = { tell = 1.2, from = 560, to = 320, time = 2.0, thick = 70, gap = R(70), spin = R(60) },
+    -- The strings, by phase (bosskit.lua): each string's moves back to back,
+    -- then a recovery, open. lunge2: a second lunge, tracking, from where the
+    -- first ended.
+    strings = {
+        { { "sweep", "sweep", "slam" }, { "lunge", "lunge2" }, { "lurev", "sweep" }, { "gulp" } },
+        { { "lunge", "lunge2", "bite2" }, { "sweep", "slam", "sweep" }, { "lurev", "lunge", "lunge2" }, { "gulp" },
+          { "slam", "bite2" } },
+        { { "lunge", "lunge2", "lunge2" }, { "sweep", "sweep", "slam" }, { "coil" }, { "gulp" },
+          { "slam", "lunge", "lunge2", "bite2" } },
     },
-    -- Hunting: it stalks at its jaw's reach beside the creature, turning to
-    -- face it (dist px across; follow: how quickly; weave: px up and down).
-    hunt = { dist = 340, follow = 0.8, weave = 70, turn = 80 },
+    -- Each move's range: px from the head to the creature; it closes to the
+    -- middle, beside it, before the move starts. The lunge needs it far.
+    range = { sweep = { 120, 380 }, slam = { 100, 380 }, lunge = { 300, 900 }, bite2 = { 80, 300 },
+              default = { 160, 360 } },
+    -- Where it hunts: weave px up and down; turn: px the creature must slip
+    -- past it before it turns to face it.
+    hunt = { weave = 70, turn = 80 },
     dodgeOpen = 1.0,
     phases = { 0.66, 0.33 },
     parry = { mul = 5, open = 1.5 },
 }
 Eel.HP_SCALE = 1
+Eel.SUMMON = "fry"                                       -- its summons, from phase 2: Fry, from its maw (bosskit.lua)
+function Eel.summonAt(b) return Eel.at(b, Eel.T.maw[1] + Eel.T.maw[3], Eel.T.maw[2] + Eel.T.maw[4] / 2) end
 
 -- Building -------------------------------------------------------------------------
 
@@ -254,13 +275,9 @@ function Eel.hurts(b, x, y, w, h)
     return false
 end
 
+-- Always hit once arrived: the maw's armor soaks instead (bosskit.lua).
 function Eel.shielded(b, part)
-    if b.entering > 0 then return true end
-    if not part.core then return false end
-    for _, p in ipairs(b.list) do                          -- (every other part broken: bare)
-        if not p.core and not p.dead then return b.open <= 0 end
-    end
-    return false
+    return b.entering > 0
 end
 
 -- The damage a part takes from a hit (a lodged jaw takes double).
@@ -273,11 +290,17 @@ end
 -- Returns the bite's multiplier.
 function Eel.onBite(b, part)
     local m = b.move
+    -- The gulp's channel: three dash bites on its head break it.
+    if m and m.kind == "gulp" and b.channel then
+        if Kit.channelBite(b, b.ctx) then m.stage, m.t, m.broken = "parried", 0, true end
+        return 1
+    end
     if part.jaw and b.jawArmed and m and (m.kind == "sweep" or m.kind == "slam") and m.stage ~= "tell" then
         m.stage, m.t = "parried", 0
         b.jawArmed = false
         b.open = math.max(b.open, Eel.T.parry.open)
         b.parried = (b.parried or 0) + 1
+        b.strPos = 1e9                                        -- (a parry ends its string: it recovers, open)
         return Eel.T.parry.mul
     end
     return 1
@@ -285,11 +308,10 @@ end
 
 -- Moves ------------------------------------------------------------------------------
 
-local function tellFor(b, kind, base)
-    local T = Eel.T.tell
-    local t = base or (b.seen[kind] and T.standard or T.first)
-    if b.phase >= 3 then t = t * 0.85 end
-    return math.max(T.floor, t)
+-- A move's tell (bosskit.lua), never under the move's own least (a slam
+-- must lift, a lunge must coil).
+local function tellFor(b, kind, least)
+    return math.max(Kit.tell(b, kind), (least or 0) * Kit.tempo(b))
 end
 
 local function shoot(b, ctx, x, y, ang, speed, pat)
@@ -310,15 +332,19 @@ local function startMove(b, kind, ctx)
         m.x, m.y = ctx.px, ctx.py
     elseif kind == "lunge" then
         m.tell = tellFor(b, kind, Eel.T.lunge.tell) + (P.lure.dead and Eel.T.lunge.lureLonger or 0)
+    elseif kind == "lunge2" then
+        m.tell = tellFor(b, kind)                              -- (a snap: it tracks, from where the first ended)
     elseif kind == "gulp" then
         m.tell = tellFor(b, kind, Eel.T.gulp.tell)
+        Kit.channelStart(b)
     elseif kind == "lurev" then
-        m.tell = tellFor(b, kind, Eel.T.tell.standard)
+        m.tell = tellFor(b, kind)
     elseif kind == "coil" then
         m.tell = tellFor(b, kind, Eel.T.coil.tell)
     elseif kind == "bite2" then
-        m.tell = Eel.T.bite2.tell
+        m.tell = tellFor(b, kind, Eel.T.bite2.tell)
     end
+    b.lodged = false
     b.seen[kind] = true
     ctx.move = kind
     return m
@@ -327,11 +353,10 @@ end
 local function endMove(b, m)
     b.move = nil
     b.jawArmed, b.lodged, b.marker, b.lane, b.pull = false, false, nil, nil, nil
-    b.restT = Eel.T.rest
-    -- The windows' closing tax: the second jaw, from phase 2 (after every
-    -- lunge once the jaw is gone).
-    if (m.kind == "sweep" or m.kind == "gulp") and b.phase >= 2 then b.queued = "bite2" end
-    if m.kind == "lunge" and b.parts.jaw.dead then b.queued = "bite2" end
+    b.channel, b.lastMove = nil, m.kind
+    Kit.moveDone(b, Eel.T.strings)                         -- (the next in its string, or a recovery)
+    -- (a string ending on the jaw leaves it lodged through the recovery)
+    if Kit.recovering(b) and (m.kind == "sweep" or m.kind == "slam") and not b.parts.jaw.dead then b.lodged = true end
 end
 
 -- The jaw eases toward angle a (rad, from facing straight ahead).
@@ -405,16 +430,18 @@ local function updateMove(b, m, dt, ctx)
             jawToward(b, b.jawRest, dt, 3)
             if m.t >= T.parry.open then return true end
         end
-    elseif m.kind == "lunge" then
+    elseif m.kind == "lunge" or m.kind == "lunge2" then
         local L = T.lunge
+        local second = m.kind == "lunge2"
         if m.stage == "tell" then
             -- Drawn back from the creature, and for the last of the tell held
-            -- still: the coil before the strike.
-            if m.t < m.tell - L.coil then
-                local bx = ctx.px + b.side * (Eel.T.hunt.dist + L.back) * b.k
+            -- still: the coil before the strike. (The second lunge goes from
+            -- where the first ended, at once.)
+            if not second and m.t < m.tell - L.coil then
+                local bx = ctx.px + b.side * (T.range.lunge[1] + L.back) * b.k
                 b.cx = b.cx + (bx - b.cx) * math.min(1, dt * 3)
             end
-            b.coiled = m.t >= m.tell - L.coil
+            b.coiled = not second and m.t >= m.tell - L.coil
             if not frozen then m.tx, m.ty = ctx.px, ctx.py end
             local hx, hy = b.cx, b.cy
             b.lane = { x0 = hx, y0 = hy, x1 = m.tx, y1 = m.ty, w = L.lane, locked = frozen }
@@ -433,15 +460,14 @@ local function updateMove(b, m, dt, ctx)
             if out or m.t > 1.2 then
                 b.cx = math.max(W.w * 0.1, math.min(W.w * 0.9, b.cx))
                 b.cy = math.max(W.top + 60, math.min(W.bottom - 80, b.cy))
-                m.stage, m.t = "stunned", 0
+                m.stage, m.t = "turn", 0
                 b.lane = nil
-                b.open = L.stun
                 b.side = (b.cx < W.w / 2) and -1 or 1         -- it holds this side now
                 b.homeY = b.cy
                 ctx.emit("bossslam", b.cx, b.cy)
             end
-        elseif m.stage == "stunned" then
-            if m.t >= L.stun then return true end
+        elseif m.stage == "turn" then
+            if m.t >= L.turn then return true end
         end
     elseif m.kind == "gulp" then
         local G = T.gulp
@@ -465,10 +491,13 @@ local function updateMove(b, m, dt, ctx)
                 end
                 jawToward(b, b.jawRest, 1, 99)
                 m.stage, m.t = "swallow", 0
-                b.open = G.window
+                Kit.channelDone(b, ctx)                       -- (not broken: it enrages)
             end
         elseif m.stage == "swallow" then
-            if m.t >= G.window then return true end
+            if m.t >= G.swallow then return true end
+        elseif m.stage == "parried" then                      -- (broken: bosskit.lua stuns it)
+            b.pull, b.marker, b.lureDark = nil, nil, false
+            return true
         end
     elseif m.kind == "bite2" then
         local B2 = T.bite2
@@ -557,6 +586,7 @@ end
 
 function Eel.update(b, dt, ctx)
     b.t = b.t + dt
+    b.ctx = ctx                                              -- (onBite's channel bites emit through it)
     b.world = ctx.world or b.world
     for _, p in ipairs(b.list) do
         if p.flash then
@@ -586,51 +616,58 @@ function Eel.update(b, dt, ctx)
     b.open = math.max(0, b.open - dt)
     local phase = phaseOf(b)
     if phase ~= b.phase then
-        b.phase, b.moveIdx = phase, 0
+        b.phase = phase
+        Kit.resetStrings(b)
         ctx.emit("bossphase", b.cx, b.cy, { phase = phase })
     end
-    -- Its place: on its side, weaving up and down, unless a move holds it.
+    -- Its place: the chase (bosskit.lua) beside the creature, facing it,
+    -- unless a move holds it; stunned, it sinks a little, its jaw slack;
+    -- recovering, it stays where it is.
+    local T = Eel.T
     local m = b.move
-    local holding = m and (m.kind == "lunge" and m.stage ~= "tell")
+    local holding = m and ((m.kind == "lunge" or m.kind == "lunge2") and m.stage ~= "tell")
     b.lookX, b.lookY = ctx.px, ctx.py
-    if not holding and not b.coiled then
-        -- Hunting: stalking beside the creature at its jaw's reach, facing it;
-        -- between moves it turns when the creature slips past it.
-        local W, Hn = b.world, Eel.T.hunt
-        if not m then
+    if Kit.stunned(b) then
+        b.cy = math.min(b.cy + 20 * b.k * dt, b.world.bottom - 120 * b.k)
+        jawToward(b, R(40), dt, 2)
+    elseif not holding and not b.coiled then
+        local Hn = T.hunt
+        if not m and not Kit.recovering(b) then
+            -- it turns when the creature slips past it
             if ctx.px < b.cx - Hn.turn * b.k then b.side = 1
             elseif ctx.px > b.cx + Hn.turn * b.k then b.side = -1 end
         end
-        local wantX = ctx.px + b.side * Hn.dist * b.k
-        wantX = math.max(W.w * 0.1, math.min(W.w * 0.9, wantX))
-        local wantY = ctx.py - 30 * b.k + math.sin(b.sway * 0.5) * Hn.weave * b.k
-        wantY = math.max(W.top + 90 * b.k, math.min(W.bottom - 120 * b.k, wantY))
-        local f = math.min(1, dt * Hn.follow)
-        b.homeX = b.homeX + (wantX - b.homeX) * f
-        b.homeY = b.homeY + (wantY - b.homeY) * f
-        if not (m and m.kind == "lunge") then
-            b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 1.6)
+        if not m and not Kit.recovering(b) then
+            local r = T.range[Kit.peek(b, T.strings)] or T.range.default
+            local dist = (r[1] + math.min(r[2], 600)) / 2
+            local ux, uy = b.side, -0.12
+            local d = math.sqrt(ux * ux + uy * uy)
+            local wx, wy = Kit.standOff(b, ctx, dist * b.k, ux / d, uy / d)
+            wy = math.max(b.world.top + 90 * b.k, math.min(b.world.bottom - 120 * b.k,
+                wy + math.sin(b.sway * 0.5) * Hn.weave * b.k))
+            Kit.approach(b, dt, ctx, wx, wy)
         end
-        b.cy = b.cy + (b.homeY - b.cy) * math.min(1, dt * 1.2)
-        if not m or m.kind == "lurev" or m.kind == "coil" or m.kind == "lunge" then jawToward(b, b.jawRest, dt, 2) end
+        if not m or m.kind == "lurev" or m.kind == "coil" or m.kind == "lunge" or m.kind == "lunge2" then
+            if not b.lodged then jawToward(b, b.jawRest, dt, 2) end
+        end
     end
+    -- The moves: its strings, one move at a time; each starts once the
+    -- creature is in its range (or after the chase's wait).
     if b.move then
         if updateMove(b, b.move, dt, ctx) then endMove(b, b.move) end
-    else
+    elseif not Kit.stunned(b) then
         b.restT = b.restT - dt
         if b.restT <= 0 then
-            if b.queued then
-                local q = b.queued
-                b.queued = nil
-                b.move = startMove(b, q, ctx)
-            end
-            if not b.move then
-                local list = Eel.T.moves[b.phase]
-                for _ = 1, #list do
-                    b.moveIdx = b.moveIdx % #list + 1
-                    local mv = startMove(b, list[b.moveIdx], ctx)
-                    if mv then b.move = mv; break end
-                end
+            local kind = Kit.peek(b, T.strings)
+            local r = T.range[kind] or { 0, 9999 }
+            b.chaseT = (b.chaseT or 0) + dt
+            local hx, hy = b.cx, b.cy
+            if Kit.inRange(ctx, hx, hy, { r[1] * b.k, r[2] * b.k }) or b.chaseT >= Kit.T.chase.wait then
+                b.chaseT = 0
+                local _, first = Kit.advance(b, T.strings)
+                if first then b.snapNext = false end
+                local mv = startMove(b, kind, ctx)
+                if mv then b.move = mv else Kit.moveDone(b, T.strings) end   -- (it cannot: on with the string)
             end
         end
     end
