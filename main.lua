@@ -6248,6 +6248,21 @@ local function mutationLayers(state)
             end
         end
     end
+    -- The run's graft (grafts.lua), drawn on as mutations are: graft_<creature>_<path>,
+    -- stage1 the path, stage2 its variant a, stage3 its variant b (each
+    -- falling back to the path's own while its art is missing).
+    local _, path, v = require("grafts").current(state)
+    if path then
+        local name = "graft_" .. state.creatureId .. "_" .. path
+        if sprites:has(name) then
+            local want = (v == "a") and "stage2" or ((v == "b") and "stage3" or "stage1")
+            local anim = sprites:has(name, want) and want or (sprites:has(name, "stage1") and "stage1" or nil)
+            if anim then
+                local list = (sprites.entities[name].layer == "under") and under or over
+                list[#list + 1] = { name = name, anim = anim }
+            end
+        end
+    end
     return under, over
 end
 
