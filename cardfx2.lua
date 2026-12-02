@@ -136,6 +136,7 @@ function X.pool(state, x, y, r, time, corrode, dps, src)
     if not pools then return end
     pools[#pools + 1] = { x = x, y = y, r = r, t = time, life = time, dps = dps or 0, corrode = corrode,
         acid = true, kind = "acid", src = src }
+    require("traits").seaPool(state, pools[#pools])            -- Corrosive Sea (Acid 6)
 end
 
 -- Wipe the enemy shots within r of (x, y) at the next tick (a hit happens

@@ -132,6 +132,10 @@ recommendations."
   - [x] Dead cards: the Eel's 9 Spine glob cards get harpoon texts (they
     work on it); Shrapnel Bones reads "your damage" for the creatures with
     no spit.
+- [x] The families' missing rank rules (the owner's picks, 2026-12-01):
+  Acid 4 Brittle, Acid 6 Corrosive Sea, Light 6 Conduct, Spore 4 Seeded,
+  Spore 6 Turncoat Tide, Shell 4 Coral Crown. Every family now has a rule
+  at 2, 4 and 6.
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):

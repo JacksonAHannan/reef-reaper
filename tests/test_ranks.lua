@@ -48,6 +48,10 @@ local OF = {
     SPORE = { "spore_puff", "brood_hide" },
     INK = { "ink_gland", "ghostwater" },
     INK4 = { "ink_gland", "ghostwater", "sepia_spit", "ink_veil" },
+    ACID6 = { "acid_blood", "acid_bubbles", "acid_drool", "acid_rain", "acid_reflux", "acid_wake" },
+    LIGHT6 = { "arc_nerve", "charged_fins", "charged_hide", "firefly_squid", "flare_gland", "flash_eye" },
+    SPORE6 = { "bait_ball", "bloom_heart", "brood_feast", "brood_hide", "cordyceps_bite", "hive_eye" },
+    SHELL4 = { "bastion_eye", "bone_feast", "bone_shards", "clam_heart" },
     INK6 = { "ink_gland", "ghostwater", "sepia_spit", "ink_veil", "ambush", "ink_gut" },
     LIGHT = { "lantern_bulb", "glow_decoy" },
     VENOM6 = { "venom_glands", "barbed_fins", "toxic_hide", "anemone", "nettle_burst", "death_bloom" },
@@ -207,6 +211,78 @@ return {
         Game.fireAlien(g, a.cx, a.cy, x, y, 300, nil, a.type, a)
         H.run(g, 0.4)
         t.ok(Marks.inked(b), "inked by the hit")
+    end,
+
+    -- The missing rungs (the owner's picks, 2026-12-01).
+    ["Brittle (Acid 4): a fish at full corrode shatters on a hit: half that hit again around it; its stacks clear"] = function(t)
+        local g = run(first(OF.ACID6, 4))
+        t.ok(Traits.rank(g, "ACID", 4))
+        local a, b = fish(g, 300, 200, 100), fish(g, 330, 200, 100)
+        a.corrodeStacks, a.corrodeT = Marks.CORRODE_MAX, 3
+        local hb = b.hp
+        require("cardfx").rankHit(g, a, 10)
+        t.eq(a.corrodeStacks, 0, "its stacks clear")
+        t.near(hb - b.hp, 10 * Marks.CORRODE_EACH * Marks.CORRODE_MAX, 1e-6, "half the hit again, to the fish beside it")
+        local c = fish(g, 500, 200, 100)
+        c.corrodeStacks, c.corrodeT = 2, 3
+        require("cardfx").rankHit(g, c, 10)
+        t.eq(c.corrodeStacks, 2, "not before it is full")
+    end,
+
+    ["Corrosive Sea (Acid 6): acid pools last twice as long and corrode 1 more stack"] = function(t)
+        local g = run(OF.ACID6)
+        t.ok(Traits.rank(g, "ACID", 6))
+        require("cardfx2").pool(g, 300, 200, 40, 2, 1, 0, "test")
+        local pool = g.trait.pools[#g.trait.pools]
+        t.near(pool.life, 4, 1e-9); t.eq(pool.corrode, 2)
+    end,
+
+    ["Conduct (Light 6): a hit on a paralysed fish paralyses the nearest fish"] = function(t)
+        local g = run(OF.LIGHT6)
+        t.ok(Traits.rank(g, "LIGHT", 6))
+        local a, b, c = fish(g, 300, 200, 100), fish(g, 360, 200, 100), fish(g, 700, 200, 100)
+        a.para = 1
+        require("cardfx").rankHit(g, a, 1)
+        t.ok((b.para or 0) > 0, "the nearest")
+        t.ok((c.para or 0) == 0, "not a far one")
+    end,
+
+    ["Seeded (Spore 4): a turned fish that dies bursts into 3 spores"] = function(t)
+        local g = run(first(OF.SPORE6, 4))
+        t.ok(Traits.rank(g, "SPORE", 4))
+        local a = fish(g, 300, 200, 1)
+        a.frenzy = 2
+        local before = #g.bullets
+        require("cardfx").onKill(g, a)
+        local spores = 0
+        for i = before + 1, #g.bullets do if g.bullets[i].spore then spores = spores + 1 end end
+        t.eq(spores, 3)
+    end,
+
+    ["Turncoat Tide (Spore 6): each wave, the first fish to arrive is turned"] = function(t)
+        local g = run(OF.SPORE6)
+        t.ok(Traits.rank(g, "SPORE", 6))
+        Traits.onWaveStart(g)
+        local a = fish(g, 300, 200, 10)
+        Traits.tick(g, DT)
+        t.ok(a.frenzy, "turned")
+        local b = fish(g, 400, 200, 10)
+        Traits.tick(g, DT)
+        t.ok(not b.frenzy, "one a wave")
+    end,
+
+    ["Coral Crown (Shell 4): +1 shell held; every 5th shell loaded regrows a layer, once a wave"] = function(t)
+        local g = run(OF.SHELL4)
+        t.ok(Traits.rank(g, "SHELL", 4))
+        t.eq(g.stats.shellMax, Stats.BASE.shellMax + 1)
+        g.shields = g.stats.shieldMax - 2
+        local s0 = g.shields
+        for _ = 1, 4 do Traits.onShellLoaded(g) end
+        t.eq(g.shields, s0, "not yet")
+        Traits.onShellLoaded(g)
+        t.eq(g.shields, s0 + 1, "the 5th regrows one")
+        for _ = 1, 5 do Traits.onShellLoaded(g) end
+        t.eq(g.shields, s0 + 1, "once a wave")
     end,
 
     ["Phantom (Ink 4): the first hit each wave passes through you"] = function(t)

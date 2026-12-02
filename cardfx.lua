@@ -86,6 +86,40 @@ end
 
 -- Every hit of your attack on fish a, for dmg (src: see above). The Maw's
 -- marks.
+-- The family ranks that answer a hit of your attack, from any source (the
+-- spit, a burst, the glow, the Jaw's ring; the owner's picks, 2026-12-01):
+-- Brittle (Acid 4): a fish at full corrode shatters: half the hit again
+-- to it and the fish within BRITTLE_R, and its stacks clear. Conduct (Light
+-- 6): a hit on a paralysed fish paralyses the nearest fish CONDUCT_PARA s.
+CardFx.BRITTLE_R, CardFx.CONDUCT_R, CardFx.CONDUCT_PARA = 50, 180, 0.5
+function CardFx.rankHit(state, a, dmg)
+    local Traits, A = require("traits"), api()
+    if Traits.rank(state, "ACID", 4) and (a.corrodeT or 0) > 0 then
+        local full = Marks.CORRODE_MAX + require("cardfx2").corrodeExtra(state)
+        if (a.corrodeStacks or 0) >= full then
+            local burst = dmg * Marks.CORRODE_EACH * a.corrodeStacks
+            a.corrodeStacks, a.corrodeT = 0, 0
+            local prev = state.plain
+            state.plain = true                                 -- (its burst sets off nothing more)
+            as(state, "rank:ACID", function() A.hurtAround(state, a.cx, a.cy, CardFx.BRITTLE_R, burst) end)
+            state.plain = prev
+            A.emit(state, "caustic", a.cx, a.cy, { radius = CardFx.BRITTLE_R })
+        end
+    end
+    if not a.dead and (a.para or 0) > 0 and Traits.rank(state, "LIGHT", 6) then
+        local best, bd = nil, CardFx.CONDUCT_R * CardFx.CONDUCT_R
+        for _, o in ipairs(state.aliens) do
+            if o ~= a and not o.dead and A.isSolid(o) and (o.para or 0) <= 0 then
+                local d = (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2
+                if d < bd then best, bd = o, d end
+            end
+        end
+        if best and Marks.paralyse(state, best, CardFx.CONDUCT_PARA) then
+            A.emit(state, "arc", a.cx, a.cy, { tx = best.cx, ty = best.cy })
+        end
+    end
+end
+
 function CardFx.onHit(state, a, dmg, src, glob)
     require("cardfx2").onHit(state, a, dmg, src, glob)          -- the expansion's (first: "poisoned" is before this hit)
     if glob and glob.hatch and a and a.dead then
@@ -101,6 +135,8 @@ function CardFx.onHit(state, a, dmg, src, glob)
         CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
     end
     if not a or a.dead then return end
+    CardFx.rankHit(state, a, dmg or state.stats.damage)          -- Brittle, Conduct (the family ranks)
+    if a.dead then return end
     CardFx.spineHit(state, a, dmg or state.stats.damage, src, glob)
     local T, A = CardFx.T, api()
     dmg = dmg or state.stats.damage
@@ -624,6 +660,8 @@ end
 function CardFx.onKill(state, a, bite)
     -- Mindrot III: a turned fish that dies bursts into 2 spores.
     if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
+    -- Seeded (Spore 4): a turned fish that dies bursts into 3 spores.
+    if a.frenzy and require("traits").rank(state, "SPORE", 4) then CardFx.spores(state, a.cx, a.cy, 3, "rank:SPORE") end
     -- Rending Teeth III: a bleeding fish that dies adds 2 more to your chain.
     if tier(state, "rending_teeth") >= 3 and a.bleed then state.chain = (state.chain or 0) + 2 end
     -- Thrashing Jaw III: fish the Jaw's strikes (a gorge's bursts) kill add

@@ -118,6 +118,7 @@ end
 function Traits.mods(state)
     local out = {}
     if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
+    if Traits.rank(state, "SHELL", 4) then out[#out + 1] = { stat = "shellMax", add = 1 } end    -- Coral Crown
     if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
     if Traits.rank(state, "BLOOD", 2) then out[#out + 1] = { stat = "chainWindow", add = Traits.BLOOD_FRENZY } end
     return out
@@ -277,12 +278,22 @@ function Traits.onWaveStart(state)
     t.ruptures = {}
     t.pools, t.echoes = {}, {}
     t.phantomUsed = false
+    t.crownUsed = false                                  -- Coral Crown: once a wave
+    t.waveTurn = Traits.rank(state, "SPORE", 6)          -- Turncoat Tide: the wave's first fish
     Arsenal.onWaveStart(state)
 end
 
 -- Each simulation tick while playing.
 function Traits.tick(state, dt)
     local t = tr(state)
+    -- Turncoat Tide (Spore 6): the wave's first fish to arrive is turned.
+    if t.waveTurn then
+        for _, a in ipairs(state.aliens) do
+            if api.isSolid(a) and not a.dead and not a.frenzy and a.type ~= "mothership" then
+                if require("marks").turn(state, a) then t.waveTurn = false; break end
+            end
+        end
+    end
     -- A Jaw that regrows on its own (the Moray's: stats.jawRegen s a charge).
     local regen = state.stats.jawRegen
     if regen and regen > 0 then api.addBombCharge(state, dt / regen) end
@@ -650,6 +661,30 @@ function Traits.onHit(state, a)
     t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, life = Traits.ACID_POOL_TIME,
         dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "rank:ACID",
         r = Traits.ACID_POOL_RADIUS }
+    Traits.seaPool(state, t.pools[#t.pools])
+end
+
+-- Corrosive Sea (Acid 6; the owner's pick, 2026-12-01): an acid pool lasts
+-- twice as long and corrodes 1 more stack (a stack a second).
+function Traits.seaPool(state, pool)
+    if not (pool and pool.acid) or not Traits.rank(state, "ACID", 6) then return end
+    pool.t, pool.life = pool.t * 2, pool.life * 2
+    pool.corrode = (pool.corrode or 0) + 1
+end
+
+-- A shell loaded (game.lua addShell): Coral Crown (Shell 4) regrows a chitin
+-- layer every 5th, once a wave.
+Traits.CROWN_EVERY = 5
+function Traits.onShellLoaded(state)
+    if not Traits.rank(state, "SHELL", 4) then return end
+    local t = tr(state)
+    t.shellsLoaded = (t.shellsLoaded or 0) + 1
+    if t.shellsLoaded % Traits.CROWN_EVERY == 0 and not t.crownUsed and state.shields < state.stats.shieldMax then
+        t.crownUsed = true
+        state.shields = state.shields + 1
+        local x, y = api.playerCenter(state)
+        api.emit(state, "shieldup", x, y, { shields = state.shields })
+    end
 end
 
 -- Apex Jaws (Blood rank 6): how much harder dash bites and the Jaw hit bosses.

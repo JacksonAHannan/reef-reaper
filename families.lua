@@ -38,15 +38,22 @@ Families.RANKS = {
         [4] = { name = "Contagion", text = "A poisoned fish that dies passes half its poison to the nearest fish." },
         [6] = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
     },
+    -- (Acid 4 and 6, Light 6, Spore 4 and 6, Shell 4: the owner's picks,
+    -- 2026-12-01, from research/item-rework-study.md, local)
     ACID = {
         [2] = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool that burns for 2.5 s; a hit in it keeps it burning." },
+        [4] = { name = "Brittle", text = "A fish at full corrode shatters on your next hit: half that hit again to fish within 50 px; its stacks clear." },
+        [6] = { name = "Corrosive Sea", text = "Your acid pools last twice as long and corrode 1 more stack." },
     },
     LIGHT = {
         [2] = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
         [4] = { name = "Stunning Light", text = "Paralysed fish take 50% more from you." },
+        [6] = { name = "Conduct", text = "A hit on a paralysed fish paralyses the nearest fish for 0.5 s." },
     },
     SPORE = {
         [2] = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
+        [4] = { name = "Seeded", text = "A fish turned on its school bursts into 3 spores when it dies." },
+        [6] = { name = "Turncoat Tide", text = "Each wave, the first fish to arrive is turned on its school." },
     },
     INK = {
         -- (Crossfire, the owner's pick, 2026-12-01: research/item-rework-
@@ -63,6 +70,7 @@ Families.RANKS = {
     },
     SHELL = {
         [2] = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
+        [4] = { name = "Coral Crown", text = "+1 shell held at most; every 5th shell you load regrows a chitin layer, once a wave." },
         [6] = { name = "Return to Sender", text = "Every shot you swallow is spat back at the nearest fish." },
     },
 }

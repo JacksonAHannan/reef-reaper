@@ -581,6 +581,7 @@ local function addShell(state, x, y)
   if (state.shellCharges or 0) >= (state.stats.shellMax or SHELL_MAX) then return end
   state.shellCharges = (state.shellCharges or 0) + 1
   emit(state, "absorb", x, y, { charges = state.shellCharges })
+  Traits.onShellLoaded(state)                      -- Coral Crown (Shell 4)
 end
 
 -- One shell from the maw: huge, piercing everything, SHELL_DAMAGE x damage.
