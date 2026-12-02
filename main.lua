@@ -3916,13 +3916,21 @@ function fx.drawSquidArt(b, t, glowOnly)
     if not sprites:has("boss_squid_body", anim) then anim = "idle" end
     local frame = (anim == "bands") and math.max(1, math.min(5, math.ceil((b.bands or 0) * 5)))
         or sprites:frameAt("boss_squid_body", anim, t)
-    piece("boss_squid_body", anim, frame, b.cx, b.cy, 0, false, P.mantle.flash)
+    -- (turned with its swimming, b.rot; its mantle narrowing a little as it
+    -- squeezes: squid.lua swim)
+    local sq = b.squeeze or 0
+    love.graphics.push()
+    love.graphics.translate(b.cx, b.cy)
+    love.graphics.rotate(b.rot or 0)
+    love.graphics.scale(1 - 0.08 * sq, 1 + 0.03 * sq)
+    piece("boss_squid_body", anim, frame, 0, 0, 0, false, P.mantle.flash)
     -- The eye over it: open in its windows, burning amber.
     local open = (b.open or 0) > 0
     local ea = open and "eye_open" or "eye_shut"
     if sprites:has("boss_squid_body", ea) then
-        piece("boss_squid_body", ea, 1, b.cx, b.cy, 0, false, P.eye.flash)
+        piece("boss_squid_body", ea, 1, 0, 0, 0, false, P.eye.flash)
     end
+    love.graphics.pop()
     if open then
         local Squid = require("squid")
         local T = Squid.T
@@ -3946,7 +3954,8 @@ function fx.drawSquid(state, ox, oy, alpha)
         return
     end
     love.graphics.setBlendMode(ui.splitBlend())
-    fx.drawAura(b.cx, b.cy - 30 * S, T.mantle.h * S * 0.8)
+    local mx, my = Squid.at(b, 0, -30)                         -- (the mantle, turned with it)
+    fx.drawAura(mx, my, T.mantle.h * S * 0.8)
     love.graphics.setBlendMode("alpha")
     if fx.squidArt() then return fx.drawSquidArt(b, t) end
     -- The limbs.
@@ -11788,7 +11797,9 @@ function fx.drawBossLight(state, t)
     local L, k = fx.light, fx.strobeK()
     local S = b.S or 3
     local cx, cy, size = b.cx, b.cy, 100 * S
-    if rig == "squid" then cy, size = b.cy - 30 * S, 90 * S
+    if rig == "squid" then
+        cx, cy = require("squid").at(b, 0, -30)
+        size = 90 * S
     elseif rig == "eel" then size = 80 * S end
     local r, g, bb = fx.rainbow(L.hue + t * 0.05)
     local d = size * (1.2 + 0.2 * L.beat * k) / 32

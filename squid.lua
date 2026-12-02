@@ -84,6 +84,22 @@ Squid.T = {
     -- middle, above it, before the move starts).
     range = { spear = { 150, 650 }, jet = { 250, 900 }, ball = { 100, 450 }, volley = { 150, 700 },
               inklanes = { 0, 9999 }, beams = { 0, 9999 }, default = { 220, 420 } },
+    -- How it swims (the owner, 2026-12-01: "they need to go in and out
+    -- symmetrically to mimic how a real squid moves ... the squid's whole
+    -- body should kind of dynamically swim like that in a somewhat realistic
+    -- way ... It should swim to orient itself for the attacks"). Its body
+    -- turns (b.rot, rad; 0 hangs head down, arms below): toward the creature
+    -- through an aimed move, its arms pointing at it (aimMax at most);
+    -- else tilted against its travel, mantle first, its arms trailing
+    -- (tilt rad per px/s, tiltMax at most); turn: how fast it eases there.
+    -- Its mantle pulses like a jet's: a quick squeeze (the first squeeze of
+    -- the cycle), a slow refill, rest cycles a second idle, fast moving
+    -- (at speedFull px/s); its arms close together as it squeezes and flare
+    -- apart as it refills, mirrored pairs alike (close..flare: their splay).
+    swim = { turn = 3.0, aimMax = 1.0, tilt = 0.0035, tiltMax = 0.7,
+             rest = 0.45, fast = 1.3, speedFull = 300, squeeze = 0.3, close = 0.35, flare = 1.6 },
+    -- (the moves it aims its arms for)
+    aims = { spear = true, volley = true, ball = true, jet = true },
     -- Where it hangs: high: the lowest it comes, as a share of the water.
     hunt = { high = 0.45 },
     parry = { mul = 5, open = 1.5 },
@@ -98,7 +114,7 @@ Squid.T = {
 Squid.HP_SCALE = 1
 Squid.SUMMON = "lanternfish"                          -- its summons, from phase 2 (bosskit.lua)
 Squid.LANE_LOOK = "ink"                               -- (its painted lanes: ink)
-function Squid.summonAt(b) return b.cx, b.cy + 20 * b.S end
+function Squid.summonAt(b) return Squid.at(b, 0, 20) end
 
 -- Building -------------------------------------------------------------------------
 
@@ -138,10 +154,21 @@ function Squid.new(kind, def, world)
     return b
 end
 
--- A point (art px from the pivot) in the water.
-function Squid.at(b, ax, ay) return b.cx + ax * b.S, b.cy + ay * b.S end
+-- A point (art px from the pivot) in the water, turned with the body.
+function Squid.at(b, ax, ay)
+    local r = b.rot or 0
+    local x, y = ax * b.S, ay * b.S
+    if r == 0 then return b.cx + x, b.cy + y end
+    local c, s = math.cos(r), math.sin(r)
+    return b.cx + x * c - y * s, b.cy + x * s + y * c
+end
 
-local function rectAt(b, r) return b.cx + r[1] * b.S, b.cy + r[2] * b.S, r[3] * b.S, r[4] * b.S end
+-- A box (art px) about its turned centre, its size kept.
+local function rectAt(b, r)
+    local w, h = r[3] * b.S, r[4] * b.S
+    local x, y = Squid.at(b, r[1] + r[3] / 2, r[2] + r[4] / 2)
+    return x - w / 2, y - h / 2, w, h
+end
 local function overlap(ax, ay, aw, ah, bx, by, bw, bh)
     return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
 end
@@ -676,27 +703,62 @@ end
 -- are soft, so the tips lag; and the limbs lean back against the squid's own
 -- swimming, trailing it. Their links keep their length: they bend, never
 -- stretch.
+-- Its swimming (T.swim): the body's turn and the mantle's pulse.
+local function clampR(v, m) return math.max(-m, math.min(m, v)) end
+local function swim(b, dt, ctx)
+    local W = Squid.T.swim
+    local vx = (b.cx - (b.swimX or b.cx)) / math.max(dt, 1e-6)
+    local vy = (b.cy - (b.swimY or b.cy)) / math.max(dt, 1e-6)
+    b.swimX, b.swimY = b.cx, b.cy
+    local e = math.min(1, dt * 5)
+    b.vx = (b.vx or 0) + (vx - (b.vx or 0)) * e
+    b.vy = (b.vy or 0) + (vy - (b.vy or 0)) * e
+    local speed = math.sqrt(b.vx * b.vx + b.vy * b.vy)
+    local m = b.move
+    local target
+    if m and Squid.T.aims[m.kind] and ctx and (b.entering or 0) <= 0 and not (m.kind == "jet" and m.stage ~= "tell") then
+        -- an aimed move: its arms at the creature
+        target = clampR(math.atan2(ctx.py - b.cy, ctx.px - b.cx) - math.pi / 2, W.aimMax)
+    else
+        -- mantle first, its arms trailing its travel
+        target = clampR(b.vx * W.tilt, W.tiltMax)
+    end
+    b.rot = (b.rot or 0) + (target - (b.rot or 0)) * math.min(1, dt * W.turn)
+    -- the mantle's pulse: quick squeeze, slow refill, faster as it swims
+    local rate = W.rest + (W.fast - W.rest) * math.min(1, speed / W.speedFull)
+    b.pulseT = ((b.pulseT or 0) + rate * dt) % 1
+    local u, q = b.pulseT, W.squeeze
+    b.squeeze = (u < q) and math.sin(u / q * math.pi / 2) or (1 - (u - q) / (1 - q))
+end
+
 local function driveLimbs(b, dt)
-    local T, F = Squid.T, Squid.T.flow
+    local T, F, W = Squid.T, Squid.T.flow, Squid.T.swim
     local vx = (b.cx - (b.lastCX or b.cx)) / math.max(dt, 1e-6)
     b.lastCX = b.cx
     b.drift = (b.drift or 0) + (vx - (b.drift or 0)) * math.min(1, dt * 4)
     local lean = math.max(-F.leanMax, math.min(F.leanMax, -b.drift * F.lean))
+    -- the arms close as the mantle squeezes and open as it refills, both
+    -- sides alike (a mirrored pair bends as each other's mirror)
+    local open = W.close + (W.flare - W.close) * (1 - (b.squeeze or 0))
+    local rot = b.rot or 0
     for _, p in ipairs(b.list) do
         if p.chain and not p.dead and not p.posed then
             local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
             local x, y = Squid.at(b, at[1], at[2])
-            local splay = at[1] / 40
-            local id = p.arm or (p.tentacle + 4)
-            local wave = math.sin(b.sway * 1.3 + id * 1.7) * 0.25
+            local side = (at[1] < 0) and -1 or 1
+            local splay = at[1] / 40 * open
+            local pair = p.arm and math.ceil(p.arm / 2) or 3
+            local wave = math.sin(b.sway * 1.3 + pair * 1.7) * 0.08
             local n = p.chain.n
             local amp = p.tentacle and F.tentacle or F.arm
             local pose = p.flowPose or {}
             p.flowPose = pose
             for i = 1, n - 1 do
-                pose[i] = math.sin(b.sway * F.speed - i * F.wave + id * 1.3) * amp * (0.45 + 0.55 * i / (n - 1))
+                pose[i] = side * math.sin(b.sway * F.speed - i * F.wave + pair * 1.3) * amp * (0.45 + 0.55 * i / (n - 1))
             end
-            Rig.swing(p.chain, dt, x, y, math.pi / 2 + splay + wave + lean, pose, F.k, F.damp)
+            -- (each side splays out to its own side: down and left for the
+            -- left limbs; they crossed under the body before, 2026-12-01)
+            Rig.swing(p.chain, dt, x, y, math.pi / 2 + rot - splay - side * wave + lean, pose, F.k, F.damp)
         elseif p.chain and not p.dead and p.posed then
             local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
             p.chain.x[1], p.chain.y[1] = Squid.at(b, at[1], at[2])
@@ -717,6 +779,7 @@ function Squid.update(b, dt, ctx)
         end
         p.tellT = p.tell and (p.tellT + dt) or 0
     end
+    swim(b, dt, ctx)
     driveLimbs(b, dt)
     updateHazards(b, dt, b.entering <= 0 and ctx or nil)
     if b.entering > 0 then

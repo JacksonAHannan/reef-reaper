@@ -299,6 +299,54 @@ return {
         t.ok(b.move ~= m, "then done")
     end,
 
+    -- How it swims (the owner, 2026-12-01).
+    ["it turns its arms toward the creature for an aimed move"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W, 1100, 500)                    -- (down and to its right)
+        run(b, ctx, DT)
+        force(b, "spear")
+        run(b, ctx, 0.5)
+        t.eq(b.move and b.move.kind, "spear")
+        t.ok(b.rot < -0.2, "its arms swung toward the creature (rot " .. b.rot .. ")")
+        local ex, ey = Squid.at(b, 0, 30)                   -- (down its arms)
+        t.ok(ex > b.cx, "its arms point right of it")
+    end,
+
+    ["swimming sideways it leans mantle first, its arms trailing"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        b.restT = 99
+        local ctx = ctxFor(W, 640, 560)
+        run(b, ctx, DT)
+        for _ = 1, math.floor(1.0 / DT) do
+            b.cx = b.cx + 250 * DT                           -- (swimming right, the creature too)
+            ctx.px = b.cx
+            Boss.update(b, DT, ctx)
+        end
+        t.ok(b.rot > 0.3, "leaning (rot " .. b.rot .. ")")
+        local ex = Squid.at(b, 0, 30)
+        t.ok(ex < b.cx, "its arms trail behind it, left")
+    end,
+
+    ["its mantle pulses, and its arms close and flare together, mirrored"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        b.restT = 99
+        local ctx = ctxFor(W, b.cx, 560)
+        local lo, hi = 1, 0
+        for _ = 1, math.floor(4 / DT) do
+            b.recover = 99                                   -- (hanging still, as in a recovery)
+            Boss.update(b, DT, ctx)
+            lo, hi = math.min(lo, b.squeeze), math.max(hi, b.squeeze)
+        end
+        t.ok(lo < 0.1 and hi > 0.9, "a squeeze and a refill")
+        -- a mirrored pair's tips: either side of its axis alike
+        local a1, a2 = b.parts.arm1.chain, b.parts.arm2.chain
+        local d1, d2 = b.cx - a1.x[a1.n], a2.x[a2.n] - b.cx
+        t.ok(math.abs(d1 - d2) < 0.25 * math.max(d1, d2) + 6, "the pair mirrored (" .. math.floor(d1) .. ", " .. math.floor(d2) .. ")")
+    end,
+
     ["breaks: no funnel, no jet or ink; one tentacle spears twice"] = function(t)
         local W = world()
         local b = arrived(W)
