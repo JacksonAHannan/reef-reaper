@@ -283,6 +283,13 @@ natural phenomena only.
   - [Spotted Eagle Ray (Aetobatus narinari)2.jpg](https://commons.wikimedia.org/wiki/File:Spotted_Eagle_Ray_(Aetobatus_narinari)2.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/2a/Spotted_Eagle_Ray_%28Aetobatus_narinari%292.jpg>)
 - Take: The dorsal disc outline (rounded snout, wings sweeping back to the tips), the raised trunk with eyes on top, a dark violet body; the eagle ray's spots as the lit pattern.
 
+#### `bellshell`: Bellshell
+- Reference: the chambered nautilus, *Nautilus pompilius*: a coiled, tiger-striped shell, a leathery hood over the head, many short tentacles (research/enemy-design.md named it).
+- Links:
+  - [Nautilus pompilius photo.jpg](https://commons.wikimedia.org/wiki/File:Nautilus_pompilius_photo.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/78/Nautilus_pompilius_photo.jpg>)
+  - [Nautilus-JB-01.jpg](https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/a/ad/Nautilus-JB-01.jpg>)
+- Take: The coil with its stripes and the hood, turned crown up with the tentacles hanging; the chamber sutures as rings of light that pulse outward (the ward).
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

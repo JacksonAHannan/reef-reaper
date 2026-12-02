@@ -107,6 +107,13 @@ with the music. Bosses go further.
      still asks `idle`; it draws nothing while it lurks); meat chunks
      (wing, tail, head); out of the stand-in tables. The four attackers
      are done. Next: bellshell, brooder, pilferer.
+   - Progress (2026-12-01): **bellshell done** (the commit that adds this
+     line): a chambered nautilus whose ward pulses outward through its
+     shell (`art/pxo/bellshell.pxo`, 16x14, hitbox 2,1 12x12 = its 36x36);
+     `idle` 4 frames at the default 167 ms, glow 0.40 over a body at
+     0.072; no attack animation (the ward is passive; the code draws its
+     ring); meat chunks (shell_shard, hood, tentacle); out of the stand-in
+     tables. Next: brooder, pilferer.
 
 ## Done
 

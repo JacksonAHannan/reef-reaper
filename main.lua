@@ -5187,7 +5187,7 @@ end
 fx.formNames = {}
 -- A new fish's art not yet drawn: an older fish's, tinted (game.lua
 -- Game.ART_STANDIN). The third return is the stand-in, when one is used.
-fx.STANDIN_TINT = { bellshell = { 0.7, 0.85, 1 }, brooder = { 0.55, 1, 0.6 }, pilferer = { 1, 0.5, 0.45 } }
+fx.STANDIN_TINT = { brooder = { 0.55, 1, 0.6 }, pilferer = { 1, 0.5, 0.45 } }
 function fx.formArt(a)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end

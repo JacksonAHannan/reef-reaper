@@ -27,8 +27,9 @@
 -- 2026-12-01: chunks for the new attackers and support fish as their own
 -- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
 -- gut; the pulse jelly's bell shard, canal and stomach; the torchfin's
--- light organ, fin and flank; the shadowfin's wing, tail and head;
--- hand-drawn in Pixelorama in the same raw palette.
+-- light organ, fin and flank; the shadowfin's wing, tail and head; the
+-- bellshell's shell shard, hood and tentacle; hand-drawn in Pixelorama in
+-- the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -606,6 +607,42 @@ return {
                 ".uqqqqu..",
                 "..uuuu...",
                 ".........",
+                ".........",
+            },
+        } },
+        -- bellshell: a striped shard of the shell, the hood with an eye, a tentacle
+        { name = "bellshell", names = { "shell_shard", "hood", "tentacle" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "..lkkk...",
+                ".kqpqqk..",
+                ".kqqpqqk.",
+                "..kqqpqk.",
+                "..uqqqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".uuuuuu..",
+                ".uhuuuuu.",
+                ".uuqqquu.",
+                "..uqRqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "....l....",
+                "...kk....",
+                "...k.....",
+                "...kk....",
+                "....k....",
+                "...uqu...",
+                "...uuu...",
                 ".........",
             },
         } },

@@ -1437,6 +1437,35 @@ return {
             { x = 7, y = 12, n = 7, ramp = "glow", spacing = 2, width = 2 },
         },
     },
+    bellshell = {
+        image = "bellshell.png",
+        frameW = 16,
+        frameH = 14,
+        pivot = { 8, 7 },
+        hitbox = { x = 2, y = 1, w = 12, h = 12 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 4, y = 12, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 6, y = 12, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 11, n = 6, ramp = "glow", spacing = 2, width = 2 },
+            { x = 9, y = 12, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 11, y = 12, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2286,6 +2315,11 @@ return {
         frameH = 9,
         pivot = { 4, 4 },
         anims = {
+            bellshell = {
+                row = 16,
+                frames = 3,
+                names = { "shell_shard", "hood", "tentacle" },
+            },
             bombardier = {
                 row = 12,
                 frames = 3,
