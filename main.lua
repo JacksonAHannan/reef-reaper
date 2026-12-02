@@ -408,6 +408,7 @@ local function handleEvent(e)
         Effects.addRing(x, y, e.radius or 200, 0.35)
     elseif kind == "sporemother" then
         Effects.spawn(x, y, 10, hex("#9BFF3C"), 120, 2)
+        Sound.play("spore_puff", 1, fx.panX(x))
     elseif kind == "jet" then
         Sound.play("snipershot", 1.4)
     elseif kind == "spines" then
@@ -425,6 +426,7 @@ local function handleEvent(e)
         Sound.play("bomb", 1.3)
         shake(0.25)
     elseif kind == "arc" then
+        Sound.play("zap", 2.2, fx.panX(x))                     -- (Light's arcs: a tiny crack)
         -- (The Spine's cards name the far end x2, y2; the others tx, ty.)
         local x2, y2 = e.tx or e.x2, e.ty or e.y2
         if x2 and y2 then fx.arcs[#fx.arcs + 1] = { x1 = x, y1 = y, x2 = x2, y2 = y2, t0 = now() } end
@@ -488,6 +490,7 @@ local function handleEvent(e)
         Sound.play("hit", 1.9)
     elseif kind == "caustic" then
         Effects.spawn(x, y, 10, MINT, 140, 2)
+        Sound.play("acid_sizzle", 1, fx.panX(x))
     elseif kind == "ghost" then
         Effects.spawn(x, y, 5, IVORY, 90, 2)
     elseif kind == "rebound" then
@@ -524,11 +527,13 @@ local function handleEvent(e)
         Sound.motherActive = false
         Sound.stopHum()
     elseif kind == "dive" then
-        Sound.play("dive")
+        Sound.play("enemy_dive", 1, fx.panX(x))                -- (a fish attacking you: its own sound)
     elseif kind == "warp" then
         Sound.play("warp")
     elseif kind == "entrywarn" then
-        -- A flight is about to swim in here (swarm.lua queueFlight).
+        -- A flight is about to swim in here (swarm.lua queueFlight): a whoosh
+        -- from its side.
+        Sound.play("entry_whoosh", 1, fx.panX(x))
         fx.entryWarns[#fx.entryWarns + 1] = { x = x, y = y, side = e.side, path = e.path, t0 = now(), dur = e.t or 0.8 }
     elseif kind == "snipercharge" then
         Sound.play("snipercharge")
@@ -607,6 +612,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 10, IVORY, 220, 2)
     elseif kind == "ink" then
         Effects.spawn(x, y, 18, VOID, 120, 4, -30)
+        Sound.play("ink_whoosh", 1, fx.panX(x))
     elseif kind == "shieldup" then
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
@@ -617,6 +623,7 @@ local function handleEvent(e)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
     elseif kind == "bosstell" and e.rig == "eel" then
+        Sound.duck(0.7, 0.5)                                   -- (the music dips under a tell)
         -- The eel's voice (deep, throaty): its jaw's creak, the lunge's
         -- coil, the gulp's suction.
         local mv = e.move
@@ -625,6 +632,7 @@ local function handleEvent(e)
         elseif mv == "coil" then Sound.play("eel_creak", 0.8)
         else Sound.play("eel_creak") end
     elseif kind == "bosstell" and e.rig == "squid" then
+        Sound.duck(0.7, 0.5)
         -- The squid's (its clock ticks the rest: squidtick): the spear's
         -- whine, the ball's and the ink's suck, the jet's pressure.
         local mv = e.move
@@ -632,8 +640,10 @@ local function handleEvent(e)
         elseif mv == "ball" or mv == "ink" or mv == "inklanes" then Sound.play("squid_suck")
         elseif mv == "jet" then Sound.play("eel_coil", 1.25) end
     elseif kind == "squidtick" then
+        Sound.duck(0.75, 0.3)
         Sound.play("squid_tick", e.last and 1.5 or 1)
     elseif kind == "bosstell" then
+        Sound.duck(0.7, 0.5)
         -- (the jellyfish's tells their own: its charge gathering, its overcharge)
         local mv = e.move
         if mv == "overcharge" or (mv == "spin" and e.live) then Sound.play("overcharge")
@@ -656,7 +666,7 @@ local function handleEvent(e)
             Effects.spawn(x, y, 22, IVORY, 320, 3)
             Effects.spawn(x, y, 10, fx.EMBER, 220, 2)
             toast = { text = "PARRIED", color = AMBER, t0 = now() }
-            Sound.play("parry")
+            Sound.play("parry"); Sound.duck(0.6, 0.08)
             flash = math.max(flash, 0.12)
             freeze(0.08)
             shake(0.35)
@@ -692,7 +702,7 @@ local function handleEvent(e)
         Effects.addRing(x, y, 160, 0.4)
         Effects.spawn(x, y, 28, MINT, 340, 3)
         toast = { text = "BROKEN", color = MINT, t0 = now() }
-        Sound.play("parry")
+        Sound.play("parry"); Sound.duck(0.6, 0.08)
         flash = math.max(flash, 0.14)
         freeze(0.1)
         shake(0.4)
@@ -737,7 +747,7 @@ local function handleEvent(e)
         Sound.play("dive", 0.6)
     -- The new attackers (attackers.lua).
     elseif kind == "lobthrow" or kind == "ambushrise" then
-        Sound.play("dive", kind == "lobthrow" and 1.3 or 0.8)
+        Sound.play("enemy_dive", kind == "lobthrow" and 1.3 or 0.8, fx.panX(x))
     elseif kind == "lobburst" then
         if not e.harmless then Sound.play("bomb", 0.45); shake(0.1) end
     elseif kind == "pulsecharge" or kind == "beamcharge" or kind == "ambushtell" then
@@ -750,9 +760,9 @@ local function handleEvent(e)
         Sound.play("pounce", 1)
         shake(0.2)
     elseif kind == "sweepwarn" then
-        Sound.play("warp", 0.8)
+        Sound.play("entry_whoosh", 0.9, fx.panX(x))
     elseif kind == "pilferin" or kind == "pilfer" then
-        Sound.play("dive", kind == "pilfer" and 1.6 or 1.2)
+        Sound.play("enemy_dive", kind == "pilfer" and 1.6 or 1.2, fx.panX(x))
     elseif kind == "pilferescape" then
         if (e.loot or 0) > 0 then Sound.play("hit", 0.5) end
     elseif kind == "broodswell" then
@@ -855,6 +865,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 3, GORE.blood, 90, 2, 80)
     elseif kind == "shieldbreak" then
         Sound.play("shieldbreak")
+        Sound.duck(0.7, 0.15)                                  -- (a hit on you: the music dips)
         Effects.addSprite("deflector", "break", x, y, false, fx.rig and (fx.rig.heading - fx.UP) or nil)
         Effects.spawn(x, y, 18, MINT, 215, 3)
         Effects.spawn(x, y, 8, IVORY, 150, 2)
@@ -948,7 +959,7 @@ local function handleEvent(e)
     elseif kind == "splash" then
         Effects.spawn(x, y, 5, MINT, 120, 2)
     elseif kind == "sporering" then
-        Sound.play("warp")
+        Sound.play("spore_puff", 0.8, fx.panX(x))
         Effects.spawn(x, y, 16, MINT, 200, 2)
     elseif kind == "victory" then
         fx.bankRun()
@@ -3303,6 +3314,24 @@ function fx.drawBossCrackle(b, t)
     love.graphics.setBlendMode("add")
     fx.tentFlush()
     love.graphics.setBlendMode("alpha")
+end
+
+-- Where a sound sits left to right (-1..1) for a point in the water.
+function fx.panX(x)
+    local W = game and game.world
+    local w = (W and W.w) or 1280
+    return math.max(-1, math.min(1, (x or w / 2) / w * 2 - 1))
+end
+
+-- The low-chitin heartbeat's level (research/sound-design.md: a slow
+-- thud-thud under the mix): loud with no chitin left, soft with one of
+-- several, silent otherwise.
+function fx.heartLevel(state)
+    if not (state and state.mode == "playing" and state.stats) then return 0 end
+    local s, max = state.shields or 0, state.stats.shieldMax or 1
+    if s <= 0 then return 0.75 end
+    if s == 1 and max > 1 then return 0.3 end
+    return 0
 end
 
 -- A pseudo-random 0..1 from a whole number (the crackle's kinks: the same
@@ -13068,6 +13097,7 @@ function love.update(dt)
     local depth = (game and game.mode ~= "title" and game.wave and not (ui.settingsOpen and ui.musicPreview))
         and (Waves.sector(game.wave) - 1) or 0
     Sound.loop("crackle", fx.crackleLevel(game))
+    Sound.loop("heartbeat", fx.heartLevel(game))
     Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth)
     fx.updateLight()
     fx.updateTide(dt)

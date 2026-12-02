@@ -276,6 +276,61 @@ return {
 
     -- The jellyfish (reworked 2026-12-01: only what crackles hurts).
     -- A lash's or grab's charge gathering: a soft hum climbing, a fizz under it.
+    -- The third batch (2026-12-01): the rest of the plan's first tier.
+    -- Low chitin: a slow heartbeat under the mix, looped (two soft thuds a
+    -- 1.2 s cycle).
+    heartbeat = {
+        layers = {
+            { synth = { kind = "thump", from = 90, to = 48, length = 0.22 } },
+            { synth = { kind = "thump", from = 80, to = 44, length = 0.2 }, gain = -4, offset = 0.3 },
+            { synth = { kind = "noise", length = 1.2, attack = 0.0, seed = 61 }, lowpass = 120, gain = -40 },
+        },
+        maxLength = 1.2, loop = 0.02, level = -12,
+    },
+    -- A school or flight swimming in: a wide whoosh rising over the warning
+    -- (played panned toward the side it comes from).
+    entry_whoosh = {
+        layers = {
+            { synth = { kind = "noise", length = 0.8, attack = 0.7, seed = 67 }, lowpass = 1800, highpass = 200 },
+            { synth = { kind = "sweep", from = 180, to = 420, length = 0.8, curve = 2, attack = 0.5, release = 0.05 },
+                lowpass = 1200, gain = -10 },
+        },
+        level = -17,
+    },
+    -- A fish attacking you (a dive, a lob, an ambush rising, a pilferer):
+    -- a falling dark sweep, the game's one sound for that.
+    enemy_dive = {
+        layers = {
+            { synth = { kind = "sweep", from = 700, to = 180, length = 0.32, curve = 1, attack = 0.02, release = 0.08 },
+                lowpass = 1600 },
+            { synth = { kind = "noise", length = 0.3, attack = 0.05, seed = 71 }, lowpass = 900, gain = -10 },
+        },
+        level = -16,
+    },
+    -- The families' voices (research/sound-design.md 2.4): Acid fizzes, Ink
+    -- whooshes low and smoky, Spore puffs.
+    acid_sizzle = {
+        layers = {
+            { synth = { kind = "noise", length = 0.28, attack = 0.0, seed = 73 }, highpass = 2500, lowpass = 7000 },
+            { synth = { kind = "zap", length = 0.25, density = 30, rise = 0, seed = 79 }, highpass = 4000, gain = -12 },
+        },
+        fadeOut = 0.1, level = -22,
+    },
+    ink_whoosh = {
+        layers = {
+            { synth = { kind = "noise", length = 0.45, attack = 0.15, seed = 83 }, lowpass = 800 },
+            { synth = { kind = "sweep", from = 260, to = 120, length = 0.3, curve = 1, attack = 0.02, release = 0.1 },
+                lowpass = 700, gain = -6, offset = 0.05 },
+        },
+        level = -18,
+    },
+    spore_puff = {
+        layers = {
+            { synth = { kind = "noise", length = 0.14, attack = 0.01, seed = 89 }, lowpass = 700 },
+            { synth = { kind = "thump", from = 200, to = 120, length = 0.1 }, gain = -8 },
+        },
+        level = -20,
+    },
     -- The eel and the squid (research/sound-design.md, local: the bosses'
     -- voices; the second batch, 2026-12-01). The eel is deep and throaty:
     -- a low growl and a breath.

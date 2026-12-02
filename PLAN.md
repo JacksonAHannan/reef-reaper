@@ -155,7 +155,14 @@ recommendations."
     lunge's coil, the gulp's suction) and the squid's (its mantle clock's
     tick on every flash, higher on the last; the spear's whine; the ball's
     and the ink's suck).
-  - [ ] Next (Tier 1 rest): the low-chitin
+  - [x] Third batch (2026-12-01): a heartbeat under the mix with no chitin
+    left (soft with one of several); a whoosh for fish swimming in,
+    panned to their side; one falling sound for a fish attacking you
+    (dives, lobs, ambushes, pilferers), panned; the families' voices
+    (acid sizzles, ink whooshes, spores puff, Light's arcs crack); the
+    music ducks under a boss's tell, a hit on you and a parry. (Effects
+    can now pan: Sound.play's third argument.)
+  - [ ] Still to come (was the Tier 1 rest): the low-chitin
     heartbeat, enemy dives against the dash, entry warnings panned, hazard
     loops; then the mixer's ducking and the card families' sounds.
 

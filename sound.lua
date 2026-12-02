@@ -19,16 +19,20 @@ local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
     -- the parry's and the close dodge's stingers.
     "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
     "jelly_charge", "overcharge", "zap", "parry", "closedodge",
-    "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck" }
+    "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck",
+    -- the third: entries, dives, the families' voices
+    "entry_whoosh", "enemy_dive", "acid_sizzle", "ink_whoosh", "spore_puff" }
 -- Sounds the game loops, their level set each frame (Sound.loop).
-local LOOP_NAMES = { "crackle" }
+local LOOP_NAMES = { "crackle", "heartbeat" }
 -- The least time between two plays of one effect (s): a pile-up of the same
 -- tell or zap in a frame is one sound.
 local SFX_GAP = { tell_beam = 0.15, tell_pulse = 0.15, tell_mine = 0.15, tell_hook = 0.15, tell_ambush = 0.15,
     tell_brood = 0.15, jelly_charge = 0.2, overcharge = 0.5, zap = 0.08, parry = 0.1, closedodge = 0.1,
-    eel_creak = 0.2, eel_coil = 0.2, eel_gulp = 0.3, squid_tick = 0.04, squid_whine = 0.2, squid_suck = 0.3 }
+    eel_creak = 0.2, eel_coil = 0.2, eel_gulp = 0.3, squid_tick = 0.04, squid_whine = 0.2, squid_suck = 0.3,
+    entry_whoosh = 0.2, enemy_dive = 0.06, acid_sizzle = 0.12, ink_whoosh = 0.15, spore_puff = 0.08 }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
-local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4, zap = 3 }
+local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4, zap = 3,
+    enemy_dive = 3, entry_whoosh = 3 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.
 local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08,
     pickup = 0.08, dive = 0.06, warp = 0.05 }
@@ -277,8 +281,19 @@ function Sound.loop(name, vol)
     if l then l.want = math.max(0, math.min(1, vol or 0)) end
 end
 
--- Play an effect, optionally pitched (the slurp ladder, the chain climb).
-function Sound.play(name, pitch)
+-- The music ducks under what must be heard (a boss's tell, a hit on you, a
+-- parry: research/sound-design.md 3.3): Sound.duck(gain, s) holds it at
+-- gain (0..1) for s, then it recovers.
+local duckGain, duckT = 1, 0
+function Sound.duck(gain, time)
+    if gain < duckGain or duckT <= 0 then duckGain = gain end
+    duckT = math.max(duckT, time or 0.2)
+end
+
+-- Play an effect, optionally pitched (the slurp ladder, the chain climb),
+-- optionally panned (-1 left .. 1 right: a mono effect placed beside the
+-- listener).
+function Sound.play(name, pitch, pan)
     if Sound.muted or not pools then return end
     local pool = pools[name]
     if not pool then return end
@@ -294,6 +309,8 @@ function Sound.play(name, pitch)
     src:stop()
     src:setVolume((pool.base or 1) * Sound.volumes.sfx)
     src:setPitch((pitch or 1) * (1 + (love.math.random() * 2 - 1) * jitter))
+    pcall(src.setRelative, src, true)
+    pcall(src.setPosition, src, math.max(-1, math.min(1, pan or 0)) * 0.85, 0, 0)
     src:play()
 end
 
@@ -345,6 +362,8 @@ end
 -- Per frame: the hum plays only while a mothership crosses during live play;
 -- the music glides toward the current mode's mix and the run's depth (0-2).
 function Sound.update(dt, mode, depth)
+    duckT = duckT - dt
+    if duckT <= 0 then duckGain = duckGain + (1 - duckGain) * math.min(1, dt * 6) end
     if hum then
         local want = Sound.motherActive and not Sound.muted and mode == "playing"
         if want and not hum:isPlaying() then
@@ -388,7 +407,7 @@ function Sound.update(dt, mode, depth)
                 elseif not on and tr.vol < 0.002 and src:isPlaying() then
                     src:pause()
                 end
-                src:setVolume(tr.vol * Sound.volumes.music)
+                src:setVolume(tr.vol * Sound.volumes.music * duckGain)
                 src:setPitch(on and musicPitch or 1)
                 -- The low-pass: the mode's muffle times the depth. Filters need
                 -- OpenAL EFX; without it the music just stays unfiltered.

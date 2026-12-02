@@ -263,7 +263,9 @@ return {
             "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
             "jelly_charge", "overcharge", "zap", "parry", "closedodge", "crackle",
             -- the eel's and the squid's (the second batch)
-            "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck" }) do
+            "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck",
+            -- the third batch
+            "heartbeat", "entry_whoosh", "enemy_dive", "acid_sizzle", "ink_whoosh", "spore_puff" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
