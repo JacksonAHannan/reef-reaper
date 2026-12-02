@@ -291,6 +291,22 @@ return {
         t.ok(nearby.hp < 10, "the bloom hurt its neighbour")
     end,
 
+    -- (The lab, 2026-12-01: its bursts chained through a school, each big
+    -- fish killed bursting again. A burst's kill is plain: no more bursts.)
+    ["Death Bloom: an elite its burst kills does not burst again"] = function(t)
+        local g = run({ "death_bloom" })
+        local a = fish(g, 0, -120)
+        a.elite = "frenzied"
+        local b = fish(g, 80, -120)
+        b.elite, b.hp = "frenzied", 0.01                   -- (the first burst kills it)
+        local c = fish(g, 170, -120)                       -- (only b's burst would reach it)
+        local hc = c.hp
+        killWithGlob(g, a)
+        for _ = 1, 4 do g:update(DT, {}) end
+        t.ok(b.dead, "the burst killed the second elite")
+        t.eq(c.hp, hc, "which did not burst in turn")
+    end,
+
     ["Blood Scent: a kill deep in a chain hurts the fish beside it"] = function(t)
         local function hurt(chain)
             local g = run({ "predator_scent" })

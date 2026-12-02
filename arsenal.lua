@@ -243,7 +243,7 @@ function Arsenal.onKill(state, a)
         end
     end
     n = tier(state, "death_bloom")
-    if n > 0 and big(a) then
+    if n > 0 and big(a) and not state.plainKill then
         S.bursts[#S.bursts + 1] = { src = "death_bloom", x = x, y = y, r = T.death_bloom.r[n], amount = T.death_bloom.dmg[n] * dmg(state) * Items.power(state, "death_bloom"),
             poison = n >= 3, kind = "bloom",
             stacks = (n >= 3) and require("cardfx").B.bloom.stacks or nil }
@@ -414,6 +414,11 @@ local function arsenalTick(state, dt)
     -- Queued bursts (Death Bloom, Blood Scent), roe, decoys.
     local bursts = S.bursts
     S.bursts = {}
+    -- (a burst's hits are plain, the owner's rule: what they kill sets off
+    -- no more; Death Bloom's bursts chained through a school before, each
+    -- big fish killed bursting again: the lab, 2026-12-01)
+    local prevPlain = state.plain
+    state.plain = true
     for _, b in ipairs(bursts) do
         state.dmgSrc = b.src
         api.hurtAround(state, b.x, b.y, b.r, b.amount, b.except)
@@ -427,6 +432,7 @@ local function arsenalTick(state, dt)
         end
         api.emit(state, "arsenalburst", b.x, b.y, { radius = b.r, burst = b.kind })
     end
+    state.plain = prevPlain
     for i = #S.decoys, 1, -1 do
         local d = S.decoys[i]
         d.t = d.t - dt
