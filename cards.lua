@@ -1488,13 +1488,13 @@ local MORE = {
             "A ring of light 80 px round you paralyses fish crossing into it for 1 s.",
             "Fish crossing your 80 px light ring are paralysed 1 s; held fish inside take a hit a second.",
         } } },
-    { "polyp_ring", { name = "Polyp Ring", part = "GILLS", family = "SPORE", rarity = "common", like = "bait_ball",
+    { "polyp_ring", { name = "Polyp Ring", part = "GILLS", family = "SPORE", rarity = "common",
         text = {
             "Every 4 s a polyp grows round you, up to 4; a fish touching one bursts it into 2 spores.",
             "Every 3 s a polyp grows round you, up to 4; a fish touching one bursts it into 2 spores.",
             "Every 3 s a polyp grows round you, up to 4; a fish touching one bursts it into 3 spores.",
         } } },
-    { "egg_clutch", { name = "Egg Clutch", part = "GILLS", family = "SPORE", rarity = "rare", like = "bait_ball",
+    { "egg_clutch", { name = "Egg Clutch", part = "GILLS", family = "SPORE", rarity = "rare",
         text = {
             "Three eggs circle you; a fish touching one hatches it into a hatchling. Each regrows in 5 s.",
             "Three eggs circle you; a fish touching one hatches it into a hatchling. Each regrows in 4 s.",

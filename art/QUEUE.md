@@ -152,6 +152,13 @@ with the music. Bosses go further.
      ink_halo, sea_hare (7-8, INK), lampreys, cookiecutter (9-10, BLOOD);
      then pearl_orbit, sea_turtle and job 4's acid_bubbles, ink_veil,
      shadow_twin on a new `card_hd_20`.
+   - Progress (2026-12-02): **job 5's Gills, polyp_ring and egg_clutch**
+     (`card_hd_19` frames 5-6, `icons_items` frames 183-184; their `like =`
+     removed; the commit that adds this line). Their prey (a sheepshead, a
+     sculpin) measure 0.37 and 0.33. Next: ink_halo and sea_hare on
+     `card_hd_19` frames 7-8 (gems already INK), icons from 185; then
+     lampreys, cookiecutter (9-10, BLOOD); then pearl_orbit, sea_turtle and
+     job 4's acid_bubbles, ink_veil, shadow_twin on a new `card_hd_20`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

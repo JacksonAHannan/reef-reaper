@@ -844,9 +844,26 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         squid with blazing arm-tip lights zapping a hawkfish (LIGHT); a
         glowing comb ring tilted round the dish holding a cobia that swims
         through its end (LIGHT). Fish measure 0.33 and 0.40.
+  - [x] Job 5, Gills, polyp_ring and egg_clutch (2026-12-02; `card_hd_19`
+        5-6, icons 183-184; `like =` removed): four glowing acid polyps
+        standing round the dish's ring, the lower-left one bursting into two
+        spores where a sheepshead noses it (SPORE); three glassy eggs with
+        curled embryos and amber yolks on an orbit round the dish, the
+        hatchling of the cracked one biting a sculpin's snout (SPORE). Fish
+        measure 0.37 and 0.33.
   - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
         Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
         take the action style, no plate.
+  - Lessons (polyp_ring, egg_clutch): a polyp lying on its side reads as a
+    squid, a torch or a trumpet; standing upright (a column under a fountain
+    of tentacles that droop at the edges) it reads as a polyp, so the ring's
+    four stand up from it, small at the back and tall in front, which also
+    gives the ring depth. A flat-filled cone column reads as a horn: a
+    glassy column (dark core, lit left edge, one glowing spore inside) reads
+    as a living thing, but two bright blobs in it read as a face. An egg with
+    a large embryo eye reads as an eyeball; a small eye on a curled mint body
+    over an amber yolk reads as an egg with a baby in it. A hatchling with its
+    yolk sac still under it ties it to the eggs.
   - Lessons (acid_mist, sea_cucumber): a mist drawn as solid bright billows
     with tongues reads as a green hand or claw; thin ribbons from a pool read
     as tentacles or vines; separate round puffs read as eggs or grapes, and a

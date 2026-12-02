@@ -1612,7 +1612,15 @@ rebuilding the item set, so it may be redesigned.
     mouth), light_ring (the Comb Ring: a glowing amber band tilted round the
     dish, in front of it below and behind it above, crossed by comb-plate
     ticks, a few iridescent; a striped cobia swimming through its end is
-    held there, frost and sparks on its head).
+    held there, frost and sparks on its head), polyp_ring (four glowing acid
+    polyps standing up round the dish's ring, glassy columns with a spore
+    showing through under a fountain of tentacles, small at the back and
+    tall in front; the lower-left one bursts in a pop where a banded
+    sheepshead noses it, two spores flying out), egg_clutch (three glassy
+    green eggs on a dotted orbit round the dish, each with a curled mint
+    embryo over an amber yolk; the left one has cracked, its cap tumbling
+    off, and its hatchling, yolk sac still under it, lunges out to bite the
+    snout of the sculpin that touched it).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

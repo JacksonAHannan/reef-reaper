@@ -1859,6 +1859,19 @@ No new photo was fetched this pass; drawn from these known traits.
   dark lateral band from snout to tail between pale bands, short separate
   first-dorsal spines).
 
+#### Job 5's Gills, polyp_ring and egg_clutch (plates, `card_hd_19` frames 5-6, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- polyp_ring: a coral or hydroid polyp (a cylindrical column under a mouth
+  disc ringed with tentacles; colonial polyps budding round a common base),
+  drawn as a luminous spore polyp; the prey is a sheepshead (*Archosargus
+  probatocephalus*: a deep, compressed body with five or six broad dark
+  bars, a steep head, incisor-like front teeth, a strong spiny dorsal).
+- egg_clutch: fish eggs late in development (a clear sphere, the embryo
+  curled round its yolk, its eye showing) and a newly hatched larva still
+  carrying its yolk sac; the prey is a sculpin (Cottidae: a broad, flat,
+  spiny-cheeked head with eyes set high, a wide mouth, big fan-shaped
+  pectoral fins, two dorsal fins, a tapering body).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's
