@@ -43,6 +43,7 @@ return {
     { name = "leviathan_shadow", tier = 1, group = "enemies" },
     -- The new attackers and support fish (2026-12-01, art/QUEUE.md job 9), hand-drawn
     { name = "bombardier", tier = 1, group = "enemies" },
+    { name = "pulsejelly", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

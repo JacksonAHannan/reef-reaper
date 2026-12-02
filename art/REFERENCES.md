@@ -262,6 +262,12 @@ natural phenomena only.
   - [Tomopteriskils.jpg](https://commons.wikimedia.org/wiki/File:Tomopteriskils.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/4/40/Tomopteriskils.jpg>)
 - Take: A crown of oval light sacs round the head (the lobbed bombs, lit acid), a short translucent trunk with the gut showing, flank lobes for the bristle fans.
 
+#### `pulsejelly`: Pulse Jelly
+- Reference: the firework jelly, *Halitrephes maasi*: a clear, nearly invisible bell whose radial canals catch the light like a burst (local copy `art/reference/deep-sea/halitrephes-maasi_noaa.jpg`).
+- Links:
+  - [Halitrephes Maasi.jpg](https://commons.wikimedia.org/wiki/File:Halitrephes_Maasi.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/5/5a/Halitrephes_Maasi.jpg>)
+- Take: The radial canals as the lit element (the eight spokes of the ring it fires), the bell nearly invisible, a small stomach at the hub, a fringe of short tentacles.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

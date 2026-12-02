@@ -1311,6 +1311,45 @@ return {
             { x = 7, y = 13, n = 6, ramp = "acid", spacing = 2, width = 2 },
         },
     },
+    pulsejelly = {
+        image = "pulsejelly.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 7 },
+        hitbox = { x = 2, y = 2, w = 11, h = 11 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 120, 200, 300, 380 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 120, 200, 300, 380 },
+                loop = true,
+            },
+            swell = {
+                row = 2,
+                frames = 3,
+                durations = { 230, 230, 240 },
+            },
+            swell_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 230, 230, 240 },
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 3, y = 11, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 5, y = 12, n = 5, ramp = "magenta", spacing = 2, width = 1 },
+            { x = 7, y = 12, n = 6, ramp = "glow", spacing = 2, width = 1 },
+            { x = 9, y = 12, n = 5, ramp = "magenta", spacing = 2, width = 1 },
+            { x = 11, y = 11, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2204,6 +2243,11 @@ return {
                 row = 2,
                 frames = 3,
                 names = { "helmet_shard", "cracked_shard", "lappet_root" },
+            },
+            pulsejelly = {
+                row = 13,
+                frames = 3,
+                names = { "bell_shard", "canal", "stomach" },
             },
             riftworm = {
                 row = 11,

@@ -26,7 +26,8 @@
 --
 -- 2026-12-01: chunks for the new attackers and support fish as their own
 -- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
--- gut, hand-drawn in Pixelorama in the same raw palette.
+-- gut; the pulse jelly's bell shard, canal and stomach; hand-drawn in
+-- Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -496,6 +497,42 @@ return {
                 ".uqqRqqu.",
                 "..uuquu..",
                 "...uuu...",
+                ".........",
+            },
+        } },
+        -- pulsejelly: a shard of the clear bell with a canal, a canal strand torn from the rim, the stomach with its canal stumps
+        { name = "pulsejelly", names = { "bell_shard", "canal", "stomach" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "..lkkk...",
+                ".kjjFjk..",
+                ".kjjFjjk.",
+                "..kjFjjk.",
+                "...kFjk..",
+                "....kk...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "......l..",
+                ".....kFk.",
+                "....kFk..",
+                "...kFk...",
+                "..kFk....",
+                ".kqk.....",
+                ".kk......",
+                ".........",
+            },
+            {
+                ".........",
+                "....k....",
+                "...uqu...",
+                "..uqRqu..",
+                ".kqRRRqk.",
+                "..uqRqu..",
+                "...uqu...",
+                "....l....",
                 ".........",
             },
         } },

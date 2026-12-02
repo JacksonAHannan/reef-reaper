@@ -769,8 +769,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
       with its meat chunks; each leaves the stand-in tables as it lands.
   - [x] `bombardier` (idle, throw): a bomber worm with a crown of acid
         bomb sacs.
-  - [ ] `pulsejelly`, `torchfin`, `shadowfin`, `bellshell`, `brooder`,
-        `pilferer`.
+  - [x] `pulsejelly` (idle, swell): a firework jelly whose eight canals
+        are the spokes it fires; they turn magenta on the swell.
+  - [ ] `torchfin`, `shadowfin`, `bellshell`, `brooder`, `pilferer`.
 - [x] Effects batch 1 (2026-11-30, the owner: the poison clouds "look
       completely out of step"): hand-drawn in Pixelorama, each with an
       additive light layer; the full design is in STYLE.md "Clouds and pools".

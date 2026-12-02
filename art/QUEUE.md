@@ -79,6 +79,15 @@ with the music. Bosses go further.
      meat chunks (bomb_sac, lobe, gut); out of `Game.ART_STANDIN` and
      `fx.STANDIN_TINT`. Next: pulsejelly, torchfin, shadowfin, then
      bellshell, brooder, pilferer.
+   - Progress (2026-12-01): **pulsejelly done** (the commit that adds this
+     line): a firework jelly seen tilted from above, its eight radial
+     canals the spokes it fires (`art/pxo/pulsejelly.pxo`, 15x15, hitbox
+     2,2 11x11 = its 33x33); `idle` 4 frames (the pulse), glow 0.38 over
+     a body at 0.063; `swell` 3 frames for its 0.7 s wind-up, the canals
+     turning magenta (0.39-0.42), ready to wire (the code still asks only
+     `idle`); meat chunks (bell_shard, canal, stomach); out of the
+     stand-in tables. Next: torchfin, shadowfin, bellshell, brooder,
+     pilferer.
 
 ## Done
 
