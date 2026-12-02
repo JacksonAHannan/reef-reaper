@@ -50,6 +50,11 @@ with the music. Bosses go further.
      line). Every prey fish is drawn by hand on its own plate. Next: the
      other seven (budding_globs, siphon_spout, ink_lines, bloodhound,
      lamprey_globs, heavy_pearls, orbit_pearls) on a new `card_hd_16`.
+   - Progress (2026-12-01): **job 5's Spine done** (the other seven:
+     budding_globs, siphon_spout, ink_lines, bloodhound, lamprey_globs,
+     heavy_pearls, orbit_pearls; `card_hd_16` frames 1-7, `icons_items`
+     frames 149-155; their `like =` removed; the commit that adds this
+     line). Next: the Fins (jobs 5 and 4) from `card_hd_16` frame 8.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

@@ -1497,6 +1497,17 @@ rebuilding the item set, so it may be redesigned.
     wake arcing down into a fish), flash_bulbs (two globs and a third
     bursting in an amber flash that frosts a fish), seeking_spit (a glob
     looping under a fish on a spore-green trail to strike its tail).
+  - **Sheet 16 (the Spine's end, then the Fins):** a copy of sheet 15's
+    master with its scenes cleared. budding_globs (a glob budding on a
+    fish's back, two buds flying on), siphon_spout (a glassy sea squirt in
+    the dish, its siphons over both sides of the rim, spitting a glob
+    forward and one behind), ink_lines (a glob drawing an ink line out of
+    the dish, enemy shots stalled in it), bloodhound (a glob turning from a
+    dead fish onto a wounded one along its blood), lamprey_globs (a
+    lamprey-mouthed glob with seven gill pores latched onto a fish),
+    heavy_pearls (a great nacre pearl over the rim shoving a fish back),
+    orbit_pearls (a pearl on a dotted orbit round the dish, breaking a
+    shot). Frames 8-10 are blank for the Fins.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

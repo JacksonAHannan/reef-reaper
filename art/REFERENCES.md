@@ -1662,6 +1662,18 @@ fetched this pass, so they are named for a later reference pass.
 - flash_bulbs: a flashlight fish's photophore flash; frost for paralysis.
 - seeking_spit: a fungal hypha or slime mould reaching toward food.
 
+#### Job 5's Spine, continued (plates, `card_hd_16` frames 1-7, 2026-12-01)
+No new photo was fetched this pass.
+- budding_globs: budding yeast, a daughter cell pinching off its mother.
+- siphon_spout: a sea squirt (tunicate) with its two siphons, water in
+  through one and out the other (the light-bulb tunicate in
+  `card_style_frames` above for the glassy body and lit outline).
+- ink_lines: a squid's ink ribbon (pseudomorph) hanging in the water.
+- bloodhound: a shark following a blood trail to a wounded fish.
+- lamprey_globs: the sea lamprey's toothed oral disc and its row of seven
+  gill pores (`lamprey_mouth` above).
+- heavy_pearls, orbit_pearls: a nacre pearl (Pinctada, `pearl_spit` above).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

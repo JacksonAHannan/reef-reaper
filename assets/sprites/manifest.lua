@@ -2251,7 +2251,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 148,
+                frames = 155,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2401,6 +2401,13 @@ return {
                     "static_wake",
                     "flash_bulbs",
                     "seeking_spit",
+                    "budding_globs",
+                    "siphon_spout",
+                    "ink_lines",
+                    "bloodhound",
+                    "lamprey_globs",
+                    "heavy_pearls",
+                    "orbit_pearls",
                 },
             },
         },
@@ -2875,6 +2882,26 @@ return {
                     "static_wake",
                     "flash_bulbs",
                     "seeking_spit",
+                },
+            },
+        },
+    },
+    card_hd_16 = {
+        image = "card_hd_16.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 7,
+                names = {
+                    "budding_globs",
+                    "siphon_spout",
+                    "ink_lines",
+                    "bloodhound",
+                    "lamprey_globs",
+                    "heavy_pearls",
+                    "orbit_pearls",
                 },
             },
         },

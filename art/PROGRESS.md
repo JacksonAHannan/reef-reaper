@@ -729,11 +729,18 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         redrawn per family through the MCP; every prey fish drawn by hand
         on its own plate (none copied or mirrored). Reviewed in the real
         card window, wide and narrow.
-  - [ ] Job 5, Spine, the other seven (`card_hd_16`): budding_globs,
+  - [x] Job 5, Spine, the other seven (`card_hd_16` 1-7): budding_globs,
         siphon_spout, ink_lines, bloodhound, lamprey_globs, heavy_pearls,
-        orbit_pearls. Then Fins, Gills, Eyes, Belly, Hide, Heart, Crest
-        (jobs 5 and 4 each); the Crest's keystones take the action style,
-        no plate.
+        orbit_pearls; icons 149-155; `like =` lines removed.
+  - [ ] Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each),
+        from `card_hd_16` frame 8; the Crest's keystones take the action
+        style, no plate.
+  - Lessons (job 5, Spine): a glob on a solid line reads as a seed on a
+    stem (dash the path); long straight siphons read as a pipe or bar
+    (short flared horns with open lips); a coral ring round a dark centre
+    reads as an eye (fill it with teeth); a fish under the frame's arm is
+    hidden by it (the arm is above the atmosphere layer), so keep fish
+    below row 48.
   - Lessons: there is no tab switch in the MCP bridge, so save before
     opening any other file (an unsaved project is lost to reach); the
     frame layer is copied once into a blank base and each sheet starts from
