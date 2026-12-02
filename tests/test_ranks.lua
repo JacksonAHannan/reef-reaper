@@ -303,7 +303,7 @@ return {
         t.eq(run(OF.LIGHT).stats.lureCount, run({ "lantern_bulb" }).stats.lureCount + 1)
     end,
 
-    ["Stunning Light (Light 4): paralysed fish take half again as much"] = function(t)
+    ["Paralysing Light (Light 4): paralysed fish take half again as much"] = function(t)
         local g = run({ "lantern_bulb", "glow_decoy", "shock_reflex", "arc_nerve" })
         t.ok(Traits.rank(g, "LIGHT", 4))
         local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)

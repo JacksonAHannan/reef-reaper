@@ -1146,11 +1146,13 @@ end
 local CAUSE_WORDS = { poison = { "poison" }, paralyse = { "paralys" }, corrode = { "corrod", "acid" },
     brood = { "spore", "hatchling", "little fish", "lice" } }
 local PROVIDES_KEY = { poison = "venom", paralyse = "freeze" }
+local CAUSE_BUFF = { poison = "venomous", corrode = "acidic" }       -- (stat buffs that mark: statbuffs.lua onHit)
 function CardFx.canCause(state, what, provides)
     if not what then return true end
     local key = PROVIDES_KEY[what]
     if key and provides and provides[key] then return true end
-    if what == "corrode" and ((state.statBuffs or {}).acidic or 0) > 0 then return true end   -- (Acidic)
+    local buff = CAUSE_BUFF[what]
+    if buff and ((state.statBuffs or {})[buff] or 0) > 0 then return true end   -- (Venomous, Acidic)
     for id, n in pairs(state.items or {}) do
         local d = Cards.live(id) and Cards.DEFS[id]
         if d and n > 0 and d.requires ~= what then

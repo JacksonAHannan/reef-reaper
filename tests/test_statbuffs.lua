@@ -288,4 +288,12 @@ return {
         plain.statBuffs = { acidic = 1 }
         t.ok(require("cardfx").canCause(plain, "corrode", {}), "Acidic does")
     end,
+
+    ["Venomous counts as a cause of poison for the offers"] = function(t)
+        local CardFx = require("cardfx")
+        local g = H.started(1)
+        t.ok(not CardFx.canCause(g, "poison", {}), "nothing poisons")
+        g.statBuffs = { venomous = 1 }
+        t.ok(CardFx.canCause(g, "poison", {}), "Venomous does")
+    end,
 }

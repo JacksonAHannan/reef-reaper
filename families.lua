@@ -47,7 +47,7 @@ Families.RANKS = {
     },
     LIGHT = {
         [2] = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
-        [4] = { name = "Stunning Light", text = "Paralysed fish take 50% more from you." },
+        [4] = { name = "Paralysing Light", text = "Paralysed fish take 50% more from you." },
         [6] = { name = "Conduct", text = "A hit on a paralysed fish paralyses the nearest fish for 0.5 s." },
     },
     SPORE = {
