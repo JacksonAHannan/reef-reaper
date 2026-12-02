@@ -97,6 +97,32 @@ return {
         t.eq(g.shellCharges, 1, "and it spends one charge")
     end,
 
+    -- (The owner's pick, 2026-12-02: a borrowed shell hits 3 fish at most.)
+    ["a borrowed shell (Pearl Gullet on another creature) hits three fish, then is spent"] = function(t)
+        local g = started("spitfin")
+        g.shellCharges = 1
+        g.fireCooldown = 0
+        g:update(DT, {})
+        local shell
+        for _, b in ipairs(g.bullets) do if b.owner == "player" and b.shell then shell = b end end
+        t.ok(shell, "a shell")
+        t.eq(shell.pierce, Game.SHELL_BORROWED_HITS - 1, "through two, spent on the third")
+        -- a column of five tough fish straight above it
+        local cx = shell.x + shell.w / 2
+        local fish = {}
+        for k = 1, 5 do
+            local a = { type = "drone", hp = 1000, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+                cx = cx, cy = shell.y - 40 * k, form = 1 }
+            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+            g.aliens[#g.aliens + 1] = a
+            fish[k] = a
+        end
+        for _ = 1, 60 do g:update(DT, {}) end
+        local hit = 0
+        for _, a in ipairs(fish) do if a.hp < 1000 then hit = hit + 1 end end
+        t.eq(hit, 3, "three fish hit")
+    end,
+
     ["with no charge it spits as usual"] = function(t)
         local g = started()
         g.fireCooldown = 0

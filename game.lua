@@ -297,6 +297,11 @@ local FRENZY_SPEED = 260
 -- SHELL_MAX). A stored charge turns the next volley into one shell: a huge
 -- glob that pierces everything and hits SHELL_DAMAGE times as hard.
 local SHELL_MAX, SHELL_DAMAGE, SHELL_SPEED = 3, 6, 1.1
+-- A borrowed shell (any creature's but the Deepshell's: Pearl Gullet, Pilot
+-- Fish) hits this many fish, then is spent; the Deepshell's pierce all. (The
+-- owner's pick, 2026-12-02: the lab found a Spitfin's borrowed shells, one
+-- from every fish its dash touched, out-hitting the Deepshell's own, x13.)
+local SHELL_BORROWED_HITS = 3
 
 -- The Anglerfish's lures (research/creatures-and-shots.md, "Starting creatures"):
 -- glowing lures orbit the creature, biting the fish they touch (each fish at
@@ -381,7 +386,7 @@ Game.VENOM_STACKS = VENOM_STACKS
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.FRENZY_SPEED = FRENZY_SPEED
-Game.SHELL_MAX, Game.SHELL_DAMAGE = SHELL_MAX, SHELL_DAMAGE
+Game.SHELL_MAX, Game.SHELL_DAMAGE, Game.SHELL_BORROWED_HITS = SHELL_MAX, SHELL_DAMAGE, SHELL_BORROWED_HITS
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
 Game.BOSS = BOSS
@@ -601,7 +606,8 @@ local function fireShell(state)
     vx = ax * state.stats.bulletSpeed * SHELL_SPEED, vy = ay * state.stats.bulletSpeed * SHELL_SPEED,
     damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state) * state.stats.shellDamage
       * CardFx.pearlHit(state),
-    pierce = math.huge, hits = {},
+    -- (pierce: the fish it passes through before the one that spends it)
+    pierce = (state.creatureId == "deepshell") and math.huge or (SHELL_BORROWED_HITS - 1), hits = {},
   }
   emit(state, "shell", cx, p.y, { charges = state.shellCharges })
 end

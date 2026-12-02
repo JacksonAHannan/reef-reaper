@@ -479,9 +479,9 @@ Cards.DEFS = {
     pearl_gullet = {
         name = "Pearl Gullet", part = "FINS", family = "SHELL", bridge = "ACID", rarity = "epic",
         text = {
-            "Your dash swallows the enemy shots it passes through. Each swallowed shot loads a shell.",
-            "Your dash swallows shots, each loading a shell, and your shells hit 30% harder.",
-            "Your dash swallows shots into shells that hit 30% harder and leave a line of acid where they fly.",
+            "Each shot your dash swallows and each fish it bites loads a shell: a huge spit through 3 fish.",
+            "Each shot your dash swallows and fish it bites loads a shell, 30% harder, through 3 fish.",
+            "Shots swallowed and fish bitten load shells, 30% harder, through 3 fish, leaving acid lines.",
         },
         alt = {
             deepshell = {
