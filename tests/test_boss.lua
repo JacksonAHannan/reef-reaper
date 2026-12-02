@@ -696,6 +696,30 @@ return {
         t.near(g.auraBoss, 1, 0.02, "back to size once the boss is gone")
     end,
 
+    -- The owner's pick (2026-12-02): damage to a boss grows Jaw charges,
+    -- but not the Jaw's own (nor Jaw Volley's spores).
+    ["damage to a boss grows the Jaw, but not the Jaw's own"] = function(t)
+        local g = atBoss(4, "moray")
+        local b = arrived(g)
+        g.player.invulnerable = 999
+        g.fireCooldown = math.huge
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local function hit(src)
+            g.bombCharges, g.bombCharge = 0, 0
+            g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",
+                vx = 0, vy = 0, damage = 4, src = src } }
+            local hp0 = arm.hp
+            g:update(DT, {})
+            t.ok(arm.hp < hp0, (src or "spit") .. ": it hit")
+            return g.bombCharge
+        end
+        local regrow = DT / g.stats.jawRegen                  -- (the Moray's Jaw regrows on its own too)
+        t.ok(hit(nil) > regrow + 1e-6, "the spit's damage grows a charge")
+        t.near(hit("jaw"), regrow, 1e-9, "the Jaw's own: none")
+        t.near(hit("jaw_volley"), regrow, 1e-9, "Jaw Volley's spores: none")
+    end,
+
     -- The owner's pick (2026-12-02): the glow burns a boss part 2.5x.
     ["the Anglerfish's glow burns a boss part BOSS_BURN times its burn"] = function(t)
         local g = atBoss(4, "anglerfish")

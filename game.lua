@@ -1458,7 +1458,11 @@ local function hitBoss(state, part, amount, quiet, src)
   local hp0 = part.hp
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane
   credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
-  if r ~= "blocked" then
+  -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
+  -- owner's pick, 2026-12-02. A boss probe found the Moray's Jaw refilling
+  -- itself, about half a charge a strike, beating each boss in 4-7 s.)
+  local by = src or state.dmgSrc
+  if r ~= "blocked" and by ~= "jaw" and by ~= "jaw_volley" then
     addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
   end
   if r == "blocked" then
