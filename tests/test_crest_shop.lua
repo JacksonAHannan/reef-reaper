@@ -101,6 +101,7 @@ return {
         local b = fish(g, x + 120, y)
         enemyShot(g, x + 30, y); enemyShot(g, x + 300, y)
         tenHits(g, fish(g, x + 10, y))
+        require("cardfx2").tick(g, 1 / 120)                    -- (the wipe comes at the next tick)
         t.ok(Marks.inked(b), "inked within 130 px")
         local left = 0
         for _, s in ipairs(g.bullets) do if s.owner == "alien" then left = left + 1 end end
@@ -123,10 +124,26 @@ return {
         g.shellCharges = 0
         enemyShot(g, x + 30, y); enemyShot(g, x - 40, y)
         tenHits(g, fish(g, x + 10, y))
+        require("cardfx2").tick(g, 1 / 120)                    -- (the swallow comes at the next tick)
         local left = 0
         for _, s in ipairs(g.bullets) do if s.owner == "alien" then left = left + 1 end end
         t.eq(left, 0, "both swallowed")
         t.eq(g.shellCharges, 2, "a shell each")
+    end,
+
+    -- Regression (the crash sweep, 2026-12-02): a flash set off by a spit's
+    -- hit is inside the shot pass; its swallow and wipe must wait a tick.
+    ["a flash from a spit's hit, with enemy shots about, swallows them next tick"] = function(t)
+        local g = with("pearl_crest", 3, "spitfin")
+        g.items.sepia_crest = 3
+        g.fireCooldown = 0
+        g.player.invulnerable = 99
+        local x, y = center(g)
+        for k = 1, 6 do fish(g, x - 60 + k * 20, y - 140, 1000) end
+        for k = 1, 8 do enemyShot(g, x - 40 + k * 10, y - 20) end
+        g.crestHits = Crest.EVERY - 1
+        for _ = 1, 90 do g:update(1 / 120, {}) end
+        t.ok(true, "no crash")
     end,
 
     -- The banners: each tier strengthens one more of the family's rank rules,

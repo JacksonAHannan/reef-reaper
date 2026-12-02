@@ -142,10 +142,11 @@ end
 -- Wipe the enemy shots within r of (x, y) at the next tick (a hit happens
 -- inside the shot pass, which must not see the list shrink); refund: that
 -- much of a dash back for each shot wiped.
-function X.wipeLater(state, x, y, r, refund)
+-- (after: called with how many it wiped: the shop's Pearl Crest loads them)
+function X.wipeLater(state, x, y, r, refund, after)
     local w = S(state)
     w.wipes = w.wipes or {}
-    w.wipes[#w.wipes + 1] = { x = x, y = y, r = r, refund = refund }
+    w.wipes[#w.wipes + 1] = { x = x, y = y, r = r, refund = refund, after = after }
 end
 local function doWipes(state)
     local s = state.cardfx2
@@ -156,6 +157,7 @@ local function doWipes(state)
     for _, w in ipairs(list) do
         local n = A.clearShots(state, w.x, w.y, w.r) or 0
         if w.refund and n > 0 then require("cardfx").refundDash(state, w.refund * n, w.x, w.y) end
+        if w.after then w.after(n) end
     end
 end
 

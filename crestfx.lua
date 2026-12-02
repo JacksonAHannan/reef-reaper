@@ -116,15 +116,17 @@ function Crest.flash(state, a)
                 require("cardfx").spores(state, x, y, F.spores[n], id, n >= 3)
             elseif id == "sepia_crest" then
                 X.near(state, x, y, r, function(o) Marks.ink(state, o, F.ink) end)
-                if n >= 3 then A.clearShots(state, px, py, F.wipe) end
+                if n >= 3 then X.wipeLater(state, px, py, F.wipe) end   -- (a hit is inside the shot pass: at the next tick)
             elseif id == "red_crest" then
                 X.near(state, x, y, r, function(o) X.bleed(state, o, id, F.bleed[n]) end)
                 if n >= 3 and (state.chain or 0) > 0 then state.chainTimer = state.stats.chainWindow end
             elseif id == "pearl_crest" then
-                got = A.clearShots(state, px, py, r) or 0
-                if n >= 3 then
-                    for _ = 1, got do X.loadShell(state, px, py) end
-                end
+                -- (A hit is inside the shot pass, which must not see the shot
+                -- list shrink: the swallow comes at the next tick.)
+                local load = n >= 3
+                X.wipeLater(state, px, py, r, nil, function(k)
+                    if load then for _ = 1, k do X.loadShell(state, px, py) end end
+                end)
             end
             local ex, ey = x, y
             if id == "pearl_crest" or id == "lamp_crest" then ex, ey = px, py end   -- (round you)
