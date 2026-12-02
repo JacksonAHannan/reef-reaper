@@ -275,6 +275,14 @@ natural phenomena only.
   - [Occlusion of light organ in Anomalops katoptron.png](https://commons.wikimedia.org/wiki/File:Occlusion_of_light_organ_in_Anomalops_katoptron.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/12/Occlusion_of_light_organ_in_Anomalops_katoptron.png>)
 - Take: The two cheek organs as headlights (the beam's source), the blink as the idle's moving light, a dark body; the organ opening and heating to ember is the charge.
 
+#### `shadowfin`: Shadowfin
+- Reference: the pelagic stingray, *Pteroplatytrygon violacea*: the dark violet ray of open water, a broad disc and a whip tail with a barb; the spotted eagle ray, *Aetobatus narinari*, for the spots on its back.
+- Links:
+  - [Pteroplatytrygon violacea dorsal view.jpg](https://commons.wikimedia.org/wiki/File:Pteroplatytrygon_violacea_dorsal_view.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/7/7e/Pteroplatytrygon_violacea_dorsal_view.jpg>)
+  - [Pteroplatytrygon violacea monterey.jpg](https://commons.wikimedia.org/wiki/File:Pteroplatytrygon_violacea_monterey.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/19/Pteroplatytrygon_violacea_monterey.jpg>)
+  - [Spotted Eagle Ray (Aetobatus narinari)2.jpg](https://commons.wikimedia.org/wiki/File:Spotted_Eagle_Ray_(Aetobatus_narinari)2.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/2a/Spotted_Eagle_Ray_%28Aetobatus_narinari%292.jpg>)
+- Take: The dorsal disc outline (rounded snout, wings sweeping back to the tips), the raised trunk with eyes on top, a dark violet body; the eagle ray's spots as the lit pattern.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

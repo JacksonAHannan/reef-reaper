@@ -27,8 +27,8 @@
 -- 2026-12-01: chunks for the new attackers and support fish as their own
 -- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
 -- gut; the pulse jelly's bell shard, canal and stomach; the torchfin's
--- light organ, fin and flank; hand-drawn in Pixelorama in the same raw
--- palette.
+-- light organ, fin and flank; the shadowfin's wing, tail and head;
+-- hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -570,6 +570,42 @@ return {
                 ".kjqRqjk.",
                 ".uqqqqqu.",
                 "..uuuuu..",
+                ".........",
+            },
+        } },
+        -- shadowfin: a wing piece with a back spot, the whip tail with its bone barb, the head with an eye
+        { name = "shadowfin", names = { "wing", "tail", "head" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                ".........",
+                "kkkk.....",
+                "kfgfkk...",
+                ".kffgfkk.",
+                ".kflffgk.",
+                "..uqqqqu.",
+                "...uuuu..",
+                ".........",
+            },
+            {
+                ".........",
+                ".......l.",
+                "......k..",
+                ".....k...",
+                "....k....",
+                "...k65...",
+                "..ukqu...",
+                "..uqu....",
+                "...u.....",
+            },
+            {
+                ".........",
+                "..kkkk...",
+                ".kjhjjk..",
+                ".kjjjjfk.",
+                ".kjjjffk.",
+                ".uqqqqu..",
+                "..uuuu...",
+                ".........",
                 ".........",
             },
         } },

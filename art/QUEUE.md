@@ -98,6 +98,15 @@ with the music. Bosses go further.
      still asks only `idle`); meat chunks (light_organ, fin, flank); out
      of the stand-in tables. Next: shadowfin, bellshell, brooder,
      pilferer.
+   - Progress (2026-12-01): **shadowfin done** (the commit that adds this
+     line): a dark violet stingray with glowing back spots and a
+     code-drawn whip tail (`art/pxo/shadowfin.pxo`, 16x16, hitbox 2,1
+     12x11 = its 36x33); `idle` 4 frames (the wing tips lift and dip, the
+     spots ripple back), glow 0.38-0.39 over a body at 0.056; `strike` 3
+     frames for its 0.3 s strike, the barb ember, ready to wire (the code
+     still asks `idle`; it draws nothing while it lurks); meat chunks
+     (wing, tail, head); out of the stand-in tables. The four attackers
+     are done. Next: bellshell, brooder, pilferer.
 
 ## Done
 

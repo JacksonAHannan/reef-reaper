@@ -1400,6 +1400,43 @@ return {
             { x = 9, y = 17, n = 4, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    shadowfin = {
+        image = "shadowfin.png",
+        frameW = 16,
+        frameH = 16,
+        pivot = { 8, 6 },
+        hitbox = { x = 2, y = 1, w = 12, h = 11 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 260, 180, 260, 180 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 260, 180, 260, 180 },
+                loop = true,
+            },
+            strike = {
+                row = 2,
+                frames = 3,
+                durations = { 100, 100, 100 },
+            },
+            strike_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 100, 100, 100 },
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 2, y = 7, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 13, y = 7, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 12, n = 7, ramp = "glow", spacing = 2, width = 2 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2303,6 +2340,11 @@ return {
                 row = 11,
                 frames = 3,
                 names = { "segment", "mandible", "head" },
+            },
+            shadowfin = {
+                row = 15,
+                frames = 3,
+                names = { "wing", "tail", "head" },
             },
             sniper = {
                 row = 3,
