@@ -49,7 +49,12 @@ Families.RANKS = {
         [2] = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
     },
     INK = {
-        [2] = { name = "Phantom", text = "The first hit each wave passes through you." },
+        -- (Crossfire, the owner's pick, 2026-12-01: research/item-rework-
+        -- study.md, local. The mark itself: an inked fish fires at the
+        -- nearest other fish, not at you: marks.lua.)
+        [2] = { name = "Deep Ink", text = "Ink lasts 50% longer, and inked fish take 10% more from you." },
+        [4] = { name = "Phantom", text = "The first hit each wave passes through you." },
+        [6] = { name = "Spreading Ink", text = "An inked fish's shot that hits a fish inks it." },
     },
     BLOOD = {
         [2] = { name = "Blood Frenzy", text = "Kill chains last 0.8 s longer." },

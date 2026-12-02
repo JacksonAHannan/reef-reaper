@@ -10,6 +10,7 @@ local Pool = require("pool")
 local Items = require("items")
 local Stats = require("stats")
 local Creatures = require("creatures")
+local Marks = require("marks")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -46,6 +47,8 @@ local OF = {
     SHELL = { "quill_trail", "bone_shards" },
     SPORE = { "spore_puff", "brood_hide" },
     INK = { "ink_gland", "ghostwater" },
+    INK4 = { "ink_gland", "ghostwater", "sepia_spit", "ink_veil" },
+    INK6 = { "ink_gland", "ghostwater", "sepia_spit", "ink_veil", "ambush", "ink_gut" },
     LIGHT = { "lantern_bulb", "glow_decoy" },
     VENOM6 = { "venom_glands", "barbed_fins", "toxic_hide", "anemone", "nettle_burst", "death_bloom" },
     BLOOD6 = { "razor_fins", "rending_teeth", "wounded_prey", "leech_tendrils", "predator_scent", "blood_oath" },
@@ -163,8 +166,54 @@ return {
         t.eq(spores, Traits.SPORE_COUNT)
     end,
 
-    ["Phantom (Ink 2): the first hit each wave passes through you"] = function(t)
+    -- Crossfire (the owner's pick, 2026-12-01): Ink's mark and ladder.
+    ["Crossfire: an inked fish's shot goes at the nearest other fish, as yours, not at you"] = function(t)
+        local g = run({})
+        local x, y = center(g)
+        local a, b = fish(g, 400, 200, 50), fish(g, 520, 200, 50)
+        Marks.ink(g, a, 3)
+        Game.fireAlien(g, a.cx, a.cy, x, y, 300, nil, a.type, a)
+        local shot = g.bullets[#g.bullets]
+        t.ok(shot and shot.owner == "player" and shot.crossfire, "a crossfire glob, yours")
+        t.ok(shot.vx > 0 and math.abs(shot.vy) < 1e-6, "at the other fish")
+        t.ok(shot.plain, "a plain hit: it sets off nothing more")
+        local n = 0
+        for _ = 1, 10 do
+            local before = #g.bullets
+            Game.fireAlien(g, a.cx, a.cy, x, y, 300, nil, a.type, a)
+            if #g.bullets > before then n = n + 1 end
+        end
+        t.ok(n < 10, "at most " .. Game.CROSSFIRE.rate .. " a second: the rest are lost (" .. n .. " more)")
+        for _, s in ipairs(g.bullets) do t.ok(s.owner ~= "alien", "no shot at you") end
+        Game.fireAlien(g, b.cx, b.cy, x, y, 300, nil, b.type, b)
+        t.eq(g.bullets[#g.bullets].owner, "alien", "an un-inked fish fires at you as ever")
+    end,
+
+    ["Deep Ink (Ink 2): ink lasts 50% longer, and inked fish take 10% more"] = function(t)
         local g = run(OF.INK)
+        t.ok(Traits.rank(g, "INK", 2))
+        local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
+        Marks.ink(g, a, 2)
+        t.near(a.inkT, 3, 1e-9, "2 s: 3 s")
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), Marks.INK_TAKEN, 1e-9)
+    end,
+
+    ["Spreading Ink (Ink 6): a crossfire hit inks the fish it hits"] = function(t)
+        local g = run(OF.INK6)
+        t.ok(Traits.rank(g, "INK", 6))
+        local x, y = center(g)
+        local a, b = fish(g, 400, 200, 500), fish(g, 520, 200, 500)
+        Marks.ink(g, a, 3)
+        Game.fireAlien(g, a.cx, a.cy, x, y, 300, nil, a.type, a)
+        H.run(g, 0.4)
+        t.ok(Marks.inked(b), "inked by the hit")
+    end,
+
+    ["Phantom (Ink 4): the first hit each wave passes through you"] = function(t)
+        local g = run(OF.INK)
+        t.ok(not Traits.phantom(g), "not at Ink 2 now")
+        g = run(OF.INK4)
+        t.ok(Traits.rank(g, "INK", 4))
         local shields = g.shields
         H.shootPlayer(g)
         g:update(DT, {})

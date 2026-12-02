@@ -552,7 +552,7 @@ local function mineRing(state, e, phase)
   local v = PELLET_SPEED * mine.speed
   for k = 0, n - 1 do
     local a = phase + k / n * 2 * math.pi
-    fireAlien(state, e.cx, e.cy, e.cx + math.cos(a) * 100, e.cy + math.sin(a) * 100, v, nil, e.type)
+    fireAlien(state, e.cx, e.cy, e.cx + math.cos(a) * 100, e.cy + math.sin(a) * 100, v, nil, e.type, e)
   end
 end
 
@@ -589,7 +589,7 @@ function Swarm.scatter(state, lead)
     if (lead.form or 1) >= 2 then
       for k = 0, 3 do
         local ang = k * math.pi / 2 + math.pi / 4
-        fireAlien(state, lead.cx, lead.cy, lead.cx + math.cos(ang) * 100, lead.cy + math.sin(ang) * 100, PELLET_SPEED * 0.8, nil, lead.type)
+        fireAlien(state, lead.cx, lead.cy, lead.cx + math.cos(ang) * 100, lead.cy + math.sin(ang) * 100, PELLET_SPEED * 0.8, nil, lead.type, lead)
       end
     end
     emit(state, "scatter", lead.cx, lead.cy, { n = n })
@@ -710,7 +710,7 @@ local function updateEnemy(state, e, dt)
       if e.wakeTimer <= 0 then
         e.wakeTimer, e.wakes = WAKE_EVERY, e.wakes + 1
         if countAlienBullets(state) < maxAlienBullets(state) then
-          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED, nil, e.type)
+          fireAlien(state, e.cx, e.cy + e.h / 2, nil, nil, WAKE_SPEED, nil, e.type, e)
         end
       end
     end
@@ -822,7 +822,7 @@ local function updateEnemy(state, e, dt)
     e.cy = e.cy + e.vy * dt
     if e.vy > 0 and e.wakeLeft > 0 and e.cy >= e.nextWake then
       e.wakeLeft, e.nextWake = e.wakeLeft - 1, e.nextWake + e.wakeStep
-      fireAlien(state, e.cx, e.cy, nil, nil, 40, nil, e.type)
+      fireAlien(state, e.cx, e.cy, nil, nil, 40, nil, e.type, e)
     end
     if e.vy > 0 and e.cy > state.world.h + 60 then
       if e.form >= 2 and not e.backRush then
@@ -1025,18 +1025,18 @@ local function directSwarm(state, dt)
               local x = a.cx + dir * a.w / 2
               if a.type == "plated" and a.form >= 2 then
                 for _, ang in ipairs(PLATED_FAN_ANGLES) do
-                  fireAlien(state, x, a.cy, x + dir * math.cos(ang) * 100, a.cy + math.sin(ang) * 100, PELLET_SPEED, nil, a.type)
+                  fireAlien(state, x, a.cy, x + dir * math.cos(ang) * 100, a.cy + math.sin(ang) * 100, PELLET_SPEED, nil, a.type, a)
                 end
               else
-                fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type)
+                fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type, a)
               end
             elseif a.type == "plated" and a.form >= 2 then
               for _, ang in ipairs(PLATED_FAN_ANGLES) do
                 fireAlien(state, a.cx, a.cy + a.h / 2,
-                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type)
+                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type, a)
               end
             else
-              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED, nil, a.type)
+              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED, nil, a.type, a)
             end
             break
           end

@@ -1278,7 +1278,7 @@ function X.gillsTick(state, dt)
     else
         g.eggs = nil
     end
-    -- Ink Halo: fish within the ring can't aim; III slows them too.
+    -- Ink Halo: fish within the ring fire on their own school; III slows them too.
     n = tier(state, "ink_halo")
     if n > 0 then
         near(state, px, py, G.halo.r[n], function(o)
@@ -2428,7 +2428,7 @@ function X.crestTick(state, dt)
         local now = s.gillsClock or 0
         list[#list + 1] = { t = now, x = p.x + p.w / 2, y = p.y + p.h / 2 }
         while #list > 2 and now - list[1].t > 1 do table.remove(list, 1) end
-        if tier(state, "smoke_body") >= 3 then                  -- III: fish near you can't aim at all
+        if tier(state, "smoke_body") >= 3 then                  -- III: fish near you fire on their own school
             local x, y = p.x + p.w / 2, p.y + p.h / 2
             near(state, x, y, K.smoke.near, function(o) Marks.ink(state, o, K.smoke.ink) end)
         end

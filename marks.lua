@@ -10,9 +10,12 @@
 --             CORRODE_EACH more from everything, for its time (Acid's mark;
 --             the owner: damage in 10% steps, per-stack ramps 10% a stack)
 --   paralyse  the fish is held still (a.para); never the mothership or a boss
---   ink       the fish can't aim at you for its time (the owner: "Inked fish
---             can't aim at you"): its aimed shots fall straight down
---             (game.lua fireAlien)
+--   ink       the fish can't fire at you for its time: what it fires goes at
+--             the nearest other fish instead, as your shot (Crossfire, the
+--             owner's pick, 2026-12-01; was "can't aim at you", its aimed
+--             shots falling straight down: most shots never aim, so it did
+--             little). game.lua fireAlien; Ink's ranks (families.lua): at 2
+--             it lasts INK_LONGER more and inked fish take INK_TAKEN more
 --   turn      the fish attacks its own school until it kills one (a.frenzy);
 --             it bites for TURN_BITE x your damage (the owner: "A fixed bite
 --             scaled by your damage"), the Medusa's frenzy too
@@ -21,6 +24,7 @@ local Marks = {}
 
 Marks.CORRODE_EACH, Marks.CORRODE_MAX, Marks.CORRODE_TIME = 0.10, 5, 4
 Marks.TURN_BITE = 2                 -- a turned fish's bite, x your damage (an Estimate)
+Marks.INK_LONGER, Marks.INK_TAKEN = 0.5, 1.1   -- Ink's rank 2 (Deep Ink)
 
 local B = {}
 function Marks.bind(t) for k, v in pairs(t) do B[k] = v end end
@@ -55,11 +59,18 @@ function Marks.paralyse(state, a, time)
     return true
 end
 
--- Ink a fish for time s: it can't aim at you.
+-- Ink a fish for time s: it fires on its own school (Crossfire).
 function Marks.ink(state, a, time)
+    if require("traits").rank(state, "INK", 2) then time = time * (1 + Marks.INK_LONGER) end   -- Deep Ink
     a.inkT = math.max(a.inkT or 0, time)
 end
 function Marks.inked(a) return (a.inkT or 0) > 0 end
+
+-- How much more an inked fish takes from you (Deep Ink, Ink's rank 2).
+function Marks.inkMul(state, a)
+    if Marks.inked(a) and require("traits").rank(state, "INK", 2) then return Marks.INK_TAKEN end
+    return 1
+end
 
 -- Turn a fish on its school (no poison). False when it can't be, or is
 -- turned already.

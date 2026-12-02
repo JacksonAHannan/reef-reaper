@@ -92,12 +92,13 @@ recommendations."
   - [x] The Blood Tide's free upgrade becomes a token for the next shop
     ("1 FREE UPGRADE"; an upgrade there reads FREE until it is used); its
     screen goes.
-- [ ] Ink: Crossfire (the owner's pick, 2026-12-01, from
+- [x] Ink: Crossfire (the owner's pick, 2026-12-01, from
   research/item-rework-study.md, local). Inked fish stop firing at the
   creature; their shots hit the nearest other fish instead, for its damage
-  (secondary hits, capped). Rank 2: ink lasts longer and inked fish take
-  10% more; rank 6: a crossfire hit inks, so ink spreads. Ambush becomes
-  the general "inked fish take more" payoff.
+  (plain hits, 4 a second at most). Rank 2 Deep Ink: ink lasts 50% longer
+  and inked fish take 10% more; rank 4 Phantom (was rank 2); rank 6
+  Spreading Ink: a crossfire hit inks. (Ambush already pays 20-40% on
+  inked fish; left as it is.)
 - [ ] Enemy lighting to the jellies' standard (the owner, 2026-12-01): the
   glow layers redrawn (art/QUEUE.md job 10), and the newer fish trailing
   light from their fins, tails or spines through the tentacles' system

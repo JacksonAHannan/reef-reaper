@@ -155,6 +155,7 @@ function Traits.hitMul(state, a)
     if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
     m = m * require("statbuffs").corrodeMul(state, a)                                   -- Acidic (stat buffs)
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' mark)
+    m = m * require("marks").inkMul(state, a)                                             -- Deep Ink (Ink's rank 2)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
     if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
     return m
@@ -678,8 +679,9 @@ function Traits.chainFloor(state)
 end
 
 -- Phantom: the first hit each wave passes through you. True when it did.
+-- (Ink's rank 4 since Crossfire, 2026-12-01; it was its rank 2.)
 function Traits.phantom(state)
-    if not Traits.rank(state, "INK", 2) then return false end
+    if not Traits.rank(state, "INK", 4) then return false end
     local t = tr(state)
     if t.phantomUsed then return false end
     t.phantomUsed = true

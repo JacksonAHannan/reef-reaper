@@ -156,7 +156,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
             end
         end
     end
-    -- Sepia Spit: hits ink fish (they can't aim at you) for 1.5 s, 2.5 s from
+    -- Sepia Spit: hits ink fish (they fire on their own school) for 1.5 s, 2.5 s from
     -- II; III: inked fish swim at half speed too.
     n = tier(state, "sepia_spit")
     if n > 0 then

@@ -146,6 +146,8 @@ return {
                 for pct in s:gmatch("(%d+)%% damage") do t.eq(tonumber(pct) % 10, 0, id .. ": " .. s) end
             end
         end)
-        t.ok(Cards.DEFS.sepia_spit.text[1]:find("can't aim", 1, true), "Ink's mark: they can't aim at you")
+        -- (Ink's mark since Crossfire, the owner's pick, 2026-12-01; it was
+        -- "they can't aim at you")
+        t.ok(Cards.DEFS.sepia_spit.text[1]:find("own school", 1, true), "Ink's mark: they fire on their own school")
     end,
 }

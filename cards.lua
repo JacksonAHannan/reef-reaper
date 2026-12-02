@@ -4,7 +4,7 @@
 -- the Crest, drafted from the engine and reviewed by the owner, part by part
 -- (2026-11-30: research/card-set.md, local, with their answers). Generated
 -- once from that draft by research/card-set-to-lua.py, with the owner's
--- answers applied ("paralyse" everywhere; inked fish can't aim at you; damage
+-- answers applied ("paralyse" everywhere; inked fish can't aim at you, since 2026-12-01 they fire on their own school; damage
 -- in 10% steps, per-stack ramps 10% a stack); kept by hand from here on.
 --
 -- A card: name; part (body.lua); family and, for a bridge, its second;
@@ -100,8 +100,8 @@ Cards.DEFS = {
     sepia_spit = {
         name = "Sepia Spit", part = "MAW", family = "INK", rarity = "common",
         text = {
-            "Your attack's hits ink fish: they can't aim at you for 1.5 s.",
-            "Your attack's hits ink fish: they can't aim at you for 2.5 s.",
+            "Your attack's hits ink fish: they fire on their own school for 1.5 s.",
+            "Your attack's hits ink fish: they fire on their own school for 2.5 s.",
             "Hits ink fish for 2.5 s. Inked fish also swim at half speed.",
         },
     },
@@ -1165,7 +1165,7 @@ local MORE = {
         text = {
             "Your attack's hits slow fish to half speed for 1 s.",
             "Your attack's hits slow fish to half speed for 2 s.",
-            "Hits slow fish 2 s. Hits on a slowed fish ink it: it can't aim at you for 1 s.",
+            "Hits slow fish 2 s. Hits on a slowed fish ink it: it fires on its school 1 s.",
         } } },
     { "shroud_spit", { name = "Shroud Spit", part = "MAW", family = "INK", rarity = "rare",
         text = {
@@ -1258,7 +1258,7 @@ local MORE = {
         text = {
             "Your spit also fires 1 glob behind you.",
             "Your spit also fires 2 globs behind you.",
-            "Your spit fires 2 globs behind you; their hits ink fish: they can't aim at you 1.5 s.",
+            "Your spit fires 2 globs behind you; their hits ink fish: they fire on their own school 1.5 s.",
         } } },
     { "ink_lines", { name = "Ink Lines", part = "SPINE", family = "INK", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
@@ -1346,9 +1346,9 @@ local MORE = {
         } } },
     { "ink_trail", { name = "Ink Trail", part = "FINS", family = "INK", rarity = "common", like = "ink_gland",
         text = {
-            "Your dash leaves ink for 2 s; fish crossing it can't aim at you for 2 s.",
-            "Your dash leaves ink for 3 s; fish crossing it can't aim at you for 3 s.",
-            "Your dash leaves ink for 3 s; fish crossing it can't aim at you, and shots crossing it are wiped.",
+            "Your dash leaves ink for 2 s; fish crossing it fire on their own school for 2 s.",
+            "Your dash leaves ink for 3 s; fish crossing it fire on their own school for 3 s.",
+            "Your dash leaves ink for 3 s: fish crossing it fire on their own school; shots crossing it are wiped.",
         } } },
     { "phantom_fins", { name = "Phantom Fins", part = "FINS", family = "INK", rarity = "rare", like = "slip_skin",
         text = {
@@ -1431,15 +1431,15 @@ local MORE = {
         } } },
     { "ink_halo", { name = "Ink Halo", part = "GILLS", family = "INK", rarity = "common", like = "ink_veil",
         text = {
-            "Fish within 90 px of you are inked: they can't aim at you.",
-            "Fish within 120 px of you are inked: they can't aim at you.",
-            "Fish within 120 px of you can't aim at you, and swim at half speed.",
+            "Fish within 90 px of you are inked: they fire on their own school.",
+            "Fish within 120 px of you are inked: they fire on their own school.",
+            "Fish within 120 px of you fire on their own school, and swim at half speed.",
         } } },
     { "sea_hare", { name = "Sea Hare", part = "GILLS", family = "INK", rarity = "rare", like = "ink_veil",
         text = {
             "A sea hare follows you; every 5 s it squirts ink, wiping enemy shots within 100 px of it.",
             "A sea hare follows you; every 4 s it squirts ink, wiping enemy shots within 100 px of it.",
-            "Every 4 s your sea hare's ink wipes shots within 100 px; fish there can't aim for 2 s.",
+            "Every 4 s your sea hare's ink wipes shots within 100 px; fish there fire on their school 2 s.",
         } } },
     { "lampreys", { name = "Lampreys", part = "GILLS", family = "BLOOD", rarity = "common", like = "leech_tendrils",
         text = {
@@ -1518,7 +1518,7 @@ local MORE = {
         text = {
             "Fish more than 300 px from you take 20% more from you.",
             "Fish more than 300 px from you take 30% more from you.",
-            "Fish more than 300 px away take 30% more, and those hits ink them: they can't aim 1 s.",
+            "Fish more than 300 px away take 30% more; those hits ink them: they fire on their school 1 s.",
         } } },
     { "calm_eye", { name = "Calm Eye", part = "EYES", family = "INK", rarity = "rare", like = "slipstream",
         text = {
@@ -1686,9 +1686,9 @@ local MORE = {
         } } },
     { "smoke_screen", { name = "Smoke Screen", part = "HIDE", family = "INK", rarity = "common", like = "evasive",
         text = {
-            "A crack inks every fish in the water: they can't aim at you for 2 s.",
-            "A crack inks every fish in the water: they can't aim at you for 3 s.",
-            "A crack inks every fish: for 3 s they can't aim at you and swim at half speed.",
+            "A crack inks every fish in the water: they fire on their own school for 2 s.",
+            "A crack inks every fish in the water: they fire on their own school for 3 s.",
+            "A crack inks every fish: for 3 s they fire on their own school and swim at half speed.",
         } } },
     { "escape_reflex", { name = "Escape Reflex", part = "HIDE", family = "INK", rarity = "rare", like = "cuttle_ghost",
         text = {
@@ -1771,9 +1771,9 @@ local MORE = {
         } } },
     { "ink_heart", { name = "Ink Heart", part = "HEART", family = "INK", rarity = "common", like = "maelstrom",
         text = {
-            "Every 8 s, ink bursts from you: fish within 160 px can't aim at you for 3 s.",
-            "Every 8 s, ink bursts from you: fish within 220 px can't aim at you for 3 s.",
-            "Every 8 s, ink bursts 220 px round you: fish can't aim for 3 s, and shots there are wiped.",
+            "Every 8 s, ink bursts from you: fish within 160 px fire on their own school for 3 s.",
+            "Every 8 s, ink bursts from you: fish within 220 px fire on their own school for 3 s.",
+            "Every 8 s, ink bursts 220 px round you: fish fire on their school 3 s; shots there are wiped.",
         } } },
     { "tidal_heart", { name = "Tidal Heart", part = "HEART", family = "INK", rarity = "rare", like = "maelstrom",
         text = {
@@ -1864,7 +1864,7 @@ local MORE = {
         text = {
             "Fish aim where you were 0.4 s ago.",
             "Fish aim where you were 0.6 s ago.",
-            "Fish aim where you were 0.6 s ago, and fish within 150 px of you can't aim at all.",
+            "Fish aim where you were 0.6 s ago, and fish within 150 px of you fire on their own school.",
         } } },
     { "apex_predator", { name = "Apex Predator", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true, like = "endless_hunger",
         text = {

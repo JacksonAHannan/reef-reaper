@@ -67,7 +67,9 @@ return {
         t.ok(not Marks.turn(g, mad), "not twice")
     end,
 
-    ["an inked Loosejaw can't aim at you: its bolt falls straight down"] = function(t)
+    -- Crossfire (the owner's pick, 2026-12-01; it was "can't aim at you",
+    -- the bolt falling straight down).
+    ["an inked Loosejaw fires on its own school: its bolt goes at another fish, as your glob"] = function(t)
         local g = H.startAtWave(4)
         H.settle(g)
         g.player.x = 200
@@ -78,15 +80,17 @@ return {
         t.ok(sniper, "a Loosejaw charges")
         Marks.ink(g, sniper, 5)
         t.ok(Marks.inked(sniper))
-        local bolt
+        local bolt, cross
         for _ = 1, math.ceil(Game.SNIPER_CHARGE / DT) + 2 do
             g:update(DT, {})
-            for _, b in ipairs(g.bullets) do if b.kind == "bolt" then bolt = b end end
-            if bolt then break end
+            for _, b in ipairs(g.bullets) do
+                if b.kind == "bolt" then bolt = b end
+                if b.crossfire then cross = b end
+            end
+            if bolt or cross then break end
         end
-        t.ok(bolt, "it fired")
-        t.near(bolt.vx, 0, 1e-9, "straight down, not at you")
-        t.ok(bolt.vy > 0)
+        t.ok(cross, "it fired on its school")
+        t.eq(bolt, nil, "not at you")
         H.run(g, 5.1)
         t.ok(not Marks.inked(sniper), "the ink wears off")
     end,

@@ -610,12 +610,52 @@ local function rotateAim(x, y, tx, ty, ang)
   return x + dx * c - dy * s, y + dx * s + dy * c
 end
 
+-- Crossfire (Ink's mark, the owner's pick, 2026-12-01): an inked fish's shot
+-- goes at the nearest other fish within CROSSFIRE.reach instead, as your
+-- glob: your damage (the volley's), a plain hit that sets off nothing more,
+-- CROSSFIRE.rate a second at most (the rest are lost). At Ink's rank 6
+-- (Spreading Ink) it inks the fish it hits for CROSSFIRE.ink s.
+-- Enemies that can't be shot or rammed right now: not a spent Spineburr
+-- waiting on its second ring, nor a Riftworm still under the seabed
+-- (isSolid, below).
+local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
+local CROSSFIRE = { reach = 600, rate = 4, ink = 2 }
+Game.CROSSFIRE = CROSSFIRE
+local function crossfire(state, who, x, y)
+  local t = (state.run and state.run.time) or 0
+  local cf = state.crossfire or { budget = CROSSFIRE.rate, at = t }
+  state.crossfire = cf
+  cf.budget = math.min(CROSSFIRE.rate, cf.budget + (t - cf.at) * CROSSFIRE.rate)
+  cf.at = t
+  if cf.budget < 1 then return end
+  local best, bestD = nil, CROSSFIRE.reach * CROSSFIRE.reach
+  for _, a in ipairs(state.aliens) do
+    if a ~= who and not a.dead and not NOT_SOLID[a.state] then
+      local dx, dy = a.cx - x, a.cy - y
+      local d = dx * dx + dy * dy
+      if d < bestD then best, bestD = a, d end
+    end
+  end
+  if not best then return end
+  cf.budget = cf.budget - 1
+  local d = math.max(1, math.sqrt(bestD))
+  local speed = state.stats.bulletSpeed or 640
+  local volley = Creatures.get(state.creatureId).volley or 1
+  local b = addGlob(state, x, y - GLOB_SIZE.spread[2] / 2, (best.cx - x) / d * speed, (best.cy - y) / d * speed,
+    "spread", volley, true)
+  b.src, b.crossfire = "crossfire", true
+  b.hits = { [who] = true }                         -- (it leaves the fish that fired it)
+  if Traits.rank(state, "INK", 6) then b.inkOnHit = CROSSFIRE.ink end   -- Spreading Ink
+  emit(state, "crossfire", x, y, { to = best })
+end
+
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
 -- from: the type of fish that fired it (the cause of death if it lands).
--- who: the fish aiming it, when it aims at you (an inked one can't: marks.lua).
+-- who: the fish firing it (an inked one fires at its school instead:
+-- crossfire).
 local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
+  if who and Marks.inked(who) then return crossfire(state, who, x, y) end
   speed = speed * state.threatRules.shotSpeed
-  if who and Marks.inked(who) then tx, ty = nil, nil end
   tx, ty = CardFx.aimAt(state, tx, ty)             -- Shadow Twin: some shots aim at the double (cardfx.lua)
   local dx, dy = 0, 1
   if tx then
@@ -631,6 +671,7 @@ local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
   state.bullets[#state.bullets + 1] = b
   emit(state, kind == "bolt" and "snipershot" or "shoot", x, y, { owner = "alien" })
 end
+Game.fireAlien = fireAlien                         -- (tests: a fish's shot)
 
 local function chainMultiplier(chain)
   for _, tier in ipairs(CHAIN_TIERS) do
@@ -724,7 +765,7 @@ local function killAlien(state, index, bite)
     for i = 0, DEATH_RING - 1 do
       local ang = i / DEATH_RING * 2 * math.pi
       fireAlien(state, a.cx + math.sin(ang) * 20, a.cy + math.cos(ang) * 20,
-        a.cx + math.sin(ang) * 100, a.cy + math.cos(ang) * 100, DEATH_RING_SPEED, nil, a.type)
+        a.cx + math.sin(ang) * 100, a.cy + math.cos(ang) * 100, DEATH_RING_SPEED, nil, a.type, a)
     end
   end
 
@@ -798,10 +839,7 @@ local function damageAlien(state, index, amount, src)
   end
 end
 
--- Enemies that can be shot or rammed right now.
--- (Not a spent Spineburr waiting on its second ring, nor a Riftworm still
--- under the seabed.)
-local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
+-- Enemies that can be shot or rammed right now (NOT_SOLID, above).
 -- (Nil-safe: a kill's cards may kill other fish mid-loop, so a loop by index
 -- can find the list shorter than it was.)
 local function isSolid(a)
@@ -2355,6 +2393,7 @@ local function stepWorld(state, dt, input)
         local amount = b.damage or 1
         damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         state.hitGlob = nil
+        if b.inkOnHit and not target.dead then Marks.ink(state, target, b.inkOnHit) end   -- Spreading Ink
         -- (A plain glob's hit sets off nothing; a spit's effects resolve
         -- plain: their splashes and arcs set off nothing more.)
         if not b.plain then
