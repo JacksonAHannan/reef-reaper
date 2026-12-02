@@ -3648,6 +3648,15 @@ function fx.drawEelHazards(b, t)
                     love.graphics.setBlendMode("alpha")
                 end
             end
+        elseif z.kind == "shadow" then
+            -- the triple slam's: growing where the jaw will strike
+            local u = math.min(1, z.t / math.max(z.life, 1e-6))
+            love.graphics.setColor(0, 0, 0, 0.25 + 0.35 * u)
+            love.graphics.ellipse("fill", z.x, z.y + 6, z.r * (0.3 + 0.7 * u), z.r * (0.12 + 0.3 * u))
+            love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.4 + 0.6 * u)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", z.x, z.y, z.r * (0.4 + 0.6 * u), 24)
+            love.graphics.setLineWidth(1)
         elseif z.kind == "coilring" then
             local n = 48
             for k = 0, n - 1 do

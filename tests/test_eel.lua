@@ -175,7 +175,7 @@ return {
         t.ok(b.lodged, "lodged")
     end,
 
-    ["the lunge's lane tracks then locks; the head crosses; a second lunge tracks; then it is stunned, open"] = function(t)
+    ["the lunge's lane tracks then locks; the head crosses, bounces off the wall, turns on the creature and lunges again"] = function(t)
         local W = world()
         local b = arrived(W)
         local ctx = ctxFor(W, 900, 400)
@@ -193,15 +193,15 @@ return {
         t.ok(hit and what == "lunge", "the lunging head kills")
         for _ = 1, math.floor(3 / DT) do
             Boss.update(b, DT, ctx)
-            if b.move and b.move ~= m then break end
+            if m.stage == "bounce" then break end
         end
-        t.eq(b.side, 1, "it holds the far side now")
-        t.eq(b.move and b.move.kind, "lunge2", "a second lunge")
-        t.near(b.move.tell, Kit.T.tell.snap, 1e-6, "on a snap tell")
-        local m2 = b.move
+        t.eq(m.stage, "bounce", "off the wall")
         ctx.px = 300
         run(b, ctx, 0.1)
-        t.near(m2.tx, 300, 1, "it tracks the creature")
+        t.near(m.tx, 300, 1, "it turns on the creature")
+        t.eq(b.side, 1, "facing it")
+        run(b, ctx, Eel.T.lunge.bounce.aim)
+        t.eq(m.stage, "go", "and lunges again")
         for _ = 1, math.floor(4 / DT) do
             Boss.update(b, DT, ctx)
             if not b.move then break end
@@ -251,7 +251,7 @@ return {
         local ctx = ctxFor(W)
         run(b, ctx, DT)
         t.eq(b.phase, 2)
-        force(b, "lunge2")                                  -- (phase 2: lunge, lunge2, bite2)
+        force(b, "lunge")                                   -- (phase 2: lunge, bite2)
         local seen
         for _ = 1, math.floor(6 / DT) do
             Boss.update(b, DT, ctx)
@@ -290,6 +290,31 @@ return {
         t.ok(not hit, "the gap is safe")
         local ox, oy = z.x + math.cos(z.gapA + math.pi) * z.r, z.y + math.sin(z.gapA + math.pi) * z.r
         t.ok((Boss.hurts(b, box(ox, oy))), "the coil itself")
+    end,
+
+    -- The arena patterns (the owner's picks, 2026-12-01).
+    ["the triple slam strikes where the creature was, three times, a shadow growing first"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W, 700, 450)
+        run(b, ctx, DT)
+        force(b, "slam3")
+        run(b, ctx, DT)
+        local m = b.move
+        t.eq(m.kind, "slam3")
+        local shadows, impacts = {}, {}
+        for i = 1, math.floor((m.tell + 1.2) / DT) do
+            ctx.px = 700 + i * DT * 250                      -- (it swims on)
+            Boss.update(b, DT, ctx)
+            for _, z in ipairs(b.hazards) do
+                if z.kind == "shadow" and not shadows[z] then shadows[z] = true; shadows[#shadows + 1] = z end
+                if z.kind == "impact" and not impacts[z] then impacts[z] = true; impacts[#impacts + 1] = z end
+            end
+        end
+        t.eq(#shadows, 3, "three shadows")
+        t.eq(#impacts, 3, "three strikes")
+        for k = 1, 3 do t.near(impacts[k].x, shadows[k].x, 1e-6, "each where its shadow was") end
+        t.ok(impacts[3].x < ctx.px - 100, "behind the creature now: where it was")
     end,
 
     ["breaks: no jaw, no sweeps; no lure, no V and a longer lunge tell"] = function(t)
@@ -341,7 +366,7 @@ return {
             t.ok(ok, "seed " .. seed .. ": " .. tostring(err))
             t.ok(phases[3], "seed " .. seed .. ": reached phase 3")
         end
-        for _, kind in ipairs({ "sweep", "slam", "lunge", "gulp", "lurev", "coil", "bite2" }) do
+        for _, kind in ipairs({ "sweep", "slam", "lunge", "gulp", "lurev", "coil", "bite2", "slam3" }) do
             t.ok(seen[kind], "saw " .. kind)
         end
     end,

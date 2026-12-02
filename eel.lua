@@ -21,9 +21,13 @@
 -- us moving and dodging, rewarding skill"): its moves come in strings
 -- (T.strings) and each string ends in a recovery, open (lodged, or stunned
 -- after a lunge); between moves it closes to the next move's range
--- (T.range) beside the creature; the lunge needs the creature far, and a
--- second lunge tracks it; the gulp is its channel (three dash bites while
--- it inhales break it); from phase 2, marks and Fry.
+-- (T.range) beside the creature; the lunge needs the creature far; the gulp
+-- is its channel (three dash bites while it inhales break it); from phase
+-- 2, marks and Fry. From the arena bosses' study (the owner's picks,
+-- 2026-12-01): the lunge bounces off the wall it reaches, turns on the
+-- creature and lunges again; the triple slam strikes where the creature
+-- was, three times, shadows growing first; its strings are picked by
+-- where the creature is (the jaw's near, the lunges far).
 
 local Rig = require("rig")
 local Kit = require("bosskit")
@@ -54,7 +58,11 @@ Eel.T = {
     -- back px from the creature, then the strike.)
     -- (turn: s it holds after crossing before the next move; a string's end
     -- leaves it stunned, open, the recovery.)
-    lunge = { tell = 0.9, lane = 220, speed = 1800, turn = 0.2, lureLonger = 0.2, coil = 0.45, back = 70 },
+    lunge = { tell = 0.9, lane = 220, speed = 1800, turn = 0.2, lureLonger = 0.2, coil = 0.45, back = 70,
+              bounce = { aim = 0.3, lock = 0.1 } },        -- (off the wall: s turning on the creature, the last lock s locked)
+    -- The triple slam: strikes, s apart; each shadow grows shadow s where the
+    -- creature is, then the jaw strikes there.
+    slam3 = { n = 3, gap = 0.5, shadow = 0.55 },
     -- E4, the gulp: the pull, the clap, a fan; then the throat bulges.
     -- (its channel: three dash bites through the tell and the inhale break it)
     gulp = { tell = 1.0, inhale = 1.6, pull = 120, clap = 160, fan = 9, spread = 0.9, speed = 1.2, swallow = 0.3 },
@@ -67,16 +75,19 @@ Eel.T = {
     -- The strings, by phase (bosskit.lua): each string's moves back to back,
     -- then a recovery, open. lunge2: a second lunge, tracking, from where the
     -- first ended.
+    -- (when: wanted only when the creature is so, bosskit.lua Kit.pick: the
+    -- jaw's strings near, the lunges far.)
     strings = {
-        { { "sweep", "sweep", "slam" }, { "lunge", "lunge2" }, { "lurev", "sweep" }, { "gulp" } },
-        { { "lunge", "lunge2", "bite2" }, { "sweep", "slam", "sweep" }, { "lurev", "lunge", "lunge2" }, { "gulp" },
-          { "slam", "bite2" } },
-        { { "lunge", "lunge2", "lunge2" }, { "sweep", "sweep", "slam" }, { "coil" }, { "gulp" },
-          { "slam", "lunge", "lunge2", "bite2" } },
+        { { "sweep", "sweep", "slam", when = "near" }, { "lunge", when = "far" }, { "slam3" }, { "lurev", "sweep" },
+          { "gulp" } },
+        { { "lunge", "bite2", when = "far" }, { "sweep", "slam", "sweep", when = "near" }, { "slam3", "bite2" },
+          { "lurev", "lunge" }, { "gulp" } },
+        { { "lunge", "lunge", when = "far" }, { "sweep", "sweep", "slam3", when = "near" }, { "coil" }, { "gulp" },
+          { "slam3", "lunge", "bite2" } },
     },
     -- Each move's range: px from the head to the creature; it closes to the
     -- middle, beside it, before the move starts. The lunge needs it far.
-    range = { sweep = { 120, 380 }, slam = { 100, 380 }, lunge = { 300, 900 }, bite2 = { 80, 300 },
+    range = { sweep = { 120, 380 }, slam = { 100, 380 }, lunge = { 300, 900 }, bite2 = { 80, 300 }, slam3 = { 0, 9999 },
               default = { 160, 360 } },
     -- Where it hunts: weave px up and down; turn: px the creature must slip
     -- past it before it turns to face it.
@@ -332,6 +343,9 @@ local function startMove(b, kind, ctx)
         m.x, m.y = ctx.px, ctx.py
     elseif kind == "lunge" then
         m.tell = tellFor(b, kind, Eel.T.lunge.tell) + (P.lure.dead and Eel.T.lunge.lureLonger or 0)
+    elseif kind == "slam3" then
+        m.tell = tellFor(b, kind, Eel.T.slam.lift)
+        m.sh, m.hit = {}, {}
     elseif kind == "lunge2" then
         m.tell = tellFor(b, kind)                              -- (a snap: it tracks, from where the first ended)
     elseif kind == "gulp" then
@@ -356,7 +370,7 @@ local function endMove(b, m)
     b.channel, b.lastMove = nil, m.kind
     Kit.moveDone(b, Eel.T.strings)                         -- (the next in its string, or a recovery)
     -- (a string ending on the jaw leaves it lodged through the recovery)
-    if Kit.recovering(b) and (m.kind == "sweep" or m.kind == "slam") and not b.parts.jaw.dead then b.lodged = true end
+    if Kit.recovering(b) and (m.kind == "sweep" or m.kind == "slam" or m.kind == "slam3") and not b.parts.jaw.dead then b.lodged = true end
 end
 
 -- The jaw eases toward angle a (rad, from facing straight ahead).
@@ -430,6 +444,34 @@ local function updateMove(b, m, dt, ctx)
             jawToward(b, b.jawRest, dt, 3)
             if m.t >= T.parry.open then return true end
         end
+    elseif m.kind == "slam3" then
+        local S, S3 = T.slam, T.slam3
+        -- the jaw high through the tell, down hard at each strike, up again
+        local down = m.last and (m.t - m.last) < 0.18
+        jawToward(b, down and R(60) or -R(100), dt, down and 14 or 7)
+        P.jaw.tell = m.stage == "tell"
+        for k = 1, S3.n do
+            local at = m.tell + (k - 1) * S3.gap
+            if not m.sh[k] and m.t >= at - S3.shadow then
+                -- the shadow: where the creature is now (struck as it was)
+                m.sh[k] = { x = ctx.px, y = ctx.py }
+                b.hazards[#b.hazards + 1] = { kind = "shadow", x = ctx.px, y = ctx.py, r = S.r, t = 0, life = S3.shadow,
+                    live = false }
+            end
+            if m.sh[k] and not m.hit[k] and m.t >= at then
+                m.hit[k], m.last = true, m.t
+                local x, y = m.sh[k].x, m.sh[k].y
+                b.hazards[#b.hazards + 1] = { kind = "impact", x = x, y = y, r = S.r, t = 0, life = 0.12 }
+                if k == S3.n then
+                    b.hazards[#b.hazards + 1] = { kind = "ring", x = x, y = y, r = S.r * 0.5, thick = S.ring.thick,
+                        speed = S.ring.speed, t = 0, life = S.ring.life }
+                end
+                ctx.move = "slam"
+                ctx.emit("bossslam", x, y)
+            end
+        end
+        if m.stage == "tell" and m.t >= m.tell then m.stage = "strike" end
+        return m.t >= m.tell + (S3.n - 1) * S3.gap + S.lodged
     elseif m.kind == "lunge" or m.kind == "lunge2" then
         local L = T.lunge
         local second = m.kind == "lunge2"
@@ -460,11 +502,33 @@ local function updateMove(b, m, dt, ctx)
             if out or m.t > 1.2 then
                 b.cx = math.max(W.w * 0.1, math.min(W.w * 0.9, b.cx))
                 b.cy = math.max(W.top + 60, math.min(W.bottom - 80, b.cy))
-                m.stage, m.t = "turn", 0
                 b.lane = nil
-                b.side = (b.cx < W.w / 2) and -1 or 1         -- it holds this side now
                 b.homeY = b.cy
                 ctx.emit("bossslam", b.cx, b.cy)
+                if out and m.kind == "lunge" and not m.bounced then
+                    m.stage, m.t, m.bounced = "bounce", 0, true   -- off the wall: it turns on the creature
+                else
+                    m.stage, m.t = "turn", 0
+                    b.side = (b.cx < W.w / 2) and -1 or 1     -- it holds this side now
+                end
+            end
+        elseif m.stage == "bounce" then
+            -- Off the wall it turns on the creature (tracking, then locked)
+            -- and lunges again.
+            local B = L.bounce
+            if m.t < B.aim - B.lock then m.tx, m.ty = ctx.px, ctx.py end
+            local dx, dy = m.tx - b.cx, m.ty - b.cy
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            m.dx, m.dy = dx / d, dy / d
+            b.side = (dx > 0) and -1 or 1                     -- (facing it)
+            local ln = b.laneB or {}
+            b.laneB = ln
+            ln.x0, ln.y0, ln.x1, ln.y1 = b.cx, b.cy, b.cx + m.dx * b.world.w, b.cy + m.dy * b.world.w
+            ln.w, ln.locked = L.lane, m.t >= B.aim - B.lock
+            b.lane = ln
+            if m.t >= B.aim then
+                m.stage, m.t = "go", 0
+                ctx.emit("bosscharge", b.cx, b.cy)
             end
         elseif m.stage == "turn" then
             if m.t >= L.turn then return true end

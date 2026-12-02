@@ -6,6 +6,7 @@ local Boss = require("boss")
 local Jelly = require("jelly")
 local Eel = require("eel")
 local Squid = require("squid")
+local Kit = require("bosskit")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -30,6 +31,7 @@ end
 local function force(b, mod, kind)
     b.move, b.restT, b.queued = nil, 0, nil
     if mod.T.strings then                                 -- (a boss on strings: bosskit.lua)
+        Kit.ready(b)                                      -- (else its first update starts the strings afresh)
         for si, str in ipairs(mod.T.strings[b.phase]) do
             for pos, k in ipairs(str) do if k == kind then b.strIdx, b.strPos = si, pos - 1 end end
         end
@@ -146,8 +148,9 @@ return {
         local ctx = ctxFor(W, 1000, 400)
         run(b, ctx, 6)
         t.eq(b.side, -1, "left of the creature, facing right")
-        local r = Eel.T.range.sweep
-        t.near(ctx.px - b.cx, (r[1] + r[2]) / 2, 80, "at its first move's reach")
+        -- (its next move is picked by where the creature is: bosskit.lua Kit.pick)
+        local r = Eel.T.range[Kit.peek(b, Eel.T.strings, ctx)] or Eel.T.range.default
+        t.ok(ctx.px - b.cx >= r[1] - 40 and ctx.px - b.cx <= r[2] + 40, "within its next move's reach")
         ctx.px = 150
         run(b, ctx, 8)
         t.eq(b.side, 1, "turned: right of it now")
