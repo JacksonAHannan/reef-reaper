@@ -41,16 +41,17 @@ end
 return {
     ["meat is growth: levels bank up during a wave"] = function(t)
         local g = quiet(H.started(1))
-        t.eq(Game.levelNeed(1), 6); t.eq(Game.levelNeed(2), 24); t.eq(Game.levelNeed(4), 96,
-            "level n costs 6 n^2: an even 1-2 picks a wave as waves grow")
-        for _ = 1, 5 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
-        t.eq(g.level, 1); t.eq(g.xp, 5)
+        t.eq(Game.levelNeed(1), 80); t.eq(Game.levelNeed(2), 80); t.eq(Game.levelNeed(9), 80,
+            "every level costs the same 80 meat (so more meat is that much more growth)")
+        local need = Game.levelNeed(1)
+        for _ = 1, need - 1 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
+        t.eq(g.level, 1); t.eq(g.xp, need - 1)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
-        t.eq(g.level, 2, "the 6th piece levels up")
+        t.eq(g.level, 2, "the 80th piece levels up")
         t.eq(g.levelsBanked, 1)
         t.ok(H.hasEvent(g, "levelup"), "levelup event")
         t.eq(g.mode, "playing", "the level waits for the wave's end")
-        t.eq(g.meat, 6)
+        t.eq(g.meat, need, "every piece eaten is meat to spend too")
     end,
 
     ["every kill drops meat; a dash bite eats the fish whole for four times its meat"] = function(t)

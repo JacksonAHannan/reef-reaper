@@ -143,14 +143,16 @@ local SPARE_SHARD_MEAT = 5        -- a chitin shard caught at full chitin is eat
 local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the draft
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 
--- Growth and the run. Level n needs LEVEL_K * n^2 meat. Meat per wave grows
--- roughly with the square of the wave, so total meat grows like the cube of
--- the wave, as does the total cost of levels: picks come at an even 1-2 a
--- wave, about 16 a run (research/items-design.md; measured with the bot,
--- which reached level 44-60 under the old linear 10 + 6(n - 1)).
+-- Growth and the run. Every level needs LEVEL_MEAT meat (the owner,
+-- 2026-12-01: "increase the amount of meat for the first level, but make all
+-- levels require the same amount of meat so that +meat skill actually means
+-- something"; their pick, 80). A wave's meat grows about 9x over a run, so
+-- the levels come as the meat does: under one a wave early, about five in a
+-- late wave, about 30 a run before meat bonuses (the lab's wave model; it
+-- was 6 n^2 a level, about 10 a run, where +10% meat was +3% levels).
 -- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
 -- clearing wave 12 wins.
-local LEVEL_K = 6
+local LEVEL_MEAT = 80
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
@@ -399,9 +401,9 @@ Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
--- Meat needed to go from level n to n + 1.
+-- Meat needed to go from level n to n + 1: the same for every level.
 function Game.levelNeed(n)
-  return LEVEL_K * n * n
+  return LEVEL_MEAT
 end
 
 -- ---------------------------------------------------------------------------
