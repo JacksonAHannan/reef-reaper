@@ -193,6 +193,19 @@ with the music. Bosses go further.
      its scenes cleared, register it in `art/src/index.lua`, redraw its gems
      by family) for pearl_orbit, sea_turtle (SHELL) and job 4's
      acid_bubbles, ink_veil, shadow_twin (`art =` lines), icons from 189.
+   - Progress (2026-12-02): **the Gills done: pearl_orbit, sea_turtle and job
+     4's acid_bubbles, ink_veil, shadow_twin** (a new `card_hd_20` frames
+     1-5, copied from sheet 19's master with its scenes cleared and
+     registered in `art/src/index.lua`; its gems redrawn for all ten frames:
+     SHELL, SHELL, ACID, INK, INK, then VENOM, ACID, LIGHT, SPORE, INK for
+     the shop's first five Crest cards; `icons_items` frames 189-193; their
+     `like =` and `art =` lines removed; the commit that adds this line).
+     Their prey (a lookdown, a viperfish, a spiny dogfish, a sea robin, a
+     porkfish) measure 0.37-0.43. Next: the shop's Crest cards
+     (`CREST_SHOP`, 14) on `card_hd_20` frames 6-10 (wasp_crest,
+     bile_crest, lamp_crest, puffball_crest, sepia_crest; gems already
+     VENOM, ACID, LIGHT, SPORE, INK), icons from 194; then a new
+     `card_hd_21` for red_crest, pearl_crest and the seven banners.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

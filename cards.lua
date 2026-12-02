@@ -525,7 +525,6 @@ Cards.DEFS = {
     },
     acid_bubbles = {
         name = "Acid Bubbles", part = "GILLS", family = "ACID", rarity = "common",
-        art = "bitter_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Three acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
             "Four acid bubbles circle you. Each pops on a fish, corroding it 2 stacks, and regrows in 2 s.",
@@ -566,7 +565,6 @@ Cards.DEFS = {
     },
     ink_veil = {
         name = "Ink Veil", part = "GILLS", family = "INK", rarity = "common",
-        art = "ghostwater",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Enemy shots crossing a ring 100 px around you slow to half speed.",
             "Enemy shots crossing a ring 140 px around you slow to half speed.",
@@ -575,7 +573,6 @@ Cards.DEFS = {
     },
     shadow_twin = {
         name = "Shadow Twin", part = "GILLS", family = "INK", rarity = "rare",
-        art = "vampire_squid",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "An ink double swims a step behind you. One fish shot in three aims at it.",
             "An ink double swims a step behind you. One fish shot in two aims at it.",
@@ -1524,13 +1521,13 @@ local MORE = {
             "A cookiecutter shark circles you; every 1.5 s it bites a tenth of the nearest fish's health away.",
             "Every 1.5 s your cookiecutter bites a tenth of the nearest fish's health away, and it bleeds.",
         } } },
-    { "pearl_orbit", { name = "Pearl Orbit", part = "GILLS", family = "SHELL", rarity = "common", like = "bone_shards",
+    { "pearl_orbit", { name = "Pearl Orbit", part = "GILLS", family = "SHELL", rarity = "common",
         text = {
             "A pearl circles you, swallowing the enemy shots it touches; every 4 load a shell.",
             "Two pearls circle you, swallowing the enemy shots they touch; every 4 load a shell.",
             "Two pearls circle you, swallowing the shots they touch; every 3 load a shell.",
         } } },
-    { "sea_turtle", { name = "Sea Turtle", part = "GILLS", family = "SHELL", rarity = "epic", like = "pilot_fish",
+    { "sea_turtle", { name = "Sea Turtle", part = "GILLS", family = "SHELL", rarity = "epic",
         text = {
             "A sea turtle swims with you and takes one hit a wave that would crack you.",
             "A sea turtle swims with you and takes two hits a wave that would crack you.",

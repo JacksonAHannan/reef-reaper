@@ -1468,6 +1468,10 @@ rebuilding the item set, so it may be redesigned.
   `glow`, `glow_mid`, `glow_dark`; BLOOD `coral_light`, `coral`,
   `coral_mid`, `coral_dark`; SHELL `ivory`, `bone_warm`, `haze`, `steel`;
   GUT (warm tan) `bone_warm`, `coral_light`, `amber_mid`, `amber_dark`.
+  From sheet 20 on, the gems agree with the family card frames ("Card frames
+  by family"): SPORE's glint is `amber_light` (the frames' warm glint), and
+  SHELL's gem carries the pearl's orient, one `magenta_light` and one
+  `glow_light` pixel on its shadow side.
 - **Value ceiling:** the water stays dark: `bg`, `panel` and `void`, shafts
   in `glow_deep` and `shaft`, `rule` only on the seabed's rim, marine snow
   as single specks of `slate`, `steel` or `glow_dark`. The frame tops out
@@ -1686,6 +1690,27 @@ rebuilding the item set, so it may be redesigned.
     belly, the round plug it bit out of a spotted opah in its lips, its tail
     across the ring and a dotted wake circling the dish; the opah bleeds
     from a round crater). The sheet is full.
+  - **Sheet 20 (the Gills' end, then the shop's Crest cards, 2026-12-02):** a
+    copy of sheet 19's master with its scenes cleared, registered in
+    `art/src/index.lua`; its gems redrawn for all ten frames (SHELL, SHELL,
+    ACID, INK, INK, then VENOM, ACID, LIGHT, SPORE, INK for wasp_crest,
+    bile_crest, lamp_crest, puffball_crest, sepia_crest). pearl_orbit (a big
+    lustrous pearl over the dish's upper-left rim, cream and bone with a pink
+    and blue orient, a lookdown's magenta shot sinking into its side and
+    glowing pink inside it, its orbit trailing off it in pale dots round the
+    dish), sea_turtle (a sea turtle swimming across the left rim, a
+    tortoiseshell carapace of staggered bone scutes flecked amber, mint
+    flippers, one raised and one swept back; a viperfish's shot bursts in a
+    magenta flash on its shell, a crack at the impact), acid_bubbles (two
+    glassy acid bubbles on the rim, upper left and right, with 2 px rims,
+    highlights and fizz; a third pops on a spiny dogfish's head, its broken
+    rim flung outward, its acid splashing and pitting the head), ink_veil (a
+    sheer band of ink circling the dish, in front below and behind above,
+    lit along its top and frayed beneath; a sea robin's shot streaks to it
+    with its afterimages wide apart, then bunches up and crawls inside it),
+    shadow_twin (an ink double of the porthole beside it, its plates, recess
+    and lit floor in deep blues, ink wisps trailing off it; a porkfish's shot
+    arcs over the real porthole and bursts on the double's rim).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

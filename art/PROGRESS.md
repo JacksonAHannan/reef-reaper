@@ -864,9 +864,39 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         the dish (BLOOD); a pale cookiecutter shark, its tail across the
         ring and a wake circling the dish, the plug it bit out of an opah in
         its lips (BLOOD). Fish measure 0.36 and 0.36. Sheet 19 is full.
-  - [ ] Gills (job 5's last 2 and job 4's 3, from a new `card_hd_20`), Eyes,
-        Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
-        take the action style, no plate.
+  - [x] Job 5's last Gills and job 4's Gills (2026-12-02; a new
+        `card_hd_20` 1-5, its gems redrawn for all ten frames; icons
+        189-193; `like =` and `art =` removed): a lustrous pearl on the rim
+        swallowing a lookdown's shot, its orbit trailing round the dish
+        (SHELL); a sea turtle across the rim taking a viperfish's shot on its
+        shell (SHELL); two glassy acid bubbles on the rim and a third popping
+        on a spiny dogfish's head (ACID); a sheer ink band circling the dish,
+        a sea robin's shot bunching up inside it (INK); an ink double of the
+        porthole beside it, a porkfish's shot arcing over the real one into
+        it (INK). Fish measure 0.37-0.43. The Gills are done.
+  - [ ] Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each), and the shop's
+        Crest cards (`CREST_SHOP`, from `card_hd_20` frame 6); the Crest's
+        keystones take the action style, no plate.
+  - Lessons (sheet 20): a veil drawn as vertical folds over the porthole
+    reads as a fence or bars; a band of ink circling the dish (glow_dark
+    body, glow_deep streaks, holes, a lit top edge, a frayed underside)
+    reads as a sheer ring, and a shot's afterimages wide apart outside it and
+    bunched inside it read as slowing. A dark double of the porthole hidden
+    behind the real one does not read; beside it, drawn as the same ring
+    (plates, recess, lit floor) in deep blues with ink wisps, it reads as an
+    ink twin, and a shot arcing over the real porthole into it says "aims at
+    it". A turtle shell tiled in equal square scutes reads as a waffle;
+    staggered hex scutes under one dome gradient, amber flecks and a blue rim
+    light read as a carapace. Bubbles drawn as 1 px rings vanish at 1:1: a
+    2 px rim (lit outer step, dark inner step), a highlight crescent and a
+    tinted lower-inner crescent read as glassy bubbles. A pearl in haze
+    reads as a steel ball; bone_warm over most of it, an ivory highlight, a
+    slate core shadow and a pink and blue orient rim read as a pearl. A
+    glow_deep fish body drops a fish's similarity (only its lit steps are
+    measured) but sinks into the water at 1:1: give it a glow_mid body and
+    glow edges instead. Icons: interior holes count as background, so a
+    ring icon's inner edge needs edge-safe steps too (no slate, mint_deep or
+    glow_deep beside a hole).
   - Lessons (lampreys, cookiecutter): grey bodies in slate and steel sink
     into the water and the frame's bone at 1:1; a cookiecutter read once its
     body went steel and haze with a dark collar, a glowing belly and a huge

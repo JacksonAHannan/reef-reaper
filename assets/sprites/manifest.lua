@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 188,
+                frames = 193,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2759,6 +2759,11 @@ return {
                     "sea_hare",
                     "lampreys",
                     "cookiecutter",
+                    "pearl_orbit",
+                    "sea_turtle",
+                    "acid_bubbles",
+                    "ink_veil",
+                    "shadow_twin",
                 },
             },
         },
@@ -3326,6 +3331,18 @@ return {
                     "lampreys",
                     "cookiecutter",
                 },
+            },
+        },
+    },
+    card_hd_20 = {
+        image = "card_hd_20.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 5,
+                names = { "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin" },
             },
         },
     },

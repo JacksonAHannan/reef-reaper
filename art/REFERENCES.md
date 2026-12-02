@@ -1903,6 +1903,35 @@ No new photo was fetched this pass; drawn from these known traits.
   sickle pectorals, a large eye), whose skin often carries cookiecutter
   scars.
 
+#### The Gills' end (plates, `card_hd_20` frames 1-5, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- pearl_orbit: a nacre pearl and its orient (the pink and blue-green
+  iridescence of its surface, `pearl_spit` above); the prey is a lookdown
+  (*Selene vomer*: a very deep, thin, silvery body, a near-vertical forehead
+  over a low mouth, long sickle front lobes on the dorsal and anal fins, a
+  slender forked tail).
+- sea_turtle: a green sea turtle (*Chelonia mydas*: an oval carapace of five
+  vertebral, four pairs of costal and a ring of marginal scutes, long front
+  flippers, small rear ones, a blunt beaked head), its shell given
+  tortoiseshell flecks; the prey is a viperfish (*Chauliodus*: a long dark
+  body with photophore rows on the belly, a huge head with needle fangs too
+  long for its closed mouth, a long first dorsal ray).
+- acid_bubbles: gas bubbles (a thin bright rim, a highlight, the water seen
+  through them), filled with acid; the prey is a spiny dogfish (*Squalus
+  acanthias*: a slim small shark with white spots, a spine before each of
+  its two dorsal fins, no anal fin, a tail with a longer upper lobe).
+- ink_veil: cephalopod ink as a drifting sheet (the cloud-ink grammar,
+  thinned to a band); the prey is a northern sea robin (*Prionotus*: a big
+  bony, boxy head, wing-like pectoral fans with free finger rays below, two
+  dorsal fins).
+- shadow_twin: an ink pseudomorph, the decoy a cephalopod leaves in its own
+  shape, drawn as a double of the porthole; the prey is a porkfish
+  (*Anisotremus virginicus*: a deep body with lengthwise stripes, a steep
+  head with two black bars, one diagonal through the eye and one behind the
+  gill).
+Plate prey kinds so far add: lookdown, viperfish, spiny dogfish, sea robin,
+porkfish.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's
