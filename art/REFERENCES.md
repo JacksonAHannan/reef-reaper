@@ -268,6 +268,13 @@ natural phenomena only.
   - [Halitrephes Maasi.jpg](https://commons.wikimedia.org/wiki/File:Halitrephes_Maasi.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/5/5a/Halitrephes_Maasi.jpg>)
 - Take: The radial canals as the lit element (the eight spokes of the ring it fires), the bell nearly invisible, a small stomach at the hub, a fringe of short tentacles.
 
+#### `torchfin`: Torchfin
+- Reference: the splitfin flashlight fish, *Anomalops katoptron*: a dark fish with a large bean-shaped light organ under each eye, which it shuts by turning the organ down into a pocket.
+- Links:
+  - [Anomalops katoptron.jpg](https://commons.wikimedia.org/wiki/File:Anomalops_katoptron.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/b/bd/Anomalops_katoptron.jpg>)
+  - [Occlusion of light organ in Anomalops katoptron.png](https://commons.wikimedia.org/wiki/File:Occlusion_of_light_organ_in_Anomalops_katoptron.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/12/Occlusion_of_light_organ_in_Anomalops_katoptron.png>)
+- Take: The two cheek organs as headlights (the beam's source), the blink as the idle's moving light, a dark body; the organ opening and heating to ember is the charge.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

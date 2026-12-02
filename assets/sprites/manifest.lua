@@ -1350,6 +1350,56 @@ return {
             { x = 11, y = 11, n = 4, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    torchfin = {
+        image = "torchfin.png",
+        frameW = 15,
+        frameH = 18,
+        pivot = { 7, 9 },
+        hitbox = { x = 2, y = 3, w = 11, h = 12 },
+        anims = {
+            beam = {
+                row = 4,
+                frames = 2,
+                durations = { 90, 90 },
+                loop = true,
+            },
+            beam_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 90, 90 },
+                loop = true,
+            },
+            charge = {
+                row = 2,
+                frames = 4,
+                durations = { 260, 240, 200, 300 },
+            },
+            charge_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 260, 240, 200, 300 },
+            },
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 300, 140, 300, 140 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 300, 140, 300, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 1, y = 10, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 13, y = 10, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 5, y = 17, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 9, y = 17, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2268,6 +2318,11 @@ return {
                 row = 5,
                 frames = 3,
                 names = { "bladder_shred", "spine", "tail" },
+            },
+            torchfin = {
+                row = 14,
+                frames = 3,
+                names = { "light_organ", "fin", "flank" },
             },
         },
     },

@@ -771,7 +771,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         bomb sacs.
   - [x] `pulsejelly` (idle, swell): a firework jelly whose eight canals
         are the spokes it fires; they turn magenta on the swell.
-  - [ ] `torchfin`, `shadowfin`, `bellshell`, `brooder`, `pilferer`.
+  - [x] `torchfin` (idle, charge, beam): a flashlight fish whose cheek
+        organs open and heat to ember for the beam.
+  - [ ] `shadowfin`, `bellshell`, `brooder`, `pilferer`.
 - [x] Effects batch 1 (2026-11-30, the owner: the poison clouds "look
       completely out of step"): hand-drawn in Pixelorama, each with an
       additive light layer; the full design is in STYLE.md "Clouds and pools".

@@ -88,6 +88,16 @@ with the music. Bosses go further.
      `idle`); meat chunks (bell_shard, canal, stomach); out of the
      stand-in tables. Next: torchfin, shadowfin, bellshell, brooder,
      pilferer.
+   - Progress (2026-12-01): **torchfin done** (the commit that adds this
+     line): a flashlight fish with a light organ on each cheek
+     (`art/pxo/torchfin.pxo`, 15x18, hitbox 2,3 11x12 = its 33x36);
+     `idle` 4 frames (the organs blink in turn), glow 0.34-0.37 over a
+     body at 0.061; `charge` 4 frames for the 1.0 s charge (the organs
+     open and heat from blue to ember to ember_light on the lock) and
+     `beam` 2 looping frames for the 1.1 s sweep, ready to wire (the code
+     still asks only `idle`); meat chunks (light_organ, fin, flank); out
+     of the stand-in tables. Next: shadowfin, bellshell, brooder,
+     pilferer.
 
 ## Done
 

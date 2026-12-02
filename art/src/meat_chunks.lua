@@ -26,8 +26,9 @@
 --
 -- 2026-12-01: chunks for the new attackers and support fish as their own
 -- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
--- gut; the pulse jelly's bell shard, canal and stomach; hand-drawn in
--- Pixelorama in the same raw palette.
+-- gut; the pulse jelly's bell shard, canal and stomach; the torchfin's
+-- light organ, fin and flank; hand-drawn in Pixelorama in the same raw
+-- palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -533,6 +534,42 @@ return {
                 "..uqRqu..",
                 "...uqu...",
                 "....l....",
+                ".........",
+            },
+        } },
+        -- torchfin: a light organ torn out under its lid, a fin lobe, a flank slab with a photophore
+        { name = "torchfin", names = { "light_organ", "fin", "flank" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                ".........",
+                "...kkk...",
+                "..kglgk..",
+                "..kgggk..",
+                "..uqRqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".l.......",
+                ".kk......",
+                ".kjk.....",
+                "..kjk....",
+                "..ujqk...",
+                "...uuu...",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".kkkkkkk.",
+                ".kjjljjk.",
+                ".kjqqqjk.",
+                ".kjqRqjk.",
+                ".uqqqqqu.",
+                "..uuuuu..",
                 ".........",
             },
         } },
