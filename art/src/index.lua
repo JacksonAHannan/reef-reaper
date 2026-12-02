@@ -175,6 +175,12 @@ return {
     { name = "boss_squid_bar", tier = 2, group = "bosses" },
     { name = "boss_squid_ink", tier = 2, group = "bosses" },
     { name = "boss_squid_fx", tier = 2, group = "bosses" },
+    -- The bosses' shared area effects in the pixel style (art/QUEUE.md job
+    -- 11; STYLE.md "Boss area effects"): marks, lanes, shadows, ring pieces.
+    { name = "boss_mark", tier = 2, group = "bosses" },
+    { name = "boss_lane", tier = 2, group = "bosses" },
+    { name = "boss_ring", tier = 2, group = "bosses" },
+    { name = "boss_shadow", tier = 2, group = "bosses" },
 
     { name = "lancer", tier = 2, group = "ships" },
     { name = "moray", tier = 2, group = "ships" },

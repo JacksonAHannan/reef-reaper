@@ -62,6 +62,24 @@ with the music. Bosses go further.
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
    veil's ring, the shadow twin, Husk Pod's husk, Pounding Heart's beat cue,
    Roe Drop's sac (drawn as an ink mine).
+11. [ ] **The bosses' area effects in the pixel style** (the owner picked it,
+   2026-12-01; STYLE.md "Effects and area attacks"): main.lua still drew
+   the marks (fx.drawBossMarks), the painted lanes (fx.drawBossLanes, the
+   squid's ink look too), the jellyfish's curtain, stab shadows and marker
+   (fx.drawJellyHazards), the eel's rings, coil ring, inner-jaw line and
+   slam shadows (fx.drawEelHazards) and the channel's bite counter
+   (fx.drawBossChannel) as plain shapes. Hand-draw sheets the code can
+   stretch, tile or scale onto each, each with its `_glow` and its wiring
+   contract in its header. The code wires them (not the art job).
+   - Progress (2026-12-01): **all four sheets drawn** (the commit that adds
+     this line): `boss_mark` (fuse 4 progress frames, burst 3), `boss_lane`
+     (warn 4 progress frames, live 3, ink 3, curtain 3, curtain_end 3),
+     `boss_ring` (track, lock and channel pieces for three normals, bite,
+     bite_done, stalk) and `boss_shadow` (grow 5 progress frames). The
+     eel's slam ring and coil ring need no new art: `boss_eel_fx` `ring`
+     and `boss_eel_body` `coil` (STYLE.md "Boss area effects"). Next: the
+     code wires them; the job is ticked when the owner has seen them in
+     play.
 8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.

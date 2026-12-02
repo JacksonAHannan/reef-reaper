@@ -36,7 +36,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   parts)"); and the eel boss's parts, `boss_eel_head`, `_jaw`, `_body`,
   `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)"); and the
   squid boss's parts, `boss_squid_body`, `_arm`, `_tentacle`, `_club`,
-  `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)").
+  `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)"); and the
+  bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
+  `boss_shadow` (see "Boss area effects").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -2246,6 +2248,55 @@ References to gather into `art/REFERENCES.md` as `boss_squid_*`:
     out to the edge, fading spray) and `club_hit` 3 (60, 90, 120, once: the
     club's sucker ring printed round a hot point, a splash ring about 9 art
     px out, specks).
+
+## Boss area effects (2026-12-01, art/QUEUE.md job 11)
+
+The bosses' shared area effects, redrawn in the pixel style (the owner's
+"Effects and area attacks"): until now main.lua drew them as plain circles,
+polygons and rectangles. All hand-drawn in Pixelorama, layers `body` and
+`glow`, every animation with its `_glow`, in the jellies' language: dark
+violet and magenta_dark bodies on the water, light only in the glow,
+clustered so it strobes rather than glowing like a tube. Magenta is the
+wind-up (fuses, warnings, locked markers), ivory the crackle of what hurts
+(the code's crackle is ivory in a magenta halo), ember the strike itself and
+the channel, mint only for the creature's own cues (a bite landed, the
+curtain's safe gap). Each source header is the wiring contract.
+
+- **Progress frames:** a fuse, a warning or a growing shadow is a set of
+  frames picked by its progress (frame = 1 + floor(n * u)), not by the
+  clock; the durations are nominal.
+- **Exact size, no stretching where it can be helped:** the mark is drawn
+  at the mark's radius (20 art px = 60 px), so it is drawn at b.k; the lane
+  is a 32 px tile 24 rows across (the lane's 70 px) laid end to end; rings
+  of any radius are laid from `boss_ring` pieces like `aura_rim`'s.
+- `boss_mark` (45x45, pivot 22,22): `fuse` 4 progress frames (a sting ring:
+  six threads curl in from the rim toward a spore that swells, the clusters
+  at their roots brightening, the spore ember on the last), `burst` 3 (60
+  each: the threads discharge as ivory lightning with twigs, then break into
+  fragments and throw sparks past the rim, then fade).
+- `boss_lane` (32x24, pivot 0,12, `meta.tile` 32x24, `meta.gapEdge` (11,
+  12)): `warn` 4 progress frames (dashed edges, staggered top and bottom,
+  joining into a lit crest; three stinging threads gather along the band),
+  `live` 3 (50, 60, 50: two kinked lightning bolts through streaks of water),
+  `ink` 3 (the squid's ink lane: violet and coral_deep billows with a few
+  void pockets between magenta_mid rims), `curtain` 3 (the jellyfish's
+  column, rows 8-15: stinging threads and coral nematocyst knots every 8
+  px), `curtain_end` 3 (the column frays at the gap, a mint tick at x 11).
+- `boss_ring` (11x11, pivot 5,5, `meta.stalk` 9x3 at 1,4): ring pieces for
+  three normals (`_n`, `_nne`, `_ne`): `track_*` (the marker while it
+  tracks: a haze dash with an inward tooth), `lock_*` (locked: a solid
+  magenta crest, clusters flashing), `channel_*` (the channel: coral_mid and
+  ember_dark with three thorns out); `bite` and `bite_done` (the channel's
+  bite counter: an empty fang socket, a mint fang); `stalk` (the eel's
+  inner-jaw stalk, its own ribs, an ember pulse running out).
+- `boss_shadow` (33x15, pivot 16,7): `grow` 5 progress frames, a slanted
+  shadow (panel round void) 13x5 growing to 31x13, its heart lighting
+  magenta, then ember; paired with a ring of `lock_*` pieces.
+- **Already drawn, to wire:** the eel's slam ring is `boss_eel_fx` `ring`
+  (a tile 12x10 repeated round the circle, 30 px thick like the ring); the
+  eel's coil ring is the eel's own body: `boss_eel_body` `coil` links (23
+  rows thick, 69 px, the ring's 70) chained every 14 art px round the
+  circle, turned along it, leaving the gap open.
 
 ## Other Tier 2 conventions
 

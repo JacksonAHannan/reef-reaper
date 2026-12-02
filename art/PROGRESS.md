@@ -907,3 +907,20 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     stalk) and crossed bones (an X of lobes) both misread; a pinwheel
     reads as one organ. Pleated arms read as worms; let the ruffled edges
     lead.
+- [x] The bosses' area effects (2026-12-01, QUEUE.md job 11; the owner:
+      every particle and area effect in the pixel style): `boss_mark`,
+      `boss_lane`, `boss_ring` and `boss_shadow`, hand-drawn in Pixelorama,
+      two layers each (body, glow). STYLE.md "Boss area effects" and each
+      source header are the wiring contract.
+  - `boss_mark` (45x45, pivot 22,22, the crest at the mark's 60 px
+    radius): fuse 4 progress frames, burst 3. `boss_lane` (32x24 tile,
+    pivot 0,12, the band the lane's 70 px): warn 4 progress frames, live
+    3, ink 3, curtain 3, curtain_end 3. `boss_ring` (11x11 pieces, pivot
+    5,5): track, lock and channel for three normals, bite, bite_done,
+    stalk. `boss_shadow` (33x15, pivot 16,7): grow 5 progress frames.
+  - Lessons: a lightning path drawn in one-pixel diagonal steps reads as
+    a regular zigzag; a vertical stack (a kink) every few columns makes it
+    crackle. A flat violet fill under the live lane read as a vector
+    rectangle; streaks of water with gaps keep it translucent. A void core
+    band through the ink lane read as a crack; a few void pockets read as
+    ink.
