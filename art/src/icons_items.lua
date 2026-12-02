@@ -1,4 +1,4 @@
--- Item icons (16x16), one named frame per item id, all 132 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 138 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
@@ -159,6 +159,15 @@
 --   gutting_bite     jaws of hooked fangs closing, blood between
 --   pearl_spit       an open oyster holding its pearl
 --   clam_lip         a giant clam, its wavy mantle at the gape
+--   The Maw's cards that borrowed old pictures (frames 133-138, 2026-12-01):
+--   caustic_spit     a mint acid glob, bubbling, dripping from its underside
+--   numbing_spit     a torpedo ray (the numbfish), its two electric organs lit
+--                    amber
+--   mindrot          a brain sprouting acid-green mould and fungus caps
+--   sepia_spit       a striped cuttlefish, its W-shaped pupil, an ink puff
+--   nacre_throat     a nautilus shell in section, swallowed enemy shots
+--                    glowing in its chambers
+--   gastric_jaw      a bone inner jaw gaping on its flesh stalk, dripping acid
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -192,6 +201,8 @@ return {
             "lionfish_barbs", "cone_dart", "acid_drool", "dissolving_spit", "static_spit",
             "photophore_spit", "seeding_spit", "cordyceps_bite", "murk_spit", "shroud_spit",
             "serrated_teeth", "gutting_bite", "pearl_spit", "clam_lip",
+            "caustic_spit", "numbing_spit", "mindrot", "sepia_spit", "nacre_throat",
+            "gastric_jaw",
         }, frames = {
             {
                 "................",
@@ -2568,6 +2579,114 @@ return {
                 "..554455445555..",
                 "....55555555....",
                 "................",
+            },
+            {
+                "......bbbb......",
+                "....bbcddcbb....",
+                "...bcdeedcccb...",
+                "..bcde7dccccccb.",
+                "..bcddccccceccb.",
+                ".bcdcccccceaecb.",
+                ".bcccccccccecab.",
+                ".bccecccccccaab.",
+                ".bcedeccccccaab.",
+                ".bccecccccccaab.",
+                "..bcccccccaaab..",
+                "..bbccccaaaabb..",
+                "...bbbcbbbbb....",
+                ".....bc..bc.....",
+                ".....cd..c......",
+                "......d.........",
+            },
+            {
+                "................",
+                "....vvvvuu......",
+                "..vvppppppuu....",
+                ".vpvwwvppppu....",
+                ".vvwxxwvpppu....",
+                "vppvwwvpppppuu..",
+                "vpp0pppppppppuuu",
+                "vppppppppppppvvv",
+                "vpp0pppppppppuuu",
+                "uppvwwvpppppuu..",
+                ".uvwxxwvpppu....",
+                ".uuvwwvppppu....",
+                "..uupppppuu.....",
+                "....uuuuuu......",
+                "................",
+                "................",
+            },
+            {
+                "....BCB....BCB..",
+                ".....6......6...",
+                "....rrrrrrr.6...",
+                "..rrsssqrsqrrr..",
+                ".rsstsqrsstsrr..",
+                ".rssqrssqqsrrrr.",
+                "rsqrsstsqrsrABr.",
+                "rsrsqqrrssqrrBrr",
+                "rrrqrsstsrqrrrr.",
+                "rrsrrqqrrssqrrr.",
+                ".rrrssrqrstsrr..",
+                ".rqrrrrqrrrrr...",
+                "..rrrrrrrrr.rrr.",
+                "...........rrsr.",
+                "............rr..",
+                "................",
+            },
+            {
+                "................",
+                ".....565656565..",
+                "....ghhhhhhhhg..",
+                "..gghfhhfhhfhg6.",
+                ".gwwwgfhhfhhfg5.",
+                "gw0w0wfghfghfg6.",
+                "gw000wgggggggg5.",
+                "hgwwwgggggggggg6",
+                "ghgggggffffffg5.",
+                "h.g.gg.gggggg5..",
+                "..g..565656565..",
+                ".gg.............",
+                "g11g............",
+                ".gg.............",
+                "................",
+                "................",
+            },
+            {
+                "......77888.....",
+                "....7786666655..",
+                "...786644446665.",
+                "..78646666664665",
+                ".786464444646665",
+                ".766464686464665",
+                "786646448464GHG5",
+                "76646646646GHIG5",
+                "7664664444GHHG65",
+                ".766466666646665",
+                ".766644444466665",
+                "..7666666666665.",
+                "...56666666665..",
+                "....556666655...",
+                "......55555.....",
+                "................",
+            },
+            {
+                "......5555......",
+                "...55556665.....",
+                ".55556887786rr..",
+                "5556777.7.7rsrr.",
+                ".557.7..7..rrrqr",
+                "..5..7..c..rqrqr",
+                ".....c.....rqrqr",
+                "..d........rqrqr",
+                "..5..8..8..rqrqr",
+                ".558.8..8..rrrqr",
+                "5556888.8.8rsrr.",
+                ".55556887786rr..",
+                "...55556665.....",
+                "......5555......",
+                "..d....c........",
+                "..c.............",
             },
         } },
     },

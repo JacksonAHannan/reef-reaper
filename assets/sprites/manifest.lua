@@ -2251,7 +2251,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 132,
+                frames = 138,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2385,6 +2385,12 @@ return {
                     "gutting_bite",
                     "pearl_spit",
                     "clam_lip",
+                    "caustic_spit",
+                    "numbing_spit",
+                    "mindrot",
+                    "sepia_spit",
+                    "nacre_throat",
+                    "gastric_jaw",
                 },
             },
         },
@@ -2824,8 +2830,19 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 4,
-                names = { "serrated_teeth", "gutting_bite", "pearl_spit", "clam_lip" },
+                frames = 10,
+                names = {
+                    "serrated_teeth",
+                    "gutting_bite",
+                    "pearl_spit",
+                    "clam_lip",
+                    "caustic_spit",
+                    "numbing_spit",
+                    "mindrot",
+                    "sepia_spit",
+                    "nacre_throat",
+                    "gastric_jaw",
+                },
             },
         },
     },

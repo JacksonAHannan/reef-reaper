@@ -1621,6 +1621,24 @@ this session, so the species are named for a later reference pass.
 - clam_lip: a giant clam (Tridacna) with its folded, lobed valves and
   spotted mantle.
 
+#### Job 4's Maw (plates, `card_hd_14` frames 5-10, 2026-12-01)
+The animals each plate is built from; no new photo was fetched this pass,
+so the species are named for a later reference pass.
+- caustic_spit: acid secreted by side-gilled sea slugs (Pleurobranchaea)
+  and the borrowed card's sea hare; an acid glob etching bone.
+- numbing_spit: the marbled torpedo ray (Torpedo marmorata), the
+  "numbfish": a round disc with two kidney-shaped electric organs of
+  hexagonal columns either side of the head, a thick finned tail.
+- mindrot: a brain with fungal mould (the cordyceps idea of a mind taken
+  over, drawn as mould and caps rather than the stroma cordyceps_bite uses).
+- sepia_spit: the common cuttlefish (Sepia officinalis): its W-shaped
+  pupil, the fin skirt round the mantle, zebra display stripes, the funnel
+  under the head jetting ink.
+- nacre_throat: the chambered nautilus (Nautilus pompilius) cut in section:
+  its spiral of nacre-lined chambers divided by septa.
+- gastric_jaw: a moray's pharyngeal jaw thrown forward on its muscle, and
+  gastric acid.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

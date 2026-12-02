@@ -1467,7 +1467,21 @@ rebuilding the item set, so it may be redesigned.
   - **Sheet 14:** serrated_teeth (a serrated tooth; three blood ribbons),
     gutting_bite (hooked jaws; a fish bitten in two), pearl_spit (an oyster's
     pearl knitting a chitin plate from many hits' nacre), clam_lip (a giant
-    clam snapping at a close fish, a scallop shell loading).
+    clam snapping at a close fish, a scallop shell loading); then job 4's
+    Maw, the cards that borrowed old pictures (frames 5-10): caustic_spit (a
+    dripping acid glob etching the dish's rim; a fish pitted by five
+    corrosion stacks), numbing_spit (a torpedo ray, the numbfish, its
+    electric organs lit amber; an arc into a fish locked in crackle),
+    mindrot (a brain sprouting acid mould; a mycelium thread to a fish turned
+    on its school), sepia_spit (a cuttlefish jetting ink that blots out a
+    fish's eye, its shot going astray), nacre_throat (a nautilus shell in
+    section, swallowed shots glowing in its chambers; a glob swallowing a
+    shot), gastric_jaw (a bone inner jaw gaping on its stalk, an acid ring
+    at twice its reach, an acid pool).
+  - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
+    steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
+    slate, violet_deep and mint_deep fail the edge rule there, so they stay
+    inside.
   - **Readability lessons:** straight drips under a fish read as legs (use a
     smear dragging behind); a gum band seen side-on reads as a bar (draw the
     whole gaping maw); a clam with straight ribs reads as stacked blocks (broad

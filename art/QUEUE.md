@@ -31,6 +31,11 @@ with the music. Bosses go further.
      `card_hd_14` frames 1-4, `icons_items` frames 119-132; the commit that
      adds this line). Next: job 4's Maw (`card_hd_14` frames 5-10), then
      the Spine. The coordinator moved job 2 (the eel) ahead of the rest.
+   - Progress (2026-12-01): **job 4's Maw done** (6 cards: caustic_spit,
+     numbing_spit, mindrot, sepia_spit, nacre_throat, gastric_jaw;
+     `card_hd_14` frames 5-10, `icons_items` frames 133-138; their `art =`
+     lines removed; the commit that adds this line). Next: the Spine (jobs
+     5 and 4), from `card_hd_15`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

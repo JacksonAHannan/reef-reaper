@@ -706,8 +706,18 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         serrated_teeth, gutting_bite, pearl_spit, clam_lip (`card_hd_14`
         1-4); icons 119-132. Water and frame checked pixel for pixel
         against the approved plate; icons pass the edge rule.
-  - [ ] Job 4, Maw (6): caustic_spit, numbing_spit, mindrot, sepia_spit,
-        nacre_throat, gastric_jaw (`card_hd_14` 5-10).
+  - [x] Job 4, Maw (6): caustic_spit, numbing_spit, mindrot, sepia_spit,
+        nacre_throat, gastric_jaw (`card_hd_14` 5-10); icons 133-138; their
+        `art =` lines removed from cards.lua. Gems recoloured by family;
+        the prey is the round-2 fish copied from clam_lip's plate (mirrored
+        and its eye turned acid for mindrot).
+  - Lessons (job 4, Maw): a clean ball reads as another card's glob, so
+    give each emblem its own verb (drips etching the rim, a spray, a
+    thread); a closed inner whorl with a lit centre reads as an eye, an open
+    spiral reads as a shell; two lit organs either side of a pair of eyes
+    can read as a skull, so give a ray its pelvic fins and tail; a jaw drawn
+    closed reads as a clamp, a wide V gape reads as a bite; icon rims must
+    pass the edge rule, so the dark steps stay inside.
   - [ ] Then Spine, Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5
         and 4 each); the Crest's keystones take the action style, no plate.
   - Lessons: there is no tab switch in the MCP bridge, so save before
