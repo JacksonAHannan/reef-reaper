@@ -75,7 +75,8 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
-| Pick a stat upgrade (each level), or a boss's card | Arrows or 1-3, then Enter, or click (R rerolls; B banishes a card in focus for the run, 2 a run; Skip mends a chitin layer; on a boss's pick, Down or U upgrades a grown card instead) | D-pad, A (X rerolls) |
+| Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R rerolls; Skip mends a chitin layer) | D-pad, A (X rerolls) |
+| A boss's spoils (in the shop's layout): take one of its rare cards free, or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
