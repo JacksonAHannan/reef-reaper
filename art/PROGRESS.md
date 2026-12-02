@@ -910,6 +910,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         graft_spitfin_bell (the Spitfin under a cracked ink-blue bell, ink
         jetting round a trumpetfish). Fish 0.44. Weak read: the fish in the
         ink is thin and dim at 1:1.
+  - [x] Job 13, plate 5 (2026-12-02; `card_hd_21` frame 5, icon 198):
+        graft_harpoon_eel_bell (the Harpoon Eel hooded by a murk bell, a
+        murk tendril reaching a boarfish). Fish 0.39. Weak read: the bell
+        on the eel's head reads as a helmet more than a bell.
   - Lessons (graft_moray_bell): barnacles drawn as tall cones on the back
     read as teeth or spikes; set on the flank as round rosettes (a bone
     ring lit upper left, a dark opening holding violet glass, a seam or two)
@@ -933,6 +937,14 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     panel holes keeps the fish readable inside it. Round panel blotches in
     a glass dome read as eyes (a face); thin diagonal streaks read as ink
     swirling.
+  - Lessons (plate 5): a small deep-bodied fish in plain glow steps (a
+    glow back, a glow_light belly) measured 0.53-0.63 against the deep
+    fish already drawn; vertical bars two pixels wide down its flank
+    brought it to 0.39. Murk drawn in rule and slate vanishes in the
+    water; a violet tendril (violet lit crest, violet_deep body, slate
+    underside) reads. Pixelorama can finish writing a save a moment after
+    save_project returns: wait a second before `--from-pxo`, or the
+    import reads the old file.
   - Lessons (the Crest cards, a first sketch of wasp_crest, not drawn in the
     master): a crest fanned from the dish's upper-left rim over the left arm
     has only rows 28-40 between the label band and the arm, so its rays come

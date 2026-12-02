@@ -1957,7 +1957,12 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   ink jetting from a wound (`ink_halo`, `sepia_spit` above); the prey is a
   trumpetfish (*Aulostomus*: a very long, thin body, a tubular snout, small
   dorsal and anal fins set far back, a small rounded tail).
-Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish.
+- graft_harpoon_eel_bell: the Queen's bell clouded with murk, a smoky
+  violet glass; the eel is the player's (`lancer` above); the prey is a
+  boarfish (*Capros aper*: a small, deep, diamond-shaped body, a spiny
+  dorsal fin, a big eye, a protrusible mouth), barred for the plate.
+Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish,
+boarfish.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

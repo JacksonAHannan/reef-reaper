@@ -51,7 +51,7 @@ Grafts.BY = {
                 a = { name = "Gulping Burst", text = "While overcharged, a dash's end swallows the shots near it and spits them back at fish." },
                 b = { name = "Rift Burst", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Murk Bell", family = "INK", art = "ink_halo",
+        bell = { name = "Murk Bell", family = "INK", art = "graft_harpoon_eel_bell",
             text = "A murk bell takes the next hit and inks fish within 200 px; every 10 kills in a chain refill it. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Murk Bell", text = "It takes 2 hits, and a hit on it doesn't end your chain." },

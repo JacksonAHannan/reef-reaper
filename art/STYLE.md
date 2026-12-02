@@ -1722,7 +1722,8 @@ rebuilding the item set, so it may be redesigned.
     graft_spitfin_tentacle (the Spitfin's tentacle tongue crackling on a
     bluefish, acid pitting it), graft_spitfin_bell (the Spitfin under a
     cracked bell of ink-blue glass, ink jetting from the crack round a
-    trumpetfish).
+    trumpetfish), graft_harpoon_eel_bell (the Harpoon Eel hooded by a murk
+    bell of smoky violet glass, a murk tendril reaching a boarfish).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

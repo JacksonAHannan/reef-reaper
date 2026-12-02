@@ -69,6 +69,11 @@ with the music. Bosses go further.
      frame 4, `icons_items` frame 197; its `art =` set; the commit that
      adds this line). Its prey (a trumpetfish) measures 0.44. Next:
      `card_hd_21` frame 5 (INK, harpoon_eel_bell), icons from 198.
+   - Progress (2026-12-02): **plate 5, graft_harpoon_eel_bell**
+     (`card_hd_21` frame 5, `icons_items` frame 198; its `art =` set; the
+     commit that adds this line). Its prey (a boarfish) measures 0.39.
+     Next: `card_hd_21` frame 6 (VENOM, glass_medusa_tentacle), icons from
+     199; then frames 7-10 as listed above, then `card_hd_22`.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
