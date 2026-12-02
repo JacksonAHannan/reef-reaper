@@ -10302,8 +10302,8 @@ SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's plac
 -- badges along the bottom, each showing its rules in the pane on focus.)
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 124, 156, 24
 SH.GRID_X, SH.GRID_GAP, SH.ROW_PITCH = SH.PANEL_X + 18, 14, 194   -- the offers' grid: three to a row
-SH.STATS_X, SH.STATS_Y = 130 + SH.OX, 484                 -- the stats: under the creature, right of the left slots
-SH.FAM_Y, SH.FAM_H = 626, 28                              -- the family badges: two rows along the bottom
+SH.STATS_X, SH.STATS_Y = 130 + SH.OX, 480                 -- the stats: under the HEART slot, 7 rows at most
+SH.FAM_Y, SH.FAM_H = 650, 30                              -- the family badges: one row along the bottom
 SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
 SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
 SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
@@ -10386,19 +10386,19 @@ function SH.bodyLayout(state, E)
     return E
 end
 
--- Every family as a badge, held or not (all seven, so the row never
--- overflows and an empty family's rules can still be read): four to the
--- first row, three to the second.
+-- Every family as a badge, grown or not (all seven, so the row never
+-- overflows and an empty family's rules can still be read), in one row of
+-- short names (the owner's selected layout: "VEN2 ACI3 ..."; the pane names
+-- it in full). One row leaves the stats room for seven rows.
 function SH.famBadges(state)
     local counts = Traits.familyCounts(state)
-    local out, per, gap = {}, 4, 6
+    local out, gap = {}, 4
+    local per = #Families.ORDER
     local x0, x1 = 14 + SH.OX, SH.PANEL_X - 14
     local w = math.floor((x1 - x0 - (per - 1) * gap) / per)
     for k, fam in ipairs(Families.ORDER) do
-        local r, c = math.floor((k - 1) / per), (k - 1) % per
-        local shift = (r == 1) and math.floor((w + gap) / 2) or 0
         out[#out + 1] = { key = "fam:" .. fam, kind = "rank", fam = fam, n = counts[fam] or 0,
-            x = x0 + shift + c * (w + gap), y = SH.FAM_Y + r * (SH.FAM_H + 4), w = w, h = SH.FAM_H }
+            x = x0 + (k - 1) * (w + gap), y = SH.FAM_Y, w = w, h = SH.FAM_H }
     end
     return out
 end
@@ -11160,9 +11160,12 @@ function SH.paneFor(state, e)
     return nil
 end
 
-function SH.drawPane(state, e)
+function SH.drawPane(state, e, tall)
     local x, y, w, h = SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H
-    love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.92)
+    -- (tall: a family's ladder, down over the tray and the buttons, which
+    -- are not in use while a family is in focus; drawn after them)
+    if tall then h = SH.BTN_Y + SH.BTN_H - SH.PANE_Y end
+    love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], tall and 1 or 0.92)   -- (tall: the tray not showing through)
     love.graphics.rectangle("fill", x, y, w, h, 6, 6)
     SH.ui.buttons = {}
     local info, say, buttons = SH.paneFor(state, e)
@@ -11479,7 +11482,10 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             love.graphics.setLineWidth(1)
         end
         love.graphics.setColor(c[1], c[2], c[3], (held and 1 or 0.45) * fade)
-        love.graphics.print(((Families.NAME[b.fam] or b.fam):upper()) .. " " .. b.n, b.x + 6, b.y + 2)
+        local label = ((Families.NAME[b.fam] or b.fam):upper()):sub(1, 3) .. b.n
+        local lw = fonts.small:getWidth(label)
+        local kx = math.min(1, (b.w - 10) / math.max(1, lw))       -- (a two-digit count narrows to fit)
+        love.graphics.print(label, b.x + 5, b.y + 2, 0, kx, 1)
         for k, step in ipairs(Families.RANK_STEPS) do
             local px = b.x + 6 + (k - 1) * 8                       -- (three pips under the name: 2, 4, 6)
             local py = b.y + b.h - 7
@@ -11657,7 +11663,8 @@ function ui.drawShop(state)
     end
     love.graphics.push()
     love.graphics.translate(slide, 0)
-    SH.drawPane(state, shown)
+    local famPane = shown and shown.kind == "rank"
+    if not famPane then SH.drawPane(state, shown) end
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
     for _, el in ipairs(E) do
@@ -11740,6 +11747,7 @@ function ui.drawShop(state)
     if not s.spoils then
         love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
     end
+    if famPane then SH.drawPane(state, shown, true) end
     love.graphics.pop()
 
     -- Where a held card can go: lit. The focus: the jellyfish lights.
