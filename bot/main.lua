@@ -251,7 +251,7 @@ local function decide(g, creature, god)
         if eelDash then mx, my = dir(target.cx - px), dir(target.cy - py) end
         local jawGun = Creatures.get(creature).jawWeapon          -- (the Moray: its Jaw is its only weapon)
         return { moveX = mx, moveY = my, dash = eelDash,
-            bomb = (g.bombCharges or 0) >= 1 and (#g.aliens > 8 or (jawGun and #g.aliens > 0)) }
+            bomb = (g.bombCharges or 0) >= 1 and (#g.aliens > 8 or (jawGun and (#g.aliens > 0 or g.boss ~= nil))) }
     end
     local bestScore, best, bestDanger = math.huge, DIRS[1], 0
     for _, d in ipairs(DIRS) do
@@ -278,7 +278,7 @@ local function decide(g, creature, god)
     end
     -- The Jaw on a big school, on a boss, or when only it can save the next hit;
     -- for a creature whose weapon it is (the Moray), whenever there are fish.
-    local jawGun = Creatures.get(creature).jawWeapon and #g.aliens > 0
+    local jawGun = Creatures.get(creature).jawWeapon and (#g.aliens > 0 or g.boss ~= nil)
     if (g.bombCharges or 0) >= 1 and (jawGun or #g.aliens > 10 or g.boss or ((g.shields or 0) == 0 and bestDanger > 5)) then
         input.bomb = true
     end
