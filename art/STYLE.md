@@ -146,7 +146,7 @@ the rare colours carry meaning*):
 | mothership | siphonophore colony (elite) | a gas float at the head, four pairs of translucent swimming bells alternating down a stem, feeding polyps swollen with meat (the jackpot) | the float burns magenta (elite signal), the stem glows, a contraction wave runs down the bell pairs; drawn up-facing and turned to lie along its travel, float first |
 | sporepuff | puffer-like spore bladder (Shallows splitter: pops into 3 fry). 15x15, pivot (7,7), hitbox 3,3 9x9 | a round dark bladder (glow_deep mottled coral_deep) in a glow_dark rim, dusted with spore spots, eight bone spines, a small face at the top and a fan tail | the spore spots glow acid (toxic spores), one brightening at a time; `puff` (the tell, 0.3 s, 3 frames, fullest last) blazes every spot and lights the spine tips magenta |
 | fry | the small fish a Sporepuff bursts into (1 HP). 7x7, pivot (3,3), hitbox 1,1 5x5 | a dark blue-green fry rimmed glow_dark, a forked tail; `idle` is a 3-frame tail wiggle | two bright eyes and a spore carried from the puff |
-| parasite | pale isopod-leech released by a Parasite-carrying elite (homes slowly, dies to any hit). 7x7, pivot (3,3), hitbox 1,1 5x5 | pale segmented plates (haze, steel) with short legs; `idle` is a 3-frame wriggle | faint and sickly: a dim acid gut and two eye pits |
+| parasite | isopod-leech released by a Parasite-carrying elite (homes slowly, dies to any hit). 7x7, pivot (3,3), hitbox 1,1 5x5 | dark blood-red segmented plates (coral_dark, coral_deep seams) in a glow_dark rim, with short legs (pale haze and steel until job 10); `idle` is a 3-frame wriggle | sickly: an acid gut line, two blue eye pits, the rim and leg tips lit |
 | spineburr | spiny urchin-puffer bladder (Shallows mine: a 1.2 s fuse, then an 8-spoke ring of spines). 15x15, pivot (7,7), hitbox 3,3 9x9 | a round dark bladder (glow_deep mottled dark teal) in a glow_dark rim, a warm core showing through, sixteen bone spines (eight long, eight short), two small eyes at the top; `idle` is a slow 3-frame spine bristle (rest, drawn in, bristled out); `swell` is 4 frames over the fuse, growing rounder, the last two with red-tipped spines | the hot core (ember to amber, white-hot by the end of `swell`) and the spine tips, dim blue at rest, brightening through `swell` to the red warning (pale-hot on the last frame); small blue eyes |
 | lanternfish | tiny schooling lanternfish (Lantern Shoal, six to eight at once; the school dives after a flare). 9x9, pivot (4,4), hitbox 2,2 5x5 | a dark blue-green fish (glow_deep) rimmed glow_dark, a pointed snout, two big eyes, a fan tail, dim photophores set in the flank rim; `idle` is a 3-frame tail wiggle; `bright` is 3 frames over 0.5 s | the eyes and a row of photophores down each flank, shimmering between the upper and lower pair at rest; `bright` flares them all up to ivory before the dive |
 | hookfang | viperfish lane-charger (Twilight: a 0.8 s lane lock, then a straight rush). 13x19, pivot (6,9), hitbox 3,4 7x11 | a dark spindle (glow_deep) rimmed glow_dark, long ivory needle fangs past the snout, a lure barbel trailing from the chin past the left flank, dim eyes, three pairs of ventral photophores; `idle` 3 frames (tail and barbel sway); `open` 3 frames over the lock, the jaw unhinging wider (a coral-lined coral_deep gape, the fangs splaying, a second pair on the last); `rush` 2 looping frames, jaw wide, tail straight, speed streaks | the barbel's lure bulb, the eyes and the photophores: a light chasing down the pairs at rest, all climbing to their brightest through `open` and held through `rush` |
@@ -199,6 +199,14 @@ the enemies makes them pop."
   song's body, the hats) with whole-body patterns, not only halos.
 - **Particles and area effects** must fit the pixel art: see "Effects and
   area attacks" below.
+- **Measured (art/QUEUE.md job 10, 2026-12-01):** the jellies' `_glow`
+  layers light 34-46% of their body pixels (idle frame 1: drone 0.46,
+  diver 0.44, plated 0.34 broken, mothership 0.46) over dark bodies
+  (mean WCAG luminance 0.055-0.08). Every enemy's `_glow` aims for about
+  35-45% of its body, drawn as anatomy (rim lights, canals and photophore
+  lines, spots, eyes), never a scatter of single pixels; bodies stay dark
+  and saturated, rims glow_dark, so the light reads. The game bakes each
+  fish's halo from its glow layer, so sparse glow also shrinks the halo.
 
 ## Effects and area attacks (the owner, 2026-11-30)
 

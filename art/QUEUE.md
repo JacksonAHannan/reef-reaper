@@ -15,6 +15,26 @@ with the music. Bosses go further.
 
 ## Open
 
+10. [ ] **Enemy lighting to the jellies' standard** (the owner, 2026-12-01:
+   "the newer enemies just are not vibrant in the same way ... Standardize
+   the lighting and effects for all enemies"; a priority job, ahead of the
+   cards). Measured: the jellies' `_glow` lights 34-46% of the body (drone
+   0.46, diver 0.44, plated 0.34, mothership 0.46) over dark saturated
+   bodies; the newer fish lit only 8-20% (sporepuff 0.09, fry 0.15,
+   parasite 0.12, spineburr 0.14, lanternfish 0.20, hookfang 0.08,
+   riftworm 0.08, sniper 0.09), over brighter, flatter bodies. For
+   sporepuff, fry, parasite, spineburr, lanternfish, hookfang, riftworm
+   and sniper: redraw every animation's `_glow` by hand in Pixelorama to
+   light about 35-45% of the body (rims, photophore lines, spots, eyes),
+   and darken the body where needed; silhouettes, frames, anchors and
+   hitboxes unchanged. Commit per batch.
+   - Progress (2026-12-01): **sporepuff, fry, parasite done** (the commit
+     that adds this line). Idle frame 1 coverage: sporepuff 0.09 to 0.38
+     (all frames 0.35-0.40), fry 0.15 to 0.40, parasite 0.12 to 0.42.
+     Body luminance: sporepuff 0.114 to 0.103 (rims glow_mid to
+     glow_dark), parasite 0.257 to 0.079 (pale plates to dark blood-red in
+     a glow_dark rim). Their `.pxo` files are now the masters. Next:
+     spineburr, lanternfish, hookfang, riftworm, sniper.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
