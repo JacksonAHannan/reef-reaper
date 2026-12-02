@@ -150,8 +150,11 @@ recommendations."
   - [x] Lure Gut's lures piled up with no limit: three at most, the owner's
     pick (2c78c56; the probe, Spitfin wave 4, III: duel 377 to 40 hp/s,
     school 5927 to 55; bare 7 and 11).
-  - [ ] Pearl Gullet reads x44 on the Spitfin's school and x17.7 on the
-    Medusa's: the owner's call (not yet asked).
+  - [x] Pearl Gullet gave any creature the Deepshell's shells, one for
+    every fish its dash touched, piercing all (a Spitfin's out-hit the
+    Deepshell's own): a borrowed shell hits 3 fish at most, the owner's pick
+    (1a50535; the probe, wave 4, III, one fish: Spitfin 93 to 23.5 hp/s,
+    Medusa 45 to 15; the Deepshell unchanged at 70). Its text corrected.
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
