@@ -9381,8 +9381,12 @@ local SH = {}
 SH.Body = require("body")
 -- The shop is laid out on a 960-wide stage, centred in the 16:9 view (the
 -- 1280 x 720 rebuild): SH.OX its left edge, SH.VR its right.
-SH.OX = math.floor((VIEW_W - 960) / 2)
-SH.VR = SH.OX + 960
+-- (The full 16:9 view, the owner 2026-12-01: "The shop is still sized for
+-- the smaller 4:3 ratio". The body's side keeps its 478 px at the left; the
+-- shop's side takes the rest: the offers in two rows of three, beside them
+-- the pane, the tray and the buttons, the tides along the bottom.)
+SH.OX = 20
+SH.VR = VIEW_W - 14
 SH.PANEL_X = 478 + SH.OX                                  -- the shop's side starts here
 SH.LEFT = { "MAW", "GILLS", "SPINE", "BELLY", "HIDE" }    -- the slots down the creature's left
 SH.RIGHT = { "CREST", "EYES", "FINS", "HEART" }            -- and down its right
@@ -9394,9 +9398,13 @@ SH.SLOT_W, SH.SLOT_H, SH.SLOT_Y, SH.SLOT_PITCH = 104, 92, 80, 100
 SH.NAME_STRIP = 16                                        -- a part's name, over its cards
 SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's place on the left
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 106, 132, 24
-SH.PANE_X, SH.PANE_Y, SH.PANE_W, SH.PANE_H = 486 + SH.OX, 238, 460, 220
-SH.ROW_Y, SH.ROW_H = 466, 82                              -- the tray, SELL, REROLL and BANISH
-SH.TIDE_Y, SH.TIDE_H = 578, 104
+SH.GRID_X, SH.GRID_GAP, SH.ROW_PITCH = SH.PANEL_X + 18, 14, 166   -- the offers' grid: three to a row
+SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
+SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
+SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
+SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL and BANISH, under them
+SH.TIDE_Y, SH.TIDE_H = 560, 104
+SH.TIDE_W = math.floor((SH.VR - SH.GRID_X - 16) / 2)
 SH.IN_TIME, SH.OUT_TIME = 0.6, 0.65
 SH.ui = { shop = nil, inT0 = nil, out = nil, focus = nil, held = nil, press = nil, drag = nil, fly = nil,
     denied = nil, deniedAt = 0, navX = 0, navY = 0, navTimer = 0, lastOffer = 1, buttons = {} }
@@ -9423,17 +9431,21 @@ function SH.slotRect(slot)
     end
 end
 
--- An offer's width: the full card for up to four, narrower so six or seven
--- fit the shop's side (the owner, 2026-12-01: more cards to buy).
+-- The offers' grid: two rows of three, full-size cards (the owner,
+-- 2026-12-01: "I want the cards to be presented in two rows of three"); a
+-- seventh (the Third Eye) makes rows of four, a little narrower to fit.
+function SH.offerCols(n) return (n > 6) and 4 or 3 end
 function SH.offerW(n)
-    local room = SH.VR - SH.PANEL_X - 8
-    return math.min(SH.OFFER_W, math.floor((room - (n - 1) * 8) / math.max(1, n)))
+    if n <= 6 then return SH.OFFER_W end
+    local room = SH.PANE_X - 26 - SH.GRID_X
+    return math.floor((room - 3 * SH.GRID_GAP) / 4)
 end
 function SH.offerX(i, n)
-    local w = SH.offerW(n)
-    local gap = (w < SH.OFFER_W) and 8 or 10
-    local total = n * w + (n - 1) * gap
-    return math.floor(SH.PANEL_X + (SH.VR - SH.PANEL_X - total) / 2) + (i - 1) * (w + gap)
+    local cols = SH.offerCols(n)
+    return SH.GRID_X + ((i - 1) % cols) * (SH.offerW(n) + SH.GRID_GAP)
+end
+function SH.offerY(i, n)
+    return SH.OFFER_Y + math.floor((i - 1) / SH.offerCols(n)) * SH.ROW_PITCH
 end
 
 -- Every place in the screen: { key, kind, x, y, w, h, ... }. Kinds: offer,
@@ -9442,7 +9454,7 @@ function SH.layout(state)
     local s, E = state.shop, {}
     local n = #s.offers
     for i = 1, n do
-        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.OFFER_Y,
+        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n),
             w = SH.offerW(n), h = SH.OFFER_H }
     end
     local parts = SH.partCards(state)
@@ -9474,12 +9486,12 @@ function SH.layout(state)
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
     end
     E[#E + 1] = { key = "sell", kind = "sell", x = SH.PANE_X + 184, y = SH.ROW_Y, w = 96, h = SH.ROW_H }
-    local bh = math.floor((SH.ROW_H - 6) / 2)
-    E[#E + 1] = { key = "reroll", kind = "btn", x = SH.PANE_X + 292, y = SH.ROW_Y, w = 168, h = bh }
-    E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + 292, y = SH.ROW_Y + SH.ROW_H - bh, w = 168, h = bh }
+    local bw = math.floor((SH.PANE_W - 10) / 2)
+    E[#E + 1] = { key = "reroll", kind = "btn", x = SH.PANE_X, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
+    E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + bw + 10, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
     for i = 1, #(s.tides or {}) do
-        E[#E + 1] = { key = "tide" .. i, kind = "tide", i = i, x = SH.PANE_X + (i - 1) * 236, y = SH.TIDE_Y,
-            w = 224, h = SH.TIDE_H }
+        E[#E + 1] = { key = "tide" .. i, kind = "tide", i = i, x = SH.GRID_X + (i - 1) * (SH.TIDE_W + 16), y = SH.TIDE_Y,
+            w = SH.TIDE_W, h = SH.TIDE_H }
     end
     return E
 end
