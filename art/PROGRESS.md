@@ -833,9 +833,25 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         a fading dotted orbit round the dish, pricking a goatfish (VENOM); an
         inflated pufferfish puffing arcs of poison mist onto a jackknife fish
         (VENOM). Fish measure 0.29 and 0.21; sheet 18 is full.
+  - [x] Job 5, Gills, acid_mist and sea_cucumber (2026-12-02; a new
+        `card_hd_19` 1-2, its gems redrawn for all ten frames; icons
+        179-180; `like =` removed): a mint acid cloud billowing out of the
+        dish round a pitted bonefish (ACID); an arched, warty sea cucumber
+        spewing acid from its rear onto a school of glassy sweepers sinking
+        into an acid pool (ACID). Fish measure 0.36 and 0.39.
   - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
         Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
         take the action style, no plate.
+  - Lessons (acid_mist, sea_cucumber): a mist drawn as solid bright billows
+    with tongues reads as a green hand or claw; thin ribbons from a pool read
+    as tentacles or vines; separate round puffs read as eggs or grapes, and a
+    grid of equal puffs as scales or lily pads. One merged mass with a
+    scalloped lit crest, a dark body and an underside breaking into streaks
+    reads as a cloud; a bright disc inside it reads as an eye (backlight its
+    far edge instead). A smooth amber tube reads as a carrot or a lit cigar,
+    and a pale fan at its end as sparks: an arched, dark leathery body with
+    lit warts and papillae reads as a sea cucumber. A continuous jet reads as
+    a hose; break it into globs where it falls.
   - Lessons (urchin, pufferfish): a large urchin test (19 px) shaded as a
     sphere carries 1 px spines without reading as a star; the orbit trail
     has to run where there is water (over the dish, not under it at the

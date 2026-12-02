@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 178,
+                frames = 180,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2749,6 +2749,8 @@ return {
                     "coral_wake",
                     "urchin",
                     "pufferfish",
+                    "acid_mist",
+                    "sea_cucumber",
                 },
             },
         },
@@ -3293,6 +3295,18 @@ return {
                     "urchin",
                     "pufferfish",
                 },
+            },
+        },
+    },
+    card_hd_19 = {
+        image = "card_hd_19.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 2,
+                names = { "acid_mist", "sea_cucumber" },
             },
         },
     },

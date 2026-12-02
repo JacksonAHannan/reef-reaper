@@ -1464,13 +1464,13 @@ local MORE = {
             "A pufferfish swims with you; every 3 s it puffs: fish within 80 px gain 2 poison stacks.",
             "Every 3 s your pufferfish puffs: fish within 80 px gain 2 stacks; poisoned ones also take a hit.",
         } } },
-    { "acid_mist", { name = "Acid Mist", part = "GILLS", family = "ACID", rarity = "common", like = "acid_bubbles",
+    { "acid_mist", { name = "Acid Mist", part = "GILLS", family = "ACID", rarity = "common",
         text = {
             "Fish within 70 px of you corrode a stack every second.",
             "Fish within 100 px of you corrode a stack every second.",
             "Fish within 100 px corrode a stack a second; those at 5 stacks also burn for half.",
         } } },
-    { "sea_cucumber", { name = "Sea Cucumber", part = "GILLS", family = "ACID", rarity = "rare", like = "remora",
+    { "sea_cucumber", { name = "Sea Cucumber", part = "GILLS", family = "ACID", rarity = "rare",
         text = {
             "A sea cucumber spews acid on the nearest thick school every 5 s: a corroding pool for 2 s.",
             "A sea cucumber spews acid on the nearest thick school every 4 s: a corroding pool for 2 s.",

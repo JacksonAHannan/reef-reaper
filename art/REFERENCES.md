@@ -1830,6 +1830,20 @@ No new photo was fetched this pass; drawn from these known traits.
   a very tall first dorsal fin, a white body with a dark band from the fin's
   tip back along the body to the tail and two more through the head).
 
+#### Job 5's Gills, acid_mist and sea_cucumber (plates, `card_hd_19` frames 1-2, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- acid_mist: a cumulus of corrosive vapour (the in-game `cloud_venom`
+  grammar: a lit scalloped crest over a dark body); the prey is a bonefish
+  (*Albula*: a silvery torpedo body with faint dark lines on the back, a
+  conical snout over a small underslung mouth, one dorsal fin mid-back, a
+  deeply forked tail).
+- sea_cucumber: a sea cucumber (Holothuroidea: a soft, leathery, warty
+  body with conical papillae, a crown of branched feeding tentacles round
+  the mouth, the cloaca at the rear, which some species use to expel
+  their defences); the prey is a school of glassy sweepers (*Pempheris*:
+  deep at the front, tapering to the tail, very large eyes, a short high
+  dorsal fin, a long anal fin).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

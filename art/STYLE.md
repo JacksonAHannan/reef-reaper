@@ -1596,6 +1596,17 @@ rebuilding the item set, so it may be redesigned.
     pufferfish (an inflated violet puffer over the left rim, big-eyed and
     pale-bellied, puffing three widening arcs of poison mist with drifting
     motes that reach a pale, dark-banded jackknife fish). The sheet is full.
+  - **Sheet 19 (job 5's Gills, 2026-12-02):** a copy of sheet 18's master
+    with its scenes cleared, registered in `art/src/index.lua`; its gems are
+    redrawn for all ten frames in QUEUE.md's order (ACID, ACID, LIGHT, LIGHT,
+    SPORE, SPORE, INK, INK, BLOOD, BLOOD). acid_mist (a mint acid cloud
+    billowing out of the dish over its left rim, lit along its scalloped
+    crests, backlit by the dish on its far edge, its underside breaking into
+    dark streaks; puffs drift off it round a bonefish pitted by the mist),
+    sea_cucumber (an arched, warty brown sea cucumber over the left rim, its
+    pale feeding crown in the dish, spewing a gush of mint acid from its rear
+    that breaks into globs over a school of glassy sweepers, one sinking into
+    an acid pool on the seabed).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay
