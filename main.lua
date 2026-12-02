@@ -11184,6 +11184,54 @@ function SH.nameLines(font, name, maxW)
     return lines
 end
 
+-- The molt's moment (the systems synthesis, phase 3: the molt is evolution):
+-- as a molt's shop opens, over the creature, THE MOLT swells in with what
+-- it did: the graft taken, the fusions made, the parts grown, the depth
+-- ahead. It fades after MOLT_TIME s (any key or click moves on as usual).
+SH.MOLT_TIME = 4.0
+function SH.drawMolt(state)
+    local s = state.shop
+    local m = state.lastMolt
+    if not (s and s.molt and m) then return end
+    local t = now() - (SH.ui.inT0 or 0)
+    if t > SH.MOLT_TIME or t < 0 then return end
+    local a = math.min(1, t / 0.3) * math.min(1, (SH.MOLT_TIME - t) / 0.6)
+    local lines = {}
+    local gd = m.graft and Pool.def(m.graft)
+    if gd then lines[#lines + 1] = { "GRAFTED: " .. gd.name:upper(), AMBER } end
+    for _, f in ipairs(m.fusions or {}) do
+        local D = require("fuse").DUOS[f.duo]
+        if D then lines[#lines + 1] = { "FUSED: " .. D.name:upper(), AMBER } end
+    end
+    local names = {}
+    for _, slot in ipairs(m.parts or {}) do names[#names + 1] = SH.Body.NAME[slot]:upper() end
+    if #names > 0 then lines[#lines + 1] = { table.concat(names, " AND ") .. (#names > 1 and " GROW" or " GROWS"), MINT } end
+    local next = Waves.SECTORS[Waves.sector((m.wave or state.wave) + 1)]
+    if next then lines[#lines + 1] = { "INTO THE " .. next:upper(), IVORY } end
+    local cx = SH.OX + (SH.PANEL_X - SH.OX) / 2
+    local lh = fonts.small:getHeight() + 6
+    local h = 64 + #lines * lh
+    local y0 = 118
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.82 * a)
+    love.graphics.rectangle("fill", cx - 200, y0, 400, h, 8, 8)
+    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.7 * a)
+    love.graphics.rectangle("line", cx - 200 + 0.5, y0 + 0.5, 399, h - 1, 8, 8)
+    local k = settings.reducedMotion and 1 or math.min(1, t / 0.5)
+    local sc = 1 + 0.35 * (1 - k) ^ 2
+    love.graphics.push()
+    love.graphics.translate(cx, y0 + 30)
+    love.graphics.scale(sc, sc)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
+    love.graphics.printf("THE MOLT", -200, -fonts.mid:getHeight() / 2, 400, "center")
+    love.graphics.pop()
+    love.graphics.setFont(fonts.small)
+    for i, L in ipairs(lines) do
+        love.graphics.setColor(L[2][1], L[2][2], L[2][3], a)
+        love.graphics.printf(L[1], cx - 190, y0 + 54 + (i - 1) * lh, 380, "center")
+    end
+end
+
 -- A small card: its frame, its part (or label), its icon, name and tier.
 function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local def = Pool.def(id)
@@ -11995,10 +12043,11 @@ function ui.drawShop(state)
             if fam then
                 local word = "BRINGS " .. (Families.NAME[fam] or fam):upper()
                 local ww = fonts.small:getWidth(word)
-                local bx = el.x + el.w - 12 - ww - ui.GEM - 4
-                ui.drawGems(fam, 1, bx, el.y + 14, 1)
+                local bx = el.x + 10
+                local by = el.y + el.h - fhh / 2 - 6                 -- (its own line at the foot, under the reward)
+                ui.drawGems(fam, 1, bx, by, 1)
                 love.graphics.setColor(tint(ui.TAG_COLOR[fam] or IVORY, 1))
-                love.graphics.print(word, bx + ui.GEM + 4, el.y + 14 - fhh / 2)
+                love.graphics.print(word, bx + ui.GEM + 4, by - fhh / 2)
             end
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
@@ -12016,6 +12065,7 @@ function ui.drawShop(state)
         love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
     end
     if famPane then SH.drawPane(state, shown, true) end
+    SH.drawMolt(state)                                     -- (a molt's shop: its moment, over the creature)
     love.graphics.pop()
 
     -- Where a held card can go: lit. The focus: the jellyfish lights.

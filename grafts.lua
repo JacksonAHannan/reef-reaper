@@ -32,7 +32,7 @@ Grafts.BY = {
                 b = { name = "Rift Glands", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Ink Bell", family = "INK", art = "ink_halo",
-            text = "An ink bell takes the next hit, inking fish within 200 px, then refills after 4 dash bites. Cost: 1 fewer chitin layer.",
+            text = "An ink bell takes the next hit, inking fish within 200 px, then refills after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Ink Bell", text = "The bell takes 2 hits before it breaks; each hit inks every fish in the water." },
                 b = { name = "Snapping Ink Bell", text = "Breaking, it bursts: fish within 150 px take 5x your damage. Cost: it refills after 6 bites." },
@@ -52,7 +52,7 @@ Grafts.BY = {
                 b = { name = "Rift Burst", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Murk Bell", family = "INK", art = "ink_halo",
-            text = "A murk bell takes the next hit and inks fish within 200 px; every 10 kills in a chain refill it. Cost: 1 fewer chitin layer.",
+            text = "A murk bell takes the next hit and inks fish within 200 px; every 10 kills in a chain refill it. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Murk Bell", text = "It takes 2 hits, and a hit on it doesn't end your chain." },
                 b = { name = "Snapping Murk Bell", text = "Breaking, it bites fish within 150 px for 5x and wounds them. Cost: it refills every 15 kills." },
@@ -72,7 +72,7 @@ Grafts.BY = {
                 b = { name = "Rift Jaw", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Barnacle Bell", family = "SHELL", art = "pearl_bite",
-            text = "Each dash bite grows a barnacle, up to 3; each takes a hit for you. Cost: 1 fewer chitin layer.",
+            text = "Each dash bite grows a barnacle, up to 3; each takes a hit for you. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Barnacles", text = "Up to 4 barnacles; each one that breaks fires a ring of 6 globs." },
                 b = { name = "Snapping Barnacles", text = "With 3 barnacles, your next dash bite spends them: 5x your damage within 150 px. Cost: a barnacle every 2 bites." },
@@ -92,7 +92,7 @@ Grafts.BY = {
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Second Bell", family = "SHELL", art = "pearl_bite",
-            text = "A second glass bell takes the next hit, then regrows after 4 dash bites. Cost: 1 fewer chitin layer.",
+            text = "A second glass bell takes the next hit, then regrows after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Bell", text = "It takes 2 hits, and stings every fish within 150 px when hit, 3 stacks." },
                 b = { name = "Snapping Bell", text = "Breaking, it snaps on fish within 150 px: 5x your damage and 6 poison stacks. Cost: it regrows after 6 bites." },
@@ -112,7 +112,7 @@ Grafts.BY = {
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Nacre Bell", family = "SHELL", art = "pearl_bite",
-            text = "A nacre bell takes the next hit, then rebuilds from 3 shells loaded. Cost: 1 fewer chitin layer.",
+            text = "A nacre bell takes the next hit, then rebuilds from 3 shells loaded. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Nacre Bell", text = "It takes 2 hits, and each hit on it loads a shell." },
                 b = { name = "Snapping Nacre Bell", text = "Breaking, it fires every loaded shell in a ring at 2x. Cost: it rebuilds from 5 shells." },
@@ -132,7 +132,7 @@ Grafts.BY = {
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
         bell = { name = "Lantern Bell", family = "SHELL", art = "pearl_bite",
-            text = "A bell of light takes the next hit, then relights after 4 dash bites. Cost: 1 fewer chitin layer.",
+            text = "A bell of light takes the next hit, then relights after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Lantern Bell", text = "It takes 2 hits, and your glow is 20% wider while it's lit." },
                 b = { name = "Snapping Lantern Bell", text = "Breaking, it flashes: fish in your glow take 5x a pulse, paralysed 1 s. Cost: it relights after 6 bites." },

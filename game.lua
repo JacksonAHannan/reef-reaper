@@ -2647,6 +2647,7 @@ function Game.upgradeMods(state)
 end
 function Game.deriveStats(mods, state)
   local s = Stats.derive(Stats.BASE, mods)
+  if state and state.bell and s.shieldMax < 1 then s.shieldMax = 1 end   -- (a graft's bell costs a layer, never the last)
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
   -- A creature whose weapon is the Jaw (the Moray, the owner, 2026-12-01):
@@ -2855,10 +2856,15 @@ local function continuePicks(state)
     state.moltPickDue = false
     state.shopSlots = require("body").MOLT_OPENS[state.run.bosses or 0]
     -- The molt fuses the parts ready to (fuse.lua; the systems synthesis).
-    for _, f in ipairs(require("fuse").molt(state)) do
+    local made = require("fuse").molt(state)
+    for _, f in ipairs(made) do
       local x, y = playerCenter(state)
       emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
     end
+    -- What this molt did, for its moment in the shop (main.lua SH.drawMolt):
+    -- the graft taken at its boss, the fusions, the parts grown.
+    state.lastMolt = { graft = state.graftThisBoss, fusions = made, parts = state.shopSlots, wave = state.wave }
+    state.graftThisBoss = nil
     continuePicks(state)
   elseif state.spoilsPickDue then
     state.spoilsPickDue = false
@@ -3220,6 +3226,9 @@ function Game:draftPick(i)
     -- A boss's part, grafted on (grafts.lua; its rules, graftfx.lua).
     require("grafts").take(state, id)
     require("graftfx").setup(state)
+    state.graftThisBoss = id                          -- (the molt's moment names it)
+    applyUpgrades(state)
+    state.shields = math.min(state.shields, state.stats.shieldMax)   -- (a bell's layer goes as it grows)
     state.run.grafts = state.run.grafts or {}
     state.run.grafts[#state.run.grafts + 1] = id
     applyUpgrades(state)

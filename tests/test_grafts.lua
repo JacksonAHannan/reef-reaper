@@ -89,7 +89,12 @@ return {
     ["the bell: costs a layer, takes a hit, refills after 4 dash bites"] = function(t)
         local plain = H.started(1, "spitfin")
         local g = grafted("spitfin", "bell")
-        t.eq(g.stats.shieldMax, plain.stats.shieldMax - 1, "a layer fewer")
+        t.eq(g.stats.shieldMax, math.max(1, plain.stats.shieldMax - 1), "a layer fewer, never the last")
+        local two = grafted("spitfin", "bell")
+        two.statBuffs = { shell = 1 }                     -- (Thicker Shell: two layers)
+        Game.applyUpgrades(two)
+        local plain2 = H.started(1, "spitfin"); plain2.statBuffs = { shell = 1 }; Game.applyUpgrades(plain2)
+        t.eq(two.stats.shieldMax, plain2.stats.shieldMax - 1, "two layers: one")
         local shields = g.shields
         H.shootPlayer(g); g:update(DT, {})
         t.eq(g.shields, shields, "the bell took it")
