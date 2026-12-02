@@ -65,6 +65,11 @@ Squid.T = {
     parry = { mul = 5, open = 1.5 },
     dodgeOpen = 1.0,
     phases = { 0.66, 0.33 },
+    -- The limbs' flow at rest: a wave's speed (rad/s) and its step joint to
+    -- joint, each joint's bend (rad, at the tip; less toward the root), the
+    -- springs (stiffness, damping), and the lean against its swimming
+    -- (rad a px/s, at most leanMax).
+    flow = { speed = 2.0, wave = 0.55, tentacle = 0.12, arm = 0.14, k = 0.16, damp = 0.92, lean = 0.0012, leanMax = 0.6 },
 }
 Squid.HP_SCALE = 1
 Squid.SUMMON = "lanternfish"                          -- its summons, from phase 2 (bosskit.lua)
@@ -530,19 +535,34 @@ local function phaseOf(b)
     return 1
 end
 
--- The limbs at rest: hanging from their sockets and swaying (no frozen
--- effects: always, even while it enters).
+-- The limbs at rest: hanging from their sockets, flowing (no frozen
+-- effects: always, even while it enters). (The owner, 2026-12-01: "a bit
+-- more flowy, not quite as elastic as the jellyfish boss but more bend".)
+-- A wave runs down each limb, bending it more toward its tip; the springs
+-- are soft, so the tips lag; and the limbs lean back against the squid's own
+-- swimming, trailing it. Their links keep their length: they bend, never
+-- stretch.
 local function driveLimbs(b, dt)
-    local T = Squid.T
+    local T, F = Squid.T, Squid.T.flow
+    local vx = (b.cx - (b.lastCX or b.cx)) / math.max(dt, 1e-6)
+    b.lastCX = b.cx
+    b.drift = (b.drift or 0) + (vx - (b.drift or 0)) * math.min(1, dt * 4)
+    local lean = math.max(-F.leanMax, math.min(F.leanMax, -b.drift * F.lean))
     for _, p in ipairs(b.list) do
         if p.chain and not p.dead and not p.posed then
             local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
             local x, y = Squid.at(b, at[1], at[2])
             local splay = at[1] / 40
-            local wave = math.sin(b.sway * 1.3 + (p.arm or p.tentacle) * 1.7) * 0.25
-            local pose = {}
-            for i = 1, p.chain.n - 1 do pose[i] = math.sin(b.sway * 1.8 + i * 0.5 + (p.arm or 0)) * 0.06 end
-            Rig.swing(p.chain, dt, x, y, math.pi / 2 + splay + wave, pose, 0.3, 0.88)
+            local id = p.arm or (p.tentacle + 4)
+            local wave = math.sin(b.sway * 1.3 + id * 1.7) * 0.25
+            local n = p.chain.n
+            local amp = p.tentacle and F.tentacle or F.arm
+            local pose = p.flowPose or {}
+            p.flowPose = pose
+            for i = 1, n - 1 do
+                pose[i] = math.sin(b.sway * F.speed - i * F.wave + id * 1.3) * amp * (0.45 + 0.55 * i / (n - 1))
+            end
+            Rig.swing(p.chain, dt, x, y, math.pi / 2 + splay + wave + lean, pose, F.k, F.damp)
         elseif p.chain and not p.dead and p.posed then
             local at = p.tentacle and T.tentacles.at[p.tentacle] or T.arms.at[p.arm]
             p.chain.x[1], p.chain.y[1] = Squid.at(b, at[1], at[2])
