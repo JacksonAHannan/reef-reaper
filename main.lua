@@ -5263,6 +5263,24 @@ function fx.poseOf(a, t)
             return name, "open", sprites:frameAt(name, "open", el), a.cx, a.cy, false, math.pi
         end
         return name, "rush", sprites:frameAt(name, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
+    -- The newer attackers' moves, in their own art (art/QUEUE.md job 9,
+    -- 2026-12-01): each plays through its move's timer (attackers.lua).
+    elseif kind == "bombardier" and a.recoil and sprites:has(name, "throw") then
+        return name, "throw", sprites:frameAt(name, "throw", 0.5 - a.recoil), cx, cy, false, heading or lean
+    elseif kind == "pulsejelly" and a.pulseT and sprites:has(name, "swell") then
+        local P = require("attackers").PULSE
+        return name, "swell", sprites:frameAt(name, "swell", P.WINDUP - a.pulseT), cx, cy, false, heading or lean
+    elseif kind == "torchfin" and a.sweep and sprites:has(name, "beam") then
+        return name, "beam", sprites:frameAt(name, "beam", t), cx, cy, false, heading or lean
+    elseif kind == "torchfin" and a.beamT and sprites:has(name, "charge") then
+        local B = require("attackers").BEAM
+        return name, "charge", sprites:frameAt(name, "charge", B.CHARGE - a.beamT), cx, cy, false, heading or lean
+    elseif kind == "shadowfin" and s == "ambushstrike" and sprites:has(name, "strike") then
+        local A = require("attackers").AMBUSH
+        return name, "strike", sprites:frameAt(name, "strike", A.STRIKE - (a.strikeT or 0)), a.cx, a.cy, false, 0
+    elseif kind == "brooder" and a.swellT and sprites:has(name, "swell") then
+        local Br = require("attackers").BROOD
+        return name, "swell", sprites:frameAt(name, "swell", Br.SWELL - a.swellT), cx, cy, false, heading or lean
     elseif s == "lurking" then
         return nil                                   -- a Shadowfin under the water: only its shadow shows
     elseif kind == "riftworm" then
