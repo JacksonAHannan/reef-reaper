@@ -30,7 +30,10 @@ return {
     frameW = 13, frameH = 19,
     pivot = { 6, 9 },
     hitbox = { x = 3, y = 4, w = 7, h = 11 },
-    meta = { faces = "up" },
+    -- (tentacles: trailing light from its tail and fins, code-drawn like the
+    -- jellies' tentacles: the owner, 2026-12-01, "Standardize the lighting and
+    -- effects for all enemies")
+    meta = { faces = "up", tentacles = { { x = 4, y = 18, n = 4, spacing = 2, ramp = "glow", width = 1 }, { x = 8, y = 18, n = 4, spacing = 2, ramp = "glow", width = 1 } } },
     anims = {
         { name = "idle", loop = true, particles = "fang tips are single pixels", durations = { 220, 200, 220 }, frames = {
             {

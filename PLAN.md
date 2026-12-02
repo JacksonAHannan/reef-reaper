@@ -99,10 +99,11 @@ recommendations."
   and inked fish take 10% more; rank 4 Phantom (was rank 2); rank 6
   Spreading Ink: a crossfire hit inks. (Ambush already pays 20-40% on
   inked fish; left as it is.)
-- [ ] Enemy lighting to the jellies' standard (the owner, 2026-12-01): the
-  glow layers redrawn (art/QUEUE.md job 10), and the newer fish trailing
-  light from their fins, tails or spines through the tentacles' system
-  (the owner's pick).
+- [x] Enemy lighting to the jellies' standard (the owner, 2026-12-01): the
+  glow layers redrawn (art/QUEUE.md job 10: all eight newer fish light
+  35-45% of their bodies), and the newer fish trailing light from their
+  tails, fins or spines through the tentacles' system (the owner's pick;
+  the riftworm, rooted in the seabed, has none).
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [ ] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):

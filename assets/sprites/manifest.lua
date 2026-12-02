@@ -1020,6 +1020,11 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 5, y = 14, n = 4, ramp = "acid", spacing = 2, width = 1 },
+            { x = 7, y = 13, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 9, y = 14, n = 4, ramp = "acid", spacing = 2, width = 1 },
+        },
     },
     fry = {
         image = "fry.png",
@@ -1042,6 +1047,10 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 1, y = 6, n = 3, ramp = "glow", spacing = 1.5, width = 1 },
+            { x = 3, y = 6, n = 3, ramp = "glow", spacing = 1.5, width = 1 },
+        },
     },
     parasite = {
         image = "parasite.png",
@@ -1064,6 +1073,9 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 3, y = 6, n = 4, ramp = "glow", spacing = 1.5, width = 1 },
+        },
     },
     spineburr = {
         image = "spineburr.png",
@@ -1096,6 +1108,11 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 4, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 14, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 10, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+        },
     },
     lanternfish = {
         image = "lanternfish.png",
@@ -1128,6 +1145,10 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 2, y = 8, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 6, y = 8, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
     },
     hookfang = {
         image = "hookfang.png",
@@ -1172,6 +1193,10 @@ return {
             },
         },
         faces = "up",
+        tentacles = {
+            { x = 4, y = 18, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 8, y = 18, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
     },
     riftworm = {
         image = "riftworm.png",
