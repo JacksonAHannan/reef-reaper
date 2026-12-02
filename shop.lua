@@ -27,6 +27,10 @@
 --             tides in the shop, 2026-11-30.)
 -- A card can also be bought straight into the tray, and a grown card moved
 -- to the tray (free): the body screen's cards are picked up and moved.
+-- A boss's spoils (the owner's pick, 2026-12-01; it was the old centred
+-- draft) open in the same layout (Shop.openSpoils): SPOILS rare or epic
+-- cards, free; take one, or upgrade a grown card free instead, and the rest
+-- go; reroll and banish as in the shop; then on (the molt's shop, the shop).
 -- Prices grow with depth (DEPTH a wave), as the meat a wave brings does.
 -- Every number here is an Estimate for the owner's playtests: the plan's
 -- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
@@ -53,6 +57,7 @@ Shop.TIER_COST = { 1, 1.75, 3.25 } -- an offer at II or III: a little under buyi
 Shop.VARIANT_PRICE = 1.25
 Shop.SELL = 0.5
 Shop.REROLL, Shop.STEP = 14, 9      -- (by depth too)
+Shop.SPOILS = 3                     -- a boss's spoils: cards (the Third Eye's one more)
 
 -- From game.lua (Shop.bind).
 local B = {}
@@ -97,8 +102,31 @@ function Shop.open(state)
     if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
 
+-- A boss's spoils: its rare and epic cards, free, in the shop's layout.
+function Shop.openSpoils(state)
+    state.mode = "shop"
+    state.shop = { spoils = true, from = state.spoilsFrom, rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {} }
+    Shop.deal(state)
+    B.emit(state, "spoilsopen", state.world.w / 2, state.world.h / 2)
+end
+
+-- Whether the spoils are still to take (none taken yet).
+local function spoilsOpen(state)
+    local s = state.shop
+    return (s and s.spoils and not s.taken) and true or false
+end
+Shop.spoilsOpen = spoilsOpen
+
+-- One taken (a card, or a grown card's free upgrade): the rest go.
+local function takeSpoils(state)
+    local s = state.shop
+    s.taken = true
+    s.offers, s.variants, s.tiers, s.gifts = {}, {}, {}, {}
+end
+
 -- How many offers a shop deals: the Third Eye's extra card too.
 function Shop.size(state)
+    if state.shop and state.shop.spoils then return math.min(Shop.MAX, Shop.SPOILS + (state.extraCards or 0)) end
     return math.min(Shop.MAX, Shop.SIZE + (state.extraCards or 0))
 end
 
@@ -131,6 +159,7 @@ function Shop.offerPrice(state, i)
     local s = state.shop
     local id = s and s.offers[i]
     if not id then return nil end
+    if s.spoils then return 0 end                         -- (a boss's spoils: free)
     return Shop.price(state, id, (s.tiers[i] or 1) - ((s.gifts and s.gifts[i]) or 0), s.variants[i])
 end
 
@@ -213,6 +242,7 @@ function Shop.buy(state, i)
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
     dropOffer(s, i)
+    if s.spoils then takeSpoils(state) end
     B.apply(state)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, old = old, fate = fate })
@@ -232,6 +262,7 @@ function Shop.buyToTray(state, i)
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
     dropOffer(s, i)
+    if s.spoils then takeSpoils(state) end
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, tray = true })
     return true, id
@@ -284,9 +315,10 @@ function Shop.fromTray(state, n)
     return true, old
 end
 
--- Whether an upgrade here is free: a Blood Tide's free upgrade kept.
+-- Whether an upgrade here is free: a boss's spoils not yet taken (the
+-- upgrade is the take), or a Blood Tide's free upgrade kept.
 function Shop.freeUpgrade(state)
-    return (state.freeUpgrades or 0) > 0
+    return spoilsOpen(state) or (state.freeUpgrades or 0) > 0
 end
 
 -- Upgrade a grown card one tier (free, spending a kept free upgrade).
@@ -294,10 +326,12 @@ function Shop.upgrade(state, id)
     if state.mode ~= "shop" then return false end
     local cost = Shop.upgradeCost(state, id)
     if not cost then return false end
+    local spoils = spoilsOpen(state)
     local free = Shop.freeUpgrade(state)
     if free then cost = 0 end
     if (state.purse or 0) < cost then return false end
-    if free then state.freeUpgrades = state.freeUpgrades - 1 end
+    if spoils then takeSpoils(state)                          -- (instead of a card)
+    elseif free then state.freeUpgrades = state.freeUpgrades - 1 end
     state.purse = state.purse - cost
     Pool.upgrade(state, id)
     state.paid = state.paid or {}
@@ -313,7 +347,7 @@ end
 
 function Shop.reroll(state)
     local s = state.shop
-    if state.mode ~= "shop" or not s then return false end
+    if state.mode ~= "shop" or not s or (s.spoils and s.taken) then return false end
     local cost = Shop.rerollCost(state)
     if (state.purse or 0) < cost then return false end
     state.purse = state.purse - cost
@@ -345,6 +379,12 @@ end
 -- none (the tide screen).
 function Shop.leave(state, i)
     if state.mode ~= "shop" then return false end
+    if state.shop and state.shop.spoils then
+        -- A boss's spoils: on (the molt's shop, the shop, then the tide).
+        state.shop = nil
+        B.continue(state)
+        return true
+    end
     local tides = state.shop and state.shop.tides
     if i and not (tides and tides[i]) then return false end
     state.pendingTides = tides

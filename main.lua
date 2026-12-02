@@ -10057,6 +10057,10 @@ function SH.layout(state)
         E[#E + 1] = { key = "tide" .. i, kind = "tide", i = i, x = SH.GRID_X + (i - 1) * (SH.TIDE_W + 16), y = SH.TIDE_Y,
             w = SH.TIDE_W, h = SH.TIDE_H }
     end
+    if s.spoils then                                      -- (a boss's spoils: on, in the tides' place)
+        E[#E + 1] = { key = "onward", kind = "onward", x = SH.GRID_X + math.floor((SH.TIDE_W + 16) / 2), y = SH.TIDE_Y,
+            w = SH.TIDE_W, h = SH.TIDE_H }
+    end
     return E
 end
 
@@ -10223,7 +10227,7 @@ function SH.sync()
         SH.ui.shop = s
         if s then
             SH.ui.inT0, SH.ui.out, SH.ui.held, SH.ui.drag, SH.ui.press, SH.ui.fly = now(), nil, nil, nil, nil, nil
-            SH.ui.focus = (#s.offers > 0) and "offer1" or "tide1"
+            SH.ui.focus = (#s.offers > 0) and "offer1" or (s.spoils and "onward" or "tide1")
             SH.ui.lastOffer = 1
         end
     end
@@ -10238,7 +10242,7 @@ function SH.sync()
             local slot = f:match("^card:") and SH.Body.slot(f:sub(6)) or f:match("^slot:(.+)$")
             if slot and SH.find(E, "slot:" .. slot) then SH.ui.focus = "slot:" .. slot
             elseif #s.offers > 0 then SH.ui.focus = "offer1"
-            else SH.ui.focus = "tide1" end
+            else SH.ui.focus = s.spoils and "onward" or "tide1" end
         end
     end
     if SH.ui.held and not SH.find(E, SH.ui.held.key) then SH.ui.held = nil end
@@ -10312,11 +10316,14 @@ function SH.sell(key)
 end
 
 function SH.leave(i)
-    if not game.shop.tides[i] then return end
+    local spoils = game.shop.spoils
+    if not spoils and not (game.shop.tides and game.shop.tides[i]) then return end
     SH.ui.held, SH.ui.drag, SH.ui.press = nil, nil, nil
     toast = nil
     Sound.play("pickup")
-    if settings.reducedMotion then
+    if spoils then
+        game:shopLeave()                                  -- (a boss's spoils: on to the next screen)
+    elseif settings.reducedMotion then
         game:shopLeave(i)
     else
         SH.ui.out = { t0 = now(), tide = i }
@@ -10344,6 +10351,7 @@ function SH.activate(key)
         return
     end
     if e.kind == "tide" then SH.leave(e.i)
+    elseif e.kind == "onward" then SH.leave()
     elseif e.key == "reroll" then
         if state:shopReroll() then
             Sound.play("pickup"); ui.spin = 1.0
@@ -10705,7 +10713,8 @@ function SH.paneFor(state, e)
         else say = { "IT GROWS ON YOUR " .. (SH.Body.NAME[part or "MAW"] or "BODY"):upper(), MINT } end
         local i = e.i
         return info, say, {
-            { label = "BUY " .. price, ok = purse >= price and open, act = function() SH.place({ from = "offer", i = i, key = e.key }, "slot:" .. (part or "MAW")) end },
+            { label = s.spoils and "TAKE FREE" or ("BUY " .. price), ok = purse >= price and open,
+              act = function() SH.place({ from = "offer", i = i, key = e.key }, "slot:" .. (part or "MAW")) end },
             { label = "TO TRAY", ok = purse >= price and #(state.tray or {}) < Shop.TRAY,
               act = function() SH.place({ from = "offer", i = i, key = e.key }, "tray1") end },
         }
@@ -10754,6 +10763,10 @@ function SH.paneFor(state, e)
         local def = ui.TIDES.DEFS[s.tides[e.i]]
         return { title = def.name, color = ui.LUMEN[def.lamp][3], sub = "THE NEXT WAVE'S WATER: CHOOSING IT LEAVES THE SHOP",
             lines = { { text = "Danger: " .. def.danger, color = CORAL }, { text = "Reward: " .. def.reward, color = MINT } } }
+    elseif e.kind == "onward" then
+        return { title = s.taken and "GO ON" or "TAKE NOTHING", color = s.taken and MINT or IVORY, sub = "LEAVES THE SPOILS",
+            lines = { { text = s.taken and "The spoils are yours. On to the next shop." or
+                "Leave the spoils without a card or an upgrade.", color = IVORY } } }
     elseif e.kind == "rank" then
         return Inspect.rank(e.fam, e.n)
     end
@@ -11151,7 +11164,9 @@ function ui.drawShop(state)
     love.graphics.translate(slide, 0)
     local purse = state.purse or 0
     love.graphics.setFont(fonts.mid)
-    if s.molt then
+    if s.spoils then
+        ui.heading(((s.from or "THE BOSS") .. " DEVOURED"):upper(), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
+    elseif s.molt then
         ui.heading("THE MOLT", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, MINT, AMBER, 3)
     else
         ui.heading("WAVE " .. state.wave .. " DEVOURED", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
@@ -11159,7 +11174,9 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.7))
     local sub = "SPEND MEAT ON PARTS"
-    if s.molt then
+    if s.spoils then
+        sub = s.taken and "THE SPOILS ARE YOURS" or "TAKE ONE FREE, OR A FREE UPGRADE"
+    elseif s.molt then
         local names = {}
         for _, slot in ipairs(s.molt) do names[#names + 1] = SH.Body.NAME[slot]:upper() end
         sub = "YOU GREW " .. table.concat(names, " AND ")
@@ -11167,7 +11184,7 @@ function ui.drawShop(state)
         sub = "THE DEEP DARK'S GIFT: THE NEXT CARD, A TIER UP"
     end
     local frees = state.freeUpgrades or 0
-    if frees > 0 then
+    if frees > 0 and not s.spoils then
         -- the Blood Tide's free upgrade, kept: pick a grown card to spend it
         love.graphics.setColor(tint(MINT, 0.8 + 0.2 * ui.wave(3)))
         sub = (frees > 1) and (frees .. " FREE UPGRADES: PICK A GROWN CARD") or "1 FREE UPGRADE: PICK A GROWN CARD"
@@ -11182,7 +11199,7 @@ function ui.drawShop(state)
     end)
     -- The offers.
     local n = #s.offers
-    if n == 0 then
+    if n == 0 and not s.spoils then
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(tint(IVORY, 0.45))
         love.graphics.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
@@ -11217,7 +11234,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.55))
             local gift = (s.gifts and (s.gifts[i] or 0) > 0) and " +I" or ""
-            love.graphics.printf(price .. gift, el.x + 12, ty + (SH.TAG_H - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0),
+            love.graphics.printf((s.spoils and "FREE" or price) .. gift, el.x + 12, ty + (SH.TAG_H - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0),
                 el.w - 24, "center")
         end
     end
@@ -11242,7 +11259,7 @@ function ui.drawShop(state)
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
     for _, el in ipairs(E) do
-        local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide") and SH.squash(el.key) or 1
+        local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide" or el.kind == "onward") and SH.squash(el.key) or 1
         if sq ~= 1 then
             love.graphics.push()
             love.graphics.translate(el.x + el.w / 2, el.y + el.h / 2)
@@ -11306,12 +11323,21 @@ function ui.drawShop(state)
             love.graphics.printf(danger, el.x + 8, el.y + 34, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
             love.graphics.printf(def.rewardShort or def.reward:upper(), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
+        elseif el.kind == "onward" then
+            local focused = u.focus == el.key
+            ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
+            love.graphics.setFont(fonts.hud)
+            love.graphics.setColor(tint(s.taken and MINT or IVORY, s.taken and 1 or 0.8))
+            love.graphics.printf(s.taken and "GO ON" or "TAKE NOTHING", el.x, el.y + el.h / 2 - fonts.hud:getHeight() / 2,
+                el.w, "center")
         end
         if sq ~= 1 then love.graphics.pop() end
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
+    if not s.spoils then
+        love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
+    end
     love.graphics.pop()
 
     -- Where a held card can go: lit. The focus: the jellyfish lights.
@@ -11325,7 +11351,8 @@ function ui.drawShop(state)
     end
     local f = SH.find(E, u.focus)
     if f and not u.drag and e >= 0.85 then
-        local fx0 = (f.kind == "offer" or f.kind == "tray" or f.kind == "sell" or f.kind == "btn" or f.kind == "tide") and slide or 0
+        local fx0 = (f.kind == "offer" or f.kind == "tray" or f.kind == "sell" or f.kind == "btn" or f.kind == "tide"
+            or f.kind == "onward") and slide or 0
         ui.lumenRim(f.x + f.w / 2 + fx0, f.y + f.h / 2, f.w, f.h, 0.9)
     end
     -- The card in hand: over where it would go (keys and pad), or under the

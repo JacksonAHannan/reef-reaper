@@ -40,8 +40,8 @@ return {
         b.mode, b.levelsBanked, b.bossPickDue = "draft", 0, true
         b.draft = { kind = "trophy", offers = {} }
         b:draftSkip()
-        t.eq(b.mode, "draft"); t.eq(b.draft.kind, "boss")
-        for _, id in ipairs(b.draft.offers) do t.ok(Pool.def(id), "a card: " .. id) end
+        t.eq(b.mode, "shop"); t.ok(b.shop.spoils, "its spoils")
+        for _, id in ipairs(b.shop.offers) do t.ok(Pool.def(id), "a card: " .. id) end
     end,
 
     ["taking a stat buff spends the pick, stacks, and counts for no family"] = function(t)

@@ -1330,7 +1330,8 @@ local function bossDefeated(state)
   state.boss, state.bossCtx = nil, nil
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
-  state.bossPickDue = true                 -- its pick: rare and epic items only
+  state.bossPickDue = true                 -- its spoils: rare and epic items only (shop.lua openSpoils)
+  state.spoilsFrom = b.def.name
   -- The first and second bosses close a depth: the creature molts, and a
   -- molt pick follows the spoils (not in endless).
   if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
@@ -2665,7 +2666,9 @@ local function continuePicks(state)
     openDraft(state, "stat")
   elseif state.bossPickDue then
     state.bossPickDue = false
-    openDraft(state, "boss")
+    -- Its spoils, in the shop's layout (shop.lua; the owner's pick,
+    -- 2026-12-01: it was the old centred draft).
+    require("shop").openSpoils(state)
   elseif state.moltPickDue then
     -- The molt: the shop that follows offers cards for the parts it grew.
     state.moltPickDue = false
@@ -3419,7 +3422,9 @@ Traits.bind({
 local Shop = require("shop")
 Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, continue = continuePicks, maxCards = MAX_CARDS,
   chooseTide = function(state, i) return Game.chooseTide(state, i) end,
-  offers = function(state, n, avoid) return offersFor(state, "shop", avoid, n) end, dress = dressOffers })
+  offers = function(state, n, avoid)                  -- (a boss's spoils: its rare and epic cards)
+    return offersFor(state, (state.shop and state.shop.spoils) and "boss" or "shop", avoid, n)
+  end, dress = dressOffers })
 Game.Shop = Shop
 Game.applyUpgrades = applyUpgrades                -- (rebuild the stats: tests)
 function Game:shopBuy(i) return Shop.buy(self, i) end

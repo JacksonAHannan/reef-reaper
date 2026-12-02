@@ -83,9 +83,9 @@ recommendations."
   turning-beam finisher. (a108276, 8388b16, 416f67c)
 - [x] Every level costs the same 80 meat (the owner, 2026-12-01: so that
   +meat means something). (12215cc)
-- [ ] A new post-boss reward screen and the free upgrade (the owner's
+- [x] A new post-boss reward screen and the free upgrade (the owner's
   picks, 2026-12-01):
-  - [ ] The boss's spoils in the shop's layout, headed by the boss's name:
+  - [x] The boss's spoils in the shop's layout, headed by the boss's name:
     the body on the left, the three rare or epic cards in the middle, the
     pane on the right; take one free, or pick a grown card on the body to
     upgrade it free instead; reroll and banish as in the shop.

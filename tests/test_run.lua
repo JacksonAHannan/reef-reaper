@@ -128,20 +128,44 @@ return {
         t.eq(#g.bullets, 0, "and left the water")
     end,
 
-    ["a boss's fall adds a rare-or-epic pick after the levels"] = function(t)
+    ["a boss's spoils: a grown card's upgrade, free, instead of a card"] = function(t)
+        local g = H.startAtWave(2)
+        Pool.take(g, "venom_glands")
+        g.bossPickDue = true
+        H.toDraft(g, nil, 0)
+        t.ok(g.shop and g.shop.spoils, "the spoils")
+        g.purse = 0
+        t.ok(Game.Shop.freeUpgrade(g), "an upgrade is free here")
+        t.ok(g:shopUpgrade("venom_glands"), "upgraded for nothing")
+        t.eq(Pool.tier(g, "venom_glands"), 2)
+        t.eq(#g.shop.offers, 0, "it was the take: the cards go")
+        t.ok(not Game.Shop.freeUpgrade(g), "and the next upgrade costs meat")
+    end,
+
+    -- Its spoils open in the shop's layout (the owner's pick, 2026-12-01).
+    ["a boss's fall adds its spoils after the levels: rare or epic, free, one taken"] = function(t)
         local g = H.startAtWave(2)
         g.bossPickDue = true                   -- as bossDefeated sets it (test_boss.lua)
         H.toDraft(g, nil, 1)
         t.eq(g.draft.kind, "stat", "levels first")
         g:draftPick(1)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "boss", "then the boss's pick")
-        for _, id in ipairs(g.draft.offers) do
+        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "then the boss's spoils")
+        t.eq(#g.shop.offers, Game.Shop.SPOILS)
+        for i, id in ipairs(g.shop.offers) do
             t.ok(Pool.rarity(id) ~= "common", "rare or epic only: " .. id)
+            t.eq(Game.Shop.offerPrice(g, i), 0, "free")
         end
-        local ok, id = g:draftPick(1)
-        t.ok(ok); t.ok(Pool.held(g, id), "the item is held")
+        t.eq(g.shop.tides, nil, "no water chosen here")
+        g.purse = 0
+        local ok, id = g:shopBuyToTray(1)
+        t.ok(ok, "taken for nothing")
+        t.eq(g.tray[#g.tray].id, id)
         t.eq(g.run.picks[#g.run.picks], id)
-        t.eq(g.levelsBanked, 0, "the boss's pick spends no level")
+        t.eq(#g.shop.offers, 0, "the rest go")
+        t.ok(not g:shopReroll(), "nothing left to reroll")
+        t.eq(g.levelsBanked, 0, "the boss's spoils spend no level")
+        g:shopLeave()
+        t.eq(g.mode, "shop"); t.ok(not g.shop.spoils, "then the shop")
         H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 3)
         H.toDraft(g, nil, 0)

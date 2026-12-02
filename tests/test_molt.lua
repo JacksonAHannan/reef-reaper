@@ -45,8 +45,8 @@ return {
     ["the first boss's spoils, then the molt's shop of four, then the tide"] = function(t)
         local Body = require("body")
         local g = beatBoss(4)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "boss", "the spoils first")
-        g:draftSkip()
+        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils first, in the shop's layout")
+        g:shopLeave()
         t.eq(g.mode, "shop", "then the molt's shop")
         t.ok(g.shop.molt, "a molt's")
         t.ok(H.hasEvent(g, "moltpick"), "the molt's fanfare")
@@ -64,7 +64,7 @@ return {
     ["the second boss molts too; the last does not"] = function(t)
         local Body = require("body")
         local g = beatBoss(8)
-        g:draftSkip()
+        g:shopLeave()                                    -- (the spoils, taking nothing)
         t.eq(g.mode, "shop"); t.ok(g.shop.molt, "after the Shellwarden")
         local want = {}
         for _, slot in ipairs(g.shop.molt) do want[slot] = true end
@@ -76,14 +76,14 @@ return {
     ["with the Third Eye the shop deals one more, up to all its side fits"] = function(t)
         local g = beatBoss(4)
         g.extraCards = 1                                 -- the Workshop's Third Eye
-        g:draftSkip()
+        g:shopLeave()                                    -- (the spoils, taking nothing)
         t.eq(#g.shop.offers, Game.Shop.SIZE + 1)
         t.ok(#g.shop.offers <= Game.Shop.MAX)
     end,
 
     ["the molt's shop spends no level"] = function(t)
         local g = beatBoss(4)
-        g:draftSkip()
+        g:shopLeave()                                    -- (the spoils, taking nothing)
         g.levelsBanked = 0
         g:shopLeave()
         t.eq(g.levelsBanked, 0)
