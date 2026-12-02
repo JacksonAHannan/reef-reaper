@@ -228,13 +228,17 @@ function Sprites:drawTopLeft(name, animName, frame, left, top, flip, alpha)
     end
 end
 
--- Draw one frame scaled by k around its anchor (for glow halos).
-function Sprites:drawScaled(name, animName, frame, cx, cy, rot, k, alpha)
+-- Draw one frame scaled by k around its anchor (for glow halos, and the
+-- rigged bosses' pieces). flipX mirrors it across its anchor's column,
+-- flipY across its row (before rot: a piece pointing along +x turned to
+-- point left keeps its top up when flipped in y).
+function Sprites:drawScaled(name, animName, frame, cx, cy, rot, k, alpha, flipX, flipY)
     local e = self.entities[name]
     local a = e.anims[animName]
     local s = Sprites.SCALE * k
     setDrawColor(self, alpha)
-    love.graphics.draw(e.image, a.quads[frame] or a.quads[1], cx, cy, rot or 0, s, s, e.ax, e.ay)
+    love.graphics.draw(e.image, a.quads[frame] or a.quads[1], cx, cy, rot or 0,
+        flipX and -s or s, flipY and -s or s, e.ax, e.ay)
 end
 
 -- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally;

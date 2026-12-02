@@ -3323,6 +3323,95 @@ end
 -- stretch lit magenta through a tell and ember while it swings.
 fx.EEL = { body = hex("#173B3A"), belly = hex("#2C6B5E"), canal = hex("#4FD8FF"), plate = hex("#3A3550"),
     maw = hex("#0B0E16"), core = hex("#FFB35C"), lure = hex("#FF5FE0"), tooth = hex("#EDF0DF") }
+-- The eel's hand-drawn pieces (art/QUEUE.md job 2; STYLE.md "Eel boss"):
+-- the body's links turned along its chain (their backs kept up), the coils
+-- armoured, the tail thin; the lure at the tail; the head (its pose by the
+-- move: rearing for the slam, gaping for the gulp, the throat bulging,
+-- stunned, plateless once the plate breaks); the jaw from its hinge (lit
+-- through its tell, swinging, lodged). Each piece's glow added over it at
+-- the music's light; a hit flashes it ivory.
+function fx.eelArt()
+    local E = sprites and sprites.entities
+    return E and E.boss_eel_head and E.boss_eel_jaw and E.boss_eel_body and E.boss_eel_lure and true or false
+end
+
+function fx.drawEelArt(b, t)
+    local Eel = require("eel")
+    local T = Eel.T
+    local P = b.parts
+    local face = -b.side
+    local k = b.k
+    local L = fx.light
+    local px = Sprites.SCALE * k
+    local function piece(name, anim, frame, x, y, rot, fX, fY, flash)
+        sprites:drawScaled(name, anim, frame, x, y, rot, k, 1, fX, fY)
+        if sprites:has(name, anim .. "_glow") then
+            love.graphics.setBlendMode("add")
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * 1.1), fX, fY)
+            love.graphics.setBlendMode("alpha")
+        end
+        if flash then
+            sprites.tint = IVORY
+            sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, fX, fY)
+            sprites.tint = nil
+        end
+    end
+    -- The body, tail first, each link pointing toward the head.
+    local c = b.body
+    local n = c.n
+    local function coilOf(i)
+        for q, span in ipairs(T.coils) do
+            if i >= span[1] and i <= span[2] then return P["coil" .. q] end
+        end
+    end
+    for i = n, 1, -1 do
+        local j = (i > 1) and i - 1 or 2
+        local a = (i > 1) and math.atan2(c.y[j] - c.y[i], c.x[j] - c.x[i]) or math.atan2(c.y[1] - c.y[2], c.x[1] - c.x[2])
+        local coil = coilOf(i)
+        local anim = (i > n - 3) and "thin" or "link"
+        if coil then anim = coil.dead and "broken" or "coil" end
+        if not sprites:has("boss_eel_body", anim) then anim = "link" end
+        local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
+        piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash)
+    end
+    -- The lure, its tail end on the last link, pointing up the body.
+    if not P.lure.dead then
+        local a = math.atan2(c.y[n - 1] - c.y[n], c.x[n - 1] - c.x[n])
+        local anim = b.lureDark and "dark" or (b.lureFlash and "flash" or "idle")
+        if not sprites:has("boss_eel_lure", anim) then anim = "idle" end
+        local lx, ly = c.x[n] - math.cos(a) * 9 * px, c.y[n] - math.sin(a) * 9 * px
+        local frame = sprites:frameAt("boss_eel_lure", anim, t)
+        piece("boss_eel_lure", anim, frame, lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
+    end
+    -- The head.
+    local m = b.move
+    local anim = "idle"
+    if P.plate.dead then anim = "plateless"
+    elseif m and m.kind == "lunge" and m.stage == "stunned" then anim = "stunned"
+    elseif m and m.kind == "gulp" then anim = "gape"
+    elseif (b.bulge or 0) > 0 then anim = "bulge"
+    elseif m and m.kind == "slam" and m.stage == "tell" then anim = "rear" end
+    if not sprites:has("boss_eel_head", anim) then anim = "idle" end
+    local hf = sprites:frameAt("boss_eel_head", anim, m and m.t or t)
+    piece("boss_eel_head", anim, hf, b.cx, b.cy, 0, face < 0, false, P.maw.flash or P.plate.flash)
+    -- The maw open: the core burning amber in its gullet ring.
+    if not Boss.shielded(b, P.maw) then
+        local mx, my = Eel.at(b, T.maw[1] + T.maw[3] / 2, T.maw[2] + T.maw[4] / 2)
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(fx.EEL.core[1], fx.EEL.core[2], fx.EEL.core[3], 0.6 + 0.4 * math.sin(t * 12))
+        love.graphics.draw(fx.glowTex(), mx, my, 0, 1.6 * k, 1.6 * k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+    end
+    -- The jaw, the oar.
+    if not P.jaw.dead then
+        local hx, hy, a = Eel.jaw(b)
+        local ja = b.jawArmed and "swing" or (P.jaw.tell and "tell") or (b.lodged and "lodged") or "idle"
+        if not sprites:has("boss_eel_jaw", ja) then ja = "idle" end
+        local jf = sprites:frameAt("boss_eel_jaw", ja, (ja == "tell" and m) and m.t or t)
+        piece("boss_eel_jaw", ja, jf, hx, hy, a, false, face < 0, P.jaw.flash)
+    end
+end
+
 function fx.drawEel(state, ox, oy, alpha)
     local b = state.boss
     local E, T = fx.EEL, require("eel").T
@@ -3337,6 +3426,7 @@ function fx.drawEel(state, ox, oy, alpha)
     love.graphics.setBlendMode(ui.splitBlend())
     fx.drawAura(b.cx, b.cy, T.head.w * S * 0.8)
     love.graphics.setBlendMode("alpha")
+    if fx.eelArt() then return fx.drawEelArt(b, t) end
     -- The body, tail first (the coils' links thicker).
     local c = b.body
     for i = c.n, 1, -1 do
@@ -3455,14 +3545,41 @@ function fx.drawEelHazards(b, t)
                 love.graphics.setColor(J.lethal[1], J.lethal[2], J.lethal[3], 0.85 * fade)
                 love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * z.r) - 2, math.floor(z.y + math.sin(a) * z.r) - 2, 4, 4)
             end
+        elseif (z.kind == "impact" or z.kind == "clap") and sprites and sprites:has("boss_eel_fx", z.kind) then
+            -- (the art: the impact drawn about 45 px across, the clap 40; scaled to the hazard)
+            local across = (z.kind == "impact") and 45 or 40
+            local sc = (2 * z.r) / (across * Sprites.SCALE)
+            local fr = sprites:frameAt("boss_eel_fx", z.kind, z.t)
+            sprites:drawScaled("boss_eel_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
+            if sprites:has("boss_eel_fx", z.kind .. "_glow") then
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("boss_eel_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, fx.light.glow)
+                love.graphics.setBlendMode("alpha")
+            end
         elseif z.kind == "impact" or z.kind == "clap" then
             love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.5 * fade)
             love.graphics.circle("fill", z.x, z.y, z.r, 32)
         elseif z.kind == "inner" then
-            love.graphics.setLineWidth(z.r * 1.2)
+            -- The second jaw shoots out of the maw: a stalk, and the jaw's
+            -- art at its end when drawn.
+            local u = math.min(1, z.t / math.max(0.06, z.life * 0.3))
+            local ex, ey = z.x0 + (z.x1 - z.x0) * u, z.y0 + (z.y1 - z.y0) * u
+            love.graphics.setLineWidth(z.r * 0.7)
             love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.9)
-            love.graphics.line(z.x0, z.y0, z.x1, z.y1)
+            love.graphics.line(z.x0, z.y0, ex, ey)
             love.graphics.setLineWidth(1)
+            if sprites and sprites:has("boss_eel_innerjaw", "bite") then
+                local a = math.atan2(z.y1 - z.y0, z.x1 - z.x0)
+                local fr = sprites:frameAt("boss_eel_innerjaw", "bite", z.t)
+                local back = 22 * Sprites.SCALE * b.k                -- (its gape, anchors.gape, on the end)
+                local sx, sy = ex - math.cos(a) * back, ey - math.sin(a) * back
+                sprites:drawScaled("boss_eel_innerjaw", "bite", fr, sx, sy, a, b.k, 1, false, math.cos(a) < 0)
+                if sprites:has("boss_eel_innerjaw", "bite_glow") then
+                    love.graphics.setBlendMode("add")
+                    sprites:drawScaled("boss_eel_innerjaw", "bite_glow", fr, sx, sy, a, b.k, fx.light.glow, false, math.cos(a) < 0)
+                    love.graphics.setBlendMode("alpha")
+                end
+            end
         elseif z.kind == "coilring" then
             local n = 48
             for k = 0, n - 1 do
@@ -3515,6 +3632,87 @@ end
 -- except in windows, when it burns amber.
 fx.SQUID = { mantle = hex("#5A1A2E"), skin = hex("#8C2F45"), arm = hex("#6E2236"), sucker = hex("#F2B8C0"),
     eye = hex("#FFB35C"), lid = hex("#3A0F1C") }
+-- The squid's hand-drawn pieces (art/QUEUE.md job 3; STYLE.md "Squid boss
+-- (rigged parts)"): each arm and feeding tentacle a chain of link pieces
+-- turned along it (magenta through a tell, ember in a strike), a club on
+-- each tentacle (spread as it strikes); the body (flashing on the clock of
+-- its tells, its bands running down for the rain, blanched, jetting,
+-- stunned) with the eye drawn over it, open (burning) in its windows. Each
+-- piece's glow added at the music's light; a hit flashes it ivory.
+function fx.squidArt()
+    local E = sprites and sprites.entities
+    return E and E.boss_squid_body and E.boss_squid_arm and E.boss_squid_tentacle and E.boss_squid_club and true or false
+end
+
+function fx.drawSquidArt(b, t)
+    local P = b.parts
+    local k = b.k
+    local L = fx.light
+    local function piece(name, anim, frame, x, y, rot, fY, flash)
+        sprites:drawScaled(name, anim, frame, x, y, rot, k, 1, false, fY)
+        if sprites:has(name, anim .. "_glow") then
+            love.graphics.setBlendMode("add")
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * 1.1), false, fY)
+            love.graphics.setBlendMode("alpha")
+        end
+        if flash then
+            sprites.tint = IVORY
+            sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, false, fY)
+            sprites.tint = nil
+        end
+    end
+    -- The limbs, behind the body.
+    for _, p in ipairs(b.list) do
+        local c = p.chain
+        if c then
+            local name = p.tentacle and "boss_squid_tentacle" or "boss_squid_arm"
+            local pose = p.armed and "strike" or (p.tell and "tell") or "link"
+            local last = p.dead and 1 or c.n - 1
+            for i = 1, last do
+                local a = math.atan2(c.y[i + 1] - c.y[i], c.x[i + 1] - c.x[i])
+                local anim = p.dead and "stump" or ((p.arm and i == c.n - 1 and pose == "link") and "tip" or pose)
+                if not sprites:has(name, anim) then anim = "link" end
+                local frame = sprites:frameAt(name, anim, t + i * 0.09)
+                piece(name, anim, frame, c.x[i], c.y[i], a, math.cos(a) < 0, p.flash)
+            end
+            if p.tentacle and not p.dead then
+                local a = math.atan2(c.y[c.n] - c.y[c.n - 1], c.x[c.n] - c.x[c.n - 1])
+                local anim = p.armed and "spread" or "club"
+                if not sprites:has("boss_squid_club", anim) then anim = "club" end
+                piece("boss_squid_club", anim, sprites:frameAt("boss_squid_club", anim, t), c.x[c.n], c.y[c.n], a,
+                    math.cos(a) < 0, p.flash)
+            end
+        end
+    end
+    -- The body.
+    local m = b.move
+    local anim = "idle"
+    if m and m.kind == "jet" and m.stage == "go" then anim = "jet"
+    elseif m and m.kind == "jet" and m.stage == "stunned" then anim = "stunned"
+    elseif (b.blanch or 0) > 0.5 then anim = "blanch"
+    elseif b.bands then anim = "bands"
+    elseif (b.flash or 0) > 0.5 then anim = "flash" end
+    if not sprites:has("boss_squid_body", anim) then anim = "idle" end
+    local frame = (anim == "bands") and math.max(1, math.min(5, math.ceil((b.bands or 0) * 5)))
+        or sprites:frameAt("boss_squid_body", anim, t)
+    piece("boss_squid_body", anim, frame, b.cx, b.cy, 0, false, P.mantle.flash)
+    -- The eye over it: open in its windows, burning amber.
+    local open = not Boss.shielded(b, P.eye)
+    local ea = open and "eye_open" or "eye_shut"
+    if sprites:has("boss_squid_body", ea) then
+        piece("boss_squid_body", ea, 1, b.cx, b.cy, 0, false, P.eye.flash)
+    end
+    if open then
+        local Squid = require("squid")
+        local T = Squid.T
+        local ex, ey = Squid.at(b, T.eye[1] + T.eye[3] / 2, T.eye[2] + T.eye[4] / 2)
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(fx.SQUID.eye[1], fx.SQUID.eye[2], fx.SQUID.eye[3], 0.55 + 0.35 * math.sin(t * 9))
+        love.graphics.draw(fx.glowTex(), ex, ey, 0, 1.8 * k, 1.8 * k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+    end
+end
+
 function fx.drawSquid(state, ox, oy, alpha)
     local b = state.boss
     local Q, T = fx.SQUID, require("squid").T
@@ -3529,6 +3727,7 @@ function fx.drawSquid(state, ox, oy, alpha)
     love.graphics.setBlendMode(ui.splitBlend())
     fx.drawAura(b.cx, b.cy - 30 * S, T.mantle.h * S * 0.8)
     love.graphics.setBlendMode("alpha")
+    if fx.squidArt() then return fx.drawSquidArt(b, t) end
     -- The limbs.
     for _, p in ipairs(b.list) do
         if p.chain and not p.dead then
