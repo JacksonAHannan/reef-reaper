@@ -4512,52 +4512,52 @@ return {
             bulge = {
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 33 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
             },
             gape = {
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 33 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 32 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
             },
             idle = {
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 33 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 33 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
             },
             plateless = {
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 33 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
             },
             rear = {
                 {
-                    hinge = { 50, 32 },
-                    maw = { 65, 31 },
-                    neck = { 4, 26 },
+                    hinge = { 50, 33 },
+                    maw = { 65, 33 },
+                    neck = { 4, 27 },
                 },
             },
             stunned = {
                 {
                     hinge = { 50, 34 },
-                    maw = { 65, 32 },
+                    maw = { 65, 34 },
                     neck = { 4, 28 },
                 },
             },
@@ -4566,6 +4566,298 @@ return {
             maw = { x = 54, y = 22, w = 22, h = 22 },
             plate = { x = 26, y = 2, w = 30, h = 16 },
         },
+    },
+    boss_eel_jaw = {
+        image = "boss_eel_jaw.png",
+        frameW = 124,
+        frameH = 24,
+        pivot = { 2, 12 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 900, 700 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 900, 700 },
+                loop = true,
+            },
+            lodged = {
+                row = 3,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            lodged_glow = {
+                row = 7,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            swing = {
+                row = 2,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            swing_glow = {
+                row = 6,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            tell = {
+                row = 1,
+                frames = 2,
+                durations = { 260, 400 },
+                loop = false,
+            },
+            tell_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 260, 400 },
+                loop = false,
+            },
+        },
+        anchors = {
+            idle = {
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+            },
+            lodged = {
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+            },
+            swing = {
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+            },
+            tell = {
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+                {
+                    hinge = { 2, 12 },
+                    lethal = { 74, 12 },
+                    tip = { 123, 11 },
+                },
+            },
+        },
+        lethalFrom = 74,
+    },
+    boss_eel_body = {
+        image = "boss_eel_body.png",
+        frameW = 30,
+        frameH = 30,
+        pivot = { 15, 15 },
+        anims = {
+            broken = {
+                row = 2,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            broken_glow = {
+                row = 6,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            coil = {
+                row = 1,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            coil_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            link = {
+                row = 0,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            link_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            thin = {
+                row = 3,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+            thin_glow = {
+                row = 7,
+                frames = 2,
+                durations = { 500, 500 },
+                loop = true,
+            },
+        },
+        faces = "+x",
+        link = 14,
+    },
+    boss_eel_lure = {
+        image = "boss_eel_lure.png",
+        frameW = 20,
+        frameH = 20,
+        pivot = { 10, 10 },
+        anims = {
+            dark = {
+                row = 2,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            dark_glow = {
+                row = 5,
+                frames = 1,
+                durations = { 800 },
+                loop = true,
+            },
+            flash = {
+                row = 1,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            flash_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 500, 400, 600 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 500, 400, 600 },
+                loop = true,
+            },
+        },
+        anchors = {
+            idle = {
+                {
+                    tail = { 19, 10 },
+                },
+                {
+                    tail = { 19, 10 },
+                },
+                {
+                    tail = { 19, 10 },
+                },
+            },
+        },
+    },
+    boss_eel_innerjaw = {
+        image = "boss_eel_innerjaw.png",
+        frameW = 28,
+        frameH = 14,
+        pivot = { 0, 7 },
+        anims = {
+            bite = {
+                row = 0,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            bite_glow = {
+                row = 1,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+        },
+        anchors = {
+            bite = {
+                {
+                    gape = { 22, 7 },
+                },
+                {
+                    gape = { 22, 7 },
+                },
+            },
+        },
+    },
+    boss_eel_fx = {
+        image = "boss_eel_fx.png",
+        frameW = 49,
+        frameH = 49,
+        pivot = { 24, 24 },
+        anims = {
+            clap = {
+                row = 1,
+                frames = 3,
+                durations = { 120, 90, 140 },
+                loop = false,
+            },
+            clap_glow = {
+                row = 4,
+                frames = 3,
+                durations = { 120, 90, 140 },
+                loop = false,
+            },
+            impact = {
+                row = 0,
+                frames = 4,
+                durations = { 40, 60, 90, 120 },
+                loop = false,
+            },
+            impact_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 40, 60, 90, 120 },
+                loop = false,
+            },
+            ring = {
+                row = 2,
+                frames = 3,
+                durations = { 160, 140, 180 },
+                loop = true,
+            },
+            ring_glow = {
+                row = 5,
+                frames = 3,
+                durations = { 160, 140, 180 },
+                loop = true,
+            },
+        },
+        tile = { x = 18, y = 19, w = 12, h = 10 },
     },
     lancer = {
         image = "lancer.png",

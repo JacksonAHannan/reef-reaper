@@ -33,7 +33,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `zone_badges_large`; `bg_menu` (widened by hand for 16:9); and the
   jellyfish boss's parts `boss_jelly_bell`, `boss_jelly_whip`,
   `boss_jelly_arm` and `boss_jelly_fx` (see "Jellyfish boss (rigged
-  parts)").
+  parts)"); and the eel boss's parts, `boss_eel_head`, `_jaw`, `_body`,
+  `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -2029,18 +2030,40 @@ References to gather into `art/REFERENCES.md` as `boss_eel_*`:
   - `clap`: the gulp's snap;
   - `ring`: the water ring a slam runs out, a tile repeated round a circle.
 - Ember stays the danger colour, magenta the wind-up (as everywhere).
-- **Drawn so far (2026-12-01):** `boss_eel_head`, hand-drawn in Pixelorama
-  (`art/pxo/boss_eel_head.pxo`, layers `body` and `glow`). Frame counts, for
-  the code: `idle` 2 (900, 700 ms, loop), `rear` 1 (400), `gape` 2 (300, 700:
-  the core kindling, then the snout lifted 3 px and the core burning),
-  `bulge` 1 (loop), `stunned` 1 (loop), `plateless` 1 (loop); each with its
-  `_glow`. `meta.anchors[anim][frame]` holds `hinge` (50, 34), `maw` (65, 33:
-  the pouch's centre) and `neck` (4, 28), moved 2 px up in `rear` and the
-  maw to (65, 32) when the snout lifts; `meta.parts` holds the contract's
-  maw and plate boxes. The light: blue canal lights down the flank, the
-  eye's glint, the gills on the pulse, the amber core only in `gape` and
-  `stunned`, the inner teeth magenta in `bulge`. Still to draw: the jaw, the
-  body links, the lure, the inner jaw and the effects.
+- **Drawn (2026-12-01), all hand-drawn in Pixelorama** (`art/pxo/boss_eel_*.pxo`,
+  layers `body` and `glow`; every animation has its `_glow`). Frame counts
+  and anchors, for the code:
+  - `boss_eel_head` (redrawn in the polish pass: a long wedge skull under a
+    bone helmet whose front is a brow over a slit-pupil amber eye, fangs
+    hung from the upper jaw, a gullet ring for the core, a translucent
+    pleated pouch below the hinge): `idle` 2 (900, 700, loop), `rear` 1
+    (400; lifted 1 px, since the crest spines touch the frame's top),
+    `gape` 2 (300, 700), `bulge` 1, `stunned` 1, `plateless` 1.
+    `meta.anchors`: `hinge` (50, 34), `maw` (65, 34: the gullet ring's
+    centre), `neck` (4, 28); in `rear` all 1 px up. The eye is at (56, 16).
+  - `boss_eel_jaw` (124x24, pivot 2,12): `idle` 2 (900, 700), `tell` 2 (260,
+    400, once: ends brightest), `swing` 2 (60, 60, loop), `lodged` 1.
+    `meta.lethalFrom = 74`; `meta.anchors`: `hinge` (2, 12), `lethal` (74,
+    12), `tip` (123, 11). Ten recurved fangs from x 75; a frill of pouch
+    membrane along the shaft (the safe pocket).
+  - `boss_eel_body` (30x30, pivot 15,15; `meta.link = 14`): each piece
+    points along +x (toward the head), back up, and is turned along the
+    chain; neighbours overlap 5 px and the corners are rounded for the
+    bends. `link` 2 (500, 500), `coil` 2 (a bone scute ridge instead of the
+    fin), `broken` 1 (the scute torn off, the canal dark), and `thin` 2 (a
+    slimmer link for the tail, added so the chain can thin in steps rather
+    than scaling the sprite). `link` is 23 rows thick plus the fin, as the
+    head's neck.
+  - `boss_eel_lure` (20x20, pivot 10,10): drawn like the links, pointing
+    along +x: the tail's tip enters at the right edge (`anchors.tail` (19,
+    10)) and the strands trail left. `idle` 3 (500, 400, 600), `flash` 2
+    (60, 60, loop), `dark` 1.
+  - `boss_eel_innerjaw` (28x14, pivot 0,7): `bite` 2 (80, 80, loop), the
+    teeth lit ember; `anchors.gape` (22, 7).
+  - `boss_eel_fx` (49x49, pivot 24,24): `impact` 4 (40, 60, 90, 120, once;
+    about 45 px across), `clap` 3 (120, 90, 140, once), `ring` 3 (160, 140,
+    180, loop): one tile in the frame's centre, `meta.tile` (18, 19, 12x10),
+    12 along the ring and 10 across, its outward side up.
 
 ## Squid boss (rigged parts)
 

@@ -638,13 +638,33 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Touch-ups: evasive's wipe ring (solid), remora clinging to the
         shark's belly, arc_nerve and brood_sacs filled out, cold_light's
         comb jelly lit, hydrothermal_vent's fish moved off the column.
-- [ ] Eel boss parts (QUEUE.md job 2, contract STYLE.md "Eel boss (rigged
+- [x] Eel boss parts (QUEUE.md job 2, contract STYLE.md "Eel boss (rigged
       parts)"), hand-drawn in Pixelorama, layers body and glow.
   - [x] `boss_eel_head` (72x48, pivot 36,24; d3976e9): idle 2, rear 1,
         gape 2, bulge 1, stunned 1, plateless 1, each with `_glow`; anchors
         hinge, maw, neck per frame.
-  - [ ] `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`,
-        `boss_eel_innerjaw`, `boss_eel_fx`.
+  - [x] Head polish (the owner's note: round and blobby, below the
+        jellies' bar): redrawn as a long wedge skull tapering to a hooked
+        snout, a bone helmet with raked crest spines whose front is a brow
+        over a slit-pupil amber eye, fangs hung from the upper jaw (longest
+        at the front), a gullet ring for the core and a translucent pleated
+        pouch below the hinge. The maw anchor moved to (65, 34); rear lifts
+        1 px, not 2.
+  - [x] `boss_eel_jaw` (124x24): idle 2, tell 2, swing 2, lodged 1.
+        `boss_eel_body` (30x30): link 2, coil 2, broken 1, thin 2.
+        `boss_eel_lure` (20x20): idle 3, flash 2, dark 1.
+        `boss_eel_innerjaw` (28x14): bite 2. `boss_eel_fx` (49x49): impact
+        4, clap 3, ring 3 (a tile).
+  - References: the gulper eel plate and a giant moray from Wikimedia
+    Commons (REFERENCES.md `boss_eel_*`).
+  - Lessons: count every long row: one row of the head's first pass came
+    out a pixel short and left gaps at the lip, which the edge check found;
+    a stray space in a grid shifts the rest of its row. One grid can draw
+    several frames at once when each character is a pixel class and each
+    frame's palette picks the classes it shows. A row of vertical rays read
+    as windows on the jaw's membrane; scalloped lobes read as a frill.
+    Radial strands with a rim read as a germ; strands trailing one way read
+    as a lure on a tail.
 - [ ] Plate-style pictures for the expansion and the borrowing cards
       (QUEUE.md jobs 4 and 5, 2026-12-01 onward): each card its own icon in
       `icons_items` and its own plate in `card_hd_13`.., one body part at a

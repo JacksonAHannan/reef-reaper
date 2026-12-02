@@ -1630,3 +1630,27 @@ this session, so the species are named for a later reference pass.
   teeth, an amber core at its heart that burns only when open; the skull
   carries a domed, studded plate (the breakable part); the gills and a cheek
   ridge give the deep-teal head its structure.
+- Polish pass (2026-12-01), from two Wikimedia Commons pictures: the plate
+  of *Eurypharynx pelecanoides* closed and gaping
+  ([File:Eurypharynx pelecanoides.jpg](https://commons.wikimedia.org/wiki/File:Eurypharynx_pelecanoides.jpg))
+  and a giant moray's head
+  ([File:Gymnothorax javanicus Maldives.JPG](https://commons.wikimedia.org/wiki/File:Gymnothorax_javanicus_Maldives.JPG)).
+  Take: the moray's steep forehead and long tapering snout made the skull
+  a wedge; its eye set forward over the mouth went under a bone brow, with a
+  slit pupil; the gulper's pouch stayed, now translucent and pleated below
+  the hinge, with the fangs hung from the upper jaw.
+
+#### `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`, `boss_eel_innerjaw`, `boss_eel_fx`: Eel boss, the other parts
+- References: the same gulper eel plate (the long hinged lower jaw, the
+  pouch's loose skin along it, the line of pores down the body, the fringe
+  of dorsal fin, the whip tail and its pink-red tail organ) and moray
+  photographs for the fangs and the pharyngeal jaw.
+- Take: the jaw is the gulper's long jaw turned into an oar: a bone condyle,
+  a slim shaft with a frill of torn pouch membrane, a broad blade with
+  recurved moray fangs. The body links carry the gulper's dorsal fringe as a
+  translucent fin, its pores as a canal line, and an eel's W-shaped muscle
+  blocks as a chevron; the coils trade the fin for a bone scute. The lure is
+  the tail organ: a magenta bulb with an ember core and trailing strands.
+  The inner jaw is a moray's pharyngeal jaw on a pale stalk. The effects are
+  water: jets and droplets for the slam, crescent pressure waves for the
+  clap, a wave crest for the ring, lit ember where they kill.
