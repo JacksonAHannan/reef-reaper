@@ -56,6 +56,21 @@ return {
         t.eq(next(counts), nil, "no family")
     end,
 
+    ["the stat pick's preview: one more stack's stats, the run untouched"] = function(t)
+        local g = H.started(1)
+        g.statBuffs = { sharper = 1 }
+        H.give(g, "rending_teeth")                           -- (rebuilds the stats)
+        local before, buffs = g.stats, g.statBuffs
+        local s = Game.statsWithBuff(g, "sharper")
+        t.near(s.damageBonus - before.damageBonus, 0.10, 1e-9, "one more Sharper: +10%")
+        t.ok(Game.statsWithBuff(g, "tail").moveSpeed > before.moveSpeed, "Stronger Tail: faster")
+        t.eq(Game.statsWithBuff(g, "shell").shieldMax, before.shieldMax + 1, "Thicker Shell: a layer")
+        t.eq(g.stats, before, "the run's stats untouched")
+        t.eq(g.statBuffs, buffs)
+        t.eq(g.statBuffs.sharper, 1)
+        t.eq(g.statBuffs.tail, nil)
+    end,
+
     ["the stat buffs change what they say"] = function(t)
         local g = H.started(1)
         local base = g.stats

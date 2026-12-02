@@ -8174,25 +8174,25 @@ local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, r
     navX = 0, navY = 0, navTimer = 0,
     lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
     pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
-    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil }
+    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil, cx = VIEW_W / 2, btnW = CARD_W }
 
 -- Two or three cards at full width, or four narrower ones.
 local function cardX(i)
     local n, w, gap = draftUI.cards, draftUI.cardW, draftUI.gap
     local total = n * w + (n - 1) * gap
-    return math.floor((VIEW_W - total) / 2) + (i - 1) * (w + gap)
+    return math.floor(draftUI.cx - total / 2) + (i - 1) * (w + gap)
 end
 
 -- The button row, left to right: reroll, banish, skip (a level pick's Skip
 -- carries its stat buff).
 local function draftButtons() return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP } end
-local function buttonW() return CARD_W end
+local function buttonW() return draftUI.btnW end
 local function buttonX(which)
     local list = draftButtons()
     local w, gap = buttonW(), (#list == 4) and 14 or 24
     local at = 1
     for i, b in ipairs(list) do if b == which then at = i end end
-    return math.floor(VIEW_W / 2 - (#list * w + (#list - 1) * gap) / 2) + (at - 1) * (w + gap)
+    return math.floor(draftUI.cx - (#list * w + (#list - 1) * gap) / 2) + (at - 1) * (w + gap)
 end
 
 -- Reset the focus when a new draft opens (each draft is a new table).
@@ -8212,6 +8212,15 @@ local function syncDraftUI()
         draftUI.rowId = nil
         draftUI.cardW = (n >= 4) and 210 or CARD_W
         draftUI.gap = (n >= 4) and 18 or CARD_GAP
+        draftUI.cx, draftUI.btnW = VIEW_W / 2, CARD_W
+        -- A stat pick is laid out like the shop: the body's side on the left
+        -- (the owner, 2026-12-01), the cards and buttons right of it.
+        if game.draft and game.draft.kind == "stat" then
+            draftUI.cardW = (n >= 4) and 168 or 224
+            draftUI.gap = (n >= 4) and 14 or 20
+            draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
+            draftUI.btnW = 224
+        end
     end
 end
 
@@ -9078,10 +9087,45 @@ function ui.drawStatCard(state, i, kind)
     local S = SB.def(kind, state)
     local have = SB.count(state, kind)
     local x, y, w = cardX(i), CARD_Y, draftUI.cardW
-    local note = (have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW"
+    -- At its foot, the stat it changes: now, and after (the owner,
+    -- 2026-12-01: "we should see how much they're buffing the creatures
+    -- stats by"); every stat it changes shows by the creature, for the card
+    -- in focus. Too wide for one line, the stat's name goes above.
+    local ch = ui.statPreview(state, kind).changes[1]
+    local room = w - 36
+    local one = ch and fonts.small:getWidth(ch[1] .. "  " .. ch[2] .. " > " .. ch[3]) <= room
+    local note = ch and (one and ch[1] or (ch[1] .. "\n" .. ch[1]))
+        or ((have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW")
     drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
         function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, S.name, S.text .. ".", nil, note, nil)
-    footnote(x, y, w, note, (have > 0) and MINT or IVORY, 0.8)
+    if not ch then
+        footnote(x, y, w, note, (have > 0) and MINT or IVORY, 0.8)
+        return
+    end
+    love.graphics.setFont(fonts.small)
+    local lh = fonts.small:getHeight()
+    local vals = ch[2] .. " > " .. ch[3]
+    local seg = { { tint(AMBER, 0.75) }, ch[2], { tint(IVORY, 0.6) }, " > ", { tint(MINT, 1) }, ch[3] }
+    local ly = y + CARD_H - 20 - (one and 1 or 2) * lh
+    local vx = x + 18
+    if one then
+        love.graphics.setColor(tint(IVORY, 0.7))
+        local lw = fonts.small:getWidth(ch[1] .. "  ")
+        vx = x + w / 2 - (lw + fonts.small:getWidth(vals)) / 2
+        love.graphics.print(ch[1] .. "  ", vx, ly)
+        vx = vx + lw
+    else
+        love.graphics.setColor(tint(IVORY, 0.7))
+        love.graphics.printf(ch[1], x + 18, ly, room, "center")
+        ly = ly + lh
+        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit)
+        vx = x + w / 2 - fonts.small:getWidth(vals) * k / 2
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.print(seg, vx, ly, 0, k, 1)
+        return
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.print(seg, vx, ly)
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
@@ -9133,6 +9177,13 @@ local function drawDraft(state)
     local d = state.draft
     local boss = d.kind == "boss"
     local molt = d.kind == "molt"
+    local hx, hw = 0, VIEW_W                -- the header's span
+    if d.kind == "stat" then
+        hx, hw = ui.BODY_W, VIEW_W - ui.BODY_W
+        local f = draftUI.focus
+        local kind = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
+        ui.drawBodySide(state, kind and ui.statPreview(state, kind) or nil)
+    end
 
     if molt then
         -- The molt's banner: it swells in over its first half second.
@@ -9146,7 +9197,7 @@ local function drawDraft(state)
         love.graphics.pop()
     else
         love.graphics.setFont(fonts.mid)
-        ui.heading("WAVE " .. state.wave .. " DEVOURED", 0, 58, VIEW_W, AMBER, CORAL, 4)
+        ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 58, hw, AMBER, CORAL, 4)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
@@ -9167,7 +9218,7 @@ local function drawDraft(state)
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
             or "GROW: CHOOSE AN ITEM"
     end
-    love.graphics.printf(sub, 0, 92, VIEW_W, "center")
+    love.graphics.printf(sub, hx, 92, hw, "center")
 
     local t = now()
     -- The focused card is brought forward: bigger, higher, a deeper shadow
@@ -9228,7 +9279,7 @@ local function drawDraft(state)
         drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
         local bn = state.banishes or 0
         if d.kind == "stat" then
-            drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STAT UPGRADES", false, IVORY)
+            drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STATS", false, IVORY)
         else
             drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
         end
@@ -9239,10 +9290,13 @@ local function drawDraft(state)
     drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin") and MINT or IVORY)
 
     -- The held items: the upgrade row. In focus, the item's next tier shows
-    -- above it; out of focus, how to get there.
+    -- above it; out of focus, how to get there. (Not on a stat pick: its
+    -- body's side shows them.)
     local rowFocus = draftUI.focus == DRAFT_ROW and draftUI.rowId
     love.graphics.setFont(fonts.small)
-    if rowFocus then
+    if d.kind == "stat" then
+        -- (nothing here)
+    elseif rowFocus then
         local id = draftUI.rowId
         local next = Pool.tier(state, id) + 1
         love.graphics.setColor(tint(AMBER, 1))
@@ -9269,7 +9323,7 @@ local function drawDraft(state)
             love.graphics.printf(hint, 0, 548, VIEW_W, "center")
         end
     end
-    drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil)
+    if d.kind ~= "stat" then drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil) end
 
     -- What can be inspected here (inspect.lua): the cards, the buttons, the
     -- items grown. A pad's inspect (Y / Triangle) shows the focused one's.
@@ -9285,7 +9339,7 @@ local function drawDraft(state)
         return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
             lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
-    local held = ui.heldItems(state)
+    local held = (d.kind ~= "stat") and ui.heldItems(state) or {}
     if #held > 0 then
         local step = math.min(76, (VIEW_W - 120) / #held)
         local hx0 = VIEW_W / 2 - step * (#held - 1) / 2
@@ -9388,6 +9442,7 @@ SH.Body = require("body")
 SH.OX = 20
 SH.VR = VIEW_W - 14
 SH.PANEL_X = 478 + SH.OX                                  -- the shop's side starts here
+ui.BODY_W = SH.PANEL_X                                    -- (the stat pick lays out beside it too)
 SH.LEFT = { "MAW", "GILLS", "SPINE", "BELLY", "HIDE" }    -- the slots down the creature's left
 SH.RIGHT = { "CREST", "EYES", "FINS", "HEART" }            -- and down its right
 -- Where each part attaches: a socket of the creature's art (assets/sprites/
@@ -9450,13 +9505,9 @@ end
 
 -- Every place in the screen: { key, kind, x, y, w, h, ... }. Kinds: offer,
 -- body (a grown card), slot (a part with no card), tray, sell, btn, tide.
-function SH.layout(state)
-    local s, E = state.shop, {}
-    local n = #s.offers
-    for i = 1, n do
-        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n),
-            w = SH.offerW(n), h = SH.OFFER_H }
-    end
+-- The body's side: each part's slot, the cards grown on it and its free
+-- places, added to E.
+function SH.bodyLayout(state, E)
     local parts = SH.partCards(state)
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w, h = SH.slotRect(slot)
@@ -9482,6 +9533,17 @@ function SH.layout(state)
             end
         end
     end
+    return E
+end
+
+function SH.layout(state)
+    local s, E = state.shop, {}
+    local n = #s.offers
+    for i = 1, n do
+        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n),
+            w = SH.offerW(n), h = SH.OFFER_H }
+    end
+    SH.bodyLayout(state, E)
     for t = 1, Game.Shop.TRAY do
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
     end
@@ -9955,13 +10017,13 @@ function SH.scale(state)
     local s = math.min(3, 210 / wpx, 300 / hpx)
     return (s >= 3) and 3 or ((s >= 2) and 2 or s)
 end
-function SH.creatureAt(state)
+function SH.creatureAt(state, open)
     local p = state.player
     local wx, wy = p.x + p.w / 2, p.y + p.h / 2
     local sx, sy = fx.toScreen(state, wx, wy)
     local s0 = 1 / (fx.viewScale or 1)
     local bob = settings.reducedMotion and 0 or 5 * math.sin(now() * 1.3)
-    local k = SH.openness()
+    local k = open or SH.openness()
     local e = k * k * (3 - 2 * k)
     local S = SH.scale(state)
     return sx + (SH.CX - sx) * e, sy + (SH.CY + bob - sy) * e, s0 + (S - s0) * e, wx, wy, e
@@ -9992,8 +10054,12 @@ function SH.anchor(state, slot, px, py, sc, wx, wy)
 end
 
 -- The stats now (state.stats), for the panel under the creature.
-function SH.stats(state)
-    local s = state.stats
+-- view (optional): other stats to show (a stat card's preview): { stats,
+-- buffs, shields }.
+function SH.stats(state, view)
+    local s = (view and view.stats) or state.stats
+    local buffs = (view and view.buffs) or state.statBuffs or {}
+    local shields = (view and view.shields) or state.shields or 0
     local c = Creatures.get(state.creatureId)
     local prov = Traits.provides(state, c.provides, c.dashBurst) or {}
     local L = {}
@@ -10002,14 +10068,47 @@ function SH.stats(state)
     if prov.glob then
         add("SPIT", string.format("%.1f/S", 1 / math.max(0.01, s.fireCooldown)))
         add("GLOBS", string.format("X%.2f", s.spitDamage or 1))
+        add("GLOB SPEED", tostring(math.floor(s.bulletSpeed + 0.5)))
     end
-    if c.aura then add("AURA", math.floor(Game.auraReach(state)) .. " PX") end
+    if c.aura then add("AURA", math.floor(Game.auraReach(setmetatable({ stats = s }, { __index = state }))) .. " PX") end
     add("SWIM", tostring(math.floor(s.moveSpeed + 0.5)))
     add("DASH", (s.dashCharges or 1) .. " / " .. string.format("%.1fS", s.dashCooldown))
-    add("CHITIN", (state.shields or 0) .. " / " .. (s.shieldMax or 1))
+    add("CHITIN", shields .. " / " .. (s.shieldMax or 1))
     add("MEAT", string.format("X%.2f", s.meatMult or 1))
     add("REACH", math.floor(s.pickupRadius + 0.5) .. " PX")
+    local SB = require("statbuffs")
+    if (buffs.venomous or 0) > 0 then
+        if SB.stinger(state) then add("POISON", string.format("X%.1f", s.venomMul or 1))
+        else add("POISON", math.floor(100 * SB.VENOM_CHANCE * buffs.venomous + 0.5) .. "%") end   -- (a hit's chance)
+    end
+    if (buffs.acidic or 0) > 0 then add("CORRODE", "+" .. math.floor(100 * SB.ACID * buffs.acidic + 0.5) .. "%") end
     return L
+end
+
+-- What one more of a stat buff makes of the creature's stats: every row
+-- after it, and the rows it changes ({ name, now, after }). Kept for the
+-- open draft.
+function ui.statPreview(state, kind)
+    local c = SH.ui.preview
+    if not c or c.draft ~= state.draft or c.run ~= state.run then
+        c = { draft = state.draft, run = state.run, by = {} }
+        SH.ui.preview = c
+    end
+    if c.by[kind] then return c.by[kind] end
+    local buffs = {}
+    for k, n in pairs(state.statBuffs or {}) do buffs[k] = n end
+    buffs[kind] = (buffs[kind] or 0) + 1
+    local st = Game.statsWithBuff(state, kind)
+    local shields = (state.shields or 0) + math.max(0, st.shieldMax - state.stats.shieldMax)   -- (a new layer comes filled)
+    local rows = SH.stats(state, { stats = st, buffs = buffs, shields = shields })
+    local was = {}
+    for _, row in ipairs(SH.stats(state, { stats = Game.deriveStats(Game.upgradeMods(state)) })) do was[row[1]] = row[2] end
+    local changes = {}
+    for _, row in ipairs(rows) do
+        if was[row[1]] ~= row[2] then changes[#changes + 1] = { row[1], was[row[1]] or "-", row[2] } end
+    end
+    c.by[kind] = { rows = rows, changes = changes }
+    return c.by[kind]
 end
 
 -- A name in at most two lines, broken between words (a word too wide for
@@ -10276,49 +10375,13 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
     love.graphics.printf(note, x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
 end
 
-function ui.drawShop(state)
-    SH.sync()
-    local s, Shop = state.shop, Game.Shop
-    if not s then return end
-    if not SH.colors then
-        Inspect.colors({ ivory = IVORY, dim = { 0.6, 0.64, 0.7 }, mint = MINT, amber = AMBER, coral = CORAL,
-            family = ui.TAG_COLOR, variant = fx.VARIANT_COLOR })
-        SH.colors = true
-    end
+-- The body's side (the shop's left; the stat pick's too, the owner
+-- 2026-12-01: "redo the stat selection screen to be more similar to the
+-- shop"): the creature, its parts and their cards, its stats and families.
+-- T and h: a card in hand and where it may go (the shop). preview: a stat
+-- card's (ui.statPreview), its changes shown beside the stats.
+function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     local u = SH.ui
-    local px, py, sc, wx, wy, e = SH.creatureAt(state)
-    local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))      -- the slots and words arrive last
-    local slide = (1 - e) * 520                                   -- the shop's side slides in from the right
-    ui.backdrop("draft", 0.9 * e)
-    local E = SH.layout(state)
-    local h = u.drag and u.drag.held or u.held
-    local T = h and SH.targets(state, h)
-    -- What can be inspected (the mouse's tooltip; I, or a pad's Y / Triangle,
-    -- for the focused one), once the shop is in and nothing is in hand.
-    if e >= 0.99 and not h then
-        state.familyCounts = Traits.familyCounts(state)
-        for _, el in ipairs(E) do
-            local info
-            if el.kind == "offer" then
-                local id, tier, v = s.offers[el.i], s.tiers[el.i] or 1, s.variants[el.i]
-                info = function() return Inspect.card(state, id, tier, v) end
-            elseif el.kind == "body" then
-                local id = el.id
-                info = function() return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id]) end
-            elseif el.kind == "tray" then
-                local rec = state.tray and state.tray[el.n]
-                if rec then info = function() return Inspect.card(state, rec.id, rec.tier or 1, rec.variant) end end
-            elseif el.kind == "slot" then
-                local slot = el.slot
-                info = function() return Inspect.part(state, slot) end
-            end
-            if info then ui.inspectable(el.key, el.x, el.y, el.w, el.h, info) end
-        end
-        if ui.insp.padOn then ui.insp.padKey = u.focus end
-    end
-    local motion = not settings.reducedMotion
-    local t = now()
-
     -- The left: the body.
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.35 * e)
     love.graphics.rectangle("fill", 0, 0, SH.PANEL_X - 4, VIEW_H)
@@ -10428,6 +10491,17 @@ function ui.drawShop(state)
     end
     -- The stats, under the creature, and the family ranks along the foot.
     local L = SH.stats(state)
+    -- (A stat card in focus: the rows it changes, and what they become; a
+    -- row it adds shows "-" for now.)
+    local after = {}
+    if preview then
+        local have = {}
+        for _, row in ipairs(L) do have[row[1]] = true end
+        for _, row in ipairs(preview.rows) do
+            after[row[1]] = row[2]
+            if not have[row[1]] then L[#L + 1] = { row[1], "-" } end
+        end
+    end
     love.graphics.setFont(fonts.small)
     local fh = fonts.small:getHeight() + 2
     local sx0, sw = 134 + SH.OX, 212
@@ -10447,14 +10521,29 @@ function ui.drawShop(state)
             SH.poke("stat:" .. row[1], 0.8)
         end
         u0.statWas[row[1]] = row[2]
-        love.graphics.setColor(tint(IVORY, 0.55 * fade))
-        love.graphics.print(row[1], sx0, ry)
-        local fl = u0.statFlash[row[1]]
-        local lit = fl and (now() - fl.t0) < 0.9
-        love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
-        SH.sprung("stat:" .. row[1], sx0 + sw - fonts.small:getWidth(row[2]) / 2, ry + fh / 2, function()
-            love.graphics.printf(row[2], sx0, ry, sw, "right")
-        end)
+        local to = after[row[1]]
+        if to and to ~= row[2] then
+            -- Lit: now, an arrow, and after in mint (narrowed to fit).
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.16 * fade)
+            love.graphics.rectangle("fill", sx0 - 6, ry - 1, sw + 12, fh, 3, 3)
+            love.graphics.setColor(tint(IVORY, 0.95 * fade))
+            love.graphics.print(row[1], sx0, ry)
+            local txt = row[2] .. " > " .. to
+            local tw = fonts.small:getWidth(txt)
+            local k = math.min(1, (sw - fonts.small:getWidth(row[1]) - 10) / tw)
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.print({ { tint(AMBER, 0.7 * fade) }, row[2], { tint(IVORY, 0.6 * fade) }, " > ",
+                { tint(MINT, fade) }, to }, sx0 + sw - tw * k, ry, 0, k, 1)
+        else
+            love.graphics.setColor(tint(IVORY, 0.55 * fade))
+            love.graphics.print(row[1], sx0, ry)
+            local fl = u0.statFlash[row[1]]
+            local lit = fl and (now() - fl.t0) < 0.9
+            love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
+            SH.sprung("stat:" .. row[1], sx0 + sw - fonts.small:getWidth(row[2]) / 2, ry + fh / 2, function()
+                love.graphics.printf(row[2], sx0, ry, sw, "right")
+            end)
+        end
     end
     local counts = Traits.familyCounts(state)
     local chips, cx = {}, 0
@@ -10479,6 +10568,74 @@ function ui.drawShop(state)
         love.graphics.setColor(tint(IVORY, 0.4 * fade))
         love.graphics.printf("NO FAMILY YET", 0, 620, SH.PANEL_X, "center")
     end
+
+end
+
+-- The stat pick's body's side: it arrives as the shop's does.
+function ui.drawBodySide(state, preview)
+    local k = settings.reducedMotion and 1 or math.min(1, draftUI.age / SH.IN_TIME)
+    local px, py, sc, wx, wy, e = SH.creatureAt(state, k)
+    local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))
+    local E = SH.bodyLayout(state, {})
+    SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, nil, nil, preview)
+    if fade < 0.99 then return end
+    for _, el in ipairs(E) do
+        if el.kind == "body" then
+            local id = el.id
+            ui.inspectable(el.key, el.x, el.y, el.w, el.h, function()
+                return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id])
+            end)
+        elseif el.kind == "slot" then
+            local slot = el.slot
+            ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.part(state, slot) end)
+        end
+    end
+end
+
+function ui.drawShop(state)
+    SH.sync()
+    local s, Shop = state.shop, Game.Shop
+    if not s then return end
+    if not SH.colors then
+        Inspect.colors({ ivory = IVORY, dim = { 0.6, 0.64, 0.7 }, mint = MINT, amber = AMBER, coral = CORAL,
+            family = ui.TAG_COLOR, variant = fx.VARIANT_COLOR })
+        SH.colors = true
+    end
+    local u = SH.ui
+    local px, py, sc, wx, wy, e = SH.creatureAt(state)
+    local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))      -- the slots and words arrive last
+    local slide = (1 - e) * 520                                   -- the shop's side slides in from the right
+    ui.backdrop("draft", 0.9 * e)
+    local E = SH.layout(state)
+    local h = u.drag and u.drag.held or u.held
+    local T = h and SH.targets(state, h)
+    -- What can be inspected (the mouse's tooltip; I, or a pad's Y / Triangle,
+    -- for the focused one), once the shop is in and nothing is in hand.
+    if e >= 0.99 and not h then
+        state.familyCounts = Traits.familyCounts(state)
+        for _, el in ipairs(E) do
+            local info
+            if el.kind == "offer" then
+                local id, tier, v = s.offers[el.i], s.tiers[el.i] or 1, s.variants[el.i]
+                info = function() return Inspect.card(state, id, tier, v) end
+            elseif el.kind == "body" then
+                local id = el.id
+                info = function() return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id]) end
+            elseif el.kind == "tray" then
+                local rec = state.tray and state.tray[el.n]
+                if rec then info = function() return Inspect.card(state, rec.id, rec.tier or 1, rec.variant) end end
+            elseif el.kind == "slot" then
+                local slot = el.slot
+                info = function() return Inspect.part(state, slot) end
+            end
+            if info then ui.inspectable(el.key, el.x, el.y, el.w, el.h, info) end
+        end
+        if ui.insp.padOn then ui.insp.padKey = u.focus end
+    end
+    local motion = not settings.reducedMotion
+    local t = now()
+
+    SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h)
 
     -- The right: the shop (it slides in and out).
     love.graphics.push()

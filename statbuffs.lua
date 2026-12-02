@@ -22,6 +22,8 @@
 local StatBuffs = {}
 
 StatBuffs.ACID_TIME = 3
+StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
+StatBuffs.ACID = 0.15                   -- Acidic: a stack's corrosion (15%, the owner, 2026-11-30)
 StatBuffs.ORDER = { "sharper", "quicker", "swifter", "tail", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
 
 -- name, the line shown, the art (an item whose icon it borrows), who may
@@ -127,10 +129,10 @@ end
 -- A hit of yours on fish a (traits.lua onHit): Venomous and Acidic.
 function StatBuffs.onHit(state, a, poison)
     local v = count(state, "venomous")
-    if v > 0 and not stinger(state) and state.rng:random() < 0.2 * v then poison(state, a) end
+    if v > 0 and not stinger(state) and state.rng:random() < StatBuffs.VENOM_CHANCE * v then poison(state, a) end
     local c = count(state, "acidic")
     if c > 0 then
-        a.corrode = 0.15 * c                  -- 15% a stack (the owner, 2026-11-30)
+        a.corrode = StatBuffs.ACID * c
         a.corrodeUntil = (state.waveTime or 0) + StatBuffs.ACID_TIME
     end
 end

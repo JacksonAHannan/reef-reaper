@@ -2440,6 +2440,37 @@ local function newRun()
            picks = {}, upgrades = {}, variants = {}, result = nil }
 end
 
+-- The run's stat modifiers: the creature's, the Workshop's, the cards' and
+-- the stat buffs'.
+function Game.upgradeMods(state)
+  local mods = {}
+  for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
+  for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
+  for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
+  for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
+  for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
+  return mods
+end
+function Game.deriveStats(mods)
+  local s = Stats.derive(Stats.BASE, mods)
+  s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
+  s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
+  return s
+end
+
+-- The stats one more stack of a stat buff would bring (the stat pick shows
+-- them; the owner, 2026-12-01: "we should see how much they're buffing the
+-- creatures stats by"). The run is left as it was.
+function Game.statsWithBuff(state, kind)
+  local buffs, more = state.statBuffs, {}
+  for k, n in pairs(buffs or {}) do more[k] = n end
+  more[kind] = (more[kind] or 0) + 1
+  state.statBuffs = more
+  local mods = Game.upgradeMods(state)
+  state.statBuffs = buffs
+  return Game.deriveStats(mods)
+end
+
 -- Rebuild stats and the shot pattern from the mutation stacks and trophies.
 -- New chitin layers (Chitinous Layer, Molt Husk) and dash charges (Second
 -- Stomach) arrive filled.
@@ -2457,19 +2488,12 @@ local function applyUpgrades(state)
   state.dashBurst = Traits.dashBurst(state, creatureDef.dashBurst)
   state.harpoon = creatureDef.harpoon or false
   state.volleyMul = creatureDef.volley or 1
-  local mods = {}
-  for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
-  for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
-  for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
-  for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
-  for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
+  local mods = Game.upgradeMods(state)
   state.modifiers = mods
-  state.stats = Stats.derive(Stats.BASE, mods)
+  state.stats = Game.deriveStats(mods)
   state.weapon = Upgrades.weapon()
   CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
   local s = state.stats
-  s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
-  s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
   if before and s.shieldMax > before.shieldMax then
     state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)
   end
