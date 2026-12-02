@@ -491,14 +491,20 @@ end
 
 -- One player glob, centred on cx with its top edge at top. Piercing globs
 -- remember whom they hit so they never hit the same enemy twice.
-local function addGlob(state, cx, top, vx, vy, look, damageMul)
+-- plain (or made while a hit's or kill's effects resolve: state.plain): a
+-- secondary glob, a Shrapnel splinter or a kill's spores. It deals its damage
+-- and sets off nothing more: no pierce, none of the spit's cards, no on-hit
+-- effects (the owner's pick, 2026-12-01: "secondary hits stay plain", after
+-- a run that snowballed).
+local function addGlob(state, cx, top, vx, vy, look, damageMul, plain)
+  plain = plain or state.plain or nil
   local size = GLOB_SIZE[look]
   if math.abs(vx) > math.abs(vy) * 0.6 then         -- flying sideways: a square box the size of its middle
     local m = math.floor((size[1] + size[2]) / 2)
     size = { m, m }
     top = top - m / 2
   end
-  local pierce = state.weapon.pierce + state.stats.globPierce
+  local pierce = plain and 0 or (state.weapon.pierce + state.stats.globPierce)
   local b = {
     x = cx - size[1] / 2, y = top, w = size[1], h = size[2],
     owner = "player", look = look,
@@ -507,8 +513,9 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul)
       * state.stats.spitDamage,
     pierce = pierce, hits = (pierce > 0) and {} or nil,
     src = state.dmgSrc,                       -- what made it (credit): nil for the spit
+    plain = plain,
   }
-  Traits.decorateGlob(state, b)               -- the phase 2 glob items (b.mods)
+  if not plain then Traits.decorateGlob(state, b) end   -- the phase 2 glob items (b.mods)
   state.bullets[#state.bullets + 1] = b
   return b
 end
@@ -724,8 +731,15 @@ local function killAlien(state, index, bite)
   if a.deathCloud then Hazards.cloud(state, a.deathCloud, a.cx, a.cy) end   -- Venomous, Ink elites
   if a.type == "lanternfish" and a.school and not a.leader then Swarm.scatter(state, a) end
 
+  -- A kill's effects resolve plain (their damage sets off nothing more), and
+  -- a kill by secondary damage is a plain kill (Arsenal.onKill: no
+  -- splinters from it).
+  local prevPlain, prevKill = state.plain, state.plainKill
+  state.plainKill = (a.plainHit or state.plain) and true or false
+  state.plain = true
   Traits.onKill(state, a, bite)
   CardFx.onKill(state, a, bite)                     -- the new cards (cardfx.lua)
+  state.plain, state.plainKill = prevPlain, prevKill
   return worth
 end
 
@@ -761,13 +775,18 @@ Game.withSrc = withSrc
 
 local function damageAlien(state, index, amount, src)
   local a = state.aliens[index]
+  -- Secondary damage (a splash, an arc, a splinter: while a hit's or a
+  -- kill's effects resolve) sets off nothing more; a kill by it is a plain
+  -- kill (killAlien).
+  local plain = state.plain or (state.hitGlob and state.hitGlob.plain) or nil
+  a.plainHit = plain
   local hp0 = math.max(0, a.hp)
   a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a)   -- phase 5 (arsenal.lua)
   credit(state, src, hp0 - math.max(0, a.hp))
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
-    Traits.onAnyHit(state, a)                  -- Rending Teeth
+    if not plain then Traits.onAnyHit(state, a) end   -- Rending Teeth
     emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a })
     -- An Ink elite leaves ink when hit, at most every INK_EVERY s.
     if a.inky and (state.waveTime or 0) >= (a.inkAt or 0) then
@@ -812,6 +831,7 @@ local function tickStatus(state, a, dt)
     if not CardFx.endlessPoison(state) then a.venom = a.venom - dt end   -- Pestilence: it never wears off
     local hp0 = math.max(0, a.hp)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
+    a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
   end
@@ -1801,7 +1821,10 @@ local function updateAura(state, dt)
       if inside then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
         damageAlien(state, i, burn, "aura")
+        local prevPlain = state.plain
+        state.plain = true                         -- (the hit's effects: secondary)
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
+        state.plain = prevPlain
       end
     end
   end
@@ -2071,7 +2094,10 @@ dashBurstInner = function(state, gorge, x, y, echo)
       for i = #aliens, 1, -1 do
         if aliens[i] == a then damageAlien(state, i, damage); break end
       end
+      local prevPlain = state.plain
+      state.plain = true                         -- (the hit's effects: secondary)
       CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
+      state.plain = prevPlain
       if not a.dead then
         if state.sting then stingFish(state, a) end
       end
@@ -2318,11 +2344,18 @@ local function stepWorld(state, dt, input)
         local amount = b.damage or 1
         damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         state.hitGlob = nil
-        if state.sting and not target.dead then stingFish(state, target) end
-        Traits.onHit(state, target)                -- Corrosive Maw
-        CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)
-        if b.mods then Traits.onGlobHit(state, b, target) end
-        if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
+        -- (A plain glob's hit sets off nothing; a spit's effects resolve
+        -- plain: their splashes and arcs set off nothing more.)
+        if not b.plain then
+          local prevPlain = state.plain
+          state.plain = true
+          if state.sting and not target.dead then stingFish(state, target) end
+          Traits.onHit(state, target)                -- Corrosive Maw
+          CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)
+          if b.mods then Traits.onGlobHit(state, b, target) end
+          if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
+          state.plain = prevPlain
+        end
       elseif state.boss then
         local part = Boss.hitTest(state.boss, b.x, b.y, b.w, b.h)
         if part and not (b.hits and b.hits[part]) then
@@ -2337,7 +2370,7 @@ local function stepWorld(state, dt, input)
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
-          if state.sting and r == "hit" then stingPart(state, part) end
+          if state.sting and r == "hit" and not b.plain then stingPart(state, part) end
         end
       end
     end
@@ -3256,7 +3289,12 @@ Traits.bind({
   damageMul = function(state) return Traits.damageMul(state) end,
   spent = function(state) Traits.spent(state) end,
   sting = function(state, a) if state.sting and not a.dead then stingFish(state, a) end end,
-  onHit = function(state, a) Traits.onHit(state, a); CardFx.onHit(state, a, nil, "shot") end,
+  onHit = function(state, a)
+    local prevPlain = state.plain
+    state.plain = true                          -- (the hit's effects: secondary)
+    Traits.onHit(state, a); CardFx.onHit(state, a, nil, "shot")
+    state.plain = prevPlain
+  end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
   -- The centre of the boss's nearest open part, to aim at, and the part;
   -- nil without one.

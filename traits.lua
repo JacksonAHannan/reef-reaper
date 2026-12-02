@@ -324,6 +324,7 @@ function Traits.tick(state, dt)
                             end
                             local hp0 = math.max(0, a.hp)
                             a.hp = a.hp - pool.dps * state.stats.damage * dt
+                            a.plainHit = true             -- (a pool's kill is a plain kill: game.lua killAlien)
                             api.credit(state, pool.src, hp0 - math.max(0, a.hp))
                         end
                     end

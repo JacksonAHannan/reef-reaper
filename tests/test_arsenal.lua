@@ -197,12 +197,59 @@ return {
         local a = fish(g, 0, -120)
         a.hp = 1e-3
         g.bullets = { { x = a.cx - 4, y = a.cy - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0,
-            damage = 1, shrapnel = true, src = "shrapnel_bones" } }
+            damage = 1, shrapnel = true, plain = true, src = "shrapnel_bones" } }      -- (as Arsenal makes them)
         g.fireCooldown = math.huge
         g:update(DT, {})
         t.ok(a.dead, "the splinter killed it")
         g:update(DT, {})
         t.eq(count(g, "player", "shrapnel"), 0, "no splinters from it")
+    end,
+
+    -- The owner's pick, 2026-12-01: "secondary hits stay plain".
+    ["a plain glob (a splinter) pierces nothing and carries none of the spit's cards"] = function(t)
+        local g = run({ "rebound" })
+        g.stats.globPierce = 3
+        local api = Traits.api()
+        local spit = api.addGlob(g, 300, 300, 0, -1, "basic", 1)
+        local splinter = api.addGlob(g, 300, 300, 0, -1, "spread", 0.4, true)
+        t.ok(spit.pierce > 0 and spit.mods, "the spit pierces and carries its cards")
+        t.eq(splinter.pierce, 0, "the splinter pierces nothing")
+        t.eq(splinter.mods, nil, "and carries none of them")
+        t.ok(splinter.plain)
+    end,
+
+    ["a kill by secondary damage (a splash, an arc, a pool) throws no splinters; a kill by your attack does"] = function(t)
+        local g = run({ "shrapnel_bones" })
+        local api = Traits.api()
+        local a = fish(g, 0, -120, 1)
+        g.plain = true                                  -- (as while a hit's effects resolve)
+        api.damageFish(g, a, 5)
+        g.plain = nil
+        t.ok(a.dead, "the splash killed it")
+        t.eq(#g.arsenal.shrapnel, 0, "no splinters")
+        local b = fish(g, 60, -120, 1)
+        api.damageFish(g, b, 5)
+        t.ok(b.dead)
+        t.eq(#g.arsenal.shrapnel, 1, "your own kill throws them")
+        -- a pool's kill, in the sweep
+        local c = fish(g, 120, -120, 1)
+        c.plainHit, c.hp = true, -1
+        g:update(DT, {})
+        t.ok(c.dead)
+        t.eq(#g.arsenal.shrapnel, 0, "the queue fired the earlier ones; none from the pool's kill")
+        t.eq(count(g, "player", "shrapnel"), 3, "only the own kill's three in the water")
+    end,
+
+    ["secondary damage sets off no bleed (Rending Teeth)"] = function(t)
+        local g = run({ "rending_teeth" })
+        local api = Traits.api()
+        local a = fish(g, 0, -120, 50)
+        g.plain = true
+        api.damageFish(g, a, 1)
+        g.plain = nil
+        t.eq(a.bleed, nil, "a splash does not bleed it")
+        api.damageFish(g, a, 1)
+        t.ok(a.bleed, "your hit does")
     end,
 
     ["Carrion Lice crawl from a kill to bite the nearest fish"] = function(t)

@@ -224,10 +224,11 @@ function Arsenal.onKill(state, a)
     local S = A(state)
     local x, y = a.cx, a.cy
     local n = tier(state, "shrapnel_bones")
-    -- (Not from a kill a splinter made: Shrapnel Bones fed on its own kills,
-    -- a chain no fish's health could stop; the owner's pick, 2026-12-01,
-    -- after a run that snowballed.)
-    if n > 0 and not (state.hitGlob and state.hitGlob.shrapnel) then
+    -- (Not from a plain kill, one made by secondary damage: a splinter, a
+    -- splash, an arc, a pool. Shrapnel Bones fed on its own kills, a chain no
+    -- fish's health could stop; the owner's picks, 2026-12-01, after a run
+    -- that snowballed.)
+    if n > 0 and not state.plainKill then
         local extra = (n >= 3) and (state.shields or 0) or 0   -- III: a layer, one more
         S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
     end
@@ -377,6 +378,7 @@ local function arsenalTick(state, dt)
             a.bleed = a.bleed - dt
             local hp0 = math.max(0, a.hp)
             a.hp = a.hp - (a.bleedDps or 0) * dt
+            a.plainHit = nil                                  -- (your bleed: its kill is your own)
             api.credit(state, a.bleedSrc or "rending_teeth", hp0 - math.max(0, a.hp))   -- its bleed
             if a.bleed <= 0 then a.bleed, a.bleedStacks, a.bleedDps = nil, nil, nil end
         end
@@ -398,8 +400,8 @@ local function arsenalTick(state, dt)
         for _, s in ipairs(list) do
             for _ = 1, s.n do
                 local ang = state.rng:random() * 2 * math.pi
-                local g = api.addGlob(state, s.x, s.y, math.cos(ang) * speed, math.sin(ang) * speed, "spread", share)
-                g.shrapnel, g.src = true, "shrapnel_bones"
+                local g = api.addGlob(state, s.x, s.y, math.cos(ang) * speed, math.sin(ang) * speed, "spread", share, true)
+                g.shrapnel, g.src = true, "shrapnel_bones"           -- (plain: it sets off nothing)
             end
         end
     end
