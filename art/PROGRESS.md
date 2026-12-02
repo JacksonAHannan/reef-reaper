@@ -798,10 +798,18 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [ ] Fins (job 5's 14: nettle_wake ... coral_wake), Gills, Eyes, Belly,
         Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_17` frame 5;
         the Crest's keystones take the action style, no plate.
-  - [ ] Spore Puff's puffball read as a turnip at 1:1 (a pale bulb on root
-        threads under a green spray). The roots are gone (plate and icon) and
-        it sits on a contact shadow; still borderline: if the owner agrees,
-        recolour it as a mature tan puffball.
+  - [x] Spore Puff's puffball read as a turnip at 1:1 (a pale bulb on root
+        threads under a green spray). Redrawn (2026-12-02, plate and icon):
+        a matte tan ball studded with warts, a dark pore on top, brown spore
+        smoke rising from it in a chain of puffs toward the cowfish, green
+        spores glowing in the smoke.
+  - Lessons (Spore Puff): any solid green crown over a ball reads as a
+    plant (leaves, a sprout, broccoli), and a crown on a narrow neck reads
+    as a tree; a smooth tan gradient with a specular reads as a bun, and
+    vertical pleats at its base as a muffin's paper cup. What read: a chain
+    of separate smoke puffs shrinking and darkening as they drift off (the
+    cloud-ink grammar, dense billows shedding luminous motes), and a matte
+    surface studded with warts, each a lit tip with a dark pixel below it.
   - Lessons (job 4's last Fins): a fin fanned from one root reads as a
     folding fan until notches are cut between the ray tips; a pale pear
     under a green plume reads as a turnip; a single diagonal band reads as

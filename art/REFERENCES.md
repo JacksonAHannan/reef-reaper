@@ -1739,6 +1739,13 @@ No new photo was fetched this pass.
 - spore_puff: a puffball (*Lycoperdon*) puffing spores through its pore;
   the prey is a cowfish (Ostraciidae: boxy carapace of hexagonal plates,
   forehead horns).
+  - Redrawn (2026-12-02) from the Wikipedia article "Lycoperdon perlatum"
+    (https://en.wikipedia.org/wiki/Lycoperdon_perlatum), text only: the
+    common or gem-studded puffball, round, its top covered in short spiny
+    bumps; brown when mature, a hole opening in the top that releases spores
+    in a burst when the body is pressed by touch or raindrops. Take: a tan
+    ball studded with lit warts, a dark pore on top, a puff of brown spore
+    smoke rising from it.
 - roe_drop: a fish's roe mass, eggs with embryo eye spots; the prey is a
   goby (Gobiidae: eyes on top of a big head, two dorsal fins, a pelvic
   disc).

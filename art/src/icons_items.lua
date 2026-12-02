@@ -194,7 +194,8 @@
 --   acid_wake        a mint fin cutting the water, a curling acid wake behind it
 --   glow_decoy       a fish of amber light flashing, its rays bursting out
 --   charged_fins     a violet fin on amber-charged rays, sparks at the tips
---   spore_puff       a warty puffball puffing a plume of acid spores
+--   spore_puff       a tan warty puffball puffing brown spore smoke from its pore,
+--                    green spores in it
 --   roe_drop         a cluster of green roe, eggs flung off the left
 --   slip_skin        a slick violet flank slicing a magenta shot in two
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
@@ -3103,20 +3104,20 @@ return {
             },
             {
                 "................",
-                "...A..B..A..B...",
-                "....B..C..B.....",
-                ".....AB.CB....B.",
-                "......BCB....C..",
-                "......6@@5......",
-                ".....788A65.....",
-                "....78888665....",
-                "...7887866655...",
-                "...6888866545...",
-                "...6878665445...",
-                "....58866544B...",
-                ".....5665555....",
-                "................",
-                "................",
+                "....B..vuu..uu..",
+                "......veuuu.upu.",
+                "..C..vuuupu.uu..",
+                ".....vuuCuu.....",
+                "......vwvu....B.",
+                "......wv...C....",
+                ".....800vu......",
+                "...87888vvuu....",
+                "..888v8wv8vuu...",
+                ".8788wvvvvuvuu..",
+                ".88v8w8vvvuvuu..",
+                ".wwwvvvuvuuupu..",
+                "..vvvwvuuvuuu...",
+                "....uuuuuuu.....",
                 "................",
             },
             {

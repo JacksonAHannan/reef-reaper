@@ -77,6 +77,13 @@ with the music. Bosses go further.
      ball under a green spray is still borderline: the owner to judge, or
      recolour it as a mature tan puffball. Next: job 5's 14
      Fins (nettle_wake ... coral_wake) from `card_hd_17` frame 5.
+   - Progress (2026-12-02): **Spore Puff redrawn as a puffball** (`card_hd_17`
+     frame 2, `icons_items` frame 160; the commit that adds this line): a
+     matte tan ball studded with warts, a dark pore on top, a chain of brown
+     spore smoke rising from it and drifting toward the cowfish, green spores
+     glowing in the smoke and three flying on dotted trails. No green top.
+     Next: job 5's 14 Fins (nettle_wake ... coral_wake) from `card_hd_17`
+     frame 5.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
