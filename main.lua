@@ -3184,24 +3184,27 @@ function fx.drawJelly(state, ox, oy, alpha)
     fx.drawJellyCrackle(b, t)
 end
 
--- The tentacles: their bodies, then their light added.
-function fx.drawJellyTentacles(b, t)
+-- The tentacles: their bodies, then their light added (lightOnly: the light
+-- alone, over the dark).
+function fx.drawJellyTentacles(b, t, lightOnly)
     local Jelly = require("jelly")
     local J, n = fx.JELLY, Jelly.T.tent.n
     local L, k = fx.light, fx.strobeK()
     local pack, quad = fx.packColor, fx.tentQuad
     local G = fx.SHOT_GLOW
-    fx.tentBegin()
-    for _, tt in ipairs(b.tents) do
-        local X, Y = tt.x, tt.y
-        local dim = (tt.state == "limp") and 0.6 or 1
-        for i = 2, n do
-            local f = (i - 2) / (n - 2)
-            local c = (f < 0.6) and J.tent or J.tentDark
-            quad(X[i - 1], Y[i - 1], X[i], Y[i], (4.5 - 2.6 * f) * b.k, pack(c[1] * dim, c[2] * dim, c[3] * dim, 0.92))
+    if not lightOnly then
+        fx.tentBegin()
+        for _, tt in ipairs(b.tents) do
+            local X, Y = tt.x, tt.y
+            local dim = (tt.state == "limp") and 0.6 or 1
+            for i = 2, n do
+                local f = (i - 2) / (n - 2)
+                local c = (f < 0.6) and J.tent or J.tentDark
+                quad(X[i - 1], Y[i - 1], X[i], Y[i], (4.5 - 2.6 * f) * b.k, pack(c[1] * dim, c[2] * dim, c[3] * dim, 0.92))
+            end
         end
+        fx.tentFlush()
     end
-    fx.tentFlush()
     fx.tentBegin()
     local charge = b.charge or 0
     for _, tt in ipairs(b.tents) do
@@ -3368,7 +3371,7 @@ function fx.eelArt()
     return E and E.boss_eel_head and E.boss_eel_jaw and E.boss_eel_body and E.boss_eel_lure and true or false
 end
 
-function fx.drawEelArt(b, t)
+function fx.drawEelArt(b, t, glowOnly)
     local Eel = require("eel")
     local T = Eel.T
     local P = b.parts
@@ -3376,14 +3379,16 @@ function fx.drawEelArt(b, t)
     local k = b.k
     local L = fx.light
     local px = Sprites.SCALE * k
-    local function piece(name, anim, frame, x, y, rot, fX, fY, flash)
-        sprites:drawScaled(name, anim, frame, x, y, rot, k, 1, fX, fY)
+    -- (glowOnly: over the dark, each piece shows dimly in its own light, a
+    -- dangerous one, strong, near full)
+    local function piece(name, anim, frame, x, y, rot, fX, fY, flash, strong)
+        sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
         if sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * 1.1), fX, fY)
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), fX, fY)
             love.graphics.setBlendMode("alpha")
         end
-        if flash then
+        if flash and not glowOnly then
             sprites.tint = IVORY
             sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, fX, fY)
             sprites.tint = nil
@@ -3441,7 +3446,7 @@ function fx.drawEelArt(b, t)
         local ja = b.jawArmed and "swing" or (P.jaw.tell and "tell") or (b.lodged and "lodged") or "idle"
         if not sprites:has("boss_eel_jaw", ja) then ja = "idle" end
         local jf = sprites:frameAt("boss_eel_jaw", ja, (ja == "tell" and m) and m.t or t)
-        piece("boss_eel_jaw", ja, jf, hx, hy, a, false, face < 0, P.jaw.flash)
+        piece("boss_eel_jaw", ja, jf, hx, hy, a, false, face < 0, P.jaw.flash, true)
     end
 end
 
@@ -3677,18 +3682,20 @@ function fx.squidArt()
     return E and E.boss_squid_body and E.boss_squid_arm and E.boss_squid_tentacle and E.boss_squid_club and true or false
 end
 
-function fx.drawSquidArt(b, t)
+function fx.drawSquidArt(b, t, glowOnly)
     local P = b.parts
     local k = b.k
     local L = fx.light
-    local function piece(name, anim, frame, x, y, rot, fY, flash)
-        sprites:drawScaled(name, anim, frame, x, y, rot, k, 1, false, fY)
+    -- (glowOnly: over the dark, each piece shows dimly in its own light, a
+    -- limb telling or striking near full)
+    local function piece(name, anim, frame, x, y, rot, fY, flash, strong)
+        sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, false, fY)
         if sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * 1.1), false, fY)
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), false, fY)
             love.graphics.setBlendMode("alpha")
         end
-        if flash then
+        if flash and not glowOnly then
             sprites.tint = IVORY
             sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, false, fY)
             sprites.tint = nil
@@ -3706,14 +3713,14 @@ function fx.drawSquidArt(b, t)
                 local anim = p.dead and "stump" or ((p.arm and i == c.n - 1 and pose == "link") and "tip" or pose)
                 if not sprites:has(name, anim) then anim = "link" end
                 local frame = sprites:frameAt(name, anim, t + i * 0.09)
-                piece(name, anim, frame, c.x[i], c.y[i], a, math.cos(a) < 0, p.flash)
+                piece(name, anim, frame, c.x[i], c.y[i], a, math.cos(a) < 0, p.flash, p.armed or p.tell)
             end
             if p.tentacle and not p.dead then
                 local a = math.atan2(c.y[c.n] - c.y[c.n - 1], c.x[c.n] - c.x[c.n - 1])
                 local anim = p.armed and "spread" or "club"
                 if not sprites:has("boss_squid_club", anim) then anim = "club" end
                 piece("boss_squid_club", anim, sprites:frameAt("boss_squid_club", anim, t), c.x[c.n], c.y[c.n], a,
-                    math.cos(a) < 0, p.flash)
+                    math.cos(a) < 0, p.flash, p.armed or p.tell)
             end
         end
     end
@@ -3925,7 +3932,7 @@ end
 -- building as the overcharge tells); its glow layer haloed a pixel round in
 -- the opposite hue; its core a bloom of its own, amber and burning while
 -- open.
-function fx.drawJellyBellArt(b, t)
+function fx.drawJellyBellArt(b, t, lightOnly)
     local Jelly = require("jelly")
     local name = "boss_jelly_bell"
     local m = b.move
@@ -3949,11 +3956,15 @@ function fx.drawJellyBellArt(b, t)
     local sh = B.h * b.S * (1.1 + 0.25 * L.beat * k) / 32 * 0.6
     love.graphics.setColor(c1[1], c1[2], c1[3], math.min(1, 0.22 + 0.3 * L.beat * k + 0.3 * charge))
     love.graphics.draw(tex, b.cx, b.cy, 0, sw, sh, 16, 16)
-    love.graphics.setBlendMode("alpha")
-    sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 1)
-    love.graphics.setBlendMode("add")
+    if not lightOnly then
+        love.graphics.setBlendMode("alpha")
+        sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 1)
+        love.graphics.setBlendMode("add")
+    end
+    -- (in the dark the wash is the dome's own light: stronger, so its body shows)
     sprites.tint = c1
-    sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, math.min(1, 0.1 + 0.3 * L.beat * k + 0.4 * charge))
+    sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k,
+        math.min(1, (lightOnly and 0.3 or 0.1) + 0.3 * L.beat * k + 0.4 * charge))
     if sprites:has(name, anim .. "_glow") then
         local px = Sprites.SCALE * b.k
         sprites.tint = c2
@@ -3970,7 +3981,7 @@ function fx.drawJellyBellArt(b, t)
     local cs = (open and 2.4 or (1.4 + 0.5 * L.beat * k)) * b.k
     love.graphics.draw(tex, cx, cy, 0, cs, cs, 16, 16)
     love.graphics.setBlendMode("alpha")
-    if b.parts.bell.flash then
+    if b.parts.bell.flash and not lightOnly then
         sprites.tint = IVORY
         sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 0.6)
         sprites.tint = nil
@@ -11346,7 +11357,42 @@ function fx.drawDark(state)
         end
     end
     love.graphics.setBlendMode("alpha")
+    fx.drawBossLight(state, t)
     drawTelegraphs(state)
+end
+
+-- A boss in the dark (the owner, 2026-12-01: "the body light of the bosses
+-- does not light up to give the proper atmosphere to the fight"): its light
+-- over the dark, as the fish's is. A pool of its hue round it, lighting the
+-- water and swelling on the beat; then its own light: the jellyfish's
+-- tentacles, its dome lit from within and its crackle (what can hurt you is
+-- never hidden); the eel and the squid shown dimly in their own light, a
+-- jaw or a striking limb near full, their glow layers bright over them.
+function fx.drawBossLight(state, t)
+    local b = state.boss
+    if not (b and b.rig and b.cx) then return end
+    local rig = b.def.rig
+    local L, k = fx.light, fx.strobeK()
+    local S = b.S or 3
+    local cx, cy, size = b.cx, b.cy, 100 * S
+    if rig == "squid" then cy, size = b.cy - 30 * S, 90 * S
+    elseif rig == "eel" then size = 80 * S end
+    local r, g, bb = fx.rainbow(L.hue + t * 0.05)
+    local d = size * (1.2 + 0.2 * L.beat * k) / 32
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(r, g, bb, math.min(1, 0.16 + 0.2 * L.beat * k))
+    love.graphics.draw(fx.glowTex(), cx, cy, 0, d, d, 16, 16)
+    love.graphics.setBlendMode("alpha")
+    if not sprites then return end
+    if rig == "eel" then
+        if fx.eelArt() then fx.drawEelArt(b, t, true) end
+    elseif rig == "squid" then
+        if fx.squidArt() then fx.drawSquidArt(b, t, true) end
+    elseif b.tents then
+        fx.drawJellyTentacles(b, t, true)
+        if sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t, true) end
+        fx.drawJellyCrackle(b, t)
+    end
 end
 
 -- The depth light map (the visual polish plan D13; the owner's pick): the
