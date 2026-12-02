@@ -15,51 +15,6 @@ with the music. Bosses go further.
 
 ## Open
 
-10. [ ] **Enemy lighting to the jellies' standard** (the owner, 2026-12-01:
-   "the newer enemies just are not vibrant in the same way ... Standardize
-   the lighting and effects for all enemies"; a priority job, ahead of the
-   cards). Measured: the jellies' `_glow` lights 34-46% of the body (drone
-   0.46, diver 0.44, plated 0.34, mothership 0.46) over dark saturated
-   bodies; the newer fish lit only 8-20% (sporepuff 0.09, fry 0.15,
-   parasite 0.12, spineburr 0.14, lanternfish 0.20, hookfang 0.08,
-   riftworm 0.08, sniper 0.09), over brighter, flatter bodies. For
-   sporepuff, fry, parasite, spineburr, lanternfish, hookfang, riftworm
-   and sniper: redraw every animation's `_glow` by hand in Pixelorama to
-   light about 35-45% of the body (rims, photophore lines, spots, eyes),
-   and darken the body where needed; silhouettes, frames, anchors and
-   hitboxes unchanged. Commit per batch.
-   - Progress (2026-12-01): **sporepuff, fry, parasite done** (the commit
-     that adds this line). Idle frame 1 coverage: sporepuff 0.09 to 0.38
-     (all frames 0.35-0.40), fry 0.15 to 0.40, parasite 0.12 to 0.42.
-     Body luminance: sporepuff 0.114 to 0.103 (rims glow_mid to
-     glow_dark), parasite 0.257 to 0.079 (pale plates to dark blood-red in
-     a glow_dark rim). Their `.pxo` files are now the masters. Next:
-     spineburr, lanternfish, hookfang, riftworm, sniper.
-   - Progress (2026-12-01): **spineburr and lanternfish done** (the commit
-     that adds this line). Idle frame 1 coverage: spineburr 0.14 to 0.39
-     (idle 0.39-0.46; the fuse's swell frames blaze 0.39-0.60 as the
-     tell), lanternfish 0.20 to 0.40 (0.47 on the flare). Lanternfish body
-     luminance 0.119 to 0.076 (its eye and photophore sockets glow_dark at
-     rest); spineburr's body stays 0.138 because its sixteen bone spines
-     are haze and steel. Next: hookfang, riftworm, sniper.
-   - Progress (2026-12-01): **hookfang done** (the commit that adds this
-     line). Idle frame 1 coverage 0.08 to 0.41 (idle 0.41, `open`
-     0.37-0.39 climbing to glow_light as the tell, `rush` 0.40). Lit from
-     within, as the jellies are, inside a dark rim: a head ring, eyes and
-     postorbitals, a backbone and two photophore rows converging on the
-     tail. Body luminance 0.120 to 0.103 (eye, photophore and lure sockets
-     glow_dark); the ivory fangs keep it above the jellies (about 0.060
-     without them). Next: riftworm, sniper.
-   - Progress (2026-12-01): **riftworm done** (the commit that adds this
-     line). Idle frame 1 coverage 0.08 to 0.40 (`exposed` 0.40, `strike`
-     0.38-0.44): an iridescent sheen down each segment cycling cyan,
-     violet, green and gold, shifted a segment each frame so it ripples up
-     the worm like the comb jelly's prism runs, a violet rim light, glinting
-     parapodia, gold eyes, lit antennae and mandibles. Its look changed:
-     the bright amber worm is now dark red in a glow_dark rim with
-     glow_dark parapodia (the edge-contrast rule rules out darker rims).
-     Body luminance 0.339 to 0.112 at idle (the steel mound, tips and
-     mandibles hold it up; 0.082 at full reach). Next: sniper.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
@@ -139,3 +94,60 @@ with the music. Bosses go further.
    ticks this). Contract, frame counts and anchors: `STYLE.md` "Squid boss
    (rigged parts)". Code: `squid.lua`, `main.lua` fx.drawSquid (still
    stand-ins until the code draws the sheets).
+10. [x] **Enemy lighting to the jellies' standard** (the owner, 2026-12-01:
+   "the newer enemies just are not vibrant in the same way ... Standardize
+   the lighting and effects for all enemies"; a priority job, ahead of the
+   cards). Measured: the jellies' `_glow` lights 34-46% of the body (drone
+   0.46, diver 0.44, plated 0.34, mothership 0.46) over dark saturated
+   bodies; the newer fish lit only 8-20% (sporepuff 0.09, fry 0.15,
+   parasite 0.12, spineburr 0.14, lanternfish 0.20, hookfang 0.08,
+   riftworm 0.08, sniper 0.09), over brighter, flatter bodies. For
+   sporepuff, fry, parasite, spineburr, lanternfish, hookfang, riftworm
+   and sniper: redraw every animation's `_glow` by hand in Pixelorama to
+   light about 35-45% of the body (rims, photophore lines, spots, eyes),
+   and darken the body where needed; silhouettes, frames, anchors and
+   hitboxes unchanged. Commit per batch.
+   - Progress (2026-12-01): **sporepuff, fry, parasite done** (the commit
+     that adds this line). Idle frame 1 coverage: sporepuff 0.09 to 0.38
+     (all frames 0.35-0.40), fry 0.15 to 0.40, parasite 0.12 to 0.42.
+     Body luminance: sporepuff 0.114 to 0.103 (rims glow_mid to
+     glow_dark), parasite 0.257 to 0.079 (pale plates to dark blood-red in
+     a glow_dark rim). Their `.pxo` files are now the masters. Next:
+     spineburr, lanternfish, hookfang, riftworm, sniper.
+   - Progress (2026-12-01): **spineburr and lanternfish done** (the commit
+     that adds this line). Idle frame 1 coverage: spineburr 0.14 to 0.39
+     (idle 0.39-0.46; the fuse's swell frames blaze 0.39-0.60 as the
+     tell), lanternfish 0.20 to 0.40 (0.47 on the flare). Lanternfish body
+     luminance 0.119 to 0.076 (its eye and photophore sockets glow_dark at
+     rest); spineburr's body stays 0.138 because its sixteen bone spines
+     are haze and steel. Next: hookfang, riftworm, sniper.
+   - Progress (2026-12-01): **hookfang done** (the commit that adds this
+     line). Idle frame 1 coverage 0.08 to 0.41 (idle 0.41, `open`
+     0.37-0.39 climbing to glow_light as the tell, `rush` 0.40). Lit from
+     within, as the jellies are, inside a dark rim: a head ring, eyes and
+     postorbitals, a backbone and two photophore rows converging on the
+     tail. Body luminance 0.120 to 0.103 (eye, photophore and lure sockets
+     glow_dark); the ivory fangs keep it above the jellies (about 0.060
+     without them). Next: riftworm, sniper.
+   - Progress (2026-12-01): **riftworm done** (the commit that adds this
+     line). Idle frame 1 coverage 0.08 to 0.40 (`exposed` 0.40, `strike`
+     0.38-0.44): an iridescent sheen down each segment cycling cyan,
+     violet, green and gold, shifted a segment each frame so it ripples up
+     the worm like the comb jelly's prism runs, a violet rim light, glinting
+     parapodia, gold eyes, lit antennae and mandibles. Its look changed:
+     the bright amber worm is now dark red in a glow_dark rim with
+     glow_dark parapodia (the edge-contrast rule rules out darker rims).
+     Body luminance 0.339 to 0.112 at idle (the steel mound, tips and
+     mandibles hold it up; 0.082 at full reach). Next: sniper.
+   - Done (2026-12-01): **sniper** (the commit that ticks this job). Idle
+     frame 1 coverage 0.09 to 0.42 (idle 0.42-0.43, `charge` 0.44 rising
+     to 0.54, the flash 0.54, the spent frame 0.41): a glowing skeleton in
+     the black body, a spine from a glow_dark reflector ring round the
+     ember organ to the tail with a rib out to each photophore pair (the
+     chase kept), the jaw rami, violet eye glints and the tail tips;
+     through `charge` the skeleton climbs to glow_mid and the photophores
+     to glow_light around the unchanged ember build. Body unchanged
+     (luminance 0.087, already near the jellies; black is the creature).
+     Its `.pxo` is now the master. Commits: 9da6e9f (sporepuff, fry,
+     parasite), f95f1a2 (spineburr, lanternfish), c183937 (hookfang),
+     99e77f0 (riftworm) and the one that ticks this (sniper).

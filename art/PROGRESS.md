@@ -732,7 +732,8 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] Job 5, Spine, the other seven (`card_hd_16` 1-7): budding_globs,
         siphon_spout, ink_lines, bloodhound, lamprey_globs, heavy_pearls,
         orbit_pearls; icons 149-155; `like =` lines removed.
-  - [ ] (Paused for QUEUE.md job 10, the enemy lighting.)
+  - [x] (Paused for QUEUE.md job 10, the enemy lighting; done 2026-12-01,
+        all eight fish, so the cards resume here.)
   - [ ] Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each),
         from `card_hd_16` frame 8; the Crest's keystones take the action
         style, no plate.
