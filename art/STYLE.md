@@ -1606,7 +1606,13 @@ rebuilding the item set, so it may be redesigned.
     sea_cucumber (an arched, warty brown sea cucumber over the left rim, its
     pale feeding crown in the dish, spewing a gush of mint acid from its rear
     that breaks into globs over a school of glassy sweepers, one sinking into
-    an acid pool on the seabed).
+    an acid pool on the seabed), firefly_squid (a red firefly squid over the
+    left rim, amber photophores along its underside and blazing at its arm
+    tips, a crackling amber bolt from an arm tip into a spotted hawkfish's
+    mouth), light_ring (the Comb Ring: a glowing amber band tilted round the
+    dish, in front of it below and behind it above, crossed by comb-plate
+    ticks, a few iridescent; a striped cobia swimming through its end is
+    held there, frost and sparks on its head).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

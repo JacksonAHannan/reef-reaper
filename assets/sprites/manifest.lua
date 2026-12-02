@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 180,
+                frames = 182,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2751,6 +2751,8 @@ return {
                     "pufferfish",
                     "acid_mist",
                     "sea_cucumber",
+                    "firefly_squid",
+                    "light_ring",
                 },
             },
         },
@@ -3305,8 +3307,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 2,
-                names = { "acid_mist", "sea_cucumber" },
+                frames = 4,
+                names = { "acid_mist", "sea_cucumber", "firefly_squid", "light_ring" },
             },
         },
     },

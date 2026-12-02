@@ -1844,6 +1844,21 @@ No new photo was fetched this pass; drawn from these known traits.
   deep at the front, tapering to the tail, very large eyes, a short high
   dorsal fin, a long anal fin).
 
+#### Job 5's Gills, firefly_squid and light_ring (plates, `card_hd_19` frames 3-4, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- firefly_squid: the firefly squid (*Watasenia scintillans*: a small squid
+  with three large photophores at the tips of its ventral arms and many
+  small ones over its body; `art/reference/deep-sea/firefly-squid-watasenia_inaturalist.jpg`
+  above), its lights amber for the LIGHT family; the prey is a hawkfish
+  (Cirrhitidae: tufts at the tips of the dorsal spines, thick pectoral
+  rays, a spotted body).
+- light_ring: a comb jelly's comb rows (ctenes beating in rows and
+  scattering light into a travelling rainbow; the `drone` and `diver`
+  entries above), bent into a ring; the prey is a cobia (*Rachycentron
+  canadum*: a long body with a flat, broad head and a jutting lower jaw, a
+  dark lateral band from snout to tail between pale bands, short separate
+  first-dorsal spines).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

@@ -144,6 +144,14 @@ with the music. Bosses go further.
      firefly_squid and light_ring on `card_hd_19` frames 3-4 (gems already
      LIGHT), icons from 181; then polyp_ring, egg_clutch (5-6), ink_halo,
      sea_hare (7-8), lampreys, cookiecutter (9-10).
+   - Progress (2026-12-02): **job 5's Gills, firefly_squid and light_ring**
+     (`card_hd_19` frames 3-4, `icons_items` frames 181-182; their `like =`
+     removed; the commit that adds this line). Their prey (a hawkfish, a
+     cobia) measure 0.33 and 0.40. Next: polyp_ring and egg_clutch on
+     `card_hd_19` frames 5-6 (gems already SPORE), icons from 183; then
+     ink_halo, sea_hare (7-8, INK), lampreys, cookiecutter (9-10, BLOOD);
+     then pearl_orbit, sea_turtle and job 4's acid_bubbles, ink_veil,
+     shadow_twin on a new `card_hd_20`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

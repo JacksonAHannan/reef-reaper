@@ -839,6 +839,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         dish round a pitted bonefish (ACID); an arched, warty sea cucumber
         spewing acid from its rear onto a school of glassy sweepers sinking
         into an acid pool (ACID). Fish measure 0.36 and 0.39.
+  - [x] Job 5, Gills, firefly_squid and light_ring (2026-12-02;
+        `card_hd_19` 3-4, icons 181-182; `like =` removed): a red firefly
+        squid with blazing arm-tip lights zapping a hawkfish (LIGHT); a
+        glowing comb ring tilted round the dish holding a cobia that swims
+        through its end (LIGHT). Fish measure 0.33 and 0.40.
   - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
         Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
         take the action style, no plate.
@@ -851,7 +856,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     far edge instead). A smooth amber tube reads as a carrot or a lit cigar,
     and a pale fan at its end as sparks: an arched, dark leathery body with
     lit warts and papillae reads as a sea cucumber. A continuous jet reads as
-    a hose; break it into globs where it falls.
+    a hose; break it into globs where it falls. A 2 px ring of light reads
+    as a thin wire at 1:1; an amber_mid halo either side and comb-plate
+    ticks through it make it a glowing band, and a tilted ellipse that passes
+    behind the porthole above and in front below reads as a ring round it,
+    not a second porthole.
   - Lessons (urchin, pufferfish): a large urchin test (19 px) shaded as a
     sphere carries 1 px spines without reading as a star; the orbit trail
     has to run where there is water (over the dish, not under it at the
