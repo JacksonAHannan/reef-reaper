@@ -83,6 +83,15 @@ recommendations."
   turning-beam finisher. (a108276, 8388b16, 416f67c)
 - [x] Every level costs the same 80 meat (the owner, 2026-12-01: so that
   +meat means something). (12215cc)
+- [ ] Level pace at a flat 80, for the owner's playtest: the sweep's bot
+  (invulnerable, eating every piece) reached level 102 with the Spitfin
+  and 409 with the Moray in one run (2026-12-01), where the lab's wave
+  model said about 30. Meat bonuses compound with a flat cost (Hungrier
+  is uncapped), and the Moray's Jaw devours whole schools for double meat
+  every 2 s. Not a balance call from the bot; the owner's call after play.
+- [x] The Moray (the owner, 2026-12-01): no spit, its Jaw its weapon
+  (every 2 s; damage, rate and speed buffs go to it; Wider Jaw its own),
+  and a Jaw cracks a boss's armor off. Extra Dash for everyone (to 3).
 - [x] A new post-boss reward screen and the free upgrade (the owner's
   picks, 2026-12-01):
   - [x] The boss's spoils in the shop's layout, headed by the boss's name:
