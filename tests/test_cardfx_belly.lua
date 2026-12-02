@@ -242,17 +242,24 @@ return {
         end)
     end,
 
-    -- The owner, 2026-12-01: "far too strong, it should hit for like 40% of
-    -- HP". A splinter takes 40% of a fish's health, however hard you hit.
-    ["Shrapnel Bones: a splinter takes 40% of a fish's health, whatever your damage"] = function(t)
+    -- The owner, 2026-12-01: "I wanted the spines to do 40% of spit damage,
+    -- not 40% of enemy health".
+    ["Shrapnel Bones: a splinter hits for 40% of your spit"] = function(t)
         belly(function()
             local g = with("shrapnel_bones", 1)
-            g.stats.damage = 100
-            local a = fish(g, 300, 200, 50)
-            local s = require("traits").api().addGlob(g, 300, 190, 0, 0, "spread", 0.5)
-            s.hpShare, s.src = 0.4, "shrapnel_bones"
+            g.stats.damage = 10
+            local spit = require("traits").api().addGlob(g, 300, 190, 0, -1, "basic", 1).damage
+            g.bullets = {}
+            dies(g, fish(g, 300, 200, 1))
             g:update(1 / 120, {})
-            t.near(a.hp, 30, 1e-6, "50 less 40%")
+            local n = 0
+            for _, b in ipairs(g.bullets) do
+                if b.src == "shrapnel_bones" then
+                    n = n + 1
+                    t.near(b.damage, 0.4 * spit, 1e-6, "40% of the spit")
+                end
+            end
+            t.ok(n >= 3, "the splinters flew")
         end)
     end,
 
