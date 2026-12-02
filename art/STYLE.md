@@ -1545,7 +1545,15 @@ rebuilding the item set, so it may be redesigned.
     flung over the rim and a shock ring reaching a goby splashed with acid),
     slip_skin (a slick violet flank with a finfold sliding through the
     dish; the magenta shot a sea catfish fired splits in two around it).
-    Frames 5-10 are blank for job 5's Fins.
+    Then job 5's Fins (frames 5-8): nettle_wake (a spiny violet stinging
+    burr, smaller burrs strewn along the dash path over the rim to a
+    damselfish poisoned where they touch it), venom_flare (a violet venom
+    splat in thick tongues, its flare ring reaching past the porthole to a
+    batfish with two venom blotches), jet_spray (a veined mint acid gland
+    jetting a cone of spray from its puckered lip onto a filefish pitted five
+    times), melting_fins (a mint fin holed by acid and dripping from its edge;
+    a flounder on the seabed with a bite fizzing in its back). Frames 9-10
+    are blank for the next Fins.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

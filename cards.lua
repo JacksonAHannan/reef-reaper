@@ -1367,25 +1367,25 @@ local MORE = {
             "Every 3rd glob circles you once, swallowing shots (4 load a shell), then flies at a fish.",
         } } },
     -- The Fins.
-    { "nettle_wake", { name = "Nettle Wake", part = "FINS", family = "VENOM", rarity = "common", like = "barbed_fins",
+    { "nettle_wake", { name = "Nettle Wake", part = "FINS", family = "VENOM", rarity = "common",
         text = {
             "Your dash leaves nettles along its path for 2 s; fish touching them gain a poison stack a second.",
             "Your dash leaves nettles along its path for 3 s; fish touching them gain a poison stack a second.",
             "Your dash leaves nettles 3 s, a stack a second; a fish dying in them spreads 2 within 50 px.",
         } } },
-    { "venom_flare", { name = "Venom Flare", part = "FINS", family = "VENOM", rarity = "rare", like = "barbed_fins",
+    { "venom_flare", { name = "Venom Flare", part = "FINS", family = "VENOM", rarity = "rare",
         text = {
             "Where your dash ends, venom flares: fish within 90 px gain 2 poison stacks.",
             "Where your dash ends, venom flares: fish within 120 px gain 2 poison stacks.",
             "Where your dash ends, fish within 120 px gain 2 poison stacks, and each passes 1 to a neighbour.",
         } } },
-    { "jet_spray", { name = "Corrosive Jet", part = "FINS", family = "ACID", rarity = "common", like = "acid_wake",
+    { "jet_spray", { name = "Corrosive Jet", part = "FINS", family = "ACID", rarity = "common",
         text = {
             "Each dash sprays acid where it starts: fish within 80 px corrode 2 stacks.",
             "Each dash sprays acid where it starts: fish within 80 px corrode 3 stacks.",
             "Each dash sprays acid where it starts: fish within 80 px corrode 3, and a pool stays 2 s.",
         } } },
-    { "melting_fins", { name = "Melting Fins", part = "FINS", family = "ACID", rarity = "rare", like = "acid_wake",
+    { "melting_fins", { name = "Melting Fins", part = "FINS", family = "ACID", rarity = "rare",
         text = {
             "Fish your dash bites corrode 2 stacks.",
             "Fish your dash bites corrode 3 stacks.",

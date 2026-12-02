@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 162,
+                frames = 166,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2733,6 +2733,10 @@ return {
                     "spore_puff",
                     "roe_drop",
                     "slip_skin",
+                    "nettle_wake",
+                    "venom_flare",
+                    "jet_spray",
+                    "melting_fins",
                 },
             },
         },
@@ -3241,8 +3245,17 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 4,
-                names = { "charged_fins", "spore_puff", "roe_drop", "slip_skin" },
+                frames = 8,
+                names = {
+                    "charged_fins",
+                    "spore_puff",
+                    "roe_drop",
+                    "slip_skin",
+                    "nettle_wake",
+                    "venom_flare",
+                    "jet_spray",
+                    "melting_fins",
+                },
             },
         },
     },

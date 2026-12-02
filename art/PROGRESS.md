@@ -795,9 +795,27 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         (a green roe cluster bursting, eggs flung at a goby; SPORE),
         slip_skin (a slick violet flank splitting a catfish's magenta shot;
         INK). Fish measure 0.26-0.38 against every other plate.
-  - [ ] Fins (job 5's 14: nettle_wake ... coral_wake), Gills, Eyes, Belly,
-        Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_17` frame 5;
-        the Crest's keystones take the action style, no plate.
+  - [x] Job 5, Fins, first four (2026-12-02; `card_hd_17` 5-8, icons
+        163-166; `like =` removed): nettle_wake (a spiny violet stinging burr,
+        smaller burrs strewn along the dash path to a poisoned damselfish;
+        VENOM), venom_flare (a violet venom splat whose flare ring reaches a
+        banded batfish; VENOM), jet_spray (a veined acid gland jetting spray
+        from its lip onto a pitted filefish; ACID), melting_fins (a mint fin
+        holed and dripping acid, a flounder with a fizzing bite; ACID). Fish
+        measure 0.31-0.37 against every other plate.
+  - [ ] Fins (job 5's other ten: spark_trail ... coral_wake), Gills, Eyes,
+        Belly, Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_17`
+        frame 9; the Crest's keystones take the action style, no plate.
+  - Lessons (job 5's first Fins): thin spines or thin rays round a small core
+    read as sparkles or a star; an emblem needs a shaded body with mass (a
+    spiny ball 11 px across, a splat with thick tongues). A straight ringed
+    tube with a flared mouth reads as a syringe (a tool): a veined sac with a
+    puckered lip reads as an organ. A fin whose sectors are flat fills of
+    different tones reads as folded paper; one membrane tone with a streak
+    down each sector, deep U-notches and ray tips poking past the edge reads
+    as a fin. A flatfish needs both eyes large on its top edge. Rows sent to
+    `draw_pixels` may stop at their last drawn pixel, which halves the
+    tokens of sparse grids.
   - [x] Spore Puff's puffball read as a turnip at 1:1 (a pale bulb on root
         threads under a green spray). Redrawn (2026-12-02, plate and icon):
         a matte tan ball studded with warts, a dark pore on top, brown spore

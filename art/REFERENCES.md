@@ -1752,6 +1752,22 @@ No new photo was fetched this pass.
 - slip_skin: an eel's slime-coated flank and ribbon finfold; the prey is
   a sea catfish (Ariidae: barbels, a dorsal spine, a forked tail).
 
+#### Job 5's Fins, first four (plates, `card_hd_17` frames 5-8, 2026-12-02)
+No new photo was fetched this pass.
+- nettle_wake: cnidocyte batteries on a sea nettle's tentacles (stinging
+  cells in clusters); drawn as spiny burrs. The prey is a damselfish
+  (*Chromis*: oval body, deeply forked tail, one long dorsal fin).
+- venom_flare: a splash crown seen from above. The prey is a batfish
+  (*Platax*: a deep disc, tall swept dorsal and anal fins, dark bars through
+  the eye and behind the gill).
+- jet_spray: a squid's jet (water driven out through its siphon), kept as
+  an organ (a veined sac with a puckered lip). The prey
+  is a filefish (Monacanthidae: a diamond body, one tall dorsal spine above
+  the eye, a small snout).
+- melting_fins: a pectoral fin's rays and membrane. The prey is a flounder
+  (Pleuronectiformes: a flat oval fringed by dorsal and anal fins, both
+  eyes on the upper side).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's
