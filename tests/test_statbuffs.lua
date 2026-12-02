@@ -149,6 +149,26 @@ return {
         t.ok(not StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "then no more")
     end,
 
+    ["Hungrier stops at 5 stacks (the owner's pick, 2026-12-01)"] = function(t)
+        local Game = require("game")
+        local g = Game.new({ seed = 3 })
+        g:keypressed("return")
+        local prov = Creatures.DEFS.spitfin.provides
+        for _ = 1, 5 do
+            t.ok(StatBuffs.allowed(g, "hungrier", prov))
+            StatBuffs.take(g, "hungrier")
+        end
+        t.ok(not StatBuffs.allowed(g, "hungrier", prov), "no sixth")
+        Game.applyUpgrades(g)
+        t.near(g.stats.meatMult / Game.statsWithBuff(g, "sharper").meatMult, 1, 1e-9)
+        g.statBuffs.hungrier = 9                             -- (even were more held)
+        Game.applyUpgrades(g)
+        local five = g.stats.meatMult
+        g.statBuffs.hungrier = 5
+        Game.applyUpgrades(g)
+        t.near(five, g.stats.meatMult, 1e-9, "+50% at most")
+    end,
+
     -- The owner (2026-11-30): "damage buffs should be in 10% increments";
     -- then Acidic at 15% a stack, their own exception ("make acidic 15%
     -- more for each upgrade").

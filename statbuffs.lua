@@ -36,6 +36,7 @@ StatBuffs.ACID = 0.15                   -- Acidic: a stack's corrosion (15%, the
 StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "tail", "dash", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
 StatBuffs.DASH_CAP = 3                  -- Extra Dash: dashes it may bring the creature to
+StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's pick, 2026-12-01)
 
 -- name, the line shown, the art (an item whose icon it borrows), who may
 -- have it (needs: a Traits.provides key; aura: the Anglerfish).
@@ -47,7 +48,7 @@ StatBuffs.DEFS = {
     dash     = { name = "Extra Dash", short = "+1 DASH", text = "+1 dash charge, up to 3 dashes", art = "second_stomach" },
     wider    = { name = "Wider Jaw", short = "+10% JAW BITE", text = "The Jaw bites 10% wider", art = "thrashing_jaw", jaw = true },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
-    hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend", art = "gorge" },
+    hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend (5 at most)", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
     glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison", art = "venom_glands", needs = "glob" },
@@ -111,6 +112,7 @@ function StatBuffs.allowed(state, kind, provides, aura, sector)
     if d.jaw and not jawWeapon(state) then return false end            -- (the Moray's own)
     if kind == "shell" and state.shellDepths and state.shellDepths[sector or 1] then return false end
     if kind == "dash" and StatBuffs.ownDashes(state) + count(state, "dash") >= StatBuffs.DASH_CAP then return false end
+    if kind == "hungrier" and count(state, "hungrier") >= StatBuffs.HUNGRIER_CAP then return false end
     return true
 end
 
@@ -158,7 +160,9 @@ function StatBuffs.mods(state)
     if n("dash") > 0 then out[#out + 1] = { stat = "dashCharges", add = n("dash") } end
     if n("wider") > 0 then out[#out + 1] = { stat = "jawRadius", mul = 1 + StatBuffs.JAW_WIDER * n("wider") } end
     if n("shell") > 0 then out[#out + 1] = { stat = "shieldMax", add = n("shell") } end
-    if n("hungrier") > 0 then out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * n("hungrier") } end
+    if n("hungrier") > 0 then
+        out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * math.min(StatBuffs.HUNGRIER_CAP, n("hungrier")) }
+    end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end
     if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.06 * n("glow") } end
     if n("venomous") > 0 and stinger(state) then          -- the Medusa's: poison bites harder (adds)

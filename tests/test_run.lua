@@ -41,9 +41,11 @@ end
 return {
     ["meat is growth: levels bank up during a wave"] = function(t)
         local g = quiet(H.started(1))
-        t.eq(Game.levelNeed(1), 80); t.eq(Game.levelNeed(2), 80); t.eq(Game.levelNeed(9), 80,
-            "every level costs the same 80 meat (so more meat is that much more growth)")
-        local need = Game.levelNeed(1)
+        t.eq(Game.levelNeed(1, 1), 80); t.eq(Game.levelNeed(2, 1), 80); t.eq(Game.levelNeed(9, 1), 80,
+            "every level of a wave costs the same (so more meat is that much more growth)")
+        t.eq(Game.levelNeed(1, 2), 112); t.eq(Game.levelNeed(30, 12), 432,
+            "and more each wave deeper, as the shop's prices (the owner's pick, 2026-12-01)")
+        local need = Game.levelNeed(1, g.wave)
         for _ = 1, need - 1 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
         t.eq(g.level, 1); t.eq(g.xp, need - 1)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})

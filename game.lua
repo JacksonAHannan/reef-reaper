@@ -133,7 +133,9 @@ local MOTHER_Y = 70                -- the mothership's height (its speed: swarm.
 -- layer ends it.
 local CHAIN_WINDOW = Stats.BASE.chainWindow
 local CHAIN_TIERS = { { 30, 3 }, { 15, 2 }, { 5, 1.5 } }   -- {kills, multiplier}
-local CHAIN_MEAT_CAP = 2                                     -- the meat it brings stops at x2 (score goes on)
+-- The meat a chain brings stops at x1.5 (score goes on): x2 until the
+-- owner's pick, 2026-12-01 (a Moray run's meat ran away).
+local CHAIN_MEAT_CAP = 1.5
 
 -- Pickups: "meat", and "shield" (a chitin shard that restores one layer).
 local PICKUP_SINK = { meat = 65, shield = 45 }    -- px/second, terminal sink speed
@@ -150,9 +152,19 @@ local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 -- the levels come as the meat does: under one a wave early, about five in a
 -- late wave, about 30 a run before meat bonuses (the lab's wave model; it
 -- was 6 n^2 a level, about 10 a run, where +10% meat was +3% levels).
+-- Then the owner's analysis of a Moray run, 2026-12-01: "Meat scaling was
+-- the problem, way too many levels" (about 39 levels by wave 5, where the
+-- plan had 6): its Jaw's double meat, the chain's x2, the Workshop and
+-- Hungrier stacked on a flat cost while a wave's meat grows ~9x. Their
+-- picks: every level of a wave still costs the same (so more meat is that
+-- much more growth), but the cost grows with the wave as the shop's prices
+-- do (LEVEL_DEPTH a wave after the first: 80 at wave 1, 432 at wave 12);
+-- the Moray's Jaw kills pay plain meat; Hungrier stops at 5 stacks; the
+-- chain's meat at x1.5.
 -- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
 -- clearing wave 12 wins.
 local LEVEL_MEAT = 80
+local LEVEL_DEPTH = 0.4                  -- (as the shop's prices: shop.lua Shop.DEPTH)
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
@@ -401,9 +413,10 @@ Game.DRAFT_CARDS = DRAFT_CARDS
 Game.DASH_MEAT_MULT, Game.BITE_XP, Game.BITE_DAMAGE = BITE.JAW_MEAT, BITE.DASH_XP, BITE.DASH_DAMAGE
 Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
--- Meat needed to go from level n to n + 1: the same for every level.
-function Game.levelNeed(n)
-  return LEVEL_MEAT
+-- Meat needed to go from level n to n + 1 in wave: the same for every level
+-- of a wave, more each wave deeper.
+function Game.levelNeed(n, wave)
+  return math.floor(LEVEL_MEAT * (1 + LEVEL_DEPTH * math.max(0, (wave or 1) - 1)) + 0.5)
 end
 
 -- ---------------------------------------------------------------------------
@@ -753,7 +766,10 @@ local function killAlien(state, index, bite)
   -- growth and the purse; Endless Hunger's endless chain included).
   local worth = (t.meat or 0) * math.min(CHAIN_MEAT_CAP, mult) * held * (a.worthMul or 1)
   if bite ~= "dash" then
-    local n = math.floor(worth * (bite and BITE.JAW_MEAT or 1) + 0.5)
+    -- (a Jaw kill pays double, but not the Moray's: its Jaw is its weapon,
+    -- not a rare bomb; the owner's pick, 2026-12-01)
+    local jawMul = (bite and not Creatures.get(state.creatureId).jawWeapon) and BITE.JAW_MEAT or 1
+    local n = math.floor(worth * jawMul + 0.5)
     for _ = 1, n do spawnPickup(state, "meat", a.cx, a.cy, a.type) end
   end
   if t.shieldChance and state.rng:random() < t.shieldChance * state.threatRules.shard then
@@ -1124,8 +1140,8 @@ local function gainMeat(state, amount)
   state.meat = state.meat + whole
   state.xp = state.xp + whole
   state.purse = (state.purse or 0) + whole          -- currency too (shop.lua)
-  while state.xp >= Game.levelNeed(state.level) do
-    state.xp = state.xp - Game.levelNeed(state.level)
+  while state.xp >= Game.levelNeed(state.level, state.wave) do
+    state.xp = state.xp - Game.levelNeed(state.level, state.wave)
     state.level = state.level + 1
     state.levelsBanked = state.levelsBanked + 1
     local x, y = playerCenter(state)

@@ -162,7 +162,7 @@ return {
         end)
     end,
 
-    ["the chain's meat bonus stops at x2 (the owner's answer 9)"] = function(t)
+    ["the chain's meat bonus stops at x1.5 (the owner's answer 9; x2 until 2026-12-01)"] = function(t)
         local function meatFrom(chain)
             local g = H.started(1)
             H.calm(g)
@@ -176,9 +176,10 @@ return {
             for _, k in ipairs(g.pickups) do if k.kind == "meat" then n = n + 1 end end
             return n
         end
-        local base, at15, at30 = meatFrom(0), meatFrom(15), meatFrom(30)
-        t.ok(at15 > base, "the bonus pays")
-        t.eq(at30, at15, "x2 at most: a chain of 30 (x3) pays as x2")
+        local base, at5, at15, at30 = meatFrom(0), meatFrom(5), meatFrom(15), meatFrom(30)
+        t.ok(at5 > base, "the bonus pays")
+        t.eq(at15, at5, "x1.5 at most: a chain of 15 (x2) pays as x1.5")
+        t.eq(at30, at5, "and a chain of 30 (x3)")
     end,
 
     ["Meat Shield: a hit takes 15 purse meat (10 from II) instead of chitin; III swallows the shots near"] = function(t)

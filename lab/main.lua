@@ -78,8 +78,8 @@ local function levelsByWave()
     for _, w in ipairs(L.WAVES) do
         out[w] = level - 1
         xp = xp + waveFish(w, 0).meat * L.MEAT_EATEN
-        while xp >= Game.levelNeed(level) do
-            xp = xp - Game.levelNeed(level)
+        while xp >= Game.levelNeed(level, w) do
+            xp = xp - Game.levelNeed(level, w)
             level = level + 1
         end
     end
