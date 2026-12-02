@@ -114,9 +114,11 @@ recommendations."
   tails, fins or spines through the tentacles' system (the owner's pick;
   the riftworm, rooted in the seabed, has none).
 - [ ] The item and family rework: research/item-rework-study.md (local).
-- [ ] The crackle as every boss's cue for where it hurts (the owner: "some
+- [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
-  the eel's jaw and the squid's club next, with their art.
+  the eel's jaw (its lethal outer stretch; faint through the tell) and the
+  squid's striking arms and club crackle with the jellyfish's arcs, and
+  the crackle's sound rises as one nears.
 - [ ] Sound design: research/sound-design.md (local) has the inventory,
   principles, mixing and an implementation order.
   - [x] First batch: music and effects volume settings; a minimum gap per

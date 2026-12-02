@@ -3172,6 +3172,21 @@ fx.jellyTint = { { 1, 1, 1 }, { 1, 1, 1 } }
 -- it is overcharged. 0 with no jellyfish.
 function fx.crackleLevel(state)
     local b = state and state.boss
+    if b and not b.tents and b.def and b.def.rig and b.parts and state.player and state.mode == "playing"
+        and (b.entering or 0) <= 0 then
+        -- the eel's jaw, the squid's limbs: louder as a lethal stretch nears
+        local p = state.player
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local best, lit = math.huge, false
+        for _, z in ipairs(fx.bossLethal(b)) do
+            local d = (z.x1 - px) ^ 2 + (z.y1 - py) ^ 2
+            if d < best then best = d end
+            lit = lit or z.lit
+        end
+        if not lit then return 0 end
+        local near = math.max(0, 1 - math.sqrt(best) / 260)
+        return math.max(0.7 * near * near, 0.25)
+    end
     if not (b and b.tents and state.player and state.mode == "playing") or (b.entering or 0) > 0 then return 0 end
     local Jelly = require("jelly")
     local p = state.player
@@ -3188,6 +3203,89 @@ function fx.crackleLevel(state)
     end
     local near = math.max(0, 1 - math.sqrt(best) / 260)
     return math.max(0.7 * near * near, b.live and 0.6 or 0, 0.08)
+end
+
+-- The crackle on the other bosses (the owner: "some kind of consistent
+-- visual cue for where bosses do and don't do damage"): the jellyfish's own
+-- arcs (fx.drawJellyCrackle) along whatever kills: the eel's jaw, its outer
+-- stretch, while it swings (faint through the tell); the squid's arms and
+-- club while they strike. Each stretch: from (x0, y0) to (x1, y1).
+function fx.bossLethal(b)
+    local out = {}
+    local rig = b.def and b.def.rig
+    if rig == "eel" and not b.parts.jaw.dead then
+        local Eel = require("eel")
+        local m = b.move
+        local tell = b.parts.jaw.tell
+        if b.jawArmed or tell then
+            local hx, hy, a, L = Eel.jaw(b)
+            local f = 1 - Eel.T.jaw.lethal
+            out[#out + 1] = { x0 = hx + math.cos(a) * L * f, y0 = hy + math.sin(a) * L * f,
+                x1 = hx + math.cos(a) * L, y1 = hy + math.sin(a) * L, lit = b.jawArmed }
+        end
+    elseif rig == "squid" then
+        for _, p in ipairs(b.list) do
+            local c = p.chain
+            if c and p.armed and not p.dead then
+                -- a tentacle kills along its club (its last third), an arm all along
+                local from = p.tentacle and math.max(1, math.floor(c.n * 0.66)) or 1
+                for i = from, c.n - 1 do
+                    out[#out + 1] = { x0 = c.x[i], y0 = c.y[i], x1 = c.x[i + 1], y1 = c.y[i + 1], lit = true }
+                end
+            end
+        end
+    end
+    return out
+end
+
+function fx.drawBossCrackle(b, t)
+    if not (b and b.def and b.parts) or (b.entering or 0) > 0 then return end
+    local L = fx.bossLethal(b)
+    if #L == 0 then return end
+    local J, G = fx.JELLY, fx.SHOT_GLOW
+    local calm = settings.reducedMotion
+    local seed = calm and 0 or math.floor(t * (settings.reduceFlash and 6 or 18))
+    local pack, quad, hash = fx.packColor, fx.tentQuad, fx.hash01
+    local halo = pack(G[1], G[2], G[3], 0.5)
+    local dim = pack(G[1], G[2], G[3], 0.25)
+    local core = pack(J.spark[1], J.spark[2], J.spark[3], 0.95)
+    local k = b.k or 1
+    local floor = math.floor
+    fx.tentBegin()
+    for j, z in ipairs(L) do
+        local dx, dy = z.x1 - z.x0, z.y1 - z.y0
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len > 1 then
+            local nx, ny = -dy / len, dx / len
+            local steps = math.max(2, floor(len / 14))
+            local bow = (z.lit and 12 or 6) * k
+            local px, py = floor(z.x0), floor(z.y0)
+            for s = 1, steps do
+                local u = s / steps
+                local h0 = j * 131 + s * 7 + seed * 17
+                local off = (s < steps) and (hash(h0) - 0.5) * bow or 0
+                local qx, qy = floor(z.x0 + dx * u + nx * off), floor(z.y0 + dy * u + ny * off)
+                if z.lit then
+                    quad(px, py, qx, qy, 2.5 * k, halo)
+                    quad(px, py, qx, qy, 0.9 * k, core)
+                elseif hash(h0 + 5) < 0.5 then
+                    quad(px, py, qx, qy, 1.6 * k, dim)
+                end
+                px, py = qx, qy
+            end
+            if z.lit then                                  -- sparks off the end
+                for s = 1, 2 do
+                    local h0 = j * 53 + s * 11 + seed * 29
+                    local a = hash(h0) * 2 * math.pi
+                    local r = (6 + 10 * hash(h0 + 3)) * k
+                    quad(floor(z.x1), floor(z.y1), floor(z.x1 + math.cos(a) * r), floor(z.y1 + math.sin(a) * r), 0.9 * k, core)
+                end
+            end
+        end
+    end
+    love.graphics.setBlendMode("add")
+    fx.tentFlush()
+    love.graphics.setBlendMode("alpha")
 end
 
 -- A pseudo-random 0..1 from a whole number (the crackle's kinks: the same
@@ -4018,6 +4116,7 @@ function fx.drawBossHazards(state)
     if rig == "eel" then fx.drawEelHazards(b, t)
     elseif rig == "squid" then fx.drawSquidHazards(b, t)
     else fx.drawJellyHazards(b, t) end
+    if rig == "eel" or rig == "squid" then fx.drawBossCrackle(b, t) end   -- (where it kills)
     if b.lane then fx.drawBossLane(b, t) end
     fx.drawBossLanes(b, t)
     fx.drawBossMarks(b, t)
@@ -11683,8 +11782,10 @@ function fx.drawBossLight(state, t)
     if not sprites then return end
     if rig == "eel" then
         if fx.eelArt() then fx.drawEelArt(b, t, true) end
+        fx.drawBossCrackle(b, t)
     elseif rig == "squid" then
         if fx.squidArt() then fx.drawSquidArt(b, t, true) end
+        fx.drawBossCrackle(b, t)
     elseif b.tents then
         fx.drawJellyTentacles(b, t, true)
         if sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t, true) end
