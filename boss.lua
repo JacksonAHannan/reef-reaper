@@ -282,9 +282,14 @@ function Boss.closeDodge(b, what)
     return true
 end
 
--- Whether a box touching boss b is hurt; a rigged boss also says by what.
+-- Whether a box touching boss b is hurt; a rigged boss also says by what
+-- (its own, then the marks it has laid: bosskit.lua).
 function Boss.hurts(b, x, y, w, h)
-    if b.rig then return b.rig.hurts(b, x, y, w, h) end
+    if b.rig then
+        local hit, what = b.rig.hurts(b, x, y, w, h)
+        if hit then return hit, what end
+        return require("bosskit").hurts(b, x, y, w, h)
+    end
     return Boss.hitTest(b, x, y, w, h) ~= nil
 end
 
@@ -303,12 +308,20 @@ function Boss.nearestVulnerable(b, x, y, range)
     return best
 end
 
--- Damage a part. Returns "blocked", "hit", "part" (it broke) or "dead" (the
--- core broke: the boss is beaten). quiet: no hit flash (venom eating at it).
+-- Damage a part. Returns "blocked", "hit", "armor" (a rigged boss's armor
+-- took it all: bosskit.lua), "part" (it broke) or "dead" (the core broke:
+-- the boss is beaten). quiet: no hit flash (venom eating at it).
 function Boss.damage(b, part, amount, quiet)
     if part.dead then return "blocked" end
     if Boss.shielded(b, part) then return "blocked" end
     if b.rig and b.rig.damageMul then amount = amount * b.rig.damageMul(b, part) end   -- (a limp whip, double)
+    if b.rig and part.core then
+        amount = require("bosskit").absorb(b, amount)
+        if amount <= 1e-9 then
+            if not quiet then part.flash = 0.05 end
+            return "armor"
+        end
+    end
     part.hp = part.hp - amount
     if not quiet then part.flash = 0.08 end
     if part.hp > 1e-9 then return "hit" end
@@ -654,7 +667,10 @@ local function updateCore(b, dt, ctx)
 end
 
 function Boss.update(b, dt, ctx)
-    if b.rig then return b.rig.update(b, dt, ctx) end
+    if b.rig then
+        require("bosskit").update(b, dt, ctx)             -- armor, marks, summons (bosskit.lua)
+        return b.rig.update(b, dt, ctx)
+    end
     b.t = b.t + dt
     for _, p in ipairs(b.list) do
         if p.flash then

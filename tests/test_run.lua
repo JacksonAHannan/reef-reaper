@@ -307,6 +307,7 @@ return {
             if not part.core then part.hp, part.dead = 0, true end
         end
         b.parts.core.hp = 0.5
+        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
         local x, y, w, h = Boss.box(b, b.parts.core)
         g.player.invulnerable = 99
         g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 1 } }

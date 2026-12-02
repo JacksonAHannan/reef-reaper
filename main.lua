@@ -661,6 +661,31 @@ local function handleEvent(e)
         freeze(0.06)
         shake(0.4)
         rumble(0.7, 0.9, 0.2)
+    elseif kind == "bossarmor" then                    -- (its armor took the hit: bosskit.lua)
+        Effects.spawn(x, y, 3, IVORY, 110, 2)
+        Sound.play("hit", 1.4)
+    elseif kind == "channelbite" then                  -- a dash bite on a channelling boss
+        Effects.addRing(x, y, 70, 0.2)
+        Sound.play("zap", 1.6)
+    elseif kind == "channelbreak" then                 -- three: the channel broken, the boss stunned and open
+        Effects.addRing(x, y, 160, 0.4)
+        Effects.spawn(x, y, 28, MINT, 340, 3)
+        toast = { text = "BROKEN", color = MINT, t0 = now() }
+        Sound.play("parry")
+        flash = math.max(flash, 0.14)
+        freeze(0.1)
+        shake(0.4)
+    elseif kind == "bossenrage" then                   -- the channel completed: it enrages
+        toast = { text = "ENRAGED", color = CORAL, t0 = now() }
+        Sound.play("bossdeath", 1.6)
+        shake(0.3)
+    elseif kind == "bossmarks" then                    -- a salvo of marks is coming
+        Sound.play("tell_mine", 1.2)
+    elseif kind == "markburst" then
+        Sound.play("zap", 1.8)
+    elseif kind == "bosssummon" then
+        Effects.addRing(x, y, 50, 0.25)
+        Sound.play("warp", 0.7)
     elseif kind == "bossphase" then
         Sound.play("bombready", 0.7)
         flash = math.max(flash, 0.12)
@@ -3904,6 +3929,63 @@ function fx.drawBossHazards(state)
     elseif rig == "squid" then fx.drawSquidHazards(b, t)
     else fx.drawJellyHazards(b, t) end
     if b.lane then fx.drawBossLane(b, t) end
+    fx.drawBossMarks(b, t)
+    fx.drawBossChannel(b, t)
+end
+
+-- The bosses' marks (bosskit.lua): through the fuse a ring that fills
+-- toward its burst, then the burst crackles (what hurts crackles).
+function fx.drawBossMarks(b, t)
+    if not (b.marks and #b.marks > 0) then return end
+    local M = require("bosskit").T.marks
+    local G = fx.SHOT_GLOW
+    local calm = settings.reducedMotion
+    for _, m in ipairs(b.marks) do
+        local x, y, r = math.floor(m.x), math.floor(m.y), m.r
+        if not m.live then
+            local u = math.min(1, m.t / M.fuse)
+            love.graphics.setColor(G[1], G[2], G[3], 0.12 + 0.2 * u)
+            love.graphics.circle("fill", x, y, r * u, 28)
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(G[1], G[2], G[3], 0.55 + 0.45 * u)
+            love.graphics.circle("line", x, y, r, 28)
+            love.graphics.setLineWidth(1)
+        else
+            local k = 1 - (m.t - M.fuse) / M.burst
+            love.graphics.setColor(G[1], G[2], G[3], 0.55 * k)
+            love.graphics.circle("fill", x, y, r, 28)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9 * k)
+            local seed = calm and 0 or math.floor(t * 20)
+            for a = 1, 7 do
+                local h = fx.hash01(a * 13 + seed + math.floor(m.x))
+                local ang = h * 2 * math.pi
+                local rr = r * (0.4 + 0.6 * fx.hash01(a * 7 + seed))
+                love.graphics.line(x, y, math.floor(x + math.cos(ang) * rr), math.floor(y + math.sin(ang) * rr))
+            end
+        end
+    end
+end
+
+-- A boss channelling (bosskit.lua): a ring round it, filling as the
+-- channel runs, with a pip for each dash bite still needed to break it.
+function fx.drawBossChannel(b, t)
+    local c = b.channel
+    if not c then return end
+    local need = require("bosskit").T.channel.bites
+    local x, y, w, h = Boss.box(b, b.parts.core)
+    local cx, cy, r = x + w / 2, y + h / 2, math.max(w, h) * 0.62
+    love.graphics.setLineWidth(3)
+    love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.5 + 0.4 * math.sin(t * 9))
+    love.graphics.circle("line", cx, cy, r, 40)
+    love.graphics.setLineWidth(1)
+    for i = 1, need do
+        local a = -math.pi / 2 + (i - (need + 1) / 2) * 0.32
+        local px, py = cx + math.cos(a) * (r + 14), cy + math.sin(a) * (r + 14)
+        local done = i <= c.bites
+        local col = done and MINT or IVORY
+        love.graphics.setColor(col[1], col[2], col[3], done and 1 or 0.75)
+        love.graphics.rectangle(done and "fill" or "line", math.floor(px) - 5, math.floor(py) - 5, 10, 10)
+    end
 end
 
 -- The jellyfish's marker: where a grab's tips will close (tracking, then
@@ -4272,6 +4354,26 @@ function fx.drawBossBar(state)
     local arrive = 1 - b.entering / Boss.ENTER_TIME
     fx.bossFlash = math.max(0, (fx.bossFlash or 0) - 0.08)
     ui.bar(fill * arrive, x, y, w, "fill_meat", fx.bossFlash)
+    -- Its armor (bosskit.lua), a steel strip under the health: it regrows
+    -- after a second unhit; in an opening hits pass it by (mint, "OPEN").
+    if b.armorMax and b.armorMax > 0 then
+        local ay = y + 14
+        local open = (b.open or 0) > 0
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7)
+        love.graphics.rectangle("fill", x - 1, ay - 1, w + 2, 6)
+        local c = open and MINT or IVORY
+        love.graphics.setColor(c[1], c[2], c[3], open and (0.55 + 0.35 * math.sin(now() * 10)) or 0.85)
+        love.graphics.rectangle("fill", x, ay, math.floor(w * math.max(0, b.armor or 0) / b.armorMax * arrive), 4)
+        if open then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+            love.graphics.printf("OPEN", x, ay + 6, w, "center")
+        elseif (b.enraged or 0) > 0 then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.7 + 0.3 * math.sin(now() * 12))
+            love.graphics.printf("ENRAGED", x, ay + 6, w, "center")
+        end
+    end
 end
 
 -- The Deepshell's stored shells: three amber pips over its head, just above

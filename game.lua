@@ -1312,6 +1312,9 @@ local function startBoss(state, force)
       state.bossShots = state.bossShots + 1
     end,
     emit = function(kind2, x, y, extra) emit(state, kind2, x, y, extra) end,
+    swim = state.stats.moveSpeed,               -- (the chase is measured against it: bosskit.lua)
+    -- A summoned fish (bosskit.lua), crawling at the creature.
+    spawn = function(fish, x, y, speed) return Swarm.spawnCrawler(state, fish, x, y, speed) end,
   }
   state.bossCtx = ctx
   emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
@@ -1368,6 +1371,8 @@ local function hitBoss(state, part, amount, quiet, src)
     if not quiet then emit(state, "bossblock", x, y) end
   elseif r == "hit" then
     if not quiet then emit(state, "bosshit", x, y, { part = part.id }) end
+  elseif r == "armor" then                    -- (its armor took it: bosskit.lua)
+    if not quiet then emit(state, "bossarmor", x, y, { part = part.id }) end
   elseif r == "part" then
     state.score = state.score + BOSS.PART_SCORE
     for _ = 1, BOSS.PART_MEAT do spawnPickup(state, "meat", x, y, "mothership") end
@@ -1411,6 +1416,7 @@ local function updateBoss(state, dt)
   local ctx = state.bossCtx
   ctx.px, ctx.py = playerCenter(state)
   ctx.live = countAlienBullets(state)
+  ctx.swim = state.stats.moveSpeed
   state.bossShots = 0
   Boss.update(b, dt * state.threatRules.bossTempo, ctx)
   -- A boss that pulls (the eel's gulp): the creature drifts toward it.

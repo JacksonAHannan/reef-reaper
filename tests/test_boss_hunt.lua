@@ -29,6 +29,13 @@ local function run(b, ctx, seconds, stop)
 end
 local function force(b, mod, kind)
     b.move, b.restT, b.queued = nil, 0, nil
+    if mod.T.strings then                                 -- (a boss on strings: bosskit.lua)
+        for si, str in ipairs(mod.T.strings[b.phase]) do
+            for pos, k in ipairs(str) do if k == kind then b.strIdx, b.strPos = si, pos - 1 end end
+        end
+        b.chaseT, b.stunned, b.recover = 99, 0, 0
+        return
+    end
     for i, k in ipairs(mod.T.moves[b.phase]) do if k == kind then b.moveIdx = i - 1 end end
 end
 
@@ -60,7 +67,10 @@ return {
         t.ok(Jelly.isOpen(b), "the bell open")
         run(b, ctx, 0.5)
         t.eq(w.state, "limp", "it stays limp, dark, a while")
-        t.eq(Jelly.damageMul(b, b.parts.bell), 1, "the open bell takes it all")
+        local bell = b.parts.bell
+        local hp = bell.hp
+        Boss.damage(b, bell, 5)
+        t.near(hp - bell.hp, 5, 1e-6, "the open bell: a hit passes its armor by")
     end,
 
     ["the squid: a dash bite on the striking club, or a closing arm, parries"] = function(t)

@@ -6,6 +6,7 @@
 -- game; whole fights.
 local Boss = require("boss")
 local Jelly = require("jelly")
+local Kit = require("bosskit")
 local Game = require("game")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -43,15 +44,24 @@ local function settled(px, py)
     return b, log
 end
 
--- Where kind stands in phase ph's list of moves.
+-- Where kind stands in phase ph's strings: the string, the place in it.
 local function slot(ph, kind)
-    for i, k in ipairs(Jelly.T.moves[ph]) do if k == kind then return i end end
+    for si, str in ipairs(Jelly.T.strings[ph]) do
+        for pos, k in ipairs(str) do if k == kind then return si, pos end end
+    end
     error("no " .. kind .. " in phase " .. ph)
+end
+
+-- Aim the strings at kind: the next move taken (no chase wait).
+local function aim(b, kind)
+    local si, pos = slot(b.phase, kind)
+    b.move, b.restT, b.stunned, b.recover = nil, 0, 0, 0
+    b.strIdx, b.strPos, b.chaseT = si, pos - 1, 99
 end
 
 -- Start move kind now (in the phase its health gives).
 local function force(b, log, kind)
-    b.move, b.restT, b.moveIdx = nil, 0, slot(b.phase, kind) - 1
+    aim(b, kind)
     Boss.update(b, DT, log.ctx)
     assert(b.move and b.move.kind == kind, "started " .. kind)
     return b.move
@@ -112,19 +122,31 @@ return {
         t.eq(Jelly.hitTest(b, x + w / 2 - 5, y + h / 2 - 5, 10, 10), b.parts.bell, "and hits the bell")
     end,
 
-    ["closed, the bell takes a share of a hit; open, all of it"] = function(t)
-        local b = settled()
+    -- The bosses' armor (bosskit.lua; the owner's pick, 2026-12-01).
+    ["the bell's armor soaks hits first and regrows after a second unhit; in an opening hits pass it by"] = function(t)
+        local b, log = settled()
         local bell = b.parts.bell
+        local A = b.armorMax
+        t.near(A, bell.max * Kit.T.armor.share, 1e-6, "a share of its health")
         local hp = bell.hp
-        Boss.damage(b, bell, 100)
-        t.near(hp - bell.hp, 100 * Jelly.T.closed, 1e-6, "closed")
+        t.eq(Boss.damage(b, bell, A * 0.5), "armor", "the armor took it")
+        t.near(bell.hp, hp, 1e-9, "health untouched")
+        Boss.damage(b, bell, A)
+        t.eq(b.armor, 0, "broken")
+        t.near(hp - bell.hp, A * 0.5, 1e-6, "the rest through to its health")
+        run(b, log, 0.6)
+        t.eq(b.armor, 0, "not yet regrowing")
+        run(b, log, 1.0)
+        t.ok(b.armor > 0, "regrowing after a second unhit")
         b.open = 1
+        local armor = b.armor
         hp = bell.hp
-        Boss.damage(b, bell, 100)
-        t.near(hp - bell.hp, 100, 1e-6, "open")
+        Boss.damage(b, bell, 10)
+        t.near(hp - bell.hp, 10, 1e-6, "open: straight to its health")
+        t.near(b.armor, armor, 1e-9, "the armor passed by")
     end,
 
-    ["the overcharge: light runs down every tentacle, then they hurt root to tip, then it is spent and open"] = function(t)
+    ["the overcharge: light runs down every tentacle, then they hurt root to tip; left alone it enrages"] = function(t)
         local b, log = settled()
         local m = force(b, log, "overcharge")
         t.ok(m.tell >= Jelly.T.over.tell, "a long tell")
@@ -139,9 +161,60 @@ return {
         t.eq(what, "overcharge")
         run(b, log, Jelly.T.over.live)
         t.ok(not b.live, "the discharge")
-        t.ok(Jelly.isOpen(b), "spent: open")
+        t.ok(b.enraged > 0, "not broken: enraged")
+        t.ok(Jelly.isOpen(b), "its string over: recovering, open")
         t.ok(#log.shots >= Jelly.T.over.ring, "a ring of shots")
         t.eq(Jelly.hurts(b, box(tt.x[12], tt.y[12], 6)), false, "the middle safe again")
+    end,
+
+    -- The owner's pick, 2026-12-01: interruptible channels.
+    ["three dash bites on the bell break the overcharge: stunned, open, its armor gone"] = function(t)
+        local b, log = settled()
+        local m = force(b, log, "overcharge")
+        local bell = b.parts.bell
+        t.ok(b.channel, "channelling")
+        t.eq(Jelly.onBite(b, bell), 1)
+        t.eq(Jelly.onBite(b, bell), 1)
+        t.eq(b.move, m, "two: still channelling")
+        Jelly.onBite(b, bell)
+        t.eq(b.move, nil, "three: broken")
+        t.ok(Kit.stunned(b), "stunned")
+        t.ok(Jelly.isOpen(b), "open")
+        t.eq(b.armor, 0, "its armor gone")
+        t.eq(b.enraged, 0, "not enraged")
+        local hit = false
+        for _, ev in ipairs(log.events) do if ev.kind == "channelbreak" then hit = true end end
+        t.ok(hit, "announced")
+        run(b, log, Kit.T.channel.stun * 0.8)
+        t.eq(b.move, nil, "no move while stunned")
+    end,
+
+    ["the strings: the moves of a string come back to back, then it recovers, open"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.lash, b.seen.jet = true, true
+        local m = force(b, log, "lash")                  -- (phase 1's first string: lash, lash, jet)
+        t.eq(b.strIdx, 1); t.eq(b.strPos, 1)
+        run(b, log, 6, function() return b.move and b.move ~= m end)
+        t.eq(b.move and b.move.kind, "lash", "the second lash, straight after")
+        t.near(b.move.tell, Kit.T.tell.snap, 1e-6, "on a snap tell")
+        local second = b.move
+        run(b, log, 6, function() return b.move and b.move ~= second end)
+        t.eq(b.move and b.move.kind, "jet", "then the jet")
+        run(b, log, 8, function() return b.move == nil end)
+        t.ok(Kit.recovering(b) and Jelly.isOpen(b), "the string over: recovering, open")
+    end,
+
+    ["the chase: between moves it closes on the creature, above it"] = function(t)
+        local b, log = settled(640, 560)
+        b.restT = 99
+        log.ctx.px, log.ctx.py = 200, 560
+        local x0 = b.cx
+        run(b, log, 0.5)
+        local speed = math.abs(b.cx - x0) / 0.5
+        t.ok(speed <= Kit.T.chase.speed * 340 * 1.05 + 1, "no faster than the chase")
+        run(b, log, 4)
+        t.ok(math.abs(b.cx - 200) < 220, "it came over")
+        t.ok(b.cy < 560, "above the creature")
     end,
 
     ["a lash: tracks then locks at the freeze, stabs where the creature was, cracks and hangs dark"] = function(t)
@@ -182,7 +255,10 @@ return {
         t.eq(b.move, nil, "the lash broken off")
         t.eq(tt.state, "limp")
         t.ok(Jelly.isOpen(b), "the bell open")
-        t.eq(Jelly.damageMul(b, bell), 1)
+        local hp, armor = bell.hp, b.armor
+        Boss.damage(b, bell, 5)
+        t.near(hp - bell.hp, 5, 1e-6, "a hit passes its armor by")
+        t.near(b.armor, armor, 1e-9)
         -- A drifting tip: no parry.
         local other = b.tents[(tt.j % 8) + 1]
         x, y, w, h = box(tipOf(other))
@@ -274,7 +350,8 @@ return {
             -- Held under the bell, among its tentacles (they pass through),
             -- above their tips.
             local px, py = b.cx - p.w / 2, b.cy + 200 - p.h / 2
-            b.move, b.restT, b.moveIdx, b.phase = nil, 0, slot(1, "lash") - 1, 1
+            b.phase = 1
+            aim(b, "lash")
             b.seen.lash = true
             local shields = g.shields
             local m
@@ -320,7 +397,10 @@ return {
                     if not g.boss then break end
                     if b.move then seen[b.move.kind] = true end
                     phases[b.phase] = true
-                    if step % 180 == 0 then Boss.damage(b, b.parts.bell, b.parts.bell.max * 0.06) end
+                    if step % 180 == 0 then
+                        b.open = math.max(b.open, 1e-3)          -- (past the armor: the wear paces the phases)
+                        Boss.damage(b, b.parts.bell, b.parts.bell.max * 0.06)
+                    end
                     if g.mode ~= "playing" and g.mode ~= "waveclear" then g.mode = "playing" end
                 end
             end)

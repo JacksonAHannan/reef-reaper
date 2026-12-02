@@ -301,6 +301,16 @@ end
 -- A death spawn: brood.n fish of brood.kind burst from where a died. Fry
 -- swim to the nearest free slots and join the formation; the rest (and
 -- parasites) crawl at the creature.
+-- One fish at (x, y), crawling at the creature (a boss's summons:
+-- bosskit.lua), at speed px/s.
+function Swarm.spawnCrawler(state, kind, x, y, speed)
+  local e = newEnemy(state, kind, nil)
+  e.cx, e.cy = x, y
+  e.state, e.crawl, e.summoned = "crawling", speed or ENEMY_TYPES[kind].crawl or 110, true
+  place(e)
+  return e
+end
+
 function Swarm.spawnBrood(state, a, brood)
   local rng = state.rng
   for i = 1, brood.n do

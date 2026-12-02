@@ -25,14 +25,21 @@
 --   spin        the bell turns, its tentacles flared into a turning pinwheel:
 --               a ring of tips to slip inside (phase 3: overcharged, every
 --               tentacle a spoke to dash through)
---   overcharge  the tell: the bell flares and light runs down every tentacle;
---               then every tentacle hurts, root to tip, fanned out under it
---               as it drifts after the creature; then it is spent, open
--- Closed, the bell takes T.closed of a hit; open (a recoil, a parry, a close
--- dodge, spent), all of it. Every move tells first (the first time a move is
--- seen, longer); its last FREEZE s are the dash window.
+--   overcharge  its channel: the bell flares and light runs down every
+--               tentacle; then every tentacle hurts, root to tip, fanned out
+--               under it as it drifts after the creature. Three dash bites on
+--               the bell break it (stunned, open, its armor gone); left
+--               alone it discharges and the jellyfish enrages
+-- What the bosses share (bosskit.lua; the owner's picks, 2026-12-01: "keeps
+-- us moving and dodging, rewarding skill"): the bell is always hit, its
+-- armor soaking first; the moves come in strings (T.strings) and each
+-- string ends in a recovery, open; between moves it closes to the next
+-- move's range (T.range), staying above the creature so its tentacles
+-- reach; from phase 2, marks and Comb Jellies. Every move tells first; its
+-- last FREEZE s are the dash window.
 
 local Rig = require("rig")
+local Kit = require("bosskit")
 
 local Jelly = {}
 
@@ -53,8 +60,7 @@ Jelly.T = {
     rim = { half = 38, y = 23 },
     tent = { count = 8, n = 40, len = 330, tip = 0.22, r = 7, drag = 0.88, hang = 1400, sway = 4, keep = 0.8 },
     hp = { bell = 450 },                              -- (Jelly.HP_SCALE: set from the scaling lab)
-    closed = 0.35,                                    -- a closed bell's share of a hit
-    tell = { first = 1.3, standard = 0.9, floor = 0.6, freeze = 0.25 },
+    tell = Kit.T.tell,                                -- (the bosses' own: bosskit.lua)
     -- strike: s the tip takes to whip out; hold: s it stays out, armed; limp:
     -- s the spent tentacle hangs dark; back: px the tip draws back through
     -- the tell; over: px past where the creature was that it stabs.
@@ -69,25 +75,32 @@ Jelly.T = {
     -- time: s it spins; speed: rad/s; lag: how far a spoke's tip trails
     -- (rad); flare: s to flare out; dist: px it hunts above the creature.
     spin = { time = 3.2, speed = 1.6, lag = 0.7, flare = 0.6, dist = 300 },
-    -- The overcharge: its tell, s live, s spent (open), the discharge's
-    -- ring, and the fan's half-spread.
-    over = { tell = 1.4, live = 2.2, spent = 2.0, ring = 12, fan = R(55), follow = 0.4 },
+    -- The overcharge, its channel: its tell, s live, the discharge's ring,
+    -- the fan's half-spread, and how fast it drifts after the creature (of
+    -- the chase).
+    over = { tell = 1.4, live = 2.2, ring = 12, fan = R(55), follow = 0.4 },
     phases = { 0.66, 0.33 },                          -- health fractions where phases 2 and 3 begin
-    moves = {
-        { "lash", "jet", "grab", "lash", "jet", "overcharge" },
-        { "jet", "double", "spin", "jet", "grab", "lash", "overcharge" },
-        { "jet", "double", "spin", "grab", "jet", "overcharge", "double" },
+    -- The strings, by phase (bosskit.lua): each string's moves back to back,
+    -- then a recovery, open.
+    strings = {
+        { { "lash", "lash", "jet" }, { "grab", "lash", "lash" }, { "double", "jet" }, { "overcharge" } },
+        { { "lash", "double", "jet" }, { "spin" }, { "grab", "double", "jet" }, { "overcharge" },
+          { "double", "lash", "spin" } },
+        { { "double", "double", "jet" }, { "spin", "jet" }, { "grab", "double", "spin" }, { "overcharge" },
+          { "lash", "double", "jet", "jet" } },
     },
-    rest = 0.45,                                      -- s between moves
-    -- Hunting: it drifts toward and round the creature, dist px above it
-    -- (follow: how quickly its place follows; circle: its drift to the sides).
-    hunt = { dist = 250, follow = 0.7, circle = 140, low = 0.42 },
+    -- Each move's range: px from the bell to the creature (it closes to the
+    -- middle, above it, before the move starts).
+    range = { lash = { 90, 330 }, double = { 90, 330 }, grab = { 110, 300 }, jet = { 200, 560 },
+              spin = { 0, 9999 }, overcharge = { 0, 9999 }, default = { 120, 320 } },
     parry = { mul = 5, open = 1.5, limp = 1.2 },
     dodgeOpen = 1.0,
     alarm = { rings = 2, n = 16, gap = 1.0, speed = 0.6 },
     beatUp = 1.15,                                    -- phase 3: the bell's metronome quickens
 }
 Jelly.HP_SCALE = 1
+Jelly.SUMMON = "diver"                                -- its summons, from phase 2: Comb Jellies (bosskit.lua)
+function Jelly.summonAt(b) return b.cx, b.cy + 30 * b.S end
 
 -- Building -------------------------------------------------------------------------
 
@@ -270,11 +283,6 @@ function Jelly.isOpen(b)
     return (b.open or 0) > 0
 end
 
--- The damage a part takes from a hit of amount: a closed bell, a share.
-function Jelly.damageMul(b, part)
-    if part.core and not Jelly.isOpen(b) then return Jelly.T.closed end
-    return 1
-end
 
 -- The tentacles ---------------------------------------------------------------------
 
@@ -371,15 +379,6 @@ local function nearestTent(b, ctx, left)
     return best
 end
 
--- A move's tell: the first sight of it is long; then standard; quicker in
--- phase 3.
-local function tellFor(b, kind)
-    local T = Jelly.T.tell
-    local t = b.seen[kind] and T.standard or T.first
-    if b.phase >= 3 then t = t / Jelly.T.beatUp end
-    return math.max(T.floor, t)
-end
-
 -- Start a move (or skip it when it cannot be done). Returns the move or nil.
 local function startMove(b, kind, ctx)
     local m = { kind = kind, t = 0, stage = "tell" }
@@ -406,8 +405,9 @@ local function startMove(b, kind, ctx)
     elseif kind == "jet" then
         m.x0, m.y0 = b.cx, b.cy
     end
-    m.tell = tellFor(b, kind)
+    m.tell = Kit.tell(b, kind)
     if m.live then m.tell = math.max(m.tell, Jelly.T.over.tell) end
+    if kind == "overcharge" then Kit.channelStart(b) end
     b.seen[kind] = true
     for _, tt in ipairs(m.tents or {}) do tt.busy = m end
     ctx.emit("bosstell", b.cx, b.cy, { part = "bell", move = kind, live = m.live })
@@ -421,9 +421,10 @@ local function endMove(b, m)
         if tt.state ~= "limp" then tt.state = "drift" end
     end
     b.live, b.charge, b.sweeping = false, 0, false
-    b.lane, b.marker, b.coiled, b.huntDist, b.huntFollow = nil, nil, false, nil, nil
+    b.lane, b.marker, b.coiled = nil, nil, false
+    b.channel = nil
     b.move = nil
-    b.restT = Jelly.T.rest
+    Kit.moveDone(b, Jelly.T.strings)                  -- (the next in its string, or a recovery)
 end
 
 local function alarm(b, x, y)
@@ -513,7 +514,6 @@ end
 local function spin(b, m, t, dt)
     local T = Jelly.T
     local Sp, fz = T.spin, T.tell.freeze
-    b.huntDist = Sp.dist
     if t < m.tell then
         b.squeeze = 0.5 + 0.5 * math.sin(t / m.tell * math.pi * 4)
         if m.live then b.charge = t / m.tell end
@@ -559,14 +559,13 @@ local function overcharge(b, m, t, ctx)
     end
     if t < m.tell + O.live then
         b.live, b.charge = true, 1
-        b.huntFollow = O.follow
         return false
     end
     ctx.move = "overcharge"
     ringShots(b, ctx, b.cx, b.cy, O.ring, ctx.pelletSpeed * 0.6)
     ctx.emit("jellyzap", b.cx, b.cy)
     ctx.emit("bossslam", b.cx, b.cy)
-    b.open = math.max(b.open, O.spent)
+    Kit.channelDone(b, ctx)                           -- (not broken: it enrages)
     return true
 end
 
@@ -652,10 +651,9 @@ local function updateMove(b, m, dt, ctx)
             end
         else
             b.sweeping = t < Lg.sweep                          -- (its tips still sweeping through)
-            b.squeeze = -0.6                                     -- deflated
-            local u = math.min(1, t / Lg.recoil)
-            local e = u * u * (3 - 2 * u)
-            b.cx, b.cy = m.x1 + (b.homeX - m.x1) * e, m.y1 + (b.homeY - m.y1) * e
+            b.squeeze = -0.6                                     -- deflated, where it ended
+            b.cy = math.max(b.targetY, b.cy - 30 * b.k * dt)     -- (drifting up a little)
+            b.homeX, b.homeY = b.cx, b.cy
             if t >= Lg.recoil then b.squeeze = 0; return true end
         end
         return false
@@ -674,6 +672,7 @@ end
 
 function Jelly.update(b, dt, ctx)
     b.t = b.t + dt
+    b.ctx = ctx                                       -- (onBite's channel bites emit through it)
     local bell = b.parts.bell
     if bell.flash then
         bell.flash = bell.flash - dt
@@ -702,7 +701,8 @@ function Jelly.update(b, dt, ctx)
     b.open = math.max(0, b.open - dt)
     local phase = phaseOf(b)
     if phase ~= b.phase then
-        b.phase, b.moveIdx = phase, 0
+        b.phase = phase
+        Kit.resetStrings(b)
         alarm(b, b.cx, b.cy)
         ctx.emit("bossphase", b.cx, b.cy, { phase = phase })
     end
@@ -719,34 +719,55 @@ function Jelly.update(b, dt, ctx)
             end
         end
     end
-    -- Its place: hunting, drifting toward and round the creature, a little
-    -- above it, unless a jet holds it.
+    -- Its place: the chase (bosskit.lua), above the creature, unless a jet
+    -- holds it. Stunned, it sags; recovering, it hangs where it is.
+    local T = Jelly.T
     local holding = b.move and b.move.kind == "jet" and b.move.stage ~= "tell"
     b.lookX, b.lookY = ctx.px, ctx.py
-    if not holding and not b.coiled then
-        local W, Hn = ctx.world, Jelly.T.hunt
-        local dist = b.huntDist or Hn.dist
-        local wantX = math.max(W.w * 0.15, math.min(W.w * 0.85, ctx.px + math.sin(b.sway * 0.35) * Hn.circle * b.k))
-        local wantY = math.max(b.targetY, math.min(W.top + (W.zoneBottom - W.top) * Hn.low, ctx.py - dist * b.k))
-        local f = math.min(1, dt * (b.huntFollow or Hn.follow))
-        b.homeX = b.homeX + (wantX - b.homeX) * f
-        b.homeY = b.homeY + (wantY - b.homeY) * f
-        b.cx = b.cx + (b.homeX - b.cx) * math.min(1, dt * 1.5)
-        b.cy = b.cy + (b.homeY + math.sin(b.sway * 1.1) * 6 * b.k - b.cy) * math.min(1, dt * 2)
-        b.squeeze = 0.35 * (0.5 - 0.5 * math.cos(b.t * 2.2 * (b.phase >= 3 and Jelly.T.beatUp or 1)))
-    end
-    -- The moves, one at a time.
     local m = b.move
+    if Kit.stunned(b) then
+        b.cy = math.min(b.cy + 25 * b.k * dt, ctx.world.zoneBottom - 200 * b.k)
+        b.squeeze = -0.5
+        for _, tt in ipairs(b.tents) do
+            if not tt.busy then tt.state, tt.limpT = "limp", math.max(tt.limpT, 0.2) end
+        end
+    elseif not holding and not b.coiled then
+        b.squeeze = 0.35 * (0.5 - 0.5 * math.cos(b.t * 2.2 * (b.phase >= 3 and T.beatUp or 1)))
+        if Kit.recovering(b) and not m then
+            b.squeeze = -0.4                              -- spent, open, hanging where it is
+        else
+            local dist, mul
+            if m then
+                if m.kind == "spin" then dist, mul = T.spin.dist, 1
+                elseif m.kind == "overcharge" then dist, mul = 200, T.over.follow end
+            else
+                local r = T.range[Kit.peek(b, T.strings)] or T.range.default
+                dist, mul = math.min(r[2], (r[1] + math.min(r[2], 600)) / 2), 1
+            end
+            if dist then
+                local ux, uy = math.sin(b.sway * 0.4) * 0.6, -1          -- (above it, swaying to its sides)
+                local d = math.sqrt(ux * ux + uy * uy)
+                local wx, wy = Kit.standOff(b, ctx, dist * b.k, ux / d, uy / d)
+                Kit.approach(b, dt, ctx, wx, math.max(b.targetY, wy) + math.sin(b.sway * 1.1) * 6 * b.k, mul)
+            end
+        end
+    end
+    -- The moves: its strings, one move at a time; each starts once the
+    -- creature is in its range (or after the chase's wait).
     if m then
         if updateMove(b, m, dt, ctx) then endMove(b, m) end
-    else
+    elseif not Kit.stunned(b) then
         b.restT = b.restT - dt
         if b.restT <= 0 then
-            local list = Jelly.T.moves[b.phase]
-            for _ = 1, #list do
-                b.moveIdx = b.moveIdx % #list + 1
-                local mv = startMove(b, list[b.moveIdx], ctx)
-                if mv then b.move = mv; break end
+            local kind = Kit.peek(b, T.strings)
+            local r = T.range[kind] or T.range.default
+            b.chaseT = (b.chaseT or 0) + dt
+            if Kit.inRange(ctx, b.cx, b.cy, { r[1] * b.k, r[2] * b.k }) or b.chaseT >= Kit.T.chase.wait then
+                b.chaseT = 0
+                local _, first = Kit.advance(b, T.strings)
+                if first then b.snapNext = false end
+                local mv = startMove(b, kind, ctx)
+                if mv then b.move = mv else Kit.moveDone(b, T.strings) end   -- (it cannot: on with the string)
             end
         end
     end
@@ -759,10 +780,19 @@ end
 function Jelly.onBite(b, part)
     local tt = b.biteTip
     b.biteTip = nil
+    -- The overcharge's channel: three dash bites on the bell break it.
+    if not tt and b.channel and b.move and b.move.kind == "overcharge" and part and part.core then
+        if Kit.channelBite(b, b.ctx) then
+            endMove(b, b.move)
+            for _, t2 in ipairs(b.tents) do t2.state, t2.limpT, t2.cracked = "limp", Kit.T.channel.stun, true end
+        end
+        return 1
+    end
     local P = Jelly.T.parry
     if tt and tt.parry and (tt.lit or tt.armed) and b.move then
         b.open = math.max(b.open, P.open)
         b.parried = (b.parried or 0) + 1
+        b.strPos = 1e9                                    -- (a parry ends its string: it recovers, open)
         endMove(b, b.move)
         tt.state, tt.limpT, tt.cracked = "limp", P.limp, true
         return P.mul

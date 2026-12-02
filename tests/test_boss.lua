@@ -264,6 +264,7 @@ return {
         g.levelsBanked = 1
         breakGuards(b)
         b.parts.core.hp = 0.5
+        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
         local score = g.score
         globOn(g, b.parts.core, 1)
         g:update(DT, {})
@@ -289,6 +290,7 @@ return {
         local b = arrived(g)
         breakGuards(b)
         b.parts.core.hp = 0.5
+        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
         for i = 1, 12 do
             g.bullets[#g.bullets + 1] = { x = 40 + i * 30, y = 300, w = 9, h = 9, owner = "alien", kind = "pellet",
                 vx = 0, vy = 0 }
@@ -309,6 +311,7 @@ return {
         local b = arrived(g)
         breakGuards(b)
         b.parts.core.hp = 0.5
+        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
         globOn(g, b.parts.core, 1)
         g:update(DT, {})
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
@@ -713,6 +716,7 @@ return {
         g.fireCooldown = math.huge
         breakGuards(b)
         b.parts.core.hp = 0.5
+        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
         local bx, by = b.cx, b.cy
         g.pickups = {}
         globOn(g, b.parts.core, 1)
