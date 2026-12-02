@@ -1,0 +1,213 @@
+-- Reef Reaper -- fusions: the body's duos (the systems synthesis, 2026-12-02,
+-- the owner's pick: "attune and fuse"; research/systems-review.md 4.2,
+-- local). Pure Lua: no LOVE calls.
+--
+-- A part's places are a pair. When a part holds two cards whose families
+-- make one of the duos below (a bridge card counts for both its families),
+-- they are ready to fuse; at the next molt they fuse: the two take one place
+-- between them (the part grows a place free) and the duo's rule turns on.
+-- Both cards keep their own effects. Selling or replacing either breaks the
+-- fusion. Seven duos first (the owner's pick): a ring, each family in two.
+-- Numbers are Estimates.
+
+local Fuse = {}
+
+local Families = require("families")
+
+Fuse.DUOS = {
+    caustic_rot = { name = "Caustic Rot", fams = { "VENOM", "ACID" },
+        text = "Poisoned fish corrode 1 stack a second." },
+    pearl_lance = { name = "Pearl Lance", fams = { "ACID", "SHELL" },
+        text = "Your shells corrode every fish they pass through and leave acid behind for 2 s." },
+    ironjaw     = { name = "Ironjaw", fams = { "SHELL", "BLOOD" },
+        text = "Each chitin layer makes dash bites 10% harder; a dash-bite kill at full chitin loads a shell." },
+    razor_wake  = { name = "Razor Wake", fams = { "BLOOD", "INK" },
+        text = "Your dash leaves a wake for 1.5 s that wounds fish crossing it; inked fish bleed twice as fast." },
+    decoy_brood = { name = "Decoy Brood", fams = { "INK", "SPORE" },
+        text = "An inked fish that dies bursts into 2 spores, and your spores ink the fish they hit." },
+    glow_brood  = { name = "Glow Brood", fams = { "SPORE", "LIGHT" },
+        text = "Your spores' hits paralyse for 0.3 s; a paralysed fish that dies releases a spore." },
+    neurotoxin  = { name = "Neurotoxin", fams = { "LIGHT", "VENOM" },
+        text = "Paralysed fish take poison twice as fast; a fish at full poison is paralysed by any hit." },
+}
+Fuse.ORDER = { "caustic_rot", "pearl_lance", "ironjaw", "razor_wake", "decoy_brood", "glow_brood", "neurotoxin" }
+Fuse.N = {
+    rotEvery = 1,                   -- Caustic Rot: s a corrode stack
+    lanceR = 36, lanceTime = 2,     -- Pearl Lance: the acid a shell leaves
+    ironjaw = 0.10,                 -- Ironjaw: a layer's share more on dash bites
+    wakeTime = 1.5, wakeR = 30,     -- Razor Wake
+    wakeBleed = 2,                  -- s a wake's wound bleeds
+    decoySpores = 2, decoyInk = 2,  -- Decoy Brood: spores, and s of ink
+    glowPara = 0.3,                 -- Glow Brood
+    neuroPara = 0.5,                -- Neurotoxin: a full-poison fish's paralysis
+}
+
+-- The duo two families make, or nil.
+function Fuse.duoOf(f1, f2)
+    for _, id in ipairs(Fuse.ORDER) do
+        local d = Fuse.DUOS[id]
+        if (d.fams[1] == f1 and d.fams[2] == f2) or (d.fams[1] == f2 and d.fams[2] == f1) then return id end
+    end
+    return nil
+end
+
+-- The duo two cards make (any of their families), or nil.
+function Fuse.duoOfCards(a, b)
+    for _, f1 in ipairs(Families.list(a)) do
+        for _, f2 in ipairs(Families.list(b)) do
+            local d = (f1 ~= f2) and Fuse.duoOf(f1, f2)
+            if d then return d end
+        end
+    end
+    return nil
+end
+
+local function grownIn(state, slot)
+    local Body = require("body")
+    local out = {}
+    for id in pairs(state.items or {}) do
+        if Body.slot(id) == slot then out[#out + 1] = id end
+    end
+    table.sort(out)                                             -- (the same pair every time)
+    return out
+end
+
+-- Whether fusion f (in part slot) still stands: both its cards grown there.
+local function stands(state, slot, f)
+    local Body = require("body")
+    return state.items and state.items[f.a] and state.items[f.b]
+        and Body.slot(f.a) == slot and Body.slot(f.b) == slot
+end
+
+-- The parts ready to fuse at the next molt: { { slot, a, b, duo } }.
+function Fuse.ready(state)
+    local out = {}
+    for _, slot in ipairs(require("body").ORDER) do
+        if not (state.fusions and state.fusions[slot]) then
+            local list = grownIn(state, slot)
+            local done = false
+            for i = 1, #list - 1 do
+                for j = i + 1, #list do
+                    local d = not done and Fuse.duoOfCards(list[i], list[j])
+                    if d then
+                        out[#out + 1] = { slot = slot, a = list[i], b = list[j], duo = d }
+                        done = true
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- The molt: every ready part fuses. Returns the fusions made.
+function Fuse.molt(state)
+    state.fusions = state.fusions or {}
+    local made = Fuse.ready(state)
+    for _, f in ipairs(made) do state.fusions[f.slot] = { a = f.a, b = f.b, duo = f.duo } end
+    Fuse.refresh(state)
+    return made
+end
+
+-- Drop fusions whose cards went; note the duos standing (state.duos).
+function Fuse.refresh(state)
+    state.duos = {}
+    for slot, f in pairs(state.fusions or {}) do
+        if stands(state, slot, f) then state.duos[f.duo] = true else state.fusions[slot] = nil end
+    end
+end
+
+-- A place more in a part whose pair has fused (they take one place).
+function Fuse.places(state, slot)
+    local f = state.fusions and state.fusions[slot]
+    return (f and stands(state, slot, f)) and 1 or 0
+end
+
+function Fuse.has(state, duo) return state.duos and state.duos[duo] or false end
+
+-- ---------------------------------------------------------------------------
+-- The duos' rules (hooks from game.lua, cardfx.lua and traits.lua).
+
+local function api() return require("traits").api() end
+
+-- One tick of a poisoned fish (game.lua tickStatus): how much faster its
+-- poison runs, and Caustic Rot's stacks.
+function Fuse.poisonTick(state, a, dt)
+    if not state.duos then return 1 end
+    if state.duos.caustic_rot then
+        a.rotT = (a.rotT or 0) + dt
+        if a.rotT >= Fuse.N.rotEvery then
+            a.rotT = a.rotT - Fuse.N.rotEvery
+            require("marks").corrode(state, a, 1)
+        end
+    end
+    if state.duos.neurotoxin and (a.para or 0) > 0 then return 2 end
+    return 1
+end
+
+-- A hit of yours on fish a (cardfx.lua onHit).
+function Fuse.onHit(state, a, glob)
+    local D = state.duos
+    if not D or not a or a.dead then return end
+    local Marks = require("marks")
+    if D.pearl_lance and glob and glob.shell then
+        Marks.corrode(state, a, 1)
+        require("cardfx2").pool(state, a.cx, a.cy, Fuse.N.lanceR, Fuse.N.lanceTime, 1, 0, "pearl_lance")
+    end
+    if glob and glob.spore then
+        if D.decoy_brood then Marks.ink(state, a, Fuse.N.decoyInk) end
+        if D.glow_brood then Marks.paralyse(state, a, Fuse.N.glowPara) end
+    end
+    local full = require("game").VENOM_STACKS + require("traits").venomCap(state)
+    if D.neurotoxin and a.venom and (a.venomStacks or 0) >= full then
+        Marks.paralyse(state, a, Fuse.N.neuroPara)
+    end
+end
+
+-- A fish died (cardfx.lua onKill; bite "dash" for a dash bite's).
+function Fuse.onKill(state, a, bite)
+    local D = state.duos
+    if not D then return end
+    if D.decoy_brood and require("marks").inked(a) then
+        require("cardfx").spores(state, a.cx, a.cy, Fuse.N.decoySpores, "decoy_brood")
+    end
+    if D.glow_brood and (a.para or 0) > 0 then
+        require("cardfx").spores(state, a.cx, a.cy, 1, "glow_brood")
+    end
+    if D.ironjaw and bite == "dash" and state.shields >= state.stats.shieldMax then
+        require("cardfx2").loadShell(state, a.cx, a.cy)
+    end
+end
+
+-- How much harder a dash bite hits (game.lua dashBite): Ironjaw.
+function Fuse.biteMul(state)
+    if not (state.duos and state.duos.ironjaw) then return 1 end
+    return 1 + Fuse.N.ironjaw * (state.shields or 0)
+end
+
+-- A dash ended at (x, y), from (fx, fy) (cardfx.lua dashEnd): Razor Wake's
+-- wake along it, as pools.
+Fuse.N.wakeEvery = 40
+function Fuse.dashEnd(state, fx, fy, x, y)
+    if not (state.duos and state.duos.razor_wake) then return end
+    local pools = state.trait and state.trait.pools
+    if not pools then return end
+    local dx, dy = x - fx, y - fy
+    local k = math.floor(math.sqrt(dx * dx + dy * dy) / Fuse.N.wakeEvery) + 1
+    for i = 0, k - 1 do
+        local u = (k == 1) and 1 or i / (k - 1)
+        pools[#pools + 1] = { x = fx + dx * u, y = fy + dy * u, r = Fuse.N.wakeR, t = Fuse.N.wakeTime,
+            life = Fuse.N.wakeTime, dps = 0, kind = "blood", src = "razor_wake", wound = Fuse.N.wakeBleed, hit = {} }
+    end
+end
+
+-- A wake pool's fish (traits.lua pools): wounded once, an inked one twice.
+function Fuse.wound(state, pool, a)
+    if pool.hit[a] then return end
+    pool.hit[a] = true
+    local X = require("cardfx2")
+    X.bleed(state, a, pool.src, pool.wound)
+    if require("marks").inked(a) then X.bleed(state, a, pool.src, pool.wound) end
+end
+
+return Fuse

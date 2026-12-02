@@ -349,6 +349,7 @@ function Traits.tick(state, dt)
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
                         if dx * dx + dy * dy <= r2 then
                             if not pool.acid then a.slowT = 0.2 end       -- blood slows; acid only burns
+                            if pool.wound then require("fuse").wound(state, pool, a) end   -- Razor Wake (a fusion)
                             if pool.corrode then      -- Acid Wake, Pearl Gullet III (cardfx.lua): a stack a second
                                 pool.cor = pool.cor or {}
                                 local c = (pool.cor[a] or 1) + dt

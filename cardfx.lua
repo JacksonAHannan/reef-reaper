@@ -126,6 +126,7 @@ end
 
 function CardFx.onHit(state, a, dmg, src, glob)
     require("cardfx2").onHit(state, a, dmg, src, glob)          -- the expansion's (first: "poisoned" is before this hit)
+    require("fuse").onHit(state, a, glob)                       -- the fusions
     if glob and glob.hatch and a and a.dead then
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
@@ -671,6 +672,7 @@ end
 
 -- Fish a was killed (bite: by a dash bite).
 function CardFx.onKill(state, a, bite)
+    require("fuse").onKill(state, a, bite)                      -- the fusions
     -- Mindrot III: a turned fish that dies bursts into 2 spores.
     if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
     -- Seeded (Spore 4): a turned fish that dies bursts into 3 spores.
@@ -843,6 +845,7 @@ end
 -- Wake's acid along it; a rested dash's flash (Charged Fins).
 function CardFx.dashEnd(state, fx, fy, x, y)
     require("cardfx2").dashEnd(state, fx, fy, x, y)            -- the expansion's Fins
+    require("fuse").dashEnd(state, fx, fy, x, y)               -- Razor Wake (a fusion)
     local F, A = CardFx.F, api()
     local cf = CardFx.state(state)
     local n = tier(state, "acid_wake")

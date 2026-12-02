@@ -79,9 +79,10 @@ end
 -- amount of body slots per creature"); Twin Maws, one more Maw, two at III.
 Body.PLACES = 2
 function Body.capacity(state, slot)
+    local more = require("fuse").places(state, slot)            -- (a fused pair takes one place)
     local n = slot == "MAW" and state.items and state.items.twin_cannons
-    if n then return Body.PLACES + (n >= 3 and 2 or 1) end
-    return Body.PLACES
+    if n then return Body.PLACES + (n >= 3 and 2 or 1) + more end
+    return Body.PLACES + more
 end
 
 -- The cards in a slot that take it up (a negative card does not), in the

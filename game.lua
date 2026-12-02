@@ -399,6 +399,7 @@ Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE 
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
 Game.FRENZY_SPEED = FRENZY_SPEED
 Game.SHELL_MAX, Game.SHELL_DAMAGE, Game.SHELL_BORROWED_HITS = SHELL_MAX, SHELL_DAMAGE, SHELL_BORROWED_HITS
+Game.VENOM_STACKS = VENOM_STACKS                  -- (fuse.lua: a fish at full poison)
 Game.LURE_HIT, Game.LURE_REBITE, Game.LURE_PULL, Game.LURE_PULL_RANGE = LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE
 Game.BOSS_EVERY, Game.BOSS_CLEAR_DELAY, Game.JAW_BOSS_DAMAGE = BOSS.EVERY, BOSS.CLEAR_DELAY, BOSS.JAW_DAMAGE
 Game.BOSS = BOSS
@@ -908,6 +909,7 @@ local function tickStatus(state, a, dt)
     if not CardFx.endlessPoison(state) then a.venom = a.venom - dt end   -- Pestilence: it never wears off
     local hp0 = math.max(0, a.hp)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
+      * require("fuse").poisonTick(state, a, dt)     -- (fusions: Caustic Rot, Neurotoxin)
     a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
@@ -2022,6 +2024,7 @@ local function dashBite(state)
     if isSolid(a) and not p.bitten[a] and overlaps(box, a) then victims[#victims + 1] = a end
   end
   local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state) * CardFx.beatMul(state)   -- Pounding Heart
+    * require("fuse").biteMul(state)                -- (Ironjaw, a fusion)
   if #victims > 0 then CardFx.beatBit(state, playerCenter(state)) end
   for _, v in ipairs(victims) do
     p.bitten[v] = true
@@ -2668,6 +2671,7 @@ end
 local function applyUpgrades(state)
   local before = state.stats
   local creatureDef = Creatures.get(state.creatureId)
+  require("fuse").refresh(state)                    -- (a fusion whose card went is broken)
   -- Family ranks (traits.lua; the item overhaul) first: some change stats.
   for _, r in ipairs(Traits.refreshRanks(state)) do
     local x, y = playerCenter(state)
@@ -2829,6 +2833,11 @@ local function continuePicks(state)
     -- The molt: the shop that follows offers cards for the parts it grew.
     state.moltPickDue = false
     state.shopSlots = require("body").MOLT_OPENS[state.run.bosses or 0]
+    -- The molt fuses the parts ready to (fuse.lua; the systems synthesis).
+    for _, f in ipairs(require("fuse").molt(state)) do
+      local x, y = playerCenter(state)
+      emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
+    end
     continuePicks(state)
   elseif state.spoilsPickDue then
     state.spoilsPickDue = false

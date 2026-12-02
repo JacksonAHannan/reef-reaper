@@ -135,6 +135,18 @@ function Inspect.part(state, slot)
     if open and #Body.occupants(state, slot) < 2 then
         lines[#lines + 1] = { text = "Two cards of one family here attune it: one gem more.", color = C.ivory }
     end
+    local Fuse = require("fuse")                                           -- (fusions)
+    local f = state.fusions and state.fusions[slot]
+    if f and Fuse.DUOS[f.duo] then
+        lines[#lines + 1] = { text = "Fused: " .. Fuse.DUOS[f.duo].name .. ". " .. Fuse.DUOS[f.duo].text, color = C.amber or C.ivory }
+    else
+        for _, r in ipairs(Fuse.ready(state)) do
+            if r.slot == slot then
+                lines[#lines + 1] = { text = "Fuses at the next molt: " .. Fuse.DUOS[r.duo].name .. ". "
+                    .. Fuse.DUOS[r.duo].text, color = C.amber or C.ivory }
+            end
+        end
+    end
     return { title = Body.NAME[slot]:upper(), color = C.ivory, sub = "BODY PART", lines = lines }
 end
 

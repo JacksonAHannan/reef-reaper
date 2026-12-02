@@ -404,6 +404,12 @@ local function handleEvent(e)
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
+    elseif kind == "fusion" then                     -- a fusion at the molt (fuse.lua)
+        local D = require("fuse").DUOS[e.duo]
+        toast = { text = "FUSED: " .. (D and D.name:upper() or "?") .. "  (" .. Pool.def(e.a).name:upper() .. " + "
+            .. Pool.def(e.b).name:upper() .. ")", color = AMBER, t0 = now() }
+        Sound.play("bombready", 0.9)
+        Effects.spawn(x, y, 36, AMBER, 260, 3)
     elseif kind == "phantom" then
         Effects.spawn(x, y, 16, hex("#9D7FF2"), 160, 3)
         Sound.play("shieldup", 1.4)
@@ -11521,6 +11527,41 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                     love.graphics.rectangle("line", fx0 - 2, fy0 - 2, el.w + 4, el.h + 4, 6, 6)
                     love.graphics.setLineWidth(1)
                 end
+            end
+        end
+    end
+    -- Fusions (fuse.lua): a fused pair joined by a bar with its duo's name;
+    -- a pair ready to fuse, by a dimmer bar, "AT THE MOLT".
+    do
+        local Fuse = require("fuse")
+        local links = {}
+        for slot, f in pairs(state.fusions or {}) do links[#links + 1] = { slot = slot, a = f.a, b = f.b, duo = f.duo, done = true } end
+        for _, f in ipairs(Fuse.ready(state)) do links[#links + 1] = f end
+        for _, L in ipairs(links) do
+            local ea, eb = SH.find(E, "card:" .. L.a), SH.find(E, "card:" .. L.b)
+            if ea and eb and fade > 0 then
+                local ax, ay = ea.x + ea.w / 2, ea.y + ea.h / 2
+                local bx, by = eb.x + eb.w / 2, eb.y + eb.h / 2
+                local k = L.done and 1 or (0.45 + 0.25 * ui.wave(3))
+                love.graphics.setLineWidth(L.done and 3 or 2)
+                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
+                love.graphics.line(ax, ay, bx, by)
+                love.graphics.setLineWidth(1)
+                -- Its label in the part's name strip, over the part's name
+                -- (narrowed to fit; clear of the left edge and the shop).
+                love.graphics.setFont(fonts.small)
+                local label = L.done and Fuse.DUOS[L.duo].name:upper() or "TO FUSE"
+                local lw = fonts.small:getWidth(label)
+                local x0 = math.min(ea.x, eb.x)
+                local span = math.max(ea.x + ea.w, eb.x + eb.w) - x0
+                local kx = math.min(1, (span + 16) / math.max(1, lw))
+                local w = lw * kx
+                local lx = math.max(4, math.min(SH.PANEL_X - w - 8, math.floor(x0 + span / 2 - w / 2)))
+                local ly = math.min(ea.y, eb.y) - SH.NAME_STRIP
+                love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92 * fade)
+                love.graphics.rectangle("fill", lx - 4, ly, w + 8, SH.NAME_STRIP - 2, 3, 3)
+                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
+                love.graphics.print(label, lx, ly + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, 0, kx, 1)
             end
         end
     end
