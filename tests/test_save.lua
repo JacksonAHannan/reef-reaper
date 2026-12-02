@@ -36,6 +36,20 @@ return {
         t.ok(not Save.hasSeen(q, "carrion_lice"), "and nothing else")
     end,
 
+    -- The card expansion (the owner's pick, 2026-12-02): a profile from
+    -- before it keeps every family open; a new one starts with none.
+    ["profiles from before the expansion's unlocks keep it all open"] = function(t)
+        local Families = require("families")
+        local old = Save.parse([[
+version = 3
+cores = 10
+]])
+        for _, fam in ipairs(Families.ORDER) do t.ok(old.expansion[fam], fam .. " open") end
+        t.ok(next(Save.defaults().expansion) == nil, "a new profile: none open")
+        local again = Save.parse(Save.serialize(Save.defaults()))
+        t.ok(next(again.expansion) == nil, "and a new profile saved and loaded stays so")
+    end,
+
     ["a card badged or found in a variant counts as seen"] = function(t)
         local q = Save.parse([[
 version = 3

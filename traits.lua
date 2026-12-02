@@ -658,6 +658,15 @@ function Traits.refreshRanks(state)
         end
     end
     state.ranks = now
+    -- The run's highest rank per family (save.lua famBest: the expansion's
+    -- milestones).
+    local run = state.run
+    if run then
+        run.famPeak = run.famPeak or {}
+        for fam, n in pairs(now) do
+            if n > (run.famPeak[fam] or 0) then run.famPeak[fam] = n end
+        end
+    end
     return fresh
 end
 

@@ -18,7 +18,9 @@ local Save = {}
 -- 3: the Collection starts fresh with the card set (every card's badge and
 -- variants found cleared once; Pearls, milestones and creature records kept:
 -- the owner's pick, 2026-12-02).
-Save.VERSION = 3
+-- 4: the card expansion opens by family (milestones.lua); every profile
+-- from before keeps all of it open (the owner's pick, 2026-12-02).
+Save.VERSION = 4
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -62,8 +64,10 @@ function Save.defaults()
     -- 4 holographic, 8 negative; Save.VARIANT_BIT), kept apart from badges.
     -- seen: the cards a run has offered (the Collection shows the rest as
     -- "?": discovery, the systems review 4.9, the owner's picks 2026-12-02).
+    -- famBest: each family's highest rank (gems) grown in a run; expansion:
+    -- the families whose expansion cards are bought open (milestones.lua).
     local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {},
-        seen = {} }
+        seen = {}, famBest = {}, expansion = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -110,6 +114,10 @@ function Save.parse(text)
                 p.variant[b] = math.floor(n) % 16
             elseif a == "seen" and b ~= "" and c == "" then
                 if n > 0 then p.seen[b] = 1 end
+            elseif a == "famBest" and b ~= "" and c == "" then
+                p.famBest[b] = math.floor(n)
+            elseif a == "expansion" and b ~= "" and c == "" then
+                if n > 0 then p.expansion[b] = 1 end
             elseif a == "tree" and b ~= "" and c ~= "" then
                 p.tree[b] = p.tree[b] or {}
                 p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
@@ -129,6 +137,10 @@ function Save.parse(text)
     -- Profiles from before the card set (version 2 and older): the
     -- Collection starts fresh.
     if valid and from < 3 then p.badge, p.variant = {}, {} end
+    -- Profiles from before the expansion opened by family: all of it open.
+    if valid and from < 4 then
+        for _, fam in ipairs(require("families").ORDER) do p.expansion[fam] = 1 end
+    end
     -- A card badged or found in a variant was seen (the profiles from before
     -- the seen list).
     for id in pairs(p.badge) do p.seen[id] = 1 end
@@ -181,6 +193,14 @@ function Save.serialize(p)
     for id in pairs(p.seen or {}) do seenIds[#seenIds + 1] = id end
     table.sort(seenIds)
     for _, id in ipairs(seenIds) do out[#out + 1] = "seen." .. id .. " = 1" end
+    local fams = {}
+    for f in pairs(p.famBest or {}) do fams[#fams + 1] = f end
+    table.sort(fams)
+    for _, f in ipairs(fams) do out[#out + 1] = "famBest." .. f .. " = " .. num(p.famBest[f]) end
+    local opened = {}
+    for f in pairs(p.expansion or {}) do opened[#opened + 1] = f end
+    table.sort(opened)
+    for _, f in ipairs(opened) do out[#out + 1] = "expansion." .. f .. " = 1" end
     local trees = {}
     for c in pairs(p.tree or {}) do trees[#trees + 1] = c end
     table.sort(trees)
@@ -240,6 +260,11 @@ end
 
 function Save.record(p, run, score, creatureId)
     Save.see(p, run)
+    -- Each family's highest rank grown (the expansion's milestones).
+    p.famBest = p.famBest or {}
+    for fam, n in pairs(run.famPeak or {}) do
+        if n > (p.famBest[fam] or 0) then p.famBest[fam] = n end
+    end
     local earned = Save.payout(run)
     local won = run.result == "won"
     p.cores = p.cores + earned

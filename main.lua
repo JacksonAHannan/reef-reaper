@@ -1500,7 +1500,7 @@ end
 function ui.syncUnlocks()
     if game then game:setAimAssist(settings.aimAssist ~= false) end
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
-    if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.lockedKeystones(ui.profile) or nil) end
+    if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end
     if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
     if game then game:setThreat(ui.threatLevel()) end
 end
@@ -8327,6 +8327,8 @@ function ui.collectionItems(tab)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
             local reward = "+" .. m.cores .. " PEARLS" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
+                .. (m.family and ("; OPENS " .. Families.NAME[m.family]:upper() .. "'S " .. Milestones.familySize(m.family)
+                    .. " EXPANSION CARDS" .. ((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and " (OPEN)" or "")) or "")
                 .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
             local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
             out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
@@ -8359,7 +8361,19 @@ function ui.collectionItems(tab)
             end
             local note = "GROW " .. tag .. " ITEMS TO RANK UP."
             if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
-            out[#out + 1] = { name = Families.NAME[tag]:upper(), text = table.concat(lines, "\n"), note = note, tags = { tag },
+            local size = Milestones.familySize(tag)
+            local open = ui.profile and Milestones.familyOpen(ui.profile, tag)
+            if open then
+                note = note .. "\n\nITS " .. size .. " EXPANSION CARDS: OPEN."
+            elseif ui.profile then
+                note = note .. "\n\nITS " .. size .. " EXPANSION CARDS OPEN AT RANK " .. Milestones.EXPANSION_RANK
+                    .. " IN A RUN (YOUR BEST: " .. ((ui.profile.famBest or {})[tag] or 0) .. "), OR FOR "
+                    .. Milestones.EXPANSION_PRICE .. " PEARLS IN THE WORKSHOP."
+            end
+            -- (Its note goes under the grid, beside the rules, which fill the
+            -- panel: side, drawCollection.)
+            out[#out + 1] = { name = Families.NAME[tag]:upper(), text = table.concat(lines, "\n"), side = note,
+                sideColor = open and MINT or AMBER, tags = { tag },
                 icon = function(cx, cy)
                     local c = ui.TAG_COLOR[tag] or IVORY
                     love.graphics.setColor(c[1], c[2], c[3], 0.35)
@@ -8463,6 +8477,13 @@ function ui.drawCollection()
                 if it.variants then ui.drawVariantDots(it.variants, cx, cy + cell / 2 - 9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end
+        end
+        -- A family's note (its count this run, its expansion) under the grid.
+        local focused = items[C.index]
+        if focused and focused.side then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(focused.sideColor or IVORY, 0.9))
+            love.graphics.printf(focused.side, gx + 4, gy + math.min(totalRows, rows) * cell + 16, cols * cell - 8, "left")
         end
         -- The scrollbar, when the grid scrolls.
         if totalRows > rows then
@@ -13269,7 +13290,37 @@ ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 668
 -- The creature whose tree the panel shows (each has its own; the user's
 -- playtest notes, 2026-11-29), and that tree's rows.
 function ui.workshopOrder()
+    if ui.workshopCreature == "families" then return Families.ORDER end
     return Workshop.orderFor(ui.workshopCreature or "spitfin")
+end
+
+-- The Workshop's pages: each creature's tree, then FAMILIES (the card
+-- expansion, bought by family: milestones.lua; the owner's pick, 2026-12-02).
+function ui.workshopCycle(cur, step)
+    local pages = {}
+    for _, id in ipairs(Creatures.ORDER) do pages[#pages + 1] = id end
+    pages[#pages + 1] = "families"
+    local at = 1
+    for i, id in ipairs(pages) do if id == cur then at = i end end
+    return pages[(at - 1 + step) % #pages + 1]
+end
+
+-- Rows on the page: its items, PRESTIGE (a creature's), BACK.
+function ui.workshopRows()
+    return #ui.workshopOrder() + ((ui.workshopCreature == "families") and 1 or 2)
+end
+
+function ui.buyFamily(i)
+    local ok, why = Milestones.buyFamily(ui.profile, Families.ORDER[i])
+    if ok then
+        pcall(Save.write, love.filesystem, ui.profile)
+        ui.syncUnlocks()
+        ui.workshopBought, ui.workshopDenied = { row = i, t0 = now() }, nil
+        Sound.play("bombready")
+    else
+        ui.workshopDenied = { row = i, t0 = now(), why = (why == "open") and "open" or "pearls" }
+        Sound.play("hit", 0.6)
+    end
 end
 
 function ui.openWorkshop(creature)
@@ -13320,13 +13371,14 @@ end
 
 function ui.workshopKey(key)
     local n = #ui.workshopOrder()
-    local rows = n + 2                           -- the items, PRESTIGE, BACK
+    local rows = ui.workshopRows()               -- the items, PRESTIGE, BACK
+    local families = ui.workshopCreature == "families"
     if key == "left" or key == "a" or key == "right" or key == "d" then
-        -- Another creature's tree; the focus keeps its place from the bottom
-        -- (trees differ in length), so PRESTIGE and BACK stay put.
+        -- Another page; the focus keeps its place from the bottom (trees
+        -- differ in length), so BACK stays put.
         local fromEnd = rows - ui.workshopFocus
-        ui.workshopCreature = Creatures.cycle(ui.workshopCreature, (key == "left" or key == "a") and -1 or 1)
-        local m = #ui.workshopOrder() + 2
+        ui.workshopCreature = ui.workshopCycle(ui.workshopCreature, (key == "left" or key == "a") and -1 or 1)
+        local m = ui.workshopRows()
         ui.workshopFocus = math.max(1, math.min(m, m - fromEnd))
         ui.workshopArmed, ui.workshopBought, ui.workshopDenied = nil, nil, nil
         Sound.play("hit", 1.6)
@@ -13337,9 +13389,11 @@ function ui.workshopKey(key)
         Sound.play("hit", 1.6)
     elseif key == "return" or key == "kpenter" or key == "space" then
         local f = ui.workshopFocus
-        if f <= n then
+        if f <= n and families then
+            ui.buyFamily(f)
+        elseif f <= n then
             ui.buyWorkshop(f)
-        elseif f == n + 1 then
+        elseif f == n + 1 and not families then
             ui.prestigeWorkshop(f)
         else
             ui.workshopOpen = false
@@ -13358,6 +13412,88 @@ function ui.drawWorkshop()
     ui.layer("workshop", x, y, w, h, ui.drawWorkshopBody, x, y, nil, 0, ui.pop(ui.workshopT0), 0, 0.6)
 end
 
+-- The Workshop's FAMILIES page: each family's expansion cards, open or for
+-- Pearls (milestones.lua), in the creature pages' layout.
+function ui.drawFamiliesPage(x, y)
+    local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
+    drawPanel(x, y, w, h)
+    love.graphics.setFont(fonts.mid)
+    ui.heading("WORKSHOP", x, y + 34, w, AMBER, CORAL, 3)
+    local prof = ui.profile
+    love.graphics.setFont(fonts.hud)
+    local title = "THE FAMILIES"
+    love.graphics.setColor(tint(IVORY, 1))
+    love.graphics.printf(title, x, y + 62, w, "center")
+    local nameW = fonts.hud:getWidth(title)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
+    love.graphics.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 1))
+    love.graphics.printf(string.format("%d PEARLS", prof.cores), x, y + 94, w, "center")
+    local order = Families.ORDER
+    local n = #order
+    local top, gap = y + 120, 4
+    local rowH = math.min(38, math.floor((h - (top - y) - 104) / (n + 2)) - gap)
+    local rowW, rx = w - 100, x + 50
+    for i = 1, n + 1 do
+        local ry = top + (i - 1) * (rowH + gap)
+        local focused = ui.workshopFocus == i
+        ui.button(focused and "focus" or "normal", rx, ry, rowW, rowH)
+        if focused then drawFocus(rx, ry, rowW, rowH) end
+        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        love.graphics.setFont(fonts.hud)
+        if i == n + 1 then
+            love.graphics.setColor(tint(IVORY, 1))
+            love.graphics.printf("BACK", rx, ty, rowW, "center")
+        else
+            local fam = order[i]
+            local c = ui.TAG_COLOR[fam] or IVORY
+            love.graphics.setColor(c[1], c[2], c[3], 1)
+            love.graphics.print(Families.NAME[fam]:upper(), rx + 18, ty)
+            love.graphics.setFont(fonts.small)
+            local drop = fonts.pixel and 6 or 2
+            if Milestones.familyOpen(prof, fam) then
+                love.graphics.setColor(tint(MINT, 0.85))
+                love.graphics.printf("OPEN", rx, ty + drop, rowW - 18, "right")
+            else
+                local afford = prof.cores >= Milestones.EXPANSION_PRICE
+                love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
+                love.graphics.printf(Milestones.EXPANSION_PRICE .. " PEARLS", rx, ty + drop, rowW - 18, "right")
+            end
+            love.graphics.setColor(tint(IVORY, 0.6))
+            love.graphics.printf(Milestones.familySize(fam) .. " CARDS", rx, ty + drop, rowW / 2 + 40, "right")
+            ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
+            ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
+        end
+    end
+    local f = ui.workshopFocus
+    local help, hc = "", IVORY
+    local denied = ui.workshopDenied
+    if denied and denied.row == f and now() - denied.t0 < 1.2 then
+        help, hc = (denied.why == "open") and "ALREADY OPEN." or "NOT ENOUGH PEARLS.", CORAL
+    elseif f <= n then
+        local fam = order[f]
+        local name = Families.NAME[fam]
+        if Milestones.familyOpen(prof, fam) then
+            help = name .. "'s " .. Milestones.familySize(fam) .. " expansion cards are in the shop."
+        else
+            help = "Adds " .. name .. "'s " .. Milestones.familySize(fam) .. " expansion cards to the shop. Or grow "
+                .. name .. " to rank " .. Milestones.EXPANSION_RANK .. " in a run (your best: "
+                .. ((prof.famBest or {})[fam] or 0) .. ")."
+        end
+    end
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(hc, 0.8))
+    love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    local p = prompts()
+    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf(switch .. "  PAGE   " .. p.take .. "  BUY   " .. back .. "  BACK",
+        x + 20, y + h - 40, w - 40, "center")
+end
+
 -- A short colour wash over a row that fades over 0.5 s (a purchase, a refusal).
 function ui.rowWash(mark, i, c, rx, ry, rw, rh)
     if not (mark and mark.row == i) then return end
@@ -13370,6 +13506,7 @@ function ui.rowWash(mark, i, c, rx, ry, rw, rh)
 end
 
 function ui.drawWorkshopBody(x, y)
+    if ui.workshopCreature == "families" then return ui.drawFamiliesPage(x, y) end
     local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
     drawPanel(x, y, w, h)
     love.graphics.setFont(fonts.mid)

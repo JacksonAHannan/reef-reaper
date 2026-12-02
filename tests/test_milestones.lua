@@ -53,6 +53,63 @@ return {
         t.ok(ids.rising_tide and ids.deep_wakes, "a win in the Hadal Zone is also a win in the Midnight or deeper")
     end,
 
+    -- The card expansion (the owner's picks, 2026-12-02): a new profile
+    -- starts without it; a family opens at rank 4 in a run or for Pearls.
+    ["a new profile: every family's expansion cards locked, the core cards not"] = function(t)
+        local p = profile()
+        local locked = Milestones.locked(p)
+        local Cards = require("cards")
+        local more, core = 0, 0
+        for id, d in pairs(Cards.DEFS) do
+            if d.more then
+                more = more + 1
+                t.ok(locked[id], id .. ": an expansion card, locked")
+            elseif not d.keystone then
+                core = core + 1
+                t.ok(not locked[id], id .. ": a core card, open")
+            end
+        end
+        t.ok(more > 0 and core > 0, "both kinds exist")
+        for _, fam in ipairs(require("families").ORDER) do
+            t.eq(Milestones.familySize(fam), 18, fam .. ": 18 expansion cards")
+        end
+    end,
+
+    ["a family grown to rank 4 in a run opens its expansion"] = function(t)
+        local p = profile()
+        Save.record(p, { wavesCleared = 3, result = "dead", famPeak = { VENOM = 3, ACID = 4 } }, 100, "spitfin")
+        local ids = {}
+        for _, m in ipairs(Milestones.claim(p)) do ids[m.id] = true end
+        t.ok(ids.grown_acid, "Acid Grown")
+        t.ok(not ids.grown_venom, "Venom at 3: not yet")
+        t.ok(Milestones.familyOpen(p, "ACID") and not Milestones.familyOpen(p, "VENOM"), "Acid open, Venom not")
+        local locked = Milestones.locked(p)
+        t.ok(not locked.acid_drool, "Acid Drool open")
+        t.ok(locked.lionfish_barbs, "Lionfish Barbs (Venom) still locked")
+    end,
+
+    ["the Workshop opens a family's expansion for its Pearls"] = function(t)
+        local p = profile()
+        p.cores = Milestones.EXPANSION_PRICE - 1
+        local ok, why = Milestones.buyFamily(p, "INK")
+        t.ok(not ok and why == "pearls", "too few Pearls")
+        p.cores = Milestones.EXPANSION_PRICE + 5
+        t.ok(Milestones.buyFamily(p, "INK"), "bought")
+        t.eq(p.cores, 5, "paid")
+        t.ok(Milestones.familyOpen(p, "INK"), "Ink open")
+        ok, why = Milestones.buyFamily(p, "INK")
+        t.ok(not ok and why == "open", "never twice")
+        local q = Save.parse(Save.serialize(p))
+        t.ok(Milestones.familyOpen(q, "INK") and not Milestones.familyOpen(q, "SHELL"), "kept through a save")
+    end,
+
+    ["a run notes each family's highest rank"] = function(t)
+        local g = H.started(1, "spitfin")
+        H.give(g, "lionfish_barbs")
+        H.give(g, "cone_dart")
+        t.ok((g.run.famPeak.VENOM or 0) >= 2, "two Venom cards: rank 2 at least")
+    end,
+
     ["claimed milestones survive a save"] = function(t)
         local p = profile()
         p.fish = 2600

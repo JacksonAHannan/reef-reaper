@@ -39,6 +39,22 @@ Milestones.LIST = {
     { id = "deep_wakes", name = "The Deep Wakes", text = "Win in the Hadal Zone.", goal = 1,
       value = function(p) return creatureWins(p, 4) end, cores = 500 },
 }
+
+-- The card expansion (Phase 6, the owner's picks, 2026-12-02): a new profile
+-- starts with the core cards and the Crest's. A family's expansion cards
+-- (cards.lua MORE: def.more) open when it is grown to EXPANSION_RANK in a run
+-- (its milestone, below) or bought in the Workshop for EXPANSION_PRICE
+-- Pearls (p.expansion). Profiles from before keep every family open
+-- (save.lua, version 4).
+local Families = require("families")
+Milestones.EXPANSION_RANK, Milestones.EXPANSION_PRICE, Milestones.EXPANSION_PEARLS = 4, 150, 40
+for _, fam in ipairs(Families.ORDER) do
+    local name = Families.NAME[fam]
+    Milestones.LIST[#Milestones.LIST + 1] = { id = "grown_" .. fam:lower(), name = name .. " Grown",
+        text = "Grow " .. name .. " to rank " .. Milestones.EXPANSION_RANK .. " in a run.",
+        goal = Milestones.EXPANSION_RANK, cores = Milestones.EXPANSION_PEARLS, family = fam,
+        value = function(p) return (p.famBest and p.famBest[fam]) or 0 end }
+end
 -- The perks a milestone can open (harpoon.lua reads harpoon_tip).
 Milestones.PERKS = {
     harpoon_tip = { name = "Explosive Harpoon",
@@ -72,6 +88,43 @@ function Milestones.claim(p)
         end
     end
     return now
+end
+
+-- Whether family fam's expansion cards are open in profile p.
+function Milestones.familyOpen(p, fam)
+    if p and p.expansion and p.expansion[fam] then return true end
+    local m = Milestones.BY_ID["grown_" .. fam:lower()]
+    return (p and m and Milestones.done(p, m)) or false
+end
+
+-- How many expansion cards family fam has.
+function Milestones.familySize(fam)
+    local n = 0
+    for _, d in pairs(require("cards").DEFS) do
+        if d.more and d.family == fam then n = n + 1 end
+    end
+    return n
+end
+
+-- Buy family fam's expansion in the Workshop. Returns true, or false and
+-- why ("open" or "pearls").
+function Milestones.buyFamily(p, fam)
+    if Milestones.familyOpen(p, fam) then return false, "open" end
+    if (p.cores or 0) < Milestones.EXPANSION_PRICE then return false, "pearls" end
+    p.cores = p.cores - Milestones.EXPANSION_PRICE
+    p.expansion = p.expansion or {}
+    p.expansion[fam] = 1
+    return true
+end
+
+-- Every card still locked in p: the keystones whose milestones are not
+-- reached, and the expansion cards of the families not open. { [id] = true }.
+function Milestones.locked(p)
+    local out = Milestones.lockedKeystones(p)
+    for id, d in pairs(require("cards").DEFS) do
+        if d.more and d.family and not Milestones.familyOpen(p, d.family) then out[id] = true end
+    end
+    return out
 end
 
 -- The keystones still locked in p: { [id] = true }.
