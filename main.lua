@@ -9282,9 +9282,21 @@ local function updateDraftNav(dt, x, y)
     end
 end
 
+-- A card's frame (the owner, 2026-12-02: "change the borders to the color of
+-- the card family"; their pick, the ornament ladder): its family's colours,
+-- its rarity in the ornament (keystones wear a crown on the top edge). The
+-- rarity's own frame until the family's art exists. frame: a rarity, or a
+-- rarity and family ("epic_acid", from ui.frameFor).
 local function drawFrame(rarity, x, y, w, h, alpha)
     if sprites and sprites:has("card_frames", rarity) then
         sprites:drawNineSlice("card_frames", rarity, x, y, w, h, alpha)
+        local fam = rarity:match("^keystone_(%a+)$")
+        if fam and sprites:has("card_frames", "crown_" .. fam) then
+            love.graphics.setColor(1, 1, 1, alpha or 1)
+            sprites:draw("card_frames", "crown_" .. fam, 1, x + w / 2, y + 2)
+        end
+    elseif rarity:find("_", 1, true) then
+        drawFrame(rarity:match("^(%a+)_"), x, y, w, h, alpha)   -- (the family's art not drawn yet)
     else
         love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], alpha)
         love.graphics.rectangle("fill", x, y, w, h)
@@ -9292,6 +9304,14 @@ local function drawFrame(rarity, x, y, w, h, alpha)
         love.graphics.setColor(c[1], c[2], c[3], alpha)
         love.graphics.rectangle("line", x + 1, y + 1, w - 2, h - 2)
     end
+end
+
+-- The frame for card id: its rarity, in its family's colours.
+function ui.frameFor(id)
+    local def = Pool.def(id)
+    local rarity = (def and def.rarity) or "common"
+    local fam = def and def.family
+    return fam and (rarity .. "_" .. fam:lower()) or rarity
 end
 
 -- A card pushed back while another holds the focus: darkened over its
@@ -9791,7 +9811,7 @@ end
 function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
-    local frame = rarity
+    local frame = ui.frameFor(id)
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
@@ -11087,7 +11107,7 @@ end
 -- A small card: its frame, its part (or label), its icon, name and tier.
 function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local def = Pool.def(id)
-    drawFrame(def.rarity or "common", x, y, w, h, 1)
+    drawFrame(ui.frameFor(id), x, y, w, h, 1)
     local font = fonts.small
     local fh = font:getHeight()
     love.graphics.setFont(font)
