@@ -33,6 +33,34 @@ with the music. Bosses go further.
      Next: the code wires them; then the owner's review. The job is ticked
      when the owner has seen them in play.
 
+13. [ ] **The grafts' art** (grafts.lua, 2026-12-02: after the first boss its
+   body breaks into parts offered as cards; each creature has three paths, a
+   tentacle, a lantern and a bell, and after the second boss the path grows
+   one of two ways). Each def's `art =` borrows a picture until its own
+   exists. In order:
+   1. the 18 plates, one per creature path (a path's two variants share
+      it), on `card_hd_21` and `card_hd_22`, frames named
+      `graft_<creature>_<path>`; the boss part grafted on that creature,
+      doing its work on a prey fish drawn fresh; icons in `icons_items` from
+      frame 194, named the same. When a path's plate and icon are done, set
+      its `art =` to `"graft_<creature>_<path>"` (the only code edit);
+   2. the 18 overlays drawn on the creatures (`graft_<creature>_<path>`
+      entities, stage1 the path; the tentacle at the tail, the lantern at
+      the crest, the bell over the back), as the `mut_*` sprites are;
+   3. the variants' stages (stage2 variant a, stage3 variant b).
+   STYLE.md "Graft plates" has the contract.
+   - Progress (2026-12-02): **plate 1, graft_moray_bell** (a new
+     `card_hd_21` frame 1, copied from sheet 20's master with its scenes
+     cleared and registered in `art/src/index.lua`; `icons_items` frame
+     194; its `art =` set; the commit that adds this line). Its prey (a
+     tilefish) measures 0.40. Next: sheet 21 frames 2-10 in their gems'
+     order (2 SHELL glass_medusa_bell, 3 ACID spitfin_tentacle, 4 INK
+     spitfin_bell, 5 INK harpoon_eel_bell, 6 VENOM glass_medusa_tentacle,
+     7 ACID deepshell_tentacle, 8 LIGHT spitfin_lantern, 9 SPORE
+     anglerfish_tentacle, 10 anglerfish_lantern with its gems redrawn
+     LIGHT), then `card_hd_22` for the other eight (two BLOOD, four LIGHT,
+     two SHELL), icons from 195.
+
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own

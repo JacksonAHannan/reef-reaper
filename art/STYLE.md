@@ -1711,6 +1711,27 @@ rebuilding the item set, so it may be redesigned.
     shadow_twin (an ink double of the porthole beside it, its plates, recess
     and lit floor in deep blues, ink wisps trailing off it; a porkfish's shot
     arcs over the real porthole and bursts on the double's rim).
+  - **Sheet 21 (the grafts, 2026-12-02):** a copy of sheet 20's master with
+    its scenes cleared, registered in `art/src/index.lua`; its gems kept in
+    sheet 20's order (SHELL, SHELL, ACID, INK, INK, VENOM, ACID, LIGHT,
+    SPORE, INK), so the plates go in that order (see "Graft plates" below).
+    graft_moray_bell (the Moray across the dish, its jaws on a tilefish's
+    tail, three barnacles on its flank with violet glass opercula, the
+    newest budding with a spark).
+  - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
+    creature's path, shared by its two variants, named
+    `graft_<creature>_<path>`; the card wears the keystone frame and crown
+    in its family's colours (main.lua ui.frameFor). The emblem is the
+    player's creature itself, drawn side-on at about twice its sprite
+    size in its own language (dark body mottled violet_dark, the teal rim
+    lit c/d on top, b below, ivory fangs, violet eyes, its signature
+    light), with the boss's part grown on it in the Lantern Queen's
+    language: violet glass (h, i lit, g, f; a magenta glint) for the bell
+    and lantern, violet_deep tentacles with coral beads and a crackling
+    tip. The part does its work on a prey fish drawn fresh for the plate.
+    A long body drawn straight reads as a log: draw it whole, then bend it
+    by moving column bands a pixel or two (Pixelorama's move), and repair
+    the seams.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

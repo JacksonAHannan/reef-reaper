@@ -1932,6 +1932,18 @@ No new photo was fetched this pass; drawn from these known traits.
 Plate prey kinds so far add: lookdown, viperfish, spiny dogfish, sea robin,
 porkfish.
 
+#### The grafts (plates, `card_hd_21`, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits. The
+boss parts are the Lantern Queen's (`boss_jelly_*` above: a violet glass
+bell, beaded tentacles whose tips crackle, its overcharged light).
+- graft_moray_bell: acorn barnacles (Balanidae: a cone of overlapping wall
+  plates round an opening shut by the plates of the operculum), their
+  opercula drawn as the Queen's violet glass; the moray is the player's
+  (`moray` above); the prey is a golden tilefish (*Lopholatilus
+  chamaeleonticeps*: a long body, a fleshy crest on the nape, a long low
+  dorsal fin, a big eye).
+Plate prey kinds so far add: tilefish.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

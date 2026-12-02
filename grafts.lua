@@ -71,7 +71,7 @@ Grafts.BY = {
                 a = { name = "Gulping Jaw", text = "Overcharged strikes swallow the shots in their bite, each loading a shell." },
                 b = { name = "Rift Jaw", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Barnacle Bell", family = "SHELL", art = "pearl_bite",
+        bell = { name = "Barnacle Bell", family = "SHELL", art = "graft_moray_bell",
             text = "Each dash bite grows a barnacle, up to 3; each takes a hit for you. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Barnacles", text = "Up to 4 barnacles; each one that breaks fires a ring of 6 globs." },

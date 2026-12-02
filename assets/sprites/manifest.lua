@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 193,
+                frames = 194,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2764,6 +2764,7 @@ return {
                     "acid_bubbles",
                     "ink_veil",
                     "shadow_twin",
+                    "graft_moray_bell",
                 },
             },
         },
@@ -3343,6 +3344,18 @@ return {
                 row = 0,
                 frames = 5,
                 names = { "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin" },
+            },
+        },
+    },
+    card_hd_21 = {
+        image = "card_hd_21.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "graft_moray_bell" },
             },
         },
     },

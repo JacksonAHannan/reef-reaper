@@ -897,6 +897,17 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     glow edges instead. Icons: interior holes count as background, so a
     ring icon's inner edge needs edge-safe steps too (no slate, mint_deep or
     glow_deep beside a hole).
+  - [x] Job 13, the grafts' first plate (2026-12-02; a new `card_hd_21`
+        frame 1, icon 194; `art =` set): graft_moray_bell, the Moray
+        across the dish biting a tilefish's tail, three barnacles on its
+        flank. Fish 0.40.
+  - Lessons (graft_moray_bell): barnacles drawn as tall cones on the back
+    read as teeth or spikes; set on the flank as round rosettes (a bone
+    ring lit upper left, a dark opening holding violet glass, a seam or two)
+    they read as barnacles on the body. Single violet_dark pixels scattered
+    for mottling read as stars on the dark body; pair them into blotches.
+    A gaping jaw needs its lips lit (mint_mid) and fangs two or three
+    pixels long (haze root, ivory tip), or it reads as a dark wedge.
   - Lessons (the Crest cards, a first sketch of wasp_crest, not drawn in the
     master): a crest fanned from the dish's upper-left rim over the left arm
     has only rows 28-40 between the label band and the arm, so its rays come
