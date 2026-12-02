@@ -86,7 +86,16 @@ with the music. Bosses go further.
      and `boss_eel_body` `coil` (STYLE.md "Boss area effects"). Next: the
      code wires them; the job is ticked when the owner has seen them in
      play.
-12. [ ] **Prey fish copied between plates** (found 2026-12-01; the owner's
+8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
+   drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
+   venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
+   Redraw each stage 3 as the card's own tier III; then drop its cap.
+
+## Done
+
+(Ticked jobs move here, with their commits.)
+
+12. [x] **Prey fish copied between plates** (found 2026-12-01; the owner's
    rule: every prey fish on a plate is drawn fresh, never copied or
    mirrored): a measurement of each plate's glow-ramp fish pixels against
    every other plate's, at every offset, straight and mirrored, matched
@@ -137,15 +146,14 @@ with the music. Bosses go further.
      0.28-0.53. Next: sheet 16 frames 1-3 and 5-7 (budding_globs,
      siphon_spout, ink_lines, lamprey_globs, heavy_pearls,
      orbit_pearls).
-8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
-   drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
-   venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
-   Redraw each stage 3 as the card's own tier III; then drop its cap.
-
-## Done
-
-(Ticked jobs move here, with their commits.)
-
+   - Done (2026-12-02): **sheet 16 frames 1-3 and 5-7 redrawn** (the commit
+     that ticks this job): an anthias with a lyre tail (budding_globs), a
+     Moorish idol (siphon_spout), a lizardfish (ink_lines), a striped
+     mullet with lamprey bites (lamprey_globs), a trevally with scutes
+     (heavy_pearls), a bigeye (orbit_pearls). Every fish on sheets 13-16
+     now measures 0.26-0.59 against every other (copies were 0.64-1.00).
+     Commits: 54cbbb1 (sheet 13), de35dfe (sheet 14), eff7d6e (sheet 15)
+     and the one that ticks this (sheet 16).
 1. [x] **Jellyfish boss parts** (2026-12-01): `boss_jelly_bell`,
    `boss_jelly_whip`, `boss_jelly_arm`, `boss_jelly_fx` (commit 7318543) and
    the mock `art/pxo/boss_jelly_mock.pxo` (the commit that ticks this).

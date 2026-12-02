@@ -740,6 +740,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         Dory, butterflyfish, porcupinefish, mahi-mahi, flying fish, cod,
         snapper, sailfish, remora, sardine). Before 0.68-1.00, after
         0.28-0.53.
+  - [x] Job 12 done (2026-12-02): sheet 16 frames 1-3 and 5-7 (anthias,
+        Moorish idol, lizardfish, mullet, trevally, bigeye). Every fish on
+        sheets 13-16 now measures 0.26-0.59 against every other.
   - Lessons (job 12): tails built the same way (two 1:1 diagonal lobes)
     make two fresh fish measure alike, worst on a small fragment; vary
     the tail (crescent, lyre, lunate, deep fork) with the fish. Two barbs drawn at one slope line up into a single
