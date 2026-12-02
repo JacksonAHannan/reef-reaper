@@ -10756,12 +10756,32 @@ function SH.stats(state, view)
         add("JAW SPEED", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
         add("JAW BITE", math.floor(s.jawRadius + 0.5) .. " PX")
     end
+    if c.jawWeapon then add("JAW CHARGES", tostring(s.bombMax or 3)) end
     if prov.glob then
         add("SPIT", string.format("%.1f/S", 1 / math.max(0.01, s.fireCooldown)))
         add("GLOBS", string.format("X%.2f", s.spitDamage or 1))
-        add("GLOB SPEED", tostring(math.floor(s.bulletSpeed + 0.5)))
+        add("PIERCE", tostring(math.floor((s.globPierce or 0) + 0.5)))
     end
-    if c.aura then add("AURA", math.floor(Game.auraReach(setmetatable({ stats = s }, { __index = state }))) .. " PX") end
+    -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)
+    if c.dashBurst then
+        add("BURST", math.floor(s.burstRadius + 0.5) .. " PX")
+        add("DASH LENGTH", math.floor(s.dashDistance + 0.5) .. " PX")
+    end
+    if c.sting then
+        add("VENOM TIME", string.format("%.1fS", (c.sting.venom or 4) + (s.venomTime or 0)))
+        add("NUMB", math.floor(100 * ((c.sting.para or 0) + (s.stingPara or 0)) + 0.5) .. "%")
+    end
+    if c.absorbs then
+        add("SHELLS", string.format("X%.2f", s.shellDamage or 1))
+        add("SWALLOW", math.floor(s.biteReach + 0.5) .. " PX")
+    end
+    if c.aura then
+        local view = setmetatable({ stats = s }, { __index = state })
+        add("AURA", math.floor(Game.auraReach(view)) .. " PX")
+        add("GLOW BURN", string.format("%.2f", Game.auraBurn(view)))
+        local d = (buffs.draw or 0)
+        if d > 0 then add("DRAW", require("statbuffs").DRAW_PX * math.min(5, d) .. " PX") end
+    end
     add("SWIM", tostring(math.floor(s.moveSpeed + 0.5)))
     add("DASH", (s.dashCharges or 1) .. " / " .. string.format("%.1fS", s.dashCooldown))
     add("CHITIN", shields .. " / " .. (s.shieldMax or 1))

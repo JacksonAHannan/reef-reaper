@@ -114,6 +114,7 @@ Cards.DEFS = {
         },
     },
     nacre_throat = {
+        creatures = { "spitfin", "harpoon_eel", "glass_medusa", "deepshell", "anglerfish" },
         name = "Nacre Throat", part = "MAW", family = "SHELL", rarity = "epic",
         text = {
             "Your globs swallow the enemy shots they touch. Every 3 swallowed load a shell.",
@@ -220,7 +221,7 @@ Cards.DEFS = {
     },
     pierce = {
         name = "Barbed Spines", part = "SPINE", family = "ACID", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Globs pass through 1 more fish.",
             "Globs pass through 2 more fish.",
@@ -283,7 +284,7 @@ Cards.DEFS = {
     },
     spread = {
         name = "Spore Sacs", part = "SPINE", family = "SPORE", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Spit a 3-way fan.",
             "Spit a 5-way fan.",
@@ -308,7 +309,7 @@ Cards.DEFS = {
     },
     ghostwater = {
         name = "Ghostwater", part = "SPINE", family = "INK", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "harpoon_eel" },
         text = {
             "Globs erase the enemy shots they cross.",
             "Globs erase the enemy shots they pass near.",
@@ -333,7 +334,7 @@ Cards.DEFS = {
     },
     rebound = {
         name = "Rebound", part = "SPINE", family = "SHELL", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Globs bounce once off the walls and the top.",
             "Globs bounce twice off the walls and the top.",
@@ -358,7 +359,7 @@ Cards.DEFS = {
     },
     reel_line = {
         name = "Reel Line", part = "SPINE", family = "BLOOD", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Globs turn back at the water's edge, hitting fish on their way home for half.",
             "Globs turn back at the water's edge, hitting fish on their way home for 80%.",
@@ -801,6 +802,23 @@ Cards.DEFS = {
             "Kills throw 4 bone splinters, each hitting for 40% of your spit.",
             "Kills throw 4 bone splinters, 1 more a chitin layer, each hitting for 40% of your spit.",
         },
+        alt = {
+            harpoon_eel = {
+                "Kills throw 3 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, 1 more a chitin layer, each hitting for 40% of your damage.",
+            },
+            moray = {
+                "Kills throw 3 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, 1 more a chitin layer, each hitting for 40% of your damage.",
+            },
+            anglerfish = {
+                "Kills throw 3 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, each hitting for 40% of your damage.",
+                "Kills throw 4 bone splinters, 1 more a chitin layer, each hitting for 40% of your damage.",
+            },
+        },
     },
     leech_barb = {
         name = "Leech Barb", part = "BELLY", family = "SHELL", rarity = "rare",
@@ -1028,7 +1046,7 @@ Cards.DEFS = {
     skewer = {
         name = "Skewer", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
         art = "barbed_tongue",                     -- (its pictures, borrowed until its own are drawn)
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your attack passes through every fish, splashing acid on the fish beside each for half damage.",
             "Your attack passes through every fish, splashing acid on the fish beside each for 80% damage.",
@@ -1131,7 +1149,7 @@ local MORE = {
             "Hits drip acid pools for 2 s that corrode 1 stack a second and burn for half damage.",
         } } },
     { "dissolving_spit", { name = "Dissolving Spit", part = "MAW", family = "ACID", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" }, requires = "corrode",
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" }, requires = "corrode",
         text = {
             "Your attack passes through fish at 5 corrode stacks.",
             "Your attack passes through fish at 3 or more corrode stacks.",
@@ -1199,12 +1217,17 @@ local MORE = {
         } } },
     -- The Spine.
     { "venom_streamers", { name = "Venom Streamers", part = "SPINE", family = "VENOM", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your globs trail venom for 1 s; fish touching it gain a poison stack each second.",
             "Your globs trail venom for 1.5 s; fish touching it gain a poison stack each second.",
             "Globs trail venom 1.5 s, a stack a second. A fish dying in it spreads 2 within 50 px.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Your harpoon trails venom for 1 s; fish touching it gain a poison stack each second.",
+            "Your harpoon trails venom for 1.5 s; fish touching it gain a poison stack each second.",
+            "The harpoon trails venom 1.5 s, a stack a second. A fish dying in it spreads 2 within 50 px.",
+        } } } },
     { "venom_darts", { name = "Venom Darts", part = "SPINE", family = "VENOM", rarity = "rare",
         text = {
             "Every 2 s, 2 venom darts fly from you at the nearest fish: 2 poison stacks each.",
@@ -1212,33 +1235,68 @@ local MORE = {
             "Every 2 s, 3 venom darts: 2 poison stacks each, and 1 on fish within 40 px.",
         } } },
     { "acid_lance", { name = "Acid Lance", part = "SPINE", family = "ACID", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel", "moray" },
         text = {
             "Your globs fly 30% faster, and each fish they hit corrodes 1 stack.",
             "Your globs fly 30% faster, and each fish they hit corrodes 2 stacks.",
             "Globs fly 30% faster, corrode 2 stacks a hit and pass through 1 more fish.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Your harpoon flies 30% faster, and each fish it hits corrodes 1 stack.",
+            "Your harpoon flies 30% faster, and each fish it hits corrodes 2 stacks.",
+            "The harpoon flies 30% faster, corrodes 2 stacks a hit and runs through 1 more fish.",
+        },
+        moray = {
+            "Your Jaw flies 30% faster, and fish its strike marks corrode 1 stack.",
+            "Your Jaw flies 30% faster, and fish its strike marks corrode 2 stacks.",
+            "Your Jaw flies 30% faster, and fish its strike marks corrode 3 stacks.",
+        } } } },
     { "bursting_globs", { name = "Bursting Globs", part = "SPINE", family = "ACID", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel", "moray" },
         text = {
             "Where a glob ends, it bursts into an acid pool for 1.5 s, corroding 1 stack a second.",
             "Where a glob ends, it bursts into an acid pool for 2.5 s, corroding 1 stack a second.",
             "Globs burst into acid pools where they end: 2.5 s, corroding 1 stack a second, burning for half.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Where the harpoon ends, it bursts into an acid pool for 1.5 s, corroding 1 stack a second.",
+            "Where the harpoon ends, it bursts into an acid pool for 2.5 s, corroding 1 stack a second.",
+            "The harpoon bursts into an acid pool where it ends: 2.5 s, corroding 1 stack a second, burning for half.",
+        },
+        moray = {
+            "Where your Jaw strikes, an acid pool bursts for 1.5 s, corroding 1 stack a second.",
+            "Where your Jaw strikes, an acid pool bursts for 2.5 s, corroding 1 stack a second.",
+            "Where your Jaw strikes, an acid pool bursts for 2.5 s, corroding 1 stack a second, burning for half.",
+        } } } },
     { "static_wake", { name = "Static Wake", part = "SPINE", family = "LIGHT", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your globs zap fish they pass within 30 px for 30% of their damage.",
             "Your globs zap fish they pass within 50 px for 30% of their damage.",
             "Globs zap fish they pass within 50 px for 30% damage, paralysing them 0.3 s.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Your harpoon zaps fish it passes within 30 px for 30% of its damage.",
+            "Your harpoon zaps fish it passes within 50 px for 30% of its damage.",
+            "The harpoon zaps fish it passes within 50 px for 30% damage, paralysing them 0.3 s.",
+        } } } },
     { "flash_bulbs", { name = "Flash Bulbs", part = "SPINE", family = "LIGHT", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel", "moray" },
         text = {
             "Every 3rd glob flashes where it ends: fish within 60 px are paralysed for 0.5 s.",
             "Every 3rd glob flashes where it ends: fish within 90 px are paralysed for 0.5 s.",
             "Every 3rd glob flashes where it ends: fish within 90 px paralysed 0.5 s and hit for half.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Every 3rd harpoon flashes where it ends: fish within 60 px are paralysed for 0.5 s.",
+            "Every 3rd harpoon flashes where it ends: fish within 90 px are paralysed for 0.5 s.",
+            "Every 3rd harpoon flashes where it ends: fish within 90 px paralysed 0.5 s and hit for half.",
+        },
+        moray = {
+            "Every 3rd Jaw strike flashes: fish within 60 px are paralysed for 0.5 s.",
+            "Every 3rd Jaw strike flashes: fish within 90 px are paralysed for 0.5 s.",
+            "Every 3rd Jaw strike flashes: fish within 90 px are paralysed 0.5 s and hit for half.",
+        } } } },
     { "seeking_spit", { name = "Seeking Spit", part = "SPINE", family = "SPORE", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
@@ -1247,12 +1305,17 @@ local MORE = {
             "Globs curve sharply toward fish; a glob that misses hatches a spore where it leaves.",
         } } },
     { "budding_globs", { name = "Budding Globs", part = "SPINE", family = "SPORE", rarity = "epic",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "A glob's first hit buds 2 small globs that fly on at 40% damage.",
             "A glob's first hit buds 3 small globs that fly on at 40% damage.",
             "A glob's first hit buds 3 small globs at 40% damage that hunt fish like spores.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "The harpoon's first hit buds 2 small globs that fly on at 40% damage.",
+            "The harpoon's first hit buds 3 small globs that fly on at 40% damage.",
+            "The harpoon's first hit buds 3 small globs at 40% damage that hunt fish like spores.",
+        } } } },
     { "siphon_spout", { name = "Siphon Spout", part = "SPINE", family = "INK", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
@@ -1261,19 +1324,29 @@ local MORE = {
             "Your spit fires 2 globs behind you; their hits ink fish: they fire on their own school 1.5 s.",
         } } },
     { "ink_lines", { name = "Ink Lines", part = "SPINE", family = "INK", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your globs leave an ink line for 1 s; enemy shots crossing it slow to half speed.",
             "Your globs leave an ink line for 2 s; enemy shots crossing it slow to half speed.",
             "Globs leave an ink line for 2 s; enemy shots crossing it are wiped.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Your harpoon leaves an ink line for 1 s; enemy shots crossing it slow to half speed.",
+            "Your harpoon leaves an ink line for 2 s; enemy shots crossing it slow to half speed.",
+            "The harpoon leaves an ink line for 2 s; enemy shots crossing it are wiped.",
+        } } } },
     { "bloodhound", { name = "Bloodhound Spit", part = "SPINE", family = "BLOOD", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "A glob that kills a fish turns to the nearest wounded fish and flies on.",
             "A glob that kills a fish turns to the nearest fish and flies on.",
             "A glob that kills turns to the nearest fish and flies on; its next hit makes it bleed.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "A harpoon that kills a fish turns to the nearest wounded fish and flies on.",
+            "A harpoon that kills a fish turns to the nearest fish and flies on.",
+            "A harpoon that kills turns to the nearest fish and flies on; its next hit makes it bleed.",
+        } } } },
     { "lamprey_globs", { name = "Lamprey Globs", part = "SPINE", family = "BLOOD", rarity = "epic",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
@@ -1282,12 +1355,17 @@ local MORE = {
             "Every 3rd glob latches on, biting 3 more times over 1 s for 30%; the fish bleeds.",
         } } },
     { "heavy_pearls", { name = "Heavy Pearls", part = "SPINE", family = "SHELL", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "harpoon_eel" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your globs are 50% bigger and 10% slower.",
             "Your globs are twice as big and 10% slower.",
             "Globs are twice as big and 10% slower; a glob's first hit shoves the fish 30 px.",
-        } } },
+        },
+        alt = { harpoon_eel = {
+            "Your harpoon is 50% bigger and 10% slower.",
+            "Your harpoon is twice as big and 10% slower.",
+            "The harpoon is twice as big and 10% slower; its first hit shoves the fish 30 px.",
+        } } } },
     { "orbit_pearls", { name = "Orbit Pearls", part = "SPINE", family = "SHELL", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {

@@ -114,6 +114,24 @@ recommendations."
   35-45% of their bodies), and the newer fish trailing light from their
   tails, fins or spines through the tentacles' system (the owner's pick;
   the riftworm, rooted in the seabed, has none).
+- [ ] Creature builds (the owner's picks, 2026-12-01, from
+  research/creature-builds-study.md, local):
+  - [x] Stat upgrades: Swifter Spit retired; Venomous and Acidic fire from
+    the glow and the dash burst too (the glow at half chance) and are
+    offered to the Eel and the Anglerfish; Sharper named for what it feeds
+    (the Medusa's "sting and poison", the Anglerfish's "glow burn"); each
+    creature's own: the Spitfin's Piercing Spit, the Eel's Wider Burst and
+    Longer Lunge, the Moray's Deeper Gullet (for Swifter Jaw), the
+    Medusa's Lingering Venom and Numbing Sting, the Deepshell's Thicker
+    Nacre and Wide Gullet, the Anglerfish's Drawing Glow.
+  - [x] The Moray's Jaw marks a ring: fish its strike reaches but does not
+    swallow, out to 1.5x its bite, take its on-hit marks; its glob cards
+    (the Spine's 14 and Nacre Throat) leave its pool; three Spine cards
+    take its Jaw instead (Bursting Globs, Flash Bulbs, Acid Lance), as the
+    harpoon takes them, so its Spine keeps 6 cards.
+  - [x] Dead cards: the Eel's 9 Spine glob cards get harpoon texts (they
+    work on it); Shrapnel Bones reads "your damage" for the creatures with
+    no spit.
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):

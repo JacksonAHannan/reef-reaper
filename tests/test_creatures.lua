@@ -257,6 +257,32 @@ return {
         t.eq(#g.bullets, 0, "it spits nothing")
     end,
 
+    -- The owner's pick, 2026-12-01: its Jaw marks a ring round its strike.
+    ["the Moray's Jaw marks the fish round its strike that it does not swallow"] = function(t)
+        local g = quiet(Game.new({ seed = 3 }))
+        g:setCreature("moray")
+        g:keypressed("return")
+        quiet(g)
+        H.give(g, "venom_glands")
+        quiet(g)
+        local p = g.player
+        local x, y = p.x + p.w / 2, p.y - 300
+        local r = g.stats.jawRadius
+        local inside = drone(g, x, y, 50)
+        local ring = drone(g, x + r * 1.3, y, 50)
+        local far = drone(g, x + r * 2.2, y, 50)
+        g.bombCharges = 1
+        g.aimX, g.aimY = 0, -1
+        g:update(DT, { bomb = true, aimX = 0, aimY = -1 })
+        for _ = 1, 40 do
+            g:update(DT, { aimX = 0, aimY = -1 })
+            if not g.jaw then break end
+        end
+        t.ok(inside.dead, "the bite swallows")
+        t.ok(not ring.dead and (ring.venomStacks or 0) > 0, "the ring is marked (Venom Glands)")
+        t.ok((far.venomStacks or 0) == 0, "beyond it, nothing")
+    end,
+
     -- The owner (2026-12-01): its damage, spit rate and speed go to the Jaw.
     ["the moray's damage, spit rate and speed buffs go to its Jaw"] = function(t)
         local StatBuffs = require("statbuffs")
@@ -267,7 +293,7 @@ return {
         t.near(speed, Game.JAW_SPEED, 1e-9)
         t.eq(StatBuffs.def("quicker", g).name, "Quicker Jaw")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("moray").provides), "offered, with no spit")
-        t.ok(not StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "no spit to poison with")
+        t.ok(StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous rides its Jaw's ring of marks")
         local s = Game.statsWithBuff(g, "quicker")
         t.near(s.jawRegen, regen / 1.06, 1e-9, "the Jaw regrows 6% sooner")
         s = Game.statsWithBuff(g, "swifter")

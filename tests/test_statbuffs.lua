@@ -149,6 +149,70 @@ return {
         t.ok(not StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "then no more")
     end,
 
+    -- The creature builds (the owner's picks, 2026-12-01).
+    ["each creature's own stat upgrades: offered to it alone, capped; Swifter Spit retired"] = function(t)
+        local function game(c)
+            local g = Game.new({ seed = 3 })
+            g:setCreature(c)
+            g:keypressed("return")
+            return g
+        end
+        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet" },
+            glass_medusa = { "linger", "numb" }, deepshell = { "nacre", "gulp" }, anglerfish = { "draw", "glow" } }
+        for c, kinds in pairs(own) do
+            local g = game(c)
+            local def = Creatures.DEFS[c]
+            for _, k in ipairs(kinds) do
+                t.ok(StatBuffs.allowed(g, k, def.provides, def.aura, 1), c .. " is offered " .. k)
+                for other, okinds in pairs(own) do
+                    if other ~= c then
+                        local og = game(other)
+                        local od = Creatures.DEFS[other]
+                        local theirs = false
+                        for _, ok in ipairs(okinds) do if ok == k then theirs = true end end
+                        if not theirs then t.ok(not StatBuffs.allowed(og, k, od.provides, od.aura, 1), other .. " is not offered " .. k) end
+                    end
+                end
+            end
+            local found = false
+            for _, k in ipairs(StatBuffs.ORDER) do if k == "swifter" then found = true end end
+            t.ok(not found, "Swifter Spit retired")
+        end
+        local s = game("spitfin")
+        for _ = 1, 3 do StatBuffs.take(s, "pierce") end
+        t.ok(not StatBuffs.allowed(s, "pierce", Creatures.DEFS.spitfin.provides), "Piercing Spit: 3 at most")
+        Game.applyUpgrades(s)
+        t.eq(s.stats.globPierce, 3)
+        local e = game("harpoon_eel")
+        local st = Game.statsWithBuff(e, "burst")
+        t.near(st.burstRadius, e.stats.burstRadius * 1.1, 1e-9, "Wider Burst")
+        st = Game.statsWithBuff(e, "lunge")
+        t.near(st.dashDistance, e.stats.dashDistance * 1.08, 1e-9, "Longer Lunge")
+        local m = game("moray")
+        t.eq(Game.statsWithBuff(m, "gullet").bombMax, m.stats.bombMax + 1, "Deeper Gullet")
+        local md = game("glass_medusa")
+        t.near(Game.statsWithBuff(md, "numb").stingPara, md.stats.stingPara + 0.04, 1e-9, "Numbing Sting")
+        t.eq(StatBuffs.def("sharper", md).name, "Sharper Sting")
+        local d = game("deepshell")
+        t.near(Game.statsWithBuff(d, "nacre").shellDamage, d.stats.shellDamage * 1.1, 1e-9, "Thicker Nacre")
+        t.near(Game.statsWithBuff(d, "gulp").biteReach, d.stats.biteReach * 1.1, 1e-9, "Wide Gullet")
+        local a = game("anglerfish")
+        t.eq(StatBuffs.def("sharper", a).name, "Brighter Glow")
+        t.near(Game.statsWithBuff(a, "sharper").lureDamage, a.stats.lureDamage * 1.1, 1e-9, "it feeds the glow")
+    end,
+
+    ["Venomous and Acidic ride every attack that marks: the Eel, the Anglerfish and the Moray are offered them"] = function(t)
+        for _, c in ipairs({ "harpoon_eel", "anglerfish", "moray" }) do
+            local g = Game.new({ seed = 3 })
+            g:setCreature(c)
+            g:keypressed("return")
+            local def = Creatures.DEFS[c]
+            local prov = Traits.provides(g, def.provides, def.dashBurst)
+            t.ok(StatBuffs.allowed(g, "venomous", prov, def.aura, 1), c .. ": Venomous")
+            t.ok(StatBuffs.allowed(g, "acidic", prov, def.aura, 1), c .. ": Acidic")
+        end
+    end,
+
     ["Hungrier stops at 5 stacks (the owner's pick, 2026-12-01)"] = function(t)
         local Game = require("game")
         local g = Game.new({ seed = 3 })

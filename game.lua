@@ -173,6 +173,8 @@ local LEVEL_DEPTH = 0.4                  -- (as the shop's prices: shop.lua Shop
 -- outright): it still kills a young school fish in one, not an elder or a
 -- heavy. An Armoured elite is still killed outright (elites.lua).
 local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
+local JAW_RING = 1.5                     -- the Jaw marks fish out to this x its bite (game.lua jawDevour)
+Game.JAW_RING = JAW_RING
 local LAST_WAVE = Waves.LAST_DEFINED
 local DRAFT_CARDS = 3             -- items offered per pick (the user: 2, then "pick three", 2026-11-29)
 -- The molt pick (the design review, 2026-11-30): after the first and second
@@ -1886,7 +1888,19 @@ local function updateAura(state, dt)
         local prevPlain = state.plain
         state.plain = true                         -- (the hit's effects: secondary)
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
+        if not a.dead then                         -- Venomous, Acidic (the glow's at half chance)
+          require("statbuffs").onHit(state, a, Game.poison, require("statbuffs").GLOW_CHANCE)
+        end
         state.plain = prevPlain
+        local draw = require("statbuffs").count(state, "draw")
+        if draw > 0 and not a.dead then           -- Drawing Glow: a step toward you a pulse
+          local d = math.sqrt(dx * dx + dy * dy)
+          local step = math.min(d - 30, require("statbuffs").DRAW_PX * math.min(5, draw))
+          if step > 0 then
+            local ox, oy = -dx / d * step, -dy / d * step
+            a.x, a.y, a.cx, a.cy = a.x + ox, a.y + oy, a.cx + ox, a.cy + oy
+          end
+        end
       end
     end
   end
@@ -2069,6 +2083,26 @@ local function jawDevour(state, x, y, struck, radius, echo)
         * Traits.bossBiteMul(state) * own)
     end
   end
+  -- The fish its strike reaches but does not swallow, out to JAW_RING x its
+  -- bite, take its marks: the cards' on-hit effects, Venomous, Acidic (the
+  -- owner's pick, 2026-12-01: a devoured fish takes no hit, so the Moray's
+  -- on-hit cards did nothing).
+  local ring2 = (r * JAW_RING) ^ 2
+  local prevPlain = state.plain
+  state.plain = true                                 -- (secondary: they set off nothing more)
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if a and isSolid(a) and not a.dead then
+      local dx, dy = a.cx - x, a.cy - y
+      if dx * dx + dy * dy <= ring2 then
+        CardFx.onHit(state, a, state.stats.damage, "jaw")
+        if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end
+        require("cardfx2").jawMark(state, a)       -- Acid Lance (the Moray's)
+      end
+    end
+  end
+  require("cardfx2").jawStrike(state, x, y)          -- Bursting Globs, Flash Bulbs (the Moray's)
+  state.plain = prevPlain
   clearEnemyBullets(state, x, y, r)
   -- It swallows the meat there too, including what its own kills dropped.
   local pickups = state.pickups
@@ -2107,7 +2141,7 @@ local function updateJaw(state, dt)
     if j.t >= JAW_RETRACT then state.jaw = nil end
     return
   end
-  local step = (state.stats.jawSpeed or JAW_SPEED) * dt
+  local step = (state.stats.jawSpeed or JAW_SPEED) * require("cardfx2").jawSpeed(state) * dt   -- (Acid Lance)
   j.x, j.y, j.traveled = j.x + (j.dx or 0) * step, j.y + (j.dy or -1) * step, j.traveled + step
   local box = { x = j.x - JAW_W / 2, y = j.y - JAW_H / 2, w = JAW_W, h = JAW_H }
   local bullets = state.bullets
@@ -2164,6 +2198,7 @@ dashBurstInner = function(state, gorge, x, y, echo)
       local prevPlain = state.plain
       state.plain = true                         -- (the hit's effects: secondary)
       CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
+      if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end   -- Venomous, Acidic
       state.plain = prevPlain
       if not a.dead then
         if state.sting then stingFish(state, a) end

@@ -558,6 +558,28 @@ function X.globEnded(state, b, x, y)
     end
 end
 
+-- The Moray's Jaw (game.lua jawDevour, updateJaw; the owner's picks,
+-- 2026-12-01: its glob cards left its pool, and three of the Spine's shape
+-- its Jaw instead): Bursting Globs' pool and Flash Bulbs' flash (every 3rd
+-- strike) where it strikes, Acid Lance's corrode on the fish its ring marks
+-- (3 stacks at III) and its speed in flight.
+function X.jawStrike(state, x, y)
+    local s = S(state)
+    local strike = { burster = tier(state, "bursting_globs") > 0, damage = state.stats.damage }
+    if tier(state, "flash_bulbs") > 0 then
+        s.bulbs = (s.bulbs or 0) + 1
+        if s.bulbs >= X.SPINE.bulbs.every then s.bulbs, strike.bulb = 0, true end
+    end
+    X.globEnded(state, strike, x, y)
+end
+function X.jawMark(state, a)
+    local n = tier(state, "acid_lance")
+    if n > 0 and not a.dead then Marks.corrode(state, a, (n >= 3) and 3 or X.SPINE.lance.stacks[n]) end
+end
+function X.jawSpeed(state)
+    return (tier(state, "acid_lance") > 0) and X.SPINE.lance.speed or 1
+end
+
 -- A glob of yours left the water (cardfx.lua globGone).
 function X.globGone(state, b)
     X.globEnded(state, b, b.x + b.w / 2, b.y + b.h / 2)
