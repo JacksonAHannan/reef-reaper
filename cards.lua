@@ -1654,9 +1654,9 @@ local MORE = {
         } } },
     { "lure_gut", { name = "Lure Gut", part = "BELLY", family = "LIGHT", rarity = "rare", like = "storm_gut",
         text = {
-            "Every 10 meat you eat grows a lure for 6 s that hunts fish and bites what it touches.",
-            "Every 10 meat you eat grows a lure for 8 s that hunts fish and bites what it touches.",
-            "Every 10 meat eaten grows a hunting lure for 8 s; its bites paralyse fish 0.3 s.",
+            "Every 10 meat eaten grows a hunting lure for 6 s that bites what it touches; 3 at most.",
+            "Every 10 meat eaten grows a hunting lure for 8 s that bites what it touches; 3 at most.",
+            "Every 10 meat eaten grows a hunting lure for 8 s; its bites paralyse fish 0.3 s. 3 at most.",
         } } },
     { "brood_feast", { name = "Brood Feast", part = "BELLY", family = "SPORE", rarity = "common", like = "carrion_lice",
         text = {

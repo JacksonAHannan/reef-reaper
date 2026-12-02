@@ -581,6 +581,18 @@ function X.jawSpeed(state)
     return (tier(state, "acid_lance") > 0) and X.SPINE.lance.speed or 1
 end
 
+-- Lure Gut's lures: those waiting grow while there is room (3 at once).
+function X.growLures(state, px, py)
+    local s, B = S(state), X.BELLY
+    local t = tier(state, "lure_gut")
+    if t <= 0 then s.lureWait = 0; return end
+    s.lures = s.lures or {}
+    while (s.lureWait or 0) > 0 and #s.lures < B.luregut.cap do
+        s.lureWait = s.lureWait - 1
+        s.lures[#s.lures + 1] = { x = px, y = py, t = B.luregut.life[t], para = t >= 3, bit = {} }
+    end
+end
+
 -- A glob of yours left the water (cardfx.lua globGone).
 function X.globGone(state, b)
     X.globEnded(state, b, b.x + b.w / 2, b.y + b.h / 2)
@@ -1688,7 +1700,10 @@ X.BELLY = {
     digest    = { r = 50, stacks = { 1, 2, 2 }, splash = 0.5 },
     reflux    = { meat = { 20, 15, 15 }, r = 80, stacks = 3, hit = 1, pool = 2 },
     flashgut  = { r = { 50, 70, 70 }, para = 0.3, arcAt = 3, arcR = 120, share = 0.5 },
-    luregut   = { meat = 10, life = { 6, 8, 8 }, speed = 160, r = 16, bite = 1, again = 0.3, para = 0.3 },
+    -- (cap: lures at once; one earned past it waits for one to go, cap of
+    -- them at most: the owner's pick, 2026-12-02, the lab having found them
+    -- piling up, about 60x your damage on one fish)
+    luregut   = { meat = 10, life = { 6, 8, 8 }, speed = 160, r = 16, bite = 1, again = 0.3, para = 0.3, cap = 3 },
     broodfeast = { meat = { 10, 8, 8 }, spores = 2 },
     fruiting  = { every = { 8, 6, 6 }, ripe = 2, spores = 5 },
     snuff     = { r = { 50, 80, 80 }, refund = 0.1 },
@@ -1730,9 +1745,10 @@ function X.onEat(state, n)
     t = tier(state, "lure_gut")
     if t > 0 then
         for _ = 1, every("lureMeat", B.luregut.meat) do
-            s.lures = s.lures or {}
-            s.lures[#s.lures + 1] = { x = px, y = py, t = B.luregut.life[t], para = t >= 3, bit = {} }
+            s.lureWait = (s.lureWait or 0) + 1
         end
+        X.growLures(state, px, py)
+        s.lureWait = math.min(B.luregut.cap, s.lureWait or 0)   -- (3 waiting at most)
     end
     t = tier(state, "brood_feast")
     if t > 0 then
@@ -1887,6 +1903,10 @@ function X.bellyTick(state, dt)
                 require("cardfx").spores(state, f.x, f.y, B.fruiting.spores, "fruiting_body", f.hatch)
             end
         end
+    end
+    if (s.lureWait or 0) > 0 then                    -- (a lure waiting for room: one went)
+        local px, py = A.playerCenter(state)
+        X.growLures(state, px, py)
     end
     local lures = s.lures
     if lures and #lures > 0 then

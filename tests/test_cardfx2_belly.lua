@@ -98,6 +98,18 @@ return {
         t.eq(#g.cardfx2.lures, 0, "gone after 6 s")
     end,
 
+    -- (The owner's pick, 2026-12-02: the lab found lures piling up.)
+    ["Lure Gut: 3 lures at most; one earned past them waits for one to go"] = function(t)
+        local g = with("lure_gut", 1)
+        fish(g, 400, 200, 1000)
+        CardFx.onEat(g, 50)                                 -- (five lures' worth)
+        t.eq(#g.cardfx2.lures, 3, "three at once")
+        t.eq(g.cardfx2.lureWait, 2, "two waiting")
+        repeatFor(6.2, function(dt) X.tick(g, dt) end)
+        t.eq(#g.cardfx2.lures, 2, "the waiting two grew as the first went")
+        t.eq(g.cardfx2.lureWait, 0)
+    end,
+
     ["Brood Feast: 10 meat hatches a hatchling; III throws spores"] = function(t)
         local g = with("brood_feast", 3)
         CardFx.onEat(g, 8)
