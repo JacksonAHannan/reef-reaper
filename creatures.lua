@@ -15,6 +15,9 @@
 --                     and the Eel's gorge; the user's playtest notes, 2026-11-29)
 --   dashBurst         every dash ends in an area burst (stats.burstRadius)
 --   fallbackArt       art to draw until the creature's own art exists
+--   jawWeapon         the Jaw is its weapon (the Moray: no spit): the spit's
+--                     damage, rate and speed go to the Jaw (game.lua
+--                     Game.deriveStats; statbuffs.lua StatBuffs.JAW)
 --   jawNote, spitNote short notes for the title screen's controls
 --   weaponNote        what it does instead, when it has no spit
 --   unlock            how it is earned (Phase 5, the user's choice: milestones):
@@ -69,10 +72,17 @@ Creatures.DEFS = {
     -- wider; the spit is a thin glob at half rate.
     moray = {
         name = "Moray", art = "moray", fallbackArt = "lancer",
-        blurb = "Its spit is thin and slow; its second Jaw is the real weapon, biting wide.",
-        weapon = "glob", jaw = "launch", jawNote = "regrows every 4 s, and from 20 kills", spitNote = "half rate",
+        blurb = "No spit: its second Jaw is its weapon, biting wide and regrowing every 2 s. Damage, rate and speed go to the Jaw.",
+        -- The owner (2026-12-01): "the jaw needs to have a faster reload, and
+        -- the stat upgrades (damage, spit frequency, speed) should be applied
+        -- to the jaw instead. In fact, get rid of the spit for the moray
+        -- eel." So no spit (and no glob cards), a charge every 2 s (was 4),
+        -- and jawWeapon: its damage hits a boss harder, its spit rate
+        -- regrows the Jaw sooner, its glob speed flies the Jaw faster.
+        weapon = "none", jaw = "launch", jawWeapon = true, jawNote = "regrows every 2 s, and from 20 kills",
+        weaponNote = "NO SPIT: THE JAW IS ITS WEAPON",
         -- jawlaunch: the items for a launched Jaw (Twin Jaw).
-        provides = { glob = true, jaw = true, jawlaunch = true },
+        provides = { jaw = true, jawlaunch = true },
         -- Much weaker at the start (the user's playtest notes, 2026-11-29:
         -- "Definitely too strong with the normal jaws"): one charge, not
         -- three; 20 kills a charge, not 15; no timed regrowth (it was every
@@ -83,10 +93,9 @@ Creatures.DEFS = {
         -- own (kills still grow them), and a bite 0.8 of the base (was 1.25).
         startJaw = 1,
         mods = {
-            { stat = "fireCooldown", mul = 2 },
             { stat = "bombKills", mul = 2 / 3 },
             { stat = "jawRadius", mul = 0.8 },
-            { stat = "jawRegen", add = 4 },
+            { stat = "jawRegen", add = 2 },
         },
     },
     -- Weak stinging globs: venom eats at fish, one sting in five paralyses,

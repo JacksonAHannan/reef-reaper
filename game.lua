@@ -2006,8 +2006,10 @@ local function jawDevour(state, x, y, struck, radius, echo)
     local part = (struck and not Boss.shielded(b, struck)) and struck
       or Boss.nearestVulnerable(b, x, y, r) or struck
     if part then
+      -- (a Jaw that is the weapon takes the spit's damage: the Moray's)
+      local own = Creatures.get(state.creatureId).jawWeapon and state.stats.damage or 1
       hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)
-        * Traits.bossBiteMul(state))
+        * Traits.bossBiteMul(state) * own)
     end
   end
   clearEnemyBullets(state, x, y, r)
@@ -2048,7 +2050,7 @@ local function updateJaw(state, dt)
     if j.t >= JAW_RETRACT then state.jaw = nil end
     return
   end
-  local step = JAW_SPEED * dt
+  local step = (state.stats.jawSpeed or JAW_SPEED) * dt
   j.x, j.y, j.traveled = j.x + (j.dx or 0) * step, j.y + (j.dy or -1) * step, j.traveled + step
   local box = { x = j.x - JAW_W / 2, y = j.y - JAW_H / 2, w = JAW_W, h = JAW_H }
   local bullets = state.bullets
@@ -2491,10 +2493,19 @@ function Game.upgradeMods(state)
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
   return mods
 end
-function Game.deriveStats(mods)
+function Game.deriveStats(mods, state)
   local s = Stats.derive(Stats.BASE, mods)
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
+  -- A creature whose weapon is the Jaw (the Moray, the owner, 2026-12-01):
+  -- the spit's rate regrows the Jaw sooner and its speed flies it faster
+  -- (its damage: jawDevour).
+  s.jawSpeed = JAW_SPEED
+  local c = state and state.creatureId and Creatures.get(state.creatureId)
+  if c and c.jawWeapon then
+    s.jawRegen = s.jawRegen * s.fireCooldown / Stats.BASE.fireCooldown
+    s.jawSpeed = JAW_SPEED * s.bulletSpeed / Stats.BASE.bulletSpeed
+  end
   return s
 end
 
@@ -2508,7 +2519,7 @@ function Game.statsWithBuff(state, kind)
   state.statBuffs = more
   local mods = Game.upgradeMods(state)
   state.statBuffs = buffs
-  return Game.deriveStats(mods)
+  return Game.deriveStats(mods, state)
 end
 
 -- Rebuild stats and the shot pattern from the mutation stacks and trophies.
@@ -2530,7 +2541,7 @@ local function applyUpgrades(state)
   state.volleyMul = creatureDef.volley or 1
   local mods = Game.upgradeMods(state)
   state.modifiers = mods
-  state.stats = Game.deriveStats(mods)
+  state.stats = Game.deriveStats(mods, state)
   state.weapon = Upgrades.weapon()
   CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
   local s = state.stats

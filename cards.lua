@@ -236,7 +236,7 @@ Cards.DEFS = {
     },
     acid_jet = {
         name = "Acid Jet", part = "SPINE", family = "ACID", rarity = "epic",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "anglerfish" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "anglerfish" },
         text = {
             "Replaces your spit: an acid beam pours along your aim, burning every fish in its line.",
             "Replaces your spit: a longer acid beam, 30% hotter, burning every fish in its line.",
@@ -267,7 +267,7 @@ Cards.DEFS = {
     },
     shock_coil = {
         name = "Shock Coil", part = "SPINE", family = "LIGHT", rarity = "epic",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray", "anglerfish" },
+        creatures = { "spitfin", "glass_medusa", "deepshell", "anglerfish" },
         text = {
             "Replaces your spit: an electric ring pulses out from you, hitting each fish it crosses.",
             "Replaces your spit: a wider, faster electric ring hits each fish it crosses.",
@@ -349,7 +349,7 @@ Cards.DEFS = {
     },
     spine_burst = {
         name = "Spine Burst", part = "SPINE", family = "SHELL", rarity = "epic",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Replaces your spit: every second, a cone of 12 spines, each piercing a fish.",
             "Replaces your spit: every second, a cone of 16 spines, each piercing a fish.",
@@ -1240,7 +1240,7 @@ local MORE = {
             "Every 3rd glob flashes where it ends: fish within 90 px paralysed 0.5 s and hit for half.",
         } } },
     { "seeking_spit", { name = "Seeking Spit", part = "SPINE", family = "SPORE", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Your globs curve toward the nearest fish.",
             "Your globs curve sharply toward the nearest fish.",
@@ -1254,7 +1254,7 @@ local MORE = {
             "A glob's first hit buds 3 small globs at 40% damage that hunt fish like spores.",
         } } },
     { "siphon_spout", { name = "Siphon Spout", part = "SPINE", family = "INK", rarity = "common",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Your spit also fires 1 glob behind you.",
             "Your spit also fires 2 globs behind you.",
@@ -1275,7 +1275,7 @@ local MORE = {
             "A glob that kills turns to the nearest fish and flies on; its next hit makes it bleed.",
         } } },
     { "lamprey_globs", { name = "Lamprey Globs", part = "SPINE", family = "BLOOD", rarity = "epic",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Every 4th glob latches on the fish it hits, biting 3 more times over 1 s for 30%.",
             "Every 3rd glob latches on the fish it hits, biting 3 more times over 1 s for 30%.",
@@ -1289,7 +1289,7 @@ local MORE = {
             "Globs are twice as big and 10% slower; a glob's first hit shoves the fish 30 px.",
         } } },
     { "orbit_pearls", { name = "Orbit Pearls", part = "SPINE", family = "SHELL", rarity = "rare",
-        creatures = { "spitfin", "glass_medusa", "deepshell", "moray" },
+        creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Every 4th glob circles you once, blocking enemy shots, then flies at the nearest fish.",
             "Every 3rd glob circles you once, blocking enemy shots, then flies at the nearest fish.",

@@ -235,20 +235,50 @@ return {
     end,
 
     -- The Moray: the Jaw is its main weapon.
-    ["the moray spits at half rate, and its Jaw (much weaker at first) bites wide"] = function(t)
+    ["the moray has no spit, and its Jaw (much weaker at first) bites wide"] = function(t)
         local g = Game.new({ seed = 3 })
         g:setCreature("moray")
         g:keypressed("return")
         local B = Stats.BASE
-        t.near(g.stats.fireCooldown, B.fireCooldown * 2, 1e-12, "a thin glob at half rate")
+        t.eq(Creatures.get("moray").weapon, "none", "no spit (the owner, 2026-12-01)")
         -- Much weaker at first since the user's playtest notes (2026-11-29):
         -- 20 kills a charge (was 15), one charge to start (was 3).
         t.near(g.stats.bombKills, B.bombKills * 2 / 3, 1e-12, "a Jaw charge from 20 kills, not 30")
         t.near(g.stats.jawRadius, B.jawRadius * 0.8, 1e-12, "a smaller bite (the owner, 2026-11-30; was 25% wider)")
-        t.near(g.stats.jawRegen, 4, 1e-12, "a Jaw charge every 4 s on its own (the owner, 2026-11-30)")
+        t.near(g.stats.jawRegen, 2, 1e-12, "a Jaw charge every 2 s on its own (the owner, 2026-12-01; was 4)")
         t.eq(g.bombCharges, 1, "it starts the run with one Jaw charge")
         t.eq(Creatures.get("moray").jaw, "launch")
-        t.ok(Creatures.get("moray").provides.glob, "its spit takes the glob cards")
+        t.ok(not Creatures.get("moray").provides.glob, "no glob cards")
+        local Cards = require("cards")
+        for _, id in ipairs({ "acid_jet", "shock_coil", "spine_burst" }) do
+            t.ok(not Cards.forCreature(id, "moray"), "no spit to replace: " .. id)
+        end
+        H.run(g, 1.0)
+        t.eq(#g.bullets, 0, "it spits nothing")
+    end,
+
+    -- The owner (2026-12-01): its damage, spit rate and speed go to the Jaw.
+    ["the moray's damage, spit rate and speed buffs go to its Jaw"] = function(t)
+        local StatBuffs = require("statbuffs")
+        local g = Game.new({ seed = 3 })
+        g:setCreature("moray")
+        g:keypressed("return")
+        local regen, speed = g.stats.jawRegen, g.stats.jawSpeed
+        t.near(speed, Game.JAW_SPEED, 1e-9)
+        t.eq(StatBuffs.def("quicker", g).name, "Quicker Jaw")
+        t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("moray").provides), "offered, with no spit")
+        t.ok(not StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "no spit to poison with")
+        local s = Game.statsWithBuff(g, "quicker")
+        t.near(s.jawRegen, regen / 1.06, 1e-9, "the Jaw regrows 6% sooner")
+        s = Game.statsWithBuff(g, "swifter")
+        t.near(s.jawSpeed, speed * 1.12, 1e-9, "and flies 12% faster")
+        s = Game.statsWithBuff(g, "sharper")
+        t.near(s.damage, 1.1, 1e-9, "and hits 10% harder (on a boss: game.lua jawDevour)")
+        -- (the Spitfin's own are its spit's)
+        local f = Game.new({ seed = 3 })
+        f:keypressed("return")
+        t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")
+        t.near(Game.statsWithBuff(f, "quicker").jawRegen, f.stats.jawRegen, 1e-12)
     end,
 
     ["a moray grows a Jaw charge from 20 kills"] = function(t)
@@ -287,8 +317,8 @@ return {
         H.run(base, 40)
         t.eq(base.bombCharges, 0, "40 s idle: nothing")
         local moray = idle("moray")
-        H.run(moray, 4.1)
-        t.eq(moray.bombCharges, 1, "the Moray: a charge in 4 s, no kills")
+        H.run(moray, 2.1)
+        t.eq(moray.bombCharges, 1, "the Moray: a charge in 2 s, no kills")
         local g = idle("moray")
         local R = 30
         g.stats.jawRegen = R

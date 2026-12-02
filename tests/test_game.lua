@@ -314,6 +314,7 @@ return {
         local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
         g.stats.bombKills = 2
+        g.stats.jawRegen = 0                        -- (kills only here: none regrow on their own)
         g.bombCharges, g.bombCharge = 0, 0          -- the Moray starts with one
         local ready = 0
         for i = 1, 8 do

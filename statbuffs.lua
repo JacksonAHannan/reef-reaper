@@ -18,13 +18,20 @@
 --   Acidic    each stack: a fish you hit takes 5% more from every source
 --             for ACID_TIME s.
 -- (The nine pure-number cards folded into these; the buffs keep their art.)
+-- Extra Dash (the owner, 2026-12-01: "Have one of the stat upgrades be +1
+-- dash, maxing at 3 (except for with the part that gives +1 dash)"): +1
+-- dash charge, offered while the creature's own dashes and these come to
+-- fewer than DASH_CAP; a dash from anywhere else comes on top.
+-- For the Moray, whose weapon is its Jaw (creatures.lua jawWeapon), Sharper,
+-- Quicker and Swifter are the Jaw's (StatBuffs.JAW; game.lua applies them).
 
 local StatBuffs = {}
 
 StatBuffs.ACID_TIME = 3
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID = 0.15                   -- Acidic: a stack's corrosion (15%, the owner, 2026-11-30)
-StatBuffs.ORDER = { "sharper", "quicker", "swifter", "tail", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
+StatBuffs.ORDER = { "sharper", "quicker", "swifter", "tail", "dash", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
+StatBuffs.DASH_CAP = 3                  -- Extra Dash: dashes it may bring the creature to
 
 -- name, the line shown, the art (an item whose icon it borrows), who may
 -- have it (needs: a Traits.provides key; aura: the Anglerfish).
@@ -33,6 +40,7 @@ StatBuffs.DEFS = {
     quicker  = { name = "Quicker Spit", short = "+6% SPIT RATE", text = "+6% spit rate", art = "rapid_fire", needs = "glob" },
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob" },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
+    dash     = { name = "Extra Dash", short = "+1 DASH", text = "+1 dash charge, up to 3 dashes", art = "second_stomach" },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
     hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
@@ -54,10 +62,34 @@ local function stinger(state)
 end
 StatBuffs.stinger = stinger
 
--- kind's definition for this run: the Medusa's Venomous is its own.
+-- The Moray's (its weapon is its Jaw): the spit's buffs go to the Jaw.
+StatBuffs.JAW = {
+    sharper = { name = "Sharper Jaw", short = "+10% JAW DAMAGE", text = "+10% Jaw damage", art = "heavy_rounds" },
+    quicker = { name = "Quicker Jaw", short = "+6% JAW REGROWTH", text = "The Jaw regrows 6% sooner", art = "rapid_fire" },
+    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "+12% Jaw speed", art = "velocity" },
+}
+local function jawWeapon(state)
+    local c = state and state.creatureId and require("creatures").get(state.creatureId)
+    return (c and c.jawWeapon) and true or false
+end
+
+-- kind's definition for this run: the Medusa's Venomous is its own, and the
+-- Moray's spit buffs are its Jaw's.
 function StatBuffs.def(kind, state)
     if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
+    if StatBuffs.JAW[kind] and jawWeapon(state) then return StatBuffs.JAW[kind] end
     return StatBuffs.DEFS[kind]
+end
+
+-- The dash charges the creature has of its own (the base and its
+-- creature's), before any card's.
+function StatBuffs.ownDashes(state)
+    local n = require("stats").BASE.dashCharges
+    local c = state and state.creatureId and require("creatures").get(state.creatureId)
+    for _, m in ipairs((c and c.mods) or {}) do
+        if m.stat == "dashCharges" and m.add then n = n + m.add end
+    end
+    return n
 end
 
 local function count(state, kind)
@@ -68,10 +100,11 @@ StatBuffs.count = count
 -- Whether the run may be offered kind: its creature can use it, and a
 -- Thicker Shell at most once a depth.
 function StatBuffs.allowed(state, kind, provides, aura, sector)
-    local d = StatBuffs.DEFS[kind]
+    local d = StatBuffs.def(kind, state)
     if d.needs and not (provides and provides[d.needs]) then return false end
     if d.aura and not aura then return false end
     if kind == "shell" and state.shellDepths and state.shellDepths[sector or 1] then return false end
+    if kind == "dash" and StatBuffs.ownDashes(state) + count(state, "dash") >= StatBuffs.DASH_CAP then return false end
     return true
 end
 
@@ -116,6 +149,7 @@ function StatBuffs.mods(state)
         out[#out + 1] = { stat = "moveSpeed", mul = 1 + 0.05 * n("tail") }
         out[#out + 1] = { stat = "dashCooldown", mul = 1 / (1 + 0.05 * n("tail")) }
     end
+    if n("dash") > 0 then out[#out + 1] = { stat = "dashCharges", add = n("dash") } end
     if n("shell") > 0 then out[#out + 1] = { stat = "shieldMax", add = n("shell") } end
     if n("hungrier") > 0 then out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * n("hungrier") } end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end

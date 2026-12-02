@@ -127,6 +127,28 @@ return {
         t.ok(a.venom and (a.venomStacks or 0) >= 1, "poisoned")
     end,
 
+    -- The owner (2026-12-01): "Have one of the stat upgrades be +1 dash,
+    -- maxing at 3 (except for with the part that gives +1 dash)".
+    ["Extra Dash: +1 dash charge, offered until the creature's own dashes and these reach 3"] = function(t)
+        local Game = require("game")
+        local g = Game.new({ seed = 3 })
+        g:keypressed("return")                               -- (the Spitfin: one dash)
+        local prov = Creatures.DEFS.spitfin.provides
+        t.eq(g.stats.dashCharges, 1)
+        t.ok(StatBuffs.allowed(g, "dash", prov), "offered")
+        t.eq(Game.statsWithBuff(g, "dash").dashCharges, 2, "+1 dash")
+        StatBuffs.take(g, "dash")
+        t.ok(StatBuffs.allowed(g, "dash", prov), "still, at 2")
+        StatBuffs.take(g, "dash")
+        t.ok(not StatBuffs.allowed(g, "dash", prov), "not at 3")
+        local e = Game.new({ seed = 3 })
+        e:setCreature("harpoon_eel")
+        e:keypressed("return")                               -- (the Eel: two of its own)
+        t.ok(StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "the Eel: one more")
+        StatBuffs.take(e, "dash")
+        t.ok(not StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "then no more")
+    end,
+
     -- The owner (2026-11-30): "damage buffs should be in 10% increments";
     -- then Acidic at 15% a stack, their own exception ("make acidic 15%
     -- more for each upgrade").

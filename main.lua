@@ -10567,6 +10567,10 @@ function SH.stats(state, view)
     local L = {}
     local function add(label, value) L[#L + 1] = { label, value } end
     add("DAMAGE", string.format("%+d%%", math.floor((s.damageBonus or 0) * 100 + 0.5)))
+    if c.jawWeapon then                                   -- (the Moray: the Jaw is its weapon)
+        add("JAW", string.format("EVERY %.1fS", s.jawRegen or 0))
+        add("JAW SPEED", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
+    end
     if prov.glob then
         add("SPIT", string.format("%.1f/S", 1 / math.max(0.01, s.fireCooldown)))
         add("GLOBS", string.format("X%.2f", s.spitDamage or 1))
@@ -10604,7 +10608,7 @@ function ui.statPreview(state, kind)
     local shields = (state.shields or 0) + math.max(0, st.shieldMax - state.stats.shieldMax)   -- (a new layer comes filled)
     local rows = SH.stats(state, { stats = st, buffs = buffs, shields = shields })
     local was = {}
-    for _, row in ipairs(SH.stats(state, { stats = Game.deriveStats(Game.upgradeMods(state)) })) do was[row[1]] = row[2] end
+    for _, row in ipairs(SH.stats(state, { stats = Game.deriveStats(Game.upgradeMods(state), state) })) do was[row[1]] = row[2] end
     local changes = {}
     for _, row in ipairs(rows) do
         if was[row[1]] ~= row[2] then changes[#changes + 1] = { row[1], was[row[1]] or "-", row[2] } end

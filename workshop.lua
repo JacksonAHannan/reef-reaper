@@ -102,7 +102,7 @@ local SIG = {
         costs = { 30, 60 }, startJaw = true },
     -- (It made a Jaw with no timed regrowth regrow, every 60, 45 or 30 s, until
     -- the owner gave the Moray's a charge every 4 s, 2026-11-30: now faster.)
-    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows faster: every 3.5 s, then 3, then 2.5.",
+    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows faster: every 1.75 s, then 1.5, then 1.25.",
         costs = { 25, 45, 80 },
         stats = function(n) return { { stat = "jawRegen", mul = ({ 0.875, 0.75, 0.625 })[n] } } end },
     moray_hunger = { name = "Hungry Jaw", text = "A Jaw charge from fewer kills: 18, then 16, then 15.",
