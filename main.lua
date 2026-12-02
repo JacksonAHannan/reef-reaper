@@ -3909,9 +3909,58 @@ function fx.drawSquid(state, ox, oy, alpha)
 end
 
 -- The squid's markers and hazards (over everything: drawWorld).
+-- One of the squid's hazard sprites (art/src/boss_squid_*.lua), its glow
+-- added over it; false when the sheet is not loaded (then the shapes below).
+function fx.squidHazardArt(name, anim, fr, x, y, sc, flipX)
+    if not (sprites and sprites:has(name, anim)) then return false end
+    sprites:drawScaled(name, anim, fr, x, y, 0, sc, 1, flipX)
+    if sprites:has(name, anim .. "_glow") then
+        love.graphics.setBlendMode("add")
+        sprites:drawScaled(name, anim .. "_glow", fr, x, y, 0, sc, fx.light.glow, flipX)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+
 function fx.drawSquidHazards(b, t)
+    local S = Sprites.SCALE
     for _, z in ipairs(b.hazards) do
-        if z.kind == "bar" then
+        -- The art (boss_squid_bar, _ink, _fx): the sweep's arm in tiles with
+        -- its tip leading, the ink decoy churning and then popping, the
+        -- beak's snap, the club's hit; scaled to each hazard.
+        local drawn = false
+        if z.kind == "bar" and sprites and sprites:has("boss_squid_bar", "tile") then
+            local e = sprites.entities.boss_squid_bar
+            local sc = z.thick / (e.h or 24) / S
+            local tw = 60 * S * sc                                    -- (a tile: 60 art px)
+            local left = z.vx < 0                                     -- (leading to the left: mirrored)
+            local n = math.max(1, math.floor((z.len - tw) / tw + 0.5))
+            local fr = sprites:frameAt("boss_squid_bar", "tile", z.t)
+            local x0 = left and (z.x + z.len / 2) or (z.x - z.len / 2)
+            local step = left and -tw or tw
+            for i = 0, n - 1 do fx.squidHazardArt("boss_squid_bar", "tile", fr, x0 + i * step, z.y, sc, left) end
+            fx.squidHazardArt("boss_squid_bar", "tip", sprites:frameAt("boss_squid_bar", "tip", z.t), x0 + n * step, z.y, sc, left)
+            drawn = true
+        elseif z.kind == "ink" and sprites and sprites:has("boss_squid_ink", "churn") then
+            -- (its ellipse, r x 1.4r, fills the art's 40 x 56 frame)
+            local sc = (2 * z.r) / (40 * S)
+            local pop = sprites.entities.boss_squid_ink.anims.pop
+            local popT = (pop and pop.total) or 0.3
+            if pop and z.life - z.t <= popT then
+                drawn = fx.squidHazardArt("boss_squid_ink", "pop", sprites:frameAt("boss_squid_ink", "pop", popT - (z.life - z.t)), z.x, z.y, sc)
+            else
+                drawn = fx.squidHazardArt("boss_squid_ink", "churn", sprites:frameAt("boss_squid_ink", "churn", z.t), z.x, z.y, sc)
+            end
+        elseif z.kind == "snap" then
+            drawn = fx.squidHazardArt("boss_squid_fx", "snap", sprites and sprites:has("boss_squid_fx", "snap")
+                and sprites:frameAt("boss_squid_fx", "snap", z.t) or 1, z.x, z.y, z.r / (40 * S))
+        elseif z.kind == "club" and z.t >= 0 then
+            drawn = fx.squidHazardArt("boss_squid_fx", "club_hit", sprites and sprites:has("boss_squid_fx", "club_hit")
+                and sprites:frameAt("boss_squid_fx", "club_hit", z.t) or 1, z.x, z.y, z.r / (9 * S))
+        end
+        if drawn then
+            -- (the art)
+        elseif z.kind == "bar" then
             local Q = fx.SQUID
             love.graphics.setColor(Q.arm[1], Q.arm[2], Q.arm[3], 1)
             love.graphics.rectangle("fill", z.x - z.len / 2, z.y - z.thick / 2, z.len, z.thick, 12, 12)
