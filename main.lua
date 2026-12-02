@@ -3821,6 +3821,12 @@ function fx.drawEelHazards(b, t)
                     love.graphics.setBlendMode("alpha")
                 end
             end
+        elseif z.kind == "shadow" and sprites and sprites:has("boss_shadow", "grow") then
+            -- the triple slam's, in its art: growing where the jaw will strike
+            local u = math.min(1, z.t / math.max(z.life, 1e-6))
+            fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, u), z.x, z.y + 6, 0, z.r / 45, z.r / 45, 0.6)
+            local n = Effects.ringPieces(0, "lock", z.r * (0.4 + 0.6 * u) / Sprites.SCALE, 7.5, 0, math.floor(z.x))
+            Effects.drawPieces("boss_ring", n, z.x, z.y, t, 0.8, fx.light.glow, 0.4)
         elseif z.kind == "shadow" then
             -- the triple slam's: growing where the jaw will strike
             local u = math.min(1, z.t / math.max(z.life, 1e-6))
@@ -4186,6 +4192,26 @@ end
 -- lane dark, with a magenta rim).
 function fx.drawBossLanes(b, t)
     if not (b.lanes and #b.lanes > 0) then return end
+    if sprites and sprites:has("boss_lane", "warn") then
+        -- (the art: warning tiles by progress, then the live crackle, or ink)
+        for i, z in ipairs(b.lanes) do
+            local ux, uy = math.cos(z.a), math.sin(z.a)
+            local x0, y0, x1, y1 = z.x - ux * z.half, z.y - uy * z.half, z.x + ux * z.half, z.y + uy * z.half
+            local sy = z.w / 72
+            if not z.on then
+                local fr = fx.progressFrame(4, z.t / math.max(z.warn, 1e-6))
+                local dx, dy = x1 - x0, y1 - y0
+                local len = math.sqrt(dx * dx + dy * dy)
+                local step, a = 32 * Sprites.SCALE, z.a
+                for k = 0, math.ceil(len / step) - 1 do
+                    fx.bossFx("boss_lane", "warn", fr, x0 + ux * k * step, y0 + uy * k * step, a, 1, sy)
+                end
+            else
+                fx.bandTiles((z.look == "ink") and "ink" or "live", x0, y0, x1, y1, sy, t, i * 31)
+            end
+        end
+        return
+    end
     local G = fx.SHOT_GLOW
     local seed = settings.reducedMotion and 0 or math.floor(t * 18)
     for _, z in ipairs(b.lanes) do
@@ -4219,8 +4245,61 @@ end
 
 -- The bosses' marks (bosskit.lua): through the fuse a ring that fills
 -- toward its burst, then the burst crackles (what hurts crackles).
+-- The bosses' effects in their hand-drawn art (art/src/boss_mark, boss_lane,
+-- boss_shadow, boss_ring; their headers hold each contract): a frame, its
+-- glow added at the music's light. False when the sheet is not loaded (then
+-- the shapes as before).
+function fx.bossFx(name, anim, frame, x, y, rot, sx, sy, alpha)
+    if not (sprites and sprites:has(name, anim)) then return false end
+    local e = sprites.entities[name]
+    local a = e.anims[anim]
+    local q = a.quads[frame] or a.quads[1]
+    local S = Sprites.SCALE
+    love.graphics.setColor(1, 1, 1, alpha or 1)
+    love.graphics.draw(e.image, q, x, y, rot or 0, S * sx, S * (sy or sx), e.ax, e.ay)
+    local g = e.anims[anim .. "_glow"]
+    if g then
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(1, 1, 1, (alpha or 1) * fx.light.glow)
+        love.graphics.draw(e.image, g.quads[frame] or g.quads[1], x, y, rot or 0, S * sx, S * (sy or sx), e.ax, e.ay)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+-- A progress frame: 1..n as u runs 0..1 (the sheets' "picked by progress").
+function fx.progressFrame(n, u) return math.max(1, math.min(n, 1 + math.floor(n * u))) end
+
+-- Tiles laid along a band from (x0, y0) to (x1, y1), turned to it, scaled
+-- across by sy (the boss_lane tiles: 32 art px each).
+function fx.bandTiles(anim, x0, y0, x1, y1, sy, t, seed)
+    local dx, dy = x1 - x0, y1 - y0
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 1 or not (sprites and sprites:has("boss_lane", anim)) then return false end
+    local ux, uy, a = dx / len, dy / len, math.atan2(dy, dx)
+    local step = 32 * Sprites.SCALE
+    local n = math.ceil(len / step)
+    for i = 0, n - 1 do
+        local fr = sprites:frameAt("boss_lane", anim, t + fx.hash01(i * 7 + (seed or 0)) * 0.6)
+        fx.bossFx("boss_lane", anim, fr, x0 + ux * i * step, y0 + uy * i * step, a, 1, sy)
+    end
+    return true
+end
+
 function fx.drawBossMarks(b, t)
     if not (b.marks and #b.marks > 0) then return end
+    if sprites and sprites:has("boss_mark", "fuse") then
+        -- (the art: the fuse by its progress, then the burst played once)
+        local M = require("bosskit").T.marks
+        for _, m in ipairs(b.marks) do
+            local k = m.r / 60
+            if not m.live then
+                fx.bossFx("boss_mark", "fuse", fx.progressFrame(4, m.t / M.fuse), m.x, m.y, 0, k)
+            else
+                fx.bossFx("boss_mark", "burst", sprites:frameAt("boss_mark", "burst", m.t - M.fuse), m.x, m.y, 0, k)
+            end
+        end
+        return
+    end
     local M = require("bosskit").T.marks
     local G = fx.SHOT_GLOW
     local calm = settings.reducedMotion
@@ -4258,6 +4337,17 @@ function fx.drawBossChannel(b, t)
     local need = require("bosskit").T.channel.bites
     local x, y, w, h = Boss.box(b, b.parts.core)
     local cx, cy, r = x + w / 2, y + h / 2, math.max(w, h) * 0.62
+    if sprites and sprites:has("boss_ring", "bite") then
+        -- the art: the channel's ember ring, a fang over it a bite to break it
+        local n = Effects.ringPieces(0, "channel", r / Sprites.SCALE, 8, t * 0.3, 3)
+        Effects.drawPieces("boss_ring", n, cx, cy, t, 0.9, fx.light.glow, 0.5)
+        for i = 1, need do
+            local a = -math.pi / 2 + (i - (need + 1) / 2) * 0.32
+            fx.bossFx("boss_ring", (i <= c.bites) and "bite_done" or "bite", 1, cx + math.cos(a) * (r + 16),
+                cy + math.sin(a) * (r + 16), 0, 1)
+        end
+        return
+    end
     love.graphics.setLineWidth(3)
     love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.5 + 0.4 * math.sin(t * 9))
     love.graphics.circle("line", cx, cy, r, 40)
@@ -4285,9 +4375,29 @@ function fx.drawJellyHazards(b, t)
         local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
         local seed = settings.reducedMotion and 0 or math.floor(t * 18)
         -- (its crackle is drawn with the tips': fx.drawJellyCrackle)
-        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.22)
-        love.graphics.rectangle("fill", z.x - z.thick / 2, top, z.thick, g0 - top)
-        love.graphics.rectangle("fill", z.x - z.thick / 2, g1, z.thick, bottom - g1)
+        if sprites and sprites:has("boss_lane", "curtain") then
+            -- the art: the column from each wall to the gap, frayed at it
+            local sy = z.thick / 26
+            local step = 32 * Sprites.SCALE
+            local function column(ya, yb, dir)              -- (dir: +1 down toward the gap from the top)
+                local len = math.abs(yb - ya) - 12 * Sprites.SCALE
+                if len <= 0 then return end
+                local n = math.max(1, math.floor(len / step))
+                local a = (dir > 0) and math.pi / 2 or -math.pi / 2
+                for k = 0, n - 1 do
+                    local fr = sprites:frameAt("boss_lane", "curtain", t + fx.hash01(k * 5 + dir) * 0.4)
+                    fx.bossFx("boss_lane", "curtain", fr, z.x, ya + dir * k * step, a, 1, sy)
+                end
+                fx.bossFx("boss_lane", "curtain_end", sprites:frameAt("boss_lane", "curtain_end", t), z.x,
+                    ya + dir * n * step, a, 1, sy)
+            end
+            column(top, g0, 1)
+            column(bottom, g1, -1)
+        else
+            love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.22)
+            love.graphics.rectangle("fill", z.x - z.thick / 2, top, z.thick, g0 - top)
+            love.graphics.rectangle("fill", z.x - z.thick / 2, g1, z.thick, bottom - g1)
+        end
         -- the gap's edges: bright ticks
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9)
         love.graphics.rectangle("fill", z.x - 18, g0 - 3, 36, 3)
@@ -4295,7 +4405,12 @@ function fx.drawJellyHazards(b, t)
     end
     -- The stabs' shadows: growing where each will land.
     for _, sh in ipairs((mv and mv.shadows) or {}) do
-        if sh.u and sh.x then
+        if sh.u and sh.x and sprites and sprites:has("boss_shadow", "grow") then
+            -- the art: the shadow growing, the lock ring round where it lands
+            fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, sh.u), sh.x, sh.y + 6, 0, 1, 1, 0.6)
+            local n = Effects.ringPieces(0, "lock", (10 + 34 * sh.u) / Sprites.SCALE, 7.5, 0, math.floor(sh.x))
+            Effects.drawPieces("boss_ring", n, sh.x, sh.y, t, 0.8, fx.light.glow, 0.4)
+        elseif sh.u and sh.x then
             love.graphics.setColor(0, 0, 0, 0.25 + 0.3 * sh.u)
             love.graphics.ellipse("fill", sh.x, sh.y + 6, 14 + 30 * sh.u, 6 + 12 * sh.u)
             love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.4 + 0.6 * sh.u)
