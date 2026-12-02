@@ -72,8 +72,10 @@ with the music. Bosses go further.
      `art/src/index.lua`; `icons_items` frames 159-162; their `art =` lines
      removed; the commit that adds this line). Their prey (an angelfish, a
      cowfish, a goby, a sea catfish) measure 0.26-0.38 against every other
-     plate. Spore Puff's puffball reads as a turnip at 1:1 (plate and icon);
-     recolour it as a mature tan puffball on the next pass. Next: job 5's 14
+     plate. Spore Puff's puffball read as a turnip (plate and icon); its root
+     threads are gone and it sits on a contact shadow, which helps, but a pale
+     ball under a green spray is still borderline: the owner to judge, or
+     recolour it as a mature tan puffball. Next: job 5's 14
      Fins (nettle_wake ... coral_wake) from `card_hd_17` frame 5.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
