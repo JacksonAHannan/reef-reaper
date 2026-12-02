@@ -10295,8 +10295,15 @@ SH.SOCKET = { MAW = { "maw" }, GILLS = { "gill_l" }, SPINE = { "spine_l" }, BELL
 SH.SLOT_W, SH.SLOT_H, SH.SLOT_Y, SH.SLOT_PITCH = 104, 92, 80, 100
 SH.NAME_STRIP = 16                                        -- a part's name, over its cards
 SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's place on the left
-SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 106, 132, 24
-SH.GRID_X, SH.GRID_GAP, SH.ROW_PITCH = SH.PANEL_X + 18, 14, 166   -- the offers' grid: three to a row
+-- (The owner, 2026-12-02: "re-evaluate how the shop is sized for cards and
+-- the layout of information"; their pick, "tidy and enlarge": the offers
+-- grew from 106 x 132, the pane narrowed to give them room; the stats moved
+-- off the creature into two columns under it; the families became seven
+-- badges along the bottom, each showing its rules in the pane on focus.)
+SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 124, 156, 24
+SH.GRID_X, SH.GRID_GAP, SH.ROW_PITCH = SH.PANEL_X + 18, 14, 194   -- the offers' grid: three to a row
+SH.STATS_X, SH.STATS_Y = 130 + SH.OX, 484                 -- the stats: under the creature, right of the left slots
+SH.FAM_Y, SH.FAM_H = 626, 28                              -- the family badges: two rows along the bottom
 SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
 SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
 SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
@@ -10379,6 +10386,23 @@ function SH.bodyLayout(state, E)
     return E
 end
 
+-- Every family as a badge, held or not (all seven, so the row never
+-- overflows and an empty family's rules can still be read): four to the
+-- first row, three to the second.
+function SH.famBadges(state)
+    local counts = Traits.familyCounts(state)
+    local out, per, gap = {}, 4, 6
+    local x0, x1 = 14 + SH.OX, SH.PANEL_X - 14
+    local w = math.floor((x1 - x0 - (per - 1) * gap) / per)
+    for k, fam in ipairs(Families.ORDER) do
+        local r, c = math.floor((k - 1) / per), (k - 1) % per
+        local shift = (r == 1) and math.floor((w + gap) / 2) or 0
+        out[#out + 1] = { key = "fam:" .. fam, kind = "rank", fam = fam, n = counts[fam] or 0,
+            x = x0 + shift + c * (w + gap), y = SH.FAM_Y + r * (SH.FAM_H + 4), w = w, h = SH.FAM_H }
+    end
+    return out
+end
+
 function SH.layout(state)
     local s, E = state.shop, {}
     local n = #s.offers
@@ -10387,6 +10411,7 @@ function SH.layout(state)
             w = SH.offerW(n), h = SH.OFFER_H }
     end
     SH.bodyLayout(state, E)
+    for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end   -- (the family badges: focus shows their rules)
     for t = 1, Game.Shop.TRAY do
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
     end
@@ -11388,16 +11413,20 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     end
     love.graphics.setFont(fonts.small)
     local fh = fonts.small:getHeight() + 2
-    local sx0, sw = 134 + SH.OX, 212
-    local sy0 = 606 - #L * fh
+    local half = math.ceil(#L / 2)
+    local bx0, bx1 = SH.STATS_X, SH.PANEL_X - 14
+    local colW = math.floor((bx1 - bx0 - 16) / 2)
+    local sy0 = SH.STATS_Y
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
-    love.graphics.rectangle("fill", sx0 - 8, sy0 - 6, sw + 16, #L * fh + 10, 6, 6)
+    love.graphics.rectangle("fill", bx0 - 8, sy0 - 6, bx1 - bx0 + 16, half * fh + 10, 6, 6)
     -- (A line that changed since it was last drawn, this run, flashes: mint
     -- when its number rose, coral when it fell; the polish plan B8.)
     local u0 = SH.ui
     if u0.statRun ~= state.run then u0.statWas, u0.statFlash, u0.statRun = {}, {}, state.run end
     for k, row in ipairs(L) do
-        local ry = sy0 + (k - 1) * fh
+        local col = (k > half) and 1 or 0
+        local sx0, sw = bx0 + col * (colW + 16), colW
+        local ry = sy0 + (k - 1 - col * half) * fh
         local was = u0.statWas[row[1]]
         if was and was ~= row[2] then
             local a, b = tonumber(was:match("%-?[%d%.]+")), tonumber(row[2]:match("%-?[%d%.]+"))
@@ -11424,33 +11453,44 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             local fl = u0.statFlash[row[1]]
             local lit = fl and (now() - fl.t0) < 0.9
             love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
-            SH.sprung("stat:" .. row[1], sx0 + sw - fonts.small:getWidth(row[2]) / 2, ry + fh / 2, function()
-                love.graphics.printf(row[2], sx0, ry, sw, "right")
+            -- (narrowed to fit beside a long label: the two columns are tight)
+            local vw = fonts.small:getWidth(row[2])
+            local kx = math.min(1, (sw - fonts.small:getWidth(row[1]) - 8) / math.max(1, vw))
+            SH.sprung("stat:" .. row[1], sx0 + sw - vw * kx / 2, ry + fh / 2, function()
+                love.graphics.print(row[2], sx0 + sw - vw * kx, ry, 0, kx, 1)
             end)
         end
     end
-    local counts = Traits.familyCounts(state)
-    local chips, cx = {}, 0
-    for _, fam in ipairs(Families.ORDER) do
-        if (counts[fam] or 0) > 0 then chips[#chips + 1] = { fam = fam, n = counts[fam] } end
-    end
+    -- The families: all seven as badges, each its count and three pips for
+    -- its rules at 2, 4 and 6 (lit when reached); hover or focus one and the
+    -- pane shows its rules (Inspect.rank).
     love.graphics.setFont(fonts.small)
-    local total = 0
-    for _, ch in ipairs(chips) do ch.text = ch.fam .. " " .. ch.n; ch.w = fonts.small:getWidth(ch.text) + 16; total = total + ch.w + 6 end
-    cx = math.floor((SH.PANEL_X - total) / 2)
-    u.chips = {}
-    for _, ch in ipairs(chips) do
-        local c = ui.TAG_COLOR[ch.fam] or IVORY
-        love.graphics.setColor(c[1], c[2], c[3], 0.16 * fade)
-        love.graphics.rectangle("fill", cx, 616, ch.w, fonts.small:getHeight() + 8, 4, 4)
-        love.graphics.setColor(c[1], c[2], c[3], fade)
-        love.graphics.print(ch.text, cx + 8, 620)
-        u.chips[#u.chips + 1] = { kind = "rank", fam = ch.fam, n = ch.n, x = cx, y = 616, w = ch.w, h = fonts.small:getHeight() + 8 }
-        cx = cx + ch.w + 6
-    end
-    if #chips == 0 then
-        love.graphics.setColor(tint(IVORY, 0.4 * fade))
-        love.graphics.printf("NO FAMILY YET", 0, 620, SH.PANEL_X, "center")
+    u.chips = SH.famBadges(state)
+    for _, b in ipairs(u.chips) do
+        local c = ui.TAG_COLOR[b.fam] or IVORY
+        local held = b.n > 0
+        local focused = u.focus == b.key
+        love.graphics.setColor(c[1], c[2], c[3], (held and 0.2 or 0.07) * fade)
+        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, 4, 4)
+        if focused then
+            love.graphics.setColor(c[1], c[2], c[3], fade)
+            love.graphics.setLineWidth(2)
+            love.graphics.rectangle("line", b.x, b.y, b.w, b.h, 4, 4)
+            love.graphics.setLineWidth(1)
+        end
+        love.graphics.setColor(c[1], c[2], c[3], (held and 1 or 0.45) * fade)
+        love.graphics.print(((Families.NAME[b.fam] or b.fam):upper()) .. " " .. b.n, b.x + 6, b.y + 2)
+        for k, step in ipairs(Families.RANK_STEPS) do
+            local px = b.x + 6 + (k - 1) * 8                       -- (three pips under the name: 2, 4, 6)
+            local py = b.y + b.h - 7
+            if b.n >= step then
+                love.graphics.setColor(c[1], c[2], c[3], fade)
+                love.graphics.rectangle("fill", px, py, 4, 4)
+            else
+                love.graphics.setColor(c[1], c[2], c[3], 0.4 * fade)
+                love.graphics.rectangle("line", px + 0.5, py + 0.5, 3, 3)
+            end
+        end
     end
 
 end
@@ -11666,7 +11706,7 @@ function ui.drawShop(state)
             ui.button((not okb) and "disabled" or (focused and "focus" or "normal"), el.x + SH.shake(el.key), el.y, el.w, el.h)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, okb and 1 or 0.6))
-            local label = (el.key == "reroll") and ("REROLL  " .. rc) or ("BANISH  " .. (state.banishes or 0) .. " LEFT")
+            local label = (el.key == "reroll") and ("REROLL " .. rc) or ("BANISH " .. (state.banishes or 0) .. " LEFT")
             love.graphics.printf(label, el.x + SH.shake(el.key), el.y + (el.h - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "tide" then
             local def = ui.TIDES.DEFS[s.tides[el.i]]

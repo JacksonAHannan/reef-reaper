@@ -91,18 +91,25 @@ end
 
 -- A family's rank: n cards grown; its rules, reached or not.
 function Inspect.rank(fam, n)
-    local lines = {}
+    -- Its ladder: the rules reached lit, the next marked with how many more
+    -- cards it needs, the rest dim (the owner, 2026-12-02: "there needs to be
+    -- some way to see what the family set bonuses are").
+    local lines, nextShown = {}, false
     for _, step in ipairs(Families.RANK_STEPS) do
         local r = Families.RANKS[fam] and Families.RANKS[fam][step]
         if r then
             local got = n >= step
-            lines[#lines + 1] = { text = (got and "* " or "  ") .. step .. " " .. r.name:upper() .. ": " .. r.text,
-                color = got and C.amber or C.dim }
+            local head
+            if got then head = "* " .. step .. " "
+            elseif not nextShown then head = step .. " (" .. (step - n) .. " MORE) "; nextShown = true
+            else head = step .. " " end
+            lines[#lines + 1] = { text = head .. r.name:upper() .. ": " .. r.text,
+                color = got and C.amber or (head:find("MORE") and C.ivory or C.dim) }
         end
     end
     if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
     return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),
-        sub = "FAMILY RANK: RULES AT 2, 3 AND 4 CARDS GROWN", lines = lines }
+        sub = "FAMILY: RULES AT 2, 4 AND 6 CARDS GROWN", lines = lines }
 end
 
 -- A body part: its cards, or locked.
