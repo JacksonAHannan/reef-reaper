@@ -788,10 +788,23 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         dish, flashing in eight rays; a grouper lunging at it, frozen with
         its jaws open, frost crackle over it. Gems LIGHT. `art =` lines
         removed. Fish measure 0.31 and 0.25 against every other plate.
-  - [ ] Fins (job 4's last four: charged_fins, spore_puff, roe_drop,
-        slip_skin; then job 5's 14), Gills, Eyes, Belly, Hide, Heart,
-        Crest (jobs 5 and 4 each), from a new `card_hd_17`; the Crest's
-        keystones take the action style, no plate.
+  - [x] Job 4, Fins, done (2026-12-02; a new `card_hd_17` 1-4, icons
+        159-162; `art =` removed): charged_fins (violet fin on amber-charged
+        rays, arcs into a frozen angelfish; gems LIGHT), spore_puff (a warty
+        puffball puffing acid spores that hunt a cowfish; SPORE), roe_drop
+        (a green roe cluster bursting, eggs flung at a goby; SPORE),
+        slip_skin (a slick violet flank splitting a catfish's magenta shot;
+        INK). Fish measure 0.26-0.38 against every other plate.
+  - [ ] Fins (job 5's 14: nettle_wake ... coral_wake), Gills, Eyes, Belly,
+        Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_17` frame 5;
+        the Crest's keystones take the action style, no plate.
+  - [ ] Spore Puff's puffball reads as a turnip at 1:1 (a pale bulb under a
+        green spray), on the plate and the icon: recolour it as a mature tan
+        puffball.
+  - Lessons (job 4's last Fins): a fin fanned from one root reads as a
+    folding fan until notches are cut between the ray tips; a pale pear
+    under a green plume reads as a turnip; a single diagonal band reads as
+    a blade until a finfold runs along one edge.
   - Lessons (acid_wake, glow_decoy): a wake textured pixel by pixel in
     alternating steps reads as moss or a rope; a liquid ribbon (a lit
     crest row, a mid row, a dark underside) with a curl every 7-8 px and

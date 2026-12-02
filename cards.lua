@@ -421,7 +421,6 @@ Cards.DEFS = {
     },
     charged_fins = {
         name = "Charged Fins", part = "FINS", family = "LIGHT", rarity = "rare",
-        art = "flare_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A dash made after 2 s without dashing ends in a flash, paralysing fish within 100 px for 1 s.",
             "A dash made after 2 s without dashing ends in a flash, paralysing fish within 140 px for 1 s.",
@@ -430,7 +429,6 @@ Cards.DEFS = {
     },
     spore_puff = {
         name = "Spore Puff", part = "FINS", family = "SPORE", rarity = "common",
-        art = "puffer_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash sheds 3 spores that hunt the nearest fish.",
             "Each dash sheds 5 spores that hunt the nearest fish.",
@@ -439,7 +437,6 @@ Cards.DEFS = {
     },
     roe_drop = {
         name = "Roe Drop", part = "FINS", family = "SPORE", rarity = "rare",
-        art = "detonating_roe",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 60 px.",
             "Each dash drops a roe sac that bursts when a fish comes near, hurting fish within 80 px.",
@@ -457,7 +454,6 @@ Cards.DEFS = {
     },
     slip_skin = {
         name = "Slip Skin", part = "FINS", family = "INK", rarity = "rare",
-        art = "slipstream",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A slip (a dash through an enemy shot) gives back half a dash.",
             "A slip gives back three quarters of a dash.",

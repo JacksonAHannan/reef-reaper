@@ -1731,6 +1731,20 @@ No new photo was fetched this pass.
   prey is a grouper (*Epinephelus*: big jaw with a jutting lower lip,
   rounded tail, mottled flank) lunging with its jaws open.
 
+#### Job 4's Fins, the rest (plates, `card_hd_17` frames 1-4, 2026-12-02)
+No new photo was fetched this pass.
+- charged_fins: an electric ray's discharge along fin rays; the prey is a
+  marine angelfish (*Pomacanthus*: deep disc, trailing dorsal and anal
+  tips, horizontal stripes).
+- spore_puff: a puffball (*Lycoperdon*) puffing spores through its pore;
+  the prey is a cowfish (Ostraciidae: boxy carapace of hexagonal plates,
+  forehead horns).
+- roe_drop: a fish's roe mass, eggs with embryo eye spots; the prey is a
+  goby (Gobiidae: eyes on top of a big head, two dorsal fins, a pelvic
+  disc).
+- slip_skin: an eel's slime-coated flank and ribbon finfold; the prey is
+  a sea catfish (Ariidae: barbels, a dorsal spine, a forked tail).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

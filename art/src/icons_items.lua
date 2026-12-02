@@ -193,6 +193,10 @@
 --                    their tips
 --   acid_wake        a mint fin cutting the water, a curling acid wake behind it
 --   glow_decoy       a fish of amber light flashing, its rays bursting out
+--   charged_fins     a violet fin on amber-charged rays, sparks at the tips
+--   spore_puff       a warty puffball puffing a plume of acid spores
+--   roe_drop         a cluster of green roe, eggs flung off the left
+--   slip_skin        a slick violet flank slicing a magenta shot in two
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -233,6 +237,7 @@ return {
             "budding_globs", "siphon_spout", "ink_lines", "bloodhound", "lamprey_globs",
             "heavy_pearls", "orbit_pearls",
             "barbed_fins", "acid_wake", "glow_decoy",
+            "charged_fins", "spore_puff", "roe_drop", "slip_skin",
         }, frames = {
             {
                 "................",
@@ -3076,6 +3081,78 @@ return {
                 "....u..w.....vv.",
                 "...v...v......u.",
                 "..u....u........",
+                "................",
+            },
+            {
+                "................",
+                "............565.",
+                "........vvvvw65.",
+                "....vvvvfffvv5..",
+                ".xvvfffffvvvv...",
+                "..ggffffvfvfv...",
+                ".w..gffvffvfv...",
+                "....gfvffvffv...",
+                "...gvvfffvffv...",
+                "...vffffvfffv...",
+                "..xggfffvfffv...",
+                "..w..gfvffffv...",
+                "......gvffffv...",
+                "......vfggffv...",
+                "......xg..ggx...",
+                "................",
+            },
+            {
+                "................",
+                "...A..B..A..B...",
+                "....B..C..B.....",
+                ".....AB.CB....B.",
+                "......BCB....C..",
+                "......6@@5......",
+                ".....788A65.....",
+                "....78888665....",
+                "...7887866655...",
+                "...6888866545...",
+                "...6878665445...",
+                "....58866544B...",
+                ".....5665545....",
+                "......5.5.5.....",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "................",
+                "......AAA.AAA...",
+                ".....AeCBAeCBA..",
+                ".C...ACBAACBBA..",
+                "....AAAA@AAAA...",
+                "...AeCBAeCBAeCA.",
+                "...ACBBACBBACBA.",
+                ".B..AAA@AAA@AA..",
+                ".....AeCBAeCBA..",
+                "..C..ACB@ACBBA..",
+                "......AAA.AAA...",
+                "........A.......",
+                ".......A.A......",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "............hi..",
+                "...........hig..",
+                "...GH.....higgg.",
+                "..GIH....higfgh.",
+                "..HG....higfgg..",
+                ".......higfgh...",
+                "......higfgg....",
+                ".....higfgh.....",
+                "....higfgg......",
+                "...higfgh...GH..",
+                "..higfgg...HIG..",
+                ".higfgh.....HG..",
+                ".iggg...........",
+                ".gg.............",
                 "................",
             },
         } },

@@ -1535,6 +1535,17 @@ rebuilding the item set, so it may be redesigned.
     along the seabed, a moon wrasse pitted in it) and glow_decoy (a decoy
     fish of amber light flashing in eight rays, a grouper frozen mid-lunge
     in frost crackle). The sheet is full.
+  - **Sheet 17 (job 4's last Fins, 2026-12-02):** a copy of sheet 16's
+    master with its scenes cleared, registered in `art/src/index.lua`.
+    charged_fins (a violet fin fanned on amber-charged rays from the rim,
+    scalloped between its tips; arcs leap from two tips into an angelfish
+    frozen in frost crackle), spore_puff (a warty puffball puffing a plume
+    of acid spores over the rim; three spores on curving trails hunt a
+    cowfish), roe_drop (a cluster of green roe, its torn egg flashing, eggs
+    flung over the rim and a shock ring reaching a goby splashed with acid),
+    slip_skin (a slick violet flank with a finfold sliding through the
+    dish; the magenta shot a sea catfish fired splits in two around it).
+    Frames 5-10 are blank for job 5's Fins.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

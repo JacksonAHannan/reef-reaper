@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 158,
+                frames = 162,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2729,6 +2729,10 @@ return {
                     "barbed_fins",
                     "acid_wake",
                     "glow_decoy",
+                    "charged_fins",
+                    "spore_puff",
+                    "roe_drop",
+                    "slip_skin",
                 },
             },
         },
@@ -3227,6 +3231,18 @@ return {
                     "acid_wake",
                     "glow_decoy",
                 },
+            },
+        },
+    },
+    card_hd_17 = {
+        image = "card_hd_17.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 4,
+                names = { "charged_fins", "spore_puff", "roe_drop", "slip_skin" },
             },
         },
     },
