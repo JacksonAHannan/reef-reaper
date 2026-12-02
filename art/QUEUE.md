@@ -118,6 +118,16 @@ with the music. Bosses go further.
      (serrated_teeth, gutting_bite, pearl_spit, caustic_spit,
      numbing_spit, sepia_spit, nacre_throat, gastric_jaw), sheet 15, then
      sheet 16 frames 1-3 and 5-7.
+   - Progress (2026-12-02): **sheet 14 redrawn** (the commit that adds
+     this line): a barracuda with three slashes (serrated_teeth), a
+     triggerfish bitten in two (gutting_bite), a pompano crusted with
+     nacre (pearl_spit), a surgeonfish pitted five times (caustic_spit),
+     a squirrelfish locked in amber crackle (numbing_spit), a parrotfish
+     under the ink blot (sepia_spit), an archerfish spitting its shot
+     (nacre_throat), a tuna under the acid drops (gastric_jaw). Before
+     1.00, after 0.35-0.59 (the highest are gutting_bite's two halves,
+     small fragments of 67 and 90 pixels). Next: sheet 15, then sheet 16
+     frames 1-3 and 5-7.
 8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.

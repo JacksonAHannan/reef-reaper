@@ -731,7 +731,14 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         only on both sides): before 0.64-1.00, after 0.24-0.41. The same
         measure found sheet 15 4-10 and sheet 16 1-3, 5-7 sharing a second
         copied fish (QUEUE.md job 12).
-  - Lessons (job 12): two barbs drawn at one slope line up into a single
+  - [x] Job 12, sheet 14's prey redrawn (2026-12-02): serrated_teeth,
+        gutting_bite, pearl_spit, caustic_spit, numbing_spit, sepia_spit,
+        nacre_throat, gastric_jaw, each a different kind (barracuda,
+        triggerfish, pompano, surgeonfish, squirrelfish, parrotfish,
+        archerfish, tuna). Before 1.00, after 0.35-0.59.
+  - Lessons (job 12): tails built the same way (two 1:1 diagonal lobes)
+    make two fresh fish measure alike, worst on a small fragment; vary
+    the tail (crescent, lyre, lunate, deep fork) with the fish. Two barbs drawn at one slope line up into a single
     stick through the fish (give each its own angle and length); a
     belly-up fish with matching fins above and below reads as swimming
     until its pale belly is on top; a fish behind a ring reads when its
