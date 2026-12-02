@@ -1452,13 +1452,13 @@ local MORE = {
             "Your dash leaves a coral line for 3 s that blocks enemy shots; every 4 blocked load a shell.",
         } } },
     -- The Gills.
-    { "urchin", { name = "Sea Urchin", part = "GILLS", family = "VENOM", rarity = "common", like = "stinging_cells",
+    { "urchin", { name = "Sea Urchin", part = "GILLS", family = "VENOM", rarity = "common",
         text = {
             "A sea urchin circles close to you; fish it touches gain 2 poison stacks.",
             "Two sea urchins circle close to you; fish they touch gain 2 poison stacks.",
             "Two urchins circle close: 2 stacks a touch; a fish already at 8 spills 2 within 60 px.",
         } } },
-    { "pufferfish", { name = "Pufferfish", part = "GILLS", family = "VENOM", rarity = "rare", like = "jellyfish_halo",
+    { "pufferfish", { name = "Pufferfish", part = "GILLS", family = "VENOM", rarity = "rare",
         text = {
             "A pufferfish swims with you; every 4 s it puffs: fish within 80 px gain 2 poison stacks.",
             "A pufferfish swims with you; every 3 s it puffs: fish within 80 px gain 2 poison stacks.",

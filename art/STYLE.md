@@ -1588,7 +1588,14 @@ rebuilding the item set, so it may be redesigned.
     lower-left rim to the seabed, four knobbly antler branches standing up
     from it as a hedge, a faint blue wake trailing off its end; a spotted
     foxface rabbitfish's magenta shot shatters on the front branch's tip and
-    a second is about to hit). Job 5's Fins are done.
+    a second is about to hit). Job 5's Fins are done. Then the Gills' first
+    two (frames 9-10, VENOM): urchin (a long-spined violet sea urchin over
+    the dish's lower-left rim, its test lit from the upper left with its pore
+    rows showing, a dotted orbit fading up and over the dish; its spines
+    prick a dark yellowstripe goatfish's head, venom on its cheek) and
+    pufferfish (an inflated violet puffer over the left rim, big-eyed and
+    pale-bellied, puffing three widening arcs of poison mist with drifting
+    motes that reach a pale, dark-banded jackknife fish). The sheet is full.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

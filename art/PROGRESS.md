@@ -828,8 +828,23 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         sweetlips' tail (SHELL); a line of bleached staghorn coral along the
         dash path, a rabbitfish's magenta shots shattering on it (SHELL).
         Fish measure 0.15 and 0.26; sheet 18's others stay at 0.43 or under.
-  - [ ] Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each); the
-        Crest's keystones take the action style, no plate.
+  - [x] Job 5, Gills, urchin and pufferfish (2026-12-02; `card_hd_18` 9-10,
+        icons 177-178; `like =` removed): a long-spined violet sea urchin on
+        a fading dotted orbit round the dish, pricking a goatfish (VENOM); an
+        inflated pufferfish puffing arcs of poison mist onto a jackknife fish
+        (VENOM). Fish measure 0.29 and 0.21; sheet 18 is full.
+  - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
+        Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
+        take the action style, no plate.
+  - Lessons (urchin, pufferfish): a large urchin test (19 px) shaded as a
+    sphere carries 1 px spines without reading as a star; the orbit trail
+    has to run where there is water (over the dish, not under it at the
+    plate's edge), and even then it is faint at 1:1. Re-measure the whole
+    set after each new fish: a big glow_dark-bodied goatfish matched three
+    older fragments at 0.59-0.62, and a glow_deep body (not a measured step)
+    with bright stripes fixed it; a glow_mid-bodied jackknife matched the
+    rabbitfish at 0.62 until its body went glow_light, as the real fish is
+    white.
   - Lessons (pearl_bite, coral_wake): a cowrie drawn as a long flat-topped
     dome tapering to a snout reads as a creature's head or a loaf; an
     elliptical dome stepped bone_warm to haze to steel, an ivory gloss window

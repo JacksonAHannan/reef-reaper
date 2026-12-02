@@ -1817,6 +1817,19 @@ No new photo was fetched this pass; drawn from these known traits.
   forked tail), given spots here.
 No new photo was fetched for these two; drawn from these known traits.
 
+#### Job 5's Gills, urchin and pufferfish (plates, `card_hd_18` frames 9-10, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- urchin: a long-spined sea urchin (*Diadema*: a round test with five
+  double rows of tube-foot pores running from the top, long slender spines
+  in two lengths); the prey is a yellowstripe goatfish (*Mulloidichthys
+  flavolineatus*: two chin barbels, two well-separated dorsal fins, a bright
+  stripe from the eye to the tail, a forked tail).
+- pufferfish: an inflated pufferfish (Tetraodontidae: a ball of a body with
+  small spines raised, a beak-like mouth, large eyes, a pale belly, small
+  fins near the tail); the prey is a jackknife fish (*Equetus lanceolatus*:
+  a very tall first dorsal fin, a white body with a dark band from the fin's
+  tip back along the body to the tail and two more through the head).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

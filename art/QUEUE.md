@@ -124,6 +124,16 @@ with the music. Bosses go further.
      pufferfish on `card_hd_18` frames 9-10 (gems already VENOM), icons from
      177; then a new `card_hd_19` for the rest of the Gills (job 5's 12 and
      job 4's acid_bubbles, ink_veil, shadow_twin).
+   - Progress (2026-12-02): **job 5's Gills begun: urchin and pufferfish**
+     (`card_hd_18` frames 9-10, `icons_items` frames 177-178; their `like =`
+     removed; the commit that adds this line). Their prey (a yellowstripe
+     goatfish, a jackknife fish) measure 0.29 and 0.21; sheet 18 runs
+     0.15-0.43 and is full. Next: a new `card_hd_19` (copy sheet 18's master
+     with its scenes cleared, register it in `art/src/index.lua`) for job 5's
+     other 12 Gills (acid_mist, sea_cucumber, firefly_squid, light_ring,
+     polyp_ring, egg_clutch, ink_halo, sea_hare, lampreys, cookiecutter,
+     pearl_orbit, sea_turtle; their gems by family) and job 4's acid_bubbles,
+     ink_veil, shadow_twin (`art =` lines), icons from 179.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
