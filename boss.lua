@@ -250,9 +250,10 @@ function Boss.alive(b)
 end
 
 -- The part a box overlaps, armour and guards before the core (they sit over
--- it), or nil.
-function Boss.hitTest(b, x, y, w, h)
-    if b.rig then return b.rig.hitTest(b, x, y, w, h) end
+-- it), or nil. who: "bite" for a bite (a rigged boss may answer it apart:
+-- the jellyfish's lashing tips, jelly.lua).
+function Boss.hitTest(b, x, y, w, h, who)
+    if b.rig then return b.rig.hitTest(b, x, y, w, h, who) end
     local core
     for _, p in ipairs(b.list) do
         if not p.dead then

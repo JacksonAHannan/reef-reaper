@@ -25,7 +25,7 @@ local function beatBoss(n)
     b.parts.core.hp = 0.5
     local x, y, w, h = Boss.box(b, b.parts.core)
     g.bullets[#g.bullets + 1] = { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",
-        vx = 0, vy = 0, damage = 1 }
+        vx = 0, vy = 0, damage = 10 }
     g:update(DT, {})
     g.levelsBanked = 0
     H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)

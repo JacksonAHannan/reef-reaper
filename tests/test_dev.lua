@@ -67,21 +67,33 @@ return {
         t.eq(g.boss and g.boss.kind, require("boss").ORDER[2])
     end,
 
+    -- (The jellyfish has no guards, only its bell, which takes a share of a
+    -- hit closed; the eel has guards.)
     ["hurt boss breaks the guards, then takes the core down by quarters"] = function(t)
-        local g = H.started(2)
-        Dev.nextBoss(g)
-        g:update(DT, {})
-        H.run(g, 2.1)
-        g.player.invulnerable = 99
-        local b = g.boss
-        t.eq(Dev.hurtBoss(g), "BOSS GUARDS BROKEN")
-        for _, p in ipairs(b.list) do if not p.core then t.ok(p.dead) end end
-        local core = b.parts.core
-        Dev.hurtBoss(g)
-        g:update(DT, {})
-        t.near(core.hp, core.max * 0.75, 1e-6)
-        for _ = 1, 3 do Dev.hurtBoss(g); g:update(DT, {}) end
-        t.eq(g.boss, nil, "four quarters kill it")
+        for _, kind in ipairs({ "jelly", "eel" }) do
+            local g = H.started(2)
+            Dev.nextBoss(g)
+            Game.startBoss(g, kind)
+            g.fireCooldown = math.huge                     -- (no spit: only the dev's hits)
+            g:update(DT, {})
+            H.run(g, 2.1)
+            g.player.invulnerable = 99
+            g.bullets = {}
+            local b = g.boss
+            local guards = false
+            for _, p in ipairs(b.list) do if not p.core then guards = true end end
+            t.eq(guards, kind == "eel", kind .. ": guards")
+            if guards then
+                t.eq(Dev.hurtBoss(g), "BOSS GUARDS BROKEN")
+                for _, p in ipairs(b.list) do if not p.core then t.ok(p.dead) end end
+            end
+            local core = b.parts.core
+            t.eq(Dev.hurtBoss(g), "BOSS CORE -25%")
+            g:update(DT, {})
+            t.near(core.hp, core.max * 0.75, 1e-6, kind .. ": a quarter")
+            for _ = 1, 3 do Dev.hurtBoss(g); g:update(DT, {}) end
+            t.eq(g.boss, nil, kind .. ": four quarters kill it")
+        end
     end,
 
     ["levels and refills"] = function(t)

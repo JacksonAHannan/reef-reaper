@@ -55,6 +55,23 @@ recommendations."
   an open, empty body part weighs 1.5x there.
 - [ ] More variety again: either more families, or more cards per family in
   each body part (the owner's choice to make; after the expansion of 126).
+- [x] The shop fills the 16:9 view, its cards in two rows of three (77f8de8).
+- [x] The stat pick laid out like the shop: the body's side, each buff's
+  stat now > after, the focused card's every change beside the creature
+  (d22a1c1).
+- [x] The jellyfish reworked (the owner's pick, the drifting net): eight
+  flowing tentacles of 40 links; only what crackles hurts (the tips; the
+  bell as it jets; every tentacle once the overcharge's telegraphed light
+  has run down them); moves jet, lash, double, grab, spin (phase 3
+  overcharged), overcharge; the closed bell takes 35% of a hit, open (a
+  recoil, a parry, a close dodge, spent) all of it; its bell glows and
+  strobes with the music.
+- [ ] The crackle as every boss's cue for where it hurts (the owner: "some
+  kind of consistent visual cue for where bosses do and don't do damage"):
+  the eel's jaw and the squid's club next, with their art.
+- [ ] Sound design: research/sound-design.md (local) has the inventory,
+  principles, mixing and an implementation order; the owner to pick a
+  first batch.
 
 Next step: the next unchecked item.
 

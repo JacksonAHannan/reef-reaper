@@ -1858,6 +1858,16 @@ Unlike the part-based bosses above, the code assembles it at runtime: the
 bell is one sprite, and every whip and oral arm is a chain of points
 (`rig.lua`) drawn one segment sprite a link, turned along the chain, so the
 whips lash and crack procedurally (`jelly.lua`, main.lua `fx.drawJelly`).
+
+(Reworked 2026-12-01, the owner: tentacles "way more segmented and
+flexible, like the tentacles of the enemies when they're flowing and
+swimming", and only what crackles hurts. The bell sheet is still drawn,
+with a stronger glow over it in code. The four whips and two oral arms are
+now eight tentacles of 40 links, drawn in code like the small jellies'
+tentacles, in the whips' palette below (violet_deep body, a hue wave down
+the axis, coral nematocyst beads every 5 links); their tips crackle ivory
+in a magenta halo. `boss_jelly_whip` and `boss_jelly_arm` are not drawn
+by the game now; they stay as the palette's reference.)
 All hand-drawn in Pixelorama, two layers per `.pxo` (`body`, `glow`).
 References: `art/REFERENCES.md` `boss_jelly_*`.
 

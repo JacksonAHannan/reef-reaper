@@ -33,6 +33,10 @@ function Dev.hurtBoss(g, kill)
     if guards and not kill then return "BOSS GUARDS BROKEN" end
     local x, y, w, h = Boss.box(b, core)
     local dmg = kill and (core.hp + 1) or math.max(core.max * 0.25, 1)
+    -- (A rigged boss's core may take a share of a hit, the jellyfish's closed
+    -- bell: the glob carries enough that the core loses what is promised.)
+    local mul = (b.rig and b.rig.damageMul) and b.rig.damageMul(b, core) or 1
+    dmg = dmg / math.max(mul, 1e-6)
     g.bullets[#g.bullets + 1] = { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",
         vx = 0, vy = 0, damage = dmg }
     return kill and "BOSS KILLED" or "BOSS CORE -25%"

@@ -31,7 +31,8 @@ happens when your chitin cracks, and the Heart beats out one big pulse every
 few seconds. Others give any creature new ways to kill: bone shards
 that circle you, hatchlings that hunt, a leviathan that rises from below. Mines drift down, viperfish rush their lanes, worms strike
 from the seabed, and in the deepest water a shadow passes. Three bosses wait
-at the bottom of each depth: a giant jellyfish lashing whip tentacles, a
+at the bottom of each depth: a giant jellyfish trailing a net of long
+tentacles (only their crackling tips sting, until it overcharges), a
 gulping eel that swings its jaw like an oar (bite the swinging jaw to parry
 it), and a giant squid whose tells flash faster and faster before it
 strikes. Beat the last and you can dive deeper, into endless waves, and

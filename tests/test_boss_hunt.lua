@@ -40,22 +40,27 @@ return {
         end
     end,
 
-    ["the jellyfish: a dash bite on a lit or lashing whip parries; on a resting whip, nothing"] = function(t)
+    ["the jellyfish: a dash bite on a lit or lashing tip parries; on a drifting one, nothing"] = function(t)
         local W = world()
         local b = arrived("jelly", W)
         local ctx = ctxFor(W, 300, 560)
         run(b, ctx, 0.5)
-        t.eq(Jelly.onBite(b, b.parts.whip1), 1, "a resting whip: a plain bite")
+        local tt = b.tents[1]
+        local tx, ty = tt.x[tt.n], tt.y[tt.n]
+        t.eq(Jelly.hitTest(b, tx - 8, ty - 8, 16, 16, "bite"), nil, "a drifting tip: nothing to bite")
+        t.eq(Jelly.onBite(b, b.parts.bell), 1, "a plain bite")
         force(b, Jelly, "lash")
-        run(b, ctx, 4, function() return b.move and b.move.kind == "lash" and b.move.whips[1].lit end)
-        local w = b.move.whips[1]
-        t.eq(Jelly.onBite(b, w), Jelly.T.parry.mul, "parried")
+        run(b, ctx, 4, function() return b.move and b.move.kind == "lash" and b.move.tents[1].lit end)
+        local w = b.move.tents[1]
+        tx, ty = w.x[w.n], w.y[w.n]
+        t.eq(Jelly.hitTest(b, tx - 8, ty - 8, 16, 16, "bite"), b.parts.bell, "the bite takes the lit tip")
+        t.eq(Jelly.onBite(b, b.parts.bell), Jelly.T.parry.mul, "parried")
         t.eq(b.move, nil, "the lash broken off")
         t.eq(w.state, "limp")
-        t.ok(not Boss.shielded(b, b.parts.bell), "the bell open")
+        t.ok(Jelly.isOpen(b), "the bell open")
         run(b, ctx, 0.5)
-        t.eq(w.state, "limp", "it stays limp a while")
-        t.eq(Jelly.damageMul(b, w), 2, "and takes double")
+        t.eq(w.state, "limp", "it stays limp, dark, a while")
+        t.eq(Jelly.damageMul(b, b.parts.bell), 1, "the open bell takes it all")
     end,
 
     ["the squid: a dash bite on the striking club, or a closing arm, parries"] = function(t)
@@ -148,15 +153,15 @@ return {
         t.ok(b.cy < 620 - 150, "well above it")
     end,
 
-    ["the lunge's coil: drawn back and still before the strike, which overshoots"] = function(t)
+    ["the jet's coil: drawn back and still before the strike, which overshoots"] = function(t)
         local W = world()
         local b = arrived("jelly", W)
         local ctx = ctxFor(W, 640, 600)
         run(b, ctx, 0.5)
-        force(b, Jelly, "lunge")
+        force(b, Jelly, "jet")
         run(b, ctx, 2 * DT)
         local m = b.move
-        t.eq(m.kind, "lunge")
+        t.eq(m.kind, "jet")
         run(b, ctx, m.tell - 0.15)
         t.ok(b.coiled, "coiled")
         local x0, y0 = b.cx, b.cy

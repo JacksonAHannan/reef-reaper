@@ -1368,7 +1368,7 @@ local function biteBoss(state, x, y, w, h, amount, key)
   local at = state.bossBiteAt or {}
   state.bossBiteAt = at
   if state.waveTime < (at[key] or -1) then return nil end
-  local part = Boss.hitTest(b, x, y, w, h)
+  local part = Boss.hitTest(b, x, y, w, h, "bite")
   if not part then return nil end
   at[key] = state.waveTime + BOSS.REBITE
   local px, py, pw, ph = Boss.box(b, part)

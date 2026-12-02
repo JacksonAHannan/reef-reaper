@@ -1,6 +1,9 @@
--- The giant jellyfish (jelly.lua; the boss rework, 2026-11-30): its parts,
--- its whips' lethal tips and safe roots, its tells and windows, its breaks,
--- and a lash dashed through in the real game.
+-- The giant jellyfish (jelly.lua; reworked 2026-12-01, the owner: flowing
+-- tentacles, the drifting net, and "the tentacles are intangible except at
+-- the tips where they're crackling with electricity, and then occasionally
+-- after a telegraphed signal every tentacle lights up"): only what crackles
+-- hurts; its tells and windows; its parry; a lash dashed through in the real
+-- game; whole fights.
 local Boss = require("boss")
 local Jelly = require("jelly")
 local Game = require("game")
@@ -31,189 +34,230 @@ end
 
 local function box(x, y, r) r = r or 10; return x - r, y - r, 2 * r, 2 * r end
 
--- Bring the whole boss to a health fraction (its phase follows), then start
--- the move at index i of that phase's list.
+-- Arrived and settled (no move for a while).
+local function settled(px, py)
+    local b, log = jelly(px, py)
+    b.entering, b.cy = 0, b.targetY
+    b.restT = 99
+    run(b, log, 1.5)
+    return b, log
+end
+
 -- Where kind stands in phase ph's list of moves.
 local function slot(ph, kind)
     for i, k in ipairs(Jelly.T.moves[ph]) do if k == kind then return i end end
     error("no " .. kind .. " in phase " .. ph)
 end
 
-local function phaseAt(b, log, frac, i)
-    for _, p in ipairs(b.list) do p.hp = p.max * frac end
-    b.move = nil
-    Boss.update(b, DT, log.ctx)                        -- (the phase changes)
-    b.move, b.restT, b.moveIdx = nil, 0, i - 1
+-- Start move kind now (in the phase its health gives).
+local function force(b, log, kind)
+    b.move, b.restT, b.moveIdx = nil, 0, slot(b.phase, kind) - 1
     Boss.update(b, DT, log.ctx)
+    assert(b.move and b.move.kind == kind, "started " .. kind)
     return b.move
 end
 
+-- Bring the bell to a health fraction; its phase follows.
+local function phaseAt(b, log, frac)
+    local bell = b.parts.bell
+    bell.hp = bell.max * frac
+    b.restT = 99
+    Boss.update(b, DT, log.ctx)
+end
+
+local function tipOf(tt) return tt.x[tt.n], tt.y[tt.n] end
+
 return {
-    ["a bell, four whips and two oral arms, the bell its core; the chains hang from the bell"] = function(t)
+    ["a bell, its core and only part; eight tentacles of forty links hang from its rim"] = function(t)
         local b = jelly()
-        t.eq(#b.list, 7)
+        t.eq(#b.list, 1)
         t.ok(b.parts.core == b.parts.bell and b.parts.bell.core, "the bell is the core")
-        local hp = 0
-        for _, p in ipairs(b.list) do hp = hp + p.max end
-        t.near(hp, (180 + 4 * 45 + 2 * 45) * Jelly.HP_SCALE, 1e-6, "the research's split")
-        for i = 1, 4 do
-            local c = b.parts["whip" .. i].chain
-            local sx, sy = Jelly.socket(b, "whip" .. i)
-            t.near(c.x[1], sx, 1e-6); t.near(c.y[1], sy, 1e-6)
-            t.ok((c.n - 1) * c.len >= 500, "a whip reaches across the water")
+        t.near(b.parts.bell.max, Jelly.T.hp.bell * Jelly.HP_SCALE, 1e-6)
+        t.eq(#b.tents, Jelly.T.tent.count)
+        for j, tt in ipairs(b.tents) do
+            t.eq(tt.n, 40, "forty links")
+            local rx, ry = Jelly.root(b, j)
+            t.near(tt.x[1], rx, 1e-6); t.near(tt.y[1], ry, 1e-6)
         end
     end,
 
-    ["it enters, its chains swinging all the while (no frozen effects)"] = function(t)
+    ["its tentacles always move: they trail behind as it swims, even as it enters"] = function(t)
         local b, log = jelly()
-        local tip0 = b.parts.whip1.chain.y[24]
+        local y0 = b.tents[1].y[40]
         run(b, log, 1.0)
         t.ok(b.entering > 0, "still entering")
-        t.ok(math.abs(b.parts.whip1.chain.y[24] - tip0) > 1, "the whip moved")
-        run(b, log, 1.1)
-        t.eq(b.entering, 0)
-        t.ok(Boss.shielded(b, b.parts.bell), "the bell shielded outside a window")
-        t.ok(not Boss.shielded(b, b.parts.whip1), "a whip can be hit")
+        t.ok(math.abs(b.tents[1].y[40] - y0) > 5, "the tip moved while it entered")
+        b, log = settled()
+        -- A sweep to the right: the tips trail to the left of their roots.
+        for _ = 1, 30 do
+            b.cx = b.cx + 6
+            b.homeX = b.cx
+            Boss.update(b, DT, log.ctx)
+        end
+        local behind = 0
+        for _, tt in ipairs(b.tents) do if tt.x[tt.n] < tt.x[1] - 10 then behind = behind + 1 end end
+        t.ok(behind >= 6, "the tips trail behind (" .. behind .. " of 8)")
     end,
 
-    ["a lash: a long first tell, lit at the freeze, armed from the release, and only its tip hurts"] = function(t)
-        local b, log = jelly(300, 560)               -- (the creature to the left: the left outer whip lashes)
-        run(b, log, 2.1)                             -- entered
-        local m
-        run(b, log, 3, function() m = b.move; return m ~= nil end)
-        t.ok(m and m.kind == "lash", "the first move is a lash")
-        t.near(m.tell, Jelly.T.tell.first, 1e-9, "seen for the first time: the long tell")
-        local w = m.whips[1]
-        t.eq(w.id, "whip1", "the whip on the creature's side")
-        -- Before the freeze: coiling, harmless.
-        run(b, log, m.tell - Jelly.T.tell.freeze - 0.05)
-        t.ok(not w.armed, "not armed while it coils")
-        run(b, log, 0.1)
-        t.ok(w.lit and not w.armed, "the freeze: lit, the dash's cue")
-        run(b, log, Jelly.T.tell.freeze)
-        t.ok(w.armed, "released: armed")
-        -- During the sweep: the tip hurts, the root does not.
-        local c = w.chain
-        t.ok(Boss.hurts(b, box(c.x[c.n], c.y[c.n])), "the tip hurts")
-        t.ok(not Boss.hurts(b, box(c.x[4], c.y[4])), "the root is a safe pocket")
-        t.eq(Boss.hitTest(b, box(c.x[4], c.y[4])), w, "but a shot there hits the whip")
+    ["only what crackles hurts: a tentacle's root and middle pass through, its tip hurts, the bell is safe"] = function(t)
+        local b = settled()
+        local tt = b.tents[2]
+        t.eq(Jelly.hurts(b, box(tt.x[12], tt.y[12], 6)), false, "the middle: intangible")
+        local hit, what = Jelly.hurts(b, box(tipOf(tt)))
+        t.ok(hit, "the tip hurts")
+        t.eq(what, "sting")
+        local x, y, w, h = Boss.box(b, b.parts.bell)
+        t.eq(Jelly.hurts(b, x + w / 2 - 5, y + h / 2 - 5, 10, 10), false, "the bell, not jetting: safe")
+        t.eq(Jelly.hitTest(b, box(tipOf(tt))), nil, "a shot passes through the tip")
+        t.eq(Jelly.hitTest(b, x + w / 2 - 5, y + h / 2 - 5, 10, 10), b.parts.bell, "and hits the bell")
     end,
 
-    ["after the lash the tip cracks a ring of shots and the whip goes limp, taking double"] = function(t)
-        local b, log = jelly(300, 560)
-        run(b, log, 2.1)
-        local m
-        run(b, log, 3, function() m = b.move; return m ~= nil end)
-        local w = m.whips[1]
-        local n0 = #log.shots
-        run(b, log, m.tell + Jelly.T.lash.time + Jelly.T.lash.follow + 0.05)
-        t.eq(#log.shots - n0, Jelly.T.lash.ring, "the crack's ring")
-        t.eq(w.state, "limp")
-        local hp = w.hp
-        Boss.damage(b, w, 4)
-        t.near(hp - w.hp, 8, 1e-9, "a limp whip takes double")
+    ["closed, the bell takes a share of a hit; open, all of it"] = function(t)
+        local b = settled()
+        local bell = b.parts.bell
+        local hp = bell.hp
+        Boss.damage(b, bell, 100)
+        t.near(hp - bell.hp, 100 * Jelly.T.closed, 1e-6, "closed")
+        b.open = 1
+        hp = bell.hp
+        Boss.damage(b, bell, 100)
+        t.near(hp - bell.hp, 100, 1e-6, "open")
     end,
 
-    ["the bell's lunge: a lane that tracks then locks, and the recoil opens the core"] = function(t)
-        local b, log = jelly(900, 560)
-        run(b, log, 2.1)
-        local m = phaseAt(b, log, 0.6, slot(2, "lunge"))
-        Boss.update(b, DT, log.ctx)                      -- (its lane is drawn on its first tick)
-        t.ok(m and m.kind == "lunge", "a lunge")
-        t.eq(b.lane.w, Jelly.T.lunge.lane, "a 220 px lane: walking cannot clear it, a dash can")
-        log.ctx.px = 500
-        run(b, log, m.tell - Jelly.T.tell.freeze - 0.1)
-        t.near(b.lane.x1, 500, 1, "it tracks")
-        run(b, log, 0.12)                                -- (just inside the freeze)
-        local x1 = b.lane.x1
-        log.ctx.px = 1000
-        run(b, log, 0.1)
-        t.ok(b.lane.locked and math.abs(b.lane.x1 - x1) < 1e-6, "in the freeze it holds")
-        run(b, log, 2.0, function() return m.stage == "recoil" end)
-        t.ok(not Boss.shielded(b, b.parts.bell), "recoiling: the core is open")
-        run(b, log, Jelly.T.lunge.recoil + 0.1)
-        t.ok(Boss.shielded(b, b.parts.bell), "and closes again")
+    ["the overcharge: light runs down every tentacle, then they hurt root to tip, then it is spent and open"] = function(t)
+        local b, log = settled()
+        local m = force(b, log, "overcharge")
+        t.ok(m.tell >= Jelly.T.over.tell, "a long tell")
+        run(b, log, m.tell * 0.5)
+        t.ok(b.charge > 0.3 and b.charge < 0.7, "the light half way down")
+        local tt = b.tents[4]
+        t.eq(Jelly.hurts(b, box(tt.x[12], tt.y[12], 6)), false, "not yet")
+        run(b, log, m.tell * 0.5 + 0.2)
+        t.ok(b.live, "live")
+        local hit, what = Jelly.hurts(b, box(tt.x[12], tt.y[12], 6))
+        t.ok(hit, "the middle hurts now")
+        t.eq(what, "overcharge")
+        run(b, log, Jelly.T.over.live)
+        t.ok(not b.live, "the discharge")
+        t.ok(Jelly.isOpen(b), "spent: open")
+        t.ok(#log.shots >= Jelly.T.over.ring, "a ring of shots")
+        t.eq(Jelly.hurts(b, box(tt.x[12], tt.y[12], 6)), false, "the middle safe again")
     end,
 
-    ["a broken whip rings the alarm, quickens the rest, and lengthens the windows"] = function(t)
-        local b, log = jelly()
-        run(b, log, 2.1)
-        local n0 = #log.shots
-        Boss.damage(b, b.parts.whip2, 1e6)
-        run(b, log, 0.05)
-        t.ok(#log.shots - n0 >= Jelly.T.alarm.n, "the stump's alarm")
-        t.eq(b.broken, 1)
+    ["a lash: tracks then locks at the freeze, stabs where the creature was, cracks and hangs dark"] = function(t)
+        local b, log = settled(640, 560)
         b.seen.lash = true
-        local m = { }
-        -- A standard tell after one break: x0.85, not under the floor.
-        local tell = Jelly.T.tell.standard * Jelly.T.breakMul
-        local saw
-        b.move, b.restT, b.moveIdx = nil, 0, 0
-        run(b, log, 0.05, function() saw = b.move; return saw ~= nil end)
-        t.near(saw.tell, math.max(Jelly.T.tell.floor, tell), 1e-9)
+        local m = force(b, log, "lash")
+        local tt = m.tents[1]
+        run(b, log, m.tell - Jelly.T.tell.freeze - 0.05)
+        t.ok(not tt.lit, "not lit before the freeze")
+        log.ctx.px = 700                                     -- (it moves just before the lock)
+        run(b, log, 0.1)
+        t.ok(tt.lit, "lit in the freeze")
+        local ax, ay = tt.aimX, tt.aimY
+        log.ctx.px = 200                                     -- (after the lock the aim stays)
+        local struck
+        run(b, log, Jelly.T.tell.freeze + Jelly.T.lash.strike + Jelly.T.lash.hold, function()
+            local hit, what = Jelly.hurts(b, box(ax, ay, 12))
+            if hit and what == "lash" then struck = true end
+        end)
+        t.near(ax, 700, 1, "it locked where the creature was at the freeze")
+        t.ok(struck, "the tip stabbed through the locked spot")
+        run(b, log, 0.1)
+        t.eq(tt.state, "limp")
+        t.ok(#log.shots >= Jelly.T.lash.ring, "it cracked a ring of shots")
+        t.eq(Jelly.liveFrom(b, tt), nil, "a spent tip is dark")
     end,
 
-    ["with every whip gone the bell is open, but not while it lunges"] = function(t)
-        local b, log = jelly()
-        run(b, log, 2.1)
-        for i = 1, 4 do Boss.damage(b, b.parts["whip" .. i], 1e6) end
-        b.move = nil
-        run(b, log, 0.05)
-        t.ok(b.bare)
-        if not (b.move and b.move.kind == "lunge") then
-            t.ok(not Boss.shielded(b, b.parts.bell), "bare: open")
+    ["a bite on a lashing tip parries: five times, the lash broken off, the bell open"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.lash = true
+        local m = force(b, log, "lash")
+        local tt = m.tents[1]
+        run(b, log, m.tell, function() return tt.lit end)
+        local bell = b.parts.bell
+        local x, y, w, h = box(tipOf(tt))
+        t.eq(Jelly.hitTest(b, x, y, w, h, "bite"), bell, "the bite takes the tip; the bell answers")
+        t.eq(Jelly.onBite(b, bell), Jelly.T.parry.mul, "parried")
+        t.eq(b.move, nil, "the lash broken off")
+        t.eq(tt.state, "limp")
+        t.ok(Jelly.isOpen(b), "the bell open")
+        t.eq(Jelly.damageMul(b, bell), 1)
+        -- A drifting tip: no parry.
+        local other = b.tents[(tt.j % 8) + 1]
+        x, y, w, h = box(tipOf(other))
+        t.eq(Jelly.hitTest(b, x, y, w, h, "bite"), nil, "a drifting tip: nothing to bite")
+        t.eq(Jelly.onBite(b, bell), 1, "a plain bite")
+    end,
+
+    ["the jet: a lane that tracks then locks, the bell crackles as it jets, the recoil opens it"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.jet = true
+        local m = force(b, log, "jet")
+        run(b, log, m.tell - Jelly.T.tell.freeze - 0.05)
+        t.ok(b.lane and not b.lane.locked, "the lane tracks")
+        run(b, log, 0.1)
+        t.ok(b.lane.locked, "locked in the freeze")
+        local x, y, w, h = Boss.box(b, b.parts.bell)
+        t.eq(Jelly.hurts(b, x + w / 2 - 5, y + h / 2 - 5, 10, 10), false, "the bell safe before it jets")
+        run(b, log, m.tell, function() return m.stage == "go" end)
+        Boss.update(b, DT, log.ctx)
+        x, y, w, h = Boss.box(b, b.parts.bell)
+        local hit, what = Jelly.hurts(b, x + w / 2 - 5, y + h / 2 - 5, 10, 10)
+        t.ok(hit, "jetting, the bell hurts")
+        t.eq(what, "jet")
+        run(b, log, 2, function() return m.stage == "recoil" end)
+        t.ok(Jelly.isOpen(b), "the recoil: open")
+        t.ok(#log.shots >= Jelly.T.jet.burst, "a burst where it stops")
+    end,
+
+    ["the spin flares the tentacles into a turning pinwheel; phase 3's is overcharged"] = function(t)
+        local b, log = settled(640, 560)
+        phaseAt(b, log, 0.5)
+        t.eq(b.phase, 2)
+        local m = force(b, log, "spin")
+        t.ok(not m.live, "phase 2: not overcharged")
+        run(b, log, m.tell + Jelly.T.spin.flare + 0.6)
+        local a0 = b.spinA
+        local cx, cy = b.cx, b.cy + 10 * b.S
+        local far = 0
+        for _, tt in ipairs(b.tents) do
+            local x, y = tipOf(tt)
+            if math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) > Jelly.T.tent.len * 0.75 then far = far + 1 end
         end
-        b.move, b.restT = nil, 0
-        run(b, log, 0.05)
-        t.eq(b.move.kind, "lunge", "it lunges")
-        t.ok(Boss.shielded(b, b.parts.bell), "but not open mid-lunge")
-    end,
-
-    ["the drop-lash's marker tracks then locks; its ring spreads, a thin front, and a cloud stings"] = function(t)
-        local b, log = jelly(640, 560)
-        run(b, log, 2.1)
-        b.seen.drop = true
-        b.move, b.restT, b.moveIdx = nil, 0, slot(1, "drop") - 1
-        run(b, log, 0.05)
-        local m = b.move
-        t.eq(m.kind, "drop")
+        t.ok(far >= 7, "the tips flared out (" .. far .. " of 8)")
+        local up = 0
+        for _, tt in ipairs(b.tents) do if select(2, tipOf(tt)) < cy then up = up + 1 end end
+        t.ok(up >= 2, "a pinwheel: some spokes point up")
         run(b, log, 0.3)
-        t.ok(b.marker and not b.marker.locked, "the marker follows")
-        run(b, log, m.tell - 0.3 - 0.1)
-        t.ok(b.marker.locked, "locked in the freeze")
-        local mx, my = b.marker.x, b.marker.y
-        run(b, log, 0.25)
-        local ring, cloud
-        for _, z in ipairs(b.hazards) do
-            if z.kind == "ring" then ring = z elseif z.kind == "cloud" then cloud = z end
-        end
-        t.ok(ring and cloud, "a ring and a cloud")
-        t.ok(Boss.hurts(b, box(mx, my, 6)), "the cloud stings")
-        run(b, log, 0.5)
-        t.ok(Boss.hurts(b, box(mx + ring.r, my, 4)), "on the ring's front")
-        t.ok(not Boss.hurts(b, box(mx + ring.r - 60, my, 4)), "inside it, clear")
-        t.ok(ring.thick < 0.23 * ring.speed, "thin enough that one dash's 0.23 s carries you through")
+        t.ok(math.abs(b.spinA - a0) > 0.2, "turning")
+        b, log = settled(640, 560)
+        phaseAt(b, log, 0.2)
+        t.eq(b.phase, 3)
+        m = force(b, log, "spin")
+        t.ok(m.live, "phase 3: overcharged")
+        run(b, log, m.tell + 0.1)
+        t.ok(b.live, "every spoke crackles")
     end,
 
-    ["the curtain sweeps edge to edge with one gap; the gap is safe"] = function(t)
-        local b, log = jelly(400, 500)
-        run(b, log, 2.1)
-        local m = phaseAt(b, log, 0.3, slot(3, "curtain"))
-        t.eq(m.kind, "curtain")
-        run(b, log, m.tell + 0.5)
-        local wall = m.wall
-        t.ok(wall, "the wall")
-        t.ok(Boss.hurts(b, box(wall.x, wall.gapY + wall.gap / 2 + 40)), "outside the gap: hurt")
-        t.ok(not Boss.hurts(b, box(wall.x, wall.gapY, 8)), "in the gap: safe")
-        t.ok(not Boss.shielded(b, b.parts.bell), "every whip committed: the bell bared")
+    ["the grab: tips reach either side of the creature, then close on where it was"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.grab = true
+        local m = force(b, log, "grab")
+        run(b, log, m.tell - 0.02)
+        local a, c = m.tents[1], m.tents[2]
+        local ax, cx = tipOf(a), tipOf(c)
+        t.ok(math.min(ax, cx) < m.mx - 40 and math.max(ax, cx) > m.mx + 40, "a tip either side")
+        t.ok(b.marker and b.marker.locked, "the marker locked")
+        local closed
+        run(b, log, Jelly.T.grab.close + 0.05, function()
+            local hit, what = Jelly.hurts(b, box(m.mx, m.my, 12))
+            if hit and what == "grab" then closed = true end
+        end)
+        t.ok(closed, "they closed on it")
     end,
 
-    ["the pincer's two lashes are a dash's regrowth apart"] = function(t)
-        t.ok(Jelly.T.pincer.gap >= 1.0, "two forced dashes at least 1 s apart (research 2.1)")
-        t.ok(Jelly.T.tell.floor >= 0.55, "no tell under a reaction's 0.55 s")
-    end,
-
-    ["in the game: a lash's front is dashed through at the freeze; standing still, it hits"] = function(t)
+    ["in the game: a lash dashed through at the freeze; standing still, it hits"] = function(t)
         local function fight(dashAt)
             local g = H.started(3)
             H.calm(g)
@@ -221,56 +265,43 @@ return {
             g.fireCooldown = math.huge
             Game.startBoss(g, "jelly")
             local b = g.boss
-            b.entering, b.cy = 0, b.targetY                 -- (settled at its height: the whips' roots stay put)
+            b.entering, b.cy = 0, b.targetY
             local p = g.player
             p.invulnerable, p.dashSafe = 0, 0
             g.shields = 3
-            -- The creature under the left whip (so that whip lashes); just
-            -- before the freeze it is put down and to the left of the whip's
-            -- root (140 degrees), 85% of its reach out: in the lethal band
-            -- the sweep crosses, and inside the water (straight down, that
-            -- band lies under the seabed: below the bell is the root's safe
-            -- pocket, which the bell's lunge covers). It is held there: the
-            -- dash's safety is in time, not place.
-            for _ = 1, 30 do g:update(DT, {}) end
-            local c = b.parts.whip1.chain
-            local px, py = c.x[1] - p.w / 2, g.world.zoneBottom - 40
-            b.move, b.restT, b.moveIdx, b.phase = nil, 0, 0, 1
+            b.restT = 99
+            for _ = 1, 120 do g:update(DT, {}) end
+            -- Held under the bell, among its tentacles (they pass through),
+            -- above their tips.
+            local px, py = b.cx - p.w / 2, b.cy + 200 - p.h / 2
+            b.move, b.restT, b.moveIdx, b.phase = nil, 0, slot(1, "lash") - 1, 1
             b.seen.lash = true
             local shields = g.shields
-            local m, placed
-            for step = 1, 600 do
-                if m and not placed and m.t >= m.tell - 0.25 then
-                    placed = true
-                    local w = m.whips[1].chain
-                    local reach = (w.n - 1) * w.len * 0.85
-                    local a = math.rad(140)
-                    px, py = w.x[1] + math.cos(a) * reach - p.w / 2, w.y[1] + math.sin(a) * reach - p.h / 2
-                end
-                p.x, p.y = px, py
+            local m
+            for _ = 1, 600 do
+                if not (m and m.dashed) then p.x, p.y = px, py end   -- (held until it dashes)
                 local input = {}
                 if b.move then m = b.move end
                 if m and dashAt and m.t >= m.tell - dashAt and not m.dashed then
                     m.dashed = true
-                    input = { moveX = 0, moveY = -1, dash = true }
+                    input = { moveX = 1, moveY = 0, dash = true }
                 end
                 g:update(DT, input)
-                g.bullets = {}                          -- (only the whip itself is on trial)
-                if m and m.t > m.tell + Jelly.T.lash.time + Jelly.T.lash.follow + 0.1 then break end
+                g.bullets = {}                          -- (only the tentacle is on trial)
+                if m and m.t > m.tell + Jelly.T.lash.strike + Jelly.T.lash.hold + 0.1 then break end
                 if m and b.move ~= m then break end      -- (the lash over: dashed through, or parried)
             end
             return shields - g.shields
         end
-        t.ok(fight(nil) >= 1, "standing in the sweep, the tip hits")
-        t.eq(fight(0.12), 0, "a dash in the freeze carries it through (or bites the lit whip: a parry)")
+        t.ok(fight(nil) >= 1, "standing still, the tip stabs it")
+        t.eq(fight(0.12), 0, "a dash in the freeze carries it through (or bites the lit tip: a parry)")
     end,
 
     -- No error anywhere in a whole fight: random swimming and dashing, the
-    -- parts worn down steadily so every phase, every break and the bare
-    -- bell come round, on two seeds.
-    ["fuzz: whole fights in the game play without error, through every phase and break"] = function(t)
+    -- bell worn down steadily so every phase comes round, on two seeds.
+    ["fuzz: whole fights in the game play without error, through every phase and move"] = function(t)
         local RNG = require("rng")
-        local seen = {}                                   -- (over both: a broken whip rightly takes its moves away)
+        local seen = {}
         for seed = 1, 2 do
             local g = H.started(seed * 7)
             H.calm(g)
@@ -289,28 +320,21 @@ return {
                     if not g.boss then break end
                     if b.move then seen[b.move.kind] = true end
                     phases[b.phase] = true
-                    -- Wear it down evenly: the healthiest part it can be hurt
-                    -- in (so every move keeps its whips into phase 2).
-                    if step % 180 == 0 then
-                        local best
-                        for _, p in ipairs(b.list) do
-                            if not p.dead and not Boss.shielded(b, p) and (not best or p.hp / p.max > best.hp / best.max) then best = p end
-                        end
-                        if best then Boss.damage(b, best, best.max * 0.06) end
-                    end
+                    if step % 180 == 0 then Boss.damage(b, b.parts.bell, b.parts.bell.max * 0.06) end
                     if g.mode ~= "playing" and g.mode ~= "waveclear" then g.mode = "playing" end
                 end
             end)
             t.ok(ok, "seed " .. seed .. ": " .. tostring(err))
             t.ok(phases[3], "seed " .. seed .. ": reached phase 3")
         end
-        for _, kind in ipairs({ "lash", "drop", "volley", "pincer", "lunge", "reaching", "curtain" }) do
+        for _, kind in ipairs({ "lash", "double", "grab", "jet", "spin", "overcharge" }) do
             t.ok(seen[kind], "saw " .. kind)
         end
     end,
-    -- The art (art/QUEUE.md job 1): its pivot, body box and idle anchors are
-    -- the numbers the fight uses.
-    ["the bell's geometry is its art's: pivot, body and sockets"] = function(t)
+
+    -- The art (art/QUEUE.md job 1): its pivot and body box are the numbers
+    -- the fight uses, and its rim where the tentacles hang.
+    ["the bell's geometry is its art's: pivot, body and rim"] = function(t)
         local src = love.filesystem.getSource():gsub("[/\\]+$", "")
         local root = src:match("^(.*)[/\\][^/\\]+$") or "."
         local m = assert(loadfile(root .. "/assets/sprites/manifest.lua"))()
@@ -320,7 +344,6 @@ return {
         t.eq(T.bell.pivot[1], e.pivot[1]); t.eq(T.bell.pivot[2], e.pivot[2])
         t.eq(T.bell.box[3], e.parts.bell.w)
         local a = e.anchors.idle[1]
-        t.eq(T.sockets.whip1[1], a.whip1[1] - e.pivot[1]); t.eq(T.sockets.whip1[2], a.whip1[2] - e.pivot[2])
-        t.eq(T.sockets.arm_r[1], a.arm_r[1] - e.pivot[1])
+        t.eq(T.rim.half, math.max(math.abs(a.whip1[1] - e.pivot[1]), math.abs(a.whip4[1] - e.pivot[1])) + 2)
     end,
 }
