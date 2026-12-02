@@ -901,6 +901,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         frame 1, icon 194; `art =` set): graft_moray_bell, the Moray
         across the dish biting a tilefish's tail, three barnacles on its
         flank. Fish 0.40.
+  - [x] Job 13, plates 2-3 (2026-12-02; `card_hd_21` frames 2-3, icons
+        195-196): graft_glass_medusa_bell (the Medusa under a second violet
+        glass bell, a herring's shot bursting on it) and
+        graft_spitfin_tentacle (the Spitfin's tentacle tongue crackling on
+        a bluefish). Fish 0.44 and 0.42.
   - Lessons (graft_moray_bell): barnacles drawn as tall cones on the back
     read as teeth or spikes; set on the flank as round rosettes (a bone
     ring lit upper left, a dark opening holding violet glass, a seam or two)
@@ -908,6 +913,17 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     for mottling read as stars on the dark body; pair them into blotches.
     A gaping jaw needs its lips lit (mint_mid) and fangs two or three
     pixels long (haze root, ivory tip), or it reads as a dark wedge.
+  - Lessons (plates 2-3): a second bell drawn as a thin outline round the
+    medusa reads as a box, and as a dome the size of the porthole it reads
+    as the porthole's lining; filled with violet_deep glass (a lit violet
+    band upper left, glow_dark on the shadow side, dotted canals) it reads
+    as a bell, with the medusa seen through it. A shot drawn as a long
+    streak reads as a beam; a glob with a few specks of trail reads as a
+    shot. Two slim fish with the same rows of glow, glow_light and
+    glow_mid measure alike (a herring 0.48 against a bluefish); a two-row
+    glow_mid back and scale dots on the flank brought it to 0.44. A glowing
+    maw drawn as a solid oval reads as a lamp; ring it with void and
+    alternate the side teeth with dark gaps.
   - Lessons (the Crest cards, a first sketch of wasp_crest, not drawn in the
     master): a crest fanned from the dish's upper-left rim over the left arm
     has only rows 28-40 between the label band and the arm, so its rays come

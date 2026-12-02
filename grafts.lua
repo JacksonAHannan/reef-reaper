@@ -19,7 +19,7 @@ Grafts.PATHS = { "tentacle", "lantern", "bell" }
 -- (a: no cost; b: with a cost.)
 Grafts.BY = {
     spitfin = {
-        tentacle = { name = "Tentacle Tongue", family = "ACID", art = "acid_lance",
+        tentacle = { name = "Tentacle Tongue", family = "ACID", art = "graft_spitfin_tentacle",
             text = "Each dash flicks a tentacle from your maw at the nearest fish: 3x your damage and 2 corrode stacks.",
             variants = {
                 a = { name = "Oar Tongue", text = "The tongue sweeps a wide arc instead: 3x your damage and 2 corrode stacks to every fish within 120 px." },
@@ -91,7 +91,7 @@ Grafts.BY = {
                 a = { name = "Gulping Lantern", text = "While overcharged, your dash swallows the shots near it and fires them back as poison darts, 2 stacks each." },
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Second Bell", family = "SHELL", art = "pearl_bite",
+        bell = { name = "Second Bell", family = "SHELL", art = "graft_glass_medusa_bell",
             text = "A second glass bell takes the next hit, then regrows after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Bell", text = "It takes 2 hits, and stings every fish within 150 px when hit, 3 stacks." },

@@ -60,6 +60,11 @@ with the music. Bosses go further.
      anglerfish_tentacle, 10 anglerfish_lantern with its gems redrawn
      LIGHT), then `card_hd_22` for the other eight (two BLOOD, four LIGHT,
      two SHELL), icons from 195.
+   - Progress (2026-12-02): **plates 2-3, graft_glass_medusa_bell and
+     graft_spitfin_tentacle** (`card_hd_21` frames 2-3, `icons_items`
+     frames 195-196; their `art =` set; the commit that adds this line).
+     Their prey (a herring, a bluefish) measure 0.44 and 0.42. Next:
+     `card_hd_21` frame 4 (INK, spitfin_bell), icons from 197.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

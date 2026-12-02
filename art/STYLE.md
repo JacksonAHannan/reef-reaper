@@ -1717,7 +1717,10 @@ rebuilding the item set, so it may be redesigned.
     SPORE, INK), so the plates go in that order (see "Graft plates" below).
     graft_moray_bell (the Moray across the dish, its jaws on a tilefish's
     tail, three barnacles on its flank with violet glass opercula, the
-    newest budding with a spark).
+    newest budding with a spark), graft_glass_medusa_bell (the Medusa under a
+    second, larger violet glass bell, a herring's shot bursting on it),
+    graft_spitfin_tentacle (the Spitfin's tentacle tongue crackling on a
+    bluefish, acid pitting it).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

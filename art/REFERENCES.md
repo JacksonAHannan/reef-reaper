@@ -1942,7 +1942,18 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   (`moray` above); the prey is a golden tilefish (*Lopholatilus
   chamaeleonticeps*: a long body, a fleshy crest on the nape, a long low
   dorsal fin, a big eye).
-Plate prey kinds so far add: tilefish.
+- graft_glass_medusa_bell: the Lantern Queen's bell (a violet glass dome,
+  lappets with photophores between them) over the player's Glass Medusa
+  (`hornet` above); the prey is an Atlantic herring (*Clupea harengus*: a
+  slim silvery body, a blue-green back, one dorsal fin mid-back, a deeply
+  forked tail, a jutting lower jaw).
+- graft_spitfin_tentacle: the Queen's tentacle (violet_deep, coral
+  nematocyst beads, a crackling tip) as a tongue from the player's Spitfin
+  (`interceptor` above, a larval fish's paddle fins and finfold); the prey
+  is a bluefish (*Pomatomus saltatrix*: a stout, elongated body, a short
+  spiny first dorsal and a longer second, a forked tail, a jutting jaw, a
+  dark blotch at the pectoral base).
+Plate prey kinds so far add: tilefish, herring, bluefish.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
