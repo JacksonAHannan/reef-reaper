@@ -8,6 +8,37 @@ local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
 
 return {
+    -- The aspect (the owner's pick, 2026-12-02): a creature's first prestige
+    -- opens a family kept in its water every run.
+    ["an aspect's family starts in the water, in place of a drawn one, and stays"] = function(t)
+        for seed = 1, 6 do
+            local g = require("game").new({ seed = seed })
+            g:setCreature("spitfin")
+            g:setAspects({ spitfin = "VENOM" })
+            g:keypressed("return")
+            t.eq(#g.water, Families.WATER, "four in the water")
+            t.ok(Families.inWater(g.water, "VENOM"), "seed " .. seed .. ": Venom, the aspect")
+            for _, f in ipairs(Families.NATIVE.spitfin) do t.ok(Families.inWater(g.water, f), "and the natives") end
+            -- Every tide's family comes in for the other drawn one, never the aspect's.
+            for _, fam in ipairs(Families.ORDER) do
+                Families.bring(g.water, fam, "spitfin", {}, g.aspect)
+                t.ok(Families.inWater(g.water, "VENOM"), "Venom stays through " .. fam)
+            end
+        end
+        local w = Families.rollWater(RNG.new(3), "spitfin", "ACID")    -- a native: no change
+        t.eq(#w, Families.WATER, "a native aspect changes nothing")
+        t.eq(#Families.aspectChoices("spitfin"), #Families.ORDER - 2, "the families not native")
+    end,
+
+    ["the aspect chosen survives a save"] = function(t)
+        local Save = require("save")
+        local p = Save.defaults()
+        p.aspect.moray = "SPORE"
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.aspect.moray, "SPORE", "kept")
+        t.eq(q.aspect.spitfin, nil, "and only it")
+    end,
+
     ["a run starts with its creature's two natives and two drawn families in the water"] = function(t)
         for _, c in ipairs(require("creatures").ORDER) do
             local g = H.started(1, c)

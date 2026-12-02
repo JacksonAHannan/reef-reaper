@@ -34,9 +34,13 @@ Families.NATIVE_LEAN = 1.5        -- the Native card weighs native families this
 -- tide brings a family not in the water, swapped in for the drawn one grown
 -- least (the natives stay). Pure: the rng and counts come in.
 Families.WATER, Families.OUT_OF_WATER = 4, 0.25
-function Families.rollWater(rng, creature)
+-- aspect: a family the creature's aspect keeps in the water (the
+-- Workshop's prestige opens it; the owner's pick, 2026-12-02), in place of
+-- a drawn one.
+function Families.rollWater(rng, creature, aspect)
     local water, inW = {}, {}
     for _, f in ipairs(Families.NATIVE[creature] or {}) do water[#water + 1] = f; inW[f] = true end
+    if aspect and Families.NAME[aspect] and not inW[aspect] then water[#water + 1] = aspect; inW[aspect] = true end
     local rest = {}
     for _, f in ipairs(Families.ORDER) do if not inW[f] then rest[#rest + 1] = f end end
     while #water < Families.WATER and #rest > 0 do
@@ -45,6 +49,15 @@ function Families.rollWater(rng, creature)
     end
     return water
 end
+-- The families a creature's aspect may keep in the water: those not
+-- native to it, in ORDER.
+function Families.aspectChoices(creature)
+    local native, out = {}, {}
+    for _, f in ipairs(Families.NATIVE[creature] or {}) do native[f] = true end
+    for _, f in ipairs(Families.ORDER) do if not native[f] then out[#out + 1] = f end end
+    return out
+end
+
 function Families.inWater(water, fam)
     for _, f in ipairs(water or {}) do if f == fam then return true end end
     return false
@@ -61,11 +74,13 @@ function Families.tideBrings(rng, water, n)
     return out
 end
 -- Bring fam into the water, for the drawn (non-native) family with the
--- fewest gems (counts); returns the family it replaced.
-function Families.bring(water, fam, creature, counts)
+-- fewest gems (counts); returns the family it replaced. keep: the aspect's
+-- family, which stays as the natives do.
+function Families.bring(water, fam, creature, counts, keep)
     if Families.inWater(water, fam) then return nil end
     local native = {}
     for _, f in ipairs(Families.NATIVE[creature] or {}) do native[f] = true end
+    if keep then native[keep] = true end
     local best, bi
     for i, f in ipairs(water) do
         if not native[f] and (not best or (counts[f] or 0) < (counts[best] or 0)) then best, bi = f, i end

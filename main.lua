@@ -1502,7 +1502,37 @@ function ui.syncUnlocks()
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
     if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end
     if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
+    if game then game:setAspects(ui.aspects()) end
     if game then game:setThreat(ui.threatLevel()) end
+end
+
+-- Aspects (the owner's pick, 2026-12-02): a creature's first prestige opens
+-- its aspect, a family kept in its water every run (families.lua), chosen on
+-- the creature screen (F, or the pad's Square/X): none, then each family not
+-- native to it.
+function ui.aspectOpen(creature)
+    return ui.profile and Workshop.prestigeOf(ui.profile, creature) >= 1 or false
+end
+function ui.aspects()
+    local out = {}
+    for _, id in ipairs(Creatures.ORDER) do
+        local fam = ui.profile and ui.profile.aspect and ui.profile.aspect[id]
+        if fam and ui.aspectOpen(id) then out[id] = fam end
+    end
+    return out
+end
+function ui.cycleAspect()
+    local id = game and game.creatureId
+    if not (id and ui.aspectOpen(id)) then return false end
+    local choices = Families.aspectChoices(id)
+    ui.profile.aspect = ui.profile.aspect or {}
+    local cur, at = ui.profile.aspect[id], 0
+    for i, f in ipairs(choices) do if f == cur then at = i end end
+    ui.profile.aspect[id] = choices[at + 1]                      -- (past the last: none)
+    pcall(Save.write, love.filesystem, ui.profile)
+    ui.syncUnlocks()
+    Sound.play("hit", 1.4)
+    return true
 end
 
 -- Threat (threat.lua): the level the next run is played at, chosen on the
@@ -7293,6 +7323,7 @@ local function drawFooter(state)
             else
                 list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "WORKSHOP" },
                          { kb and "ESC" or "B", "MENU" } }
+                if ui.aspectOpen(state.creatureId) then table.insert(list, 3, { kb and "F" or p.reroll, "ASPECT" }) end
             end
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         elseif summary then
@@ -7424,6 +7455,11 @@ local function drawTitle(state, out)
         { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
     }
     if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", c.jawNote or "" } end
+    if not locked then
+        local fam = ui.aspectOpen(state.creatureId) and ui.profile.aspect and ui.profile.aspect[state.creatureId]
+        traits[#traits + 1] = { "ASPECT", (not ui.aspectOpen(state.creatureId)) and "opens with its first prestige"
+            or (fam and (Families.NAME[fam]:lower() .. " always in the water") or "none: choose a family always in the water") }
+    end
     local rec = ui.profile and ui.profile.creature and ui.profile.creature[state.creatureId]
     local record = (rec and (rec.runs or 0) > 0)
         and string.format("RUNS %d   WINS %d   BEST WAVE %d", rec.runs or 0, rec.wins or 0, rec.bestWave or 0) or nil
@@ -13993,6 +14029,7 @@ function love.keypressed(key, scancode, isrepeat)
         ui.menuKey(key)
         return
     end
+    if key == "f" and game and game.mode == "title" and ui.cycleAspect() then return end   -- (the aspect)
     if game and game.mode == "paused" and ui.MENU_KEYS[key] then
         ui.pauseKey(key)
         return
@@ -14084,6 +14121,7 @@ function love.gamepadpressed(joystick, button)
         if menuPad[button] then ui.tideKey(menuPad[button]) end
         return
     end
+    if game.mode == "title" and ui.menu ~= "main" and button == "x" and ui.cycleAspect() then return end   -- (the aspect)
     if game.mode == "title" and (button == "dpup" or button == "dpdown")
         and ui.stepThreat(button == "dpup" and 1 or -1) then
         return

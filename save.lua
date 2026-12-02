@@ -66,8 +66,10 @@ function Save.defaults()
     -- "?": discovery, the systems review 4.9, the owner's picks 2026-12-02).
     -- famBest: each family's highest rank (gems) grown in a run; expansion:
     -- the families whose expansion cards are bought open (milestones.lua).
+    -- aspect: each creature's aspect family, by its index in Families.ORDER
+    -- (the file holds numbers only).
     local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {},
-        seen = {}, famBest = {}, expansion = {} }
+        seen = {}, famBest = {}, expansion = {}, aspect = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -118,6 +120,9 @@ function Save.parse(text)
                 p.famBest[b] = math.floor(n)
             elseif a == "expansion" and b ~= "" and c == "" then
                 if n > 0 then p.expansion[b] = 1 end
+            elseif a == "aspect" and b ~= "" and c == "" then
+                local fam = require("families").ORDER[math.floor(n)]
+                if fam then p.aspect[b] = fam end
             elseif a == "tree" and b ~= "" and c ~= "" then
                 p.tree[b] = p.tree[b] or {}
                 p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
@@ -201,6 +206,14 @@ function Save.serialize(p)
     for f in pairs(p.expansion or {}) do opened[#opened + 1] = f end
     table.sort(opened)
     for _, f in ipairs(opened) do out[#out + 1] = "expansion." .. f .. " = 1" end
+    local aspected = {}
+    for c in pairs(p.aspect or {}) do aspected[#aspected + 1] = c end
+    table.sort(aspected)
+    for _, c in ipairs(aspected) do
+        for i, f in ipairs(require("families").ORDER) do
+            if f == p.aspect[c] then out[#out + 1] = "aspect." .. c .. " = " .. i end
+        end
+    end
     local trees = {}
     for c in pairs(p.tree or {}) do trees[#trees + 1] = c end
     table.sort(trees)

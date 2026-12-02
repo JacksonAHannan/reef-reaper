@@ -2937,7 +2937,7 @@ function Game:chooseTide(i)
   -- The family the tide brings into the water (Currents).
   local fam = state.tideBrings and state.tideBrings[i]
   if fam and state.water then
-    local out = require("families").bring(state.water, fam, state.creatureId, Traits.familyCounts(state))
+    local out = require("families").bring(state.water, fam, state.creatureId, Traits.familyCounts(state), state.aspect)
     emit(state, "water", state.world.w / 2, state.world.h / 2, { fam = fam, out = out })
   end
   state.tideOffer, state.tideBrings = nil, nil
@@ -3106,7 +3106,9 @@ function Game:start(seed)
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
   state.freeUpgrades = 0                            -- the Blood Tide's, kept for the shop
   -- The water's families (Currents, families.lua), from the draft's rng.
-  state.water = require("families").rollWater(state.draftRng, state.creatureId)
+  -- (its aspect: a family kept in the water; Game:setAspects)
+  state.aspect = state.aspects and state.aspects[state.creatureId] or nil
+  state.water = require("families").rollWater(state.draftRng, state.creatureId, state.aspect)
   state.tideBrings, state.pendingBrings = nil, nil
   state.mode = "playing"
   state.score = 0
@@ -3213,6 +3215,12 @@ end
 -- nil for none (the tests and the bot).
 function Game:setPerks(set)
   self.perks = set
+end
+
+-- Each creature's aspect: { [creature] = family } kept in its water
+-- (families.lua rollWater; main.lua hands over the prestiged creatures').
+function Game:setAspects(map)
+  self.aspects = map
 end
 
 function Game:setCreature(id)
