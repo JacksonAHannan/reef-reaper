@@ -116,6 +116,14 @@ with the music. Bosses go further.
      `card_hd_18` frames 7-8 (their gems are already SHELL), icons from 175;
      then the Gills (urchin, pufferfish on frames 9-10, gems already VENOM),
      then a new `card_hd_19`.
+   - Progress (2026-12-02): **job 5's Fins done: pearl_bite and coral_wake**
+     (`card_hd_18` frames 7-8, `icons_items` frames 175-176; their `like =`
+     removed; the commit that adds this line). Their prey (a black-striped
+     sweetlips, a foxface rabbitfish) measure 0.15 and 0.26; every fish on
+     sheet 18 measures 0.43 or under. Next: the Gills, job 5's urchin and
+     pufferfish on `card_hd_18` frames 9-10 (gems already VENOM), icons from
+     177; then a new `card_hd_19` for the rest of the Gills (job 5's 12 and
+     job 4's acid_bubbles, ink_veil, shadow_twin).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

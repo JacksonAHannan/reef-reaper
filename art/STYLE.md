@@ -1579,7 +1579,16 @@ rebuilding the item set, so it may be redesigned.
     blood ribbon streams back into the stalk from a fresh bite in a wounded
     rockfish), tearing_fins (a blood-red fin fanned on five claw-tipped rays
     from high in the dish, sweeping down over the rim; a hogfish torn by two
-    bleeding gashes).
+    bleeding gashes), pearl_bite (a glossy tiger cowrie over the dish's left
+    rim, dark spots on its warm dome, an ivory gloss window over a dark
+    reflection line, its toothed aperture a zipper along the base, prised
+    open at the front and clamped on the tail of a bright, black-striped,
+    thick-lipped sweetlips fleeing left), coral_wake (a line of bleached
+    staghorn coral laid along the dash path from inside the dish over its
+    lower-left rim to the seabed, four knobbly antler branches standing up
+    from it as a hedge, a faint blue wake trailing off its end; a spotted
+    foxface rabbitfish's magenta shot shatters on the front branch's tip and
+    a second is about to hit). Job 5's Fins are done.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

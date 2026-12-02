@@ -822,9 +822,27 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         a wounded rockfish (BLOOD); a blood-red fin fanned on five
         claw-tipped rays, a hogfish torn by two bleeding gashes (BLOOD). Fish
         measure 0.41 and 0.43.
-  - [ ] Fins (job 5's last two: pearl_bite, coral_wake, `card_hd_18` 7-8),
-        then Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each); the
+  - [x] Job 5, Fins, pearl_bite and coral_wake (2026-12-02; `card_hd_18`
+        7-8, icons 175-176; `like =` removed): a glossy tiger cowrie whose
+        toothed aperture, prised open at the front, clamps a fleeing
+        sweetlips' tail (SHELL); a line of bleached staghorn coral along the
+        dash path, a rabbitfish's magenta shots shattering on it (SHELL).
+        Fish measure 0.15 and 0.26; sheet 18's others stay at 0.43 or under.
+  - [ ] Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each); the
         Crest's keystones take the action style, no plate.
+  - Lessons (pearl_bite, coral_wake): a cowrie drawn as a long flat-topped
+    dome tapering to a snout reads as a creature's head or a loaf; an
+    elliptical dome stepped bone_warm to haze to steel, an ivory gloss window
+    with a dark reflection line under it and a toothed zipper along the base
+    reads as a glossy shell. Flat bone_warm with small spots reads as bread.
+    Staghorn drawn as 2 px twigs reads as a comb or a row of Y's; 4 px
+    branches lit on the left, tapering arms and corallite nubs on both edges
+    read as coral. A big fish (500+ glow pixels) with every glow step mixed
+    through it is a match for every smaller fish (0.48-0.56): a body in one
+    step the others barely use (a glow body with glow_deep stripes) brought
+    them all back under 0.45. Save the master before plateround (it
+    flattens the saved file), and check typed rows' widths before drawing:
+    two extra characters shifted an eye and snout.
   - Lessons (hunters_lunge, tearing_fins): a lone crescent with a straight
     line meeting its middle reads as a bow and arrow; a thick stalk that
     widens toward the body, with finlets above and below and a pale keel,

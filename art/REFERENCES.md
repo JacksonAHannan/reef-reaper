@@ -1804,6 +1804,18 @@ No new photo was fetched this pass; drawn from these known traits.
   hooked claw; the prey is a hogfish (*Lachnolaimus maximus*: a long
   pig-like snout, the first three dorsal spines drawn out into streamers,
   a lyre tail with long tips).
+- pearl_bite (frame 7): a tiger cowrie (*Cypraea tigris*: a glossy egg-shaped
+  dome spotted dark, a flat base whose long slit aperture is lined with
+  teeth on both lips); the prey is an oriental sweetlips (*Plectorhinchus
+  vittatus*: thick fleshy lips, a pale body with dark lengthwise stripes, a
+  spiny then soft dorsal, a square-cut tail).
+- coral_wake (frame 8): bleached staghorn coral (*Acropora cervicornis*:
+  cylindrical antler branches forking near their tips, rough with small
+  tubular corallites, white when bleached); the prey is a foxface rabbitfish
+  (*Siganus vulpinus*: a small pointed snout, a dark mask through the eye
+  with pale bands either side, a dark chest patch, a long spiny dorsal, a
+  forked tail), given spots here.
+No new photo was fetched for these two; drawn from these known traits.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

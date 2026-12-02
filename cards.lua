@@ -1439,13 +1439,13 @@ local MORE = {
             "Fish your dash bites bleed 3 stacks.",
             "Dash-bitten fish bleed 3 stacks; a bite on a fish already bleeding bites twice.",
         } } },
-    { "pearl_bite", { name = "Pearl Bite", part = "FINS", family = "SHELL", rarity = "common", like = "pearl_gullet",
+    { "pearl_bite", { name = "Pearl Bite", part = "FINS", family = "SHELL", rarity = "common",
         text = {
             "Every 5th fish your dash bites loads a shell.",
             "Every 3rd fish your dash bites loads a shell.",
             "Every 3rd fish your dash bites loads a shell; a dash with 3 loaded wipes shots within 150 px.",
         } } },
-    { "coral_wake", { name = "Coral Wake", part = "FINS", family = "SHELL", rarity = "epic", like = "quill_trail",
+    { "coral_wake", { name = "Coral Wake", part = "FINS", family = "SHELL", rarity = "epic",
         text = {
             "Your dash leaves a coral line for 2 s that blocks enemy shots.",
             "Your dash leaves a coral line for 3 s that blocks enemy shots.",
