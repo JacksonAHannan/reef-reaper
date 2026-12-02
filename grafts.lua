@@ -125,7 +125,7 @@ Grafts.BY = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead, seeding every fish within 120 px; seeded fish take 2x from your glow." },
                 b = { name = "Lure Tentacle", text = "Fish within 200 px drift toward you, into your glow. Cost: 10% less glow reach." },
             } },
-        lantern = { name = "Twin Lantern", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Twin Lantern", family = "LIGHT", art = "graft_anglerfish_lantern",
             text = "Three dash bites in 3 s overcharge your glow for 3 s: it pulses twice as fast, and its pulses paralyse.",
             variants = {
                 a = { name = "Gulping Lantern", text = "While overcharged, your glow swallows the shots inside it." },

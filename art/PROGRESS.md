@@ -925,6 +925,19 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         graft_anglerfish_tentacle (the Anglerfish's tail tentacle seeding a
         John Dory with spore pods). Fish 0.35 and 0.44. Weak read: at 1:1
         the Spitfin's long body still leans toward a torpedo.
+  - [x] Job 13, plate 10 (2026-12-02; `card_hd_21` frame 10, its gems
+        redrawn LIGHT; icon 203): graft_anglerfish_lantern (twin lights on
+        the Anglerfish's crest, a Moorish idol frozen by their pulse). Fish
+        0.30. Sheet 21 is full. Weak read: nothing draws the pulse reaching
+        the idol; only its frost and static say it was struck.
+  - Lessons (plate 10): pulse arcs of a large radius drawn across the
+    water come out nearly straight and read as rain streaks; two close
+    dotted rings round the lights read as pulses. A fish banded in flat
+    glow_deep and glow steps measured 0.48 against a deep, thin fish
+    (only its lit steps count); shading each pale band round (glow_light
+    left, glow, glow_mid right) brought it to 0.30. In an icon, a small
+    gape of three teeth over voids reads as a face; a gape the full
+    height of the head with alternating fangs reads as a mouth.
   - Lessons (plates 8-9): a long violet body with a hard two-tone split,
     a straight gut stripe and three boxed eyes in a row reads as a
     submarine with portholes; a deep head with a hump tapering to the

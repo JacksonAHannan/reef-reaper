@@ -87,6 +87,15 @@ with the music. Bosses go further.
      Their prey (a squirrelfish, a John Dory) measure 0.35 and 0.44. Next:
      `card_hd_21` frame 10 (redraw its INK gems as LIGHT, then
      anglerfish_lantern), icons from 203; then `card_hd_22`.
+   - Progress (2026-12-02): **plate 10, graft_anglerfish_lantern**
+     (`card_hd_21` frame 10, its INK gems redrawn LIGHT; `icons_items`
+     frame 203; its `art =` set; the commit that adds this line). Its prey
+     (a Moorish idol) measures 0.30. Sheet 21 is full. Next: a new
+     `card_hd_22` (copy sheet 21's master with its scenes cleared, register
+     it in `art/src/index.lua`, redraw its gems: BLOOD, BLOOD, then LIGHT
+     ×4, then SHELL, SHELL) for harpoon_eel_tentacle, moray_tentacle, the
+     harpoon_eel, moray, glass_medusa and deepshell lanterns, deepshell_bell
+     and anglerfish_bell; icons from 204. Then the 18 overlays (step 2).
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

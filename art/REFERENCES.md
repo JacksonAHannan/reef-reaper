@@ -1985,8 +1985,13 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   the prey is a John Dory (*Zeus faber*: a very deep, thin, oval body, a
   dark eyespot ringed pale mid-flank, long dorsal spines trailing
   filaments, a large protrusible upturned mouth).
+- graft_anglerfish_lantern: the player's Anglerfish with its own esca and
+  the Queen's lantern beside it; the prey is a Moorish idol (*Zanclus
+  cornutus*: a tall compressed disc in broad dark and pale vertical bands,
+  a long tubular snout, a sickle dorsal trailing a white streamer, a small
+  forked tail).
 Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish,
-boarfish, triggerfish, parrotfish, squirrelfish, John Dory.
+boarfish, triggerfish, parrotfish, squirrelfish, John Dory, Moorish idol.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

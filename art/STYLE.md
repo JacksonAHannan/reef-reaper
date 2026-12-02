@@ -1735,7 +1735,11 @@ rebuilding the item set, so it may be redesigned.
     overcharged globs freezing a squirrelfish in frost crackle),
     graft_anglerfish_tentacle (the Anglerfish side-on, fanged and lit by its
     esca, a tentacle from under its tail lashed through a John Dory's belly,
-    spore pods budding where it struck).
+    spore pods budding where it struck), graft_anglerfish_lantern (the
+    Anglerfish facing left, its own amber esca and the Queen's violet
+    lantern twinned on its crest in two close dotted pulses, a Moorish idol
+    frozen in frost crackle). Frame 10's gems were redrawn LIGHT. The sheet
+    is full.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
