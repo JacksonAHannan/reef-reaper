@@ -18,13 +18,15 @@ local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
     -- its own for each attack, the jellyfish's charge, overcharge and zap,
     -- the parry's and the close dodge's stingers.
     "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
-    "jelly_charge", "overcharge", "zap", "parry", "closedodge" }
+    "jelly_charge", "overcharge", "zap", "parry", "closedodge",
+    "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck" }
 -- Sounds the game loops, their level set each frame (Sound.loop).
 local LOOP_NAMES = { "crackle" }
 -- The least time between two plays of one effect (s): a pile-up of the same
 -- tell or zap in a frame is one sound.
 local SFX_GAP = { tell_beam = 0.15, tell_pulse = 0.15, tell_mine = 0.15, tell_hook = 0.15, tell_ambush = 0.15,
-    tell_brood = 0.15, jelly_charge = 0.2, overcharge = 0.5, zap = 0.08, parry = 0.1, closedodge = 0.1 }
+    tell_brood = 0.15, jelly_charge = 0.2, overcharge = 0.5, zap = 0.08, parry = 0.1, closedodge = 0.1,
+    eel_creak = 0.2, eel_coil = 0.2, eel_gulp = 0.3, squid_tick = 0.04, squid_whine = 0.2, squid_suck = 0.3 }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
 local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4, zap = 3 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.

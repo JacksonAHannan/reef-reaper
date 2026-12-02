@@ -361,6 +361,7 @@ local function startMove(b, kind, ctx)
     b.lodged = false
     b.seen[kind] = true
     ctx.move = kind
+    ctx.emit("bosstell", b.cx, b.cy, { part = "head", move = kind, rig = "eel" })   -- (its tell's sound: main.lua)
     return m
 end
 

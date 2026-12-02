@@ -616,6 +616,23 @@ local function handleEvent(e)
         Sound.play("wave", 0.6)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
+    elseif kind == "bosstell" and e.rig == "eel" then
+        -- The eel's voice (deep, throaty): its jaw's creak, the lunge's
+        -- coil, the gulp's suction.
+        local mv = e.move
+        if mv == "lunge" then Sound.play("eel_coil")
+        elseif mv == "gulp" then Sound.play("eel_gulp")
+        elseif mv == "coil" then Sound.play("eel_creak", 0.8)
+        else Sound.play("eel_creak") end
+    elseif kind == "bosstell" and e.rig == "squid" then
+        -- The squid's (its clock ticks the rest: squidtick): the spear's
+        -- whine, the ball's and the ink's suck, the jet's pressure.
+        local mv = e.move
+        if mv == "spear" then Sound.play("squid_whine")
+        elseif mv == "ball" or mv == "ink" or mv == "inklanes" then Sound.play("squid_suck")
+        elseif mv == "jet" then Sound.play("eel_coil", 1.25) end
+    elseif kind == "squidtick" then
+        Sound.play("squid_tick", e.last and 1.5 or 1)
     elseif kind == "bosstell" then
         -- (the jellyfish's tells their own: its charge gathering, its overcharge)
         local mv = e.move

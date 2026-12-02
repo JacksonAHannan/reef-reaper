@@ -297,6 +297,7 @@ local function startMove(b, kind, ctx)
     end
     b.seen[kind] = true
     ctx.move = kind
+    ctx.emit("bosstell", b.cx, b.cy, { part = "mantle", move = kind, rig = "squid" })   -- (its tell's sound: main.lua)
     return m
 end
 
@@ -310,13 +311,19 @@ end
 
 -- The flash clock: through a tell the mantle flashes ever faster; the last
 -- flash lands on the tell's end (b.flash 1 at each flash, fading).
-local function clock(b, m, dt)
+local function clock(b, m, dt, ctx)
     local C = Squid.T.clock
     local u = math.min(1, m.t / math.max(m.tell, 1e-6))
     local rate = C.from + (C.to - C.from) * u
     m.phaseAcc = (m.phaseAcc or 0) + rate * dt
-    if m.phaseAcc >= 1 then m.phaseAcc = m.phaseAcc - 1; b.flash = 1 end
-    if m.t >= m.tell - dt and not m.lastFlash then m.lastFlash = true; b.flash = 1 end
+    if m.phaseAcc >= 1 then
+        m.phaseAcc = m.phaseAcc - 1; b.flash = 1
+        if ctx then ctx.emit("squidtick", b.cx, b.cy) end            -- (its clock's tick: main.lua)
+    end
+    if m.t >= m.tell - dt and not m.lastFlash then
+        m.lastFlash = true; b.flash = 1
+        if ctx then ctx.emit("squidtick", b.cx, b.cy, { last = true }) end
+    end
 end
 
 local function bar(b, y, from)
@@ -332,7 +339,7 @@ local function updateMove(b, m, dt, ctx)
     local T, P = Squid.T, b.parts
     m.t = m.t + dt
     local frozen = m.stage == "tell" and m.t >= (m.tell or 0) - T.tell.freeze
-    if m.stage == "tell" and m.kind ~= "frenzy" then clock(b, m, dt) end
+    if m.stage == "tell" and m.kind ~= "frenzy" then clock(b, m, dt, ctx) end
     if m.kind == "spear" then
         local Sp = T.spear
         local c = m.p.chain

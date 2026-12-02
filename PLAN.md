@@ -128,7 +128,11 @@ recommendations."
     and its crackle, louder as a live tip nears the creature; the parry and
     close-dodge stingers.
   - [ ] The owner's listening pass on the first batch.
-  - [ ] Next (Tier 1 rest): the eel's and squid's tells, the low-chitin
+  - [x] Second batch (2026-12-01): the eel's tells (its jaw's creak, the
+    lunge's coil, the gulp's suction) and the squid's (its mantle clock's
+    tick on every flash, higher on the last; the spear's whine; the ball's
+    and the ink's suck).
+  - [ ] Next (Tier 1 rest): the low-chitin
     heartbeat, enemy dives against the dash, entry warnings panned, hazard
     loops; then the mixer's ducking and the card families' sounds.
 

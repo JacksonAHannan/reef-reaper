@@ -276,6 +276,65 @@ return {
 
     -- The jellyfish (reworked 2026-12-01: only what crackles hurts).
     -- A lash's or grab's charge gathering: a soft hum climbing, a fizz under it.
+    -- The eel and the squid (research/sound-design.md, local: the bosses'
+    -- voices; the second batch, 2026-12-01). The eel is deep and throaty:
+    -- a low growl and a breath.
+    -- Its jaw's tell (sweep, slam, the triple slam, the second bite): a
+    -- creaking hinge over a deep inhale.
+    eel_creak = {
+        layers = {
+            { synth = { kind = "growl", from = 55, to = 85, length = 0.7, rasp = 9, bits = 6 }, lowpass = 900 },
+            { synth = { kind = "noise", length = 0.7, attack = 0.55, seed = 41 }, lowpass = 700, gain = -6 },
+        },
+        level = -13,
+    },
+    -- The lunge's coil: a pressure whistle building.
+    eel_coil = {
+        layers = {
+            { synth = { kind = "sweep", from = 260, to = 820, length = 0.8, curve = 2, attack = 0.3, release = 0.05 },
+                lowpass = 2600 },
+            { synth = { kind = "noise", length = 0.8, attack = 0.7, seed = 43 }, highpass = 1200, lowpass = 4000,
+                gain = -12 },
+        },
+        level = -14,
+    },
+    -- The gulp, its channel: a suction pulling in, falling then rising.
+    eel_gulp = {
+        layers = {
+            { synth = { kind = "sweep", from = 480, to = 140, length = 0.5, curve = 1, attack = 0.05, release = 0.02 },
+                lowpass = 1300 },
+            { synth = { kind = "sweep", from = 140, to = 420, length = 0.35, curve = 2, attack = 0.02, release = 0.08 },
+                lowpass = 1300, offset = 0.48 },
+            { synth = { kind = "noise", length = 0.8, attack = 0.4, seed = 47 }, lowpass = 900, gain = -8 },
+        },
+        level = -13,
+    },
+    -- The squid is rubbery, clicking, wet. Its mantle's clock: a tick on each
+    -- flash, faster and faster through a tell (pitched up on the last).
+    squid_tick = {
+        layers = {
+            { synth = { kind = "thump", from = 1400, to = 700, length = 0.035 } },
+            { synth = { kind = "noise", length = 0.03, attack = 0.0, seed = 53 }, highpass = 2500, gain = -8 },
+        },
+        level = -16,
+    },
+    -- The spear's aim: a thin whine.
+    squid_whine = {
+        layers = {
+            { synth = { kind = "sweep", from = 900, to = 1500, length = 0.6, curve = 2, attack = 0.2, release = 0.05 },
+                lowpass = 5000 },
+        },
+        level = -19,
+    },
+    -- The ball closing and the ink's pump: a gathering suck.
+    squid_suck = {
+        layers = {
+            { synth = { kind = "noise", length = 0.7, attack = 0.6, seed = 59 }, lowpass = 650 },
+            { synth = { kind = "sweep", from = 320, to = 110, length = 0.7, curve = 1, attack = 0.3, release = 0.05 },
+                lowpass = 900, gain = -4 },
+        },
+        level = -14,
+    },
     jelly_charge = {
         layers = {
             { synth = { kind = "sweep", from = 220, to = 660, length = 0.65, curve = 2, attack = 0.15, release = 0.04 },

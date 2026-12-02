@@ -261,7 +261,9 @@ return {
             "mothership", "bossdeath",
             -- the first batch (2026-12-01) and the jellyfish's looped crackle
             "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
-            "jelly_charge", "overcharge", "zap", "parry", "closedodge", "crackle" }) do
+            "jelly_charge", "overcharge", "zap", "parry", "closedodge", "crackle",
+            -- the eel's and the squid's (the second batch)
+            "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
