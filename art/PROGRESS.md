@@ -816,10 +816,24 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         rim, a snook in it firing on its schoolmate (INK); a ghost fin two
         magenta shots pass through, fired by a tripletail (INK). Fish
         measure 0.31-0.36 against every other plate.
-  - [ ] Fins (job 5's last four: hunters_lunge, tearing_fins, pearl_bite,
-        coral_wake, `card_hd_18` 5-8), then Gills, Eyes, Belly, Hide, Heart,
-        Crest (jobs 5 and 4 each); the Crest's keystones take the action
-        style, no plate.
+  - [x] Job 5, Fins, hunters_lunge and tearing_fins (2026-12-02;
+        `card_hd_18` 5-6, icons 173-174; `like =` removed): a blood-red
+        lunate tail kicking in the dish, fed by a blood ribbon from a bite in
+        a wounded rockfish (BLOOD); a blood-red fin fanned on five
+        claw-tipped rays, a hogfish torn by two bleeding gashes (BLOOD). Fish
+        measure 0.41 and 0.43.
+  - [ ] Fins (job 5's last two: pearl_bite, coral_wake, `card_hd_18` 7-8),
+        then Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each); the
+        Crest's keystones take the action style, no plate.
+  - Lessons (hunters_lunge, tearing_fins): a lone crescent with a straight
+    line meeting its middle reads as a bow and arrow; a thick stalk that
+    widens toward the body, with finlets above and below and a pale keel,
+    makes it a tuna's tail. A long curved blade with teeth along its top
+    and lobes under it reads as a shrimp (spines and legs), and without
+    the lobes as a leaf: a fan of rays from one root reads as a fin at
+    once. Two fish built the same way (a lit second row, a scale lattice
+    every 4 px) measured 0.49 against each other; a dark second row, no
+    lattice and a few pale spots brought it to 0.43.
   - Lessons (seed_pod ... phantom_fins): a glowing pod drawn as a bright
     window inside a rim reads as a framed box or a phone, and long straight
     corner tendrils hang it in the porthole like wires; a skate egg case

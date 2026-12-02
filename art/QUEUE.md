@@ -109,6 +109,13 @@ with the music. Bosses go further.
      a spawning salmon, a snook, a tripletail) measure 0.31-0.36. Next:
      hunters_lunge, tearing_fins, pearl_bite, coral_wake on `card_hd_18`
      frames 5-8, icons from 173; then the Gills from frame 9.
+   - Progress (2026-12-02): **job 5's Fins, hunters_lunge and tearing_fins**
+     (`card_hd_18` frames 5-6, `icons_items` frames 173-174; their `like =`
+     removed; the commit that adds this line). Their prey (a rockfish, a
+     hogfish) measure 0.41-0.43. Next: pearl_bite and coral_wake on
+     `card_hd_18` frames 7-8 (their gems are already SHELL), icons from 175;
+     then the Gills (urchin, pufferfish on frames 9-10, gems already VENOM),
+     then a new `card_hd_19`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

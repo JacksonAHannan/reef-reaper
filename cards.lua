@@ -1427,13 +1427,13 @@ local MORE = {
             "For 0.5 s after each dash, enemy shots still pass through you.",
             "For 0.5 s after each dash, shots pass through you, and one doing so counts as a slip.",
         } } },
-    { "hunters_lunge", { name = "Hunter's Lunge", part = "FINS", family = "BLOOD", rarity = "common", like = "barracuda_fang",
+    { "hunters_lunge", { name = "Hunter's Lunge", part = "FINS", family = "BLOOD", rarity = "common",
         text = {
             "A dash bite on a wounded fish gives back a third of a dash, once a dash.",
             "A dash bite on a wounded fish gives back half a dash, once a dash.",
             "Once a dash, a bite on a wounded fish gives back half a dash and adds 1 to the chain.",
         } } },
-    { "tearing_fins", { name = "Tearing Fins", part = "FINS", family = "BLOOD", rarity = "rare", like = "razor_fins",
+    { "tearing_fins", { name = "Tearing Fins", part = "FINS", family = "BLOOD", rarity = "rare",
         text = {
             "Fish your dash bites bleed 2 stacks.",
             "Fish your dash bites bleed 3 stacks.",

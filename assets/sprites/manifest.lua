@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 172,
+                frames = 174,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2743,6 +2743,8 @@ return {
                     "spawning_run",
                     "ink_trail",
                     "phantom_fins",
+                    "hunters_lunge",
+                    "tearing_fins",
                 },
             },
         },
@@ -3274,8 +3276,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 4,
-                names = { "seed_pod", "spawning_run", "ink_trail", "phantom_fins" },
+                frames = 6,
+                names = { "seed_pod", "spawning_run", "ink_trail", "phantom_fins", "hunters_lunge", "tearing_fins" },
             },
         },
     },

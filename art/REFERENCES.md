@@ -1796,6 +1796,14 @@ No new photo was fetched this pass; drawn from these known traits.
   melting_fins), drawn see-through; the prey is a tripletail (*Lobotes*:
   a deep body whose rounded rear dorsal and anal lobes sit beside the
   rounded tail like three tails).
+- hunters_lunge (frame 5): a tuna's lunate tail (*Thunnus*: a stiff
+  crescent on a narrow stalk with lateral keels and a row of finlets above
+  and below); the prey is a rockfish (*Sebastes*: a big spiny head, large
+  eyes, a notched spiny dorsal, a truncate tail, blotchy).
+- tearing_fins (frame 6): a pectoral fin's fan of rays, each tipped with a
+  hooked claw; the prey is a hogfish (*Lachnolaimus maximus*: a long
+  pig-like snout, the first three dorsal spines drawn out into streamers,
+  a lyre tail with long tips).
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

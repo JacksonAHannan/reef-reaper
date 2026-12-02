@@ -1573,7 +1573,13 @@ rebuilding the item set, so it may be redesigned.
     over the rim in a tapering smear; a snook with a turned magenta eye
     crossing it fires on its schoolmate's tail), phantom_fins (a ghost fin:
     a glowing scalloped rim and rays over a see-through glow-deep membrane;
-    two magenta shots a tripletail fired pass straight through it).
+    two magenta shots a tripletail fired pass straight through it),
+    hunters_lunge (a blood-red lunate tail kicking in the dish, its lobes
+    over the rim top and bottom, finlets and a pale keel on its stalk; a
+    blood ribbon streams back into the stalk from a fresh bite in a wounded
+    rockfish), tearing_fins (a blood-red fin fanned on five claw-tipped rays
+    from high in the dish, sweeping down over the rim; a hogfish torn by two
+    bleeding gashes).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay
