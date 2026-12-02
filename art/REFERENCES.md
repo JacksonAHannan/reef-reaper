@@ -1768,6 +1768,16 @@ No new photo was fetched this pass.
   (Pleuronectiformes: a flat oval fringed by dorsal and anal fins, both
   eyes on the upper side).
 
+#### Job 5's Fins, spark_trail and storm_dash (plates, `card_hd_17` frames 9-10, 2026-12-02)
+No new photo was fetched this pass.
+- spark_trail: an electric discharge's crackle (as `static_wake` above);
+  the prey is a halfbeak (Hemiramphidae: a slim body, a long lower jaw, the
+  dorsal and anal fins set far back, the lower tail lobe longer).
+- storm_dash: forked lightning (the arcs in STYLE.md "Glow, arcs, particles
+  and rings"); the prey are a mackerel (*Scomber*: a torpedo body, wavy
+  bars on the back, finlets before a forked tail), a silverside (two small
+  dorsal fins, a silver band) and a sprat.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

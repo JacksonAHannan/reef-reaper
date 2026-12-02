@@ -91,6 +91,14 @@ with the music. Bosses go further.
      a flounder) measure 0.31-0.37 against every other plate. Next:
      spark_trail and storm_dash on `card_hd_17` frames 9-10, then a new
      `card_hd_18` for seed_pod ... coral_wake.
+   - Progress (2026-12-02): **job 5's Fins, spark_trail and storm_dash**
+     (`card_hd_17` frames 9-10, `icons_items` frames 167-168; their `like =`
+     removed; the commit that adds this line). Their prey (a halfbeak; a
+     mackerel with a silverside and a sprat) measure 0.31-0.44. Sheet 17 is
+     full. Next: the other eight Fins (seed_pod, spawning_run, ink_trail,
+     phantom_fins, hunters_lunge, tearing_fins, pearl_bite, coral_wake) on a
+     new `card_hd_18` (copy sheet 17's master with its scenes cleared and
+     register it in `art/src/index.lua` as 15-17 were), icons from 169.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

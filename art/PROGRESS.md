@@ -803,9 +803,21 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         from its lip onto a pitted filefish; ACID), melting_fins (a mint fin
         holed and dripping acid, a flounder with a fizzing bite; ACID). Fish
         measure 0.31-0.37 against every other plate.
-  - [ ] Fins (job 5's other ten: spark_trail ... coral_wake), Gills, Eyes,
-        Belly, Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_17`
-        frame 9; the Crest's keystones take the action style, no plate.
+  - [x] Job 5, Fins, spark_trail and storm_dash (2026-12-02; `card_hd_17`
+        9-10, icons 167-168; `like =` removed): a crackling amber spark with
+        sparks along the dash path to a halfbeak frozen in frost crackle; a
+        forked bolt bursting in the dish, arcs leaping to a mackerel, a
+        silverside and a sprat (LIGHT). Fish 0.31-0.44. Sheet 17 is full.
+  - [ ] Fins (job 5's other eight: seed_pod ... coral_wake), Gills, Eyes,
+        Belly, Hide, Heart, Crest (jobs 5 and 4 each), from a new
+        `card_hd_18`; the Crest's keystones take the action style, no plate.
+  - Lessons (spark_trail, storm_dash): a spark reads as a light, not a sun,
+    when its glow is a ramp ball (ivory core, amber_light, amber, amber_mid,
+    a broken amber_dark ring) and its arms crackle; a lone 1 px bolt is too
+    thin for an emblem, so give it a lit edge and an amber_mid halo on
+    alternating sides; a small extra fish of about 55 px matched an old fish
+    at 0.62 (small fragments match easily), so draw small fish with their
+    own marks (two dorsals, a dotted flank, a lunate tail) and re-measure.
   - Lessons (job 5's first Fins): thin spines or thin rays round a small core
     read as sparkles or a star; an emblem needs a shaded body with mass (a
     spiny ball 11 px across, a splat with thick tongues). A straight ringed

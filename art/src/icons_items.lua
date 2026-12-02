@@ -200,6 +200,8 @@
 --   venom_flare      a violet venom splat bursting in eight tongues
 --   jet_spray        a mint acid gland jetting a cone of spray from its lip
 --   melting_fins     a mint fin, holed by acid, dripping from its edge
+--   spark_trail      a crackling amber spark, two smaller sparks trailing it
+--   storm_dash       a lightning bolt bursting into arcs at three blue fish
 --   roe_drop         a cluster of green roe, eggs flung off the left
 --   slip_skin        a slick violet flank slicing a magenta shot in two
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
@@ -242,7 +244,7 @@ return {
             "budding_globs", "siphon_spout", "ink_lines", "bloodhound", "lamprey_globs",
             "heavy_pearls", "orbit_pearls",
             "barbed_fins", "acid_wake", "glow_decoy",
-            "charged_fins", "spore_puff", "roe_drop", "slip_skin", "nettle_wake", "venom_flare", "jet_spray", "melting_fins",
+            "charged_fins", "spore_puff", "roe_drop", "slip_skin", "nettle_wake", "venom_flare", "jet_spray", "melting_fins", "spark_trail", "storm_dash",
         }, frames = {
             {
                 "................",
@@ -3230,6 +3232,42 @@ return {
                 "....dbbddd......",
                 ".....d..d.......",
                 ".....e...e......",
+                "................",
+            },
+            {
+                "................",
+                ".........x......",
+                "......w.x...w...",
+                ".......xvwvx....",
+                "......vwxxxwv...",
+                "...wxxwx777xwxx.",
+                "......vwxxxwv...",
+                ".......xvwvx....",
+                "......w..x..w...",
+                "......v..x......",
+                "....x...........",
+                "...x7x..........",
+                "....x...........",
+                "..v.............",
+                ".w..............",
+                "................",
+            },
+            {
+                "................",
+                "..vxw...........",
+                "...vxw..........",
+                "....vxw.........",
+                "...vwx..........",
+                "....vxw.....lm..",
+                ".....vxw..x.klm.",
+                "......vxwx.x....",
+                "......w777w.....",
+                ".....x.w7w.x....",
+                "....x......x....",
+                "...x........x.lm",
+                "..x..........klm",
+                ".lm.............",
+                ".kllm...........",
                 "................",
             },
         } },

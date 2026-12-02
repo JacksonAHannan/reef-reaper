@@ -1391,13 +1391,13 @@ local MORE = {
             "Fish your dash bites corrode 3 stacks.",
             "Dash bites corrode 3 stacks; a bite on a fish already at 5 stacks bites twice.",
         } } },
-    { "spark_trail", { name = "Spark Trail", part = "FINS", family = "LIGHT", rarity = "common", like = "charged_fins",
+    { "spark_trail", { name = "Spark Trail", part = "FINS", family = "LIGHT", rarity = "common",
         text = {
             "Your dash leaves 3 sparks along its path for 2 s; a fish touching one is paralysed 0.5 s.",
             "Your dash leaves 5 sparks along its path for 2 s; a fish touching one is paralysed 0.5 s.",
             "Your dash leaves 5 sparks for 2 s; one touched paralyses its fish 0.5 s and arcs to another.",
         } } },
-    { "storm_dash", { name = "Storm Dash", part = "FINS", family = "LIGHT", rarity = "rare", like = "charged_fins",
+    { "storm_dash", { name = "Storm Dash", part = "FINS", family = "LIGHT", rarity = "rare",
         text = {
             "Where your dash ends, lightning arcs to up to 3 fish near its path, for half damage.",
             "Where your dash ends, lightning arcs to up to 5 fish near its path, for half damage.",

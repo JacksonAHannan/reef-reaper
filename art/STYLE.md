@@ -1552,8 +1552,12 @@ rebuilding the item set, so it may be redesigned.
     batfish with two venom blotches), jet_spray (a veined mint acid gland
     jetting a cone of spray from its puckered lip onto a filefish pitted five
     times), melting_fins (a mint fin holed by acid and dripping from its edge;
-    a flounder on the seabed with a bite fizzing in its back). Frames 9-10
-    are blank for the next Fins.
+    a flounder on the seabed with a bite fizzing in its back), spark_trail
+    (a crackling amber spark, two smaller sparks along the dash path over
+    the rim, a halfbeak frozen in frost crackle where its beak touches the
+    last) and storm_dash (a forked bolt diving over the rim and bursting in
+    the dish, arcs leaping to a mackerel, a silverside and a sprat). The
+    sheet is full.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay
