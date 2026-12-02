@@ -113,6 +113,11 @@ StatBuffs.JAW = {
     quicker = { name = "Quicker Jaw", short = "+6% JAW REGROWTH", text = "The Jaw regrows 6% sooner", art = "rapid_fire" },
     swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "+12% Jaw speed", art = "velocity" },
 }
+-- The Anglerfish's (its glow is its weapon): the spit rate's buff quickens
+-- its pulse (game.lua deriveStats; the owner, 2026-12-02).
+StatBuffs.GLOW = {
+    quicker = { name = "Quicker Glow", short = "+6% PULSE RATE", text = "Your glow pulses 6% faster", art = "rapid_fire" },
+}
 local function glower(state)
     local c = state and state.creatureId and require("creatures").get(state.creatureId)
     return (c and c.aura) and true or false
@@ -131,6 +136,7 @@ function StatBuffs.def(kind, state)
     if StatBuffs.JAW[kind] and jawWeapon(state) then return StatBuffs.JAW[kind] end
     if kind == "sharper" and stinger(state) then return StatBuffs.STING_SHARPER end
     if kind == "sharper" and glower(state) then return StatBuffs.GLOW_SHARPER end
+    if StatBuffs.GLOW[kind] and glower(state) then return StatBuffs.GLOW[kind] end
     return StatBuffs.DEFS[kind]
 end
 

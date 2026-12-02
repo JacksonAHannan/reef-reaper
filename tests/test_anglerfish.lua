@@ -157,12 +157,48 @@ return {
     end,
 
     -- The owner (2026-11-30): "Anglerfish aura needs to start out bigger".
-    ["the aura starts 100 px wide, and grows to at most 175"] = function(t)
+    -- (and 2026-12-02: "Initial light needs to be both wider ...")
+    ["the aura starts 130 px wide, and grows to at most 227"] = function(t)
         local g = started("anglerfish")
         g.level = 1
-        t.near(Game.auraReach(g), 100, 1e-6, "from the start")
+        t.near(Game.auraReach(g), 130, 1e-6, "from the start")
         g.level = 200
-        t.near(Game.auraReach(g), 175, 1e-6, "its old late reach, no further")
+        t.near(Game.auraReach(g), 227.5, 1e-6, "1.75 times, no further")
+    end,
+
+    -- The owner (2026-12-02): "... and kill lvl 1 enemies in two ticks"; their
+    -- pick, two pulses through wave 2.
+    ["at level 1 the glow kills a wave-2 Crown Jelly in two pulses, a wave-1 one not in one"] = function(t)
+        local Waves = require("waves")
+        local g = started("anglerfish")
+        g.level = 1
+        local x, y = center(g)
+        local w2 = fishAt(g, x + 40, y - 30, 2 * Waves.hpScale(2))
+        local w1 = fishAt(g, x - 40, y - 30, 2 * Waves.hpScale(1))
+        g.auraT = 0
+        g:update(DT, {})
+        t.ok(not w2.dead and w2.hp > 0, "the wave-2 fish lives through one")
+        t.ok(not w1.dead and w1.hp > 0, "and so does the wave-1 fish")
+        H.run(g, Game.AURA.TICK + 0.02)
+        t.ok(w2.dead or w2.hp <= 0, "the second pulse kills the wave-2 fish")
+        t.ok(w1.dead or w1.hp <= 0, "and the wave-1 fish")
+    end,
+
+    ["Quicker Glow: the Anglerfish's attack speed quickens its pulse"] = function(t)
+        local StatBuffs = require("statbuffs")
+        local Creatures = require("creatures")
+        local g = started("anglerfish")
+        t.eq(StatBuffs.def("quicker", g).name, "Quicker Glow")
+        t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("anglerfish").provides, true), "offered, with no spit")
+        local s = Game.statsWithBuff(g, "quicker")
+        t.near(s.lureSpin, g.stats.lureSpin * 1.06, 1e-9, "6% faster")
+        local before = Game.auraEvery(g)
+        g.statBuffs = { quicker = 3 }
+        Game.applyUpgrades(g)
+        t.near(Game.auraEvery(g), before / (1 + 0.06 * 3), 1e-9, "three stacks: 18% faster pulses")
+        -- (the Spitfin's is still its spit's)
+        local f = started("spitfin")
+        t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")
     end,
 
     ["other creatures have no lure"] = function(t)

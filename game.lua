@@ -319,9 +319,14 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- at most half an early fish at the start (research/damage-scaling.md R2):
 -- two ticks to kill, and the slow gives time for the second. While a boss is
 -- up it reaches BOSS_GROW times wider. RADIUS was 70 until the owner's call,
--- 2026-11-30: "Anglerfish aura needs to start out bigger"; MAX_GROW keeps
--- the reach at most 175, as before.
-local AURA = { RADIUS = 100, TICK = 0.5, DAMAGE = 1.0, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 1.75,
+-- 2026-11-30: "Anglerfish aura needs to start out bigger"; then 100 until
+-- 2026-12-02 ("Angler is way too weak for the current version of the game.
+-- Initial light needs to be both wider and kill lvl 1 enemies in two
+-- ticks"; their picks): 130 px, growing to 227 at most, and a burn of 1.25
+-- (was 1.0) kills a Crown Jelly in two pulses through wave 2 (2.4 HP), and
+-- still not in one in wave 1. The attack speed (Quicker Glow) quickens the
+-- pulse: Game.deriveStats.
+local AURA = { RADIUS = 130, TICK = 0.5, DAMAGE = 1.25, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 1.75,
                SLOW = 0.55, BOSS_GROW = 1.5 }
 Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 
@@ -1861,6 +1866,12 @@ function Game.auraBurn(state)
   local lv = math.max(0, (state.level or 1) - 1)
   return AURA.DAMAGE * state.stats.lureDamage * Traits.damageMul(state) * (1 + AURA.DMG_GROW * lv)
 end
+-- Seconds between pulses: TICK, quicker with lureSpin (the attack speed's,
+-- for the Anglerfish) and tempo.
+function Game.auraEvery(state)
+  local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
+  return AURA.TICK / math.max(0.25, rate)
+end
 
 local function updateAura(state, dt)
   if not Creatures.get(state.creatureId).aura then return end
@@ -1869,8 +1880,7 @@ local function updateAura(state, dt)
   state.auraBoss = b + ((bossUp and AURA.BOSS_GROW or 1) - b) * math.min(1, dt * 4)
   state.auraT = (state.auraT or 0) - dt
   if state.auraT > 0 then return end
-  local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
-  state.auraT = AURA.TICK / math.max(0.25, rate)
+  state.auraT = Game.auraEvery(state)
   local r, burn = Game.auraReach(state), Game.auraBurn(state)
   Traits.spent(state)                                  -- a pulse is an attack: it spends charges (Heart, Slipstream)
   local x, y = playerCenter(state)
@@ -2613,6 +2623,12 @@ function Game.deriveStats(mods, state)
   if c and c.jawWeapon then
     s.jawRegen = s.jawRegen * s.fireCooldown / Stats.BASE.fireCooldown
     s.jawSpeed = JAW_SPEED * s.bulletSpeed / Stats.BASE.bulletSpeed
+  end
+  -- The Anglerfish (its glow is its weapon; the owner, 2026-12-02: "Attack
+  -- speed stat upgrades should upgrade the ticks"): the spit's rate quickens
+  -- its pulse.
+  if c and c.aura then
+    s.lureSpin = s.lureSpin * Stats.BASE.fireCooldown / s.fireCooldown
   end
   return s
 end

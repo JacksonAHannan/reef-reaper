@@ -10969,6 +10969,7 @@ function SH.stats(state, view)
         local view = setmetatable({ stats = s }, { __index = state })
         add("AURA", math.floor(Game.auraReach(view)) .. " PX")
         add("GLOW BURN", string.format("%.2f", Game.auraBurn(view)))
+        add("PULSE", string.format("%.1f/S", 1 / Game.auraEvery(view)))
         local d = (buffs.draw or 0)
         if d > 0 then add("DRAW", require("statbuffs").DRAW_PX * math.min(5, d) .. " PX") end
     end
