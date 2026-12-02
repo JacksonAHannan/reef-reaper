@@ -158,7 +158,10 @@ end
 local function goal(g, creature)
     local p, W = g.player, g.world
     local px, py = p.x + p.w / 2, p.y + p.h / 2
-    local hunter = creature == "harpoon_eel" or creature == "anglerfish"
+    -- (the Moray: its Jaw, its only weapon since 2026-12-01, flies
+    -- Game.JAW_RANGE; from the bottom of the zone it fell short of a boss)
+    local jawGun = Creatures.get(creature).jawWeapon
+    local hunter = creature == "harpoon_eel" or creature == "anglerfish" or jawGun
     local low = W.zoneBottom - p.h - 40
     -- A short-range shot type wants to be within reach of its target (a
     -- stall the bot hit: a short-range shot from the bottom of the zone).
@@ -187,6 +190,7 @@ local function goal(g, creature)
     if target then
         if creature == "harpoon_eel" then return target.cx, target.cy + 110, target end
         if creature == "anglerfish" then return target.cx, target.cy + 70, target end
+        if jawGun then return target.cx, math.min(low, target.cy + Game.JAW_RANGE * 0.55), target end
         return target.cx, fightY(target.cy), target
     end
     if g.boss and g.boss.cx then
@@ -214,6 +218,8 @@ local function goal(g, creature)
             local half = 40
             if part then half = select(4, Boss.box(g.boss, part)) / 2 end
             under = half + Game.auraReach(g) * 0.6
+        elseif jawGun then
+            under = Game.JAW_RANGE * 0.55
         else
             under = (creature == "harpoon_eel") and 300 or 110
         end
@@ -243,8 +249,9 @@ local function decide(g, creature, god)
         -- The Eel dashes at the fish, not along its walk to the spot below it
         -- (it stalled under a back row, dashing sideways forever).
         if eelDash then mx, my = dir(target.cx - px), dir(target.cy - py) end
+        local jawGun = Creatures.get(creature).jawWeapon          -- (the Moray: its Jaw is its only weapon)
         return { moveX = mx, moveY = my, dash = eelDash,
-            bomb = (g.bombCharges or 0) >= 1 and #g.aliens > 8 }
+            bomb = (g.bombCharges or 0) >= 1 and (#g.aliens > 8 or (jawGun and #g.aliens > 0)) }
     end
     local bestScore, best, bestDanger = math.huge, DIRS[1], 0
     for _, d in ipairs(DIRS) do
@@ -269,8 +276,10 @@ local function decide(g, creature, god)
             input.dash = true
         end
     end
-    -- The Jaw on a big school, on a boss, or when only it can save the next hit.
-    if (g.bombCharges or 0) >= 1 and (#g.aliens > 10 or g.boss or ((g.shields or 0) == 0 and bestDanger > 5)) then
+    -- The Jaw on a big school, on a boss, or when only it can save the next hit;
+    -- for a creature whose weapon it is (the Moray), whenever there are fish.
+    local jawGun = Creatures.get(creature).jawWeapon and #g.aliens > 0
+    if (g.bombCharges or 0) >= 1 and (jawGun or #g.aliens > 10 or g.boss or ((g.shields or 0) == 0 and bestDanger > 5)) then
         input.bomb = true
     end
     return input
