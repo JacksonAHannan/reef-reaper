@@ -128,6 +128,15 @@ with the music. Bosses go further.
      1.00, after 0.35-0.59 (the highest are gutting_bite's two halves,
      small fragments of 67 and 90 pixels). Next: sheet 15, then sheet 16
      frames 1-3 and 5-7.
+   - Progress (2026-12-02): **sheet 15 redrawn** (the commit that adds
+     this line): a John Dory (sporing_glow), a butterflyfish
+     (tidal_glow), a porcupinefish (nettle_burst), a mahi-mahi
+     (venom_streamers), a flying fish (venom_darts), a cod (acid_lance),
+     a snapper (bursting_globs), a sailfish (static_wake), a remora
+     (flash_bulbs), a sardine (seeking_spit). Before 0.68-1.00, after
+     0.28-0.53. Next: sheet 16 frames 1-3 and 5-7 (budding_globs,
+     siphon_spout, ink_lines, lamprey_globs, heavy_pearls,
+     orbit_pearls).
 8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.

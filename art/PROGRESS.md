@@ -736,6 +736,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         nacre_throat, gastric_jaw, each a different kind (barracuda,
         triggerfish, pompano, surgeonfish, squirrelfish, parrotfish,
         archerfish, tuna). Before 1.00, after 0.35-0.59.
+  - [x] Job 12, sheet 15's prey redrawn (2026-12-02): all ten (John
+        Dory, butterflyfish, porcupinefish, mahi-mahi, flying fish, cod,
+        snapper, sailfish, remora, sardine). Before 0.68-1.00, after
+        0.28-0.53.
   - Lessons (job 12): tails built the same way (two 1:1 diagonal lobes)
     make two fresh fish measure alike, worst on a small fragment; vary
     the tail (crescent, lyre, lunate, deep fork) with the fish. Two barbs drawn at one slope line up into a single
