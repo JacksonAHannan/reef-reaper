@@ -28,6 +28,13 @@ end
 -- Waters, the wave as it comes, when that screen is up.
 function H.calmTide(g)
     if g.mode == "shop" then g:shopLeave() end         -- the shop after every wave (shop.lua)
+    -- (Levels still banked: leaving takes their picks first, the Den; take
+    -- the first each time, then leave again.)
+    for _ = 1, 20 do
+        if not (g.mode == "draft" and g.draft and g.draft.fromShop) then break end
+        g:draftPick(1)
+        if g.mode == "shop" then g.shopLeaveNext = nil; g:shopLeave() end
+    end
     if g.mode == "tide" then g:chooseTide(1) end
     return g
 end
@@ -40,7 +47,10 @@ function H.toDraft(g, offers, levels)
     g.levelsBanked = levels or 1
     g:update(H.DT, {})                       -- the wave ends: waveclear
     g.waveTimer = 0
-    g:update(H.DT, {})                       -- the clear ends: the picks begin
+    g:update(H.DT, {})                       -- the clear ends: the shop (the Den) opens
+    -- (The Den, 2026-12-02: the levels wait in the shop; its GROW opens
+    -- their picks, which go back to it when spent.)
+    if g.mode == "shop" and (g.levelsBanked or 0) > 0 then g:shopGrow() end
     -- (A level is a stat pick now, shop.lua; given offers make it a card
     -- pick as levels used to be, for the tests of card picks.)
     if offers and g.draft then

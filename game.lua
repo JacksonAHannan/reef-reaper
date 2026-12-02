@@ -58,6 +58,7 @@ local Game = {}
 -- the pickup radius, at this speed. Ink Gland: px of enemy shots wiped
 -- where a dash starts, by tier.
 Game.MEAT_PULL_RANGE, Game.MEAT_PULL_SPEED = 2, 90
+Game.CLEAR_PULL, Game.CLEAR_PULL_SPEED = 1.0, 1400   -- the meat phase's last second: all meat comes in
 Game.INK_RADIUS = { 120, 170, 170 }
 Game.WIDTH = 1280      -- 16:9, the average monitor (the owner, 2026-11-30: "a wider sea"; was 960, 4:3)
 Game.HEIGHT = 720
@@ -1739,6 +1740,11 @@ local function updatePickups(state, dt)
   -- Every creature draws near meat in a little (Game.MEAT_PULL_*).
   local pull2 = (state.stats.pickupRadius * Game.MEAT_PULL_RANGE) ^ 2
   local pullSpeed = Game.MEAT_PULL_SPEED
+  -- The meat phase's last moments (the Den, 2026-12-02): every piece left
+  -- comes to you, fast, so the wait never costs meat.
+  if state.mode == "waveclear" and (state.waveTimer or 99) <= Game.CLEAR_PULL then
+    pull2, pullSpeed = math.huge, Game.CLEAR_PULL_SPEED
+  end
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -2793,9 +2799,26 @@ end
 -- After a wave (or a pick): spend the next banked level, then the trophy if
 -- one is due, then start the next wave.
 local function continuePicks(state)
-  if state.levelsBanked > 0 then
-    -- A level is a stat upgrade now (the owner, 2026-11-30); cards come
-    -- from the shop.
+  -- The Den (the systems synthesis, 2026-12-02, the owner's pick): a level's
+  -- pick opened from the shop goes back to it when the levels are spent (or
+  -- on to the leave that asked for them).
+  if state.draft and state.draft.fromShop then
+    if state.levelsBanked > 0 then
+      openDraft(state, "stat")
+      state.draft.fromShop = true
+      return
+    end
+    state.draft = nil
+    state.mode = "shop"
+    if state.growthLeave then
+      state.shopLeaveNext, state.growthLeave = state.growthLeave, nil   -- (main.lua swims out; the bot leaves again)
+    end
+    return
+  end
+  -- A level is a stat upgrade (the owner, 2026-11-30); cards come from the
+  -- shop. The levels a wave banked wait in the Den (the shop's GROW) unless
+  -- there is no shop to come: before a boss, the picks come first.
+  if state.levelsBanked > 0 and (state.bossAfterPicks or state.noShop or state.shopDone or state.shop) then
     openDraft(state, "stat")
   elseif state.bossPickDue then
     state.bossPickDue = false
@@ -3554,6 +3577,7 @@ Traits.bind({
 -- The shop (shop.lua; the UI overhaul, phase B).
 local Shop = require("shop")
 Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, continue = continuePicks, maxCards = MAX_CARDS,
+  grow = function(state, i) return Game.shopGrow(state, i) end,
   chooseTide = function(state, i) return Game.chooseTide(state, i) end,
   offers = function(state, n, avoid)                  -- (a boss's spoils: its rare and epic cards)
     return offersFor(state, (state.shop and state.shop.spoils) and "boss" or "shop", avoid, n)
@@ -3561,6 +3585,24 @@ Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, con
 Game.Shop = Shop
 Game.applyUpgrades = applyUpgrades                -- (rebuild the stats: tests)
 function Game:shopBuy(i) return Shop.buy(self, i) end
+-- The Den's GROW: the banked levels' picks, over the shop; leave: the tide
+-- to leave by when they are spent (Shop.leave asks for them first).
+function Game:shopGrow(leave)
+  local state = self
+  if state.mode ~= "shop" or (state.levelsBanked or 0) <= 0 or (state.shop and state.shop.spoils) then return false end
+  state.growthLeave = leave
+  openDraft(state, "stat")
+  state.draft.fromShop = true
+  return true
+end
+-- Back to the Den from a level's pick opened there (its level still banked).
+function Game:growthBack()
+  local state = self
+  if state.mode ~= "draft" or not (state.draft and state.draft.fromShop) then return false end
+  state.draft, state.growthLeave = nil, nil
+  state.mode = "shop"
+  return true
+end
 function Game:shopSell(id, n) return Shop.sell(self, id, n) end
 function Game:shopFromTray(n) return Shop.fromTray(self, n) end
 function Game:shopUpgrade(id) return Shop.upgrade(self, id) end

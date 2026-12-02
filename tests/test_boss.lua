@@ -279,7 +279,10 @@ return {
         t.ok(meat >= Boss.DEFS.bloom.meat - 1, "its meat")
         t.ok(shard, "and a chitin shard")
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
-        t.eq(g.mode, "draft", "then the banked pick")
+        -- (The Den, 2026-12-02: the spoils first; the banked level waits for
+        -- the shop's GROW.)
+        t.eq(g.mode, "shop", "then the spoils"); t.ok(g.shop.spoils)
+        t.eq(g.levelsBanked, 1, "the level waits")
         t.eq(g.boss, nil, "and no second boss")
     end,
 

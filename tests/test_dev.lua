@@ -28,6 +28,8 @@ return {
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         H.run(g, 2.1)
+        t.eq(g.mode, "shop", "the Den")
+        t.ok(g:shopGrow(), "its GROW")
         t.eq(g.mode, "draft")
     end,
 

@@ -7200,7 +7200,9 @@ local function drawFooter(state)
     local shop = state.mode == "shop"
     if shop and state.shop then cards = #state.shop.offers end
     local holding = shop and ui.shopHolding and ui.shopHolding()
+    local fromShop = draft and state.draft and state.draft.fromShop
     local key = tostring(p) .. (draft and "d" or tide and "w" or shop and "h" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+        .. (fromShop and "D" or "")
         .. (holding and "H" or "")
     if key ~= ui.footerKey then
         local list
@@ -7209,6 +7211,7 @@ local function drawFooter(state)
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" }, { p.inspect, "INSPECT" } }
             if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
+            if fromShop then list[#list + 1] = { p.putBack, "BACK" } end      -- (to the Den)
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif shop then
@@ -9240,6 +9243,10 @@ local function draftActivate(which)
 end
 
 local function draftKey(key)
+    if (key == "escape" or key == "backspace") and game.draft and game.draft.fromShop then   -- (back to the Den)
+        if game:growthBack() then Sound.play("hit", 1.2) end
+        return
+    end
     if key == "left" or key == "a" then draftMove(-1, 0)
     elseif key == "right" or key == "d" then draftMove(1, 0)
     elseif key == "up" or key == "w" then draftMove(0, -1)
@@ -10489,6 +10496,9 @@ function SH.layout(state)
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
     end
     E[#E + 1] = { key = "sell", kind = "sell", x = SH.PANE_X + 184, y = SH.ROW_Y, w = 96, h = SH.ROW_H }
+    if (state.levelsBanked or 0) > 0 and not s.spoils then      -- (the Den: the levels' picks, when you like)
+        E[#E + 1] = { key = "grow", kind = "grow", x = SH.CX - 70, y = 80, w = 140, h = 28 }
+    end
     local bw = math.floor((SH.PANE_W - 10) / 2)
     E[#E + 1] = { key = "reroll", kind = "btn", x = SH.PANE_X, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
     E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + bw + 10, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
@@ -10671,6 +10681,12 @@ function SH.sync()
         end
     end
     if not s then return end
+    -- Levels taken on the way out (the Den): now the leave they waited for.
+    if game.shopLeaveNext and game.mode == "shop" and not SH.ui.out then
+        local i = game.shopLeaveNext
+        game.shopLeaveNext = nil
+        if i ~= true then SH.leave(i) end
+    end
     local E = SH.layout(game)
     if not SH.find(E, SH.ui.focus) then
         -- What was in focus went (bought, sold): its neighbour, or the first offer.
@@ -10757,6 +10773,11 @@ end
 function SH.leave(i)
     local spoils = game.shop.spoils
     if not spoils and not (game.shop.tides and game.shop.tides[i]) then return end
+    if not spoils and (game.levelsBanked or 0) > 0 then     -- (the Den: the levels' picks first, then this leave)
+        game:shopGrow(i)
+        Sound.play("pickup", 1.2)
+        return
+    end
     SH.ui.held, SH.ui.drag, SH.ui.press = nil, nil, nil
     toast = nil
     Sound.play("pickup")
@@ -10791,6 +10812,8 @@ function SH.activate(key)
     end
     if e.kind == "tide" then SH.leave(e.i)
     elseif e.kind == "onward" then SH.leave()
+    elseif e.kind == "grow" then
+        if state:shopGrow() then Sound.play("pickup", 1.2) else SH.deny(e.key) end
     elseif e.key == "reroll" then
         if state:shopReroll() then
             Sound.play("pickup"); ui.spin = 1.0
@@ -11223,6 +11246,10 @@ function SH.paneFor(state, e)
     elseif e.kind == "sell" then
         return { title = "SELL", color = AMBER, sub = "HALF OF ALL YOU PAID",
             lines = { { text = "Drop a card here, from your body or the tray, to sell it for half of all you paid for it (a free card: half its price).", color = IVORY } } }
+    elseif e.kind == "grow" then
+        local nb = state.levelsBanked or 0
+        return { title = "GROW", color = MINT, sub = nb .. ((nb == 1) and " LEVEL" or " LEVELS") .. " TO SPEND",
+            lines = { { text = "Each level is a stat upgrade: one of three. Take them when you like; leaving the shop takes them first.", color = IVORY } } }
     elseif e.key == "reroll" then
         return { title = "REROLL", color = AMBER, sub = Shop.rerollCost(state) .. " MEAT",
             lines = { { text = "New cards in the shop. Each reroll in a shop costs more; the next shop starts again.", color = IVORY } } }
@@ -11763,7 +11790,8 @@ function ui.drawShop(state)
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
     for _, el in ipairs(E) do
-        local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide" or el.kind == "onward") and SH.squash(el.key) or 1
+        local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide" or el.kind == "onward" or el.kind == "grow")
+            and SH.squash(el.key) or 1
         if sq ~= 1 then
             love.graphics.push()
             love.graphics.translate(el.x + el.w / 2, el.y + el.h / 2)
@@ -11801,6 +11829,15 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.hud)
             love.graphics.printf("SELL", el.x, el.y + el.h / 2 - fonts.hud:getHeight() / 2, el.w, "center")
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
+        elseif el.kind == "grow" then                         -- the Den's GROW: banked levels glowing
+            local focused = u.focus == el.key
+            ui.button(focused and "focus" or "normal", el.x + SH.shake(el.key), el.y, el.w, el.h)
+            ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.45 + 0.35 * ui.wave(3))
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(MINT, 1))
+            local nb = state.levelsBanked or 0
+            love.graphics.printf("GROW: " .. nb, el.x + SH.shake(el.key),
+                el.y + (el.h - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "btn" then
             local rc = Shop.rerollCost(state)
             local okb = (el.key == "reroll") and (purse >= rc and n > 0) or ((state.banishes or 0) > 0 and n > 0)

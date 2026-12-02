@@ -386,6 +386,9 @@ function Shop.leave(state, i)
     end
     local tides = state.shop and state.shop.tides
     if i and not (tides and tides[i]) then return false end
+    -- Levels still banked: their picks first (the Den), then this leave.
+    if (state.levelsBanked or 0) > 0 then return B.grow(state, i or true) end
+    state.shopLeaveNext = nil
     state.pendingTides = tides
     state.shop, state.shopSlots = nil, nil
     state.shopDone = true
