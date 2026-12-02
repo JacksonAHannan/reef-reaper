@@ -1723,7 +1723,13 @@ rebuilding the item set, so it may be redesigned.
     bluefish, acid pitting it), graft_spitfin_bell (the Spitfin under a
     cracked bell of ink-blue glass, ink jetting from the crack round a
     trumpetfish), graft_harpoon_eel_bell (the Harpoon Eel hooded by a murk
-    bell of smoky violet glass, a murk tendril reaching a boarfish).
+    bell of smoky violet glass, a murk tendril reaching a boarfish),
+    graft_glass_medusa_tentacle (the Medusa in the dish, a beaded violet
+    tentacle trailing from its rim out of the dish and lashed up through a
+    fleeing triggerfish, three venom blotches, a crackling tip),
+    graft_deepshell_tentacle (the Deepshell side-on as a giant isopod, a
+    tentacle from its tail swelling round a swallowed magenta shot, then
+    lashing along a parrotfish's belly, two acid pits fizzing on its flank).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

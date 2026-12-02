@@ -79,7 +79,7 @@ Grafts.BY = {
             } },
     },
     glass_medusa = {
-        tentacle = { name = "Long Tentacle", family = "VENOM", art = "stinging_cells",
+        tentacle = { name = "Long Tentacle", family = "VENOM", art = "graft_glass_medusa_tentacle",
             text = "A stinging tentacle trails you; each dash lashes it through the fish along your path: 3 poison stacks.",
             variants = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead, stinging every fish within 120 px 4 stacks." },
@@ -99,7 +99,7 @@ Grafts.BY = {
             } },
     },
     deepshell = {
-        tentacle = { name = "Shell Tentacle", family = "ACID", art = "acid_wake",
+        tentacle = { name = "Shell Tentacle", family = "ACID", art = "graft_deepshell_tentacle",
             text = "Each dash lashes a tentacle along its path: the fish it passes corrode 2 stacks, and the shots it touches are swallowed.",
             variants = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead: 2x your damage and 3 corrode stacks within 120 px." },

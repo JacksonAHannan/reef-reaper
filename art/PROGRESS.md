@@ -914,6 +914,22 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         graft_harpoon_eel_bell (the Harpoon Eel hooded by a murk bell, a
         murk tendril reaching a boarfish). Fish 0.39. Weak read: the bell
         on the eel's head reads as a helmet more than a bell.
+  - [x] Job 13, plates 6-7 (2026-12-02; `card_hd_21` frames 6-7, icons
+        199-200): graft_glass_medusa_tentacle (the Medusa's long tentacle
+        lashed through a triggerfish) and graft_deepshell_tentacle (the
+        Deepshell's tail tentacle swallowing a parrotfish's shot). Fish
+        0.40 and 0.44.
+  - Lessons (plates 6-7): a medusa's strands waving half a period apart
+    interlock into a net or a chain-link fence at 1:1; strands waving in
+    step (or a quarter period apart, four pixels between them) read as
+    tentacles. Iridescent plates scattered over a glass bell read as
+    confetti; set on four curved meridians, alternating with violet_dark,
+    they read as comb rows. An isopod with even vertical seams reads as a
+    barrel: drop the head below the first plate with a notch, give it one
+    big compound eye ringed in panel, and slant the seams back toward the
+    belly. A swallowed shot drawn as a bright magenta orb in the tentacle
+    reads as a lamp; a violet glass rim round a smaller glob with one
+    light pixel reads as something inside.
   - Lessons (graft_moray_bell): barnacles drawn as tall cones on the back
     read as teeth or spikes; set on the flank as round rosettes (a bone
     ring lit upper left, a dark opening holding violet glass, a seam or two)

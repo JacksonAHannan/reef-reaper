@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 198,
+                frames = 200,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2769,6 +2769,8 @@ return {
                     "graft_spitfin_tentacle",
                     "graft_spitfin_bell",
                     "graft_harpoon_eel_bell",
+                    "graft_glass_medusa_tentacle",
+                    "graft_deepshell_tentacle",
                 },
             },
         },
@@ -3358,13 +3360,15 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 5,
+                frames = 7,
                 names = {
                     "graft_moray_bell",
                     "graft_glass_medusa_bell",
                     "graft_spitfin_tentacle",
                     "graft_spitfin_bell",
                     "graft_harpoon_eel_bell",
+                    "graft_glass_medusa_tentacle",
+                    "graft_deepshell_tentacle",
                 },
             },
         },

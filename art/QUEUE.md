@@ -74,6 +74,13 @@ with the music. Bosses go further.
      commit that adds this line). Its prey (a boarfish) measures 0.39.
      Next: `card_hd_21` frame 6 (VENOM, glass_medusa_tentacle), icons from
      199; then frames 7-10 as listed above, then `card_hd_22`.
+   - Progress (2026-12-02): **plates 6-7, graft_glass_medusa_tentacle and
+     graft_deepshell_tentacle** (`card_hd_21` frames 6-7, `icons_items`
+     frames 199-200; their `art =` set; the commit that adds this line).
+     Their prey (a queen triggerfish, a parrotfish) measure 0.40 and 0.44.
+     Next: `card_hd_21` frame 8 (LIGHT, spitfin_lantern), icons from 201;
+     then 9 (SPORE, anglerfish_tentacle) and 10 (its INK gems redrawn
+     LIGHT, anglerfish_lantern), then `card_hd_22`.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

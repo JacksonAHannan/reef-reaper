@@ -1961,8 +1961,21 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   violet glass; the eel is the player's (`lancer` above); the prey is a
   boarfish (*Capros aper*: a small, deep, diamond-shaped body, a spiny
   dorsal fin, a big eye, a protrusible mouth), barred for the plate.
+- graft_glass_medusa_tentacle: the Queen's tentacle (violet_deep, coral
+  beads, a crackling tip) trailing from the player's Glass Medusa
+  (`hornet` above); the prey is a queen triggerfish (*Balistes vetula*: a
+  deep, compressed body, eyes set high and far back, a long snout with a
+  small mouth, a tall locking first dorsal spine, matching second dorsal
+  and anal fins set back, a lyre tail with long tips, two bright stripes
+  across the face).
+- graft_deepshell_tentacle: the player's Deepshell (`bulwark` above, a
+  giant isopod, *Bathynomus giganteus*: overlapping tergites, large
+  compound eyes, hooked walking legs, a tail fan) seen side-on, the Queen's
+  tentacle on its tail; the prey is a parrotfish (Scaridae: a blunt,
+  steep head, teeth fused into a beak, large scales in rows, a long low
+  dorsal fin, a lunate tail).
 Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish,
-boarfish.
+boarfish, triggerfish, parrotfish.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
