@@ -1974,8 +1974,19 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   tentacle on its tail; the prey is a parrotfish (Scaridae: a blunt,
   steep head, teeth fused into a beak, large scales in rows, a long low
   dorsal fin, a lunate tail).
+- graft_spitfin_lantern: the Queen's lantern (her violet glass, overcharged
+  amber light) on a stalk from the player's Spitfin's crest, as an
+  anglerfish's illicium carries its esca; the prey is a squirrelfish
+  (Holocentridae: very large eyes, a tall spiny dorsal fin, bold
+  lengthwise stripes, a deeply forked tail), frozen by the charged spit.
+- graft_anglerfish_tentacle: the player's Anglerfish (`anglerfish` above:
+  a squat black body, a gape of needle fangs, its esca) with the Queen's
+  tentacle at its tail; spores as puffball spores (`spore_puff` above);
+  the prey is a John Dory (*Zeus faber*: a very deep, thin, oval body, a
+  dark eyespot ringed pale mid-flank, long dorsal spines trailing
+  filaments, a large protrusible upturned mouth).
 Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish,
-boarfish, triggerfish, parrotfish.
+boarfish, triggerfish, parrotfish, squirrelfish, John Dory.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

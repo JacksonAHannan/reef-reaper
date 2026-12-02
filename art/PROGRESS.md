@@ -919,6 +919,22 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         lashed through a triggerfish) and graft_deepshell_tentacle (the
         Deepshell's tail tentacle swallowing a parrotfish's shot). Fish
         0.40 and 0.44.
+  - [x] Job 13, plates 8-9 (2026-12-02; `card_hd_21` frames 8-9, icons
+        201-202): graft_spitfin_lantern (the Queen's lantern blazing on the
+        Spitfin's crest, overcharged globs freezing a squirrelfish) and
+        graft_anglerfish_tentacle (the Anglerfish's tail tentacle seeding a
+        John Dory with spore pods). Fish 0.35 and 0.44. Weak read: at 1:1
+        the Spitfin's long body still leans toward a torpedo.
+  - Lessons (plates 8-9): a long violet body with a hard two-tone split,
+    a straight gut stripe and three boxed eyes in a row reads as a
+    submarine with portholes; a deep head with a hump tapering to the
+    stalk, a blotchy split and small eyes in a curve read as a fish. A
+    paddle tail filled in alternating pixels reads as a checkered flag;
+    rays alternating with membrane rows read as a fan. A lantern stalk in
+    violet_dark vanishes over the dish's ring; light its top edge. A fish's
+    eyespot drawn as a void disc reads as a hole or a second eye; a pale
+    ring round a dark core with one void pixel reads as a spot. In an icon,
+    four panel pixels in a plus read as a cross; scatter the warts.
   - Lessons (plates 6-7): a medusa's strands waving half a period apart
     interlock into a net or a chain-link fence at 1:1; strands waving in
     step (or a quarter period apart, four pixels between them) read as

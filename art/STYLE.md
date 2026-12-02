@@ -1729,7 +1729,13 @@ rebuilding the item set, so it may be redesigned.
     fleeing triggerfish, three venom blotches, a crackling tip),
     graft_deepshell_tentacle (the Deepshell side-on as a giant isopod, a
     tentacle from its tail swelling round a swallowed magenta shot, then
-    lashing along a parrotfish's belly, two acid pits fizzing on its flank).
+    lashing along a parrotfish's belly, two acid pits fizzing on its flank),
+    graft_spitfin_lantern (the Spitfin side-on, the Queen's violet glass
+    lantern on a stalk from its crest blazing amber in rays, three
+    overcharged globs freezing a squirrelfish in frost crackle),
+    graft_anglerfish_tentacle (the Anglerfish side-on, fanged and lit by its
+    esca, a tentacle from under its tail lashed through a John Dory's belly,
+    spore pods budding where it struck).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

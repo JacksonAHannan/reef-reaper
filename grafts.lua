@@ -25,7 +25,7 @@ Grafts.BY = {
                 a = { name = "Oar Tongue", text = "The tongue sweeps a wide arc instead: 3x your damage and 2 corrode stacks to every fish within 120 px." },
                 b = { name = "Lure Tongue", text = "The tongue reels its fish to your maw, and your next spit at it hits 2x. Cost: 10% slower spit." },
             } },
-        lantern = { name = "Lantern Glands", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Lantern Glands", family = "LIGHT", art = "graft_spitfin_lantern",
             text = "Three dash bites in 3 s overcharge your spit for 3 s: twice as fast, and every glob paralyses.",
             variants = {
                 a = { name = "Gulping Glands", text = "While overcharged, your dash swallows the shots near it; each loads a shell." },
@@ -119,7 +119,7 @@ Grafts.BY = {
             } },
     },
     anglerfish = {
-        tentacle = { name = "Spore Tentacle", family = "SPORE", art = "spore_puff",
+        tentacle = { name = "Spore Tentacle", family = "SPORE", art = "graft_anglerfish_tentacle",
             text = "Each dash lashes a tentacle along its path: the fish it hits are seeded, bursting into 2 spores when they die.",
             variants = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead, seeding every fish within 120 px; seeded fish take 2x from your glow." },

@@ -81,6 +81,12 @@ with the music. Bosses go further.
      Next: `card_hd_21` frame 8 (LIGHT, spitfin_lantern), icons from 201;
      then 9 (SPORE, anglerfish_tentacle) and 10 (its INK gems redrawn
      LIGHT, anglerfish_lantern), then `card_hd_22`.
+   - Progress (2026-12-02): **plates 8-9, graft_spitfin_lantern and
+     graft_anglerfish_tentacle** (`card_hd_21` frames 8-9, `icons_items`
+     frames 201-202; their `art =` set; the commit that adds this line).
+     Their prey (a squirrelfish, a John Dory) measure 0.35 and 0.44. Next:
+     `card_hd_21` frame 10 (redraw its INK gems as LIGHT, then
+     anglerfish_lantern), icons from 203; then `card_hd_22`.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
