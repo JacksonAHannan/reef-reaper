@@ -204,6 +204,58 @@ return {
         t.ok(Kit.recovering(b) and Jelly.isOpen(b), "the string over: recovering, open")
     end,
 
+    -- The arena patterns (the owner's picks, 2026-12-01).
+    ["the curtain: wall to wall but its gap, never level with the creature; back with another gap"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.curtain = true
+        local m = force(b, log, "curtain")
+        t.ok(math.abs(m.gapY - 560) >= Jelly.T.curtain.away - 1, "the gap away from the creature's level")
+        run(b, log, m.tell + 0.05)
+        local z = m.wall
+        t.ok(z, "sweeping")
+        local outY = (z.gapY > 360) and z.gapY - z.gap - 40 or z.gapY + z.gap + 40
+        local hit = Jelly.hurts(b, z.x - 8, outY - 8, 16, 16)
+        t.ok(hit, "the curtain hurts")
+        t.eq(Jelly.hurts(b, z.x - 8, z.gapY - 8, 16, 16), false, "its gap is safe")
+        local first = z.gapY
+        run(b, log, 4, function() return m.turned end)
+        t.ok(m.turned, "it reached the wall and turned")
+        t.ok(math.abs(z.gapY - first) >= Jelly.T.curtain.away * 0.99, "another gap, well away from the first")
+    end,
+
+    ["the stabs land where the creature was, half a second before"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.stab = true
+        log.ctx.px = 500
+        run(b, log, 0.6)
+        local m = force(b, log, "stab")
+        log.ctx.px = 800                                     -- (it swims on)
+        run(b, log, 0.1)
+        local tt = m.tents[1]
+        t.ok(tt.fixX and math.abs(tt.fixX - 500) < 60, "the first stab aims where it was")
+        t.ok(m.shadows[1] and m.shadows[1].u, "a shadow grows there")
+        local struck
+        run(b, log, 1.0, function()
+            local hit, what = Jelly.hurts(b, tt.fixX - 12, tt.fixY - 12, 24, 24)
+            if hit and what == "stab" then struck = true end
+        end)
+        t.ok(struck, "it stabs there")
+        local _, what = Jelly.hurts(b, 800 - 12, 560 - 12, 24, 24)
+        t.ok(what ~= "stab", "no stab where the creature is now")
+    end,
+
+    ["the jet runs to the wall and bounces once"] = function(t)
+        local b, log = settled(640, 560)
+        b.seen.jet = true
+        local m = force(b, log, "jet")
+        run(b, log, 4, function() return m.stage == "go" end)
+        t.ok(m.wall, "it runs to a wall")
+        run(b, log, 3, function() return m.bounced end)
+        t.ok(m.bounced, "and bounces off it")
+        run(b, log, 3, function() return m.stage == "recoil" end)
+        t.eq(m.stage, "recoil", "then recoils, open")
+    end,
+
     ["the chase: between moves it closes on the creature, above it"] = function(t)
         local b, log = settled(640, 560)
         b.restT = 99
@@ -407,7 +459,7 @@ return {
             t.ok(ok, "seed " .. seed .. ": " .. tostring(err))
             t.ok(phases[3], "seed " .. seed .. ": reached phase 3")
         end
-        for _, kind in ipairs({ "lash", "double", "grab", "jet", "spin", "overcharge" }) do
+        for _, kind in ipairs({ "lash", "double", "grab", "jet", "spin", "overcharge", "curtain", "stab" }) do
             t.ok(seen[kind], "saw " .. kind)
         end
     end,

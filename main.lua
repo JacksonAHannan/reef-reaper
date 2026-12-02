@@ -683,6 +683,10 @@ local function handleEvent(e)
         Sound.play("tell_mine", 1.2)
     elseif kind == "markburst" then
         Sound.play("zap", 1.8)
+    elseif kind == "laneburst" then
+        Sound.play("zap", e.look == "ink" and 0.8 or 1.5)
+    elseif kind == "jellycurtain" then
+        Sound.play("jelly_charge", 1.3)
     elseif kind == "bosssummon" then
         Effects.addRing(x, y, 50, 0.25)
         Sound.play("warp", 0.7)
@@ -3931,8 +3935,45 @@ function fx.drawBossHazards(state)
     elseif rig == "squid" then fx.drawSquidHazards(b, t)
     else fx.drawJellyHazards(b, t) end
     if b.lane then fx.drawBossLane(b, t) end
+    fx.drawBossLanes(b, t)
     fx.drawBossMarks(b, t)
     fx.drawBossChannel(b, t)
+end
+
+-- The bosses' painted lanes (bosskit.lua): through the warning a line that
+-- brightens, ticked along its length; live, a band that crackles (an ink
+-- lane dark, with a magenta rim).
+function fx.drawBossLanes(b, t)
+    if not (b.lanes and #b.lanes > 0) then return end
+    local G = fx.SHOT_GLOW
+    local seed = settings.reducedMotion and 0 or math.floor(t * 18)
+    for _, z in ipairs(b.lanes) do
+        local ux, uy = math.cos(z.a), math.sin(z.a)
+        local x0, y0, x1, y1 = z.x - ux * z.half, z.y - uy * z.half, z.x + ux * z.half, z.y + uy * z.half
+        local nx, ny = -uy * z.w / 2, ux * z.w / 2
+        if not z.on then
+            local u = math.min(1, z.t / math.max(z.warn, 1e-6))
+            love.graphics.setColor(G[1], G[2], G[3], 0.12 + 0.28 * u)
+            love.graphics.polygon("fill", x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny)
+            love.graphics.setColor(G[1], G[2], G[3], 0.35 + 0.6 * u)
+            love.graphics.setLineWidth(2)
+            love.graphics.line(x0 + nx, y0 + ny, x1 + nx, y1 + ny)
+            love.graphics.line(x0 - nx, y0 - ny, x1 - nx, y1 - ny)
+            love.graphics.setLineWidth(1)
+        else
+            local ink = z.look == "ink"
+            local body = ink and fx.INK or G
+            love.graphics.setColor(body[1], body[2], body[3], ink and 0.85 or 0.6)
+            love.graphics.polygon("fill", x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny)
+            love.graphics.setColor(ink and G[1] or IVORY[1], ink and G[2] or IVORY[2], ink and G[3] or IVORY[3], 0.95)
+            local len = 2 * z.half
+            for d = 0, len, 18 do
+                local px, py = x0 + ux * d, y0 + uy * d
+                local j = (fx.hash01(math.floor(d) + seed * 13) - 0.5) * z.w * 0.7
+                love.graphics.rectangle("fill", math.floor(px - uy * j) - 2, math.floor(py + ux * j) - 2, 4, 4)
+            end
+        end
+    end
 end
 
 -- The bosses' marks (bosskit.lua): through the fuse a ring that fills
@@ -3994,11 +4035,57 @@ end
 -- locked: the dash's cue).
 function fx.drawJellyHazards(b, t)
     local J = fx.JELLY
+    local mv = b.move
+    -- The curtain: a column of crackling tips, wall to wall, but its gap.
+    local z = mv and mv.kind == "curtain" and mv.wall
+    if z then
+        local W = game and game.world
+        local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
+        local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
+        local seed = settings.reducedMotion and 0 or math.floor(t * 18)
+        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.35)
+        love.graphics.rectangle("fill", z.x - z.thick / 2, top, z.thick, g0 - top)
+        love.graphics.rectangle("fill", z.x - z.thick / 2, g1, z.thick, bottom - g1)
+        love.graphics.setColor(J.spark[1], J.spark[2], J.spark[3], 0.95)
+        for y = top, bottom, 14 do
+            if y < g0 - 6 or y > g1 + 6 then
+                local jx = (fx.hash01(math.floor(y) + seed * 7) - 0.5) * z.thick
+                love.graphics.rectangle("fill", math.floor(z.x + jx) - 2, math.floor(y), 4, 8)
+            end
+        end
+        -- the gap's edges: bright ticks
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9)
+        love.graphics.rectangle("fill", z.x - 18, g0 - 3, 36, 3)
+        love.graphics.rectangle("fill", z.x - 18, g1, 36, 3)
+    end
+    -- The stabs' shadows: growing where each will land.
+    for _, sh in ipairs((mv and mv.shadows) or {}) do
+        if sh.u and sh.x then
+            love.graphics.setColor(0, 0, 0, 0.25 + 0.3 * sh.u)
+            love.graphics.ellipse("fill", sh.x, sh.y + 6, 14 + 30 * sh.u, 6 + 12 * sh.u)
+            love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.4 + 0.6 * sh.u)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", sh.x, sh.y, 10 + 34 * sh.u, 20)
+            love.graphics.setLineWidth(1)
+        end
+    end
     local m = b.marker
     if not m then return end
     local c = m.locked and J.lit or IVORY
     love.graphics.setColor(c[1], c[2], c[3], m.locked and 1 or 0.55)
     love.graphics.setLineWidth(m.locked and 3 or 2)
+    if m.kind == "gap" then
+        -- the curtain's start and gap, shown through its tell
+        local W = game and game.world
+        local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
+        for y = top, bottom, 24 do
+            if y < m.y - m.gap / 2 or y > m.y + m.gap / 2 then love.graphics.line(m.x, y, m.x, y + 12) end
+        end
+        love.graphics.line(m.x - 24, m.y - m.gap / 2, m.x + 24, m.y - m.gap / 2)
+        love.graphics.line(m.x - 24, m.y + m.gap / 2, m.x + 24, m.y + m.gap / 2)
+        love.graphics.setLineWidth(1)
+        return
+    end
     local r = m.r or 52
     local n = 16
     for k = 0, n - 1 do

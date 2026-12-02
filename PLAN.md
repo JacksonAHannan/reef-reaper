@@ -75,6 +75,17 @@ recommendations."
   fight (was 75%), 0.67 s on average (was 1.0); open 33-44% (was 12-36%).
 - [ ] The owner's playtest of the boss rework; tune the armor share, the
   recovery and the tells by it.
+- [ ] Arena boss patterns (the owner's picks, 2026-12-01, from
+  research/arena-boss-patterns.md): painted lanes, the boss's next string
+  chosen by where the creature is, hits where it was, wall ricochets; the
+  jellyfish's tip curtain, bouncing jet and stabs; the eel's ricochet lunge
+  and triple slam; the squid's position-chosen volleys, ink lanes and its
+  turning-beam finisher.
+- [ ] A new post-boss reward screen (the boss pick is still the old draft
+  style), and a rethought item upgrade screen (the free upgrade's old
+  icon row "no longer makes sense").
+- [ ] The item and family rework: research/item-rework-study.md (local);
+  Ink is weak.
 - [ ] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
   the eel's jaw and the squid's club next, with their art.

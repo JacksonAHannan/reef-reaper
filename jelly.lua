@@ -15,8 +15,9 @@
 -- through them, all but their tips, which crackle: a tip hurts. The bell
 -- hurts only while it jets (it crackles then).
 --   jet         its signature: pulses on the beat while it aims a lane past
---               the creature, a held coil, then it jets past, its tentacles
---               sweeping behind it like a net; the recoil leaves the bell open
+--               the creature, a held coil, then it jets to the wall and
+--               bounces once, its tentacles sweeping behind it like a net
+--               (twice); the recoil leaves the bell open
 --   lash        a tentacle draws back, its tip flaring (the tell), then whips
 --               its tip at where the creature was: dash through it, or bite
 --               the tip (a parry)
@@ -25,6 +26,12 @@
 --   spin        the bell turns, its tentacles flared into a turning pinwheel:
 --               a ring of tips to slip inside (phase 3: overcharged, every
 --               tentacle a spoke to dash through)
+--   curtain     a column of crackling tips wall to wall with one gap (never
+--               level with the creature) sweeps to a wall, and back with
+--               another gap: on the creature's other side, or (no room
+--               there) well away from the first
+--   stab        three tentacles stab, 0.5 s apart, each where the creature
+--               was half a second before (a shadow grows there first)
 --   overcharge  its channel: the bell flares and light runs down every
 --               tentacle; then every tentacle hurts, root to tip, fanned out
 --               under it as it drifts after the creature. Three dash bites on
@@ -71,7 +78,14 @@ Jelly.T = {
     -- hunting"): pulses on the beat while the lane tracks, then a held coil
     -- (drawn back coil px, still) through the freeze, a committed jet at speed
     -- that overshoots past the creature, and a recoil, open.
-    jet = { pulses = 3, lane = 220, speed = 1500, recoil = 1.8, burst = 8, coil = 0.45, back = 50, over = 130, sweep = 0.35 },
+    jet = { pulses = 3, lane = 220, speed = 1500, recoil = 1.8, burst = 8, coil = 0.45, back = 50, over = 130, sweep = 0.35,
+            bounce = 0.55, margin = 70 },                  -- (the bounce: this share of the first leg, at most)
+    -- The curtain: px/s it sweeps, its gap and thickness (px), how far (px)
+    -- the gap keeps from the creature's level.
+    curtain = { speed = 620, gap = 170, thick = 26, away = 220 },
+    -- The stabs: how many, s apart, each one's tell, and how long ago (s) the
+    -- place it stabs was the creature's.
+    stab = { n = 3, gap = 0.5, tell = 0.55, ago = 0.45 },
     -- time: s it spins; speed: rad/s; lag: how far a spoke's tip trails
     -- (rad); flare: s to flare out; dist: px it hunts above the creature.
     spin = { time = 3.2, speed = 1.6, lag = 0.7, flare = 0.6, dist = 300 },
@@ -82,16 +96,20 @@ Jelly.T = {
     phases = { 0.66, 0.33 },                          -- health fractions where phases 2 and 3 begin
     -- The strings, by phase (bosskit.lua): each string's moves back to back,
     -- then a recovery, open.
+    -- (when: the string is wanted only when the creature is so: bosskit.lua
+    -- Kit.pick; near ones close in, far ones fill the room.)
     strings = {
-        { { "lash", "lash", "jet" }, { "grab", "lash", "lash" }, { "double", "jet" }, { "overcharge" } },
-        { { "lash", "double", "jet" }, { "spin" }, { "grab", "double", "jet" }, { "overcharge" },
-          { "double", "lash", "spin" } },
-        { { "double", "double", "jet" }, { "spin", "jet" }, { "grab", "double", "spin" }, { "overcharge" },
-          { "lash", "double", "jet", "jet" } },
+        { { "lash", "lash", "jet", when = "near" }, { "curtain", when = "far" }, { "grab", "lash", "lash" },
+          { "stab", "double" }, { "double", "jet" }, { "overcharge" } },
+        { { "lash", "double", "jet", when = "near" }, { "curtain", "stab", when = "far" }, { "spin" },
+          { "stab", "grab", "double" }, { "overcharge" }, { "double", "lash", "jet" } },
+        { { "double", "stab", "jet", when = "near" }, { "curtain", "spin", when = "far" }, { "stab", "grab", "spin" },
+          { "overcharge" }, { "lash", "double", "jet", "jet" }, { "curtain", "stab", when = "side" } },
     },
     -- Each move's range: px from the bell to the creature (it closes to the
     -- middle, above it, before the move starts).
     range = { lash = { 90, 330 }, double = { 90, 330 }, grab = { 110, 300 }, jet = { 200, 560 },
+              stab = { 90, 330 }, curtain = { 0, 9999 },
               spin = { 0, 9999 }, overcharge = { 0, 9999 }, default = { 120, 320 } },
     parry = { mul = 5, open = 1.5, limp = 1.2 },
     dodgeOpen = 1.0,
@@ -100,6 +118,7 @@ Jelly.T = {
 }
 Jelly.HP_SCALE = 1
 Jelly.SUMMON = "diver"                                -- its summons, from phase 2: Comb Jellies (bosskit.lua)
+Jelly.LANE_LOOK = "sting"                             -- (its painted lanes: crackling)
 function Jelly.summonAt(b) return b.cx, b.cy + 30 * b.S end
 
 -- Building -------------------------------------------------------------------------
@@ -250,7 +269,7 @@ function Jelly.hitTest(b, x, y, w, h, who)
 end
 
 -- The strikes a dash through earns a close dodge (boss.lua closeDodge).
-Jelly.DODGEABLE = { lash = true, grab = true, jet = true, spin = true }
+Jelly.DODGEABLE = { lash = true, grab = true, jet = true, spin = true, stab = true, curtain = true }
 
 -- Whether a box touching the jellyfish is hurt, and by what (the cause of
 -- death: "sting" a drifting tip, a move's name, or "overcharge"): only what
@@ -260,6 +279,13 @@ function Jelly.hurts(b, x, y, w, h)
     if b.entering > 0 then return false end
     local m = b.move
     if m and m.kind == "jet" and m.stage == "go" and boxHitsBell(b, x, y, w, h) then return true, "jet" end
+    local z = m and m.kind == "curtain" and m.wall
+    if z then                                             -- the curtain: all but its gap
+        local cx, cy, half = x + w / 2, y + h / 2, (w + h) / 4
+        if math.abs(cx - z.x) <= z.thick / 2 + half and not (cy - half > z.gapY - z.gap / 2 and cy + half < z.gapY + z.gap / 2) then
+            return true, "curtain"
+        end
+    end
     local tip = Jelly.tipFrom()
     local found
     for _, tt in ipairs(b.tents) do
@@ -404,6 +430,22 @@ local function startMove(b, kind, ctx)
         m.live = kind == "overcharge" or b.phase >= 3       -- (phase 3's spin is overcharged)
     elseif kind == "jet" then
         m.x0, m.y0 = b.cx, b.cy
+    elseif kind == "stab" then
+        -- three tentacles, the nearest the creature first
+        m.tents = {}
+        for _ = 1, Jelly.T.stab.n do
+            local tt = nearestTent(b, ctx)
+            if not tt then break end
+            tt.busy = m
+            m.tents[#m.tents + 1] = tt
+        end
+        if #m.tents == 0 then return nil end
+    elseif kind == "curtain" then
+        local C, W = Jelly.T.curtain, ctx.world
+        m.dir = (ctx.px > b.cx) and 1 or -1                -- (toward the creature first)
+        m.side = (math.floor(b.t * 3) % 2 == 0) and 1 or -1
+        m.x = b.cx
+        m.gapY = Jelly.curtainGap(ctx, ctx.py, m.side * C.away * b.k)
     end
     m.tell = Kit.tell(b, kind)
     if m.live then m.tell = math.max(m.tell, Jelly.T.over.tell) end
@@ -414,9 +456,24 @@ local function startMove(b, kind, ctx)
     return m
 end
 
+-- A curtain's gap: off from the creature's level by off px (the other way
+-- when that would leave the water). A returning curtain's (was: the first
+-- gap) keeps at least |off| from the first, toward the middle if need be.
+function Jelly.curtainGap(ctx, py, off, was)
+    local W = ctx.world
+    local lo, hi = W.top + 110, (W.zoneBottom or W.h) - 90
+    local y = py + off
+    if y < lo or y > hi then y = py - off end
+    if was and math.abs(y - was) < math.abs(off) then
+        y = (was > (lo + hi) / 2) and was - math.abs(off) * 1.3 or was + math.abs(off) * 1.3
+    end
+    return math.max(lo, math.min(hi, y))
+end
+
 local function endMove(b, m)
     for _, tt in ipairs(m.tents or {}) do
         if tt.busy == m then tt.busy = nil end
+        tt.fixX, tt.fixY = nil, nil
         tt.lit, tt.armed, tt.parry, tt.goal, tt.what, tt.aimX, tt.charge = false, false, false, nil, nil, nil, nil
         if tt.state ~= "limp" then tt.state = "drift" end
     end
@@ -452,7 +509,8 @@ local function lashTent(b, tt, t, tell, ctx, what)
     if t < 0 or (tt.state == "limp" and tt.cracked) then return end
     local L, fz = Jelly.T.lash, Jelly.T.tell.freeze
     local rx, ry = tt.x[1], tt.y[1]
-    if t < tell - fz or not tt.aimX then tt.aimX, tt.aimY = ctx.px, ctx.py end
+    if tt.fixX then tt.aimX, tt.aimY = tt.fixX, tt.fixY               -- (a stab: where the creature was)
+    elseif t < tell - fz or not tt.aimX then tt.aimX, tt.aimY = ctx.px, ctx.py end
     local dx, dy = tt.aimX - rx, tt.aimY - ry
     local d = math.max(1, math.sqrt(dx * dx + dy * dy))
     local ux, uy = dx / d, dy / d
@@ -597,6 +655,51 @@ local function updateMove(b, m, dt, ctx)
             b.marker = nil
         end
         return t >= m.tell + T.grab.close + 0.3
+    elseif m.kind == "stab" then
+        local St = T.stab
+        local tell = math.max(Kit.T.tell.floor, St.tell * Kit.tempo(b))
+        local shadows = m.shadows or {}
+        m.shadows = shadows
+        for k, tt in ipairs(m.tents) do
+            local tk = t - (k - 1) * St.gap
+            if tk >= 0 and not tt.fixX then tt.fixX, tt.fixY = Kit.past(b, St.ago, ctx) end
+            lashTent(b, tt, tk, tell, ctx, "stab")
+            local sh = shadows[k] or {}
+            shadows[k] = sh
+            sh.x, sh.y = tt.fixX, tt.fixY
+            sh.u = (tt.fixX and tk < tell) and math.max(0, tk / tell) or nil
+        end
+        return t >= (#m.tents - 1) * St.gap + tell + T.lash.strike + T.lash.hold + 0.15
+    elseif m.kind == "curtain" then
+        local C, W = T.curtain, ctx.world
+        if t < m.tell then
+            -- the tentacles flare to the sides; the gap shown, then locked
+            for _, tt in ipairs(b.tents) do
+                if not tt.busy then tt.lit = t >= m.tell - fz end
+            end
+            local mk = b.mark or {}
+            b.mark = mk
+            mk.kind, mk.x, mk.y, mk.gap, mk.locked = "gap", m.x, m.gapY, C.gap * b.k, t >= m.tell - fz
+            b.marker = mk
+            return false
+        end
+        if not m.wall then
+            b.marker = nil
+            m.wall = { x = m.x, gapY = m.gapY, gap = C.gap * b.k, thick = C.thick * b.k, vx = m.dir * C.speed * b.k }
+            ctx.emit("jellycurtain", m.x, m.gapY)
+        end
+        local z = m.wall
+        z.x = z.x + z.vx * dt
+        local edge = (z.vx > 0) and (z.x >= W.w - 20) or (z.x <= 20)
+        if edge then
+            if m.turned then return true end
+            -- back across, with another gap
+            m.turned = true
+            z.vx = -z.vx
+            z.gapY = Jelly.curtainGap(ctx, ctx.py, -m.side * C.away * b.k, z.gapY)
+            ctx.emit("jellycurtain", z.x, z.gapY)
+        end
+        return false
     elseif m.kind == "spin" then
         return spin(b, m, t, dt)
     elseif m.kind == "overcharge" then
@@ -627,21 +730,37 @@ local function updateMove(b, m, dt, ctx)
                 m.stage, m.t = "go", 0
                 b.coiled = false
                 b.sweeping = true
-                -- Committed: past the creature by over px, kept in the water.
+                -- Committed: on past the creature to the wall (it bounces
+                -- off it once: the go's second leg).
                 local dx, dy = m.x1 - b.cx, m.y1 - b.cy
                 local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-                local W = ctx.world
+                m.ux, m.uy = dx / d, dy / d
                 m.x0, m.y0 = b.cx, b.cy
-                m.x1 = math.max(b.S * 40, math.min(W.w - b.S * 40, m.x1 + dx / d * Lg.over * b.k))
-                m.y1 = math.max(W.top + 40, math.min(W.zoneBottom - T.bell.h * b.S * 0.35, m.y1 + dy / d * Lg.over * b.k))
-                m.dur = math.max(0.15, math.sqrt((m.x1 - m.x0) ^ 2 + (m.y1 - m.y0) ^ 2) / (Lg.speed * b.k))
+                local run, wall = Kit.toWall(ctx, b.cx, b.cy, m.ux, m.uy, Lg.margin * b.k)
+                m.wall = wall
+                m.x1, m.y1 = b.cx + m.ux * run, b.cy + m.uy * run
+                m.leg = run
+                m.dur = math.max(0.15, run / (Lg.speed * b.k))
                 ctx.emit("bosscharge", b.cx, b.cy)
             end
         elseif m.stage == "go" then
             b.squeeze = 1
             local u = math.min(1, t / m.dur)
             b.cx, b.cy = m.x0 + (m.x1 - m.x0) * u * u, m.y0 + (m.y1 - m.y0) * u * u
-            if u >= 1 then
+            if u >= 1 and not m.bounced and m.wall then
+                -- Off the wall, once: a shorter second leg.
+                b.lane = nil
+                m.bounced = true
+                if m.wall == "x" then m.ux = -m.ux else m.uy = -m.uy end
+                local run, wall = Kit.toWall(ctx, b.cx, b.cy, m.ux, m.uy, Lg.margin * b.k)
+                run = math.min(run, m.leg * Lg.bounce)
+                m.x0, m.y0 = b.cx, b.cy
+                m.x1, m.y1 = b.cx + m.ux * run, b.cy + m.uy * run
+                m.dur, m.t = math.max(0.12, run / (Lg.speed * b.k)), 0
+                ctx.move = "jet"
+                ringShots(b, ctx, b.cx, b.cy, math.floor(Lg.burst / 2), ctx.pelletSpeed * 0.75)
+                ctx.emit("bossslam", b.cx, b.cy)
+            elseif u >= 1 then
                 b.lane = nil
                 m.stage, m.t = "recoil", 0
                 ctx.move = "jet"
@@ -741,7 +860,7 @@ function Jelly.update(b, dt, ctx)
                 if m.kind == "spin" then dist, mul = T.spin.dist, 1
                 elseif m.kind == "overcharge" then dist, mul = 200, T.over.follow end
             else
-                local r = T.range[Kit.peek(b, T.strings)] or T.range.default
+                local r = T.range[Kit.peek(b, T.strings, ctx)] or T.range.default
                 dist, mul = math.min(r[2], (r[1] + math.min(r[2], 600)) / 2), 1
             end
             if dist then
@@ -759,12 +878,12 @@ function Jelly.update(b, dt, ctx)
     elseif not Kit.stunned(b) then
         b.restT = b.restT - dt
         if b.restT <= 0 then
-            local kind = Kit.peek(b, T.strings)
+            local kind = Kit.peek(b, T.strings, ctx)
             local r = T.range[kind] or T.range.default
             b.chaseT = (b.chaseT or 0) + dt
             if Kit.inRange(ctx, b.cx, b.cy, { r[1] * b.k, r[2] * b.k }) or b.chaseT >= Kit.T.chase.wait then
                 b.chaseT = 0
-                local _, first = Kit.advance(b, T.strings)
+                local _, first = Kit.advance(b, T.strings, ctx)
                 if first then b.snapNext = false end
                 local mv = startMove(b, kind, ctx)
                 if mv then b.move = mv else Kit.moveDone(b, T.strings) end   -- (it cannot: on with the string)

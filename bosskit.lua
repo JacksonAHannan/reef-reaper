@@ -21,6 +21,19 @@
 --             stunned and open, its armor gone. Left alone it completes,
 --             and the boss enrages a while: quicker tells, shorter rests, a
 --             faster chase.
+-- And from the arena bosses' study (research/arena-boss-patterns.md, local;
+-- the owner's picks, 2026-12-01):
+--   lanes     painted lanes: a line wall to wall brightens WARN s, then is
+--             live (crackling) LIVE s; one lies on the creature, the gaps
+--             between them hold. From phase 2 the salvos alternate: marks,
+--             then lanes. A lane may turn about its middle (a finisher).
+--   picks     a string may say when it is wanted (when = "near", "far",
+--             "below", "side", "wall"): the next string is the first in turn
+--             that fits where the creature is.
+--   the path  where the creature was a moment ago (Kit.past): strikes land
+--             where it was, so standing still is what gets hit.
+--   walls     a ray to the water's edge (Kit.toWall): charges that hit a
+--             wall bounce off it.
 
 local Kit = {}
 
@@ -33,6 +46,10 @@ Kit.T = {
     chase = { speed = 0.75, wait = 1.2 },
     marks = { first = 2.0, every = 7.5, volleys = 3, gap = 1.2, fuse = 0.75, burst = 0.18, r = 60,
               around = 4, spread = 170 },
+    -- Lanes: px wide, s brightening, s live; a salvo's count and spacing
+    -- (one on the creature, the rest either side).
+    lanes = { w = 70, warn = 1.0, live = 0.3, n = 5, spacing = 260 },
+    path = { step = 0.1, keep = 30 },                      -- the creature's path: a point every step s, keep of them
     summons = { first = 3.0, every = 6.0, cap = 3, crawl = 110 },
     channel = { bites = 3, stun = 2.5, open = 2.5 },
     enrage = { time = 10, tempo = 0.7, chase = 1.3 },
@@ -44,7 +61,8 @@ local function ready(b)
     if b.kit then return end
     local T = Kit.T
     b.kit = true
-    b.marks, b.summons = {}, {}
+    b.marks, b.summons, b.lanes, b.path = {}, {}, {}, {}
+    b.pathT, b.salvoKind = 0, "lanes"
     b.markT, b.summonT = T.marks.first, T.summons.first
     b.enraged, b.stunned, b.recover = 0, 0, 0
     b.kitSeed = 24601
@@ -91,19 +109,48 @@ local function list(b, strings)
     return strings[b.phase] or strings[#strings]
 end
 
--- The next move's kind (strings: [phase] = { { kind, kind... }, ... }),
--- without taking it.
-function Kit.peek(b, strings)
+-- Where the creature is from the boss (each a flag): near, far, below it,
+-- to a side of it, hugging a side wall.
+function Kit.where(b, ctx)
+    local dx, dy = ctx.px - b.cx, ctx.py - b.cy
+    local d = math.sqrt(dx * dx + dy * dy)
+    local k, W = b.k or 1, ctx.world
+    return { near = d < 300 * k, far = d > 420 * k,
+        below = dy > 0 and math.abs(dx) < dy * 0.75,
+        side = math.abs(dx) > math.abs(dy) * 1.2,
+        wall = ctx.px < W.w * 0.14 or ctx.px > W.w * 0.86 }
+end
+
+-- The next string: the first in turn after the last whose `when` fits
+-- where the creature is (or has none); with no ctx, simply the next.
+function Kit.pick(b, L, ctx)
+    local start = b.strIdx or 0
+    local w = ctx and Kit.where(b, ctx)
+    for k = 1, #L do
+        local si = (start + k - 1) % #L + 1
+        local cond = L[si].when
+        if not cond or not w or w[cond] then return si end
+    end
+    return start % #L + 1
+end
+
+-- The next move's kind (strings: [phase] = { { kind, kind..., when = ...
+-- }, ... }), without taking it. Once a string is done the next is chosen
+-- here (by where the creature is: Kit.pick) and held until it is taken.
+function Kit.peek(b, strings, ctx)
     ready(b)
     local L = list(b, strings)
     local si, pos = b.strIdx, b.strPos + 1
-    if si < 1 or si > #L or pos > #L[si] then si, pos = (si % #L) + 1, 1 end
+    if si < 1 or si > #L or pos > #L[si] then
+        si, pos = Kit.pick(b, L, ctx), 1
+        b.strIdx, b.strPos = si, 0
+    end
     return L[si][pos], si, pos
 end
 
 -- Take the next move: returns its kind, and whether it opens its string.
-function Kit.advance(b, strings)
-    local kind, si, pos = Kit.peek(b, strings)
+function Kit.advance(b, strings, ctx)
+    local kind, si, pos = Kit.peek(b, strings, ctx)
     b.strIdx, b.strPos = si, pos
     return kind, pos == 1
 end
@@ -171,6 +218,74 @@ function Kit.standOff(b, ctx, dist, ux, uy)
     return x, y
 end
 
+-- Where the creature was ago s back (its path, recorded each step), or
+-- where it is now.
+function Kit.past(b, ago, ctx)
+    local P = b.path
+    if not P or #P == 0 then return ctx and ctx.px, ctx and ctx.py end
+    local i = math.max(1, #P - math.floor(ago / Kit.T.path.step + 0.5) + 1)
+    return P[i][1], P[i][2]
+end
+
+-- How far a ray from (x, y) along (dx, dy) (a unit vector) runs before the
+-- water's margin, and the wall it meets: "x" (a side) or "y" (top or bottom).
+function Kit.toWall(ctx, x, y, dx, dy, margin)
+    local W = ctx.world
+    local m = margin or 40
+    local x0, x1, y0, y1 = m, W.w - m, W.top + m, (W.zoneBottom or W.h) - m
+    local best, wall = math.huge, nil
+    if dx > 1e-6 then best, wall = (x1 - x) / dx, "x" elseif dx < -1e-6 then best, wall = (x0 - x) / dx, "x" end
+    local ty
+    if dy > 1e-6 then ty = (y1 - y) / dy elseif dy < -1e-6 then ty = (y0 - y) / dy end
+    if ty and ty < best then best, wall = ty, "y" end
+    return math.max(0, best), wall
+end
+
+-- A painted lane: a band w px wide through (x, y) along angle a, half px
+-- each way (wall to wall by default). It brightens warn s, then is live
+-- live s (spin: rad/s it turns about its middle while live). opts: w, warn,
+-- live, half, spin, what (the cause of death), look (how it is drawn).
+function Kit.lane(b, ctx, x, y, a, opts)
+    ready(b)
+    opts = opts or {}
+    local T, k = Kit.T.lanes, b.k or 1
+    local z = { x = x, y = y, a = a, half = opts.half or (ctx.world.w + ctx.world.h), w = (opts.w or T.w) * k,
+        warn = opts.warn or T.warn, live = opts.live or T.live, spin = opts.spin, t = 0, on = false,
+        what = opts.what or "lane", look = opts.look }
+    b.lanes[#b.lanes + 1] = z
+    return z
+end
+
+-- A salvo of parallel lanes (vertical: the water is wider than tall), one
+-- on the creature, the rest SPACING apart either side.
+function Kit.laneSalvo(b, ctx, opts)
+    local T, k, W = Kit.T.lanes, b.k or 1, ctx.world
+    local n = (opts and opts.n) or T.n
+    local sp = ((opts and opts.spacing) or T.spacing) * k
+    local first = -math.floor((n - 1) / 2)
+    if rnd(b) < 0.5 then first = -math.ceil((n - 1) / 2) end
+    for i = 0, n - 1 do
+        local x = ctx.px + (first + i) * sp
+        if x > 10 and x < W.w - 10 then Kit.lane(b, ctx, x, (W.top + (W.zoneBottom or W.h)) / 2, math.pi / 2, opts) end
+    end
+end
+
+-- A mark at (x, y): a fuse, then it bursts. opts: r, fuse, what, look.
+function Kit.mark(b, x, y, opts, ctx)
+    ready(b)
+    opts = opts or {}
+    local M, k = Kit.T.marks, b.k or 1
+    if ctx then
+        local W = ctx.world
+        x = math.max(20, math.min(W.w - 20, x))
+        y = math.max(W.top + 40, math.min((W.zoneBottom or W.h) - 20, y))
+    end
+    local m = { x = x, y = y, t = 0, r = (opts.r or M.r) * k, fuse = opts.fuse or M.fuse, live = false,
+        what = opts.what or "mark", look = opts.look }
+    b.marks[#b.marks + 1] = m
+    return m
+end
+
 -- Channels and enrage -----------------------------------------------------------------
 
 function Kit.channelStart(b)
@@ -204,28 +319,33 @@ end
 -- Marks -------------------------------------------------------------------------------
 
 local function volley(b, ctx)
-    local M, W = Kit.T.marks, ctx.world
+    local M = Kit.T.marks
     local k = b.k or 1
-    local function mark(x, y)
-        x = math.max(20, math.min(W.w - 20, x))
-        y = math.max(W.top + 40, math.min((W.zoneBottom or W.h) - 20, y))
-        b.marks[#b.marks + 1] = { x = x, y = y, t = 0, r = M.r * k, live = false }
-    end
-    mark(ctx.px, ctx.py)
+    Kit.mark(b, ctx.px, ctx.py, nil, ctx)
     local a0 = rnd(b) * 2 * math.pi
     for i = 1, M.around do
         local a = a0 + i / M.around * 2 * math.pi
         local r = M.spread * k * (0.8 + 0.4 * rnd(b))
-        mark(ctx.px + math.cos(a) * r, ctx.py + math.sin(a) * r)
+        Kit.mark(b, ctx.px + math.cos(a) * r, ctx.py + math.sin(a) * r, nil, ctx)
     end
 end
 
--- Whether a box is hurt by a bursting mark.
+-- Whether a box is hurt by a bursting mark or a live lane, and by what.
 function Kit.hurts(b, x, y, w, h)
     if not b.marks then return false end
     local cx, cy, half = x + w / 2, y + h / 2, (w + h) / 4
     for _, m in ipairs(b.marks) do
-        if m.live and (cx - m.x) ^ 2 + (cy - m.y) ^ 2 <= (m.r + half) ^ 2 then return true, "mark" end
+        if m.live and (cx - m.x) ^ 2 + (cy - m.y) ^ 2 <= (m.r + half) ^ 2 then return true, m.what or "mark" end
+    end
+    for _, z in ipairs(b.lanes or {}) do
+        if z.on then
+            local ux, uy = math.cos(z.a), math.sin(z.a)
+            local along = (cx - z.x) * ux + (cy - z.y) * uy
+            if math.abs(along) <= z.half then
+                local across = math.abs(-(cx - z.x) * uy + (cy - z.y) * ux)
+                if across <= z.w / 2 + half then return true, z.what end
+            end
+        end
     end
     return false
 end
@@ -241,16 +361,35 @@ function Kit.update(b, dt, ctx)
         b.armorMax = core.max * T.armor.share
         b.armor, b.armorIdle = b.armorMax, 0
     end
-    -- The marks always run (no frozen effects).
+    -- The marks and lanes always run (no frozen effects).
     local M = T.marks
     for i = #b.marks, 1, -1 do
         local m = b.marks[i]
         m.t = m.t + dt
-        if not m.live and m.t >= M.fuse then
+        local fuse = m.fuse or M.fuse
+        if not m.live and m.t >= fuse then
             m.live = true
             if ctx.emit then ctx.emit("markburst", m.x, m.y, { r = m.r }) end
         end
-        if m.t >= M.fuse + M.burst then table.remove(b.marks, i) end
+        if m.t >= fuse + M.burst then table.remove(b.marks, i) end
+    end
+    for i = #b.lanes, 1, -1 do
+        local z = b.lanes[i]
+        z.t = z.t + dt
+        if not z.on and z.t >= z.warn then
+            z.on = true
+            if ctx.emit then ctx.emit("laneburst", z.x, z.y, { look = z.look }) end
+        end
+        if z.on and z.spin then z.a = z.a + z.spin * dt end
+        if z.t >= z.warn + z.live then table.remove(b.lanes, i) end
+    end
+    -- The creature's path.
+    b.pathT = b.pathT + dt
+    if b.pathT >= T.path.step and ctx.px then
+        b.pathT = 0
+        local P = b.path
+        P[#P + 1] = { ctx.px, ctx.py }
+        if #P > T.path.keep then table.remove(P, 1) end
     end
     if b.entering > 0 then return end
     b.enraged = math.max(0, b.enraged - dt)
@@ -264,8 +403,14 @@ function Kit.update(b, dt, ctx)
     -- Phase 2 on: the marks' salvos.
     b.markT = b.markT - dt
     if b.markT <= 0 and not b.salvo then
-        b.salvo = { left = M.volleys, t = 0 }
         b.markT = M.every
+        -- (the salvos alternate: lanes, then marks)
+        b.salvoKind = (b.salvoKind == "marks") and "lanes" or "marks"
+        if b.salvoKind == "lanes" then
+            Kit.laneSalvo(b, ctx, { look = b.rig and b.rig.LANE_LOOK })
+        else
+            b.salvo = { left = M.volleys, t = 0 }
+        end
         if ctx.emit then ctx.emit("bossmarks", ctx.px, ctx.py) end
     end
     if b.salvo then

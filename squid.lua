@@ -610,7 +610,7 @@ function Squid.update(b, dt, ctx)
     if Kit.stunned(b) then
         b.cy = math.min(b.cy + 20 * b.k * dt, b.world.bottom - 200 * b.k)
     elseif not holding and not b.coiled and not m and not Kit.recovering(b) then
-        local r = T.range[Kit.peek(b, T.strings)] or T.range.default
+        local r = T.range[Kit.peek(b, T.strings, ctx)] or T.range.default
         local dist = (r[1] + math.min(r[2], 600)) / 2
         local ux, uy = math.sin(b.sway * 0.3) * 0.5, -1
         local d = math.sqrt(ux * ux + uy * uy)
@@ -626,12 +626,12 @@ function Squid.update(b, dt, ctx)
     elseif not Kit.stunned(b) then
         b.restT = b.restT - dt
         if b.restT <= 0 then
-            local kind = Kit.peek(b, T.strings)
+            local kind = Kit.peek(b, T.strings, ctx)
             local r = T.range[kind] or { 0, 9999 }
             b.chaseT = (b.chaseT or 0) + dt
             if Kit.inRange(ctx, b.cx, b.cy, { r[1] * b.k, r[2] * b.k }) or b.chaseT >= Kit.T.chase.wait then
                 b.chaseT = 0
-                local _, first = Kit.advance(b, T.strings)
+                local _, first = Kit.advance(b, T.strings, ctx)
                 if first then b.snapNext = false end
                 local mv = startMove(b, kind, ctx)
                 if mv then b.move = mv else Kit.moveDone(b, T.strings) end   -- (it cannot: on with the string)
