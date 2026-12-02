@@ -410,7 +410,7 @@ local function startMove(b, kind, ctx)
     if m.live then m.tell = math.max(m.tell, Jelly.T.over.tell) end
     b.seen[kind] = true
     for _, tt in ipairs(m.tents or {}) do tt.busy = m end
-    ctx.emit("bosstell", b.cx, b.cy, { part = "bell", move = kind })
+    ctx.emit("bosstell", b.cx, b.cy, { part = "bell", move = kind, live = m.live })
     return m
 end
 
@@ -564,6 +564,7 @@ local function overcharge(b, m, t, ctx)
     end
     ctx.move = "overcharge"
     ringShots(b, ctx, b.cx, b.cy, O.ring, ctx.pelletSpeed * 0.6)
+    ctx.emit("jellyzap", b.cx, b.cy)
     ctx.emit("bossslam", b.cx, b.cy)
     b.open = math.max(b.open, O.spent)
     return true

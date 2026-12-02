@@ -1,6 +1,6 @@
 # Reef Reaper audio
 
-All music is composed in [Strudel](https://strudel.cc). Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
+All music is composed in [Strudel](https://strudel.cc). Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. Since 2026-12-01 the tool also synthesises sweeps (whines, rises, glints), electricity (crackle, sizzle, discharge), body thumps and noise (rumbles, whooshes), for the first batch from `research/sound-design.md` (local): a tell for each attack, the jellyfish's charge, overcharge, zap and looped crackle, and the parry and close-dodge stingers. Recipe fields: the top of `audio/sfx.lua` and the synth notes in `audio/tool/main.lua`. None of the new ones has had a listening pass yet. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
 | What | Source of truth | Built asset |
 |---|---|---|

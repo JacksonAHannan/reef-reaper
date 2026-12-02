@@ -258,7 +258,10 @@ return {
         for _, name in ipairs({ "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
             "bomb", "bombready", "rescue", "wave", "gameover",
             "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce", "feast",
-            "mothership" }) do
+            "mothership", "bossdeath",
+            -- the first batch (2026-12-01) and the jellyfish's looped crackle
+            "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
+            "jelly_charge", "overcharge", "zap", "parry", "closedodge", "crackle" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
@@ -269,13 +272,35 @@ return {
         end
     end,
 
+    -- (A name the sound module does not load plays nothing, silently.)
+    ["every effect the game asks for by name is one the sound module loads"] = function(t)
+        local root = repoRoot()
+        local function read(path)
+            local f = assert(io.open(root .. "/" .. path, "rb"))
+            local text = f:read("*a"); f:close()
+            return text
+        end
+        local sound = read("sound.lua")
+        local names = sound:match("local SFX_NAMES = (%b{})")
+        local loopsList = sound:match("local LOOP_NAMES = (%b{})")
+        t.ok(names and loopsList, "sound.lua lists its effects")
+        local known = {}
+        for n in (names .. loopsList):gmatch('"([%w_]+)"') do known[n] = true end
+        for _, file in ipairs({ "main.lua" }) do
+            local text = read(file)
+            for n in text:gmatch('Sound%.play%(%s*"([%w_]+)"') do t.ok(known[n], file .. " plays " .. n .. ", which sound.lua does not load") end
+            for n in text:gmatch('Sound%.loop%(%s*"([%w_]+)"') do t.ok(known[n], file .. " loops " .. n .. ", which sound.lua does not load") end
+        end
+    end,
+
     ["every recipe source file exists"] = function(t)
         local root = repoRoot()
         for name, r in pairs(assert(loadfile(root .. "/audio/sfx.lua"))()) do
             for _, layer in ipairs(r.layers) do
                 if layer.synth then
                     local k = layer.synth.kind
-                    t.ok(k == "bell" or k == "growl", name .. ": unknown synth kind " .. tostring(k))
+                    local known = { bell = true, growl = true, sweep = true, zap = true, thump = true, noise = true }
+                    t.ok(known[k], name .. ": unknown synth kind " .. tostring(k))
                 else
                     local f = io.open(root .. "/audio/src/" .. layer.src, "rb")
                     t.ok(f, name .. ": missing audio/src/" .. layer.src)

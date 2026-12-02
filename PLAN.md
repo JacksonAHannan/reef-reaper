@@ -70,8 +70,17 @@ recommendations."
   kind of consistent visual cue for where bosses do and don't do damage"):
   the eel's jaw and the squid's club next, with their art.
 - [ ] Sound design: research/sound-design.md (local) has the inventory,
-  principles, mixing and an implementation order; the owner to pick a
-  first batch.
+  principles, mixing and an implementation order.
+  - [x] First batch: music and effects volume settings; a minimum gap per
+    effect; looped effects (Sound.loop); synth sweeps, electricity, thumps
+    and noise in audio/tool; a tell for each attack (beam, pulse, mine,
+    hook, ambush, brood); the jellyfish's charge, overcharge, discharge zap
+    and its crackle, louder as a live tip nears the creature; the parry and
+    close-dodge stingers.
+  - [ ] The owner's listening pass on the first batch.
+  - [ ] Next (Tier 1 rest): the eel's and squid's tells, the low-chitin
+    heartbeat, enemy dives against the dash, entry warnings panned, hazard
+    loops; then the mixer's ducking and the card families' sounds.
 
 Next step: the next unchecked item.
 

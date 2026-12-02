@@ -56,7 +56,14 @@ end
 
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
-        aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1 }
+        aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1 }
+end
+
+-- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
+-- ends (research/sound-design.md P9: a level for each kind of sound).
+function Settings.stepVolume(current, dir)
+    local n = math.floor((current or 1) * 10 + 0.5) + dir
+    return math.max(0, math.min(10, n)) / 10
 end
 
 -- How strongly enemy shots stand out (main.lua fx.SHOT_LEVELS): research/
@@ -99,6 +106,9 @@ function Settings.parse(text)
         elseif k == "shotContrast" then
             local n = tonumber(v)
             if n and Settings.SHOT_CONTRAST[n] then s.shotContrast = n end
+        elseif k == "musicVol" or k == "sfxVol" then
+            local n = tonumber(v)
+            if n and n >= 0 and n <= 1 then s[k] = math.floor(n * 10 + 0.5) / 10 end
         end
     end
     return s
@@ -106,11 +116,12 @@ end
 
 function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
-        "motion = %g\nreduceFlash = %s\nshotContrast = %d\n",
+        "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
-        Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1)
+        Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1,
+        s.musicVol or 1, s.sfxVol or 1)
 end
 
 -- The motion scale dir steps away (1 = more), stopping at the ends.

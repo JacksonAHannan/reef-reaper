@@ -222,4 +222,113 @@ return {
         reverb = { mix = 0.32, size = 0.75, tail = 1.0 },
         level = -7,
     },
+
+    -- The first batch (2026-12-01; research/sound-design.md, Tier 1). Every
+    -- attack's tell its own, each rising toward its strike, so a sound says
+    -- which attack is coming before the eye finds it. Starting points: none
+    -- of them has been listened to in the game yet.
+
+    -- The beam: a glassy whine climbing, a glint on top.
+    tell_beam = {
+        layers = {
+            { synth = { kind = "sweep", from = 700, to = 1900, length = 0.7, curve = 1.6, attack = 0.25, release = 0.05,
+                vib = { 6, 0.01 } }, lowpass = 6000 },
+            { synth = { kind = "bell", freq = 2400, length = 0.3, decay = 0.1 }, gain = -12, offset = 0.55 },
+        },
+        level = -14,
+    },
+    -- The pulse: a throbbing swell, throbbing faster as it fills.
+    tell_pulse = {
+        layers = { { synth = { kind = "sweep", from = 300, to = 440, length = 0.75, wave = "tri", attack = 0.1,
+            release = 0.05, trem = { 9, 0.7 } }, lowpass = 3500 } },
+        level = -14,
+    },
+    -- The mine's fuse: a sizzle, thickening.
+    tell_mine = {
+        layers = { { synth = { kind = "zap", length = 0.8, density = 70, rise = 1, seed = 11 }, highpass = 2500, lowpass = 9000 } },
+        level = -16,
+    },
+    -- The hook: a creak tightening, rising.
+    tell_hook = {
+        layers = {
+            { synth = { kind = "growl", from = 80, to = 150, length = 0.7, rasp = 14, bits = 5 }, lowpass = 2200 },
+            { synth = { kind = "thump", from = 160, to = 70, length = 0.15 }, gain = -6, offset = 0.6 },
+        },
+        level = -14,
+    },
+    -- The ambush: a rumble rising from below, a knock as it comes.
+    tell_ambush = {
+        layers = {
+            { synth = { kind = "noise", length = 0.8, attack = 0.65, seed = 21 }, lowpass = 380 },
+            { synth = { kind = "thump", from = 120, to = 45, length = 0.25 }, gain = -3, offset = 0.62 },
+        },
+        level = -12,
+    },
+    -- The brood: a wet swell, then a bloop.
+    tell_brood = {
+        layers = {
+            { synth = { kind = "sweep", from = 180, to = 340, length = 0.8, attack = 0.2, release = 0.1, trem = { 5, 0.5 } },
+                lowpass = 1800 },
+            { src = K .. "interface-sounds/drop_002.ogg", pitch = 0.5, lowpass = 2000, gain = -4, offset = 0.65 },
+        },
+        level = -14,
+    },
+
+    -- The jellyfish (reworked 2026-12-01: only what crackles hurts).
+    -- A lash's or grab's charge gathering: a soft hum climbing, a fizz under it.
+    jelly_charge = {
+        layers = {
+            { synth = { kind = "sweep", from = 220, to = 660, length = 0.65, curve = 2, attack = 0.15, release = 0.04 },
+                lowpass = 3000 },
+            { synth = { kind = "zap", length = 0.65, density = 25, rise = 1, seed = 31 }, highpass = 3000, gain = -10 },
+        },
+        level = -13,
+    },
+    -- The overcharge's tell: an electric whine climbing as the light runs
+    -- down every tentacle, the crackle thickening under it.
+    overcharge = {
+        layers = {
+            { synth = { kind = "sweep", from = 120, to = 900, length = 1.4, wave = "saw", curve = 2, attack = 0.2,
+                release = 0.08 }, lowpass = 3000 },
+            { synth = { kind = "zap", length = 1.4, density = 60, rise = 1, seed = 41 }, highpass = 2000, gain = -4 },
+        },
+        level = -10,
+    },
+    -- A discharge: a crack of electricity with a body under it (a lash's
+    -- crack, the overcharge spent).
+    zap = {
+        layers = {
+            { synth = { kind = "zap", length = 0.25, density = 160, buzz = 70, seed = 51 }, lowpass = 9000 },
+            { src = K .. "digital-audio/zapThreeToneDown.ogg", pitch = 1.2, lowpass = 6000, gain = -6 },
+            { synth = { kind = "thump", from = 130, to = 50, length = 0.2 }, gain = -4 },
+        },
+        maxLength = 0.6, fadeOut = 0.08,
+        level = -9,
+    },
+    -- The tips' crackle, looped: the game sets its level by how near a
+    -- live tip is (main.lua fx.crackleLevel).
+    crackle = {
+        layers = { { synth = { kind = "zap", length = 1.6, density = 45, seed = 61 }, highpass = 1800, lowpass = 7000 } },
+        loop = 0.2, level = -18,
+    },
+
+    -- The skill stingers: the brightest, shortest sounds in the game, used
+    -- for nothing else. The parry: a struck glass bar, high.
+    parry = {
+        layers = {
+            { synth = { kind = "bell", freq = 2600, length = 0.6, decay = 0.25 } },
+            { synth = { kind = "bell", freq = 3900, length = 0.4, decay = 0.15 }, gain = -6 },
+            { src = K .. "impact-sounds/impactGlass_light_000.ogg", pitch = 1.3, lowpass = 9000, gain = -6 },
+        },
+        reverb = { mix = 0.2, size = 0.4, tail = 0.4 },
+        level = -6,
+    },
+    -- The close dodge: a quick rising glint, a breath of air.
+    closedodge = {
+        layers = {
+            { synth = { kind = "sweep", from = 900, to = 2600, length = 0.18, curve = 0.7, attack = 0.01, release = 0.08 } },
+            { synth = { kind = "noise", length = 0.2, attack = 0.02, seed = 71 }, highpass = 3000, gain = -8 },
+        },
+        level = -9,
+    },
 }

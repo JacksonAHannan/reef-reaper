@@ -617,7 +617,16 @@ local function handleEvent(e)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
     elseif kind == "bosstell" then
-        Sound.play("snipercharge", 0.8)
+        -- (the jellyfish's tells their own: its charge gathering, its overcharge)
+        local mv = e.move
+        if mv == "overcharge" or (mv == "spin" and e.live) then Sound.play("overcharge")
+        elseif mv == "lash" or mv == "double" or mv == "grab" then Sound.play("jelly_charge")
+        else Sound.play("snipercharge", 0.8) end
+    elseif kind == "jellycrack" then                     -- a lash's crack
+        Sound.play("zap", 1.3)
+    elseif kind == "jellyzap" then                       -- the overcharge spent: the discharge
+        Sound.play("zap", 0.8)
+        flash = math.max(flash, 0.08)
     elseif kind == "bossfire" then
         Sound.play("enemyshoot", 0.8)
     elseif kind == "bosshit" then
@@ -630,8 +639,7 @@ local function handleEvent(e)
             Effects.spawn(x, y, 22, IVORY, 320, 3)
             Effects.spawn(x, y, 10, fx.EMBER, 220, 2)
             toast = { text = "PARRIED", color = AMBER, t0 = now() }
-            Sound.play("shieldup", 1.3)
-            Sound.play("bomb", 1.6)
+            Sound.play("parry")
             flash = math.max(flash, 0.12)
             freeze(0.08)
             shake(0.35)
@@ -643,7 +651,7 @@ local function handleEvent(e)
         Effects.addRing(x, y, 90, 0.3)
         Effects.spawn(x, y, 14, MINT, 260, 2)
         toast = { text = "CLOSE DODGE", color = MINT, t0 = now() }
-        Sound.play("shieldup", 1.6)
+        Sound.play("closedodge")
         freeze(0.05)
     elseif kind == "bosspart" then
         Sound.play("bomb")
@@ -662,7 +670,7 @@ local function handleEvent(e)
         shake(0.2)
     -- The content pass: mines, hooks, shoals, rifts, elites, the shadow.
     elseif kind == "minefuse" or kind == "hooklock" then
-        Sound.play("snipercharge", kind == "minefuse" and 0.6 or 0.9)
+        Sound.play(kind == "minefuse" and "tell_mine" or "tell_hook")
     elseif kind == "mineburst" then
         Sound.play("bomb", 0.5)
         shake(0.12)
@@ -679,7 +687,8 @@ local function handleEvent(e)
     elseif kind == "lobburst" then
         if not e.harmless then Sound.play("bomb", 0.45); shake(0.1) end
     elseif kind == "pulsecharge" or kind == "beamcharge" or kind == "ambushtell" then
-        Sound.play("snipercharge", (kind == "pulsecharge" and 1.2) or (kind == "beamcharge" and 0.7) or 0.5)
+        -- (each attack's tell its own: research/sound-design.md, Tier 1)
+        Sound.play((kind == "pulsecharge" and "tell_pulse") or (kind == "beamcharge" and "tell_beam") or "tell_ambush")
     elseif kind == "pulsering" or kind == "beamfire" then
         Sound.play("snipershot", kind == "pulsering" and 0.7 or 0.5)
         if kind == "beamfire" then shake(0.08) end
@@ -693,7 +702,7 @@ local function handleEvent(e)
     elseif kind == "pilferescape" then
         if (e.loot or 0) > 0 then Sound.play("hit", 0.5) end
     elseif kind == "broodswell" then
-        Sound.play("snipercharge", 1.4)
+        Sound.play("tell_brood")
     elseif kind == "cloud" then
         Sound.play("hit", 0.6)
     elseif kind == "shadow" or kind == "gapetell" then
@@ -1278,6 +1287,7 @@ function ui.loadSettings()
     settings = Settings.parse(ok and text or nil)
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
+    Sound.setVolumes(settings.musicVol, settings.sfxVol)
 end
 
 function ui.saveSettings()
@@ -3119,6 +3129,29 @@ fx.JELLY = { body = hex("#123A4A"), rim = hex("#4FD8FF"), canal = hex("#1FA0E6")
     bead = hex("#FF847C"), spark = hex("#EDF0DF") }
 fx.HALO4 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 fx.jellyTint = { { 1, 1, 1 }, { 1, 1, 1 } }
+
+-- How loud the jellyfish's crackle is (Sound.loop "crackle"): its live
+-- stretches, louder the nearer one is to the creature; loud all round while
+-- it is overcharged. 0 with no jellyfish.
+function fx.crackleLevel(state)
+    local b = state and state.boss
+    if not (b and b.tents and state.player and state.mode == "playing") or (b.entering or 0) > 0 then return 0 end
+    local Jelly = require("jelly")
+    local p = state.player
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    local best = math.huge
+    for _, tt in ipairs(b.tents) do
+        local from = Jelly.liveFrom(b, tt)
+        if from then
+            for i = from, tt.n, 3 do
+                local d = (tt.x[i] - px) ^ 2 + (tt.y[i] - py) ^ 2
+                if d < best then best = d end
+            end
+        end
+    end
+    local near = math.max(0, 1 - math.sqrt(best) / 260)
+    return math.max(0.7 * near * near, b.live and 0.6 or 0, 0.08)
+end
 
 -- A pseudo-random 0..1 from a whole number (the crackle's kinks: the same
 -- for a frame, new the next).
@@ -11924,7 +11957,7 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "COMBAT MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -11934,9 +11967,12 @@ ui.SETTINGS_HELP = {
     "",       -- the combat song's style (ui.settingHelp)
     "Your dash bends a little toward the fish most in line with it.",
     "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
+    "How loud the music plays.",
+    "How loud every sound effect plays.",
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 620
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 672
+ui.SETTINGS_PITCH = 44                    -- a row and the gap under it
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -11964,6 +12000,8 @@ function ui.settingValue(i)
     if i == 6 then return Settings.musicName(settings.music) end
     if i == 7 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
     if i == 8 then return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end
+    if i == 9 then return string.format("%d%%", math.floor((settings.musicVol or 1) * 100 + 0.5)) end
+    if i == 10 then return string.format("%d%%", math.floor((settings.sfxVol or 1) * 100 + 0.5)) end
     return ""
 end
 
@@ -11990,6 +12028,10 @@ function ui.changeSetting(i, dir)
         if game then game:setAimAssist(settings.aimAssist) end
     elseif i == 8 then
         settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir)
+    elseif i == 9 or i == 10 then
+        local key = (i == 9) and "musicVol" or "sfxVol"
+        settings[key] = Settings.stepVolume(settings[key], dir)
+        Sound.setVolumes(settings.musicVol, settings.sfxVol)
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
@@ -12035,7 +12077,7 @@ function ui.drawSettingsBody(x, y)
     local rowW, rowH = w - 120, 40
     local rx = x + 60
     for i, label in ipairs(ui.SETTINGS_ROWS) do
-        local ry = y + 76 + (i - 1) * (rowH + 8)
+        local ry = y + 76 + (i - 1) * ui.SETTINGS_PITCH
         local focused = ui.settingsFocus == i
         ui.button(focused and "focus" or "normal", rx, ry, rowW, rowH)
         if focused then drawFocus(rx, ry, rowW, rowH) end
@@ -12517,6 +12559,7 @@ function love.update(dt)
     -- The run's depth darkens the music (0 on the title and its previews).
     local depth = (game and game.mode ~= "title" and game.wave and not (ui.settingsOpen and ui.musicPreview))
         and (Waves.sector(game.wave) - 1) or 0
+    Sound.loop("crackle", fx.crackleLevel(game))
     Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth)
     fx.updateLight()
     fx.updateTide(dt)

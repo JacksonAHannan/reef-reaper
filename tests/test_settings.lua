@@ -20,6 +20,16 @@ return {
         t.eq(#Settings.SHOT_CONTRAST, 3)
     end,
 
+    ["the music and effects volumes: full by default, kept, stepped in tens within 0 and 1"] = function(t)
+        local d = Settings.defaults()
+        t.eq(d.musicVol, 1); t.eq(d.sfxVol, 1)
+        local back = Settings.parse(Settings.serialize({ hudScale = 1, musicVol = 0.3, sfxVol = 0 }))
+        t.near(back.musicVol, 0.3, 1e-9); t.eq(back.sfxVol, 0)
+        t.eq(Settings.parse("musicVol = 3").musicVol, 1, "out of range: ignored")
+        t.near(Settings.stepVolume(0.3, 1), 0.4, 1e-9)
+        t.eq(Settings.stepVolume(1, 1), 1); t.eq(Settings.stepVolume(0, -1), 0)
+    end,
+
     ["a damaged or foreign file falls back to defaults"] = function(t)
         local s = Settings.parse("hudScale = 7\nreducedMotion = maybe\ngarbage line\nfullscreen=true\r\n")
         t.eq(s.hudScale, 1, "an unknown scale is ignored")

@@ -222,6 +222,21 @@ end
 --   growl  { from, to, length, rasp, bits }: an 8-bit growl. A narrow pulse
 --          wave falls from `from` to `to` Hz, chopped by a `rasp` Hz flutter
 --          with a little breath noise, then crushed to `bits` bits.
+-- (2026-12-01, the first batch of sounds: research/sound-design.md)
+--   sweep  { from, to, length, wave, curve, attack, release, vib, trem }: a
+--          tone gliding from `from` to `to` Hz (exponentially; curve > 1
+--          holds it low longer, < 1 rises early), wave "sine", "tri" or
+--          "saw"; vib { rate, depth } wobbles its pitch, trem { rate, depth }
+--          its level. Whines, rises, glints.
+--   zap    { length, density, buzz, rise, seed }: electricity. Snaps of
+--          noise (2 to 14 ms) at `density` a second (rise 0..1: thinner at
+--          the start, `density` by the end), over an optional flickering
+--          `buzz` Hz saw. Crackle, sizzle, a discharge.
+--   thump  { from, to, length }: a body hit, a sine falling from `from` to
+--          `to` Hz, dying fast.
+--   noise  { length, attack, seed }: white noise rising over `attack` s and
+--          dying away after (filter it with the layer's lowpass/highpass):
+--          rumbles, whooshes, hiss.
 local BELL = { { 1, 1, 1 }, { 2.0, 0.55, 0.7 }, { 2.76, 0.35, 0.5 }, { 5.4, 0.18, 0.3 }, { 8.93, 0.08, 0.2 } }
 
 local function synth(o)
@@ -252,6 +267,84 @@ local function synth(o)
             local env = math.min(1, t / 0.015) * (1 - p) ^ 0.7
             local v = (pulse * 0.75 + breath) * flutter * env
             s[i] = math.floor(v * half + 0.5) / half
+        end
+    elseif o.kind == "sweep" then
+        local phase = 0
+        local a, r = o.attack or 0.01, o.release or 0.05
+        local L = o.length or 1
+        for i = 1, n do
+            local t = (i - 1) / RATE
+            local p = (i - 1) / n
+            local f = o.from * (o.to / o.from) ^ (p ^ (o.curve or 1))
+            if o.vib then f = f * (1 + o.vib[2] * math.sin(2 * math.pi * o.vib[1] * t)) end
+            phase = (phase + f / RATE) % 1
+            local v
+            if o.wave == "saw" then v = 2 * phase - 1
+            elseif o.wave == "tri" then v = 1 - 4 * math.abs(phase - 0.5)
+            else v = math.sin(2 * math.pi * phase) end
+            local env = math.min(1, t / a) * math.min(1, math.max(0, L - t) / r)
+            if o.trem then env = env * (1 - o.trem[2] * (0.5 + 0.5 * math.sin(2 * math.pi * o.trem[1] * t))) end
+            s[i] = v * env
+        end
+    elseif o.kind == "zap" then
+        local seed = o.seed or 4242
+        local function rnd()
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            return seed / 2147483648
+        end
+        for i = 1, n do s[i] = 0 end
+        -- the snaps
+        local t = 0
+        local L = o.length or 1
+        while t < L do
+            local p = t / L
+            local dens = (o.density or 40) * ((o.rise and (1 - o.rise) + o.rise * p) or 1)
+            t = t + (0.3 + 1.4 * rnd()) / math.max(1, dens)
+            local len = math.floor((0.002 + 0.012 * rnd()) * RATE)
+            local amp = 0.35 + 0.65 * rnd()
+            local at = math.floor(t * RATE)
+            for k = 1, len do
+                local j = at + k
+                if j >= 1 and j <= n then
+                    local e = (1 - (k - 1) / len) ^ 2
+                    s[j] = s[j] + (rnd() * 2 - 1) * amp * e
+                end
+            end
+        end
+        -- the buzz, flickering
+        if o.buzz then
+            local phase, level, nextAt = 0, 1, 0
+            for i = 1, n do
+                local tt = (i - 1) / RATE
+                if tt >= nextAt then level, nextAt = 0.15 + 0.85 * rnd(), tt + 0.01 + 0.02 * rnd() end
+                phase = (phase + o.buzz / RATE) % 1
+                s[i] = s[i] + (2 * phase - 1) * 0.45 * level
+            end
+        end
+        for i = 1, n do
+            local tt = (i - 1) / RATE
+            s[i] = s[i] * math.min(1, tt / 0.004) * math.min(1, (L - tt) / 0.02)
+        end
+    elseif o.kind == "thump" then
+        local phase = 0
+        local L = o.length or 0.25
+        for i = 1, n do
+            local t = (i - 1) / RATE
+            local p = (i - 1) / n
+            local f = o.from + (o.to - o.from) * p ^ 0.5
+            phase = (phase + f / RATE) % 1
+            s[i] = math.sin(2 * math.pi * phase) * math.min(1, t / 0.002) * math.exp(-t / (L * 0.3))
+        end
+    elseif o.kind == "noise" then
+        local seed = o.seed or 777
+        local a = o.attack or 0.005
+        local L = o.length or 0.5
+        for i = 1, n do
+            local t = (i - 1) / RATE
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            local v = seed / 1073741824 - 1
+            local env = (t < a) and (t / a) or math.max(0, 1 - (t - a) / math.max(1e-3, L - a)) ^ 2
+            s[i] = v * env
         end
     else
         error("unknown synth kind " .. tostring(o.kind))

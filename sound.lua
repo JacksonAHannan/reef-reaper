@@ -5,15 +5,28 @@
 local Sound = {
     muted = false,
     motherActive = false,   -- a mothership is crossing (its hum may play)
+    -- The player's levels (settings.lua musicVol, sfxVol): 0..1, times the mix.
+    volumes = { music = 1, sfx = 1 },
 }
 
 -- Every effect the game plays.
 local SFX_NAMES = { "shoot", "enemyshoot", "kill", "hit", "shieldbreak", "dash",
     "bomb", "bombready", "rescue", "wave", "gameover",
     "dive", "warp", "snipercharge", "snipershot", "pickup", "shieldup", "levelup", "pounce", "feast",
-    "bossdeath" }
+    "bossdeath",
+    -- The first batch from research/sound-design.md (2026-12-01): a tell of
+    -- its own for each attack, the jellyfish's charge, overcharge and zap,
+    -- the parry's and the close dodge's stingers.
+    "tell_beam", "tell_pulse", "tell_mine", "tell_hook", "tell_ambush", "tell_brood",
+    "jelly_charge", "overcharge", "zap", "parry", "closedodge" }
+-- Sounds the game loops, their level set each frame (Sound.loop).
+local LOOP_NAMES = { "crackle" }
+-- The least time between two plays of one effect (s): a pile-up of the same
+-- tell or zap in a frame is one sound.
+local SFX_GAP = { tell_beam = 0.15, tell_pulse = 0.15, tell_mine = 0.15, tell_hook = 0.15, tell_ambush = 0.15,
+    tell_brood = 0.15, jelly_charge = 0.2, overcharge = 0.5, zap = 0.08, parry = 0.1, closedodge = 0.1 }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
-local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4 }
+local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4, zap = 3 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.
 local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08,
     pickup = 0.08, dive = 0.06, warp = 0.05 }
@@ -64,7 +77,8 @@ local MUFFLED_HIGHGAIN = 0.12    -- the muffled modes (title, pause, picks...)
 local depthHG, depthWet = 1, 0   -- the depth mix now, gliding
 local depthWetSet = -1           -- the reverb volume last handed to OpenAL
 
-local pools          -- [name] = { voices = {Source...}, nextVoice }, or nil
+local pools          -- [name] = { voices = {Source...}, nextVoice, base, last }, or nil
+local loops          -- [name] = { src, vol, want }, or nil
 local hum            -- the looping rumble, or nil
 local music          -- [id] = { src, gain, vol, muffled, pulse }; src nil when
                      -- unavailable, pulse its light-sync map (or nil)
@@ -185,10 +199,26 @@ local function loadEffects()
         if base then
             local voices = { base }
             for i = 2, SFX_VOICES[name] or 2 do voices[i] = base:clone() end
-            out[name] = { voices = voices, nextVoice = 1 }
+            out[name] = { voices = voices, nextVoice = 1, base = base:getVolume() }
         end
     end
     if next(out) == nil then return nil end
+    return out
+end
+
+local function loadLoops()
+    if not love.audio then return nil end
+    local out = {}
+    for _, name in ipairs(LOOP_NAMES) do
+        local path = "assets/sfx/" .. name .. ".wav"
+        if love.filesystem.getInfo(path) then
+            local ok, src = pcall(love.audio.newSource, path, "static")
+            if ok then
+                src:setLooping(true)
+                out[name] = { src = src, vol = 0, want = 0 }
+            end
+        end
+    end
     return out
 end
 
@@ -229,8 +259,20 @@ end
 
 -- API --------------------------------------------------------------------------
 function Sound.init()
-    pools, hum, music = loadEffects(), loadHum(), loadMusic()
+    pools, hum, music, loops = loadEffects(), loadHum(), loadMusic(), loadLoops()
     Sound.muted = false
+end
+
+-- The player's levels (each 0..1).
+function Sound.setVolumes(musicVol, sfxVol)
+    Sound.volumes.music = math.max(0, math.min(1, musicVol or 1))
+    Sound.volumes.sfx = math.max(0, math.min(1, sfxVol or 1))
+end
+
+-- A looping sound's level this frame (0..1; 0 fades it out and stops it).
+function Sound.loop(name, vol)
+    local l = loops and loops[name]
+    if l then l.want = math.max(0, math.min(1, vol or 0)) end
 end
 
 -- Play an effect, optionally pitched (the slurp ladder, the chain climb).
@@ -238,10 +280,17 @@ function Sound.play(name, pitch)
     if Sound.muted or not pools then return end
     local pool = pools[name]
     if not pool then return end
+    local gap = SFX_GAP[name]
+    if gap then
+        local at = love.timer and love.timer.getTime() or 0
+        if pool.last and at - pool.last < gap then return end
+        pool.last = at
+    end
     local src = pool.voices[pool.nextVoice]
     pool.nextVoice = pool.nextVoice % #pool.voices + 1
     local jitter = SFX_PITCH_JITTER[name] or 0
     src:stop()
+    src:setVolume((pool.base or 1) * Sound.volumes.sfx)
     src:setPitch((pitch or 1) * (1 + (love.math.random() * 2 - 1) * jitter))
     src:play()
 end
@@ -301,6 +350,18 @@ function Sound.update(dt, mode, depth)
         elseif not want and hum:isPlaying() then
             hum:pause()
         end
+        hum:setVolume(Sound.volumes.sfx)
+    end
+    -- The loops glide to their level (outside play, silent).
+    for _, l in pairs(loops or {}) do
+        local want = (Sound.muted or mode ~= "playing") and 0 or l.want
+        l.vol = l.vol + (want - l.vol) * math.min(1, dt * 10)
+        if l.vol > 0.003 then
+            if not l.src:isPlaying() then l.src:play() end
+            l.src:setVolume(l.vol * Sound.volumes.sfx)
+        elseif l.src:isPlaying() then
+            l.src:pause()
+        end
     end
     if music then
         local mix = MUSIC_MIX[mode or "title"] or MUSIC_MIX.playing
@@ -325,7 +386,7 @@ function Sound.update(dt, mode, depth)
                 elseif not on and tr.vol < 0.002 and src:isPlaying() then
                     src:pause()
                 end
-                src:setVolume(tr.vol)
+                src:setVolume(tr.vol * Sound.volumes.music)
                 src:setPitch(on and musicPitch or 1)
                 -- The low-pass: the mode's muffle times the depth. Filters need
                 -- OpenAL EFX; without it the music just stays unfiltered.
