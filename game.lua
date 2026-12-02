@@ -2226,7 +2226,15 @@ function Game.advanceShots(state, dt)
       CardFx.globGone(state, b)                     -- Spine Burst III's spines stick (cardfx.lua)
     end
   end
-  for i = kept + 1, nb do bullets[i] = nil end
+  -- Shots added during the walk (eggs hatching, spines sticking) sit past
+  -- nb: move them down after the kept, or they would be left past a hole.
+  local tail = nb + 1
+  while bullets[tail] ~= nil do
+    kept = kept + 1
+    bullets[kept] = bullets[tail]
+    tail = tail + 1
+  end
+  for i = kept + 1, tail - 1 do bullets[i] = nil end
   if spawned and ctx then
     for _, s in ipairs(spawned) do ctx.fire(s[1], s[2], s[3], s[4], s[5], s[6]) end
   end

@@ -310,6 +310,26 @@ return {
         t.eq(g.bombCharge, 0.5)
     end,
 
+    -- (A sweep crash, 2026-12-01: a shot added while the shots moved was left
+    -- past a hole in the list, and a later walk over it met nil.)
+    ["shots added while the shots move are kept, with no hole in the list"] = function(t)
+        local g = H.started(1)
+        local CardFx = require("cardfx")
+        local old = CardFx.globGone
+        CardFx.globGone = function(state)                -- (as a spine sticking would)
+            state.bullets[#state.bullets + 1] = { x = 300, y = 300, w = 4, h = 4, owner = "player", vx = 0, vy = 0, damage = 1 }
+        end
+        local function glob(y) return { x = 300, y = y, w = 9, h = 18, owner = "player", vx = 0, vy = 0, damage = 1 } end
+        g.bullets = { glob(-200), glob(300), glob(-200) }   -- (two leave the water)
+        local ok, err = pcall(Game.advanceShots, g, DT)
+        CardFx.globGone = old
+        t.ok(ok, tostring(err))
+        local n = 0
+        for _ in pairs(g.bullets) do n = n + 1 end
+        t.eq(#g.bullets, 3, "the one kept and the two added")
+        t.eq(n, #g.bullets, "no hole")
+    end,
+
     ["kills grow Jaw charges, which stack up to the maximum"] = function(t)
         local g = H.started(1, "moray")   -- the Jaw is the Moray's
         local formed = H.settle(g)
