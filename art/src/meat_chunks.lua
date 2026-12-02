@@ -29,7 +29,8 @@
 -- gut; the pulse jelly's bell shard, canal and stomach; the torchfin's
 -- light organ, fin and flank; the shadowfin's wing, tail and head; the
 -- bellshell's shell shard, hood and tentacle; the brooder's sac shard, head
--- and tail; hand-drawn in Pixelorama in the same raw palette.
+-- and tail; the pilferer's arm, mantle and fin; hand-drawn in Pixelorama in
+-- the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -679,6 +680,42 @@ return {
                 ".kkkkkk..",
                 ".k....k..",
                 ".l....l..",
+                ".........",
+            },
+        } },
+        -- pilferer: an arm with its tip light, a slab of mantle with two photophores, a fin
+        { name = "pilferer", names = { "arm", "mantle", "fin" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "...l.....",
+                "..kqk....",
+                "..kqk....",
+                "...kqk...",
+                "...uqu...",
+                "....u....",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "..kkkkk..",
+                ".kjljljk.",
+                ".kjqRqjk.",
+                ".kjqqqjk.",
+                "..uqqqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".lk......",
+                ".kjk.....",
+                ".kjjk....",
+                "..kjjk...",
+                "..uqqu...",
+                "...uu....",
                 ".........",
             },
         } },

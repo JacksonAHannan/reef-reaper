@@ -297,6 +297,12 @@ natural phenomena only.
   - [Apogonidae sp. (28966596471).jpg](https://commons.wikimedia.org/wiki/File:Apogonidae_sp._(28966596471).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/c/cb/Apogonidae_sp._%2828966596471%29.jpg>; a Commons search hit for mouthbrooding cardinalfish, not opened in this pass)
 - Take: The swollen brood pouch as the body's bulk, made translucent so the fry inside show (their eyes are the lights), a small head above it.
 
+#### `pilferer`: Pilferer
+- Reference: the firefly squid, *Watasenia scintillans*: a small squid strewn with photophores, with three large lights on the tips of one arm pair (local copy `art/reference/deep-sea/firefly-squid-watasenia_inaturalist.jpg`).
+- Links:
+  - [Watasenia scintillans 002.jpg](https://commons.wikimedia.org/wiki/File:Watasenia_scintillans_002.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/2/2b/Watasenia_scintillans_002.jpg>)
+- Take: A small, quick squid with the arms bunched forward to grab, the arm-tip lights as its brightest points, photophore dots over the mantle, fins at the mantle's sides.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

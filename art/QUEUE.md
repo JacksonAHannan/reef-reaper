@@ -66,62 +66,6 @@ with the music. Bosses go further.
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
    Redraw each stage 3 as the card's own tier III; then drop its cap.
-9. [ ] **Enemy art standard:** the newer fish to the jellies' standard
-   (`PLAN.md` "Enemy art standard"): sporepuff, fry, parasite, spineburr,
-   lanternfish, hookfang, riftworm, and the stand-ins in `Game.ART_STANDIN`.
-   - Progress (2026-12-01, the stand-ins): the newer fish were done as job
-     10. **bombardier done** (the commit that adds this line): a bomber
-     worm with a crown of four acid bomb sacs, hand-drawn in Pixelorama
-     (`art/pxo/bombardier.pxo`, 16x16, hitbox 2,1 12x11 = its 36x33);
-     `idle` 4 frames, glow 0.41-0.43 over a body at luminance 0.071;
-     `throw` 3 frames for its 0.5 s recoil (the code still asks only
-     `idle`; `throw` is ready to wire, falling back to `idle` until then);
-     meat chunks (bomb_sac, lobe, gut); out of `Game.ART_STANDIN` and
-     `fx.STANDIN_TINT`. Next: pulsejelly, torchfin, shadowfin, then
-     bellshell, brooder, pilferer.
-   - Progress (2026-12-01): **pulsejelly done** (the commit that adds this
-     line): a firework jelly seen tilted from above, its eight radial
-     canals the spokes it fires (`art/pxo/pulsejelly.pxo`, 15x15, hitbox
-     2,2 11x11 = its 33x33); `idle` 4 frames (the pulse), glow 0.38 over
-     a body at 0.063; `swell` 3 frames for its 0.7 s wind-up, the canals
-     turning magenta (0.39-0.42), ready to wire (the code still asks only
-     `idle`); meat chunks (bell_shard, canal, stomach); out of the
-     stand-in tables. Next: torchfin, shadowfin, bellshell, brooder,
-     pilferer.
-   - Progress (2026-12-01): **torchfin done** (the commit that adds this
-     line): a flashlight fish with a light organ on each cheek
-     (`art/pxo/torchfin.pxo`, 15x18, hitbox 2,3 11x12 = its 33x36);
-     `idle` 4 frames (the organs blink in turn), glow 0.34-0.37 over a
-     body at 0.061; `charge` 4 frames for the 1.0 s charge (the organs
-     open and heat from blue to ember to ember_light on the lock) and
-     `beam` 2 looping frames for the 1.1 s sweep, ready to wire (the code
-     still asks only `idle`); meat chunks (light_organ, fin, flank); out
-     of the stand-in tables. Next: shadowfin, bellshell, brooder,
-     pilferer.
-   - Progress (2026-12-01): **shadowfin done** (the commit that adds this
-     line): a dark violet stingray with glowing back spots and a
-     code-drawn whip tail (`art/pxo/shadowfin.pxo`, 16x16, hitbox 2,1
-     12x11 = its 36x33); `idle` 4 frames (the wing tips lift and dip, the
-     spots ripple back), glow 0.38-0.39 over a body at 0.056; `strike` 3
-     frames for its 0.3 s strike, the barb ember, ready to wire (the code
-     still asks `idle`; it draws nothing while it lurks); meat chunks
-     (wing, tail, head); out of the stand-in tables. The four attackers
-     are done. Next: bellshell, brooder, pilferer.
-   - Progress (2026-12-01): **bellshell done** (the commit that adds this
-     line): a chambered nautilus whose ward pulses outward through its
-     shell (`art/pxo/bellshell.pxo`, 16x14, hitbox 2,1 12x12 = its 36x36);
-     `idle` 4 frames at the default 167 ms, glow 0.40 over a body at
-     0.072; no attack animation (the ward is passive; the code draws its
-     ring); meat chunks (shell_shard, hood, tentacle); out of the stand-in
-     tables. Next: brooder, pilferer.
-   - Progress (2026-12-01): **brooder done** (the commit that adds this
-     line): a mouthbrooding fish whose translucent brood sac shows four
-     fry with glowing eyes (`art/pxo/brooder.pxo`, 18x18, hitbox 2,2
-     14x13 = its 42x39); `idle` 3 frames at the default 167 ms, glow 0.43
-     over a body at 0.061; `swell` 3 frames for its 0.6 s swell, the sac
-     a row taller and blazing, ready to wire (the code still asks
-     `idle`); meat chunks (sac_shard, head, tail); out of the stand-in
-     tables. Next: pilferer, the last stand-in.
 
 ## Done
 
@@ -204,3 +148,72 @@ with the music. Bosses go further.
      Its `.pxo` is now the master. Commits: 9da6e9f (sporepuff, fry,
      parasite), f95f1a2 (spineburr, lanternfish), c183937 (hookfang),
      99e77f0 (riftworm) and the one that ticks this (sniper).
+9. [x] **Enemy art standard:** the newer fish to the jellies' standard
+   (`PLAN.md` "Enemy art standard"): sporepuff, fry, parasite, spineburr,
+   lanternfish, hookfang, riftworm, and the stand-ins in `Game.ART_STANDIN`.
+   - Progress (2026-12-01, the stand-ins): the newer fish were done as job
+     10. **bombardier done** (the commit that adds this line): a bomber
+     worm with a crown of four acid bomb sacs, hand-drawn in Pixelorama
+     (`art/pxo/bombardier.pxo`, 16x16, hitbox 2,1 12x11 = its 36x33);
+     `idle` 4 frames, glow 0.41-0.43 over a body at luminance 0.071;
+     `throw` 3 frames for its 0.5 s recoil (the code still asks only
+     `idle`; `throw` is ready to wire, falling back to `idle` until then);
+     meat chunks (bomb_sac, lobe, gut); out of `Game.ART_STANDIN` and
+     `fx.STANDIN_TINT`. Next: pulsejelly, torchfin, shadowfin, then
+     bellshell, brooder, pilferer.
+   - Progress (2026-12-01): **pulsejelly done** (the commit that adds this
+     line): a firework jelly seen tilted from above, its eight radial
+     canals the spokes it fires (`art/pxo/pulsejelly.pxo`, 15x15, hitbox
+     2,2 11x11 = its 33x33); `idle` 4 frames (the pulse), glow 0.38 over
+     a body at 0.063; `swell` 3 frames for its 0.7 s wind-up, the canals
+     turning magenta (0.39-0.42), ready to wire (the code still asks only
+     `idle`); meat chunks (bell_shard, canal, stomach); out of the
+     stand-in tables. Next: torchfin, shadowfin, bellshell, brooder,
+     pilferer.
+   - Progress (2026-12-01): **torchfin done** (the commit that adds this
+     line): a flashlight fish with a light organ on each cheek
+     (`art/pxo/torchfin.pxo`, 15x18, hitbox 2,3 11x12 = its 33x36);
+     `idle` 4 frames (the organs blink in turn), glow 0.34-0.37 over a
+     body at 0.061; `charge` 4 frames for the 1.0 s charge (the organs
+     open and heat from blue to ember to ember_light on the lock) and
+     `beam` 2 looping frames for the 1.1 s sweep, ready to wire (the code
+     still asks only `idle`); meat chunks (light_organ, fin, flank); out
+     of the stand-in tables. Next: shadowfin, bellshell, brooder,
+     pilferer.
+   - Progress (2026-12-01): **shadowfin done** (the commit that adds this
+     line): a dark violet stingray with glowing back spots and a
+     code-drawn whip tail (`art/pxo/shadowfin.pxo`, 16x16, hitbox 2,1
+     12x11 = its 36x33); `idle` 4 frames (the wing tips lift and dip, the
+     spots ripple back), glow 0.38-0.39 over a body at 0.056; `strike` 3
+     frames for its 0.3 s strike, the barb ember, ready to wire (the code
+     still asks `idle`; it draws nothing while it lurks); meat chunks
+     (wing, tail, head); out of the stand-in tables. The four attackers
+     are done. Next: bellshell, brooder, pilferer.
+   - Progress (2026-12-01): **bellshell done** (the commit that adds this
+     line): a chambered nautilus whose ward pulses outward through its
+     shell (`art/pxo/bellshell.pxo`, 16x14, hitbox 2,1 12x12 = its 36x36);
+     `idle` 4 frames at the default 167 ms, glow 0.40 over a body at
+     0.072; no attack animation (the ward is passive; the code draws its
+     ring); meat chunks (shell_shard, hood, tentacle); out of the stand-in
+     tables. Next: brooder, pilferer.
+   - Progress (2026-12-01): **brooder done** (the commit that adds this
+     line): a mouthbrooding fish whose translucent brood sac shows four
+     fry with glowing eyes (`art/pxo/brooder.pxo`, 18x18, hitbox 2,2
+     14x13 = its 42x39); `idle` 3 frames at the default 167 ms, glow 0.43
+     over a body at 0.061; `swell` 3 frames for its 0.6 s swell, the sac
+     a row taller and blazing, ready to wire (the code still asks
+     `idle`); meat chunks (sac_shard, head, tail); out of the stand-in
+     tables. Next: pilferer, the last stand-in.
+   - Done (2026-12-01): **pilferer** (the commit that ticks this job): a
+     firefly squid, arms first, its arm-tip lights blazing
+     (`art/pxo/pilferer.pxo`, 11x13, hitbox 1,2 9x8 = its 27x24); `idle`
+     3 frames at the default 167 ms (it swims in its idle), glow 0.38-0.40
+     over a body at 0.061; meat chunks (arm, mantle, fin).
+     `Game.ART_STANDIN` and `fx.STANDIN_TINT` are empty. For the code:
+     the move animations wait to be wired in fx.enemyPose (each falls
+     back to `idle` until then): bombardier `throw` (e.recoil), pulsejelly
+     `swell` (e.pulseT), torchfin `charge` (e.beamT) and `beam`
+     (e.sweep), shadowfin `strike` (ambushstrike), brooder `swell`
+     (a.swellT). Commits: de9fd71 (bombardier), f1b5aa5 (pulsejelly),
+     95a9ee2 (torchfin), ef0239e (shadowfin), aae438c (bellshell),
+     6ea382d (brooder) and the one that ticks this (pilferer).

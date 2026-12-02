@@ -1503,6 +1503,33 @@ return {
             { x = 11, y = 16, n = 4, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    pilferer = {
+        image = "pilferer.png",
+        frameW = 11,
+        frameH = 13,
+        pivot = { 5, 6 },
+        hitbox = { x = 1, y = 2, w = 9, h = 8 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 0, y = 8, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 5, y = 12, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 10, y = 8, n = 3, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2401,6 +2428,11 @@ return {
                 row = 7,
                 frames = 3,
                 names = { "plate", "head", "gut" },
+            },
+            pilferer = {
+                row = 18,
+                frames = 3,
+                names = { "arm", "mantle", "fin" },
             },
             plated = {
                 row = 2,
