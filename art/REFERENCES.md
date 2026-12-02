@@ -1640,6 +1640,23 @@ this session, so the species are named for a later reference pass.
   slit pupil; the gulper's pouch stayed, now translucent and pleated below
   the hinge, with the fangs hung from the upper jaw.
 
+#### `boss_squid_body`, `boss_squid_arm`, `boss_squid_tentacle`, `boss_squid_club`: Squid boss
+- References: the giant squid (*Architeuthis*: eight arms with sucker rows,
+  two long feeding tentacles ending in suckered, hooked clubs, the huge
+  eye), the Humboldt squid's red-and-white flashing, chromatophores
+  rippling down a squid's mantle, and the firefly squid's arm-tip lights.
+  Drawn from the contract and these known traits; no photo was opened in
+  this pass. The local squid photos in `art/reference/deep-sea/`
+  (`firefly-squid-watasenia_inaturalist.jpg`, `histioteuthis-sp_noaa.jpg`,
+  `chiroteuthis-sp_noaa.jpg`, `glass-squid-cranchiid_widder.jpg`) are the
+  ones to check against in a review pass.
+- Take: a crimson torpedo mantle in the jellies' glow_dark rim, translucent
+  fins at its tip, five bands of chromatophores as the tell canvas (lit red
+  and white), the ink sac showing through; one huge eye (the boss's weak
+  point) under a lid; arms with pale sucker rows, photophores at their
+  tips; smooth tentacle stalks; leaf-shaped clubs with sucker rows that bare
+  ivory hooks when they strike.
+
 #### `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`, `boss_eel_innerjaw`, `boss_eel_fx`: Eel boss, the other parts
 - References: the same gulper eel plate (the long hinged lower jaw, the
   pouch's loose skin along it, the line of pores down the body, the fringe

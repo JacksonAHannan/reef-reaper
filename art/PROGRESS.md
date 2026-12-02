@@ -665,6 +665,23 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     as windows on the jaw's membrane; scalloped lobes read as a frill.
     Radial strands with a rim read as a germ; strands trailing one way read
     as a lure on a tail.
+- [ ] Squid boss parts (QUEUE.md job 3, contract STYLE.md "Squid boss
+      (rigged parts)"), hand-drawn in Pixelorama, layers body and glow.
+  - [x] `boss_squid_body` (52x82, pivot 26,62: widened for the fins): idle
+        2, flash, bands 5, blanch, jet, stunned, eye_open, eye_shut; a
+        crimson mantle in a glow_dark rim, translucent fins, five
+        chromatophore bands that flash red and white, the ink sac through
+        the skin, one huge eye, the funnel. Sockets in `meta.anchors`.
+  - [x] `boss_squid_arm` (18x18): link, tip, tell, strike, stump.
+        `boss_squid_tentacle` (20x12): link, tell, strike, stump.
+        `boss_squid_club` (22x22, its own sheet): club, spread.
+  - [ ] `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`.
+  - Lessons: two moves of the mantle's halves toward the middle (the
+    second over the first) squeeze it cleanly for a breath or a jet; a
+    row of plus-shaped spots reads as stitching or crosses, so drop the
+    top or bottom dot of alternate spots and the band reads as a wavy
+    stripe; a stepped oval leaves dark interior pixels on the edge at
+    every step, so check the rim after drawing one.
 - [ ] Plate-style pictures for the expansion and the borrowing cards
       (QUEUE.md jobs 4 and 5, 2026-12-01 onward): each card its own icon in
       `icons_items` and its own plate in `card_hd_13`.., one body part at a

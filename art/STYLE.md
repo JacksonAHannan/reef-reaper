@@ -2132,6 +2132,25 @@ References to gather into `art/REFERENCES.md` as `boss_squid_*`:
   into a ring).
 - **Effects, `boss_squid_fx`:** `snap` (the beak's snap at the ball's
   centre) and `club_hit` (the club landing).
+- **Drawn so far (2026-12-01), hand-drawn in Pixelorama** (layers `body` and
+  `glow`, every animation with its `_glow`):
+  - `boss_squid_body`: **52x82, pivot (26, 62)**: the frame is widened 2 px
+    each side and on top for the fins, so every box and socket above is
+    2 px right and 2 px down. `idle` 2 (900, 900; the mantle 1 px narrower
+    each side on the second), `flash` 1 (120), `bands` 5 (140 each, loop),
+    `blanch` 1, `jet` 1 (the mantle 4 px narrower), `stunned` 1, `eye_open`
+    1 and `eye_shut` 1 (the eye alone). One huge eye centred in the head.
+    `meta.anchors`: `arm1`-`arm4` (12, 72), (40, 72), (18, 76), (34, 76),
+    `tentacle1`/`tentacle2` (22, 78), (30, 78), `eye` (26, 63), `funnel`
+    (26, 78); `meta.parts`: the contract's boxes, shifted.
+  - `boss_squid_arm` (18x18, pivot 2,9, `meta.link = 9`): `link`, `tip`,
+    `tell`, `strike`, `stump`, one frame each, pointing along +x.
+  - `boss_squid_tentacle` (20x12, pivot 2,6, `meta.link = 10`): `link`,
+    `tell`, `strike`, `stump`.
+  - `boss_squid_club` (22x22, pivot 4,11): the club is its own sheet, since
+    a sheet has one frame size: `club` (closed) and `spread` (the strike,
+    hooks bared).
+  - Still to draw: `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`.
 
 ## Other Tier 2 conventions
 

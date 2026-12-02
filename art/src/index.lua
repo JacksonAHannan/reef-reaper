@@ -159,6 +159,9 @@ return {
     { name = "boss_eel_innerjaw", tier = 2, group = "bosses" },
     { name = "boss_eel_fx", tier = 2, group = "bosses" },
     { name = "boss_squid_body", tier = 2, group = "bosses" },
+    { name = "boss_squid_arm", tier = 2, group = "bosses" },
+    { name = "boss_squid_tentacle", tier = 2, group = "bosses" },
+    { name = "boss_squid_club", tier = 2, group = "bosses" },
 
     { name = "lancer", tier = 2, group = "ships" },
     { name = "moray", tier = 2, group = "ships" },
