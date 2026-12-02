@@ -15,6 +15,24 @@ with the music. Bosses go further.
 
 ## Open
 
+12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
+   to the color of the card family"; their pick, the ornament ladder):
+   `card_frames` anims `<rarity>_<family>` (common, rare, epic, keystone x
+   venom, acid, light, spore, ink, blood, shell; 28 frames) and
+   `crown_<family>` (7), and a new `ui_gems` (one 11x11 gem a family) for
+   ui.drawGems. Colour by family, rarity by ornament, in grey too; acid and
+   spore pulled apart, shell a pearl. The code wires them (main.lua
+   drawFrame and ui.frameFor already look for them).
+   - Progress (2026-12-02): **frames, crowns and gems done** (the commit that
+     adds this line): all 28 frames, the 7 crowns and the 7 gems hand-drawn
+     in Pixelorama (`art/pxo/card_frames.pxo` is now the master, frames
+     6-40; `art/pxo/ui_gems.pxo`); `ui_gems` registered in
+     `art/src/index.lua`. STYLE.md "Card frames by family" has the ladder,
+     the palette table and the crown contract. Review sheets (scratchpad
+     report, 160x220 and 252x330 panels, colour and grey) checked at 1:1.
+     Next: the code wires them; then the owner's review. The job is ticked
+     when the owner has seen them in play.
+
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own

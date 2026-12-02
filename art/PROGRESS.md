@@ -1011,6 +1011,32 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     opening any other file (an unsaved project is lost to reach); the
     frame layer is copied once into a blank base and each sheet starts from
     it; `duplicate_frame` is cheaper than `add_frame` on small sheets.
+- [x] Card frames by family (2026-12-02, QUEUE.md job 12; the owner: "change
+      the borders to the color of the card family", the ornament ladder):
+      `card_frames` `<rarity>_<family>` (28) and `crown_<family>` (7), and
+      `ui_gems` (7), hand-drawn in Pixelorama. STYLE.md "Card frames by
+      family" is the contract (ladder, palette table, crown placement).
+  - The ladder: common plain; rare a wider band and rhombus corner gems;
+    epic a doubled line and studs; keystone a lit ridge, big round gems with
+    an ivory spark, sparked studs and a crown. Read in grey on 160x220 and
+    252x330 panels at the game's scale 3.
+  - Lessons: with one colour per family, common and epic only stay apart if
+    the epic adds a second line (a dark gap, then a lit inner line) and the
+    common has no lit line at all. Acid and spore separate by hue once acid
+    takes the teal steps (mint_dark, mint_mid) and spore the grass steps
+    (acid_dark, acid_mid) with a warm amber glint. Shell stays pearl if
+    bone_warm only lights the outer line and the body is haze; a darkened
+    bone_warm reads olive. The card art window starts at art row 5.33, so
+    top-corner ornament must stay in rows 0-5. Crowns: a clump of filled
+    bubbles read as a lump (hollow rings with a glint read as bubbles), and
+    plus-shaped 3x3 pearls on pins read as crosses (round 3x3 pearls fix
+    it). Floating single specks (spores, droplets) trip the isolated-pixel
+    warning: make each two pixels.
+  - Lessons from the bridge: after days of use Pixelorama had about 200 tabs
+    open and every frame call returned their names (about 3k tokens each);
+    restarting it (after saving) clears them. Adding frames at the end of a
+    project extends the last tag over them; reset it. Each tag call returns
+    every tag and duration, so plan tag counts.
 - [x] New species and hazards (2026-11-29, the user asked for new species and
       hazards): five enemies hand-drawn in Pixelorama, each anim with its
       `_glow` (STYLE.md roster). Until one exists the game draws a drone.

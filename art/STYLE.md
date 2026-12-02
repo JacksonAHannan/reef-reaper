@@ -38,7 +38,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   squid boss's parts, `boss_squid_body`, `_arm`, `_tentacle`, `_club`,
   `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)"); and the
   bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
-  `boss_shadow` (see "Boss area effects").
+  `boss_shadow` (see "Boss area effects"); the family card frames and
+  crowns in `card_frames` and the family gems `ui_gems` (see "Card frames by
+  family").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -1023,6 +1025,54 @@ user: "I wanted to redo the icons for the items anyway"):
 cleanly, and the corners carry the detail. *Saint11 UI 9-Slice.* The lineup
 preview shows each frame assembled at 40x54.
 
+**Card frames by family** (the owner, 2026-12-02: "change the borders to the
+color of the card family"; their pick, the ornament ladder). `card_frames`
+anims `<rarity>_<family>` (common, rare, epic, keystone x venom, acid, light,
+spore, ink, blood, shell) and `crown_<family>`, hand-drawn in Pixelorama
+(`art/pxo/card_frames.pxo` is now the master); the six kinds above stay as the
+code's fallback. The colour is the family's, the rarity is the ornament, and
+the ladder is the same in every family so it reads in grey at 1:1:
+- **common:** plain: an outer line, a body line, a deep inner line.
+- **rare:** the band one step wider, a faceted rhombus gem in each corner
+  (void bezel, lit from the upper left).
+- **epic:** a doubled line (a dark gap, then an inner line) and a stud on the
+  inner line beside each corner gem.
+- **keystone:** a lit ridge in the outer band, a big round gem with an ivory
+  spark in each corner, sparked studs, the doubled line, and a crown.
+- **Placement:** the top corners keep their ornament in rows 0-5 (cols 0-3
+  below that): the card art window starts at y + 16 (art row 5.33) and col 6
+  (col 4 on the narrow pick), and would cover anything lower.
+- **Crowns:** 16 wide (cols 4-19 of the 24x24 cell, so they centre exactly on
+  w/2), the base band ending on row 14 over the frame's top band, the points
+  rising above the card; drawn by main.lua drawFrame (anchor 12,12 at x + w/2,
+  y + 2; at y + 2 the crown sits 2 screen px below the art-pixel grid of the
+  frame, at y + 0 it would line up). Each is the family's motif: venom raked
+  stingers through a membrane, acid hollow bubbles rising from a dripping
+  band, light a sunburst, spore fungal caps with warm spots, ink a glowing ink
+  splash, blood bone fangs (one bloodied) with a ruby in the gums, shell
+  pearls on pins.
+
+| Family | Outer line (top, left) | Body (and bottom, right edge) | Deep | Keystone ridge | Gem: glint, lit, body, shadow |
+|---|---|---|---|---|---|
+| venom | violet | violet_dark | violet_deep | violet_light | violet_light, violet, violet_dark, violet_deep |
+| acid (cool mint-teal) | mint_mid | mint_dark | mint_deep | mint | mint_light, mint, mint_mid, mint_dark |
+| light | amber | amber_mid | amber_dark | amber_light | amber_light, amber, amber_mid, amber_dark |
+| spore (warm chartreuse) | acid_mid | acid_dark | acid_deep | acid | amber_light (a warm glint), acid, acid_mid, acid_dark |
+| ink | glow_mid | glow_dark | glow_deep | glow | glow_light, glow, glow_mid, glow_dark |
+| blood | coral | coral_mid | coral_dark | coral_light | coral_light, coral, coral_mid, coral_dark |
+| shell (pearl) | bone_warm (steel on the bottom, right) | haze | slate | ivory | a pearl: ivory, bone_warm, haze, steel, a magenta_light and glow_light orient |
+
+Acid and spore stay apart by hue (mint_dark teal against acid_dark grass
+green). Shell keeps bone_warm to the lit lines and never darkens it (a dark
+bone_warm reads olive); its pearls carry the pink and blue orient.
+
+**Family gems** (`ui_gems`, 11x11, pivot 5,5, one anim a family; main.lua
+ui.drawGems draws them centred in place of the drawn diamond): the same
+colours, each its own cut so the families read apart without colour: venom a
+four-facet diamond, acid a round bubble brilliant, light a four-point star,
+spore a cluster of three spore beads, ink an ink drop, blood a step-cut ruby,
+shell a pearl.
+
 **Card art** (`card_art`, 2026-11-29 onward, hand-drawn in Pixelorama,
 `art/pxo/card_art.pxo` is the master): every item gets an illustrated window
 across the upper part of its pick card, under the rarity/tags line.
@@ -1701,10 +1751,12 @@ follows it.
 - **Kit entities** (anims in brackets):
   - `ui_panel` [panel, inset]
   - `ui_button` [normal, focus, disabled]
-  - `card_frames` [common, rare, epic, keystone, trophy, evolution]
+  - `card_frames` [common, rare, epic, keystone, trophy, evolution; and
+    `<rarity>_<family>`, `crown_<family>`: see "Card frames by family"]
   - `ui_focus` [point], pivot at the jaw tip
   - `ui_bar` [frame, fill_meat, fill_jaw]
   - `ui_pips` [empty, filled, next]
+  - `ui_gems` [venom, acid, light, spore, ink, blood, shell], pivot 5,5
   - `logo` [drip, drip_glow] (the lure title card, hand-drawn; see "Title logo")
   - fonts `font_pixel`, `font_pixel_small`, `font_pixel_large`
 - **Text:**
@@ -1715,9 +1767,11 @@ follows it.
   - For readability over the busy backdrops, draw text once in VOID 1 art
     px down-right, then in ivory (the large font already has its own
     shadow).
-- **Source:** the frames come from a scratch generator that colours each
-  pixel by its depth from the border (square, round, chamfer or notch
-  corners), then adds corner ornaments. `art/src` is the master copy.
+- **Source:** the six original frames came from a scratch generator that
+  coloured each pixel by its depth from the border, then added corner
+  ornaments. The family frames and crowns (2026-12-02) are hand-drawn, so
+  `art/pxo/card_frames.pxo` is now the master; bring changes in with
+  `--from-pxo=card_frames` and never run `--pxo-only` or `--pxo-force` on it.
 
 ### Button theme: bone and lumen (2026-11-29)
 
