@@ -23,6 +23,10 @@
 -- riftworm (a bladder shred, spine and core; a lanternfish's head, flank and
 -- tail; a hookfang's fanged jaw, barbel and flank; a riftworm's segment,
 -- mandible and head), hand-drawn in Pixelorama in the same raw palette.
+--
+-- 2026-12-01: chunks for the new attackers and support fish as their own
+-- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
+-- gut, hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -455,6 +459,42 @@ return {
                 ".gf5f5fg.",
                 ".gfffffg.",
                 "..uqqqu..",
+                "...uuu...",
+                ".........",
+            },
+        } },
+        -- bombardier: a burst bomb sac on its stalk, a flank lobe, a gut segment of the trunk
+        { name = "bombardier", names = { "bomb_sac", "lobe", "gut" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "...AAA...",
+                "..A@@@A..",
+                "..A@B@A..",
+                "..A@@@A..",
+                "...AqA...",
+                "...uRu...",
+                "....u....",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".lk......",
+                ".kjkkk...",
+                "..kjjjk..",
+                "..ujjqjk.",
+                "...uqRqu.",
+                "....uuu..",
+                ".........",
+            },
+            {
+                ".........",
+                "..lkkkk..",
+                ".kjqqqjk.",
+                ".kjqRqjk.",
+                ".kjqRqjk.",
+                ".uqqRqqu.",
+                "..uuquu..",
                 "...uuu...",
                 ".........",
             },

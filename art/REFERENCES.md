@@ -255,6 +255,13 @@ natural phenomena only.
   - [Bobbit worm (Eunice aphroditois) (14217679648).jpg](https://commons.wikimedia.org/wiki/File:Bobbit_worm_(Eunice_aphroditois)_(14217679648).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/3/38/Bobbit_worm_%28Eunice_aphroditois%29_%2814217679648%29.jpg>)
 - Take: Segmented body with an iridescent sheen, five antennae, scissor-like jaws.
 
+#### `bombardier`: Bombardier
+- Reference: the green bomber worm, *Swima bombiviridis*: a translucent deep-sea swimming worm that casts off glowing green "bombs" (modified gills); Commons has no photo of it, so the swimming polychaete *Tomopteris* stands in for the body.
+- Links:
+  - [Swima bombiviridis](https://en.wikipedia.org/wiki/Swima_bombiviridis) (Wikipedia article)
+  - [Tomopteriskils.jpg](https://commons.wikimedia.org/wiki/File:Tomopteriskils.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/4/40/Tomopteriskils.jpg>)
+- Take: A crown of oval light sacs round the head (the lobbed bombs, lit acid), a short translucent trunk with the gut showing, flank lobes for the bristle fans.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:

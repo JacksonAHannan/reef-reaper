@@ -69,6 +69,16 @@ with the music. Bosses go further.
 9. [ ] **Enemy art standard:** the newer fish to the jellies' standard
    (`PLAN.md` "Enemy art standard"): sporepuff, fry, parasite, spineburr,
    lanternfish, hookfang, riftworm, and the stand-ins in `Game.ART_STANDIN`.
+   - Progress (2026-12-01, the stand-ins): the newer fish were done as job
+     10. **bombardier done** (the commit that adds this line): a bomber
+     worm with a crown of four acid bomb sacs, hand-drawn in Pixelorama
+     (`art/pxo/bombardier.pxo`, 16x16, hitbox 2,1 12x11 = its 36x33);
+     `idle` 4 frames, glow 0.41-0.43 over a body at luminance 0.071;
+     `throw` 3 frames for its 0.5 s recoil (the code still asks only
+     `idle`; `throw` is ready to wire, falling back to `idle` until then);
+     meat chunks (bomb_sac, lobe, gut); out of `Game.ART_STANDIN` and
+     `fx.STANDIN_TINT`. Next: pulsejelly, torchfin, shadowfin, then
+     bellshell, brooder, pilferer.
 
 ## Done
 

@@ -1272,6 +1272,45 @@ return {
             },
         },
     },
+    bombardier = {
+        image = "bombardier.png",
+        frameW = 16,
+        frameH = 16,
+        pivot = { 8, 7 },
+        hitbox = { x = 2, y = 1, w = 12, h = 11 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 300, 260, 320, 260 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 300, 260, 320, 260 },
+                loop = true,
+            },
+            throw = {
+                row = 2,
+                frames = 3,
+                durations = { 90, 110, 300 },
+            },
+            throw_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 90, 110, 300 },
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 3, y = 8, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 12, y = 8, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 4, y = 10, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 11, y = 10, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 13, n = 6, ramp = "acid", spacing = 2, width = 2 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2121,6 +2160,11 @@ return {
         frameH = 9,
         pivot = { 4, 4 },
         anims = {
+            bombardier = {
+                row = 12,
+                frames = 3,
+                names = { "bomb_sac", "lobe", "gut" },
+            },
             diver = {
                 row = 1,
                 frames = 3,
