@@ -2384,6 +2384,7 @@ end
 function X.crestHit(state, a, dmg)
     local K, A, s = X.CREST, api(), S(state)
     if not living(a) then return end
+    require("crestfx").onHit(state, a)                         -- the crest flashes (the shop's Crest)
     local n = tier(state, "thunderclap")
     if n > 0 then
         s.clap = (s.clap or 0) + 1

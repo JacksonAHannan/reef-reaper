@@ -5,9 +5,11 @@
 -- The Crest held only keystones, one a run from a boss, so its second place
 -- never filled. These are bought in the shop like any part's cards, two a
 -- family (cards.lua CREST_SHOP):
---   * the crest flashes (common): a dash's first bite flashes your crest in
---     its family's colour, putting that family's mark on the fish around you
---     (Crest.dashBit, from cardfx.lua dashBit);
+--   * the crest flashes (common): every 10th hit flashes your crest in its
+--     family's colour, putting that family's mark on the fish around the one
+--     hit (Crest.onHit, from cardfx2.lua crestHit, as Thunderclap counts).
+--     (They flashed on a dash's first bite until the systems synthesis,
+--     2026-12-02: the dash is the Fins' job, rules and counts the Crest's.)
 --   * the banners (rare, offered from the family's rank 2: pool.lua
 --     needsRank): each tier makes one more of the family's rank rules
 --     stronger. The rules read Crest.banner (traits.lua, cardfx.lua,
@@ -18,7 +20,9 @@ local Crest = {}
 local function tier(state, id) return require("cards").tier(state.items, id) end
 local function api() return require("traits").api() end
 
--- The flashes, by tier (r: px around you). Every number is an Estimate.
+-- The flashes, by tier (r: px around the fish hit; Pearl's and the wipe
+-- around you). Every number is an Estimate.
+Crest.EVERY = 10
 Crest.FLASH = {
     wasp_crest     = { family = "VENOM", r = { 90, 90, 130 }, stacks = { 1, 2, 3 } },
     bile_crest     = { family = "ACID", r = { 90, 90, 130 }, stacks = { 1, 2, 2 },
@@ -74,16 +78,26 @@ function Crest.num(state, fam, step, key, base)
     return base
 end
 
--- A dash bit fish a (cardfx.lua dashBit, after the expansion's, which
--- counts the dash's bites): on its first bite, each crest flash grown
--- flashes around you.
-function Crest.dashBit(state, a)
-    local s = state.cardfx2
-    if not (s and s.dashBites == 1) then return end
+-- Every hit of yours on fish a (cardfx2.lua crestHit): every EVERY-th, each
+-- crest flash grown flashes.
+function Crest.onHit(state, a)
+    local grown = false
+    for _, id in ipairs(Crest.FLASH_ORDER) do if tier(state, id) > 0 then grown = true; break end end
+    if not grown then return end
+    state.crestHits = (state.crestHits or 0) + 1
+    if state.crestHits < Crest.EVERY then return end
+    state.crestHits = 0
+    Crest.flash(state, a)
+end
+
+-- The flashes, round fish a (and round you for the swallow, the wipe and
+-- the light).
+function Crest.flash(state, a)
     local A = api()
     local Marks = require("marks")
     local X = require("cardfx2")
-    local x, y = A.playerCenter(state)
+    local x, y = a.cx, a.cy
+    local px, py = A.playerCenter(state)
     for _, id in ipairs(Crest.FLASH_ORDER) do
         local n = tier(state, id)
         if n > 0 then
@@ -102,17 +116,19 @@ function Crest.dashBit(state, a)
                 require("cardfx").spores(state, x, y, F.spores[n], id, n >= 3)
             elseif id == "sepia_crest" then
                 X.near(state, x, y, r, function(o) Marks.ink(state, o, F.ink) end)
-                if n >= 3 then A.clearShots(state, x, y, F.wipe) end
+                if n >= 3 then A.clearShots(state, px, py, F.wipe) end
             elseif id == "red_crest" then
                 X.near(state, x, y, r, function(o) X.bleed(state, o, id, F.bleed[n]) end)
                 if n >= 3 and (state.chain or 0) > 0 then state.chainTimer = state.stats.chainWindow end
             elseif id == "pearl_crest" then
-                got = A.clearShots(state, x, y, r) or 0
+                got = A.clearShots(state, px, py, r) or 0
                 if n >= 3 then
-                    for _ = 1, got do X.loadShell(state, x, y) end
+                    for _ = 1, got do X.loadShell(state, px, py) end
                 end
             end
-            A.emit(state, "crestflash", x, y, { family = F.family, radius = r or 90, light = light, swallowed = got })
+            local ex, ey = x, y
+            if id == "pearl_crest" or id == "lamp_crest" then ex, ey = px, py end   -- (round you)
+            A.emit(state, "crestflash", ex, ey, { family = F.family, radius = r or 90, light = light, swallowed = got })
         end
     end
 end

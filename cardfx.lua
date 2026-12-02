@@ -779,7 +779,6 @@ end
 -- poison; III's leaps to the 2 fish nearest it.
 function CardFx.dashBit(state, a)
     require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
-    require("crestfx").dashBit(state, a)                        -- the crest flashes (the shop's Crest)
     local n = tier(state, "barbed_fins")
     if n == 0 then return end
     local F = CardFx.F.barbed

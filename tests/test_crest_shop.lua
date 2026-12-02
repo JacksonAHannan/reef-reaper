@@ -31,11 +31,9 @@ end
 
 local function center(g) return g.player.x + g.player.w / 2, g.player.y + g.player.h / 2 end
 
--- A dash's first bite on fish a (cardfx2 counts the dash's bites).
-local function firstBite(g, a)
-    g.cardfx2 = g.cardfx2 or {}
-    g.cardfx2.dashBites = 0
-    CardFx.dashBit(g, a)
+-- Ten hits on fish a (the crest flashes on every 10th: cardfx2.lua crestHit).
+local function tenHits(g, a)
+    for _ = 1, Crest.EVERY do require("cardfx2").crestHit(g, a, 1) end
 end
 
 -- A run whose family fam is at rank r (the banner's rules read the ranks).
@@ -51,22 +49,24 @@ local function enemyShot(g, x, y)
 end
 
 return {
-    ["Wasp Crest: a dash's first bite poisons the fish around you, only once a dash"] = function(t)
+    -- (The systems synthesis, 2026-12-02: the flashes moved off the dash,
+    -- the Fins' job, to every 10th hit, as the Crest's Thunderclap counts.)
+    ["Wasp Crest: every 10th hit poisons the fish around the one hit"] = function(t)
         local g = with("wasp_crest", 2)
         local x, y = center(g)
-        local a, b, far = fish(g, x + 20, y), fish(g, x + 70, y), fish(g, x + 200, y)
-        firstBite(g, a)
-        t.eq(b.venomStacks, 2, "within 90 px: 2 stacks")
-        t.ok(not far.venom, "not 200 px away")
-        CardFx.dashBit(g, a)                                  -- the same dash's second bite
-        t.eq(b.venomStacks, 2, "once a dash")
+        local a, b, far = fish(g, x + 20, y), fish(g, x + 70, y), fish(g, x + 300, y)
+        for _ = 1, Crest.EVERY - 1 do require("cardfx2").crestHit(g, a, 1) end
+        t.ok(not b.venom, "nine hits: no flash")
+        require("cardfx2").crestHit(g, a, 1)
+        t.eq(b.venomStacks, 2, "the 10th: within 90 px, 2 stacks")
+        t.ok(not far.venom, "not 280 px away")
     end,
 
     ["Bile Crest: corrodes; III leaves acid where you are"] = function(t)
         local g = with("bile_crest", 3)
         local x, y = center(g)
         local b = fish(g, x + 110, y)
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         t.eq(b.corrodeStacks, 2, "130 px at III: 2 stacks")
         local pooled = false
         for _, p in ipairs(g.trait.pools) do if p.src == "bile_crest" then pooled = true end end
@@ -77,7 +77,7 @@ return {
         local g = with("lamp_crest", 3)
         local x, y = center(g)
         local b = fish(g, x + 100, y)
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         t.ok((b.para or 0) >= 0.5, "paralysed 0.5 s")
         local e = H.hasEvent(g, "crestflash")
         t.ok(e and e.light, "the flash, lighting the dark")
@@ -86,7 +86,7 @@ return {
     ["Puffball Crest: releases spores; III's kills release one more"] = function(t)
         local g = with("puffball_crest", 3)
         local x, y = center(g)
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         local n, hatch = 0, true
         for _, b in ipairs(g.bullets) do
             if b.spore and b.src == "puffball_crest" then n = n + 1; hatch = hatch and b.hatch end
@@ -100,7 +100,7 @@ return {
         local x, y = center(g)
         local b = fish(g, x + 120, y)
         enemyShot(g, x + 30, y); enemyShot(g, x + 300, y)
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         t.ok(Marks.inked(b), "inked within 130 px")
         local left = 0
         for _, s in ipairs(g.bullets) do if s.owner == "alien" then left = left + 1 end end
@@ -112,7 +112,7 @@ return {
         local x, y = center(g)
         local b = fish(g, x + 100, y)
         g.chain, g.chainTimer = 4, 0.1
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         t.ok(b.bleed and b.bleed >= 3, "bleeding 3 s")
         t.near(g.chainTimer, g.stats.chainWindow, 1e-9, "the chain's timer refilled")
     end,
@@ -122,7 +122,7 @@ return {
         local x, y = center(g)
         g.shellCharges = 0
         enemyShot(g, x + 30, y); enemyShot(g, x - 40, y)
-        firstBite(g, fish(g, x + 10, y))
+        tenHits(g, fish(g, x + 10, y))
         local left = 0
         for _, s in ipairs(g.bullets) do if s.owner == "alien" then left = left + 1 end end
         t.eq(left, 0, "both swallowed")

@@ -49,5 +49,7 @@ return {
         t.ok(text(Inspect.part(g, "EYES")):find("first boss", 1, true), "locked")
         t.ok(text(Inspect.part(g, "HEART")):find("second boss", 1, true), "locked")
         t.ok(text(Inspect.part(g, "FINS")):find("Empty", 1, true), "empty")
+        t.ok(text(Inspect.part(g, "FINS")):find("What your dash does", 1, true), "its job (the systems synthesis)")
+        for _, slot in ipairs(require("body").ORDER) do t.ok(require("body").JOB[slot], slot .. " has a job") end
     end,
 }

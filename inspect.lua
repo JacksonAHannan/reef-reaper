@@ -46,7 +46,7 @@ function Inspect.card(state, id, tier, variant)
     local creature = state and state.creatureId
     local slot = Body.slot(id)
     local fams = Families.list(id)
-    local famText = (#fams > 0) and table.concat(fams, " + ") or "GUT"
+    local famText = (#fams > 0) and table.concat(fams, " + ") or "NO FAMILY"   -- (Twin Maws; "Gut" left the interface)
     local sub = (slot and Body.NAME[slot]:upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
         .. (def.rarity or "common"):upper()
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
@@ -109,7 +109,7 @@ function Inspect.rank(fam, n)
     end
     if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
     return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),
-        sub = "FAMILY: RULES AT 2, 4 AND 6 CARDS GROWN", lines = lines }
+        sub = "FAMILY: RULES AT 2, 4 AND 6 GEMS", lines = lines }
 end
 
 -- A body part: its cards, or locked.
@@ -122,8 +122,9 @@ function Inspect.part(state, slot)
     else
         local occ = Body.occupants(state, slot)
         lines[1] = { text = (#occ == 0) and "Empty: a card for it can grow here." or
-            ("Holds " .. #occ .. " of " .. Body.capacity(state, slot) .. "."), color = C.ivory }
+            (#occ .. " of " .. Body.capacity(state, slot) .. " places grown."), color = C.ivory }
     end
+    if Body.JOB[slot] then table.insert(lines, 1, { text = Body.JOB[slot], color = C.mint or C.ivory }) end   -- (its job)
     return { title = Body.NAME[slot]:upper(), color = C.ivory, sub = "BODY PART", lines = lines }
 end
 

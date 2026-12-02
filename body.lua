@@ -27,6 +27,20 @@ Body.ORDER = { "MAW", "SPINE", "FINS", "GILLS", "EYES", "BELLY", "HIDE", "HEART"
 Body.NAME = { MAW = "Maw", SPINE = "Spine", FINS = "Fins", GILLS = "Gills", EYES = "Eyes", BELLY = "Belly",
               HIDE = "Hide", HEART = "Heart", CREST = "Crest" }
 Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = true }   -- open from the start
+-- Each part's job (the systems synthesis, 2026-12-02, the owner's pick: a
+-- card belongs in the part whose job it does; the audit then found only the
+-- Crest's flashes off theirs, since moved).
+Body.JOB = {
+    MAW = "The marks your attack leaves on fish, and the Jaw.",
+    SPINE = "Your attack's shape.",
+    FINS = "What your dash does.",
+    GILLS = "Companions and orbiters that fight beside you.",
+    EYES = "Payoffs that read marks, and stances.",
+    BELLY = "Kills and eating.",
+    HIDE = "Cracks and defence.",
+    HEART = "Pulses on a clock.",
+    CREST = "Rules: keystones, and your families' crests and banners.",
+}
 Body.MOLT_OPENS = { { "HIDE", "EYES" }, { "HEART" } }           -- the first and second molts open these
 Body.FIRST_PICKS = 2                                             -- picks that offer slot cards only
 

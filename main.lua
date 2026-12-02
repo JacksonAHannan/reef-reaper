@@ -9579,11 +9579,47 @@ end
 
 -- An item's families for its card label: its family (a bridge's two), or
 -- GUT for the neutral growth cards.
-function ui.cardFamilies(id)
+function ui.cardFamilies(id, variant)
     local list = Families.list(id)
-    if #list == 0 and Families.of(id) == Families.GUT then return { Families.GUT } end
+    if #list == 0 then return list end                 -- (Twin Maws: no family; "Gut" is not shown)
+    list.gems = {}
+    for k in ipairs(list) do list.gems[k] = (variant == "holo") and 2 or 1 end   -- (Iridescent counts twice)
     return list
 end
+
+-- Whether card id counts toward family fam's rank.
+function ui.countsFor(id, fam)
+    for _, f in ipairs(Families.list(id)) do if f == fam then return true end end
+    return false
+end
+
+-- Family gems (the systems synthesis, 2026-12-02, the owner's pick: "the
+-- language"): what a card counts toward each family's rank, shown as small
+-- gems in the family's colour beside its family word. A plain card one, a
+-- bridge one to each of its two, an Iridescent card two. (A hand-drawn
+-- ui_gems sprite, a frame a family, replaces the drawn diamond when it
+-- exists.) Returns the width drawn.
+ui.GEM = 11                                        -- (about the small font's capitals)
+function ui.drawGems(fam, n, x, cy, alpha)
+    local s, gap = ui.GEM, 2
+    local c = ui.TAG_COLOR[fam] or IVORY
+    for k = 1, n or 1 do
+        local gx = x + (k - 1) * (s + gap) + s / 2
+        if ui.has("ui_gems", fam:lower()) then
+            love.graphics.setColor(1, 1, 1, alpha or 1)
+            sprites:draw("ui_gems", fam:lower(), 1, gx, cy)
+        else
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9 * (alpha or 1))
+            love.graphics.polygon("fill", gx, cy - s / 2 - 1, gx + s / 2 + 1, cy, gx, cy + s / 2 + 1, gx - s / 2 - 1, cy)
+            love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
+            love.graphics.polygon("fill", gx, cy - s / 2, gx + s / 2, cy, gx, cy + s / 2, gx - s / 2, cy)
+            love.graphics.setColor(1, 1, 1, 0.55 * (alpha or 1))
+            love.graphics.rectangle("fill", gx - 1, cy - s / 2 + 1, 1, 1)
+        end
+    end
+    return (n or 1) * (s + gap) - gap
+end
+function ui.gemsWidth(n) return (n or 1) * (ui.GEM + 2) - 2 end
 
 -- The card's label line: its rarity, then its families. A family the run
 -- has grown shows its count toward the next rank (VENOM 3/4) and is bright;
@@ -9592,18 +9628,21 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     love.graphics.setFont(fonts.small)
     local font = fonts.small
     local parts = { { label, labelColor, 1 } }
-    for _, tag in ipairs(tags or {}) do
+    for k, tag in ipairs(tags or {}) do
         local n = draftUI.held and draftUI.held[tag] or 0
         local step = (tag ~= Families.GUT) and Families.nextStep(n) or nil
         local ranks = step and n + 1 >= step and Families.RANKS[tag] and Families.RANKS[tag][step]
         local text = (n > 0 and step) and (tag .. " " .. n .. "/" .. step) or tag
-        parts[#parts + 1] = { text, ranks and AMBER or (ui.TAG_COLOR[tag] or IVORY), (n > 0 or ranks) and 1 or 0.5 }
+        parts[#parts + 1] = { text, ranks and AMBER or (ui.TAG_COLOR[tag] or IVORY), (n > 0 or ranks) and 1 or 0.5,
+            gems = tags.gems and tags.gems[k], fam = tag }
     end
     -- Too wide for the card (two long tags, or the narrow four-card draft):
     -- tighten the gaps, then drop the rarity word (the frame shows it too).
     local function width(gap)
         local total = 0
-        for k, p in ipairs(parts) do total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) end
+        for k, p in ipairs(parts) do
+            total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) + (p.gems and (4 + ui.gemsWidth(p.gems)) or 0)
+        end
         return total
     end
     local gap = font:getWidth("  ")
@@ -9616,6 +9655,10 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
         love.graphics.setColor(tint(p[2], p[3]))
         love.graphics.print(p[1], px, y)
         px = px + font:getWidth(p[1])
+        if p.gems then
+            px = px + 4
+            px = px + ui.drawGems(p.fam, p.gems, px, y + font:getHeight() / 2 + 1, 1)
+        end
     end
 end
 
@@ -9745,14 +9788,14 @@ end
 -- icon), name, tier pips and text at its tier, and its footnote. Returns its
 -- frame. The pick and the Collection draw it (its variant comes from the
 -- layer: fx.CARD_SHADER).
-function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha)
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
     local frame = rarity
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id), note, ui.cardArt(id))
+        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id))
     if not high then drawTierPips(x, y, w, tier) end
     if note then footnote(x, y, w, note, noteColor, noteAlpha) end
     return frame
@@ -9788,7 +9831,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     if v then holes[1] = ui.variantMarkRect(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
     local tx, ty = ui.cardTilt("collcard", cx0 + CARD_W / 2, cy0 + CARD_H / 2, CARD_W, CARD_H, true, 0.7)
     ui.layer("collcard", cx0, cy0, CARD_W, CARD_H, function()
-        ui.drawItemFace(state, it.id, cx0, cy0, CARD_W, it.tier or 1, it.cardNote, AMBER, 0.6, false)
+        ui.drawItemFace(state, it.id, cx0, cy0, CARD_W, it.tier or 1, it.cardNote, AMBER, 0.6, v)
         if v then ui.drawVariantMark(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
     end, nil, nil, nil, 0, 1, 0, 0.3, found and 1 or 0.4, { variant = v, tx = tx, ty = ty, holes = holes })
     draftUI.held = saved
@@ -9934,7 +9977,7 @@ local function drawItemCard(state, i, id)
     local variant = d and d.variants and d.variants[i]
     local tier = (d and d.tiers and d.tiers[i]) or 1
     local x, y = cardX(i), CARD_Y
-    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha)
+    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant)
     -- ...and its variant on the foot.
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
 end
@@ -11042,7 +11085,7 @@ function SH.nameLines(font, name, maxW)
 end
 
 -- A small card: its frame, its part (or label), its icon, name and tier.
-function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor)
+function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local def = Pool.def(id)
     drawFrame(def.rarity or "common", x, y, w, h, 1)
     local font = fonts.small
@@ -11051,9 +11094,20 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor)
     local wide = w >= 70
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.75)
     love.graphics.rectangle("fill", x + 6, y + 8, w - 12, fh + 4)
+    local gx = x + 9
     if wide and label then
         love.graphics.setColor(tint(labelColor or IVORY, 0.9))
         love.graphics.print(label, x + 9, y + 10)
+        gx = x + 9 + font:getWidth(label) + 5
+    end
+    -- Its family gems, after the part's name (or alone on a narrow card),
+    -- while they clear the tier.
+    local fams = ui.cardFamilies(id, variant)
+    local room = x + w - 13 - font:getWidth(ROMAN[tier] or "") - 4
+    for k, fam in ipairs(fams) do
+        local gw = ui.gemsWidth(fams.gems[k])
+        if gx + gw > room then break end
+        gx = gx + ui.drawGems(fam, fams.gems[k], gx, y + 10 + fh / 2 + 1, 1) + 4
     end
     love.graphics.setColor(tint(AMBER, 1))
     love.graphics.printf(ROMAN[tier] or "", x + 4, y + 10, w - 13, "right")
@@ -11084,7 +11138,7 @@ function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColo
     local motion = not settings.reducedMotion
     local rot = opts.rot or (motion and 0.015 * (settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
     ui.layer("sh:" .. key, x, y, w, h, function()
-        SH.miniFace(state, id, tier, x, y, w, h, label, labelColor)
+        SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
         { variant = variant, dim = opts.dim or 0 })
 end
@@ -11406,9 +11460,17 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                     local k = (now() - u.fly.t0) / 0.15
                     fx0, fy0 = u.fly.x + (el.x - u.fly.x) * k, u.fly.y + (el.y - u.fly.y) * k
                 end
+                local lit = u.famShown and ui.countsFor(el.id, u.famShown)
                 SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
                     fx0, fy0, el.w, el.h, (el.w >= 70) and SH.Body.NAME[el.slot]:upper() or nil, ui.TAG_COLOR[fam],
-                    { alpha = fade })
+                    { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0 })
+                if lit then                              -- (a family badge in focus: the cards that make its count)
+                    local c = ui.TAG_COLOR[u.famShown] or IVORY
+                    love.graphics.setLineWidth(2)
+                    love.graphics.setColor(c[1], c[2], c[3], (0.6 + 0.4 * ui.wave(4)) * fade)
+                    love.graphics.rectangle("line", fx0 - 2, fy0 - 2, el.w + 4, el.h + 4, 6, 6)
+                    love.graphics.setLineWidth(1)
+                end
             end
         end
     end
@@ -11661,6 +11723,7 @@ function ui.drawShop(state)
 
     -- The panel: what is in focus (or under the mouse) does.
     local shown = SH.find(E, u.focus)
+    u.famShown = nil                                       -- (set below for a family badge: drawBody lights its cards)
     if lastDevice ~= "gamepad" and now() - (ui.mouseAt or -9) < 3 and ui.mouseView and not u.held then
         local mv = ui.mouseView
         for _, c in ipairs(u.chips or {}) do
@@ -11674,6 +11737,7 @@ function ui.drawShop(state)
     end
     love.graphics.push()
     love.graphics.translate(slide, 0)
+    if shown and shown.kind == "rank" then u.famShown = shown.fam end
     local famPane = shown and shown.kind == "rank"
     if not famPane then SH.drawPane(state, shown) end
     -- The tray, SELL, REROLL, BANISH.
