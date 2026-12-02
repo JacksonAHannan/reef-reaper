@@ -721,6 +721,21 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         thread lands, its jaws open on its schoolmate. The same measure
         finds the round-2 fish copied (86-98%) on most of sheet 13, the
         rest of sheet 14 and sheet 15 frames 1-3 (QUEUE.md job 12).
+  - [x] Job 12, sheet 13's prey redrawn (2026-12-02): every fish drawn
+        fresh by hand in Pixelorama on the atmosphere layer, the card's
+        marks on it redrawn with it (barbs and poison, the dart's venom
+        veins, the puddle's bites, the bored tunnel and five pits, frost
+        and static, the amber flash, spore stalks, fungal lesions and the
+        bite, the ink drape). Measured (each fish against every other on
+        sheets 13-16, straight, mirrored, flipped and turned, fish pixels
+        only on both sides): before 0.64-1.00, after 0.24-0.41. The same
+        measure found sheet 15 4-10 and sheet 16 1-3, 5-7 sharing a second
+        copied fish (QUEUE.md job 12).
+  - Lessons (job 12): two barbs drawn at one slope line up into a single
+    stick through the fish (give each its own angle and length); a
+    belly-up fish with matching fins above and below reads as swimming
+    until its pale belly is on top; a fish behind a ring reads when its
+    eye shows in the hole.
   - Lessons (job 4, Maw): a clean ball reads as another card's glob, so
     give each emblem its own verb (drips etching the rim, a spray, a
     thread); a closed inner whorl with a lit centre reads as an eye, an open

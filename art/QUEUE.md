@@ -95,10 +95,29 @@ with the music. Bosses go further.
    73-79% on static_spit and murk_spit, on `card_hd_14` serrated_teeth,
    pearl_spit, caustic_spit, numbing_spit, sepia_spit, nacre_throat and
    gastric_jaw (gutting_bite 49%), and on `card_hd_15` frames 1-3
-   (sporing_glow, tidal_glow, nettle_burst). Sheet 15 frames 4-10 and
-   sheet 16 are fresh (25-36%). Redraw each copied fish by hand for its
-   scene. Done so far: clam_lip and mindrot (the commit that adds this
-   job).
+   (sporing_glow, tidal_glow, nettle_burst). Redraw each copied fish by
+   hand for its scene. Done so far: clam_lip and mindrot (the commit that
+   adds this job).
+   - Correction (2026-12-02): sheet 15 frames 4-10 and sheet 16 were
+     measured only against the round-2 fish. Matched against each other
+     (every fish on every plate, both sides' fish pixels only, straight,
+     mirrored, flipped and turned) they share a second copied fish: 1.00 on
+     venom_streamers, venom_darts, acid_lance, bursting_globs,
+     seeking_spit, budding_globs, siphon_spout, ink_lines, lamprey_globs,
+     heavy_pearls and orbit_pearls, 0.84 flash_bulbs, 0.68 static_wake.
+     They join this job. Fish drawn fresh measure 0.37-0.58 against
+     everything (clam_lip, mindrot, bloodhound, barbed_fins).
+   - Progress (2026-12-02): **sheet 13 redrawn** (the commit that adds
+     this line), a different fish on each plate: a deep-bodied bream
+     (lionfish_barbs), a beaked needlefish (cone_dart), a goatfish lying
+     in the acid (acid_drool), a hatchetfish (dissolving_spit), a frosted
+     lanternfish (static_spit), a belly-up pomfret (photophore_spit), a
+     rockfish (seeding_spit), a hunched big-jawed fish biting a fusilier
+     (cordyceps_bite), a sweetlips (murk_spit), a cardinalfish
+     (shroud_spit). Before 0.64-1.00, after 0.24-0.41. Next: sheet 14
+     (serrated_teeth, gutting_bite, pearl_spit, caustic_spit,
+     numbing_spit, sepia_spit, nacre_throat, gastric_jaw), sheet 15, then
+     sheet 16 frames 1-3 and 5-7.
 8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.

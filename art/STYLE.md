@@ -1472,7 +1472,11 @@ rebuilding the item set, so it may be redesigned.
     38x18), drawn by hand on that plate for that scene: never copied from
     another plate, and never mirrored or reversed by a script (the owner,
     2026-12-01). A sheet's master keeps ten frames; its source lists only
-    the drawn ones.
+    the drawn ones. Each fish is a different kind (a bream, a needlefish,
+    a hatchetfish, a lanternfish ...), not one fish moved about; checked
+    by measure (each plate's glow-ramp fish pixels matched against every
+    other plate's at every offset, straight, mirrored, flipped and
+    turned): fresh fish measure under about 0.6, copies 0.7-1.0.
   - **Sheet 13 (the expansion's Maw):** lionfish_barbs (a lionfish's banded
     spine fan on violet venom glands, barbs in a poisoned fish), cone_dart (a
     textile cone shell's venom dart), acid_drool (a drooling maw over a fish
