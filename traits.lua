@@ -596,7 +596,42 @@ function Traits.familyCounts(state)
     local ids = {}
     for id, n in pairs(state.upgrades or {}) do if n > 0 then ids[#ids + 1] = id end end
     for id in pairs(state.items or {}) do ids[#ids + 1] = id end
-    return Families.counts(ids, state.variants)
+    local counts = Families.counts(ids, state.variants)
+    for fam, parts in pairs(Traits.attuned(state)) do counts[fam] = (counts[fam] or 0) + Traits.ATTUNE * #parts end
+    return counts
+end
+
+-- Attunement (the systems synthesis, 2026-12-02, the owner's pick): a part
+-- whose cards share a family (two or more of them) is attuned to it, and
+-- counts ATTUNE gem more toward its rank: a reward for focus. (Each card one
+-- more was the review's draft; a part one more keeps rank 6 a capstone.)
+-- Returns { [family] = { part, ... } }.
+Traits.ATTUNE = 1
+function Traits.attuned(state)
+    local byPart = {}
+    for id in pairs(state.items or {}) do
+        local slot = require("body").slot(id)
+        if slot then
+            byPart[slot] = byPart[slot] or {}
+            byPart[slot][#byPart[slot] + 1] = id
+        end
+    end
+    local out = {}
+    for slot, list in pairs(byPart) do
+        if #list >= 2 then
+            local fc = {}
+            for _, id in ipairs(list) do
+                for _, f in ipairs(Families.list(id)) do fc[f] = (fc[f] or 0) + 1 end
+            end
+            for f, c in pairs(fc) do
+                if c >= 2 then
+                    out[f] = out[f] or {}
+                    out[f][#out[f] + 1] = slot
+                end
+            end
+        end
+    end
+    return out
 end
 
 -- Whether family fam has reached rank step (2, 4 or 6).

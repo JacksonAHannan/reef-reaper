@@ -147,6 +147,25 @@ return {
         t.eq(select(1, pools()), 2, "a fish outside it: a pool of its own")
     end,
 
+    -- The systems synthesis (2026-12-02, the owner's pick): a part whose
+    -- cards share a family is attuned to it, one gem more.
+    ["attunement: two cards of a family in one part count a gem more"] = function(t)
+        local g = run({ "venom_glands", "caustic_spit" })       -- (Maw: Venom, Acid)
+        t.eq(Traits.familyCounts(g).VENOM, 1, "different families: no")
+        local v = run({ "venom_glands" })
+        for _, id in ipairs(require("cards").ORDER) do          -- a second Venom Maw card
+            local d = require("cards").DEFS[id]
+            if d.part == "MAW" and d.family == "VENOM" and id ~= "venom_glands" and not d.bridge then
+                H.give(v, id)
+                break
+            end
+        end
+        t.eq(Traits.familyCounts(v).VENOM, 3, "two Venom Maw cards: 2, and 1 for the attuned Maw")
+        t.ok(Traits.attuned(v).VENOM, "the Maw is attuned to Venom")
+        local w = run({ "venom_glands", "barbed_fins" })        -- (Venom, two parts)
+        t.eq(Traits.familyCounts(w).VENOM, 2, "two parts: no attunement")
+    end,
+
     ["Living Reef (Shell 2): +1 layer, and a crack paralyses the fish around you"] = function(t)
         local g = run(OF.SHELL)
         t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 1, "the rank's own (+1)")
