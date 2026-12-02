@@ -2484,7 +2484,7 @@ function X.crestTick(state, dt)
     local bloom
     if n > 0 then
         for _, a in ipairs(state.aliens) do
-            if not a.dead and (a.venomStacks or 0) >= K.bloom.at then
+            if not a.dead and (a.venomStacks or 0) >= K.bloom.at and not a.bloomFed then
                 bloom = bloom or {}
                 bloom[#bloom + 1] = a
             end
@@ -2517,7 +2517,13 @@ function X.crestTick(state, dt)
                 a.venomStacks, a.venom = nil, nil
                 A.emit(state, "venom", x, y, { radius = K.bloom.r[n] })
                 as(state, "toxic_bloom", function() A.damageFish(state, a, burst) end)
-                near(state, x, y, K.bloom.r[n], function(o) Marks.poison(state, o, K.bloom.stacks[n]) end, a)
+                -- (a burst's stacks set off no burst: the fish waits for your
+                -- own poisoning; the owner's rule, secondary effects set off
+                -- nothing more; the lab found bursts cascading through schools)
+                near(state, x, y, K.bloom.r[n], function(o)
+                    Marks.poison(state, o, K.bloom.stacks[n])
+                    o.bloomFed = true
+                end, a)
             end
         end
     end

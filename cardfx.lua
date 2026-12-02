@@ -57,6 +57,10 @@ function CardFx.spores(state, x, y, n, src, hatch, hatchling)
         local ang = (k / n) * 2 * math.pi
         local g = A.addGlob(state, x, y, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", CardFx.SPORE_DAMAGE)
         g.src = src
+        -- (a spore is the brood's, not your attack: none of the attack's
+        -- pierce, Skewer's through every fish among it; the lab, 2026-12-02,
+        -- found Fruiting Body's spores carrying Skewer through whole schools)
+        g.pierce, g.hits = 0, nil
         g.mods = g.mods or {}
         g.mods.seek, g.mods.eggs = require("traits").SPORE_SEEK, nil
         g.hatch = hatch or nil

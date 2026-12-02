@@ -2513,7 +2513,7 @@ local function stepWorld(state, dt, input)
           Traits.onHit(state, target)                -- Corrosive Maw
           CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)
           if b.mods then Traits.onGlobHit(state, b, target) end
-          if skewer then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x
+          if skewer and not b.spore then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x (a spore's is the brood's)
           state.plain = prevPlain
         end
       elseif state.boss then
@@ -3501,6 +3501,7 @@ function Game.poison(state, e)
   e.venom = math.max(e.venom or 0, CardFx.poisonTime(state, VENOM_TIME))          -- (Fevered Hide: longer)
   e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state),
     (e.venomStacks or 0) + CardFx.poisonStacks(state))   -- every poisoning adds a stack (Fevered Hide: more)
+  e.bloomFed = nil                                  -- (your poisoning: Toxic Bloom may burst it again)
   e.venomDps = math.max(e.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
 end
 

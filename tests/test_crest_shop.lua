@@ -259,6 +259,32 @@ return {
         t.eq(g.shields, 2, "twice a wave")
     end,
 
+    -- The lab (2026-12-02): Fruiting Body's spores carried Skewer through
+    -- whole schools, and Toxic Bloom's bursts set off bursts in a cascade.
+    ["a spore is the brood's: it carries none of the attack's pierce (Skewer)"] = function(t)
+        local g = with("skewer", 1)
+        t.ok(g.stats.globPierce >= 1000, "Skewer: the attack through every fish")
+        CardFx.spores(g, 300, 300, 3, "test")
+        for _, b in ipairs(g.bullets) do
+            if b.spore then t.eq(b.pierce, 0, "a spore pierces nothing") end
+        end
+    end,
+
+    ["Toxic Bloom: a burst's stacks set off no burst; your own poisoning does"] = function(t)
+        local g = with("toxic_bloom", 2)
+        local a, b = fish(g, 300, 300, 1e6), fish(g, 330, 300, 1e6)
+        Marks.poison(g, b, 3)                                 -- (3 + the burst's 6 would reach 8)
+        Marks.poison(g, a, 8)
+        require("cardfx2").tick(g, 1 / 120)                  -- a bursts
+        t.ok((b.venomStacks or 0) >= 8, "the burst fed b to 8")
+        local stacks = b.venomStacks
+        require("cardfx2").tick(g, 1 / 120)
+        t.eq(b.venomStacks, stacks, "fed by a burst: no burst")
+        Marks.poison(g, b, 1)                                 -- your own poisoning
+        require("cardfx2").tick(g, 1 / 120)
+        t.ok(not b.venomStacks, "then it bursts")
+    end,
+
     ["every creature runs with the shop's Crest at III without error"] = function(t)
         for _, c in ipairs(require("creatures").ORDER) do
             local g = H.started(2, c)
