@@ -408,6 +408,28 @@ local function handleEvent(e)
         local name = (Families.NAME[e.fam] or e.fam):upper()
         toast = { text = name .. " COMES INTO THE WATER" .. (e.out and ("; " .. (Families.NAME[e.out] or e.out):upper() .. " EBBS") or ""),
             color = ui.TAG_COLOR[e.fam] or MINT, t0 = now() }
+    elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
+        local d = Pool.def(e.id)
+        toast = { text = "GRAFTED: " .. (d and d.name:upper() or "?"), color = AMBER, t0 = now() }
+        Sound.play("bombready", 0.8)
+        Effects.spawn(x, y, 40, AMBER, 280, 3)
+    elseif kind == "bellhit" then                    -- the bell took a hit (graftfx.lua)
+        Effects.addRing(x, y, 70, 0.3)
+        Sound.play("shieldup", e.broke and 0.8 or 1.2)
+    elseif kind == "bellsnap" then
+        Effects.addRing(x, y, e.radius or 150, 0.35)
+        Effects.spawn(x, y, 24, AMBER, 220, 3)
+        Sound.play("bomb", 1.2)
+    elseif kind == "belllit" then
+        Effects.spawn(x, y, 10, AMBER, 90, 2)
+        Sound.play("shieldup", 1.5)
+    elseif kind == "overcharge" then                 -- three dash bites: overcharged
+        toast = { text = "OVERCHARGED", color = AMBER, t0 = now() }
+        Effects.addRing(x, y, 90, 0.3)
+        Effects.spawn(x, y, 30, AMBER, 240, 3)
+        Sound.play("bombready", 1.3)
+    elseif kind == "lash" then                       -- a graft's tentacle lashes
+        Effects.addRing(x, y, e.r or 60, 0.2)
     elseif kind == "fusion" then                     -- a fusion at the molt (fuse.lua)
         local D = require("fuse").DUOS[e.duo]
         toast = { text = "FUSED: " .. (D and D.name:upper() or "?") .. "  (" .. Pool.def(e.a).name:upper() .. " + "
@@ -7150,6 +7172,16 @@ local function drawHUD(state)
             drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
         end
     end
+    -- A graft's bell (graftfx.lua): its charges, left of the chitin.
+    local br = state.bell and require("graftfx").bellRules(state)
+    if br then
+        for i = br.max, 1, -1 do
+            x = x - 14
+            love.graphics.setColor(tint(AMBER, (i <= state.bell.charges) and 1 or 0.25))
+            love.graphics.circle("fill", x + 6, midY, 4)
+        end
+        x = x - 6
+    end
 
     -- The wave and any warning sit in the bar's middle gap when they fit, so
     -- nothing covers the mothership's lane just under the bar; whatever does
@@ -9046,8 +9078,8 @@ local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also size
 local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
-local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE" }
-local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER }
+local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
+local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
@@ -9330,6 +9362,7 @@ end
 function ui.frameFor(id)
     local def = Pool.def(id)
     local rarity = (def and def.rarity) or "common"
+    if rarity == "graft" then rarity = "keystone" end   -- (a boss's part: crowned)
     local fam = def and def.family
     return fam and (rarity .. "_" .. fam:lower()) or rarity
 end
@@ -10155,6 +10188,9 @@ local function drawDraft(state)
         sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
+    elseif d.kind == "graft" then
+        sub = (state.graft and state.graft.path) and "ITS BODY BREAKS: GROW YOUR GRAFT ONE WAY"
+            or "ITS BODY BREAKS: GRAFT ONE OF ITS PARTS"
     elseif d.kind == "stat" then
         local left = state.levelsBanked or 1
         sub = (left > 1) and string.format("YOU GREW: CHOOSE A STAT UPGRADE  (%d LEVELS TO SPEND)", left)
@@ -10217,10 +10253,14 @@ local function drawDraft(state)
     end
 
     local rr = state.rerolls or 0
-    drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    if d.kind == "graft" then
+        drawButton(DRAFT_REROLL, "REROLL", "NOT FOR GRAFTS", false, IVORY)
+    else
+        drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    end
     local bn = state.banishes or 0
-    if d.kind == "stat" then
-        drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STATS", false, IVORY)
+    if d.kind == "stat" or d.kind == "graft" then
+        drawButton(DRAFT_BANISH, "BANISH", (d.kind == "graft") and "NOT FOR GRAFTS" or "NOT FOR STATS", false, IVORY)
     else
         drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
     end

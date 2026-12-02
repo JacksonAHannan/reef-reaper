@@ -105,8 +105,15 @@ end
 -- A boss's spoils: its rare and epic cards, free, in the shop's layout.
 function Shop.openSpoils(state)
     state.mode = "shop"
-    state.shop = { spoils = true, from = state.spoilsFrom, rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {} }
+    state.shop = { spoils = true, from = state.spoilsFrom, rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {},
+        keystones = state.keystoneSpoils }
     Shop.deal(state)
+    state.keystoneSpoils = nil
+    if state.shop.keystones and #state.shop.offers == 0 then   -- (no keystone to offer: on)
+        state.shop = nil
+        B.continue(state)
+        return
+    end
     B.emit(state, "spoilsopen", state.world.w / 2, state.world.h / 2)
 end
 

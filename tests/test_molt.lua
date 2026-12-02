@@ -30,6 +30,8 @@ local function beatBoss(n)
     g:update(DT, {})
     g.levelsBanked = 0
     H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
+    -- (Bosses 1 and 2: their parts first, a graft taken: grafts.lua.)
+    if g.mode == "draft" and g.draft and g.draft.kind == "graft" then g:draftPick(1) end
     return g
 end
 
@@ -45,7 +47,8 @@ return {
     ["the first boss's spoils, then the molt's shop of four, then the tide"] = function(t)
         local Body = require("body")
         local g = beatBoss(4)
-        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils first, in the shop's layout")
+        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils (after the graft), in the shop's layout")
+        for _, id in ipairs(g.shop.offers) do t.ok(Pool.def(id).keystone, "a keystone pick: " .. id) end
         g:shopLeave()
         t.eq(g.mode, "shop", "then the molt's shop")
         t.ok(g.shop.molt, "a molt's")

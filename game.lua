@@ -1312,6 +1312,7 @@ local function hurtPlayer(state, cause)
   if state.devGod then return end              -- the dev cheat (dev.lua)
   if Traits.phantom(state) then return end     -- Phantom: the wave's first hit passes through
   if CardFx.guard(state) then return end        -- Still Water III: kept still, a shot swallowed (cardfx.lua)
+  if require("graftfx").bellHit(state) then state.lastHit = cause; return end   -- a graft's bell takes it
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
@@ -1409,6 +1410,13 @@ local function bossDefeated(state)
   state.run.bosses = (state.run.bosses or 0) + 1
   state.bossPickDue = true                 -- its spoils: rare and epic items only (shop.lua openSpoils)
   state.spoilsFrom = b.def.name
+  -- Devour the Boss (grafts.lua): after bosses 1 and 2 its body's parts
+  -- come first, as cards; its spoils are then a keystone pick.
+  local Grafts = require("grafts")
+  if Grafts.LIVE and state.wave < LAST_WAVE and state.run.bosses <= 2 then
+    state.graftPickDue = #Grafts.offers(state, state.run.bosses) > 0
+    state.keystoneSpoils = true
+  end
   -- The first and second bosses close a depth: the creature molts, and a
   -- molt pick follows the spoils (not in endless).
   if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
@@ -1876,6 +1884,7 @@ function Game.auraReach(state)
   local lv = math.max(0, (state.level or 1) - 1)
   local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
   return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow * (state.auraBoss or 1)
+    * require("graftfx").auraMul(state)               -- (the Lantern Bell, plated: wider while lit)
 end
 function Game.auraBurn(state)
   local lv = math.max(0, (state.level or 1) - 1)
@@ -1885,7 +1894,7 @@ end
 -- for the Anglerfish) and tempo.
 function Game.auraEvery(state)
   local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
-  return AURA.TICK / math.max(0.25, rate)
+  return AURA.TICK / math.max(0.25, rate) * require("graftfx").pulseMul(state)   -- (overcharged: twice as fast)
 end
 
 local function updateAura(state, dt)
@@ -1905,6 +1914,7 @@ local function updateAura(state, dt)
   local shape = CardFx.auraShape(state)
   state.auraShape = shape
   if shape == "ring" then CardFx.ringPulse(state, x, y, r, burn) end
+  require("graftfx").pulse(state, x, y, r)          -- (the gulping Twin Lantern)
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
@@ -1916,7 +1926,7 @@ local function updateAura(state, dt)
       else inside = dx * dx + dy * dy <= reach * reach end
       if inside then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
-        damageAlien(state, i, burn, "aura")
+        damageAlien(state, i, burn * require("graftfx").auraMulFor(state, a), "aura")   -- (seeded: the oar tentacle)
         local prevPlain = state.plain
         state.plain = true                         -- (the hit's effects: secondary)
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
@@ -2136,7 +2146,8 @@ local function jawDevour(state, x, y, struck, radius, echo)
   end
   require("cardfx2").jawStrike(state, x, y)          -- Bursting Globs, Flash Bulbs (the Moray's)
   state.plain = prevPlain
-  clearEnemyBullets(state, x, y, r)
+  local swallowed = clearEnemyBullets(state, x, y, r) or 0
+  require("graftfx").jawStrike(state, x, y, r, echo, swallowed)   -- (the Moray's grafts)
   -- It swallows the meat there too, including what its own kills dropped.
   local pickups = state.pickups
   for i = #pickups, 1, -1 do
@@ -2209,6 +2220,7 @@ dashBurstInner = function(state, gorge, x, y, echo)
   state.burstGorge = gorge and true or nil          -- (Thrashing Jaw III counts a gorge's kills: cardfx.lua)
   if not x then x, y = playerCenter(state) end
   local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
+    * require("graftfx").burstMul(state)            -- (an overcharged Eel: twice as wide)
   local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
   Traits.spent(state)
   local r2 = r * r
@@ -2419,6 +2431,7 @@ local function stepWorld(state, dt, input)
       firePlayerVolley(state)
     end
     state.fireCooldown = stats.fireCooldown * cycle / Traits.tempo(state)
+      * require("graftfx").fireMul(state)          -- (an overcharged Spitfin: twice as fast)
   end
 
   -- Formation, enemies, reinforcements.
@@ -2558,6 +2571,7 @@ local function stepWorld(state, dt, input)
         table.remove(bullets, i)
         addShell(state, b.x + b.w / 2, b.y + b.h / 2)
         Traits.onSwallow(state)                     -- Return to Sender (Shell rank 6)
+        require("graftfx").onSwallow(state)         -- (the gulping Pearl Lantern)
       end
     end
   end
@@ -2628,6 +2642,7 @@ function Game.upgradeMods(state)
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
+  for _, m in ipairs(require("graftfx").mods(state)) do mods[#mods + 1] = m end   -- the graft (graftfx.lua)
   return mods
 end
 function Game.deriveStats(mods, state)
@@ -2708,6 +2723,7 @@ end
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
+  if kind == "graft" then return require("grafts").offers(state, state.run.bosses or 1) end
   if kind == "stat" then
     -- A level's stat upgrade pick (statbuffs.lua): distinct kinds.
     local SB = require("statbuffs")
@@ -2725,6 +2741,7 @@ local function offersFor(state, kind, avoid, n)
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   return Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
+    keystoneOnly = (kind == "boss") and state.keystoneSpoils or nil,   -- (after a graft: the keystone pick)
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.familyCounts(state),
     natives = require("families").NATIVE[state.creatureId],
@@ -2769,7 +2786,7 @@ Game.dressOffers = dressOffers
 local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
-  if kind == "stat" then                             -- a stat pick: no variants, no tiers
+  if kind == "stat" or kind == "graft" then          -- a stat pick (a graft's too): no variants, no tiers
     state.draft.variants, state.draft.tiers = {}, {}
     local x, y = playerCenter(state)
     emit(state, "statpick", x, y)
@@ -2825,6 +2842,9 @@ local function continuePicks(state)
   -- there is no shop to come: before a boss, the picks come first.
   if state.levelsBanked > 0 and (state.bossAfterPicks or state.noShop or state.shopDone or state.shop) then
     openDraft(state, "stat")
+  elseif state.graftPickDue then
+    state.graftPickDue = false
+    openDraft(state, "graft")                         -- the boss's parts (grafts.lua)
   elseif state.bossPickDue then
     state.bossPickDue = false
     -- Its spoils, in the shop's layout (shop.lua; the owner's pick,
@@ -3196,6 +3216,18 @@ function Game:draftPick(i)
   local d = state.draft
   local id = d.offers[i]
   if not id then return false end
+  if d.kind == "graft" then
+    -- A boss's part, grafted on (grafts.lua; its rules, graftfx.lua).
+    require("grafts").take(state, id)
+    require("graftfx").setup(state)
+    state.run.grafts = state.run.grafts or {}
+    state.run.grafts[#state.run.grafts + 1] = id
+    applyUpgrades(state)
+    local x, y = playerCenter(state)
+    emit(state, "graft", x, y, { id = id })
+    continuePicks(state)
+    return true, id
+  end
   if d.kind == "stat" then
     -- A level's stat upgrade (statbuffs.lua).
     require("statbuffs").take(state, id, Waves.sector(state.wave))
@@ -3264,6 +3296,7 @@ end
 function Game:draftReroll()
   local state = self
   if state.mode ~= "draft" or state.rerolls <= 0 then return false end
+  if state.draft.kind == "graft" then return false end   -- (a boss's parts are what they are)
   state.rerolls = state.rerolls - 1
   local d = state.draft
   if d.kind == "stat" then                        -- new stat upgrades, no variants or tiers
@@ -3311,7 +3344,7 @@ function Game:draftBanish(i)
   local state = self
   local d = state.draft
   if state.mode ~= "draft" or (state.banishes or 0) <= 0 or not (d and d.offers[i]) then return false end
-  if d.kind == "stat" then return false end       -- stat upgrades are never banished
+  if d.kind == "stat" or d.kind == "graft" then return false end   -- stat upgrades and grafts are never banished
   state.banishes = state.banishes - 1
   state.banished[d.offers[i]] = true
   local new = offersFor(state, d.kind, d.offers, 1)[1]

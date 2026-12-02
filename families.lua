@@ -127,7 +127,7 @@ Families.RANK_STEPS = { 2, 4, 6 }
 -- An item's family ("GUT" for the neutral growth cards), or nil for an id
 -- that is not an item.
 function Families.of(id)
-    local d = require("cards").DEFS[id]
+    local d = require("cards").DEFS[id] or require("grafts").DEFS[id]
     if d then return d.family or Families.GUT end                   -- (Twin Maws: none)
     return nil
 end
@@ -135,7 +135,7 @@ end
 -- The families an item counts for: its own, and a bridge's second. Gut
 -- counts for none.
 function Families.list(id)
-    local d = require("cards").DEFS[id]
+    local d = require("cards").DEFS[id] or require("grafts").DEFS[id]
     if not (d and d.family) then return {} end
     return d.bridge and { d.family, d.bridge } or { d.family }
 end

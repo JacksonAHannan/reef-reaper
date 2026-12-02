@@ -44,7 +44,7 @@ Pool.ORDER = {}
 for _, id in ipairs(Cards.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
 
 function Pool.def(id)
-    return Cards.DEFS[id]
+    return Cards.DEFS[id] or require("grafts").DEFS[id]       -- (a graft, as a card: grafts.lua)
 end
 
 function Pool.rarity(id)
@@ -187,6 +187,7 @@ function Pool.offer(rng, state, n, opts)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         if def.keystone and not Pool.keystoneOpen(state, def) then rarityOk = false end   -- (by family)
+        if opts.keystoneOnly and not def.keystone then rarityOk = false end
         local banished = opts.banished and opts.banished[id]
         local slot = Body.slot(id)
         local fits = Body.isOpen(state, slot)

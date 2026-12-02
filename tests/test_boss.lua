@@ -281,7 +281,8 @@ return {
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
         -- (The Den, 2026-12-02: the spoils first; the banked level waits for
         -- the shop's GROW.)
-        t.eq(g.mode, "shop", "then the spoils"); t.ok(g.shop.spoils)
+        -- (Grafts, 2026-12-02: the boss's parts first, then its keystone pick.)
+        t.eq(g.mode, "draft", "then its parts"); t.eq(g.draft.kind, "graft")
         t.eq(g.levelsBanked, 1, "the level waits")
         t.eq(g.boss, nil, "and no second boss")
     end,

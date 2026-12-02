@@ -68,13 +68,16 @@ function Dev.nextBoss(g, every, last)
     if target > last then return nil end
     if target ~= g.wave then
         local banked, due, molt, spoils = g.levelsBanked, g.bossPickDue, g.moltPickDue, g.spoilsPickDue
+        local graft, keys = g.graftPickDue, g.keystoneSpoils       -- (a boss's parts: grafts.lua)
         g.mode, g.wave, g.bullets = "draft", target - 1, {}
         g.levelsBanked, g.bossPickDue, g.moltPickDue, g.spoilsPickDue = 0, false, false, false
+        g.graftPickDue, g.keystoneSpoils = false, nil
         g.draft = { kind = "boss", offers = {} }
         g:draftSkip()                                   -- the picks end: the shop, then the tide
         if g.mode == "shop" then g:shopLeave() end
         if g.mode == "tide" then g:chooseTide(1) end    -- Calm Waters: starts wave `target`
         g.levelsBanked, g.bossPickDue, g.moltPickDue, g.spoilsPickDue = banked, due, molt, spoils
+        g.graftPickDue, g.keystoneSpoils = graft, keys
     end
     if g.mode == "playing" then Dev.clearWave(g) end
     return "TO WAVE " .. target .. " BOSS"
