@@ -683,6 +683,10 @@ local function handleEvent(e)
         Sound.play("tell_mine", 1.2)
     elseif kind == "markburst" then
         Sound.play("zap", 1.8)
+    elseif kind == "bossbeams" then
+        Sound.play("overcharge", 0.7)
+    elseif kind == "bossvolley" then
+        Sound.play("tell_pulse", 0.8)
     elseif kind == "laneburst" then
         Sound.play("zap", e.look == "ink" and 0.8 or 1.5)
     elseif kind == "jellycurtain" then
@@ -3337,6 +3341,24 @@ function fx.drawJellyCrackle(b, t)
                 x + w / 2 + math.cos(a2) * w / 2, y + h / 2 + math.sin(a2) * h / 2, h0, 18 * b.k)
         end
     end
+    -- The curtain: the tips' crackle, wall to wall but its gap (two
+    -- strands, the same cue as a live tip).
+    local z = m and m.kind == "curtain" and m.wall
+    if z then
+        local W = game and game.world
+        local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
+        local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
+        for strand = 0, 1 do
+            for y = top, bottom - 20, 20 do
+                if y + 20 < g0 or y > g1 then
+                    local h0 = floor(y) * 3 + strand * 977 + seed * 19
+                    local x0 = z.x + (hash(h0) - 0.5) * z.thick
+                    local x1 = z.x + (hash(h0 + 20 * 3) - 0.5) * z.thick
+                    arc(x0, y, x1, y + 20, h0, z.thick * 0.6)
+                end
+            end
+        end
+    end
     love.graphics.setBlendMode("add")
     fx.tentFlush()
     love.graphics.setBlendMode("alpha")
@@ -4052,16 +4074,10 @@ function fx.drawJellyHazards(b, t)
         local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
         local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
         local seed = settings.reducedMotion and 0 or math.floor(t * 18)
-        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.35)
+        -- (its crackle is drawn with the tips': fx.drawJellyCrackle)
+        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.22)
         love.graphics.rectangle("fill", z.x - z.thick / 2, top, z.thick, g0 - top)
         love.graphics.rectangle("fill", z.x - z.thick / 2, g1, z.thick, bottom - g1)
-        love.graphics.setColor(J.spark[1], J.spark[2], J.spark[3], 0.95)
-        for y = top, bottom, 14 do
-            if y < g0 - 6 or y > g1 + 6 then
-                local jx = (fx.hash01(math.floor(y) + seed * 7) - 0.5) * z.thick
-                love.graphics.rectangle("fill", math.floor(z.x + jx) - 2, math.floor(y), 4, 8)
-            end
-        end
         -- the gap's edges: bright ticks
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9)
         love.graphics.rectangle("fill", z.x - 18, g0 - 3, 36, 3)

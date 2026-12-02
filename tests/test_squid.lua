@@ -106,7 +106,7 @@ return {
         atPhase(b, 0.6)
         local ctx = ctxFor(W, 300, 560)
         run(b, ctx, DT)
-        force(b, "jet")                                     -- (phase 2: jet, spear, spear)
+        force(b, "jet")                                     -- (phase 2: jet, volley, spear)
         run(b, ctx, 2 * DT)
         local m = b.move
         t.near(b.lane.w, 240, 1e-9)
@@ -121,7 +121,7 @@ return {
             Boss.update(b, DT, ctx)
             if b.move then break end
         end
-        t.eq(b.move and b.move.kind, "spear", "on with its string")
+        t.eq(b.move and b.move.kind, "volley", "on with its string")
     end,
 
     ["the ball: the arms close and pull; the beak snaps; then the eye is bared"] = function(t)
@@ -200,6 +200,105 @@ return {
         t.ok(b.open > 0, "the eye bared 2.5 s")
     end,
 
+    -- The arena patterns (the owner's picks, 2026-12-01).
+    ["the volley is picked by where the creature is: beside, below, or else aimed"] = function(t)
+        local W = world()
+        local function volley(px, py)
+            local b = arrived(W)
+            local ctx = ctxFor(W, px, py)
+            run(b, ctx, DT)
+            b.seen.volley = true
+            force(b, "volley")
+            run(b, ctx, 2 * DT)
+            local m = b.move
+            t.eq(m.kind, "volley")
+            for _ = 1, math.floor((m.tell + 1.5) / DT) do
+                Boss.update(b, DT, ctx)
+                if b.move ~= m then break end
+            end
+            return m, b, ctx
+        end
+        local m, _, ctx = volley(1220, 140)                  -- (level with it, far to a side)
+        t.eq(m.form, "side")
+        t.eq(#ctx.fired, 2 * Squid.T.volley.ring - 1, "two half-rings")
+        local b
+        m, b, ctx = volley(640, 640)                         -- (straight below)
+        t.eq(m.form, "below")
+        local xs = {}
+        for _, z in ipairs(b.lanes) do xs[#xs + 1] = z.x end
+        t.eq(#ctx.fired, Squid.T.volley.down, "a spread down between")
+        m, _, ctx = volley(1000, 600)                       -- (off at an angle)
+        t.eq(m.form, "aim")
+        t.eq(#ctx.fired, 9, "five, then four")
+    end,
+
+    ["below it, the volley's lanes land either side of the creature"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W, 640, 640)
+        run(b, ctx, DT)
+        b.seen.volley = true
+        force(b, "volley")
+        run(b, ctx, 2 * DT)
+        local m = b.move
+        run(b, ctx, m.tell + DT)
+        t.eq(#b.lanes, 2)
+        local d1, d2 = b.lanes[1].x - 640, b.lanes[2].x - 640
+        t.near(math.abs(d1), Squid.T.volley.lane, 1, "one side")
+        t.near(math.abs(d2), Squid.T.volley.lane, 1, "the other")
+        t.ok(d1 * d2 < 0, "either side")
+    end,
+
+    ["ink lanes: three level lanes, the creature's and one either side, landing in turn"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W, 640, 450)
+        run(b, ctx, DT)
+        b.seen.inklanes = true
+        force(b, "inklanes")
+        run(b, ctx, 2 * DT)
+        local m = b.move
+        t.eq(m.kind, "inklanes")
+        run(b, ctx, m.tell + DT)
+        t.eq(#b.lanes, 3)
+        local onIt, warns = false, {}
+        for _, z in ipairs(b.lanes) do
+            t.eq(z.a, 0, "level")
+            t.eq(z.look, "ink")
+            if math.abs(z.y - 450) < 1 then onIt = true end
+            warns[#warns + 1] = z.warn
+        end
+        t.ok(onIt, "one on the creature")
+        t.ok(warns[1] < warns[2] and warns[2] < warns[3], "in turn")
+    end,
+
+    ["the beams: two lanes crossing through it, live for seconds, turning"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        atPhase(b, 0.3)
+        local ctx = ctxFor(W, 900, 560)
+        run(b, ctx, DT)
+        b.seen.beams = true
+        force(b, "beams")
+        run(b, ctx, 2 * DT)
+        local m = b.move
+        t.eq(m.kind, "beams")
+        run(b, ctx, m.tell + Squid.T.beams.warn + 0.1)
+        t.eq(#b.lanes, 2)
+        local z1, z2 = b.lanes[1], b.lanes[2]
+        t.ok(z1.on and z2.on, "live")
+        t.near(math.abs((z2.a - z1.a) % math.pi), math.pi / 2, 1e-6, "crossing")
+        t.near(z1.x, b.cx, 1e-6, "through it")
+        local a = z1.a
+        run(b, ctx, 1.0)
+        t.ok(math.abs(z1.a - a) > 0.4, "turning")
+        local px, py = z1.x + math.cos(z1.a) * 300, z1.y + math.sin(z1.a) * 300
+        local hit, what = Boss.hurts(b, px - 8, py - 8, 16, 16)
+        t.ok(hit and what == "beams", "along it")
+        run(b, ctx, Squid.T.beams.live)
+        t.ok(b.move ~= m, "then done")
+    end,
+
     ["breaks: no funnel, no jet or ink; one tentacle spears twice"] = function(t)
         local W = world()
         local b = arrived(W)
@@ -255,7 +354,7 @@ return {
             t.ok(ok, "seed " .. seed .. ": " .. tostring(err))
             t.ok(phases[3], "seed " .. seed .. ": reached phase 3")
         end
-        for _, kind in ipairs({ "spear", "sweep", "jet", "ball", "ink", "rain", "frenzy" }) do
+        for _, kind in ipairs({ "spear", "sweep", "jet", "ball", "ink", "rain", "frenzy", "volley", "inklanes", "beams" }) do
             t.ok(seen[kind], "saw " .. kind)
         end
     end,

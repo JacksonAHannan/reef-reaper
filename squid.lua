@@ -18,7 +18,16 @@
 -- (T.strings), each ending in a recovery, open; between moves it closes to
 -- the next move's range (T.range), hanging above the creature; the ink is
 -- its channel (it pumps out its decoys: three dash bites break it); from
--- phase 2, marks and Lanternfish.
+-- phase 2, marks, ink lanes and Lanternfish. From the arena bosses' study
+-- (the owner's picks, 2026-12-01):
+--   volley    what it fires is picked by where the creature is: beside it,
+--             two half-rings toward that side; below it, a lane either side
+--             of the creature and a spread down between them; else an aimed
+--             spread of five, then four in the gaps
+--   inklanes  ink squirted across the water: three level lanes, the
+--             creature's and one either side, landing in turn
+--   beams     its phase-3 finisher: two lanes crossing through it, live
+--             for seconds, turning; dash through them
 
 local Rig = require("rig")
 local Kit = require("bosskit")
@@ -50,16 +59,31 @@ Squid.T = {
     -- enrages.
     ink = { n = 3, life = 4, every = 1.2, push = 160, r = 46, speed = 0.7, pump = 2.4, pumpEvery = 0.8 },
     frenzy = { sweeps = 4, gap = 0.55, window = 2.5 },
+    -- The volley: shots in a half-ring; the lanes' offset (px) either side
+    -- of the creature below it, and the spread down between them; the aimed
+    -- spreads (rad apart) and s between them.
+    volley = { ring = 7, lane = 130, warn = 0.8, live = 0.4, down = 3, spread = 0.16, second = 0.35, speed = 0.8 },
+    -- The ink lanes: three level lanes spacing px apart, landing stagger s
+    -- apart after warn s.
+    inklanes = { n = 3, spacing = 170, warn = 0.9, stagger = 0.3, live = 0.5, w = 60 },
+    -- The beams: two lanes crossing through it; warned, then live live s,
+    -- turning spin rad/s.
+    beams = { tell = 1.2, warn = 1.0, live = 4.0, spin = 0.6, w = 44 },
     -- The strings, by phase (bosskit.lua): each string's moves back to back,
     -- then a recovery, open.
+    -- (when: wanted only when the creature is so, bosskit.lua Kit.pick.)
     strings = {
-        { { "spear", "spear", "jet" }, { "sweep", "spear" }, { "rain", "spear" }, { "ink" } },
-        { { "jet", "spear", "spear" }, { "ball", "spear" }, { "sweep", "jet" }, { "ink" }, { "spear", "rain", "spear" } },
-        { { "frenzy" }, { "jet", "spear", "jet" }, { "ball", "spear", "spear" }, { "ink" }, { "sweep", "spear", "jet" } },
+        { { "volley", "spear", "jet" }, { "sweep", "spear" }, { "inklanes", "spear", when = "far" }, { "rain", "volley" },
+          { "ink" } },
+        { { "jet", "volley", "spear" }, { "ball", "spear", when = "near" }, { "inklanes", "sweep", "jet" }, { "ink" },
+          { "spear", "rain", "volley" } },
+        { { "frenzy" }, { "jet", "volley", "jet" }, { "ball", "spear", "spear", when = "near" }, { "ink" },
+          { "inklanes", "spear", "beams" }, { "sweep", "volley", "beams" } },
     },
     -- Each move's range: px from its head to the creature (it closes to the
     -- middle, above it, before the move starts).
-    range = { spear = { 150, 650 }, jet = { 250, 900 }, ball = { 100, 450 }, default = { 220, 420 } },
+    range = { spear = { 150, 650 }, jet = { 250, 900 }, ball = { 100, 450 }, volley = { 150, 700 },
+              inklanes = { 0, 9999 }, beams = { 0, 9999 }, default = { 220, 420 } },
     -- Where it hangs: high: the lowest it comes, as a share of the water.
     hunt = { high = 0.45 },
     parry = { mul = 5, open = 1.5 },
@@ -73,6 +97,7 @@ Squid.T = {
 }
 Squid.HP_SCALE = 1
 Squid.SUMMON = "lanternfish"                          -- its summons, from phase 2 (bosskit.lua)
+Squid.LANE_LOOK = "ink"                               -- (its painted lanes: ink)
 function Squid.summonAt(b) return b.cx, b.cy + 20 * b.S end
 
 -- Building -------------------------------------------------------------------------
@@ -262,6 +287,13 @@ local function startMove(b, kind, ctx)
         if #alive(b, "arm", 4) == 0 then return nil end
         m.tell = 1.5
         m.done = 0
+    elseif kind == "volley" then
+        m.tell = tellFor(b, kind)
+    elseif kind == "inklanes" then
+        if P.funnel.dead then return nil end
+        m.tell = tellFor(b, kind)
+    elseif kind == "beams" then
+        m.tell = tellFor(b, kind, Squid.T.beams.tell)
     end
     b.seen[kind] = true
     ctx.move = kind
@@ -456,6 +488,101 @@ local function updateMove(b, m, dt, ctx)
             end
         elseif m.stage == "drawn" then
             if m.t >= Bl.open then return true end
+        end
+    elseif m.kind == "volley" then
+        -- What it fires, picked at the tell's end by where the creature is.
+        local V = T.volley
+        if m.stage == "tell" then
+            if m.t >= m.tell then
+                local w = Kit.where(b, ctx)
+                m.form = (w.side and "side") or (w.below and "below") or "aim"
+                m.stage, m.t = "fire", 0
+                local mx, my = Squid.at(b, 0, 20)
+                local toward = math.atan2(ctx.py - my, ctx.px - mx)
+                m.mx, m.my, m.aim = mx, my, toward
+                if m.form == "side" then
+                    -- two half-rings toward its side, the second in the first's gaps
+                    for k = 0, V.ring - 1 do
+                        local a = toward - math.pi / 2 + k * math.pi / (V.ring - 1)
+                        shoot(b, ctx, mx, my, a, ctx.pelletSpeed * V.speed)
+                    end
+                elseif m.form == "below" then
+                    -- a lane either side of the creature; down between them
+                    for _, s in ipairs({ -1, 1 }) do
+                        Kit.lane(b, ctx, ctx.px + s * V.lane * b.k, (b.world.top + b.world.bottom) / 2, math.pi / 2,
+                            { warn = V.warn, live = V.live, look = "ink", what = "volley" })
+                    end
+                else
+                    for k = 1, 5 do
+                        shoot(b, ctx, mx, my, toward + (k - 3) * V.spread, ctx.pelletSpeed * V.speed)
+                    end
+                end
+                ctx.move = "volley"
+                ctx.emit("bossvolley", mx, my)
+            end
+        else
+            if not m.second and m.t >= ((m.form == "below") and V.warn or V.second) then
+                m.second = true
+                if m.form == "side" then
+                    for k = 0, V.ring - 2 do
+                        local a = m.aim - math.pi / 2 + (k + 0.5) * math.pi / (V.ring - 1)
+                        shoot(b, ctx, m.mx, m.my, a, ctx.pelletSpeed * V.speed)
+                    end
+                elseif m.form == "below" then
+                    for k = 1, V.down do
+                        shoot(b, ctx, m.mx, m.my, math.pi / 2 + (k - (V.down + 1) / 2) * V.spread * 0.4,
+                            ctx.pelletSpeed * V.speed * 1.2)
+                    end
+                else
+                    for k = 1, 4 do
+                        shoot(b, ctx, m.mx, m.my, m.aim + (k - 2.5) * V.spread, ctx.pelletSpeed * V.speed)
+                    end
+                end
+            end
+            if m.second and m.t >= ((m.form == "below") and V.warn + V.live or V.second + 0.2) then return true end
+        end
+    elseif m.kind == "inklanes" then
+        -- Ink squirted across: three level lanes, landing in turn.
+        local I = T.inklanes
+        if m.stage == "tell" then
+            b.blanch = math.min(1, m.t / m.tell)
+            if m.t >= m.tell then
+                b.blanch = nil
+                m.stage, m.t = "lay", 0
+                local W = b.world
+                local lo, hi = W.top + 60, W.bottom - 40
+                local c = math.max(lo + I.spacing * b.k, math.min(hi - I.spacing * b.k, ctx.py))
+                local order = (ctx.py < c) and { -1, 0, 1 } or { 1, 0, -1 }  -- (from the creature's nearer side)
+                for k, s in ipairs(order) do
+                    Kit.lane(b, ctx, W.w / 2, c + s * I.spacing * b.k, 0,
+                        { warn = I.warn + (k - 1) * I.stagger, live = I.live, w = I.w, look = "ink", what = "ink" })
+                end
+                ctx.move = "inklanes"
+                ctx.emit("ink", b.cx, b.cy)
+            end
+        elseif m.t >= I.warn + (I.n - 1) * I.stagger + I.live then
+            return true
+        end
+    elseif m.kind == "beams" then
+        -- Two lanes crossing through it, warned, then live and turning.
+        local Bm = T.beams
+        if m.stage == "tell" then
+            b.blanch = math.min(1, m.t / m.tell)
+            if m.t >= m.tell then
+                b.blanch = nil
+                m.stage, m.t = "beams", 0
+                local a0 = math.atan2(ctx.py - b.cy, ctx.px - b.cx) + math.pi / 4   -- (the creature between them)
+                local dir = (ctx.px < b.cx) and 1 or -1
+                m.lanes = {}
+                for k = 0, 1 do
+                    m.lanes[#m.lanes + 1] = Kit.lane(b, ctx, b.cx, b.cy, a0 + k * math.pi / 2,
+                        { warn = Bm.warn, live = Bm.live, spin = dir * Bm.spin, w = Bm.w, what = "beams" })
+                end
+                ctx.move = "beams"
+                ctx.emit("bossbeams", b.cx, b.cy)
+            end
+        elseif m.t >= Bm.warn + Bm.live then
+            return true
         end
     elseif m.kind == "rain" then
         local Ra = T.rain
