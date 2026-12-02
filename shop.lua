@@ -17,6 +17,7 @@
 --             in all (its price and upgrades; a card that came free, half
 --             its price).
 --   upgrade   a card on the body one tier, for its price times its tier
+--             (free while a Blood Tide's free upgrade is kept: freeUpgrades)
 --             (I to II its price, II to III twice).
 --   reroll    the offers, for REROLL meat, STEP more each time in a shop.
 --   banish    an offer (the run's banishes): it leaves the run's pool.
@@ -283,11 +284,20 @@ function Shop.fromTray(state, n)
     return true, old
 end
 
--- Upgrade a grown card one tier.
+-- Whether an upgrade here is free: a Blood Tide's free upgrade kept.
+function Shop.freeUpgrade(state)
+    return (state.freeUpgrades or 0) > 0
+end
+
+-- Upgrade a grown card one tier (free, spending a kept free upgrade).
 function Shop.upgrade(state, id)
     if state.mode ~= "shop" then return false end
     local cost = Shop.upgradeCost(state, id)
-    if not cost or (state.purse or 0) < cost then return false end
+    if not cost then return false end
+    local free = Shop.freeUpgrade(state)
+    if free then cost = 0 end
+    if (state.purse or 0) < cost then return false end
+    if free then state.freeUpgrades = state.freeUpgrades - 1 end
     state.purse = state.purse - cost
     Pool.upgrade(state, id)
     state.paid = state.paid or {}

@@ -3,6 +3,7 @@
 local Game = require("game")
 local Tides = require("tides")
 local Pool = require("pool")
+local Shop = require("shop")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -107,8 +108,9 @@ return {
         t.ok(H.hasEvent(whole, "skippearls"))
     end,
 
-    -- A free upgrade (the user, 2026-11-30; was a rare or epic pick).
-    ["Blood Tide: after the wave, a free upgrade of a card grown"] = function(t)
+    -- A free upgrade (the user, 2026-11-30; was a rare or epic pick), kept
+    -- for the shop (the owner's pick, 2026-12-01; was a screen of its own).
+    ["Blood Tide: after the wave, a free upgrade kept for the shop, spent on a card grown"] = function(t)
         local g = atTide(2, "blood")
         g:chooseTide(2)
         local id = "venom_glands"
@@ -117,28 +119,29 @@ return {
         g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
         g:update(DT, {})
         H.run(g, 2.1)
-        t.eq(g.mode, "draft"); t.eq(g.draft.kind, "spoils")
-        t.eq(#g.draft.offers, 0, "no cards: only the upgrade")
-        t.ok(g:canDraftUpgrade(), "an upgrade on offer")
-        local rerolls = g.rerolls
-        t.ok(not g:draftReroll(), "nothing to reroll"); t.eq(g.rerolls, rerolls, "no reroll spent")
-        t.ok(g:draftUpgrade(id), "upgraded")
+        t.eq(g.mode, "shop", "straight on to the shop: no screen of its own")
+        t.eq(g.freeUpgrades, 1, "one free upgrade kept")
+        g.purse = 0
+        t.ok(Shop.freeUpgrade(g))
+        t.ok(Shop.upgrade(g, id), "upgraded with no meat")
         t.eq(Pool.tier(g, id), tier + 1, "a tier up")
-        t.eq(g.mode, "shop", "then the shop")
+        t.eq(g.freeUpgrades, 0, "spent")
+        t.eq(g.purse, 0, "free")
+        t.eq(Shop.upgrade(g, id), false, "the next one costs meat again")
         g:shopLeave()
         t.eq(g.mode, "tide", "then the next tide")
     end,
 
-    ["Blood Tide: nothing grown to upgrade, no spoils"] = function(t)
+    ["Blood Tide: nothing grown yet, the free upgrade is kept anyway"] = function(t)
         local g = atTide(2, "blood")
         g:chooseTide(2)
         g.tiers = g.tiers or {}
         for _, id in ipairs(Pool.upgradeable(g)) do g.tiers[id] = Pool.MAX_TIER end   -- all at III
-        t.ok(not g:canDraftUpgrade() or g.mode ~= "draft", "nothing left to upgrade")
         g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
         g:update(DT, {})
         H.run(g, 2.1)
-        t.eq(g.mode, "shop", "straight on to the shop")
+        t.eq(g.mode, "shop", "on to the shop")
+        t.eq(g.freeUpgrades, 1, "kept, for a card bought later")
         g:shopLeave()
         t.eq(g.mode, "tide", "then the next tide")
     end,

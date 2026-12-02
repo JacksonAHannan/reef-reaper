@@ -6860,7 +6860,6 @@ local function drawFooter(state)
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" }, { p.inspect, "INSPECT" } }
             if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
-            if cards == 0 then list = { { p.take, "UPGRADE" } } end       -- the Blood Tide's spoils: no cards
         elseif tide then
             list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif shop then
@@ -8717,10 +8716,6 @@ local function syncDraftUI()
         draftUI.age = 0                       -- seconds open, counted in love.update
         local n = game.draft and #game.draft.offers or 0
         draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
-        -- The Blood Tide's spoils: only the upgrade row, in focus.
-        if game.draft and game.draft.kind == "spoils" and game:canDraftUpgrade() then
-            draftUI.focus, draftUI.rowId = DRAFT_ROW, nil
-        end
         draftUI.lastCard = 1                  -- the card BANISH takes: the last one in focus
         draftUI.denied = nil
         draftUI.cards = math.max(2, n)
@@ -9720,8 +9715,6 @@ local function drawDraft(state)
     if molt then
         local next = Waves.SECTORS[Waves.sector(state.wave + 1)] or "deep"
         sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
-    elseif d.kind == "spoils" then
-        sub = "THE BLOOD TIDE'S SPOILS: UPGRADE A CARD FREE"
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
     elseif d.kind == "stat" then
@@ -9786,18 +9779,12 @@ local function drawDraft(state)
     end
 
     local rr = state.rerolls or 0
-    local spoils = d.kind == "spoils"                 -- the Blood Tide's: an upgrade, no cards
-    if spoils then
-        drawButton(DRAFT_REROLL, "REROLL", "NO CARDS HERE", false, IVORY)
-        drawButton(DRAFT_BANISH, "BANISH", "NO CARDS HERE", false, IVORY)
+    drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+    local bn = state.banishes or 0
+    if d.kind == "stat" then
+        drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STATS", false, IVORY)
     else
-        drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
-        local bn = state.banishes or 0
-        if d.kind == "stat" then
-            drawButton(DRAFT_BANISH, "BANISH", "NOT FOR STATS", false, IVORY)
-        else
-            drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
-        end
+        drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
     end
     -- Skip: a missing layer mended.
     local reward = game:skipReward()
@@ -9815,7 +9802,7 @@ local function drawDraft(state)
         local id = draftUI.rowId
         local next = Pool.tier(state, id) + 1
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. (spoils and "" or " INSTEAD"),
+        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. " INSTEAD",
             0, 544, VIEW_W, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.9))
@@ -10722,11 +10709,14 @@ function SH.paneFor(state, e)
         local id = e.id
         local info = Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id])
         local cost = Shop.upgradeCost(state, id)
+        local free = cost and Shop.freeUpgrade(state)      -- (a Blood Tide's, kept)
         local value = Shop.sellValue(state, id)
-        local say = cost and { "UPGRADE TO " .. ROMAN[Pool.tier(state, id) + 1] .. " FOR " .. cost .. ";  SELL FOR +" .. value, (purse >= cost) and AMBER or CORAL }
+        local say = cost and { "UPGRADE TO " .. ROMAN[Pool.tier(state, id) + 1] .. (free and " FREE" or (" FOR " .. cost))
+                .. ";  SELL FOR +" .. value, (free or purse >= cost) and AMBER or CORAL }
             or { "AT III.  SELL FOR +" .. value, IVORY }
         return info, say, {
-            { label = cost and ("UPGRADE " .. cost) or "AT III", ok = cost ~= nil and purse >= cost, act = function() SH.upgrade(e.key) end },
+            { label = cost and (free and "UPGRADE FREE" or ("UPGRADE " .. cost)) or "AT III", ok = cost ~= nil and (free or purse >= cost),
+              act = function() SH.upgrade(e.key) end },
             { label = "TO TRAY", ok = #(state.tray or {}) < Shop.TRAY, act = function() SH.place({ from = "body", id = id, key = e.key }, "tray1") end },
             { label = "SELL +" .. value, ok = true, act = function() SH.sell(e.key) end },
         }
@@ -11171,6 +11161,12 @@ function ui.drawShop(state)
         sub = "YOU GREW " .. table.concat(names, " AND ")
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: THE NEXT CARD, A TIER UP"
+    end
+    local frees = state.freeUpgrades or 0
+    if frees > 0 then
+        -- the Blood Tide's free upgrade, kept: pick a grown card to spend it
+        love.graphics.setColor(tint(MINT, 0.8 + 0.2 * ui.wave(3)))
+        sub = (frees > 1) and (frees .. " FREE UPGRADES: PICK A GROWN CARD") or "1 FREE UPGRADE: PICK A GROWN CARD"
     end
     love.graphics.printf(sub, SH.PANEL_X, 48, SH.VR - SH.PANEL_X - 150, "center")
     drawHudIcon(hudIconName("meat", "scrap"), SH.VR - 120, 34, 1)

@@ -75,17 +75,34 @@ recommendations."
   fight (was 75%), 0.67 s on average (was 1.0); open 33-44% (was 12-36%).
 - [ ] The owner's playtest of the boss rework; tune the armor share, the
   recovery and the tells by it.
-- [ ] Arena boss patterns (the owner's picks, 2026-12-01, from
+- [x] Arena boss patterns (the owner's picks, 2026-12-01, from
   research/arena-boss-patterns.md): painted lanes, the boss's next string
   chosen by where the creature is, hits where it was, wall ricochets; the
   jellyfish's tip curtain, bouncing jet and stabs; the eel's ricochet lunge
   and triple slam; the squid's position-chosen volleys, ink lanes and its
-  turning-beam finisher.
-- [ ] A new post-boss reward screen (the boss pick is still the old draft
-  style), and a rethought item upgrade screen (the free upgrade's old
-  icon row "no longer makes sense").
-- [ ] The item and family rework: research/item-rework-study.md (local);
-  Ink is weak.
+  turning-beam finisher. (a108276, 8388b16, 416f67c)
+- [x] Every level costs the same 80 meat (the owner, 2026-12-01: so that
+  +meat means something). (12215cc)
+- [ ] A new post-boss reward screen and the free upgrade (the owner's
+  picks, 2026-12-01):
+  - [ ] The boss's spoils in the shop's layout, headed by the boss's name:
+    the body on the left, the three rare or epic cards in the middle, the
+    pane on the right; take one free, or pick a grown card on the body to
+    upgrade it free instead; reroll and banish as in the shop.
+  - [x] The Blood Tide's free upgrade becomes a token for the next shop
+    ("1 FREE UPGRADE"; an upgrade there reads FREE until it is used); its
+    screen goes.
+- [ ] Ink: Crossfire (the owner's pick, 2026-12-01, from
+  research/item-rework-study.md, local). Inked fish stop firing at the
+  creature; their shots hit the nearest other fish instead, for its damage
+  (secondary hits, capped). Rank 2: ink lasts longer and inked fish take
+  10% more; rank 6: a crossfire hit inks, so ink spreads. Ambush becomes
+  the general "inked fish take more" payoff.
+- [ ] Enemy lighting to the jellies' standard (the owner, 2026-12-01): the
+  glow layers redrawn (art/QUEUE.md job 10), and the newer fish trailing
+  light from their fins, tails or spines through the tentacles' system
+  (the owner's pick).
+- [ ] The item and family rework: research/item-rework-study.md (local).
 - [ ] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
   the eel's jaw and the squid's club next, with their art.

@@ -15,7 +15,8 @@
 -- Each tide pays its own reward (the design review, 2026-11-30):
 --   mend        Calm Waters: one chitin layer mended as the wave begins, or
 --               Pearls when none is missing
---   spoils      after the wave, a free upgrade of a card grown
+--   spoils      after the wave, a free upgrade of a card grown, kept for the
+--               shop
 --   banishes    + banishes, granted when the tide is chosen
 --   tierUp      the next item taken arrives this many tiers higher
 

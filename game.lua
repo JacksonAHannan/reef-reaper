@@ -2569,7 +2569,7 @@ local function offersFor(state, kind, avoid, n)
   end
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   return Pool.offer(state.draftRng, state, n or count, {
-    avoid = avoid, boss = (kind == "boss" or kind == "spoils"), passed = state.passed, banished = state.banished,
+    avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.familyCounts(state),
     natives = require("families").NATIVE[state.creatureId],
@@ -2663,13 +2663,13 @@ local function continuePicks(state)
   elseif state.spoilsPickDue then
     state.spoilsPickDue = false
     -- The Blood Tide's spoils: a free upgrade of a card grown (the user,
-    -- 2026-11-30; was a rare pick). Nothing to upgrade: nothing to pay.
-    if #Pool.upgradeable(state) > 0 then
-      state.mode = "draft"
-      state.draft = { kind = "spoils", offers = {}, variants = {}, tiers = {} }
-    else
-      continuePicks(state)
-    end
+    -- 2026-11-30; was a rare pick), kept for the shop (the owner's pick,
+    -- 2026-12-01; it was a screen of its own): an upgrade there costs
+    -- nothing while one is kept (shop.lua Shop.upgrade).
+    state.freeUpgrades = (state.freeUpgrades or 0) + 1
+    local x, y = playerCenter(state)
+    emit(state, "freeupgrade", x, y, { n = state.freeUpgrades })
+    continuePicks(state)
   elseif state.bossAfterPicks then
     state.bossAfterPicks = false                    -- the picks are spent: now the boss
     startBoss(state)
@@ -2875,6 +2875,7 @@ function Game:start(seed)
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.purse, state.tray, state.paid, state.shopDone, state.shopSlots = 0, {}, {}, false, nil   -- the shop
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
+  state.freeUpgrades = 0                            -- the Blood Tide's, kept for the shop
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax
@@ -3073,7 +3074,6 @@ end
 function Game:draftReroll()
   local state = self
   if state.mode ~= "draft" or state.rerolls <= 0 then return false end
-  if state.draft.kind == "spoils" then return false end   -- an upgrade only: no cards to reroll
   state.rerolls = state.rerolls - 1
   local d = state.draft
   if d.kind == "stat" then                        -- new stat upgrades, no variants or tiers
