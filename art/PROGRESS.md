@@ -906,6 +906,10 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         glass bell, a herring's shot bursting on it) and
         graft_spitfin_tentacle (the Spitfin's tentacle tongue crackling on
         a bluefish). Fish 0.44 and 0.42.
+  - [x] Job 13, plate 4 (2026-12-02; `card_hd_21` frame 4, icon 197):
+        graft_spitfin_bell (the Spitfin under a cracked ink-blue bell, ink
+        jetting round a trumpetfish). Fish 0.44. Weak read: the fish in the
+        ink is thin and dim at 1:1.
   - Lessons (graft_moray_bell): barnacles drawn as tall cones on the back
     read as teeth or spikes; set on the flank as round rosettes (a bone
     ring lit upper left, a dark opening holding violet glass, a seam or two)
@@ -924,6 +928,11 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     glow_mid back and scale dots on the flank brought it to 0.44. A glowing
     maw drawn as a solid oval reads as a lamp; ring it with void and
     alternate the side teeth with dark gaps.
+  - Lessons (plate 4): an ink cloud in glow_dark with a glow_mid crest
+    swallows a glow_mid fish; a glow_deep body with a glow_dark crest and
+    panel holes keeps the fish readable inside it. Round panel blotches in
+    a glass dome read as eyes (a face); thin diagonal streaks read as ink
+    swirling.
   - Lessons (the Crest cards, a first sketch of wasp_crest, not drawn in the
     master): a crest fanned from the dish's upper-left rim over the left arm
     has only rows 28-40 between the label band and the arm, so its rays come

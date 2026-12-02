@@ -31,7 +31,7 @@ Grafts.BY = {
                 a = { name = "Gulping Glands", text = "While overcharged, your dash swallows the shots near it; each loads a shell." },
                 b = { name = "Rift Glands", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Ink Bell", family = "INK", art = "ink_halo",
+        bell = { name = "Ink Bell", family = "INK", art = "graft_spitfin_bell",
             text = "An ink bell takes the next hit, inking fish within 200 px, then refills after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Ink Bell", text = "The bell takes 2 hits before it breaks; each hit inks every fish in the water." },

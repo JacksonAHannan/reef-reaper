@@ -1720,7 +1720,9 @@ rebuilding the item set, so it may be redesigned.
     newest budding with a spark), graft_glass_medusa_bell (the Medusa under a
     second, larger violet glass bell, a herring's shot bursting on it),
     graft_spitfin_tentacle (the Spitfin's tentacle tongue crackling on a
-    bluefish, acid pitting it).
+    bluefish, acid pitting it), graft_spitfin_bell (the Spitfin under a
+    cracked bell of ink-blue glass, ink jetting from the crack round a
+    trumpetfish).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -1953,7 +1953,11 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
   is a bluefish (*Pomatomus saltatrix*: a stout, elongated body, a short
   spiny first dorsal and a longer second, a forked tail, a jutting jaw, a
   dark blotch at the pectoral base).
-Plate prey kinds so far add: tilefish, herring, bluefish.
+- graft_spitfin_bell: the Queen's bell as ink-filled glass, and cephalopod
+  ink jetting from a wound (`ink_halo`, `sepia_spit` above); the prey is a
+  trumpetfish (*Aulostomus*: a very long, thin body, a tubular snout, small
+  dorsal and anal fins set far back, a small rounded tail).
+Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
