@@ -371,10 +371,13 @@ local function handleEvent(e)
         end
         if e.owner == "player" then Effects.spawn(x, y, 2, MINT, 60, 2, -40) end
     elseif kind == "tide" then
-        -- A risky tide named in its lamp's colour as the wave begins.
+        -- A risky tide named in its lamp's colour as the wave begins, with
+        -- what it costs and what it pays under it.
         local def = ui.TIDES.DEFS[e.tide]
         if e.tide ~= "calm" then
-            toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now() }
+            toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
+                danger = "DANGER: " .. (def.dangerShort or def.danger:upper()),
+                reward = "REWARD: " .. (def.rewardShort or def.reward:upper()) }
             Sound.play("bombready")
         else
             Sound.play("pickup")
@@ -11659,11 +11662,15 @@ function ui.shopHolding() return SH.ui.held ~= nil end
 -- A short line after a pick ("RAPID FIRE II", or an evolution).
 local function drawToast()
     if not toast then return end
-    local k = (now() - toast.t0) / 2.4
+    local k = (now() - toast.t0) / (toast.life or 2.4)
     if k >= 1 then toast = nil; return end
     local a = (k < 0.8) and 1 or (1 - (k - 0.8) / 0.2)
+    -- (a tide's: its danger and reward on a line under its name)
+    local two = toast.danger and toast.reward
+    local gap = "     "
+    local subW = two and fonts.small:getWidth(toast.danger .. gap .. toast.reward) or 0
     love.graphics.setFont(fonts.mid)
-    local w, h = fonts.mid:getWidth(toast.text) + 60, 48
+    local w, h = math.max(fonts.mid:getWidth(toast.text), subW) + 60, two and 76 or 48
     local x, y = math.floor((VIEW_W - w) / 2), 210
     local S = math.min(settings.hudScale, (VIEW_W - 20) / w)
     love.graphics.push()
@@ -11672,7 +11679,17 @@ local function drawToast()
     love.graphics.translate(-VIEW_W / 2, -(y + h / 2))
     ui.button("normal", x, y, w, h, a)
     love.graphics.setColor(toast.color[1], toast.color[2], toast.color[3], a)
-    love.graphics.printf(toast.text, 0, y + math.floor((h - fonts.mid:getHeight()) / 2), VIEW_W, "center")
+    local ty = two and (y + 8) or (y + math.floor((h - fonts.mid:getHeight()) / 2))
+    love.graphics.printf(toast.text, 0, ty, VIEW_W, "center")
+    if two then
+        love.graphics.setFont(fonts.small)
+        local sx = math.floor((VIEW_W - subW) / 2)
+        local sy = y + h - fonts.small:getHeight() - 10
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], a)
+        love.graphics.print(toast.danger, sx, sy)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
+        love.graphics.print(toast.reward, sx + fonts.small:getWidth(toast.danger .. gap), sy)
+    end
     love.graphics.pop()
 end
 
@@ -13148,6 +13165,13 @@ function love.update(dt)
         steps = steps + 1
 
         ui.steerHandoff(input)
+        -- Events raised between ticks (a choice on a screen: the tide, the
+        -- shop's leaving) are handled now, before the tick clears the list;
+        -- they were lost (the risky tide's toast never showed).
+        local early = game.events
+        if early then
+            for i = 1, #early do handleEvent(early[i]) end
+        end
         Game.update(game, FIXED_DT, input)
         -- Presses are consumed by the first tick that sees them.
         input.dash, input.bomb = false, false
@@ -13158,6 +13182,7 @@ function love.update(dt)
             for i = 1, #events do
                 handleEvent(events[i])
             end
+            for i = #events, 1, -1 do events[i] = nil end   -- (handled: never twice)
         end
 
         if game.mode ~= prevMode then
