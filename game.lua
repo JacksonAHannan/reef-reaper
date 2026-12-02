@@ -2728,6 +2728,7 @@ local function offersFor(state, kind, avoid, n)
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.familyCounts(state),
     natives = require("families").NATIVE[state.creatureId],
+    water = state.water,                             -- (the water's families: Currents)
     -- The pity rule: after PITY_AFTER level picks with no rare or better,
     -- the Wild card is one (the item overhaul, section 6).
     pity = (kind == "item" or kind == "shop") and (state.pityCount or 0) >= Pool.PITY_AFTER,
@@ -2861,7 +2862,8 @@ local function continuePicks(state)
     -- From the draft's rng, so the swarm's stream is untouched.
     state.mode = "tide"
     state.tideOffer = state.pendingTides or require("tides").offer(state.draftRng)   -- (the shop's, when it rolled them)
-    state.pendingTides = nil
+    state.tideBrings = state.pendingBrings or require("families").tideBrings(state.draftRng, state.water, #state.tideOffer)
+    state.pendingTides, state.pendingBrings = nil, nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
 end
@@ -2890,7 +2892,13 @@ function Game:chooseTide(i)
   end
   if R.spoils then state.spoilsPickDue = true end
   state.tierUp = (state.tierUp or 0) + R.tierUp
-  state.tideOffer = nil
+  -- The family the tide brings into the water (Currents).
+  local fam = state.tideBrings and state.tideBrings[i]
+  if fam and state.water then
+    local out = require("families").bring(state.water, fam, state.creatureId, Traits.familyCounts(state))
+    emit(state, "water", state.world.w / 2, state.world.h / 2, { fam = fam, out = out })
+  end
+  state.tideOffer, state.tideBrings = nil, nil
   emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id })
   beginNextWave(state)
   return true
@@ -3055,6 +3063,9 @@ function Game:start(seed)
   state.purse, state.tray, state.paid, state.shopDone, state.shopSlots = 0, {}, {}, false, nil   -- the shop
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
   state.freeUpgrades = 0                            -- the Blood Tide's, kept for the shop
+  -- The water's families (Currents, families.lua), from the draft's rng.
+  state.water = require("families").rollWater(state.draftRng, state.creatureId)
+  state.tideBrings, state.pendingBrings = nil, nil
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax

@@ -27,6 +27,54 @@ Families.NATIVE = {
 }
 Families.NATIVE_LEAN = 1.5        -- the Native card weighs native families this much more
 
+-- The water (the systems synthesis, phase 4, "Currents"; the owner's pick,
+-- 2026-12-02): a run has WATER families in the water, its creature's two
+-- natives and two drawn. The shop deals mostly from them and from families
+-- grown; others weigh OUT_OF_WATER as much (about one card in six). Each
+-- tide brings a family not in the water, swapped in for the drawn one grown
+-- least (the natives stay). Pure: the rng and counts come in.
+Families.WATER, Families.OUT_OF_WATER = 4, 0.25
+function Families.rollWater(rng, creature)
+    local water, inW = {}, {}
+    for _, f in ipairs(Families.NATIVE[creature] or {}) do water[#water + 1] = f; inW[f] = true end
+    local rest = {}
+    for _, f in ipairs(Families.ORDER) do if not inW[f] then rest[#rest + 1] = f end end
+    while #water < Families.WATER and #rest > 0 do
+        local k = math.floor(rng:random() * #rest) + 1
+        water[#water + 1] = table.remove(rest, k)
+    end
+    return water
+end
+function Families.inWater(water, fam)
+    for _, f in ipairs(water or {}) do if f == fam then return true end end
+    return false
+end
+-- n families a tide could bring: not in the water, distinct.
+function Families.tideBrings(rng, water, n)
+    local rest = {}
+    for _, f in ipairs(Families.ORDER) do if not Families.inWater(water, f) then rest[#rest + 1] = f end end
+    local out = {}
+    for _ = 1, n do
+        if #rest == 0 then break end
+        out[#out + 1] = table.remove(rest, math.floor(rng:random() * #rest) + 1)
+    end
+    return out
+end
+-- Bring fam into the water, for the drawn (non-native) family with the
+-- fewest gems (counts); returns the family it replaced.
+function Families.bring(water, fam, creature, counts)
+    if Families.inWater(water, fam) then return nil end
+    local native = {}
+    for _, f in ipairs(Families.NATIVE[creature] or {}) do native[f] = true end
+    local best, bi
+    for i, f in ipairs(water) do
+        if not native[f] and (not best or (counts[f] or 0) < (counts[best] or 0)) then best, bi = f, i end
+    end
+    if not bi then water[#water + 1] = fam; return nil end
+    water[bi] = fam
+    return best
+end
+
 Families.NAME = { VENOM = "Venom", ACID = "Acid", LIGHT = "Light", SPORE = "Spore", INK = "Ink",
                   BLOOD = "Blood", SHELL = "Shell", GUT = "Gut" }
 

@@ -265,6 +265,10 @@ function Pool.offer(rng, state, n, opts)
             local w = 1
             if role == "build" then w = held[fam] or 0
             elseif role == "native" then w = natives[fam] and Families.NATIVE_LEAN or 1 end
+            -- (the water: a family neither in it nor grown deals rarely)
+            if opts.water and role ~= "build" and not Families.inWater(opts.water, fam) and (held[fam] or 0) <= 0 then
+                w = w * Families.OUT_OF_WATER
+            end
             if w > 0 then
                 local c = contents(fam)
                 if c > 0 then fams[#fams + 1] = fam; famW[fam] = w * c end

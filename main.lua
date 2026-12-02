@@ -404,6 +404,10 @@ local function handleEvent(e)
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
+    elseif kind == "water" then                      -- a tide brought a family into the water (Currents)
+        local name = (Families.NAME[e.fam] or e.fam):upper()
+        toast = { text = name .. " COMES INTO THE WATER" .. (e.out and ("; " .. (Families.NAME[e.out] or e.out):upper() .. " EBBS") or ""),
+            color = ui.TAG_COLOR[e.fam] or MINT, t0 = now() }
     elseif kind == "fusion" then                     -- a fusion at the molt (fuse.lua)
         local D = require("fuse").DUOS[e.duo]
         toast = { text = "FUSED: " .. (D and D.name:upper() or "?") .. "  (" .. Pool.def(e.a).name:upper() .. " + "
@@ -11280,7 +11284,7 @@ function SH.paneFor(state, e)
             lines = { { text = s.taken and "The spoils are yours. On to the next shop." or
                 "Leave the spoils without a card or an upgrade.", color = IVORY } } }
     elseif e.kind == "rank" then
-        return Inspect.rank(e.fam, e.n)
+        return Inspect.rank(e.fam, e.n, state.water and Families.inWater(state.water, e.fam))
     end
     return nil
 end
@@ -11674,6 +11678,16 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             love.graphics.rectangle("line", b.x, b.y, b.w, b.h, 4, 4)
             love.graphics.setLineWidth(1)
         end
+        if state.water and Families.inWater(state.water, b.fam) then   -- (in the water: a wave along its foot)
+            love.graphics.setColor(c[1], c[2], c[3], 0.85 * fade)
+            local pts = {}
+            for k = 0, 12 do
+                local wx = b.x + 4 + (b.w - 8) * k / 12
+                pts[#pts + 1] = wx
+                pts[#pts + 1] = b.y + b.h + 3 + math.sin(k * 1.3 + now() * 3) * 1.5
+            end
+            love.graphics.line(pts)
+        end
         love.graphics.setColor(c[1], c[2], c[3], (held and 1 or 0.45) * fade)
         local label = ((Families.NAME[b.fam] or b.fam):upper()):sub(1, 3) .. b.n
         local lw = fonts.small:getWidth(label)
@@ -11937,6 +11951,15 @@ function ui.drawShop(state)
             love.graphics.printf(danger, el.x + 8, el.y + 34, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
             love.graphics.printf(def.rewardShort or def.reward:upper(), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
+            local fam = s.brings and s.brings[el.i]                    -- (Currents: what it brings into the water)
+            if fam then
+                local word = "BRINGS " .. (Families.NAME[fam] or fam):upper()
+                local ww = fonts.small:getWidth(word)
+                local bx = el.x + el.w - 12 - ww - ui.GEM - 4
+                ui.drawGems(fam, 1, bx, el.y + 14, 1)
+                love.graphics.setColor(tint(ui.TAG_COLOR[fam] or IVORY, 1))
+                love.graphics.print(word, bx + ui.GEM + 4, el.y + 14 - fhh / 2)
+            end
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)

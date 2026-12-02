@@ -90,7 +90,7 @@ function Inspect.stat(kind, n, offered, state)
 end
 
 -- A family's rank: n cards grown; its rules, reached or not.
-function Inspect.rank(fam, n)
+function Inspect.rank(fam, n, inWater)
     -- Its ladder: the rules reached lit, the next marked with how many more
     -- cards it needs, the rest dim (the owner, 2026-12-02: "there needs to be
     -- some way to see what the family set bonuses are").
@@ -108,6 +108,10 @@ function Inspect.rank(fam, n)
         end
     end
     if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
+    if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
+        table.insert(lines, 1, { text = inWater and "IN THE WATER: the shop deals it."
+            or "OUT OF THE WATER: dealt rarely, until a tide brings it.", color = inWater and C.mint or C.dim })
+    end
     return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),
         sub = "FAMILY: RULES AT 2, 4 AND 6 GEMS", lines = lines }
 end
