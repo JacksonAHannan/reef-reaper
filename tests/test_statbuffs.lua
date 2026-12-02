@@ -199,6 +199,7 @@ return {
         local a = game("anglerfish")
         t.eq(StatBuffs.def("sharper", a).name, "Brighter Glow")
         t.near(Game.statsWithBuff(a, "sharper").lureDamage, a.stats.lureDamage * 1.1, 1e-9, "it feeds the glow")
+        t.eq(StatBuffs.def("sharper", a).row, "GLOW BURN", "and its pick card shows the glow's burn")
     end,
 
     ["Venomous and Acidic ride every attack that marks: the Eel, the Anglerfish and the Moray are offered them"] = function(t)
@@ -233,11 +234,10 @@ return {
         t.near(five, g.stats.meatMult, 1e-9, "+50% at most")
     end,
 
-    -- The owner (2026-11-30): "damage buffs should be in 10% increments";
-    -- then Acidic at 15% a stack, their own exception ("make acidic 15%
-    -- more for each upgrade").
-    ["every damage stat buff says a step of 10% (Acidic: 15%)"] = function(t)
-        t.ok(StatBuffs.DEFS.acidic.text:find("15%", 1, true), "Acidic: 15%")
+    -- The owner (2026-11-30): "damage buffs should be in 10% increments".
+    -- (Acidic was their 15% exception until it became a chance to corrode,
+    -- 2026-12-02: the mark's own 10% a stack.)
+    ["every damage stat buff says a step of 10%"] = function(t)
         for _, k in ipairs({ "sharper" }) do
             local S = StatBuffs.DEFS[k]
             local pct = tonumber(S.text:match("(%d+)%%"))
@@ -263,13 +263,29 @@ return {
         t.eq(StatBuffs.def("venomous", s).short, "20% HITS POISON")
     end,
 
-    ["Acidic: a fish you hit takes more from everything for a while"] = function(t)
+    -- The owner's pick (2026-12-02): Acidic adds Acid's mark, as Venomous
+    -- poisons, so Acid's rules and payoffs count it.
+    ["Acidic: each stack gives a hit a 20% chance to corrode the fish a stack"] = function(t)
+        local Marks = require("marks")
         local g = H.started(1)
-        g.statBuffs = { acidic = 2 }
+        g.statBuffs = { acidic = 5 }                         -- (a sure chance)
         local a, b = fish(g, 300, 200), fish(g, 400, 200)
         Traits.onHit(g, a)
-        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1.30, 1e-9, "+30% from two stacks (15% each, the owner's call)")
-        g.waveTime = g.waveTime + StatBuffs.ACID_TIME + DT
-        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1, 1e-9, "worn off")
+        t.eq(a.corrodeStacks, 1, "a corrode stack")
+        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), 1 + Marks.CORRODE_EACH, 1e-9, "the mark's own 10%")
+        -- one stack: about one hit in five
+        g.statBuffs = { acidic = 1 }
+        local n = 0
+        for k = 1, 400 do
+            local f = fish(g, 300, 200)
+            Traits.onHit(g, f)
+            if f.corrodeStacks then n = n + 1 end
+        end
+        t.ok(n > 50 and n < 110, "about 20%: " .. n .. " of 400")
+        -- and the offers count it as a cause of corrode
+        local plain = H.started(1)
+        t.ok(not require("cardfx").canCause(plain, "corrode", {}), "nothing corrodes")
+        plain.statBuffs = { acidic = 1 }
+        t.ok(require("cardfx").canCause(plain, "corrode", {}), "Acidic does")
     end,
 }

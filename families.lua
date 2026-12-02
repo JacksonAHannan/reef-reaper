@@ -69,7 +69,7 @@ Families.RANKS = {
         [6] = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard, and a dash bite kills a wounded fish outright." },
     },
     SHELL = {
-        [2] = { name = "Living Reef", text = "+1 chitin layer, and a crack stuns the fish around you for 1 s." },
+        [2] = { name = "Living Reef", text = "+1 chitin layer, and a crack paralyses the fish around you for 1 s." },
         [4] = { name = "Coral Crown", text = "+1 shell held at most; every 5th shell you load regrows a chitin layer, once a wave." },
         [6] = { name = "Return to Sender", text = "Every shot you swallow is spat back at the nearest fish." },
     },

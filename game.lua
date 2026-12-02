@@ -1308,7 +1308,7 @@ local function hurtPlayer(state, cause)
   if not (CardFx.keepsChain(state) and state.shields > 0) then   -- Blood Oath: a crack keeps the chain
     state.chain, state.chainTimer = 0, 0
   end
-  if Traits.meatShield(state) then return end    -- Meat Shield: growth takes the hit
+  if Traits.meatShield(state) then return end    -- Meat Shield: purse meat takes the hit
   if state.shields > 0 then
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime

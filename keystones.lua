@@ -173,8 +173,7 @@ local function thralls(state, dt)
 end
 
 -- Meat Shield (from game.lua hurtPlayer, before the chitin): with enough
--- growth banked toward the next level, a hit eats it instead. True when it
--- took the hit.
+-- meat in the purse, a hit eats it instead. True when it took the hit.
 function Keystones.meatShield(state)
     local n = tier(state, "meat_shield")
     if n <= 0 then return false end

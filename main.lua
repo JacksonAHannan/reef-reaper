@@ -481,7 +481,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 14, MINT, 150, 3)
         Effects.addRing(x, y, 30, 0.2)
         Sound.play("shieldup", 1.6)
-    elseif kind == "meatshield" then                 -- Meat Shield (keystone): growth takes the hit
+    elseif kind == "meatshield" then                 -- Meat Shield (keystone): purse meat takes the hit
         Effects.gore(x, y, 1.6)
         Effects.addRing(x, y, 120, 0.3)
         Sound.play("shieldbreak", 1.25)
@@ -9942,7 +9942,9 @@ function ui.drawStatCard(state, i, kind)
     -- 2026-12-01: "we should see how much they're buffing the creatures
     -- stats by"); every stat it changes shows by the creature, for the card
     -- in focus. Too wide for one line, the stat's name goes above.
-    local ch = ui.statPreview(state, kind).changes[1]
+    local changes = ui.statPreview(state, kind).changes
+    local ch = changes[1]
+    for _, c in ipairs(changes) do if c[1] == S.row then ch = c end end   -- (the row it is named for)
     local room = w - 36
     local one = ch and fonts.small:getWidth(ch[1] .. "  " .. ch[2] .. " > " .. ch[3]) <= room
     local note = ch and (one and ch[1] or (ch[1] .. "\n" .. ch[1]))
@@ -10983,7 +10985,7 @@ function SH.stats(state, view)
         if SB.stinger(state) then add("POISON", string.format("X%.1f", s.venomMul or 1))
         else add("POISON", math.floor(100 * SB.VENOM_CHANCE * buffs.venomous + 0.5) .. "%") end   -- (a hit's chance)
     end
-    if (buffs.acidic or 0) > 0 then add("CORRODE", "+" .. math.floor(100 * SB.ACID * buffs.acidic + 0.5) .. "%") end
+    if (buffs.acidic or 0) > 0 then add("CORRODE", math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5) .. "%") end   -- (a hit's chance)
     return L
 end
 

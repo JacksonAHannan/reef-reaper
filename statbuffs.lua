@@ -15,8 +15,10 @@
 --             +20% poison damage instead (the owner, 2026-11-30: "The poison
 --             stat upgrade for the medusa should be to increase poison
 --             damage"; StatBuffs.def).
---   Acidic    each stack: a fish you hit takes 5% more from every source
---             for ACID_TIME s.
+--   Acidic    each stack: a hit's ACID_CHANCE to corrode the fish a stack
+--             (Acid's mark, marks.lua), as Venomous poisons. (The owner's
+--             pick, 2026-12-02; it was its own flat 15% a stack for 3 s,
+--             called corrode but not the mark, so Acid's rules missed it.)
 -- (The nine pure-number cards folded into these; the buffs keep their art.)
 -- Extra Dash (the owner, 2026-12-01: "Have one of the stat upgrades be +1
 -- dash, maxing at 3 (except for with the part that gives +1 dash)"): +1
@@ -37,9 +39,8 @@
 
 local StatBuffs = {}
 
-StatBuffs.ACID_TIME = 3
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
-StatBuffs.ACID = 0.15                   -- Acidic: a stack's corrosion (15%, the owner, 2026-11-30)
+StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
 StatBuffs.ORDER = { "sharper", "quicker", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
     "draw", "tail", "dash", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
 -- (swifter: Swifter Spit, retired from the picks; its stacks still count)
@@ -81,7 +82,7 @@ StatBuffs.DEFS = {
     glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison (the glow's half)",
                  art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
-    acidic   = { name = "Acidic", short = "HITS CORRODE 15%", text = "Fish you hit take 15% more from everything for 3 s",
+    acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "Your hits have a 20% chance to corrode fish (the glow's half)",
                  art = "caustic_burst", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
 }
 
@@ -89,8 +90,9 @@ StatBuffs.DEFS = {
 -- poison scales with damage) and the Anglerfish (it feeds the glow too).
 StatBuffs.STING_SHARPER = { name = "Sharper Sting", short = "+10% STING", text = "+10% sting and poison damage",
     art = "heavy_rounds" }
+-- (row: the stats row its pick card shows, of those it changes)
 StatBuffs.GLOW_SHARPER = { name = "Brighter Glow", short = "+10% GLOW BURN", text = "Your glow burns 10% hotter",
-    art = "heavy_rounds" }
+    art = "heavy_rounds", row = "GLOW BURN" }
 StatBuffs.DRAW_PX = 12                  -- Drawing Glow: px a pulse, a stack
 StatBuffs.GLOW_CHANCE = 0.5             -- Venomous by the glow: its chance x this (a school, twice a second)
 
@@ -246,16 +248,9 @@ function StatBuffs.onHit(state, a, poison, chance)
     local v = count(state, "venomous")
     if v > 0 and not stinger(state) and state.rng:random() < StatBuffs.VENOM_CHANCE * v * (chance or 1) then poison(state, a) end
     local c = count(state, "acidic")
-    if c > 0 then
-        a.corrode = StatBuffs.ACID * c
-        a.corrodeUntil = (state.waveTime or 0) + StatBuffs.ACID_TIME
+    if c > 0 and not a.dead and state.rng:random() < StatBuffs.ACID_CHANCE * c * (chance or 1) then
+        require("marks").corrode(state, a, 1)
     end
-end
-
--- How much more fish a takes now (Acidic), as a multiplier.
-function StatBuffs.corrodeMul(state, a)
-    if a.corrode and (state.waveTime or 0) < (a.corrodeUntil or 0) then return 1 + a.corrode end
-    return 1
 end
 
 return StatBuffs

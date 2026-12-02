@@ -14,7 +14,11 @@
 local Threat = require("threat")
 
 local Save = {}
-Save.VERSION = 2       -- 2: the five depth zones (threat.lua), from the old ten Threat levels
+-- 2: the five depth zones (threat.lua), from the old ten Threat levels;
+-- 3: the Collection starts fresh with the card set (every card's badge and
+-- variants found cleared once; Pearls, milestones and creature records kept:
+-- the owner's pick, 2026-12-02).
+Save.VERSION = 3
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -111,13 +115,16 @@ function Save.parse(text)
     end
     -- Profiles from before the depth zones (version 1): their Threat levels,
     -- 0-10, become zones, 0-4 (the deepest zone whose rules they had all
-    -- reached): the one open, each creature's best win, each card's badge.
-    if valid and (p.version or 1) < 2 then
+    -- reached): the one open and each creature's best win.
+    local from = p.version or 1
+    if valid and from < 2 then
         p.threat = Threat.fromOld(p.threat)
         for _, c in pairs(p.creature) do c.threat = Threat.fromOld(c.threat) end
-        for id, b in pairs(p.badge) do p.badge[id] = Threat.fromOld(b) end
-        p.version = Save.VERSION
     end
+    -- Profiles from before the card set (version 2 and older): the
+    -- Collection starts fresh.
+    if valid and from < 3 then p.badge, p.variant = {}, {} end
+    if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish
     -- are a floor for the total.

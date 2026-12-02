@@ -190,7 +190,7 @@ return {
             "creature.moray.threat = 10\nbadge.bitter_bile = 3\n")
         t.eq(ten.threat, 2, "Threat 7 open: the Midnight Zone")
         t.eq(ten.creature.moray.threat, 4, "a win at 10: the Hadal Zone")
-        t.eq(ten.badge.bitter_bile, 1, "a badge at 3: the Twilight Zone")
+        t.eq(ten.badge.bitter_bile, nil, "its card badges cleared with the card set (save version 3)")
         t.eq(Save.parse(Save.serialize(ten)).threat, 2, "and saved as zones")
     end,
 }

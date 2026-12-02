@@ -1141,6 +1141,7 @@ function CardFx.canCause(state, what, provides)
     if not what then return true end
     local key = PROVIDES_KEY[what]
     if key and provides and provides[key] then return true end
+    if what == "corrode" and ((state.statBuffs or {}).acidic or 0) > 0 then return true end   -- (Acidic)
     for id, n in pairs(state.items or {}) do
         local d = Cards.live(id) and Cards.DEFS[id]
         if d and n > 0 and d.requires ~= what then

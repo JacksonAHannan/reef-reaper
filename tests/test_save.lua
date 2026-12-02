@@ -105,6 +105,23 @@ return {
         t.eq(p.best.winTime, 1200)
     end,
 
+    -- The owner's pick (2026-12-02): the Collection starts fresh with the
+    -- card set; Pearls, milestones and creature records stay.
+    ["a profile from before the card set loses its badges and variants, once"] = function(t)
+        local text = "version = 2\ncores = 120\nmilestone.first_win = 1\ncreature.moray.wins = 3\n"
+            .. "badge.venom_glands = 2\nvariant.venom_glands = 3\n"
+        local p, valid = Save.parse(text)
+        t.ok(valid)
+        t.eq(p.cores, 120); t.eq(p.milestone.first_win, 1); t.eq(p.creature.moray.wins, 3)
+        t.eq(p.badge.venom_glands, nil, "badges cleared")
+        t.eq(p.variant.venom_glands, nil, "variants cleared")
+        t.eq(p.version, Save.VERSION)
+        -- saved as version 3, they are kept from then on
+        p.badge.venom_glands, p.variant.venom_glands = 1, 2
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.badge.venom_glands, 1); t.eq(q.variant.venom_glands, 2)
+    end,
+
     ["a damaged or hostile file never breaks the profile"] = function(t)
         local p, valid = Save.parse("version = 1\ncores = 40\ncores = banana\nruns = -3\nwins = 1e999\n"
             .. "best.wave = 6\nbest.nope = 9\nos.exit = 1\ncreature.moray.wins = 2\ncreature.x.y.z = 1\n"

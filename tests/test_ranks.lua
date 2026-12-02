@@ -148,7 +148,7 @@ return {
         t.eq(select(1, pools()), 2, "a fish outside it: a pool of its own")
     end,
 
-    ["Living Reef (Shell 2): +1 layer, and a crack stuns the fish around you"] = function(t)
+    ["Living Reef (Shell 2): +1 layer, and a crack paralyses the fish around you"] = function(t)
         local g = run(OF.SHELL)
         t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 1, "the rank's own (+1)")
         local x, y = center(g)

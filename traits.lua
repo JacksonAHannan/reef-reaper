@@ -154,8 +154,7 @@ end
 function Traits.hitMul(state, a)
     local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
     if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Stunning Light
-    m = m * require("statbuffs").corrodeMul(state, a)                                   -- Acidic (stat buffs)
-    m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' mark)
+    m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' and Acidic's)
     m = m * require("marks").inkMul(state, a)                                             -- Deep Ink (Ink's rank 2)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
     if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
