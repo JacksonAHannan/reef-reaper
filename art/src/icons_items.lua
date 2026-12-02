@@ -1,4 +1,4 @@
--- Item icons (16x16), one named frame per item id, all 138 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 141 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
@@ -168,6 +168,11 @@
 --   nacre_throat     a nautilus shell in section, swallowed enemy shots
 --                    glowing in its chambers
 --   gastric_jaw      a bone inner jaw gaping on its flesh stalk, dripping acid
+--   The Spine's cards that borrowed old pictures (frames 139-141):
+--   sporing_glow     an amber lure orb on its stalk, acid spores budding off
+--   tidal_glow       a lure orb sending amber wave arcs outward
+--   nettle_burst     a violet stinging capsule, its coiled thread fired out as
+--                    barbed nettles
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -202,7 +207,7 @@ return {
             "photophore_spit", "seeding_spit", "cordyceps_bite", "murk_spit", "shroud_spit",
             "serrated_teeth", "gutting_bite", "pearl_spit", "clam_lip",
             "caustic_spit", "numbing_spit", "mindrot", "sepia_spit", "nacre_throat",
-            "gastric_jaw",
+            "gastric_jaw", "sporing_glow", "tidal_glow", "nettle_burst",
         }, frames = {
             {
                 "................",
@@ -2687,6 +2692,60 @@ return {
                 "......5555......",
                 "..d....c........",
                 "..c.............",
+            },
+            {
+                "..........rrr...",
+                "........rr...r..",
+                "......rr......r.",
+                ".....r........r.",
+                "....uuu.........",
+                "..uvvwwvu.......",
+                "..vwwxxwvu......",
+                ".uvwx77xwu......",
+                ".uvwx77xwu......",
+                ".uvwwxxwvu......",
+                "..uvwwwvu..CB...",
+                "...uvvvu..CBBB..",
+                ".CB.uuu...BBAB..",
+                "CBBB.......BB...",
+                "BBAB............",
+                ".BB.............",
+            },
+            {
+                "..........rrr...",
+                "........rr...r..",
+                "......rr......r.",
+                ".....r........r.",
+                "....uuu.........",
+                "..uvvwwvu..v....",
+                "..vwwxxwvu..w..v",
+                ".uvwx77xwu..w..w",
+                ".uvwx77xwu..w..w",
+                ".uvwwxxwvu..w..v",
+                "..uvwwwvu..v....",
+                "...uvvvu........",
+                "....uuu.........",
+                "................",
+                "................",
+                "................",
+            },
+            {
+                "i..............i",
+                ".h............h.",
+                "..h..g....g..h..",
+                "......ghhhg.....",
+                ".....g7hhhhg....",
+                "....ghiiihhhg...",
+                "....ghhhiiihg...",
+                "ihh.ghhhhhiig.hi",
+                "....ghiiihhhg...",
+                "....ghhhiiifg...",
+                ".....ghhhhfg....",
+                "......ggggg.....",
+                "..h.........h...",
+                ".h...........h..",
+                "i.............i.",
+                "................",
             },
         } },
     },

@@ -299,7 +299,6 @@ Cards.DEFS = {
     },
     sporing_glow = {
         name = "Sporing Glow", part = "SPINE", family = "SPORE", rarity = "common",
-        art = "spore_pod",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "anglerfish" },
         text = {
             "Each pulse throws a spore from your glow's edge to hunt the nearest fish.",
@@ -325,7 +324,6 @@ Cards.DEFS = {
     },
     tidal_glow = {
         name = "Tidal Glow", part = "SPINE", family = "INK", rarity = "common",
-        art = "undertow",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "anglerfish" },
         text = {
             "Each pulse shoves the fish in your glow 40 px outward.",
@@ -376,7 +374,6 @@ Cards.DEFS = {
     },
     nettle_burst = {
         name = "Nettle Burst", part = "SPINE", family = "VENOM", rarity = "common",
-        art = "stinging_cells",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your attack bursts into nettles on a hit: fish within 40 px gain a poison stack.",
             "Your attack bursts into nettles on a hit: fish within 60 px gain a poison stack.",

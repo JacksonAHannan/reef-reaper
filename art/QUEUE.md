@@ -34,8 +34,15 @@ with the music. Bosses go further.
    - Progress (2026-12-01): **job 4's Maw done** (6 cards: caustic_spit,
      numbing_spit, mindrot, sepia_spit, nacre_throat, gastric_jaw;
      `card_hd_14` frames 5-10, `icons_items` frames 133-138; their `art =`
-     lines removed; the commit that adds this line). Next: the Spine (jobs
-     5 and 4), from `card_hd_15`.
+     lines removed). Next: the Spine (jobs 5 and 4), from `card_hd_15`.
+   - Progress (2026-12-01): **job 4's Spine done** (3 cards: sporing_glow,
+     tidal_glow, nettle_burst; `card_hd_15` frames 1-3, `icons_items`
+     frames 139-141; their `art =` lines removed; the commit that adds this
+     line). Next: job 5's Spine (14 cards, `like =`: venom_streamers,
+     venom_darts, acid_lance, bursting_globs, static_wake, flash_bulbs,
+     seeking_spit, budding_globs, siphon_spout, ink_lines, bloodhound,
+     lamprey_globs, heavy_pearls, orbit_pearls), `card_hd_15` frames 4-10
+     then `card_hd_16`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

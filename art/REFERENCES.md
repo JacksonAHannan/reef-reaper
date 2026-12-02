@@ -1639,6 +1639,14 @@ so the species are named for a later reference pass.
 - gastric_jaw: a moray's pharyngeal jaw thrown forward on its muscle, and
   gastric acid.
 
+#### Job 4's Spine (plates, `card_hd_15` frames 1-3, 2026-12-01)
+- sporing_glow, tidal_glow: the anglerfish's illicium and esca (the lure
+  on its modified fin ray, the anglerfish entries above), with puffball
+  spores (`spore_pod` above) and a pressure wave.
+- nettle_burst: a cnidarian nematocyst, a capsule whose coiled, barbed
+  thread everts when it fires (the sea nettle, `boss_jelly_*` above).
+No new photo was fetched this pass.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

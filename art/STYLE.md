@@ -1478,6 +1478,13 @@ rebuilding the item set, so it may be redesigned.
     section, swallowed shots glowing in its chambers; a glob swallowing a
     shot), gastric_jaw (a bone inner jaw gaping on its stalk, an acid ring
     at twice its reach, an acid pool).
+  - **Sheet 15 (the Spine, begun 2026-12-01):** a copy of sheet 14's master
+    with its scenes cleared. Job 4's Spine first: sporing_glow (the
+    Anglerfish's lure on a flesh stalk, its glow's edge budding acid
+    spores), tidal_glow (the lure's pulse in fading amber wave arcs shoving
+    an inked fish back), nettle_burst (a violet stinging capsule fired open,
+    barbed nettles in a poisoned fish). The glow round a lure goes on the
+    `light` layer where it crosses the frame, so the rim doesn't hide it.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

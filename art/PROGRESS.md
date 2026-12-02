@@ -718,8 +718,14 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     can read as a skull, so give a ray its pelvic fins and tail; a jaw drawn
     closed reads as a clamp, a wide V gape reads as a bite; icon rims must
     pass the edge rule, so the dark steps stay inside.
-  - [ ] Then Spine, Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5
-        and 4 each); the Crest's keystones take the action style, no plate.
+  - [x] Job 4, Spine (3): sporing_glow, tidal_glow, nettle_burst
+        (`card_hd_15` 1-3, a new sheet copied from card_hd_14's master with
+        its scenes cleared); icons 139-141; `art =` lines removed. The
+        emblems are smaller and plainer than the Maw's: a polish pass
+        could enlarge the lure and its glow.
+  - [ ] Job 5, Spine (14, `like =`), then Fins, Gills, Eyes, Belly, Hide,
+        Heart, Crest (jobs 5 and 4 each); the Crest's keystones take the
+        action style, no plate.
   - Lessons: there is no tab switch in the MCP bridge, so save before
     opening any other file (an unsaved project is lost to reach); the
     frame layer is copied once into a blank base and each sheet starts from

@@ -2251,7 +2251,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 138,
+                frames = 141,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2391,6 +2391,9 @@ return {
                     "sepia_spit",
                     "nacre_throat",
                     "gastric_jaw",
+                    "sporing_glow",
+                    "tidal_glow",
+                    "nettle_burst",
                 },
             },
         },
@@ -2843,6 +2846,18 @@ return {
                     "nacre_throat",
                     "gastric_jaw",
                 },
+            },
+        },
+    },
+    card_hd_15 = {
+        image = "card_hd_15.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 3,
+                names = { "sporing_glow", "tidal_glow", "nettle_burst" },
             },
         },
     },
