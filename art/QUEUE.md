@@ -50,6 +50,16 @@ with the music. Bosses go further.
      tail. Body luminance 0.120 to 0.103 (eye, photophore and lure sockets
      glow_dark); the ivory fangs keep it above the jellies (about 0.060
      without them). Next: riftworm, sniper.
+   - Progress (2026-12-01): **riftworm done** (the commit that adds this
+     line). Idle frame 1 coverage 0.08 to 0.40 (`exposed` 0.40, `strike`
+     0.38-0.44): an iridescent sheen down each segment cycling cyan,
+     violet, green and gold, shifted a segment each frame so it ripples up
+     the worm like the comb jelly's prism runs, a violet rim light, glinting
+     parapodia, gold eyes, lit antennae and mandibles. Its look changed:
+     the bright amber worm is now dark red in a glow_dark rim with
+     glow_dark parapodia (the edge-contrast rule rules out darker rims).
+     Body luminance 0.339 to 0.112 at idle (the steel mound, tips and
+     mandibles hold it up; 0.082 at full reach). Next: sniper.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
