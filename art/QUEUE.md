@@ -42,6 +42,14 @@ with the music. Bosses go further.
      luminance 0.119 to 0.076 (its eye and photophore sockets glow_dark at
      rest); spineburr's body stays 0.138 because its sixteen bone spines
      are haze and steel. Next: hookfang, riftworm, sniper.
+   - Progress (2026-12-01): **hookfang done** (the commit that adds this
+     line). Idle frame 1 coverage 0.08 to 0.41 (idle 0.41, `open`
+     0.37-0.39 climbing to glow_light as the tell, `rush` 0.40). Lit from
+     within, as the jellies are, inside a dark rim: a head ring, eyes and
+     postorbitals, a backbone and two photophore rows converging on the
+     tail. Body luminance 0.120 to 0.103 (eye, photophore and lure sockets
+     glow_dark); the ivory fangs keep it above the jellies (about 0.060
+     without them). Next: riftworm, sniper.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
