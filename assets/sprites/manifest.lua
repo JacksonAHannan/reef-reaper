@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 186,
+                frames = 188,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2757,6 +2757,8 @@ return {
                     "egg_clutch",
                     "ink_halo",
                     "sea_hare",
+                    "lampreys",
+                    "cookiecutter",
                 },
             },
         },
@@ -3311,7 +3313,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 8,
+                frames = 10,
                 names = {
                     "acid_mist",
                     "sea_cucumber",
@@ -3321,6 +3323,8 @@ return {
                     "egg_clutch",
                     "ink_halo",
                     "sea_hare",
+                    "lampreys",
+                    "cookiecutter",
                 },
             },
         },

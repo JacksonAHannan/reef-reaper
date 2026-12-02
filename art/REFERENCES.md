@@ -1887,6 +1887,22 @@ No new photo was fetched this pass; drawn from these known traits.
   an underslung mouth, a dark ringed eyespot at the base of the tail, a
   broad square tail).
 
+#### Job 5's Gills, lampreys and cookiecutter (plates, `card_hd_19` frames 9-10, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- lampreys: the sea lamprey (*Petromyzon marinus*: an eel-like body, a
+  round toothed oral disc, seven gill pores behind the eye, two dorsal fins
+  near the tail; it clamps onto a fish and feeds on its blood,
+  `lamprey_mouth` above); the prey is a sturgeon (Acipenseridae: a long
+  pointed snout with barbels under it, rows of bony scutes, a shark-like
+  tail with a long upper lobe), a fish lampreys are known to parasitize.
+- cookiecutter: the cookiecutter shark (*Isistius brasiliensis*: a small
+  cigar-shaped shark with huge eyes, a dark collar band behind the head, a
+  belly that glows, two small dorsal fins far back; it bites round plugs of
+  flesh out of large fish, `wounded_prey` above); the prey is an opah
+  (*Lampris*: a deep round body spotted pale, a tall sickle dorsal, long
+  sickle pectorals, a large eye), whose skin often carries cookiecutter
+  scars.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

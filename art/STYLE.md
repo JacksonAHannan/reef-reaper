@@ -1628,7 +1628,14 @@ rebuilding the item set, so it may be redesigned.
     hare in the dish, its rolled rhinophores up like a hare's ears, its oral
     tentacles over the right rim; ink rises from between its parapodia and
     rolls over the upper-left rim in a lit, billowing cloud, where a red
-    drum's magenta shots smear out).
+    drum's magenta shots smear out), lampreys (two grey lampreys clamped by
+    their toothed discs on a sturgeon's back and flank, seven pores behind
+    each eye, blood showing through them; ribbons of the blood they drain
+    stream back over the dish's left rim) and cookiecutter (a pale
+    cookiecutter shark with a huge amber eye, a dark collar and a glowing
+    belly, the round plug it bit out of a spotted opah in its lips, its tail
+    across the ring and a dotted wake circling the dish; the opah bleeds
+    from a round crater). The sheet is full.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

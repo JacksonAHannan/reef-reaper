@@ -1512,13 +1512,13 @@ local MORE = {
             "A sea hare follows you; every 4 s it squirts ink, wiping enemy shots within 100 px of it.",
             "Every 4 s your sea hare's ink wipes shots within 100 px; fish there fire on their school 2 s.",
         } } },
-    { "lampreys", { name = "Lampreys", part = "GILLS", family = "BLOOD", rarity = "common", like = "leech_tendrils",
+    { "lampreys", { name = "Lampreys", part = "GILLS", family = "BLOOD", rarity = "common",
         text = {
             "Two lampreys latch onto the nearest fish within 140 px, draining 30% damage a second for 3 s.",
             "Three lampreys latch onto the nearest fish within 140 px, draining 30% damage a second for 3 s.",
             "Three lampreys latch onto fish within 140 px, draining 30% damage a second; their fish bleed.",
         } } },
-    { "cookiecutter", { name = "Cookiecutter", part = "GILLS", family = "BLOOD", rarity = "rare", like = "pack_hunter",
+    { "cookiecutter", { name = "Cookiecutter", part = "GILLS", family = "BLOOD", rarity = "rare",
         text = {
             "A cookiecutter shark circles you; every 2 s it bites a tenth of the nearest fish's health away.",
             "A cookiecutter shark circles you; every 1.5 s it bites a tenth of the nearest fish's health away.",

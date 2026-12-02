@@ -166,6 +166,15 @@ with the music. Bosses go further.
      0.37. Next: lampreys and cookiecutter on `card_hd_19` frames 9-10 (gems
      already BLOOD), icons from 187; then pearl_orbit, sea_turtle and job
      4's acid_bubbles, ink_veil, shadow_twin on a new `card_hd_20`.
+   - Progress (2026-12-02): **job 5's Gills, lampreys and cookiecutter**
+     (`card_hd_19` frames 9-10, `icons_items` frames 187-188; their `like =`
+     removed; the commit that adds this line; ink_halo's top arc re-billowed
+     in uneven sizes in the same commit). Their prey (a sturgeon, an opah)
+     measure 0.36 and 0.36; every fish on sheet 19 measures 0.33-0.42.
+     Sheet 19 is full. Next: a new `card_hd_20` (copy sheet 19's master with
+     its scenes cleared, register it in `art/src/index.lua`, redraw its gems
+     by family) for pearl_orbit, sea_turtle (SHELL) and job 4's
+     acid_bubbles, ink_veil, shadow_twin (`art =` lines), icons from 189.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

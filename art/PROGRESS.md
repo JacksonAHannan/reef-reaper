@@ -858,9 +858,22 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         rising from between its parapodia into a lit cloud over the rim
         where a red drum's shots smear out (INK). Fish measure 0.32, 0.42
         and 0.37.
-  - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
+  - [x] Job 5, Gills, lampreys and cookiecutter (2026-12-02; `card_hd_19`
+        9-10, icons 187-188; `like =` removed): two grey lampreys clamped
+        on a sturgeon, the blood they drain streaming back over the rim into
+        the dish (BLOOD); a pale cookiecutter shark, its tail across the
+        ring and a wake circling the dish, the plug it bit out of an opah in
+        its lips (BLOOD). Fish measure 0.36 and 0.36. Sheet 19 is full.
+  - [ ] Gills (job 5's last 2 and job 4's 3, from a new `card_hd_20`), Eyes,
         Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
         take the action style, no plate.
+  - Lessons (lampreys, cookiecutter): grey bodies in slate and steel sink
+    into the water and the frame's bone at 1:1; a cookiecutter read once its
+    body went steel and haze with a dark collar, a glowing belly and a huge
+    amber eye. A wake of slate dots over the ring vanishes (same value);
+    glow-blue dots show. Lampreys read by their pores, eye and toothed disc,
+    but stay small; a lamprey icon's slate pixel on its edge fails the edge
+    rule.
   - Lessons (ink_halo, sea_hare): an ink cloud with a lit outline all round
     and a flat panel or void body reads as a cartoon cloud or a hole; shade
     each billow from a lit crest through glow_dark and glow_deep into panel
