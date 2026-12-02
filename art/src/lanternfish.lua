@@ -1,9 +1,11 @@
 -- Lanternfish: a Lantern Shoal fish, a tiny schooling lanternfish (they come
 -- six to eight at once). Seen from above, facing up (meta.faces): a pointed
 -- snout, two big eyes, a fan tail.
---   body   a dark blue-green fish (glow_deep) rimmed glow_dark, with dim
---          glow photophores set in its flank rim (two pairs) and dim eyes
---   light  *_glow: the eyes and a row of photophores down each flank
+--   body   a dark blue-green fish (glow_deep) rimmed glow_dark; its eye and
+--          photophore sockets glow_dark at rest (were glow_mid until job 10)
+--   light  *_glow (redrawn 2026-12-01, art/QUEUE.md job 10, about 40% of the
+--          body): the eyes, the snout tip, two photophore pairs and a flank
+--          line down each side, the tail root and fin rays
 --   idle   a tail wiggle, 3 frames (150 ms each): centre, left, right; the
 --          photophores shimmer between the upper and lower pair
 --   bright the flare before the school dives, 3 frames over 0.5 s
@@ -23,10 +25,10 @@ return {
             {
                 "....k....",
                 "...kjk...",
-                "..kljlk..",
-                "..ljjjl..",
+                "..kkjkk..",
                 "..kjjjk..",
-                "...ljl...",
+                "..kjjjk..",
+                "...kjk...",
                 "....k....",
                 "...kkk...",
                 "..kk.kk..",
@@ -34,10 +36,10 @@ return {
             {
                 "....k....",
                 "...kjk...",
-                "..kljlk..",
-                "..ljjjl..",
+                "..kkjkk..",
                 "..kjjjk..",
-                "...lkl...",
+                "..kjjjk..",
+                "...kkk...",
                 "...k.....",
                 "..kkk....",
                 ".kk.kk...",
@@ -45,10 +47,10 @@ return {
             {
                 "....k....",
                 "...kjk...",
-                "..kljlk..",
-                "..ljjjl..",
+                "..kkjkk..",
                 "..kjjjk..",
-                "...lkl...",
+                "..kjjjk..",
+                "...kkk...",
                 ".....k...",
                 "....kkk..",
                 "...kk.kk.",
@@ -56,36 +58,36 @@ return {
         } },
         { name = "idle_glow", loop = true, particles = "eyes and photophores are single pixels", durations = { 150, 150, 150 }, frames = {
             {
-                ".........",
+                "....l....",
                 ".........",
                 "...m.m...",
                 "..l...l..",
-                ".........",
+                "..k...k..",
+                "...l.l...",
+                "....k....",
                 "...k.k...",
-                ".........",
-                ".........",
                 ".........",
             },
             {
-                ".........",
+                "....l....",
                 ".........",
                 "...m.m...",
                 "..k...k..",
-                ".........",
+                "..l...l..",
                 "...l.l...",
-                ".........",
-                ".........",
+                "...k.....",
+                "..k.k....",
                 ".........",
             },
             {
-                ".........",
+                "....l....",
                 ".........",
                 "...m.m...",
                 "..l...l..",
-                ".........",
-                "...l.l...",
-                ".........",
-                ".........",
+                "..k...k..",
+                "...k.k...",
+                ".....k...",
+                "....k.k..",
                 ".........",
             },
         } },
@@ -126,36 +128,36 @@ return {
         } },
         { name = "bright_glow", particles = "eyes and photophores are single pixels", durations = { 160, 170, 170 }, frames = {
             {
-                ".........",
-                ".........",
+                "....m....",
+                "...k.k...",
                 "...n.n...",
                 "..m...m..",
-                ".........",
+                "..l...l..",
                 "...m.m...",
-                ".........",
-                ".........",
+                "....l....",
+                "...k.k...",
                 ".........",
             },
             {
-                ".........",
-                ".........",
+                "....m....",
+                "...l.l...",
                 "...7.7...",
                 "..n...n..",
                 "..m...m..",
                 "...n.n...",
-                ".........",
-                ".........",
+                "...l.....",
+                "..k.k....",
                 ".........",
             },
             {
-                ".........",
                 "....m....",
+                "...m.m...",
                 "...7.7...",
                 "..7...7..",
                 "..n...n..",
                 "...7.7...",
-                "....m....",
-                ".........",
+                ".....m...",
+                "....l.l..",
                 ".........",
             },
         } },

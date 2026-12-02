@@ -35,6 +35,13 @@ with the music. Bosses go further.
      glow_dark), parasite 0.257 to 0.079 (pale plates to dark blood-red in
      a glow_dark rim). Their `.pxo` files are now the masters. Next:
      spineburr, lanternfish, hookfang, riftworm, sniper.
+   - Progress (2026-12-01): **spineburr and lanternfish done** (the commit
+     that adds this line). Idle frame 1 coverage: spineburr 0.14 to 0.39
+     (idle 0.39-0.46; the fuse's swell frames blaze 0.39-0.60 as the
+     tell), lanternfish 0.20 to 0.40 (0.47 on the flare). Lanternfish body
+     luminance 0.119 to 0.076 (its eye and photophore sockets glow_dark at
+     rest); spineburr's body stays 0.138 because its sixteen bone spines
+     are haze and steel. Next: hookfang, riftworm, sniper.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
