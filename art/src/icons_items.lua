@@ -1,4 +1,4 @@
--- Item icons (16x16), one named frame per item id, all 141 items in one sheet
+-- Item icons (16x16), one named frame per item id, all 148 items in one sheet
 -- (redrawn by hand 2026-11-29: "I wanted to redo the icons for the items anyway").
 -- Frames 1-25 are the former trophies (items.lua order, so their old frame
 -- numbers stand), 26-42 the former mutations (upgrades.lua ORDER), 43-58 the 16
@@ -173,6 +173,15 @@
 --   tidal_glow       a lure orb sending amber wave arcs outward
 --   nettle_burst     a violet stinging capsule, its coiled thread fired out as
 --                    barbed nettles
+--   The expansion's Spine (frames 142-148):
+--   venom_streamers  a mint glob trailing three wavy violet venom streamers
+--   venom_darts      two grooved bone darts flying side by side, violet in the
+--                    grooves
+--   acid_lance       a glob stretched into a mint lance, speed streaks behind
+--   bursting_globs   a glob burst into a splash crown over its acid pool
+--   static_wake      a glob trailing a zigzag of static, an arc striking down
+--   flash_bulbs      a glob bursting in an amber flash, two more globs behind it
+--   seeking_spit     a glob at the end of a spore-green trail that hooks back
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -208,6 +217,8 @@ return {
             "serrated_teeth", "gutting_bite", "pearl_spit", "clam_lip",
             "caustic_spit", "numbing_spit", "mindrot", "sepia_spit", "nacre_throat",
             "gastric_jaw", "sporing_glow", "tidal_glow", "nettle_burst",
+            "venom_streamers", "venom_darts", "acid_lance", "bursting_globs", "static_wake",
+            "flash_bulbs", "seeking_spit",
         }, frames = {
             {
                 "................",
@@ -2745,6 +2756,132 @@ return {
                 "..h.........h...",
                 ".h...........h..",
                 "i.............i.",
+                "................",
+            },
+            {
+                "................",
+                ".cdddc..........",
+                "ce77edc.........",
+                "c77eddcbiih.....",
+                "deedddcbhhgiih..",
+                "cddddcb....hhgih",
+                ".cddcbih......hg",
+                "..cbbhgih.......",
+                "....ih.ghh......",
+                "....hg..ghih....",
+                ".....hi....hhg..",
+                ".....gh.....ghi.",
+                "......hi.....gg.",
+                "......gh........",
+                ".......g........",
+                "................",
+            },
+            {
+                "...........ig...",
+                ".........8h5....",
+                "........8h5.....",
+                ".......8h5......",
+                "......8h5.......",
+                "...6.8h5......ig",
+                "...7785.....8h5.",
+                "..7785.....8h5..",
+                ".785..5...8h5...",
+                ".7.......8h5....",
+                "......6.8h5.....",
+                "......7785......",
+                ".....7785.......",
+                "....785.........",
+                "....7...........",
+                "................",
+            },
+            {
+                "................",
+                ".7..............",
+                "..7e............",
+                "..e7e...........",
+                "...e7ed.........",
+                "...de7ed........",
+                "....de7ed.......",
+                "....cdeedd......",
+                ".....cddedc.....",
+                "......cddddc....",
+                ".......cdddcb.c.",
+                "........ccdcb..b",
+                ".........bccb...",
+                "..........bbc...",
+                ".............b..",
+                "................",
+            },
+            {
+                "................",
+                ".......e........",
+                "...e...d...e....",
+                "...d...d...d....",
+                "..e.c..e..c.e...",
+                "..d.ce.d.ec.d...",
+                "..c.cde.edc.c...",
+                "...ccdeeedcc....",
+                "...bcdddddcb....",
+                ".bbccdddddccbb..",
+                "bccdddddddddccb.",
+                "bcdeeedddddddccb",
+                ".bccddddddddccb.",
+                "..bbccccccccbb..",
+                "....bbbbbbbb....",
+                "................",
+            },
+            {
+                "................",
+                ".cddc...........",
+                "ce7edc....nm....",
+                "c7eddcb..nm.n...",
+                "dedddcb.nm...nm.",
+                "cdddcbnnm.....nm",
+                ".ccbbmm..n......",
+                ".........nm.....",
+                "........nm......",
+                ".........nm.....",
+                "..........nm....",
+                ".........nm.....",
+                "........mn7nm...",
+                ".........mnm....",
+                "..........m.....",
+                "................",
+            },
+            {
+                "................",
+                ".u...u...u......",
+                "..v..v..v.......",
+                "...wxxxw........",
+                "...x777x........",
+                ".uvx777xvu......",
+                "...x777x........",
+                "...wxxxw........",
+                "..v..v..v.......",
+                ".u...u...u.cd...",
+                "..........cedc..",
+                "..........cddb..",
+                "...........cb.d.",
+                ".............edc",
+                ".............cb.",
+                "................",
+            },
+            {
+                "................",
+                "..cddc..........",
+                ".ce7edc.........",
+                ".c7eddc.........",
+                ".ddddcb.........",
+                "..ccbC........C.",
+                "...CB...........",
+                "..CB............",
+                "..CB..e......b..",
+                "..CB........B...",
+                "..BC.......B....",
+                "...BCC....CB....",
+                "....BBCCCCB.....",
+                "......BBBB......",
+                "................",
                 "................",
             },
         } },

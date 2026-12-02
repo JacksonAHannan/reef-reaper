@@ -723,9 +723,17 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         its scenes cleared); icons 139-141; `art =` lines removed. The
         emblems are smaller and plainer than the Maw's: a polish pass
         could enlarge the lure and its glow.
-  - [ ] Job 5, Spine (14, `like =`), then Fins, Gills, Eyes, Belly, Hide,
-        Heart, Crest (jobs 5 and 4 each); the Crest's keystones take the
-        action style, no plate.
+  - [x] Job 5, Spine, first seven: venom_streamers, venom_darts,
+        acid_lance, bursting_globs, static_wake, flash_bulbs, seeking_spit
+        (`card_hd_15` 4-10); icons 142-148; `like =` lines removed. Gems
+        redrawn per family through the MCP; every prey fish drawn by hand
+        on its own plate (none copied or mirrored). Reviewed in the real
+        card window, wide and narrow.
+  - [ ] Job 5, Spine, the other seven (`card_hd_16`): budding_globs,
+        siphon_spout, ink_lines, bloodhound, lamprey_globs, heavy_pearls,
+        orbit_pearls. Then Fins, Gills, Eyes, Belly, Hide, Heart, Crest
+        (jobs 5 and 4 each); the Crest's keystones take the action style,
+        no plate.
   - Lessons: there is no tab switch in the MCP bridge, so save before
     opening any other file (an unsaved project is lost to reach); the
     frame layer is copied once into a blank base and each sheet starts from

@@ -43,6 +43,13 @@ with the music. Bosses go further.
      seeking_spit, budding_globs, siphon_spout, ink_lines, bloodhound,
      lamprey_globs, heavy_pearls, orbit_pearls), `card_hd_15` frames 4-10
      then `card_hd_16`.
+   - Progress (2026-12-01): **job 5's Spine, first seven done**
+     (venom_streamers, venom_darts, acid_lance, bursting_globs, static_wake,
+     flash_bulbs, seeking_spit; `card_hd_15` frames 4-10, `icons_items`
+     frames 142-148; their `like =` removed; the commit that adds this
+     line). Every prey fish is drawn by hand on its own plate. Next: the
+     other seven (budding_globs, siphon_spout, ink_lines, bloodhound,
+     lamprey_globs, heavy_pearls, orbit_pearls) on a new `card_hd_16`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

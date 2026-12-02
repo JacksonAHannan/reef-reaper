@@ -1450,9 +1450,12 @@ rebuilding the item set, so it may be redesigned.
   - **Building a sheet:** the water and frame layers are the approved round-2
     plate's, copied exactly (checked pixel for pixel against
     `card_style_frames` frame 9); every card is a duplicate of that blank
-    plate, its gems recoloured by family, its prey the round-2 enemy-blue fish
-    (42x21, mirrored or turned belly-up when the scene needs it). A sheet's
-    master keeps ten frames; its source lists only the drawn ones.
+    plate, its gems redrawn in the family's four steps. Its prey is an
+    enemy-blue fish in the round-2 style (eye, dorsal, fork tail, about
+    38x18), drawn by hand on that plate for that scene: never copied from
+    another plate, and never mirrored or reversed by a script (the owner,
+    2026-12-01). A sheet's master keeps ten frames; its source lists only
+    the drawn ones.
   - **Sheet 13 (the expansion's Maw):** lionfish_barbs (a lionfish's banded
     spine fan on violet venom glands, barbs in a poisoned fish), cone_dart (a
     textile cone shell's venom dart), acid_drool (a drooling maw over a fish
@@ -1485,6 +1488,15 @@ rebuilding the item set, so it may be redesigned.
     an inked fish back), nettle_burst (a violet stinging capsule fired open,
     barbed nettles in a poisoned fish). The glow round a lure goes on the
     `light` layer where it crosses the frame, so the rim doesn't hide it.
+    Then job 5's Spine (frames 4-10): venom_streamers (a glob trailing
+    violet streamers, one draped over a fish's back), venom_darts (a venom
+    sac on the rim firing grooved bone darts, one stuck in a fish),
+    acid_lance (a glob stretched into a lance with speed streaks, punching
+    into a fish's head), bursting_globs (a splash crown on the rim and its
+    acid pool under a fish's corroding belly), static_wake (a zigzag static
+    wake arcing down into a fish), flash_bulbs (two globs and a third
+    bursting in an amber flash that frosts a fish), seeking_spit (a glob
+    looping under a fish on a spore-green trail to strike its tail).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay
@@ -1494,7 +1506,13 @@ rebuilding the item set, so it may be redesigned.
     whole gaping maw); a clam with straight ribs reads as stacked blocks (broad
     folds shaded as cylinders, lobed margins); a ring of ink reads as a second
     porthole until its edge billows; a broken enemy shot drawn as three
-    touching pixels reads as a heart (scatter the fragments).
+    touching pixels reads as a heart (scatter the fragments); a round glob
+    on thin trailing lines reads as a balloon on strings (stretch the glob
+    into a teardrop and web the roots into one wake); two waves half a
+    period apart interlock into a chain; a smooth violet oval reads as a
+    bean and a sac with a flat bright line across it as a sign (shade a
+    pear-shaped sac instead); a dart's 3-row shaft at a 1:3 slope reads as
+    a thin stick (use four rows).
 - **Review step:** before a batch goes in, render every card in the real
   card window, wide and narrow, with two of them under foil and negative,
   and check at 1:1: the emblem reads as one idea, the struck fish reads,

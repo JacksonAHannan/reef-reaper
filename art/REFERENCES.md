@@ -1647,6 +1647,21 @@ so the species are named for a later reference pass.
   thread everts when it fires (the sea nettle, `boss_jelly_*` above).
 No new photo was fetched this pass.
 
+#### Job 5's Spine (plates, `card_hd_15` frames 4-10, 2026-12-01)
+The animals and phenomena each plate is built from; no new photo was
+fetched this pass, so they are named for a later reference pass.
+- venom_streamers: a siphonophore's (Portuguese man o' war) long trailing
+  tentacles, which sting whatever swims into them.
+- venom_darts: a stonefish's dorsal spines, each grooved, with a venom
+  gland at its base.
+- acid_lance: a swordfish's bill for the speed; the glob stretched along
+  its flight.
+- bursting_globs: a splash crown (the ring of spikes and droplets a drop
+  throws up on hitting liquid) over a spreading pool.
+- static_wake: an electric discharge, as in the electric ray entries above.
+- flash_bulbs: a flashlight fish's photophore flash; frost for paralysis.
+- seeking_spit: a fungal hypha or slime mould reaching toward food.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

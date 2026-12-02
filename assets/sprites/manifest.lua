@@ -2251,7 +2251,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 141,
+                frames = 148,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2394,6 +2394,13 @@ return {
                     "sporing_glow",
                     "tidal_glow",
                     "nettle_burst",
+                    "venom_streamers",
+                    "venom_darts",
+                    "acid_lance",
+                    "bursting_globs",
+                    "static_wake",
+                    "flash_bulbs",
+                    "seeking_spit",
                 },
             },
         },
@@ -2856,8 +2863,19 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "sporing_glow", "tidal_glow", "nettle_burst" },
+                frames = 10,
+                names = {
+                    "sporing_glow",
+                    "tidal_glow",
+                    "nettle_burst",
+                    "venom_streamers",
+                    "venom_darts",
+                    "acid_lance",
+                    "bursting_globs",
+                    "static_wake",
+                    "flash_bulbs",
+                    "seeking_spit",
+                },
             },
         },
     },
