@@ -274,9 +274,14 @@ return {
         t.near(s.jawSpeed, speed * 1.12, 1e-9, "and flies 12% faster")
         s = Game.statsWithBuff(g, "sharper")
         t.near(s.damage, 1.1, 1e-9, "and hits 10% harder (on a boss: game.lua jawDevour)")
+        -- Wider Jaw: the Moray's own (the owner, 2026-12-01).
+        t.ok(StatBuffs.allowed(g, "wider", Creatures.get("moray").provides), "Wider Jaw, the Moray's")
+        t.near(Game.statsWithBuff(g, "wider").jawRadius, g.stats.jawRadius * (1 + StatBuffs.JAW_WIDER), 1e-9,
+            "the bite 10% wider")
         -- (the Spitfin's own are its spit's)
         local f = Game.new({ seed = 3 })
         f:keypressed("return")
+        t.ok(not StatBuffs.allowed(f, "wider", Creatures.get("spitfin").provides), "no Wider Jaw for the Spitfin")
         t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")
         t.near(Game.statsWithBuff(f, "quicker").jawRegen, f.stats.jawRegen, 1e-12)
     end,

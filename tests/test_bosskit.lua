@@ -83,6 +83,35 @@ return {
         t.near(d, 680 - 40 - 300, 1e-6)
     end,
 
+    -- The owner's pick, 2026-12-01 (the Moray's Jaw, its only weapon).
+    ["a Jaw strike cracks a boss's armor off, and its bite goes to the core"] = function(t)
+        local g = H.startAtWave(4, 1, "moray")
+        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+        g:update(DT, {})
+        g.waveTimer = 0
+        g:update(DT, {})
+        local b = g.boss
+        b.entering, b.cy = 0, b.targetY
+        g:update(DT, {})
+        b.open, b.move, b.restT = 0, nil, 99
+        local core = b.parts.bell
+        t.ok(b.armor and b.armor > 0, "armored")
+        local hp = core.hp
+        g.bombCharges = 1
+        local p = g.player
+        local cracked
+        for i = 1, 60 do
+            g.player.invulnerable = 1
+            p.x, p.y = b.cx - p.w / 2, b.cy + 260
+            g:update(DT, { bomb = (i == 1) })
+            if H.hasEvent(g, "armorcrack") then cracked = true end
+            if cracked then break end
+        end
+        t.ok(cracked, "cracked")
+        t.eq(b.armor, 0, "its armor gone")
+        t.ok(core.hp < hp, "the bite reached the core")
+    end,
+
     ["from phase 2 the salvos alternate: lanes, then marks"] = function(t)
         local b = Boss.new("jelly", world())
         b.entering, b.cy = 0, b.targetY

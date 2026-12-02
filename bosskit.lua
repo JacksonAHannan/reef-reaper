@@ -90,6 +90,17 @@ function Kit.absorb(b, amount)
     return amount - soak
 end
 
+-- A Jaw strike cracks the armor off (the owner's pick, 2026-12-01: the
+-- Moray's Jaw, its only weapon, lands a hit every few seconds, and armor
+-- regrowing between hits soaked them all). It regrows as ever, after
+-- T.armor.delay unhit. True when there was armor to crack.
+function Kit.crack(b)
+    ready(b)
+    if not b.armorMax or b.armor <= 0 then return false end
+    b.armor, b.armorIdle, b.armorBroke = 0, 0, true
+    return true
+end
+
 -- Tells and strings ---------------------------------------------------------------
 
 -- How much quicker an enraged boss is (tells and rests times this).

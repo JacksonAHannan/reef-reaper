@@ -2045,6 +2045,9 @@ local function jawDevour(state, x, y, struck, radius, echo)
     local part = (struck and not Boss.shielded(b, struck)) and struck
       or Boss.nearestVulnerable(b, x, y, r) or struck
     if part then
+      -- The Jaw cracks a boss's armor off first (bosskit.lua Kit.crack), so
+      -- its own bite goes to the core.
+      if b.rig and require("bosskit").crack(b) then emit(state, "armorcrack", x, y) end
       -- (a Jaw that is the weapon takes the spit's damage: the Moray's)
       local own = Creatures.get(state.creatureId).jawWeapon and state.stats.damage or 1
       hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)

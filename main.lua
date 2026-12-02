@@ -664,6 +664,10 @@ local function handleEvent(e)
     elseif kind == "bossarmor" then                    -- (its armor took the hit: bosskit.lua)
         Effects.spawn(x, y, 3, IVORY, 110, 2)
         Sound.play("hit", 1.4)
+    elseif kind == "armorcrack" then                   -- a Jaw cracked a boss's armor off (bosskit.lua)
+        Effects.addRing(x, y, 110, 0.25)
+        Effects.spawn(x, y, 16, IVORY, 260, 3)
+        Sound.play("parry", 0.8)
     elseif kind == "channelbite" then                  -- a dash bite on a channelling boss
         Effects.addRing(x, y, 70, 0.2)
         Sound.play("zap", 1.6)
@@ -10627,6 +10631,7 @@ function SH.stats(state, view)
     if c.jawWeapon then                                   -- (the Moray: the Jaw is its weapon)
         add("JAW", string.format("EVERY %.1fS", s.jawRegen or 0))
         add("JAW SPEED", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
+        add("JAW BITE", math.floor(s.jawRadius + 0.5) .. " PX")
     end
     if prov.glob then
         add("SPIT", string.format("%.1f/S", 1 / math.max(0.01, s.fireCooldown)))
