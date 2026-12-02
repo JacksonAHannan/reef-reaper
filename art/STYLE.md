@@ -1524,7 +1524,9 @@ rebuilding the item set, so it may be redesigned.
     lamprey-mouthed glob with seven gill pores latched onto a fish),
     heavy_pearls (a great nacre pearl over the rim shoving a fish back),
     orbit_pearls (a pearl on a dotted orbit round the dish, breaking a
-    shot). Frames 8-10 are blank for the Fins.
+    shot). Then job 4's Fins from frame 8: barbed_fins (a violet fin fanned
+    on bone rays from the dish, barbed tips over the rim, its longest spine
+    skewering a fish whose flank spreads violet venom). Frames 9-10 are blank.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

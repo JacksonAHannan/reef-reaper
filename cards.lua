@@ -390,7 +390,6 @@ Cards.DEFS = {
     },
     barbed_fins = {
         name = "Barbed Fins", part = "FINS", family = "VENOM", rarity = "common",
-        art = "serrated_tooth",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Fish your dash bites gain 3 poison stacks.",
             "Fish your dash bites gain 5 poison stacks.",

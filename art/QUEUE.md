@@ -55,6 +55,12 @@ with the music. Bosses go further.
      heavy_pearls, orbit_pearls; `card_hd_16` frames 1-7, `icons_items`
      frames 149-155; their `like =` removed; the commit that adds this
      line). Next: the Fins (jobs 5 and 4) from `card_hd_16` frame 8.
+   - Progress (2026-12-01): **job 4's Fins begun: barbed_fins** (`card_hd_16`
+     frame 8, `icons_items` frame 156; its `art =` line removed; the commit
+     that adds this line). Next: job 4's other Fins (acid_wake, glow_decoy,
+     charged_fins, spore_puff, roe_drop, slip_skin) from `card_hd_16` frame
+     9, then job 5's 14 Fins (nettle_wake ... coral_wake), then Gills,
+     Eyes, Belly, Hide, Heart and the Crest (keystones in the action style).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

@@ -744,9 +744,20 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         orbit_pearls; icons 149-155; `like =` lines removed.
   - [x] (Paused for QUEUE.md job 10, the enemy lighting; done 2026-12-01,
         all eight fish, so the cards resume here.)
-  - [ ] Fins, Gills, Eyes, Belly, Hide, Heart, Crest (jobs 5 and 4 each),
-        from `card_hd_16` frame 8; the Crest's keystones take the action
-        style, no plate.
+  - [x] Job 4, Fins, first: barbed_fins (`card_hd_16` 8; icon 156; `art =`
+        removed): a violet membrane fanned on four bone rays from a root on
+        the dish's rim, scalloped and lit along its upper edges, ray
+        streaks between, barbed ivory tips over the rim; the longest spine
+        runs free of the membrane and skewers a fish drawn fresh for the
+        plate, violet venom spreading in its flank. Gems VENOM.
+  - [ ] Fins (job 4's other six, then job 5's 14), Gills, Eyes, Belly,
+        Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_16` frame 9;
+        the Crest's keystones take the action style, no plate.
+  - Lessons (barbed_fins): a membrane filled flat between straight rays
+    reads as a folding fan; streaks between the rays and a lit scalloped
+    edge help, but the barbs need to be big arrowheads to read at 1:1, and
+    the spine that hooks the fish must stay clear of its eye (the emblem
+    layer is above the fish).
   - Lessons (job 5, Spine): a glob on a solid line reads as a seed on a
     stem (dash the path); long straight siphons read as a pipe or bar
     (short flared horns with open lips); a coral ring round a dark centre

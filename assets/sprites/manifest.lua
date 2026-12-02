@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 155,
+                frames = 156,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2726,6 +2726,7 @@ return {
                     "lamprey_globs",
                     "heavy_pearls",
                     "orbit_pearls",
+                    "barbed_fins",
                 },
             },
         },
@@ -3211,7 +3212,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 7,
+                frames = 8,
                 names = {
                     "budding_globs",
                     "siphon_spout",
@@ -3220,6 +3221,7 @@ return {
                     "lamprey_globs",
                     "heavy_pearls",
                     "orbit_pearls",
+                    "barbed_fins",
                 },
             },
         },

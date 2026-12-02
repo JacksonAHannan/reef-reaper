@@ -189,6 +189,8 @@
 --   lamprey_globs    a glob with a lamprey's toothed sucker and gill pores
 --   heavy_pearls     a great nacre pearl beside an ordinary glob
 --   orbit_pearls     a pearl circling a glob on a dotted orbit, breaking a shot
+--   barbed_fins      a violet fin fanned on three bone rays, ivory barbs at
+--                    their tips
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -228,6 +230,7 @@ return {
             "flash_bulbs", "seeking_spit",
             "budding_globs", "siphon_spout", "ink_lines", "bloodhound", "lamprey_globs",
             "heavy_pearls", "orbit_pearls",
+            "barbed_fins",
         }, frames = {
             {
                 "................",
@@ -3016,6 +3019,24 @@ return {
                 "..H..5.......5..",
                 ".G....5.....5...",
                 "G.......555.....",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                "......7.........",
+                ".....h.8........",
+                "......gf8.......",
+                "..7.ggff8.......",
+                ".hi66ffff6......",
+                "...gf6fff6......",
+                "...gff66ff6.....",
+                "....gfff6f6.....",
+                "....gffff6f6....",
+                "..7gffffff66....",
+                ".hi6666ffff66...",
+                ".......6666665..",
+                "............655.",
                 "................",
                 "................",
             },
