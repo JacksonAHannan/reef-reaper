@@ -3284,7 +3284,7 @@ end
 -- id and its new tier; false when id is not held or is already III.
 function Game:draftUpgrade(id)
   local state = self
-  if state.mode ~= "draft" or state.draft.kind == "stat" then return false end   -- (cards upgrade in the shop)
+  if state.mode ~= "draft" or state.draft.kind == "stat" or state.draft.kind == "graft" then return false end   -- (cards upgrade in the shop; a boss's parts are taken)
   if not Pool.upgrade(state, id) then return false end
   local d = state.draft
   markPassed(state, d.offers)
@@ -3298,7 +3298,7 @@ end
 -- Whether this pick could upgrade an item (one is held below III).
 function Game:canDraftUpgrade()
   -- (Not on a stat pick: cards are upgraded in the shop now.)
-  return self.mode == "draft" and self.draft.kind ~= "stat" and #Pool.upgradeable(self) > 0
+  return self.mode == "draft" and self.draft.kind ~= "stat" and self.draft.kind ~= "graft" and #Pool.upgradeable(self) > 0
 end
 
 -- Spend a reroll charge for new cards (different ones while enough remain).

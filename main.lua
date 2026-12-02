@@ -9262,12 +9262,13 @@ local function draftActivate(which)
         ui.spin = 1.4                                  -- the backdrop whirls
         local p = game.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
-        do
+        local def = Pool.def(id)
+        if def and not def.graft then                  -- (a graft announces itself: the "graft" event)
             -- A new item, or one upgraded: its name and tier.
             local up = tier > 1
             local v = game.variants and game.variants[id]
-            if which ~= DRAFT_ROW then tier = Pool.tier(game, id) end   -- it may have come levelled up
-            toast = { text = (v and (Cards.VARIANTS[v].name .. " ") or "") .. Pool.def(id).name:upper() .. " " .. ROMAN[tier],
+            if which ~= DRAFT_ROW then tier = math.max(1, Pool.tier(game, id)) end   -- it may have come levelled up
+            toast = { text = (v and (Cards.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
                 color = up and AMBER or MINT, t0 = now() }
             Sound.play(up and "bombready" or "shieldup")
             Effects.spawn(px, py, up and 28 or 18, up and AMBER or MINT, 180, 3)
