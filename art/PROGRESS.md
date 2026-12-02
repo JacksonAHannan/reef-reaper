@@ -897,6 +897,15 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     glow edges instead. Icons: interior holes count as background, so a
     ring icon's inner edge needs edge-safe steps too (no slate, mint_deep or
     glow_deep beside a hole).
+  - Lessons (the Crest cards, a first sketch of wasp_crest, not drawn in the
+    master): a crest fanned from the dish's upper-left rim over the left arm
+    has only rows 28-40 between the label band and the arm, so its rays come
+    out short and the fan squashes into a lump (banded, it reads as grapes);
+    the flash's reach drawn as a thin arc through the prey reads as a whip.
+    Give the crest room: a fan standing in front of the dish (a frill or
+    collar round the porthole, rays radiating from behind it), or a tall
+    crest beside it; show the reach as the mark spreading over the fish
+    (blotches, a burst ring round the fish itself), not a line across it.
   - Lessons (lampreys, cookiecutter): grey bodies in slate and steel sink
     into the water and the frame's bone at 1:1; a cookiecutter read once its
     body went steel and haze with a dark collar, a glowing belly and a huge
