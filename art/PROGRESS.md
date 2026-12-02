@@ -779,9 +779,26 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         streaks between, barbed ivory tips over the rim; the longest spine
         runs free of the membrane and skewers a fish drawn fresh for the
         plate, violet venom spreading in its flank. Gems VENOM.
-  - [ ] Fins (job 4's other six, then job 5's 14), Gills, Eyes, Belly,
-        Hide, Heart, Crest (jobs 5 and 4 each), from `card_hd_16` frame 9;
-        the Crest's keystones take the action style, no plate.
+  - [x] Job 4, Fins, next two (2026-12-02): acid_wake (`card_hd_16` 9;
+        icon 157): a mint fin knifing through the dish like a fin cutting
+        the surface, its acid wake curling back over the rim and along the
+        seabed; a moon wrasse (lunate tail, long low dorsal) swims in it,
+        pitted where the acid laps its belly. Gems ACID. glow_decoy
+        (`card_hd_16` 10; icon 158): a decoy fish of amber light in the
+        dish, flashing in eight rays; a grouper lunging at it, frozen with
+        its jaws open, frost crackle over it. Gems LIGHT. `art =` lines
+        removed. Fish measure 0.31 and 0.25 against every other plate.
+  - [ ] Fins (job 4's last four: charged_fins, spore_puff, roe_drop,
+        slip_skin; then job 5's 14), Gills, Eyes, Belly, Hide, Heart,
+        Crest (jobs 5 and 4 each), from a new `card_hd_17`; the Crest's
+        keystones take the action style, no plate.
+  - Lessons (acid_wake, glow_decoy): a wake textured pixel by pixel in
+    alternating steps reads as moss or a rope; a liquid ribbon (a lit
+    crest row, a mid row, a dark underside) with a curl every 7-8 px and
+    gaps underneath reads as flowing acid. A solid amber fish reads as a
+    goldfish until rays burst from a hot core; the glow has to be the
+    subject. A grouper's peduncle as tall as its body reads as a box:
+    pinch it in before the tail fans out.
   - Lessons (barbed_fins): a membrane filled flat between straight rays
     reads as a folding fan; streaks between the rays and a lit scalloped
     edge help, but the barbs need to be big arrowheads to read at 1:1, and

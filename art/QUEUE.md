@@ -61,6 +61,12 @@ with the music. Bosses go further.
      charged_fins, spore_puff, roe_drop, slip_skin) from `card_hd_16` frame
      9, then job 5's 14 Fins (nettle_wake ... coral_wake), then Gills,
      Eyes, Belly, Hide, Heart and the Crest (keystones in the action style).
+   - Progress (2026-12-02): **job 4's Fins, acid_wake and glow_decoy**
+     (`card_hd_16` frames 9-10, `icons_items` frames 157-158; their `art =`
+     lines removed; the commit that adds this line). Their prey (a moon
+     wrasse, a grouper) measure 0.31 and 0.25 against every other plate.
+     Sheet 16 is full. Next: charged_fins, spore_puff, roe_drop, slip_skin
+     on a new `card_hd_17`, then job 5's 14 Fins.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

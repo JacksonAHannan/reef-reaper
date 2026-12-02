@@ -191,6 +191,8 @@
 --   orbit_pearls     a pearl circling a glob on a dotted orbit, breaking a shot
 --   barbed_fins      a violet fin fanned on three bone rays, ivory barbs at
 --                    their tips
+--   acid_wake        a mint fin cutting the water, a curling acid wake behind it
+--   glow_decoy       a fish of amber light flashing, its rays bursting out
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -230,7 +232,7 @@ return {
             "flash_bulbs", "seeking_spit",
             "budding_globs", "siphon_spout", "ink_lines", "bloodhound", "lamprey_globs",
             "heavy_pearls", "orbit_pearls",
-            "barbed_fins",
+            "barbed_fins", "acid_wake", "glow_decoy",
         }, frames = {
             {
                 "................",
@@ -3038,6 +3040,42 @@ return {
                 ".......6666665..",
                 "............655.",
                 "................",
+                "................",
+            },
+            {
+                "................",
+                "........7.......",
+                "........ed......",
+                ".......edbc.....",
+                ".......ecbbc....",
+                ".......ebcbc....",
+                ".......dbcbbc...",
+                ".......dbcbcc.e.",
+                "......dbbcbcac..",
+                "..e..cbbbcbaacd.",
+                ".ccdbcddeddeded.",
+                ".bcccbccccdcccb.",
+                ".bbbbbbbcbbbbbb.",
+                "...b.....b......",
+                "................",
+                "................",
+            },
+            {
+                "................",
+                ".......u........",
+                "..u....v........",
+                "...v...w......w.",
+                "....u..ww....wv.",
+                ".....wwwwv...w..",
+                "....wwxxwvv.wv..",
+                "...wgxxxwwvvw...",
+                ".vwwxx7xxwwww...",
+                "...vwxxxwwvvw...",
+                "....vvwwwvv.vw..",
+                ".....uvxvuu..v..",
+                "....u..w.....vv.",
+                "...v...v......u.",
+                "..u....u........",
                 "................",
             },
         } },

@@ -405,7 +405,6 @@ Cards.DEFS = {
     },
     acid_wake = {
         name = "Acid Wake", part = "FINS", family = "ACID", rarity = "common",
-        art = "scalding_wake",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your dash leaves acid along its path for 2 s; fish in it corrode 1 stack a second.",
             "Your dash leaves acid along its path for 3 s; fish in it corrode 1 stack a second.",
@@ -414,7 +413,6 @@ Cards.DEFS = {
     },
     glow_decoy = {
         name = "Glow Decoy", part = "FINS", family = "LIGHT", rarity = "rare",
-        art = "cuttle_decoy",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1 s.",
             "Each dash leaves a glowing decoy. Diving fish chase it; after 1 s it flashes, paralysing them 1.5 s.",

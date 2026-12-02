@@ -1722,6 +1722,15 @@ No new photo was fetched this pass.
   gill pores (`lamprey_mouth` above).
 - heavy_pearls, orbit_pearls: a nacre pearl (Pinctada, `pearl_spit` above).
 
+#### Job 4's Fins (plates, `card_hd_16` frames 9-10, 2026-12-02)
+No new photo was fetched this pass.
+- acid_wake: a fin cutting the surface and the V of churned water behind
+  it; the prey is a moon wrasse (*Thalassoma lunare*: lunate tail, long
+  low dorsal and anal fins, pointed snout).
+- glow_decoy: a firefly squid's or lanternfish's photophore flash; the
+  prey is a grouper (*Epinephelus*: big jaw with a jutting lower lip,
+  rounded tail, mottled flank) lunging with its jaws open.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

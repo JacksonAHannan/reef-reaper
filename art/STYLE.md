@@ -1530,7 +1530,11 @@ rebuilding the item set, so it may be redesigned.
     orbit_pearls (a pearl on a dotted orbit round the dish, breaking a
     shot). Then job 4's Fins from frame 8: barbed_fins (a violet fin fanned
     on bone rays from the dish, barbed tips over the rim, its longest spine
-    skewering a fish whose flank spreads violet venom). Frames 9-10 are blank.
+    skewering a fish whose flank spreads violet venom), acid_wake (a mint
+    fin knifing through the dish, its acid wake curling over the rim and
+    along the seabed, a moon wrasse pitted in it) and glow_decoy (a decoy
+    fish of amber light flashing in eight rays, a grouper frozen mid-lunge
+    in frost crackle). The sheet is full.
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay
@@ -1546,7 +1550,10 @@ rebuilding the item set, so it may be redesigned.
     period apart interlock into a chain; a smooth violet oval reads as a
     bean and a sac with a flat bright line across it as a sign (shade a
     pear-shaped sac instead); a dart's 3-row shaft at a 1:3 slope reads as
-    a thin stick (use four rows).
+    a thin stick (use four rows); a wake or liquid textured in alternating
+    single pixels reads as moss (a lit crest row, a mid row and a dark
+    underside, with a curl every 7-8 px); a glowing body drawn solid reads
+    as an ordinary coloured fish until rays burst from its hot core.
 - **Review step:** before a batch goes in, render every card in the real
   card window, wide and narrow, with two of them under foil and negative,
   and check at 1:1: the emblem reads as one idea, the struck fish reads,
