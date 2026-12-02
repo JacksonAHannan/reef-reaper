@@ -33,7 +33,7 @@ return {
         local Cards = require("cards")
         for _, id in ipairs(Cards.ORDER) do                  -- (the expansion's, as it lands)
             local d = Cards.DEFS[id]
-            if d.more then want[d.part] = want[d.part] + 1 end
+            if d.more or d.crestShop then want[d.part] = want[d.part] + 1 end   -- (and the shop's Crest)
         end
         for slot, n in pairs(want) do
             t.eq(#Body.MEMBERS[slot], n, slot)

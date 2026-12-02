@@ -75,7 +75,7 @@ return {
         local Cards = require("cards")
         for _, id in ipairs(Cards.ORDER) do                  -- (the expansion's: two a family a part)
             local d = Cards.DEFS[id]
-            if d.more then want[d.family] = want[d.family] + 1 end
+            if d.more or d.crestShop then want[d.family] = want[d.family] + 1 end   -- (and the shop's Crest: two a family)
         end
         for f, n in pairs(want) do t.eq(count[f], n, f) end
         for _, id in ipairs(Cards.ORDER) do

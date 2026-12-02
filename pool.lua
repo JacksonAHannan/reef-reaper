@@ -170,6 +170,7 @@ function Pool.offer(rng, state, n, opts)
             and not (def.needs and provides and not provides[def.needs]
             and not (def.orNeeds and provides[def.orNeeds]))
             and Cards.forCreature(id, state.creatureId)                   -- (a card's creatures)
+            and not (def.needsRank and not require("traits").rank(state, def.family, def.needsRank))   -- (a banner)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         local banished = opts.banished and opts.banished[id]

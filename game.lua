@@ -678,6 +678,7 @@ local function crossfire(state, who, x, y)
   b.src, b.crossfire = "crossfire", true
   b.hits = { [who] = true }                         -- (it leaves the fish that fired it)
   if Traits.rank(state, "INK", 6) then b.inkOnHit = CROSSFIRE.ink end   -- Spreading Ink
+  if require("crestfx").banner(state, "INK", 6) then b.inkSplash = require("crestfx").B.inkSplash end   -- (the Ink Banner)
   emit(state, "crossfire", x, y, { to = best })
 end
 
@@ -2478,6 +2479,9 @@ local function stepWorld(state, dt, input)
         damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         state.hitGlob = nil
         if b.inkOnHit and not target.dead then Marks.ink(state, target, b.inkOnHit) end   -- Spreading Ink
+        if b.inkSplash then                                                   -- (the Ink Banner: the fish around it too)
+          require("cardfx2").near(state, target.cx, target.cy, b.inkSplash, function(o) Marks.ink(state, o, b.inkOnHit) end, target)
+        end
         -- (A plain glob's hit sets off nothing; a spit's effects resolve
         -- plain: their splashes and arcs set off nothing more.)
         if not b.plain then

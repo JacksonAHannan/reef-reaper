@@ -35,7 +35,7 @@ return {
             t.ok(not seen[id], "once: " .. id); seen[id] = true
             if def.more then
                 more[def.part] = (more[def.part] or 0) + 1
-            else
+            elseif not def.crestShop then
                 n = n + 1
                 byPart[def.part] = (byPart[def.part] or 0) + 1
             end
@@ -54,6 +54,8 @@ return {
             if def.more then
                 more[def.part] = more[def.part] or {}
                 more[def.part][def.rarity] = (more[def.part][def.rarity] or 0) + 1
+            elseif def.crestShop then
+                t.ok(def.rarity == "common" or def.rarity == "rare", id .. ": the shop's Crest is common or rare")
             else
                 n[def.rarity] = (n[def.rarity] or 0) + 1
             end
@@ -68,6 +70,25 @@ return {
             else
                 t.eq(r.common, 7, p .. " common"); t.eq(r.rare, 5, p .. " rare"); t.eq(r.epic, 2, p .. " epic")
             end
+        end
+    end,
+
+    -- The owner's picks (2026-12-02): the shop's Crest cards, two a family:
+    -- a crest flash (common) and a banner (rare, from the family's rank 2).
+    ["the shop's Crest: 14 cards, a common flash and a rare banner for every family"] = function(t)
+        local by = {}
+        each(function(id, def)
+            if def.crestShop then
+                t.eq(def.part, "CREST", id)
+                t.ok(not def.keystone, id .. " is no keystone")
+                by[def.family] = by[def.family] or {}
+                by[def.family][def.rarity] = (by[def.family][def.rarity] or 0) + 1
+                t.eq(def.needsRank, (def.rarity == "rare") and 2 or nil, id .. ": a banner needs rank 2")
+            end
+        end)
+        for _, f in ipairs(FAMILIES) do
+            t.eq(by[f] and by[f].common, 1, f .. " flash")
+            t.eq(by[f] and by[f].rare, 1, f .. " banner")
         end
     end,
 

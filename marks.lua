@@ -68,7 +68,9 @@ function Marks.inked(a) return (a.inkT or 0) > 0 end
 
 -- How much more an inked fish takes from you (Deep Ink, Ink's rank 2).
 function Marks.inkMul(state, a)
-    if Marks.inked(a) and require("traits").rank(state, "INK", 2) then return Marks.INK_TAKEN end
+    if Marks.inked(a) and require("traits").rank(state, "INK", 2) then
+        return require("crestfx").num(state, "INK", 2, "inkTaken", Marks.INK_TAKEN)   -- (the Ink Banner: 20%)
+    end
     return 1
 end
 

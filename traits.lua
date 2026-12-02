@@ -129,8 +129,11 @@ function Traits.mods(state)
     local out = {}
     if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
     if Traits.rank(state, "SHELL", 4) then out[#out + 1] = { stat = "shellMax", add = 1 } end    -- Coral Crown
-    if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = 1 } end    -- Abyssal Lantern
-    if Traits.rank(state, "BLOOD", 2) then out[#out + 1] = { stat = "chainWindow", add = Traits.BLOOD_FRENZY } end
+    local C = require("crestfx")                                                                  -- (a banner's numbers)
+    if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = C.num(state, "LIGHT", 2, "lures", 1) } end    -- Abyssal Lantern
+    if Traits.rank(state, "BLOOD", 2) then
+        out[#out + 1] = { stat = "chainWindow", add = C.num(state, "BLOOD", 2, "frenzy", Traits.BLOOD_FRENZY) }
+    end
     return out
 end
 
@@ -163,7 +166,9 @@ end
 -- damageAlien); a hit's bleed; a hit on a boss.
 function Traits.hitMul(state, a)
     local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
-    if a.para and Traits.rank(state, "LIGHT", 4) then m = m * Traits.STUNNING_LIGHT end   -- Paralysing Light
+    if a.para and Traits.rank(state, "LIGHT", 4) then                                   -- Paralysing Light
+        m = m * require("crestfx").num(state, "LIGHT", 4, "paraTaken", Traits.STUNNING_LIGHT)
+    end
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' and Acidic's)
     m = m * require("marks").inkMul(state, a)                                             -- Deep Ink (Ink's rank 2)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
@@ -201,13 +206,14 @@ function Traits.onKill(state, a, bite)
         if Traits.rank(state, "VENOM", 4) and (a.venomStacks or 0) > 0 then
             local b = api.nearestFish(state, a.cx, a.cy, Traits.CONTAGION_RANGE, { [a] = true })
             if b then
-                for _ = 1, math.ceil(a.venomStacks / 2) do api.poison(state, b) end
+                local all = require("crestfx").banner(state, "VENOM", 4)            -- (the Venom Banner: all of it)
+                for _ = 1, all and a.venomStacks or math.ceil(a.venomStacks / 2) do api.poison(state, b) end
             end
         end
     end
     if Traits.rank(state, "SPORE", 2) then              -- Spore Mother
         t.sporeKills = (t.sporeKills or 0) + 1
-        if t.sporeKills >= Traits.SPORE_EVERY then
+        if t.sporeKills >= require("crestfx").num(state, "SPORE", 2, "sporeEvery", Traits.SPORE_EVERY) then
             t.sporeKills = 0
             local x, y = api.playerCenter(state)
             local speed = state.stats.bulletSpeed * 0.7
@@ -288,7 +294,9 @@ function Traits.onWaveStart(state)
     t.pools, t.echoes = {}, {}
     t.phantomUsed = false
     t.crownUsed = false                                  -- Coral Crown: once a wave
-    t.waveTurn = Traits.rank(state, "SPORE", 6)          -- Turncoat Tide: the wave's first fish
+    -- Turncoat Tide: the wave's first fish (the Spore Banner: its first 3)
+    t.waveTurn = Traits.rank(state, "SPORE", 6) and require("crestfx").num(state, "SPORE", 6, "turncoat", 1) or false
+    t.phantomN, t.crownN = 0, 0
     Arsenal.onWaveStart(state)
 end
 
@@ -299,7 +307,11 @@ function Traits.tick(state, dt)
     if t.waveTurn then
         for _, a in ipairs(state.aliens) do
             if api.isSolid(a) and not a.dead and not a.frenzy and a.type ~= "mothership" then
-                if require("marks").turn(state, a) then t.waveTurn = false; break end
+                if require("marks").turn(state, a) then
+                    t.waveTurn = ((t.waveTurn == true) and 1 or t.waveTurn) - 1
+                    if t.waveTurn <= 0 then t.waveTurn = false end
+                    break
+                end
             end
         end
     end
@@ -356,7 +368,7 @@ function Traits.tick(state, dt)
     -- Plague Carrier (Venom rank 6): poison spreads on its own.
     if Traits.rank(state, "VENOM", 6) then
         t.plagueSetT = (t.plagueSetT or 0) + dt
-        if t.plagueSetT >= Traits.PLAGUE_SET_EVERY then
+        if t.plagueSetT >= require("crestfx").num(state, "VENOM", 6, "plagueEvery", Traits.PLAGUE_SET_EVERY) then
             t.plagueSetT = 0
             api.spreadPoison(state, Traits.PLAGUE_RANGE)
         end
@@ -619,7 +631,8 @@ Traits.WOUNDED = 0.75                                    -- Blood rank 6: below 
 -- (Rank steps are 2, 4 and 6: families.lua.)
 -- Virulence (Venom rank 2): how much higher poison stacks.
 function Traits.venomCap(state)
-    return (Traits.rank(state, "VENOM", 2) and Traits.VIRULENCE or 0) + require("cardfx").venomCap(state)
+    local v = Traits.rank(state, "VENOM", 2) and require("crestfx").num(state, "VENOM", 2, "virulence", Traits.VIRULENCE) or 0
+    return v + require("cardfx").venomCap(state)
 end
 
 -- Apex Jaws (Blood rank 6): a dash bite kills fish a outright when wounded.
@@ -638,7 +651,10 @@ function Traits.onSwallow(state)
     local d = math.sqrt(dx * dx + dy * dy)
     if d < 1 then return end
     local speed = state.stats.bulletSpeed
-    api.addGlob(state, x, y, dx / d * speed, dy / d * speed, "basic", 1)
+    local g = api.addGlob(state, x, y, dx / d * speed, dy / d * speed, "basic", 1)
+    if g and require("crestfx").banner(state, "SHELL", 6) then              -- (the Shell Banner: through 3 fish)
+        g.pierce, g.hits = require("crestfx").B.sendPierce, g.hits or {}
+    end
     api.emit(state, "sendback", x, y)
 end
 -- Corrosive Maw: s, damage a second (share), px. Bigger and longer since the
@@ -667,7 +683,8 @@ function Traits.onHit(state, a)
             return
         end
     end
-    t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = Traits.ACID_POOL_TIME, life = Traits.ACID_POOL_TIME,
+    local life = require("crestfx").num(state, "ACID", 2, "acidPoolTime", Traits.ACID_POOL_TIME)   -- (the Acid Banner)
+    t.pools[#t.pools + 1] = { x = a.cx, y = a.cy, t = life, life = life,
         dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "rank:ACID",
         r = Traits.ACID_POOL_RADIUS }
     Traits.seaPool(state, t.pools[#t.pools])
@@ -678,7 +695,7 @@ end
 function Traits.seaPool(state, pool)
     if not (pool and pool.acid) or not Traits.rank(state, "ACID", 6) then return end
     pool.t, pool.life = pool.t * 2, pool.life * 2
-    pool.corrode = (pool.corrode or 0) + 1
+    pool.corrode = (pool.corrode or 0) + require("crestfx").num(state, "ACID", 6, "seaCorrode", 1)
 end
 
 -- A shell loaded (game.lua addShell): Coral Crown (Shell 4) regrows a chitin
@@ -688,8 +705,12 @@ function Traits.onShellLoaded(state)
     if not Traits.rank(state, "SHELL", 4) then return end
     local t = tr(state)
     t.shellsLoaded = (t.shellsLoaded or 0) + 1
-    if t.shellsLoaded % Traits.CROWN_EVERY == 0 and not t.crownUsed and state.shields < state.stats.shieldMax then
-        t.crownUsed = true
+    local C = require("crestfx")                                         -- (the Shell Banner: every 4th, twice)
+    local every = C.num(state, "SHELL", 4, "crownEvery", Traits.CROWN_EVERY)
+    local times = C.num(state, "SHELL", 4, "crownTimes", 1)
+    if t.shellsLoaded % every == 0 and not t.crownUsed and state.shields < state.stats.shieldMax then
+        t.crownN = (t.crownN or 0) + 1
+        t.crownUsed = t.crownN >= times
         state.shields = state.shields + 1
         local x, y = api.playerCenter(state)
         api.emit(state, "shieldup", x, y, { shields = state.shields })
@@ -698,7 +719,7 @@ end
 
 -- Apex Jaws (Blood rank 6): how much harder dash bites and the Jaw hit bosses.
 function Traits.bossBiteMul(state)
-    return Traits.rank(state, "BLOOD", 6) and Traits.APEX_BOSS or 1
+    return Traits.rank(state, "BLOOD", 6) and require("crestfx").num(state, "BLOOD", 6, "apexBoss", Traits.APEX_BOSS) or 1
 end
 
 -- A chitin layer cracked: Living Reef stuns the fish around you.
@@ -707,18 +728,24 @@ function Traits.onCrack(state)
     require("cardfx").onCrack(state)                     -- the Hide cards, Pilot Fish III (cardfx.lua)
     if not Traits.rank(state, "SHELL", 2) then return end      -- Living Reef
     local x, y = api.playerCenter(state)
-    local r2 = Traits.REEF_RADIUS * Traits.REEF_RADIUS
+    local C = require("crestfx")                                         -- (the Shell Banner: longer, wider)
+    local R, para = C.num(state, "SHELL", 2, "reefR", Traits.REEF_RADIUS), C.num(state, "SHELL", 2, "reefPara", Traits.REEF_STUN)
+    local r2 = R * R
     for _, a in ipairs(state.aliens) do
         if api.isSolid(a) and not a.dead and a.type ~= "mothership" and (a.cx - x) ^ 2 + (a.cy - y) ^ 2 <= r2 then
-            a.para = math.max(a.para or 0, Traits.REEF_STUN)
+            a.para = math.max(a.para or 0, para)
         end
     end
-    api.emit(state, "reefstun", x, y, { radius = Traits.REEF_RADIUS })
+    api.emit(state, "reefstun", x, y, { radius = R })
 end
 
 -- Bloodrush: where a lapsed kill chain falls to.
 function Traits.chainFloor(state)
-    if Traits.rank(state, "BLOOD", 4) and (state.chain or 0) >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
+    if not Traits.rank(state, "BLOOD", 4) then return 0 end
+    local chain = state.chain or 0
+    local high = require("crestfx").num(state, "BLOOD", 4, "bloodrush", Traits.BLOODRUSH_FLOOR)   -- (the Blood Banner: 6)
+    if chain >= high then return high end
+    if chain >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
     return 0
 end
 
@@ -728,7 +755,8 @@ function Traits.phantom(state)
     if not Traits.rank(state, "INK", 4) then return false end
     local t = tr(state)
     if t.phantomUsed then return false end
-    t.phantomUsed = true
+    t.phantomN = (t.phantomN or 0) + 1                                  -- (the Ink Banner: the first 2)
+    t.phantomUsed = t.phantomN >= require("crestfx").num(state, "INK", 4, "phantomHits", 1)
     local x, y = api.playerCenter(state)
     state.player.invulnerable = math.max(state.player.invulnerable, 0.6)
     api.emit(state, "phantom", x, y)

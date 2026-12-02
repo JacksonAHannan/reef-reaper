@@ -97,24 +97,28 @@ function CardFx.rankHit(state, a, dmg)
     if Traits.rank(state, "ACID", 4) and (a.corrodeT or 0) > 0 then
         local full = Marks.CORRODE_MAX + require("cardfx2").corrodeExtra(state)
         if (a.corrodeStacks or 0) >= full then
-            local burst = dmg * Marks.CORRODE_EACH * a.corrodeStacks
+            local whole = require("crestfx").banner(state, "ACID", 4)    -- (the Acid Banner: the whole hit, wider)
+            local burst = whole and dmg or (dmg * Marks.CORRODE_EACH * a.corrodeStacks)
+            local R = whole and require("crestfx").B.brittleR or CardFx.BRITTLE_R
             a.corrodeStacks, a.corrodeT = 0, 0
             local prev = state.plain
             state.plain = true                                 -- (its burst sets off nothing more)
-            as(state, "rank:ACID", function() A.hurtAround(state, a.cx, a.cy, CardFx.BRITTLE_R, burst) end)
+            as(state, "rank:ACID", function() A.hurtAround(state, a.cx, a.cy, R, burst) end)
             state.plain = prev
-            A.emit(state, "caustic", a.cx, a.cy, { radius = CardFx.BRITTLE_R })
+            A.emit(state, "caustic", a.cx, a.cy, { radius = R })
         end
     end
     if not a.dead and (a.para or 0) > 0 and Traits.rank(state, "LIGHT", 6) then
-        local best, bd = nil, CardFx.CONDUCT_R * CardFx.CONDUCT_R
-        for _, o in ipairs(state.aliens) do
-            if o ~= a and not o.dead and A.isSolid(o) and (o.para or 0) <= 0 then
-                local d = (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2
-                if d < bd then best, bd = o, d end
+        local times = require("crestfx").num(state, "LIGHT", 6, "conduct", 1)   -- (the Light Banner: 2)
+        for _ = 1, times do
+            local best, bd = nil, CardFx.CONDUCT_R * CardFx.CONDUCT_R
+            for _, o in ipairs(state.aliens) do
+                if o ~= a and not o.dead and A.isSolid(o) and (o.para or 0) <= 0 then
+                    local d = (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2
+                    if d < bd then best, bd = o, d end
+                end
             end
-        end
-        if best and Marks.paralyse(state, best, CardFx.CONDUCT_PARA) then
+            if not (best and Marks.paralyse(state, best, CardFx.CONDUCT_PARA)) then break end
             A.emit(state, "arc", a.cx, a.cy, { tx = best.cx, ty = best.cy })
         end
     end
@@ -670,7 +674,9 @@ function CardFx.onKill(state, a, bite)
     -- Mindrot III: a turned fish that dies bursts into 2 spores.
     if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
     -- Seeded (Spore 4): a turned fish that dies bursts into 3 spores.
-    if a.frenzy and require("traits").rank(state, "SPORE", 4) then CardFx.spores(state, a.cx, a.cy, 3, "rank:SPORE") end
+    if a.frenzy and require("traits").rank(state, "SPORE", 4) then
+        CardFx.spores(state, a.cx, a.cy, require("crestfx").num(state, "SPORE", 4, "seeded", 3), "rank:SPORE")
+    end
     -- Rending Teeth III: a bleeding fish that dies adds 2 more to your chain.
     if tier(state, "rending_teeth") >= 3 and a.bleed then state.chain = (state.chain or 0) + 2 end
     -- Thrashing Jaw III: fish the Jaw's strikes (a gorge's bursts) kill add
@@ -773,6 +779,7 @@ end
 -- poison; III's leaps to the 2 fish nearest it.
 function CardFx.dashBit(state, a)
     require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
+    require("crestfx").dashBit(state, a)                        -- the crest flashes (the shop's Crest)
     local n = tier(state, "barbed_fins")
     if n == 0 then return end
     local F = CardFx.F.barbed

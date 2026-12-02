@@ -1973,6 +1973,109 @@ for _, e in ipairs(MORE) do
     end
     table.insert(Cards.ORDER, at, id)
 end
+
+-- The shop's Crest cards (the owner, 2026-12-02: "We need to create more
+-- 'crest' cards"; their picks, research/crest-cards.md, local): two a
+-- family, bought like any part's (keystones stay the boss's). The crest
+-- flashes (common) and the banners (rare, offered from the family's rank 2:
+-- needsRank). Their numbers and behaviour: crestfx.lua.
+local CREST_SHOP = {
+    { "wasp_crest", { name = "Wasp Crest", part = "CREST", family = "VENOM", rarity = "common", like = "venom_glands",
+        text = {
+            "A dash's first bite flashes your crest: fish within 90 px are poisoned 1 stack.",
+            "A dash's first bite flashes your crest: fish within 90 px are poisoned 2 stacks.",
+            "A dash's first bite flashes your crest: fish within 130 px are poisoned 3 stacks.",
+        } } },
+    { "bile_crest", { name = "Bile Crest", part = "CREST", family = "ACID", rarity = "common", like = "caustic_spit",
+        text = {
+            "A dash's first bite flashes your crest: fish within 90 px corrode 1 stack.",
+            "A dash's first bite flashes your crest: fish within 90 px corrode 2 stacks.",
+            "A dash's first bite flashes your crest: fish within 130 px corrode 2 stacks; it leaves acid for 2 s.",
+        } } },
+    { "lamp_crest", { name = "Lamp Crest", part = "CREST", family = "LIGHT", rarity = "common", like = "shock_reflex",
+        text = {
+            "A dash's first bite flashes your crest: fish within 90 px are paralysed 0.3 s.",
+            "A dash's first bite flashes your crest: fish within 90 px are paralysed 0.5 s.",
+            "A dash's first bite flashes your crest: fish within 130 px are paralysed 0.5 s; it lights the dark.",
+        } } },
+    { "puffball_crest", { name = "Puffball Crest", part = "CREST", family = "SPORE", rarity = "common", like = "spore_puff",
+        text = {
+            "A dash's first bite flashes your crest, releasing a spore that hunts fish.",
+            "A dash's first bite flashes your crest, releasing 2 spores that hunt fish.",
+            "A dash's first bite flashes your crest, releasing 3 spores; a fish they kill releases one more.",
+        } } },
+    { "sepia_crest", { name = "Sepia Crest", part = "CREST", family = "INK", rarity = "common", like = "sepia_spit",
+        text = {
+            "A dash's first bite flashes your crest: fish within 90 px are inked.",
+            "A dash's first bite flashes your crest: fish within 130 px are inked.",
+            "A dash's first bite flashes your crest: fish within 130 px are inked; shots within 60 px vanish.",
+        } } },
+    { "red_crest", { name = "Red Crest", part = "CREST", family = "BLOOD", rarity = "common", like = "rending_teeth",
+        text = {
+            "A dash's first bite flashes your crest: fish within 90 px are wounded, bleeding 2 s.",
+            "A dash's first bite flashes your crest: fish within 90 px are wounded, bleeding 3 s.",
+            "A dash's first bite flashes your crest: fish within 130 px bleed 3 s, and your chain's timer refills.",
+        } } },
+    { "pearl_crest", { name = "Pearl Crest", part = "CREST", family = "SHELL", rarity = "common", like = "nacre_throat",
+        text = {
+            "A dash's first bite flashes your crest, swallowing the enemy shots within 60 px.",
+            "A dash's first bite flashes your crest, swallowing the enemy shots within 90 px.",
+            "A dash's first bite flashes your crest, swallowing shots within 90 px; each one loads a shell.",
+        } } },
+    { "venom_banner", { name = "Venom Banner", part = "CREST", family = "VENOM", rarity = "rare", like = "pestilence", needsRank = 2,
+        text = {
+            "Venom's rank 2, Virulence: poison stacks 4 higher instead of 2.",
+            "Virulence stacks 4 higher; rank 4, Contagion: a dying fish passes all its poison, not half.",
+            "Virulence 4 higher, Contagion passes all, and rank 6, Plague Carrier: poison spreads every 1 s, not 2.",
+        } } },
+    { "acid_banner", { name = "Acid Banner", part = "CREST", family = "ACID", rarity = "rare", like = "skewer", needsRank = 2,
+        text = {
+            "Acid's rank 2, Corrosive Maw: its pools burn 4 s instead of 2.5.",
+            "Maw pools burn 4 s; rank 4, Brittle: the shatter is the whole hit, within 80 px.",
+            "Maw pools burn 4 s, Brittle shatters whole within 80 px, and rank 6: pools corrode 2 more stacks.",
+        } } },
+    { "light_banner", { name = "Light Banner", part = "CREST", family = "LIGHT", rarity = "rare", like = "stilling_light", needsRank = 2,
+        text = {
+            "Light's rank 2, Abyssal Lantern: +2 lures instead of +1.",
+            "Abyssal Lantern +2 lures; rank 4: paralysed fish take 80% more from you, not 50%.",
+            "+2 lures, paralysed fish take 80% more, and rank 6, Conduct: a hit paralyses the 2 nearest fish.",
+        } } },
+    { "spore_banner", { name = "Spore Banner", part = "CREST", family = "SPORE", rarity = "rare", like = "thrall", needsRank = 2,
+        text = {
+            "Spore's rank 2, Spore Mother: spores every 5th kill instead of every 8th.",
+            "Spore Mother every 5th kill; rank 4, Seeded: a turned fish bursts into 5 spores, not 3.",
+            "Spore Mother every 5th kill, Seeded 5 spores, and rank 6: the first 3 fish each wave turn.",
+        } } },
+    { "ink_banner", { name = "Ink Banner", part = "CREST", family = "INK", rarity = "rare", like = "undertow", needsRank = 2,
+        text = {
+            "Ink's rank 2, Deep Ink: inked fish take 20% more from you instead of 10%.",
+            "Inked fish take 20% more; rank 4, Phantom: the first 2 hits each wave pass through you.",
+            "Inked take 20% more, 2 hits pass, and rank 6: an inking hit also inks fish within 40 px.",
+        } } },
+    { "blood_banner", { name = "Blood Banner", part = "CREST", family = "BLOOD", rarity = "rare", like = "endless_hunger", needsRank = 2,
+        text = {
+            "Blood's rank 2, Blood Frenzy: kill chains last 1.6 s longer instead of 0.8.",
+            "Chains last 1.6 s longer; rank 4, Bloodrush: once at 6, the chain never drops below 6.",
+            "Chains 1.6 s longer, never below 6, and rank 6: dash bites and the Jaw hit bosses 3x.",
+        } } },
+    { "shell_banner", { name = "Shell Banner", part = "CREST", family = "SHELL", rarity = "rare", like = "meat_shield", needsRank = 2,
+        text = {
+            "Shell's rank 2, Living Reef: a crack paralyses fish within 300 px for 2 s.",
+            "Living Reef paralyses 2 s within 300 px; rank 4, Coral Crown: a layer every 4th shell, twice a wave.",
+            "Reef 2 s in 300 px, Crown every 4th shell twice a wave; rank 6: sent-back shots pierce 3 fish.",
+        } } },
+}
+for _, e in ipairs(CREST_SHOP) do
+    local id, d = e[1], e[2]
+    assert(not Cards.DEFS[id], id)
+    d.crestShop = true                              -- (the shop's Crest: the tests count them apart)
+    Cards.DEFS[id] = d
+    local at = #Cards.ORDER + 1
+    for i, other in ipairs(Cards.ORDER) do
+        if Cards.DEFS[other].part == d.part then at = i + 1 end
+    end
+    table.insert(Cards.ORDER, at, id)
+end
 -- Borrowed pictures: like's own, or what like borrows.
 for _, d in pairs(Cards.DEFS) do
     if d.like and not d.art then

@@ -409,6 +409,14 @@ local function handleEvent(e)
         Sound.play("shieldup", 1.4)
     elseif kind == "reefstun" then
         Effects.addRing(x, y, e.radius or 200, 0.35)
+    elseif kind == "crestflash" then                 -- a crest flash (the shop's Crest: crestfx.lua)
+        Effects.addRing(x, y, e.radius or 90, 0.25)
+        Effects.spawn(x, y, 12, ui.TAG_COLOR[e.family] or IVORY, 150, 2)
+        Sound.play("hit", 1.5, fx.panX(x))
+        if e.light then
+            fx.crestLights = fx.crestLights or {}
+            table.insert(fx.crestLights, { x = x, y = y, t0 = now(), life = e.light })
+        end
     elseif kind == "sporemother" then
         Effects.spawn(x, y, 10, hex("#9BFF3C"), 120, 2)
         Sound.play("spore_puff", 1, fx.panX(x))
@@ -12024,6 +12032,17 @@ function fx.drawDark(state)
         for _, L in ipairs(state.lures or {}) do
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35)
             love.graphics.draw(tex, L.x, L.y, 0, 220 / 32, 220 / 32, 16, 16)
+        end
+    end
+    -- Lamp Crest III: its flash lights the dark a while, fading.
+    for i = #(fx.crestLights or {}), 1, -1 do
+        local L = fx.crestLights[i]
+        local k = (t - L.t0) / L.life
+        if k >= 1 or k < 0 then
+            table.remove(fx.crestLights, i)
+        else
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 * (1 - k))
+            love.graphics.draw(fx.glowTex(), L.x, L.y, 0, 260 / 32, 260 / 32, 16, 16)
         end
     end
     love.graphics.setBlendMode("alpha")
