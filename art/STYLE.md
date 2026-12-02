@@ -1558,6 +1558,22 @@ rebuilding the item set, so it may be redesigned.
     last) and storm_dash (a forked bolt diving over the rim and bursting in
     the dish, arcs leaping to a mackerel, a silverside and a sprat). The
     sheet is full.
+  - **Sheet 18 (job 5's last Fins, 2026-12-02):** a copy of sheet 17's
+    master with its scenes cleared, registered in `art/src/index.lua`; the
+    gems of frames 1-8 already redrawn for the Fins (SPORE, SPORE, INK, INK,
+    BLOOD, BLOOD, SHELL, SHELL) and 9-10 for the Gills' first two (VENOM).
+    seed_pod (a skate egg case of dark leather glowing in its middle, the
+    next larva curled round its yolk, four short horns tipping onto the rim;
+    torn where a mint hatchling burst out along a dotted path to bite a
+    tarpon's nape), spawning_run (a fangtooth-style bone jaw gaping over the
+    rim, its gums and fangs furred with glowing mould, its throat lit green;
+    a humpbacked spawning salmon with a bite torn from its belly, bursting
+    into spores), ink_trail (a billowing ink cloud lit on its upper-left
+    crests, a faint vortex inside, lit water behind its far side, streaming
+    over the rim in a tapering smear; a snook with a turned magenta eye
+    crossing it fires on its schoolmate's tail), phantom_fins (a ghost fin:
+    a glowing scalloped rim and rays over a see-through glow-deep membrane;
+    two magenta shots a tripletail fired pass straight through it).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

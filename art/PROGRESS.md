@@ -808,9 +808,34 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         sparks along the dash path to a halfbeak frozen in frost crackle; a
         forked bolt bursting in the dish, arcs leaping to a mackerel, a
         silverside and a sprat (LIGHT). Fish 0.31-0.44. Sheet 17 is full.
-  - [ ] Fins (job 5's other eight: seed_pod ... coral_wake), Gills, Eyes,
-        Belly, Hide, Heart, Crest (jobs 5 and 4 each), from a new
-        `card_hd_18`; the Crest's keystones take the action style, no plate.
+  - [x] Job 5, Fins, seed_pod ... phantom_fins (2026-12-02; a new
+        `card_hd_18` 1-4, icons 169-172; `like =` removed): a skate egg case
+        glowing in the dish, torn where a mint hatchling burst out to bite a
+        tarpon (SPORE); a fangtooth jaw furred with glowing mould, a spawning
+        salmon bursting into spores (SPORE); an ink cloud streaming over the
+        rim, a snook in it firing on its schoolmate (INK); a ghost fin two
+        magenta shots pass through, fired by a tripletail (INK). Fish
+        measure 0.31-0.36 against every other plate.
+  - [ ] Fins (job 5's last four: hunters_lunge, tearing_fins, pearl_bite,
+        coral_wake, `card_hd_18` 5-8), then Gills, Eyes, Belly, Hide, Heart,
+        Crest (jobs 5 and 4 each); the Crest's keystones take the action
+        style, no plate.
+  - Lessons (seed_pod ... phantom_fins): a glowing pod drawn as a bright
+    window inside a rim reads as a framed box or a phone, and long straight
+    corner tendrils hang it in the porthole like wires; a skate egg case
+    reads when its body is dark leather, the glow only in its middle, and
+    its four horns short, tapering and curved. Two straight ridge lines
+    inside a case read as a panel frame. Ink drawn as round billows each
+    with a full lit rim reads as black bubbles or roe: light only the
+    upper-left crests, fade the far edges into `panel`, put a faint vortex
+    inside and light the water behind its far side so the smoke
+    silhouettes. A fin drawn as outline and rays alone reads as a wire
+    kite; a glow-deep membrane in the dish (left out over the stone) makes
+    it a translucent ghost fin. A jaw's lower bar in the frame's cool
+    steps sinks into the ring: give it `bone_warm` on top. A tail built as
+    1 px lines reads as whiskers: fill the lobes 3-5 px wide. Draw rows
+    sent to `draw_pixels` with no spaces in them (a space shifts the rest
+    of the row).
   - Lessons (spark_trail, storm_dash): a spark reads as a light, not a sun,
     when its glow is a ramp ball (ivory core, amber_light, amber, amber_mid,
     a broken amber_dark ring) and its arms crackle; a lone 1 px bolt is too

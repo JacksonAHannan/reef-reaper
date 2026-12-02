@@ -1778,6 +1778,25 @@ No new photo was fetched this pass.
   bars on the back, finlets before a forked tail), a silverside (two small
   dorsal fins, a silver band) and a sprat.
 
+#### Job 5's Fins, seed_pod ... phantom_fins (plates, `card_hd_18` frames 1-4, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- seed_pod: a skate's egg case (the "mermaid's purse": a flat leathery
+  capsule with a stiff horn at each corner, the embryo curled round its
+  yolk inside); the prey is a tarpon (*Megalops*: big scales, an upturned
+  mouth with a jutting lower jaw, a long filament trailing from the last
+  dorsal ray, a deeply forked tail).
+- spawning_run: a fangtooth's oversized fangs in a gaping jaw; the prey
+  is a spawning male salmon (*Oncorhynchus*: a hump behind the head, a
+  hooked kype jaw, a small adipose fin, a shallow fork to the tail).
+- ink_trail: cephalopod ink as a drifting cloud (as murk_spit and the
+  cloud-ink grammar in STYLE.md); the prey is a snook (*Centropomus*: a
+  long low body, a sloping snout with a jutting lower jaw, a bold lateral
+  line, two dorsal fins).
+- phantom_fins: a pectoral fin's rays and scalloped membrane (as
+  melting_fins), drawn see-through; the prey is a tripletail (*Lobotes*:
+  a deep body whose rounded rear dorsal and anal lobes sit beside the
+  rounded tail like three tails).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

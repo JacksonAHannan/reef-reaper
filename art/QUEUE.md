@@ -99,6 +99,16 @@ with the music. Bosses go further.
      phantom_fins, hunters_lunge, tearing_fins, pearl_bite, coral_wake) on a
      new `card_hd_18` (copy sheet 17's master with its scenes cleared and
      register it in `art/src/index.lua` as 15-17 were), icons from 169.
+   - Progress (2026-12-02): **job 5's Fins, seed_pod, spawning_run,
+     ink_trail, phantom_fins** (a new `card_hd_18` frames 1-4, copied from
+     sheet 17's master with its scenes cleared and registered in
+     `art/src/index.lua`; its gems are already redrawn for frames 1-8 (SPORE,
+     SPORE, INK, INK, BLOOD, BLOOD, SHELL, SHELL) and 9-10 (VENOM, for the
+     Gills' urchin and pufferfish); `icons_items` frames 169-172; their
+     `like =` removed; the commit that adds this line). Their prey (a tarpon,
+     a spawning salmon, a snook, a tripletail) measure 0.31-0.36. Next:
+     hunters_lunge, tearing_fins, pearl_bite, coral_wake on `card_hd_18`
+     frames 5-8, icons from 173; then the Gills from frame 9.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

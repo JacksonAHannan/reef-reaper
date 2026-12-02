@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 168,
+                frames = 172,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2739,6 +2739,10 @@ return {
                     "melting_fins",
                     "spark_trail",
                     "storm_dash",
+                    "seed_pod",
+                    "spawning_run",
+                    "ink_trail",
+                    "phantom_fins",
                 },
             },
         },
@@ -3260,6 +3264,18 @@ return {
                     "spark_trail",
                     "storm_dash",
                 },
+            },
+        },
+    },
+    card_hd_18 = {
+        image = "card_hd_18.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 4,
+                names = { "seed_pod", "spawning_run", "ink_trail", "phantom_fins" },
             },
         },
     },
