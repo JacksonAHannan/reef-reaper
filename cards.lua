@@ -1500,13 +1500,13 @@ local MORE = {
             "Three eggs circle you; a fish touching one hatches it into a hatchling. Each regrows in 4 s.",
             "Four eggs circle you; a fish touching one hatches a hatchling. Each regrows in 4 s.",
         } } },
-    { "ink_halo", { name = "Ink Halo", part = "GILLS", family = "INK", rarity = "common", like = "ink_veil",
+    { "ink_halo", { name = "Ink Halo", part = "GILLS", family = "INK", rarity = "common",
         text = {
             "Fish within 90 px of you are inked: they fire on their own school.",
             "Fish within 120 px of you are inked: they fire on their own school.",
             "Fish within 120 px of you fire on their own school, and swim at half speed.",
         } } },
-    { "sea_hare", { name = "Sea Hare", part = "GILLS", family = "INK", rarity = "rare", like = "ink_veil",
+    { "sea_hare", { name = "Sea Hare", part = "GILLS", family = "INK", rarity = "rare",
         text = {
             "A sea hare follows you; every 5 s it squirts ink, wiping enemy shots within 100 px of it.",
             "A sea hare follows you; every 4 s it squirts ink, wiping enemy shots within 100 px of it.",

@@ -159,6 +159,13 @@ with the music. Bosses go further.
      `card_hd_19` frames 7-8 (gems already INK), icons from 185; then
      lampreys, cookiecutter (9-10, BLOOD); then pearl_orbit, sea_turtle and
      job 4's acid_bubbles, ink_veil, shadow_twin on a new `card_hd_20`.
+   - Progress (2026-12-02): **job 5's Gills, ink_halo and sea_hare**
+     (`card_hd_19` frames 7-8, `icons_items` frames 185-186; their `like =`
+     removed; the commit that adds this line). Their prey (an inked
+     unicornfish and its schoolmate; a red drum) measure 0.32, 0.42 and
+     0.37. Next: lampreys and cookiecutter on `card_hd_19` frames 9-10 (gems
+     already BLOOD), icons from 187; then pearl_orbit, sea_turtle and job
+     4's acid_bubbles, ink_veil, shadow_twin on a new `card_hd_20`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls

@@ -1620,7 +1620,15 @@ rebuilding the item set, so it may be redesigned.
     green eggs on a dotted orbit round the dish, each with a curled mint
     embryo over an amber yolk; the left one has cracked, its cap tumbling
     off, and its hatchling, yolk sac still under it, lunges out to bite the
-    snout of the sculpin that touched it).
+    snout of the sculpin that touched it), ink_halo (a halo of ink billowing
+    round the porthole, behind it, lit on its upper-left crests, motes
+    inside, two wisps curling over the ring in front; a unicornfish in its
+    reach, darkened by the ink, its eye turned magenta, fires on its
+    schoolmate, the shot bursting on its flank), sea_hare (a spotted sea
+    hare in the dish, its rolled rhinophores up like a hare's ears, its oral
+    tentacles over the right rim; ink rises from between its parapodia and
+    rolls over the upper-left rim in a lit, billowing cloud, where a red
+    drum's magenta shots smear out).
   - **Icons:** an icon's silhouette edge takes the lighter steps (coral_mid,
     steel, violet_dark, amber_dark, mint_dark): coral_dark, coral_deep,
     slate, violet_deep and mint_deep fail the edge rule there, so they stay

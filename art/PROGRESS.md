@@ -851,9 +851,27 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         curled embryos and amber yolks on an orbit round the dish, the
         hatchling of the cracked one biting a sculpin's snout (SPORE). Fish
         measure 0.37 and 0.33.
+  - [x] Job 5, Gills, ink_halo and sea_hare (2026-12-02; `card_hd_19` 7-8,
+        icons 185-186; `like =` removed): a halo of ink billowing round the
+        porthole, a unicornfish in its reach darkened, its eye magenta,
+        firing on its schoolmate (INK); a spotted sea hare in the dish, ink
+        rising from between its parapodia into a lit cloud over the rim
+        where a red drum's shots smear out (INK). Fish measure 0.32, 0.42
+        and 0.37.
   - [ ] Gills (job 5's other 12, job 4's 3, from a new `card_hd_19`), Eyes,
         Belly, Hide, Heart, Crest (jobs 5 and 4 each); the Crest's keystones
         take the action style, no plate.
+  - Lessons (ink_halo, sea_hare): an ink cloud with a lit outline all round
+    and a flat panel or void body reads as a cartoon cloud or a hole; shade
+    each billow from a lit crest through glow_dark and glow_deep into panel
+    and void in its lower-right folds, and leave the far edges unlined.
+    Billows of one size in a row read as a chain. A schoolmate drawn in the
+    same bright body steps as other fish matched them at 0.47 (small fish
+    match easily): a glow-deep body with one bright stripe brought it to
+    0.42. A long fish with straight top and bottom edges and a pale belly
+    band reads as a submarine; arch the back and pinch the stalk. A sea
+    hare reads by its two rolled rhinophores standing up like ears; its
+    parapodia as a wavy hump with a dark opening that the ink rises from.
   - Lessons (polyp_ring, egg_clutch): a polyp lying on its side reads as a
     squid, a torch or a trumpet; standing upright (a column under a fountain
     of tentacles that droop at the edges) it reads as a polyp, so the ring's

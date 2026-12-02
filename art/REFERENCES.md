@@ -1872,6 +1872,21 @@ No new photo was fetched this pass; drawn from these known traits.
   spiny-cheeked head with eyes set high, a wide mouth, big fan-shaped
   pectoral fins, two dorsal fins, a tapering body).
 
+#### Job 5's Gills, ink_halo and sea_hare (plates, `card_hd_19` frames 7-8, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- ink_halo: cephalopod ink as a billowing cloud (the cloud-ink grammar in
+  STYLE.md), wrapped round the porthole; the prey are two unicornfish
+  (*Naso*: a horn jutting from the forehead, an oval body, a long low
+  dorsal, sharp plates on the tail stalk, a lunate tail with streamers),
+  one darkened by the ink and turned on the other.
+- sea_hare: a sea hare (*Aplysia*: a soft, spotted body, two rolled
+  rhinophores on the head like a hare's ears, flat oral tentacles at the
+  front, wing-like parapodia folded over the back, releasing purple ink
+  when disturbed), its ink drawn in the game's ink grammar; the prey is a
+  red drum (*Sciaenops ocellatus*: a long, arched body, a sloping snout over
+  an underslung mouth, a dark ringed eyespot at the base of the tail, a
+  broad square tail).
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's
