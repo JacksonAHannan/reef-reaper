@@ -2640,7 +2640,8 @@ end
 -- What the run summary reports.
 local function newRun()
   return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
-           picks = {}, upgrades = {}, variants = {}, result = nil }
+           picks = {}, upgrades = {}, variants = {}, result = nil,
+           seen = {} }                         -- the cards offered (the Collection's discovery: save.lua)
 end
 
 -- The run's stat modifiers: the creature's, the Workshop's, the cards' and
@@ -2750,7 +2751,7 @@ local function offersFor(state, kind, avoid, n)
     return out
   end
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
-  return Pool.offer(state.draftRng, state, n or count, {
+  local out = Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
     keystoneOnly = (kind == "boss") and state.keystoneSpoils or nil,   -- (after a graft: the keystone pick)
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
@@ -2771,6 +2772,11 @@ local function offersFor(state, kind, avoid, n)
     -- builds on (the Harpoon Eel: a harpoon item).
     guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and (not n or n > 1)) and c.firstPick or nil,
   })
+  -- Every card offered is seen (the Collection's discovery: save.lua).
+  local seen = state.run.seen or {}
+  state.run.seen = seen
+  for _, id in ipairs(out) do seen[id] = true end
+  return out
 end
 
 -- The offers not taken were passed over: each weighs half as much next time.

@@ -19,6 +19,33 @@ local function run(t)
 end
 
 return {
+    -- Discovery (the systems review 4.9, the owner's picks, 2026-12-02): the
+    -- Collection shows a card once a run has offered it.
+    ["the cards seen: a run's offers and picks, kept through a write and a load"] = function(t)
+        local p = Save.defaults()
+        t.ok(not Save.hasSeen(p, "spread"), "a new profile has seen nothing")
+        local r = run({ waves = 3 })
+        r.seen = { spread = true, skewer = true }
+        r.picks = { "venom_flare" }
+        Save.record(p, r, 100, "spitfin")
+        for _, id in ipairs({ "spread", "skewer", "venom_flare" }) do t.ok(Save.hasSeen(p, id), id .. " seen") end
+        local fs = memfs()
+        Save.write(fs, p)
+        local q = Save.load(fs)
+        t.ok(Save.hasSeen(q, "skewer") and Save.hasSeen(q, "venom_flare"), "kept")
+        t.ok(not Save.hasSeen(q, "carrion_lice"), "and nothing else")
+    end,
+
+    ["a card badged or found in a variant counts as seen"] = function(t)
+        local q = Save.parse([[
+version = 3
+badge.spread = 2
+variant.skewer = 2
+]])
+        t.ok(Save.hasSeen(q, "spread"), "badged")
+        t.ok(Save.hasSeen(q, "skewer"), "found foil")
+    end,
+
     ["a profile survives a write and a load"] = function(t)
         local p = Save.defaults()
         Save.record(p, run({ waves = 5, bosses = 1, kills = 120, chain = 22 }), 4321, "moray")

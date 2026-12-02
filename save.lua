@@ -60,7 +60,10 @@ function Save.defaults()
     -- creature and item; a creature's is creature[id].threat).
     -- variant: each item's card variants found (a mask: 1 shiny, 2 foil,
     -- 4 holographic, 8 negative; Save.VARIANT_BIT), kept apart from badges.
-    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {} }
+    -- seen: the cards a run has offered (the Collection shows the rest as
+    -- "?": discovery, the systems review 4.9, the owner's picks 2026-12-02).
+    local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {},
+        seen = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -105,6 +108,8 @@ function Save.parse(text)
                 p.badge[b] = math.floor(n)
             elseif a == "variant" and b ~= "" and c == "" then
                 p.variant[b] = math.floor(n) % 16
+            elseif a == "seen" and b ~= "" and c == "" then
+                if n > 0 then p.seen[b] = 1 end
             elseif a == "tree" and b ~= "" and c ~= "" then
                 p.tree[b] = p.tree[b] or {}
                 p.tree[b][c] = math.floor(n)           -- workshop.lua ignores ids it does not know
@@ -124,6 +129,10 @@ function Save.parse(text)
     -- Profiles from before the card set (version 2 and older): the
     -- Collection starts fresh.
     if valid and from < 3 then p.badge, p.variant = {}, {} end
+    -- A card badged or found in a variant was seen (the profiles from before
+    -- the seen list).
+    for id in pairs(p.badge) do p.seen[id] = 1 end
+    for id in pairs(p.variant) do p.seen[id] = 1 end
     if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish
@@ -168,6 +177,10 @@ function Save.serialize(p)
     for id in pairs(p.badge or {}) do badged[#badged + 1] = id end
     table.sort(badged)
     for _, id in ipairs(badged) do out[#out + 1] = "badge." .. id .. " = " .. num(p.badge[id]) end
+    local seenIds = {}
+    for id in pairs(p.seen or {}) do seenIds[#seenIds + 1] = id end
+    table.sort(seenIds)
+    for _, id in ipairs(seenIds) do out[#out + 1] = "seen." .. id .. " = 1" end
     local trees = {}
     for c in pairs(p.tree or {}) do trees[#trees + 1] = c end
     table.sort(trees)
@@ -211,7 +224,22 @@ function Save.recordEndless(p, run, wave, coreMul)
     return earned, record
 end
 
+-- Whether profile p has seen card id offered (the Collection's discovery).
+function Save.hasSeen(p, id)
+    return (p and p.seen and p.seen[id]) ~= nil
+end
+
+-- The cards run offered or took join p's seen list. (Save.record does it;
+-- main.lua too for a run left from the pause menu, which is not banked.)
+function Save.see(p, run)
+    p.seen = p.seen or {}
+    for id in pairs(run.seen or {}) do p.seen[id] = 1 end
+    for _, id in ipairs(run.picks or {}) do p.seen[id] = 1 end
+    for _, v in ipairs(run.variants or {}) do if v.id then p.seen[v.id] = 1 end end
+end
+
 function Save.record(p, run, score, creatureId)
+    Save.see(p, run)
     local earned = Save.payout(run)
     local won = run.result == "won"
     p.cores = p.cores + earned

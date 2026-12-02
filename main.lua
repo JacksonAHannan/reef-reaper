@@ -8266,8 +8266,32 @@ function ui.collectionItems(tab)
                 end }
         end
     elseif tab == 2 then
-        -- Every card: its tier I and what III does.
+        -- Every card: its tier I and what III does. A card no run has
+        -- offered yet is a "?" (discovery: the systems review 4.9, the
+        -- owner's picks, 2026-12-02); the run under way counts.
+        local function seenCard(id)
+            return Save.hasSeen(ui.profile, id) or (game and game.run and game.run.seen and game.run.seen[id]) or false
+        end
+        local seenN = 0
+        for _, id in ipairs(Pool.ORDER) do if seenCard(id) then seenN = seenN + 1 end end
+        local unseenNote = "SEEN " .. seenN .. " OF " .. #Pool.ORDER .. " CARDS."
         for _, id in ipairs(Pool.ORDER) do
+          if not seenCard(id) then
+            out[#out + 1] = { name = "???", text = "Not seen yet. Once a run offers you this card, it joins the Collection.",
+                note = unseenNote, unseen = true,
+                icon = function(cx, cy, a)
+                    a = a or 1
+                    love.graphics.setColor(1, 1, 1, 0.06 * a)
+                    love.graphics.circle("fill", cx, cy, 24, 24)
+                    love.graphics.setColor(tint(RULE, a))
+                    love.graphics.setLineWidth(2)
+                    love.graphics.circle("line", cx, cy, 24, 24)
+                    love.graphics.setLineWidth(1)
+                    love.graphics.setFont(fonts.mid)
+                    love.graphics.setColor(tint(IVORY, 0.55 * a))
+                    love.graphics.printf("?", cx - 24, cy - math.floor(fonts.mid:getHeight() / 2), 48, "center")
+                end }
+          else
             local def = Pool.def(id)
             local note
             local extra                                  -- what the card's footnote has no room for
@@ -8293,6 +8317,7 @@ function ui.collectionItems(tab)
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
                 id = id, tier = 1, atIII = def.text[3], extra = extra,
                 note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
+          end
         end
     elseif tab == 4 then
         -- Milestones (Phase 6): goals across runs, their progress and reward.
@@ -8795,6 +8820,12 @@ end
 -- Back to the title: a fresh game on the same creature (the run is banked).
 function ui.toMenu()
     local id = game.creatureId
+    -- A run left from the pause menu is not banked; the cards it offered
+    -- still join the Collection (discovery: save.lua Save.see).
+    if game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
+        Save.see(ui.profile, game.run)
+        pcall(Save.write, love.filesystem, ui.profile)
+    end
     game = Game.new({ creature = id })
     game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()

@@ -17,6 +17,14 @@ local function cleared(levels)
 end
 
 return {
+    -- Discovery (save.lua): every card the shop offers is seen.
+    ["the shop's offers are noted as seen"] = function(t)
+        local g = cleared(0)
+        t.eq(g.mode, "shop", "the shop")
+        t.ok(#g.shop.offers > 0, "it offers cards")
+        for _, id in ipairs(g.shop.offers) do t.ok(g.run.seen[id], id .. " seen") end
+    end,
+
     ["a cleared wave opens the shop with its levels waiting"] = function(t)
         local g = cleared(2)
         t.eq(g.mode, "shop", "straight to the Den")
