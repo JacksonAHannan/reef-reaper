@@ -15,16 +15,6 @@ with the music. Bosses go further.
 
 ## Open
 
-3. [ ] **Squid boss parts:** a mantle with chromatophore bands that flash, a
-   head and eye, eight arm segments, two long feeding tentacles with clubs,
-   a funnel, fins, ink. Contract: `STYLE.md` "Squid boss (rigged parts)"
-   (written with `squid.lua`, 2026-12-01; the code draws stand-ins until it
-   lands). Ready to start.
-   - Progress (2026-12-01): **drawn** `boss_squid_body` (26ace54; widened to
-     52x82 for the fins, pivot (26, 62)), `boss_squid_arm`,
-     `boss_squid_tentacle` and `boss_squid_club` (the club split into its
-     own sheet). Frame counts and anchors in STYLE.md. Still to draw:
-     `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`.
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
    its own icon in `icons_items` (16x16, by the card's id) and its own
@@ -73,4 +63,10 @@ with the music. Bosses go further.
    tail link), `boss_eel_lure`, `boss_eel_innerjaw` and `boss_eel_fx` (the
    commit that ticks this). Contract, frame counts and anchors: `STYLE.md`
    "Eel boss (rigged parts)". Code: `eel.lua`, `main.lua` fx.drawEel (still
+   stand-ins until the code draws the sheets).
+3. [x] **Squid boss parts** (2026-12-01): `boss_squid_body` (26ace54),
+   `boss_squid_arm`, `boss_squid_tentacle`, `boss_squid_club` (94058b7),
+   `boss_squid_bar`, `boss_squid_ink` and `boss_squid_fx` (the commit that
+   ticks this). Contract, frame counts and anchors: `STYLE.md` "Squid boss
+   (rigged parts)". Code: `squid.lua`, `main.lua` fx.drawSquid (still
    stand-ins until the code draws the sheets).

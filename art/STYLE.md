@@ -34,7 +34,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   jellyfish boss's parts `boss_jelly_bell`, `boss_jelly_whip`,
   `boss_jelly_arm` and `boss_jelly_fx` (see "Jellyfish boss (rigged
   parts)"); and the eel boss's parts, `boss_eel_head`, `_jaw`, `_body`,
-  `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)").
+  `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)"); and the
+  squid boss's parts, `boss_squid_body`, `_arm`, `_tentacle`, `_club`,
+  `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -2160,7 +2162,25 @@ References to gather into `art/REFERENCES.md` as `boss_squid_*`:
   - `boss_squid_club` (22x22, pivot 4,11): the club is its own sheet, since
     a sheet has one frame size: `club` (closed) and `spread` (the strike,
     hooks bared).
-  - Still to draw: `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`.
+  - `boss_squid_bar` (60x24, pivot 0,12 on the bar's centre line,
+    `meta.tile` (0, 0, 60x24)): `tile` 3 (80 each, loop), one 60 px tile
+    repeated along the bar (its ends join seamlessly), and `tip` 3 (80
+    each), the arm's leading end tapering to a downturned point, placed
+    after the last tile (its x 0 joins the tile's right edge), pointing
+    along +x; mirror both for a bar sweeping left. Rows 0-22 hold the arm
+    (row 23 clear), so the bar reads about 69 px thick at 3x. The glow is
+    an ember chase running out along the suckers one a frame, with the
+    crest's blue photophores and the tip's light.
+  - `boss_squid_ink` (40x56, pivot 20,28, the hazard's centre): `churn` 3
+    (220, 180, 240, loop) and `pop` 4 (60, 80, 110, 150, once: a cracked
+    egg, a thick torn ring, ten puffs, wisps out to the frame's edge). The
+    false eye, where its shots come from, is at (19-20, 32-33).
+  - `boss_squid_fx` (81x81, pivot 40,40, so the snap reaches the snap's
+    120 px radius at 3x): `snap` 4 (40, 60, 90, 120, once: the beak open
+    with pressure chevrons at the edge, shut on an ember star, jets thrown
+    out to the edge, fading spray) and `club_hit` 3 (60, 90, 120, once: the
+    club's sucker ring printed round a hot point, a splash ring about 9 art
+    px out, specks).
 
 ## Other Tier 2 conventions
 

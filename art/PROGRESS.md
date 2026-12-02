@@ -665,7 +665,7 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     as windows on the jaw's membrane; scalloped lobes read as a frill.
     Radial strands with a rim read as a germ; strands trailing one way read
     as a lure on a tail.
-- [ ] Squid boss parts (QUEUE.md job 3, contract STYLE.md "Squid boss
+- [x] Squid boss parts (QUEUE.md job 3, contract STYLE.md "Squid boss
       (rigged parts)"), hand-drawn in Pixelorama, layers body and glow.
   - [x] `boss_squid_body` (52x82, pivot 26,62: widened for the fins): idle
         2, flash, bands 5, blanch, jet, stunned, eye_open, eye_shut; a
@@ -675,7 +675,20 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
   - [x] `boss_squid_arm` (18x18): link, tip, tell, strike, stump.
         `boss_squid_tentacle` (20x12): link, tell, strike, stump.
         `boss_squid_club` (22x22, its own sheet): club, spread.
-  - [ ] `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`.
+  - [x] `boss_squid_bar` (60x24): tile 3, tip 3: a crimson arm side-on,
+        suckers down, a streaked crest, chromatophores and twisted muscle
+        folds; an ember chase runs out along the sucker rings.
+        `boss_squid_ink` (40x56): churn 3, pop 4: a squid-shaped ink
+        pseudomorph with a magenta false eye and luminous specks; it
+        cracks, blows open into a torn ring, tears into puffs and wisps.
+        `boss_squid_fx` (81x81): snap 4, club_hit 3.
+  - Lessons (bar, ink, fx): lay a frame's rows out in a scratch file and
+    check every width before drawing (three rows of the ink's first pass
+    were a pixel long); a jump from a full mass to a thin ring loses the
+    eye, so add a torn thick ring between; a tear cut from a list of
+    positions landed inside the rim twice, so check notches by reading
+    the pixels back; an ember chase on pale sucker rims barely shows when
+    added flat, so it leans on the code's halo.
   - Lessons: two moves of the mantle's halves toward the middle (the
     second over the first) squeeze it cleanly for a breath or a jet; a
     row of plus-shaped spots reads as stitching or crosses, so drop the

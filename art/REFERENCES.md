@@ -1657,6 +1657,20 @@ this session, so the species are named for a later reference pass.
   tips; smooth tentacle stalks; leaf-shaped clubs with sucker rows that bare
   ivory hooks when they strike.
 
+#### `boss_squid_bar`, `boss_squid_ink`, `boss_squid_fx`: Squid boss, the attacks
+- References: the local photo `art/reference/deep-sea/histioteuthis-sp_noaa.jpg`
+  (arms with pale sucker rows along their inner faces and blue photophores
+  scattered over a red body, opened this pass); the giant squid's toothed
+  sucker rings and chitin beak; ink pseudomorphs (a squid-shaped blob of
+  ink and mucus left as a decoy) and the vampire squid's luminous mucus
+  (`art/reference/deep-sea/vampyroteuthis-infernalis_chun.jpg`). No new
+  photo was fetched this pass.
+- Take: the sweep is an arm seen side-on, suckers down, each cup with a
+  pale rim, an ivory toothed ring and a dark hole, blue photophores along
+  the crest. The decoy keeps the squid's outline (mantle and fins up,
+  arms trailing) in dense ink with luminous specks. The snap is the beak:
+  two hooked mandibles that cross when shut.
+
 #### `boss_eel_jaw`, `boss_eel_body`, `boss_eel_lure`, `boss_eel_innerjaw`, `boss_eel_fx`: Eel boss, the other parts
 - References: the same gulper eel plate (the long hinged lower jaw, the
   pouch's loose skin along it, the line of pores down the body, the fringe

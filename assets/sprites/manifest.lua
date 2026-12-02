@@ -5276,6 +5276,103 @@ return {
             },
         },
     },
+    boss_squid_bar = {
+        image = "boss_squid_bar.png",
+        frameW = 60,
+        frameH = 24,
+        pivot = { 0, 12 },
+        anims = {
+            tile = {
+                row = 0,
+                frames = 3,
+                durations = { 80, 80, 80 },
+                loop = true,
+            },
+            tile_glow = {
+                row = 2,
+                frames = 3,
+                durations = { 80, 80, 80 },
+                loop = true,
+            },
+            tip = {
+                row = 1,
+                frames = 3,
+                durations = { 80, 80, 80 },
+                loop = true,
+            },
+            tip_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 80, 80, 80 },
+                loop = true,
+            },
+        },
+        tile = { x = 0, y = 0, w = 60, h = 24 },
+    },
+    boss_squid_ink = {
+        image = "boss_squid_ink.png",
+        frameW = 40,
+        frameH = 56,
+        pivot = { 20, 28 },
+        anims = {
+            churn = {
+                row = 0,
+                frames = 3,
+                durations = { 220, 180, 240 },
+                loop = true,
+            },
+            churn_glow = {
+                row = 2,
+                frames = 3,
+                durations = { 220, 180, 240 },
+                loop = true,
+            },
+            pop = {
+                row = 1,
+                frames = 4,
+                durations = { 60, 80, 110, 150 },
+                loop = false,
+            },
+            pop_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 60, 80, 110, 150 },
+                loop = false,
+            },
+        },
+    },
+    boss_squid_fx = {
+        image = "boss_squid_fx.png",
+        frameW = 81,
+        frameH = 81,
+        pivot = { 40, 40 },
+        anims = {
+            club_hit = {
+                row = 1,
+                frames = 3,
+                durations = { 60, 90, 120 },
+                loop = false,
+            },
+            club_hit_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 60, 90, 120 },
+                loop = false,
+            },
+            snap = {
+                row = 0,
+                frames = 4,
+                durations = { 40, 60, 90, 120 },
+                loop = false,
+            },
+            snap_glow = {
+                row = 2,
+                frames = 4,
+                durations = { 40, 60, 90, 120 },
+                loop = false,
+            },
+        },
+    },
     lancer = {
         image = "lancer.png",
         frameW = 19,
