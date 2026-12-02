@@ -80,6 +80,19 @@ with the music. Bosses go further.
      and `boss_eel_body` `coil` (STYLE.md "Boss area effects"). Next: the
      code wires them; the job is ticked when the owner has seen them in
      play.
+12. [ ] **Prey fish copied between plates** (found 2026-12-01; the owner's
+   rule: every prey fish on a plate is drawn fresh, never copied or
+   mirrored): a measurement of each plate's glow-ramp fish pixels against
+   every other plate's, at every offset, straight and mirrored, matched
+   the round-2 fish at 86-98% on `card_hd_13` lionfish_barbs, cone_dart,
+   acid_drool, dissolving_spit, seeding_spit and cordyceps_bite (mirrored),
+   73-79% on static_spit and murk_spit, on `card_hd_14` serrated_teeth,
+   pearl_spit, caustic_spit, numbing_spit, sepia_spit, nacre_throat and
+   gastric_jaw (gutting_bite 49%), and on `card_hd_15` frames 1-3
+   (sporing_glow, tidal_glow, nettle_burst). Sheet 15 frames 4-10 and
+   sheet 16 are fresh (25-36%). Redraw each copied fish by hand for its
+   scene. Done so far: clam_lip and mindrot (the commit that adds this
+   job).
 8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.

@@ -711,6 +711,16 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         `art =` lines removed from cards.lua. Gems recoloured by family;
         the prey is the round-2 fish copied from clam_lip's plate (mirrored
         and its eye turned acid for mindrot).
+  - [x] Copied fish redrawn (2026-12-01): a measurement (each plate's
+        glow-ramp fish pixels matched against every other plate at every
+        offset, straight and mirrored) found clam_lip's fish 87% the style
+        frame's round-2 fish and mindrot's 95% clam_lip's, mirrored. Both
+        are now drawn fresh by hand in Pixelorama: clam_lip a long,
+        wide-eyed fish drawn in toward the clam's gape; mindrot a hunched,
+        acid-eyed fish with a mould tuft on its back where the brain's
+        thread lands, its jaws open on its schoolmate. The same measure
+        finds the round-2 fish copied (86-98%) on most of sheet 13, the
+        rest of sheet 14 and sheet 15 frames 1-3 (QUEUE.md job 12).
   - Lessons (job 4, Maw): a clean ball reads as another card's glob, so
     give each emblem its own verb (drips etching the rim, a spray, a
     thread); a closed inner whorl with a lit centre reads as an eye, an open
