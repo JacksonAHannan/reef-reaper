@@ -1176,6 +1176,16 @@ The user asked for a proper start screen and a pause screen with settings to sel
 - [ ] The jellyfish's moves (research/boss-rework.md 4.2): Lash, Drop-lash, Pincer, Reaching, Curtain, Bell lunge, Sting volley, Alarm, Net drop; phases; whip and arm breaks; its health from the lab; every timed effect keeps updating in the meat collection (tests/test_clear.lua).
 - [ ] The owner's playtest; then the eel, then the squid.
 
+## Systems synthesis (2026-12-02, the owner's request and picks)
+
+The owner: "Evaluate the item-evolution-body part-family mechanics ... give suggestions on how to synthesize everything", "take into account all relevant mechanics, the transitions between them". The review: research/systems-review.md (local). The model: the body is the build, and the molt is evolution. The owner's picks: attune and fuse; keystones as the legendaries; Currents; start with the language, then the Den.
+- [ ] **Phase 1, the language:** family colour everywhere (frames: the art job; marks, flashes, badges); family pips on every card and badge (a bridge 1 + 1, Iridescent 2), a badge in focus lighting the cards that make it; each part's job written down and audited; the words (tier, rarity, family rank, level, depth; Gut out of the interface); the Crest flashes off the dash (the Fins' job).
+- [ ] **Phase 2, the Den:** one screen between waves: the level-up picks as growth picks inside the shop screen, the Blood Tide's upgrade as a button, the boss's keystone pick in the offers row; the meat phase's last pull.
+- [ ] **Phase 3, evolution:** the molt scene (the graft, then fusions, then the form); keystones gated by family (any held at boss 1, rank 4 at boss 2), the 7 legendaries cut; attunement (a part's two cards of one family count a pip more each), then fusions (two cards of a duo's families fuse at the next molt into one organ, freeing a place; the 7 duos).
+- [ ] **Phase 4, Currents:** 4 families in the water each run (the 2 natives and 2 drawn), the shop dealing mostly from them and families grown (a share from the rest), each tide adding or swapping one.
+- [ ] **Phase 5, the body shows the build:** the creature's glow in its leading family's colour, rank 6 patterns (art).
+- [ ] **Phase 6, meta:** discovery in the Collection, the expansion unlocked by milestones or Pearls, aspects in the Workshop.
+
 ## Next step
 
 Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.
