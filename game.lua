@@ -333,8 +333,14 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- (was 1.0) kills a Crown Jelly in two pulses through wave 2 (2.4 HP), and
 -- still not in one in wave 1. The attack speed (Quicker Glow) quickens the
 -- pulse: Game.deriveStats.
+-- BOSS_BURN: the glow burns a boss part this many times hotter (the owner's
+-- pick, 2026-12-02, "anglerfish damage on bosses ... too little damage"): its
+-- burn is an area attack's, two pulses for an early fish the spit kills in
+-- one, and a boss is one target; at 2.5 the bare glow on a boss matches the
+-- bare spit (6.5 hp/s to 6.2). Its build's strength (meat and kill chains)
+-- never reaches a boss.
 local AURA = { RADIUS = 130, TICK = 0.5, DAMAGE = 1.25, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 1.75,
-               SLOW = 0.55, BOSS_GROW = 1.5 }
+               SLOW = 0.55, BOSS_GROW = 1.5, BOSS_BURN = 2.5 }
 Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
@@ -1949,7 +1955,7 @@ local function updateAura(state, dt)
   local boss = state.boss
   if bossUp then
     local part = Boss.nearestVulnerable(boss, x, y, r)
-    if part then hitBoss(state, part, burn, nil, "aura") end
+    if part then hitBoss(state, part, burn * AURA.BOSS_BURN, nil, "aura") end   -- (hotter on a boss: AURA)
   end
   CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
   state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow

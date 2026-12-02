@@ -696,6 +696,21 @@ return {
         t.near(g.auraBoss, 1, 0.02, "back to size once the boss is gone")
     end,
 
+    -- The owner's pick (2026-12-02): the glow burns a boss part 2.5x.
+    ["the Anglerfish's glow burns a boss part BOSS_BURN times its burn"] = function(t)
+        local g = atBoss(4, "anglerfish")
+        local b = arrived(g)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.invulnerable = 999
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+        local hp0 = arm.hp
+        g.auraT = 0
+        g:update(DT, {})
+        t.near(hp0 - arm.hp, Game.auraBurn(g) * Game.AURA.BOSS_BURN * require("traits").bossHitMul(g), 1e-6, "one pulse")
+    end,
+
     ["every lure bites a boss on its own timer"] = function(t)
         local g = atBoss(4, "spitfin")
         g.fireCooldown = math.huge
