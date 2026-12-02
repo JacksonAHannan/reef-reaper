@@ -1993,6 +1993,21 @@ bell, beaded tentacles whose tips crackle, its overcharged light).
 Plate prey kinds so far add: tilefish, herring, bluefish, trumpetfish,
 boarfish, triggerfish, parrotfish, squirrelfish, John Dory, Moorish idol.
 
+#### The grafts, continued (plates, `card_hd_22`, 2026-12-02)
+No new photo was fetched this pass; drawn from these known traits.
+- graft_harpoon_eel_tentacle: the Queen's tentacle grown from the tail of
+  the player's Harpoon Eel (`lancer` above), lashed over its back like a
+  whip; the prey is a mahi-mahi (*Coryphaena hippurus*: a long compressed
+  body, a blunt, near-vertical forehead, a dorsal fin running from the
+  nape almost to the tail, a deeply forked tail, small spots).
+- graft_moray_tentacle: a moray's pharyngeal jaw (the second jaw it
+  shoots from its throat to seize prey) on the Queen's tentacle, from the
+  player's Moray (`moray` above); the prey is a red snapper (*Lutjanus
+  campechanus*: a sloping forehead to a pointed snout, a large eye set
+  high, a spiny dorsal running into a soft one, a long pointed pectoral,
+  an angular anal fin, a slightly concave tail).
+Plate prey kinds so far add: mahi-mahi, red snapper.
+
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small
   skull and eye ahead of a huge, folded, pleated gape; the moray's

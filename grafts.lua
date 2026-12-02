@@ -39,7 +39,7 @@ Grafts.BY = {
             } },
     },
     harpoon_eel = {
-        tentacle = { name = "Lashing Burst", family = "BLOOD", art = "leech_tendrils",
+        tentacle = { name = "Lashing Burst", family = "BLOOD", art = "graft_harpoon_eel_tentacle",
             text = "Each dash ends in a tentacle lash 120 px ahead: your damage, and the fish it hits bleed.",
             variants = {
                 a = { name = "Oar Lash", text = "The lash sweeps all round you instead: 2x your damage to every fish within 120 px, and they bleed." },
@@ -59,7 +59,7 @@ Grafts.BY = {
             } },
     },
     moray = {
-        tentacle = { name = "Stinging Jaw", family = "BLOOD", art = "rending_teeth",
+        tentacle = { name = "Stinging Jaw", family = "BLOOD", art = "graft_moray_tentacle",
             text = "The Jaw's bite makes fish bleed; a dash bite on a bleeding fish regrows a Jaw charge, once a dash.",
             variants = {
                 a = { name = "Oar Jaw", text = "After striking, the Jaw swings back: it strikes the same spot again 0.3 s later." },

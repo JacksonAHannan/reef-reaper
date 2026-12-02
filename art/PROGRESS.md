@@ -930,6 +930,32 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         the Anglerfish's crest, a Moorish idol frozen by their pulse). Fish
         0.30. Sheet 21 is full. Weak read: nothing draws the pulse reaching
         the idol; only its frost and static say it was struck.
+  - [x] Job 13, plates 11-12 (2026-12-02; a new `card_hd_22` frames 1-2,
+        its gems redrawn for all eight plates; icons 204-205):
+        graft_harpoon_eel_tentacle (the Eel's tail rising into the Queen's
+        tentacle, which arcs over its back and lashes down far ahead into
+        a mahi-mahi, blood billowing up) and graft_moray_tentacle (the
+        Moray's Jaw shot from its gape on the tentacle, clamped on a red
+        snapper's back, blood streaming off it). Fish 0.45 and 0.53. Weak
+        reads: the Jaw is small at 1:1 and reads as a bone clip; the
+        Moray's long body still leans toward a plank; the snapper's 0.53
+        is high (it matches the mahi beside it, both plain glow steps).
+  - Lessons (plates 11-12): a tentacle arc four pixels thick with a flat
+    violet_deep body and a violet top edge reads as a handle; five pixels
+    (violet top, two violet_dark rows, two violet_deep) with coral beads
+    on its middle every 8-9 px, a rounder top and the tail rising into it
+    reads as a tentacle grown from the tail. A blood plume drawn in the
+    atmosphere hides behind the plate's arm; in the emblem layer it shows,
+    and sitting flush on the fish's back it reads as a crest: raise it on
+    a narrow neck and open it in billows of three sizes. A long blood
+    ribbon from the wound straight back toward the attacker reads as a
+    beam. An eel body filled with panel reads as a hollow tube of rim
+    lines; violet_deep mottled with panel and violet_dark pairs reads as a
+    body, and jaws filled the same way stop the gape reading as a fork.
+    A jaw drawn as two mandibles on a solid hinge bar round the fish reads
+    as a box or a helmet with a grill; a small clamp on the back (an
+    upper mandible over the dorsal base, the lower inside the flank,
+    hooked tips, three teeth down and two up) reads as a bite.
   - Lessons (plate 10): pulse arcs of a large radius drawn across the
     water come out nearly straight and read as rain streaks; two close
     dotted rings round the lights read as pulses. A fish banded in flat

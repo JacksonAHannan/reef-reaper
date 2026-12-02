@@ -1740,6 +1740,18 @@ rebuilding the item set, so it may be redesigned.
     lantern twinned on its crest in two close dotted pulses, a Moorish idol
     frozen in frost crackle). Frame 10's gems were redrawn LIGHT. The sheet
     is full.
+  - **Sheet 22 (the grafts, continued, 2026-12-02):** a copy of sheet 21's
+    master with its scenes cleared, registered in `art/src/index.lua`; its
+    gems redrawn BLOOD, BLOOD, LIGHT x4, SHELL, SHELL for
+    harpoon_eel_tentacle, moray_tentacle, the harpoon_eel, moray,
+    glass_medusa and deepshell lanterns, deepshell_bell and
+    anglerfish_bell. graft_harpoon_eel_tentacle (the Harpoon Eel lunging
+    left, its bone rostrum ahead, its bent body rising at the tail into
+    the Queen's tentacle at a coral seam; the tentacle arcs over its back
+    and lashes down into a fleeing mahi-mahi, crackling, blood billowing
+    up from the wound), graft_moray_tentacle (the Moray, jaws gaping, its
+    pharyngeal Jaw shot out on the tentacle and clamped on a red snapper's
+    back, stings at the teeth, blood streaming off in ribbons).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

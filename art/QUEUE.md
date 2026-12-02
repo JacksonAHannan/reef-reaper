@@ -96,6 +96,16 @@ with the music. Bosses go further.
      ×4, then SHELL, SHELL) for harpoon_eel_tentacle, moray_tentacle, the
      harpoon_eel, moray, glass_medusa and deepshell lanterns, deepshell_bell
      and anglerfish_bell; icons from 204. Then the 18 overlays (step 2).
+   - Progress (2026-12-02): **sheet 22 begun; plates 11-12,
+     graft_harpoon_eel_tentacle and graft_moray_tentacle** (a new
+     `card_hd_22`, copied from sheet 21's master with its scenes cleared,
+     registered in `art/src/index.lua`, its gems redrawn BLOOD, BLOOD,
+     LIGHT x4, SHELL, SHELL; frames 1-2; `icons_items` frames 204-205;
+     their `art =` set; the commit that adds this line). Their prey (a
+     mahi-mahi, a red snapper) measure 0.45 and 0.53. Next: `card_hd_22`
+     frames 3-6 (LIGHT: the harpoon_eel, moray, glass_medusa and deepshell
+     lanterns), then 7-8 (SHELL: deepshell_bell, anglerfish_bell), icons
+     from 206; then the 18 overlays (step 2).
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

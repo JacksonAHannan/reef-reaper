@@ -2569,7 +2569,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 203,
+                frames = 205,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2774,6 +2774,8 @@ return {
                     "graft_spitfin_lantern",
                     "graft_anglerfish_tentacle",
                     "graft_anglerfish_lantern",
+                    "graft_harpoon_eel_tentacle",
+                    "graft_moray_tentacle",
                 },
             },
         },
@@ -3376,6 +3378,18 @@ return {
                     "graft_anglerfish_tentacle",
                     "graft_anglerfish_lantern",
                 },
+            },
+        },
+    },
+    card_hd_22 = {
+        image = "card_hd_22.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 2,
+                names = { "graft_harpoon_eel_tentacle", "graft_moray_tentacle" },
             },
         },
     },
