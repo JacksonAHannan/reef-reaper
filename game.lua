@@ -250,7 +250,7 @@ local ENEMY_TYPES = {
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = { brooder = "drone", pilferer = "lanternfish" }
+Game.ART_STANDIN = { pilferer = "lanternfish" }
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {

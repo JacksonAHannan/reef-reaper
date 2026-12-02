@@ -777,7 +777,9 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         back spots; the barb burns ember on the strike.
   - [x] `bellshell` (idle): a chambered nautilus whose ward pulses
         outward through its shell.
-  - [ ] `brooder`, `pilferer`.
+  - [x] `brooder` (idle, swell): a mouthbrooder whose translucent sac
+        shows its fry's glowing eyes.
+  - [ ] `pilferer`.
 - [x] Effects batch 1 (2026-11-30, the owner: the poison clouds "look
       completely out of step"): hand-drawn in Pixelorama, each with an
       additive light layer; the full design is in STYLE.md "Clouds and pools".

@@ -1466,6 +1466,43 @@ return {
             { x = 11, y = 12, n = 4, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    brooder = {
+        image = "brooder.png",
+        frameW = 18,
+        frameH = 18,
+        pivot = { 9, 8 },
+        hitbox = { x = 2, y = 2, w = 14, h = 13 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+            swell = {
+                row = 2,
+                frames = 3,
+                durations = { 167, 167, 167 },
+            },
+            swell_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 167, 167, 167 },
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 6, y = 16, n = 4, ramp = "glow", spacing = 2, width = 1 },
+            { x = 8, y = 15, n = 5, ramp = "glow", spacing = 2, width = 2 },
+            { x = 11, y = 16, n = 4, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2324,6 +2361,11 @@ return {
                 row = 12,
                 frames = 3,
                 names = { "bomb_sac", "lobe", "gut" },
+            },
+            brooder = {
+                row = 17,
+                frames = 3,
+                names = { "sac_shard", "head", "tail" },
             },
             diver = {
                 row = 1,

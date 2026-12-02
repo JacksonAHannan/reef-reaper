@@ -47,6 +47,7 @@ return {
     { name = "torchfin", tier = 1, group = "enemies" },
     { name = "shadowfin", tier = 1, group = "enemies" },
     { name = "bellshell", tier = 1, group = "enemies" },
+    { name = "brooder", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

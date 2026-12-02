@@ -28,8 +28,8 @@
 -- art lands (art/QUEUE.md job 9): the bombardier's bomb sac, flank lobe and
 -- gut; the pulse jelly's bell shard, canal and stomach; the torchfin's
 -- light organ, fin and flank; the shadowfin's wing, tail and head; the
--- bellshell's shell shard, hood and tentacle; hand-drawn in Pixelorama in
--- the same raw palette.
+-- bellshell's shell shard, hood and tentacle; the brooder's sac shard, head
+-- and tail; hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -643,6 +643,42 @@ return {
                 "....k....",
                 "...uqu...",
                 "...uuu...",
+                ".........",
+            },
+        } },
+        -- brooder: a shard of the brood sac with a fry eye in it, the head and throat, the tail
+        { name = "brooder", names = { "sac_shard", "head", "tail" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "..kkkkk..",
+                ".kjkkkjk.",
+                ".kjkljk..",
+                ".kjjjjk..",
+                "..uqqu...",
+                "...uu....",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "...kkk...",
+                "..kjhjk..",
+                ".kjqqqjk.",
+                ".uqRRRqu.",
+                "..uuuuu..",
+                ".........",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..ukku...",
+                "..kjjk...",
+                "..kjjk...",
+                ".kkkkkk..",
+                ".k....k..",
+                ".l....l..",
                 ".........",
             },
         } },

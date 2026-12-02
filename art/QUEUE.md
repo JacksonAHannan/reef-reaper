@@ -114,6 +114,14 @@ with the music. Bosses go further.
      0.072; no attack animation (the ward is passive; the code draws its
      ring); meat chunks (shell_shard, hood, tentacle); out of the stand-in
      tables. Next: brooder, pilferer.
+   - Progress (2026-12-01): **brooder done** (the commit that adds this
+     line): a mouthbrooding fish whose translucent brood sac shows four
+     fry with glowing eyes (`art/pxo/brooder.pxo`, 18x18, hitbox 2,2
+     14x13 = its 42x39); `idle` 3 frames at the default 167 ms, glow 0.43
+     over a body at 0.061; `swell` 3 frames for its 0.6 s swell, the sac
+     a row taller and blazing, ready to wire (the code still asks
+     `idle`); meat chunks (sac_shard, head, tail); out of the stand-in
+     tables. Next: pilferer, the last stand-in.
 
 ## Done
 

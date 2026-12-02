@@ -290,6 +290,13 @@ natural phenomena only.
   - [Nautilus-JB-01.jpg](https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/a/ad/Nautilus-JB-01.jpg>)
 - Take: The coil with its stripes and the hood, turned crown up with the tentacles hanging; the chamber sutures as rings of light that pulse outward (the ward).
 
+#### `brooder`: Brooder
+- Reference: a mouthbrooding cardinalfish, the Banggai cardinalfish *Pterapogon kauderni*: the male carries the eggs and young in his swollen throat until they swim free.
+- Links:
+  - [Pterapogon kauderni Pengo.jpg](https://commons.wikimedia.org/wiki/File:Pterapogon_kauderni_Pengo.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/6/6e/Pterapogon_kauderni_Pengo.jpg>)
+  - [Apogonidae sp. (28966596471).jpg](https://commons.wikimedia.org/wiki/File:Apogonidae_sp._(28966596471).jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/c/cb/Apogonidae_sp._%2828966596471%29.jpg>; a Commons search hit for mouthbrooding cardinalfish, not opened in this pass)
+- Take: The swollen brood pouch as the body's bulk, made translucent so the fry inside show (their eyes are the lights), a small head above it.
+
 #### `leviathan_shadow`: Leviathan shadow
 - Reference: a giant deep fish seen as a silhouette: megamouth or sleeper shark.
 - Links:
