@@ -9309,7 +9309,7 @@ local function drawFrame(rarity, x, y, w, h, alpha)
         local fam = rarity:match("^keystone_(%a+)$")
         if fam and sprites:has("card_frames", "crown_" .. fam) then
             love.graphics.setColor(1, 1, 1, alpha or 1)
-            sprites:draw("card_frames", "crown_" .. fam, 1, x + w / 2, y + 2)
+            sprites:draw("card_frames", "crown_" .. fam, 1, x + w / 2, y)   -- (on the frame's pixel grid)
         end
     elseif rarity:find("_", 1, true) then
         drawFrame(rarity:match("^(%a+)_"), x, y, w, h, alpha)   -- (the family's art not drawn yet)
@@ -9642,8 +9642,12 @@ function ui.drawGems(fam, n, x, cy, alpha)
     for k = 1, n or 1 do
         local gx = x + (k - 1) * (s + gap) + s / 2
         if ui.has("ui_gems", fam:lower()) then
+            -- (at its own size, ui.GEM: the sprite drawer's scale is the world's)
+            local e = sprites.entities.ui_gems
+            local q = e.anims[fam:lower()].quads[1]
+            local sc = s / (e.w or 11)
             love.graphics.setColor(1, 1, 1, alpha or 1)
-            sprites:draw("ui_gems", fam:lower(), 1, gx, cy)
+            love.graphics.draw(e.image, q, math.floor(gx - s / 2 + 0.5), math.floor(cy - s / 2 + 0.5), 0, sc, sc)
         else
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9 * (alpha or 1))
             love.graphics.polygon("fill", gx, cy - s / 2 - 1, gx + s / 2 + 1, cy, gx, cy + s / 2 + 1, gx - s / 2 - 1, cy)
