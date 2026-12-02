@@ -136,6 +136,22 @@ recommendations."
   Acid 4 Brittle, Acid 6 Corrosive Sea, Light 6 Conduct, Spore 4 Seeded,
   Spore 6 Turncoat Tide, Shell 4 Coral Crown. Every family now has a rule
   at 2, 4 and 6.
+- [x] The shop's information (the owner, 2026-12-02: "some way to see what
+  the family set bonuses are, the family bonuses go off the screen in the
+  shop, ... re-evaluate how the shop is sized for cards"; their picks,
+  badges + rules on focus, tidy and enlarge; 26e3b7b): the offers 124 x 156
+  (were 106 x 132), the pane narrower; the stats in two columns under the
+  creature; all seven families as badges along the bottom (count, pips at
+  2/4/6), focusable, the pane showing a family's ladder with the next rule's
+  cards to go.
+- [x] The lab's rerun on all 232 cards (2026-12-01; lab/out/cards.json):
+  - [x] Death Bloom's bursts chained through a school (each big fish a burst
+    killed burst again): its bursts are plain now (e12e4f0).
+  - [x] Lure Gut's lures piled up with no limit: three at most, the owner's
+    pick (2c78c56; the probe, Spitfin wave 4, III: duel 377 to 40 hp/s,
+    school 5927 to 55; bare 7 and 11).
+  - [ ] Pearl Gullet reads x44 on the Spitfin's school and x17.7 on the
+    Medusa's: the owner's call (not yet asked).
 - [ ] The item and family rework: research/item-rework-study.md (local).
 - [x] The crackle as every boss's cue for where it hurts (the owner: "some
   kind of consistent visual cue for where bosses do and don't do damage"):
