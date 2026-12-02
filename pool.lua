@@ -150,6 +150,19 @@ end
 -- rare or better), slotOnly (Maw, Fins and Gills cards only: a run's first
 -- picks), slot (cards for that slot, while there are enough: the molt
 -- pick). A card for a slot not yet open (body.lua) is never offered.
+-- A keystone in a boss's spoils (the systems synthesis, 2026-12-02, the
+-- owner's pick: keystones as the families' legendaries): at the first boss,
+-- one of a family you have grown; from the second, of a family at rank 4.
+-- Twin Maws, of no family, is open to all.
+Pool.KEYSTONE_RANK = 4
+function Pool.keystoneOpen(state, def)
+    if not def.family then return true end
+    local n = (state.ranks and state.ranks[def.family]) or 0
+    local bosses = (state.run and state.run.bosses) or 0
+    if bosses >= 2 then return n >= Pool.KEYSTONE_RANK end
+    return n >= 1
+end
+
 function Pool.offer(rng, state, n, opts)
     opts = opts or {}
     local avoidSet = {}
@@ -173,6 +186,7 @@ function Pool.offer(rng, state, n, opts)
             and not (def.needsRank and not require("traits").rank(state, def.family, def.needsRank))   -- (a banner)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
+        if def.keystone and not Pool.keystoneOpen(state, def) then rarityOk = false end   -- (by family)
         local banished = opts.banished and opts.banished[id]
         local slot = Body.slot(id)
         local fits = Body.isOpen(state, slot)

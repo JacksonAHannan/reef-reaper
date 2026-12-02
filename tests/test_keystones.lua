@@ -89,6 +89,24 @@ return {
         t.ok(not other, "a run that holds one is offered no other")
     end,
 
+    -- The systems synthesis (2026-12-02, the owner's pick): keystones are the
+    -- families' legendaries. At the first boss, one of a family grown; from
+    -- the second, of a family at rank 4; Twin Maws (no family) always.
+    ["a boss's keystones: a family grown at the first boss, rank 4 from the second"] = function(t)
+        local g = run({})
+        local K = Pool.def("pestilence")                 -- (Venom)
+        g.run.bosses, g.ranks = 1, {}
+        t.ok(not Pool.keystoneOpen(g, K), "no Venom grown: not at the first boss")
+        g.ranks = { VENOM = 1 }
+        t.ok(Pool.keystoneOpen(g, K), "one Venom card: yes")
+        g.run.bosses = 2
+        t.ok(not Pool.keystoneOpen(g, K), "the second boss: Venom 1 is not enough")
+        g.ranks.VENOM = 4
+        t.ok(Pool.keystoneOpen(g, K), "Venom at rank 4: yes")
+        g.ranks = {}
+        t.ok(Pool.keystoneOpen(g, Pool.def("twin_cannons")), "Twin Maws, of no family, always")
+    end,
+
     ["Undertow: a shot that comes close turns back as your own"] = function(t)
         local g = run({ "undertow" })
         local x, y = center(g)

@@ -8217,9 +8217,12 @@ function ui.collectionItems(tab)
             if def.keystone then
                 local m = Milestones.forKeystone(id)
                 local open = m and ui.profile and Milestones.done(ui.profile, m)
-                note = "KEYSTONE: in a boss's spoils, one a run."
+                local fam = def.family and (Families.NAME[def.family] or def.family):upper()
+                note = "KEYSTONE: in a boss's spoils, one a run" .. (fam and
+                    (", once you have grown " .. fam .. " (RANK 4 FROM THE SECOND BOSS).") or ".")
                     .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
-                extra = "KEYSTONE: from a boss, one a run." .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
+                extra = "KEYSTONE: from a boss, one a run" .. (fam and (", with " .. fam) or "") .. "."
+                    .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
             elseif def.needs == "harpoon" then
                 note = "HARPOON: only the Harpoon Eel is offered it."
                 extra = note
