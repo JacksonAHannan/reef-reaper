@@ -117,7 +117,7 @@ function Pool.count(state)
 end
 
 
--- A card's variant (items.lua VARIANTS): one roll, the rarest first. About
+-- A card's variant (cards.lua VARIANTS): one roll, the rarest first. About
 -- 1 in 120 negative, 1 in 60 holographic, 1 in 30 foil, 1 in 12 shiny.
 Pool.VARIANT_CHANCE = { { "negative", 1 / 120 }, { "holo", 1 / 60 }, { "foil", 1 / 30 }, { "shiny", 1 / 12 } }
 function Pool.rollVariant(rng)

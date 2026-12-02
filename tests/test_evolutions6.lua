@@ -1,7 +1,6 @@
 -- Phase 6: the three evolutions left from the design, on partners that
 -- exist now. Each is a mutation plus its partner item.
 local Game = require("game")
-local Upgrades = require("upgrades")
 local Arsenal = require("arsenal")
 local Traits = require("traits")
 local H = love.filesystem.load("helpers.lua")()

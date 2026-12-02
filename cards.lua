@@ -1476,13 +1476,13 @@ local MORE = {
             "A sea cucumber spews acid on the nearest thick school every 4 s: a corroding pool for 2 s.",
             "A sea cucumber spews acid every 4 s: a pool for 2 s that corrodes and burns for half.",
         } } },
-    { "firefly_squid", { name = "Firefly Squid", part = "GILLS", family = "LIGHT", rarity = "common", like = "lantern_bulb",
+    { "firefly_squid", { name = "Firefly Squid", part = "GILLS", family = "LIGHT", rarity = "common",
         text = {
             "A firefly squid circles you, zapping the nearest fish within 160 px every 2 s.",
             "A firefly squid circles you, zapping the nearest fish within 160 px every 1.5 s.",
             "A firefly squid zaps the nearest fish every 1.5 s, paralysing it for 0.5 s.",
         } } },
-    { "light_ring", { name = "Comb Ring", part = "GILLS", family = "LIGHT", rarity = "epic", like = "lantern_bulb",
+    { "light_ring", { name = "Comb Ring", part = "GILLS", family = "LIGHT", rarity = "epic",
         text = {
             "A ring of light 80 px round you paralyses fish crossing into it for 0.5 s.",
             "A ring of light 80 px round you paralyses fish crossing into it for 1 s.",
@@ -1979,6 +1979,36 @@ for _, d in pairs(Cards.DEFS) do
         local L = Cards.DEFS[d.like]
         d.art = L and (L.art or d.like) or nil
     end
+end
+
+-- A card's tier in a run's items table: 0 when not grown. (This and the
+-- variants were items.lua's, retired with the old card set, D11.)
+function Cards.tier(items, id)
+    local v = items and items[id]
+    if v == true then return 1 end
+    return v or 0
+end
+
+-- The variants (pool.lua rollVariant), each with its job (the item overhaul
+-- 4.9; the owner, "Yes, all three"): a Nacre (foil) card arrives a tier up
+-- (tierUp), an Iridescent (holo) one counts twice toward its family's rank
+-- (families.lua), an Abyssal (negative) one takes no place in its body part
+-- (body.lua). Each is VARIANT_POWER stronger besides (Cards.power). The
+-- names are deep-sea ones (the owner, 2026-11-30); the keys stay, for saves
+-- and badges.
+Cards.VARIANTS = {
+    shiny = { name = "GLOWING", rank = 1 },
+    foil = { name = "NACRE", rank = 2, tierUp = 1 },
+    holo = { name = "IRIDESCENT", rank = 3, doubleRank = true },
+    negative = { name = "ABYSSAL", rank = 4, noSlot = true },
+}
+Cards.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
+Cards.VARIANT_POWER = 1.25
+
+-- How much stronger a grown card is (its variant): 1, or VARIANT_POWER.
+function Cards.power(state, id)
+    local v = state and state.variants and state.variants[id]
+    return v and Cards.VARIANT_POWER or 1
 end
 
 return Cards

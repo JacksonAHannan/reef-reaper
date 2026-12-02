@@ -14,7 +14,7 @@ local Attackers = require("attackers")
 local Families = require("families")
 local Inspect = require("inspect")
 local Pool = require("pool")
-local Items = require("items")
+local Cards = require("cards")
 local Traits = require("traits")
 local Threat = require("threat")
 local Creatures = require("creatures")
@@ -1972,7 +1972,7 @@ end
 fx.ACID = hex("#9BFF3C")
 fx.EMBER = hex("#FF2E3F")
 
--- Card variants (items.lua VARIANTS; the user's playtest notes, 2026-11-29):
+-- Card variants (cards.lua VARIANTS; the user's playtest notes, 2026-11-29):
 -- a mode per variant. A card wears its variant through the card shader
 -- (fx.CARD_SHADER, below); a held item's small icon through this one, the
 -- same looks in miniature: shiny richer with a glint, foil metal under a
@@ -2210,9 +2210,9 @@ end
 
 -- What a variant does, in words (the pick screen and the views).
 function fx.variantText(v)
-    local V = Items.VARIANTS[v]
+    local V = Cards.VARIANTS[v]
     if not V then return "" end
-    local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
+    local pct = math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
     local extra = (V.tierUp and "; it arrives a tier higher")
         or (V.doubleRank and "; it counts twice toward its family's rank")
         or (V.noSlot and "; it grows an extra slot in its body part") or ""
@@ -2221,9 +2221,9 @@ end
 
 -- What a variant does, short (the Collection's column).
 function fx.variantShort(v)
-    local V = Items.VARIANTS[v]
+    local V = Cards.VARIANTS[v]
     if not V then return "" end
-    local pct = math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
+    local pct = math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
     local extra = (V.tierUp and ", a tier higher")
         or (V.doubleRank and ", counts twice for its family")
         or (V.noSlot and ", an extra slot") or ""
@@ -2234,8 +2234,8 @@ end
 -- variant's colour, lit when found (a ring when not).
 function ui.drawVariantDots(found, cx, y)
     local step = 9
-    local x0 = cx - step * (#Items.VARIANT_ORDER - 1) / 2
-    for k, v in ipairs(Items.VARIANT_ORDER) do
+    local x0 = cx - step * (#Cards.VARIANT_ORDER - 1) / 2
+    for k, v in ipairs(Cards.VARIANT_ORDER) do
         local c = fx.VARIANT_COLOR[v]
         if v == "negative" then c = IVORY end
         local x = x0 + (k - 1) * step
@@ -2251,7 +2251,7 @@ end
 
 -- The variant's pill on a card's bottom edge.
 function ui.drawVariantMark(v, cx, y)
-    local V = Items.VARIANTS[v]
+    local V = Cards.VARIANTS[v]
     if not V then return end
     local font = fonts.small
     local w = font:getWidth(V.name) + 24
@@ -2586,7 +2586,7 @@ function fx.drawBlood(state)
     local t = calm and 0 or now()
     if not (sprites and sprites:has("pool_bits")) then
         for _, p in ipairs(pools) do
-            local r = p.r or Items.BLOOD_RADIUS
+            local r = p.r or Traits.BLOOD_RADIUS
             local a = math.min(1, p.t / 0.6)
             local age = (p.life or p.t) - p.t
             local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
@@ -2602,7 +2602,7 @@ function fx.drawBlood(state)
     for pass = 1, 3 do
         if pass == 3 then love.graphics.setBlendMode("add") end
         for _, p in ipairs(pools) do
-            local r = p.r or Items.BLOOD_RADIUS
+            local r = p.r or Traits.BLOOD_RADIUS
             local a = math.min(1, p.t / 0.6)
             local age = calm and 1 or ((p.life or p.t) - p.t)
             local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
@@ -2977,7 +2977,7 @@ function fx.drawArsenal(state, layer)
         return
     end
     -- Stinging Cells: a faint, twitching halo of nettles.
-    local n = Items.tier(state.items, "stinging_cells")
+    local n = Cards.tier(state.items, "stinging_cells")
     if n > 0 then
         local r = require("arsenal").T.stinging_cells.r[n]
         love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.08)
@@ -8166,7 +8166,7 @@ function ui.heldEntries()
             local note
             local v = state.variants and state.variants[id]
             if v then note = fx.variantText(v):upper() end
-            out[#out + 1] = { name = (v and (Items.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
+            out[#out + 1] = { name = (v and (Cards.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
                 text = text, note = note, id = id, tier = tier, variant = v,
                 atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
                 tags = ui.cardFamilies(id), icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
@@ -8217,7 +8217,7 @@ function ui.collectionItems(tab)
                 extra = "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             local found = {}
-            for _, v in ipairs(Items.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
+            for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
                 id = id, tier = 1, atIII = def.text[3], extra = extra,
@@ -8419,9 +8419,9 @@ function ui.drawCollection()
                 love.graphics.setFont(font)
                 local names = {}
                 local total = 0
-                for _, v in ipairs(Items.VARIANT_ORDER) do
+                for _, v in ipairs(Cards.VARIANT_ORDER) do
                     names[#names + 1] = v
-                    total = total + font:getWidth(Items.VARIANTS[v].name) + 12
+                    total = total + font:getWidth(Cards.VARIANTS[v].name) + 12
                 end
                 local vx = math.floor(px + (pw - total + 12) / 2)
                 local n = 0
@@ -8431,8 +8431,8 @@ function ui.drawCollection()
                     local c = fx.VARIANT_COLOR[v]
                     if v == "negative" then c = IVORY end
                     love.graphics.setColor(c[1], c[2], c[3], on and 1 or 0.22)
-                    love.graphics.print(Items.VARIANTS[v].name, vx, ty)
-                    vx = vx + font:getWidth(Items.VARIANTS[v].name) + 12
+                    love.graphics.print(Cards.VARIANTS[v].name, vx, ty)
+                    vx = vx + font:getWidth(Cards.VARIANTS[v].name) + 12
                 end
                 ty = ty + font:getHeight() + 6
             end
@@ -9196,7 +9196,7 @@ local function draftActivate(which)
             local up = tier > 1
             local v = game.variants and game.variants[id]
             if which ~= DRAFT_ROW then tier = Pool.tier(game, id) end   -- it may have come levelled up
-            toast = { text = (v and (Items.VARIANTS[v].name .. " ") or "") .. Pool.def(id).name:upper() .. " " .. ROMAN[tier],
+            toast = { text = (v and (Cards.VARIANTS[v].name .. " ") or "") .. Pool.def(id).name:upper() .. " " .. ROMAN[tier],
                 color = up and AMBER or MINT, t0 = now() }
             Sound.play(up and "bombready" or "shieldup")
             Effects.spawn(px, py, up and 28 or 18, up and AMBER or MINT, 180, 3)
@@ -9752,7 +9752,7 @@ end
 
 -- The rects of a card's variant pill and FUSION mark (left unshaded).
 function ui.variantMarkRect(v, cx, y)
-    local V = Items.VARIANTS[v]
+    local V = Cards.VARIANTS[v]
     local font = fonts.small
     local w, h = font:getWidth(V and V.name or "") + 24, font:getHeight() + 8
     return { cx - w / 2, y - h / 2, cx + w / 2, y + h / 2 }
@@ -9847,7 +9847,7 @@ function ui.variantChips(it, x, y, w, measure)
     local chipH, gap = lh + 8, 5
     local cx, cy = x, y
     for k, key in ipairs(ui.COLL_VARIANTS) do
-        local name = (key == "base") and "BASE" or Items.VARIANTS[key].name:upper()
+        local name = (key == "base") and "BASE" or Cards.VARIANTS[key].name:upper()
         local cw = font:getWidth(name) + 28
         if cx > x and cx + cw > x + w then cx, cy = x, cy + chipH + gap end
         if not measure then
@@ -9913,10 +9913,10 @@ local function drawItemCard(state, i, id)
     -- so when the run has the other half.
     if note == "NEW" then
         if id == "spread" or id == "twin_cannons" then
-            for sid in pairs(Items.NOT_GLOB) do
+            for sid in pairs(require("shots").NOT_GLOB) do
                 if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.def(sid).name:upper(), MINT, 0.8 end
             end
-        elseif Items.NOT_GLOB[id] then
+        elseif require("shots").NOT_GLOB[id] then
             local by = (Pool.held(state, "twin_cannons") and "twin_cannons") or (Pool.held(state, "spread") and "spread")
             if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.def(by).name:upper(), MINT, 0.8 end
         end

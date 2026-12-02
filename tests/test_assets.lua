@@ -139,8 +139,8 @@ return {
     -- art pixel, and every light the code adds must have its body's frames.
     ["the pool sprites fit their pools"] = function(t)
         local m = loadManifest()
-        local Items, Traits, Arsenal = require("items"), require("traits"), require("arsenal")
-        local radius = { pool_blood = Items.BLOOD_RADIUS, pool_acid = Traits.ACID_POOL_RADIUS }
+        local Traits, Arsenal = require("traits"), require("arsenal")
+        local radius = { pool_blood = Traits.BLOOD_RADIUS, pool_acid = Traits.ACID_POOL_RADIUS }
         local function same(e, body, light, name)
             local b, l = e.anims[body], e.anims[light]
             t.ok(b and l, name .. " needs " .. body .. " and " .. light)

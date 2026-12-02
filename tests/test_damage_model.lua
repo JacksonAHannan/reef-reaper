@@ -3,7 +3,7 @@
 -- at least two hits on an early fish; poison starts below a direct shot and
 -- passes it after a few seconds on one target.
 local Game = require("game")
-local Items = require("items")
+local Shots = require("shots")
 local Stats = require("stats")
 local Arsenal = require("arsenal")
 local Traits = require("traits")
@@ -29,9 +29,9 @@ return {
             ["Death Bloom"] = T.death_bloom.dmg[1], ["Reef Heart"] = T.reef_heart.dmg,
             ["Predator Scent"] = T.predator_scent.dmg[1], ["Flare Gland"] = T.flare_gland.dmg[1],
             ["Leviathan's Call"] = T.leviathans_call.dmg, ["Anemone"] = T.anemone.dmg[1],
-            ["Shock Coil"] = Items.COIL_DAMAGE[1], ["Rupture Cysts"] = Traits.RUPTURE_DAMAGE,
+            ["Shock Coil"] = Shots.COIL_DAMAGE[1], ["Rupture Cysts"] = Traits.RUPTURE_DAMAGE,
             ["Roe Drop"] = require("cardfx").F.roe.dmg, ["Arc Nerve"] = require("cardfx").S.arc.share,
-            ["Acid Jet (a tick)"] = Items.JET_DAMAGE[1],
+            ["Acid Jet (a tick)"] = Shots.JET_DAMAGE[1],
         }
         for name, d in pairs(area) do
             t.ok(d * Stats.BASE.damage <= cap + 1e-9, name .. " hits " .. d .. ", over half a fish (" .. cap .. ")")

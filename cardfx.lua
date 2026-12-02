@@ -398,9 +398,19 @@ CardFx.S = {
     reel    = { back = { 0.5, 0.8, 1.0 } },
 }
 
-local Items = require("items")
 local function held(state, id) return tier(state, id) > 0 end
 local function angler(state) return state.creatureId == "anglerfish" end
+
+-- The spit's shape before the cards shape it (from upgrades.lua, D11): one
+-- maw spitting straight up. barrels are the x offsets of the maws, fan the
+-- angles of the angled globs (radians from straight up), globDamage each
+-- glob's share, look the art.
+CardFx.FAN_STEP = math.rad(10)    -- angle between neighbouring Spore Sac globs
+CardFx.SKEWER_SPLASH = 0.5        -- Skewer: splash damage, as a share of the glob's damage
+CardFx.SKEWER_RADIUS = 60         -- px around each fish a Skewer glob hits
+function CardFx.baseWeapon()
+    return { barrels = { 0 }, fan = {}, pierce = 0, globDamage = 1, look = "basic" }
+end
 
 -- A spitter's (or the Eel's harpoon's) weapon shape (game.lua applyUpgrades):
 -- Spore Sacs' fan.
@@ -408,11 +418,10 @@ function CardFx.weapon(state, w)
     if w and tier(state, "skewer") > 0 then w.skewer = true end        -- Skewer (the Crest): the splash
     local n = tier(state, "spread")
     if n <= 0 or state.creatureId == "harpoon_eel" then return end
-    local Upgrades = require("upgrades")
     w.fan = {}
     for k = 1, CardFx.S.fan[n] do
-        w.fan[#w.fan + 1] = -k * Upgrades.FAN_STEP
-        w.fan[#w.fan + 1] = k * Upgrades.FAN_STEP
+        w.fan[#w.fan + 1] = -k * CardFx.FAN_STEP
+        w.fan[#w.fan + 1] = k * CardFx.FAN_STEP
     end
 end
 
@@ -787,7 +796,7 @@ end
 
 -- Pearl Gullet: the shells' hit (the Deepshell reads its own numbers).
 function CardFx.pearlHit(state)
-    local n = Items.tier(state.items, "pearl_gullet")
+    local n = Cards.tier(state.items, "pearl_gullet")
     if n == 0 then return 1 end
     local P = CardFx.F.pearl
     return (state.creatureId == "deepshell" and P.deepshell or P.hit)[n]

@@ -1,8 +1,8 @@
 -- The Spine's new cards (cardfx.lua; the card set, phase D, D3): the shape
 -- of your attack, and the Anglerfish's glow shapes.
 local CardFx = require("cardfx")
+local Shots = require("shots")
 local Pool = require("pool")
-local Items = require("items")
 local Game = require("game")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -85,10 +85,10 @@ return {
 
     ["the shot types' numbers: III keeps II's while the Spine is live, and come back after"] = function(t)
         spine(function()
-            t.near(Items.JET_DAMAGE[3], Items.JET_DAMAGE[2], 1e-9, "Acid Jet III: II's heat")
-            t.near(Items.JET_DAMAGE[2], Items.JET_DAMAGE[1] * 1.3, 0.01, "II: 30% hotter")
-            t.eq(Items.SPINE_COUNT[3], 16)
-            t.eq(Items.COIL_DAMAGE[2], 1, "the ring: no harder (R2)")
+            t.near(Shots.JET_DAMAGE[3], Shots.JET_DAMAGE[2], 1e-9, "Acid Jet III: II's heat")
+            t.near(Shots.JET_DAMAGE[2], Shots.JET_DAMAGE[1] * 1.3, 0.01, "II: 30% hotter")
+            t.eq(Shots.SPINE_COUNT[3], 16)
+            t.eq(Shots.COIL_DAMAGE[2], 1, "the ring: no harder (R2)")
         end)
     end,
 

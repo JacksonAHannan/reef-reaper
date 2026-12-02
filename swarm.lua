@@ -7,7 +7,6 @@
 
 local Waves = require("waves")
 local Flight = require("flight")
-local Items = require("items")
 local Attackers = require("attackers")
 
 local Swarm = {}
@@ -621,7 +620,7 @@ local function updateEnemy(state, e, dt)
   if e.slowT then                          -- Blood in the Water: half speed in a pool
     e.slowT = e.slowT - dt
     if e.slowT <= 0 then e.slowT = nil end
-    dt = dt * Items.BLOOD_SLOW
+    dt = dt * require("traits").BLOOD_SLOW
   end
   if e.elite == "flashstep" then flashstep(state, e, dt) end
   if Attackers.updateEnemy(state, e, dt) then         -- the new attackers' swimming (attackers.lua)

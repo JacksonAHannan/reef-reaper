@@ -3,9 +3,7 @@
 -- effects and the run summary.
 local Game = require("game")
 local Stats = require("stats")
-local Upgrades = require("upgrades")
 local Pool = require("pool")
-local Items = require("items")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 

@@ -7,13 +7,23 @@
 -- the world: rings of globs, area damage, meat, the Jaw pulse. Per-run
 -- scratch lives in state.trait (Traits.reset at each run's start).
 
-local Items = require("items")
+local Cards = require("cards")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 local Keystones = require("keystones")      -- phase 6: rule-changing keystones
 local Harpoon = require("harpoon")          -- the Harpoon Eel's harpoon and its items
 local Families = require("families")        -- the item overhaul: families and their ranks
 
 local Traits = {}
+
+-- Numbers of the cards that kept an old card's behaviour (from items.lua,
+-- D11), by tier where a list.
+Traits.SEEKER_RANGE = 420               -- px a seeking glob (a spore) looks for a fish
+Traits.REBOUNDS = { 1, 2, 3 }           -- Rebound: bounces off the sides and top
+Traits.GHOST_REACH = { 1, 1.6, 1.6 }    -- Ghostwater: how far past the glob it erases shots
+Traits.BLOOD_RADIUS, Traits.BLOOD_SLOW = 36, 0.5   -- a pool's radius when it gives none; how a slowed fish swims
+Traits.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
+Traits.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
+Traits.COLD_FREEZE = { 1, 1.5, 1.5 }      -- Cold Light: seconds every fish freezes
 
 -- Tuning (estimates; research/build-design.md).
 Traits.RUPTURE_RADIUS, Traits.RUPTURE_DAMAGE = 60, 1   -- Rupture Cysts' bursts (R2: was 2)
@@ -45,7 +55,7 @@ end
 
 local function has(state, id) return state.items and state.items[id] end
 -- A card's tier (0 when not grown).
-local function tier(state, id) return Items.tier(state.items, id) end
+local function tier(state, id) return Cards.tier(state.items, id) end
 
 function Traits.reset(state)
     state.trait = { hunger = 0, hungerT = 0, heart = 0, leechMeat = 0, leechUsed = false,
@@ -86,7 +96,7 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     end
     if Traits.rank(state, "SHELL", 2) then p.freeze = true end    -- Living Reef: a crack stuns
     if has(state, "pearl_gullet") then p.shell = true end
-    for id in pairs(Items.NOT_GLOB) do
+    for id in pairs(require("shots").NOT_GLOB) do
         if has(state, id) then
             p.glob = nil                             -- the shot type replaced the spit,
             p.shottype = true                        -- but Spore Sacs and Twin Maws shape it (shots.lua)
@@ -316,7 +326,7 @@ function Traits.tick(state, dt)
     if #t.pools > 0 then
         for i = #t.pools, 1, -1 do
             local pool = t.pools[i]
-            local r2 = (pool.r or Items.BLOOD_RADIUS) ^ 2
+            local r2 = (pool.r or Traits.BLOOD_RADIUS) ^ 2
             pool.t = pool.t - dt
             if pool.t <= 0 then
                 table.remove(t.pools, i)
@@ -391,7 +401,7 @@ function Traits.decorateGlob(state, b)
         m = m or {}
         return m
     end
-    local n = tier(state, "rebound");  if n > 0 then mods().bounces = Items.REBOUNDS[n] end
+    local n = tier(state, "rebound");  if n > 0 then mods().bounces = Traits.REBOUNDS[n] end
     n = tier(state, "ghostwater");     if n > 0 then mods().ghost = n end
     -- Slipstream III (the new card): a charged attack erases the shots it crosses.
     if tier(state, "slipstream") >= 3 and state.arsenal and (state.arsenal.slip or 0) > 0 then
@@ -423,7 +433,7 @@ function Traits.moveGlob(state, b, dt)
         m.seekT = (m.seekT or 0) - dt
         if m.seekT <= 0 or (m.target and m.target.dead) or (m.target and b.hits and b.hits[m.target]) then
             local x, y = b.x + b.w / 2, b.y + b.h / 2
-            m.target = api.nearestFish(state, x, y, Items.SEEKER_RANGE, b.hits)
+            m.target = api.nearestFish(state, x, y, Traits.SEEKER_RANGE, b.hits)
             do
                 -- The boss's open part when it is nearer than any fish (small
                 -- fish beside a boss pulled the harpoon off it), and never one
@@ -490,7 +500,7 @@ function Traits.shotPass(state)
     for _, e in ipairs(bullets) do
         if e.owner == "alien" and not e.erased then
             for _, g in ipairs(erasers) do
-                local grow = (Items.GHOST_REACH[g.mods.ghost] - 1) * g.w
+                local grow = (Traits.GHOST_REACH[g.mods.ghost] - 1) * g.w
                 if e.x < g.x + g.w + grow and e.x + e.w > g.x - grow
                    and e.y < g.y + g.h + grow and e.y + e.h > g.y - grow then
                     e.erased, any = true, true
@@ -526,8 +536,8 @@ function Traits.onJawStrike(state, x, y, r, kind)
     local n = tier(state, "thrashing_jaw")
     if n <= 0 then return end
     local t = tr(state)
-    for k, mul in ipairs(Items.THRASH[n]) do
-        t.echoes[#t.echoes + 1] = { t = Items.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind }
+    for k, mul in ipairs(Traits.THRASH[n]) do
+        t.echoes[#t.echoes + 1] = { t = Traits.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind }
     end
 end
 
@@ -536,7 +546,7 @@ end
 function Traits.onJaw(state)
     local n = tier(state, "cold_light")
     if n <= 0 then return end
-    local freeze = Items.COLD_FREEZE
+    local freeze = Traits.COLD_FREEZE
     for _, a in ipairs(state.aliens) do
         if api.isSolid(a) and not a.dead and a.type ~= "mothership" then
             a.para = math.max(a.para or 0, freeze[n])

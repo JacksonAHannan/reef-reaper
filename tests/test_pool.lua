@@ -1,8 +1,6 @@
 -- The item pool (pool.lua; research/items-design.md): one pool of the former
 -- mutations and trophies, each taken at most once a run, 2 offers a pick.
 local Pool = require("pool")
-local Upgrades = require("upgrades")
-local Items = require("items")
 local Creatures = require("creatures")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()

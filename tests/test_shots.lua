@@ -1,6 +1,6 @@
 -- Phase 3 (research/items-design.md): the shot types, which replace the spit.
 local Game = require("game")
-local Items = require("items")
+local Shots = require("shots")
 local Pool = require("pool")
 local Stats = require("stats")
 local Creatures = require("creatures")
@@ -70,7 +70,7 @@ return {
         fireOnce(g)
         t.eq(globs(g), 0, "no globs")
         t.ok(g.shots and g.shots.beam, "a beam")
-        H.run(g, Items.JET_TIME[1])
+        H.run(g, Shots.JET_TIME[1])
         t.ok(inLine.hp < 50, "it burns the fish in its line")
         t.eq(aside.hp, 50, "not the one aside")
         t.ok(not g.shots.beam, "and stops")
@@ -79,7 +79,7 @@ return {
     ["Spine Burst: a cone of real globs"] = function(t)
         local g = run({ "spine_burst" })
         fireOnce(g)
-        t.eq(globs(g), Items.SPINE_COUNT[1])
+        t.eq(globs(g), Shots.SPINE_COUNT[1])
         local left, right = 0, 0
         for _, b in ipairs(g.bullets) do
             if b.vx < 0 then left = left + 1 elseif b.vx > 0 then right = right + 1 end
@@ -94,7 +94,7 @@ return {
         local near, far = fish(g, x + 100, y - 60, 50), fish(g, x + 320, y - 200, 50)
         fireOnce(g)
         H.run(g, 0.7)                        -- the ring is spent by 0.53 s; the next comes at 0.75
-        t.near(near.hp, 50 - Items.COIL_DAMAGE[1] * g.stats.damage, 1e-6, "hit once")
+        t.near(near.hp, 50 - Shots.COIL_DAMAGE[1] * g.stats.damage, 1e-6, "hit once")
         t.eq(far.hp, 50, "out of reach")
         t.eq(#g.shots.coils, 0, "the ring fades")
     end,
@@ -102,6 +102,6 @@ return {
     ["a shot type's cycle runs at the creature's spit rate"] = function(t)
         local g = run({ "shock_coil" })   -- (was Tongue Lash, retired)
         fireOnce(g)
-        t.near(g.fireCooldown, g.stats.fireCooldown * Items.COIL_CYCLE[1] / Stats.BASE.fireCooldown - DT, 0.02)
+        t.near(g.fireCooldown, g.stats.fireCooldown * Shots.COIL_CYCLE[1] / Stats.BASE.fireCooldown - DT, 0.02)
     end,
 }

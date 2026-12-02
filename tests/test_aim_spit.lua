@@ -7,7 +7,7 @@
 -- the Moray's Jaw follow it. (input.aimX, aimY override the aim, here only,
 -- to test the shapes along a known direction.)
 local Game = require("game")
-local Items = require("items")
+local Shots = require("shots")
 local Stats = require("stats")
 local Boss = require("boss")
 local H = love.filesystem.load("helpers.lua")()
@@ -151,7 +151,7 @@ return {
         local x, y = center(g)
         local right, above = fish(g, x + 200, y), fish(g, x, y - 350)
         g.fireCooldown = 0
-        H.run(g, Items.JET_TIME[1], {})
+        H.run(g, Shots.JET_TIME[1], {})
         t.ok(right.hp < 50, "the fish it points at burns")
         t.eq(above.hp, 50, "the one it doesn't, doesn't")
     end,

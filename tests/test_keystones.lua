@@ -2,7 +2,6 @@
 -- the game. Only in a boss's spoils, at most one a run, each opened by a
 -- milestone; and each one doing its job.
 local Game = require("game")
-local Items = require("items")
 local Pool = require("pool")
 local Keystones = require("keystones")
 local Creatures = require("creatures")

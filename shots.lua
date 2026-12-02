@@ -19,16 +19,36 @@
 -- wider beam, rings that reach further). SHAPE holds the numbers (Estimates,
 -- to tune with the bot).
 
-local Items = require("items")
+local Cards = require("cards")
 
 local Shots = {}
+
+-- The shot types, by tier (from items.lua, D11). A cycle is in seconds at
+-- the base spit rate; the creature's own rate and the spit-rate cards
+-- scale it.
+Shots.JET_CYCLE, Shots.JET_TICK = 1.2, 0.15             -- Acid Jet
+Shots.JET_TIME = { 0.6, 0.75, 0.75 }
+Shots.JET_DAMAGE = { 0.9, 1.17, 1.17 }                    -- per tick, a share of your damage
+Shots.JET_WIDTH = { 20, 26, 26 }
+Shots.SPINE_CYCLE, Shots.SPINE_CONE, Shots.SPINE_DAMAGE = 1.0, math.rad(40), 0.55   -- Spine Burst
+Shots.SPINE_COUNT = { 12, 16, 16 }
+-- Shock Coil: the weakest item in the balance pass (12 deaths where 4.6 were
+-- expected): it was about 1 damage a second per fish, and nothing at range.
+Shots.COIL_CYCLE = { 0.75, 0.65, 0.65 }          -- faster: its hit is capped (damage-scaling R2)
+Shots.COIL_RADIUS = { 220, 260, 260 }
+Shots.COIL_DAMAGE = { 1, 1, 1 }                  -- was 2.5, 3, 3.5
+Shots.COIL_SPEED = 420
+-- The shot types that replace the glob altogether (Spine Burst still fires
+-- globs, so the spit cards keep working with it).
+Shots.SHOTS = { acid_jet = true, spine_burst = true, shock_coil = true }
+Shots.NOT_GLOB = { acid_jet = true, shock_coil = true }
 local api
 
 function Shots.bind(t)
     api = t
 end
 
-local function tier(state, id) return Items.tier(state.items, id) end
+local function tier(state, id) return Cards.tier(state.items, id) end
 
 Shots.BEAM_LEN = 1400       -- px an aimed Acid Jet reaches (past any edge)
 
@@ -48,7 +68,7 @@ Shots.shape = shape
 
 -- The shot type the run holds, and its tier; nil when none.
 function Shots.held(state)
-    for id in pairs(Items.SHOTS) do
+    for id in pairs(Shots.SHOTS) do
         local t = tier(state, id)
         if t > 0 then return id, t end
     end
@@ -58,9 +78,9 @@ end
 -- Seconds between attacks at the base spit rate.
 function Shots.cycle(state)
     local id, t = Shots.held(state)
-    if id == "acid_jet" then return Items.JET_CYCLE + Items.JET_TIME[t] end
-    if id == "spine_burst" then return Items.SPINE_CYCLE end
-    if id == "shock_coil" then return Items.COIL_CYCLE[t] end
+    if id == "acid_jet" then return Shots.JET_CYCLE + Shots.JET_TIME[t] end
+    if id == "spine_burst" then return Shots.SPINE_CYCLE end
+    if id == "shock_coil" then return Shots.COIL_CYCLE[t] end
     return 1
 end
 
@@ -115,22 +135,22 @@ local function fireInner(state)
     local twin, spread = shape(state)
     local SH = Shots.SHAPE
     if id == "acid_jet" then
-        local width = Items.JET_WIDTH[t] * (1 + SH.JET_WIDEN * spread)
+        local width = Shots.JET_WIDTH[t] * (1 + SH.JET_WIDEN * spread)
         local offsets = {}
         for k = 1, 1 + twin do offsets[k] = (k - (twin + 2) / 2) * (width + SH.JET_GAP) end
-        S.beam = { t = Items.JET_TIME[t], tick = 0, width = width, offsets = offsets,
-            hurt = Items.JET_DAMAGE[t] * damage(state) * Items.power(state, "acid_jet") }
+        S.beam = { t = Shots.JET_TIME[t], tick = 0, width = width, offsets = offsets,
+            hurt = Shots.JET_DAMAGE[t] * damage(state) * Cards.power(state, "acid_jet") }
         api.emit(state, "jet", px, p.y)
     elseif id == "spine_burst" then
-        local n = Items.SPINE_COUNT[t]
+        local n = Shots.SPINE_COUNT[t]
         local speed = state.stats.bulletSpeed
         local ax, ay = aim(state)
         for k = 1, n do
-            local ang = (k - (n + 1) / 2) / math.max(1, n - 1) * Items.SPINE_CONE
+            local ang = (k - (n + 1) / 2) / math.max(1, n - 1) * Shots.SPINE_CONE
             local c, s = math.cos(ang), math.sin(ang)
             local dx, dy = ax * c - ay * s, ax * s + ay * c       -- the aim turned by the spine's angle
             local g = api.addGlob(state, px + dx * 24, py + dy * 24, dx * speed, dy * speed, "pierce",
-                Items.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
+                Shots.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
             g.pierce = math.max(g.pierce or 0, 1)
             g.hits = g.hits or {}
             g.spine = true                                         -- (Spine Burst III: cardfx.lua globGone)
@@ -139,8 +159,8 @@ local function fireInner(state)
     elseif id == "shock_coil" then
         for k = 0, twin do
             S.nextId = S.nextId + 1
-            S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Items.COIL_RADIUS[t] * (1 + SH.COIL_REACH * spread),
-                hurt = Items.COIL_DAMAGE[t] * damage(state) * Items.power(state, "shock_coil"), hit = {},
+            S.coils[#S.coils + 1] = { id = S.nextId, r = 10, max = Shots.COIL_RADIUS[t] * (1 + SH.COIL_REACH * spread),
+                hurt = Shots.COIL_DAMAGE[t] * damage(state) * Cards.power(state, "shock_coil"), hit = {},
                 wait = k * SH.COIL_DELAY }
         end
         api.emit(state, "coil", px, py)
@@ -166,7 +186,7 @@ local function updateInner(state, dt)
         beam.len = Shots.BEAM_LEN
         beam.tick = beam.tick - dt
         if beam.tick <= 0 then
-            beam.tick = Items.JET_TICK
+            beam.tick = Shots.JET_TICK
             for k, off in ipairs(beam.offsets or { 0 }) do
                 -- A ray from the maw along the aim, offset across it (Twin Maws).
                 local sx, sy = px - ay * off, py + ax * off
@@ -200,7 +220,7 @@ local function updateInner(state, dt)
             c.wait = c.wait - dt                      -- a Twin Maws ring, just after the first
         else
         local r0 = c.r
-        c.r = c.r + Items.COIL_SPEED * dt
+        c.r = c.r + Shots.COIL_SPEED * dt
         c.x, c.y = px, py
         for i = #aliens, 1, -1 do
             local a = aliens[i]

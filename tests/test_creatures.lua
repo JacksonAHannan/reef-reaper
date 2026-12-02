@@ -1,8 +1,6 @@
 -- Phase 3c: starting creatures, their pools, and the Harpoon Eel.
 local Game = require("game")
 local Creatures = require("creatures")
-local Upgrades = require("upgrades")
-local Items = require("items")
 local Pool = require("pool")
 local Stats = require("stats")
 local RNG = require("rng")

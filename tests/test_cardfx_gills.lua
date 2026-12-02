@@ -5,7 +5,6 @@ local Pool = require("pool")
 local Game = require("game")
 local Arsenal = require("arsenal")
 local Familiars = require("familiars")
-local Items = require("items")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -86,7 +85,7 @@ return {
 
     ["Remora: spits at the nearest fish (faster from II, and III); III's spit corrodes 2"] = function(t)
         gills(function()
-            t.near(Items.REMORA_EVERY[3], Items.REMORA_EVERY[2], 1e-9)
+            t.near(Familiars.REMORA_EVERY[3], Familiars.REMORA_EVERY[2], 1e-9)
             local g = with("remora", 3)
             local px, py = center(g)
             local a = fish(g, px, py - 200, 500)
@@ -144,7 +143,7 @@ return {
 
     ["Bait Ball: 3 fish (4 from II, and III); III's dart out to nip fish within 120 px"] = function(t)
         gills(function()
-            t.eq(Items.BAIT_FISH[3], 4)
+            t.eq(Familiars.BAIT_FISH[3], 4)
             local g = with("bait_ball", 3)
             local px, py = center(g)
             local a = fish(g, px + 100, py, 500)
@@ -155,7 +154,7 @@ return {
                     far = math.max(far, math.sqrt((f.x - px) ^ 2 + (f.y - py) ^ 2))
                 end
             end, 0.5)
-            t.ok(far > Items.BAIT_ORBIT + 30, "darted out of its circle")
+            t.ok(far > Familiars.BAIT_ORBIT + 30, "darted out of its circle")
             t.ok(a.hp < 500, "and nipped")
             local g2 = with("bait_ball", 2)
             local b = fish(g2, center(g2) + 100, select(2, center(g2)), 500)
@@ -166,7 +165,7 @@ return {
 
     ["Pilot Fish: swallows a shot every 3 s (2 from II, and III), loading a shell; III swallows all within 150 px when you crack"] = function(t)
         gills(function()
-            t.eq(Items.PILOT_EVERY[3], 2)
+            t.eq(Familiars.PILOT_EVERY[3], 2)
             local g = with("pilot_fish", 3)
             Familiars.update(g, DT)
             local pf = g.familiars.pilot

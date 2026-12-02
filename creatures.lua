@@ -5,9 +5,9 @@
 -- does, and which tags it provides. A mutation or trophy can need a tag
 -- (DEFS[id].needs); a creature is only offered cards whose need it
 -- provides, so it never draws cards that do nothing for it. Some shared
--- mutations are remapped for a creature (Upgrades.DEFS[id].alt).
+-- mutations are remapped for a creature (a card's alt texts, cards.lua).
 --
---   weapon = "glob"   auto-fired acid globs (upgrades.lua shapes them)
+--   weapon = "glob"   auto-fired acid globs (the cards shape them: cardfx.lua weapon)
 --            "none"   no ranged weapon
 --   jaw    = "launch" the Jaw shoots out of the maw (game.lua launchJaw)
 --            "gorge"  a charge primes the next dash: a much bigger end burst

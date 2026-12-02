@@ -1,6 +1,6 @@
 -- Phase 2 (research/items-design.md): the 16 new items, each doing its job.
 local Game = require("game")
-local Items = require("items")
+local Familiars = require("familiars")
 local Stats = require("stats")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -107,7 +107,7 @@ return {
         shotAt(g, pf.x, pf.y)
         g:update(DT, {})
         t.eq(enemyShots(g), 0, "blocked")
-        t.near(pf.t, Items.PILOT_EVERY[1] - DT, 0.02, "resting")
+        t.near(pf.t, Familiars.PILOT_EVERY[1] - DT, 0.02, "resting")
         shotAt(g, pf.x, pf.y)
         g:update(DT, {})
         t.eq(enemyShots(g), 1, "not while resting")

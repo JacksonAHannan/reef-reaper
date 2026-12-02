@@ -3,17 +3,26 @@
 --
 -- state.familiars holds each held familiar's state, for main.lua to draw:
 --   remora  { x, y, t, aim }       clings to you; spits a glob at the nearest
---                                  fish every Items.REMORA_EVERY s
+--                                  fish every Familiars.REMORA_EVERY s
 --   pilot   { x, y, t }            swims ahead of you; blocks one enemy shot
---                                  every Items.PILOT_EVERY s (t > 0: resting)
+--                                  every Familiars.PILOT_EVERY s (t > 0: resting)
 --   bait    { angle, fish = {{x, y}} } little fish circling you; each nips
 --                                  the fish it touches
 -- Familiars.update runs once a tick, outside every loop over fish or shots
 -- (game.lua stepWorld), so what it kills or removes cannot upset one.
 
-local Items = require("items")
+local Cards = require("cards")
 
 local Familiars = {}
+
+-- The companions' numbers, by tier where a list (from items.lua, D11).
+Familiars.REMORA_EVERY = { 0.8, 0.6, 0.6 }  -- Remora: seconds between its globs
+Familiars.REMORA_DAMAGE = 0.75             -- its globs' share of your damage
+Familiars.PILOT_EVERY = { 3, 2, 2 }        -- Pilot Fish: seconds between blocked shots
+Familiars.PILOT_REACH = 26
+Familiars.BAIT_FISH = { 3, 4, 4 }          -- Bait Ball: fish circling you
+Familiars.BAIT_DAMAGE = { 0.5, 0.5, 0.75 } -- their nip, as a share of your damage
+Familiars.BAIT_ORBIT, Familiars.BAIT_SPIN, Familiars.BAIT_HIT, Familiars.BAIT_REBITE = 44, 4.2, 9, 0.5
 local api
 
 -- game.lua's helpers (through Traits.bind).
@@ -21,7 +30,7 @@ function Familiars.bind(t)
     api = t
 end
 
-local function tier(state, id) return Items.tier(state.items, id) end
+local function tier(state, id) return Cards.tier(state.items, id) end
 
 local function remora(state, f, t, px, py, dt)
     local r = f.remora or { x = px, y = py, t = 0, aim = -math.pi / 2 }
@@ -34,11 +43,11 @@ local function remora(state, f, t, px, py, dt)
         r.t = 0.2
         return
     end
-    r.t = Items.REMORA_EVERY[t]
+    r.t = Familiars.REMORA_EVERY[t]
     local dx, dy = target.cx - r.x, target.cy - r.y
     local d = math.max(1, math.sqrt(dx * dx + dy * dy))
     local speed = state.stats.bulletSpeed
-    local g = api.addGlob(state, r.x, r.y - 6, dx / d * speed, dy / d * speed, "spread", Items.REMORA_DAMAGE)
+    local g = api.addGlob(state, r.x, r.y - 6, dx / d * speed, dy / d * speed, "spread", Familiars.REMORA_DAMAGE)
     g.src = "remora"
     if g.mods then g.mods.eggs = nil end          -- its globs aim at fish, not the top
     if t >= 3 then g.corrode = require("cardfx").G.remora.corrode end                 -- III corrodes
@@ -53,14 +62,14 @@ local function pilot(state, f, t, px, py, dt)
     pf.x, pf.y = pf.x + (px - pf.x) * k, pf.y + (py - 78 - pf.y) * k
     pf.t = math.max(0, pf.t - dt)
     if pf.t > 0 then return end
-    local bullets, reach = state.bullets, Items.PILOT_REACH
+    local bullets, reach = state.bullets, Familiars.PILOT_REACH
     for i = #bullets, 1, -1 do
         local b = bullets[i]
         if b.owner == "alien" then
             local dx, dy = b.x + b.w / 2 - pf.x, b.y + b.h / 2 - pf.y
             if dx * dx + dy * dy <= reach * reach then
                 table.remove(bullets, i)
-                pf.t = Items.PILOT_EVERY[t]
+                pf.t = Familiars.PILOT_EVERY[t]
                 api.addShell(state, pf.x, pf.y)               -- swallowed: a shell
                 api.emit(state, "pilotblock", pf.x, pf.y)
                 return
@@ -72,12 +81,12 @@ end
 local function bait(state, f, t, px, py, dt)
     local bb = f.bait or { angle = 0, fish = {} }
     f.bait = bb
-    bb.angle = bb.angle + Items.BAIT_SPIN * dt
-    local n = Items.BAIT_FISH[t]
+    bb.angle = bb.angle + Familiars.BAIT_SPIN * dt
+    local n = Familiars.BAIT_FISH[t]
     for k = 1, n do
         local a = bb.angle + 2 * math.pi * (k - 1) / n
         local fish = bb.fish[k] or {}
-        fish.x, fish.y = px + math.cos(a) * Items.BAIT_ORBIT, py + math.sin(a) * Items.BAIT_ORBIT
+        fish.x, fish.y = px + math.cos(a) * Familiars.BAIT_ORBIT, py + math.sin(a) * Familiars.BAIT_ORBIT
         fish.heading = a + math.pi / 2
         bb.fish[k] = fish
     end
@@ -101,15 +110,15 @@ local function bait(state, f, t, px, py, dt)
         end
     end
     local aliens = state.aliens
-    local damage = Items.BAIT_DAMAGE[t] * state.stats.damage * Items.power(state, "bait_ball")
+    local damage = Familiars.BAIT_DAMAGE[t] * state.stats.damage * Cards.power(state, "bait_ball")
     for i = #aliens, 1, -1 do
         local a = aliens[i]
         if a and api.isSolid(a) and not a.dead and state.waveTime >= (a.baitAt or -1) then
-            local reach = Items.BAIT_HIT + math.max(a.w, a.h) / 2
+            local reach = Familiars.BAIT_HIT + math.max(a.w, a.h) / 2
             for _, fish in ipairs(bb.fish) do
                 local dx, dy = a.cx - fish.x, a.cy - fish.y
                 if dx * dx + dy * dy <= reach * reach then
-                    a.baitAt = state.waveTime + Items.BAIT_REBITE
+                    a.baitAt = state.waveTime + Familiars.BAIT_REBITE
                     api.emit(state, "baitnip", a.cx, a.cy)
                     local prevSrc = state.dmgSrc
                     state.dmgSrc = "bait_ball"

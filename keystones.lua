@@ -10,7 +10,7 @@
 --   Thrall       kills sometimes rise as allies that hunt for you
 --   Meat Shield  a hit eats growth instead of cracking your chitin
 
-local Items = require("items")
+local Cards = require("cards")
 local Boss = require("boss")
 
 local Keystones = {}
@@ -27,7 +27,7 @@ local T = Keystones.T
 local api
 function Keystones.bind(t) api = t end
 
-local function tier(state, id) return Items.tier(state.items, id) end
+local function tier(state, id) return Cards.tier(state.items, id) end
 
 local function K(state)
     local k = state.keystone

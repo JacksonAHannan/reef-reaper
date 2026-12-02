@@ -39,8 +39,7 @@
 local RNG = require("rng")
 local Stats = require("stats")
 local Waves = require("waves")
-local Upgrades = require("upgrades")
-local Items = require("items")
+local Cards = require("cards")
 local Pool = require("pool")
 local Creatures = require("creatures")
 local Boss = require("boss")
@@ -53,6 +52,13 @@ local Hazards = require("hazards")
 local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
 
 local Game = {}
+
+-- (from items.lua, D11) Meat near you drifts in slowly (the user's playtest
+-- notes, 2026-11-29: "light attraction when nearby"): from this many times
+-- the pickup radius, at this speed. Ink Gland: px of enemy shots wiped
+-- where a dash starts, by tier.
+Game.MEAT_PULL_RANGE, Game.MEAT_PULL_SPEED = 2, 90
+Game.INK_RADIUS = { 120, 170, 170 }
 Game.WIDTH = 1280      -- 16:9, the average monitor (the owner, 2026-11-30: "a wider sea"; was 960, 4:3)
 Game.HEIGHT = 720
 
@@ -1091,7 +1097,7 @@ local function byGridIndexDesc(x, y) return x.gridIndex > y.gridIndex end
 -- the grid cells around it are searched; they are damaged from the end of
 -- the list backwards, the order a full scan used.
 local function splashAcid(state, target, damage)
-  local R = Upgrades.SKEWER_RADIUS
+  local R = CardFx.SKEWER_RADIUS
   local r2 = R * R
   splashStamp = splashStamp + 1
   local n = 0
@@ -1124,7 +1130,7 @@ local function splashAcid(state, target, damage)
     local a = splashList[k]
     splashList[k] = nil
     if not a.dead then   -- (credited to Skewer: it took the last source set, such as "pierce")
-      damageAlien(state, alienIndex(aliens, a), damage * (CardFx.skewerShare(state) or Upgrades.SKEWER_SPLASH), "skewer")
+      damageAlien(state, alienIndex(aliens, a), damage * (CardFx.skewerShare(state) or CardFx.SKEWER_SPLASH), "skewer")
     end
   end
   emit(state, "splash", target.cx, target.cy)
@@ -1641,7 +1647,7 @@ local function startDash(state, input)
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
-    local r = Items.INK_RADIUS[Items.tier(state.items, "ink_gland")]
+    local r = Game.INK_RADIUS[Cards.tier(state.items, "ink_gland")]
     clearEnemyBullets(state, x, y, r)
     emit(state, "ink", x, y, { radius = r })
   end
@@ -1729,9 +1735,9 @@ end
 local function updatePickups(state, dt)
   local px, py = playerCenter(state)
   local r2 = state.stats.pickupRadius ^ 2
-  -- Every creature draws near meat in a little (Items.MEAT_PULL_*).
-  local pull2 = (state.stats.pickupRadius * Items.MEAT_PULL_RANGE) ^ 2
-  local pullSpeed = Items.MEAT_PULL_SPEED
+  -- Every creature draws near meat in a little (Game.MEAT_PULL_*).
+  local pull2 = (state.stats.pickupRadius * Game.MEAT_PULL_RANGE) ^ 2
+  local pullSpeed = Game.MEAT_PULL_SPEED
   local list = state.pickups
   for i = #list, 1, -1 do
     local k = list[i]
@@ -2666,7 +2672,7 @@ local function applyUpgrades(state)
   local mods = Game.upgradeMods(state)
   state.modifiers = mods
   state.stats = Game.deriveStats(mods, state)
-  state.weapon = Upgrades.weapon()
+  state.weapon = CardFx.baseWeapon()
   CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
   local s = state.stats
   if before and s.shieldMax > before.shieldMax then
@@ -2739,7 +2745,7 @@ local function dressOffers(state, d)
     d.variants[i] = Pool.rollVariant(state.draftRng)
     -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
     -- (A foil card arrives a tier up: its job in the body.)
-    local V = d.variants[i] and Items.VARIANTS[d.variants[i]]
+    local V = d.variants[i] and Cards.VARIANTS[d.variants[i]]
     d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0) + ((V and V.tierUp) or 0))
   end
 end
@@ -2933,7 +2939,7 @@ function Game.new(opts)
     bossPickDue = false,       -- a rare-or-epic pick follows this wave's levels
     modifiers = {},            -- derived from both, applied through Stats.derive
     stats = stats,
-    weapon = Upgrades.weapon(),
+    weapon = CardFx.baseWeapon(),
     run = newRun(),
     draft = nil,               -- { kind = "item"|"boss", offers = {ids} } while drafting
     rerolls = REROLLS_PER_RUN, -- reroll charges left this run
@@ -3024,7 +3030,7 @@ function Game:start(seed)
   state.lureAngle = 0
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
   state.bossAfterPicks = nil
-  state.variants = {}                      -- the held items' variants (items.lua VARIANTS)
+  state.variants = {}                      -- the held items' variants (cards.lua VARIANTS)
   state.statBuffs, state.shellDepths = {}, {}   -- stat buffs (statbuffs.lua)
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.corpse, state.deathT = nil, nil

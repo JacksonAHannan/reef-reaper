@@ -6,7 +6,6 @@
 -- first pick of a run offers one.
 local Game = require("game")
 local Pool = require("pool")
-local Items = require("items")
 local Traits = require("traits")
 local Creatures = require("creatures")
 local Milestones = require("milestones")

@@ -3,8 +3,6 @@
 -- and the tag-weighted offers.
 local Game = require("game")
 local Traits = require("traits")
-local Upgrades = require("upgrades")
-local Items = require("items")
 local Pool = require("pool")
 local Stats = require("stats")
 local RNG = require("rng")

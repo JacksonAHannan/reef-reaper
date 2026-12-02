@@ -2,7 +2,7 @@
 -- players): every hit credits what dealt it in run.damage, by the health it
 -- took, overkill left out (game.lua credit).
 local Game = require("game")
-local Items = require("items")
+local Shots = require("shots")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
@@ -50,7 +50,7 @@ return {
         local px = g.player.x + g.player.w / 2
         local a = fish(g, px, g.player.y - 250, 50)
         g.fireCooldown = 0
-        H.run(g, Items.JET_TIME[1])
+        H.run(g, Shots.JET_TIME[1])
         t.ok(dmg(g, "acid_jet") > 0, "the beam's burn")
         t.near(dmg(g, "acid_jet"), 50 - a.hp, 1e-6, "all of what it took")
     end,

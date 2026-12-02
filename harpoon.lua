@@ -6,12 +6,12 @@
 -- kit; the Whaler milestone gives it an explosive tip for good
 -- (milestones.lua, a "perk"); the spit items that fit it carry over (Seeker
 -- Barbs, Caustic Burst, Arc Nerve, Brood Sacs, Rebound and Ghostwater:
--- items.lua orNeeds = "harpoon", with harpoon wording on the Eel's cards);
+-- cards.lua orNeeds = "harpoon", with harpoon wording on the Eel's cards);
 -- four items are its own (needs = "harpoon"): Reel Line, Twin Barbs, Pinning
 -- Barb and Blood Line; and the Eel's first pick of a run always offers one
 -- (creatures.lua firstPick, pool.lua guarantee).
 
-local Items = require("items")
+local Cards = require("cards")
 
 local Harpoon = {}
 
@@ -36,7 +36,7 @@ Harpoon.T = {
 local api
 function Harpoon.bind(t) api = t end
 
-local function tier(state, id) return Items.tier(state.items, id) end
+local function tier(state, id) return Cards.tier(state.items, id) end
 
 -- One harpoon from (x, y) along (dx, dy).
 local function make(state, x, y, dx, dy, pierce)

@@ -3,8 +3,8 @@
 -- each making its item stronger (foil adds damage, holographic growth, and a
 -- negative card is free), and a rarer card can come already levelled up.
 local Game = require("game")
+local Cards = require("cards")
 local Pool = require("pool")
-local Items = require("items")
 local Stats = require("stats")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
@@ -56,8 +56,8 @@ return {
     ["a variant makes its item stronger: its damage"] = function(t)
         local g = offered("bone_shards", "shiny")
         g:draftPick(1)
-        t.eq(Items.power(g, "bone_shards"), Items.VARIANT_POWER)
-        t.eq(Items.power(g, "molt_husk"), 1, "only the variant item")
+        t.eq(Cards.power(g, "bone_shards"), Cards.VARIANT_POWER)
+        t.eq(Cards.power(g, "molt_husk"), 1, "only the variant item")
     end,
 
     -- Each variant's job in the body (the item overhaul 4.9; the owner,
@@ -77,7 +77,7 @@ return {
         Pool.rollVariant, Pool.rollTier = rollVariant, rollTier
         t.eq(d.tiers[1], 2, "foil: II")
         t.eq(plain.tiers[1], 1, "plain: I")
-        t.ok(not Items.VARIANTS.foil.damage and not Items.VARIANTS.holo.growth, "the old run-wide bonuses are gone")
+        t.ok(not Cards.VARIANTS.foil.damage and not Cards.VARIANTS.holo.growth, "the old run-wide bonuses are gone")
     end,
 
     ["a holographic card counts twice toward its family's rank"] = function(t)

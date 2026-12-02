@@ -50,7 +50,7 @@ for k = 0, 7 do
     DIRS[#DIRS + 1] = { math.cos(a), math.sin(a) }
 end
 
-local Game, Creatures, RNG, Pool, Boss, Items
+local Game, Creatures, RNG, Pool, Boss, Cards
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
@@ -166,8 +166,8 @@ local function goal(g, creature)
     -- A short-range shot type wants to be within reach of its target (a
     -- stall the bot hit: a short-range shot from the bottom of the zone).
     local reach
-    local coil = Items.tier(g.items, "shock_coil")
-    if coil > 0 then reach = Items.COIL_RADIUS[coil] * 0.6 end
+    local coil = Cards.tier(g.items, "shock_coil")
+    if coil > 0 then reach = require("shots").COIL_RADIUS[coil] * 0.6 end
     local function fightY(ty)
         if reach then return math.max(W.ceiling + p.h, math.min(low, ty + reach)) end
         return low
@@ -723,7 +723,7 @@ end
 function love.load(args)
     package.path = repoRoot() .. "/?.lua;" .. package.path
     Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
-    Items = require("items")
+    Cards = require("cards")
     local mode = MODES[args[1] or "levels"]
     if not mode then
         print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")

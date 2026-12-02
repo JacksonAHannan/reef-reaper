@@ -1,8 +1,6 @@
 -- Phase 5 (research/items-design.md; the user, 2026-11-29: "we might want
 -- more sources of damage"): the 41 items arsenal.lua runs, each doing its job.
 local Game = require("game")
-local Items = require("items")
-local Upgrades = require("upgrades")
 local Traits = require("traits")
 local Arsenal = require("arsenal")
 local Stats = require("stats")

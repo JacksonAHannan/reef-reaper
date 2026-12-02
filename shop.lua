@@ -42,7 +42,6 @@
 
 local Pool = require("pool")
 local Body = require("body")
-local Items = require("items")
 
 local Shop = {}
 

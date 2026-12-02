@@ -14,7 +14,7 @@ local Pool = require("pool")
 local Body = require("body")
 local Families = require("families")
 local StatBuffs = require("statbuffs")
-local Items = require("items")
+local Cards = require("cards")
 
 local Inspect = {}
 
@@ -53,11 +53,11 @@ function Inspect.card(state, id, tier, variant)
     if tier < Pool.MAX_TIER then
         lines[#lines + 1] = { text = "AT III: " .. Pool.text(id, creature, Pool.MAX_TIER), color = C.dim }
     end
-    if variant and Items.VARIANTS[variant] then
-        local V = Items.VARIANTS[variant]
+    if variant and Cards.VARIANTS[variant] then
+        local V = Cards.VARIANTS[variant]
         local job = (V.tierUp and "arrives a tier higher") or (V.doubleRank and "counts twice toward its family")
             or (V.noSlot and "grows an extra slot in its body part") or "a stronger glow"
-        lines[#lines + 1] = { text = V.name .. ": +" .. math.floor((Items.VARIANT_POWER - 1) * 100 + 0.5)
+        lines[#lines + 1] = { text = V.name .. ": +" .. math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
             .. "% to its effects, and it " .. job .. ".", color = C.variant and C.variant[variant] or C.amber }
     end
     -- What it ranks up, for a card not yet grown.
