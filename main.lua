@@ -10609,7 +10609,7 @@ function ui.drawInspect()
     love.graphics.setLineWidth(1)
     local info = target.info
     if type(info) == "function" then info = info() end
-    ui.drawTooltip(info, target)
+    ui.drawTooltip(info, ui.insp.anchor or target)          -- (anchor: a screen's own place for it, YOUR BODY's)
 end
 
 -- YOUR BODY: the run's body parts and their cards, its stat buffs and its
@@ -10623,7 +10623,7 @@ function ui.openBody()
         Game.keypressed(game, "p")
         ui.body.resume = game.mode == "paused"
     end
-    ui.body.open, ui.body.focus = true, 1
+    ui.body.open, ui.body.focus, ui.body.t0 = true, 1, now()   -- (t0: the window slides in)
     Sound.play("pickup")
 end
 function ui.closeBody()
@@ -10636,153 +10636,27 @@ function ui.bodyKey(key)
     if key == "escape" or key == "i" or key == "backspace" or key == "b" then ui.closeBody(); return end
     if #E == 0 then return end
     local cur = E[f] or E[1]
-    if key == "up" or key == "w" or key == "down" or key == "s" then
-        local dir = (key == "up" or key == "w") and -1 or 1
-        local best
-        for i = f + dir, (dir > 0) and #E or 1, dir do
-            if E[i].col == cur.col then best = i; break end
-        end
-        ui.body.focus = best or f
-    elseif key == "left" or key == "a" or key == "right" or key == "d" then
-        local col = (key == "left" or key == "a") and 1 or 2
-        if col ~= cur.col then
-            local best, bd
-            for i, e in ipairs(E) do
-                if e.col == col then
-                    local d = math.abs(e.y - cur.y)
-                    if not bd or d < bd then best, bd = i, d end
+    -- (Across the creature window as the shop moves: the nearest the way pressed.)
+    local dx = (key == "left" or key == "a") and -1 or ((key == "right" or key == "d") and 1 or 0)
+    local dy = (key == "up" or key == "w") and -1 or ((key == "down" or key == "s") and 1 or 0)
+    if dx ~= 0 or dy ~= 0 then
+        local cx, cy = cur.x + cur.w / 2, cur.y + cur.h / 2
+        local best, bestScore
+        for i, e in ipairs(E) do
+            if i ~= f then
+                local ex, ey = e.x + e.w / 2, e.y + e.h / 2
+                local along = (ex - cx) * dx + (ey - cy) * dy
+                if along > 4 then
+                    local score = along + 2 * (math.abs((ex - cx) * dy) + math.abs((ey - cy) * dx))
+                    if not bestScore or score < bestScore then best, bestScore = i, score end
                 end
             end
-            ui.body.focus = best or f
         end
+        ui.body.focus = best or f
     end
     if ui.body.focus ~= f then Sound.play("hit", 1.6) end
 end
 
-function ui.drawBody(state)
-    local Body = require("body")
-    local SB = require("statbuffs")
-    local E = {}
-    love.graphics.setColor(BG[1], BG[2], BG[3], 1)
-    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
-    love.graphics.setFont(fonts.big)
-    ui.heading("YOUR BODY", 0, 26, VIEW_W, IVORY, AMBER, 2)
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(Creatures.get(state.creatureId).name:upper() .. "  |  LEVEL " .. (state.level or 1),
-        0, 82, VIEW_W, "center")
-    -- The parts, left.
-    local x0, y, rowH = 50, 112, 56
-    for _, slot in ipairs(Body.ORDER) do
-        local open = Body.isOpen(state, slot)
-        love.graphics.setFont(fonts.hud)
-        love.graphics.setColor(tint(open and IVORY or RULE, open and 0.85 or 1))
-        love.graphics.print(Body.NAME[slot]:upper(), x0, y + 14)
-        local cards = {}
-        for _, id in ipairs(Pool.ORDER) do
-            if Body.slot(id) == slot and Pool.held(state, id) then cards[#cards + 1] = id end
-        end
-        local cx = x0 + 120
-        if not open then
-            love.graphics.setFont(fonts.small)
-            love.graphics.setColor(tint(CORAL, 0.7))
-            love.graphics.print((slot == "HEART") and "GROWS AFTER THE SECOND BOSS" or "GROWS AFTER THE FIRST BOSS", cx, y + 18)
-            E[#E + 1] = { key = "part:" .. slot, x = x0 - 6, y = y + 4, w = 440, h = rowH - 8, col = 1,
-                info = function() return Inspect.part(state, slot) end }
-        elseif #cards == 0 then
-            love.graphics.setFont(fonts.small)
-            love.graphics.setColor(tint(IVORY, 0.4))
-            love.graphics.print("EMPTY", cx, y + 18)
-            E[#E + 1] = { key = "part:" .. slot, x = x0 - 6, y = y + 4, w = 440, h = rowH - 8, col = 1,
-                info = function() return Inspect.part(state, slot) end }
-        end
-        if open then
-            for _, id in ipairs(cards) do
-                local tier = Pool.tier(state, id)
-                local v = state.variants and state.variants[id]
-                love.graphics.push()
-                love.graphics.translate(cx + 16, y + 26)
-                love.graphics.scale(0.55, 0.55)
-                drawItemIconPlain(state, id, 0, 0, 1)
-                love.graphics.pop()
-                love.graphics.setFont(fonts.small)
-                local fam = require("families").list(id)[1]
-                local fc = ui.TAG_COLOR[fam or "GUT"] or IVORY
-                love.graphics.setColor(fc[1], fc[2], fc[3], 1)
-                local label = Pool.def(id).name:upper() .. " " .. ROMAN[tier]
-                love.graphics.print(label, cx + 36, y + 18)
-                local w = 40 + fonts.small:getWidth(label)
-                E[#E + 1] = { key = "card:" .. id, x = cx - 4, y = y + 6, w = w + 8, h = rowH - 12, col = 1,
-                    info = function()
-                        local s2 = state
-                        s2.familyCounts = Traits.familyCounts(state)
-                        return Inspect.card(s2, id, tier, v)
-                    end }
-                cx = cx + w + 24
-            end
-        end
-        y = y + rowH
-    end
-    -- Stat buffs and family ranks, right.
-    local rx, ry = 560, 112
-    love.graphics.setFont(fonts.hud)
-    love.graphics.setColor(tint(MINT, 0.9))
-    love.graphics.print("STAT BUFFS", rx, ry)
-    ry = ry + 34
-    local any = false
-    local col = 0
-    for _, kind in ipairs(SB.ORDER) do
-        local n = SB.count(state, kind)
-        if n > 0 then
-            any = true
-            local bx, by = rx + col * 170, ry
-            love.graphics.setFont(fonts.small)
-            love.graphics.setColor(tint(MINT, 1))
-            local label = SB.def(kind, state).name:upper() .. ((n > 1) and (" x" .. n) or "")
-            love.graphics.print(label, bx, by)
-            E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
-                h = fonts.small:getHeight() + 8, col = 2, info = function() return Inspect.stat(kind, n, false, state) end }
-            col = col + 1
-            if col == 2 then col, ry = 0, ry + 30 end
-        end
-    end
-    if col ~= 0 then ry = ry + 30 end
-    if not any then
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(IVORY, 0.4))
-        love.graphics.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
-        ry = ry + 30
-    end
-    ry = ry + 20
-    love.graphics.setFont(fonts.hud)
-    love.graphics.setColor(tint(AMBER, 0.9))
-    love.graphics.print("FAMILIES", rx, ry)
-    ry = ry + 34
-    local counts = Traits.familyCounts(state)
-    local Families = require("families")
-    col = 0
-    for _, fam in ipairs(Families.ORDER) do
-        local n = counts[fam] or 0
-        local bx, by = rx + col * 170, ry
-        local fc = ui.TAG_COLOR[fam] or IVORY
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(fc[1], fc[2], fc[3], (n > 0) and 1 or 0.45)
-        local label = fam .. " " .. n
-        love.graphics.print(label, bx, by)
-        E[#E + 1] = { key = "rank:" .. fam, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
-            h = fonts.small:getHeight() + 8, col = 2, info = function() return Inspect.rank(fam, n) end }
-        col = col + 1
-        if col == 2 then col, ry = 0, ry + 30 end
-    end
-    love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf("HOVER, OR MOVE WITH THE D-PAD, TO SEE WHAT EACH DOES.  I, ESC OR B TO CLOSE.",
-        0, VIEW_H - 40, VIEW_W, "center")
-    for _, e in ipairs(E) do ui.inspectable(e.key, e.x, e.y, e.w, e.h, e.info) end
-    ui.body.entries = E
-    if ui.body.focus > #E then ui.body.focus = math.max(1, #E) end
-    ui.insp.padKey = E[ui.body.focus] and E[ui.body.focus].key or nil
-end
 
 -- An item's families for its card label: its family (a bridge's two), or
 -- GUT for the neutral growth cards.
@@ -13090,13 +12964,17 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
 end
 
 -- The stat pick's body's side: it arrives as the shop's does.
-function ui.drawBodySide(state, preview)
-    local k = settings.reducedMotion and 1 or math.min(1, draftUI.age / SH.IN_TIME)
+-- (age: how long it has been opening, the stat pick's by default; focus:
+-- the key a fanned part brings to the front; fams: its family badges
+-- inspectable too, YOUR BODY's.) Returns its places.
+function ui.drawBodySide(state, preview, age, focus, fams)
+    local k = settings.reducedMotion and 1 or math.min(1, (age or draftUI.age) / SH.IN_TIME)
     local px, py, sc, wx, wy, e = SH.creatureAt(state, k)
     local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))
-    local E = SH.bodyLayout(state, {})
+    local E = SH.bodyLayout(state, {}, focus)
+    if fams then for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end end
     SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, nil, nil, preview)
-    if fade < 0.99 then return end
+    if fade < 0.99 then return E end
     for _, el in ipairs(E) do
         if el.kind == "body" then
             local id = el.id
@@ -13106,8 +12984,77 @@ function ui.drawBodySide(state, preview)
         elseif el.kind == "slot" then
             local slot = el.slot
             ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.part(state, slot) end)
+        elseif el.kind == "rank" then
+            local fam, n = el.fam, el.n
+            ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.rank(fam, n) end)
         end
     end
+    return E
+end
+
+-- The creature window the shop and the stat pick show, on the left (the
+-- owner, 2026-12-03: "it should have the same creature window that the shop
+-- has"): the creature, its parts and their cards, its stats and its family
+-- badges, every one inspectable; on the right, the stat buffs taken.
+function ui.drawBody(state)
+    local SB = require("statbuffs")
+    local B = ui.body
+    love.graphics.setColor(BG[1], BG[2], BG[3], 1)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    local cur = B.entries[B.focus]
+    local E = ui.drawBodySide(state, nil, now() - (B.t0 or 0), cur and cur.key, true)
+    -- The right: the heading, then the stat buffs.
+    local rx0 = SH.PANEL_X + 20
+    local rw = VIEW_W - rx0 - 20
+    love.graphics.setFont(fonts.big)
+    ui.heading("YOUR BODY", rx0, 26, rw, IVORY, AMBER, 2)
+    local rx, ry = rx0 + 60, 112
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(MINT, 0.9))
+    love.graphics.print("STAT BUFFS", rx, ry)
+    ry = ry + 34
+    local any, col = false, 0
+    for _, kind in ipairs(SB.ORDER) do
+        local n = SB.count(state, kind)
+        if n > 0 then
+            any = true
+            local bx, by = rx + col * 220, ry
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(MINT, 1))
+            local label = SB.def(kind, state).name:upper() .. ((n > 1) and (" x" .. n) or "")
+            love.graphics.print(label, bx, by)
+            local info = function() return Inspect.stat(kind, n, false, state) end
+            E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
+                h = fonts.small:getHeight() + 8, info = info }
+            ui.inspectable("stat:" .. kind, bx - 4, by - 4, fonts.small:getWidth(label) + 8, fonts.small:getHeight() + 8, info)
+            col = col + 1
+            if col == 2 then col, ry = 0, ry + 30 end
+        end
+    end
+    if not any then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.4))
+        love.graphics.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
+    end
+    if col ~= 0 or not any then ry = ry + 30 end
+    -- What is in focus is read out here, below them, not over the window.
+    ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0 }
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.5))
+    love.graphics.printf("HOVER OR USE THE D-PAD TO READ EACH ONE.  I, ESC OR B TO CLOSE.",
+        rx0, VIEW_H - 40, rw, "center")
+    -- The focus follows a mouse that moves (a still one leaves the pad's).
+    local mx, my = love.mouse.getPosition()
+    if B.mx and (mx ~= B.mx or my ~= B.my) then
+        local vx, vy = SH.viewPoint(mx, my)
+        for i, e in ipairs(E) do
+            if vx >= e.x and vx <= e.x + e.w and vy >= e.y and vy <= e.y + e.h then B.focus = i; break end
+        end
+    end
+    B.mx, B.my = mx, my
+    B.entries = E
+    if B.focus > #E then B.focus = math.max(1, #E) end
+    ui.insp.padKey = E[B.focus] and E[B.focus].key or nil
 end
 
 function ui.drawShop(state)
@@ -15183,7 +15130,7 @@ function love.draw()
         if ui.body.open then ui.drawBody(game) end
         ui.drawInspect()
     end
-    ui.insp.items = {}                                -- registered afresh each frame
+    ui.insp.items, ui.insp.anchor = {}, nil           -- registered afresh each frame
     if not ui.body.open and not (game and (game.mode == "draft" or game.mode == "shop") and ui.insp.padOn) then ui.insp.padKey = nil end
 
     love.graphics.pop()
