@@ -779,6 +779,21 @@ with the music. Bosses go further.
      tail fork; shell growth arcs over an umbo at the tail root. In the
      harness acid and spore read the softest of the seven (their tints sit
      near the body's own mint). Next: the Deepshell (`bulwark`).
+   - Progress (2026-12-03): **Deepshell hatchling, all seven** (`idle` only;
+     the commit that adds this line), the four violet eyes kept, 40-63 lit
+     pixels a frame against the plain glow's 34, laid on the tergites: venom
+     a ring on the head shield and one mid-back, diamond pairs on the flanks
+     and pleon, a diamond on the tail fan, spots on the leg roots and fan
+     tips; acid drips from under the mouthparts, down both flanks, the
+     midline and the pleon, a drop falling off the tail; light bead rows
+     (the antenna tips, then five rows across the plates) with the pulse
+     walking down; spore seven checker clumps (head, flanks, belly, pleon,
+     tail fan); ink chevron bands drifting two rows a frame; blood a heart
+     at the core, diagonal arteries out to the front and rear legs, the
+     trunk up to the mouthparts and down to a tail fork; shell four nested
+     growth arcs (mint_mid and mint_dark in turn) over an umbo at the tail
+     root. In the harness spore and acid again read the softest. Next: the
+     Anglerfish (`anglerfish`).
 
 ## Done
 
