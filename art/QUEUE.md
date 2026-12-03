@@ -559,6 +559,9 @@ with the music. Bosses go further.
      adds this line), the same lights, with the amber leaking down into
      the Medusa's glass lit too (blazing on the flare) and the coiled
      collar's lit side for Rift. Next: the Deepshell's lantern.
+   - Progress (2026-12-03): **graft_deepshell_lantern** (the commit that
+     adds this line), the same lights; its pearl glints stay unlit (they
+     shine, they don't glow). Next: the Anglerfish's lantern.
 
 ## Done
 
