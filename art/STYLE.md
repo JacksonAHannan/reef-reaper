@@ -2678,6 +2678,22 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   `darkEdges`: the tile's top and bottom rows join the next tile. Lesson:
   three straight faces down a whole wall read as a pillar; swelling the
   face boundaries in counter-phase each segment reads as muscle.
+- `boss_dread_club` (32x32, pivot 16,16; `meta.stalk` (0, 16), `meta.tip`
+  (30, 16)): `idle` 2 (500, 440, loop), `strike` 1 (70, loop), `retract` 2
+  (80, 80, loop). Drawn pointing along +x and overhead-lit, since it turns
+  freely: the stalk enters at column 0 (rows 14-17, where the tentacle the
+  code draws joins). It is a spearhead of crimson flesh, 25 px long and 14
+  across, rimmed coral_mid. On the palm sit two staggered rows of three
+  ivory hooks (haze shadow) curving back from coral_deep sockets (the
+  colossal squid's). Small pale suckers run along both margins, at the
+  wrist and on the tip.
+  - `idle`: the margins' cups and the wrist's and tip's suckers glow,
+    upper side then lower.
+  - `strike`: the smear: streaks behind each row darkening away (coral_dark
+    to coral_deep); the hooks heat ember to white-hot in body and glow.
+  - `retract` (lit, the parry window): the cups lit from within; the hooks
+    and suckers blaze pale, then dimmer.
+  `darkEdges`: column 0 is the stalk's cut end (and the smear fades).
 
 ## Squid boss (rigged parts)
 

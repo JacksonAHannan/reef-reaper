@@ -134,6 +134,11 @@ with the music. Bosses go further.
      and 3x and tiled. For the code: nothing in dreadsquid.lua marks the
      moment a ring fires, so `flash` needs a hook (or a short magenta tell
      before the ring, if one is wanted). Next: `boss_dread_club`.
+   - Progress (2026-12-02): **`boss_dread_club` done** (the commit that
+     adds this line): `idle` 2, `strike` 1, `retract` 2, pointing along +x
+     with `meta.stalk` and `meta.tip`. Checked on its own at 1:1, 2x and 4x.
+     Next: `boss_dread_beak` (40x40, pivot 20,20: `closed`, `opening` 3,
+     `chomp` 2, `broken`).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

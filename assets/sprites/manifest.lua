@@ -6224,6 +6224,52 @@ return {
         },
         tile = { 0, 0, 52, 64 },
     },
+    boss_dread_club = {
+        image = "boss_dread_club.png",
+        frameW = 32,
+        frameH = 32,
+        pivot = { 16, 16 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 500, 440 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 500, 440 },
+                loop = true,
+            },
+            retract = {
+                row = 2,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            retract_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            strike = {
+                row = 1,
+                frames = 1,
+                durations = { 70 },
+                loop = true,
+            },
+            strike_glow = {
+                row = 4,
+                frames = 1,
+                durations = { 70 },
+                loop = true,
+            },
+        },
+        stalk = { 0, 16 },
+        tip = { 30, 16 },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,
