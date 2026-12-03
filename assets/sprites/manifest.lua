@@ -5850,6 +5850,38 @@ return {
             },
         },
     },
+    boss_gulper_organ = {
+        image = "boss_gulper_organ.png",
+        frameW = 20,
+        frameH = 20,
+        pivot = { 10, 10 },
+        anims = {
+            broken = {
+                row = 1,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            broken_glow = {
+                row = 3,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 380, 420, 460 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 3,
+                durations = { 380, 420, 460 },
+                loop = true,
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

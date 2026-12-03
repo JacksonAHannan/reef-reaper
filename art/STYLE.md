@@ -2529,6 +2529,16 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   turns the whole organ ember (body and glow), then only the core; `dark`
   leaves one dim point. Lesson (again, after the eel's): strands on every
   side read as a germ; the two forward pairs came off so the tuft trails.
+- `boss_gulper_organ`: `idle` 3 (380, 420, 460, loop), `broken` 1 (600).
+  A lumpy dark cushion, 16 px long and 14 across, so it swells past the
+  strip at the thinner coils: seven photophores of three sizes (glow_deep
+  lenses with a glow_dark glint, void sockets below and right) in panel
+  flesh with bg crests, a violet_dark rim above and a glow_dark one below,
+  as the strip's. `idle` pulses the light out from the big lens to the
+  middle three, then to the small four, with violet_light glints running
+  forward along the rim. `broken`: every lens burst to a crater (void,
+  coral_deep and coral_dark wound), the front one ripped out to a raw
+  coral_mid notch; two dim points left in the glow.
 
 ## Squid boss (rigged parts)
 

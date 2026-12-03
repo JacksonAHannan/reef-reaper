@@ -66,6 +66,10 @@ with the music. Bosses go further.
      and `boss_gulper_fx` (`snap` 48x48, `jet` 16x16, `suck` 24x8: one
      sheet has one frame size, so 48x48 frames with the jet and the suck
      centred, their boxes in `meta`; the code does not draw it yet).
+   - Progress (2026-12-02): **`boss_gulper_organ` done** (the commit that
+     adds this line): `idle` 3, `broken` 1. In the reel the three clusters
+     read as lit swellings on the strip, apart from the lateral dots. Next:
+     `boss_gulper_bulge` (32x32, `idle`), then `boss_gulper_fx`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
