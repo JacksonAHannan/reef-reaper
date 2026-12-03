@@ -350,7 +350,9 @@ return {
         end
         t.eq(g.bombCharges, g.stats.bombMax, "stacked to the cap")
         t.eq(ready, g.stats.bombMax, "one bombready per charge")
-        t.eq(g.bombCharge, 0, "no progress is banked past the cap")
+        -- (Past the cap the next charge waits full, ready the moment one is
+        -- spent, never a charge more: the owner's pick, 2026-12-02.)
+        t.near(g.bombCharge, 1, 1e-9, "the next charge waits full past the cap")
     end,
 
     ["a dash covers its distance, then waits for the cooldown"] = function(t)

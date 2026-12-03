@@ -8077,7 +8077,15 @@ local function drawHUD(state)
     if Creatures.get(state.creatureId).jaw then
         local jawBarW = 48
         x = x - 14 - jawBarW
-        ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
+        -- Tired after a rescue (game.lua JAW_TIRED): the bar greyed, its
+        -- rest running out, nothing growing.
+        if Game.jawTired(state) then
+            sprites.tint = { 0.5, 0.5, 0.56 }
+            ui.bar(1 - (state.jawTiredT or 0) / Game.JAW_TIRED, x, midY, jawBarW, "fill_jaw")
+            sprites.tint = nil
+        else
+            ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
+        end
         love.graphics.setFont(fonts.small)
         if compact then
             x = x - countW

@@ -144,7 +144,11 @@ local RESCUE_INVULN = 1.0
 -- takes is pulled home over JAW_MEAT_HOME s, not eaten at the strike.
 local JAW_TIRED = 4.0
 local JAW_MEAT_HOME = 0.4
-Game.JAW_TIRED, Game.JAW_MEAT_HOME = JAW_TIRED, JAW_MEAT_HOME
+-- The fish in its strike's ring take a bite of JAW_RING_DAMAGE x its damage
+-- (the owner's pick, 2026-12-02: Sharper Jaw did nothing to fish). An area's
+-- hit, as the glow's burn: a wave-1 drone (2 HP) takes two.
+local JAW_RING_DAMAGE = 1.25
+Game.JAW_TIRED, Game.JAW_MEAT_HOME, Game.JAW_RING_DAMAGE = JAW_TIRED, JAW_MEAT_HOME, JAW_RING_DAMAGE
 
 -- Formation motion.
 local FORMATION_X = Game.WIDTH / 2
@@ -764,8 +768,12 @@ local function addBombCharge(state, amount)
     return
   end
   local max = state.stats.bombMax
+  -- (The Moray's Jaw keeps its next charge's progress at full, ready the
+  -- moment one is spent: the owner's pick, 2026-12-02; it had been thrown
+  -- away, up to 6 s of regrowth while it waited.)
+  local keep = Creatures.get(state.creatureId).jawWeapon
   if state.bombCharges >= max then
-    state.bombCharge = 0
+    state.bombCharge = keep and math.min(1, state.bombCharge + amount) or 0
     return
   end
   state.bombCharge = state.bombCharge + amount
@@ -777,7 +785,7 @@ local function addBombCharge(state, amount)
     local x, y = playerCenter(state)
     emit(state, "bombready", x, y, { charges = state.bombCharges })
   end
-  if state.bombCharges >= max then state.bombCharge = 0 end
+  if state.bombCharges >= max then state.bombCharge = keep and math.min(1, state.bombCharge) or 0 end
 end
 
 -- src is the enemy type a piece of meat was torn from (its art shows it).
@@ -2293,9 +2301,13 @@ local function jawDevour(state, x, y, struck, radius, echo)
     if a and isSolid(a) and not a.dead then
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= ring2 then
-        CardFx.onHit(state, a, state.stats.damage, "jaw")
-        if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end
-        require("cardfx2").jawMark(state, a)       -- Acid Lance (the Moray's)
+        local bite = state.stats.damage * JAW_RING_DAMAGE * Traits.damageMul(state)
+        damageAlien(state, i, bite)
+        if not a.dead and a.hp > 1e-9 then
+          CardFx.onHit(state, a, bite, "jaw")
+          if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end
+          require("cardfx2").jawMark(state, a)     -- Acid Lance (the Moray's)
+        end
       end
     end
   end
@@ -2345,6 +2357,7 @@ local function launchJaw(state, rescue)
   local p = state.player
   local cx, cy = playerCenter(state)
   state.bombCharges = state.bombCharges - 1
+  if state.bombCharge >= 1 - 1e-9 then addBombCharge(state, 0) end   -- (a full next charge: ready now)
   -- Where it is aimed (the last aim: the user, 2026-11-30), else straight up.
   local dx, dy = state.aimX or 0, state.aimY or -1
   state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = dx, dy = dy }

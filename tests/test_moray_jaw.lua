@@ -98,6 +98,52 @@ return {
         t.ok(g.bombCharges >= 1 or g.bombCharge > 0.5, "then it regrows")
     end,
 
+    ["the fish in its strike's ring take a bite (Sharper Jaw grows it)"] = function(t)
+        local function bitten(sharper)
+            local g = moray()
+            g.statBuffs = { sharper = sharper }
+            g.stats = Game.deriveStats(Game.upgradeMods(g), g)
+            local formed = H.settle(g)
+            local cx, cy = centre(g)
+            table.sort(formed, function(a, b) return (a.cx - cx) ^ 2 + (a.cy - cy) ^ 2 < (b.cx - cx) ^ 2 + (b.cy - cy) ^ 2 end)
+            local target = formed[1]
+            -- One fish in the ring, out of the bite: beside the target.
+            local r = g.stats.jawRadius
+            local ring
+            for i = 2, #formed do
+                local o = formed[i]
+                local d = math.sqrt((o.cx - target.cx) ^ 2 + (o.cy - target.cy) ^ 2)
+                if d > r + 4 and d < r * 1.5 - 4 then ring = o; break end
+            end
+            if not ring then return nil end
+            ring.hp, ring.maxHp = 100, 100
+            local dx, dy = target.cx - cx, target.cy - cy
+            local d = math.sqrt(dx * dx + dy * dy)
+            g:update(DT, { bomb = true, aimX = dx / d, aimY = dy / d })
+            untilBack(g)
+            return 100 - ring.hp, g
+        end
+        local base, g = bitten(0)
+        t.ok(base, "a fish in the ring")
+        t.near(base, g.stats.damage * Game.JAW_RING_DAMAGE, 0.01, "a bite of 1.25x its damage")
+        local sharp = bitten(3)
+        t.near(sharp / base, 1.3, 0.01, "three Sharper Jaws: 30% more")
+    end,
+
+    ["a full Jaw keeps its next charge growing, ready the moment one is spent"] = function(t)
+        local g = moray()
+        g.aliens = {}
+        g.stats.jawRegen = 1.0
+        g.bombCharges, g.bombCharge = g.stats.bombMax, 0
+        H.run(g, 0.5, {})
+        t.near(g.bombCharge, 0.5, 0.02, "at full, it still grows")
+        H.run(g, 1.0, {})
+        t.near(g.bombCharge, 1, 1e-9, "and waits, full")
+        g:update(DT, { bomb = true, aimX = 0, aimY = -1 })
+        t.eq(g.bombCharges, g.stats.bombMax, "one spent, the waiting one ready at once")
+        t.ok(g.bombCharge < 0.05, "and the next starts again")
+    end,
+
     ["Swifter Jaw: it flies and snaps back faster"] = function(t)
         local function trip(mul)
             local g = moray()
