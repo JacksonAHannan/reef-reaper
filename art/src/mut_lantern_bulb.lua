@@ -11,6 +11,13 @@
 --           spores and buds again
 -- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
 -- (art/pxo/mut_lantern_bulb.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level):
+--   stage1-2  the bulb's core white-hot, its amber a step up round it; the
+--             small bulb's light
+--   stage3    the bulbs at rest and the ripening pod's core; then the flare,
+--             both bulbs whole and their glass lit violet, the ripe pod and
+--             its spores; the burst's spores flying; the new bud
 return {
     frameW = 8, frameH = 10,
     pivot = { 3, 0 },
@@ -91,6 +98,84 @@ return {
                 "...r..g.",
                 "...B....",
                 "..BA....",
+                "........",
+            },
+        } },
+        { name = "stage1_glow", frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "..uwu...",
+                "..uu....",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", particles = "the small bulb's light is a single pixel", frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "..uwu...",
+                "..uu....",
+                "......u.",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the small bulb's light, the burst's spores and the bud are single lights", durations = { 260, 140, 120, 220 }, frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "..uwu...",
+                "..uu....",
+                "......u.",
+                "........",
+                "...u....",
+                "..AA....",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "..g.g...",
+                ".gwwug..",
+                ".guuugg.",
+                "......w.",
+                "........",
+                "..uAu...",
+                ".AAuA...",
+                "..A.....",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "..uwu...",
+                "..uw....",
+                "......u.",
+                ".v......",
+                "........",
+                "v.A...v.",
+                "..v.....",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "..uwu...",
+                "..uu....",
+                "......u.",
+                "........",
+                "...A....",
+                "........",
                 "........",
             },
         } },

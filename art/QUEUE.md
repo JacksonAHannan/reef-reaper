@@ -661,6 +661,11 @@ with the music. Bosses go further.
      glowing from its core as it swells; at stage 3 the pod and its spores
      blazing, then the thrown spores and trails dimming as they curve off,
      and the new bud. Next: mut_lantern_bulb.
+   - Progress (2026-12-03): **mut_lantern_bulb** (the commit that adds
+     this line): the bulb's core white-hot, the small bulb's light; at
+     stage 3 the flare lighting both bulbs whole and their glass violet
+     with the ripe pod, the burst's spores, the new bud. The nine
+     `fx.BODY_CARDS` overlays all glow.
 
 ## Done
 
