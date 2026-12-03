@@ -13895,9 +13895,12 @@ function ui.devKey(key)
     elseif key == "f11" then
         label = Dev.jelly(game)
     elseif key == "f12" then
+        -- Both boss reworks, the gulper (the second boss) and the Dread
+        -- Squid (the final), from the next of their fights (boss.lua).
         local Boss = require("boss")
-        Boss.GULPER = not Boss.GULPER
-        label = Boss.GULPER and "GULPER REWORK ON (THE NEXT EEL BOSS)" or "GULPER REWORK OFF"
+        local on = not (Boss.GULPER and Boss.DREAD)
+        Boss.GULPER, Boss.DREAD = on, on
+        label = on and "BOSS REWORKS ON: THE GULPER AND THE DREAD SQUID (THEIR NEXT FIGHTS)" or "BOSS REWORKS OFF"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)

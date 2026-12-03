@@ -130,7 +130,7 @@ Dev.KEYS = {
     { key = "f9", short = "+500 PEARLS", label = "+500 PEARLS (saved to the profile)" },
     { key = "f10", short = "ALL CREATURES", label = "UNLOCK EVERY CREATURE (this session)" },
     { key = "f11", short = "JELLY", label = "THE NEW JELLYFISH BOSS, HERE" },
-    { key = "f12", short = "GULPER", label = "THE EEL BOSS AS THE GULPER REWORK (on or off)" },
+    { key = "f12", short = "REWORKS", label = "THE BOSS REWORKS: THE GULPER AND THE DREAD SQUID (on or off)" },
 }
 
 return Dev
