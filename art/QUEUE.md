@@ -794,6 +794,23 @@ with the music. Bosses go further.
      growth arcs (mint_mid and mint_dark in turn) over an umbo at the tail
      root. In the harness spore and acid again read the softest. Next: the
      Anglerfish (`anglerfish`).
+   - Progress (2026-12-03): **Anglerfish hatchling, all seven** (`idle`
+     only; the commit that adds this line), the amber esca (its flicker as
+     the plain glow has it) and the eyes with their glints kept, the gape
+     left dark, 34-50 lit pixels a frame against the plain glow's 17: venom
+     a ring on the belly and one at the tail root, diamond pairs on the
+     flanks, spots on the head, jaws, pectorals and tail fan; acid drool
+     from between the lower fangs, tears from under the eyes, drips down
+     both jaw rims and the belly, a drop falling off the tail; light bead
+     rows (the head ridge, the jaw rims, between the eyes, across the
+     pectorals, the belly, pairs down the tail) with the pulse walking
+     down; spore checker clumps (the head corners, zigzags down the jaw
+     rims, the core, flanks, belly, tail); ink chevron bands drifting two
+     rows a frame below the gape; blood a heart at the core, the trunk to
+     the lower jaw and down to a tail fork, arteries out to the pectorals
+     and up both jaw rims to the snout; shell the head ridge as the outer
+     growth arc, three more nested over an umbo at the tail root. In the
+     harness acid reads the softest. Next: the six `_adult` sheets.
 
 ## Done
 
