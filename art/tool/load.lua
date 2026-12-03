@@ -169,9 +169,27 @@ function Load.checkMeta(ent, errors)
         end
         if not ent.src.pivot then fail("mutation needs a pivot (its attachment point)") end
         if not animByName.stage1 then fail("mutation needs a stage1 animation") end
-        for name in pairs(animByName) do
-            if name ~= "stage1" and name ~= "stage2" and name ~= "stage3" then
-                fail("mutation animations are stage1, stage2, stage3 (found '" .. name .. "')")
+        -- (Each stage may carry a glow layer, <stage>_glow, frame for frame:
+        -- main.lua fx.drawRigMutations, sprites.lua drawMutation.)
+        for name, a in pairs(animByName) do
+            local base = name:gsub("_glow$", "")
+            if base ~= "stage1" and base ~= "stage2" and base ~= "stage3" then
+                fail("mutation animations are stage1, stage2, stage3 and their _glow layers (found '" .. name .. "')")
+            elseif base ~= name then
+                local b = animByName[base]
+                if not b then
+                    fail("'" .. name .. "' has no '" .. base .. "' to glow over")
+                elseif #a.frames ~= #b.frames then
+                    fail(string.format("'%s' must have %s's %d frames (found %d)", name, base, #b.frames, #a.frames))
+                else
+                    for i = 1, #b.frames do
+                        local d1, d2 = b.durations and b.durations[i], a.durations and a.durations[i]
+                        if d1 ~= d2 then
+                            fail(string.format("'%s' frame %d must last as %s's (%s ms)", name, i, base, tostring(d1)))
+                            break
+                        end
+                    end
+                end
             end
         end
     end
