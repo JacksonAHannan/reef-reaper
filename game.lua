@@ -431,6 +431,11 @@ end
 Game.makeWorld = makeWorld
 Game.FORM_HP = FORM_HP
 Game.VENOM_TIME, Game.VENOM_DPS, Game.PARA_TIME, Game.PARA_MEAT = VENOM_TIME, VENOM_DPS, PARA_TIME, PARA_MEAT
+-- A fish's first sting bites at once: STING_BITE s of its poison on the hit
+-- (the owner's pick, 2026-12-02: a stung fish lived long enough to dive into
+-- the Medusa; in wave 1, standing still, 35 fish reached her and 5 the
+-- Spitfin; with the bite, 5). Its poison ramps on after it.
+Game.STING_BITE = 1.0
 Game.VENOM_STACKS = VENOM_STACKS
 Game.FRENZY_TIME, Game.FRENZY_BITE_EVERY, Game.FRENZY_RANGE, Game.FRENZY_DAMAGE =
   FRENZY_TIME, FRENZY_BITE_EVERY, FRENZY_RANGE, FRENZY_DAMAGE
@@ -1029,6 +1034,13 @@ local function stingFish(state, e)
   e.venom = (s.venom or VENOM_TIME) + stats.venomTime
   e.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state), (e.venomStacks or 0) + 1)
   e.venomDps = VENOM_DPS * stats.damage * (s.dpsMul or 1) * stats.venomMul   -- a stack's
+  if not e.stingBitten then                         -- (its first sting: the bite; stepWorld resolves a kill)
+    e.stingBitten = true
+    local hp0 = math.max(0, e.hp)
+    e.hp = e.hp - e.venomDps * stats.venomRate * Game.STING_BITE
+    e.plainHit = nil                                -- (your poison: its kill is your own)
+    credit(state, "poison", hp0 - math.max(0, e.hp))
+  end
   e.stings = (e.stings or 0) + 1
   if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
     e.stings = 0
@@ -1700,17 +1712,31 @@ end
 -- controller, it is impossible to fire and dash at the same time"): at the
 -- nearest solid fish in the water, or open boss part. Straight up when
 -- there is none. The shot types and the Moray's Jaw follow the same aim.
+-- A stinging creature (the Medusa) passes over the fish its poison has
+-- already doomed while another is in the water (the owner's pick,
+-- 2026-12-02: a quarter of her hits landed on them); with only doomed ones
+-- left, the nearest of them.
+function Game.doomed(state, a)
+  if not a.venom or not a.venomDps then return false end
+  if CardFx.endlessPoison(state) then return true end            -- (Pestilence: it never wears off)
+  return a.venomDps * (a.venomStacks or 1) * state.stats.venomRate * a.venom >= a.hp - 1e-9
+end
 function Game.autoAim(state)
   local px, py = playerCenter(state)
   local W = state.world
   local best, bx, by = math.huge, nil, nil
-  local function consider(x, y)
+  local alt, ax, ay = math.huge, nil, nil
+  local function consider(x, y, doomed)
     if x < 0 or x > W.w or y < W.top or y > W.h then return end
     local d = (x - px) ^ 2 + (y - py) ^ 2
-    if d > 1 and d < best then best, bx, by = d, x, y end
+    if d <= 1 then return end
+    if doomed then
+      if d < alt then alt, ax, ay = d, x, y end
+    elseif d < best then best, bx, by = d, x, y end
   end
+  local sting = state.sting
   for _, a in ipairs(state.aliens) do
-    if isSolid(a) and not a.dead then consider(a.cx, a.cy) end
+    if isSolid(a) and not a.dead then consider(a.cx, a.cy, sting and Game.doomed(state, a)) end
   end
   local b = state.boss
   if b and (b.entering or 0) <= 0 then
@@ -1721,6 +1747,7 @@ function Game.autoAim(state)
       end
     end
   end
+  bx, by = bx or ax, by or ay
   if not bx then return 0, -1 end
   return normalize(bx - px, by - py)
 end
