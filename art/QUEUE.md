@@ -42,6 +42,13 @@ with the music. Bosses go further.
      lateral organs pulsing in turn. In the harness reel it bends smoothly
      and keeps its back up; on the tightest bends the mesh (the full 28 px
      wide) folds, a code matter. Next: `boss_gulper_head`.
+   - Progress (2026-12-02): **`boss_gulper_head` done** (the commit that
+     adds this line): `idle` 3, `tell` 2, `stunned` 1, `plateless` 3; every
+     anchor lands on the spec's numbers (STYLE.md). Checked in the reel and
+     the swallow. For the code: `Gulper.T.head` still holds the eel's
+     72x48 (the neck reads -0.45 x w); shut, the mouth's triangle under the
+     beak shows water unless the pouch's `idle` is drawn at gape 0. Next:
+     `boss_gulper_jaw1` and `boss_gulper_jaw2`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

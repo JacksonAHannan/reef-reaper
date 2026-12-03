@@ -2487,6 +2487,19 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   the back rim violet with violet_light glints that trade frames, the
   chevrons and belly rim glow_deep, the ray tips, and the organs, every
   other one blazing a frame.
+- `boss_gulper_head`: `idle` 3 (520, 360, 440, loop), `tell` 2 (260, 400,
+  once: ends brightest), `stunned` 1 (600), `plateless` 3 (as idle).
+  `meta.anchors` in every frame, all on the spec's numbers: snout (74, 18),
+  hinge (28, 30), throat (46, 26), plate (32, 6), gill (16, 26), neck
+  (4, 24), eye (56, 16). An ultra-black wedge of a skull tapering into the
+  beak, three bone scutes as the plate, three gill slits that flutter, the
+  lateral organs with one light running forward to the eye, a sunken strut
+  to the hinge's socket, the upper jaw's steel edge with a comb of tiny
+  teeth, and the gullet (the core) where the mouth line meets the pouch.
+  The head's bottom edge is the mouth line from the hinge to the snout, so
+  shut, the triangle between it and the folded jaw is open water unless
+  the pouch is drawn there. `darkEdges`: the neck's back edge (column 0)
+  lies on the body strip.
 
 ## Squid boss (rigged parts)
 
