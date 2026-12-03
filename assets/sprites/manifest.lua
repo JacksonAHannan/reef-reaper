@@ -5793,6 +5793,63 @@ return {
             },
         },
     },
+    boss_gulper_lure = {
+        image = "boss_gulper_lure.png",
+        frameW = 24,
+        frameH = 24,
+        pivot = { 12, 12 },
+        anims = {
+            dark = {
+                row = 2,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            dark_glow = {
+                row = 5,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            flash = {
+                row = 1,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            flash_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 60, 60 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 500, 400, 600 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 500, 400, 600 },
+                loop = true,
+            },
+        },
+        anchors = {
+            idle = {
+                {
+                    tail = { 21, 12 },
+                },
+                {
+                    tail = { 21, 12 },
+                },
+                {
+                    tail = { 21, 12 },
+                },
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

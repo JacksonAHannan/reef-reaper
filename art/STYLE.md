@@ -2521,6 +2521,14 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   the veins (inner halves, then outer). Lesson: pleat stripes plus veins
   on the ballooned fan read as umbrella ribs; with the pleats flat only
   the veins radiate. `darkEdges`: a texture on a mesh.
+- `boss_gulper_lure`: `idle` 3 (500, 400, 600, loop), `flash` 2 (60, 60,
+  loop), `dark` 1 (600); `meta.anchors` tail (21, 12) (the code puts the
+  pivot 9 px beyond the tail's last point). A magenta bulb round a core
+  with seven fine tentacles trailing back and out, on a stub of the tail.
+  `idle` swells the core, then runs the light out to the tips; `flash`
+  turns the whole organ ember (body and glow), then only the core; `dark`
+  leaves one dim point. Lesson (again, after the eel's): strands on every
+  side read as a germ; the two forward pairs came off so the tuft trails.
 
 ## Squid boss (rigged parts)
 

@@ -59,6 +59,13 @@ with the music. Bosses go further.
      dark skin, then a violet-lit balloon with veins branching to a lit
      lip (the reel's engulf, the swallow's balloon). Next:
      `boss_gulper_lure`.
+   - Progress (2026-12-02): **`boss_gulper_lure` done** (the commit that
+     adds this line): `idle` 3, `flash` 2, `dark` 1; it flashes ember at
+     the whip's tip through the V's tell. Next: `boss_gulper_organ`
+     (20x20, `idle`, `broken`), then `boss_gulper_bulge` (32x32, `idle`)
+     and `boss_gulper_fx` (`snap` 48x48, `jet` 16x16, `suck` 24x8: one
+     sheet has one frame size, so 48x48 frames with the jet and the suck
+     centred, their boxes in `meta`; the code does not draw it yet).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
