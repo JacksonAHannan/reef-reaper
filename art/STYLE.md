@@ -653,6 +653,32 @@ relative to the pivot.
 `art/previews/mutations.png` shows each mutation at stage 1, the stage
 progressions, and fully mutated builds at 3x on BG.
 
+### Graft overlays (`graft_<creature>_<path>`, art/QUEUE.md job 13)
+
+The run's graft (grafts.lua) drawn on the creature as a mutation is (main.lua
+`mutationLayers`): one sheet per creature path, `stage1` the path, `stage2`
+its variant a, `stage3` its variant b (each falls back to `stage1`).
+- **Format:** a mutation's: `pivot` on the socket, `meta = { graft =
+  "<creature>:<path>", sockets = { name }, layer }`, one layer in the `.pxo`.
+- **Where:** the tentacle at the tail, under the body (the Spitfin's at the
+  maw: its Tentacle Tongue "flicks a tentacle from your maw"); the lantern at
+  the crest, over; the bell over the back, behind the hitbox, over.
+- **Look:** the same parts as the plates (see "Graft plates"), in the Lantern
+  Queen's language at sprite size: violet strands with coral beads and a
+  magenta crackling tip; violet glass lanterns lit amber with rays; glass
+  bells seen as the Medusa's own, apex forward, a lit rim, a glint, the
+  margin and its threads behind. The code draws overlays without a glow
+  layer, so their light is in their colours (amber_light cores, glints), and
+  each loops 2 frames (crackle, twinkle, a bell's pulse).
+- **Build:** `art/tool/load.lua` treats only `mut_*` names as overlays; a
+  `graft_*` source's socket list fails `--check` ("meta.sockets.1 names no
+  animation"). Until the tool accepts the prefix, the sheets are kept out of
+  `art/src/index.lua` and checked in the render harness from their sources.
+
+| Creature | Tentacle | Lantern | Bell |
+|---|---|---|---|
+| Spitfin | maw, pivot 6,10: the tongue curls up and left out of the teeth, two coral beads, a magenta tip | crest, pivot 9,11: a stalk leaning up-left off the brow (clear of the maw's light and the eyes) to an amber bulb in violet glass, rays twinkling | tail, pivot 5,2: ink-blue glass (glow ramp) on the tail's root, ivory margin corners, threads swaying |
+
 ## Palette (44 colors, `art/palette.lua`)
 
 | Ramp | Dark to light |

@@ -268,6 +268,15 @@ with the music. Bosses go further.
      adds this line). Step 1 is done: all 18 plates and icons, every path's
      `art =` its own. Next: the 18 overlays (step 2), after the gulper
      boss's art if the owner keeps that order.
+   - Progress (2026-12-03): **step 2 begun; the Spitfin's three stage1s**
+     (`art/pxo/graft_spitfin_{tentacle,lantern,bell}.pxo` and their
+     `art/src` imports; the commit that adds this line). STYLE.md "Graft
+     overlays" has the contract. **Blocked for the game:** `art/tool`
+     validates only `mut_*` names as overlays, so a `graft_*` source fails
+     `--check`; the sheets stay out of `art/src/index.lua` (checked in the
+     render harness from their sources) until the tool accepts the
+     `graft_` prefix, then one index line each makes them live. Next: the
+     Harpoon Eel's three.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
