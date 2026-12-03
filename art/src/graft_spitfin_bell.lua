@@ -13,8 +13,17 @@
 --   stage3  Snapping Ink Bell (variant b, the gulper's jaw: it snaps as it
 --           breaks): the margin turns to a jaw, steel corners and ivory fangs
 --           for threads; 2 frames, it gapes, then snaps shut
--- Hand-drawn in Pixelorama: art/pxo/graft_spitfin_bell.pxo is the master;
--- this file is its --from-pxo import, rows unchanged.
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level): the bell's pulse as light, glow_dark to glow_mid.
+--   stage1  relaxed: the rim lit from the upper left, the glint, three
+--           canals dim from the apex; squeezed: the light runs down the
+--           canals to the margin, which blazes
+--   stage2  the same in the glass under the scutes (the bone stays dark)
+--   stage3  gaping as stage1; snapping, the canals blaze down to the
+--           margin's flesh between the fangs
+-- Hand-drawn in Pixelorama: art/pxo/graft_spitfin_bell.pxo is the
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 11, frameH = 9,
     pivot = { 5, 2 },
@@ -89,6 +98,78 @@ return {
                 ".5kkkjjjj5.",
                 "..57l7l75..",
                 "..7676767..",
+                "...........",
+            },
+        } },
+        { name = "stage1_glow", loop = true, durations = { 360, 240 }, frames = {
+            {
+                "...kk......",
+                "..kll......",
+                ".klk.k.....",
+                ".k.k.k.k...",
+                ".k.k.k.k...",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                ".k.k.k.k...",
+                ".k.l.l.l...",
+                ".k.l.l.l...",
+                ".k.l.l.l...",
+                "..lklklk...",
+                "...........",
+                "...........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the canals' lights are single pixels at rest", durations = { 360, 240 }, frames = {
+            {
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                ".k.k.k.k...",
+                ".k.........",
+                "...........",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                ".k.l.l.l...",
+                ".k.l.l.l...",
+                "..lklklk...",
+                "...........",
+                "...........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, durations = { 300, 120 }, frames = {
+            {
+                "...kk......",
+                "..kll......",
+                ".klk.k.....",
+                ".k.k.k.k...",
+                ".k.k.k.k...",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                ".k.k.k.k...",
+                ".k.l.l.l...",
+                ".k.l.l.l...",
+                "...l.l.l...",
+                "....l.l....",
+                "...........",
                 "...........",
             },
         } },

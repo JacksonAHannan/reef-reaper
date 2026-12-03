@@ -565,6 +565,12 @@ with the music. Bosses go further.
    - Progress (2026-12-03): **graft_anglerfish_lantern** (the commit that
      adds this line), the same lights, beside its own esca. All six
      lanterns are lit. Next: the six bells (graft_<creature>_bell).
+   - Progress (2026-12-03): **graft_spitfin_bell** (the commit that adds
+     this line): the bell's pulse as light; relaxed, the rim from the
+     upper left, the glint and three canals dim from the apex; squeezed,
+     the light runs down the canals to the margin, which blazes (under
+     the Plated scutes only the glass lights; Snapping's canals blaze down
+     to the flesh between the fangs). Next: the Harpoon Eel's bell.
 
 ## Done
 
