@@ -599,6 +599,9 @@ with the music. Bosses go further.
      tip and its crackle; the Oar's veins and lit edge as it swings; the
      Lure's amber core dim, then pulsing white-hot with its spark. Next:
      the Harpoon Eel's tentacle.
+   - Progress (2026-12-03): **graft_harpoon_eel_tentacle** (the commit
+     that adds this line), the same lights, the ember barb flaring with
+     the tip's crackle. Next: the Moray's tentacle.
 
 ## Done
 

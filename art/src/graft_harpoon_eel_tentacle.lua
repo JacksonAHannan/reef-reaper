@@ -10,8 +10,16 @@
 --           a broad oar blade; 2 frames, it swings
 --   stage3  Lure Harpoon (variant b, struck fish glow and draw others): the
 --           barb swells into a coral lure lit amber; 2 frames, it pulses
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level):
+--   stage1  a light hopping along the strand's coral beads, the magenta tip
+--           and its crackle, the ember barb flaring with it
+--   stage2  the oar blade's veins and lit edge (violet_dark) as it swings
+--   stage3  the lure's amber core, dim, then pulsing white-hot with its
+--           spark
 -- Hand-drawn in Pixelorama: art/pxo/graft_harpoon_eel_tentacle.pxo is the
--- master; this file is its --from-pxo import, rows unchanged.
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 12, frameH = 14,
     pivot = { 5, 0 },
@@ -117,6 +125,108 @@ return {
                 ".......gsxxx",
                 "........rxwv",
                 ".........rv.",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the beads, the barb, the tip and its crackle are single lights", durations = { 180, 140 }, frames = {
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                ".....r......",
+                "............",
+                "............",
+                "............",
+                "..........G.",
+                "..........H.",
+                "............",
+            },
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "..........H.",
+                ".......r..S.",
+                "..........G.",
+                "............",
+                "............",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the beads are single lights", durations = { 260, 140 }, frames = {
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                ".....r......",
+                "............",
+                ".........g..",
+                "........g.g.",
+                "........gg..",
+                "............",
+                "............",
+            },
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                ".......g....",
+                ".....g.g....",
+                ".......gg...",
+                "............",
+                "............",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the beads and the lure's spark are single lights", durations = { 300, 140 }, frames = {
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                ".....r......",
+                "............",
+                "............",
+                "..........v.",
+                ".........vu.",
+                ".........uu.",
+                "............",
+            },
+            {
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "............",
+                "...........v",
+                ".........ww.",
+                ".........wwv",
+                ".........wvu",
+                "..........u.",
             },
         } },
     },
