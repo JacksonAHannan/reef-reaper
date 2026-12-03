@@ -50,6 +50,27 @@ return {
         t.ok(died, "it died on the sting")
     end,
 
+    -- (The owner's pick, 2026-12-03: her x0.6 damage had cut her bites and
+    -- cards too, slowest at every boss.)
+    ["her globs alone are weak: her bites and cards in full, her poison as before"] = function(t)
+        local m, s = H.started(1, "glass_medusa"), H.started(1, "spitfin")
+        t.near(m.stats.damage, s.stats.damage, 1e-9, "her damage in full")
+        t.near(m.stats.globMul, 0.6, 1e-9, "her globs x0.6")
+        local a = { type = "drone", hp = 100, cx = 0, cy = 0, w = 1, h = 1, state = "cruise" }
+        Game.stingFish(m, a)
+        t.near(a.venomDps, Game.VENOM_DPS * 0.6 * 4.5, 1e-9, "a stack burns as before (x0.6 x4.5)")
+        local function globDamage(g)
+            H.calm(g)
+            g.aliens, g.bullets = {}, {}
+            g.fireCooldown = 0
+            g:update(DT, {})
+            for _, b in ipairs(g.bullets) do if b.owner == "player" then return b.damage end end
+        end
+        local g = H.started(1, "glass_medusa")
+        local want = 0.6 * g.stats.damage * (g.weapon.globDamage or 1) * require("traits").damageMul(g)
+        t.near(globDamage(g), want, 1e-9, "a glob: x0.6 of her full damage (0.6, as before)")
+    end,
+
     ["her aim passes over a fish her poison has doomed, while another is in the water"] = function(t)
         local g = medusa()
         local p = g.player

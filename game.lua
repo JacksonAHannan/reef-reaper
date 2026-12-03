@@ -413,7 +413,17 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 5, JAW_DAMAGE = 20,
                -- boss part SHELL_DEEPSHELL times harder, the slowest at every
                -- boss; the Moray's Jaw (its weapon) JAW_MORAY times, the
                -- fastest at most.
-               SHELL_DEEPSHELL = 1.5, JAW_MORAY = 0.8 }
+               SHELL_DEEPSHELL = 1.5, JAW_MORAY = 0.8,
+               -- The Harpoon Eel hits the squids (the old one and the Dread
+               -- Squid) EEL_SQUID times as hard (the owner's pick, 2026-12-03:
+               -- its dashes beat them in 8 s and 32 s, aimed at two minutes;
+               -- at the other bosses it was in line).
+               EEL_SQUID = 0.6,
+               -- The Deepshell's dash bites on a boss load a shell every
+               -- SHELL_BITE_EVERY-th bite (its own; the owner's pick,
+               -- 2026-12-03: every bite overshot, the Dread Squid in 98 s;
+               -- every 3rd, 147 s, 75 s dashing whenever ready, was 204/114).
+               SHELL_BITE_EVERY = 3 }
 local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
 
 -- The world's bounds at a scale (1 = the screen).
@@ -588,6 +598,7 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul, plain)
     owner = "player", look = look,
     vx = vx, vy = vy,
     damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1)
+      * state.stats.globMul                        -- (the Glass Medusa's weak globs)
       * state.stats.spitDamage,
     pierce = pierce, hits = (pierce > 0) and {} or nil,
     src = state.dmgSrc,                       -- what made it (credit): nil for the spit
@@ -1539,6 +1550,7 @@ local function hitBoss(state, part, amount, quiet, src)
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
+  if state.creatureId == "harpoon_eel" and b.kind == "squid" and not state.finishing then amount = amount * BOSS.EEL_SQUID end
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane
   credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
@@ -1573,7 +1585,9 @@ function Game.finishBoss(state)
   b.open = math.max(b.open or 0, 1)
   local finale = b.finale
   b.finale = nil                                -- (unshielded for the last blow)
+  state.finishing = true                        -- (the last blow, whole: no creature's boss cut)
   hitBoss(state, core, core.hp + 1, true, "bite")
+  state.finishing = nil
   if state.boss then b.finale = finale end
 end
 
@@ -2255,6 +2269,13 @@ local function dashBite(state)
   local part, cx, cy, parried = biteBoss(state, box.x, box.y, box.w, box.h,
     state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state) * CardFx.beatMul(state), "dash")
   if part then
+    -- The Deepshell's dash bite on a boss loads a shell, as one on a fish
+    -- does (the owner's pick, 2026-12-03: a boss that fires few shots left
+    -- it few to swallow; the Dread Squid took it 204 s).
+    if Creatures.get(state.creatureId).absorbs then
+      state.bossBites = (state.bossBites or 0) + 1
+      if state.bossBites >= BOSS.SHELL_BITE_EVERY then state.bossBites = 0; addShell(state, cx, cy) end
+    end
     CardFx.bossBite(state)                         -- Heart of the Eaten III (cardfx.lua)
     CardFx.beatBit(state, playerCenter(state))     -- Pounding Heart III
     local x, y = playerCenter(state)

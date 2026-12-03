@@ -67,6 +67,7 @@ Stats.BASE = {
   harpoonPierce = 0,     -- fish (or parts) it runs on through, more
   harpoonSeek   = 1,     -- its homing, times
   venomMul      = 1,     -- the Glass Medusa: venom's bite, times
+  globMul       = 1,     -- its globs' damage alone, times (the Glass Medusa's weak globs)
   venomRate     = 1,     -- how fast all its poison burns, times (Quicker Venom, the Medusa's)
   venomTime     = 0,     -- s it lasts, more
   stingPara     = 0,     -- chance a sting freezes, more

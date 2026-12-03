@@ -722,6 +722,64 @@ return {
         t.near(shellHit("spitfin"), 4, 1e-6, "the Spitfin's: as ever")
     end,
 
+    -- The lab's outliers (the owner's picks, 2026-12-03).
+    ["the Harpoon Eel hits a squid EEL_SQUID times; the Spitfin in full; the finale still kills"] = function(t)
+        local function hit(creature)
+            local g = atBoss(12, creature, true)                 -- (the real order: the squid)
+            local b = arrived(g)
+            t.eq(b.kind, "squid")
+            g.player.invulnerable = 999
+            g.fireCooldown = math.huge
+            local part
+            for _, p in ipairs(b.list) do
+                if not p.core and not p.dead and not Boss.shielded(b, p) then part = p; break end
+            end
+            local x, y, w, h = Boss.box(b, part)
+            local function lost() local n = 0; for _, p in ipairs(b.list) do n = n + (p.max - p.hp) end; return n end
+            local before = lost()
+            g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 4 } }
+            g:update(DT, {})
+            return (lost() - before) / require("traits").bossHitMul(g)
+        end
+        t.near(hit("harpoon_eel"), 4 * Game.BOSS.EEL_SQUID, 1e-6, "the Eel's: cut")
+        t.near(hit("spitfin"), 4, 1e-6, "the Spitfin's: in full")
+        -- The Dread Squid's finale beats it whole, whoever bit it.
+        Boss.DREAD = true
+        local g = H.startAtWave(12, 3, "harpoon_eel")
+        local ok, err = pcall(function()
+            g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+            g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
+        end)
+        Boss.DREAD = false
+        if not ok then error(err, 0) end
+        local b = g.boss
+        b.entering, b.trans = 0, nil
+        b.parts.eye.hp = 40
+        Game.finishBoss(g)
+        t.ok(not g.boss or b.parts.eye.dead, "the finale's blow killed it")
+    end,
+
+    ["the Deepshell's third dash bite on a boss loads a shell"] = function(t)
+        local g = atBoss(4, "deepshell")
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        g:setAimAssist(false)
+        local arm = b.parts.arm_l
+        local p = g.player
+        local loaded = {}
+        for k = 1, Game.BOSS.SHELL_BITE_EVERY do
+            local x, y, w, h = Boss.box(b, arm)
+            g.bullets, g.shellCharges = {}, 0
+            g.dashCharges, g.dashRegen = g.stats.dashCharges, {}
+            p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+            g:update(DT, { moveY = -1, dash = true })
+            H.run(g, 0.7, {})
+            loaded[k] = g.shellCharges
+        end
+        for k = 1, Game.BOSS.SHELL_BITE_EVERY - 1 do t.eq(loaded[k], 0, "bite " .. k .. ": no shell yet") end
+        t.eq(loaded[Game.BOSS.SHELL_BITE_EVERY], 1, "the " .. Game.BOSS.SHELL_BITE_EVERY .. "rd: a shell")
+    end,
+
     ["a Shock Coil ring hits a boss part COIL_BOSS times its hit"] = function(t)
         local Shots = require("shots")
         local g = atBoss(4, "spitfin")

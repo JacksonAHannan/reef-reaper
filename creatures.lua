@@ -106,10 +106,12 @@ Creatures.DEFS = {
         weapon = "glob", spitNote = "stings",
         provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
         sting = { venom = 4, para = 0.2, frenzyChance = 0.15 },   -- venom: s a stack lasts (game.lua VENOM_*)
-        -- Its venom stacks (game.lua VENOM_*) and bites x4.5: with its x0.6 damage a stack burns about
-        -- 1.35 a second, so on one fish it trails the Spitfin's spit at first and passes it after
-        -- about 3 s (research/damage-scaling.md R4; tests/test_damage_model.lua).
-        mods = { { stat = "damage", mul = 0.6 }, { stat = "venomMul", mul = 4.5 } },
+        -- Its globs alone are weak (x0.6; its bites and cards hit in full: the owner's pick,
+        -- 2026-12-03, from the lab: its x0.6 damage had cut them too, slowest at every boss); its
+        -- venom stacks (game.lua VENOM_*) and bites x2.7, the same poison as before, so on one
+        -- fish it trails the Spitfin's spit at first and passes it after a few seconds
+        -- (research/damage-scaling.md R4; tests/test_damage_model.lua).
+        mods = { { stat = "globMul", mul = 0.6 }, { stat = "venomMul", mul = 2.7 } },
     },
     -- The user's design: dash into enemy shots or fish to charge an especially
     -- powerful basic attack. The plain spit is slow.
