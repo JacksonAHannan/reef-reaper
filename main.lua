@@ -11628,28 +11628,91 @@ end
 -- body (a grown card), slot (a part with no card), tray, sell, btn, tide.
 -- The body's side: each part's slot, the cards grown on it and its free
 -- places, added to E.
-function SH.bodyLayout(state, E)
+-- A part with more than it can show (the owner, 2026-12-03: "the card slots
+-- when there are more than four of them ... gets compressed too much"; their
+-- picks): an Abyssal card (it takes no place) is a badge in the part's name
+-- strip; a fused pair (one place) is one card, its second stacked behind it
+-- (its edge a band in its family's colour below it, in the gap before the
+-- next part; its face in the pane when in focus); and past two (cards and a free
+-- place), they fan like a hand at a two-place card's width: the one in focus
+-- (focus: the shop's; else the last card) whole, those before it showing
+-- their left edge (the gems), those after it their right (the tier). x, w:
+-- where it takes a press (never overlapping); dx, dw: where it is drawn; z:
+-- the drawing order.
+SH.BADGE = 14                                             -- an Abyssal badge, px
+function SH.partItems(state, slot, list)
+    local fused = state.fusions and state.fusions[slot]
+    local here = {}
+    for _, id in ipairs(list) do here[id] = true end
+    local pair = fused and here[fused.a] and here[fused.b]
+    local items, badges = {}, {}
+    for _, id in ipairs(list) do
+        if state.variants and state.variants[id] == "negative" then badges[#badges + 1] = id
+        elseif pair and id == fused.a then items[#items + 1] = { id = id, back = fused.b }
+        elseif not (pair and id == fused.b) then items[#items + 1] = { id = id } end
+    end
+    return items, badges, pair and 1 or 0
+end
+
+function SH.bodyLayout(state, E, focus)
     local parts = SH.partCards(state)
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w, h = SH.slotRect(slot)
         if x then
-            local list = parts[slot] or {}
-            if #list == 0 then
+            local items, badges, paired = SH.partItems(state, slot, parts[slot] or {})
+            local top = SH.NAME_STRIP
+            for k, id in ipairs(badges) do                  -- (in the name strip, from its right)
+                E[#E + 1] = { key = "card:" .. id, kind = "body", id = id, slot = slot, badge = true,
+                    x = x + w - 2 - k * (SH.BADGE + 2), y = y + 1, w = SH.BADGE, h = SH.BADGE }
+            end
+            if #items == 0 then
                 E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x, y = y, w = w, h = h }
             else
-                -- Its places (two a part; Twin Maws more): the cards, then
-                -- the free places as one empty place beside them.
-                local places = #list
-                if SH.Body.isOpen(state, slot) then places = math.max(places, SH.Body.capacity(state, slot)) end
-                -- (A strip above them names the part: the cards are too narrow to.)
-                local cw, top = w / places, SH.NAME_STRIP
-                for k, id in ipairs(list) do
-                    E[#E + 1] = { key = "card:" .. id, kind = "body", id = id, slot = slot,
-                        x = x + (k - 1) * cw, y = y + top, w = cw, h = h - top }
+                -- Its places (two a part; Twin Maws more; a fused pair one).
+                local places = #items
+                if SH.Body.isOpen(state, slot) then
+                    places = math.max(places, SH.Body.capacity(state, slot) - paired)
                 end
-                if places > #list then
-                    E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #list * cw, y = y + top,
-                        w = (places - #list) * cw, h = h - top, free = true }
+                local free = places - #items
+                local n = #items + ((free > 0) and 1 or 0)
+                local cy, ch = y + top, h - top
+                local function add(it, ex, ew, dx, dw, z, side)
+                    if it.back then                         -- (first: its band, below the front card, takes a press there)
+                        E[#E + 1] = { key = "card:" .. it.back, kind = "body", id = it.back, slot = slot, back = true,
+                            x = ex, y = cy + ch - 2, w = ew, h = 8, z = z - 0.5 }
+                    end
+                    E[#E + 1] = { key = "card:" .. it.id, kind = "body", id = it.id, slot = slot, side = side,
+                        x = ex, y = cy, w = ew, h = ch, dx = dx, dw = dw, z = z, stacked = it.back and true or nil }
+                end
+                if n <= 2 then                              -- (room for all: as ever)
+                    local cw = w / places
+                    for k, it in ipairs(items) do add(it, x + (k - 1) * cw, cw, x + (k - 1) * cw, cw, k) end
+                    if free > 0 then
+                        E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #items * cw, y = cy,
+                            w = free * cw, h = ch, free = true }
+                    end
+                else
+                    local cw = w / 2
+                    local s = (w - cw) / (n - 1)
+                    local front = #items
+                    for k, it in ipairs(items) do
+                        if focus and (focus == "card:" .. it.id or (it.back and focus == "card:" .. it.back)) then front = k end
+                    end
+                    if free > 0 and focus == "slot:" .. slot then front = n end
+                    local xk = x
+                    for k = 1, n do
+                        local side = (k < front) and "left" or ((k > front) and "right" or "front")
+                        local wk = (side == "front") and cw or s
+                        local dx = (side == "right") and (xk + s - cw) or xk
+                        local z = (side == "left") and k or ((side == "right") and (100 + n - k) or 1000)
+                        if k <= #items then
+                            add(items[k], xk, wk, dx, cw, z, side)
+                        else
+                            E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = xk, y = cy, w = wk, h = ch,
+                                free = true, side = side }
+                        end
+                        xk = xk + wk
+                    end
                 end
             end
         end
@@ -11681,7 +11744,7 @@ function SH.layout(state)
         E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n),
             w = SH.offerW(n), h = SH.OFFER_H }
     end
-    SH.bodyLayout(state, E)
+    SH.bodyLayout(state, E, SH.ui.focus)
     for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end   -- (the family badges: focus shows their rules)
     for t = 1, Game.Shop.TRAY do
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
@@ -12434,6 +12497,23 @@ function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColo
         { variant = variant, dim = opts.dim or 0 })
 end
 
+-- An Abyssal card as a badge (it takes no place in its part): its icon on
+-- a chip ringed in its family's colour, through its layer (the variant's look).
+function SH.drawBadge(state, key, id, x, y, size, alpha)
+    ui.layer("sh:" .. key, x, y, size, size, function()
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
+        love.graphics.rectangle("fill", x, y, size, size, 3, 3)
+        local c = ui.TAG_COLOR[Families.of(id)] or IVORY
+        love.graphics.setColor(c[1], c[2], c[3], 1)
+        love.graphics.rectangle("line", x + 0.5, y + 0.5, size - 1, size - 1, 3, 3)
+        love.graphics.push()
+        love.graphics.translate(x + size / 2, y + size / 2)
+        love.graphics.scale((size - 3) / 52, (size - 3) / 52)
+        drawItemIconPlain(state, id, 0, 0, 1)
+        love.graphics.pop()
+    end, nil, nil, nil, 0, SH.squash(key), 0, 0.1, alpha, { variant = "negative" })
+end
+
 -- What the panel says and offers for what is in focus (or under the mouse).
 function SH.paneFor(state, e)
     local s, Shop = state.shop, Game.Shop
@@ -12730,43 +12810,99 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     love.graphics.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
     -- The slots and their cards (a free place beside a part's cards too);
     -- over a part's cards, its name.
+    -- (A free place at the front of a fanned part goes over its cards: below.)
     for _, el in ipairs(E) do
-        if el.kind == "slot" then SH.drawSlot(state, el.slot, fade, nil, el.free and el or nil) end
+        if el.kind == "slot" and el.side ~= "front" then SH.drawSlot(state, el.slot, fade, nil, el.free and el or nil) end
     end
     love.graphics.setFont(fonts.small)
+    local named, badged = {}, {}
+    for _, el in ipairs(E) do
+        if el.kind == "body" and el.badge then badged[el.slot] = (badged[el.slot] or 0) + 1
+        elseif el.kind == "body" then named[el.slot] = true end
+    end
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w = SH.slotRect(slot)
-        if x and #(parts[slot] or {}) > 0 then
+        if x and named[slot] then
             love.graphics.setColor(tint(IVORY, 0.6 * fade))
-            love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, w, "center")
+            local nb = badged[slot] or 0                  -- (beside its Abyssal badges: from the left)
+            local room = w - nb * (SH.BADGE + 2) - 4
+            love.graphics.printf(SH.Body.NAME[slot]:upper(), x + ((nb > 0) and 4 or 0),
+                y + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
+        end
+    end
+    -- The cards, in their drawing order (a fanned part's: its left edges up
+    -- to the front card, its right edges from the far end, the front card
+    -- last); a fanned card slides to its place.
+    local order = {}
+    for i, el in ipairs(E) do
+        if el.kind == "body" and not el.badge then order[#order + 1] = { el = el, i = i } end
+    end
+    table.sort(order, function(a, b)
+        local za, zb = a.el.z or 0, b.el.z or 0
+        if za ~= zb then return za < zb end
+        return a.i < b.i
+    end)
+    u.fanX = u.fanX or {}
+    local ease = settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 16)
+    for _, o in ipairs(order) do
+        local el = o.el
+        local fam = Families.of(el.id)
+        local carried = h and h.key == el.key
+        local tx, dw, dy, dh = el.dx or el.x, el.dw or el.w, el.dy or el.y, el.dh or el.h
+        local cur = u.fanX[el.key] or tx
+        cur = cur + (tx - cur) * ease
+        u.fanX[el.key] = cur
+        if el.back then                              -- (a fused pair's second card: the edge of the stack)
+            if fade > 0 and not carried then
+                local c = ui.TAG_COLOR[fam] or IVORY
+                love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9 * fade)
+                love.graphics.rectangle("fill", el.x + 1, el.y, el.w - 2, el.h - 1, 3, 3)
+                love.graphics.setColor(c[1], c[2], c[3], 0.95 * fade)
+                love.graphics.rectangle("fill", el.x + 3, el.y + 2, el.w - 6, el.h - 5, 2, 2)
+            end
+        elseif carried then
+            love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.6 * fade)
+            love.graphics.rectangle("line", el.x + 2, el.y + 2, el.w - 4, el.h - 4, 6, 6)
+        elseif fade > 0 then
+            local fx0, fy0 = cur + SH.shake(el.key), dy
+            local fl = u.fly and u.fly.key == el.key and (now() - u.fly.t0) < 0.15
+            if fl then
+                local k = (now() - u.fly.t0) / 0.15
+                fx0, fy0 = u.fly.x + (tx - u.fly.x) * k, u.fly.y + (dy - u.fly.y) * k
+            end
+            local lit = u.famShown and ui.countsFor(el.id, u.famShown)
+            SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
+                fx0, fy0, dw, dh, (dw >= 70) and SH.Body.NAME[el.slot]:upper() or nil, ui.TAG_COLOR[fam],
+                { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0 })
+            if lit then                              -- (a family badge in focus: the cards that make its count)
+                local c = ui.TAG_COLOR[u.famShown] or IVORY
+                love.graphics.setLineWidth(2)
+                love.graphics.setColor(c[1], c[2], c[3], (0.6 + 0.4 * ui.wave(4)) * fade)
+                love.graphics.rectangle("line", el.x - 2, el.y - 2, el.w + 4, el.h + 4, 6, 6)
+                love.graphics.setLineWidth(1)
+            end
+        end
+    end
+    -- A fanned card's edge: its tier along the foot of its strip (the left
+    -- edges hide it, and a narrow right edge clips it).
+    for _, o in ipairs(order) do
+        local el = o.el
+        if (el.side == "left" or el.side == "right") and fade > 0 and not (h and h.key == el.key) then
+            local fh = fonts.small:getHeight()
+            local label = ROMAN[Pool.tier(state, el.id)] or ""
+            local lw = fonts.small:getWidth(label)
+            local kx = math.min(1, (el.w - 4) / math.max(1, lw))
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * fade)
+            love.graphics.rectangle("fill", el.x + 2, el.y + el.h - fh - 6, el.w - 4, fh + 2, 2, 2)
+            love.graphics.setColor(tint(AMBER, fade))
+            love.graphics.print(label, math.floor(el.x + el.w / 2 - lw * kx / 2), el.y + el.h - fh - 5, 0, kx, 1)
         end
     end
     for _, el in ipairs(E) do
-        if el.kind == "body" then
-            local fam = Families.of(el.id)
-            local carried = h and h.key == el.key
-            if carried then
-                love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.6 * fade)
-                love.graphics.rectangle("line", el.x + 2, el.y + 2, el.w - 4, el.h - 4, 6, 6)
-            elseif fade > 0 then
-                local fx0, fy0 = el.x + SH.shake(el.key), el.y
-                local fl = u.fly and u.fly.key == el.key and (now() - u.fly.t0) < 0.15
-                if fl then
-                    local k = (now() - u.fly.t0) / 0.15
-                    fx0, fy0 = u.fly.x + (el.x - u.fly.x) * k, u.fly.y + (el.y - u.fly.y) * k
-                end
-                local lit = u.famShown and ui.countsFor(el.id, u.famShown)
-                SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
-                    fx0, fy0, el.w, el.h, (el.w >= 70) and SH.Body.NAME[el.slot]:upper() or nil, ui.TAG_COLOR[fam],
-                    { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0 })
-                if lit then                              -- (a family badge in focus: the cards that make its count)
-                    local c = ui.TAG_COLOR[u.famShown] or IVORY
-                    love.graphics.setLineWidth(2)
-                    love.graphics.setColor(c[1], c[2], c[3], (0.6 + 0.4 * ui.wave(4)) * fade)
-                    love.graphics.rectangle("line", fx0 - 2, fy0 - 2, el.w + 4, el.h + 4, 6, 6)
-                    love.graphics.setLineWidth(1)
-                end
-            end
+        if el.kind == "slot" and el.side == "front" then
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.95 * fade)   -- (over the cards it fans in front of)
+            love.graphics.rectangle("fill", el.x, el.y, el.w, el.h, 6, 6)
+            SH.drawSlot(state, el.slot, fade, nil, el)
         end
     end
     -- Fusions (fuse.lua): a fused pair joined by a bar with its duo's name;
@@ -12778,30 +12914,44 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         for _, f in ipairs(Fuse.ready(state)) do links[#links + 1] = f end
         for _, L in ipairs(links) do
             local ea, eb = SH.find(E, "card:" .. L.a), SH.find(E, "card:" .. L.b)
+            local stacked = ea and ea.stacked                      -- (a fused pair drawn as one card: no bar)
+            if stacked then eb = ea end
             if ea and eb and fade > 0 then
                 local ax, ay = ea.x + ea.w / 2, ea.y + ea.h / 2
                 local bx, by = eb.x + eb.w / 2, eb.y + eb.h / 2
                 local k = L.done and 1 or (0.45 + 0.25 * ui.wave(3))
-                love.graphics.setLineWidth(L.done and 3 or 2)
-                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
-                love.graphics.line(ax, ay, bx, by)
-                love.graphics.setLineWidth(1)
+                if not stacked then
+                    love.graphics.setLineWidth(L.done and 3 or 2)
+                    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
+                    love.graphics.line(ax, ay, bx, by)
+                    love.graphics.setLineWidth(1)
+                end
                 -- Its label in the part's name strip, over the part's name
                 -- (narrowed to fit; clear of the left edge and the shop).
                 love.graphics.setFont(fonts.small)
+                -- (Over the whole strip, clear of its Abyssal badges: a fanned
+                -- pair is too narrow to centre it on.)
                 local label = L.done and Fuse.DUOS[L.duo].name:upper() or "TO FUSE"
                 local lw = fonts.small:getWidth(label)
-                local x0 = math.min(ea.x, eb.x)
-                local span = math.max(ea.x + ea.w, eb.x + eb.w) - x0
-                local kx = math.min(1, (span + 16) / math.max(1, lw))
+                local bx0, by0, bw = SH.slotRect(L.slot)
+                local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
+                local x0 = bx0 + 2
+                local kx = math.min(1, (span - 8) / math.max(1, lw))
                 local w = lw * kx
-                local lx = math.max(4, math.min(SH.PANEL_X - w - 8, math.floor(x0 + span / 2 - w / 2)))
-                local ly = math.min(ea.y, eb.y) - SH.NAME_STRIP
+                local lx = math.floor(x0 + span / 2 - w / 2)
+                local ly = by0
                 love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92 * fade)
-                love.graphics.rectangle("fill", lx - 4, ly, w + 8, SH.NAME_STRIP - 2, 3, 3)
+                love.graphics.rectangle("fill", x0, ly, span, SH.NAME_STRIP - 2, 3, 3)
                 love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
                 love.graphics.print(label, lx, ly + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, 0, kx, 1)
             end
+        end
+    end
+    -- The Abyssal cards: badges in their parts' name strips, over the
+    -- fusions' labels.
+    for _, el in ipairs(E) do
+        if el.kind == "body" and el.badge and fade > 0 and not (h and h.key == el.key) then
+            SH.drawBadge(state, el.key, el.id, el.x + SH.shake(el.key), el.y, el.w, fade)
         end
     end
     -- Attuned parts (cards sharing a family: one gem more): their cards
