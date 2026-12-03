@@ -4030,6 +4030,48 @@ function fx.drawGulperArt(b, t, glowOnly)
     end
 end
 
+-- The gulper's water (boss_gulper_fx): the jets out of its gills as they
+-- fire (gulper.lua b.jetFx), and while it balloons the water streaking into
+-- its mouth.
+function fx.drawGulperFx(b)
+    if not (sprites and sprites:has("boss_gulper_fx", "jet")) then return end
+    local G = b.rig
+    local function sheet(anim, fr, x, y, a, alpha)
+        sprites:drawScaled("boss_gulper_fx", anim, fr, x, y, a, b.k, alpha)
+        if sprites:has("boss_gulper_fx", anim .. "_glow") then
+            love.graphics.setBlendMode("add")
+            sprites:drawScaled("boss_gulper_fx", anim .. "_glow", fr, x, y, a, b.k, fx.light.glow * alpha)
+            love.graphics.setBlendMode("alpha")
+        end
+    end
+    local j = b.jetFx
+    if j then
+        local age = b.t - j.at
+        local dur = sprites:duration("boss_gulper_fx", "jet")
+        if age >= 0 and age < math.max(0.2, dur) then
+            local fr = sprites:frameAt("boss_gulper_fx", "jet", age)
+            local d = 14 * b.S
+            sheet("jet", fr, j.x + math.cos(j.ang) * d, j.y + math.sin(j.ang) * d, j.ang, 1)
+        end
+    end
+    local m = b.move
+    if m and m.kind == "engulf" and m.stage == "balloon" and sprites:has("boss_gulper_fx", "suck") then
+        local mx, my = G.mouthCentre(b)
+        local a0 = G.mouthDir(b)
+        local u = math.min(1, m.t / G.T.engulf.balloon)
+        local t = now()
+        for i = 1, 5 do
+            local spread = (i - 3) * 0.32
+            local ph = (t * 1.6 + i * 0.23) % 1                 -- (each streak drawn in, again)
+            local r = (1 - ph) * 150 * b.k + 30 * b.k
+            local a = a0 + spread
+            local x, y = mx + math.cos(a) * r, my + math.sin(a) * r
+            local fr = sprites:frameAt("boss_gulper_fx", "suck", t + i * 0.11)
+            sheet("suck", fr, x, y, a + math.pi, math.min(1, u * 1.5) * (0.4 + 0.6 * ph))
+        end
+    end
+end
+
 function fx.drawGulper(state, ox, oy, alpha)
     local b = state.boss
     local T = b.rig.T
@@ -4044,6 +4086,7 @@ function fx.drawGulper(state, ox, oy, alpha)
     fx.drawAura(b.cx, b.cy, T.head.w * S * 0.8)
     love.graphics.setBlendMode("alpha")
     fx.drawGulperArt(b, t)
+    fx.drawGulperFx(b)
     -- Swallowed: how many bites to burst out, over the bulge.
     if state.swallowed and b.swallow then
         local x, y = b.rig.inside(b)
@@ -4190,6 +4233,23 @@ function fx.drawEelHazards(b, t)
                 local a = k / n * 2 * math.pi
                 love.graphics.setColor(J.lethal[1], J.lethal[2], J.lethal[3], 0.85 * fade)
                 love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * z.r) - 2, math.floor(z.y + math.sin(a) * z.r) - 2, 4, 4)
+            end
+        elseif z.kind == "clap" and b.gulper and sprites and sprites:has("boss_gulper_fx", "snap") then
+            -- The gulper's snap: crescents of water round where its lips meet
+            -- (the sheet's snapFrom), along its mouth's way.
+            local e = sprites.entities.boss_gulper_fx
+            local from = e.meta and e.meta.snapFrom or { 24, 24 }
+            local a = b.rig.mouthDir(b)
+            local s = Sprites.SCALE * b.k
+            local ox, oy = (e.ax - from[1] - 0.5) * s, (e.ay - from[2] - 0.5) * s
+            local x = z.x + math.cos(a) * ox - math.sin(a) * oy
+            local y = z.y + math.sin(a) * ox + math.cos(a) * oy
+            local fr = sprites:frameAt("boss_gulper_fx", "snap", z.t * 3 / math.max(0.05, z.life))
+            sprites:drawScaled("boss_gulper_fx", "snap", fr, x, y, a, b.k, 1)
+            if sprites:has("boss_gulper_fx", "snap_glow") then
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("boss_gulper_fx", "snap_glow", fr, x, y, a, b.k, fx.light.glow)
+                love.graphics.setBlendMode("alpha")
             end
         elseif (z.kind == "impact" or z.kind == "clap") and sprites and sprites:has("boss_eel_fx", z.kind) then
             -- (the art: the impact drawn about 45 px across, the clap 40; scaled to the hazard)
@@ -4394,9 +4454,207 @@ end
 fx.DREAD = { mantle = hex("#4A1226"), skin = hex("#7A2338"), arm = hex("#5E1A2E"), sucker = hex("#F2B8C0"),
     iris = hex("#FFB35C"), sclera = hex("#1A0A12"), lid = hex("#2A0C18"), photo = hex("#7FF5FF"), beak = hex("#14080C"),
     code = hex("#FFE3EA") }
+
+-- The Dread Squid's drawn sheets (art/QUEUE.md job 15), each in place of its
+-- stand-in once it lands: the eye (its lids by the moment; its pupil under
+-- the lids, following you, narrowed as the Gaze locks), the mantle (its
+-- skin's pattern running the sweep's way; its photophores lit in Last
+-- Light), the arms (the arm strip on a line), the gripping walls, the clubs.
+-- The bodies are drawn before the dark; glowOnly, their glow over it
+-- (drawBossLight), so in Last Light only its lights are seen.
+fx.dreadMeshes = {}
+local function dreadMesh(key, n)
+    local m = fx.dreadMeshes[key]
+    if not m or m.n ~= n then
+        m = { n = n, mesh = love.graphics.newMesh(2 * n, "strip", "stream") }
+        fx.dreadMeshes[key] = m
+    end
+    return m.mesh
+end
+-- The arm strip (its base at row 0, its lit back the left edge, its suckers
+-- the right) laid along the points xs, ys (n of them), hw px either side.
+function fx.dreadStrip(key, xs, ys, n, anim, t, hw, mirror, alpha, glow)
+    local e = sprites.entities.boss_dread_arm
+    local name = glow and (anim .. "_glow") or anim
+    if not (e and e.anims[anim] and e.anims[name]) then return end
+    local fr = sprites:frameAt("boss_dread_arm", anim, t)
+    local q = e.anims[name].quads[fr] or e.anims[name].quads[1]
+    local qx, qy, qw, qh = q:getViewport()
+    local iw, ih = e.image:getDimensions()
+    local uL, uR = qx / iw, (qx + qw) / iw
+    if mirror then uL, uR = uR, uL end
+    local mesh = dreadMesh(key, n)
+    for i = 1, n do
+        local i0, i1 = math.max(1, i - 1), math.min(n, i + 1)
+        local dx, dy = xs[i1] - xs[i0], ys[i1] - ys[i0]
+        local d = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+        local nx, ny = -dy / d, dx / d
+        local v = (qy + (i - 1) / (n - 1) * qh) / ih
+        mesh:setVertex(2 * i - 1, xs[i] + nx * hw, ys[i] + ny * hw, uL, v)
+        mesh:setVertex(2 * i, xs[i] - nx * hw, ys[i] - ny * hw, uR, v)
+    end
+    mesh:setTexture(e.image)
+    if glow then love.graphics.setBlendMode("add") end
+    love.graphics.setColor(1, 1, 1, alpha)
+    love.graphics.draw(mesh)
+    if glow then love.graphics.setBlendMode("alpha") end
+end
+-- A straight arm from (x0, y0) to (x1, y1): its suckers toward the seabed.
+local dreadXs, dreadYs = {}, {}
+function fx.dreadArmLine(key, x0, y0, x1, y1, anim, t, hw, alpha, glow)
+    local n = 8
+    for i = 1, n do
+        local u = (i - 1) / (n - 1)
+        dreadXs[i], dreadYs[i] = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+    end
+    -- (the strip's sucker side is the right of its run: below when it runs left)
+    fx.dreadStrip(key, dreadXs, dreadYs, n, anim, t, hw, x1 > x0, alpha, glow)
+end
+function fx.dreadArt() return sprites and sprites:has("boss_dread_eye", "watch") end
+function fx.drawDreadArt(state, b, glowOnly, px, py)
+    local D = require("dreadsquid")
+    local T = D.T
+    local P = b.parts
+    local t = now()
+    local k, S = b.k, b.S
+    local W = b.world
+    local ents = sprites.entities
+    local function has(name, anim) return ents[name] ~= nil and sprites:has(name, anim) end
+    local fade = b.finale and math.max(0, 1 - b.finale.t / T.finale) or 1
+    local glowA = math.min(1, fx.light.glow * 1.2) * fade
+    -- One sheet's frame (its body, or glowOnly its glow, added).
+    local function piece(name, anim, fr, x, y, rot, sc, flipX, a)
+        if glowOnly then
+            local g = anim .. "_glow"
+            if not has(name, g) then return end
+            love.graphics.setBlendMode("add")
+            sprites:drawScaled(name, g, fr, x, y, rot, k * (sc or 1), glowA * (a or 1), flipX)
+            love.graphics.setBlendMode("alpha")
+        else
+            sprites:drawScaled(name, anim, fr, x, y, rot, k * (sc or 1), fade * (a or 1), flipX)
+        end
+    end
+    local inView = (b.act >= 2 and not b.trans) or (b.trans and b.trans.kind == "rise") or b.embrace or b.finale
+    local lastLight = b.act >= 3 or b.embrace
+    local armAnim = lastLight and "dark" or "idle"
+    local ARM = 0.8                                             -- (the arms a little under its scale: their reach)
+    -- The mantle, the head's base just above the eye.
+    if inView and has("boss_dread_mantle", "idle") then
+        local anim = b.flare and "flare" or (b.code and (((b.code.dir or 1) < 0) and "code_left" or "code_right")) or "idle"
+        if glowOnly and lastLight and anim ~= "flare" then anim = "idle" end      -- (its photophores lit)
+        local fr = sprites:frameAt("boss_dread_mantle", anim, t)
+        piece("boss_dread_mantle", anim, fr, b.cx, b.cy - 10 * S, 0)
+    end
+    -- The arms hanging round the beak.
+    if inView and has("boss_dread_arm", armAnim) then
+        for i = 1, 6 do
+            local a0 = (i - 3.5) * 0.28
+            local xs, ys = {}, {}
+            xs[1], ys[1] = b.cx + math.sin(a0) * 40 * S, b.cy + 30 * S
+            for s = 1, 6 do
+                xs[s + 1] = xs[1] + math.sin(a0) * s * 14 * S + math.sin(t * 1.3 + i + s * 0.6) * 10 * k
+                ys[s + 1] = ys[1] + s * 16 * S
+            end
+            fx.dreadStrip("hang" .. i, xs, ys, 7, armAnim, t + i * 0.3, 12 * S * ARM, i > 3, fade, glowOnly)
+        end
+    end
+    -- The gripping arms along the walls (the sheet drawn for the left wall).
+    if b.arena and has("boss_dread_wall", "idle") then
+        local tileH = 64 * S
+        for i = 1, 2 do
+            local x = (i == 1) and b.arena.left or b.arena.right
+            if x > 1 and x < W.w - 1 and not P["arm" .. i].dead then
+                local hit = P["arm" .. i].flash
+                local anim = (hit and has("boss_dread_wall", "flash")) and "flash" or "idle"
+                local j = 0
+                for y = W.top - tileH, W.bottom, tileH do
+                    local fr = hit and 2 or sprites:frameAt("boss_dread_wall", anim, t + j * 0.37)
+                    piece("boss_dread_wall", anim, fr, x, y, 0, 1, i == 2)
+                    j = j + 1
+                end
+            end
+        end
+    end
+    -- The reaching arms (the Gaze's): their suckers lit as they lodge.
+    if has("boss_dread_arm", "idle") then
+        for i = 1, 2 do
+            local a = b.arms[i]
+            if a then
+                local anim = a.lodged and "lodged" or armAnim
+                fx.dreadArmLine("reach" .. i, a.x0, a.y0, a.x1, a.y1, anim, t, 12 * S * ARM, fade, glowOnly)
+            end
+        end
+    end
+    -- The clubs on their stalks, lit as they draw back (the parry).
+    if has("boss_dread_club", "idle") then
+        local i = 0
+        for _, c in pairs(b.clubs or {}) do
+            i = i + 1
+            local ang = math.atan2(c.y - c.y0, c.x - c.x0)
+            local sx, sy = c.x - math.cos(ang) * 16 * S, c.y - math.sin(ang) * 16 * S
+            fx.dreadArmLine("stalk" .. i, c.x0, c.y0, sx, sy, armAnim, t, 12 * S * 0.4, fade, glowOnly)
+            local anim = c.retracting and "retract" or "idle"
+            piece("boss_dread_club", anim, sprites:frameAt("boss_dread_club", anim, t), c.x, c.y, ang)
+        end
+    end
+    -- The eye, and its pupil under the lids.
+    local Kit = require("bosskit")
+    local open = (b.open or 0) > 0 or b.embrace
+    local anim
+    if b.finale then anim = "burst"
+    elseif Kit.stunned(b) then anim = "stunned"
+    elseif b.entering > 0 then anim = ((b.eyeOpen or 0) < 0.25) and "shut" or (((b.eyeOpen or 0) < 0.85) and "watch" or "open")
+    elseif open then anim = "open"
+    else anim = "watch" end
+    if not has("boss_dread_eye", anim) then anim = "watch" end
+    local fr
+    if anim == "burst" then
+        fr = math.min(4, 1 + math.floor(b.finale.t / T.finale * 4))
+    else
+        fr = sprites:frameAt("boss_dread_eye", anim, t)
+    end
+    piece("boss_dread_eye", anim, fr, b.cx, b.cy, 0)
+    local meta = ents.boss_dread_eye.meta
+    local ap = meta and meta.aperture and meta.aperture[anim]
+    local pe = ents.boss_dread_pupil
+    if ap and pe and anim ~= "burst" then
+        local dx, dy = (px or b.cx) - b.cx, (py or b.cy + 1) - b.cy
+        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+        local ox, oy = math.floor(dx / d * 6 + 0.5), math.floor(dy / d * 4 + 0.5)
+        local panim = (b.gaze and b.gaze.locked and has("boss_dread_pupil", "narrow")) and "narrow" or "idle"
+        local name = glowOnly and (panim .. "_glow") or panim
+        if pe.anims[name] then
+            -- Its rows that show between the lids (the eye's aperture rows).
+            local r0 = math.max(0, ap[1] - 10 - oy)
+            local r1 = math.min(pe.h - 1, ap[2] - 10 - oy)
+            if r1 >= r0 then
+                local q = pe.anims[name].quads[sprites:frameAt("boss_dread_pupil", panim, t)] or pe.anims[name].quads[1]
+                local qx, qy = q:getViewport()
+                local iw, ih = pe.image:getDimensions()
+                fx.pupilQuad = fx.pupilQuad or love.graphics.newQuad(0, 0, 1, 1, iw, ih)
+                fx.pupilQuad:setViewport(qx, qy + r0, pe.w, r1 - r0 + 1, iw, ih)
+                if glowOnly then love.graphics.setBlendMode("add") end
+                love.graphics.setColor(1, 1, 1, glowOnly and glowA or fade)
+                love.graphics.draw(pe.image, fx.pupilQuad, b.cx + ox * S, b.cy + oy * S, 0, S, S, pe.ax, pe.ay - r0)
+                if glowOnly then love.graphics.setBlendMode("alpha") end
+            end
+        end
+    end
+    if not glowOnly and P.eye.flash then
+        sprites.tint = IVORY
+        sprites:drawScaled("boss_dread_eye", anim, fr, b.cx, b.cy, 0, k, 0.55)
+        sprites.tint = nil
+    end
+end
+
 function fx.drawDread(state, ox, oy, alpha)
     local b = state.boss
     if ox then return end                                       -- (no seabed shadow: it is the dark)
+    local art = fx.dreadArt()
+    if art then
+        local p = state.player
+        fx.dreadLook = { p.x + p.w / 2, p.y + p.h / 2 }
+    end
     local D = require("dreadsquid")
     local T = D.T
     local C = fx.DREAD
@@ -4410,7 +4668,7 @@ function fx.drawDread(state, ox, oy, alpha)
     local fade = b.finale and math.max(0, 1 - b.finale.t / T.finale) or 1
     local function col(c, a) love.graphics.setColor(c[1], c[2], c[3], (a or 1) * fade) end
     -- The mantle, up out of the water's top, and the arms hanging round the beak.
-    if inView then
+    if inView and not (art and sprites:has("boss_dread_mantle", "idle")) then
         local top = W.top - 200 * k
         local wHead, wTop = 46 * S, 30 * S
         col(C.mantle)
@@ -4437,7 +4695,7 @@ function fx.drawDread(state, ox, oy, alpha)
                 end
             end
         end
-        for i = 1, 6 do                                         -- the hanging arms
+        for i = 1, (art and sprites:has("boss_dread_arm", "idle")) and 0 or 6 do   -- the hanging arms
             local a0 = (i - 3.5) * 0.28
             local x0, y0 = b.cx + math.sin(a0) * 40 * S, b.cy + 30 * S
             local px2, py2 = x0, y0
@@ -4452,8 +4710,9 @@ function fx.drawDread(state, ox, oy, alpha)
             love.graphics.setLineWidth(1)
         end
     end
+    if art then fx.drawDreadArt(state, b, false, px, py) end
     -- The gripping arms on the walls.
-    if b.arena then
+    if b.arena and not (art and sprites:has("boss_dread_wall", "idle")) then
         for i = 1, 2 do
             local x = (i == 1) and b.arena.left or b.arena.right
             if x > 1 and x < W.w - 1 and not P["arm" .. i].dead then
@@ -4468,7 +4727,7 @@ function fx.drawDread(state, ox, oy, alpha)
     end
     -- The reaching arms (the Gaze's) and the clubs.
     for i = 1, 2 do
-        local a = b.arms[i]
+        local a = not (art and sprites:has("boss_dread_arm", "idle")) and b.arms[i]
         if a then
             col(C.arm)
             love.graphics.setLineWidth(18 * k)
@@ -4478,7 +4737,7 @@ function fx.drawDread(state, ox, oy, alpha)
             love.graphics.circle("fill", a.x1, a.y1, 16 * k)
         end
     end
-    for _, c in pairs(b.clubs or {}) do
+    for _, c in pairs((art and sprites:has("boss_dread_club", "idle")) and {} or (b.clubs or {})) do
         col(C.arm)
         love.graphics.setLineWidth(8 * k)
         love.graphics.line(c.x0, c.y0, c.x, c.y)
@@ -4516,14 +4775,14 @@ function fx.drawDread(state, ox, oy, alpha)
     -- The eye: lidded but for its openings, wide when open.
     local open = (b.open or 0) > 0 or b.embrace or b.finale
     local lidK = (b.entering > 0) and b.eyeOpen or (open and 1 or 0.45)
-    eye(b.cx, b.cy, T.eye.r * S, lidK, true)
+    if not art then eye(b.cx, b.cy, T.eye.r * S, lidK, true) end
     if open then
         love.graphics.setBlendMode("add")
         col(C.iris, 0.5 + 0.4 * math.sin(t * 9))
         love.graphics.draw(fx.glowTex(), b.cx, b.cy, 0, 3 * k, 3 * k, 16, 16)
         love.graphics.setBlendMode("alpha")
     end
-    if P.eye.flash then col(IVORY, 0.55); love.graphics.circle("fill", b.cx, b.cy, T.eye.r * S) end
+    if P.eye.flash and not art then col(IVORY, 0.55); love.graphics.circle("fill", b.cx, b.cy, T.eye.r * S) end
     -- The finale: the eye bursts in light.
     if b.finale then
         local u = b.finale.t / T.finale
@@ -4578,6 +4837,11 @@ function fx.drawDreadHazards(b, t)
             love.graphics.setLineWidth(z.r * 2)
             love.graphics.line(z.x0, z.y0, z.x1, z.y1)
             love.graphics.setLineWidth(1)
+        elseif z.kind == "sweep" and sprites and sprites:has("boss_dread_arm", "idle") then
+            local anim = z.dark and "dark" or "idle"
+            local top, bottom = b.world.top - 20, b.world.bottom + 20
+            fx.dreadArmLine("sweep" .. tostring(_), z.x, top, z.x, bottom, anim, t, z.w / 2, 1, false)
+            fx.dreadArmLine("sweep" .. tostring(_), z.x, top, z.x, bottom, anim, t, z.w / 2, math.min(1, fx.light.glow * 1.3), true)
         elseif z.kind == "sweep" then
             if not z.dark then
                 love.graphics.setColor(C.arm[1], C.arm[2], C.arm[3], 0.95)
@@ -4614,6 +4878,10 @@ end
 -- Its light over the dark (the boss's glow pass): the eye, the photophores.
 function fx.drawDreadGlow(b, t)
     local C = fx.DREAD
+    if fx.dreadArt() then
+        local look = fx.dreadLook or {}
+        fx.drawDreadArt(nil, b, true, look[1], look[2])
+    end
     love.graphics.setBlendMode("add")
     love.graphics.setColor(C.iris[1], C.iris[2], C.iris[3], 0.35)
     love.graphics.draw(fx.glowTex(), b.cx, b.cy, 0, 2.2 * b.k, 2.2 * b.k, 16, 16)
@@ -13180,7 +13448,16 @@ function fx.drawDepthLight(state)
         if b.gaze then light(b.gaze.x, b.gaze.y, b.gaze.r * 2.4, 2.2, AMBER) end
         for _, d in ipairs(b.decoys or {}) do light(d.x, d.y, 110, 1.2, AMBER) end
         if b.act >= 3 then
-            for i = 0, 5 do light(b.cx, b.cy - (40 + i * 60) * b.k, 70, 1.0, fx.DREAD.photo) end
+            local e = sprites and sprites.entities.boss_dread_mantle
+            local ph = e and e.meta and e.meta.photophores
+            if ph then                                          -- (the drawn lenses: frame px from its pivot)
+                local S = b.S
+                for _, q in ipairs(ph) do
+                    light(b.cx + (q[1] - e.pivot[1]) * S, b.cy - 10 * S + (q[2] - e.pivot[2]) * S, 60, 1.0, fx.DREAD.photo)
+                end
+            else
+                for i = 0, 5 do light(b.cx, b.cy - (40 + i * 60) * b.k, 70, 1.0, fx.DREAD.photo) end
+            end
         end
     elseif b and b.cx then light(b.cx, b.cy or W.h * 0.25, 320, 1.2, IVORY) end
     love.graphics.pop()

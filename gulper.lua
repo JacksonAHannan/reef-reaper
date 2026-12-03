@@ -192,6 +192,9 @@ function Gulper.pouch(b)
 end
 
 -- The pouch's middle (the pull's point, the marker's).
+-- The way its mouth faces (rad, in the water).
+function Gulper.mouthDir(b) return dirOf(b, 0) end
+
 function Gulper.mouthCentre(b)
     local p = Gulper.pouch(b)
     local x, y, n = 0, 0, #p / 2
@@ -464,6 +467,7 @@ function Gulper.spit(b, ctx)
     if ctx then
         local gx, gy = Gulper.at(b, Gulper.T.gill[1], Gulper.T.gill[2])
         local E = Gulper.T.engulf
+        b.jetFx = { at = b.t, x = gx, y = gy, ang = a + math.pi }      -- (its picture: main.lua)
         for k = 0, E.jets - 1 do
             local ang = a + math.pi + (k / (E.jets - 1) - 0.5) * E.spread * 2
             ctx.fire(gx, gy, ang, ctx.pelletSpeed * E.speed, { tint = b.kind })
@@ -629,6 +633,7 @@ local function updateMove(b, m, dt, ctx)
                 -- The water out through the gills; the channel done.
                 local gx, gy = Gulper.at(b, T.gill[1], T.gill[2])
                 local aim = math.atan2(ctx.py - gy, ctx.px - gx)
+                b.jetFx = { at = b.t, x = gx, y = gy, ang = aim }       -- (its picture: main.lua)
                 for k = 0, E.jets - 1 do
                     shoot(b, ctx, gx, gy, aim + (k / (E.jets - 1) - 0.5) * E.spread, ctx.pelletSpeed * E.speed)
                 end

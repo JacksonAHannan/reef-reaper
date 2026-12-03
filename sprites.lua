@@ -62,7 +62,8 @@ function Sprites.load()
             sockets = m.sockets, layer = m.layer, upgrade = m.upgrade,
             nineSlice = m.nineSlice, file = DIR .. m.image,
             glyphs = m.glyphs, extraSpacing = m.extraSpacing,
-            faces = m.faces, tentacles = m.tentacles }
+            faces = m.faces, tentacles = m.tentacles,
+            meta = m }                              -- (the entry: its extras, such as the Dread Squid's apertures)
         -- An animation X with an emissive companion X_glow (same frames) knows
         -- it, so drawing code can find the glow without building strings.
         local glowRows = {}
