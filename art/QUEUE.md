@@ -954,6 +954,30 @@ with the music. Bosses go further.
      the tail root, bands down the tail, a glint sliding left to right. In
      the harness at wave 9 (the Abyss) each reads apart; acid's streaks sit
      nearest the body's own mint. Next: `hornet_leviathan`.
+   - Progress (2026-12-03): **Glass Medusa leviathan (`hornet_leviathan`),
+     all seven** (`idle` only; the commit that adds this line), drawn for
+     the leviathan body (the crown of three points, the wide dark bell, the
+     steel rim, the strands followed frame by frame), the blazing gut and
+     the four rim eyes kept, 44-70 lit pixels a frame against the plain
+     glow's 45. The master's body layer stays `hornet`: venom a diamond ring
+     on the crown, square rings on both shoulders, diamond rings on the
+     lower flanks, spots on the crown points, the rim tips and the strands,
+     flashing in two sets; acid a streak down the apex into the gut,
+     plus-shaped drops running down both flanks out of step (clear of the
+     mint outline), a drool from the gut over the rim, drops running down
+     the strands and off the tip; light bead rows (the crown, 5 across the
+     dome, the flanks beside the gut, 5 under the rim) and beads every other
+     row down the strands, the pulse walking crown, bell, strands; spore a
+     checker cascade from the crown into the gut, checker strips down both
+     flanks, a clump under the gut, clumps on the strand crossings, never
+     below mint_mid; ink arched bands drifting two rows a frame across the
+     bell and the strands; blood a trident from the gut to the three crown
+     points, canals out to the shoulders and all four rim eyes, the
+     manubrium down the centre strand to a fork, veins down the outer
+     strands; shell a nacre ring round the gut as a pearl, an outer growth
+     arc under the crown, an umbo on the rim, banded strands, a glint
+     sliding left to right. In the harness at wave 9 each reads apart; acid
+     is the softest. Next: `moray_leviathan`.
 
 ## Done
 
