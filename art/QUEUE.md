@@ -551,6 +551,10 @@ with the music. Bosses go further.
    - Progress (2026-12-03): **graft_harpoon_eel_lantern** (the commit that
      adds this line), the same lights; its jaw gapes right, so the shot
      and the pouch's light sit on the right. Next: the Moray's lantern.
+   - Progress (2026-12-03): **graft_moray_lantern** (the commit that adds
+     this line), the same lights; it hangs under the body, so its glow is
+     drawn under it too and shows on the bulb clear of the neck. Next: the
+     Glass Medusa's lantern.
 
 ## Done
 
