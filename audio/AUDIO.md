@@ -1,6 +1,6 @@
 # Reef Reaper audio
 
-All music is composed in [Strudel](https://strudel.cc). Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. Since 2026-12-01 the tool also synthesises sweeps (whines, rises, glints), electricity (crackle, sizzle, discharge), body thumps and noise (rumbles, whooshes), for the first batch from `research/sound-design.md` (local): a tell for each attack, the jellyfish's charge, overcharge, zap and looped crackle, and the parry and close-dodge stingers. Recipe fields: the top of `audio/sfx.lua` and the synth notes in `audio/tool/main.lua`. None of the new ones has had a listening pass yet. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
+The songs are composed in [Strudel](https://strudel.cc); the boss layers over them in LMMS (below). Sound effects are processed from CC0 sources; a few (the level-up bell, the pounce growl, the boss's fall) have synthesised layers. Since 2026-12-01 the tool also synthesises sweeps (whines, rises, glints), electricity (crackle, sizzle, discharge), body thumps and noise (rumbles, whooshes), for the first batch from `research/sound-design.md` (local): a tell for each attack, the jellyfish's charge, overcharge, zap and looped crackle, and the parry and close-dodge stingers. Recipe fields: the top of `audio/sfx.lua` and the synth notes in `audio/tool/main.lua`. None of the new ones has had a listening pass yet. A small Lua tool turns all of it into game assets. It runs on the bundled LÖVE, with no other dependencies.
 
 | What | Source of truth | Built asset |
 |---|---|---|
@@ -10,6 +10,7 @@ All music is composed in [Strudel](https://strudel.cc). Sound effects are proces
 | Combat: "Lumen Drift" | `audio/music/lumen.strudel.js` | `assets/music/lumen.wav` (172 BPM, 44.65 s) |
 | Combat: "Tidal Rave" | `audio/music/tidal.strudel.js` | `assets/music/tidal.wav` (140 BPM, 54.86 s) |
 | Light-sync maps | each song's WAV, via `audio\tool pulse` | `assets/music/<id>.pulse.lua` |
+| Boss layers: one per combat song per boss (made in LMMS) | `audio/music/boss/<song>_<boss>.mmp` | `assets/music/boss/<song>_<boss>.ogg` (as long as the song's loop) |
 | Sound effects | `audio/sfx.lua` recipes + `audio/src/` | `assets/sfx/*.wav` (44.1 kHz mono) |
 
 Every song is a 32-cycle (32-bar) seamless loop, 44.1 kHz stereo.
@@ -64,6 +65,47 @@ The enemies' and bosses' bioluminescence follows whatever song is playing (the u
   - `fx.drawAura` adds a beat-swelling bloom behind each glowing fish and each boss.
 - **Reduced motion:** a gentle glow and one hue.
 - **Verified:** in the harness, beat flashes land on the kicks (4 in 3 s of the intro's half-time kick at 140 BPM). A frame drawn on a kick is visibly brighter than the same frame between kicks.
+
+## Boss layers (2026-12-02)
+
+The user asked for epic boss music that builds on whichever combat song is playing, in its own way for each song. Each boss has a **layer** for each song: a loop exactly as long as the song's, written over that song's chords and sections. While a boss is in the water its layer streams on top of the song in step with it (vertical layering: the song never stops or restarts).
+
+**In game (`sound.lua`):**
+- The layer fades in through the boss's 2 s entrance and fades out over about 3 s once it falls.
+- It plays during the fight's modes (playing, paused, rescue) and follows the song's mix, pitch (the rescue window's slow tape), depth low-pass and reverb, and ducking.
+- It is kept on the song's sample position: `tell` both and re-seek if they drift more than 30 ms. Measured in a silent harness: within 1 sample through a fight, the rescue window and the loop's wrap.
+- `BOSS_LAYER` sets each boss's level against its song (Lantern Queen 1.1, Rift Gulper 1.15, Dread Squid 1.2). Every layer is built at the same loudness, so these are the mix.
+- Keyed on the boss kind (`jelly`, `eel`, `squid`); the reworks (gulper, Dread Squid) keep those kinds.
+
+**Each boss has its own sound and leitmotif**, the same in every song, re-voiced to fit each song:
+
+| Boss | Character | Instruments (LMMS) | Motif |
+|---|---|---|---|
+| Lantern Queen (jelly) | Regal, luminous, electric | AHH choir (Zyn), synth brass (Zyn Space SynthBrass), tubular bells (Mallets), bit-crushed 16th spark arpeggios (TripleOscillator), a deep boom (Kicker), crash, electric zaps | "The Crown": 5-1-2-♭3 rising in a long-short rhythm, falling back, then the sequence a step higher |
+
+**How each song gets its own version:**
+- The motif is re-harmonised bar by bar over the song's chords: Shallows in B minor, Neon in E minor, Lumen in D minor/F, Tidal in A minor, Frenzy in D minor rising to E.
+- Feeding Frenzy changes chords every section, so its layers are written through all 32 bars, turning to D major in the chorus and E major at the end with the song.
+- Each section has an energy:
+  - calm (no beat): bells and choir only;
+  - drive (beat, no lead): the motif is the star, in the lead's register;
+  - lead (the song's melody sings): the motif drops an octave under it;
+  - peak: everything, with bells ringing above the song.
+- Section by section the layer follows the song's form: Neon's and Lumen's beatless breakdowns, Tidal's "breathe", and so on.
+
+**Sources and building.** The LMMS projects in `audio/music/boss/` are the source of truth: open one in LMMS 1.2.2 to hear or change a layer. `<boss>.rack.mmp` is each boss's instrument rack with no notes, the starting point for a new song. To rebuild a layer:
+1. Open its project and render 32 bars plus an 8 s tail to `audio/renders/boss/<song>_<boss>.wav` (24-bit WAV).
+2. Run `runtime\love-11.5-win64\lovec.exe audio\tool stem audio\renders\boss\<song>_<boss>.wav <song>_<boss> <song> "<LMMS folder>\libsndfile-1.dll"`.
+
+The `stem` command:
+- cuts exactly the song's loop length (read from `assets/music/<song>.wav`);
+- folds the tail back onto the start, which is what the loop's opening hears on every pass after the first;
+- sets the loudness to −22 dBFS RMS above 100 Hz, peaks held under −1 dBFS;
+- encodes Ogg Vorbis (quality 0.5, about 1.5 MB a layer) with the libsndfile that ships with LMMS, since LÖVE has no encoder.
+
+**LMMS gotcha:** a project loaded from a file can carry a global tempo automation point, which overrides the tempo you set and renders at the old tempo. The racks and song projects have it muted (Automation track > Tempo > Mute). Check that a render lasts 32 bars at the song's tempo plus the tail.
+
+**Verified (each layer):** frame count equal to its song's loop, low-band attacks aligned with the song's (0 lag), loop seam no bigger than the layer's own downbeats. `tests/test_assets.lua` checks every layer's length, format and LMMS source. **Not yet heard by ear:** the user's listening pass should judge the mix and the `BOSS_LAYER` levels.
 
 ## Rebuilding
 

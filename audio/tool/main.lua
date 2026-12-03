@@ -8,6 +8,10 @@
 --   lovec.exe audio\tool pulse <name>        the light-sync map of a music loop:
 --                                            assets/music/<name>.pulse.lua
 --   lovec.exe audio\tool decode <in> <out>   decode any OGG/WAV/MP3 to 16-bit WAV
+--   lovec.exe audio\tool stem <render.wav> <name> <song> <libsndfile.dll>
+--                                            a boss layer from an LMMS render:
+--                                            assets/music/boss/<name>.ogg, as long
+--                                            as the song's loop (see audio/AUDIO.md)
 --
 -- Exit code 0 on success, 1 on any error.
 
@@ -531,6 +535,89 @@ local function cmdPulse(root, name)
     print(("pulse  %s  %d frames (%.2fs) -> %s"):format(name, frames, frames / PULSE_RATE, out))
 end
 
+-- Boss layers (audio/music/boss/<song>_<boss>.mmp, made in LMMS; see
+-- audio/AUDIO.md): an LMMS render of the 32 bars plus a tail becomes
+-- assets/music/boss/<song>_<boss>.ogg, exactly as long as the song's loop
+-- (assets/music/<song>.wav) so the game can stream the two in step.
+--   * The tail past the loop is folded back onto its start: what the loop's
+--     opening hears from the end of the pass before.
+--   * Its loudness is set to STEM_RMS (RMS above 100 Hz, dBFS, as the songs
+--     are measured), held under STEM_PEAK, so every layer starts level and
+--     sound.lua sets the mix.
+--   * Ogg Vorbis keeps 15 layers small; LOVE has no encoder, so this uses
+--     the libsndfile that comes with LMMS (its path is the last argument).
+local STEM_RMS, STEM_PEAK, STEM_QUALITY = -22, -1, 0.5
+
+local function encodeOgg(dll, path, frames, channels, rate, samples)
+    local ffi = require("ffi")
+    pcall(ffi.cdef, [[
+        typedef struct { int64_t frames; int samplerate; int channels; int format; int sections; int seekable; } RR_SF_INFO;
+        typedef struct RR_SNDFILE RR_SNDFILE;
+        RR_SNDFILE* sf_open(const char *path, int mode, RR_SF_INFO *info);
+        int64_t sf_writef_float(RR_SNDFILE *f, const float *ptr, int64_t frames);
+        int sf_command(RR_SNDFILE *f, int cmd, void *data, int size);
+        int sf_close(RR_SNDFILE *f);
+        const char* sf_strerror(RR_SNDFILE *f);
+        int SetDllDirectoryA(const char *path);
+    ]])
+    -- Its codecs (libogg, libvorbis) sit beside it.
+    ffi.C.SetDllDirectoryA((dll:gsub("[/\\][^/\\]+$", "")))
+    local sf = ffi.load(dll)
+    local SFM_WRITE, SF_FORMAT_OGG, SF_FORMAT_VORBIS, SFC_SET_VBR_ENCODING_QUALITY = 0x20, 0x200000, 0x0060, 0x1300
+    local info = ffi.new("RR_SF_INFO")
+    info.samplerate, info.channels, info.format = rate, channels, SF_FORMAT_OGG + SF_FORMAT_VORBIS
+    local f = sf.sf_open(path, SFM_WRITE, info)
+    if f == nil then error("libsndfile cannot write " .. path .. ": " .. ffi.string(sf.sf_strerror(nil)), 0) end
+    local q = ffi.new("double[1]", STEM_QUALITY)
+    sf.sf_command(f, SFC_SET_VBR_ENCODING_QUALITY, q, ffi.sizeof("double"))
+    -- In blocks: one call with the whole loop overflows the encoder's stack.
+    local written, BLOCK = 0, 4096
+    while written < frames do
+        local n = math.min(BLOCK, frames - written)
+        local w = tonumber(sf.sf_writef_float(f, samples + written * channels, n))
+        if w ~= n then break end
+        written = written + n
+    end
+    sf.sf_close(f)
+    assert(written == frames, "libsndfile wrote " .. written .. " of " .. frames .. " frames")
+end
+
+local function cmdStem(root, renderPath, name, song, dll)
+    local base = decode(root .. "/assets/music/" .. song .. ".wav")
+    local len = base:getSampleCount()
+    local sd = decode(renderPath)
+    local rate, ch = sd:getSampleRate(), sd:getChannelCount()
+    assert(rate == base:getSampleRate(), "render rate " .. rate .. " is not the song's")
+    assert(sd:getSampleCount() >= len, "render is shorter than the song's loop")
+    local n = sd:getSampleCount()
+    local ffi = require("ffi")
+    local buf = ffi.new("float[?]", len * ch)
+    local mono, peak = {}, 0
+    for i = 0, len - 1 do
+        local m = 0
+        for c = 1, ch do
+            local v, j = 0, i
+            while j < n do v = v + sd:getSample(j, c); j = j + len end
+            buf[i * ch + c - 1] = v
+            m = m + v / ch
+            if math.abs(v) > peak then peak = math.abs(v) end
+        end
+        mono[i + 1] = m
+    end
+    -- Loudness as the songs' gains measure it (sound.lua TRACKS): RMS above 100 Hz.
+    biquad(mono, "highpass", 100)
+    local sum = 0
+    for i = 1, len do sum = sum + mono[i] * mono[i] end
+    local rms = math.sqrt(sum / len)
+    assert(rms > 0, "the render is silent")
+    local gain = math.min(db(STEM_RMS) / rms, db(STEM_PEAK) / peak)
+    for i = 0, len * ch - 1 do buf[i] = buf[i] * gain end
+    local out = root .. "/assets/music/boss/" .. name .. ".ogg"
+    encodeOgg(dll, out, len, ch, rate, buf)
+    print(string.format("stem  %s  %d frames (%.2fs, %s's loop)  rms>100Hz %.1f dBFS  peak %.1f dBFS",
+        out, len, len / rate, song, 20 * math.log10(rms * gain), 20 * math.log10(peak * gain)))
+end
+
 local function cmdDecode(inPath, outPath)
     writeSoundData(outPath, (function()
         local sd = decode(inPath)
@@ -554,8 +641,12 @@ function love.load(args)
             cmdPulse(repoRoot(), assert(args[2], "pulse needs a song name"))
         elseif cmd == "decode" then
             cmdDecode(assert(args[2]), assert(args[3]))
+        elseif cmd == "stem" then
+            cmdStem(repoRoot(), assert(args[2], "stem needs the render path"), assert(args[3], "stem needs a name"),
+                assert(args[4], "stem needs the song it layers"), assert(args[5], "stem needs LMMS's libsndfile-1.dll"))
         else
-            error("usage: lovec.exe audio\\tool sfx | music <render.wav> [name] [bpm] | pulse <name> | decode <in> <out>", 0)
+            error("usage: lovec.exe audio\\tool sfx | music <render.wav> [name] [bpm] | pulse <name> | decode <in> <out>"
+                .. " | stem <render.wav> <name> <song> <libsndfile.dll>", 0)
         end
     end)
     if not ok then print("ERROR: " .. tostring(err)) end

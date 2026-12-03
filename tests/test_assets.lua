@@ -353,6 +353,53 @@ return {
         end
     end,
 
+    -- Boss layers (sound.lua, audio/AUDIO.md): each Ogg layer over a combat
+    -- song is exactly as long as that song's loop (it streams in step with
+    -- it), stereo at 44.1 kHz, and keeps its LMMS project beside the songs'
+    -- sources. The length is the last Ogg page's granule position.
+    ["every boss layer is its song's loop length, with its LMMS source"] = function(t)
+        local Settings = require("settings")
+        local Boss = require("boss")
+        local root = repoRoot()
+        local found = 0
+        for _, m in ipairs(Settings.MUSIC) do
+            local wav = io.open(root .. "/assets/music/" .. m.id .. ".wav", "rb")
+            local head = wav and wav:read(44)
+            if wav then wav:close() end
+            local songFrames = head and (head:byte(41) + head:byte(42) * 256 + head:byte(43) * 65536
+                + head:byte(44) * 16777216) / 4
+            for _, kind in ipairs(Boss.ORDER) do
+                local id = m.id .. "_" .. kind
+                local f = io.open(root .. "/assets/music/boss/" .. id .. ".ogg", "rb")
+                if f then
+                    local data = f:read("*a")
+                    f:close()
+                    found = found + 1
+                    t.eq(data:sub(1, 4), "OggS", id .. ": an Ogg file")
+                    -- The Vorbis id header: "\1vorbis", a version (4 bytes), channels, the rate.
+                    local v = data:find("\1vorbis", 1, true)
+                    t.ok(v, id .. ": Ogg Vorbis")
+                    t.eq(data:byte(v + 11), 2, id .. ": stereo")
+                    local rate = data:byte(v + 12) + data:byte(v + 13) * 256 + data:byte(v + 14) * 65536
+                    t.eq(rate, 44100, id .. ": 44.1 kHz")
+                    local last, at = nil, 1
+                    while true do
+                        local i = data:find("OggS", at, true)
+                        if not i then break end
+                        last, at = i, i + 4
+                    end
+                    local frames = 0
+                    for k = 7, 0, -1 do frames = frames * 256 + data:byte(last + 6 + k) end
+                    t.eq(frames, songFrames, id .. ": as long as " .. m.id .. "'s loop")
+                    local src = io.open(root .. "/audio/music/boss/" .. id .. ".mmp", "rb")
+                    t.ok(src, id .. ": missing its LMMS project audio/music/boss/" .. id .. ".mmp")
+                    if src then src:close() end
+                end
+            end
+        end
+        t.ok(found > 0, "no boss layers found in assets/music/boss")
+    end,
+
     ["every sheet image exists"] = function(t)
         local root = repoRoot()
         for name, e in pairs(loadManifest()) do

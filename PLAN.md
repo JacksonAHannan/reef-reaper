@@ -950,6 +950,15 @@ The user's notes: the dash and Jaw creatures struggle against bosses; the Jaw on
   - Reduced motion softens it to a gentle glow.
 - **Next:** the user's listening pass to pick a song. Then a stylized start screen (PLAY, OPTIONS, COLLECTION, QUIT) and a pause screen with settings (user request, 2026-11-29).
 
+## Boss layers (2026-12-02, the user's request)
+
+The user: "Using LMMS, I want you to make epic and thematically fitting boss songs that incorporate into each of the available soundtracks uniquely when a player faces the bosses... I want the current selection of songs to each have unique elevations added on top of them to play for each boss." Each boss gets a layer for each combat song: 15 loops made in LMMS, each streaming in step over its song during the fight. The design, the build and the checks are in `audio/AUDIO.md`, "Boss layers".
+- [x] Playback in `sound.lua` (fade in through the entrance, out at the fall; kept in step; the song's mix, depth and pitch), the `stem` build command, the asset test.
+- [x] Lantern Queen: all five songs (`assets/music/boss/*_jelly.ogg`).
+- [ ] Rift Gulper (eel): its rack, then the five songs.
+- [ ] Dread Squid: its rack, then the five songs.
+- [ ] The user's listening pass: the layers' mix and `BOSS_LAYER` levels in `sound.lua`.
+
 ## Start, pause and collection menus (2026-11-29, user request)
 
 The user asked for a proper start screen and a pause screen with settings to select from, the start screen with big stylized PLAY, OPTIONS, QUIT and COLLECTION buttons.

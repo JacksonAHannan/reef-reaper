@@ -67,6 +67,19 @@ local MUSIC_MIX = {
 }
 local WAVE_NOTES = { 523.25, 659.25, 783.99 }
 
+-- Boss layers (2026-12-02; made in LMMS, audio/music/boss/*.mmp): each combat
+-- song has a layer for each boss, written over that song's chords and
+-- sections and exactly as long as its loop (assets/music/boss/<song>_<boss>
+-- .ogg). While a boss is in the water its layer streams over the song in
+-- step with it, fading in through the boss's entrance and out when it falls.
+-- Every layer is built at the same loudness (-22 dBFS above 100 Hz, audio/tool
+-- stem; the songs sit at -18.5), so BOSS_LAYER is each boss's level against
+-- its song: the deeper the boss, the more of it.
+local BOSS_LAYER = { jelly = 1.1, eel = 1.15, squid = 1.2 }
+local LAYER_MODES = { playing = true, paused = true, rescue = true }   -- a fight in progress
+local LAYER_FADE_IN, LAYER_FADE_OUT = 1.5, 1.0   -- per second: about 2 s in, 3 s out
+local LAYER_DRIFT = 0.03                          -- s out of step before it is re-synced
+
 -- Depth (2026-11-29): the deeper the run, the more the music sounds heard
 -- through water, whatever song is playing. The highs fall away (a low-pass,
 -- as Shallows' own depth setting scales its filters by 1, 0.62, 0.38) and a
@@ -91,6 +104,7 @@ local music          -- [id] = { src, gain, vol, muffled, pulse }; src nil when
 local musicPitch = 1
 local combatSong = "frenzy"   -- the settings' choice (Sound.setCombatSong)
 local activeSong             -- the id playing now
+local layers = {}            -- ["<song>_<boss>"] = { src (false when missing), song, boss, vol, hg, wet, n }
 
 -- Synthesised fallbacks ------------------------------------------------------
 local noiseSeed = 98765
@@ -263,6 +277,41 @@ local function songFor(mode)
     return (mode == nil or mode == "title") and TITLE_SONG or combatSong
 end
 
+-- A boss layer's stream, opened the first time its boss comes.
+local function layerFor(song, boss)
+    local id = song .. "_" .. boss
+    local l = layers[id]
+    if l == nil then
+        local path, src = "assets/music/boss/" .. id .. ".ogg", false
+        if love.audio and love.filesystem.getInfo(path) then
+            local ok, s = pcall(love.audio.newSource, path, "stream")
+            if ok then
+                s:setLooping(true)
+                s:setVolume(0)
+                src = s
+            end
+        end
+        l = { src = src, song = song, boss = boss, vol = 0, hg = 1, wet = false }
+        layers[id] = l
+    end
+    return l
+end
+
+-- Keep a layer on its song's beat: seek it to the song's place when they
+-- drift more than LAYER_DRIFT apart (or when it starts).
+local function keepInStep(l, song, force)
+    local okA, a = pcall(song.tell, song, "samples")
+    local okB, b = pcall(l.src.tell, l.src, "samples")
+    if not (okA and okB) then return end
+    if not l.n then
+        local okN, n = pcall(song.getDuration, song, "samples")
+        l.n = (okN and n and n > 0) and n or false
+    end
+    local d = b - a
+    if l.n then d = (d + l.n / 2) % l.n - l.n / 2 end
+    if force or math.abs(d) > LAYER_DRIFT * 44100 then pcall(l.src.seek, l.src, a, "samples") end
+end
+
 -- API --------------------------------------------------------------------------
 function Sound.init()
     pools, hum, music, loops = loadEffects(), loadHum(), loadMusic(), loadLoops()
@@ -360,8 +409,9 @@ local function setDepthReverb(wet)
 end
 
 -- Per frame: the hum plays only while a mothership crosses during live play;
--- the music glides toward the current mode's mix and the run's depth (0-2).
-function Sound.update(dt, mode, depth)
+-- the music glides toward the current mode's mix and the run's depth (0-2);
+-- boss (a Boss.ORDER kind, or nil) brings in that boss's layer.
+function Sound.update(dt, mode, depth, boss)
     duckT = duckT - dt
     if duckT <= 0 then duckGain = duckGain + (1 - duckGain) * math.min(1, dt * 6) end
     if hum then
@@ -423,6 +473,45 @@ function Sound.update(dt, mode, depth)
                 local wet = (on and reverb) and true or false
                 if wet ~= tr.wet then
                     tr.wet = wet
+                    pcall(src.setEffect, src, DEPTH_EFFECT, wet)
+                end
+            end
+        end
+        -- The boss layer rides on the playing song: its mix, pitch, filter
+        -- and reverb, in step with it.
+        local song = music[active] and music[active].src
+        local fight = boss and BOSS_LAYER[boss] and LAYER_MODES[mode or ""] and song
+        if fight then layerFor(active, boss) end
+        local hg = (mix.muffled and MUFFLED_HIGHGAIN or 1) * depthHG
+        for _, l in pairs(layers) do
+            local src = l.src
+            if src then
+                local on = fight and l.song == active and l.boss == boss
+                local want = on and mix.vol * BOSS_LAYER[l.boss] or 0
+                l.vol = l.vol + (want - l.vol) * math.min(1, dt * (on and LAYER_FADE_IN or LAYER_FADE_OUT))
+                local over = l.song == active and song and song:isPlaying()
+                if on and not src:isPlaying() then
+                    keepInStep(l, song, true)
+                    src:play()
+                elseif (not over or l.vol < 0.002) and not on and src:isPlaying() then
+                    src:pause()
+                    l.vol = 0
+                elseif over and src:isPlaying() then
+                    keepInStep(l, song)
+                end
+                src:setVolume(l.vol * Sound.volumes.music * duckGain)
+                src:setPitch(musicPitch)
+                if math.abs(hg - l.hg) > 0.004 then
+                    l.hg = hg
+                    if hg >= 0.999 then
+                        pcall(src.setFilter, src)
+                    else
+                        pcall(src.setFilter, src, { type = "lowpass", volume = 1, highgain = hg })
+                    end
+                end
+                local wet = reverb and true or false
+                if wet ~= l.wet then
+                    l.wet = wet
                     pcall(src.setEffect, src, DEPTH_EFFECT, wet)
                 end
             end

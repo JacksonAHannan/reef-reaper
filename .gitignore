@@ -15,3 +15,6 @@ research/
 
 # The scaling lab's results and report (lab/main.lua; regenerate with Lab.cmd)
 lab/out/
+
+# LMMS backups of the boss-layer projects
+audio/music/boss/*.bak

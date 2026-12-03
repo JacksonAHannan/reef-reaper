@@ -14448,7 +14448,8 @@ function love.update(dt)
         and (Waves.sector(game.wave) - 1) or 0
     Sound.loop("crackle", fx.crackleLevel(game))
     Sound.loop("heartbeat", fx.heartLevel(game))
-    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth)
+    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth,
+        game and game.boss and game.boss.kind)
     fx.updateLight()
     fx.updateTide(dt)
     comboPop = math.max(0, comboPop - dt * 3)
