@@ -4711,14 +4711,32 @@ return {
                 durations = { 200, 160 },
                 loop = true,
             },
+            stage1_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 200, 160 },
+                loop = true,
+            },
             stage2 = {
                 row = 1,
                 frames = 2,
                 durations = { 260, 160 },
                 loop = true,
             },
+            stage2_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 260, 160 },
+                loop = true,
+            },
             stage3 = {
                 row = 2,
+                frames = 2,
+                durations = { 300, 160 },
+                loop = true,
+            },
+            stage3_glow = {
+                row = 5,
                 frames = 2,
                 durations = { 300, 160 },
                 loop = true,

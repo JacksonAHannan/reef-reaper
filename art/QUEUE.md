@@ -609,6 +609,10 @@ with the music. Bosses go further.
    - Progress (2026-12-03): **graft_glass_medusa_tentacle** (the commit
      that adds this line), the Spitfin's lights down its beaded strand.
      Next: the Deepshell's tentacle.
+   - Progress (2026-12-03): **graft_deepshell_tentacle** (the commit that
+     adds this line): the swallowed shot glowing magenta through the
+     swelling as it turns, the bead, the tip's crackle; the Lure's pearl
+     trading its blue orient. Next: the Anglerfish's tentacle.
 
 ## Done
 
