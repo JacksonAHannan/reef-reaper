@@ -3803,21 +3803,48 @@ function fx.drawGulperArt(b, t, glowOnly)
     if has("boss_gulper_body", "idle") then
         -- One strip, the head end at its top row, its left edge the back
         -- (kept up whichever way it faces).
+        -- Each cross-section as wide as the strip is drawn there (from 26
+        -- art px at the neck to 6 at the tail: the art agent's note), its
+        -- texture cut to the same width, so the tail's empty margins never
+        -- fold; and each turns at most a step from the one before, so a
+        -- tight bend never folds the skin over itself (as fillRigMesh).
         local e = ents.boss_gulper_body
         local frame = sprites:frameAt("boss_gulper_body", "idle", t)
-        local half = e.w / 2 * px
+        -- The spine smoothed for drawing (two passes of neighbour averaging,
+        -- the neck and the tail kept): the chain kinks when the head darts.
+        local sx, sy = fx.gulperSpine or {}, fx.gulperSpineY or {}
+        fx.gulperSpine, fx.gulperSpineY = sx, sy
+        for i = 1, n do sx[i], sy[i] = c.x[i], c.y[i] end
+        for _ = 1, 2 do
+            local px0, py0 = sx[1], sy[1]
+            for i = 2, n - 1 do
+                local nxp, nyp = (px0 + 2 * sx[i] + sx[i + 1]) / 4, (py0 + 2 * sy[i] + sy[i + 1]) / 4
+                px0, py0 = sx[i], sy[i]
+                sx[i], sy[i] = nxp, nyp
+            end
+        end
+        local c = { x = sx, y = sy, n = n }
         local function fill(mesh, anim)
             local q = e.anims[anim].quads
             local qx, qy, qw, qh = (q[frame] or q[1]):getViewport()
             local iw, ih = e.image:getDimensions()
-            local uBack, uBelly = qx / iw, (qx + qw) / iw
-            if face < 0 then uBack, uBelly = uBelly, uBack end
+            local prev
             for i = 1, n do
                 local i0, i1 = math.max(1, i - 1), math.min(n, i + 1)
-                local tx, ty = c.x[i1] - c.x[i0], c.y[i1] - c.y[i0]
-                local d = math.max(1e-6, math.sqrt(tx * tx + ty * ty))
-                local nx, ny = -ty / d, tx / d
-                local w = half * swell(i)
+                local a = math.atan2(c.y[i1] - c.y[i0], c.x[i1] - c.x[i0])
+                if prev then
+                    local d = (a - prev + math.pi) % (2 * math.pi) - math.pi
+                    local dmax = 0.55
+                    if d > dmax then a = prev + dmax elseif d < -dmax then a = prev - dmax end
+                end
+                prev = a
+                local nx, ny = -math.sin(a), math.cos(a)
+                local artHalf = 13 - 10 * (i - 1) / (n - 1)       -- (the drawn taper: 13 to 3 art px either side)
+                local w = artHalf * px * swell(i)
+                local cut = artHalf / (e.w / 2)                    -- (the share of the row the drawing spans)
+                local uMid = (qx + qw / 2) / iw
+                local uBack, uBelly = uMid - qw / 2 * cut / iw, uMid + qw / 2 * cut / iw
+                if face < 0 then uBack, uBelly = uBelly, uBack end
                 local v = (qy + (i - 1) / (n - 1) * qh) / ih
                 mesh:setVertex(2 * i - 1, c.x[i] + nx * w, c.y[i] + ny * w, uBack, v)
                 mesh:setVertex(2 * i, c.x[i] - nx * w, c.y[i] - ny * w, uBelly, v)
@@ -3880,8 +3907,8 @@ function fx.drawGulperArt(b, t, glowOnly)
     end
     -- The pouch.
     local open = b.gape / T.jaw.gape
-    if not P.jaw.dead and (open > 0.03 or b.inflate > 0.03) then
-        local poly = G.pouch(b)
+    if not P.jaw.dead and (open > 0.03 or b.inflate > 0.03 or has("boss_gulper_pouch", "idle")) then
+        local poly = G.pouch(b)                              -- (drawn shut too: its folded skin fills the mouth)
         local anim = (b.inflate > 0.5 and has("boss_gulper_pouch", "full")) and "full" or "idle"
         if has("boss_gulper_pouch", anim) then
             -- The membrane on a fan: each rim point (the snout round to the

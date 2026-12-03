@@ -43,7 +43,7 @@ local Gulper = {}
 local R = math.rad
 
 Gulper.T = {
-    head = { w = 72, h = 48, pivot = { 36, 24 } },     -- (the eel's head picture, until the gulper's lands)
+    head = { w = 80, h = 40, pivot = { 40, 20 } },     -- (boss_gulper_head's frame; its meta.anchors match the numbers below)
     -- Art px from the head's pivot, facing right, before its tilt: the snout
     -- (the upper jaw's tip), the hinge, the throat (x, y, r), the skull plate
     -- (x, y, r), the gill slits; the skull's touch.
