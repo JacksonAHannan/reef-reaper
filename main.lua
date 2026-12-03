@@ -11615,6 +11615,7 @@ end
 -- where it takes a press (never overlapping); dx, dw: where it is drawn; z:
 -- the drawing order.
 SH.BADGE = 14                                             -- an Abyssal badge, px
+SH.SHUFFLE = 0.28                                         -- s: a fanned part's shuffle (SH.drawBody)
 function SH.partItems(state, slot, list)
     local fused = state.fusions and state.fusions[slot]
     local here = {}
@@ -12859,7 +12860,23 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         return a.i < b.i
     end)
     u.fanX = u.fanX or {}
-    local ease = settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 16)
+    local ease = settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 12)
+    -- A fanned part's front changing is a shuffle (the owner, 2026-12-03:
+    -- "switching between them to look like physically shuffling the cards
+    -- back and forth"): the card coming to the front lifts and tilts as it
+    -- slides over the others, the one it replaces dips and tilts the other
+    -- way as it slides behind them (SH.SHUFFLE s; still with reduced motion).
+    u.fanFront, u.shuffle = u.fanFront or {}, u.shuffle or {}
+    for _, el in ipairs(E) do
+        if el.side == "front" then
+            local was = u.fanFront[el.slot]
+            if was and was ~= el.key and not settings.reducedMotion then
+                local at, to = u.fanX[el.key], el.dx or el.x
+                u.shuffle[el.slot] = { from = was, to = el.key, t0 = now(), dir = (at and at > to) and -1 or 1 }
+            end
+            u.fanFront[el.slot] = el.key
+        end
+    end
     for _, o in ipairs(order) do
         local el = o.el
         local fam = Families.of(el.id)
@@ -12868,6 +12885,18 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         local cur = u.fanX[el.key] or tx
         cur = cur + (tx - cur) * ease
         u.fanX[el.key] = cur
+        local sdy, srot, slift = 0, nil, nil                -- (the shuffle's arc, if it is in one)
+        local sw = el.slot and u.shuffle[el.slot]
+        if sw then
+            local k = (now() - sw.t0) / SH.SHUFFLE
+            if k >= 1 then
+                u.shuffle[el.slot] = nil
+            else
+                local arc = math.sin(math.pi * k)
+                if el.key == sw.to then sdy, srot, slift = -12 * arc, 0.10 * arc * sw.dir, 0.25 + 0.5 * arc
+                elseif el.key == sw.from then sdy, srot = 7 * arc, -0.07 * arc * sw.dir end
+            end
+        end
         if el.back then                              -- (a fused pair's second card: the edge of the stack)
             if fade > 0 and not carried then
                 local c = ui.TAG_COLOR[fam] or IVORY
@@ -12889,7 +12918,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             local lit = u.famShown and ui.countsFor(el.id, u.famShown)
             SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
                 fx0, fy0, dw, dh, (dw >= 70) and SH.Body.NAME[el.slot]:upper() or nil, ui.TAG_COLOR[fam],
-                { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0 })
+                { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0, dy = sdy, rot = srot, lift = slift })
             if lit then                              -- (a family badge in focus: the cards that make its count)
                 local c = ui.TAG_COLOR[u.famShown] or IVORY
                 love.graphics.setLineWidth(2)
