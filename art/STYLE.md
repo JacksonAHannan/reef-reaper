@@ -678,6 +678,7 @@ its variant a, `stage3` its variant b (each falls back to `stage1`).
 | Creature | Tentacle | Lantern | Bell |
 |---|---|---|---|
 | Spitfin | maw, pivot 6,10: the tongue curls up and left out of the teeth, two coral beads, a magenta tip | crest, pivot 9,11: a stalk leaning up-left off the brow (clear of the maw's light and the eyes) to an amber bulb in violet glass, rays twinkling | tail, pivot 5,2: ink-blue glass (glow ramp) on the tail's root, ivory margin corners, threads swaying |
+| Harpoon Eel | tail, pivot 5,0: the tail runs on at a coral seam into the strand, trailing right, an ember barb, a magenta tip | crest, pivot 0,11: a stem bent up and right beside the harpoon to the lantern | tail, pivot 5,5: a murk bell of smoky violet glass (violet_deep clouded violet_dark) flaring past the flanks |
 
 ## Palette (44 colors, `art/palette.lua`)
 
