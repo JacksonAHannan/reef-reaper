@@ -73,6 +73,7 @@ Stats.BASE = {
   stingPara     = 0,     -- chance a sting freezes, more
   shellMax      = 3,     -- the Deepshell: shells it can store
   shellDamage   = 1,     -- their damage, times
+  shellSize     = 1,     -- their size, times (hitbox and art)
 }
 
 function Stats.derive(base, modifiers)

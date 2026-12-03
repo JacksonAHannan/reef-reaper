@@ -662,7 +662,8 @@ end
 local function fireShell(state, ox, oy, dirX, dirY)
   local p = state.player
   local cx = p.x + p.w / 2
-  local size = GLOB_SIZE.shell
+  local k = state.stats.shellSize or 1             -- Thicker Nacre (statbuffs.lua)
+  local size = { GLOB_SIZE.shell[1] * k, GLOB_SIZE.shell[2] * k }
   state.shellCharges = state.shellCharges - 1
   local ax, ay = dirX or state.aimX or 0, dirY or state.aimY or -1   -- aimed, as the spit is
   local sw = (ax == 0 and ay == -1) and size[1] or math.floor((size[1] + size[2]) / 2)
@@ -672,7 +673,7 @@ local function fireShell(state, ox, oy, dirX, dirY)
   if ox then sx, sy = ox - sw / 2, oy - sh / 2 end
   state.bullets[#state.bullets + 1] = {
     x = sx, y = sy, w = sw, h = sh,
-    owner = "player", look = "shell", shell = true,
+    owner = "player", look = "shell", shell = true, shellScale = k,
     vx = ax * state.stats.bulletSpeed * SHELL_SPEED, vy = ay * state.stats.bulletSpeed * SHELL_SPEED,
     damage = state.stats.damage * SHELL_DAMAGE * Traits.damageMul(state) * state.stats.shellDamage
       * CardFx.pearlHit(state),

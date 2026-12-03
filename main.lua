@@ -8065,9 +8065,10 @@ local function drawBullets(state)
             elseif b.shell and sprites:has("shot_heavy", "fly") then
                 -- The Deepshell's shell: the heavy glob, huge, in its own glow.
                 love.graphics.setBlendMode("add")
-                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4, 0.3)
+                local k = b.shellScale or 1             -- (Thicker Nacre: a bigger shell)
+                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4 * k, 0.3)
                 love.graphics.setBlendMode("alpha")
-                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6, 1)
+                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6 * k, 1)
             else
                 local art, rot = globPose(b)
                 local alpha = ((b.mods and b.mods.ghost) and 0.6 or 1) * globAlpha
@@ -12259,6 +12260,7 @@ function SH.stats(state, view)
     end
     if c.absorbs then
         add("SHELLS", string.format("X%.2f", s.shellDamage or 1))
+        add("SHELL SIZE", string.format("X%.2f", s.shellSize or 1))
         add("SWALLOW", math.floor(s.biteReach + 0.5) .. " PX")
     end
     if c.aura then

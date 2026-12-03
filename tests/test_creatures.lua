@@ -102,6 +102,29 @@ return {
         t.near(sh.damage, ds.stats.damage * Game.SHELL_DAMAGE * ds.stats.shellDamage, 1e-9, "the shell: not x2.4")
     end,
 
+    -- Thicker Nacre (the owner's pick, 2026-12-03): +5% shell damage and
+    -- +10% shell size a stack; the size is the hitbox (and the art, main.lua).
+    ["Thicker Nacre: shells hit 5% harder and are 10% bigger a stack"] = function(t)
+        local function shellOf(nacre)
+            local g = Game.new({ seed = 1 })
+            g:setCreature("deepshell"); g:keypressed("return")
+            quiet(g)
+            g.statBuffs = { nacre = nacre }
+            Game.applyUpgrades(g)
+            g.bullets, g.fireCooldown, g.shellCharges = {}, 0, 1
+            g:update(DT, {})
+            for _, b in ipairs(g.bullets) do if b.shell then return b end end
+        end
+        local a, b, c = shellOf(0), shellOf(1), shellOf(2)
+        t.ok(a and b and c, "each fires a shell")
+        t.near(b.damage, a.damage * 1.05, 1e-9, "one stack: +5%")
+        t.near(c.damage, a.damage * 1.10, 1e-9, "two stacks: +10%")
+        t.near(b.w, a.w * 1.1, 1e-9, "one stack: 10% wider")
+        t.near(b.h, a.h * 1.1, 1e-9, "and 10% longer")
+        t.near(c.w, a.w * 1.2, 1e-9, "two stacks: 20%")
+        t.near(b.shellScale, 1.1, 1e-9, "drawn 10% bigger")
+    end,
+
     -- The user (2026-11-29): the dash-only creature gets a longer dash and a
     -- more forgiving untouchable window. Every other creature keeps the
     -- approved base dash.

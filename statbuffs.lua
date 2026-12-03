@@ -74,8 +74,10 @@ StatBuffs.DEFS = {
     -- poison of yours, the cards' too; a step of 10%.)
     quickvenom = { name = "Quicker Venom", short = "+10% POISON SPEED", text = "All your poison burns 10% faster",
                  art = "venom_flare", only = "glass_medusa" },
-    nacre    = { name = "Thicker Nacre", short = "+10% SHELLS", text = "Your shells hit 10% harder", art = "pearl_spit",
-                 only = "deepshell" },
+    -- (+5% damage and +10% size a stack: the owner's pick, 2026-12-03, an
+    -- exception to the 10% damage step.)
+    nacre    = { name = "Thicker Nacre", short = "+5% HIT +10% SIZE", text = "Your shells hit 5% harder and grow 10% bigger",
+                 art = "pearl_spit", only = "deepshell" },
     gulp     = { name = "Wide Gullet", short = "+10% SWALLOW", text = "You swallow shots and bite from 10% farther",
                  art = "nacre_throat", only = "deepshell" },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
@@ -218,7 +220,10 @@ function StatBuffs.mods(state)
     if n("lunge") > 0 then out[#out + 1] = { stat = "dashDistance", mul = 1 + 0.08 * n("lunge") } end
     if n("linger") > 0 then out[#out + 1] = { stat = "venomTime", add = 0.4 * n("linger") } end      -- (10% of a sting's 4 s)
     if n("numb") > 0 then out[#out + 1] = { stat = "stingPara", add = 0.04 * math.min(5, n("numb")) } end
-    if n("nacre") > 0 then out[#out + 1] = { stat = "shellDamage", mul = 1 + 0.10 * n("nacre") } end
+    if n("nacre") > 0 then
+        out[#out + 1] = { stat = "shellDamage", mul = 1 + 0.05 * n("nacre") }
+        out[#out + 1] = { stat = "shellSize", mul = 1 + 0.10 * n("nacre") }
+    end
     if n("gulp") > 0 then out[#out + 1] = { stat = "biteReach", mul = 1 + 0.10 * n("gulp") } end
     if n("shell") > 0 then out[#out + 1] = { stat = "shieldMax", add = n("shell") } end
     if n("hungrier") > 0 then
