@@ -10696,6 +10696,13 @@ function SH.pickup(state, e)
     return nil
 end
 
+-- Whether held thing h is still where it was picked up from.
+function SH.stillThere(state, h)
+    if h.from == "offer" then return state.shop ~= nil and state.shop.offers[h.i] ~= nil end
+    if h.from == "body" then return Pool.tier(state, h.id) > 0 end
+    return state.tray ~= nil and state.tray[h.n] ~= nil
+end
+
 -- The card a held thing is: id, tier, variant.
 function SH.heldCard(state, h)
     if h.from == "offer" then
@@ -10861,7 +10868,10 @@ function SH.sync()
             else SH.ui.focus = s.spoils and "onward" or "tide1" end
         end
     end
-    if SH.ui.held and not SH.find(E, SH.ui.held.key) then SH.ui.held = nil end
+    if SH.ui.held and not (SH.find(E, SH.ui.held.key) and SH.stillThere(game, SH.ui.held)) then SH.ui.held = nil end
+    -- (a card dragged by the mouse can go too: a key sells it mid-drag; the
+    -- UI walk, 2026-12-02, crashed the shop's drawing on it)
+    if SH.ui.drag and SH.ui.drag.held and not SH.stillThere(game, SH.ui.drag.held) then SH.ui.drag = nil end
     local fi = tonumber((SH.ui.focus or ""):match("^offer(%d+)$") or "")
     if fi then SH.ui.lastOffer = fi end
 end
