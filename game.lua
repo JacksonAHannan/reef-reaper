@@ -302,7 +302,10 @@ local FORM_HP = { 1, 1.5, 2 }             -- health multiplier: juvenile, adult,
 -- starts below a direct shot and passes it after a few seconds): each sting
 -- adds a stack, up to VENOM_STACKS; every stack burns VENOM_DPS x damage a
 -- second; a new sting refreshes the VENOM_TIME s for all of them.
-local VENOM_TIME, VENOM_DPS, VENOM_STACKS = 4, 0.5, 8
+-- (VENOM_DPS 0.75, from 0.5: every poison burns 1.5x as fast, the owner's
+-- pick, 2026-12-02; on one tough fish the Medusa's poison now passes the
+-- Spitfin's spit at about 2 s, was 3, still behind it at 1 s.)
+local VENOM_TIME, VENOM_DPS, VENOM_STACKS = 4, 0.75, 8
 local PARA_TIME, PARA_MEAT = 1.5, 1.5
 -- A frenzy (the user's playtest notes, 2026-11-29: a fish turned on its
 -- school "aggressively attacking an enemy until it dies"): it leaves the
@@ -949,6 +952,7 @@ local function tickStatus(state, a, dt)
     local hp0 = math.max(0, a.hp)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
       * require("fuse").poisonTick(state, a, dt)     -- (fusions: Caustic Rot, Neurotoxin)
+      * state.stats.venomRate                       -- (Quicker Venom, the Medusa's)
     a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
@@ -1615,7 +1619,7 @@ local function updateBoss(state, dt)
       if part.dead or part.venom <= 0 then
         part.venom, part.venomStacks, part.venomDps = nil, nil, nil
       else
-        hitBoss(state, part, part.venomDps * part.venomStacks * dt, true, "poison")
+        hitBoss(state, part, part.venomDps * part.venomStacks * dt * state.stats.venomRate, true, "poison")
         if not state.boss then return end
       end
     end

@@ -159,7 +159,7 @@ return {
             return g
         end
         local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet", "swifter" },
-            glass_medusa = { "linger", "numb" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
+            glass_medusa = { "linger", "numb", "quickvenom" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
         for c, kinds in pairs(own) do
             local g = game(c)
             local def = Creatures.DEFS[c]
@@ -294,5 +294,34 @@ return {
         t.ok(not CardFx.canCause(g, "poison", {}), "nothing poisons")
         g.statBuffs = { venomous = 1 }
         t.ok(CardFx.canCause(g, "poison", {}), "Venomous does")
+    end,
+
+    -- The owner's picks (2026-12-02): every poison burns 1.5x as fast, and
+    -- the Medusa's Quicker Venom burns all its poison 10% faster a stack.
+    ["Quicker Venom: all the Medusa's poison burns 10% faster a stack; every poison 1.5x as fast"] = function(t)
+        local function burn(stacks)
+            local g = H.started(3, "glass_medusa")
+            H.calm(g)
+            for _ = 1, stacks do StatBuffs.take(g, "quickvenom") end
+            g.stats = Game.deriveStats(Game.upgradeMods(g), g)
+            g.aliens, g.bullets = {}, {}
+            g.fireCooldown = math.huge
+            g.player.invulnerable = 99
+            g.slots = {}
+            local p = g.player
+            local a = { type = "drone", hp = 1000, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+                cx = p.x + p.w / 2, cy = p.y - 300, form = 1, venom = 99, venomStacks = 2, venomDps = 1 }
+            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+            g.aliens[1] = a
+            H.run(g, 1.0, { fire = false })
+            return 1000 - a.hp, g
+        end
+        local base, g0 = burn(0)
+        t.near(g0.stats.venomRate, 1, 1e-9)
+        t.near(base, 2, 0.05, "two stacks of 1 a second: 2 a second")
+        local quick, g2 = burn(2)
+        t.near(g2.stats.venomRate, 1.2, 1e-9, "two picks: 1.2x")
+        t.near(quick / base, 1.2, 0.02, "and it burns 1.2x as fast")
+        t.near(Game.VENOM_DPS, 0.75, 1e-9, "every poison 1.5x as fast as the old 0.5")
     end,
 }

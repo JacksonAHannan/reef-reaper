@@ -42,7 +42,7 @@ local StatBuffs = {}
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
 StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
-    "tail", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
+    "tail", "shell", "hungrier", "keener", "glow", "venomous", "quickvenom", "acidic" }
 -- (swifter: Swifter Spit is retired from the picks, its stacks still
 -- counting; the Moray's Swifter Jaw is offered: the owner's pick, 2026-12-02)
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
@@ -70,6 +70,10 @@ StatBuffs.DEFS = {
                  only = "glass_medusa" },
     numb     = { name = "Numbing Sting", short = "+4% PARALYSE", text = "+4% chance a sting paralyses (to +20%)",
                  art = "numbing_spit", only = "glass_medusa", cap = 5 },
+    -- (The owner's pick, 2026-12-02: poison's speed as its own pick, every
+    -- poison of yours, the cards' too; a step of 10%.)
+    quickvenom = { name = "Quicker Venom", short = "+10% POISON SPEED", text = "All your poison burns 10% faster",
+                 art = "venom_flare", only = "glass_medusa" },
     nacre    = { name = "Thicker Nacre", short = "+10% SHELLS", text = "Your shells hit 10% harder", art = "pearl_spit",
                  only = "deepshell" },
     gulp     = { name = "Wide Gullet", short = "+10% SWALLOW", text = "You swallow shots and bite from 10% farther",
@@ -221,6 +225,7 @@ function StatBuffs.mods(state)
     end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end
     if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.06 * n("glow") } end
+    if n("quickvenom") > 0 then out[#out + 1] = { stat = "venomRate", mul = 1 + 0.10 * n("quickvenom") } end
     if n("venomous") > 0 and stinger(state) then          -- the Medusa's: poison bites harder (adds)
         out[#out + 1] = { stat = "venomMul", mul = 1 + StatBuffs.VENOM_DMG * n("venomous") }
     end
