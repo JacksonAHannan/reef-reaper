@@ -94,7 +94,10 @@ local function buffsFor(creature, n)
     while n > 0 and guard < 200 do
         local kind = L.BUFF_ORDER[(i % #L.BUFF_ORDER) + 1]
         i, guard = i + 1, guard + 1
-        if StatBuffs.allowed({}, kind, def.provides, def.aura, 1) then
+        -- (The creature named: with an empty state the Moray's own Jaw picks
+        -- were never seen, so its builds were all Sharper; research/
+        -- moray-review.md, local. A retired pick is skipped.)
+        if StatBuffs.allowed({ creatureId = creature }, kind, def.provides, def.aura, 1) then
             out[kind] = (out[kind] or 0) + 1
             n = n - 1
         end
