@@ -131,6 +131,9 @@ local function bait(state, f, t, px, py, dt)
     end
 end
 
+-- { card, its state's key, its tick }, in the order they act.
+Familiars.ORDER = { { "remora", "remora", remora }, { "pilot_fish", "pilot", pilot }, { "bait_ball", "bait", bait } }
+
 -- One tick of every familiar the run holds.
 function Familiars.update(state, dt)
     local f = state.familiars
@@ -139,11 +142,12 @@ function Familiars.update(state, dt)
         state.familiars = f
     end
     local px, py = api.playerCenter(state)
-    local list = { remora = remora, pilot_fish = pilot, bait_ball = bait }
-    local key = { remora = "remora", pilot_fish = "pilot", bait_ball = "bait" }
-    for id, fn in pairs(list) do
-        local t = tier(state, id)
-        if t > 0 then fn(state, f, t, px, py, dt) else f[key[id]] = nil end
+    -- (In a fixed order: pairs over a table of names ran them in an order
+    -- that changed from one launch to the next, so two familiars' hits and
+    -- rolls did too, and a seeded run could not be played back.)
+    for _, e in ipairs(Familiars.ORDER) do
+        local t = tier(state, e[1])
+        if t > 0 then e[3](state, f, t, px, py, dt) else f[e[2]] = nil end
     end
 end
 

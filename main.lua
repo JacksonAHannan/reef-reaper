@@ -8652,7 +8652,9 @@ function ui.damageShares(state)
             rest[#rest + 1] = { name, pct }
         end
     end
-    table.sort(rest, function(a, b) return a[2] > b[2] end)
+    -- (Ties by name: the list came in a table's order, which changes from one
+    -- launch to the next.)
+    table.sort(rest, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
     local parts = {}
     for i = 1, math.min(5, #rest) do parts[#parts + 1] = rest[i][1] .. " " .. rest[i][2] .. "%" end
     return share, (#parts > 0) and table.concat(parts, "  /  ") or nil
