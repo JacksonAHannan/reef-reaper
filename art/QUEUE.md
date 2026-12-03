@@ -145,6 +145,10 @@ with the music. Bosses go further.
      `meta.bases`. Checked at 1:1 and 4x, and at 3x in place under the eye
      and the mantle. Next: `boss_dread_decoy` (40x30, pivot 20,15: `idle`,
      `gaze`).
+   - Progress (2026-12-02): **`boss_dread_decoy` done** (the commit that
+     adds this line): `idle` 3 (an uneven flicker), `gaze` 2. Checked at 1:1
+     and 6x, and at 3x on dark water beside the real eye. Next:
+     `boss_dread_fx` (`slam` 48x48 3, `chomp` 40x40 2, `cone` 48x160).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

@@ -6337,6 +6337,38 @@ return {
         },
         ring = 18,
     },
+    boss_dread_decoy = {
+        image = "boss_dread_decoy.png",
+        frameW = 40,
+        frameH = 30,
+        pivot = { 20, 15 },
+        anims = {
+            gaze = {
+                row = 1,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            gaze_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 180, 90, 260 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 3,
+                durations = { 180, 90, 260 },
+                loop = true,
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

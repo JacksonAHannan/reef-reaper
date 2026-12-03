@@ -2721,6 +2721,22 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   middle); pick `opening`'s frame by the tell's progress. Lesson: a narrow
   beak with a lit ridge read as a slit pupil under the eye; a wide dark dome
   over the lower jaw's amber V reads as a beak.
+- `boss_dread_decoy` (40x30, pivot 20,15 = the false eye's centre): `idle`
+  3 (180, 90, 260, loop), `gaze` 2 (80, 80, loop). Ink Bloom's false eye,
+  the real eye's `watch` look at about 0.6 its size, made of ink: a
+  billowing blot (void and panel, violet_deep crests, rimmed violet_dark, as
+  `cloud_ink`) round an almond eye. The lids are lined in coral_deep with a
+  coral_dark upper edge. The amber iris is duller than the real one (no
+  amber_light) and flecked with ink. Its slit pupil is baked in and never
+  moves: that is the tell, since the real eye's follows you. Dim photophore
+  bars (glow_deep) ape the real eye's.
+  - `idle`: an uneven flicker: the iris's collarette and the bars lit, nearly
+    out, then half; violet specks glint on the ink.
+  - `gaze` (its small gaze locking): the slit pinched to 2 px and ringed
+    magenta_dark, its core strobing magenta to magenta_light, the iris
+    blazing, the bars and the lid lines lit magenta.
+  No `darkEdges`. For the code: the ink round it is `cloud_ink`'s lobes;
+  play `gaze` from a decoy's shadow until its strike.
 
 ## Squid boss (rigged parts)
 
