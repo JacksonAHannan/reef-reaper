@@ -5945,6 +5945,21 @@ function fx.familyGlow(state)
     return sh
 end
 
+-- Rank 6 changes the glow's pattern (the body shows the build; research/
+-- systems-review.md 4.10, Phase 5): the leading family at rank 6 draws the
+-- creature's glow as its pattern, rows <anim>_<pattern> hand-drawn on the
+-- creature's own sheet (stripes, spots, pulses), tinted to the family by the
+-- same shader. Each pattern stands in for the plain glow where it is drawn.
+fx.FAMILY_PATTERN = { ACID = "stripes", INK = "stripes", SHELL = "stripes",
+    VENOM = "spots", SPORE = "spots", LIGHT = "pulses", BLOOD = "pulses" }
+function fx.glowPattern(state, art, anim)
+    local lead = fx.glowFam
+    if not lead or ((state.ranks or {})[lead] or 0) < 6 then return nil end
+    local name = anim .. "_" .. (fx.FAMILY_PATTERN[lead] or "")
+    local e = sprites.entities[art]
+    return (e and e.anims[name]) and name or nil
+end
+
 fx.UP = -math.pi / 2
 fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
 fx.SETTLE_RATE = 7       -- rad/s back to facing up, once it has rested SETTLE_AFTER s
@@ -7324,7 +7339,7 @@ local function drawPlayer(state)
         love.graphics.setColor(1, 1, 1, alpha)
         love.graphics.draw(rig.mesh)
         local e = sprites.entities[art]
-        local glow = e.anims[anim] and e.anims[anim].glow
+        local glow = fx.glowPattern(state, art, anim) or (e.anims[anim] and e.anims[anim].glow)   -- (rank 6: its pattern)
         if glow and rig.glowMesh then
             -- Its light, added: the halo first, then the glow itself (in its
             -- leading family's colour: fx.familyGlow).
