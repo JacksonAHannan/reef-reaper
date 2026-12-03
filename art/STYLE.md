@@ -1752,6 +1752,21 @@ rebuilding the item set, so it may be redesigned.
     up from the wound), graft_moray_tentacle (the Moray, jaws gaping, its
     pharyngeal Jaw shot out on the tentacle and clamped on a red snapper's
     back, stings at the teeth, blood streaming off in ribbons).
+    graft_harpoon_eel_lantern (the Harpoon Eel at its dash's end, its body
+    sagging into the dish, the Queen's lantern on a stem bent forward from
+    its crest; its burst flares at the harpoon's tip, and the burst's ring,
+    twice as wide, dotted rays leading out to it, has swept past a pompano
+    frozen in frost crackle), graft_moray_lantern (the Moray, jaws gaping,
+    the lantern on a stem swept back from its neck; its Jaw springs back
+    from a stargazer on the seabed, gape open and hinge lit amber, along an
+    amber path arcing from the bite), graft_glass_medusa_lantern (the Glass
+    Medusa in the dish, the lantern grown inside the crown of its bell and
+    blazing through the glass, the dish's ring seen through it; tentacles
+    streaming back in step sting a butterflyfish's tail with amber tips),
+    graft_deepshell_lantern (the Deepshell side-on as a giant isopod, the
+    lantern arching forward from its head; a pearly auger shell leaves its
+    mouth, the one before it bored through a giant trevally, a dotted amber
+    seam with frost spreading, and flown on).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

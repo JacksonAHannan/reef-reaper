@@ -940,6 +940,35 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         reads: the Jaw is small at 1:1 and reads as a bone clip; the
         Moray's long body still leans toward a plank; the snapper's 0.53
         is high (it matches the mahi beside it, both plain glow steps).
+  - [x] Job 13, plates 13-16 (2026-12-02; `card_hd_22` frames 3-6; their
+        icons and `art =` follow): graft_harpoon_eel_lantern (the burst at
+        the harpoon's tip, its doubled ring swept past a frozen pompano),
+        graft_moray_lantern (the Jaw springing back from a frozen
+        stargazer), graft_glass_medusa_lantern (the lantern as the
+        medusa's heart, its tentacles stinging a butterflyfish) and
+        graft_deepshell_lantern (auger shells, one bored through a giant
+        trevally). Fish 0.36, 0.31, 0.42 and 0.33. Weak reads: the burst's
+        ring can read as a bubble round the pompano; at 1:1 the stargazer's
+        head is a block and the Jaw a small skull; the isopod's seams are
+        still nearly upright; the shells read as darts more than shells.
+  - Lessons (plates 13-16): a Jaw clamped on a fish's back with straight
+    fangs evenly spaced reads as a cage or a helmet; flying free between
+    the fish and the Moray, gape open, hinge lit, an amber path arcing back
+    from punctures in the back, it reads as the Jaw springing back. A moray
+    body 13-19 px deep reads as a grouper or a leaf; 15 at the head
+    tapering to 9 mid-body and 5 at the tail, on a wave, reads as an eel.
+    A jelly bell with a flat underside and comb rows as upright dotted
+    lines reads as a helmet or a domed building with a lamp on top; a
+    round bell whose margin hangs lower at its sides than under its
+    middle, the lantern inside its crown and the dish's ring drawn through
+    the glass in violet_dark, reads as a jelly with a glowing heart. A
+    butterflyfish's false eyespot by the tail turns it round at 1:1; leave
+    it out. Frost drawn as short upright pairs reads as letters; jag it. A
+    burst's ring round the prey reads as a bubble until dotted rays lead
+    out to it from the core. A shell's path drawn solid through the fish
+    reads as a beam; dotted, brighter at the entry and exit, it reads as a
+    bore. A rhombic fish measures near the lookdown (0.45) until it is
+    shaded round: lit upper front, darker lower rear (0.42).
   - Lessons (plates 11-12): a tentacle arc four pixels thick with a flat
     violet_deep body and a violet top edge reads as a handle; five pixels
     (violet top, two violet_dark rows, two violet_deep) with coral beads

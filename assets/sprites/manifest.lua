@@ -3388,8 +3388,15 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 2,
-                names = { "graft_harpoon_eel_tentacle", "graft_moray_tentacle" },
+                frames = 6,
+                names = {
+                    "graft_harpoon_eel_tentacle",
+                    "graft_moray_tentacle",
+                    "graft_harpoon_eel_lantern",
+                    "graft_moray_lantern",
+                    "graft_glass_medusa_lantern",
+                    "graft_deepshell_lantern",
+                },
             },
         },
     },

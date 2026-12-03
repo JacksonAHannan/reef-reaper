@@ -2006,7 +2006,30 @@ No new photo was fetched this pass; drawn from these known traits.
   campechanus*: a sloping forehead to a pointed snout, a large eye set
   high, a spiny dorsal running into a soft one, a long pointed pectoral,
   an angular anal fin, a slightly concave tail).
-Plate prey kinds so far add: mahi-mahi, red snapper.
+- graft_harpoon_eel_lantern: the Queen's lantern on a stem from the crest
+  of the player's Harpoon Eel (`lancer` above), its overcharged burst; the
+  prey is a pompano (*Trachinotus*: a deep, compressed body, a blunt
+  rounded head, a small mouth, falcate dorsal and anal lobes, a deeply
+  forked tail).
+- graft_moray_lantern: the player's Moray with the Queen's lantern and its
+  launched pharyngeal jaw; the prey is a stargazer (Uranoscopidae: a
+  boxy, flat-topped head with the eyes on top looking up, a near-vertical
+  mouth with fringed lips, a dark back spotted pale, big fan pectorals; it
+  lies buried on the bottom).
+- graft_glass_medusa_lantern: the player's Glass Medusa (`hornet` above)
+  with the Queen's lantern as its glowing heart, as in a jelly whose
+  gonads shine through the bell; the prey is a butterflyfish
+  (Chaetodontidae: a tall rhombic disc, a pointed snout, a dark bar
+  through the eye, diagonal stripes, pale fin margins, a rounded tail).
+- graft_deepshell_lantern: the player's Deepshell (`bulwark` above, the
+  giant isopod) with the Queen's lantern; its shells drawn as auger shells
+  (Terebridae: a long tapering spire of many whorls, pearly with a pink
+  orient for the plate); the prey is a giant trevally (*Caranx
+  ignobilis*: a steep blunt forehead, a deep body, falcate second dorsal
+  and anal lobes, bony scutes along the rear lateral line, a dark spot on
+  the gill cover, a forked tail).
+Plate prey kinds so far add: mahi-mahi, red snapper, pompano, stargazer,
+butterflyfish, giant trevally.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

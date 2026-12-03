@@ -106,6 +106,13 @@ with the music. Bosses go further.
      frames 3-6 (LIGHT: the harpoon_eel, moray, glass_medusa and deepshell
      lanterns), then 7-8 (SHELL: deepshell_bell, anglerfish_bell), icons
      from 206; then the 18 overlays (step 2).
+   - Progress (2026-12-02): **plates 13-16, the harpoon_eel, moray,
+     glass_medusa and deepshell lanterns** (`card_hd_22` frames 3-6; the
+     commit that adds this line). Their prey (a pompano, a stargazer, a
+     butterflyfish, a giant trevally) measure 0.36, 0.31, 0.42 and 0.33.
+     Their icons and `art =` are not done yet (they borrow `lantern_bulb`).
+     Next: `card_hd_22` frames 7-8 (SHELL: deepshell_bell, anglerfish_bell),
+     then the six icons in `icons_items` from frame 206 and their `art =`.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
