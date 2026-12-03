@@ -491,7 +491,7 @@ return {
 
     -- Only a parry or a close dodge gives half a dash back (the owner,
     -- 2026-12-02: every bite did, which kept a creature untouchable at a
-    -- boss; tests/test_dash_tired.lua).
+    -- boss; tests/test_dash_lock.lua).
     ["a plain dash bite on a boss gives no dash back"] = function(t)
         local function regrowLeft(bite)
             local g = atBoss(4, "spitfin")

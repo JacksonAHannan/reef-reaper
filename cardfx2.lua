@@ -950,10 +950,9 @@ function X.dashEnd(state, fx, fy, x, y)
             if n >= 3 and not e.o.dead then Marks.paralyse(state, e.o, F.storm.para) end
         end
     end
-    -- Phantom Fins: enemy shots pass through you a moment longer (not after
-    -- a tired dash, which was not protected: game.lua Game.DASH_TIRED).
+    -- Phantom Fins: enemy shots pass through you a moment longer.
     n = tier(state, "phantom_fins")
-    if n > 0 and state.player and not state.player.dashTired then
+    if n > 0 and state.player then
         local p = state.player
         p.dashSafe = math.max(p.dashSafe or 0, F.phantom.safe[n])
         S(state).phantomT = F.phantom.safe[n]

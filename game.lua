@@ -108,13 +108,15 @@ local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
 local DASH_CHAIN = 0.05
 local DASH_CEILING = 96           -- how high the creature can go (top edge, px), just under the HUD
 local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster than this
--- Tired fins (the owner's pick, 2026-12-02: spamming dashes kept a creature
--- untouchable all the time once it had three charges). At most CHAIN dashes
--- in a row are untouchable. One more still swims and bites, but is not
--- protected, until the creature has been touchable for REST s. That caps the
--- untouchable time at about 55% (the Eel's about 64%) whatever the build.
+-- Spent fins (the owner's rule, 2026-12-02: spamming dashes kept a creature
+-- untouchable all the time once it had three charges). Every dash is
+-- untouchable, but the CHAIN-th dash in a row locks the dash for LOCK s from
+-- its start. A row ends once the creature has been touchable REST s, so
+-- pairs of dashes cannot slip past the lock. That caps the untouchable time
+-- at about 38% (the Eel's about 47%) whatever the build. (Replaced the same
+-- day's tired fins: a third dash swam unprotected instead.)
 -- (A Game field, not a local: the main chunk is near Lua's 200-local limit.)
-Game.DASH_TIRED = { CHAIN = 2, REST = 0.5 }
+Game.DASH_LOCK = { CHAIN = 3, REST = 1.0, LOCK = 2.0 }
 -- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
 -- BURST_DAMAGE x stats.damage within stats.burstRadius. A gorge dash (primed
 -- by spending a Jaw charge) bursts GORGE_RADIUS times wider and GORGE_DAMAGE
@@ -363,7 +365,7 @@ Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md
 -- Jaw charges, so every BOSS.HP_PER_KILL damage to a boss counts as a kill.
 -- A dash bite rebounds the creature BOSS.REBOUND px off the boss (it never
 -- ends a dash inside the body), untouchable BOSS.REBOUND_SAFE s from the
--- bite (a tired dash's bounce is not: Game.DASH_TIRED); a burst creature
+-- bite, in place of the dash's own (not on top of it); a burst creature
 -- bursts on contact. The beaten boss bursts into a cloud of BOSS.CLOUD times
 -- its meat, flung out at up to BOSS.CLOUD_SPEED.
 -- Dashing at a boss (the user's playtest notes, 2026-11-29: "dashing can
@@ -512,9 +514,9 @@ local function resetPlayer(p)
   p.invulnerable = 0     -- after a shield breaks (the ship blinks)
   p.dashTimer = 0        -- seconds of dash movement left
   p.dashSafe = 0         -- seconds the dash keeps the ship untouchable
-  p.safeChain = 0        -- untouchable dashes in the current chain (Game.DASH_TIRED)
+  p.dashRow = 0          -- dashes in the current row (Game.DASH_LOCK)
   p.dashRest = 0         -- seconds touchable since the last untouchable time
-  p.dashTired = false    -- the current dash is past the chain: not protected
+  p.dashLock = 0         -- seconds the dash stays locked after a full row
   p.dashDirX, p.dashDirY = 0, 0   -- unit direction of the current dash
   p.dashDist = 0         -- px the current dash covers
   p.dashGhosts = 0       -- afterimage events sent for the current dash
@@ -1425,9 +1427,9 @@ local function startBoss(state, force)
     swallow = function(what)
       local p = state.player
       if not p or state.swallowed or state.mode ~= "playing" then return false end
-      if p.dashSafe > 0 then                        -- (a tired dash is not protected)
+      if p.dashTimer > 0 or p.dashSafe > 0 then
         local b = state.boss
-        if b and p.dashTimer > 0 and Boss.closeDodge(b, what) then
+        if b and Boss.closeDodge(b, what) then
           emit(state, "closedodge", p.x + p.w / 2, p.y + p.h / 2, { boss = b })
           Game.dodgeRefund(state, p.x + p.w / 2, p.y + p.h / 2)
         end
@@ -1700,13 +1702,11 @@ local function startDash(state, input)
   p.dashAimX, p.dashAimY = dx, dy              -- the harpoon flies this way, rebound or not
   p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
-  -- Tired fins: past the chain, the dash swims and bites unprotected (what
-  -- is left of the last dash's untouchable time still runs out).
-  p.dashTired = (p.safeChain or 0) >= Game.DASH_TIRED.CHAIN
-  if not p.dashTired then
-    p.safeChain = (p.safeChain or 0) + 1
-    p.dashSafe = DASH_TIME + state.stats.dashGrace
-  end
+  p.dashSafe = DASH_TIME + state.stats.dashGrace
+  -- Spent fins: the last dash of a full row locks the dash (Game.DASH_LOCK).
+  p.dashRow = (p.dashRow or 0) + 1
+  local spent = p.dashRow >= Game.DASH_LOCK.CHAIN
+  if spent then p.dashRow, p.dashLock = 0, Game.DASH_LOCK.LOCK end
   p.dashGhosts = 1
   p.recover = 0
   p.bitten = {}                                 -- each fish bitten once a dash
@@ -1715,8 +1715,9 @@ local function startDash(state, input)
   state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
   state.dashCooldown = Game.nextDashRegen(state)
   local x, y = playerCenter(state)
-  emit(state, "dash", x, y, { dirX = dx, dirY = dy, tired = p.dashTired })
-  emit(state, "dashghost", x, y, { dirX = dx, dirY = dy, tired = p.dashTired })
+  emit(state, "dash", x, y, { dirX = dx, dirY = dy })
+  emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
+  if spent then emit(state, "dashlock", x, y, { time = Game.DASH_LOCK.LOCK }) end
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
     local r = Game.INK_RADIUS[Cards.tier(state.items, "ink_gland")]
@@ -1781,15 +1782,16 @@ function Game.dodgeRefund(state, x, y)
   state.dashCooldown = Game.nextDashRegen(state)
 end
 
--- Counts down a dash's untouchable time. Once the creature has been
--- touchable Game.DASH_TIRED.REST s, its next dashes are protected again.
+-- Counts down a dash's untouchable time and a full row's lock. Once the
+-- creature has been touchable Game.DASH_LOCK.REST s, its row ends.
 function Game.tickDashSafe(p, dt)
+  if (p.dashLock or 0) > 0 then p.dashLock = math.max(0, p.dashLock - dt) end
   if p.dashSafe > 0 then
     p.dashSafe = math.max(0, p.dashSafe - dt)
     p.dashRest = 0
   else
     p.dashRest = (p.dashRest or 0) + dt
-    if p.dashRest >= Game.DASH_TIRED.REST - 1e-9 then p.safeChain = 0 end
+    if p.dashRest >= Game.DASH_LOCK.REST - 1e-9 then p.dashRow = 0 end
   end
 end
 
@@ -2192,8 +2194,7 @@ local function dashBite(state)
     p.dashDist, p.dashTimer, p.dashGhosts, p.rebound = BOSS.REBOUND, DASH_TIME, 1, true
     -- The bounce out is untouchable REBOUND_SAFE s from the bite, in place of
     -- what was left of the dash's, not on top of it (the owner, 2026-12-02).
-    -- A tired dash's bounce is not protected.
-    if not p.dashTired then p.dashSafe = math.max(p.dashSafe, BOSS.REBOUND_SAFE) end
+    p.dashSafe = math.max(p.dashSafe, BOSS.REBOUND_SAFE)
     emit(state, "rebound", x, y, { dirX = dx, dirY = dy })
     -- Only a parry gives half a dash back (the owner, 2026-12-02: a bite on
     -- any part did, which kept a creature untouchable at a boss).
@@ -2494,7 +2495,7 @@ local function stepWorld(state, dt, input)
   state.run.time = state.run.time + dt
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
-  Game.tickDashSafe(p, dt)                      -- (and tired fins rest: Game.DASH_TIRED)
+  Game.tickDashSafe(p, dt)                      -- (and a full row's lock: Game.DASH_LOCK)
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
   regrowDashes(state, dt)
   if state.chainTimer > 0 and not CardFx.endlessChain(state) then   -- Endless Hunger: only a crack ends it
@@ -2512,7 +2513,9 @@ local function stepWorld(state, dt, input)
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
     local running = p.dashTimer > 0
-    if state.dashCharges >= 1 and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
+    -- (No dash while a full row's lock runs: Game.DASH_LOCK.)
+    if state.dashCharges >= 1 and (p.dashLock or 0) <= 0
+       and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
       state.dashBuffer = 0
       if running then
         if state.dashBurst and not p.rebound then
@@ -2683,12 +2686,9 @@ local function stepWorld(state, dt, input)
     end
   end
 
-  -- A tired dash (Game.DASH_TIRED) is not protected: shots hit it instead of
-  -- slipping past or being swallowed, and it makes no close dodge.
-  local guarded = p.dashTimer > 0 and not p.dashTired
-  if guarded then CardFx.slip(state) end          -- Slip Skin: a dash through a shot (cardfx.lua)
+  if p.dashTimer > 0 then CardFx.slip(state) end   -- Slip Skin: a dash through a shot (cardfx.lua)
   -- The Deepshell swallows the enemy shots it dashes through.
-  if state.absorbs and guarded then
+  if state.absorbs and p.dashTimer > 0 then
     local box = { x = p.x - state.stats.biteReach, y = p.y - state.stats.biteReach,
                   w = p.w + 2 * state.stats.biteReach, h = p.h + 2 * state.stats.biteReach }
     for i = #bullets, 1, -1 do
@@ -2706,7 +2706,7 @@ local function stepWorld(state, dt, input)
   -- its core (boss.lua closeDodge; the owner, 2026-12-01) and gives back
   -- half a dash (2026-12-02).
   local hunter = state.boss
-  if guarded and hunter and hunter.rig and hunter.entering <= 0 then
+  if p.dashTimer > 0 and hunter and hunter.rig and hunter.entering <= 0 then
     local hit, what = Boss.hurts(hunter, p.x, p.y, p.w, p.h)
     if hit and Boss.closeDodge(hunter, what) then
       emit(state, "closedodge", p.x + p.w / 2, p.y + p.h / 2, { boss = hunter })
@@ -3578,7 +3578,7 @@ function Game:update(dt, input)
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
-    Game.tickDashSafe(p, dt)                    -- (and tired fins rest: no frozen effects)
+    Game.tickDashSafe(p, dt)                    -- (and a full row's lock: no frozen effects)
     regrowDashes(state, dt)
     endDash(state)
     Traits.tick(state, dt)
