@@ -811,6 +811,15 @@ with the music. Bosses go further.
      and up both jaw rims to the snout; shell the head ridge as the outer
      growth arc, three more nested over an umbo at the tail root. In the
      harness acid reads the softest. Next: the six `_adult` sheets.
+   - Progress (2026-12-03): **Spitfin adult (`interceptor_adult`), all
+     seven** (`idle` only; the commit that adds this line), drawn for the
+     adult body (its shoulder spikes, the bone paddle tips, the waving
+     finfold followed frame by frame), the maw and the six eyes (the
+     magenta front pair) kept, 45-69 lit pixels a frame against the plain
+     glow's 38. The master's body layer is renamed `interceptor_adult`
+     (from `interceptor`) so the import names its blocks after the sheet.
+     In the harness at wave 5 (the adult shows) acid reads the softest.
+     Next: `hornet_adult`.
 
 ## Done
 
