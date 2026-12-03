@@ -8404,7 +8404,7 @@ local function drawFooter(state)
             elseif ui.menu == "main" then
                 list = { { kb and "ARROWS" or "D-PAD", "CHOOSE" }, { kb and "ENTER" or "A", "SELECT" }, { p.workshop, "WORKSHOP" } }
             else
-                list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "WORKSHOP" },
+                list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "MODIFY CREATURE" },
                          { kb and "ESC" or "B", "MENU" } }
                 if ui.aspectOpen(state.creatureId) then table.insert(list, 3, { kb and "F" or p.reroll, "ASPECT" }) end
             end
@@ -8626,6 +8626,17 @@ local function drawTitle(state, out)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(CORAL, 0.95))
         love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
+    end
+    -- MODIFY CREATURE, under the panel (ui.MODIFY), its pad / key beside it
+    -- (this screen's footer lies under the panel's art, unseen).
+    if (out or 0) == 0 then
+        local b = ui.MODIFY
+        local bw = ui.bigButtonW(b)
+        local by = y + h + 34
+        ui.placeButton("modify1", b, VIEW_W / 2, by, bw, 38, ui.modifyFocus == 1, 0.85, false, 7)
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.6))
+        love.graphics.print(p.workshop, math.floor(VIEW_W / 2 + bw * 0.85 / 2 + 14), math.floor(by - fonts.small:getHeight() / 2))
     end
     -- On its way from the start screen to its well (ui.drawRoster): over the panel.
     if ui.swimFly and (out or 0) == 0 and sprites then drawPlayer(state) end
@@ -9091,6 +9102,7 @@ function ui.updateMenus(dt)
     for i = 1, #ui.MAIN_MENU do ease("main" .. i, ui.menuFocus == i) end
     for i = 1, #ui.PAUSE_MENU do ease("pause" .. i, ui.pauseFocus == i) end
     for i = 1, 2 do ease("corner" .. i, ui.cornerFocus == i) end
+    ease("modify1", ui.modifyFocus == 1)
     for i = 1, 2 do ease("tide" .. i, ui.tideFocus == i) end
 end
 
@@ -9214,11 +9226,17 @@ function ui.menuKey(key)
     end
 end
 
--- The creature screen's corner buttons: back to the menu, and the Workshop.
+-- The creature screen's corner button: back to the menu. (The Workshop is
+-- MODIFY CREATURE now, under the creature's panel: ui.MODIFY.)
 ui.CORNER = {
     { id = "back",     label = "< MENU",   lamp = "glow" },
-    { id = "workshop", label = "WORKSHOP", lamp = "violet" },
 }
+-- MODIFY CREATURE: the chosen creature's Workshop, under its panel (the
+-- owner, 2026-12-03: "relocate the customization button. It should be under
+-- the creature select area and say 'modify creature'"; in the corner it was
+-- the mouse's alone). The pad's Triangle / Y (and Tab) opens it too, shown
+-- under it (Controls.button: "tab").
+ui.MODIFY = { id = "modify", label = "MODIFY CREATURE", lamp = "violet" }
 function ui.drawCorners()
     -- Stacked in the left margin, clear of the logo.
     local w = 0
@@ -9232,8 +9250,6 @@ function ui.cornerActivate(i)
     if i == 1 then
         ui.menu = "main"
         Sound.play("pickup")
-    else
-        ui.openWorkshop()
     end
 end
 
@@ -10112,6 +10128,7 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "title" then
         local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
         if i then return "corner", i end
+        if ui.buttonAt(mx, my, "modify", 1) then return "modify", 1 end
         local scale, offX, offY, scaleY = ui.letterbox()
         local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
         for k, r in pairs(ui.rosterUpRects or {}) do
@@ -10158,6 +10175,7 @@ function love.mousemoved(mx, my)
     end
     if not what then
         if ui.cornerFocus and game and game.mode == "title" then ui.cornerFocus = nil end
+        ui.modifyFocus = nil
         ui.rosterHover, ui.rosterUpHot = nil, nil
         return
     end
@@ -10166,6 +10184,8 @@ function love.mousemoved(mx, my)
     if what == "main" and i ~= ui.menuFocus then ui.menuFocus, changed = i, true end
     if what == "pause" and i ~= ui.pauseFocus then ui.pauseFocus, ui.pauseArmed, changed = i, nil, true end
     if what == "corner" and i ~= ui.cornerFocus then ui.cornerFocus, changed = i, true end
+    if what == "modify" and ui.modifyFocus ~= 1 then ui.modifyFocus, changed = 1, true end
+    if what ~= "modify" then ui.modifyFocus = nil end
     -- The roster: the hovered card shows its UPGRADES button.
     local hover = (what == "roster" or what == "rosterup") and i or nil
     if hover ~= ui.rosterHover then ui.rosterHover = hover end
@@ -10196,6 +10216,8 @@ function love.mousepressed(mx, my, button)
         ui.pauseActivate(i)
     elseif what == "corner" then
         ui.cornerActivate(i)
+    elseif what == "modify" then
+        ui.openWorkshop()
     elseif what == "rosterup" then
         ui.openWorkshop(Creatures.ORDER[i])
     elseif what == "roster" then
