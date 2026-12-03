@@ -589,6 +589,11 @@ with the music. Bosses go further.
      orient lit as they trade sides, and pink flashing from margin bead
      to margin bead. A quiet read beside the glass bells. Next: the
      Anglerfish's bell.
+   - Progress (2026-12-03): **graft_anglerfish_bell** (the commit that
+     adds this line): its lure's amber; the crown and the lappets' tips
+     dim, then the crown flaring white-hot into the glass and the tips
+     blazing. All six bells are lit. Next: the six tentacles
+     (graft_<creature>_tentacle).
 
 ## Done
 

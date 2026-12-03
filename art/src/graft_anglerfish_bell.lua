@@ -13,8 +13,17 @@
 --   stage3  Snapping Lantern Bell (variant b, the gulper's jaw: it snaps as it
 --           breaks): the margin turns to a jaw, steel corners and ivory fangs
 --           for the lit lappets; 2 frames, it gapes, then snaps shut
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level): its amber, as its own lure's: amber_dark to amber.
+--   stage1  relaxed: the crown's amber and the lappets' tips dim; squeezed:
+--           the crown flares white-hot down into the glass and the tips
+--           blaze
+--   stage2  the crown above the scutes and the tips
+--   stage3  gaping as stage1's crown and lappets; snapping, the crown
+--           flares and the two lappets between the fangs blaze
 -- Hand-drawn in Pixelorama: art/pxo/graft_anglerfish_bell.pxo is the
--- master; this file is its --from-pxo import, rows unchanged.
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 11, frameH = 9,
     pivot = { 5, 4 },
@@ -89,6 +98,78 @@ return {
                 ".5fffffff5.",
                 "..57w7w75..",
                 "..7676767..",
+                "...........",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the lappets' amber tips are single lights", durations = { 360, 240 }, frames = {
+            {
+                "...........",
+                "....vwv....",
+                "....uvu....",
+                "...........",
+                "...........",
+                "...........",
+                "..v...v....",
+                ".u.....u...",
+                "....u.....u",
+            },
+            {
+                "...........",
+                "....www....",
+                "....vwv....",
+                ".....u.....",
+                "...........",
+                "...........",
+                "...w...w...",
+                "....v.....v",
+                ".v.....v...",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the lappets' amber tips are single lights", durations = { 360, 240 }, frames = {
+            {
+                "...........",
+                "....vwv....",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                "..v...v....",
+                ".u.....u...",
+                "....u.....u",
+            },
+            {
+                "...........",
+                "....www....",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                "...w...w...",
+                "....v.....v",
+                ".v.....v...",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the lappets' amber tips are single lights", durations = { 300, 120 }, frames = {
+            {
+                "...........",
+                "....vwv....",
+                "....uvu....",
+                "...........",
+                "...........",
+                "...........",
+                "..v...v....",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "....www....",
+                "....vwv....",
+                ".....u.....",
+                "...........",
+                "...........",
+                "....w.w....",
+                "...........",
                 "...........",
             },
         } },
