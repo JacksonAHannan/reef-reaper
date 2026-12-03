@@ -123,6 +123,11 @@ with the music. Bosses go further.
      glow alone (Last Light). For the code: the head's flesh stops at the
      eye's centre row, so the arm bases or the beak's ring cover the sides
      below it. Next: `boss_dread_arm`.
+   - Progress (2026-12-02): **`boss_dread_arm` done** (the commit that adds
+     this line): `idle` 2, `lodged` 2, `dark` 2, `severed` 1, the torn end's
+     last row in `meta.stump`. Checked on its own at 1:1, 2x and 3x, body
+     with the glow added and the dark act's glow alone (a chain of pink
+     rings). Next: `boss_dread_wall`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

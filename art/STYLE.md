@@ -2634,6 +2634,31 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   a frame across `meta.code` (20, 146, 60, 27) the sweep's way; each
   direction is drawn on its own. Lesson: chromatophores on a regular
   lattice read as roof tiles; a second, irregular scatter breaks it.
+- `boss_dread_arm` (24x120, pivot 12,0 = the base's middle; `meta.stump`
+  58): `idle` 2 (560, 480, loop), `lodged` 2 (80, 80, loop), `dark` 2 (200,
+  200, loop), `severed` 1 (600). The strip for the mesh: row 0 the base, the
+  tip at the bottom, tapering from 22 px (16 of flesh) to 1. The left edge
+  is the back: a coral_mid lit face with a broken coral gloss streak, a
+  coral_dark mid face with coral_deep chromatophores, a coral_deep shadow
+  face. The right edge is the oral side: a glow_deep and glow_dark rim with
+  about 30 stalked suckers beyond it, shrinking toward the tip (6 px rings
+  at the base, 2 px knobs from row 88, single knobs from row 109). The near
+  row is pale rings (coral, coral_light, ivory teeth on the outer rim) round
+  dark cups; the far row is set back between them as dim coral_mid rings.
+  - `idle` lights the near cups in turn in the glow; the oral rim glows
+    glow_deep.
+  - `lodged` (the parry window) lights every cup from within in the body;
+    the glow blazes the near suckers pale pink to white, then only their
+    cups.
+  - `dark` keeps the outline in unlit flesh (panel, void, coral_deep, a
+    coral_dark back); only the sucker rings glow pink, the near ones trading
+    bright and dim.
+  - `severed` is the stump torn at rows 49-58 (ragged red skin, pale muscle
+    round an ivory nerve cord, tatters, a drip of blood), empty below.
+  `darkEdges`: row 0 is the mesh's end (and `dark` is unlit). For the code:
+  mirror the strip so the suckers face what it strikes; map `severed`'s rows
+  0 to `meta.stump` for a short stump, or the whole strip for a half-length
+  one.
 
 ## Squid boss (rigged parts)
 

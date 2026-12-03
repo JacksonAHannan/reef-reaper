@@ -6134,6 +6134,63 @@ return {
             { 87, 182 },
         },
     },
+    boss_dread_arm = {
+        image = "boss_dread_arm.png",
+        frameW = 24,
+        frameH = 120,
+        pivot = { 12, 0 },
+        anims = {
+            dark = {
+                row = 2,
+                frames = 2,
+                durations = { 200, 200 },
+                loop = true,
+            },
+            dark_glow = {
+                row = 6,
+                frames = 2,
+                durations = { 200, 200 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 560, 480 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 560, 480 },
+                loop = true,
+            },
+            lodged = {
+                row = 1,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            lodged_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            severed = {
+                row = 3,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            severed_glow = {
+                row = 7,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+        },
+        stump = 58,
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,
