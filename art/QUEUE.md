@@ -836,6 +836,28 @@ with the music. Bosses go further.
      outer growth arc, an umbo on the rim, banded strands. Weak reads in the
      harness at wave 5: light and spore are faint on the dark glass. Next:
      `moray_adult`.
+   - Progress (2026-12-03): **Moray adult (`moray_adult`), all seven**
+     (`idle` only; the commit that adds this line), drawn for the adult body
+     (the long fangs and the four shoulder spikes), the gullet and the four
+     eyes (the magenta front pair) kept, 44-77 lit pixels a frame against
+     the plain glow's 31: venom spots on the fang tips, jaw corners and
+     spikes, a diamond on the back, a ring pair, then diamond, spot, ring
+     and tip spot down the tail, flashing in two sets; acid pushed to bold
+     shapes: streaks running down both fangs (a lit column, the drop a row a
+     frame), three plus-shaped drops with trails (from under each eye and
+     from the gullet) running down the trunk out of step, a streak down the
+     tail to a drop off the tip; light bead rows (fang tips, jaw and spikes,
+     the lower spikes, then rows of 4, 5, 4, 3 and pairs down the tail), the
+     pulse walking down; spore bright checker clumps (both cheeks, a puff on
+     the back, both flanks, two on the tail), never below mint_mid; ink
+     arched bands (a hump, a core with the bright centre, the leading
+     sides) drifting two rows a frame, crossing the spikes and fangs; blood
+     a heart at the core, the trunk up to the gullet and down the tail to a
+     fork, four arteries out towards the eyes and the lower flanks; shell an
+     outer arc ending in the upper spikes, side arcs to the lower spikes,
+     four nested arcs over an umbo at the tail root, two below it, a glint
+     sliding left to right. In the harness at wave 5 each reads apart; light
+     is the softest (its resting beads at mint_mid). Next: `lancer_adult`.
 
 ## Done
 
