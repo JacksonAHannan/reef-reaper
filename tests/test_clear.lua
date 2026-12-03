@@ -123,6 +123,14 @@ return {
         t.ok(not g.dashRegen[1] or g.dashRegen[1] < left - 0.1, "and it keeps regrowing")
     end,
 
+    ["tired fins rest in the clear"] = function(t)
+        local g = cleared("spitfin")
+        local p = g.player
+        p.safeChain, p.dashSafe, p.dashRest = Game.DASH_TIRED.CHAIN, 0, 0
+        H.run(g, Game.DASH_TIRED.REST + 0.05, {})
+        t.eq(p.safeChain, 0, "rested: the next dash is untouchable again")
+    end,
+
     ["orbiting familiars keep turning in the clear"] = function(t)
         local g = cleared("spitfin", { "bone_shards" })
         H.run(g, 0.05, {})

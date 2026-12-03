@@ -984,7 +984,7 @@ local function handleEvent(e)
     elseif kind == "bombready" then
         Sound.play("bombready")
     elseif kind == "dash" then
-        Sound.play("dash")
+        Sound.play("dash", e.tired and 0.7 or nil)        -- a tired dash (unprotected) sounds duller
         if fx.rig then
             local d = e.dirX or 0
             fx.rig.kickSide = (d < 0 and -1) or (d > 0 and 1) or -fx.rig.kickSide
@@ -1006,7 +1006,7 @@ local function handleEvent(e)
                 rot = fx.rig.heading - fx.UP
             end
             fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0,
-                art = art, rot = rot }
+                art = art, rot = rot, tired = game.player and game.player.dashTired }
         end
     elseif kind == "wave" then
         Sound.motherActive = false                         -- a crossing mothership leaves with the wave
@@ -6751,14 +6751,15 @@ local function drawPlayer(state)
 end
 
 -- Dash afterimages: the creature (with its mutations) at the start, middle
--- and end of a dash, added on as a mint glow that fades out.
+-- and end of a dash, added on as a mint glow that fades out. A tired dash's
+-- (unprotected: game.lua Game.DASH_TIRED) are faint.
 local function drawGhosts(state)
     if not sprites or #fx.ghosts == 0 then return end
     local under, over = mutationLayers(state)
     love.graphics.setBlendMode("add")
     sprites.tint = MINT
     for _, g in ipairs(fx.ghosts) do
-        local a = fx.GHOST_ALPHA * (1 - g.age / fx.GHOST_LIFE)
+        local a = fx.GHOST_ALPHA * (1 - g.age / fx.GHOST_LIFE) * (g.tired and 0.3 or 1)
         love.graphics.push()
         love.graphics.translate(g.x, g.y)
         love.graphics.rotate(g.rot or 0)

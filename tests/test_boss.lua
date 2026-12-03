@@ -489,7 +489,10 @@ return {
         t.near(got, want, math.rad(3), "it aims at the arm")
     end,
 
-    ["a dash bite on a boss gives back half a dash"] = function(t)
+    -- Only a parry or a close dodge gives half a dash back (the owner,
+    -- 2026-12-02: every bite did, which kept a creature untouchable at a
+    -- boss; tests/test_dash_tired.lua).
+    ["a plain dash bite on a boss gives no dash back"] = function(t)
         local function regrowLeft(bite)
             local g = atBoss(4, "spitfin")
             local b = arrived(g)
@@ -507,9 +510,10 @@ return {
             H.run(g, 0.05, {})
             return g.dashRegen[1] or 0, g.stats.dashCooldown
         end
-        local without, cd = regrowLeft(false)
+        local without = regrowLeft(false)
         local with = regrowLeft(true)
-        t.near(without - with, cd * Game.BOSS.DASH_REFUND, 0.02, "half a dash back")
+        t.ok(with > 0, "a charge is regrowing")
+        t.near(without - with, 0, 0.02, "nothing back")
     end,
 
     ["the Harpoon Eel bursts on contact when its dash bites a boss"] = function(t)
