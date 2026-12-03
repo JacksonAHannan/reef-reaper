@@ -737,6 +737,9 @@ glow level (0.77-1.0; main.lua `fx.drawRigMutations`, sprites.lua
   (a pouch lit magenta), the stage sets `darkEdges`.
 - **It moves:** at rest the core, on the flare the whole bulb; a coil's lit
   side trading with the frames; a swallowed shot lighting the pouch.
+- **No emitter, no glow:** a stage of bone, teeth or flesh only gets no
+  `_glow` (feeding_frenzy stages 1-2, rupture_cysts stage 1). A one-frame
+  stage has no durations, so its `_glow` has none either.
 
 ## Palette (44 colors, `art/palette.lua`)
 

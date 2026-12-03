@@ -528,7 +528,7 @@ with the music. Bosses go further.
    buds again, 4 frames); its cap can go. All seven redrawn; next: the
    code drops the seven caps (main.lua fx.BODY_STAGE_CAP), then this job
    is ticked.
-16. [ ] **Overlay glow layers** (the owner's pick, 2026-12-03): the code
+16. [x] **Overlay glow layers** (the owner's pick, 2026-12-03): the code
    adds an overlay sheet's `<stage>_glow` over it at the music's glow
    level (main.lua `fx.drawRigMutations`, sprites.lua `drawMutation`;
    82b4c27), and `art/tool` takes them frame for frame (41bf33d). Give
@@ -666,6 +666,13 @@ with the music. Bosses go further.
      stage 3 the flare lighting both bulbs whole and their glass violet
      with the ripe pod, the burst's spores, the new bud. The nine
      `fx.BODY_CARDS` overlays all glow.
+   - Done (2026-12-03): **step 2 is done, and the job with it** (the
+     commit that ticks this): the 18 grafts (1684907 to fd06bee) and the
+     nine card overlays (b36c58c, 0e6f834, e92348d, 6cd8d38, b365867,
+     c0f55b1, 50805d5, 01a11b8, 7d184f8) carry their glow. The other
+     `mut_*` sheets get none: main.lua draws only `fx.BODY_CARDS` on the
+     creature. Where nothing gives light the stage has no `_glow`
+     (feeding_frenzy stages 1-2, rupture_cysts stage 1).
 
 ## Done
 
