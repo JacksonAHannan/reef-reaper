@@ -303,6 +303,14 @@ function Sprites:drawMutation(host, hostAnim, hostFrame, cx, cy, hostFlip, mut, 
                 local x, y, flip = Sprites.attach(left, top, h.w, hostFlip, sx, sy,
                     m.w, m.pivot[1], m.pivot[2], target[2])
                 self:drawTopLeft(mut, mutAnim, mutFrame, x, y, flip, alpha)
+                -- Its glow layer (<anim>_glow), added; self.glowLevel: the
+                -- music's pulse (main.lua sets it), else full.
+                local glow = mutAnim .. "_glow"
+                if m.anims[glow] then
+                    love.graphics.setBlendMode("add")
+                    self:drawTopLeft(mut, glow, mutFrame, x, y, flip, (alpha or 1) * (self.glowLevel or 1))
+                    love.graphics.setBlendMode("alpha")
+                end
             end
         end
     end

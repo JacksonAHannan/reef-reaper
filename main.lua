@@ -6314,7 +6314,9 @@ end
 
 -- Mutations ride the bent body: each is drawn at its socket's point on the
 -- spine, turned with it (the same placement as Sprites:drawMutation, with
--- the pivot pixel's centre on the socket pixel's centre).
+-- the pivot pixel's centre on the socket pixel's centre). An overlay with a
+-- glow layer (<anim>_glow: the cards' and the grafts', the owner's pick,
+-- 2026-12-03) adds its light over it, pulsing with the music as the bosses'.
 function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
     local s = Sprites.SCALE
     for _, mu in ipairs(list) do
@@ -6322,6 +6324,8 @@ function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
         if m and m.pivot then
             local mf = sprites:frameAt(mu.name, mu.anim, t)
             local quad = m.anims[mu.anim].quads[mf] or m.anims[mu.anim].quads[1]
+            local g = m.anims[mu.anim .. "_glow"]
+            local gquad = g and (g.quads[mf] or g.quads[1])
             for _, key in ipairs(m.sockets or {}) do
                 local pair = key:match("^(.*)_l$")
                 for side = 1, pair and 2 or 1 do
@@ -6337,6 +6341,13 @@ function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
                         love.graphics.setColor(1, 1, 1, alpha)
                         love.graphics.draw(m.image, quad, x, y, rot, mflip and -s or s, s,
                             m.pivot[1] + 0.5, m.pivot[2] + 0.5)
+                        if gquad then
+                            love.graphics.setBlendMode("add")
+                            love.graphics.setColor(1, 1, 1, alpha * math.min(1, fx.light.glow * 1.1))
+                            love.graphics.draw(m.image, gquad, x, y, rot, mflip and -s or s, s,
+                                m.pivot[1] + 0.5, m.pivot[2] + 0.5)
+                            love.graphics.setBlendMode("alpha")
+                        end
                     end
                 end
             end
@@ -6651,6 +6662,7 @@ function fx.updateLight()
     local k = calm and 0.25 or (soft and 0.45 or 1)
     L.halo = 0.3 + 0.12 * body + k * 0.55 * beat
     L.glow = 0.7 + 0.15 * body + k * 0.3 * math.max(beat, 0.6 * spark)
+    if sprites then sprites.glowLevel = math.min(1, L.glow * 1.1) end   -- (the overlays' glow layers: sprites.lua)
 end
 
 -- The beat aura: a soft bloom of the current hue behind something glowing,
