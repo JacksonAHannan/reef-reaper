@@ -13,6 +13,11 @@
 -- its mouthparts).
 -- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
 -- (art/pxo/mut_feeding_frenzy.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level): bone and blood give no light, so
+-- stages 1-2 have none; stage3_glow is the torn morsel's dying light (as the
+-- meat chunks' own), lit as it is held, a last spark as it is bitten, gone
+-- once gulped.
 return {
     frameW = 13, frameH = 4,
     pivot = { 6, 1 },
@@ -64,6 +69,32 @@ return {
                 ".777.....777.",
                 ".6...7.7...6.",
                 "..66.....66..",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the morsel's last light is a single pixel", durations = { 180, 120, 90, 70 }, frames = {
+            {
+                "......r......",
+                "......r......",
+                ".............",
+                ".............",
+            },
+            {
+                "......r......",
+                ".............",
+                ".............",
+                ".............",
+            },
+            {
+                ".............",
+                ".............",
+                ".............",
+                ".............",
+            },
+            {
+                ".............",
+                ".............",
+                ".............",
+                ".............",
             },
         } },
     },

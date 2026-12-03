@@ -651,6 +651,11 @@ with the music. Bosses go further.
      (mostly under the body, so tiers I-II barely pulse); at stage 3 the
      pulse of blood lit up the seam, then the root and the middle fang
      flashing. Next: mut_feeding_frenzy.
+   - Progress (2026-12-03): **mut_feeding_frenzy** (the commit that adds
+     this line): bone and blood give no light, so stages 1-2 have no glow;
+     stage 3's torn morsel keeps a dying light (as the meat chunks' own),
+     lit as it is held, a last spark as it is bitten. Next:
+     mut_rupture_cysts.
 
 ## Done
 

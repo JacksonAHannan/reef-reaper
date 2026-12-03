@@ -4068,6 +4068,12 @@ return {
                 durations = { 180, 120, 90, 70 },
                 loop = true,
             },
+            stage3_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 180, 120, 90, 70 },
+                loop = true,
+            },
         },
         layer = "over",
         sockets = { "maw" },
