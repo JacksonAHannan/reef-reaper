@@ -516,7 +516,9 @@ with the music. Bosses go further.
    regrowing, 4 frames); its cap can go. venom_glands' stage 3 redrawn
    (Venom Glands III, the two glands swollen full, the upper one brimming,
    then spilling in two drops flying apart, 4 frames); its cap can go.
-   Next: razor_fins.
+   razor_fins' stage 3 redrawn (Razor Fins III, the teeth hooked into
+   bloodied fangs, a pulse of blood running up the fin to its root, 4
+   frames); its cap can go. Next: feeding_frenzy.
 
 ## Done
 

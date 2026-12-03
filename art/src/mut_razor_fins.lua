@@ -1,14 +1,17 @@
 -- Mutation: razor_fins (Razor Fins). A fin runs back down the flank, slanting
--- in with the body, its outer edge serrated with ivory razor teeth; the bite
+-- in with the body, its outer edge serrated with ivory razor teeth; the cut
 -- reaches further.
--- Attaches at fin_l (mirrored at fin_r), drawn under the body. stage1 = 1-2
--- stacks, stage2 = 3-4, stage3 = 5.
---   stage1  a short fin with two razor teeth
---   stage2  a longer fin, three teeth down its edge
---   stage3  a long razor fin, four teeth, blood at its tip; the lit tooth
---           runs front to back
+-- Attaches at fin_l (mirrored at fin_r), drawn under the body. stage1 = tier I,
+-- stage2 = tier II, stage3 = tier III.
+--   stage1  a short fin with two razor teeth (cuts within 40 px)
+--   stage2  a longer fin, three teeth down its edge (55 px)
+--   stage3  tier III (the dash bites; a bite kill gives back a quarter of a
+--           dash): the teeth hooked into fangs with bloodied tips, blood at
+--           the fin's end; a pulse of blood runs up the fin's seam to its
+--           root, where the fin and the middle fang flash
 -- It hugs the flank: a fin splayed out and down reads as a leg.
--- Hand-drawn (2026-11-28); art/src is the master copy.
+-- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
+-- (art/pxo/mut_razor_fins.pxo).
 return {
     frameW = 6, frameH = 10,
     pivot = { 5, 0 },
@@ -42,42 +45,54 @@ return {
                 "......",
             },
         } },
-        { name = "stage3", loop = true, durations = { 140, 110, 140 }, particles = "blood drops are single pixels", frames = {
+        { name = "stage3", loop = true, particles = "blood drops and the fangs' bloodied tips are single pixels", durations = { 140, 120, 120, 200 }, frames = {
             {
                 "..eed.",
                 ".7eddc",
-                "..eddc",
+                "s.eddc",
                 ".7edc.",
-                "..edc.",
-                "..7dc.",
+                "s.edc.",
+                ".7edc.",
+                "s.esc.",
                 "...dc.",
-                "..7dc.",
-                "...sc.",
                 "...r..",
+                "......",
             },
             {
                 "..eed.",
-                ".eeddc",
-                "..eddc",
+                ".7eddc",
+                "s.eddc",
                 ".7edc.",
-                "..e7c.",
-                "..7dc.",
+                "s.esc.",
+                ".7edc.",
+                "s.edc.",
                 "...dc.",
-                "..7dc.",
-                "...sc.",
                 "...r..",
+                "......",
             },
             {
                 "..eed.",
-                ".eeddc",
-                "..eddc",
+                ".7eddc",
+                "s.esdc",
                 ".7edc.",
-                "..edc.",
-                "..7dc.",
-                "...7c.",
-                "..7dc.",
-                "...sc.",
+                "s.edc.",
+                ".7edc.",
+                "s.edc.",
+                "...dc.",
                 "...r..",
+                "......",
+            },
+            {
+                "..etd.",
+                ".7eddc",
+                "s.eddc",
+                ".7edc.",
+                "t.edc.",
+                ".7edc.",
+                "s.edc.",
+                "...dc.",
+                "...r..",
+                "......",
             },
         } },
     },
