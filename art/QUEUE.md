@@ -548,6 +548,9 @@ with the music. Bosses go further.
      once shut (`darkEdges`: the pouch's dim light lies on the glass);
      Rift's rift and spill, the coil's lit side. Next: the other five
      lanterns.
+   - Progress (2026-12-03): **graft_harpoon_eel_lantern** (the commit that
+     adds this line), the same lights; its jaw gapes right, so the shot
+     and the pouch's light sit on the right. Next: the Moray's lantern.
 
 ## Done
 

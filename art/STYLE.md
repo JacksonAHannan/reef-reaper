@@ -659,8 +659,8 @@ The run's graft (grafts.lua) drawn on the creature as a mutation is (main.lua
 `mutationLayers`): one sheet per creature path, `stage1` the path, `stage2`
 its variant a, `stage3` its variant b (each falls back to `stage1`).
 - **Format:** a mutation's: `pivot` on the socket, `meta = { graft =
-  "<creature>:<path>", sockets = { name }, layer }`; layers `body` and
-  `glow` in the `.pxo` (see "Glow layers" below).
+  "<creature>:<path>", sockets = { name }, layer }`; the drawing and a
+  second layer, `glow`, in the `.pxo` (see "Glow layers" below).
 - **Where:** the tentacle at the tail, under the body (the Spitfin's at the
   maw: its Tentacle Tongue "flicks a tentacle from your maw"); the lantern at
   the crest, over; the bell over the back, behind the hitbox, over.
