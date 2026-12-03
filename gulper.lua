@@ -58,7 +58,12 @@ Gulper.T = {
     body = { n = 22, seg = 14, r = 13 },
     coils = { { 3, 8 }, { 9, 14 }, { 15, 19 } },
     lure = { r = 10 },
-    hp = { maw = 400, jaw = 200, plate = 60, coil = 80, lure = 100 },
+    -- (The owner's pick, 2026-12-02: the throat 300 and the coils 50, from
+    -- 400 and 80, on the old eel's times. The lab's boss step, two seeds, s
+    -- by creature Spitfin / Eel / Moray / Medusa / Deepshell / Anglerfish:
+    -- the eel 59 / 24 / 20 / 24 / 72 / 65; this 53 / 22 / 20 / 16 / 57 / 72;
+    -- 400 and 80 had been 71 / 30 / 27 / 21 / 88 / 90.)
+    hp = { maw = 300, jaw = 200, plate = 60, coil = 50, lure = 100 },
     tell = Kit.T.tell,
     -- The lash: cocked open through its tell, shut in time s, a pause, open
     -- again; then lodged open (its recovery's start).
