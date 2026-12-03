@@ -154,6 +154,9 @@ The most useful notes are:
   `love tests` for the tests.
 - **Builds:** `Package.cmd` builds the release downloads into `dist\` from the
   last commit.
+- **Screen walk:** `Walk.cmd` plays whole runs of every creature through the
+  game's real screens, pressing their keys and clicking at random, and fails
+  on any error. It checks the last commit; run it before a release.
 
 The design plan and progress are in [PLAN.md](PLAN.md).
 

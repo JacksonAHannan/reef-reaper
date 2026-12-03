@@ -870,6 +870,7 @@ Pipeline and sources: `audio/AUDIO.md`.
 ## Testing
 
 - `Test.cmd` (or `runtime\love-11.5-win64\lovec.exe tests`) runs the headless tests and exits non-zero if any fail.
+- `Walk.cmd` (2026-12-02, the owner's pick): the screen walk. Whole runs of every creature through the real screens' key and mouse handlers, drawn each frame, the fights skipped with the dev tools; any error or a run that does not win fails it (exit 1). It walks the last commit (as Package.cmd builds it) in its own save folder (tools/walk). Run it before each release. It found the graft pick's crash and the shop's drag-and-sell crash, which the bot (playing through the game's functions) cannot reach. `set WALK_GULPER=1` walks the gulper rework.
 - Feel and balance still need a human playtest after each phase.
 - **Developer cheats** (`dev.lua`, 2026-11-28, for playtests). F1 toggles them, and a line above the footer lists the keys:
   - F2: god mode.
