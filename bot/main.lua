@@ -724,6 +724,9 @@ function love.load(args)
     package.path = repoRoot() .. "/?.lua;" .. package.path
     Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
     Cards = require("cards")
+    -- GULPER=1: the eel boss as the gulper rework (boss.lua Boss.GULPER),
+    -- to sweep its fights for crashes before the switch is on.
+    if os.getenv("GULPER") == "1" then Boss.GULPER = true end
     local mode = MODES[args[1] or "levels"]
     if not mode then
         print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")

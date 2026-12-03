@@ -670,8 +670,8 @@ local function handleEvent(e)
         -- The eel's voice (deep, throaty): its jaw's creak, the lunge's
         -- coil, the gulp's suction.
         local mv = e.move
-        if mv == "lunge" then Sound.play("eel_coil")
-        elseif mv == "gulp" then Sound.play("eel_gulp")
+        if mv == "lunge" or mv == "lungefeed" or mv == "lungefeed2" then Sound.play("eel_coil")
+        elseif mv == "gulp" or mv == "engulf" then Sound.play("eel_gulp")
         elseif mv == "coil" then Sound.play("eel_creak", 0.8)
         else Sound.play("eel_creak") end
     elseif kind == "bosstell" and e.rig == "squid" then
@@ -741,6 +741,20 @@ local function handleEvent(e)
     elseif kind == "channelbite" then                  -- a dash bite on a channelling boss
         Effects.addRing(x, y, 70, 0.2)
         Sound.play("zap", 1.6)
+    elseif kind == "swallowed" then                    -- the gulper's snap caught the creature (gulper.lua)
+        Sound.play("eel_gulp", 0.8); Sound.duck(0.5, 0.3)
+        Effects.addRing(x, y, 120, 0.3)
+        toast = { text = "SWALLOWED: DASH TO BITE OUT", color = CORAL, t0 = now() }
+        shake(0.5)
+        rumble(0.7, 0.9, 0.4)
+    elseif kind == "swallowburst" then                 -- it bit its way out
+        Effects.gore(x, y, 3, Effects.world)
+        Effects.addRing(x, y, 200, 0.45)
+        toast = { text = "BURST OUT", color = MINT, t0 = now() }
+        Sound.play("parry"); Sound.duck(0.6, 0.08)
+        flash = math.max(flash, 0.16)
+        freeze(0.1)
+        shake(0.5)
     elseif kind == "channelbreak" then                 -- three: the channel broken, the boss stunned and open
         Effects.addRing(x, y, 160, 0.4)
         Effects.spawn(x, y, 28, MINT, 340, 3)
@@ -3315,7 +3329,7 @@ function fx.bossLethal(b)
     local out = {}
     local rig = b.def and b.def.rig
     if rig == "eel" and not b.parts.jaw.dead then
-        local Eel = require("eel")
+        local Eel = b.rig                                   -- (the eel's, or the gulper's: Boss.GULPER)
         local m = b.move
         local tell = b.parts.jaw.tell
         if b.jawArmed or tell then
@@ -3723,8 +3737,166 @@ function fx.drawEelArt(b, t, glowOnly)
     end
 end
 
+-- The gulper (gulper.lua; research/gulper-rework.md), on the eel's
+-- pictures until its own land: the body's links, swelling round what it
+-- swallowed; the lure; the pouch's membrane from the snout to the two-boned
+-- jaw (drawn in code: a stand-in for its art), then the head, turned to aim
+-- the mouth, and the jaw's bones; the throat burning when open. The look the
+-- owner picked (ultra-black, lit lines) waits for its art.
+fx.GULPER = { pouch = hex("#07060D"), inner = hex("#7A3CFF"), rim = hex("#9B6BFF"), bone = hex("#1B2333"),
+    boneLit = hex("#FF6B6B"), tooth = hex("#EDF0DF") }
+function fx.drawGulperArt(b, t, glowOnly)
+    local G, C, E = b.rig, fx.GULPER, fx.EEL
+    local T = G.T
+    local P = b.parts
+    local face = -b.side
+    local k = b.k
+    local L = fx.light
+    local px = Sprites.SCALE * k
+    local function piece(name, anim, frame, x, y, rot, fX, fY, flash, strong, sc)
+        local s = k * (sc or 1)
+        sprites:drawScaled(name, anim, frame, x, y, rot, s, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
+        if sprites:has(name, anim .. "_glow") then
+            love.graphics.setBlendMode("add")
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, s, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), fX, fY)
+            love.graphics.setBlendMode("alpha")
+        end
+        if flash and not glowOnly then
+            sprites.tint = IVORY
+            sprites:drawScaled(name, anim, frame, x, y, rot, s, 0.6, fX, fY)
+            sprites.tint = nil
+        end
+    end
+    -- The body, tail first; the links round the bulge swell.
+    local c = b.body
+    local n = c.n
+    local _, _, bulgeAt = G.inside(b)
+    local function coilOf(i)
+        for q, span in ipairs(T.coils) do
+            if i >= span[1] and i <= span[2] then return P["coil" .. q] end
+        end
+    end
+    for i = n, 1, -1 do
+        local j = (i > 1) and i - 1 or 2
+        local a = (i > 1) and math.atan2(c.y[j] - c.y[i], c.x[j] - c.x[i]) or math.atan2(c.y[1] - c.y[2], c.x[1] - c.x[2])
+        local coil = coilOf(i)
+        local anim = (i > n - 3) and "thin" or "link"
+        if coil then anim = coil.dead and "broken" or "coil" end
+        if not sprites:has("boss_eel_body", anim) then anim = "link" end
+        local sc = 1
+        if bulgeAt then sc = 1 + 0.75 * math.exp(-((i - bulgeAt) / 1.3) ^ 2) end
+        local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
+        piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash, false, sc)
+    end
+    if not P.lure.dead then
+        local a = math.atan2(c.y[n - 1] - c.y[n], c.x[n - 1] - c.x[n])
+        local anim = b.lureFlash and "flash" or "idle"
+        if not sprites:has("boss_eel_lure", anim) then anim = "idle" end
+        local lx, ly = c.x[n] - math.cos(a) * 9 * px, c.y[n] - math.sin(a) * 9 * px
+        piece("boss_eel_lure", anim, sprites:frameAt("boss_eel_lure", anim, t), lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
+    end
+    -- The pouch: its membrane, near black, lit inside as it fills; its rim.
+    local open = b.gape / T.jaw.gape
+    if not P.jaw.dead and (open > 0.03 or b.inflate > 0.03) then
+        local poly = G.pouch(b)
+        local ok, tris = pcall(love.math.triangulate, poly)
+        if ok and tris and not glowOnly then
+            love.graphics.setColor(C.pouch[1], C.pouch[2], C.pouch[3], 0.94)
+            for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
+            if b.inflate > 0.02 then
+                love.graphics.setBlendMode("add")
+                love.graphics.setColor(C.inner[1], C.inner[2], C.inner[3], (0.10 + 0.08 * L.beat) * b.inflate)
+                for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
+                love.graphics.setBlendMode("alpha")
+            end
+        end
+        love.graphics.setLineWidth(2 * k)
+        love.graphics.setColor(C.rim[1], C.rim[2], C.rim[3], glowOnly and 0.5 or 0.85)
+        love.graphics.polygon("line", poly)
+        love.graphics.setLineWidth(1)
+    end
+    -- The head, turned to aim its mouth.
+    local anim = "idle"
+    if P.plate.dead then anim = "plateless"
+    elseif (b.stunned or 0) > 0 then anim = "stunned" end
+    if not sprites:has("boss_eel_head", anim) then anim = "idle" end
+    local hf = sprites:frameAt("boss_eel_head", anim, t)
+    piece("boss_eel_head", anim, hf, b.cx, b.cy, face * b.tilt, face < 0, false, P.maw.flash or P.plate.flash)
+    -- The throat open: the core burning amber.
+    if (b.open or 0) > 0 then
+        local mx, my = G.at(b, T.throat[1], T.throat[2])
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(E.core[1], E.core[2], E.core[3], 0.6 + 0.4 * math.sin(t * 12))
+        love.graphics.draw(fx.glowTex(), mx, my, 0, 1.6 * k, 1.6 * k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+    end
+    -- The jaw's two bones, the outer one toothed (lit while it kills).
+    if not P.jaw.dead then
+        local Hx, Hy, Jx, Jy, Tx, Ty = G.jawPoints(b)
+        local w = T.jaw.r * b.S * 0.9
+        local lit = b.jawArmed or P.jaw.tell
+        local col = lit and C.boneLit or C.bone
+        love.graphics.setColor(col[1], col[2], col[3], glowOnly and (lit and 0.9 or 0.35) or 1)
+        love.graphics.setLineWidth(w)
+        love.graphics.line(Hx, Hy, Jx, Jy, Tx, Ty)
+        love.graphics.setLineWidth(1)
+        love.graphics.circle("fill", Hx, Hy, w / 2)
+        love.graphics.circle("fill", Jx, Jy, w / 2)
+        love.graphics.circle("fill", Tx, Ty, w / 2)
+        if not glowOnly then
+            love.graphics.setColor(C.tooth[1], C.tooth[2], C.tooth[3], 1)
+            local dx, dy = Tx - Jx, Ty - Jy
+            local d = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+            local ux, uy = dx / d, dy / d
+            local nx, ny = -uy, ux
+            local hx0, hy0 = G.at(b, 0, 0)
+            if (nx * (hx0 - Jx) + ny * (hy0 - Jy)) < 0 then nx, ny = -nx, -ny end   -- (teeth toward the snout)
+            for q = 1, 5 do
+                local s = q / 6
+                local x, y = Jx + dx * s + nx * w * 0.6, Jy + dy * s + ny * w * 0.6
+                love.graphics.polygon("fill", x - ux * 2 * k, y - uy * 2 * k, x + ux * 2 * k, y + uy * 2 * k,
+                    x + nx * 5 * k, y + ny * 5 * k)
+            end
+        end
+        if P.jaw.flash and not glowOnly then
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+            love.graphics.setLineWidth(w)
+            love.graphics.line(Hx, Hy, Jx, Jy, Tx, Ty)
+            love.graphics.setLineWidth(1)
+        end
+    end
+end
+
+function fx.drawGulper(state, ox, oy, alpha)
+    local b = state.boss
+    local T = b.rig.T
+    local S = b.S
+    if ox then                                                  -- (its seabed shadow)
+        love.graphics.setColor(0, 0, 0, alpha or 0.3)
+        love.graphics.ellipse("fill", b.cx + ox, b.cy + oy + 30, T.head.w * S * 0.5, T.head.h * S * 0.25)
+        return
+    end
+    local t = now()
+    love.graphics.setBlendMode(ui.splitBlend())
+    fx.drawAura(b.cx, b.cy, T.head.w * S * 0.8)
+    love.graphics.setBlendMode("alpha")
+    fx.drawGulperArt(b, t)
+    -- Swallowed: how many bites to burst out, over the bulge.
+    if state.swallowed and b.swallow then
+        local x, y = b.rig.inside(b)
+        local need = T.swallow.bites
+        local left = math.max(0, T.swallow.digest - b.swallow.t)
+        local text = string.format("DASH: BITE OUT %d/%d", b.swallow.bites, need)
+        love.graphics.setFont(fonts.small)
+        local tx = math.max(8, math.min(VIEW_W - 248, x - 120))             -- (on the screen)
+        local ty = math.max(40, y - 70 * b.k)
+        ui.shadowPrintf(text, tx, ty, 240, "center", (left < 0.8) and CORAL or AMBER, 1)
+    end
+end
+
 function fx.drawEel(state, ox, oy, alpha)
     local b = state.boss
+    if b.gulper then return fx.drawGulper(state, ox, oy, alpha) end
     local E, T = fx.EEL, require("eel").T
     local Eel = require("eel")
     local t = now()
@@ -6300,7 +6472,7 @@ local function drawPlayer(state)
     local p = state.player
     if not p or not p.w then return end
     local cx, cy = p.x + p.w / 2, p.y + p.h / 2
-    local alpha = isBlinking(p) and 0.35 or 1
+    local alpha = state.swallowed and 0.42 or (isBlinking(p) and 0.35 or 1)   -- (swallowed: through its skin)
     local t = now()
 
     if not sprites then
@@ -12497,7 +12669,7 @@ function fx.drawBossLight(state, t)
     love.graphics.setBlendMode("alpha")
     if not sprites then return end
     if rig == "eel" then
-        if fx.eelArt() then fx.drawEelArt(b, t, true) end
+        if b.gulper then fx.drawGulperArt(b, t, true) elseif fx.eelArt() then fx.drawEelArt(b, t, true) end
         fx.drawBossCrackle(b, t)
     elseif rig == "squid" then
         if fx.squidArt() then fx.drawSquidArt(b, t, true) end
@@ -13290,6 +13462,10 @@ function ui.devKey(key)
         label = ui.devAllCreatures and "ALL CREATURES AND ZONES OPEN" or "CREATURE AND ZONE LOCKS BACK"
     elseif key == "f11" then
         label = Dev.jelly(game)
+    elseif key == "f12" then
+        local Boss = require("boss")
+        Boss.GULPER = not Boss.GULPER
+        label = Boss.GULPER and "GULPER REWORK ON (THE NEXT EEL BOSS)" or "GULPER REWORK OFF"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)

@@ -198,10 +198,19 @@ function Boss.artBox(def, p)
     error("Boss: part " .. tostring(p.id) .. " has no box")
 end
 
+-- The gulper rework (gulper.lua; the owner's pick, 2026-12-02: the code now,
+-- behind this switch, on the eel's pictures until the gulper's art lands):
+-- on, the eel boss is built by gulper.lua. It keeps the eel's name and kind,
+-- so its sounds, hazards and light are the eel's.
+Boss.GULPER = false
+
 -- A new boss of kind entering from above the world (game.lua's world table).
 function Boss.new(kind, world)
     local def = assert(Boss.DEFS[kind], "unknown boss " .. tostring(kind))
-    if def.rig then return require(def.rig).new(kind, def, world) end
+    if def.rig then
+        local mod = (def.rig == "eel" and Boss.GULPER) and "gulper" or def.rig
+        return require(mod).new(kind, def, world)
+    end
     local k = world.scale or 1
     local S = Boss.SCALE * k
     local targetY = world.top + 56 + def.pivot[2] * S

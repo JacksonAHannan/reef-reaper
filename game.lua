@@ -1401,6 +1401,26 @@ local function startBoss(state, force)
     swim = state.stats.moveSpeed,               -- (the chase is measured against it: bosskit.lua)
     -- A summoned fish (bosskit.lua), crawling at the creature.
     spawn = function(fish, x, y, speed) return Swarm.spawnCrawler(state, fish, x, y, speed) end,
+    -- The gulper's snap (gulper.lua): the creature is swallowed, unless it
+    -- is untouchable (a dash through the closing mouth is a close dodge).
+    -- The swallow is the hit: it takes a layer. True when swallowed.
+    swallow = function(what)
+      local p = state.player
+      if not p or state.swallowed or state.mode ~= "playing" then return false end
+      if p.dashTimer > 0 or p.dashSafe > 0 then
+        local b = state.boss
+        if b and Boss.closeDodge(b, what) then
+          emit(state, "closedodge", p.x + p.w / 2, p.y + p.h / 2, { boss = b })
+        end
+        return false
+      end
+      if p.invulnerable > 0 then return false end
+      hurtPlayer(state, { kind = "boss", who = kind, move = "swallow" })
+      if state.mode ~= "playing" then return false end   -- (the run ended, or a Jaw's rescue)
+      state.swallowed = { t = 0 }
+      emit(state, "swallowed", p.x + p.w / 2, p.y + p.h / 2)
+      return true
+    end,
   }
   state.bossCtx = ctx
   emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
@@ -1412,6 +1432,7 @@ local function bossDefeated(state)
   local b = state.boss
   local x, y = b.cx, b.cy
   state.boss, state.bossCtx = nil, nil
+  state.swallowed = nil                            -- (beaten from inside: it lets the creature go)
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
   state.bossPickDue = true                 -- its spoils: rare and epic items only (shop.lua openSpoils)
@@ -1674,6 +1695,54 @@ local function startDash(state, input)
     emit(state, "ink", x, y, { radius = r })
   end
   Traits.onDash(state)
+end
+
+-- Swallowed by the gulper (gulper.lua; the owner's pick, 2026-12-02): the
+-- creature rides the bulge down its throat, untouchable from outside. Each
+-- dash (spending a charge, as a dash does) is a bite on the throat from
+-- inside, a dash bite's damage past the armor; the last bursts it out, the
+-- gulper stunned and open. Not out in time, it is digested: spat out with
+-- the water, a layer more lost.
+Game.SWALLOW_SAFE = 0.8                            -- s untouchable after it bursts out or is spat out
+function Game.swallowedTick(state, dt, input)
+  local b, s, p = state.boss, state.swallowed, state.player
+  if not (b and b.rig and b.rig.inside and b.swallow) then state.swallowed = nil; return end
+  s.t = s.t + dt
+  local x, y = b.rig.inside(b)
+  p.x, p.y = x - p.w / 2, y - p.h / 2
+  p.invulnerable = math.max(p.invulnerable, 0.2)
+  p.dashTimer, p.dashSafe = 0, 0
+  if input.dash then state.dashBuffer = DASH_BUFFER end
+  if state.dashBuffer > 0 and state.dashCharges >= 1 then
+    state.dashBuffer = 0
+    state.dashCharges = state.dashCharges - 1
+    state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
+    state.dashCooldown = Game.nextDashRegen(state)
+    local open = b.open or 0
+    b.open = math.max(open, 0.01)                  -- (from inside, the armor is behind it)
+    hitBoss(state, b.parts.core, state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state)
+      * Traits.bossBiteMul(state), nil, "bite")
+    if not state.boss then state.swallowed = nil; return end
+    b.open = math.max(b.open - 0.01, open)
+    emit(state, "dash", x, y, { dirX = 0, dirY = -1 })
+    local out, ox, oy = b.rig.biteInside(b, state.bossCtx)
+    if out then
+      state.swallowed = nil
+      p.x, p.y = ox - p.w / 2, oy - p.h / 2
+      p.invulnerable = math.max(p.invulnerable, Game.SWALLOW_SAFE)
+      emit(state, "swallowburst", ox, oy)
+    end
+    return
+  end
+  state.dashBuffer = math.max(0, state.dashBuffer - dt)
+  if b.rig.digested(b) then
+    state.swallowed = nil
+    local sx, sy, dx, dy = b.rig.spit(b, state.bossCtx)
+    p.x, p.y = sx + dx * 40 - p.w / 2, sy + dy * 40 - p.h / 2
+    p.invulnerable = 0
+    hurtPlayer(state, { kind = "boss", who = b.kind, move = "digest" })
+    p.invulnerable = math.max(p.invulnerable, Game.SWALLOW_SAFE)
+  end
 end
 
 -- The soonest a spent dash charge regrows (0 when none is regrowing), and
@@ -2399,6 +2468,9 @@ local function stepWorld(state, dt, input)
   -- A Dash press waits up to DASH_BUFFER for a charge, and for the running
   -- dash to be DASH_CHAIN old: then it cuts in (a press made sooner is held,
   -- not lost). The cut-short dash still ends: its burst, its mines and quills.
+  if state.swallowed then
+    Game.swallowedTick(state, dt, input)           -- (inside the gulper: its dashes bite; gulper.lua)
+  else
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
     local running = p.dashTimer > 0
@@ -2420,14 +2492,15 @@ local function stepWorld(state, dt, input)
   end
   movePlayer(state, dt, input)
   if input.bomb then useJaw(state) end
-  if state.current then Game.stepCurrent(state, dt) end
+  end
+  if state.current and not state.swallowed then Game.stepCurrent(state, dt) end
   local creature = Creatures.get(state.creatureId)
   endDash(state)
 
   -- The spit fires on its own, aimed at the nearest enemy (Game.autoAim).
   -- input.aimX, aimY override the aim and input.fire = false holds it: for
   -- the tests only; the game sends neither.
-  local firing = input.fire ~= false
+  local firing = input.fire ~= false and not state.swallowed   -- (none from inside the gulper)
   local ax, ay = normalize(input.aimX or 0, input.aimY or 0)
   if ax == 0 and ay == 0 then ax, ay = Game.autoAim(state) end
   state.aimX, state.aimY = ax, ay
@@ -3124,6 +3197,7 @@ function Game:start(seed)
   state.variants = {}                      -- the held items' variants (cards.lua VARIANTS)
   state.statBuffs, state.shellDepths = {}, {}   -- stat buffs (statbuffs.lua)
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
+  state.swallowed = nil
   state.corpse, state.deathT = nil, nil
   Game.setTide(state, "calm")
   state.dashCharges = state.stats.dashCharges
