@@ -978,6 +978,30 @@ with the music. Bosses go further.
      arc under the crown, an umbo on the rim, banded strands, a glint
      sliding left to right. In the harness at wave 9 each reads apart; acid
      is the softest. Next: `moray_leviathan`.
+   - Progress (2026-12-03): **Moray leviathan (`moray_leviathan`), all
+     seven** (`idle` only; the commit that adds this line), drawn for the
+     leviathan body (the four upper fangs, the side spikes in pairs, the
+     long trunk, the tail fin followed frame by frame), the gullet and the
+     four eyes kept, 51-89 lit pixels a frame against the plain glow's 34.
+     The master's body layer stays `moray`: venom spots on the fang tips,
+     the jaw corners and all six side spikes, a ring pair on the back, a
+     diamond below it, then a diamond, a ring and a tip spot down the tail,
+     flashing in two sets; acid streaks down all four fangs (the drops a
+     row a frame), plus-shaped drops running from under both eyes down the
+     trunk out of step, a drool from the gullet, a streak from the core
+     down the tail to the tip; light bead rows (the fang tips, the jaw
+     corners, the spikes, then 4, 5, 4, 3, 2 across the trunk, pairs down
+     the tail, 4 across the fin) with the pulse walking down, never below
+     mint_mid; spore bright checker clumps (both cheeks, a puff on the
+     back, both flanks, the tail and the fin), never below mint_mid; ink
+     arched bands drifting two rows a frame across the fangs, the jaws and
+     the trunk; blood a heart at the core, the trunk up to the gullet,
+     vessels up both jaws to all four fangs, arteries out to the eyes and
+     four side spikes, down the tail to a fork in the fin; shell a head arc
+     between the upper spikes, an arc to the lower spikes, three nested
+     arcs over an umbo at the tail root, bands down the tail, a glint
+     sliding left to right. In the harness at wave 9 each reads apart; acid
+     is the softest. Next: `lancer_leviathan`.
 
 ## Done
 
