@@ -54,8 +54,8 @@ return {
     end,
 
     -- The variants as stat buffs while grown (the owner's picks, 2026-12-02):
-    -- Glowing +20% damage, Nacre +1 chitin layer, Iridescent +20% meat; the
-    -- card itself no stronger. Abyssal keeps its slot (below).
+    -- Glowing +20% damage, Nacre +1 chitin layer; the card itself no
+    -- stronger. Iridescent counts twice, Abyssal keeps its slot (below).
     ["a variant is a stat buff while its card is grown"] = function(t)
         local base = offered("bone_shards", nil)
         base:draftPick(1)
@@ -67,17 +67,15 @@ return {
         n:draftPick(1)
         t.eq(n.stats.shieldMax, base.stats.shieldMax + 1, "Nacre: +1 chitin layer")
         t.eq(n.shields, base.shields + 1, "arriving filled")
-        local m = offered("bone_shards", "holo")
-        m:draftPick(1)
-        t.near(m.stats.meatMult, base.stats.meatMult * 1.2, 1e-9, "Iridescent: +20% meat")
         -- Sold (gone), its buff goes with it.
-        m.items.bone_shards = nil
-        local mods = Game.upgradeMods(m)
-        t.near(Game.deriveStats(mods, m).meatMult, base.stats.meatMult, 1e-9, "not grown: no buff")
+        local g2 = offered("bone_shards", "shiny")
+        g2:draftPick(1)
+        g2.items.bone_shards = nil
+        t.near(Game.deriveStats(Game.upgradeMods(g2), g2).damage, base.stats.damage, 1e-9, "not grown: no buff")
     end,
 
-    -- No variant raises its card's tier or counts twice for its family any
-    -- more (the owner's pick, 2026-12-02); Abyssal still takes no slot.
+    -- No variant raises its card's tier any more (the owner's pick,
+    -- 2026-12-02); Iridescent counts twice, Abyssal still takes no slot.
     ["a Nacre card arrives at its own tier"] = function(t)
         local g = Game.new({ seed = 3 })
         g:keypressed("return")
@@ -94,10 +92,10 @@ return {
         t.eq(plain.tiers[1], 1, "plain: I")
     end,
 
-    ["an Iridescent card counts once toward its family's rank"] = function(t)
+    ["an Iridescent card counts twice toward its family's rank"] = function(t)
         local g = offered("caustic_spit", "holo")
         g:draftPick(1)
-        t.eq(g.ranks.ACID, 1, "one Acid card, rank 1")
+        t.eq(g.ranks.ACID, 2, "one Acid card, rank 2")
     end,
 
     ["a negative card takes no slot: it grows beside the slot's card"] = function(t)

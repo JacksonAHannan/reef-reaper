@@ -25,7 +25,7 @@ return {
         g.familyCounts = { BLOOD = 1 }
         local s = text(Inspect.card(g, "razor_fins", 1, "holo"))
         t.ok(s:find("BLOOD 1 TO 2", 1, true), "the rank it reaches")
-        t.ok(s:find("IRIDESCENT", 1, true) and s:find("20% meat", 1, true), "the variant's job")
+        t.ok(s:find("IRIDESCENT", 1, true) and s:find("twice", 1, true), "the variant's job")
     end,
 
 

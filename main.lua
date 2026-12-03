@@ -10764,7 +10764,7 @@ function ui.cardFamilies(id, variant)
     local list = Families.list(id)
     if #list == 0 then return list end                 -- (Twin Maws: no family; "Gut" is not shown)
     list.gems = {}
-    for k in ipairs(list) do list.gems[k] = 1 end      -- (one gem a family: no variant counts twice any more)
+    for k in ipairs(list) do list.gems[k] = (variant == "holo") and 2 or 1 end   -- (Iridescent counts twice)
     return list
 end
 
@@ -11133,7 +11133,8 @@ local function drawItemCard(state, i, id)
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE".
     do
-        local w = 1                                     -- (every card counts once: cards.lua VARIANTS)
+        local v = state.draft and state.draft.variants and state.draft.variants[i]
+        local w = (v == "holo") and 2 or 1
         for _, f in ipairs(Families.list(id)) do
             local n = draftUI.held and draftUI.held[f] or 0
             for _, step in ipairs(Families.RANK_STEPS) do

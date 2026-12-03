@@ -160,8 +160,9 @@ end
 -- held(id) answers whether the run holds it; variants maps id -> variant.
 function Families.counts(heldIds, variants)
     local n = {}
-    for _, id in ipairs(heldIds) do                 -- (an Iridescent card no longer counts twice: cards.lua VARIANTS)
-        for _, f in ipairs(Families.list(id)) do n[f] = (n[f] or 0) + 1 end
+    for _, id in ipairs(heldIds) do
+        local w = (variants and variants[id] == "holo") and 2 or 1    -- (an Iridescent card counts twice)
+        for _, f in ipairs(Families.list(id)) do n[f] = (n[f] or 0) + w end
     end
     return n
 end

@@ -60,7 +60,7 @@ function Inspect.card(state, id, tier, variant)
     -- What it ranks up, for a card not yet grown.
     if state and not Pool.held(state, id) then
         local counts = state.familyCounts or {}
-        local w = 1                                  -- (every card counts once: cards.lua VARIANTS)
+        local w = (variant == "holo") and 2 or 1
         for _, f in ipairs(fams) do
             local r = nextRule(f, counts[f] or 0, w)
             if r then lines[#lines + 1] = { text = r, color = C.amber } end

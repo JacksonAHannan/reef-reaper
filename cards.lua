@@ -2095,17 +2095,19 @@ function Cards.tier(items, id)
 end
 
 -- The variants (pool.lua rollVariant), each a stat buff while its card is
--- grown, or a slot (the owner's picks, 2026-12-02: Abyssal kept, the rest
--- "just be stat buffs of various kinds"): a Glowing card +20% damage, a
--- Nacre one +1 chitin layer, an Iridescent one +20% meat (Cards.variantMods);
--- an Abyssal one takes no place in its body part (body.lua). They no longer
--- strengthen the card itself, raise its tier or count twice for its family.
+-- grown, or a job (the owner's picks, 2026-12-02: Abyssal kept, Glowing and
+-- Nacre "just stat buffs"; then Iridescent's double count back, "I liked
+-- that"): a Glowing card +20% damage, a Nacre one +1 chitin layer
+-- (Cards.variantMods); an Iridescent one counts twice toward its family's
+-- rank (families.lua); an Abyssal one takes no place in its body part
+-- (body.lua). They no longer strengthen the card itself or raise its tier.
 -- The names are deep-sea ones (the owner, 2026-11-30); the keys stay, for
 -- saves and badges.
 Cards.VARIANTS = {
     shiny = { name = "GLOWING", rank = 1, damage = 0.20, job = "+20% damage while it's grown", short = "+20% damage" },
     foil = { name = "NACRE", rank = 2, chitin = 1, job = "+1 chitin layer while it's grown", short = "+1 chitin layer" },
-    holo = { name = "IRIDESCENT", rank = 3, meat = 0.20, job = "+20% meat while it's grown", short = "+20% meat" },
+    holo = { name = "IRIDESCENT", rank = 3, doubleRank = true, job = "it counts twice toward its family's rank",
+        short = "counts twice for its family" },
     negative = { name = "ABYSSAL", rank = 4, noSlot = true, job = "it grows an extra slot in its body part",
         short = "an extra slot" },
 }
@@ -2117,17 +2119,16 @@ function Cards.power(state, id) return 1 end
 
 -- The variants' stat buffs, from the cards grown now (game.lua upgradeMods).
 function Cards.variantMods(state)
-    local dmg, chitin, meat = 0, 0, 0
+    local dmg, chitin = 0, 0
     for id, v in pairs(state.variants or {}) do
         local V = Cards.VARIANTS[v]
         if V and Cards.tier(state.items, id) > 0 then
-            dmg, chitin, meat = dmg + (V.damage or 0), chitin + (V.chitin or 0), meat + (V.meat or 0)
+            dmg, chitin = dmg + (V.damage or 0), chitin + (V.chitin or 0)
         end
     end
     local out = {}
     if dmg > 0 then out[#out + 1] = { stat = "damageBonus", add = dmg } end      -- (adds, the damage law)
     if chitin > 0 then out[#out + 1] = { stat = "shieldMax", add = chitin } end
-    if meat > 0 then out[#out + 1] = { stat = "meatMult", mul = 1 + meat } end
     return out
 end
 
