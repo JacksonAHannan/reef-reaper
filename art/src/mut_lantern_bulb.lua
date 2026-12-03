@@ -1,12 +1,16 @@
 -- Mutation: lantern_bulb (Lantern Bulb). Violet glass bulbs, lit amber, hang
 -- off the tail on flesh stalks: the nest the circling lures come from.
--- Attaches at tail, drawn under the body. stage1 = 1-2 stacks, stage2 = 3-4,
--- stage3 = 5.
+-- Attaches at tail, drawn under the body. stage1 = tier I, stage2 = tier II,
+-- stage3 = tier III.
 --   stage1  one bulb on a short stalk
 --   stage2  a second, smaller bulb on its own stalk, off to one side
 --           (a mirrored pair reads as legs)
---   stage3  three bulbs of different sizes, their light flickering unevenly
--- Hand-drawn (2026-11-28); art/src is the master copy.
+--   stage3  tier III (a fish a lure kills bursts into a spore): the two
+--           bulbs flickering, and below the big one a spore pod (acid,
+--           amber_light spores) on a flesh stalk that ripens, bursts into
+--           spores and buds again
+-- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
+-- (art/pxo/mut_lantern_bulb.pxo).
 return {
     frameW = 8, frameH = 10,
     pivot = { 3, 0 },
@@ -40,18 +44,18 @@ return {
                 "........",
             },
         } },
-        { name = "stage3", loop = true, durations = { 260, 140, 220 }, frames = {
+        { name = "stage3", loop = true, particles = "the burst's spores are single pixels", durations = { 260, 140, 120, 220 }, frames = {
             {
                 "...s....",
                 "...rr...",
                 "..hihr..",
                 ".hwxwgr.",
                 ".hwwvghi",
-                "..gggrxg",
+                "..ggg.wg",
                 "...r..g.",
-                "..hih...",
-                "..wxg...",
-                "...g....",
+                "..CxB...",
+                ".CBBA...",
+                "..BA....",
             },
             {
                 "...s....",
@@ -59,11 +63,11 @@ return {
                 "..hihr..",
                 ".hxxwgr.",
                 ".hwwvghi",
-                "..gggrwg",
+                "..ggg.xg",
                 "...r..g.",
-                "..hih...",
-                "..wwg...",
-                "...g....",
+                "..xCx...",
+                ".CCxB...",
+                "..BA....",
             },
             {
                 "...s....",
@@ -71,11 +75,23 @@ return {
                 "..hihr..",
                 ".hwxwgr.",
                 ".hwxvghi",
-                "..gggrwg",
+                "..ggg.wg",
+                ".x.r..g.",
+                "..A.A...",
+                "x.BAA.x.",
+                "..x.....",
+            },
+            {
+                "...s....",
+                "...rr...",
+                "..hihr..",
+                ".hwxwgr.",
+                ".hwwvghi",
+                "..ggg.wg",
                 "...r..g.",
-                "..hih...",
-                "..xxg...",
-                "...g....",
+                "...B....",
+                "..BA....",
+                "........",
             },
         } },
     },

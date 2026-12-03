@@ -523,7 +523,11 @@ with the music. Bosses go further.
    quickening frame by frame, 4 frames); its cap can go. rupture_cysts'
    stage 3 redrawn (Rupture Cysts III, a spore pod studded with three
    spores that ruptures and throws them out curving, 4 frames); its cap
-   can go. Next: lantern_bulb.
+   can go. lantern_bulb's stage 3 redrawn (Lantern Bulb III, the two
+   bulbs flickering over a spore pod that ripens, bursts into spores and
+   buds again, 4 frames); its cap can go. All seven redrawn; next: the
+   code drops the seven caps (main.lua fx.BODY_STAGE_CAP), then this job
+   is ticked.
 
 ## Done
 

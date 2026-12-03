@@ -648,7 +648,7 @@ relative to the pivot.
 | rupture_cysts | flesh cysts climbing the flank from the rear (stage 2: a mint cyst swelling; stage 3, tier III's 3 hunting spores: a spore pod in acid studded with three amber_light spores that ruptures and throws them out, curving off, then buds again) | fin_l | over |
 | plated_hide | bony scales down the shoulder over the body's edge, an acid sheen (stage 3: spiked). Narrow: scales sticking out read as wings | spine_l | over |
 | exposed_nerve | a tear in the skin of the head bares a glowing nerve knot (stages 2-3: fibres crawl out and spark). Kept low: tall branches read as antlers | crest | over |
-| lantern_bulb | violet glass bulbs lit amber hanging off the tail on flesh stalks (stage 2: a second, off to one side; stage 3: three, flickering) | tail | under |
+| lantern_bulb | violet glass bulbs lit amber hanging off the tail on flesh stalks (stage 2: a second, off to one side; stage 3, tier III's lure kills bursting into spores: the two flickering, a spore pod in acid with amber_light spores below the big one, ripening, bursting and budding again) | tail | under |
 
 `art/previews/mutations.png` shows each mutation at stage 1, the stage
 progressions, and fully mutated builds at 3x on BG.
