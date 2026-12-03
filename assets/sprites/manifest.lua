@@ -4988,7 +4988,7 @@ return {
         image = "graft_deepshell_bell.png",
         frameW = 11,
         frameH = 8,
-        pivot = { 5, 6 },
+        pivot = { 5, 7 },
         anims = {
             stage1 = {
                 row = 0,
@@ -5028,7 +5028,7 @@ return {
             },
         },
         graft = "deepshell:bell",
-        layer = "under",
+        layer = "over",
         sockets = { "crest" },
     },
     graft_anglerfish_tentacle = {
