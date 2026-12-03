@@ -4597,6 +4597,35 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
             piece("boss_dread_club", anim, sprites:frameAt("boss_dread_club", anim, t), c.x, c.y, ang)
         end
     end
+    -- The beak, under the eye (its lower lid over the beak's top rows):
+    -- opening as it pulls, its chomp, broken.
+    if inView and has("boss_dread_beak", "closed") then
+        local bx, by = b.cx + T.beak[1] * S, b.cy + T.beak[2] * S
+        local m = b.move
+        local anim, fr = "closed", nil
+        if P.beak.dead then
+            anim = has("boss_dread_beak", "broken") and "broken" or "closed"
+        elseif m and m.kind == "beak" and m.stage == "tell" and has("boss_dread_beak", "opening") then
+            anim, fr = "opening", math.min(3, 1 + math.floor(m.t / math.max(1e-6, m.tell) * 3))
+        elseif m and m.kind == "beak" and m.stage == "chomp" and has("boss_dread_beak", "chomp") then
+            anim, fr = "chomp", sprites:frameAt("boss_dread_beak", "chomp", m.t)
+        end
+        fr = fr or sprites:frameAt("boss_dread_beak", anim, t)
+        piece("boss_dread_beak", anim, fr, bx, by, 0)
+        if not glowOnly and P.beak.flash then
+            sprites.tint = IVORY
+            sprites:drawScaled("boss_dread_beak", anim, fr, bx, by, 0, k, 0.6)
+            sprites.tint = nil
+        end
+    end
+    -- The decoy eyes (Ink Bloom): their slits fixed where the real one's
+    -- follows you; gazing as one marks where it strikes.
+    if has("boss_dread_decoy", "idle") then
+        for i, d in ipairs(b.decoys or {}) do
+            local anim = (d.strike and has("boss_dread_decoy", "gaze")) and "gaze" or "idle"
+            piece("boss_dread_decoy", anim, sprites:frameAt("boss_dread_decoy", anim, t + i * 0.29), d.x, d.y, 0)
+        end
+    end
     -- The eye, and its pupil under the lids.
     local Kit = require("bosskit")
     local open = (b.open or 0) > 0 or b.embrace
@@ -4746,7 +4775,7 @@ function fx.drawDread(state, ox, oy, alpha)
         love.graphics.circle("fill", c.x, c.y, T.spear.r * k)
     end
     -- The beak (from the Grapple), opening as it pulls.
-    if inView and not P.beak.dead then
+    if inView and not P.beak.dead and not (art and sprites:has("boss_dread_beak", "closed")) then
         local bx, by, br = b.cx + T.beak[1] * S, b.cy + T.beak[2] * S, T.beak[3] * S
         local m = b.move
         local gape = (m and m.kind == "beak" and m.stage == "tell") and math.min(1, m.t / m.tell) or 0
@@ -4771,7 +4800,9 @@ function fx.drawDread(state, ox, oy, alpha)
             love.graphics.rectangle("fill", x - r * 1.4, y + r * 1.05 - r * (1 - open), r * 2.8, r * (1 - open))
         end
     end
-    for _, d in ipairs(b.decoys or {}) do eye(d.x, d.y, T.eye.r * S * 0.6, 1, false) end
+    if not (art and sprites:has("boss_dread_decoy", "idle")) then
+        for _, d in ipairs(b.decoys or {}) do eye(d.x, d.y, T.eye.r * S * 0.6, 1, false) end
+    end
     -- The eye: lidded but for its openings, wide when open.
     local open = (b.open or 0) > 0 or b.embrace or b.finale
     local lidK = (b.entering > 0) and b.eyeOpen or (open and 1 or 0.45)
@@ -4804,10 +4835,23 @@ function fx.drawDreadHazards(b, t)
         local dx, dy = g.x - b.cx, g.y - b.cy
         local d = math.max(1, math.sqrt(dx * dx + dy * dy))
         local nx, ny = -dy / d, dx / d
-        love.graphics.setBlendMode("add")
-        love.graphics.setColor(C.iris[1], C.iris[2], C.iris[3], g.locked and 0.22 or 0.12)
-        love.graphics.polygon("fill", b.cx, b.cy, g.x + nx * g.r, g.y + ny * g.r, g.x - nx * g.r, g.y - ny * g.r)
-        love.graphics.setBlendMode("alpha")
+        local e = sprites and sprites.entities.boss_dread_fx
+        local cone = e and (e.anims.cone_glow or e.anims.cone)
+        if cone then
+            -- The drawn light (its meta.beam: apex at frame (24, 0), base at
+            -- (24, 160), half 24 across), from the eye to the mark.
+            local fr = sprites:frameAt("boss_dread_fx", "cone", t)
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, g.locked and 1 or 0.7)
+            love.graphics.draw(e.image, cone.quads[fr] or cone.quads[1], b.cx, b.cy, math.atan2(dy, dx) - math.pi / 2,
+                g.r / 24, d / 160, 24, 0)
+            love.graphics.setBlendMode("alpha")
+        else
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(C.iris[1], C.iris[2], C.iris[3], g.locked and 0.22 or 0.12)
+            love.graphics.polygon("fill", b.cx, b.cy, g.x + nx * g.r, g.y + ny * g.r, g.x - nx * g.r, g.y - ny * g.r)
+            love.graphics.setBlendMode("alpha")
+        end
         local c = g.locked and CORAL or AMBER
         love.graphics.setColor(c[1], c[2], c[3], 0.9)
         love.graphics.setLineWidth(3)
@@ -4829,6 +4873,19 @@ function fx.drawDreadHazards(b, t)
             love.graphics.circle("fill", z.x, z.y, z.r * (0.4 + 0.6 * u))
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.9)
             love.graphics.circle("line", z.x, z.y, z.r)
+        elseif (z.kind == "slam" or z.kind == "chomp") and sprites and sprites:has("boss_dread_fx", z.kind) then
+            -- (drawn about 23 px across the slam, 19 the chomp: scaled to the
+            -- hazard, played once over its life)
+            local across = (z.kind == "slam") and 23 or 19
+            local sc = z.r / (across * Sprites.SCALE)
+            local tt = u * sprites:duration("boss_dread_fx", z.kind)
+            local fr = sprites:frameAt("boss_dread_fx", z.kind, tt)
+            sprites:drawScaled("boss_dread_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
+            if sprites:has("boss_dread_fx", z.kind .. "_glow") then
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("boss_dread_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, math.min(1, fx.light.glow * 1.3))
+                love.graphics.setBlendMode("alpha")
+            end
         elseif z.kind == "slam" or z.kind == "chomp" then
             love.graphics.setColor(1, 0.35, 0.35, 0.7 * (1 - u))
             love.graphics.circle("fill", z.x, z.y, z.r)
