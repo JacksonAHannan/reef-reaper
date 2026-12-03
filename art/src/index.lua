@@ -186,6 +186,9 @@ return {
     { name = "boss_gulper_organ", tier = 2, group = "bosses" },
     { name = "boss_gulper_bulge", tier = 2, group = "bosses" },
     { name = "boss_gulper_fx", tier = 2, group = "bosses" },
+    -- The Dread Squid (the final boss reworked, 2026-12-02; STYLE.md "Dread
+    -- Squid (rigged parts)"): rigged parts the code places, bends and moves.
+    { name = "boss_dread_eye", tier = 2, group = "bosses" },
     { name = "boss_squid_body", tier = 2, group = "bosses" },
     { name = "boss_squid_arm", tier = 2, group = "bosses" },
     { name = "boss_squid_tentacle", tier = 2, group = "bosses" },

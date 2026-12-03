@@ -35,7 +35,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `boss_jelly_arm` and `boss_jelly_fx` (see "Jellyfish boss (rigged
   parts)"); and the eel boss's parts, `boss_eel_head`, `_jaw`, `_body`,
   `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)"); the
-  gulper's parts `boss_gulper_*` (see "Gulper boss (rigged parts)"); and the
+  gulper's parts `boss_gulper_*` (see "Gulper boss (rigged parts)"); the
+  Dread Squid's parts `boss_dread_*` (see "Dread Squid (rigged parts)"); and the
   squid boss's parts, `boss_squid_body`, `_arm`, `_tentacle`, `_club`,
   `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)"); and the
   bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
@@ -2560,6 +2561,54 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   `suck` 2 (90, 90, loop) in `meta.boxes.suck` (12, 20, 24, 8): a streak
   with its head at the right end, its dashes stepping forward a frame. All
   glow blues, thin and crisp like the eel's `clap`, pointing along +x.
+
+## Dread Squid (rigged parts)
+
+The final boss reworked (the owner, 2026-12-02: "Its the final boss, so it
+should be the most difficult boss to fight and be pretty unique and
+powerful"): a squid bigger than the screen, fought in three acts (the
+Watcher in the dark, the Grapple, Last Light) with the Embrace and a
+finale. The contract is `research/squid-rework.md` section 9; the code is
+`dreadsquid.lua` (`Dread.T`, the geometry) and main.lua `fx.drawDread`,
+which draws stand-ins until each sheet is wired. All parts are hand-drawn in
+Pixelorama (`art/pxo/boss_dread_*.pxo`, layers `body` and `glow`, every
+animation with its `_glow`), at 3x. References: `art/REFERENCES.md`
+`boss_dread_*` (*Architeuthis*, *Mesonychoteuthis*). This replaces the old
+squid's parts below ("Squid boss (rigged parts)") once the switch is on.
+
+**The look** (the contract's palette, in the game's ramps):
+- **Flesh:** deep crimson to maroon, coral_deep to coral_dark, coral_mid
+  where the light catches it; the silhouette rimmed coral_mid above and
+  glow_dark below (the old squid's blue rim), so the edge rule holds.
+- **Suckers:** pale pink (coral, coral_light), ivory toothed rings.
+- **The eye:** amber with a black slit pupil, the only warm light at rest.
+- **Lights:** photophores cyan-white (glow to glow_light); the
+  chromatophore flashes white-pink; the finale's burst white.
+- **Danger and wind-up:** ember strikes, magenta winds up, as everywhere.
+
+**The code's geometry** (`Dread.T`, art px from the eye's centre): the eye
+radius 22; the beak at (0, 36), radius 13; the mantle's centre (0, -74),
+radius 42, running up out of the water's top; the gripping arms' half-width
+26.
+
+**Drawn so far** (frame counts and durations, for the code):
+- `boss_dread_eye` (64x48, pivot 32,24 = the iris's centre, radius 16):
+  `shut` 1 (600), `watch` 2 (520, 480, loop), `open` 2 (300, 300, loop),
+  `stunned` 2 (90, 120, loop), `burst` 4 (90, 110, 140, 200, once). A ring
+  of crimson lid skin round a dark eyeball; the iris an amber_dark limbal
+  ring, amber_mid with twelve amber fibres and dark crypts, an amber_light
+  collarette round an amber core, an ivory glint; two long photophores
+  beside the lens (the colossal squid's "headlights") and ten small ones in
+  the lids. `watch` arches the lids to an almond; `shut` leaves an
+  amber_dark seam of light; `stunned` sags the upper lid and blazes the
+  iris while the photophores sputter; `burst` cracks it ivory, breaks the
+  core white with rays out of the frame, then floods the eye white. The
+  pupil is its own sheet: `meta.aperture` gives, per animation, the open
+  eye's first and last rows at the centre column (watch 16-31, open 5-42,
+  stunned 10-42, burst 5-42; shut none), for the code to clip the pupil to
+  the lids. Lesson: a flat amber disc read as a coin and even spokes as a
+  citrus slice; crypts between uneven fibres and a thin collarette read as
+  an iris.
 
 ## Squid boss (rigged parts)
 

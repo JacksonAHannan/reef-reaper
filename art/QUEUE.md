@@ -83,6 +83,35 @@ with the music. Bosses go further.
      gill slit as it fires, suck streaks aimed at the mouth while the pouch
      balloons).
 
+15. [ ] **Dread Squid art** (the final boss reworked, 2026-12-02;
+   `research/squid-rework.md` section 9 is the contract: the design, the
+   three acts and the palette are in the sections before it). Nine sheets,
+   hand-drawn in Pixelorama (`art/pxo/boss_dread_*.pxo`, layers `body` and
+   `glow`, every animation with its `_glow`), registered in
+   `art/src/index.lua` (tier 2, bosses). The code (dreadsquid.lua
+   `Dread.T`, the geometry; main.lua `fx.drawDread`, stand-ins until then)
+   is wired to each sheet by the code side after it lands, so until then
+   each is checked on its own at 1:1 and 2x. In order:
+   1. `boss_dread_eye` (64x48, pivot 32,24): `shut`, `watch`, `open`,
+      `stunned`, `burst` 4;
+   2. `boss_dread_pupil` (12x28, pivot 6,14): `idle`, `narrow`;
+   3. `boss_dread_mantle` (100x220, pivot 50,210): `idle` 2, `code_left`
+      4, `code_right` 4, `flare` 2; its glow carries the photophore rows;
+   4. `boss_dread_arm` (24x120, a strip on a mesh): `idle`, `lodged`,
+      `dark`, `severed`;
+   5. `boss_dread_wall` (52x64, tiling): `idle`, `flash`;
+   6. `boss_dread_club` (32x32, pivot 16,16): `idle`, `strike`, `retract`;
+   7. `boss_dread_beak` (40x40, pivot 20,20): `closed`, `opening` 3,
+      `chomp` 2, `broken`;
+   8. `boss_dread_decoy` (40x30, pivot 20,15): `idle`, `gaze`;
+   9. `boss_dread_fx`: `slam` (48x48, 3), `chomp` (40x40, 2), `cone`
+      (48x160).
+   Each is committed on its own. STYLE.md "Dread Squid (rigged parts)" has
+   the contract and what is drawn.
+   - Progress (2026-12-02): **`boss_dread_eye` done** (the commit that adds
+     this line): `shut` 1, `watch` 2, `open` 2, `stunned` 2, `burst` 4,
+     the pupil's clip rows in `meta.aperture`. Next: `boss_dread_pupil`.
+
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
    `card_frames` anims `<rarity>_<family>` (common, rare, epic, keystone x

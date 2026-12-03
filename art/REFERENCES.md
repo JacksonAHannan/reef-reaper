@@ -2128,3 +2128,25 @@ butterflyfish, giant trevally, scorpionfish, mola.
   lateral organs as a row of small lit knobs; the eye tiny, set where the
   beak leaves the skull; the jaw as two slim bones; the pouch's striations
   as veins radiating from the hinge.
+
+#### `boss_dread_eye`, `_pupil`, `_mantle`, `_arm`, `_wall`, `_club`, `_beak`, `_decoy`, `_fx`: Dread Squid (the final boss)
+- References: the giant squid (*Architeuthis dux*) and the colossal squid
+  (*Mesonychoteuthis hamiltoni*). Wikipedia, "Giant squid" and "Colossal
+  squid", read 2026-12-02 (section 3 of `research/squid-rework.md` has the
+  facts the design uses):
+  - the largest eyes of any animal (about 27 cm);
+  - the colossal squid's eyes "glow in the dark via long, rectangular
+    light-producing photophores located next to the lens on the front of
+    both eyeballs";
+  - the giant squid's arms and tentacles lined with stalked suckers whose
+    rims carry "sharp, finely serrated rings of chitin";
+  - eight arms and two long feeding tentacles ending in clubs; the
+    colossal squid's clubs carry swivelling hooks (a known trait, not
+    re-read this pass);
+  - the beak in the ring of arm bases, jet propulsion, ink, chromatophore
+    flashes.
+  No photo was opened this pass; the old squid's local photos in
+  `art/reference/deep-sea/` are the ones to check against in a review.
+- Take: the eye as the fight's centre: a huge amber iris with fibres and a
+  pale collarette round a black slit, in crimson lids, with the colossal's
+  two long photophores beside the lens (its Gaze's light).
