@@ -238,6 +238,15 @@ local function decide(g, creature, god)
     local p = g.player
     local px, py = p.x + p.w / 2, p.y + p.h / 2
     if g.mode == "rescue" then return { bomb = true } end
+    -- The Dread Squid's Embrace (dreadsquid.lua) ends only with three dash
+    -- bites on its eye: bite whenever a dash is ready, as the lab's boss
+    -- step does (without it every sweep stalled there).
+    local b = g.boss
+    if b and b.embrace and (g.dashCharges or 0) >= 1 and (p.dashTimer or 0) <= 0 then
+        local dx, dy = b.cx - px, b.cy - py
+        local l = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+        return { moveX = dx / l, moveY = dy / l, dash = true }
+    end
     local gx, gy, target = goal(g, creature)
     if god then
         local function dir(d) return (d > 6) and 1 or ((d < -6) and -1 or 0) end
