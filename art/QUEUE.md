@@ -881,6 +881,29 @@ with the music. Bosses go further.
      umbo at the tail root and one below it, a glint sliding left to right.
      In the harness at wave 5 each reads apart; acid's streaks are bright
      but sit nearest the body's own mint. Next: `bulwark_adult`.
+   - Progress (2026-12-03): **Deepshell adult (`bulwark_adult`), all
+     seven** (`idle` only; the commit that adds this line), drawn for the
+     adult body (the four bone spines on the head plate and the pleon), the
+     four eyes (the magenta front pair) kept, 41-67 lit pixels a frame
+     against the plain glow's 34. The master's body layer stays `bulwark`:
+     venom a ring pair on the head plate, a diamond ring mid-back, a ring
+     pair on the pleon, a part diamond on the tail fan, spots on all four
+     spines and the fan tips, flashing in two sets; acid streaks down both
+     flanks out of step (the drop a row a frame) and two plus-shaped drops
+     with trails down the midline from the mouthparts, a drop falling off
+     the tail fan; light bead rows (the antennae, the head spines, then 6,
+     5, the pleon spines and the fan) with the pulse walking down, never
+     below mint_mid; spore bright checker clumps (both head spines, the
+     back, both lower flanks into the pleon spines, a run down the pleon to
+     the fan, the fan prongs), never below mint_mid; ink arched bands (the
+     hump at the midline, the sides bowed lower) drifting two rows a frame;
+     blood a heart at the core, the trunk up to the mouthparts and down to a
+     tail fork, arteries out to all four spines; shell an outer arc ending
+     in the head spines, three nested arcs over an umbo at the tail root,
+     banded fan prongs, a glint
+     sliding left to right. In the harness at wave 5 each reads apart;
+     spore's outer clumps are the softest (against the plates' own checkered
+     edge). Next: `anglerfish_adult`.
 
 ## Done
 
