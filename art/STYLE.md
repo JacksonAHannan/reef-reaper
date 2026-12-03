@@ -670,16 +670,16 @@ its variant a, `stage3` its variant b (each falls back to `stage1`).
   margin and its threads behind. The code draws overlays without a glow
   layer, so their light is in their colours (amber_light cores, glints), and
   each loops 2 frames (crackle, twinkle, a bell's pulse).
-- **Build:** `art/tool/load.lua` treats only `mut_*` names as overlays; a
-  `graft_*` source's socket list fails `--check` ("meta.sockets.1 names no
-  animation"). Until the tool accepts the prefix, the sheets are kept out of
-  `art/src/index.lua` and checked in the render harness from their sources.
+- **Build:** `art/tool/load.lua` treats `graft_*` sheets as overlays (they
+  need `meta.graft`), and all 18 are in `art/src/index.lua` (dbef245). The
+  rays, sparks and dotted threads drawn as single pixels are flagged
+  `particles = "reason"`.
 
 | Creature | Tentacle | Lantern | Bell |
 |---|---|---|---|
 | Spitfin | maw, pivot 6,10: the tongue curls up and left out of the teeth, two coral beads, a magenta tip | crest, pivot 9,11: a stalk leaning up-left off the brow (clear of the maw's light and the eyes) to an amber bulb in violet glass, rays twinkling | tail, pivot 5,2: ink-blue glass (glow ramp) on the tail's root, ivory margin corners, threads swaying |
 | Harpoon Eel | tail, pivot 5,0: the tail runs on at a coral seam into the strand, trailing right, an ember barb, a magenta tip | crest, pivot 0,11: a stem bent up and right beside the harpoon to the lantern | tail, pivot 5,5: a murk bell of smoky violet glass (violet_deep clouded violet_dark) flaring past the flanks |
-| Moray | tail, pivot 4,0: the strand sweeps down and left from the tail fin to a coral sting with ivory teeth | crest, pivot 11,0, **under**: the stem runs under the body and out of the left flank, swept back to the lantern hanging 1 px clear of the neck (closer, the rig's bend hid it) | core, pivot 4,0: its bell is barnacles, three apart on the back (shell cones round violet glass opercula, the newest a bud with a spark) |
+| Moray | tail, pivot 4,0: the strand sweeps down and left from the tail fin to a coral sting with ivory teeth | crest, pivot 13,0 (11,0 before the variants widened the frame), **under**: the stem runs under the body and out of the left flank, swept back to the lantern hanging 1 px clear of the neck (closer, the rig's bend hid it) | core, pivot 4,0: its bell is barnacles, three apart on the back (shell cones round violet glass opercula, the newest a bud with a spark) |
 | Glass Medusa | tail (the tentacle root), pivot 1,0: a beaded strand swaying down past its own tentacles, which cross it | crest, pivot 4,6: the lantern half sunk in the apex, its light leaking amber into the glass (the crest is inside the hitbox: the base covers its top two rows) | core, pivot 8,6, **under**: a second, larger violet glass bell round its own, the margin two rows below its rim |
 | Deepshell | tail, pivot 2,0: from under the tail fan, the strand swelling round a swallowed magenta shot | crest, pivot 5,10: a stem arching up past the antennae to the lantern, pearl (ivory) glints | tail, pivot 5,4: a nacre bell (steel and haze glass, an ivory rim, three pearls in the crown, pink and blue orient) over the pleon |
 | Anglerfish | tail, pivot 3,0: from under the tail, the strand budding acid spore pods | **maw** (the snout, the esca's root), pivot 9,10: a second stem leaning up-left beside the esca, the lanterns twinned (its crest sits behind the gape, mid-body) | tail, pivot 5,4: a bell of violet_deep glass rimmed in light, amber in the crown, lappets tipped with amber lights |
@@ -690,6 +690,21 @@ swings (the Moray's edged with ivory teeth); `stage3` the Lure, the tip
 swollen into a coral lure lit amber (amber_light core) that pulses, so it
 reads apart from the lanterns' violet glass (the Deepshell's swelling holds a
 pearl instead of the shot). The strand above the tip is stage1's.
+
+The lantern's two, from the Rift Gulper's maw and coils: `stage2` Gulping,
+the lantern swollen into a gulper's head (the lit glass its upper jaw over a
+longer toothed lower jaw and a violet_deep pouch), gaping on a magenta enemy
+shot, then shutting on it, the shot glowing magenta in the pouch; it gapes
+away from the creature (right on the Harpoon Eel, left on the rest), and the
+Deepshell's teeth and glints are pearl. A round head with a wedge of mouth
+read as a plain chomping ball, and a toothed seam across a shut bulb read
+as a face: the jaw juts past the lip and the shot sits low in the pouch.
+`stage3` Rift, the glass split by a white-hot rift (ivory core, amber_light
+edges, amber spilling into the glass) with rays from its ends, the stem a
+two-pixel helix of violet and violet_dark (the Medusa's base a coiled
+collar), its light trading sides each frame so the coil turns. A dark bulb
+with the crack read as cracked but unlit, so the glass stays amber. The
+Moray's frame grew two columns on the left for the jaw (pivot 13,0).
 
 ## Palette (44 colors, `art/palette.lua`)
 

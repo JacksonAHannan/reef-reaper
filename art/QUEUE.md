@@ -294,6 +294,13 @@ with the music. Bosses go further.
      sheet; the commit that adds this line; same build note). Next: the
      lantern path's variants on all six (stage2 Gulping, stage3 Rift), then
      the bells' (stage2 Plated, stage3 Snapping).
+   - Progress (2026-12-03): the graft sheets are in the build now (dbef245);
+     their 17 isolated-pixel warnings were deliberate rays, sparks and
+     threads, flagged `particles` (2a772da; 0 warnings). **The lantern
+     path's variants on all six** (stage2 Gulping, stage3 Rift, in each
+     `graft_<creature>_lantern` sheet; STYLE.md "Graft overlays"; the Moray's
+     pivot is now 13,0; the commit that adds this line). Next: the bell
+     path's variants on all six (stage2 Plated, stage3 Snapping).
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
