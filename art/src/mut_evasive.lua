@@ -7,6 +7,13 @@
 --           ink; the curl drifts from side to side
 -- The sacs climb the flank instead of spreading flat below it: flat violet
 -- blobs at the bottom corners read as feet on the Harpoon Eel and Glass Medusa.
+-- Glow (<stage>_glow, a second layer glow in art/pxo/mut_evasive.pxo,
+-- hand-drawn there and added over the overlay at the music's glow level):
+-- luminous ink, violet_dark over the sacs' violet_light cores and
+-- violet_deep over the glass round them.
+--   stage1-2  each sac's core lit
+--   stage3    the light trading from the top sac to the lower one, the
+--             leaking curl lit nearest the sac
 return {
     frameW = 8, frameH = 8,
     pivot = { 6, 3 },
@@ -56,6 +63,52 @@ return {
                 "..hggg..",
                 "..g.....",
                 ".g......",
+            },
+        } },
+        { name = "stage1_glow", darkEdges = "the sac's dim light lies on its own glass", frames = {
+            {
+                "........",
+                "........",
+                "........",
+                ".....f..",
+                "....fg..",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", darkEdges = "the sacs' dim light lies on their own glass", frames = {
+            {
+                "........",
+                "..ff....",
+                ".fgg....",
+                "..g.....",
+                "....fg..",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, darkEdges = "the sacs' and the ink's dim light lies on their own glass", durations = { 260, 200 }, frames = {
+            {
+                ".ff.....",
+                "fgg.....",
+                ".g......",
+                "........",
+                "........",
+                "........",
+                "...g....",
+                "....f...",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "...fgf..",
+                "...gg...",
+                "........",
+                "..g.....",
+                ".f......",
             },
         } },
     },

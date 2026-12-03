@@ -637,6 +637,10 @@ with the music. Bosses go further.
      big maw's throat as it gapes, a white flash as it spits, then the
      small maw's. A quiet pulse: the maws' light is mint_light already.
      Next: mut_evasive.
+   - Progress (2026-12-03): **mut_evasive** (the commit that adds this
+     line): luminous ink, each sac's core lit (`darkEdges`: violet_deep
+     on the glass round it); at stage 3 the light trading from the top
+     sac to the lower one, the leaking curl lit. Next: mut_venom_glands.
 
 ## Done
 
