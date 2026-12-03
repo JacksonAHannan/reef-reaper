@@ -4,6 +4,12 @@
 -- fish, corroding each): a hooked acid head on the lance, the acid running back
 -- over the barbs in turn. Stages 1-2 came from art/tool/drafting/mutgen; stage 3
 -- is hand-drawn (art/pxo/mut_pierce.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level):
+--   stage1-2  the lance's point charged: white-hot under the ivory tip,
+--             fading a step down the shaft
+--   stage3    the acid: the hooked head lit, then the fresh acid blazing as
+--             it runs back over each barb pair in turn
 return {
     frameW = 5, frameH = 10,
     pivot = { 2, 9 },
@@ -73,6 +79,72 @@ return {
                 "..d..",
                 "..c..",
                 "..c..",
+            },
+        } },
+        { name = "stage1_glow", frames = {
+            {
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                "..c..",
+                "..b..",
+                ".....",
+                ".....",
+                ".....",
+            },
+        } },
+        { name = "stage2_glow", frames = {
+            {
+                ".....",
+                ".....",
+                ".....",
+                "..c..",
+                "..b..",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+            },
+        } },
+        { name = "stage3_glow", loop = true, durations = { 150, 130, 130 }, frames = {
+            {
+                ".....",
+                ".BAB.",
+                "A...A",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+            },
+            {
+                ".....",
+                ".A.A.",
+                "A...A",
+                "..B..",
+                ".A.A.",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+                ".....",
+            },
+            {
+                ".....",
+                ".A.A.",
+                "A...A",
+                ".....",
+                ".....",
+                "..B..",
+                ".A.A.",
+                ".....",
+                ".....",
+                ".....",
             },
         } },
     },

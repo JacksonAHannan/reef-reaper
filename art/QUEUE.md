@@ -623,6 +623,11 @@ with the music. Bosses go further.
      isolated pixels and off-base pixels; `gprev.py` previews a plan on
      its creature). Next: step 2, the card overlays, starting with
      `mut_pierce` (main.lua `fx.BODY_CARDS` order).
+   - Progress (2026-12-03): **mut_pierce** (the commit that adds this
+     line): the lance's point white-hot under its ivory tip (stages 1-2);
+     the acid head lit, the fresh acid blazing as it runs back over each
+     barb pair (stage 3). A one-frame stage's glow has no durations, as
+     its stage. Next: mut_spread.
 
 ## Done
 
