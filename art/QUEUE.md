@@ -555,6 +555,10 @@ with the music. Bosses go further.
      this line), the same lights; it hangs under the body, so its glow is
      drawn under it too and shows on the bulb clear of the neck. Next: the
      Glass Medusa's lantern.
+   - Progress (2026-12-03): **graft_glass_medusa_lantern** (the commit that
+     adds this line), the same lights, with the amber leaking down into
+     the Medusa's glass lit too (blazing on the flare) and the coiled
+     collar's lit side for Rift. Next: the Deepshell's lantern.
 
 ## Done
 
