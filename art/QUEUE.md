@@ -1002,6 +1002,31 @@ with the music. Bosses go further.
      arcs over an umbo at the tail root, bands down the tail, a glint
      sliding left to right. In the harness at wave 9 each reads apart; acid
      is the softest. Next: `lancer_leviathan`.
+   - Progress (2026-12-03): **Harpoon Eel leviathan (`lancer_leviathan`),
+     all seven** (`idle` only; the commit that adds this line), drawn for
+     the leviathan body (the long harpoon, the six head spikes, the wide
+     gill flares, the banded neck, the tail followed frame by frame), the
+     harpoon's nine lights and the three eyes kept, 44-71 lit pixels a frame
+     against the plain glow's 30-32. The master's body layer stays
+     `lancer`: venom spots on the spike and flare tips, diamond rings on
+     both flares, a ring on the neck, a ring and a diamond down the body, a
+     tail-tip spot, flashing in two sets; acid streaks down both flare edges
+     from the upper spikes, tears under the front eyes, a plus-shaped drop
+     running from the third eye down the neck, two streaks down the body
+     (the drops a row a frame) to a drop off the tip; light bead rows (the
+     harpoon base, the upper spikes, the lower spikes, 6 across the flares,
+     3 and 3 on the neck, then 4, 3, 2, 2, 2 and the tip) with the pulse
+     walking down, never below mint_mid; spore bright checker clumps (the
+     spike edges, both flares, an X on the neck, a puff on the body, an X on
+     the tail), never below mint_mid; ink arched bands drifting two rows a
+     frame (skipping the harpoon's lights, lighting the flares as they
+     pass); blood a heart on the neck, the trunk up through the third eye to
+     the harpoon base and down the tail to a fork, arteries along the head
+     and the flares to all the spikes; shell an arc over the head to the
+     upper spikes, the flares as a growth band, a neck arc, two body arcs
+     over an umbo at the tail root and one below it, a glint sliding left
+     to right. In the harness at wave 9 each reads apart; acid is the
+     softest. Next: `bulwark_leviathan`.
 
 ## Done
 
