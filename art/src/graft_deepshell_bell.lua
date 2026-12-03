@@ -14,8 +14,17 @@
 --   stage3  Snapping Nacre Bell (variant b, the gulper's jaw: it snaps as it
 --           breaks): the pearled margin turns to a jaw, steel corners and
 --           ivory fangs for threads; 2 frames, it gapes, then snaps shut
--- Hand-drawn in Pixelorama: art/pxo/graft_deepshell_bell.pxo is the master;
--- this file is its --from-pxo import, rows unchanged.
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level): the nacre's orient shimmering, not a glow of its
+-- own: the pearls' pink and blue lit as they trade sides, and the pink
+-- flashing from margin bead to margin bead (coral_mid, glow_dark to
+-- glow_mid; the shell itself stays unlit).
+--   stage1  the pearls and the beads
+--   stage2  the beads only, under the scutes
+--   stage3  the pearls, and the beads between the fangs
+-- Hand-drawn in Pixelorama: art/pxo/graft_deepshell_bell.pxo is the
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 11, frameH = 8,
     pivot = { 5, 4 },
@@ -84,6 +93,72 @@ return {
                 "76555555556",
                 ".5n5t5n5t5.",
                 "..7676767..",
+                "...........",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the orient flashes bead by bead", durations = { 360, 240 }, frames = {
+            {
+                "...........",
+                "...........",
+                "...r..k....",
+                "...r..l....",
+                "...........",
+                ".r...r...r.",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                "...k..r....",
+                "...l..r....",
+                "...........",
+                "...r...r...",
+                "...........",
+                "...........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the orient flashes bead by bead", durations = { 360, 240 }, frames = {
+            {
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                ".r...r...r.",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                "...........",
+                "...r...r...",
+                "...........",
+                "...........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the orient flashes bead by bead", durations = { 300, 120 }, frames = {
+            {
+                "...........",
+                "...........",
+                "...r..k....",
+                "...r..l....",
+                "...........",
+                "..r...r....",
+                "...........",
+                "...........",
+            },
+            {
+                "...........",
+                "...........",
+                "...k..r....",
+                "...l..r....",
+                "...........",
+                "....r...r..",
+                "...........",
                 "...........",
             },
         } },

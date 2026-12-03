@@ -584,6 +584,11 @@ with the music. Bosses go further.
      the Medusa's own, the crown and glints, then running down to the
      margin's beads (all of them as Snapping shuts). Next: the
      Deepshell's bell.
+   - Progress (2026-12-03): **graft_deepshell_bell** (the commit that
+     adds this line): little light, as nacre: the pearls' pink and blue
+     orient lit as they trade sides, and pink flashing from margin bead
+     to margin bead. A quiet read beside the glass bells. Next: the
+     Anglerfish's bell.
 
 ## Done
 
