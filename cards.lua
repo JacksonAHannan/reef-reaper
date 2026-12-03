@@ -237,6 +237,7 @@ Cards.DEFS = {
     },
     acid_jet = {
         name = "Acid Jet", part = "SPINE", family = "ACID", rarity = "epic",
+        shot = true,                       -- (a shot type: a run grows one at most, pool.lua)
         creatures = { "spitfin", "glass_medusa", "deepshell", "anglerfish" },
         text = {
             "Replaces your spit: an acid beam pours along your aim, burning every fish in its line.",
@@ -268,6 +269,7 @@ Cards.DEFS = {
     },
     shock_coil = {
         name = "Shock Coil", part = "SPINE", family = "LIGHT", rarity = "epic",
+        shot = true,                       -- (a shot type: a run grows one at most, pool.lua)
         creatures = { "spitfin", "glass_medusa", "deepshell", "anglerfish" },
         text = {
             "Replaces your spit: an electric ring pulses out from you, hitting each fish it crosses.",
@@ -350,6 +352,7 @@ Cards.DEFS = {
     },
     spine_burst = {
         name = "Spine Burst", part = "SPINE", family = "SHELL", rarity = "epic",
+        shot = true,                       -- (a shot type: a run grows one at most, pool.lua)
         creatures = { "spitfin", "glass_medusa", "deepshell" },
         text = {
             "Replaces your spit: every second, a cone of 12 spines, each piercing a fish.",

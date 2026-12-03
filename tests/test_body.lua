@@ -40,7 +40,9 @@ return {
             for _, id in ipairs(Body.MEMBERS[slot]) do t.ok(Pool.def(id), id .. " is an item") end
         end
         for _, id in ipairs(Pool.ORDER) do
-            if Pool.def(id).shot then t.eq(Body.slot(id), "MAW", id .. ": a shot type is a Maw") end
+            -- (The card set's shot types are Spine cards; this ran on none until
+            -- their shot flag came back, 2026-12-02.)
+            if Pool.def(id).shot then t.eq(Body.slot(id), "SPINE", id .. ": a shot type is a Spine card") end
             if Pool.def(id).keystone then t.eq(Body.slot(id), "CREST", id .. ": a keystone is a Crest") end
         end
         t.eq(Body.slot("heavy_rounds"), nil, "a stat card has no slot")

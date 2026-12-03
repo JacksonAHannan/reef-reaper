@@ -70,9 +70,13 @@ local function shape(state)
 end
 Shots.shape = shape
 
--- The shot type the run holds, and its tier; nil when none.
+-- The shot type the run holds, and its tier; nil when none. (In a fixed
+-- order: pairs over the set ran in a different order from one launch to the
+-- next, so a run holding two, as the lab's ladder could, fired either; a
+-- real run holds one at most: pool.lua.)
+Shots.ORDER = { "acid_jet", "spine_burst", "shock_coil" }
 function Shots.held(state)
-    for id in pairs(Shots.SHOTS) do
+    for _, id in ipairs(Shots.ORDER) do
         local t = tier(state, id)
         if t > 0 then return id, t end
     end

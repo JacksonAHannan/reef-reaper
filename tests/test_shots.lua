@@ -60,6 +60,21 @@ return {
         end
         local s = run({ "spine_burst" })
         t.ok(Traits.provides(s, c.provides, c.dashBurst).glob, "Spine Burst still fires globs")
+        -- (By id too: the cleanup of 2026-11-30 left the cards without their
+        -- shot flag, so a run could grow all three and fire one, chosen in a
+        -- table's order that changed from one launch to the next.)
+        for id in pairs(Shots.SHOTS) do t.ok(Pool.def(id).shot, id .. " is a shot type") end
+        local sp = Traits.provides(s, c.provides, c.dashBurst)
+        for _ = 1, 600 do
+            for _, id in ipairs(Pool.offer(rng, s, 2, { provides = sp })) do
+                t.ok(not Shots.SHOTS[id], "with Spine Burst grown, another shot type offered: " .. id)
+            end
+        end
+    end,
+
+    ["a run holding two shot types fires the same one every launch"] = function(t)
+        local g = run({ "shock_coil", "spine_burst" })
+        t.eq(Shots.held(g), "spine_burst", "the first in Shots.ORDER")
     end,
 
 
