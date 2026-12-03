@@ -4776,7 +4776,7 @@ return {
         },
         graft = "glass_medusa:bell",
         layer = "under",
-        sockets = { "core" },
+        sockets = { "crest" },
     },
     graft_deepshell_tentacle = {
         image = "graft_deepshell_tentacle.png",
