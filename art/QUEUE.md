@@ -120,6 +120,12 @@ with the music. Bosses go further.
      (pompano), 0.38, 0.43 (butterflyfish), 0.37. Next: the six icons in
      `icons_items` from frame 206 (the four lanterns, deepshell_bell,
      anglerfish_bell) and their `art =`; then the 18 overlays (step 2).
+   - Progress (2026-12-02): **the last six icons** (`icons_items` frames
+     206-211: the harpoon_eel, moray, glass_medusa and deepshell lanterns,
+     deepshell_bell, anglerfish_bell; their `art =` set; the commit that
+     adds this line). Step 1 is done: all 18 plates and icons, every path's
+     `art =` its own. Next: the 18 overlays (step 2), after the gulper
+     boss's art if the owner keeps that order.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

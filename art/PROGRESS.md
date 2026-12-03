@@ -959,6 +959,15 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         0.41 and 0.33. Weak reads: both bells can read as glass cloches
         over the creature; the mola's dorsal tip and the anglerfish bell's
         crown sit in the label band's dimmed rows.
+  - [x] Job 13, the last six icons (2026-12-02; `icons_items` frames
+        206-211; their `art =` set): the four lanterns (the creature's head
+        or bell with the Queen's bulb blazing over it; a burst star at the
+        Eel's harpoon, a spark by the Moray's gape, a pearl shell by the
+        Deepshell), the Deepshell under a pearl dome with pearl-beaded
+        tentacles, and the Anglerfish's gape beside a flared bell of light.
+        All 18 plates and icons are done. Weak read: at 16 px the two
+        bells read as domes over the creature, like the earlier bell
+        icons.
   - Lessons (plates 17-18): a low wide dome over a long body with a
     straight margin reads as a lid (a cake cover, a car); a taller bell
     whose margin swings low at the sides over the flanks, lappets and

@@ -45,7 +45,7 @@ Grafts.BY = {
                 a = { name = "Oar Lash", text = "The lash sweeps all round you instead: 2x your damage to every fish within 120 px, and they bleed." },
                 b = { name = "Lure Harpoon", text = "Harpooned fish glow; fish within 120 px swim toward them. Cost: your dash recharges 20% slower." },
             } },
-        lantern = { name = "Burst Lantern", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Burst Lantern", family = "LIGHT", art = "graft_harpoon_eel_lantern",
             text = "Three dash bites in 3 s overcharge you for 3 s: your bursts are twice as wide, and they paralyse.",
             variants = {
                 a = { name = "Gulping Burst", text = "While overcharged, a dash's end swallows the shots near it and spits them back at fish." },
@@ -65,7 +65,7 @@ Grafts.BY = {
                 a = { name = "Oar Jaw", text = "After striking, the Jaw swings back: it strikes the same spot again 0.3 s later." },
                 b = { name = "Lure Jaw", text = "A struck spot glows 2 s and draws fish in; the next strike there strikes twice. Cost: the Jaw regrows 20% slower." },
             } },
-        lantern = { name = "Lantern Jaw", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Lantern Jaw", family = "LIGHT", art = "graft_moray_lantern",
             text = "Three dash bites in 3 s overcharge your Jaw for 3 s: each strike's charge comes back, and its bite paralyses.",
             variants = {
                 a = { name = "Gulping Jaw", text = "Overcharged strikes swallow the shots in their bite, each loading a shell." },
@@ -85,7 +85,7 @@ Grafts.BY = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead, stinging every fish within 120 px 4 stacks." },
                 b = { name = "Lure Tentacle", text = "Its tip glows behind you; fish within 150 px swim to it, stung 2 stacks a second. Cost: your dash recharges 20% slower." },
             } },
-        lantern = { name = "Queen's Lantern", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Queen's Lantern", family = "LIGHT", art = "graft_glass_medusa_lantern",
             text = "Three dash bites in 3 s overcharge you for 3 s: your stings paralyse, and fish within 50 px take 3x your damage a second.",
             variants = {
                 a = { name = "Gulping Lantern", text = "While overcharged, your dash swallows the shots near it and fires them back as poison darts, 2 stacks each." },
@@ -105,13 +105,13 @@ Grafts.BY = {
                 a = { name = "Oar Tentacle", text = "The lash sweeps all round you instead: 2x your damage and 3 corrode stacks within 120 px." },
                 b = { name = "Lure Tentacle", text = "The shots it swallows load a shell each. Cost: your dash recharges 20% slower." },
             } },
-        lantern = { name = "Pearl Lantern", family = "LIGHT", art = "lantern_bulb",
+        lantern = { name = "Pearl Lantern", family = "LIGHT", art = "graft_deepshell_lantern",
             text = "Three dash bites in 3 s overcharge you for 3 s: a free shell each second, paralysing what it pierces.",
             variants = {
                 a = { name = "Gulping Lantern", text = "While overcharged, every shot you swallow fires straight back as a shell." },
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Nacre Bell", family = "SHELL", art = "pearl_bite",
+        bell = { name = "Nacre Bell", family = "SHELL", art = "graft_deepshell_bell",
             text = "A nacre bell takes the next hit, then rebuilds from 3 shells loaded. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Nacre Bell", text = "It takes 2 hits, and each hit on it loads a shell." },
@@ -131,7 +131,7 @@ Grafts.BY = {
                 a = { name = "Gulping Lantern", text = "While overcharged, your glow swallows the shots inside it." },
                 b = { name = "Rift Lantern", text = "The overcharge lasts while you keep dash-biting. Cost: it needs 4 bites to start." },
             } },
-        bell = { name = "Lantern Bell", family = "SHELL", art = "pearl_bite",
+        bell = { name = "Lantern Bell", family = "SHELL", art = "graft_anglerfish_bell",
             text = "A bell of light takes the next hit, then relights after 4 dash bites. Cost: a chitin layer (not your last).",
             variants = {
                 a = { name = "Plated Lantern Bell", text = "It takes 2 hits, and your glow is 20% wider while it's lit." },
