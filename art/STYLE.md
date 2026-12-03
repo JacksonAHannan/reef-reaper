@@ -34,7 +34,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   jellyfish boss's parts `boss_jelly_bell`, `boss_jelly_whip`,
   `boss_jelly_arm` and `boss_jelly_fx` (see "Jellyfish boss (rigged
   parts)"); and the eel boss's parts, `boss_eel_head`, `_jaw`, `_body`,
-  `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)"); and the
+  `_lure`, `_innerjaw` and `_fx` (see "Eel boss (rigged parts)"); the
+  gulper's parts `boss_gulper_*` (see "Gulper boss (rigged parts)"); and the
   squid boss's parts, `boss_squid_body`, `_arm`, `_tentacle`, `_club`,
   `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)"); and the
   bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
@@ -2415,6 +2416,77 @@ References to gather into `art/REFERENCES.md` as `boss_eel_*`:
     about 45 px across), `clap` 3 (120, 90, 140, once), `ring` 3 (160, 140,
     180, loop): one tile in the frame's centre, `meta.tile` (18, 19, 12x10),
     12 along the ring and 10 across, its outward side up.
+
+## Gulper boss (rigged parts)
+
+The eel boss reworked (the owner, 2026-12-02: a jaw "like a hinge that
+elongates and extends like a snake eating an egg, like how gulper eels
+behave in real life"): the Twilight's boss is now a pelican eel whose lower
+jaw unhinges, lengthens and balloons into a pouch, and which can swallow the
+creature. The contract is `research/gulper-rework.md` section 6; the code
+is `gulper.lua` (`Gulper.T`, the geometry) and main.lua
+`fx.drawGulperArt`, which draws each piece from its `boss_gulper_*` sheet
+once it exists and a stand-in until then:
+- the body is one strip bent along the chain (a mesh), widened round a
+  swallowed bulge;
+- the pouch is a membrane mapped onto a fan from the hinge to the mouth's
+  rim;
+- the two jaw bones are each stretched from joint to joint;
+- the head turns to aim its mouth.
+
+All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
+`body` and `glow`, every animation with its `_glow`). Drawn facing right at
+3x; the code mirrors them on the right side. References: `art/REFERENCES.md`
+`boss_gulper_*` (*Eurypharynx pelecanoides*).
+
+**The look: ultra-black, lit lines** (the owner's pick):
+- **Skin:** the darkest steps (void, panel, bg, rule, shaft, glow_deep),
+  near-black, with a thin violet rim (violet_dark, violet in the glow) on
+  the upper edges and a dim glow_dark line on the lower ones, so the
+  silhouette keeps the edge rule.
+- **Lateral line:** small projecting organs along the body and head: dim
+  glow_deep sockets in the body, cyan (glow_mid to glow_light) in the glow.
+- **Tail organ:** magenta, flashing ember before it fires.
+- **Pouch:** its inside faintly violet-lit when it balloons.
+- **Throat (the core):** amber, burning only when open.
+- **Bones:** slate with steel edges; ember while they kill, magenta in the
+  wind-up.
+- **Glow share:** the lit lines are thin, so the glow covers less of the
+  body than the jellies' 35-45%; dim glow_deep lines (the myomere
+  chevrons, the belly rim) carry the music's strobe over the black.
+
+**The sheets:**
+- `boss_gulper_body` (28x308, pivot 14,0): the skin strip. Row 0 is the
+  neck, the bottom row the tail's tip; column 14 the spine; the left edge
+  the back, the right edge the belly (the code keeps the back up whichever
+  way it faces). 22 links of 14 px. `darkEdges`: the strip's top and bottom
+  rows are the mesh's ends.
+- `boss_gulper_head` (80x40, pivot 40,20): the skull and the long upper
+  jaw; anchors in `meta.anchors` (snout, hinge, throat, plate, gill, neck,
+  eye).
+- `boss_gulper_jaw1` (34x10, pivot 2,5): the hinge bone, 30 px to the joint
+  at (32, 5).
+- `boss_gulper_jaw2` (38x10, pivot 2,5): the outer bone, 34 px to the tip,
+  tiny teeth on its upper edge; the code squeezes it to 70% when shut, so
+  nothing on it breaks when squeezed.
+- `boss_gulper_pouch` (64x32): the membrane on the fan. x runs round the
+  rim from the snout (0) to the jaw's tip (63), y from the hinge (row 0) to
+  the lip (row 31), so a column is a ray from the hinge.
+- `boss_gulper_organ` (20x20, pivot 10,10), `boss_gulper_lure` (24x24,
+  pivot 12,12), `boss_gulper_bulge` (32x32, pivot 16,16) and
+  `boss_gulper_fx`: drawn along +x pointing up the body (toward the head),
+  back up, as the eel's links and lure were.
+
+**Drawn so far** (frame counts and durations, for the code):
+- `boss_gulper_body`: `idle` 2 (450, 450, loop). It tapers from 26 px at
+  the neck to 4 at the tip in 1 px steps every two links. Across it: the
+  violet_dark rim and a violet_deep falloff on the back, a rule and bg
+  sheen, panel then void flanks, a shaft and glow_dark belly; the dorsal
+  and anal fin rays as a broken fringe; one myomere chevron a link
+  (pointing to the head); two lateral organs a link on the spine. Glow:
+  the back rim violet with violet_light glints that trade frames, the
+  chevrons and belly rim glow_deep, the ray tips, and the organs, every
+  other one blazing a frame.
 
 ## Squid boss (rigged parts)
 

@@ -2106,3 +2106,25 @@ butterflyfish, giant trevally, scorpionfish, mola.
   The inner jaw is a moray's pharyngeal jaw on a pale stalk. The effects are
   water: jets and droplets for the slam, crescent pressure waves for the
   clap, a wave crest for the ring, lit ember where they kill.
+
+#### `boss_gulper_body`, `_head`, `_jaw1`, `_jaw2`, `_pouch`, `_lure`, `_organ`, `_bulge`, `_fx`: Gulper boss
+- Reference: the pelican eel (*Eurypharynx pelecanoides*): a tiny skull
+  with the eye at the snout's tip, a long upper jaw, a lower jaw of long
+  thin rami hinged far back, the pouch of thin, finely striated skin
+  between them (lighter and veined where it is stretched), ultra-black
+  skin, the lateral line's small projecting organs, low dorsal and anal
+  fin fringes, and a long whip tail with a pink, red-flashing tip organ
+  of small tentacles. Section 2 of `research/gulper-rework.md` has the
+  facts (Wikipedia, "Pelican eel").
+- Links (checked against the Commons API, 2026-12-02; link only, no local
+  copies):
+  - [Eurypharynx head.png](https://commons.wikimedia.org/wiki/File:Eurypharynx_head.png) (direct: <https://upload.wikimedia.org/wikipedia/commons/5/5b/Eurypharynx_head.png>): the head gaping, the striated pouch between the rami, the eye at the snout's tip.
+  - [Eurypharynx.jpg](https://commons.wikimedia.org/wiki/File:Eurypharynx.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/1/1c/Eurypharynx.jpg>): a whole specimen: the glossy black body, the dorsal fin rays behind the head, the bent whip tail.
+  - [Goodgulper.jpg](https://commons.wikimedia.org/wiki/File:Goodgulper.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/9/9f/Goodgulper.jpg>): a preserved specimen, the jaw folded shut under the skull, the lateral line's pores in a row.
+  - [Eurypharynx pelecanoides X-ray.jpg](https://commons.wikimedia.org/wiki/File:Eurypharynx_pelecanoides_X-ray.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/d/d1/Eurypharynx_pelecanoides_X-ray.jpg>): the skeleton: the small skull, the long thin jaw rami, and the zigzag of the vertebrae down the body (the myomere chevrons).
+  - [Eurypharynx pelecanoides SI.jpg](https://commons.wikimedia.org/wiki/File:Eurypharynx_pelecanoides_SI.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/0/0b/Eurypharynx_pelecanoides_SI.jpg>): a museum specimen, for proportions.
+- Take: the body as glossy black with a thin rim light (the look the owner
+  picked, "ultra-black, lit lines"), the fin rays as a broken fringe, the
+  lateral organs as a row of small lit knobs; the eye tiny, set where the
+  beak leaves the skull; the jaw as two slim bones; the pouch's striations
+  as veins radiating from the hinge.

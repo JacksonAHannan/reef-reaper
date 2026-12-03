@@ -15,6 +15,34 @@ with the music. Bosses go further.
 
 ## Open
 
+14. [ ] **Gulper boss art** (the eel boss reworked, 2026-12-02;
+   `research/gulper-rework.md` section 6 is the contract; the owner's look,
+   "ultra-black, lit lines"). Nine sheets, hand-drawn in Pixelorama
+   (`art/pxo/boss_gulper_*.pxo`, layers `body` and `glow`, every animation
+   with its `_glow`), registered in `art/src/index.lua` (tier 2, bosses).
+   The code (gulper.lua `Gulper.T`, main.lua `fx.drawGulperArt`) draws each
+   from its sheet as soon as it exists. In order, most visible first:
+   1. `boss_gulper_body` (28x308): the skin strip the spine bends;
+   2. `boss_gulper_head` (80x40, pivot 40,20): the anchors in
+      `meta.anchors` (snout, hinge, throat, plate, gill, neck, eye); any
+      that miss the spec's numbers are reported for the code;
+   3. `boss_gulper_jaw1` (34x10) and 4. `boss_gulper_jaw2` (38x10): the
+      bones, `idle`, `tell`, `lit`;
+   5. `boss_gulper_pouch` (64x32): `idle`, `full`;
+   6. `boss_gulper_lure` (24x24): `idle`, `flash`, `dark`;
+   7. `boss_gulper_organ` (20x20): `idle`, `broken`;
+   8. `boss_gulper_bulge` (32x32): `idle`;
+   9. `boss_gulper_fx`: `snap`, `jet`, `suck`.
+   Each is checked in the render harness (the reel and the swallow) and
+   committed on its own. STYLE.md "Gulper boss (rigged parts)" has the
+   contract and what is drawn.
+   - Progress (2026-12-02): **`boss_gulper_body` done** (the commit that
+     adds this line): `idle` 2 frames, 26 px at the neck to a 4 px whip,
+     the violet back rim, fin-ray fringes, myomere chevrons and the
+     lateral organs pulsing in turn. In the harness reel it bends smoothly
+     and keeps its back up; on the tightest bends the mesh (the full 28 px
+     wide) folds, a code matter. Next: `boss_gulper_head`.
+
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
    `card_frames` anims `<rarity>_<family>` (common, rare, epic, keystone x

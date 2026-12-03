@@ -5488,6 +5488,29 @@ return {
         },
         tile = { x = 18, y = 19, w = 12, h = 10 },
     },
+    boss_gulper_body = {
+        image = "boss_gulper_body.png",
+        frameW = 28,
+        frameH = 308,
+        pivot = { 14, 0 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 450, 450 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 2,
+                durations = { 450, 450 },
+                loop = true,
+            },
+        },
+        link = 14,
+        links = 22,
+        spine = 14,
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

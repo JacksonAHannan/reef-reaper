@@ -175,6 +175,9 @@ return {
     { name = "boss_eel_lure", tier = 2, group = "bosses" },
     { name = "boss_eel_innerjaw", tier = 2, group = "bosses" },
     { name = "boss_eel_fx", tier = 2, group = "bosses" },
+    -- The gulper (the eel boss reworked, 2026-12-02; STYLE.md "Gulper boss
+    -- (rigged parts)"): rigged parts the code bends, stretches and maps.
+    { name = "boss_gulper_body", tier = 2, group = "bosses" },
     { name = "boss_squid_body", tier = 2, group = "bosses" },
     { name = "boss_squid_arm", tier = 2, group = "bosses" },
     { name = "boss_squid_tentacle", tier = 2, group = "bosses" },
