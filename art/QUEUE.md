@@ -520,8 +520,10 @@ with the music. Bosses go further.
    bloodied fangs, a pulse of blood running up the fin to its root, 4
    frames); its cap can go. feeding_frenzy's stage 3 redrawn (Feeding
    Frenzy III, the mandibles biting and gulping a coral morsel, the chomp
-   quickening frame by frame, 4 frames); its cap can go. Next:
-   rupture_cysts.
+   quickening frame by frame, 4 frames); its cap can go. rupture_cysts'
+   stage 3 redrawn (Rupture Cysts III, a spore pod studded with three
+   spores that ruptures and throws them out curving, 4 frames); its cap
+   can go. Next: lantern_bulb.
 
 ## Done
 
