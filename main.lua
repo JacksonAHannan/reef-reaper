@@ -5262,6 +5262,51 @@ fx.RIGS = {
     moray       = { joints = 10, bend = 0.4, kind = "eel" },    -- Moray (until its art: lancer)
     anglerfish  = { joints = 6, bend = 0.5, kind = "fish" },    -- Anglerfish (until its art: interceptor)
 }
+-- The body shows the build (Phase 5; the systems review 4.10, the owner's
+-- picks): the creature's own light turns toward its leading family's colour,
+-- more as that family grows (FAMILY_GLOW: its share at 2, 4 and 6 gems); a
+-- tie keeps the leader it had. A draw-time recolour of its hand-drawn glow,
+-- as the card variants' looks are, not new pixels. (Rank 6's patterns wait
+-- for their art.)
+fx.FAMILY_GLOW = { [2] = 0.3, [4] = 0.58, [6] = 0.85 }
+fx.FAMILY_GLOW_SHADER = [[
+extern vec3 fam;
+extern number k;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 p = Texel(tex, tc);
+    float l = max(p.r, max(p.g, p.b));
+    vec3 lit = fam * min(1.0, l * 1.15);
+    return vec4(mix(p.rgb, lit, k), p.a) * color;
+}
+]]
+fx.glowK, fx.glowCol = 0, { 1, 1, 1 }
+-- The shader for the creature's light now, or nil (no family leads yet);
+-- its share and colour ease toward the leader's.
+function fx.familyGlow(state)
+    local counts = state.ranks or {}
+    local lead = fx.glowFam
+    local n = (lead and counts[lead]) or 0
+    for _, fam in ipairs(Families.ORDER) do
+        if (counts[fam] or 0) > n then lead, n = fam, counts[fam] end
+    end
+    if n < 2 then lead = nil end
+    fx.glowFam = lead
+    local F = fx.FAMILY_GLOW
+    local want = lead and ((n >= 6 and F[6]) or (n >= 4 and F[4]) or F[2]) or 0
+    local dt = math.min(0.1, love.timer.getDelta())
+    fx.glowK = fx.glowK + (want - fx.glowK) * math.min(1, dt * 3)
+    if lead then
+        local c = ui.TAG_COLOR[lead] or IVORY
+        for i = 1, 3 do fx.glowCol[i] = fx.glowCol[i] + (c[i] - fx.glowCol[i]) * math.min(1, dt * 3) end
+    end
+    if fx.glowK < 0.01 then return nil end
+    local sh = ui.shader("familyGlow", fx.FAMILY_GLOW_SHADER)
+    if not sh then return nil end
+    sh:send("fam", fx.glowCol)
+    sh:send("k", fx.glowK)
+    return sh
+end
+
 fx.UP = -math.pi / 2
 fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
 fx.SETTLE_RATE = 7       -- rad/s back to facing up, once it has rested SETTLE_AFTER s
@@ -6631,7 +6676,10 @@ local function drawPlayer(state)
         local e = sprites.entities[art]
         local glow = e.anims[anim] and e.anims[anim].glow
         if glow and rig.glowMesh then
-            -- Its light, added: the halo first, then the glow itself.
+            -- Its light, added: the halo first, then the glow itself (in its
+            -- leading family's colour: fx.familyGlow).
+            local famSh = fx.familyGlow(state)
+            if famSh then love.graphics.setShader(famSh) end
             love.graphics.setBlendMode("add")
             if rig.haloMesh then
                 fx.fillRigMesh(rig, rig.haloMesh, glow, frame, flip)
@@ -6642,6 +6690,7 @@ local function drawPlayer(state)
             love.graphics.setColor(1, 1, 1, 0.95 * alpha)
             love.graphics.draw(rig.glowMesh)
             love.graphics.setBlendMode("alpha")
+            if famSh then love.graphics.setShader() end
         end
         local mx, my = fx.rigPoint(rig, e.ax, e.ay, flip)
         if fx.levelGlow > 0 then fx.drawBodyLight(rig, art, anim, frame, mx, my) end
