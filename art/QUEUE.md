@@ -713,6 +713,19 @@ with the music. Bosses go further.
      `_leviathan` from wave 5), which has no pattern rows, so a rank-6 run
      in the Twilight or the Abyss draws the plain glow; and no halo is
      baked for pattern rows. Next: the Glass Medusa (`hornet`).
+   - Progress (2026-12-03): **Glass Medusa, all seven, a first pass** (the
+     commit that adds this line): on the bell, round the gut and the four
+     rim eyes kept: venom two rings and spots; acid drips down the bell's
+     sides and its apex into the gut, drops falling down the tentacles;
+     light beads across the apex and down the flanks, walking down the
+     tentacles; spore checker clumps; ink bands drifting down the bell and
+     lighting strand segments; blood four radial canals from the gut (the
+     heart) to the rim and the manubrium strand; shell two nested arcs
+     round the gut as a pearl, an umbo under it, banded strands. Weak reads
+     to redo: the bell is small, so acid, light, spore and venom light
+     fewer pixels (19-29) than the plain glow (43) and read faint in the
+     harness; acid's side drips follow the bell outline and sit close to
+     shell's arcs. Next: enrich those four on the Medusa, then the Moray.
 
 ## Done
 
