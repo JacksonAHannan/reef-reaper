@@ -673,7 +673,12 @@ with the music. Bosses go further.
      `mut_*` sheets get none: main.lua draws only `fx.BODY_CARDS` on the
      creature. Where nothing gives light the stage has no `_glow`
      (feeding_frenzy stages 1-2, rupture_cysts stage 1).
-17. [ ] **Rank-6 glow patterns** (the owner's picks, 2026-12-03; the last
+
+## Done
+
+(Ticked jobs move here, with their commits.)
+
+17. [x] **Rank-6 glow patterns** (the owner's picks, 2026-12-03; the last
    piece of "the body shows the build", research/systems-review.md 4.10,
    PLAN.md Phase 5). When the creature's leading family reaches rank 6,
    its body glow changes to that family's own pattern. The code (main.lua
@@ -1090,10 +1095,21 @@ with the music. Bosses go further.
      under it following the tail, banded fin lobes, a glint sliding left to
      right. In the harness at wave 9 each reads apart; acid's crosses read
      clearly on the belly, though its tint still sits nearest the mint body.
-
-## Done
-
-(Ticked jobs move here, with their commits.)
+   - **Closed (2026-12-03):** all 18 sheets (the six creatures' hatchling,
+     `_adult` and `_leviathan` forms) carry `idle_<family>` for all seven
+     families; the Spitfin's and the Glass Medusa's hatchlings also keep
+     their `bank_left_*` and `dash_left_*` rows. Commits: the code 8094f76,
+     7571092 (`fx.glowPattern`) and 1ac5328 (the patterns' halo); the
+     owner's picks in PLAN 0149892; the hatchlings f990a4c (the Spitfin,
+     which adds this job), 1537a14 and 8282ad0 (the Glass Medusa), 1ecd67b
+     (Moray), 2a4cc74 (Harpoon Eel), 73e56b8 (Deepshell), edde8dd
+     (Anglerfish); the adults 6e30723, 7181b7e, 4c2be88, cd2722b, a60f051,
+     2cd29d4; the leviathans e89938d, 6d1843b, 54b7437, f8b3315, 0a07940,
+     7aff392; and the commit that ticks this (STYLE.md's halo line brought
+     up to date). Left as it is: acid's tint sits nearest the mint bodies,
+     so it stays the softest hue in the harness on every sheet; the last
+     two leviathans draw it boldest (ivory-headed plus drops and streaks),
+     and the hue itself is the shader's, not the art's.
 
 12. [x] **Prey fish copied between plates** (found 2026-12-01; the owner's
    rule: every prey fish on a plate is drawn fresh, never copied or

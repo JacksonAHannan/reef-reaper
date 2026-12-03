@@ -548,8 +548,8 @@ glow (main.lua `fx.glowPattern`), tinted to the family by `fx.familyGlow`.
   full). A pulse or glint shows only from mint_mid or below up to full.
 - **Kept in every pattern:** the creature's signature light (the Spitfin's
   maw) and its eyes, so it still reads as itself; the body's light becomes
-  the pattern. No halo is baked for these rows (sprites.lua bakes `_glow`
-  only), so they read crisper and a little dimmer than the plain glow.
+  the pattern. Their halo is baked as the plain glow's is (`Sprites.haloRows`
+  picks the `_glow` and the family rows, 1ac5328).
 - **Masters:** one layer per family in the form's `.pxo`, drawn over its
   `idle` frames; `--from-pxo` gives `<family>_<anim>` blocks, built into the
   source as `<anim>_<family>`.
