@@ -1,8 +1,10 @@
--- Spent fins (game.lua Game.DASH_LOCK; the owner's rule, 2026-12-02):
--- spamming dashes kept a creature untouchable all the time once it had three
--- charges. Every dash is untouchable, but three in a row lock the dash for
--- 2 s from the third; a row ends once the creature has been touchable 1 s.
--- At a boss only a parry or a close dodge gives half a dash back.
+-- The dash's refill (game.lua Game.spendDash; the owner's pick, 2026-12-02:
+-- "why don't we just start the cooldown after the last dash each time?
+-- Instead of having them independently recharge"): every dash is
+-- untouchable; the spent charges regrow on one timer that every dash
+-- restarts, all coming back a cooldown after the last dash. (It replaced
+-- the same day's spent fins, a lock after three dashes in a row.) At a
+-- boss only a parry or a close dodge gives half a dash back.
 local Game = require("game")
 local Boss = require("boss")
 local Eel = require("eel")
@@ -10,7 +12,6 @@ local Gulper = require("gulper")
 local Kit = require("bosskit")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
-local T = Game.DASH_LOCK
 
 -- A calm run with n dash charges, all full, and nothing in the water.
 local function fresh(n, creature)
@@ -62,90 +63,59 @@ local function eelSweeping()
 end
 
 return {
-    ["three dashes in a row are all untouchable; the third locks the dash for 2 s"] = function(t)
-        local g = fresh(5)
+    ["the spent charges come back together, one cooldown after the last dash"] = function(t)
+        local g = fresh(3)
         local p = g.player
+        local cd = g.stats.dashCooldown
         dash(g); t.ok(p.dashSafe > 0, "the first: untouchable")
         untilTouchable(g)
         dash(g); t.ok(p.dashSafe > 0, "the second: untouchable")
         untilTouchable(g)
-        dash(g)
-        t.ok(p.dashSafe > 0, "the third: untouchable too")
-        t.ok(H.hasEvent(g, "dashlock"), "the fins are spent")
-        t.near(p.dashLock, T.LOCK, 1e-9, "locked 2 s from the third's start")
-        untilTouchable(g)
-        dash(g)
-        t.eq(p.dashTimer, 0, "no dash while locked, charges or not")
-        local frames = 0
-        while p.dashLock > 0 and frames < 600 do g:update(DT, {}); frames = frames + 1 end
-        dash(g)
-        t.ok(p.dashTimer > 0 and p.dashSafe > 0, "the lock over: a dash, untouchable")
-        t.eq(p.dashRow, 1, "a new row")
+        dash(g); t.ok(p.dashSafe > 0, "the third: untouchable too")
+        t.eq(g.dashCharges, 0, "all spent")
+        H.run(g, cd - 0.05, {})
+        t.eq(g.dashCharges, 0, "none back before a cooldown from the last dash")
+        H.run(g, 0.1, {})
+        t.eq(g.dashCharges, 3, "then all three at once")
+        t.eq(#g.dashRegen, 0)
     end,
 
-    ["three back-to-back dashes cut in at once, all untouchable, then the lock"] = function(t)
+    ["a dash restarts the wait for every spent charge"] = function(t)
         local g = fresh(3)
-        local p = g.player
+        local cd = g.stats.dashCooldown
         dash(g)
-        H.run(g, Game.DASH_CHAIN, {})
-        dash(g)
-        H.run(g, Game.DASH_CHAIN, {})
-        dash(g)
-        t.ok(p.dashLock > 0, "locked")
-        t.near(p.dashSafe, Game.DASH_TIME + g.stats.dashGrace, 1e-9, "the third's untouchable time, whole")
+        H.run(g, cd - 0.1, {})
+        t.eq(g.dashCharges, 2, "the first still regrowing")
+        dash(g)                                          -- just before it would come back
+        H.run(g, 0.2, {})
+        t.eq(g.dashCharges, 1, "it started over with the second dash")
+        H.run(g, cd - 0.15, {})
+        t.eq(g.dashCharges, 3, "both back a cooldown after the second")
     end,
 
-    ["a row ends after 1 s touchable, so pairs with shorter rests still lock"] = function(t)
-        local g = fresh(6)
-        local p = g.player
-        dash(g); untilTouchable(g)
-        dash(g); untilTouchable(g)
-        H.run(g, T.REST - 0.1, {})
-        dash(g)
-        t.ok(p.dashLock > 0, "rested too little: the third in the row locks")
-        g = fresh(6)
-        p = g.player
-        dash(g); untilTouchable(g)
-        dash(g); untilTouchable(g)
-        H.run(g, T.REST + DT, {})
-        dash(g)
-        t.eq(p.dashLock, 0, "rested: a new row")
-        t.eq(p.dashRow, 1)
-    end,
-
-    -- The rule's ceiling (a deterministic script, not a balance measure):
-    -- dashing again just as the untouchable time runs out, either into the
-    -- lock or in pairs that never lock, with charges to spare.
-    ["steady dashing is untouchable at most about 38% of the time (the Eel's about 47%)"] = function(t)
-        for _, c in ipairs({ { "spitfin", 0.39 }, { "harpoon_eel", 0.48 } }) do
-            for _, pairsOnly in ipairs({ false, true }) do
-                local g = fresh(6, c[1])
-                local p = g.player
-                local safe, frames, dir = 0, 0, 1
-                -- (60 s, the first 2 left out: a short window starting
-                -- untouchable reads a few points high. The water is kept
-                -- empty and the wave open: a creature that bit the fish
-                -- swimming in would clear it.)
-                for i = 1, math.floor(62 / DT) do
-                    g.aliens, g.budgetLeft = {}, 99
-                    if p.x < 200 then dir = 1 elseif p.x > g.world.w - 200 then dir = -1 end
-                    local press = p.dashSafe <= DT * 1.5 and (not pairsOnly or p.dashRow < T.CHAIN - 1)
-                    g:update(DT, { moveX = dir, dash = press })
-                    if i > 2 / DT then
-                        frames = frames + 1
-                        if p.dashSafe > 0 then safe = safe + 1 end
-                    end
+    -- The rule's ceiling, the owner's pick knowing it (2026-12-02): dashing
+    -- again as soon as each dash's untouchable time runs out.
+    ["steady dashing: untouchable about 59% with three charges (the Eel's about 74%)"] = function(t)
+        for _, c in ipairs({ { "spitfin", 0.55, 0.63 }, { "harpoon_eel", 0.70, 0.78 } }) do
+            local g = fresh(3, c[1])
+            local p = g.player
+            local safe, frames, dir = 0, 0, 1
+            for i = 1, math.floor(62 / DT) do
+                g.aliens, g.budgetLeft = {}, 99
+                if p.x < 200 then dir = 1 elseif p.x > g.world.w - 200 then dir = -1 end
+                g:update(DT, { moveX = dir, dash = p.dashSafe <= DT * 1.5 })
+                if i > 2 / DT then
+                    frames = frames + 1
+                    if p.dashSafe > 0 then safe = safe + 1 end
                 end
-                t.eq(g.mode, "playing", "the wave still running")
-                local share = safe / frames
-                local how = string.format("%s, %s: %.0f%% untouchable", c[1], pairsOnly and "pairs" or "rows", share * 100)
-                t.ok(share <= c[2], how)
-                t.ok(share >= 0.33, how)
             end
+            local share = safe / frames
+            local how = string.format("%s: %.0f%% untouchable", c[1], share * 100)
+            t.ok(share >= c[2] and share <= c[3], how)
         end
     end,
 
-    ["inside the gulper, dashes bite out whatever the lock"] = function(t)
+    ["inside the gulper, dashes bite out"] = function(t)
         Boss.GULPER = true
         local g = H.startAtWave(8, 3, "spitfin")
         local ok, err = pcall(function()
@@ -160,7 +130,6 @@ return {
         g.shields = 3
         local p = g.player
         p.invulnerable, p.dashSafe, p.dashTimer = 0, 0, 0
-        p.dashLock = T.LOCK
         t.ok(g.bossCtx.swallow("engulf"), "swallowed")
         b.swallow = { t = 0, bites = 0 }
         g.dashCharges = 3
@@ -183,7 +152,7 @@ return {
         for _ = 1, 6 do g:update(DT, {}) end
         t.eq(b.move and b.move.stage, "parried")
         local cd = g.stats.dashCooldown
-        t.ok(g.dashRegen[1] and g.dashRegen[1] <= cd * (1 - Game.BOSS.DASH_REFUND),
+        t.ok(g.dashRegen[1] and g.dashRegen[1] <= cd * (1 - Game.BOSS.DASH_REFUND) + 1e-9,
             "half a dash back: " .. tostring(g.dashRegen[1]))
     end,
 
@@ -211,7 +180,7 @@ return {
         b.rig = rig
         t.ok(dodged and (b.parried or 0) == 0, "a close dodge, not a parry")
         local cd = g.stats.dashCooldown
-        t.ok(g.dashRegen[1] and g.dashRegen[1] <= cd * (1 - Game.BOSS.DASH_REFUND),
+        t.ok(g.dashRegen[1] and g.dashRegen[1] <= cd * (1 - Game.BOSS.DASH_REFUND) + 1e-9,
             "half a dash back: " .. tostring(g.dashRegen[1]))
         t.eq(g.shields, 3, "unhurt")
     end,

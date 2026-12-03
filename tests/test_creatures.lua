@@ -135,7 +135,9 @@ return {
 
     -- The user (2026-11-29): each dash starts regrowing as it begins, and
     -- spent charges regrow side by side instead of one after another.
-    ["spent dash charges regrow side by side, each from its own dash"] = function(t)
+    -- (2026-12-02, the owner: "start the cooldown after the last dash each
+    -- time": the charges regrow together on one timer each dash restarts.)
+    ["spent dash charges all come back one cooldown after the last dash"] = function(t)
         local g = quiet(eel())
         local cd = g.stats.dashCooldown
         g:update(DT, { moveX = -1, dash = true })
@@ -146,11 +148,10 @@ return {
             g:update(DT, input); input = { moveX = 1 }; elapsed = elapsed + DT
         end
         local second = elapsed
-        t.eq(#g.dashRegen, 2, "both regrowing together")
+        t.eq(#g.dashRegen, 2, "both regrowing")
         while g.dashCharges < 1 do g:update(DT, {}); elapsed = elapsed + DT end
-        t.near(elapsed, cd, 2 * DT, "the first is back one cooldown after its dash")
-        while g.dashCharges < 2 do g:update(DT, {}); elapsed = elapsed + DT end
-        t.near(elapsed, second + cd - DT, 2 * DT, "the second one cooldown after its own dash, not two")
+        t.near(elapsed, second + cd - DT, 2 * DT, "none back until a cooldown after the last dash")
+        t.eq(g.dashCharges, 2, "and then both at once")
         t.eq(#g.dashRegen, 0)
         t.eq(g.dashCooldown, 0)
     end,

@@ -881,9 +881,6 @@ local function handleEvent(e)
     elseif kind == "refund" then
         Effects.spawn(x, y, 8, MINT, 120, 2)
         Sound.play("bombready", 1.5)
-    elseif kind == "dashlock" then                    -- a full row of dashes: the fins are spent
-        Sound.play("dash", 0.5)
-        Effects.spawn(x, y, 6, IVORY, 60, 2)
     elseif kind == "lurecast" then
         Sound.play("dash", 1.45)                          -- the Anglerfish flicks a lure out
     elseif kind == "harpoon" then
@@ -2366,17 +2363,14 @@ end
 -- creature's head while a dash charge regrows. It fades in, fills as the
 -- charge comes back, flashes when it does, and fades out once every charge
 -- is full. It stays above the creature on screen whichever way it faces.
--- After a full row of dashes (game.lua Game.DASH_LOCK) it shows the lock: one
--- grey bar refilling until the dash comes back, then the flash.
-fx.dashBarA, fx.dashBarPop, fx.lastDashCharges, fx.lastDashLocked = 0, 0, 0, false
+fx.dashBarA, fx.dashBarPop, fx.lastDashCharges = 0, 0, 0
 function fx.updateDashBar(dt)
     if not (game and game.stats) then return end
     local have = game.dashCharges or 0
-    local locked = game.player ~= nil and (game.player.dashLock or 0) > 0
-    local recharging = locked or have < (game.stats.dashCharges or 1)
+    local recharging = have < (game.stats.dashCharges or 1)
     fx.dashBarA = fx.dashBarA + ((recharging and 1 or 0) - fx.dashBarA) * math.min(1, dt * 10)
-    if have > fx.lastDashCharges or (fx.lastDashLocked and not locked) then fx.dashBarPop = 1 end
-    fx.lastDashCharges, fx.lastDashLocked = have, locked
+    if have > fx.lastDashCharges then fx.dashBarPop = 1 end
+    fx.lastDashCharges = have
     fx.dashBarPop = math.max(0, fx.dashBarPop - dt * 4)
 end
 
@@ -5228,19 +5222,9 @@ function fx.drawDashBar(state)
     local x = math.floor(p.x + p.w / 2 - w / 2 + 0.5)
     local y = math.floor(p.y + p.h / 2 - above - 4 * S + 0.5)
     local total = math.max(1e-6, state.stats.dashCooldown or 1)
-    -- The lock after a full row: one grey bar refilling as it runs out.
-    if (p.dashLock or 0) > 0 then
-        local fill = 1 - p.dashLock / Game.DASH_LOCK.LOCK
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5 * a)
-        love.graphics.rectangle("fill", x - 2, y - 2, w + 4, h + 4)
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.22 * a)
-        love.graphics.rectangle("fill", x, y, w, h)
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55 * a)
-        love.graphics.rectangle("fill", x, y, math.floor(w * math.max(0, math.min(1, fill))), h)
-        return
-    end
-    -- One segment per charge: the charges held are full; each spent one
-    -- fills with its own timer (they regrow side by side), soonest first.
+    -- One segment per charge: the charges held are full; the spent ones
+    -- fill together (one timer, which every dash restarts: game.lua
+    -- Game.spendDash).
     local n = math.max(1, state.stats.dashCharges or 1)
     local have = state.dashCharges or 0
     local regen = {}

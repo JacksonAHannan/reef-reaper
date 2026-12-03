@@ -108,15 +108,15 @@ local DASH_BUFFER = 0.1           -- seconds a Dash press waits for the cooldown
 local DASH_CHAIN = 0.05
 local DASH_CEILING = 96           -- how high the creature can go (top edge, px), just under the HUD
 local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster than this
--- Spent fins (the owner's rule, 2026-12-02: spamming dashes kept a creature
--- untouchable all the time once it had three charges). Every dash is
--- untouchable, but the CHAIN-th dash in a row locks the dash for LOCK s from
--- its start. A row ends once the creature has been touchable REST s, so
--- pairs of dashes cannot slip past the lock. That caps the untouchable time
--- at about 38% (the Eel's about 47%) whatever the build. (Replaced the same
--- day's tired fins: a third dash swam unprotected instead.)
--- (A Game field, not a local: the main chunk is near Lua's 200-local limit.)
-Game.DASH_LOCK = { CHAIN = 3, REST = 1.0, LOCK = 2.0 }
+-- The dash's refill (the owner's pick, 2026-12-02: spamming dashes kept a
+-- creature untouchable all the time once it had three charges; "why don't we
+-- just start the cooldown after the last dash each time? Instead of having
+-- them independently recharge"): every dash is untouchable, and the spent
+-- charges regrow together on one timer that every dash restarts, all coming
+-- back stats.dashCooldown s after the last dash (Game.spendDash). Three
+-- charges are untouchable at most about 40% of the time. (It replaced the
+-- same day's tired fins and spent fins: a third dash unprotected, then rows
+-- of three locking the dash.)
 -- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
 -- BURST_DAMAGE x stats.damage within stats.burstRadius. A gorge dash (primed
 -- by spending a Jaw charge) bursts GORGE_RADIUS times wider and GORGE_DAMAGE
@@ -514,9 +514,6 @@ local function resetPlayer(p)
   p.invulnerable = 0     -- after a shield breaks (the ship blinks)
   p.dashTimer = 0        -- seconds of dash movement left
   p.dashSafe = 0         -- seconds the dash keeps the ship untouchable
-  p.dashRow = 0          -- dashes in the current row (Game.DASH_LOCK)
-  p.dashRest = 0         -- seconds touchable since the last untouchable time
-  p.dashLock = 0         -- seconds the dash stays locked after a full row
   p.dashDirX, p.dashDirY = 0, 0   -- unit direction of the current dash
   p.dashDist = 0         -- px the current dash covers
   p.dashGhosts = 0       -- afterimage events sent for the current dash
@@ -1703,21 +1700,13 @@ local function startDash(state, input)
   p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
   p.dashSafe = DASH_TIME + state.stats.dashGrace
-  -- Spent fins: the last dash of a full row locks the dash (Game.DASH_LOCK).
-  p.dashRow = (p.dashRow or 0) + 1
-  local spent = p.dashRow >= Game.DASH_LOCK.CHAIN
-  if spent then p.dashRow, p.dashLock = 0, Game.DASH_LOCK.LOCK end
   p.dashGhosts = 1
   p.recover = 0
   p.bitten = {}                                 -- each fish bitten once a dash
-  -- Spend a charge; it starts regrowing at once, on its own timer.
-  state.dashCharges = state.dashCharges - 1
-  state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
-  state.dashCooldown = Game.nextDashRegen(state)
+  Game.spendDash(state)
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
-  if spent then emit(state, "dashlock", x, y, { time = Game.DASH_LOCK.LOCK }) end
   -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
   if state.items.ink_gland then
     local r = Game.INK_RADIUS[Cards.tier(state.items, "ink_gland")]
@@ -1745,9 +1734,7 @@ function Game.swallowedTick(state, dt, input)
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 and state.dashCharges >= 1 then
     state.dashBuffer = 0
-    state.dashCharges = state.dashCharges - 1
-    state.dashRegen[#state.dashRegen + 1] = state.stats.dashCooldown
-    state.dashCooldown = Game.nextDashRegen(state)
+    Game.spendDash(state)
     local open = b.open or 0
     b.open = math.max(open, 0.01)                  -- (from inside, the armor is behind it)
     hitBoss(state, b.parts.core, state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state)
@@ -1776,23 +1763,26 @@ function Game.swallowedTick(state, dt, input)
 end
 
 -- A parry or a close dodge at a boss gives back BOSS.DASH_REFUND of a dash:
--- the regrowing charge nearest done jumps ahead.
+-- the shared refill's wait is that share of a cooldown shorter.
 function Game.dodgeRefund(state, x, y)
   CardFx.refundDash(state, BOSS.DASH_REFUND, x, y)
   state.dashCooldown = Game.nextDashRegen(state)
 end
 
--- Counts down a dash's untouchable time and a full row's lock. Once the
--- creature has been touchable Game.DASH_LOCK.REST s, its row ends.
+-- Spend a dash charge: it joins the charges regrowing, and every one of them
+-- starts over (one shared timer the dash restarts: they all come back
+-- stats.dashCooldown s after the last dash).
+function Game.spendDash(state)
+  state.dashCharges = state.dashCharges - 1
+  local regen = state.dashRegen
+  regen[#regen + 1] = 0
+  for i = 1, #regen do regen[i] = state.stats.dashCooldown end
+  state.dashCooldown = Game.nextDashRegen(state)
+end
+
+-- Counts down a dash's untouchable time.
 function Game.tickDashSafe(p, dt)
-  if (p.dashLock or 0) > 0 then p.dashLock = math.max(0, p.dashLock - dt) end
-  if p.dashSafe > 0 then
-    p.dashSafe = math.max(0, p.dashSafe - dt)
-    p.dashRest = 0
-  else
-    p.dashRest = (p.dashRest or 0) + dt
-    if p.dashRest >= Game.DASH_LOCK.REST - 1e-9 then p.dashRow = 0 end
-  end
+  if p.dashSafe > 0 then p.dashSafe = math.max(0, p.dashSafe - dt) end
 end
 
 -- The soonest a spent dash charge regrows (0 when none is regrowing), and
@@ -2457,9 +2447,8 @@ function Game.advanceShots(state, dt)
   return globs
 end
 
--- Each spent dash charge regrows on its own timer, started with its dash,
--- so spent charges regrow side by side, not one after another (the user,
--- 2026-11-29).
+-- The spent dash charges regrow on one shared timer that every dash
+-- restarts (Game.spendDash), so they all come back together.
 local function regrowDashes(state, dt)
   local regen = state.dashRegen
   if #regen > 0 then
@@ -2495,7 +2484,7 @@ local function stepWorld(state, dt, input)
   state.run.time = state.run.time + dt
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
-  Game.tickDashSafe(p, dt)                      -- (and a full row's lock: Game.DASH_LOCK)
+  Game.tickDashSafe(p, dt)
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
   regrowDashes(state, dt)
   if state.chainTimer > 0 and not CardFx.endlessChain(state) then   -- Endless Hunger: only a crack ends it
@@ -2513,9 +2502,7 @@ local function stepWorld(state, dt, input)
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
     local running = p.dashTimer > 0
-    -- (No dash while a full row's lock runs: Game.DASH_LOCK.)
-    if state.dashCharges >= 1 and (p.dashLock or 0) <= 0
-       and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
+    if state.dashCharges >= 1 and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
       state.dashBuffer = 0
       if running then
         if state.dashBurst and not p.rebound then

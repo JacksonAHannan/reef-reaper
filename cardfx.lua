@@ -768,9 +768,8 @@ CardFx.F = {
 function CardFx.refundDash(state, frac, x, y)
     local regen = state.dashRegen
     if not regen or #regen == 0 then return end
-    local at = 1
-    for k, left in ipairs(regen) do if left < regen[at] then at = k end end
-    regen[at] = math.max(0, regen[at] - state.stats.dashCooldown * frac)
+    -- (the charges regrow together: the shared wait is shorter for all)
+    for k, left in ipairs(regen) do regen[k] = math.max(0, left - state.stats.dashCooldown * frac) end
     api().emit(state, "refund", x, y)
 end
 

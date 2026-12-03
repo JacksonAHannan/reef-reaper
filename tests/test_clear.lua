@@ -123,15 +123,6 @@ return {
         t.ok(not g.dashRegen[1] or g.dashRegen[1] < left - 0.1, "and it keeps regrowing")
     end,
 
-    ["a full row's dash lock runs out in the clear"] = function(t)
-        local g = cleared("spitfin")
-        local p = g.player
-        p.dashRow, p.dashSafe, p.dashRest, p.dashLock = 2, 0, 0, 0.5
-        H.run(g, 0.6, {})
-        t.eq(p.dashLock, 0, "the lock runs out")
-        H.run(g, Game.DASH_LOCK.REST, {})
-        t.eq(p.dashRow, 0, "and the row ends")
-    end,
 
     ["orbiting familiars keep turning in the clear"] = function(t)
         local g = cleared("spitfin", { "bone_shards" })
