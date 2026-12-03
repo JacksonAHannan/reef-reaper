@@ -357,11 +357,10 @@ return {
     -- song is exactly as long as that song's loop (it streams in step with
     -- it), stereo at 44.1 kHz, and keeps its LMMS project beside the songs'
     -- sources. The length is the last Ogg page's granule position.
-    ["every boss layer is its song's loop length, with its LMMS source"] = function(t)
+    ["every combat song has a layer for every boss, its loop's length, with its LMMS source"] = function(t)
         local Settings = require("settings")
         local Boss = require("boss")
         local root = repoRoot()
-        local found = 0
         for _, m in ipairs(Settings.MUSIC) do
             local wav = io.open(root .. "/assets/music/" .. m.id .. ".wav", "rb")
             local head = wav and wav:read(44)
@@ -371,10 +370,10 @@ return {
             for _, kind in ipairs(Boss.ORDER) do
                 local id = m.id .. "_" .. kind
                 local f = io.open(root .. "/assets/music/boss/" .. id .. ".ogg", "rb")
+                t.ok(f, id .. ": missing its layer assets/music/boss/" .. id .. ".ogg")
                 if f then
                     local data = f:read("*a")
                     f:close()
-                    found = found + 1
                     t.eq(data:sub(1, 4), "OggS", id .. ": an Ogg file")
                     -- The Vorbis id header: "\1vorbis", a version (4 bytes), channels, the rate.
                     local v = data:find("\1vorbis", 1, true)
@@ -397,7 +396,6 @@ return {
                 end
             end
         end
-        t.ok(found > 0, "no boss layers found in assets/music/boss")
     end,
 
     ["every sheet image exists"] = function(t)
