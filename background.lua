@@ -77,6 +77,12 @@ function Background:glide(dt, depth)
     self.depth = self.depth + math.max(-dt * 0.35, math.min(dt * 0.35, depth - self.depth))
 end
 
+-- Be at a depth at once (a new run), redrawn on the next frame.
+function Background:snap(depth)
+    self.depth = depth
+    self.age = math.huge
+end
+
 local function drawDepth(self, d, alpha, t)
     local D = DEPTHS[d]
     local bands = D.bands

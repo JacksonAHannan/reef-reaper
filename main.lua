@@ -14881,6 +14881,13 @@ function love.update(dt)
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
             Effects.clear()
             flash, dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
+            -- A new run starts at its own size, water and light, not gliding
+            -- back from the last run's depth (the owner's report, 2026-12-03:
+            -- HUNT AGAIN after a deep run drew the arena shrunk, the camera
+            -- easing back over 2-3 s and the water's colour over about 6).
+            fx.viewScale = (game.world and game.world.scale) or 1
+            if background then background:snap(Waves.sector(game.wave)) end
+            fx.ambient = nil
             Sound.restartMusic()
         end
         prevMode = game.mode
