@@ -298,7 +298,7 @@ return {
         t.ok(StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw offered")
         t.ok(StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous rides its Jaw's ring of marks")
         local s = Game.statsWithBuff(g, "quicker")
-        t.near(s.jawRegen, regen / 1.06, 1e-9, "the Jaw regrows 6% sooner")
+        t.near(s.jawRegen, regen / 1.10, 1e-9, "the Jaw regrows 10% sooner")
         s = Game.statsWithBuff(g, "swifter")
         t.near(s.jawSpeed, speed * 1.12, 1e-9, "and flies 12% faster")
         s = Game.statsWithBuff(g, "sharper")

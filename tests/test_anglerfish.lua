@@ -189,11 +189,11 @@ return {
         t.eq(StatBuffs.def("quicker", g).name, "Quicker Glow")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("anglerfish").provides, true), "offered, with no spit")
         local s = Game.statsWithBuff(g, "quicker")
-        t.near(s.lureSpin, g.stats.lureSpin * 1.06, 1e-9, "6% faster")
+        t.near(s.lureSpin, g.stats.lureSpin * 1.10, 1e-9, "10% faster")
         local before = Game.auraEvery(g)
         g.statBuffs = { quicker = 3 }
         Game.applyUpgrades(g)
-        t.near(Game.auraEvery(g), before / (1 + 0.06 * 3), 1e-9, "three stacks: 18% faster pulses")
+        t.near(Game.auraEvery(g), before / (1 + 0.10 * 3), 1e-9, "three stacks: 30% faster pulses")
         -- (the Spitfin's is still its spit's)
         local f = started("spitfin")
         t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")

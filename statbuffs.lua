@@ -52,7 +52,7 @@ StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's
 -- have it (needs: a Traits.provides key; aura: the Anglerfish).
 StatBuffs.DEFS = {
     sharper  = { name = "Sharper", short = "+10% DAMAGE", text = "+10% damage", art = "heavy_rounds" },
-    quicker  = { name = "Quicker Spit", short = "+6% SPIT RATE", text = "+6% spit rate", art = "rapid_fire", needs = "glob" },
+    quicker  = { name = "Quicker Spit", short = "+10% SPIT RATE", text = "+10% spit rate", art = "rapid_fire", needs = "glob" },
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob",
                  retired = true },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
@@ -81,7 +81,7 @@ StatBuffs.DEFS = {
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
     hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend (5 at most)", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
-    glow     = { name = "Wider Glow", short = "+6% AURA REACH", text = "+6% aura reach", art = "lantern_bulb", aura = true },
+    glow     = { name = "Wider Glow", short = "+10% AURA REACH", text = "+10% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison (the glow's half)",
                  art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
     acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "Your hits have a 20% chance to corrode fish (the glow's half)",
@@ -113,13 +113,13 @@ StatBuffs.stinger = stinger
 -- The Moray's (its weapon is its Jaw): the spit's buffs go to the Jaw.
 StatBuffs.JAW = {
     sharper = { name = "Sharper Jaw", short = "+10% JAW DAMAGE", text = "+10% Jaw damage", art = "heavy_rounds" },
-    quicker = { name = "Jaw Regrowth", short = "+6% JAW REGROWTH", text = "The Jaw regrows 6% sooner", art = "rapid_fire" },
+    quicker = { name = "Jaw Regrowth", short = "+10% JAW REGROWTH", text = "The Jaw regrows 10% sooner", art = "rapid_fire" },
     swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "The Jaw flies and snaps back 12% faster", art = "velocity" },
 }
 -- The Anglerfish's (its glow is its weapon): the spit rate's buff quickens
 -- its pulse (game.lua deriveStats; the owner, 2026-12-02).
 StatBuffs.GLOW = {
-    quicker = { name = "Quicker Glow", short = "+6% PULSE RATE", text = "Your glow pulses 6% faster", art = "rapid_fire" },
+    quicker = { name = "Quicker Glow", short = "+10% PULSE RATE", text = "Your glow pulses 10% faster", art = "rapid_fire" },
 }
 local function glower(state)
     local c = state and state.creatureId and require("creatures").get(state.creatureId)
@@ -203,7 +203,8 @@ function StatBuffs.mods(state)
     local function n(k) return count(state, k) end
     -- Damage buffs come in 10% steps (the owner, 2026-11-30).
     if n("sharper") > 0 then out[#out + 1] = { stat = "damageBonus", add = 0.10 * n("sharper") } end   -- adds (the damage law)
-    if n("quicker") > 0 then out[#out + 1] = { stat = "fireCooldown", mul = 1 / (1 + 0.06 * n("quicker")) } end
+    -- (Every 6% buff now 10%: the owner's pick, 2026-12-03.)
+    if n("quicker") > 0 then out[#out + 1] = { stat = "fireCooldown", mul = 1 / (1 + 0.10 * n("quicker")) } end
     if n("swifter") > 0 then out[#out + 1] = { stat = "bulletSpeed", mul = 1 + 0.12 * n("swifter") } end
     if n("tail") > 0 then
         out[#out + 1] = { stat = "moveSpeed", mul = 1 + 0.05 * n("tail") }
@@ -224,7 +225,7 @@ function StatBuffs.mods(state)
         out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * math.min(StatBuffs.HUNGRIER_CAP, n("hungrier")) }
     end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end
-    if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.06 * n("glow") } end
+    if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.10 * n("glow") } end
     if n("quickvenom") > 0 then out[#out + 1] = { stat = "venomRate", mul = 1 + 0.10 * n("quickvenom") } end
     if n("venomous") > 0 and stinger(state) then          -- the Medusa's: poison bites harder (adds)
         out[#out + 1] = { stat = "venomMul", mul = 1 + StatBuffs.VENOM_DMG * n("venomous") }

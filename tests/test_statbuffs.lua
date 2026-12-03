@@ -77,7 +77,7 @@ return {
         g.statBuffs = { quicker = 2, swifter = 1, tail = 1, shell = 1, hungrier = 1, keener = 1 }
         H.give(g, "rending_teeth")                           -- any pick rebuilds the stats
         local s = g.stats
-        t.near(s.fireCooldown, Stats.BASE.fireCooldown / (1 + 0.12), 0.02, "+12% spit rate from two")
+        t.near(s.fireCooldown, Stats.BASE.fireCooldown / (1 + 0.20), 0.02, "+20% spit rate from two")
         t.ok(s.bulletSpeed > base.bulletSpeed * 1.1, "faster globs")
         t.ok(s.moveSpeed > base.moveSpeed, "faster swimming")
         t.eq(s.shieldMax, base.shieldMax + 1, "a layer")
