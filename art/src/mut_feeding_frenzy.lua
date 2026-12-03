@@ -1,13 +1,18 @@
 -- Mutation: feeding_frenzy (Feeding Frenzy). Hooked ivory mandibles grow at
--- the corners of the maw, curling inward across it, bloodied, gnashing
--- faster as the frenzy grows.
--- Attaches at maw, drawn over the body. stage1 = 1-2 stacks, stage2 = 3-4,
--- stage3 = 5.
+-- the corners of the maw, curling inward across it, bloodied.
+-- Attaches at maw, drawn over the body. stage1 = tier I, stage2 = tier II,
+-- stage3 = tier III.
 --   stage1  a small hook at each corner of the maw
 --   stage2  longer mandibles curling in, blood on their tips
---   stage3  big mandibles gnashing shut and open, blood flecking off
--- Low and wide: tall hooks read as horns or ears on the Glass Medusa.
--- Hand-drawn (2026-11-28); art/src is the master copy.
+--   stage3  tier III (each meat eaten gives tempo): big mandibles holding a
+--           torn morsel of meat (coral, as the meat pickup) at the maw, then
+--           biting it, gulping it and snapping again, the chomp quickening
+--           frame by frame (180, 120, 90, 70 ms) as the tempo builds
+-- Low and wide: tall hooks read as horns or ears on the Glass Medusa. The
+-- morsel keeps to the row ahead of the maw (the Deepshell's hitbox starts at
+-- its mouthparts).
+-- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
+-- (art/pxo/mut_feeding_frenzy.pxo).
 return {
     frameW = 13, frameH = 4,
     pivot = { 6, 1 },
@@ -35,15 +40,27 @@ return {
                 "...6.....6...",
             },
         } },
-        { name = "stage3", loop = true, durations = { 110, 90 }, particles = "blood flecks are single pixels", frames = {
+        { name = "stage3", loop = true, particles = "blood flecks and the morsel's bits are single pixels", durations = { 180, 120, 90, 70 }, frames = {
             {
-                ".s.........s.",
-                ".777.....777.",
+                ".s...tss...s.",
+                ".777..r..777.",
                 ".6..7...7..6.",
                 "..66.....66..",
             },
             {
+                ".s....t....s.",
+                ".777.....777.",
+                ".6...7.7...6.",
+                "..66.....66..",
+            },
+            {
                 "s...........s",
+                ".777.....777.",
+                ".6..s...s..6.",
+                "..66.....66..",
+            },
+            {
+                ".s.........s.",
                 ".777.....777.",
                 ".6...7.7...6.",
                 "..66.....66..",

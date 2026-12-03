@@ -643,7 +643,7 @@ relative to the pivot.
 | chain_reaction | volatile glowing spore pods | spine_l | over |
 | venom_glands | acid-green venom glands on a bone duct (stage 2: two, dripping; stage 3, tier III's spill at 8 stacks: the two swollen full, the upper brimming at its pore, then spilling in two drops flying apart) | gill_l | over |
 | razor_fins | a fin running back down the flank, slanting in, its edge serrated with ivory razor teeth (stage 3, tier III's bite that gives back a quarter dash: the teeth hooked into fangs with bloodied tips, a pulse of blood running up the fin to its root) | fin_l | under |
-| feeding_frenzy | hooked ivory mandibles at the corners of the maw, curling inward (stage 3: big, bloodied, gnashing). Kept low and wide: tall hooks read as ears on the Glass Medusa | maw | over |
+| feeding_frenzy | hooked ivory mandibles at the corners of the maw, curling inward (stage 3, tier III's tempo from meat eaten: big, holding a torn coral morsel at the maw, biting and gulping it, the chomp quickening each frame). Kept low and wide: tall hooks read as ears on the Glass Medusa | maw | over |
 | adrenal_core | two amber adrenal glands beating on the flanks either side of the core, outside the hitbox (stages 2-3: red veins, a faster beat) | core | over |
 | rupture_cysts | flesh cysts climbing the flank from the rear (stage 2: a mint cyst swelling; stage 3: it ruptures in a puff of spores and swells again) | fin_l | over |
 | plated_hide | bony scales down the shoulder over the body's edge, an acid sheen (stage 3: spiked). Narrow: scales sticking out read as wings | spine_l | over |
