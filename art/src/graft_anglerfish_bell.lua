@@ -6,6 +6,13 @@
 -- light hanging. Matches the plate and icon graft_anglerfish_bell.
 --   stage1  the bell as grafted; 2 frames, the crown's light swells and the
 --           margin draws in, its lights trading places
+--   stage2  Plated Lantern Bell (variant a, the Rift Gulper's skull plate: it
+--           takes 2 hits): a band of bone scutes armours the bell under its
+--           amber crown (slate, lit haze and steel); 2 frames, the glint
+--           slides across them and the bell pulses
+--   stage3  Snapping Lantern Bell (variant b, the gulper's jaw: it snaps as it
+--           breaks): the margin turns to a jaw, steel corners and ivory fangs
+--           for the lit lappets; 2 frames, it gapes, then snaps shut
 -- Hand-drawn in Pixelorama: art/pxo/graft_anglerfish_bell.pxo is the
 -- master; this file is its --from-pxo import, rows unchanged.
 return {
@@ -35,6 +42,54 @@ return {
                 ".i7w7i7w7i.",
                 ".i..w..i..w",
                 ".w..i..w..i",
+            },
+        } },
+        { name = "stage2", loop = true, durations = { 360, 240 }, frames = {
+            {
+                "...7777i...",
+                "..7fwxwfi..",
+                ".566665555.",
+                ".544444445.",
+                "7fffffffffi",
+                "7fffffffffi",
+                "i7w7i7w7i7i",
+                ".w..i..w..i",
+                ".i..w..i..w",
+            },
+            {
+                "...7777i...",
+                "..7fxxxfi..",
+                ".555566655.",
+                ".544444445.",
+                "7fffffffffi",
+                "7fffffffffi",
+                ".i7w7i7w7i.",
+                ".i..w..i..w",
+                ".w..i..w..i",
+            },
+        } },
+        { name = "stage3", loop = true, durations = { 300, 120 }, frames = {
+            {
+                "...7777i...",
+                "..7fwxwfi..",
+                ".7ffvwvffi.",
+                ".7fffffffi.",
+                "7fffffffffi",
+                "5fffffffff5",
+                "57w7i7w7i75",
+                "7.7.7.7.7.7",
+                "6.........6",
+            },
+            {
+                "...7777i...",
+                "..7fxxxfi..",
+                ".7ffwxwffi.",
+                ".7fffvfffi.",
+                "7fffffffffi",
+                ".5fffffff5.",
+                "..57w7w75..",
+                "..7676767..",
+                "...........",
             },
         } },
     },

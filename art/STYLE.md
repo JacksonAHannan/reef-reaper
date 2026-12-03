@@ -706,6 +706,19 @@ collar), its light trading sides each frame so the coil turns. A dark bulb
 with the crack read as cracked but unlit, so the glass stays amber. The
 Moray's frame grew two columns on the left for the jaw (pivot 13,0).
 
+The bell's two, from the gulper's skull plate and jaw: `stage2` Plated, bone
+scutes over the crown (slate, the lit edges haze on the left and steel on
+the right; the Deepshell's edged ivory, the Anglerfish's a band under its
+amber crown, the Medusa's on its outer bell), the glint sliding across them
+as the bell pulses. Kept inside the bell's outline: a crest scute rising
+above the crown covered the Spitfin's hitbox, and a band wider than the bell
+read as a hat brim. The Moray's are four barnacles, their opercula turned to
+bone lids, the newest still a violet bud (the frame grew two rows at the
+bottom; the pivot is unchanged). `stage3` Snapping, the margin turned to a
+jaw: steel corners and a row of ivory fangs for the threads, gaping (300 ms)
+then snapping shut (120 ms), the margin drawn in and the fangs interlocked;
+the Moray's three barnacles gape on ivory fangs, then shut.
+
 ## Palette (44 colors, `art/palette.lua`)
 
 | Ramp | Dark to light |

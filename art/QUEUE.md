@@ -299,8 +299,13 @@ with the music. Bosses go further.
      threads, flagged `particles` (2a772da; 0 warnings). **The lantern
      path's variants on all six** (stage2 Gulping, stage3 Rift, in each
      `graft_<creature>_lantern` sheet; STYLE.md "Graft overlays"; the Moray's
-     pivot is now 13,0; the commit that adds this line). Next: the bell
-     path's variants on all six (stage2 Plated, stage3 Snapping).
+     pivot is now 13,0; a6d576d). Next: the bell path's variants on all six
+     (stage2 Plated, stage3 Snapping).
+   - Progress (2026-12-03): **the bell path's variants on all six; step 3
+     is done** (stage2 Plated, stage3 Snapping, in each
+     `graft_<creature>_bell` sheet; the Moray's frame two rows taller; the
+     commit that adds this line). All 18 overlays and their 36 variants are
+     drawn and built. Left: the owner's look in play, then tick the job.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
