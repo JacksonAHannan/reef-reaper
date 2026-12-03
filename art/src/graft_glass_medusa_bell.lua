@@ -14,8 +14,16 @@
 --   stage3  Snapping Bell (variant b, the gulper's jaw: it snaps as it
 --           breaks): the margin turns to a jaw, steel corners and ivory fangs
 --           for threads; 2 frames, it gapes, then snaps shut
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level): the outer bell's rim light, violet_dark, where it
+-- shows round the Medusa's own bell.
+--   stage1  relaxed: the crown's rim from the upper left and the glints;
+--           squeezed: the light runs down the rim to the margin's beads
+--   stage2  the same below the scutes (the bone stays dark)
+--   stage3  gaping as stage1; snapping, the whole margin blazes
 -- Hand-drawn in Pixelorama: art/pxo/graft_glass_medusa_bell.pxo is the
--- master; this file is its --from-pxo import, rows unchanged.
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 17, frameH = 14,
     pivot = { 8, 6 },
@@ -120,6 +128,108 @@ return {
                 ".hffffffffffffffg",
                 "..5hihhihhhihhh5.",
                 "..76767676767676.",
+                ".................",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the margin's beads light one by one", durations = { 360, 240 }, frames = {
+            {
+                ".....gg..........",
+                "...gg............",
+                "..g..............",
+                ".gg..............",
+                "g................",
+                "g................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+            },
+            {
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                "g................",
+                "g................",
+                "g................",
+                "g................",
+                ".g...............",
+                "..g..g..gg..gg...",
+                ".................",
+                ".................",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the margin's beads light one by one", durations = { 360, 240 }, frames = {
+            {
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                "g................",
+                "g................",
+                "g................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+            },
+            {
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                "g................",
+                "g................",
+                "g................",
+                ".g...............",
+                "..g..g..gg..gg...",
+                ".................",
+                ".................",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the margin's beads light one by one", durations = { 300, 120 }, frames = {
+            {
+                ".....gg..........",
+                "...gg............",
+                "..g..............",
+                ".gg..............",
+                "g................",
+                "g................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+            },
+            {
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                ".................",
+                "g................",
+                "g................",
+                "g................",
+                "g................",
+                ".g...............",
+                "...g.gg.ggg.ggg..",
+                ".................",
                 ".................",
             },
         } },

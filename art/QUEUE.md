@@ -579,6 +579,11 @@ with the music. Bosses go further.
      this line): violet light in the opercula's glass passing from
      barnacle to barnacle; Plated's light leaks from under the bone lids;
      Snapping's throats light as they gape. Next: the Glass Medusa's bell.
+   - Progress (2026-12-03): **graft_glass_medusa_bell** (the commit that
+     adds this line): the outer bell's rim light where it shows round
+     the Medusa's own, the crown and glints, then running down to the
+     margin's beads (all of them as Snapping shuts). Next: the
+     Deepshell's bell.
 
 ## Done
 
