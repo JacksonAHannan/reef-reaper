@@ -2616,6 +2616,24 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   (4 at the middle), ringed magenta with its core strobing magenta.
   `darkEdges`: it lies on the iris. Drawn over the eye's pivot and clipped
   to the eye's `meta.aperture` rows.
+- `boss_dread_mantle` (100x220, pivot 50,210 = the head's base, 10 px above
+  the eye's centre, which `meta.eye` gives as (50, 220), just under the
+  frame): `idle` 2 (600, 520, loop), `code_left` 4 and `code_right` 4 (90
+  each, loop), `flare` 2 (70, 110, loop). The tail's arrowhead fins at the
+  top (fin rays, lit leading edges, glow_dark trailing edges); the tube
+  widening from 50 to 90 px, a lit coral_mid face with a broken coral gloss
+  streak, a coral_dark face scattered with chromatophores, a coral_deep
+  shadow face with a glow_deep and glow_dark rim; the mantle's lip (a coral
+  ridge over the black opening) and the head round the eye's top, which the
+  eye's lids cover in the middle. Two rows of eight photophore lenses on
+  the flanks (`meta.photophores`, frame px): in the glow dim in `code_*`,
+  twinkling in `idle` (alternate lenses, the two rows out of step: Last
+  Light's lights), ivory starbursts in `flare` with the skin round each lit
+  in the body. `code_*`: chevrons of pale skin (coral_light, coral) with
+  coral_deep pigment behind, glowing magenta to magenta_light, running 5 px
+  a frame across `meta.code` (20, 146, 60, 27) the sweep's way; each
+  direction is drawn on its own. Lesson: chromatophores on a regular
+  lattice read as roof tiles; a second, irregular scatter breaks it.
 
 ## Squid boss (rigged parts)
 

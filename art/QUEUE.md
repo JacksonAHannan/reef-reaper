@@ -115,6 +115,14 @@ with the music. Bosses go further.
      adds this line): `idle` 2, `narrow` 2. Checked over the eye at 3x,
      centred, followed off-centre and clipped to `watch`'s aperture. Next:
      `boss_dread_mantle`.
+   - Progress (2026-12-02): **`boss_dread_mantle` done** (the commit that
+     adds this line): `idle` 2, `code_left` 4, `code_right` 4, `flare` 2;
+     the eye's centre in `meta.eye` (the pivot plus 10 rows), the 16
+     photophores in `meta.photophores`, the chevron field in `meta.code`.
+     Checked on its own at 1:1 and 2x, body with the glow added and the
+     glow alone (Last Light). For the code: the head's flesh stops at the
+     eye's centre row, so the arm bases or the beak's ring cover the sides
+     below it. Next: `boss_dread_arm`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
