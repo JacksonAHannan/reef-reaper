@@ -2609,6 +2609,13 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   the lids. Lesson: a flat amber disc read as a coin and even spokes as a
   citrus slice; crypts between uneven fibres and a thin collarette read as
   an iris.
+- `boss_dread_pupil` (12x28, pivot 6,14 = the slit's centre): `idle` 2
+  (700, 500, loop), `narrow` 2 (80, 80, loop). A black slit (void, a
+  panel edge), 26 rows tall and 6 px at its widest; `idle` breathes a deep
+  amber line down its middle; `narrow` (the Gaze locked) pinches it to 2 px
+  (4 at the middle), ringed magenta with its core strobing magenta.
+  `darkEdges`: it lies on the iris. Drawn over the eye's pivot and clipped
+  to the eye's `meta.aperture` rows.
 
 ## Squid boss (rigged parts)
 

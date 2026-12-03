@@ -111,6 +111,10 @@ with the music. Bosses go further.
    - Progress (2026-12-02): **`boss_dread_eye` done** (the commit that adds
      this line): `shut` 1, `watch` 2, `open` 2, `stunned` 2, `burst` 4,
      the pupil's clip rows in `meta.aperture`. Next: `boss_dread_pupil`.
+   - Progress (2026-12-02): **`boss_dread_pupil` done** (the commit that
+     adds this line): `idle` 2, `narrow` 2. Checked over the eye at 3x,
+     centred, followed off-centre and clipped to `watch`'s aperture. Next:
+     `boss_dread_mantle`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

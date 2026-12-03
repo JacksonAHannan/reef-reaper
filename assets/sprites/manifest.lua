@@ -6026,6 +6026,38 @@ return {
         },
         iris = 16,
     },
+    boss_dread_pupil = {
+        image = "boss_dread_pupil.png",
+        frameW = 12,
+        frameH = 28,
+        pivot = { 6, 14 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 700, 500 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 2,
+                durations = { 700, 500 },
+                loop = true,
+            },
+            narrow = {
+                row = 1,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            narrow_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,
