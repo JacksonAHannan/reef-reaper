@@ -766,6 +766,19 @@ with the music. Bosses go further.
      the gills and flanks, down the tail to a fork; shell four stacked
      growth arcs (mint_mid and mint_dark in turn) over an umbo at the tail
      root, a glint sliding left to right. Next: the Harpoon Eel (`lancer`).
+   - Progress (2026-12-03): **Harpoon Eel hatchling, all seven** (`idle`
+     only; the commit that adds this line), the harpoon's lights and the
+     three eyes kept, 31-57 lit pixels a frame against the plain glow's 25,
+     the same motifs as the Moray's laid on its own body: venom diamonds on
+     the gill flares, a ring on the neck, a diamond pair on the body, a ring
+     on the tail; acid drips from under the eyes down the neck and both
+     body flanks, a drop running to the tail tip; light bead rows from the
+     harpoon's base down to the tail; spore clumps under the harpoon, on the
+     gills, neck, body and tail; ink chevron bands; blood a heart on the
+     neck with veins up the harpoon, out to the gills and fins and down to a
+     tail fork; shell growth arcs over an umbo at the tail root. In the
+     harness acid and spore read the softest of the seven (their tints sit
+     near the body's own mint). Next: the Deepshell (`bulwark`).
 
 ## Done
 
