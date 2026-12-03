@@ -4306,6 +4306,21 @@ function fx.drawEelHazards(b, t)
         end
     end
     local m = b.marker
+    if m and sprites and sprites:has("boss_ring", "track_n")
+        and (m.kind == "arc" or m.kind == "slam" or m.kind == "gulp" or m.kind == "coil") then
+        -- In the drawn ring pieces (the plain lines below without the sheet).
+        if m.kind == "arc" then
+            local base = (m.face > 0) and 0 or math.pi
+            local A0, A1 = base + m.face * m.a0, base + m.face * m.a1
+            fx.markerArc(m.x, m.y, m.r, A0, A1, m.locked, t, 5)
+            fx.markerArc(m.x, m.y, m.r * m.from, A0, A1, m.locked, t, 9)
+        elseif m.kind == "coil" then
+            fx.markerArc(m.x, m.y, m.r, m.gapA + m.gap / 2, m.gapA + 2 * math.pi - m.gap / 2, m.locked, t, 7)
+        else
+            fx.markerRing(m.x, m.y, m.r, m.locked, t, 11)
+        end
+        m = nil
+    end
     if m then
         local c = m.locked and fx.SHOT_GLOW or IVORY
         love.graphics.setColor(c[1], c[2], c[3], m.locked and 0.9 or 0.5)
@@ -4844,13 +4859,17 @@ function fx.drawDreadHazards(b, t)
             love.graphics.polygon("fill", b.cx, b.cy, g.x + nx * g.r, g.y + ny * g.r, g.x - nx * g.r, g.y - ny * g.r)
             love.graphics.setBlendMode("alpha")
         end
-        local c = g.locked and CORAL or AMBER
-        love.graphics.setColor(c[1], c[2], c[3], 0.9)
-        love.graphics.setLineWidth(3)
-        love.graphics.circle("line", g.x, g.y, g.r)
-        love.graphics.setLineWidth(1)
+        if not fx.markerRing(g.x, g.y, g.r, g.locked, t, 17) then
+            local c = g.locked and CORAL or AMBER
+            love.graphics.setColor(c[1], c[2], c[3], 0.9)
+            love.graphics.setLineWidth(3)
+            love.graphics.circle("line", g.x, g.y, g.r)
+            love.graphics.setLineWidth(1)
+        end
     end
-    if b.marker and b.marker.kind == "beak" then
+    if b.marker and b.marker.kind == "beak" and fx.markerRing(b.marker.x, b.marker.y, b.marker.r, b.marker.locked, t, 19) then
+        -- (drawn in the ring pieces)
+    elseif b.marker and b.marker.kind == "beak" then
         local m = b.marker
         local c = m.locked and CORAL or AMBER
         love.graphics.setColor(c[1], c[2], c[3], 0.85)
@@ -4860,7 +4879,15 @@ function fx.drawDreadHazards(b, t)
     end
     for _, z in ipairs(b.hazards) do
         local u = z.life > 0 and math.min(1, z.t / z.life) or 0
-        if z.kind == "shadow" then
+        if z.kind == "shadow" and sprites and sprites:has("boss_shadow", "grow") then
+            -- where an arm (or a decoy's strike) lands: the shadow growing,
+            -- the lock ring tightening (as the eel's slams)
+            fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, u), z.x, z.y + 6, 0, z.r / 45, z.r / 45, 0.6)
+            local n = Effects.ringPieces(0, "lock", z.r * (0.4 + 0.6 * u) / Sprites.SCALE, 7.5, 0, math.floor(z.x))
+            Effects.drawPieces("boss_ring", n, z.x, z.y, t, 0.8, fx.light.glow, 0.4)
+        elseif z.kind == "spear" and fx.bandTiles("live", z.x0, z.y0, z.x1, z.y1, z.r * 2 / 72, t, 23) then
+            -- (the club's spear: the live lane's crackle along its line)
+        elseif z.kind == "shadow" then
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.25 + 0.35 * u)
             love.graphics.circle("fill", z.x, z.y, z.r * (0.4 + 0.6 * u))
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.9)
@@ -5120,6 +5147,7 @@ function fx.drawSquidHazards(b, t)
         end
     end
     local m = b.marker
+    if m and m.kind == "ball" and fx.markerRing(m.x, m.y, m.r, m.locked, now(), 13) then m = nil end
     if m and m.kind == "ball" then
         local c = m.locked and fx.SHOT_GLOW or IVORY
         love.graphics.setColor(c[1], c[2], c[3], m.locked and 0.9 or 0.5)
@@ -5227,6 +5255,30 @@ function fx.bossFx(name, anim, frame, x, y, rot, sx, sy, alpha)
 end
 -- A progress frame: 1..n as u runs 0..1 (the sheets' "picked by progress").
 function fx.progressFrame(n, u) return math.max(1, math.min(n, 1 + math.floor(n * u))) end
+
+-- A boss's marker in the drawn ring pieces (boss_ring; STYLE.md "Boss area
+-- effects"; art/QUEUE.md job 11): track pieces while it follows you, lock
+-- pieces once it is set; turn spins it. False when the sheet is missing.
+function fx.markerRing(x, y, r, locked, t, seed, turn)
+    if not (sprites and sprites:has("boss_ring", "track_n")) then return false end
+    local n = Effects.ringPieces(0, locked and "lock" or "track", r / Sprites.SCALE, 7.5, turn or 0, seed or 0)
+    Effects.drawPieces("boss_ring", n, x, y, t, locked and 0.9 or 0.7, fx.light.glow, locked and 0.5 or 0.3)
+    return true
+end
+-- The same along an arc from angle a0 to a1 (rad, in the water).
+function fx.markerArc(x, y, r, a0, a1, locked, t, seed)
+    if not (sprites and sprites:has("boss_ring", "track_n")) then return false end
+    local R = r / Sprites.SCALE
+    local count = math.max(2, math.floor(math.abs(a1 - a0) * R / 7.5 + 0.5))
+    local n = 0
+    for k = 0, count do
+        local a = a0 + (a1 - a0) * k / count
+        n = Effects.piece(n + 1, locked and "lock" or "track", a + math.pi / 2, math.cos(a) * R, math.sin(a) * R,
+            Effects.hash(seed or 0, k) * 2)
+    end
+    Effects.drawPieces("boss_ring", n, x, y, t, locked and 0.9 or 0.7, fx.light.glow, locked and 0.5 or 0.3)
+    return true
+end
 
 -- Tiles laid along a band from (x0, y0) to (x1, y1), turned to it, scaled
 -- across by sy (the boss_lane tiles: 32 art px each).
@@ -5396,6 +5448,9 @@ function fx.drawJellyHazards(b, t)
         return
     end
     local r = m.r or 52
+    love.graphics.setLineWidth(1)
+    if fx.markerRing(m.x, m.y, r, m.locked, t, 15, (m.locked or settings.reducedMotion) and 0 or t * 2) then return end
+    love.graphics.setLineWidth(m.locked and 3 or 2)
     local n = 16
     for k = 0, n - 1 do
         if m.locked or k % 2 == 0 then
