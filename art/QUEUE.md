@@ -602,6 +602,10 @@ with the music. Bosses go further.
    - Progress (2026-12-03): **graft_harpoon_eel_tentacle** (the commit
      that adds this line), the same lights, the ember barb flaring with
      the tip's crackle. Next: the Moray's tentacle.
+   - Progress (2026-12-03): **graft_moray_tentacle** (the commit that adds
+     this line): a coral bead, then the sting's core glowing as its teeth
+     part; the Oar and the Lure as the others'. Next: the Glass Medusa's
+     tentacle.
 
 ## Done
 

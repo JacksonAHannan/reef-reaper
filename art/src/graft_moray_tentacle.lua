@@ -10,8 +10,16 @@
 --   stage3  Lure Jaw (variant b, a struck spot glows and draws fish): the
 --           sting swells into a coral lure lit amber, its teeth snapping;
 --           2 frames, it pulses
--- Hand-drawn in Pixelorama: art/pxo/graft_moray_tentacle.pxo is the master;
--- this file is its --from-pxo import, rows unchanged.
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level):
+--   stage1  a coral bead, then the sting's core glowing coral as its
+--           teeth part
+--   stage2  the oar blade's veins and lit edge (violet_dark) as it swings
+--   stage3  the lure's amber core, dim, then pulsing white-hot with its
+--           spark
+-- Hand-drawn in Pixelorama: art/pxo/graft_moray_tentacle.pxo is the
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 8, frameH = 13,
     pivot = { 4, 0 },
@@ -111,6 +119,102 @@ return {
                 "sxxx....",
                 "rxwv.7..",
                 ".rv..77.",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the bead is a single light", durations = { 300, 120 }, frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                "........",
+                ".rr.....",
+                "........",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                ".r......",
+                ".r......",
+                ".r......",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the bead is a single light", durations = { 260, 120 }, frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                ".g......",
+                "..g.....",
+                "..gg....",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "..g.....",
+                "...g....",
+                "...gg...",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the bead and the lure's spark are single lights", durations = { 300, 120 }, frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                "..v.....",
+                ".vu.....",
+                ".uu.....",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "......v.",
+                ".ww.....",
+                ".wwv....",
+                ".wvu....",
+                "..u.....",
             },
         } },
     },
