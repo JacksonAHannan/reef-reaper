@@ -285,6 +285,10 @@ with the music. Bosses go further.
      commit that adds this line; same build note). Next: the Deepshell's.
    - Progress (2026-12-03): **the Deepshell's three stage1s** (the commit
      that adds this line; same build note). Next: the Anglerfish's.
+   - Progress (2026-12-03): **the Anglerfish's three stage1s; step 2's 18
+     overlays drawn** (the commit that adds this line; same build note).
+     Next: step 3, the tentacle path's variants on all six (stage2 Oar,
+     stage3 Lure), then the lanterns', then the bells'.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
