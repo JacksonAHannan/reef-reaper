@@ -1428,6 +1428,7 @@ function ui.loadProfile()
 end
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
+ui.SWIM_FLY = 0.55                               -- s: the start screen's creature to its well
 
 -- The title's swimmer: the chosen creature wanders its window in the title
 -- panel, eased toward random points with now and then a dart. It drives the
@@ -1443,6 +1444,17 @@ function ui.updateTitleSwim(dt)
         ui.swim = s
     end
     local locked = game.unlocked and not game.unlocked[game.creatureId]
+    local f = ui.swimFly
+    if f and not r.roster then ui.swimFly, f = nil, nil end           -- (back to the start screen first)
+    if f then                                                         -- (to its well: ui.drawRoster)
+        local k = math.min(1, (now() - f.t0) / ui.SWIM_FLY)
+        local e = k * k * (3 - 2 * k)
+        s.x, s.y = f.x0 + (r.x - f.x0) * e, f.y0 + (r.y - f.y0) * e
+        s.vx, s.vy = 0, 0
+        if k >= 1 then ui.swimFly = nil end
+        game:placePlayer(s.x, s.y)
+        return
+    end
     if settings.reducedMotion or locked then
         s.x, s.y, s.vx, s.vy = r.x, r.y, 0, 0           -- still menus, or a locked silhouette: it holds
     else
@@ -8572,6 +8584,8 @@ local function drawTitle(state, out)
         love.graphics.setColor(tint(CORAL, 0.95))
         love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
     end
+    -- On its way from the start screen to its well (ui.drawRoster): over the panel.
+    if ui.swimFly and (out or 0) == 0 and sprites then drawPlayer(state) end
 end
 
 -- The roster on the creature screen: one well per creature, in
@@ -8609,16 +8623,27 @@ function ui.drawRoster(state, x, y, w, out)
             local prev = ui.titleRegion
             ui.titleRegion = { x = cx, y = cy, hw = 8, hh = 5, roster = id }
             if not (prev and prev.roster == id) then
-                if ui.swim then ui.swim.x, ui.swim.y, ui.swim.vx, ui.swim.vy, ui.swim.retarget = cx, cy, 0, 0, 0 end
-                state:placePlayer(cx, cy)
-                fx.rig = nil                                 -- its spine regrows here, not trailing in
+                -- From the start screen it swims over to its well (the owner,
+                -- 2026-12-03: the creature in view between every screen;
+                -- ui.updateTitleSwim); a creature newly chosen here is
+                -- simply in its own well.
+                if prev and not prev.roster and ui.swim and not isLocked and not settings.reducedMotion then
+                    ui.swimFly = { x0 = ui.swim.x, y0 = ui.swim.y, t0 = now() }
+                else
+                    ui.swimFly = nil
+                    if ui.swim then ui.swim.x, ui.swim.y, ui.swim.vx, ui.swim.vy, ui.swim.retarget = cx, cy, 0, 0, 0 end
+                    state:placePlayer(cx, cy)
+                    fx.rig = nil                             -- its spine regrows here, not trailing in
+                end
             end
             local px, py, pw, ph = love.graphics.getScissor()
             local x1, y1 = love.graphics.transformPoint(sx + 4, y + 4)
             local x2, y2 = love.graphics.transformPoint(sx + slotW - 4, y + h - 4)
             love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
                 math.max(0, math.floor(x2 - x1)), math.max(0, math.floor(y2 - y1)))
-            if isLocked then
+            if ui.swimFly then
+                -- (on its way here: drawTitle draws it, over the panel)
+            elseif isLocked then
                 sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
                 sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
                 sprites.tint = nil
@@ -10255,7 +10280,9 @@ local function syncDraftUI()
         draftUI.cx, draftUI.btnW = VIEW_W / 2, CARD_W
         -- A stat pick is laid out like the shop: the body's side on the left
         -- (the owner, 2026-12-01), the cards and buttons right of it.
-        if game.draft and game.draft.kind == "stat" then
+        -- (A graft pick too, its graft previewed on the creature: the owner,
+        -- 2026-12-03.)
+        if game.draft and (game.draft.kind == "stat" or game.draft.kind == "graft") then
             draftUI.cardW = (n >= 4) and 168 or 224
             draftUI.gap = (n >= 4) and 14 or 20
             draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
@@ -10623,7 +10650,7 @@ function ui.openBody()
         Game.keypressed(game, "p")
         ui.body.resume = game.mode == "paused"
     end
-    ui.body.open, ui.body.focus, ui.body.t0 = true, 1, now()   -- (t0: the window slides in)
+    ui.body.open, ui.body.focus = true, 1                    -- (the window opens: ui.win)
     Sound.play("pickup")
 end
 function ui.closeBody()
@@ -11172,6 +11199,11 @@ local function drawDraft(state)
         local f = draftUI.focus
         local kind = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
         ui.drawBodySide(state, kind and ui.statPreview(state, kind) or nil)
+    elseif d.kind == "graft" then
+        hx, hw = ui.BODY_W, VIEW_W - ui.BODY_W
+        local f = draftUI.focus
+        local id = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
+        ui.drawBodySide(state, nil, nil, nil, id)
     end
 
     if molt then
@@ -11282,8 +11314,8 @@ local function drawDraft(state)
     -- body's side shows them.)
     local rowFocus = draftUI.focus == DRAFT_ROW and draftUI.rowId
     love.graphics.setFont(fonts.small)
-    if d.kind == "stat" then
-        -- (nothing here)
+    if d.kind == "stat" or d.kind == "graft" then
+        -- (nothing here: the body's side shows what is grown)
     elseif rowFocus then
         local id = draftUI.rowId
         local next = Pool.tier(state, id) + 1
@@ -11311,7 +11343,7 @@ local function drawDraft(state)
             love.graphics.printf(hint, 0, 548, VIEW_W, "center")
         end
     end
-    if d.kind ~= "stat" then drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil) end
+    if d.kind ~= "stat" and d.kind ~= "graft" then drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil) end
 
     -- What can be inspected here (inspect.lua): the cards, the buttons, the
     -- items grown. A pad's inspect (Y / Triangle) shows the focused one's.
@@ -11327,7 +11359,7 @@ local function drawDraft(state)
         return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
             lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
-    local held = (d.kind ~= "stat") and ui.heldItems(state) or {}
+    local held = (d.kind ~= "stat" and d.kind ~= "graft") and ui.heldItems(state) or {}
     if #held > 0 then
         local step = math.min(76, (VIEW_W - 120) / #held)
         local hx0 = VIEW_W / 2 - step * (#held - 1) / 2
@@ -12133,10 +12165,51 @@ function SH.creatureAt(state, open)
     local sx, sy = fx.toScreen(state, wx, wy)
     local s0 = 1 / (fx.viewScale or 1)
     local bob = settings.reducedMotion and 0 or 5 * math.sin(now() * 1.3)
-    local k = open or SH.openness()
+    local k = open or ui.win.k
     local e = k * k * (3 - 2 * k)
     local S = SH.scale(state)
     return sx + (SH.CX - sx) * e, sy + (SH.CY + bob - sy) * e, s0 + (S - s0) * e, wx, wy, e
+end
+
+-- The creature window's openness (the owner, 2026-12-03: "I want the
+-- creature to be visible and dynamically moving between each screen"): one
+-- for every screen that shows it (the shop, a stat or graft pick, YOUR
+-- BODY), so going from one to the next keeps the creature where it is (it
+-- had dropped back into the water and swum up again); it swims up as the
+-- first opens and back down as the last closes, into play too (drawn over
+-- the water, its world self hidden, until it is home: ui.drawWinCreature).
+ui.win = { k = 0 }
+function ui.winWanted(state)
+    if not state then return false end
+    if ui.body.open then return true end
+    local m = state.mode
+    if m == "shop" then return state.shop ~= nil and not SH.ui.out end
+    if m == "draft" then
+        local kind = state.draft and state.draft.kind
+        return kind == "stat" or kind == "graft"
+    end
+    return false
+end
+function ui.updateWin(dt)
+    local want = ui.winWanted(game) and 1 or 0
+    local w = ui.win
+    if settings.reducedMotion then w.k = want
+    elseif want > w.k then w.k = math.min(want, w.k + dt / SH.IN_TIME)
+    else w.k = math.max(want, w.k - dt / SH.OUT_TIME) end
+    -- Swimming home in play: its world self waits (drawWorld) for it.
+    local m = game and game.mode
+    w.home = w.k > 0.001 and want == 0 and (m == "playing" or m == "waveclear" or m == "rescue")
+end
+-- The creature on its way home, over the water (love.draw, after the playfield).
+function ui.drawWinCreature(state)
+    if not (ui.win.home and state and state.player and state.player.w) then return end
+    local px, py, sc, wx, wy = SH.creatureAt(state)
+    love.graphics.push()
+    love.graphics.translate(px, py)
+    love.graphics.scale(sc, sc)
+    love.graphics.translate(-wx, -wy)
+    drawPlayer(state)
+    love.graphics.pop()
 end
 
 -- Where a part attaches on the drawn creature.
@@ -12964,16 +13037,26 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
 end
 
 -- The stat pick's body's side: it arrives as the shop's does.
--- (age: how long it has been opening, the stat pick's by default; focus:
--- the key a fanned part brings to the front; fams: its family badges
--- inspectable too, YOUR BODY's.) Returns its places.
-function ui.drawBodySide(state, preview, age, focus, fams)
-    local k = settings.reducedMotion and 1 or math.min(1, (age or draftUI.age) / SH.IN_TIME)
-    local px, py, sc, wx, wy, e = SH.creatureAt(state, k)
+-- (Its openness: the creature window's, ui.win. focus: the key a fanned
+-- part brings to the front; fams: its family badges inspectable too, YOUR
+-- BODY's; graft: an offered graft drawn on as if taken, the graft pick's
+-- preview, its family's gems counted too.) Returns its places.
+function ui.drawBodySide(state, preview, focus, fams, graft)
+    local saved = state.graft
+    local D = graft and require("grafts").DEFS[graft]
+    if D then                                       -- (as Grafts.take would, for this draw only)
+        local g2 = {}
+        for key, v in pairs(saved or {}) do g2[key] = v end
+        g2.path, g2.id = D.path, graft
+        if D.variant then g2.variant = D.variant end
+        state.graft = g2
+    end
+    local px, py, sc, wx, wy, e = SH.creatureAt(state)
     local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))
     local E = SH.bodyLayout(state, {}, focus)
     if fams then for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end end
     SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, nil, nil, preview)
+    state.graft = saved
     if fade < 0.99 then return E end
     for _, el in ipairs(E) do
         if el.kind == "body" then
@@ -13002,7 +13085,7 @@ function ui.drawBody(state)
     love.graphics.setColor(BG[1], BG[2], BG[3], 1)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     local cur = B.entries[B.focus]
-    local E = ui.drawBodySide(state, nil, now() - (B.t0 or 0), cur and cur.key, true)
+    local E = ui.drawBodySide(state, nil, cur and cur.key, true)
     -- The right: the heading, then the stat buffs.
     local rx0 = SH.PANEL_X + 20
     local rw = VIEW_W - rx0 - 20
@@ -13067,10 +13150,14 @@ function ui.drawShop(state)
         SH.colors = true
     end
     local u = SH.ui
-    local px, py, sc, wx, wy, e = SH.creatureAt(state)
+    local px, py, sc, wx, wy, e = SH.creatureAt(state)             -- (the creature window's: ui.win)
     local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))      -- the slots and words arrive last
-    local slide = (1 - e) * 520                                   -- the shop's side slides in from the right
-    ui.backdrop("draft", 0.9 * e)
+    local ks = SH.openness()
+    local es = ks * ks * (3 - 2 * ks)                             -- (the shop's own side: it slides in and out)
+    local slide = (1 - es) * 520                                  -- the shop's side slides in from the right
+    ui.backdrop("draft", 0.9 * math.max(e, es))
+    local ew = e                                                  -- (the body's side: the window's)
+    e = math.min(e, es)                                           -- (open: both)
     local E = SH.layout(state)
     local h = u.drag and u.drag.held or u.held
     local T = h and SH.targets(state, h)
@@ -13100,7 +13187,7 @@ function ui.drawShop(state)
     local motion = not settings.reducedMotion
     local t = now()
 
-    SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h)
+    SH.drawBody(state, E, px, py, sc, wx, wy, ew, fade, T, h)
 
     -- The right: the shop (it slides in and out).
     love.graphics.push()
@@ -13926,7 +14013,7 @@ local function drawWorld(state)
         fx.drawEntryWarns(state)
         fx.drawAnglerAura(state)
         fx.drawLures(state)
-        drawPlayer(state)
+        if not ui.win.home then drawPlayer(state) end    -- (swimming home from its window: drawn over the water)
         fx.drawFamiliars(state)
         fx.drawArsenal(state)
         fx.drawExpansion(state)
@@ -14930,6 +15017,7 @@ function love.update(dt)
     if background then background:update(dt, fxDt) end
     updateGhosts(fxDt)
     ui.updateTitleSwim(dt)
+    ui.updateWin(dt)                                   -- the creature window's openness (every screen's)
     ui.updateMenus(dt)
     fx.updateSwim(dt)
     fx.updateMotes(dt)
@@ -15111,6 +15199,7 @@ function love.draw()
     if game then
         local filtered = fx.screenBegin()
         drawPlayfield(game)
+        ui.drawWinCreature(game)                          -- (swimming home from its window)
         if filtered then fx.screenEnd(game.mode ~= "title") end
         fx.drawLevelTexts(game)
         drawHUD(game)
