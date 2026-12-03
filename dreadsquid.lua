@@ -45,7 +45,10 @@ local R = math.rad
 Dread.T = {
     -- Art px at the boss's S (3 x its depth's scale), from the eye.
     eye = { r = 22 }, beak = { 0, 36, 13 }, mantle = { 0, -74, 42 },
-    hp = { eye = 1250, beak = 300, arm = 220, club = 200, mantle = 800 },
+    -- (the eye 1900: the lab's boss step, 2026-12-02, at 1250 put the middle
+    -- of the six creatures at about 80 s; the owner's target is about two
+    -- minutes for a good build, and the acts' 11 s or so do not scale)
+    hp = { eye = 1900, beak = 300, arm = 220, club = 200, mantle = 800 },
     acts = { 0.70, 0.35, 0.10 },                        -- the eye's share left: act 2, act 3, the Embrace
     prelude = 4.0, rise = 3.0, abyss = 2.5, finale = 1.6,
     dark = { prelude = 1.0, [1] = 1.0, rise = 0.5, [2] = 0.4, abyss = 1.3, [3] = 1.3, embrace = 1.0, finale = 0 },
