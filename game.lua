@@ -551,6 +551,7 @@ local function resetPlayer(p)
   p.recover = 0          -- seconds of post-dash slowdown left
   p.lastDirX, p.lastDirY = 0, -1   -- a dash with no input goes this way
   p.bank = 0             -- horizontal movement in [-1, 1], for banking art
+  p.dashEnded = nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -3329,6 +3330,21 @@ function Game:start(seed)
   self.endless = false
   local state = self
   Traits.reset(state)
+  -- The last run's own state goes too, before the ranks and stats are rebuilt
+  -- below: HUNT AGAIN restarts this game, not a new one (the owner's report,
+  -- 2026-12-03: a restarted run kept its graft, the graft's family lit with
+  -- no card and its acid pools on every hit). tests/test_restart.lua holds a
+  -- restarted run to a fresh one's state.
+  state.graft, state.graftPickDue, state.graftThisBoss = nil, nil, nil
+  state.keystoneSpoils, state.spoilsFrom, state.lastMolt = nil, nil, nil
+  state.cardfx, state.cardfx2, state.fusions = nil, nil, nil     -- the cards' clocks and counters
+  state.aimX, state.aimY, state.bossShots = nil, nil, nil
+  state.mineTimer, state.hookTimer = nil, nil                    -- (the swarm's: a new run's first come on time)
+  state.preyX, state.preyY, state.preyVX, state.preyVY = nil, nil, nil, nil
+  -- (Cleared before applyUpgrades below, which built the new run's stats
+  -- from the last run's stat buffs and variants until its first pick.)
+  state.variants = {}                      -- the held items' variants (cards.lua VARIANTS)
+  state.statBuffs, state.shellDepths = {}, {}   -- stat buffs (statbuffs.lua)
   state.runSeed = seed or state.seedRng:random(1, 2147483646)
   state.rng = RNG.new(state.runSeed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
@@ -3366,8 +3382,6 @@ function Game:start(seed)
   state.lureAngle = 0
   state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
   state.bossAfterPicks = nil
-  state.variants = {}                      -- the held items' variants (cards.lua VARIANTS)
-  state.statBuffs, state.shellDepths = {}, {}   -- stat buffs (statbuffs.lua)
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.swallowed = nil
   state.corpse, state.deathT = nil, nil
