@@ -959,6 +959,13 @@ The user: "Using LMMS, I want you to make epic and thematically fitting boss son
 - [x] Dread Squid: all five songs (`assets/music/boss/*_squid.ogg`).
 - [ ] The user's listening pass: the layers' mix and `BOSS_LAYER` levels in `sound.lua`.
 
+**Second pass (2026-12-02, the user: "Research some music theory and take another pass at them").** Research and the audit of the first pass: `research/boss-music-theory.md` (local). Rules: an 8-bar sentence per theme, every pitch fitted to the bar's chord, a countermelody under the song's lead, voice-led pads, nothing pitched under C3 but the root, tuned booms.
+- [x] Research; song models read from the Strudel sources (the loop is the second pass: checked on the audio); audit of the first pass.
+- [x] The second-pass generator, audited: no hanging dissonances, the lead crowded ≤ 6% (was up to 47%), 15–24 distinct theme bars (was 4–8), no low mud, no untuned booms.
+- [x] Racks: the Lantern Queen's and Rift Gulper's booms end on the written note (checked: Shallows' boom follows B-G-D-A).
+- [ ] Rebuild the 15 layers, check each, commit: Rift Gulper done; Lantern Queen, Dread Squid to go.
+- [ ] `audio/AUDIO.md`: the second pass (form, countermelody, the rules).
+
 ## Start, pause and collection menus (2026-11-29, user request)
 
 The user asked for a proper start screen and a pause screen with settings to select from, the start screen with big stylized PLAY, OPTIONS, QUIT and COLLECTION buttons.
