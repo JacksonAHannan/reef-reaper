@@ -92,14 +92,24 @@ return {
         end)
     end,
 
-    ["Shock Coil III: a fish two rings hit in a row is paralysed"] = function(t)
+    -- (A chance a ring's hit, as Static Spit's at III: the owner's pick,
+    -- 2026-12-03; two rings in a row on one fish rarely came.)
+    ["Shock Coil III: a chance on any ring's hit (25%) paralyses 1 s"] = function(t)
         spine(function()
+            local function rolls(g, v) g.rng = { random = function(_, a, b) if a then return b and a or 1 end return v end } end
             local g = with("shock_coil", 3)
             local a = fish(g, 300, 200)
+            rolls(g, 0.26)
+            for _ = 1, 3 do CardFx.onHit(g, a, 1, "shot") end
+            t.ok(not a.para, "a roll over 25%: never")
+            rolls(g, 0.24)
             CardFx.onHit(g, a, 1, "shot")
-            t.ok(not a.para, "one ring: not yet")
-            CardFx.onHit(g, a, 1, "shot")
-            t.ok((a.para or 0) > 0, "two in a row")
+            t.near(a.para, 1, 1e-9, "under 25%: the first ring")
+            local g2 = with("shock_coil", 2)
+            local b = fish(g2, 300, 200)
+            rolls(g2, 0)
+            CardFx.onHit(g2, b, 1, "shot")
+            t.ok(not b.para, "III's alone")
         end)
     end,
 

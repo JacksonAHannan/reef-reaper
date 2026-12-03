@@ -131,11 +131,28 @@ return {
         t.ok(b.hp < 100, "III: and hit")
     end,
 
-    ["Seeding Spit: a fish hit 3 times sprouts spores while it lives; III bursts 3 at death"] = function(t)
+    -- (A chance a hit, as Static Spit's: the owner's pick, 2026-12-03; three
+    -- hits on one fish rarely came, the fish dead first.)
+    ["Seeding Spit: a chance on any hit sprouts the fish (20%, 25% from II); III bursts 3 at death"] = function(t)
+        local function rolls(g, v) g.rng = { random = function(_, a, b) if a then return b and a or 1 end return v end } end
+        local g1 = with("seeding_spit", 1)
+        local s = fish(g1, 300, 200, 100)
+        rolls(g1, 0.21)
+        for _ = 1, 4 do CardFx.onHit(g1, s, 1) end
+        t.ok(not s.sprout, "a roll over 20%: never")
+        rolls(g1, 0.19)
+        CardFx.onHit(g1, s, 1)
+        t.ok(s.sprout, "under 20%: the first hit")
+        Pool.upgrade(g1, "seeding_spit")
+        local s2 = fish(g1, 300, 300, 100)
+        rolls(g1, 0.24)
+        CardFx.onHit(g1, s2, 1)
+        t.ok(s2.sprout, "under 25% from II")
         local g = with("seeding_spit", 3)
         local a = fish(g, 300, 200, 100)
         fish(g, 500, 200, 100)
-        for _ = 1, 3 do CardFx.onHit(g, a, 1) end
+        rolls(g, 0)
+        CardFx.onHit(g, a, 1)
         t.ok(a.sprout, "sprouting")
         X.tick(g, 1.6)
         t.eq(playerGlobs(g), 1, "a spore after 1.5 s")

@@ -171,7 +171,7 @@ X.MAW = {
     dissolve  = { at = { 5, 3, 3 }, next = 2 },
     static    = { chance = { 0.20, 0.25, 0.25 }, para = { 0.5, 1, 1 }, arcR = 120, arc = 0.5 },   -- (a chance a hit)
     photophore = { lit = 3, r = 80, para = { 0.5, 1, 1 }, hit = 0.5 },
-    seeding   = { hits = 3, every = { 2, 1.5, 1.5 }, burst = 3 },
+    seeding   = { chance = { 0.20, 0.25, 0.25 }, every = { 2, 1.5, 1.5 }, burst = 3 },   -- (a chance a hit)
     cordyceps = { below = { 0.25, 1 / 3, 1 / 3 }, spores = 2 },
     murk      = { slow = { 1, 2, 2 }, ink = 1 },
     shroud    = { r = { 30, 50, 50 }, refund = 0.05 },
@@ -265,15 +265,14 @@ function X.mawHit(state, a, dmg, src, glob)
     end
     -- Photophore Spit: hits light the fish for 3 s.
     if tier(state, "photophore_spit") > 0 then a.photoLit = (state.waveTime or 0) + M.photophore.lit end
-    -- Seeding Spit: a fish hit 3 times sprouts (cardfx2 tick sends its spores).
+    -- Seeding Spit: a chance a hit (20%, 25% from II) sprouts the fish
+    -- (cardfx2 tick sends its spores). (The owner's pick, 2026-12-03, as
+    -- Static Spit's: three hits on one fish rarely came, the fish dead first.)
     n = tier(state, "seeding_spit")
-    if n > 0 and not a.sprout then
-        a.seedHits = (a.seedHits or 0) + 1
-        if a.seedHits >= M.seeding.hits then
-            a.sprout = M.seeding.every[n]
-            s.sprouts = s.sprouts or {}
-            s.sprouts[#s.sprouts + 1] = a
-        end
+    if n > 0 and not a.sprout and state.rng:random() < M.seeding.chance[n] then
+        a.sprout = M.seeding.every[n]
+        s.sprouts = s.sprouts or {}
+        s.sprouts[#s.sprouts + 1] = a
     end
     -- Cordyceps Bite: a hit on a fish below 1/4 (1/3) health turns it.
     n = tier(state, "cordyceps_bite")

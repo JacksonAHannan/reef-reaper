@@ -276,13 +276,13 @@ Cards.DEFS = {
         text = {
             "Replaces your spit: an electric ring pulses out from you, hitting each fish it crosses.",
             "Replaces your spit: a wider, faster electric ring hits each fish it crosses.",
-            "A wider, faster ring replaces your spit. A fish two rings hit in a row is paralysed 1 s.",
+            "A wider, faster ring replaces your spit. 25% of its hits paralyse the fish 1 s.",
         },
         alt = {
             anglerfish = {
                 "Each pulse rolls outward as a ring to twice your glow's reach, hitting each fish once.",
                 "Each pulse rolls outward as a ring to 2.5 times your glow's reach, hitting each fish once.",
-                "Pulses roll out as rings to 2.5 times your reach. A fish two rings hit in a row is paralysed.",
+                "Pulses roll out as rings to 2.5 times your reach. 25% of their hits paralyse the fish 1 s.",
             },
         },
     },
@@ -1164,9 +1164,9 @@ local MORE = {
         } } },
     { "seeding_spit", { name = "Seeding Spit", part = "MAW", family = "SPORE", rarity = "common",
         text = {
-            "A fish your attack hits 3 times sprouts a spore every 2 s until it dies.",
-            "A fish your attack hits 3 times sprouts a spore every 1.5 s until it dies.",
-            "Fish hit 3 times sprout a spore every 1.5 s, and burst into 3 spores when they die.",
+            "20% of your hits make the fish sprout a spore every 2 s until it dies.",
+            "25% of your hits make the fish sprout a spore every 1.5 s until it dies.",
+            "25% of your hits make it sprout a spore every 1.5 s; it bursts into 3 spores at death.",
         } } },
     { "cordyceps_bite", { name = "Cordyceps Bite", part = "MAW", family = "SPORE", rarity = "epic",
         text = {

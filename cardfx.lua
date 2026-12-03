@@ -392,7 +392,7 @@ CardFx.S = {
     pierce  = { glob = { 1, 2, 1000 }, eel = { 2, 3, 1000 } },
     arc     = { jumps = { 1, 2, 2 }, range = 100, share = 0.5, para = 0.5 },
     fan     = { 1, 2, 2 },                       -- Spore Sacs: a 3-, 5- or 5-way fan (pairs either side)
-    coil    = { para = 1, window = 1.2 },        -- Shock Coil III: two rings in a row paralyse
+    coil    = { para = 1, chance = 0.25 },       -- Shock Coil III: a chance a ring's hit paralyses (as Static Spit III)
     stick   = { time = 2, r = 10, share = 0.55 },-- Spine Burst III: spines that miss stick
     nettle  = { r = { 40, 60, 60 }, linger = 1.5, every = 0.5, carry = { 3, 5, 5 } },
     tidal   = { push = { 40, 80, 80 }, ink = 1.5 },
@@ -463,10 +463,10 @@ function CardFx.spineHit(state, a, dmg, src, glob)
         local Shots = require("shots")
         local id, t = Shots.held(state)
         if id == "acid_jet" and t >= 3 then Marks.corrode(state, a, 1) end           -- Acid Jet III
-        if id == "shock_coil" and t >= 3 then                                         -- Shock Coil III
-            local now = state.waveTime or 0
-            if a.coilAt and now - a.coilAt <= S.coil.window then Marks.paralyse(state, a, S.coil.para) end
-            a.coilAt = now
+        -- Shock Coil III: a chance a ring's hit paralyses (the owner's pick,
+        -- 2026-12-03: two rings in a row on one fish rarely came).
+        if id == "shock_coil" and t >= 3 and state.rng:random() < S.coil.chance then
+            Marks.paralyse(state, a, S.coil.para)
         end
     end
     n = tier(state, "nettle_burst")                 -- Nettle Burst (the Anglerfish's: fish leaving its glow)
@@ -560,10 +560,9 @@ function CardFx.tick(state, dt)
                 local d = math.sqrt(dx * dx + dy * dy)
                 if d <= g.r + math.max(o.w, o.h) / 2 and d >= g.r - S.ring.band then
                     g.hit[o] = true
-                    if g.para and o.coilAt and (state.waveTime or 0) - o.coilAt <= S.coil.window * 2 then
+                    if g.para and state.rng:random() < S.coil.chance then   -- Shock Coil III (the Anglerfish's rings)
                         Marks.paralyse(state, o, S.coil.para)
                     end
-                    o.coilAt = state.waveTime or 0
                     as(state, "shock_coil", function() A.damageFish(state, o, g.damage) end)
                     CardFx.onHit(state, o, g.damage, "aura")
                 end
