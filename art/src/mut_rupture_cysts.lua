@@ -12,6 +12,13 @@
 -- They climb the flank: blobs at the bottom corners read as feet.
 -- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
 -- (art/pxo/mut_rupture_cysts.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level): the flesh cysts give no light, so
+-- stage1 has none.
+--   stage2  the mint cyst glowing from its core, then wider as it swells
+--   stage3  the pod's core and its spores lit, the whole pod blazing and
+--           the spores white-hot, then the thrown spores and their trails,
+--           dimming as they curve off, and the new bud
 return {
     frameW = 8, frameH = 9,
     pivot = { 7, 8 },
@@ -98,6 +105,76 @@ return {
                 "x..tssr.",
                 "...ssrr.",
                 "....rr..",
+            },
+        } },
+        { name = "stage2_glow", loop = true, durations = { 300, 160 }, frames = {
+            {
+                "........",
+                "........",
+                "....b...",
+                "....b...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "...b.b..",
+                "...bc...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the hunting spores and the new bud are single lights", durations = { 300, 140, 110, 200 }, frames = {
+            {
+                ".....u..",
+                "....A...",
+                "..uAB...",
+                "....A...",
+                "...u....",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "....Aw..",
+                "...ABAA.",
+                "..wBBA..",
+                "...AA...",
+                "...w....",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "......v.",
+                "v....A..",
+                ".A.A....",
+                "...A....",
+                "..A.....",
+                ".v......",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "....uA..",
+                "........",
+                "A.......",
+                "u...A...",
+                "........",
+                ".A......",
+                "u.......",
+                "........",
+                "........",
             },
         } },
     },

@@ -656,6 +656,11 @@ with the music. Bosses go further.
      stage 3's torn morsel keeps a dying light (as the meat chunks' own),
      lit as it is held, a last spark as it is bitten. Next:
      mut_rupture_cysts.
+   - Progress (2026-12-03): **mut_rupture_cysts** (the commit that adds
+     this line): the flesh cyst unlit (stage 1 has no glow); the mint cyst
+     glowing from its core as it swells; at stage 3 the pod and its spores
+     blazing, then the thrown spores and trails dimming as they curve off,
+     and the new bud. Next: mut_lantern_bulb.
 
 ## Done
 
