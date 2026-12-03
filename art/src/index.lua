@@ -179,6 +179,8 @@ return {
     -- (rigged parts)"): rigged parts the code bends, stretches and maps.
     { name = "boss_gulper_body", tier = 2, group = "bosses" },
     { name = "boss_gulper_head", tier = 2, group = "bosses" },
+    { name = "boss_gulper_jaw1", tier = 2, group = "bosses" },
+    { name = "boss_gulper_jaw2", tier = 2, group = "bosses" },
     { name = "boss_squid_body", tier = 2, group = "bosses" },
     { name = "boss_squid_arm", tier = 2, group = "bosses" },
     { name = "boss_squid_tentacle", tier = 2, group = "bosses" },

@@ -5658,6 +5658,110 @@ return {
             },
         },
     },
+    boss_gulper_jaw1 = {
+        image = "boss_gulper_jaw1.png",
+        frameW = 34,
+        frameH = 10,
+        pivot = { 2, 5 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 3,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            lit = {
+                row = 2,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+            lit_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+            tell = {
+                row = 1,
+                frames = 2,
+                durations = { 220, 380 },
+                loop = false,
+            },
+            tell_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 220, 380 },
+                loop = false,
+            },
+        },
+        anchors = {
+            idle = {
+                {
+                    hinge = { 2, 5 },
+                    joint = { 32, 5 },
+                },
+            },
+        },
+    },
+    boss_gulper_jaw2 = {
+        image = "boss_gulper_jaw2.png",
+        frameW = 38,
+        frameH = 10,
+        pivot = { 2, 5 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 3,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            lit = {
+                row = 2,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+            lit_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+            tell = {
+                row = 1,
+                frames = 2,
+                durations = { 220, 380 },
+                loop = false,
+            },
+            tell_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 220, 380 },
+                loop = false,
+            },
+        },
+        anchors = {
+            idle = {
+                {
+                    joint = { 2, 5 },
+                    tip = { 36, 5 },
+                },
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

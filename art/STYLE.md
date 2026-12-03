@@ -2500,6 +2500,18 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   shut, the triangle between it and the folded jaw is open water unless
   the pouch is drawn there. `darkEdges`: the neck's back edge (column 0)
   lies on the body strip.
+- `boss_gulper_jaw1` and `boss_gulper_jaw2`: `idle` 1 (600), `tell` 2 (220,
+  380, once: ends brightest), `lit` 2 (70, 70, loop); `meta.anchors`
+  hinge (2, 5) and joint (32, 5) on jaw1, joint (2, 5) and tip (36, 5) on
+  jaw2. Slim bones: a steel upper edge with haze glints, a slate core, a
+  glow_dark lower edge, a violet pin in each joint; jaw1 has three sensory
+  pores, jaw2 seven tiny recurved teeth (2 px wide, 4 apart, so they
+  survive the 70% squeeze) and a pale tip. `tell` flares the upper edges
+  and teeth magenta. `lit`: jaw2 heats whole (the body ember and
+  ember_dark, the glow ember to ember_light, the teeth white-hot); jaw1 is
+  the safe pocket, so only its joint knob heats ember, where the killing
+  bone begins, and its edge strains violet. Ember on the body as well as
+  the glow: ember added over steel washes out to pink.
 
 ## Squid boss (rigged parts)
 

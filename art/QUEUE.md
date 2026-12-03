@@ -49,6 +49,11 @@ with the music. Bosses go further.
      72x48 (the neck reads -0.45 x w); shut, the mouth's triangle under the
      beak shows water unless the pouch's `idle` is drawn at gape 0. Next:
      `boss_gulper_jaw1` and `boss_gulper_jaw2`.
+   - Progress (2026-12-02): **`boss_gulper_jaw1` and `boss_gulper_jaw2`
+     done** (one commit: the code draws them only as a pair): `idle` 1, `tell`
+     2, `lit` 2. In the lash the outer bone heats ember with white-hot
+     teeth while the hinge bone stays steel (only its joint knob warms),
+     so the safe pocket reads. Next: `boss_gulper_pouch`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
