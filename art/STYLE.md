@@ -679,6 +679,7 @@ its variant a, `stage3` its variant b (each falls back to `stage1`).
 |---|---|---|---|
 | Spitfin | maw, pivot 6,10: the tongue curls up and left out of the teeth, two coral beads, a magenta tip | crest, pivot 9,11: a stalk leaning up-left off the brow (clear of the maw's light and the eyes) to an amber bulb in violet glass, rays twinkling | tail, pivot 5,2: ink-blue glass (glow ramp) on the tail's root, ivory margin corners, threads swaying |
 | Harpoon Eel | tail, pivot 5,0: the tail runs on at a coral seam into the strand, trailing right, an ember barb, a magenta tip | crest, pivot 0,11: a stem bent up and right beside the harpoon to the lantern | tail, pivot 5,5: a murk bell of smoky violet glass (violet_deep clouded violet_dark) flaring past the flanks |
+| Moray | tail, pivot 4,0: the strand sweeps down and left from the tail fin to a coral sting with ivory teeth | crest, pivot 11,0, **under**: the stem runs under the body and out of the left flank, swept back to the lantern hanging 1 px clear of the neck (closer, the rig's bend hid it) | core, pivot 4,0: its bell is barnacles, three apart on the back (shell cones round violet glass opercula, the newest a bud with a spark) |
 
 ## Palette (44 colors, `art/palette.lua`)
 

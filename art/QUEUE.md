@@ -279,6 +279,8 @@ with the music. Bosses go further.
      Harpoon Eel's three.
    - Progress (2026-12-03): **the Harpoon Eel's three stage1s** (the commit
      that adds this line; same build note). Next: the Moray's three.
+   - Progress (2026-12-03): **the Moray's three stage1s** (the commit that
+     adds this line; same build note). Next: the Glass Medusa's three.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
