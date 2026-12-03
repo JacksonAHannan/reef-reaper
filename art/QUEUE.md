@@ -283,6 +283,8 @@ with the music. Bosses go further.
      adds this line; same build note). Next: the Glass Medusa's three.
    - Progress (2026-12-03): **the Glass Medusa's three stage1s** (the
      commit that adds this line; same build note). Next: the Deepshell's.
+   - Progress (2026-12-03): **the Deepshell's three stage1s** (the commit
+     that adds this line; same build note). Next: the Anglerfish's.
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card
