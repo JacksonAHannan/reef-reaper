@@ -107,6 +107,23 @@ return {
         t.eq(g.bell.charges, 1, "four: lit again")
     end,
 
+    -- The Plated Nacre Bell (the owner's pick, 2026-12-03, after a run it
+    -- carried: it refilled from its own hits, Clamshell Lip loading the rest):
+    -- a hit on it still loads a shell, but none of those rebuild it; three
+    -- shells loaded otherwise do.
+    ["the Deepshell's plated bell: the shells its own hits load do not rebuild it"] = function(t)
+        local g = grafted("deepshell", "bell", "a")
+        t.eq(g.bell.charges, 2, "plated: two")
+        local s0 = g.shellCharges or 0
+        GraftFx.bellHit(g)
+        GraftFx.bellHit(g)
+        t.eq(g.bell.charges, 0, "broken")
+        t.eq((g.shellCharges or 0) - s0, 2, "each hit on it loaded a shell")
+        t.eq(g.bell.progress, 0, "none of them toward its rebuild")
+        for _ = 1, 3 do GraftFx.shellLoaded(g) end
+        t.eq(g.bell.charges, 2, "three loaded otherwise: whole again")
+    end,
+
     ["the Moray's barnacles grow a bite at a time, up to 3"] = function(t)
         local g = grafted("moray", "bell")
         t.eq(g.bell.charges, 0, "bare")

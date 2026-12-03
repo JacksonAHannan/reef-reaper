@@ -79,6 +79,11 @@ function GraftFx.bellHit(state)
     local A, Marks = api(), require("marks")
     local x, y = A.playerCenter(state)
     local c = state.creatureId
+    -- (The Deepshell's plated bell loads a shell for each hit it takes, while
+    -- it still holds that charge, so these shells never rebuild it: the
+    -- owner's pick, 2026-12-03, after a run it carried, refilling from its
+    -- own hits with Clamshell Lip loading the rest. GraftFx.shellLoaded.)
+    if c == "deepshell" and r.plated then require("cardfx2").loadShell(state, x, y) end
     b.charges = b.charges - 1
     b.progress = 0
     local p = state.player
@@ -90,8 +95,6 @@ function GraftFx.bellHit(state)
         require("cardfx2").near(state, x, y, R, function(o) Marks.ink(state, o, GraftFx.N.bellInk) end)
     elseif c == "glass_medusa" and r.plated then
         require("cardfx2").near(state, x, y, GraftFx.N.stingR, function(o) Marks.poison(state, o, GraftFx.N.sting) end)
-    elseif c == "deepshell" and r.plated then
-        require("cardfx2").loadShell(state, x, y)
     elseif c == "moray" and r.plated then
         local speed = state.stats.bulletSpeed
         for k = 1, GraftFx.N.ringGlobs do
