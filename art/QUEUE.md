@@ -1027,6 +1027,36 @@ with the music. Bosses go further.
      over an umbo at the tail root and one below it, a glint sliding left
      to right. In the harness at wave 9 each reads apart; acid is the
      softest. Next: `bulwark_leviathan`.
+   - Progress (2026-12-03): **Deepshell leviathan (`bulwark_leviathan`),
+     all seven** (`idle` only; the commit that adds this line), drawn for
+     the leviathan body (the crown of spikes, the ivory fangs, the steel
+     head shield and tail plate, the ivory spines and fan prongs), the four
+     magenta eyes kept, 51-80 lit pixels a frame against the plain glow's
+     34. The master's body layer stays `bulwark`: venom spots on the crown,
+     all four spines, the side spikes and the fan tips, a ring pair on the
+     shoulders, a diamond ring mid-back, a ring pair on the tail plate, a
+     part diamond on the fan, flashing in two sets; acid pushed to the
+     brightest steps (ivory heads, mint_light arms and trails): streaks
+     from the outer crown spikes down the head corners, plus-shaped drops
+     with trails running down both flanks and the midline (from the maw,
+     out of step with the flanks so no row lights all three), two rows a
+     frame, the flank drops rolling onto the fan prongs and dripping off;
+     light bead rows (the crown, the fangs, 7 across the shoulders, 5, 6,
+     the tail plate with its spines, 3, the fan) with the pulse walking
+     down, never below mint_mid; spore bright checker clumps (the crown,
+     the head corners, both shoulders, the back, both lower flanks, the tail
+     plate and spines, the fan and prongs), never below mint_mid; ink
+     arched bands drifting two rows a frame over the crown, the head shield
+     (skirting the eyes) and the plates; blood a heart at the core, the
+     trunk up to the mouthparts and down to a fork in the fan, arteries up
+     to both head spines, forked out to four legs, down to both tail
+     spines; shell the crown as the outer growth line, an arc on the fangs
+     ending in the side spikes, four nested arcs (the third ending in the
+     tail spines) over an umbo at the tail root, a U closing it below, banded
+     prongs, a glint sliding left to right. In the harness at wave 9 each
+     reads apart; acid is the boldest it has been (bright crosses on the
+     dark plates), though its tint still sits nearest the mint body. Next:
+     `anglerfish_leviathan`.
 
 ## Done
 
