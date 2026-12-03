@@ -2512,6 +2512,15 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   the safe pocket, so only its joint knob heats ember, where the killing
   bone begins, and its edge strains violet. Ember on the body as well as
   the glow: ember added over steel washes out to pink.
+- `boss_gulper_pouch`: `idle` 1 (600), `full` 2 (300, 300, loop). Rows 0-2
+  the gullet (dark coral) at the hinge; the slack skin in radial pleats
+  (bg crests beside void folds); nine veins from the hinge that branch
+  into a net toward the lip; the lip a void band under a violet rim.
+  `full` pulls the pleats flat (shaft), lights the inside (a violet_deep
+  fill with a violet_dark ring at mid-depth) and sends a pulse out along
+  the veins (inner halves, then outer). Lesson: pleat stripes plus veins
+  on the ballooned fan read as umbrella ribs; with the pleats flat only
+  the veins radiate. `darkEdges`: a texture on a mesh.
 
 ## Squid boss (rigged parts)
 

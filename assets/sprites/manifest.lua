@@ -5762,6 +5762,37 @@ return {
             },
         },
     },
+    boss_gulper_pouch = {
+        image = "boss_gulper_pouch.png",
+        frameW = 64,
+        frameH = 32,
+        anims = {
+            full = {
+                row = 1,
+                frames = 2,
+                durations = { 300, 300 },
+                loop = true,
+            },
+            full_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 300, 300 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 1,
+                durations = { 600 },
+                loop = true,
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

@@ -54,6 +54,11 @@ with the music. Bosses go further.
      2, `lit` 2. In the lash the outer bone heats ember with white-hot
      teeth while the hinge bone stays steel (only its joint knob warms),
      so the safe pocket reads. Next: `boss_gulper_pouch`.
+   - Progress (2026-12-02): **`boss_gulper_pouch` done** (the commit that
+     adds this line): `idle` 1, `full` 2. On the fan it reads as a slack
+     dark skin, then a violet-lit balloon with veins branching to a lit
+     lip (the reel's engulf, the swallow's balloon). Next:
+     `boss_gulper_lure`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
