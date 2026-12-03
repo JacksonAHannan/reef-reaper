@@ -726,6 +726,33 @@ with the music. Bosses go further.
      fewer pixels (19-29) than the plain glow (43) and read faint in the
      harness; acid's side drips follow the bell outline and sit close to
      shell's arcs. Next: enrich those four on the Medusa, then the Moray.
+   - **The owner's picks (2026-12-03, second set):** (1) patterns for every
+     form: the hatchling, `_adult` and `_leviathan` sheets of all six
+     creatures (`fx.glowPattern` reads the run's current art, so a form's
+     own rows show on that form; no code change). Each form's pattern is
+     drawn for that form's body, never moved over from the hatchling's.
+     (2) Swim frames only from now on: `idle_<family>`, frame for frame with
+     the sheet's own `idle` (3 frames, 21 a sheet); no `bank_left_*` or
+     `dash_left_*` rows for new work (the rig never draws them); the
+     Spitfin's and the Medusa's existing ones stay. (3) The method counts as
+     hand-drawn: a hand-placed grid through the MCP's
+     `draw_pixels_in_frames`, a different colour mapping per frame for the
+     pulse or twinkle; copying or recolouring pixels by script does not.
+     Order: the Medusa's weak reads, the other four hatchlings (Moray,
+     Harpoon Eel, Deepshell, Anglerfish), then all six `_adult` sheets,
+     then all six `_leviathan` sheets.
+   - Progress (2026-12-03): **the Medusa's four weak reads redone** (`idle`
+     only; the commit that adds this line), each now 44-47 lit pixels a
+     frame against the plain glow's 43: venom two square rings over two
+     diamond rings on the flanks, flashing in turn, spots down the
+     tentacles; acid straight drips (down the apex into the gut, down both
+     flanks, out of the gut over the rim), each a dim root, a trail and a
+     white-hot drop a row a frame, drops running down the tentacles, so
+     nothing follows the bell outline where shell's arcs are; light bead
+     rows across the bell and beads every other row down every tentacle, the
+     pulse walking apex, rim, tentacles; spore checker clumps (apex, upper
+     and lower flanks, under the gut, tentacle crossings) twinkling in
+     thirds, never below mint_mid. Next: the Moray (`idle` only).
 
 ## Done
 

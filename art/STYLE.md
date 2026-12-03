@@ -534,10 +534,14 @@ hand-drawn in Pixelorama, so each `art/pxo/<form>.pxo` is the master.
 
 At rank 6 the leading family's pattern stands in for the creature's plain
 glow (main.lua `fx.glowPattern`), tinted to the family by `fx.familyGlow`.
-- **Contract:** rows `idle_<family>`, `bank_left_<family>` and
-  `dash_left_<family>` (venom, acid, light, spore, ink, blood, shell) on the
-  base creature's sheet, frame for frame with the body (same counts and
-  durations); `flame` gets none. Every pixel on the body.
+- **Contract:** rows `idle_<family>` (venom, acid, light, spore, ink, blood,
+  shell) on every form's sheet (the hatchling, `<art>_adult` and
+  `<art>_leviathan`: the code reads the run's current art), frame for frame
+  with that sheet's `idle` (same counts and durations); `flame` gets none.
+  Every pixel on that form's body, drawn for that body. Swim frames only
+  (the owner, 2026-12-03): the rig draws the swimming body from `idle`, so
+  no `bank_left_<family>` or `dash_left_<family>` rows are drawn any more
+  (the Spitfin's and the Medusa's hatchling sheets keep theirs).
 - **Value carries, hue does not:** the shader keeps 15% of the drawn hue, so
   the pattern is drawn in the creature's glow palette in value steps:
   mint_dark, mint_mid, then mint or mint_light (the last two both tint to
@@ -546,9 +550,9 @@ glow (main.lua `fx.glowPattern`), tinted to the family by `fx.familyGlow`.
   maw) and its eyes, so it still reads as itself; the body's light becomes
   the pattern. No halo is baked for these rows (sprites.lua bakes `_glow`
   only), so they read crisper and a little dimmer than the plain glow.
-- **Masters:** one layer per family in the creature's `.pxo`, drawn over its
-  `idle`, `bank_left` and `dash_left` frames; `--from-pxo` gives
-  `<family>_<anim>` blocks, built into the source as `<anim>_<family>`.
+- **Masters:** one layer per family in the form's `.pxo`, drawn over its
+  `idle` frames; `--from-pxo` gives `<family>_<anim>` blocks, built into the
+  source as `<anim>_<family>`.
 - **The families:** venom, rings (3x3, dark centres) and diamond rings that
   flash in two sets, warning spots on the fin tips; acid, streaks running
   down from the maw and flanks, each a dim root, a trail and a white-hot
