@@ -1575,6 +1575,7 @@ local function updateBoss(state, dt)
   ctx.swim = state.stats.moveSpeed
   state.bossShots = 0
   Boss.update(b, dt * state.threatRules.bossTempo, ctx)
+  if not state.boss then return end                -- (beaten in its own update: the Dread Squid's finale)
   -- A boss that pulls (the eel's gulp): the creature drifts toward it.
   local pull = b.pull
   if pull and state.player then

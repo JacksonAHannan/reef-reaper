@@ -202,6 +202,29 @@ return {
         end
     end,
 
+    -- The lab's boss step (2026-12-02) crashed here: the finale beat it in its
+    -- own update, and the venom on its parts then hit a boss that was gone.
+    ["in a run: the finale with venom on its parts"] = function(t)
+        Boss.DREAD = true
+        local g = H.startAtWave(12, 3, "glass_medusa")
+        local ok, err = pcall(function()
+            g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+            g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
+        end)
+        Boss.DREAD = false
+        if not ok then error(err, 0) end
+        local b = g.boss
+        b.entering = 0
+        b.act, b.phase = 3, 3                              -- (Last Light)
+        for _, part in ipairs(b.list) do part.venom, part.venomStacks, part.venomDps = 5, 3, 1 end
+        b.parts.eye.hp = b.parts.eye.max * 0.09
+        H.run(g, 0.3, {})
+        t.ok(b.embrace, "the Embrace")
+        for _ = 1, Kit.T.channel.bites do Dread.onBite(b, b.parts.eye) end
+        H.run(g, 1.0, {})
+        t.ok(not g.boss, "beaten, no crash")
+    end,
+
     -- The game's side (game.lua: the arena's walls, ctx.finish).
     ["in a run: the walls keep the creature in; the whole fight runs to its finale"] = function(t)
         Boss.DREAD = true
