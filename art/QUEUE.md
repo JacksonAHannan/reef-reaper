@@ -613,6 +613,16 @@ with the music. Bosses go further.
      adds this line): the swallowed shot glowing magenta through the
      swelling as it turns, the bead, the tip's crackle; the Lure's pearl
      trading its blue orient. Next: the Anglerfish's tentacle.
+   - Progress (2026-12-03): **graft_anglerfish_tentacle** (the commit that
+     adds this line): the acid spore pods twinkling in turn and the spore
+     it sheds, the tip's crackle; the Oar and the Lure as the others'.
+     **Step 1 is done:** all 18 graft overlays glow, every stage. The
+     build tools are in the session scratchpad (`glow_build/mkglow.py`
+     builds a sheet's `<stage>_glow` rows from its `--from-pxo` draft
+     and checks them against the plans; `chk.py` measures a plan's edge,
+     isolated pixels and off-base pixels; `gprev.py` previews a plan on
+     its creature). Next: step 2, the card overlays, starting with
+     `mut_pierce` (main.lua `fx.BODY_CARDS` order).
 
 ## Done
 
