@@ -562,6 +562,9 @@ with the music. Bosses go further.
    - Progress (2026-12-03): **graft_deepshell_lantern** (the commit that
      adds this line), the same lights; its pearl glints stay unlit (they
      shine, they don't glow). Next: the Anglerfish's lantern.
+   - Progress (2026-12-03): **graft_anglerfish_lantern** (the commit that
+     adds this line), the same lights, beside its own esca. All six
+     lanterns are lit. Next: the six bells (graft_<creature>_bell).
 
 ## Done
 
