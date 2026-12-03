@@ -21,6 +21,23 @@ return {
         end
     end,
 
+    -- The rig draws a rank-6 pattern (idle_<family>, main.lua fx.glowPattern)
+    -- in the plain glow's place, halo first: so the patterns get a baked halo
+    -- as the glow rows do (the art agent's report, 2026-12-03: without one
+    -- they drew crisper and dimmer than the plain glow).
+    ["a halo is baked for the glow rows and the rank-6 pattern rows"] = function(t)
+        local anims = { idle = {}, idle_glow = {}, idle_venom = {}, idle_shell = {}, bank_left = {},
+            bank_left_ink = {}, flame = {}, flame_glow = {}, spit = {} }
+        local rows = Sprites.haloRows(anims)
+        local set = {}
+        for _, r in ipairs(rows) do set[r] = true end
+        for _, r in ipairs({ "idle_glow", "flame_glow", "idle_venom", "idle_shell", "bank_left_ink" }) do
+            t.ok(set[r], r .. " gets a halo")
+        end
+        t.eq(#rows, 5, "and nothing else (not the body rows)")
+        t.eq(table.concat(Sprites.haloRows(anims), ","), table.concat(rows, ","), "in a fixed order")
+    end,
+
     ["a stationary flyer faces south"] = function(t)
         local frame, rot = Sprites.heading(0, 0)
         t.eq(frame, 1); t.eq(rot, 0)

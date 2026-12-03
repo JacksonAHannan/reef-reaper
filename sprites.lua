@@ -66,13 +66,11 @@ function Sprites.load()
             meta = m }                              -- (the entry: its extras, such as the Dread Squid's apertures)
         -- An animation X with an emissive companion X_glow (same frames) knows
         -- it, so drawing code can find the glow without building strings.
-        local glowRows = {}
         for animName, a in pairs(anims) do
-            if anims[animName .. "_glow"] then
-                a.glow = animName .. "_glow"
-                glowRows[#glowRows + 1] = m.anims[animName .. "_glow"]
-            end
+            if anims[animName .. "_glow"] then a.glow = animName .. "_glow" end
         end
+        local glowRows = {}
+        for _, r in ipairs(Sprites.haloRows(anims)) do glowRows[#glowRows + 1] = m.anims[r] end
         if #glowRows > 0 then
             set.entities[name].halo = Sprites.bakeHalo(DIR .. m.image, m.frameW, m.frameH, glowRows)
         end
@@ -100,6 +98,22 @@ function Sprites:font(name, scale)
         return f
     end)
     return ok and font or nil
+end
+
+-- The rows an entity's halo is baked for, in a fixed order: each
+-- animation's glow (X_glow) and its rank-6 family patterns (X_<family>,
+-- which the rig draws in the glow's place: main.lua fx.glowPattern).
+function Sprites.haloRows(anims)
+    local fams = require("families").ORDER
+    local rows = {}
+    for animName in pairs(anims) do
+        if anims[animName .. "_glow"] then rows[#rows + 1] = animName .. "_glow" end
+        for _, f in ipairs(fams) do
+            if anims[animName .. "_" .. f:lower()] then rows[#rows + 1] = animName .. "_" .. f:lower() end
+        end
+    end
+    table.sort(rows)
+    return rows
 end
 
 -- A halo sheet for an entity's glow animations: each glow frame blurred
