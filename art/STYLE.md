@@ -2737,6 +2737,28 @@ radius 42, running up out of the water's top; the gripping arms' half-width
     blazing, the bars and the lid lines lit magenta.
   No `darkEdges`. For the code: the ink round it is `cloud_ink`'s lobes;
   play `gaze` from a decoy's shadow until its strike.
+- `boss_dread_fx` (48x160 frames, since one sheet has one frame size; pivot
+  24,24 = the slam's and the chomp's centre; `meta.boxes` slam (0, 0, 48,
+  48), chomp (4, 4, 40, 40), cone (0, 0, 48, 160); `meta.beam` apex (24, 0),
+  base (24, 160), halfWidth 24): `slam` 3 (60, 90, 140, once), `chomp` 2
+  (70, 200, once), `cone` 3 (140 each, loop). In the effects' language: the
+  water in violet_dark and haze, light in the glow, ember for the strike.
+  - `slam` (an arm landing): an ember star with eight rays inside a ring of
+    eight sucker prints (coral_mid, lit pink), spray beyond. Then a violet
+    ring of water at radius 15 with ember glints at its four points, the
+    prints fading. Then the ring broken into dashes at radius 21.
+  - `chomp` (centred on the beak): two jaw-shaped crescents at radius 18
+    slamming shut above and below, ember with white-hot teeth pointing in,
+    water squirting out at the sides; then the bite's ring broken into
+    dashes and spray.
+  - `cone` (the Gaze's light, stretched from the eye at the apex to its mark
+    at the base): light only, so the body is empty. A white-hot core where
+    it leaves the eye, then dashed amber_dark edges and rays fading toward
+    the mark, and amber motes drifting a few rows a frame.
+  No `darkEdges`. For the code: the slam and the chomp are drawn to fill
+  their boxes (radius 23 and 19 art px), smaller than the hazards' radii at
+  3x (the Gaze's 95 px, the beak's 85 px), so scale them to the hazard; at
+  1:1 the chomp's crescents sit on the beak's rim.
 
 ## Squid boss (rigged parts)
 

@@ -83,7 +83,7 @@ with the music. Bosses go further.
      gill slit as it fires, suck streaks aimed at the mouth while the pouch
      balloons).
 
-15. [ ] **Dread Squid art** (the final boss reworked, 2026-12-02;
+15. [x] **Dread Squid art** (the final boss reworked, 2026-12-02;
    `research/squid-rework.md` section 9 is the contract: the design, the
    three acts and the palette are in the sections before it). Nine sheets,
    hand-drawn in Pixelorama (`art/pxo/boss_dread_*.pxo`, layers `body` and
@@ -149,6 +149,13 @@ with the music. Bosses go further.
      adds this line): `idle` 3 (an uneven flicker), `gaze` 2. Checked at 1:1
      and 6x, and at 3x on dark water beside the real eye. Next:
      `boss_dread_fx` (`slam` 48x48 3, `chomp` 40x40 2, `cone` 48x160).
+   - Progress (2026-12-02): **`boss_dread_fx` done; all nine sheets drawn**
+     (the commit that adds this line): `slam` 3, `chomp` 2, `cone` 3, every
+     frame 48x160 with each effect's box in `meta.boxes` and the beam's ends
+     in `meta.beam`. Checked at 1:1 and 4x, the chomp over the beak's
+     `chomp` and the cone stretched from the eye. **For the code:** main.lua
+     draws the eye, pupil, mantle, arm, wall and club sheets (7fece3e); the
+     beak, the decoy and the fx are still stand-ins.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

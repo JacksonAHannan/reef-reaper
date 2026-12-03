@@ -6369,6 +6369,60 @@ return {
             },
         },
     },
+    boss_dread_fx = {
+        image = "boss_dread_fx.png",
+        frameW = 48,
+        frameH = 160,
+        pivot = { 24, 24 },
+        anims = {
+            chomp = {
+                row = 1,
+                frames = 2,
+                durations = { 70, 200 },
+                loop = false,
+            },
+            chomp_glow = {
+                row = 4,
+                frames = 2,
+                durations = { 70, 200 },
+                loop = false,
+            },
+            cone = {
+                row = 2,
+                frames = 3,
+                durations = { 140, 140, 140 },
+                loop = true,
+            },
+            cone_glow = {
+                row = 5,
+                frames = 3,
+                durations = { 140, 140, 140 },
+                loop = true,
+            },
+            slam = {
+                row = 0,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+            slam_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+        },
+        beam = {
+            apex = { 24, 0 },
+            base = { 24, 160 },
+            halfWidth = 24,
+        },
+        boxes = {
+            chomp = { 4, 4, 40, 40 },
+            cone = { 0, 0, 48, 160 },
+            slam = { 0, 0, 48, 48 },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,
