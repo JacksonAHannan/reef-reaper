@@ -74,6 +74,34 @@ return {
         t.eq(H.count(g, "player"), 0, "it never fires")
     end,
 
+    -- The owner (2026-12-03): "Buff the deepshell's basic attacks". Its plain
+    -- spit hits as hard as the Spitfin's (x2.4: one glob kills a Shallows
+    -- fish) and fires 1.3x the Spitfin's gap (was 1.6x, at 1 damage); its
+    -- shells are built from its base damage, so they are as they were.
+    ["the Deepshell's spit hits x2.4 at 1.3x the Spitfin's gap, its shells unchanged"] = function(t)
+        local function started(id)
+            local g = Game.new({ seed = 1 })
+            g:setCreature(id); g:keypressed("return")
+            return quiet(g)
+        end
+        local function volley(g)
+            g.bullets, g.fireCooldown = {}, 0
+            g:update(DT, {})
+            for _, b in ipairs(g.bullets) do if b.owner == "player" then return b end end
+        end
+        local sf, ds = started("spitfin"), started("deepshell")
+        t.near(ds.stats.fireCooldown, sf.stats.fireCooldown * 1.3, 1e-9, "1.3x the Spitfin's gap")
+        local a, b = volley(sf), volley(ds)
+        t.ok(a and b, "both spit")
+        t.near(b.damage, a.damage, 1e-9, "the Spitfin's hit")
+        t.near(b.damage, ds.stats.damage * 2.4, 1e-9, "x2.4")
+        t.ok(not b.shell, "a plain glob")
+        ds.shellCharges = 1
+        local sh = volley(ds)
+        t.ok(sh and sh.shell, "a stored charge fires a shell")
+        t.near(sh.damage, ds.stats.damage * Game.SHELL_DAMAGE * ds.stats.shellDamage, 1e-9, "the shell: not x2.4")
+    end,
+
     -- The user (2026-11-29): the dash-only creature gets a longer dash and a
     -- more forgiving untouchable window. Every other creature keeps the
     -- approved base dash.

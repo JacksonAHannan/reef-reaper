@@ -121,7 +121,14 @@ Creatures.DEFS = {
         weapon = "glob", spitNote = "dash in to load shells",
         provides = { glob = true, shell = true },
         absorbs = true,
-        mods = { { stat = "fireCooldown", mul = 1.6 } },
+        -- Its plain spit hits as hard as the Spitfin's (x2.4, one glob a
+        -- Shallows fish) at 1.3x its gap: the slower, heavier spitter (the
+        -- owner's pick, 2026-12-03, "Buff the deepshell's basic attacks":
+        -- at 1 damage and 1.6x it had a quarter of the Spitfin's spit, and
+        -- standing still took 69 s for wave 1 against 24). Its shells are
+        -- built from its base damage, so the x2.4 leaves them as they were.
+        volley = 2.4,
+        mods = { { stat = "fireCooldown", mul = 1.3 } },
     },
     -- No globs: a ring of glowing lures orbits it, biting fish. Drawing loose
     -- fish in and swallowing shots are items now (Gravity Well, Warding
