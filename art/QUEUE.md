@@ -931,6 +931,29 @@ with the music. Bosses go further.
      harness at wave 5 each reads apart; light and spore are the softest
      away from the belly. Next: the six `_leviathan` sheets (interceptor
      first).
+   - Progress (2026-12-03): **Spitfin leviathan (`interceptor_leviathan`),
+     all seven** (`idle` only; the commit that adds this line), drawn for
+     the leviathan body (the crown of spines, the bone helmet, the heavier
+     shoulder spikes, the tail followed frame by frame), the blazing maw and
+     the six magenta eyes kept, 54-79 lit pixels a frame against the plain
+     glow's 46. The master's body layer stays `interceptor`: venom a ring
+     pair on the shoulders, diamond rings on the head and the core, a
+     diamond and a ring down the tail, spots on the crown and all four spike
+     tips, flashing in two sets; acid plus-shaped tears from under the
+     lower eyes out of step, streaks down both shoulder edges from the
+     spike tips, a drool from the maw, a streak down the tail to a drop off
+     the tip; light bead rows (the crown, the head spikes, between the
+     eyes, 9 across the shoulders, 6, 5, then pairs down the tail) with the
+     pulse walking down, never below mint_mid; spore bright checker clumps
+     (the crown sides, the forehead, both shoulders, the core, two on the
+     tail), never below mint_mid; ink arched bands drifting two rows a
+     frame, skirting the maw and the eyes; blood a heart at the core, the
+     trunk up to the maw and down the tail to a fork, arteries out to the
+     lower spike tips with branches down the flanks; shell an arc across
+     the shoulders ending in the spike tips, two nested arcs over an umbo at
+     the tail root, bands down the tail, a glint sliding left to right. In
+     the harness at wave 9 (the Abyss) each reads apart; acid's streaks sit
+     nearest the body's own mint. Next: `hornet_leviathan`.
 
 ## Done
 
