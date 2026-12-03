@@ -3968,8 +3968,8 @@ return {
             },
             stage3 = {
                 row = 2,
-                frames = 3,
-                durations = { 220, 180, 200 },
+                frames = 4,
+                durations = { 240, 180, 160, 220 },
                 loop = true,
             },
         },

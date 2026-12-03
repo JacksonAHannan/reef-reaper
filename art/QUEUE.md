@@ -513,7 +513,10 @@ with the music. Bosses go further.
    hooked acid head on the lance, the acid running back over the barbs in
    turn, 3 frames); its cap can go. spread's stage 3 redrawn (Spore Sacs
    III, a spore sac swelling in the vents, bursting in a puff of spores and
-   regrowing, 4 frames); its cap can go. Next: venom_glands.
+   regrowing, 4 frames); its cap can go. venom_glands' stage 3 redrawn
+   (Venom Glands III, the two glands swollen full, the upper one brimming,
+   then spilling in two drops flying apart, 4 frames); its cap can go.
+   Next: razor_fins.
 
 ## Done
 

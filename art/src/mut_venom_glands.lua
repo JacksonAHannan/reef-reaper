@@ -1,11 +1,15 @@
 -- Mutation: venom_glands (Venom Glands). Acid-green venom glands bulge from the
 -- flank and feed the body through a bone duct; venom beads and drips.
--- Attaches at gill_l (mirrored at gill_r), drawn over the body. stage1 = 1-2
--- stacks, stage2 = 3-4, stage3 = 5.
+-- Attaches at gill_l (mirrored at gill_r), drawn over the body. stage1 = tier I,
+-- stage2 = tier II, stage3 = tier III.
 --   stage1  one round gland on its duct, a bead at its foot
---   stage2  two glands, the lower one dripping
---   stage3  a cluster of three swollen glands, venom running off in turn
--- Hand-drawn (2026-11-28); art/src is the master copy.
+--   stage2  two glands, the lower one dripping (the poison lasts longer)
+--   stage3  tier III (a fish at 8 stacks spills 2 onto fish near it): the two
+--           glands swollen full, the upper one brimming at its pore, then
+--           spilling: the bead bursts into two drops flying apart, and it
+--           refills
+-- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
+-- (art/pxo/mut_venom_glands.pxo).
 return {
     frameW = 8, frameH = 9,
     pivot = { 7, 3 },
@@ -48,38 +52,49 @@ return {
                 ".....C..",
             },
         } },
-        { name = "stage3", loop = true, durations = { 220, 180, 200 }, particles = "venom drips are single pixels", frames = {
+        { name = "stage3", loop = true, particles = "venom drips and the spill's two drops are single pixels", durations = { 240, 180, 160, 220 }, frames = {
             {
-                ".CC.....",
-                "CBB7.CC.",
-                "BBAA.BB7",
-                ".AA.CBA6",
-                "..CCBAA7",
-                ".CBB7A..",
-                ".BBAA...",
-                "..AA....",
-                "..C.....",
-            },
-            {
-                ".CC.....",
-                "CBB7.CC.",
-                "BBAA.BB7",
-                ".AA.CBA6",
-                "..CCBAA7",
-                ".CBB7A..",
-                ".BBAA...",
-                "..AA..C.",
+                "..7C....",
+                ".CBBC...",
+                "CBBBB7..",
+                "BBBAA.CC",
+                ".BAA.CB7",
+                "..AA6BBA",
+                "...CBBA6",
+                "....AA..",
                 "........",
             },
             {
-                ".CC.....",
-                "CBB7.CC.",
-                "BBAA.BB7",
-                ".AAC.BA6",
-                "..CCBAA7",
-                ".CBB7A..",
-                ".BBAA...",
-                "..AA....",
+                "..CC....",
+                ".CB7C...",
+                "CBBBB7..",
+                "BBBAA.CC",
+                ".BAA.CB7",
+                "..AA6BBA",
+                "...CBBA6",
+                "....AA..",
+                ".....C..",
+            },
+            {
+                "C...C...",
+                ".CB.....",
+                "CBBAB7..",
+                "BBBAA.CC",
+                ".BAA.CB7",
+                "..AA6BBA",
+                "...CBBA6",
+                "....AA..",
+                "........",
+            },
+            {
+                "........",
+                ".CBC....",
+                "CBBBB7..",
+                "BBAAA.CC",
+                ".BAA.CB7",
+                "..AA6BBA",
+                "...CBBA6",
+                "....AA..",
                 "........",
             },
         } },
