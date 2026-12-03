@@ -81,21 +81,33 @@ return {
         end)
     end,
 
-    ["Mindrot: every 4th hit turns a fish (3rd from II; every 2nd sting for the Medusa)"] = function(t)
+    -- (A chance a hit, the owner's pick, 2026-12-02: every 4th hit on the
+    -- same fish rarely came, the fish dead first.)
+    ["Mindrot: a chance on any hit turns the fish (15%, 20% from II; the Medusa's II hunts 2)"] = function(t)
         withLive("MAW", function()
+            local function rolls(g, v) g.rng = { random = function(_, a, b) if a then return b and a or 1 end return v end } end
             local g = with("mindrot", 1)
             local a = fish(g, 300, 200)
             fish(g, 340, 200)
-            for _ = 1, 3 do CardFx.onHit(g, a, 1) end
-            t.eq(a.frenzy, nil, "not yet")
+            rolls(g, 0.16)
+            for _ = 1, 5 do CardFx.onHit(g, a, 1) end
+            t.eq(a.frenzy, nil, "a roll over 15%: never")
+            rolls(g, 0.14)
             CardFx.onHit(g, a, 1)
-            t.ok(a.frenzy, "the 4th turns it")
+            t.ok(a.frenzy, "under 15%: the first hit turns it")
             t.eq(a.venom, nil, "no poison")
-            local m = with("mindrot", 1, "glass_medusa")
+            Pool.upgrade(g, "mindrot")
+            local b = fish(g, 360, 200)
+            rolls(g, 0.19)
+            CardFx.onHit(g, b, 1)
+            t.ok(b.frenzy, "II: under 20%")
+            local m = with("mindrot", 2, "glass_medusa")
             local c = fish(m, 300, 200)
             fish(m, 340, 200)
-            CardFx.onHit(m, c, 1); CardFx.onHit(m, c, 1)
-            t.ok(c.frenzy, "the Medusa: the 2nd")
+            rolls(m, 0.0)
+            CardFx.onHit(m, c, 1)
+            t.ok(c.frenzy, "the Medusa: turned")
+            t.eq(c.huntKills, 2, "her II: it hunts until it kills 2")
         end)
     end,
 

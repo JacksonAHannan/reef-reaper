@@ -169,7 +169,7 @@ X.MAW = {
     cone      = { every = { 5, 4, 4 }, stacks = 3, reach = 300, spreadR = 50, speed = 0.9 },
     drool     = { r = 30, time = { 1, 2, 2 }, dps = 0.5 },
     dissolve  = { at = { 5, 3, 3 }, next = 2 },
-    static    = { every = 3, para = { 0.5, 1, 1 }, arcR = 120, arc = 0.5 },
+    static    = { chance = { 0.20, 0.25, 0.25 }, para = { 0.5, 1, 1 }, arcR = 120, arc = 0.5 },   -- (a chance a hit)
     photophore = { lit = 3, r = 80, para = { 0.5, 1, 1 }, hit = 0.5 },
     seeding   = { hits = 3, every = { 2, 1.5, 1.5 }, burst = 3 },
     cordyceps = { below = { 0.25, 1 / 3, 1 / 3 }, spores = 2 },
@@ -247,12 +247,12 @@ function X.mawHit(state, a, dmg, src, glob)
         glob.hits[a] = true
         if n >= 3 then glob.dissolved = true end
     end
-    -- Static Spit: every 3rd hit on a fish paralyses it; III arcs.
+    -- Static Spit: a chance a hit (20%, 25% from II) paralyses the fish; III
+    -- arcs. (The owner's pick, 2026-12-02: every 3rd hit on a fish rarely
+    -- came, the fish dead first.)
     n = tier(state, "static_spit")
     if n > 0 then
-        a.staticHits = (a.staticHits or 0) + 1
-        if a.staticHits >= M.static.every then
-            a.staticHits = 0
+        if state.rng:random() < M.static.chance[n] then
             Marks.paralyse(state, a, M.static.para[n])
             if n >= 3 then
                 local o = A.nearestFish(state, a.cx, a.cy, M.static.arcR, { [a] = true })
@@ -2344,7 +2344,7 @@ X.CREST = {
     thunderclap = { every = { 10, 8, 8 }, more = 2, arcs = { 4, 4, 6 }, arcR = 150, share = 0.5 },
     galvanic    = { para = { 0.2, 0.3, 0.3 }, arcR = 100 },
     queen       = { n = { 1, 2, 2 } },
-    puppet      = { every = 6, turnR = 150 },
+    puppet      = { chance = 0.10, turnR = 150 },     -- (a chance a hit, from II)
     blackwater  = { mul = { 0.7, 0.6, 0.6 }, near = 100, nearMul = 0.4 },
     smoke       = { lag = { 0.4, 0.6, 0.6 }, near = 150, ink = 0.3 },
     apex        = { below = { 0.5, 0.6, 0.6 }, back = 1 / 3 },
@@ -2417,8 +2417,7 @@ function X.crestHit(state, a, dmg)
     end
     n = tier(state, "puppet_master")
     if n >= 2 and isFish(a) then
-        a.puppetHits = (a.puppetHits or 0) + 1
-        if a.puppetHits >= K.puppet.every then a.puppetHits = 0; Marks.turn(state, a) end
+        if state.rng:random() < K.puppet.chance then Marks.turn(state, a) end
     end
 end
 

@@ -53,17 +53,32 @@ return {
         t.eq(Pool.tier(g, "bitter_bile"), 3)
     end,
 
-    ["a variant makes its item stronger: its damage"] = function(t)
+    -- The variants as stat buffs while grown (the owner's picks, 2026-12-02):
+    -- Glowing +20% damage, Nacre +1 chitin layer, Iridescent +20% meat; the
+    -- card itself no stronger. Abyssal keeps its slot (below).
+    ["a variant is a stat buff while its card is grown"] = function(t)
+        local base = offered("bone_shards", nil)
+        base:draftPick(1)
         local g = offered("bone_shards", "shiny")
         g:draftPick(1)
-        t.eq(Cards.power(g, "bone_shards"), Cards.VARIANT_POWER)
-        t.eq(Cards.power(g, "molt_husk"), 1, "only the variant item")
+        t.near(g.stats.damage, base.stats.damage * 1.2 / 1, 1e-9, "Glowing: +20% damage")
+        t.eq(Cards.power(g, "bone_shards"), 1, "the card itself no stronger")
+        local n = offered("bone_shards", "foil")
+        n:draftPick(1)
+        t.eq(n.stats.shieldMax, base.stats.shieldMax + 1, "Nacre: +1 chitin layer")
+        t.eq(n.shields, base.shields + 1, "arriving filled")
+        local m = offered("bone_shards", "holo")
+        m:draftPick(1)
+        t.near(m.stats.meatMult, base.stats.meatMult * 1.2, 1e-9, "Iridescent: +20% meat")
+        -- Sold (gone), its buff goes with it.
+        m.items.bone_shards = nil
+        local mods = Game.upgradeMods(m)
+        t.near(Game.deriveStats(mods, m).meatMult, base.stats.meatMult, 1e-9, "not grown: no buff")
     end,
 
-    -- Each variant's job in the body (the item overhaul 4.9; the owner,
-    -- all three): foil arrives a tier up, holographic counts twice toward
-    -- its family's rank, negative takes no slot.
-    ["a foil card arrives a tier higher"] = function(t)
+    -- No variant raises its card's tier or counts twice for its family any
+    -- more (the owner's pick, 2026-12-02); Abyssal still takes no slot.
+    ["a Nacre card arrives at its own tier"] = function(t)
         local g = Game.new({ seed = 3 })
         g:keypressed("return")
         local rollVariant, rollTier = Pool.rollVariant, Pool.rollTier
@@ -75,15 +90,14 @@ return {
         local plain = { offers = { "bitter_bile" } }
         Game.dressOffers(g, plain)
         Pool.rollVariant, Pool.rollTier = rollVariant, rollTier
-        t.eq(d.tiers[1], 2, "foil: II")
+        t.eq(d.tiers[1], 1, "Nacre: I")
         t.eq(plain.tiers[1], 1, "plain: I")
-        t.ok(not Cards.VARIANTS.foil.damage and not Cards.VARIANTS.holo.growth, "the old run-wide bonuses are gone")
     end,
 
-    ["a holographic card counts twice toward its family's rank"] = function(t)
+    ["an Iridescent card counts once toward its family's rank"] = function(t)
         local g = offered("caustic_spit", "holo")
         g:draftPick(1)
-        t.eq(g.ranks.ACID, 2, "one Acid card, rank 2")
+        t.eq(g.ranks.ACID, 1, "one Acid card, rank 1")
     end,
 
     ["a negative card takes no slot: it grows beside the slot's card"] = function(t)

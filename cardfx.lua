@@ -31,7 +31,7 @@ CardFx.T = {
     venom   = { time = { 4, 6, 6 }, spillAt = 8, spill = 2, spillR = 60 },
     caustic = { time = { 4, 6, 6 }, splashR = 50, splash = 0.5 },
     numbing = { chance = { 0.10, 0.15, 0.15 }, time = 1, arcR = 120, arc = 0.5 },
-    mindrot = { every = { 4, 3, 3 }, medusa = 2 },
+    mindrot = { chance = { 0.15, 0.20, 0.20 } },      -- (a chance a hit: the owner's pick, 2026-12-02)
     sepia   = { time = { 1.5, 2.5, 2.5 } },
     -- The Jaw cards (the Moray's Jaw; the Eel's gorge, kind "gorge").
     cold    = { freeze = { 1, 1.5, 1.5 }, arcs = 4, arc = 1.0, arcR = 400 },
@@ -189,17 +189,11 @@ function CardFx.onHit(state, a, dmg, src, glob)
             end
         end
     end
-    -- Mindrot: every 4th hit on a fish (3rd from II; every 2nd sting for the
-    -- Medusa) turns it on its school.
+    -- Mindrot: a chance a hit (15%, 20% from II) turns the fish on its school.
     n = tier(state, "mindrot")
-    if n > 0 and not a.frenzy then
-        a.mindHits = (a.mindHits or 0) + 1
-        local every = (state.creatureId == "glass_medusa") and T.mindrot.medusa or T.mindrot.every[n]
-        if a.mindHits >= every then
-            a.mindHits = 0
-            if Marks.turn(state, a) and n >= 2 and state.creatureId == "glass_medusa" then
-                a.huntKills = 2                     -- the Medusa's II: it hunts until it kills 2
-            end
+    if n > 0 and not a.frenzy and state.rng:random() < T.mindrot.chance[n] then
+        if Marks.turn(state, a) and n >= 2 and state.creatureId == "glass_medusa" then
+            a.huntKills = 2                         -- the Medusa's II: it hunts until it kills 2
         end
     end
     -- Sepia Spit: hits ink fish (they fire on their own school) for 1.5 s, 2.5 s from

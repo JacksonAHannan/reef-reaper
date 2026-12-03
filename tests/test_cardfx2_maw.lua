@@ -99,17 +99,24 @@ return {
         t.eq(b.corrodeStacks, 2, "III: the next fish corrodes 2")
     end,
 
-    ["Static Spit: every 3rd hit on a fish paralyses it; III arcs for half"] = function(t)
+    -- (A chance a hit, the owner's pick, 2026-12-02: every 3rd hit on a
+    -- fish rarely came, the fish dead first.)
+    ["Static Spit: a chance on any hit paralyses (20%, 25% from II); III arcs for half"] = function(t)
+        local function rolls(g, v) g.rng = { random = function(_, a, b) if a then return b and a or 1 end return v end } end
         local g = with("static_spit", 1)
         local a = fish(g, 300, 200)
-        CardFx.onHit(g, a, 4); CardFx.onHit(g, a, 4)
-        t.eq(a.para, nil)
+        rolls(g, 0.21)
+        for _ = 1, 4 do CardFx.onHit(g, a, 4) end
+        t.eq(a.para, nil, "a roll over 20%: never")
+        rolls(g, 0.19)
         CardFx.onHit(g, a, 4)
-        t.near(a.para, 0.5, 1e-9)
+        t.near(a.para, 0.5, 1e-9, "under 20%: the first hit")
         Pool.upgrade(g, "static_spit"); Pool.upgrade(g, "static_spit")
         local b = fish(g, 360, 200, 100)
-        for _ = 1, 3 do CardFx.onHit(g, a, 4) end
-        t.near(a.para, 1, 1e-9, "1 s from II")
+        local c = fish(g, 430, 200)                          -- (b in its arc's reach, a not)
+        rolls(g, 0.24)
+        CardFx.onHit(g, c, 4)
+        t.near(c.para, 1, 1e-9, "1 s from II, under 25%")
         t.ok(b.hp < 100, "III: the shock arcs")
     end,
 

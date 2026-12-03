@@ -55,15 +55,12 @@ function Inspect.card(state, id, tier, variant)
     end
     if variant and Cards.VARIANTS[variant] then
         local V = Cards.VARIANTS[variant]
-        local job = (V.tierUp and "arrives a tier higher") or (V.doubleRank and "counts twice toward its family")
-            or (V.noSlot and "grows an extra slot in its body part") or "a stronger glow"
-        lines[#lines + 1] = { text = V.name .. ": +" .. math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
-            .. "% to its effects, and it " .. job .. ".", color = C.variant and C.variant[variant] or C.amber }
+        lines[#lines + 1] = { text = V.name .. ": " .. V.job .. ".", color = C.variant and C.variant[variant] or C.amber }
     end
     -- What it ranks up, for a card not yet grown.
     if state and not Pool.held(state, id) then
         local counts = state.familyCounts or {}
-        local w = (variant == "holo") and 2 or 1
+        local w = 1                                  -- (every card counts once: cards.lua VARIANTS)
         for _, f in ipairs(fams) do
             local r = nextRule(f, counts[f] or 0, w)
             if r then lines[#lines + 1] = { text = r, color = C.amber } end

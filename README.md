@@ -107,9 +107,9 @@ creature screen's depth bar. Each zone adds its rules to every zone above it
 and pays more Pearls. A win earns the zone's **badge**, a hand-drawn emblem with
 its initial, on the creature and on every item taken that run (the creature
 screen and the Collection show the deepest). A card can also come **glowing, nacre, iridescent
-or abyssal**: each makes its item stronger, and each has a job: a nacre card
-arrives a tier higher, an iridescent one counts twice toward its family, and
-an abyssal one grows an extra slot in its body part. The Collection shows every item's
+or abyssal**: while it's grown, a glowing card gives +20% damage, a nacre one
++1 chitin layer and an iridescent one +20% meat, and an abyssal one grows an
+extra slot in its body part. The Collection shows every item's
 card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one gives the Harpoon Eel's harpoon an

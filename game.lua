@@ -1027,7 +1027,7 @@ local function tickStatus(state, a, dt)
 end
 
 -- A sting from a stinging creature's glob (creatures.lua `sting`): venom,
--- a chance to paralyse, and every frenzyAt-th sting sends the fish into a
+-- a chance to paralyse, and a chance (frenzyChance) it sends the fish into a
 -- frenzy. The mothership cannot be paralysed (it would stop mid-crossing).
 local function stingFish(state, e)
   local s, stats = state.sting, state.stats
@@ -1042,7 +1042,9 @@ local function stingFish(state, e)
     credit(state, "poison", hp0 - math.max(0, e.hp))
   end
   e.stings = (e.stings or 0) + 1
-  if s.frenzyAt and e.stings >= s.frenzyAt and not e.frenzy and e.type ~= "mothership" then
+  -- (A chance a sting, the owner's pick, 2026-12-02: the third sting on a
+  -- fish rarely came, the fish dead first.)
+  if s.frenzyChance and not e.frenzy and e.type ~= "mothership" and state.rng:random() < s.frenzyChance then
     e.stings = 0
     Marks.turn(state, e)
   end
@@ -2875,6 +2877,7 @@ function Game.upgradeMods(state)
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
   for _, m in ipairs(require("graftfx").mods(state)) do mods[#mods + 1] = m end   -- the graft (graftfx.lua)
+  for _, m in ipairs(Cards.variantMods(state)) do mods[#mods + 1] = m end   -- the variants' buffs (cards.lua)
   return mods
 end
 function Game.deriveStats(mods, state)
@@ -3015,8 +3018,7 @@ local function dressOffers(state, d)
     d.variants[i] = Pool.rollVariant(state.draftRng)
     -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
     -- (A foil card arrives a tier up: its job in the body.)
-    local V = d.variants[i] and Cards.VARIANTS[d.variants[i]]
-    d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0) + ((V and V.tierUp) or 0))
+    d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0))
   end
 end
 Game.dressOffers = dressOffers

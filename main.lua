@@ -2297,22 +2297,14 @@ end
 function fx.variantText(v)
     local V = Cards.VARIANTS[v]
     if not V then return "" end
-    local pct = math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
-    local extra = (V.tierUp and "; it arrives a tier higher")
-        or (V.doubleRank and "; it counts twice toward its family's rank")
-        or (V.noSlot and "; it grows an extra slot in its body part") or ""
-    return V.name .. ": its damage and bonuses +" .. pct .. "%" .. extra .. "."
+    return V.name .. ": " .. V.job .. "."
 end
 
 -- What a variant does, short (the Collection's column).
 function fx.variantShort(v)
     local V = Cards.VARIANTS[v]
     if not V then return "" end
-    local pct = math.floor((Cards.VARIANT_POWER - 1) * 100 + 0.5)
-    local extra = (V.tierUp and ", a tier higher")
-        or (V.doubleRank and ", counts twice for its family")
-        or (V.noSlot and ", an extra slot") or ""
-    return V.name .. ": the item +" .. pct .. "%" .. extra .. "."
+    return V.name .. ": " .. V.short .. "."
 end
 
 -- The Collection's marks for the variants found: a dot each, in the
@@ -10717,7 +10709,7 @@ function ui.cardFamilies(id, variant)
     local list = Families.list(id)
     if #list == 0 then return list end                 -- (Twin Maws: no family; "Gut" is not shown)
     list.gems = {}
-    for k in ipairs(list) do list.gems[k] = (variant == "holo") and 2 or 1 end   -- (Iridescent counts twice)
+    for k in ipairs(list) do list.gems[k] = 1 end      -- (one gem a family: no variant counts twice any more)
     return list
 end
 
@@ -11086,8 +11078,7 @@ local function drawItemCard(state, i, id)
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE".
     do
-        local v = state.draft and state.draft.variants and state.draft.variants[i]
-        local w = (v == "holo") and 2 or 1
+        local w = 1                                     -- (every card counts once: cards.lua VARIANTS)
         for _, f in ipairs(Families.list(id)) do
             local n = draftUI.held and draftUI.held[f] or 0
             for _, step in ipairs(Families.RANK_STEPS) do

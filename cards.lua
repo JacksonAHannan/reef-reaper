@@ -84,16 +84,18 @@ Cards.DEFS = {
     },
     mindrot = {
         name = "Mindrot", part = "MAW", family = "SPORE", rarity = "rare",
+        -- (A chance on any hit, the owner's pick, 2026-12-02: "every 4th hit on
+        -- the same fish" rarely came, the fish dead first.)
         text = {
-            "Every 4th hit on the same fish turns it on its school until it kills one.",
-            "Every 3rd hit on the same fish turns it on its school until it kills one.",
-            "Every 3rd hit on a fish turns it on its school. A turned fish that dies bursts into 2 spores.",
+            "15% of your hits turn the fish on its school until it kills one.",
+            "20% of your hits turn the fish on its school until it kills one.",
+            "20% of your hits turn the fish on its school. A turned fish that dies bursts into 2 spores.",
         },
         alt = {
             glass_medusa = {
-                "Your stings turn fish after 2 stings, not 3.",
-                "Your stings turn fish after 2 stings, and a turned fish hunts until it kills 2.",
-                "Stings turn fish after 2, hunting until they kill 2. A turned fish that dies bursts into 2 spores.",
+                "15% of your stings also turn the fish (with your own 15%).",
+                "20% of your stings also turn the fish, and a turned fish hunts until it kills 2.",
+                "20% of stings also turn fish, hunting until they kill 2; a turned fish that dies bursts into 2 spores.",
             },
         },
     },
@@ -1150,9 +1152,9 @@ local MORE = {
         } } },
     { "static_spit", { name = "Static Spit", part = "MAW", family = "LIGHT", rarity = "common",
         text = {
-            "Every 3rd hit on the same fish paralyses it for 0.5 s.",
-            "Every 3rd hit on the same fish paralyses it for 1 s.",
-            "Every 3rd hit on a fish paralyses it 1 s and arcs to 1 fish nearby for half.",
+            "20% of your hits paralyse the fish for 0.5 s.",
+            "25% of your hits paralyse the fish for 1 s.",
+            "25% of your hits paralyse the fish 1 s and arc to 1 fish nearby for half.",
         } } },
     { "photophore_spit", { name = "Photophore Spit", part = "MAW", family = "LIGHT", rarity = "rare",
         text = {
@@ -1922,8 +1924,8 @@ local MORE = {
     { "puppet_master", { name = "Puppet Master", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true, like = "thrall",
         text = {
             "Turned fish stay turned until they die.",
-            "Turned fish stay turned until they die, and every 6th hit on a fish turns it.",
-            "Turned fish stay turned; every 6th hit on a fish turns it; a turned fish's death turns its nearest.",
+            "Turned fish stay turned until they die, and 10% of your hits turn a fish.",
+            "Turned fish stay turned; 10% of your hits turn a fish; a turned fish's death turns its nearest.",
         } } },
     { "blackwater", { name = "Blackwater", part = "CREST", family = "INK", rarity = "keystone", keystone = true, like = "undertow",
         text = {
@@ -2092,26 +2094,41 @@ function Cards.tier(items, id)
     return v or 0
 end
 
--- The variants (pool.lua rollVariant), each with its job (the item overhaul
--- 4.9; the owner, "Yes, all three"): a Nacre (foil) card arrives a tier up
--- (tierUp), an Iridescent (holo) one counts twice toward its family's rank
--- (families.lua), an Abyssal (negative) one takes no place in its body part
--- (body.lua). Each is VARIANT_POWER stronger besides (Cards.power). The
--- names are deep-sea ones (the owner, 2026-11-30); the keys stay, for saves
--- and badges.
+-- The variants (pool.lua rollVariant), each a stat buff while its card is
+-- grown, or a slot (the owner's picks, 2026-12-02: Abyssal kept, the rest
+-- "just be stat buffs of various kinds"): a Glowing card +20% damage, a
+-- Nacre one +1 chitin layer, an Iridescent one +20% meat (Cards.variantMods);
+-- an Abyssal one takes no place in its body part (body.lua). They no longer
+-- strengthen the card itself, raise its tier or count twice for its family.
+-- The names are deep-sea ones (the owner, 2026-11-30); the keys stay, for
+-- saves and badges.
 Cards.VARIANTS = {
-    shiny = { name = "GLOWING", rank = 1 },
-    foil = { name = "NACRE", rank = 2, tierUp = 1 },
-    holo = { name = "IRIDESCENT", rank = 3, doubleRank = true },
-    negative = { name = "ABYSSAL", rank = 4, noSlot = true },
+    shiny = { name = "GLOWING", rank = 1, damage = 0.20, job = "+20% damage while it's grown", short = "+20% damage" },
+    foil = { name = "NACRE", rank = 2, chitin = 1, job = "+1 chitin layer while it's grown", short = "+1 chitin layer" },
+    holo = { name = "IRIDESCENT", rank = 3, meat = 0.20, job = "+20% meat while it's grown", short = "+20% meat" },
+    negative = { name = "ABYSSAL", rank = 4, noSlot = true, job = "it grows an extra slot in its body part",
+        short = "an extra slot" },
 }
 Cards.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
-Cards.VARIANT_POWER = 1.25
 
--- How much stronger a grown card is (its variant): 1, or VARIANT_POWER.
-function Cards.power(state, id)
-    local v = state and state.variants and state.variants[id]
-    return v and Cards.VARIANT_POWER or 1
+-- How much stronger a grown card is: 1 (a variant no longer strengthens the
+-- card itself; kept for the cards that ask).
+function Cards.power(state, id) return 1 end
+
+-- The variants' stat buffs, from the cards grown now (game.lua upgradeMods).
+function Cards.variantMods(state)
+    local dmg, chitin, meat = 0, 0, 0
+    for id, v in pairs(state.variants or {}) do
+        local V = Cards.VARIANTS[v]
+        if V and Cards.tier(state.items, id) > 0 then
+            dmg, chitin, meat = dmg + (V.damage or 0), chitin + (V.chitin or 0), meat + (V.meat or 0)
+        end
+    end
+    local out = {}
+    if dmg > 0 then out[#out + 1] = { stat = "damageBonus", add = dmg } end      -- (adds, the damage law)
+    if chitin > 0 then out[#out + 1] = { stat = "shieldMax", add = chitin } end
+    if meat > 0 then out[#out + 1] = { stat = "meatMult", mul = 1 + meat } end
+    return out
 end
 
 return Cards

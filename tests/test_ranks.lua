@@ -91,10 +91,11 @@ return {
         end
     end,
 
-    ["a family's count: a bridge counts for both, a holographic card twice"] = function(t)
+    -- (An Iridescent card no longer counts twice: the owner's pick, 2026-12-02.)
+    ["a family's count: a bridge counts for both; a variant counts once"] = function(t)
         t.eq(Families.counts({ "pearl_gullet" }).SHELL, 1)
         t.eq(Families.counts({ "pearl_gullet" }).ACID, 1, "the bridge")
-        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "holo" }).ACID, 2, "holographic")
+        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "holo" }).ACID, 1, "an Iridescent card: once")
         t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "foil" }).ACID, 1)
     end,
 

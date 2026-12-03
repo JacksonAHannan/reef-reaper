@@ -25,7 +25,7 @@
 --                     none means it is open from the first run
 --   startJaw          Jaw charges held at the start of a run
 --   sting             globs sting (game.lua stingFish): { venom = s, para =
---                     chance, frenzyAt = stings }
+--                     chance, frenzyChance = a sting's chance to frenzy it }
 --   absorbs           dashing through enemy shots, or biting, stores shell
 --                     charges; each turns the next volley into a shell
 
@@ -102,10 +102,10 @@ Creatures.DEFS = {
     -- and every third sting sends a fish into a frenzy against its neighbours.
     glass_medusa = {
         name = "Glass Medusa", art = "hornet",
-        blurb = "Weak stinging globs. Venom eats at fish, some freeze, and thrice-stung fish frenzy and eat their neighbours.",
+        blurb = "Weak stinging globs. Venom eats at fish, some freeze, and some stung fish frenzy and eat their neighbours.",
         weapon = "glob", spitNote = "stings",
         provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
-        sting = { venom = 4, para = 0.2, frenzyAt = 3 },   -- venom: s a stack lasts (game.lua VENOM_*)
+        sting = { venom = 4, para = 0.2, frenzyChance = 0.15 },   -- venom: s a stack lasts (game.lua VENOM_*)
         -- Its venom stacks (game.lua VENOM_*) and bites x4.5: with its x0.6 damage a stack burns about
         -- 1.35 a second, so on one fish it trails the Spitfin's spit at first and passes it after
         -- about 3 s (research/damage-scaling.md R4; tests/test_damage_model.lua).

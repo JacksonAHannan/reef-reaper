@@ -161,18 +161,26 @@ return {
         t.eq(m.frenzy, nil)
     end,
 
-    ["the medusa's globs sting: venom on every hit, a frenzy on the third"] = function(t)
+    -- (A chance a sting, the owner's pick, 2026-12-02: the third sting on a
+    -- fish rarely came, the fish dead first.)
+    ["the medusa's globs sting: venom on every hit, a frenzy by chance (15%)"] = function(t)
         local g = started("glass_medusa")
         t.ok(g.sting, "the medusa stings")
+        t.near(g.sting.frenzyChance, 0.15, 1e-9)
         local a = fish(g, 300, 200, 100)
-        g.sting = { venom = 3, para = 0, frenzyAt = 3 }    -- no paralysis, to count frenzies cleanly
+        g.sting = { venom = 3, para = 0, frenzyChance = 0.15 }   -- no paralysis, to count frenzies cleanly
+        local roll = 0.5
+        g.rng = { random = function(_, x, y) if x then return y and x or 1 end return roll end }
         for i = 1, 3 do
             glob(g, a)
             g:update(DT, {})
             t.ok(a.venom and a.venom > 2.9, "venom applied by sting " .. i)
-            if i < 3 then t.eq(a.frenzy, nil, "no frenzy yet after " .. i) end
+            t.eq(a.frenzy, nil, "a roll over 15%: no frenzy after " .. i)
         end
-        t.ok(a.frenzy and a.frenzy > 0, "the third sting sends it into a frenzy")
+        roll = 0.1
+        glob(g, a)
+        g:update(DT, {})
+        t.ok(a.frenzy and a.frenzy > 0, "under 15%: the sting sends it into a frenzy")
     end,
 
     ["about one sting in five paralyses"] = function(t)
