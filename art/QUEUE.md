@@ -820,6 +820,22 @@ with the music. Bosses go further.
      (from `interceptor`) so the import names its blocks after the sheet.
      In the harness at wave 5 (the adult shows) acid reads the softest.
      Next: `hornet_adult`.
+   - Progress (2026-12-03): **Glass Medusa adult (`hornet_adult`), all
+     seven** (`idle` only; the commit that adds this line), the gut and the
+     four rim eyes kept, the strands followed frame by frame, 35-49 lit
+     pixels a frame against the plain glow's 43: venom a square ring at the
+     apex, diamond rings on the shoulders, a diamond on the manubrium,
+     spots on the flanks, the rim and the strand tips; acid drips down the
+     apex into the gut, down both flanks and out of the gut over the rim,
+     drops running down the strands; light bead rows across the bell, beads
+     on every other strand row; spore checker patches on both flanks and
+     the apex, clumps on the strand crossings and tips; ink bands across the
+     bell lighting strand segments below; blood four radial canals from the
+     gut (two up to the shoulder spikes, two down to the outer eyes), the
+     manubrium to a fork; shell a nacre ring round the gut as a pearl, an
+     outer growth arc, an umbo on the rim, banded strands. Weak reads in the
+     harness at wave 5: light and spore are faint on the dark glass. Next:
+     `moray_adult`.
 
 ## Done
 
