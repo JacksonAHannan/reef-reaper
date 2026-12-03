@@ -12,6 +12,11 @@
 -- It hugs the flank: a fin splayed out and down reads as a leg.
 -- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
 -- (art/pxo/mut_razor_fins.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level): little light, the teeth unlit.
+--   stage1-2  the fin's lit edge at its root
+--   stage3    the edge, the pulse of blood lit as it runs up the seam, then
+--             the root and the middle fang's tip flashing white
 return {
     frameW = 6, frameH = 10,
     pivot = { 5, 0 },
@@ -92,6 +97,84 @@ return {
                 "s.edc.",
                 "...dc.",
                 "...r..",
+                "......",
+            },
+        } },
+        { name = "stage1_glow", frames = {
+            {
+                "...b..",
+                "...b..",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+            },
+        } },
+        { name = "stage2_glow", frames = {
+            {
+                "..bb..",
+                "..b...",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the pulse of blood and the fang's flash are single lights", durations = { 140, 120, 120, 200 }, frames = {
+            {
+                "..bb..",
+                "..b...",
+                "......",
+                "......",
+                "......",
+                "......",
+                "...r..",
+                "......",
+                "......",
+                "......",
+            },
+            {
+                "..bb..",
+                "..b...",
+                "......",
+                "......",
+                "...r..",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+            },
+            {
+                "..bb..",
+                "..b...",
+                "...r..",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+                "......",
+            },
+            {
+                "..crc.",
+                "..c...",
+                "......",
+                "......",
+                "r.....",
+                "......",
+                "......",
+                "......",
+                "......",
                 "......",
             },
         } },

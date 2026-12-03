@@ -646,6 +646,11 @@ with the music. Bosses go further.
      drips lit; at stage 3 the upper gland blazing at its pore as it
      brims and spills, the two drops, then dim as it refills. Next:
      mut_razor_fins.
+   - Progress (2026-12-03): **mut_razor_fins** (the commit that adds this
+     line): little light, the teeth unlit; the fin's lit edge at its root
+     (mostly under the body, so tiers I-II barely pulse); at stage 3 the
+     pulse of blood lit up the seam, then the root and the middle fang
+     flashing. Next: mut_feeding_frenzy.
 
 ## Done
 
