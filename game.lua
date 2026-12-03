@@ -1388,19 +1388,39 @@ end
 -- the summary and in the bot's CSV): { kind = "shot" | "ram" | "boss" |
 -- "cloud" | "gape", who = a fish type or boss kind, move = a boss move or a
 -- shot's kind }.
+-- The run's log of what reached the creature and what stopped it (the owner,
+-- 2026-12-03, after a run they could not lose and could not say why): counts
+-- by outcome, causes by what reached it. main.lua writes it to lastrun.txt at
+-- the run's end (ui.writeRunLog).
+local function logHit(state, outcome, cause)
+  local L = state.run and state.run.hits
+  if not L then return end
+  L.counts[outcome] = (L.counts[outcome] or 0) + 1
+  if cause then
+    local c = tostring(cause.kind) .. (cause.who and (":" .. tostring(cause.who)) or "")
+    L.causes[c] = (L.causes[c] or 0) + 1
+  end
+end
+Game.logHit = logHit
+
 local function hurtPlayer(state, cause)
-  if state.devGod then return end              -- the dev cheat (dev.lua)
-  if Traits.phantom(state) then return end     -- Phantom: the wave's first hit passes through
-  if CardFx.guard(state) then return end        -- Still Water III: kept still, a shot swallowed (cardfx.lua)
-  if require("graftfx").bellHit(state) then state.lastHit = cause; return end   -- a graft's bell takes it
+  if state.devGod then logHit(state, "dev god mode", cause); return end   -- the dev cheat (dev.lua)
+  if Traits.phantom(state) then logHit(state, "Phantom", cause); return end   -- Phantom: the wave's first hit passes through
+  if CardFx.guard(state) then logHit(state, "Still Water or Sea Turtle", cause); return end   -- (cardfx.lua guard)
+  if require("graftfx").bellHit(state) then                               -- a graft's bell takes it
+    state.lastHit = cause
+    logHit(state, "the graft's bell", cause)
+    return
+  end
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
   if not (CardFx.keepsChain(state) and state.shields > 0) then   -- Blood Oath: a crack keeps the chain
     state.chain, state.chainTimer = 0, 0
   end
-  if Traits.meatShield(state) then return end    -- Meat Shield: purse meat takes the hit
+  if Traits.meatShield(state) then logHit(state, "Meat Shield", cause); return end   -- Meat Shield: purse meat takes the hit
   if state.shields > 0 then
+    logHit(state, "cracked chitin", cause)
     state.shields = state.shields - 1
     p.invulnerable = state.stats.invulnTime
     -- Ink Sac, Gulping Hide III: twice as far; how many (Gulping Hide: cardfx2.lua).
@@ -1408,10 +1428,12 @@ local function hurtPlayer(state, cause)
     emit(state, "shieldbreak", x, y, { left = state.shields })
     Traits.onCrack(state)                       -- Living Reef
   elseif state.bombCharges >= 1 then
+    logHit(state, "a rescue (the Jaw or Gorge)", cause)
     state.mode = "rescue"
     state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
   else
+    logHit(state, "fatal", cause)
     fatalHit(state)
   end
 end
@@ -2867,7 +2889,26 @@ local function stepWorld(state, dt, input)
     end
   end
 
-  if p.invulnerable > 0 or p.dashSafe > 0 then return end
+  if p.invulnerable > 0 or p.dashSafe > 0 then
+    -- (The run's log: the shots and fish that touched it while it was
+    -- untouchable, each once.)
+    if state.run and state.run.hits then
+      local key = (p.dashSafe > 0) and "untouchable: dashing" or "untouchable: after a hit"
+      for _, b in ipairs(bullets) do
+        if b.owner == "alien" and not b.passLogged and overlaps(b, p) then
+          b.passLogged = true
+          logHit(state, key, { kind = (b.from == "boss") and "boss" or "shot", who = (b.from == "boss") and b.bossKind or b.from })
+        end
+      end
+      for _, a in ipairs(aliens) do
+        if not a.passLogged and isSolid(a) and overlaps(a, p) then
+          a.passLogged = true
+          logHit(state, key, { kind = "ram", who = a.type })
+        end
+      end
+    end
+    return
+  end
 
   -- Touching a boss (once it has arrived) costs a shield.
   local boss = state.boss
@@ -2885,6 +2926,7 @@ local function stepWorld(state, dt, input)
       local who = aliens[i].type
       local spared = CardFx.thornback(state, aliens[i])   -- Thornback (the Crest): it dies, you don't crack
       killAlien(state, i)
+      if spared then logHit(state, "Thornback", { kind = "ram", who = who }) end
       if not spared then hurtPlayer(state, { kind = "ram", who = who }) end
       return
     end
@@ -2912,7 +2954,8 @@ end
 local function newRun()
   return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
            picks = {}, upgrades = {}, variants = {}, result = nil,
-           seen = {} }                         -- the cards offered (the Collection's discovery: save.lua)
+           seen = {},                          -- the cards offered (the Collection's discovery: save.lua)
+           hits = { counts = {}, causes = {} } }   -- what reached the creature and what stopped it (logHit)
 end
 
 -- The run's stat modifiers: the creature's, the Workshop's, the cards' and

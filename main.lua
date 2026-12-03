@@ -1705,6 +1705,57 @@ function ui.drawThreatPick(x, y, w)
     return y + math.max(L.barH, ty - y)
 end
 
+-- The last run, written to lastrun.txt in the save folder (the owner,
+-- 2026-12-03, after a run they could not lose and could not say why): its
+-- creature and end, graft, cards, stat buffs and family ranks, and what
+-- reached the creature and what became of it (game.lua logHit).
+function ui.writeRunLog(state)
+    local run = state and state.run
+    if not run then return end
+    local L = {}
+    local function line(text) L[#L + 1] = text end
+    local function sorted(t)
+        local list = {}
+        for k, n in pairs(t or {}) do list[#list + 1] = { k, n } end
+        table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+        local out = {}
+        for _, e in ipairs(list) do out[#out + 1] = e[1] .. " " .. e[2] end
+        return (#out > 0) and table.concat(out, ", ") or "none"
+    end
+    local c = Creatures.get(state.creatureId)
+    local secs = math.floor(run.time or 0)
+    line("Reef Reaper: the last run, " .. os.date("%Y-%m-%d %H:%M"))
+    line(string.format("%s: %s at wave %d, depth %d, %d:%02d, %d kills%s", c.name,
+        (run.result == "won") and "won" or "ended", state.wave or 0, run.threat or 0, math.floor(secs / 60), secs % 60,
+        run.kills or 0, state.devGod and "  (dev god mode on at the end)" or ""))
+    local gd = require("grafts").current(state)
+    line("Graft: " .. (gd and gd.name or "none"))
+    local cards = {}
+    for _, id in ipairs(ui.heldItems(state)) do
+        local v = state.variants and state.variants[id]
+        cards[#cards + 1] = Pool.def(id).name .. " " .. (ROMAN[Pool.tier(state, id)] or "") .. (v and (" (" .. v .. ")") or "")
+    end
+    line("Cards: " .. ((#cards > 0) and table.concat(cards, ", ") or "none"))
+    local SB = require("statbuffs")
+    local buffs = {}
+    for _, k in ipairs(SB.ORDER) do
+        local n = SB.count(state, k)
+        if n > 0 then buffs[#buffs + 1] = SB.def(k, state).name .. ((n > 1) and (" x" .. n) or "") end
+    end
+    line("Stat buffs: " .. ((#buffs > 0) and table.concat(buffs, ", ") or "none"))
+    local fams = {}
+    for _, f in ipairs(Families.ORDER) do
+        local n = (state.ranks or {})[f] or 0
+        if n > 0 then fams[#fams + 1] = f .. " " .. n end
+    end
+    line("Families: " .. ((#fams > 0) and table.concat(fams, ", ") or "none"))
+    local H = run.hits or {}
+    line("")
+    line("What reached the creature: " .. sorted(H.causes))
+    line("What became of it: " .. sorted(H.counts))
+    pcall(love.filesystem.write, "lastrun.txt", table.concat(L, "\n") .. "\n")
+end
+
 -- Bank a finished run once (on its gameover or victory event) and keep what
 -- it earned for the summary, including any creature it unlocked. On fx, not ui: handleEvent, which calls it, is
 -- defined above ui.
@@ -1713,6 +1764,7 @@ function fx.bankRun()
         -- An endless dive ends: its win was banked when it was won; the
         -- deeper waves are their own record and pay their own Pearls.
         ui.bankedEndless = game.run
+        ui.writeRunLog(game)
         local earned, record = Save.recordEndless(ui.profile, game.run, game.wave, Threat.coreMul(game.run.threat or 0))
         ui.payout = { earned = earned, beat = { endless = record }, unlocked = {}, milestones = {} }
         pcall(Save.write, love.filesystem, ui.profile)
@@ -1722,6 +1774,7 @@ function fx.bankRun()
     ui.bankedRun = game.run
     local before = Creatures.unlocked(ui.profile)
     local earned, beat = Save.record(ui.profile, game.run, game.score, game.creatureId)
+    ui.writeRunLog(game)
     local reached = Milestones.claim(ui.profile)
     local opened = {}
     for _, id in ipairs(Creatures.ORDER) do
