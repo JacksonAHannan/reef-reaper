@@ -606,6 +606,9 @@ with the music. Bosses go further.
      this line): a coral bead, then the sting's core glowing as its teeth
      part; the Oar and the Lure as the others'. Next: the Glass Medusa's
      tentacle.
+   - Progress (2026-12-03): **graft_glass_medusa_tentacle** (the commit
+     that adds this line), the Spitfin's lights down its beaded strand.
+     Next: the Deepshell's tentacle.
 
 ## Done
 
