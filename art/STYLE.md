@@ -530,6 +530,39 @@ hand-drawn in Pixelorama, so each `art/pxo/<form>.pxo` is the master.
 | Deepshell (`bulwark`) | spines on the head plate and pleon; a brighter joint line with an ivory pulse; magenta front eyes | a crown of spikes, mandible fangs, a steel head shield and tail plate, tail flesh mint_deep; the joint line blazes; every eye magenta; the sheen blazes (saturated steps) |
 | Anglerfish (`anglerfish`) | a three-pixel esca bulb; spines at the jaw corners and tail; magenta eyes | a crown of spines, steel jaw plates, longer fangs, warts violet_deep; a four-pixel esca that blazes amber round an amber_light/ivory flicker; magenta eyes; the lateral-line rainbow blazes (saturated steps) |
 
+### Rank-6 glow patterns (`<anim>_<family>`, art/QUEUE.md job 17)
+
+At rank 6 the leading family's pattern stands in for the creature's plain
+glow (main.lua `fx.glowPattern`), tinted to the family by `fx.familyGlow`.
+- **Contract:** rows `idle_<family>`, `bank_left_<family>` and
+  `dash_left_<family>` (venom, acid, light, spore, ink, blood, shell) on the
+  base creature's sheet, frame for frame with the body (same counts and
+  durations); `flame` gets none. Every pixel on the body.
+- **Value carries, hue does not:** the shader keeps 15% of the drawn hue, so
+  the pattern is drawn in the creature's glow palette in value steps:
+  mint_dark, mint_mid, then mint or mint_light (the last two both tint to
+  full). A pulse or glint shows only from mint_mid or below up to full.
+- **Kept in every pattern:** the creature's signature light (the Spitfin's
+  maw) and its eyes, so it still reads as itself; the body's light becomes
+  the pattern. No halo is baked for these rows (sprites.lua bakes `_glow`
+  only), so they read crisper and a little dimmer than the plain glow.
+- **Masters:** one layer per family in the creature's `.pxo`, drawn over its
+  `idle`, `bank_left` and `dash_left` frames; `--from-pxo` gives
+  `<family>_<anim>` blocks, built into the source as `<anim>_<family>`.
+- **The families:** venom, rings (3x3, dark centres) and diamond rings that
+  flash in two sets, warning spots on the fin tips; acid, streaks running
+  down from the maw and flanks, each a dim root, a trail and a white-hot
+  drop that runs one row a frame, drops falling off the tail; light, single
+  photophore beads in transverse rows (between the eyes, across the fins,
+  the belly, pairs down the tail) with a pulse walking down them; spore,
+  checkerboard clumps on the forehead, flanks, belly and tail, twinkling in
+  thirds; ink, broad soft bands (a mint_mid core, a mint_dark trailing edge,
+  bowed at the midline) drifting down two rows a frame; blood, a vein tree
+  from the heart at the core (up to the maw, out to the fins, down the tail
+  to a fork), the beat travelling heart, trunk, tips; shell, nested growth
+  arcs round an umbo at the tail root, alternating mint_mid and mint_dark,
+  a glint sliding along them left to right. The lunge flares each one.
+
 ### Sockets (mutation attachment points)
 
 `meta.sockets[anim][frame] = { name = {x, y} }` for `idle`, `bank_left` and

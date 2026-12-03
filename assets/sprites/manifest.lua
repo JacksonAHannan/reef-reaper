@@ -16,8 +16,43 @@ return {
                 frames = 2,
                 durations = { 70, 90 },
             },
+            bank_left_acid = {
+                row = 12,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_blood = {
+                row = 24,
+                frames = 2,
+                durations = { 70, 90 },
+            },
             bank_left_glow = {
                 row = 5,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_ink = {
+                row = 21,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_light = {
+                row = 15,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_shell = {
+                row = 27,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_spore = {
+                row = 18,
+                frames = 2,
+                durations = { 70, 90 },
+            },
+            bank_left_venom = {
+                row = 9,
                 frames = 2,
                 durations = { 70, 90 },
             },
@@ -26,8 +61,43 @@ return {
                 frames = 2,
                 durations = { 67, 103 },
             },
+            dash_left_acid = {
+                row = 13,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_blood = {
+                row = 25,
+                frames = 2,
+                durations = { 67, 103 },
+            },
             dash_left_glow = {
                 row = 6,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_ink = {
+                row = 22,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_light = {
+                row = 16,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_shell = {
+                row = 28,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_spore = {
+                row = 19,
+                frames = 2,
+                durations = { 67, 103 },
+            },
+            dash_left_venom = {
+                row = 10,
                 frames = 2,
                 durations = { 67, 103 },
             },
@@ -49,8 +119,50 @@ return {
                 durations = { 150, 120, 160 },
                 loop = true,
             },
+            idle_acid = {
+                row = 11,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_blood = {
+                row = 23,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
             idle_glow = {
                 row = 4,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_ink = {
+                row = 20,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_light = {
+                row = 14,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_shell = {
+                row = 26,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_spore = {
+                row = 17,
+                frames = 3,
+                durations = { 150, 120, 160 },
+                loop = true,
+            },
+            idle_venom = {
+                row = 8,
                 frames = 3,
                 durations = { 150, 120, 160 },
                 loop = true,

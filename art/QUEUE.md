@@ -673,6 +673,46 @@ with the music. Bosses go further.
      `mut_*` sheets get none: main.lua draws only `fx.BODY_CARDS` on the
      creature. Where nothing gives light the stage has no `_glow`
      (feeding_frenzy stages 1-2, rupture_cysts stage 1).
+17. [ ] **Rank-6 glow patterns** (the owner's picks, 2026-12-03; the last
+   piece of "the body shows the build", research/systems-review.md 4.10,
+   PLAN.md Phase 5). When the creature's leading family reaches rank 6,
+   its body glow changes to that family's own pattern. The code (main.lua
+   `fx.glowPattern`, 7571092) looks for rows `<anim>_<family>` on the
+   creature's own sheet (`idle_venom`, `bank_left_ink`, ...), draws them on
+   the swimming body in place of `<anim>_glow`, mapped as the glow is
+   (`fx.fillRigMesh`), and tints them toward the family's colour with the
+   glow's own shader (`fx.familyGlow`); a missing row draws the plain glow.
+   - **Rows:** for each of the seven families (venom, acid, light, spore,
+     ink, blood, shell), `idle` (3), `bank_left` (2) and `dash_left` (2),
+     frame for frame with the body (same counts, same durations): 49
+     frames a creature. `flame` gets none.
+   - **Characters,** each a different living light on the same body:
+     venom, warning spots and rings (a blue-ringed octopus's); acid,
+     running drips and trails down the body; light, photophore chains,
+     beads in rows pulsing along; spore, fine speckles in clusters; ink,
+     soft cloud bands drifting across (a cuttlefish's passing clouds);
+     blood, a branching vein network pulsing from the heart; shell, nacre
+     bands, layered arcs like a shell's growth lines.
+   - **Drawing:** in the creature's own glow palette (the shader recolours
+     it: only its value carries, so the pattern lives in its light steps),
+     inside the silhouette as `_glow` is, at least as rich as the plain
+     glow, animated where it helps (a pulse, drift or twinkle). Hand-drawn
+     in Pixelorama, one layer per family in the creature's `.pxo`, over its
+     `idle`, `bank_left` and `dash_left` frames; each family drawn for each
+     creature, never stamped from another.
+   - **Order,** all seven for one creature before the next: Spitfin
+     (`interceptor`), Glass Medusa (`hornet`), Moray, Harpoon Eel
+     (`lancer`), Deepshell (`bulwark`), Anglerfish. Each family checked on
+     its creature in the render harness at rank 6, swimming and turning.
+   - Progress (2026-12-03): **Spitfin, all seven** (the commit that adds
+     this line): the patterns as STYLE.md "Rank-6 glow patterns" describes,
+     the maw and six eyes kept. In the harness each reads apart swimming
+     and turning; ink is the heaviest (broad bands), venom the lowest
+     contrast (violet on the violet flanks, the rings still clear). For the
+     code: `fx.glowPattern` reads the run's art (`interceptor_adult`,
+     `_leviathan` from wave 5), which has no pattern rows, so a rank-6 run
+     in the Twilight or the Abyss draws the plain glow; and no halo is
+     baked for pattern rows. Next: the Glass Medusa (`hornet`).
 
 ## Done
 
