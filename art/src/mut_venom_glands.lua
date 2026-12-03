@@ -10,6 +10,13 @@
 --           refills
 -- Hand-drawn: stages 1-2 in art/src (2026-11-28), stage 3 in Pixelorama
 -- (art/pxo/mut_venom_glands.pxo).
+-- Glow (<stage>_glow, the .pxo's layer glow, hand-drawn there and added over
+-- the overlay at the music's glow level): the venom, never the bone duct.
+--   stage1-2  each gland's core hot, its acid a step up round it, the drip
+--             lit as it falls (the lower core dimming once it drops)
+--   stage3    the upper gland blazing at its pore as it brims, the pore
+--             as it spills, the two drops as they fly, the gland dim as it
+--             refills; the lower gland steady
 return {
     frameW = 8, frameH = 9,
     pivot = { 7, 3 },
@@ -95,6 +102,89 @@ return {
                 "..AA6BBA",
                 "...CBBA6",
                 "....AA..",
+                "........",
+            },
+        } },
+        { name = "stage1_glow", particles = "the drip is a single light", frames = {
+            {
+                "........",
+                "........",
+                "....AA..",
+                "...ABA..",
+                "...AA...",
+                "........",
+                ".....A..",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the drip is a single light", durations = { 260, 200 }, frames = {
+            {
+                "........",
+                "..AA....",
+                ".ABA....",
+                ".AA..AA.",
+                ".....BA.",
+                "...ABA..",
+                "........",
+                ".....A..",
+                "........",
+            },
+            {
+                "........",
+                "..AA....",
+                ".ABA....",
+                ".AA..AA.",
+                ".....AA.",
+                "...AAA..",
+                "........",
+                "........",
+                ".....A..",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the drip and the spill's drops are single lights", durations = { 240, 180, 160, 220 }, frames = {
+            {
+                "...B....",
+                ".ABBA...",
+                ".ABAA...",
+                ".AA...A.",
+                "......A.",
+                ".....BA.",
+                "....AA..",
+                "........",
+                "........",
+            },
+            {
+                "..BB....",
+                ".AB.A...",
+                ".AAA....",
+                "......A.",
+                "......A.",
+                ".....BA.",
+                "....AA..",
+                "........",
+                ".....A..",
+            },
+            {
+                "B...B...",
+                ".A......",
+                ".AA.....",
+                "......A.",
+                "......A.",
+                ".....BA.",
+                "....AA..",
+                "........",
+                "........",
+            },
+            {
+                "........",
+                "..A.....",
+                ".AAA....",
+                "......A.",
+                "......A.",
+                ".....BA.",
+                "....AA..",
+                "........",
                 "........",
             },
         } },

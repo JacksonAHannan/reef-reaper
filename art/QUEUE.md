@@ -641,6 +641,11 @@ with the music. Bosses go further.
      line): luminous ink, each sac's core lit (`darkEdges`: violet_deep
      on the glass round it); at stage 3 the light trading from the top
      sac to the lower one, the leaking curl lit. Next: mut_venom_glands.
+   - Progress (2026-12-03): **mut_venom_glands** (the commit that adds
+     this line): the venom, never the duct; each gland's core hot and the
+     drips lit; at stage 3 the upper gland blazing at its pore as it
+     brims and spills, the two drops, then dim as it refills. Next:
+     mut_razor_fins.
 
 ## Done
 
