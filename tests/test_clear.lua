@@ -113,6 +113,24 @@ return {
         t.ok(g.cardfx2.beam and g.cardfx2.beam.t > 0.25, "a sweeping beam sweeps on")
     end,
 
+    -- The Moray's tired Jaw and the meat its Jaw pulls home (the owner's
+    -- picks, 2026-12-02).
+    ["the Moray's tired Jaw rests, and its meat comes home, in the clear"] = function(t)
+        local piece
+        local g = cleared("moray", nil, function(s)
+            s.jawTiredT = 2
+            local p = s.player
+            piece = { kind = "meat", cx = p.x + 200, cy = p.y - 200, vx = 0, vy = 0, t = 0, phase = 0, src = "drone",
+                home = Game.JAW_MEAT_HOME }
+            s.pickups = { piece }
+        end)
+        t.eq(g.mode, "waveclear")
+        local left = g.jawTiredT
+        H.run(g, 0.5, {})
+        t.ok(g.jawTiredT < left - 0.3, "the tired clock runs")
+        t.ok(not H.contains(g.pickups, piece), "the meat came home")
+    end,
+
     ["a spent dash regrows in the clear"] = function(t)
         local g = cleared("spitfin", nil, function(s)
             s:update(DT, { moveX = 1, dash = true })

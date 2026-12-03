@@ -41,9 +41,10 @@ local StatBuffs = {}
 
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
-StatBuffs.ORDER = { "sharper", "quicker", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
+StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
     "tail", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
--- (swifter: Swifter Spit, retired from the picks; its stacks still count)
+-- (swifter: Swifter Spit is retired from the picks, its stacks still
+-- counting; the Moray's Swifter Jaw is offered: the owner's pick, 2026-12-02)
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
 StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's pick, 2026-12-01)
 
@@ -52,7 +53,8 @@ StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's
 StatBuffs.DEFS = {
     sharper  = { name = "Sharper", short = "+10% DAMAGE", text = "+10% damage", art = "heavy_rounds" },
     quicker  = { name = "Quicker Spit", short = "+6% SPIT RATE", text = "+6% spit rate", art = "rapid_fire", needs = "glob" },
-    swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob" },
+    swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob",
+                 retired = true },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
     wider    = { name = "Wider Jaw", short = "+10% JAW BITE", text = "The Jaw bites 10% wider", art = "thrashing_jaw", jaw = true },
     -- each creature's own
@@ -107,8 +109,8 @@ StatBuffs.stinger = stinger
 -- The Moray's (its weapon is its Jaw): the spit's buffs go to the Jaw.
 StatBuffs.JAW = {
     sharper = { name = "Sharper Jaw", short = "+10% JAW DAMAGE", text = "+10% Jaw damage", art = "heavy_rounds" },
-    quicker = { name = "Quicker Jaw", short = "+6% JAW REGROWTH", text = "The Jaw regrows 6% sooner", art = "rapid_fire" },
-    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "+12% Jaw speed", art = "velocity" },
+    quicker = { name = "Jaw Regrowth", short = "+6% JAW REGROWTH", text = "The Jaw regrows 6% sooner", art = "rapid_fire" },
+    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "The Jaw flies and snaps back 12% faster", art = "velocity" },
 }
 -- The Anglerfish's (its glow is its weapon): the spit rate's buff quickens
 -- its pulse (game.lua deriveStats; the owner, 2026-12-02).
@@ -146,6 +148,7 @@ StatBuffs.count = count
 -- Thicker Shell at most once a depth.
 function StatBuffs.allowed(state, kind, provides, aura, sector)
     local d = StatBuffs.def(kind, state)
+    if d.retired then return false end
     if d.needs and not (provides and provides[d.needs]) then return false end
     if d.needsAny then
         local any = false

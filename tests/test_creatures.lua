@@ -290,8 +290,12 @@ return {
         g:keypressed("return")
         local regen, speed = g.stats.jawRegen, g.stats.jawSpeed
         t.near(speed, Game.JAW_SPEED, 1e-9)
-        t.eq(StatBuffs.def("quicker", g).name, "Quicker Jaw")
+        t.eq(StatBuffs.def("quicker", g).name, "Jaw Regrowth")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("moray").provides), "offered, with no spit")
+        -- Swifter Jaw offered again (the owner's pick, 2026-12-02): its speed
+        -- is its flight and its return.
+        t.eq(StatBuffs.def("swifter", g).name, "Swifter Jaw")
+        t.ok(StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw offered")
         t.ok(StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous rides its Jaw's ring of marks")
         local s = Game.statsWithBuff(g, "quicker")
         t.near(s.jawRegen, regen / 1.06, 1e-9, "the Jaw regrows 6% sooner")

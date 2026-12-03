@@ -138,6 +138,13 @@ local JAW_RETRACT = 0.16          -- seconds the jaw takes to snap back (present
 -- still means nothing in flight can end the wave and excuse the hit.
 local RESCUE_WINDOW = 0.35
 local RESCUE_INVULN = 1.0
+-- The Moray (the owner's picks, 2026-12-02, research/moray-review.md, local):
+-- after its Jaw saves it, the Jaw grows nothing for JAW_TIRED s (a charge
+-- that regrew every 2 s had been an extra life every 2 s); the meat its Jaw
+-- takes is pulled home over JAW_MEAT_HOME s, not eaten at the strike.
+local JAW_TIRED = 4.0
+local JAW_MEAT_HOME = 0.4
+Game.JAW_TIRED, Game.JAW_MEAT_HOME = JAW_TIRED, JAW_MEAT_HOME
 
 -- Formation motion.
 local FORMATION_X = Game.WIDTH / 2
@@ -443,6 +450,8 @@ Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RA
 Game.HARPOON = Harpoon.T
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
+-- Whether the Jaw is tired after a rescue (it grows nothing: Traits.tick).
+function Game.jawTired(state) return (state.jawTiredT or 0) > 0 end
 Game.WARP_TIME = Swarm.WARP_TIME
 Game.SNIPER_CHARGE = Swarm.SNIPER_CHARGE
 Game.CHAIN_WINDOW = CHAIN_WINDOW
@@ -626,16 +635,18 @@ local function addShell(state, x, y)
 end
 
 -- One shell from the maw: huge, piercing everything, SHELL_DAMAGE x damage.
-local function fireShell(state)
+-- (ox, oy, ax, ay: from a point along a direction, the Moray's Jaw strike.)
+local function fireShell(state, ox, oy, dirX, dirY)
   local p = state.player
   local cx = p.x + p.w / 2
   local size = GLOB_SIZE.shell
   state.shellCharges = state.shellCharges - 1
-  local ax, ay = state.aimX or 0, state.aimY or -1   -- aimed, as the spit is
+  local ax, ay = dirX or state.aimX or 0, dirY or state.aimY or -1   -- aimed, as the spit is
   local sw = (ax == 0 and ay == -1) and size[1] or math.floor((size[1] + size[2]) / 2)
   local sh = (ax == 0 and ay == -1) and size[2] or sw
   local sx = (ax == 0 and ay == -1) and (cx - sw / 2) or (cx + ax * 20 - sw / 2)
   local sy = (ax == 0 and ay == -1) and (p.y - sh) or (p.y + p.h / 2 + ay * 20 - sh / 2)
+  if ox then sx, sy = ox - sw / 2, oy - sh / 2 end
   state.bullets[#state.bullets + 1] = {
     x = sx, y = sy, w = sw, h = sh,
     owner = "player", look = "shell", shell = true,
@@ -725,6 +736,7 @@ local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
     x = x - PELLET_W / 2, y = y - PELLET_H / 2, w = PELLET_W, h = PELLET_H,
     owner = "alien", kind = kind or "pellet",
     vx = dx * speed, vy = dy * speed, from = from,
+    shooter = who,                                 -- (the fish: the Moray's Jaw swallows its shots with it)
   }
   state.bullets[#state.bullets + 1] = b
   emit(state, kind == "bolt" and "snipershot" or "shoot", x, y, { owner = "alien" })
@@ -804,7 +816,11 @@ local function killAlien(state, index, bite)
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
   state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult * (a.worthMul or 1))
   emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false, enemy = a })   -- (enemy: its dissolve, main.lua)
-  addBombCharge(state, mult / state.stats.bombKills)
+  -- (The Moray's Jaw refills a flat share a kill, not the chain's multiple:
+  -- the owner's pick, 2026-12-02; the chain had paid 89% of its strikes in a
+  -- thick school. Nothing while its Jaw is tired after a rescue.)
+  local jawWeapon = Creatures.get(state.creatureId).jawWeapon
+  if not Game.jawTired(state) then addBombCharge(state, (jawWeapon and 1 or mult) / state.stats.bombKills) end
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
   -- The chain's meat bonus is capped at x2 (the owner, 2026-11-30: it fills
@@ -1504,7 +1520,7 @@ local function hitBoss(state, part, amount, quiet, src)
   -- itself, about half a charge a strike, beating each boss in 4-7 s.)
   local by = src or state.dmgSrc
   if r ~= "blocked" and by ~= "jaw" and by ~= "jaw_volley" then
-    addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills)
+    if not Game.jawTired(state) then addBombCharge(state, (hp0 - part.hp) / BOSS.HP_PER_KILL / state.stats.bombKills) end
   end
   if r == "blocked" then
     if not quiet then emit(state, "bossblock", x, y) end
@@ -1896,13 +1912,21 @@ local function updatePickups(state, dt)
   for i = #list, 1, -1 do
     local k = list[i]
     k.t = k.t + dt
-    k.vy = k.vy + (PICKUP_SINK[k.kind] - k.vy) * math.min(1, dt * 2.5)
-    k.vx = k.vx * (1 - math.min(1, dt * 2))
-    k.cx = k.cx + (k.vx + math.sin(k.t * 3 + k.phase) * 14) * dt
-    k.cy = k.cy + k.vy * dt
+    if k.home then
+      -- Taken by the Moray's Jaw: pulled home, arriving in JAW_MEAT_HOME s.
+      k.home = k.home - dt
+      local f = (k.home <= 0) and 1 or math.min(1, dt / (k.home + dt))
+      k.cx, k.cy = k.cx + (px - k.cx) * f, k.cy + (py - k.cy) * f
+    else
+      k.vy = k.vy + (PICKUP_SINK[k.kind] - k.vy) * math.min(1, dt * 2.5)
+      k.vx = k.vx * (1 - math.min(1, dt * 2))
+      k.cx = k.cx + (k.vx + math.sin(k.t * 3 + k.phase) * 14) * dt
+      k.cy = k.cy + k.vy * dt
+    end
     local dx, dy = k.cx - px, k.cy - py
     local d2 = dx * dx + dy * dy
-    if k.kind == "meat" and d2 <= pull2 and d2 > 1e-6 then
+    if k.home and k.home <= 0 then d2 = 0 end
+    if not k.home and k.kind == "meat" and d2 <= pull2 and d2 > 1e-6 then
       local d = math.sqrt(d2)
       local step = math.min(d, pullSpeed * dt)
       k.cx, k.cy = k.cx - dx / d * step, k.cy - dy / d * step
@@ -2225,13 +2249,14 @@ local function jawDevour(state, x, y, struck, radius, echo)
   local r = radius or state.stats.jawRadius
   local r2 = r * r
   local aliens = state.aliens
-  local eaten = 0
+  local eaten, gone = 0, {}
   for i = #aliens, 1, -1 do
     local a = aliens[i]
     if isSolid(a) then
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then
         Game.credit(state, nil, math.max(0, a.hp))     -- the Jaw devours it whole
+        gone[a] = true
         killAlien(state, i, true)
         eaten = eaten + 1
       end
@@ -2272,13 +2297,39 @@ local function jawDevour(state, x, y, struck, radius, echo)
   end
   require("cardfx2").jawStrike(state, x, y)          -- Bursting Globs, Flash Bulbs (the Moray's)
   state.plain = prevPlain
-  local swallowed = clearEnemyBullets(state, x, y, r) or 0
+  -- It swallows the shots of the fish it devoured (the owner's pick,
+  -- 2026-12-02: no longer every shot in its bite); the overcharged gulping
+  -- graft still swallows all of them (graftfx.lua).
+  local swallowed = 0
+  if require("graftfx").gulps(state) and not echo then
+    swallowed = clearEnemyBullets(state, x, y, r) or 0
+  else
+    local bullets = state.bullets
+    for i = #bullets, 1, -1 do
+      local bl = bullets[i]
+      if bl.owner == "alien" and bl.shooter and gone[bl.shooter] then
+        table.remove(bullets, i)
+        swallowed = swallowed + 1
+      end
+    end
+  end
   require("graftfx").jawStrike(state, x, y, r, echo, swallowed)   -- (the Moray's grafts)
-  -- It swallows the meat there too, including what its own kills dropped.
-  local pickups = state.pickups
-  for i = #pickups, 1, -1 do
-    local dx, dy = pickups[i].cx - x, pickups[i].cy - y
-    if dx * dx + dy * dy <= r2 then eatPickup(state, i) end
+  -- Its stored shells ride the strike (the owner's pick, 2026-12-02: the
+  -- Moray has no spit to fire them), each on from where it struck.
+  if not echo and (state.shellCharges or 0) > 0 then
+    local j = state.jaw
+    local ax, ay = (j and j.dx) or state.aimX or 0, (j and j.dy) or state.aimY or -1
+    local n = state.shellCharges
+    for s = 1, n do
+      local a = math.atan2(ay, ax) + (s - (n + 1) / 2) * 0.14
+      fireShell(state, x, y, math.cos(a), math.sin(a))
+    end
+  end
+  -- The meat there, its own kills' too, is pulled home (no longer eaten at
+  -- the strike: the owner's pick, 2026-12-02).
+  for _, k in ipairs(state.pickups) do
+    local dx, dy = k.cx - x, k.cy - y
+    if dx * dx + dy * dy <= r2 then k.home = k.home or JAW_MEAT_HOME end
   end
   emit(state, "jawbite", x, y, { radius = r, eaten = eaten })
   if not echo then Traits.onJawStrike(state, x, y, r, "jaw") end
@@ -2307,11 +2358,14 @@ local function updateJaw(state, dt)
   local j = state.jaw
   if not j then return end
   j.t = j.t + dt
+  local speed = (state.stats.jawSpeed or JAW_SPEED) * require("cardfx2").jawSpeed(state)   -- (Acid Lance)
   if j.phase ~= "out" then
-    if j.t >= JAW_RETRACT then state.jaw = nil end
+    -- (Its return is as quick as its flight: Swifter Jaw, the owner's pick,
+    -- 2026-12-02; in a thick school the return had been its cap.)
+    if j.t >= JAW_RETRACT * JAW_SPEED / speed then state.jaw = nil end
     return
   end
-  local step = (state.stats.jawSpeed or JAW_SPEED) * require("cardfx2").jawSpeed(state) * dt   -- (Acid Lance)
+  local step = speed * dt
   j.x, j.y, j.traveled = j.x + (j.dx or 0) * step, j.y + (j.dy or -1) * step, j.traveled + step
   local box = { x = j.x - JAW_W / 2, y = j.y - JAW_H / 2, w = JAW_W, h = JAW_H }
   local bullets = state.bullets
@@ -2321,7 +2375,7 @@ local function updateJaw(state, dt)
   local pickups = state.pickups
   for i = #pickups, 1, -1 do
     local k = pickups[i]
-    if math.abs(k.cx - j.x) <= JAW_W / 2 and math.abs(k.cy - j.y) <= JAW_H / 2 then eatPickup(state, i) end
+    if math.abs(k.cx - j.x) <= JAW_W / 2 and math.abs(k.cy - j.y) <= JAW_H / 2 then k.home = k.home or JAW_MEAT_HOME end
   end
   local hit = false
   for _, a in ipairs(state.aliens) do
@@ -3630,7 +3684,13 @@ function Game:update(dt, input)
         state.player.invulnerable = math.max(state.player.invulnerable, RESCUE_INVULN)
         dashBurst(state, true)
       else
+        -- A Jaw already out strikes where it is first (it had vanished,
+        -- its charge spent for nothing); then the rescue's own; then the
+        -- Jaw is tired (the owner's pick, 2026-12-02).
+        local j = state.jaw
+        if j and j.phase == "out" then jawDevour(state, j.x, j.y, nil) end
         launchJaw(state, true)
+        state.jawTiredT = JAW_TIRED
       end
       return
     end

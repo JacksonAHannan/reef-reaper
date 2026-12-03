@@ -322,8 +322,11 @@ function Traits.tick(state, dt)
         end
     end
     -- A Jaw that regrows on its own (the Moray's: stats.jawRegen s a charge).
+    -- (Tired after a rescue, it regrows nothing for a while: game.lua
+    -- JAW_TIRED; the clock runs in the meat phase too.)
+    if (state.jawTiredT or 0) > 0 then state.jawTiredT = math.max(0, state.jawTiredT - dt) end
     local regen = state.stats.jawRegen
-    if regen and regen > 0 then api.addBombCharge(state, dt / regen) end
+    if regen and regen > 0 and (state.jawTiredT or 0) <= 0 then api.addBombCharge(state, dt / regen) end
     if t.hungerT > 0 then
         t.hungerT = t.hungerT - dt
         if t.hungerT <= 0 then t.hunger = 0 end

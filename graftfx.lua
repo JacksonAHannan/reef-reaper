@@ -225,6 +225,14 @@ function GraftFx.over(state)
     return (l and lanternRules(state) and l.clock < l.untilT) and true or false
 end
 
+-- Whether the Moray's Jaw is the overcharged gulping one (it swallows every
+-- shot in its bite; the plain Jaw only its devoured fish's: game.lua).
+function GraftFx.gulps(state)
+    if state.creatureId ~= "moray" or not GraftFx.over(state) then return false end
+    local lr = lanternRules(state)
+    return (lr and lr.gulp) and true or false
+end
+
 -- A dash bite (from dashBit): count it; overcharge on the third (fourth).
 function GraftFx.lanternBite(state, a)
     local r = lanternRules(state)

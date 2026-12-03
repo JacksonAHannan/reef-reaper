@@ -263,7 +263,9 @@ return {
         t.eq(g.run.bites, eaten, "every devoured fish counts as a bite")
     end,
 
-    ["the Jaw eats the meat along its path and around its strike"] = function(t)
+    -- (Pulled home over Game.JAW_MEAT_HOME s, not eaten at the strike: the
+    -- owner's pick, 2026-12-02.)
+    ["the Jaw takes the meat along its path and around its strike, pulled home"] = function(t)
         local g = H.started(1, "moray")   -- the Jaw is the Moray's
         H.calm(g)
         g.fireCooldown = math.huge
@@ -279,10 +281,13 @@ return {
         g.pickups = { onPath, aside, nearStrike }
         g.bombCharges = 1
         g:update(DT, { bomb = true })
-        H.run(g, 0.5)
+        H.run(g, 0.36)                                     -- (struck at its reach, 0.33 s)
+        t.ok(nearStrike.home and H.contains(g.pickups, nearStrike), "the meat around the strike: on its way home")
+        t.ok(g.meat <= 1, "the strike's not eaten at once (its path's, nearer, may be home)")
+        H.run(g, Game.JAW_MEAT_HOME + 0.1)
         t.ok(not H.contains(g.pickups, onPath), "the meat in its path is eaten")
         t.ok(not H.contains(g.pickups, nearStrike), "and the meat around the strike")
-        t.ok(H.contains(g.pickups, aside), "but not meat elsewhere")
+        t.ok(H.contains(g.pickups, aside) and not aside.home, "but not meat elsewhere")
         t.eq(g.meat, 2)
     end,
 

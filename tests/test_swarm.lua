@@ -309,14 +309,20 @@ return {
         t.eq(g.chain, 0)
     end,
 
-    ["chains multiply score and bomb charge"] = function(t)
-        local g = H.started(1, "moray")   -- the Jaw is the Moray's
-        g.stats.jawRegen = 0              -- (the timed regrowth aside: kills alone)
-        local formed = H.settle(g)
-        for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
-        local score4, charge4 = g.score, g.bombCharge
-        H.shootDead(g, formed[5]); g:update(DT, {})       -- 5th kill: x1.5
-        t.eq(g.score - score4, 75, "a 50-point drone scores 75 at x1.5")
-        t.near(g.bombCharge - charge4, 1.5 / g.stats.bombKills, 1e-9)
+    -- The Moray's Jaw refills a flat share a kill (the owner's pick,
+    -- 2026-12-02: the chain had paid 89% of its strikes in a thick school);
+    -- the Eel's gorge still refills by the chain's multiple.
+    ["chains multiply score and the Eel's charge; the Moray's charge is flat"] = function(t)
+        for _, c in ipairs({ "moray", "harpoon_eel" }) do
+            local g = H.started(1, c)
+            g.stats.jawRegen = 0              -- (the timed regrowth aside: kills alone)
+            local formed = H.settle(g)
+            for i = 1, 4 do H.shootDead(g, formed[i]); g:update(DT, {}) end
+            local score4, charge4 = g.score, g.bombCharge
+            H.shootDead(g, formed[5]); g:update(DT, {})       -- 5th kill: x1.5
+            t.eq(g.score - score4, 75, c .. ": a 50-point drone scores 75 at x1.5")
+            local per = (c == "moray") and 1 or 1.5
+            t.near(g.bombCharge - charge4, per / g.stats.bombKills, 1e-9, c .. "'s charge")
+        end
     end,
 }

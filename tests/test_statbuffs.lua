@@ -151,14 +151,14 @@ return {
     end,
 
     -- The creature builds (the owner's picks, 2026-12-01).
-    ["each creature's own stat upgrades: offered to it alone, capped; Swifter Spit retired"] = function(t)
+    ["each creature's own stat upgrades: offered to it alone, capped; Swifter Spit retired, Swifter Jaw the Moray's"] = function(t)
         local function game(c)
             local g = Game.new({ seed = 3 })
             g:setCreature(c)
             g:keypressed("return")
             return g
         end
-        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet" },
+        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet", "swifter" },
             glass_medusa = { "linger", "numb" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
         for c, kinds in pairs(own) do
             local g = game(c)
@@ -175,9 +175,7 @@ return {
                     end
                 end
             end
-            local found = false
-            for _, k in ipairs(StatBuffs.ORDER) do if k == "swifter" then found = true end end
-            t.ok(not found, "Swifter Spit retired")
+            t.ok(StatBuffs.DEFS.swifter.retired, "Swifter Spit retired")
         end
         local s = game("spitfin")
         for _ = 1, 3 do StatBuffs.take(s, "pierce") end
