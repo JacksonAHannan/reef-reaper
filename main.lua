@@ -7276,8 +7276,7 @@ end
 -- is redrawn (fx.BODY_STAGE_CAP).
 fx.BODY_CARDS = { "pierce", "spread", "twin_cannons", "evasive", "venom_glands", "razor_fins", "feeding_frenzy",
     "rupture_cysts", "lantern_bulb" }
-fx.BODY_STAGE_CAP = { pierce = 2, spread = 2, venom_glands = 2, razor_fins = 2, feeding_frenzy = 2,
-    rupture_cysts = 2, lantern_bulb = 2 }
+fx.BODY_STAGE_CAP = {}       -- (all seven redrawn as their cards' tier III, 2026-12-03: art/QUEUE.md job 8)
 local function mutationLayers(state)
     local under, over = {}, {}
     for _, id in ipairs(fx.BODY_CARDS) do

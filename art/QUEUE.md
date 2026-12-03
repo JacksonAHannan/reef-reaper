@@ -505,7 +505,7 @@ with the music. Bosses go further.
      and `boss_eel_body` `coil` (STYLE.md "Boss area effects"). Next: the
      code wires them; the job is ticked when the owner has seen them in
      play.
-8. [ ] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
+8. [x] **Body overlays' stage 3:** the seven cards whose `mut_<id>` stage 3
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
    Redraw each stage 3 as the card's own tier III; then drop its cap.
