@@ -79,6 +79,10 @@ local BOSS_LAYER = { jelly = 1.1, eel = 1.15, squid = 1.2 }
 local LAYER_MODES = { playing = true, paused = true, rescue = true }   -- a fight in progress
 local LAYER_FADE_IN, LAYER_FADE_OUT = 1.5, 1.0   -- per second: about 2 s in, 3 s out
 local LAYER_DRIFT = 0.03                          -- s out of step before it is re-synced
+-- A seek made before play() sometimes lands one mixer period (20 ms) behind the
+-- song, under LAYER_DRIFT, so for its first frames, while still faint, a
+-- started layer is held to 5 ms; a seek while playing lands within 2 ms.
+local LAYER_SETTLE, LAYER_SETTLE_DRIFT = 6, 0.005 -- frames, s
 
 -- Depth (2026-11-29): the deeper the run, the more the music sounds heard
 -- through water, whatever song is playing. The highs fall away (a low-pass,
@@ -309,7 +313,9 @@ local function keepInStep(l, song, force)
     end
     local d = b - a
     if l.n then d = (d + l.n / 2) % l.n - l.n / 2 end
-    if force or math.abs(d) > LAYER_DRIFT * 44100 then pcall(l.src.seek, l.src, a, "samples") end
+    local tolerance = LAYER_DRIFT
+    if (l.settle or 0) > 0 then l.settle, tolerance = l.settle - 1, LAYER_SETTLE_DRIFT end
+    if force or math.abs(d) > tolerance * 44100 then pcall(l.src.seek, l.src, a, "samples") end
 end
 
 -- API --------------------------------------------------------------------------
@@ -493,6 +499,7 @@ function Sound.update(dt, mode, depth, boss)
                 if on and not src:isPlaying() then
                     keepInStep(l, song, true)
                     src:play()
+                    l.settle = LAYER_SETTLE
                 elseif (not over or l.vol < 0.002) and not on and src:isPlaying() then
                     src:pause()
                     l.vol = 0

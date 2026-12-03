@@ -73,7 +73,7 @@ The user asked for epic boss music that builds on whichever combat song is playi
 **In game (`sound.lua`):**
 - The layer fades in through the boss's 2 s entrance and fades out over about 3 s once it falls.
 - It plays during the fight's modes (playing, paused, rescue) and follows the song's mix, pitch (the rescue window's slow tape), depth low-pass and reverb, and ducking.
-- It is kept on the song's sample position: `tell` both and re-seek if they drift more than 30 ms. Measured in a silent harness: within 1 sample through a fight, the rescue window and the loop's wrap.
+- It is kept on the song's sample position: `tell` both and re-seek if they drift more than 30 ms. A layer started with a seek then `play()` sometimes lands one mixer period (20 ms) behind, under that limit, so for its first 6 frames, while still faint, it is held to 5 ms. Measured in a silent harness: starts that land 882 samples behind are pulled back within 3 samples; through a fight, the rescue window and the loop's wrap it stays within 2 ms.
 - `BOSS_LAYER` sets each boss's level against its song (Lantern Queen 1.1, Rift Gulper 1.15, Dread Squid 1.2). Every layer is built at the same loudness, so these are the mix.
 - Keyed on the boss kind (`jelly`, `eel`, `squid`); the reworks (gulper, Dread Squid) keep those kinds.
 
