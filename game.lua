@@ -1418,6 +1418,8 @@ local function startBoss(state, force)
     swim = state.stats.moveSpeed,               -- (the chase is measured against it: bosskit.lua)
     -- A summoned fish (bosskit.lua), crawling at the creature.
     spawn = function(fish, x, y, speed) return Swarm.spawnCrawler(state, fish, x, y, speed) end,
+    -- The Dread Squid's finale (dreadsquid.lua): its eye bursts; it is beaten.
+    finish = function() Game.finishBoss(state) end,
     -- The gulper's snap (gulper.lua): the creature is swallowed, unless it
     -- is untouchable (a dash through the closing mouth is a close dodge).
     -- The swallow is the hit: it takes a layer. True when swallowed.
@@ -1518,6 +1520,19 @@ local function hitBoss(state, part, amount, quiet, src)
     bossDefeated(state)
   end
   return r
+end
+
+-- The Dread Squid's finale (dreadsquid.lua ctx.finish): its eye bursts; the
+-- last blow beats it.
+function Game.finishBoss(state)
+  local b = state.boss
+  if not b then return end
+  local core = b.parts.core
+  b.open = math.max(b.open or 0, 1)
+  local finale = b.finale
+  b.finale = nil                                -- (unshielded for the last blow)
+  hitBoss(state, core, core.hp + 1, true, "bite")
+  if state.boss then b.finale = finale end
 end
 
 -- A bite on whatever boss part the box touches, at most every BOSS.REBITE s
@@ -1841,6 +1856,8 @@ local function movePlayer(state, dt, input)
   -- the school if it dares.
   p.x = clamp(p.x, W.left, W.right - p.w)
   p.y = clamp(p.y, W.ceiling, W.zoneBottom - p.h)
+  local arena = state.boss and state.boss.arena      -- (the Dread Squid's gripping arms: dreadsquid.lua)
+  if arena then p.x = clamp(p.x, arena.left + 28, arena.right - 28 - p.w) end
 end
 
 -- Eat pickup i: meat is growth; a chitin shard restores a layer (or is

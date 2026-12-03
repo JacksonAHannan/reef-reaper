@@ -26,7 +26,8 @@ B.DASH_EVERY_WEAPON = 0.35                             -- (as soon as a charge i
 B.HOLD, B.HOLD_AURA = 0.8, 0.7
 -- Each depth's boss: the wave it closes and its kind (the eel's twice).
 B.BOSSES = { { id = "jelly", wave = 4 }, { id = "eel", wave = 8 }, { id = "gulper", wave = 8, kind = "eel", gulper = true },
-    { id = "squid", wave = 12 } }
+    { id = "squid", wave = 12 }, { id = "dread", wave = 12, kind = "squid", dread = true } }
+B.CAP_FOR = { dread = 300 }                            -- (the final boss's target is about two minutes)
 
 local Game, Boss
 
@@ -37,13 +38,14 @@ function B.fight(M, creature, fight, build, seed)
     g.level = 1 + (build.levels or 0)                  -- (the glow grows with it)
     Game.applyUpgrades(g)
     Boss.GULPER = fight.gulper or false
+    Boss.DREAD = fight.dread or false
     local ok, err = pcall(Game.startBoss, g, fight.kind or fight.id)
-    Boss.GULPER = false
+    Boss.GULPER, Boss.DREAD = false, false
     if not ok then error(err, 0) end
     local b = g.boss
     local p = g.player
     local DT = B.DT
-    for _ = 1, math.floor(4 / DT) do                   -- (its entrance)
+    for _ = 1, math.floor(5 / DT) do                   -- (its entrance)
         if (b.entering or 0) <= 0 then break end
         p.invulnerable = 1
         g:update(DT, {})
@@ -61,7 +63,8 @@ function B.fight(M, creature, fight, build, seed)
     local every = (B.EAGER or (def.weapon == "none" and not def.aura and not def.jawWeapon)) and B.DASH_EVERY_WEAPON
         or B.DASH_EVERY                                    -- (B.EAGER: every creature dashes whenever it can)
     local t, dashT, beaten = 0, every, nil
-    while t < B.CAP do
+    local cap = B.CAP_FOR[fight.id] or B.CAP
+    while t < cap do
         p.invulnerable = 1e9
         if (g.shields or 0) <= 0 then g.shields = g.stats.shieldMax end
         if g.mode == "rescue" then g.mode, g.shields = "playing", g.stats.shieldMax end
@@ -97,6 +100,11 @@ function B.fight(M, creature, fight, build, seed)
             end
             if (g.bombCharges or 0) >= 1 then input.bomb = true end
         end
+        if b.embrace and (g.dashCharges or 0) >= 1 and (p.dashTimer or 0) <= 0 then   -- (the Embrace: bite the eye)
+            local dx, dy = b.cx - (p.x + p.w / 2), b.cy - (p.y + p.h / 2)
+            local d = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+            input.moveX, input.moveY, input.dash = dx / d, dy / d, true
+        end
         g:update(DT, input)
         t = t + DT
         if not g.boss or g.mode ~= "playing" then beaten = t; break end
@@ -106,7 +114,7 @@ function B.fight(M, creature, fight, build, seed)
         dealt = dealt + v
         by[k] = v / t
     end
-    return { time = beaten or B.CAP, beaten = beaten ~= nil, dps = dealt / t, by = by, hp = total }
+    return { time = beaten or cap, beaten = beaten ~= nil, dps = dealt / t, by = by, hp = total }
 end
 
 return B

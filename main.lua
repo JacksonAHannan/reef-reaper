@@ -679,8 +679,9 @@ local function handleEvent(e)
         -- The squid's (its clock ticks the rest: squidtick): the spear's
         -- whine, the ball's and the ink's suck, the jet's pressure.
         local mv = e.move
-        if mv == "spear" then Sound.play("squid_whine")
-        elseif mv == "ball" or mv == "ink" or mv == "inklanes" then Sound.play("squid_suck")
+        if mv == "spear" or mv == "gaze" then Sound.play("squid_whine")
+        elseif mv == "ball" or mv == "ink" or mv == "inklanes" or mv == "beak" then Sound.play("squid_suck")
+        elseif mv == "lunge" then Sound.play("eel_coil", 1.25)
         elseif mv == "jet" then Sound.play("eel_coil", 1.25) end
     elseif kind == "squidtick" then
         Sound.duck(0.75, 0.3)
@@ -4357,8 +4358,244 @@ function fx.drawSquidArt(b, t, glowOnly)
     end
 end
 
+-- The Dread Squid reworked (dreadsquid.lua; research/squid-rework.md), drawn
+-- in code until its art lands (stand-ins, as the gulper's were): the mantle
+-- (from the Grapple: its skin's pattern running the way the sweep comes, its
+-- photophores in Last Light), the arms hanging from it, the gripping arms on
+-- the walls, the reaching arms and clubs, the beak, the eye (its lids, its
+-- pupil a slit that follows you), the decoy eyes, the finale's burst.
+fx.DREAD = { mantle = hex("#4A1226"), skin = hex("#7A2338"), arm = hex("#5E1A2E"), sucker = hex("#F2B8C0"),
+    iris = hex("#FFB35C"), sclera = hex("#1A0A12"), lid = hex("#2A0C18"), photo = hex("#7FF5FF"), beak = hex("#14080C"),
+    code = hex("#FFE3EA") }
+function fx.drawDread(state, ox, oy, alpha)
+    local b = state.boss
+    if ox then return end                                       -- (no seabed shadow: it is the dark)
+    local D = require("dreadsquid")
+    local T = D.T
+    local C = fx.DREAD
+    local t = now()
+    local k, S = b.k, b.S
+    local P = b.parts
+    local p = state.player
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    local W = state.world
+    local inView = (b.act >= 2 and not b.trans) or (b.trans and b.trans.kind == "rise") or b.embrace or b.finale
+    local fade = b.finale and math.max(0, 1 - b.finale.t / T.finale) or 1
+    local function col(c, a) love.graphics.setColor(c[1], c[2], c[3], (a or 1) * fade) end
+    -- The mantle, up out of the water's top, and the arms hanging round the beak.
+    if inView then
+        local top = W.top - 200 * k
+        local wHead, wTop = 46 * S, 30 * S
+        col(C.mantle)
+        love.graphics.polygon("fill", b.cx - wHead, b.cy - 10 * S, b.cx + wHead, b.cy - 10 * S, b.cx + wTop, top, b.cx - wTop, top)
+        if b.code then                                          -- its skin's pattern: chevrons running the sweep's way
+            local n, d = 5, b.code.dir
+            for i = 0, n - 1 do
+                local u = ((i / n) + (b.code.k or 0) * d * 1.5) % 1
+                local x = b.cx + (u - 0.5) * 1.6 * wTop
+                local y = b.cy - 30 * S
+                col(C.code, 0.75)
+                love.graphics.setLineWidth(4 * k)
+                love.graphics.line(x - d * 8 * k, y - 12 * k, x + d * 8 * k, y, x - d * 8 * k, y + 12 * k)
+                love.graphics.setLineWidth(1)
+            end
+        end
+        if b.act >= 3 or b.embrace then                          -- its photophores
+            for i = 0, 7 do
+                local y = b.cy - 20 * S - i * 22 * S
+                for sd = -1, 1, 2 do
+                    local x = b.cx + sd * (wHead - (wHead - wTop) * (i / 8)) * 0.85
+                    col(C.photo, 0.5 + 0.5 * math.sin(t * 5 + i))
+                    love.graphics.circle("fill", x, y, 4 * k)
+                end
+            end
+        end
+        for i = 1, 6 do                                         -- the hanging arms
+            local a0 = (i - 3.5) * 0.28
+            local x0, y0 = b.cx + math.sin(a0) * 40 * S, b.cy + 30 * S
+            local px2, py2 = x0, y0
+            col(C.arm)
+            love.graphics.setLineWidth(9 * k)
+            for s = 1, 6 do
+                local x = x0 + math.sin(a0) * s * 14 * S + math.sin(t * 1.3 + i + s * 0.6) * 10 * k
+                local y = y0 + s * 16 * S
+                love.graphics.line(px2, py2, x, y)
+                px2, py2 = x, y
+            end
+            love.graphics.setLineWidth(1)
+        end
+    end
+    -- The gripping arms on the walls.
+    if b.arena then
+        for i = 1, 2 do
+            local x = (i == 1) and b.arena.left or b.arena.right
+            if x > 1 and x < W.w - 1 and not P["arm" .. i].dead then
+                local r = T.walls.r * S
+                col(C.arm)
+                love.graphics.rectangle("fill", x - r, W.top - 20, 2 * r, W.bottom - W.top + 40)
+                col(C.sucker, 0.8)
+                for y = W.top, W.bottom, 26 * k do love.graphics.circle("fill", x + ((i == 1) and r * 0.6 or -r * 0.6), y, 5 * k) end
+                if P["arm" .. i].flash then col(IVORY, 0.5); love.graphics.rectangle("fill", x - r, W.top, 2 * r, W.bottom - W.top) end
+            end
+        end
+    end
+    -- The reaching arms (the Gaze's) and the clubs.
+    for i = 1, 2 do
+        local a = b.arms[i]
+        if a then
+            col(C.arm)
+            love.graphics.setLineWidth(18 * k)
+            love.graphics.line(a.x0, a.y0, a.x1, a.y1)
+            love.graphics.setLineWidth(1)
+            col(a.lodged and C.sucker or C.skin, 1)
+            love.graphics.circle("fill", a.x1, a.y1, 16 * k)
+        end
+    end
+    for _, c in pairs(b.clubs or {}) do
+        col(C.arm)
+        love.graphics.setLineWidth(8 * k)
+        love.graphics.line(c.x0, c.y0, c.x, c.y)
+        love.graphics.setLineWidth(1)
+        col(c.retracting and C.sucker or C.skin)
+        love.graphics.circle("fill", c.x, c.y, T.spear.r * k)
+    end
+    -- The beak (from the Grapple), opening as it pulls.
+    if inView and not P.beak.dead then
+        local bx, by, br = b.cx + T.beak[1] * S, b.cy + T.beak[2] * S, T.beak[3] * S
+        local m = b.move
+        local gape = (m and m.kind == "beak" and m.stage == "tell") and math.min(1, m.t / m.tell) or 0
+        col(C.beak)
+        love.graphics.polygon("fill", bx - br, by - br * 0.2 - gape * br * 0.6, bx + br, by - br * 0.2 - gape * br * 0.6, bx, by + br * 0.3 - gape * br)
+        love.graphics.polygon("fill", bx - br * 0.8, by + br * 0.2 + gape * br * 0.6, bx + br * 0.8, by + br * 0.2 + gape * br * 0.6, bx, by + br + gape * br)
+        if P.beak.flash then col(IVORY, 0.6); love.graphics.circle("fill", bx, by, br) end
+    end
+    -- The decoy eyes (Ink Bloom).
+    local function eye(x, y, r, open, real)
+        col(C.sclera)
+        love.graphics.ellipse("fill", x, y, r * 1.35, r)
+        col(C.iris, real and 1 or 0.55)
+        love.graphics.circle("fill", x, y, r * 0.75 * open)
+        local dx, dy = px - x, py - y
+        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+        col(C.sclera)
+        love.graphics.ellipse("fill", x + dx / d * r * 0.3, y + dy / d * r * 0.3, r * 0.14, r * 0.6 * open)
+        if open < 1 then                                          -- its lids
+            col(C.lid)
+            love.graphics.rectangle("fill", x - r * 1.4, y - r * 1.05, r * 2.8, r * (1 - open))
+            love.graphics.rectangle("fill", x - r * 1.4, y + r * 1.05 - r * (1 - open), r * 2.8, r * (1 - open))
+        end
+    end
+    for _, d in ipairs(b.decoys or {}) do eye(d.x, d.y, T.eye.r * S * 0.6, 1, false) end
+    -- The eye: lidded but for its openings, wide when open.
+    local open = (b.open or 0) > 0 or b.embrace or b.finale
+    local lidK = (b.entering > 0) and b.eyeOpen or (open and 1 or 0.45)
+    eye(b.cx, b.cy, T.eye.r * S, lidK, true)
+    if open then
+        love.graphics.setBlendMode("add")
+        col(C.iris, 0.5 + 0.4 * math.sin(t * 9))
+        love.graphics.draw(fx.glowTex(), b.cx, b.cy, 0, 3 * k, 3 * k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+    end
+    if P.eye.flash then col(IVORY, 0.55); love.graphics.circle("fill", b.cx, b.cy, T.eye.r * S) end
+    -- The finale: the eye bursts in light.
+    if b.finale then
+        local u = b.finale.t / T.finale
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(1, 0.95, 0.85, math.max(0, 1 - u))
+        love.graphics.draw(fx.glowTex(), b.cx, b.cy, 0, (4 + u * 40) * k, (4 + u * 40) * k, 16, 16)
+        love.graphics.setBlendMode("alpha")
+    end
+end
+
+-- What can hurt you, over the dark: the Gaze's light and its mark, the
+-- beak's pull, the slams and their shadows, the spear, the sweeps (only the
+-- suckers of the arms in the dark), the Embrace's ring with its gaps.
+function fx.drawDreadHazards(b, t)
+    local C = fx.DREAD
+    local k = b.k
+    if b.gaze then
+        local g = b.gaze
+        local dx, dy = g.x - b.cx, g.y - b.cy
+        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+        local nx, ny = -dy / d, dx / d
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(C.iris[1], C.iris[2], C.iris[3], g.locked and 0.22 or 0.12)
+        love.graphics.polygon("fill", b.cx, b.cy, g.x + nx * g.r, g.y + ny * g.r, g.x - nx * g.r, g.y - ny * g.r)
+        love.graphics.setBlendMode("alpha")
+        local c = g.locked and CORAL or AMBER
+        love.graphics.setColor(c[1], c[2], c[3], 0.9)
+        love.graphics.setLineWidth(3)
+        love.graphics.circle("line", g.x, g.y, g.r)
+        love.graphics.setLineWidth(1)
+    end
+    if b.marker and b.marker.kind == "beak" then
+        local m = b.marker
+        local c = m.locked and CORAL or AMBER
+        love.graphics.setColor(c[1], c[2], c[3], 0.85)
+        love.graphics.setLineWidth(3)
+        love.graphics.circle("line", m.x, m.y, m.r)
+        love.graphics.setLineWidth(1)
+    end
+    for _, z in ipairs(b.hazards) do
+        local u = z.life > 0 and math.min(1, z.t / z.life) or 0
+        if z.kind == "shadow" then
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.25 + 0.35 * u)
+            love.graphics.circle("fill", z.x, z.y, z.r * (0.4 + 0.6 * u))
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.9)
+            love.graphics.circle("line", z.x, z.y, z.r)
+        elseif z.kind == "slam" or z.kind == "chomp" then
+            love.graphics.setColor(1, 0.35, 0.35, 0.7 * (1 - u))
+            love.graphics.circle("fill", z.x, z.y, z.r)
+        elseif z.kind == "spear" then
+            love.graphics.setColor(1, 0.35, 0.35, 0.8 * (1 - u))
+            love.graphics.setLineWidth(z.r * 2)
+            love.graphics.line(z.x0, z.y0, z.x1, z.y1)
+            love.graphics.setLineWidth(1)
+        elseif z.kind == "sweep" then
+            if not z.dark then
+                love.graphics.setColor(C.arm[1], C.arm[2], C.arm[3], 0.95)
+                love.graphics.rectangle("fill", z.x - z.w / 2, b.world.top, z.w, b.world.bottom - b.world.top)
+            end
+            love.graphics.setColor(C.sucker[1], C.sucker[2], C.sucker[3], 0.9)
+            for y = b.world.top, b.world.bottom, 24 * k do love.graphics.circle("fill", z.x, y, 5 * k) end
+        elseif z.kind == "ring" then
+            local n = 72
+            love.graphics.setLineWidth(z.thick)
+            love.graphics.setColor(C.arm[1], C.arm[2], C.arm[3], 0.95)
+            for i = 0, n - 1 do
+                local a = i / n * 2 * math.pi
+                local inGap = false
+                for g = 0, z.gaps - 1 do
+                    local off = (a - (z.gapA + g * 2 * math.pi / z.gaps) + math.pi) % (2 * math.pi) - math.pi
+                    if math.abs(off) <= z.gap / 2 then inGap = true end
+                end
+                if not inGap then
+                    local a2 = (i + 1) / n * 2 * math.pi
+                    love.graphics.line(z.x + math.cos(a) * z.r, z.y + math.sin(a) * z.r, z.x + math.cos(a2) * z.r, z.y + math.sin(a2) * z.r)
+                end
+            end
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(C.sucker[1], C.sucker[2], C.sucker[3], 0.9)
+            for i = 0, n - 1, 3 do
+                local a = i / n * 2 * math.pi
+                love.graphics.circle("fill", z.x + math.cos(a) * (z.r - z.thick * 0.3), z.y + math.sin(a) * (z.r - z.thick * 0.3), 4 * k)
+            end
+        end
+    end
+end
+
+-- Its light over the dark (the boss's glow pass): the eye, the photophores.
+function fx.drawDreadGlow(b, t)
+    local C = fx.DREAD
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(C.iris[1], C.iris[2], C.iris[3], 0.35)
+    love.graphics.draw(fx.glowTex(), b.cx, b.cy, 0, 2.2 * b.k, 2.2 * b.k, 16, 16)
+    love.graphics.setBlendMode("alpha")
+end
+
 function fx.drawSquid(state, ox, oy, alpha)
     local b = state.boss
+    if b and b.dread then return fx.drawDread(state, ox, oy, alpha) end
     local Q, T = fx.SQUID, require("squid").T
     local Squid = require("squid")
     local t = now()
@@ -4466,6 +4703,7 @@ function fx.squidHazardArt(name, anim, fr, x, y, sc, flipX)
 end
 
 function fx.drawSquidHazards(b, t)
+    if b.dread then return fx.drawDreadHazards(b, t) end
     local S = Sprites.SCALE
     for _, z in ipairs(b.hazards) do
         -- The art (boss_squid_bar, _ink, _fx): the sweep's arm in tiles with
@@ -12840,7 +13078,7 @@ function fx.drawBossLight(state, t)
     local L, k = fx.light, fx.strobeK()
     local S = b.S or 3
     local cx, cy, size = b.cx, b.cy, 100 * S
-    if rig == "squid" then
+    if rig == "squid" and not b.dread then
         cx, cy = require("squid").at(b, 0, -30)
         size = 90 * S
     elseif rig == "eel" then size = 80 * S end
@@ -12855,7 +13093,7 @@ function fx.drawBossLight(state, t)
         if b.gulper then fx.drawGulperArt(b, t, true) elseif fx.eelArt() then fx.drawEelArt(b, t, true) end
         fx.drawBossCrackle(b, t)
     elseif rig == "squid" then
-        if fx.squidArt() then fx.drawSquidArt(b, t, true) end
+        if b.dread then fx.drawDreadGlow(b, t) elseif fx.squidArt() then fx.drawSquidArt(b, t, true) end
         fx.drawBossCrackle(b, t)
     elseif b.tents then
         fx.drawJellyTentacles(b, t, true)
@@ -12876,7 +13114,9 @@ function fx.drawDepthLight(state)
     local W, p = state.world, state.player
     if not (W and p and p.w) then return end
     local target = (state.mode == "title") and 1 or (fx.DEPTH_AMBIENT[Waves.sector(state.wave or 1)] or 1)
-    fx.ambient = (fx.ambient or 1) + (target - (fx.ambient or 1)) * math.min(1, love.timer.getDelta() * 1.2)
+    local dread = state.boss and state.boss.dread and state.boss.dark   -- (the Dread Squid's acts: its darkness)
+    if dread and state.mode ~= "title" then target = math.max(0.08, 1 - (1 - target) * dread) end
+    fx.ambient = (fx.ambient or 1) + (target - (fx.ambient or 1)) * math.min(1, love.timer.getDelta() * (dread and 3 or 1.2))
     local a = fx.ambient
     if a > 0.985 or fx.dark > 0.01 then return end
     local cw, ch = math.ceil(W.w), math.ceil(W.h)
@@ -12906,7 +13146,16 @@ function fx.drawDepthLight(state)
         if k.cx then light(k.cx, k.cy, 26, 0.7, AMBER) end      -- (amber, as the HUD shows meat: never a shot's colour)
     end
     local b = state.boss
-    if b and b.cx then light(b.cx, b.cy or W.h * 0.25, 320, 1.2, IVORY) end
+    if b and b.dread then
+        -- Its own lights only: the eye (wide when open), the Gaze's spot,
+        -- the decoy eyes, the photophores in Last Light.
+        light(b.cx, b.cy, ((b.open or 0) > 0) and 260 or 150, 1.3, AMBER)
+        if b.gaze then light(b.gaze.x, b.gaze.y, b.gaze.r * 2.4, 2.2, AMBER) end
+        for _, d in ipairs(b.decoys or {}) do light(d.x, d.y, 110, 1.2, AMBER) end
+        if b.act >= 3 then
+            for i = 0, 5 do light(b.cx, b.cy - (40 + i * 60) * b.k, 70, 1.0, fx.DREAD.photo) end
+        end
+    elseif b and b.cx then light(b.cx, b.cy or W.h * 0.25, 320, 1.2, IVORY) end
     love.graphics.pop()
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.setBlendMode("multiply", "premultiplied")

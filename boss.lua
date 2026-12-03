@@ -203,12 +203,16 @@ end
 -- on, the eel boss is built by gulper.lua. It keeps the eel's name and kind,
 -- so its sounds, hazards and light are the eel's.
 Boss.GULPER = false
+-- The Dread Squid's rework (dreadsquid.lua; the owner's picks, 2026-12-02:
+-- the final boss in three acts), the same way: on, the squid boss is built
+-- by dreadsquid.lua, keeping the squid's name and kind.
+Boss.DREAD = false
 
 -- A new boss of kind entering from above the world (game.lua's world table).
 function Boss.new(kind, world)
     local def = assert(Boss.DEFS[kind], "unknown boss " .. tostring(kind))
     if def.rig then
-        local mod = (def.rig == "eel" and Boss.GULPER) and "gulper" or def.rig
+        local mod = (def.rig == "eel" and Boss.GULPER) and "gulper" or ((def.rig == "squid" and Boss.DREAD) and "dreadsquid") or def.rig
         return require(mod).new(kind, def, world)
     end
     local k = world.scale or 1

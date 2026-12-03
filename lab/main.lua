@@ -344,7 +344,7 @@ function Step.boss(mode)
             end
             out[c][f.id] = acc
             line = line .. string.format("%-20s", string.format("%s %.0f hp/s",
-                (acc.beaten == #L.SEEDS) and string.format("%.0f s", acc.time) or ("over " .. F.CAP .. " s"), acc.dps))
+                (acc.beaten == #L.SEEDS) and string.format("%.0f s", acc.time) or ("over " .. (F.CAP_FOR[f.id] or F.CAP) .. " s"), acc.dps))
         end
         lines[#lines + 1] = line
         print(line)
