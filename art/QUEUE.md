@@ -528,6 +528,26 @@ with the music. Bosses go further.
    buds again, 4 frames); its cap can go. All seven redrawn; next: the
    code drops the seven caps (main.lua fx.BODY_STAGE_CAP), then this job
    is ticked.
+16. [ ] **Overlay glow layers** (the owner's pick, 2026-12-03): the code
+   adds an overlay sheet's `<stage>_glow` over it at the music's glow
+   level (main.lua `fx.drawRigMutations`, sprites.lua `drawMutation`;
+   82b4c27), and `art/tool` takes them frame for frame (41bf33d). Give
+   each overlay one, hand-drawn as a second layer `glow` in its `.pxo`:
+   only the parts that give light (lenses, photophores, veins, acid,
+   sparks, the light in a bulb), in the light's own ramp, one step over
+   the lit pixels and hottest at the source. In order:
+   1. the 18 graft overlays `graft_<creature>_<path>`, all three stages:
+      the six lanterns, then the bells, then the tentacles;
+   2. the card overlays `mut_<id>`, the nine in main.lua `fx.BODY_CARDS`
+      first (pierce, spread, twin_cannons, evasive, venom_glands,
+      razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb).
+   Each is checked pulsing on its creature in the render harness.
+   - Progress (2026-12-03): **graft_spitfin_lantern** (the commit that
+     adds this line): the core white-hot at rest, the whole bulb on the
+     flare, the rays; Gulping's lit jaw and shot, the pouch lit magenta
+     once shut (`darkEdges`: the pouch's dim light lies on the glass);
+     Rift's rift and spill, the coil's lit side. Next: the other five
+     lanterns.
 
 ## Done
 

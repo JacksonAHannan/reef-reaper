@@ -659,7 +659,8 @@ The run's graft (grafts.lua) drawn on the creature as a mutation is (main.lua
 `mutationLayers`): one sheet per creature path, `stage1` the path, `stage2`
 its variant a, `stage3` its variant b (each falls back to `stage1`).
 - **Format:** a mutation's: `pivot` on the socket, `meta = { graft =
-  "<creature>:<path>", sockets = { name }, layer }`, one layer in the `.pxo`.
+  "<creature>:<path>", sockets = { name }, layer }`; layers `body` and
+  `glow` in the `.pxo` (see "Glow layers" below).
 - **Where:** the tentacle at the tail, under the body (the Spitfin's at the
   maw: its Tentacle Tongue "flicks a tentacle from your maw"); the lantern at
   the crest, over; the bell over the back, behind the hitbox, over.
@@ -667,8 +668,8 @@ its variant a, `stage3` its variant b (each falls back to `stage1`).
   Queen's language at sprite size: violet strands with coral beads and a
   magenta crackling tip; violet glass lanterns lit amber with rays; glass
   bells seen as the Medusa's own, apex forward, a lit rim, a glint, the
-  margin and its threads behind. The code draws overlays without a glow
-  layer, so their light is in their colours (amber_light cores, glints), and
+  margin and its threads behind. Their light is in their colours too
+  (amber_light cores, glints), so they read without the glow layer, and
   each loops 2 frames (crackle, twinkle, a bell's pulse).
 - **Build:** `art/tool/load.lua` treats `graft_*` sheets as overlays (they
   need `meta.graft`), and all 18 are in `art/src/index.lua` (dbef245). The
@@ -718,6 +719,24 @@ bottom; the pivot is unchanged). `stage3` Snapping, the margin turned to a
 jaw: steel corners and a row of ivory fangs for the threads, gaping (300 ms)
 then snapping shut (120 ms), the margin drawn in and the fangs interlocked;
 the Moray's three barnacles gape on ivory fangs, then shut.
+
+**Glow layers** (art/QUEUE.md job 16; the cards' `mut_` sheets too). Each
+stage may carry `<stage>_glow`, frame for frame (the build checks the frame
+count and durations), which the code adds over the overlay at the music's
+glow level (0.77-1.0; main.lua `fx.drawRigMutations`, sprites.lua
+`drawMutation`). It has no halo, so:
+- **Light the emitters only:** the light in a bulb, a rift, a shot, a lure's
+  core, a lit rim or glint; never bone, teeth, stalks' dark sides or shells.
+- **One step of light over the lit pixels, hottest at the source:** the
+  light's own ramp added over its own colour (amber over amber_light goes
+  white-hot, amber_dark over amber lifts it a step, violet_dark over violet
+  glass lights the glass). Over a bright pixel the sum clips to white and
+  stops pulsing, so the pulse shows on the mid steps round the source.
+- **On the overlay's own pixels:** light added over the water would draw a
+  second, flat silhouette. Where a glow's dim edge sits only on the glass
+  (a pouch lit magenta), the stage sets `darkEdges`.
+- **It moves:** at rest the core, on the flare the whole bulb; a coil's lit
+  side trading with the frames; a swallowed shot lighting the pouch.
 
 ## Palette (44 colors, `art/palette.lua`)
 
