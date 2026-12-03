@@ -963,8 +963,9 @@ The user: "Using LMMS, I want you to make epic and thematically fitting boss son
 - [x] Research; song models read from the Strudel sources (the loop is the second pass: checked on the audio); audit of the first pass.
 - [x] The second-pass generator, audited: no hanging dissonances, the lead crowded ≤ 6% (was up to 47%), 15–24 distinct theme bars (was 4–8), no low mud, no untuned booms.
 - [x] Racks: the Lantern Queen's and Rift Gulper's booms end on the written note (checked: Shallows' boom follows B-G-D-A).
-- [ ] Rebuild the 15 layers, check each, commit: Rift Gulper and Lantern Queen done; Dread Squid to go.
-- [ ] `audio/AUDIO.md`: the second pass (form, countermelody, the rules).
+- [x] Rebuild the 15 layers, check each, commit. Each one: frames equal to the song's, low-band lag 0, seam no worse than its own downbeats, the saved project equal to the score note for note. The Dread Squid's organ pedal moved to C2-B2 (it doubled the pad's C3 in three songs).
+- [x] `audio/AUDIO.md`: the second pass (form, countermelody, the rules).
+- [ ] The user's listening pass on the second pass (the item above still stands). The rack track volumes date from the first pass.
 
 ## Start, pause and collection menus (2026-11-29, user request)
 

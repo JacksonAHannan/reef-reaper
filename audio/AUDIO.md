@@ -77,22 +77,32 @@ The user asked for epic boss music that builds on whichever combat song is playi
 - `BOSS_LAYER` sets each boss's level against its song (Lantern Queen 1.1, Rift Gulper 1.15, Dread Squid 1.2). Every layer is built at the same loudness, so these are the mix.
 - Keyed on the boss kind (`jelly`, `eel`, `squid`); the reworks (gulper, Dread Squid) keep those kinds.
 
-**Each boss has its own sound and leitmotif**, the same in every song, re-voiced to fit each song:
+**Each boss has its own sound and theme**, the same in every song, re-voiced to fit each song:
 
-| Boss | Character | Instruments (LMMS) | Motif |
+| Boss | Character | Instruments (LMMS) | Theme |
 |---|---|---|---|
-| Lantern Queen (jelly) | Regal, luminous, electric | AHH choir (Zyn), synth brass (Zyn Space SynthBrass), tubular bells (Mallets), bit-crushed 16th spark arpeggios (TripleOscillator), a deep boom (Kicker), crash, electric zaps | "The Crown": 5-1-2-♭3 rising in a long-short rhythm, falling back, then the sequence a step higher |
-| Rift Gulper (eel) | Predatory, coiling, relentless | War toms (one tom sample pitched three ways, a tresillo groove with a fill every 4 bars), a hard boom on 1 and the lunge, fast strings coiling round the root in 16ths (Zyn Fast Attack), fat brass (Zyn) carrying the motif, a growl an octave under (Monstro), a tape-stop "gulp" ending each 8 bars, crash | "The Coil": a half-step zigzag (1-♭2-1-7-1-♭3) in a 3+3+2 lunge rhythm, then a rising leap |
-| Dread Squid (squid) | Ominous, ritual, closing in | Cathedral organ holding the chords over a pedal root (Zyn), "Ohh" choir singing the motif, or holding the chord under the song's lead (Zyn), a brass pad an octave under carrying the motif (Zyn), an "ink" bass ostinato creeping a half step off the root in 8ths (Zyn Analogue Bass), timpani tuned to the chord root with a roll into each phrase (Kicker), a woodblock clock ticking faster across each phrase (quarters, then 8ths, then 16ths), a gong every 8 bars and at each section | "The Undertow": ♭6 leaning on 5 like a sigh, then a slow stepwise fall to the chord's root |
+| Lantern Queen (jelly) | Regal, luminous, electric | AHH choir pads (Zyn), synth brass carrying the theme (Zyn Space SynthBrass), tubular bells (Mallets), bit-crushed spark arpeggios in dotted 8ths, three against the songs' 16ths, above the song's own arpeggio (TripleOscillator), a boom on the bar's root (Kicker), crash, electric zaps | "The Crown": the fifth leaps to the root and climbs in a long-short rhythm, then falls back; again over the next chords; then a Lydian raised 4th flashes, the fragments rise faster, and it lands on the root |
+| Rift Gulper (eel) | Predatory, coiling, relentless | War toms (one tom sample pitched three ways: a tresillo groove, half time under the song's melody, a fill closing each 8 bars), a hard boom on the root on 1 and the lunge, fast strings coiling round the root in a 3+3+2 cell (Zyn Fast Attack), fat brass carrying the theme (Zyn), a growl doubling it in the peak (Monstro), a tape-stop "gulp" ending each 8 bars, crash | "The Coil": a chromatic zigzag round the root (a semitone up, back, a semitone down, back) in 3+3+2, then the lunge falls; the zigzag climbs to the third and fifth, coils tighter, and leaps up |
+| Dread Squid (squid) | Ominous, ritual, closing in | Cathedral organ chords, with a pedal root where the song has no bass (Zyn), "Ohh" choir singing the theme (Zyn), brass doubling it an octave under, or holding the chord's third under the song's melody (Zyn), an "ink" ostinato in 8ths that leans a semitone up only over the home chord (Zyn Analogue Bass), timpani on the root and the fifth below with a roll into each phrase's last bar (Kicker), a woodblock clock ticking faster through each phrase (quarters, 8ths, 16ths), a gong at each phrase and section | "The Undertow": a sigh onto the fifth (an accented step above it, resolving down), then a slow stepwise fall; the sighs sink to the root and third, quicken, and the phrase sinks to the root |
 
-**How each song gets its own version:**
-- The motif is re-harmonised bar by bar over the song's chords: Shallows in B minor, Neon in E minor, Lumen in D minor/F, Tidal in A minor, Frenzy in D minor rising to E.
-- Feeding Frenzy changes chords every section, so its layers are written through all 32 bars, turning to D major in the chorus and E major at the end with the song.
-- Each section has an energy:
-  - calm (no beat): bells and choir only;
-  - drive (beat, no lead): the motif is the star, in the lead's register;
-  - lead (the song's melody sings): the motif drops an octave under it;
-  - peak: everything, with bells ringing above the song.
+**How each song gets its own version (second pass, 2026-12-02).** The user asked for music-theory research and another pass. The notes are written by these rules, measured against the first pass in `research/boss-music-theory.md` (local, not in the repo):
+- **Against the song as it really plays.** Every note is fitted to the song's chord in that bar. The shipped loop is the second pass of the song's arrangement, so a 4-bar section over an 8-bar melody plays that melody's bars 5-8 (checked on the audio). Keys: Shallows in B minor, Neon in E minor, Lumen in D minor/F, Tidal in A minor, Frenzy in D minor turning to D major in the chorus and E major at the end.
+- **Form.** Each theme is an 8-bar sentence: an idea, the idea again over the next chords, then a continuation that breaks it into shorter pieces and speeds up into a cadence. A 4-bar section plays bars 1, 2, 7 and 8. The peak opens with the idea at half speed.
+- **Consonance.** Strong beats hold chord tones. Any dissonance passes by step, or is a sigh that resolves down by step within the beat.
+- **Under the song's melody** the theme gives way to a countermelody: the theme's outline in long notes, one chord tone a bar, kept at least a major third below the melody, with short answers in its held notes. No parallel fifths or octaves with it; contrary motion is preferred.
+- **Each section has an energy:**
+  - calm (no beat): the theme's opening every other bar (the Queen's bells an octave up);
+  - drive (beat, no melody): the theme in full;
+  - lead (the song's melody sings): the countermelody;
+  - breath (the song's melody alone over its pads): the theme rests;
+  - peak: everything, the theme doubled an octave below.
+- **Register.** Nothing pitched under C3 but the bar's root (booms, timpani, the organ's pedal), so the low end stays the song's. The pads move by the nearest notes, with no parallel fifths or octaves and no semitone between neighbouring voices, and stay at least a major third under the song's melody.
+- **Measured against the first pass:**
+  - strong-beat dissonances left hanging: from up to 39 a layer to none;
+  - the share of the song's melody with a layer note within 3 semitones of it: from up to 47% to at most 6%;
+  - distinct theme bars: from 4-8 to 15-24;
+  - parallel fifths and octaves inside the pads: from up to 136 to at most 2;
+  - untuned booms: none left.
 - Section by section the layer follows the song's form: Neon's and Lumen's beatless breakdowns, Tidal's "breathe", and so on.
 
 **Sources and building.** The LMMS projects in `audio/music/boss/` are the source of truth: open one in LMMS 1.2.2 to hear or change a layer. `<boss>.rack.mmp` is each boss's instrument rack with no notes, the starting point for a new song. To rebuild a layer:
@@ -109,8 +119,19 @@ The `stem` command:
 - Several Zyn presets sound an octave below the written note (Space SynthBrass, Fast Attack, Fat Brass, Cathedral Organ1, Brass Pad, Analogue Bass) and so does Monstro Growl: their tracks' base note is 57 instead of 69. Render a test note and check its pitch when adding a preset.
 - The growl preset (Monstro Growl) ends in a hard limiter, so its track volume does nothing. Its level is the Amplifier at the end of its effect chain.
 - A project loaded from a file can carry a global tempo automation point, which overrides the tempo you set and renders at the old tempo. The racks and song projects have it muted (Automation track > Tempo > Mute). Check that a render lasts 32 bars at the song's tempo plus the tail.
+- The booms (Kicker) in the Lantern Queen's and Rift Gulper's racks have "End to note" on, so each boom's sweep lands on the written note; the Dread Squid's timpani already did. Without it every boom ends on the same pitch whatever the key.
 
-**Verified (each layer):** frame count equal to its song's loop, low-band attacks aligned with the song's (0 lag), loop seam no bigger than the layer's own downbeats. `tests/test_assets.lua` checks every layer's length, format and LMMS source. **Not yet heard by ear:** the user's listening pass should judge the mix and the `BOSS_LAYER` levels.
+**Verified (each layer):**
+- frame count equal to its song's loop;
+- low-band attacks aligned with the song's (0 lag);
+- loop seam no bigger than the layer's own downbeats;
+- every saved project matches its written score note for note.
+
+`tests/test_assets.lua` checks every layer's length, format and LMMS source.
+
+Known residual: in the Rift Gulper's Tidal and Frenzy layers the gulp sample is cut by its note-off at the loop's end (a 0.06 step), under the downbeat that follows.
+
+**Not yet heard by ear:** the user's listening pass should judge the mix and the `BOSS_LAYER` levels. The rack track volumes were set for the first pass.
 
 ## Rebuilding
 
