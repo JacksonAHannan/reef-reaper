@@ -11409,8 +11409,6 @@ function SH.stats(state, view)
         add("AURA", math.floor(Game.auraReach(view)) .. " PX")
         add("GLOW BURN", string.format("%.2f", Game.auraBurn(view)))
         add("PULSE", string.format("%.1f/S", 1 / Game.auraEvery(view)))
-        local d = (buffs.draw or 0)
-        if d > 0 then add("DRAW", require("statbuffs").DRAW_PX * math.min(5, d) .. " PX") end
     end
     add("SWIM", tostring(math.floor(s.moveSpeed + 0.5)))
     add("DASH", (s.dashCharges or 1) .. " / " .. string.format("%.1fS", s.dashCooldown))

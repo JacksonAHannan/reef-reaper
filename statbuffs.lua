@@ -20,10 +20,10 @@
 --             pick, 2026-12-02; it was its own flat 15% a stack for 3 s,
 --             called corrode but not the mark, so Acid's rules missed it.)
 -- (The nine pure-number cards folded into these; the buffs keep their art.)
--- Extra Dash (the owner, 2026-12-01: "Have one of the stat upgrades be +1
--- dash, maxing at 3 (except for with the part that gives +1 dash)"): +1
--- dash charge, offered while the creature's own dashes and these come to
--- fewer than DASH_CAP; a dash from anywhere else comes on top.
+-- Retired (the owner, 2026-12-02): Extra Dash ("Instead of having dashes as
+-- a stat upgrade, lets have each fin part give +1 dash": traits.lua, a dash
+-- a Fins card) and the Anglerfish's Drawing Glow ("it doesn't improve your
+-- run and if anything makes it harder").
 -- The creature builds (the owner's picks, 2026-12-01; research/creature-
 -- builds-study.md, local): Swifter Spit retired (+12% glob speed rarely
 -- decided a hit); Venomous and Acidic ride every attack that marks (the
@@ -42,10 +42,9 @@ local StatBuffs = {}
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
 StatBuffs.ORDER = { "sharper", "quicker", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
-    "draw", "tail", "dash", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
+    "tail", "shell", "hungrier", "keener", "glow", "venomous", "acidic" }
 -- (swifter: Swifter Spit, retired from the picks; its stacks still count)
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
-StatBuffs.DASH_CAP = 3                  -- Extra Dash: dashes it may bring the creature to
 StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's pick, 2026-12-01)
 
 -- name, the line shown, the art (an item whose icon it borrows), who may
@@ -55,7 +54,6 @@ StatBuffs.DEFS = {
     quicker  = { name = "Quicker Spit", short = "+6% SPIT RATE", text = "+6% spit rate", art = "rapid_fire", needs = "glob" },
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob" },
     tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
-    dash     = { name = "Extra Dash", short = "+1 DASH", text = "+1 dash charge, up to 3 dashes", art = "second_stomach" },
     wider    = { name = "Wider Jaw", short = "+10% JAW BITE", text = "The Jaw bites 10% wider", art = "thrashing_jaw", jaw = true },
     -- each creature's own
     gullet   = { name = "Deeper Gullet", short = "+1 JAW CHARGE", text = "Hold 1 more Jaw charge (3 at most)", art = "twin_jaw",
@@ -74,8 +72,6 @@ StatBuffs.DEFS = {
                  only = "deepshell" },
     gulp     = { name = "Wide Gullet", short = "+10% SWALLOW", text = "You swallow shots and bite from 10% farther",
                  art = "nacre_throat", only = "deepshell" },
-    draw     = { name = "Drawing Glow", short = "DRAWS FISH IN", text = "Fish in your glow are drawn 12 px toward you each pulse (5 at most)",
-                 art = "bait_ball", only = "anglerfish", cap = 5 },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
     hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend (5 at most)", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
@@ -93,7 +89,6 @@ StatBuffs.STING_SHARPER = { name = "Sharper Sting", short = "+10% STING", text =
 -- (row: the stats row its pick card shows, of those it changes)
 StatBuffs.GLOW_SHARPER = { name = "Brighter Glow", short = "+10% GLOW BURN", text = "Your glow burns 10% hotter",
     art = "heavy_rounds", row = "GLOW BURN" }
-StatBuffs.DRAW_PX = 12                  -- Drawing Glow: px a pulse, a stack
 StatBuffs.GLOW_CHANCE = 0.5             -- Venomous by the glow: its chance x this (a school, twice a second)
 
 -- The Glass Medusa's Venomous (its stings poison every fish already).
@@ -142,17 +137,6 @@ function StatBuffs.def(kind, state)
     return StatBuffs.DEFS[kind]
 end
 
--- The dash charges the creature has of its own (the base and its
--- creature's), before any card's.
-function StatBuffs.ownDashes(state)
-    local n = require("stats").BASE.dashCharges
-    local c = state and state.creatureId and require("creatures").get(state.creatureId)
-    for _, m in ipairs((c and c.mods) or {}) do
-        if m.stat == "dashCharges" and m.add then n = n + m.add end
-    end
-    return n
-end
-
 local function count(state, kind)
     return (state.statBuffs and state.statBuffs[kind]) or 0
 end
@@ -173,7 +157,6 @@ function StatBuffs.allowed(state, kind, provides, aura, sector)
     if d.aura and not aura then return false end
     if d.jaw and not jawWeapon(state) then return false end            -- (the Moray's own)
     if kind == "shell" and state.shellDepths and state.shellDepths[sector or 1] then return false end
-    if kind == "dash" and StatBuffs.ownDashes(state) + count(state, "dash") >= StatBuffs.DASH_CAP then return false end
     if kind == "hungrier" and count(state, "hungrier") >= StatBuffs.HUNGRIER_CAP then return false end
     return true
 end
@@ -219,7 +202,6 @@ function StatBuffs.mods(state)
         out[#out + 1] = { stat = "moveSpeed", mul = 1 + 0.05 * n("tail") }
         out[#out + 1] = { stat = "dashCooldown", mul = 1 / (1 + 0.05 * n("tail")) }
     end
-    if n("dash") > 0 then out[#out + 1] = { stat = "dashCharges", add = n("dash") } end
     if n("wider") > 0 then out[#out + 1] = { stat = "jawRadius", mul = 1 + StatBuffs.JAW_WIDER * n("wider") } end
     if n("sharper") > 0 and glower(state) then out[#out + 1] = { stat = "lureDamage", mul = 1 + 0.10 * n("sharper") } end
     if n("gullet") > 0 then out[#out + 1] = { stat = "bombMax", add = math.min(3, n("gullet")) } end

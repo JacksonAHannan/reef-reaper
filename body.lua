@@ -33,7 +33,7 @@ Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = tr
 Body.JOB = {
     MAW = "The marks your attack leaves on fish, and the Jaw.",
     SPINE = "Your attack's shape.",
-    FINS = "What your dash does.",
+    FINS = "What your dash does. Each card grown here: +1 dash.",
     GILLS = "Companions and orbiters that fight beside you.",
     EYES = "Payoffs that read marks, and stances.",
     BELLY = "Kills and eating.",
@@ -73,6 +73,16 @@ function Body.isOpen(state, slot)
         end
     end
     return true
+end
+
+-- How many cards are grown in a slot (a negative card too: it is grown
+-- there, though it takes no place).
+function Body.grown(state, slot)
+    local n = 0
+    for id in pairs(state.items or {}) do
+        if Body.slot(id) == slot then n = n + 1 end
+    end
+    return n
 end
 
 -- How many cards a slot holds: two (the owner, 2026-11-30: "double the

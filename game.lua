@@ -2013,15 +2013,6 @@ local function updateAura(state, dt)
           require("statbuffs").onHit(state, a, Game.poison, require("statbuffs").GLOW_CHANCE)
         end
         state.plain = prevPlain
-        local draw = require("statbuffs").count(state, "draw")
-        if draw > 0 and not a.dead then           -- Drawing Glow: a step toward you a pulse
-          local d = math.sqrt(dx * dx + dy * dy)
-          local step = math.min(d - 30, require("statbuffs").DRAW_PX * math.min(5, draw))
-          if step > 0 then
-            local ox, oy = -dx / d * step, -dy / d * step
-            a.x, a.y, a.cx, a.cy = a.x + ox, a.y + oy, a.cx + ox, a.cy + oy
-          end
-        end
       end
     end
   end

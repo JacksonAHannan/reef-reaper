@@ -127,6 +127,11 @@ end
 -- Stat modifiers from the family ranks (stats.lua format).
 function Traits.mods(state)
     local out = {}
+    -- Each card grown in the Fins: +1 dash (the owner, 2026-12-02: "Instead
+    -- of having dashes as a stat upgrade, lets have each fin part give +1
+    -- dash").
+    local fins = require("body").grown(state, "FINS")
+    if fins > 0 then out[#out + 1] = { stat = "dashCharges", add = fins } end
     if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
     if Traits.rank(state, "SHELL", 4) then out[#out + 1] = { stat = "shellMax", add = 1 } end    -- Coral Crown
     local C = require("crestfx")                                                                  -- (a banner's numbers)

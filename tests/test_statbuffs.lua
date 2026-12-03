@@ -127,26 +127,27 @@ return {
         t.ok(a.venom and (a.venomStacks or 0) >= 1, "poisoned")
     end,
 
-    -- The owner (2026-12-01): "Have one of the stat upgrades be +1 dash,
-    -- maxing at 3 (except for with the part that gives +1 dash)".
-    ["Extra Dash: +1 dash charge, offered until the creature's own dashes and these reach 3"] = function(t)
-        local Game = require("game")
-        local g = Game.new({ seed = 3 })
-        g:keypressed("return")                               -- (the Spitfin: one dash)
-        local prov = Creatures.DEFS.spitfin.provides
-        t.eq(g.stats.dashCharges, 1)
-        t.ok(StatBuffs.allowed(g, "dash", prov), "offered")
-        t.eq(Game.statsWithBuff(g, "dash").dashCharges, 2, "+1 dash")
-        StatBuffs.take(g, "dash")
-        t.ok(StatBuffs.allowed(g, "dash", prov), "still, at 2")
-        StatBuffs.take(g, "dash")
-        t.ok(not StatBuffs.allowed(g, "dash", prov), "not at 3")
-        local e = Game.new({ seed = 3 })
-        e:setCreature("harpoon_eel")
-        e:keypressed("return")                               -- (the Eel: two of its own)
-        t.ok(StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "the Eel: one more")
-        StatBuffs.take(e, "dash")
-        t.ok(not StatBuffs.allowed(e, "dash", Creatures.DEFS.harpoon_eel.provides), "then no more")
+    -- The owner (2026-12-02): "Instead of having dashes as a stat upgrade,
+    -- lets have each fin part give +1 dash", and Drawing Glow gone.
+    ["no Extra Dash or Drawing Glow in the picks; each card grown in the Fins is +1 dash"] = function(t)
+        for _, k in ipairs(StatBuffs.ORDER) do
+            t.ok(k ~= "dash" and k ~= "draw", "not offered: " .. k)
+        end
+        local H = love.filesystem.load("helpers.lua")()
+        local g = H.started(3, "spitfin")
+        t.eq(g.stats.dashCharges, 1, "the Spitfin: one dash")
+        local fins = require("body").MEMBERS.FINS
+        H.give(g, fins[1])
+        t.eq(g.stats.dashCharges, 2, "a Fins card: two")
+        H.give(g, fins[2])
+        t.eq(g.stats.dashCharges, 3, "two: three")
+        t.eq(g.dashCharges, 3, "and ready to use")
+        local e = H.started(3, "harpoon_eel")
+        H.give(e, fins[1])
+        t.eq(e.stats.dashCharges, 3, "the Eel: its two and one")
+        local m = H.started(3, "moray")
+        H.give(m, require("body").MEMBERS.MAW[1])
+        t.eq(m.stats.dashCharges, 1, "a card elsewhere: no dash")
     end,
 
     -- The creature builds (the owner's picks, 2026-12-01).
@@ -158,7 +159,7 @@ return {
             return g
         end
         local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet" },
-            glass_medusa = { "linger", "numb" }, deepshell = { "nacre", "gulp" }, anglerfish = { "draw", "glow" } }
+            glass_medusa = { "linger", "numb" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
         for c, kinds in pairs(own) do
             local g = game(c)
             local def = Creatures.DEFS[c]

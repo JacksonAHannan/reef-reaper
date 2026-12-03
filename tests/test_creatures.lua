@@ -105,9 +105,9 @@ return {
     -- it cuts in once the first dash is Game.DASH_CHAIN old.
     ["a second dash cuts into the first at 0.05 s, and the cut dash still ends"] = function(t)
         local g = quiet(eel())
-        H.giveItem(g, "quill_trail")
+        H.giveItem(g, "quill_trail")                     -- (a Fins card: a dash more, 2026-12-02)
         g:update(DT, { moveX = -1, dash = true })
-        t.eq(g.dashCharges, 1)
+        t.eq(g.dashCharges, g.stats.dashCharges - 1, "the first dash spent one")
         local input = { moveX = 1, dash = true }          -- pressed straight away: held, not lost
         local secondAt, burstAtCut
         for i = 1, 60 do
@@ -120,7 +120,7 @@ return {
         t.ok(secondAt, "the early press fired")
         t.near(secondAt, Game.DASH_CHAIN, 1e-9, "at 0.05 s, not after the whole dash")
         t.ok(burstAtCut, "the cut-short dash still bursts")
-        t.eq(g.dashCharges, 0, "both charges spent")
+        t.eq(g.dashCharges, g.stats.dashCharges - 2, "two charges spent")
         t.eq(#g.arsenal.quills, 2 * 4, "Quill Trail: both dashes dropped their quills")
         -- One charge: a press mid-dash waits for the cooldown, as before.
         local s = Game.new({ seed = 1 }); s:setCreature("spitfin"); s:keypressed("return"); quiet(s)
