@@ -51,6 +51,27 @@ local function untilStage(b, ctx, kind, stage, max)
 end
 
 return {
+    -- The lab (2026-12-02): shots that hit the drawn head passed through
+    -- outside the skull's touch circle, so ranged creatures took longest here.
+    ["the head's whole drawn frame takes a shot as the maw, turned with it"] = function(t)
+        local W = world()
+        for _, tilt in ipairs({ 0, 0.5, -0.4 }) do
+            local b = arrived(W)
+            b.tilt = tilt
+            local T = Gulper.T
+            local hits = 0
+            for _, a in ipairs({ { -36, -16 }, { -36, 16 }, { 30, -16 }, { 0, 17 } }) do
+                local x, y = Gulper.at(b, a[1], a[2])
+                local part = Gulper.hitTest(b, x - 2, y - 2, 4, 4)
+                t.ok(part, "art (" .. a[1] .. ", " .. a[2] .. ") is inside the head: something takes it")
+                if part == b.parts.maw then hits = hits + 1 end
+            end
+            t.ok(hits >= 2, "the head's corners soak as the maw (tilt " .. tilt .. ")")
+            local x, y = Gulper.at(b, 0, T.head.h / 2 + 14)
+            t.ok(Gulper.hitTest(b, x - 2, y - 2, 4, 4) ~= b.parts.maw, "below the frame: not the maw")
+        end
+    end,
+
     ["the switch: on, the eel boss is the gulper; off, the eel"] = function(t)
         local b = arrived(world())
         t.eq(b.rig, Gulper, "the gulper")

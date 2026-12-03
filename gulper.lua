@@ -336,9 +336,16 @@ function Gulper.hitTest(b, x, y, w, h)
         local lx, ly, lw, lh = Gulper.box(b, P.lure)
         if overlap(x, y, w, h, lx, ly, lw, lh) then return P.lure end
     end
+    -- The head's bulk soaks a shot as the maw would (as the eel's): its
+    -- whole drawn frame, turned with it, not only the skull's touch circle
+    -- (the lab, 2026-12-02: shots that hit the drawn head passed through).
     if not P.maw.dead then
-        local sx, sy = Gulper.at(b, 0, 0)
-        if boxHitsCircle(x, y, w, h, sx, sy, T.skull * b.S) then return P.maw end
+        local S, f = b.S, facing(b)
+        local rx, ry = (x + w / 2 - b.cx) / (S * f), (y + h / 2 - b.cy) / S
+        local c, s = math.cos(b.tilt), math.sin(b.tilt)
+        local ax, ay = rx * c + ry * s, -rx * s + ry * c
+        local pad = math.max(w, h) / 2 / S
+        if math.abs(ax) <= T.head.w / 2 + pad and math.abs(ay) <= T.head.h / 2 + pad then return P.maw end
     end
     return nil
 end
