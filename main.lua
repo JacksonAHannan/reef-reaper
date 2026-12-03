@@ -5947,15 +5947,14 @@ end
 
 -- Rank 6 changes the glow's pattern (the body shows the build; research/
 -- systems-review.md 4.10, Phase 5): the leading family at rank 6 draws the
--- creature's glow as its pattern, rows <anim>_<pattern> hand-drawn on the
--- creature's own sheet (stripes, spots, pulses), tinted to the family by the
--- same shader. Each pattern stands in for the plain glow where it is drawn.
-fx.FAMILY_PATTERN = { ACID = "stripes", INK = "stripes", SHELL = "stripes",
-    VENOM = "spots", SPORE = "spots", LIGHT = "pulses", BLOOD = "pulses" }
+-- creature's glow as its own pattern (the owner's pick, 2026-12-03: one for
+-- each family), rows <anim>_<family> hand-drawn on the creature's own sheet
+-- (idle_venom, bank_left_ink, ...), tinted to the family by the same shader.
+-- Each pattern stands in for the plain glow where it is drawn.
 function fx.glowPattern(state, art, anim)
     local lead = fx.glowFam
     if not lead or ((state.ranks or {})[lead] or 0) < 6 then return nil end
-    local name = anim .. "_" .. (fx.FAMILY_PATTERN[lead] or "")
+    local name = anim .. "_" .. lead:lower()
     local e = sprites.entities[art]
     return (e and e.anims[name]) and name or nil
 end
