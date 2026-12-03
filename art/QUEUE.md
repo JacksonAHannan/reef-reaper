@@ -571,6 +571,10 @@ with the music. Bosses go further.
      the light runs down the canals to the margin, which blazes (under
      the Plated scutes only the glass lights; Snapping's canals blaze down
      to the flesh between the fangs). Next: the Harpoon Eel's bell.
+   - Progress (2026-12-03): **graft_harpoon_eel_bell** (the commit that
+     adds this line): the same pulse in violet, the murk lit from within
+     (its smoke clouds glow dim, then the lower ones as the light runs
+     down). Next: the Moray's barnacles.
 
 ## Done
 
