@@ -309,6 +309,50 @@ function Step.ladder()
     write("ladder.json", J.encode(out))
 end
 
+-- The bosses (lab/bossfight.lua): each creature, with the ladder's build at
+-- the boss's wave (none if the ladder has not run), at each depth's boss and
+-- the gulper rework; two seeds. boss.json, and a table printed.
+-- `lovec lab boss eager`: every creature dashes whenever it can (boss-eager.json).
+function Step.boss(mode)
+    local F = require("bossfight")
+    F.EAGER = (mode == "eager")
+    local ladder = read("ladder.json")
+    ladder = ladder and J.decode(ladder) or {}
+    local levels = levelsByWave()
+    local out, lines = {}, {}
+    local head = string.format("%-13s", "")
+    for _, f in ipairs(F.BOSSES) do head = head .. string.format("%-20s", f.id) end
+    lines[1] = head
+    for _, c in ipairs(Creatures.ORDER) do
+        out[c] = {}
+        local line = string.format("%-13s", c)
+        for _, f in ipairs(F.BOSSES) do
+            local row
+            for _, r in ipairs(ladder[c] or {}) do if r.wave == f.wave then row = r end end
+            local cards = {}
+            for i, id in ipairs(row and row.cards or {}) do cards[i] = { id, row.tier } end
+            local lv = row and row.levels or levels[f.wave] or 0
+            local build = { cards = cards, buffs = buffsFor(c, lv), levels = lv }
+            local acc = { time = 0, dps = 0, beaten = 0, by = {}, cards = row and row.cards or {} }
+            for _, seed in ipairs(L.SEEDS) do
+                local r = F.fight(M, c, f, build, seed)
+                acc.time = acc.time + r.time / #L.SEEDS
+                acc.dps = acc.dps + r.dps / #L.SEEDS
+                acc.beaten = acc.beaten + (r.beaten and 1 or 0)
+                acc.hp = r.hp
+                for k, v in pairs(r.by) do acc.by[k] = (acc.by[k] or 0) + v / #L.SEEDS end
+            end
+            out[c][f.id] = acc
+            line = line .. string.format("%-20s", string.format("%s %.0f hp/s",
+                (acc.beaten == #L.SEEDS) and string.format("%.0f s", acc.time) or ("over " .. F.CAP .. " s"), acc.dps))
+        end
+        lines[#lines + 1] = line
+        print(line)
+    end
+    write(F.EAGER and "boss-eager.json" or "boss.json", J.encode(out))
+    print(table.concat(lines, "\n"))
+end
+
 function Step.report()
     local R = require("report")
     R.write(OUT, read, L, Creatures.ORDER, Cards)
