@@ -904,6 +904,33 @@ with the music. Bosses go further.
      sliding left to right. In the harness at wave 5 each reads apart;
      spore's outer clumps are the softest (against the plates' own checkered
      edge). Next: `anglerfish_adult`.
+   - Progress (2026-12-03): **Anglerfish adult (`anglerfish_adult`), all
+     seven** (`idle` only; the commit that adds this line), drawn for the
+     adult body (the jaw-corner and tail spines, the tail fin followed frame
+     by frame), the esca bulb and stalk (their flicker as the plain glow has
+     it) and the eyes with their glints kept, the gape left dark, 40-68 lit
+     pixels a frame against the plain glow's 19. The master's body layer
+     stays `anglerfish`: venom a ring on each flank, a diamond ring on the
+     belly and one on the tail stem, spots on the head ridge, the jaw rims,
+     the jaw spines and the fin tips, flashing in two sets; acid streaks
+     down both jaw rims from the spines (the drop a row a frame, skipping
+     the lower jaw's gap), a plus-shaped tear running from under each eye
+     out of step, a streak from the lower jaw down the belly and the tail
+     to a drop off the fin; light bead rows (the head ridge, the jaw
+     spines, the rims and lower jaw, 9 across the body, 5 and the tail
+     spines, pairs down the tail, the fin tips) with the pulse walking
+     down, never below mint_mid; spore bright checker clumps (the head
+     ridge, both jaw spines, both flanks, the belly, the tail stem, the fin
+     lobes), never below mint_mid; ink arched bands drifting two rows a
+     frame, lighting only the rims as they pass the gape; blood a heart at
+     the core, the trunk to the lower jaw and down to a tail fork, arteries
+     arching over the eyes up both rims to the jaw spines and out to the
+     tail spines; shell an outer arc from tail spine to tail spine over the
+     lower jaw, two nested arcs over an umbo at the tail root, a U and
+     banded fin lobes below it, a glint sliding left to right. In the
+     harness at wave 5 each reads apart; light and spore are the softest
+     away from the belly. Next: the six `_leviathan` sheets (interceptor
+     first).
 
 ## Done
 
