@@ -124,7 +124,10 @@ function Load.checkMeta(ent, errors)
     local meta = ent.src.meta or {}
     local animByName = {}
     for _, a in ipairs(ent.anims) do animByName[a.name] = a end
-    if meta.sockets and not ent.name:match("^mut_") then
+    -- A body overlay (a card's mut_<id>, or a graft's graft_<creature>_<path>:
+    -- grafts.lua) lists the socket names it attaches to, not a creature's.
+    local overlay = ent.name:match("^mut_") or ent.name:match("^graft_")
+    if meta.sockets and not overlay then
         for animName, perFrame in pairs(meta.sockets) do
             local anim = animByName[animName]
             if not anim then
@@ -149,8 +152,13 @@ function Load.checkMeta(ent, errors)
             end
         end
     end
-    if ent.name:match("^mut_") then
-        if type(meta.upgrade) ~= "string" then fail("mutation needs meta.upgrade (the upgrade id)") end
+    if overlay then
+        if ent.name:match("^mut_") and type(meta.upgrade) ~= "string" then
+            fail("mutation needs meta.upgrade (the upgrade id)")
+        end
+        if ent.name:match("^graft_") and type(meta.graft) ~= "string" then
+            fail("graft overlay needs meta.graft (\"creature:path\")")
+        end
         if meta.layer ~= "under" and meta.layer ~= "over" then fail("mutation meta.layer must be \"under\" or \"over\"") end
         if type(meta.sockets) ~= "table" or #meta.sockets == 0 then
             fail("mutation meta.sockets must list the socket names it attaches to")

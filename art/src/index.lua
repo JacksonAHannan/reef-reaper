@@ -158,6 +158,26 @@ return {
     { name = "mut_plated_hide", tier = 1, group = "mutations", lineup = false },
     { name = "mut_exposed_nerve", tier = 1, group = "mutations", lineup = false },
     { name = "mut_lantern_bulb", tier = 1, group = "mutations", lineup = false },
+    -- The grafts drawn on the creatures (grafts.lua; art/QUEUE.md job 13, step 2):
+    -- stage1 the path, stage2 and stage3 its variants.
+    { name = "graft_spitfin_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_spitfin_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_spitfin_bell", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_harpoon_eel_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_harpoon_eel_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_harpoon_eel_bell", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_moray_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_moray_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_moray_bell", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_glass_medusa_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_glass_medusa_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_glass_medusa_bell", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_deepshell_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_deepshell_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_deepshell_bell", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_anglerfish_tentacle", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_anglerfish_lantern", tier = 1, group = "mutations", lineup = false },
+    { name = "graft_anglerfish_bell", tier = 1, group = "mutations", lineup = false },
 
     -- Tier 2 ---------------------------------------------------------------
     { name = "boss_bloom", tier = 2, group = "bosses" },
