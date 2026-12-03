@@ -289,6 +289,11 @@ with the music. Bosses go further.
      overlays drawn** (the commit that adds this line; same build note).
      Next: step 3, the tentacle path's variants on all six (stage2 Oar,
      stage3 Lure), then the lanterns', then the bells'.
+   - Progress (2026-12-03): **step 3 begun; the tentacle path's variants on
+     all six** (stage2 Oar, stage3 Lure, in each `graft_<creature>_tentacle`
+     sheet; the commit that adds this line; same build note). Next: the
+     lantern path's variants on all six (stage2 Gulping, stage3 Rift), then
+     the bells' (stage2 Plated, stage3 Snapping).
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

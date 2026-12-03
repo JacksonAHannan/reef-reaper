@@ -684,6 +684,13 @@ its variant a, `stage3` its variant b (each falls back to `stage1`).
 | Deepshell | tail, pivot 2,0: from under the tail fan, the strand swelling round a swallowed magenta shot | crest, pivot 5,10: a stem arching up past the antennae to the lantern, pearl (ivory) glints | tail, pivot 5,4: a nacre bell (steel and haze glass, an ivory rim, three pearls in the crown, pink and blue orient) over the pleon |
 | Anglerfish | tail, pivot 3,0: from under the tail, the strand budding acid spore pods | **maw** (the snout, the esca's root), pivot 9,10: a second stem leaning up-left beside the esca, the lanterns twinned (its crest sits behind the gape, mid-body) | tail, pivot 5,4: a bell of violet_deep glass rimmed in light, amber in the crown, lappets tipped with amber lights |
 
+**Variants (step 3).** The tentacle's two: `stage2` the Oar (the sweep all
+round), the tip flattened into a broad violet oar blade lit up and left that
+swings (the Moray's edged with ivory teeth); `stage3` the Lure, the tip
+swollen into a coral lure lit amber (amber_light core) that pulses, so it
+reads apart from the lanterns' violet glass (the Deepshell's swelling holds a
+pearl instead of the shot). The strand above the tip is stage1's.
+
 ## Palette (44 colors, `art/palette.lua`)
 
 | Ramp | Dark to light |

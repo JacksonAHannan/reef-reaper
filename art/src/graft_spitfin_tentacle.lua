@@ -7,6 +7,10 @@
 -- a magenta tip that crackles. Matches the plate and icon
 -- graft_spitfin_tentacle.
 --   stage1  the tongue as grafted; 2 frames, the tip's sparks crackle
+--   stage2  Oar Tongue (variant a, the wide sweep): the tip flattens into a
+--           broad violet oar blade, lit up and left; 2 frames, it sweeps
+--   stage3  Lure Tongue (variant b, it reels fish in): the tip swells into a
+--           coral lure lit amber; 2 frames, the light pulses
 -- Hand-drawn in Pixelorama: art/pxo/graft_spitfin_tentacle.pxo is the
 -- master; this file is its --from-pxo import, rows unchanged.
 return {
@@ -33,6 +37,62 @@ return {
                 "...hHI..",
                 "..hg....",
                 ".sg.....",
+                ".hg.....",
+                ".hg.....",
+                "..sg....",
+                "...hg...",
+                "....hg..",
+                ".....hg.",
+                ".....gg.",
+            },
+        } },
+        { name = "stage2", loop = true, durations = { 260, 200 }, frames = {
+            {
+                ".ihh....",
+                "ihggg...",
+                "hgffg...",
+                "hgfg....",
+                ".hg.....",
+                ".hg.....",
+                "..sg....",
+                "...hg...",
+                "....hg..",
+                ".....hg.",
+                ".....gg.",
+            },
+            {
+                "..ihh...",
+                ".ihggg..",
+                ".hgffg..",
+                "hgfgg...",
+                ".hg.....",
+                ".hg.....",
+                "..sg....",
+                "...hg...",
+                "....hg..",
+                ".....hg.",
+                ".....gg.",
+            },
+        } },
+        { name = "stage3", loop = true, durations = { 300, 180 }, frames = {
+            {
+                "..sxs...",
+                ".sxxxw..",
+                ".rwxwv..",
+                "..rvv...",
+                ".hg.....",
+                ".hg.....",
+                "..sg....",
+                "...hg...",
+                "....hg..",
+                ".....hg.",
+                ".....gg.",
+            },
+            {
+                "..xxs..x",
+                ".sxxxw..",
+                ".rxxwv..",
+                "..rvv...",
                 ".hg.....",
                 ".hg.....",
                 "..sg....",
