@@ -727,6 +727,7 @@ function love.load(args)
     -- GULPER=1: the eel boss as the gulper rework (boss.lua Boss.GULPER),
     -- to sweep its fights for crashes before the switch is on.
     if os.getenv("GULPER") == "1" then Boss.GULPER = true end
+    if os.getenv("DREAD") == "1" then Boss.DREAD = true end        -- (the Dread Squid rework: dreadsquid.lua)
     local mode = MODES[args[1] or "levels"]
     if not mode then
         print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")
