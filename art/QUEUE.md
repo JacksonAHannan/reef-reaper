@@ -575,6 +575,10 @@ with the music. Bosses go further.
      adds this line): the same pulse in violet, the murk lit from within
      (its smoke clouds glow dim, then the lower ones as the light runs
      down). Next: the Moray's barnacles.
+   - Progress (2026-12-03): **graft_moray_bell** (the commit that adds
+     this line): violet light in the opercula's glass passing from
+     barnacle to barnacle; Plated's light leaks from under the bone lids;
+     Snapping's throats light as they gape. Next: the Glass Medusa's bell.
 
 ## Done
 

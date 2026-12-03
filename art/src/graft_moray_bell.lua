@@ -14,8 +14,17 @@
 --           shut
 -- The frame grew two rows at the bottom for the fourth barnacle (the
 -- pivot is unchanged).
--- Hand-drawn in Pixelorama: art/pxo/graft_moray_bell.pxo is the master;
--- this file is its --from-pxo import, rows unchanged.
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level): violet_dark light in the opercula's glass, passing
+-- from barnacle to barnacle (the shell stays dark).
+--   stage1  the big barnacle's glass and the bud, then the second's
+--   stage2  light leaking from under the bone lids, the first and third,
+--           then the second; the bud
+--   stage3  gaping, the two throats lit with the glass; shut, as stage1's
+--           second frame
+-- Hand-drawn in Pixelorama: art/pxo/graft_moray_bell.pxo is the
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 9, frameH = 14,
     pivot = { 4, 0 },
@@ -119,6 +128,108 @@ return {
                 "......55.",
                 "..6i5....",
                 ".75......",
+                ".........",
+                ".........",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "a lit operculum and the bud's spark are single pixels", durations = { 400, 200 }, frames = {
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".ggg.....",
+                ".gg......",
+                "......g..",
+                ".........",
+                ".........",
+                "...g.....",
+                ".........",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "..g......",
+                ".........",
+                "......gg.",
+                "......gg.",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the bud's light is a single pixel", durations = { 400, 200 }, frames = {
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "..gg.....",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "..gg.....",
+                "......g..",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "......gg.",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "a lit operculum and the bud's spark are single pixels", durations = { 300, 120 }, frames = {
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "..g......",
+                ".ggg.....",
+                ".gg....g.",
+                "......g..",
+                ".........",
+                ".........",
+                "...g.....",
+                ".........",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                ".........",
+                "..g......",
+                ".........",
+                "......gg.",
+                "......gg.",
+                ".........",
+                ".........",
+                ".........",
                 ".........",
                 ".........",
             },
