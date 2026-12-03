@@ -511,7 +511,9 @@ with the music. Bosses go further.
    Redraw each stage 3 as the card's own tier III; then drop its cap.
    Progress (2026-12-03): pierce's stage 3 redrawn (Barbed Spines III, a
    hooked acid head on the lance, the acid running back over the barbs in
-   turn, 3 frames); its cap can go. Next: spread.
+   turn, 3 frames); its cap can go. spread's stage 3 redrawn (Spore Sacs
+   III, a spore sac swelling in the vents, bursting in a puff of spores and
+   regrowing, 4 frames); its cap can go. Next: venom_glands.
 
 ## Done
 
