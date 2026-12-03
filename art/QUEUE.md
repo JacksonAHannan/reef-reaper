@@ -628,6 +628,10 @@ with the music. Bosses go further.
      the acid head lit, the fresh acid blazing as it runs back over each
      barb pair (stage 3). A one-frame stage's glow has no durations, as
      its stage. Next: mut_spread.
+   - Progress (2026-12-03): **mut_spread** (the commit that adds this
+     line): the vent mouths white-hot (stages 1-2); at stage 3 the spore
+     sac's core lit, then the whole sac blazing, the flung spores, the
+     new bud's core. Next: mut_twin_cannons.
 
 ## Done
 

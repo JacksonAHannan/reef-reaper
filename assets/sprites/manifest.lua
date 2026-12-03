@@ -3753,9 +3753,17 @@ return {
         pivot = { 6, 5 },
         anims = {
             stage1 = { row = 0, frames = 1 },
+            stage1_glow = { row = 3, frames = 1 },
             stage2 = { row = 1, frames = 1 },
+            stage2_glow = { row = 4, frames = 1 },
             stage3 = {
                 row = 2,
+                frames = 4,
+                durations = { 240, 160, 140, 220 },
+                loop = true,
+            },
+            stage3_glow = {
+                row = 5,
                 frames = 4,
                 durations = { 240, 160, 140, 220 },
                 loop = true,
