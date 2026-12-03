@@ -2659,6 +2659,25 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   mirror the strip so the suckers face what it strikes; map `severed`'s rows
   0 to `meta.stump` for a short stump, or the whole strip for a half-length
   one.
+- `boss_dread_wall` (52x64, pivot 26,0 = the wall's line; `meta.tile` the
+  whole frame): `idle` 2 (620, 540, loop), `flash` 3 (60, 90, 140, once).
+  One tile repeated up and down the wall, its top and bottom rows joining
+  seamlessly; drawn for the left wall, the suckers toward the arena on the
+  right (mirror it for the right wall). The flesh (columns 1-36) has the
+  arm's faces: a lit back pinching in a pixel at each far sucker, the lit
+  and shadow faces swelling in turn down each 16-row segment (the muscle
+  gripping), chromatophores, the glow_deep and glow_dark oral rim. Beyond
+  it, two staggered sucker rows, four of each a tile: big stalked cups 10 px
+  across (a pale coral rim, a ring of alternating ivory, bone_warm, haze and
+  steel teeth, a dark cup lit at its far wall) and 6 px far cups set back
+  between them.
+  - `idle`: a magenta-crimson light breathes in the big cups, two bright
+    and two dim, trading; the oral rim glows glow_deep.
+  - `flash` (as it fires a sucker ring): every cup blazes ember round a
+    white-hot centre in body and glow, then ember, then fades.
+  `darkEdges`: the tile's top and bottom rows join the next tile. Lesson:
+  three straight faces down a whole wall read as a pillar; swelling the
+  face boundaries in counter-phase each segment reads as muscle.
 
 ## Squid boss (rigged parts)
 

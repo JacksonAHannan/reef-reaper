@@ -128,6 +128,12 @@ with the music. Bosses go further.
      last row in `meta.stump`. Checked on its own at 1:1, 2x and 3x, body
      with the glow added and the dark act's glow alone (a chain of pink
      rings). Next: `boss_dread_wall`.
+   - Progress (2026-12-02): **`boss_dread_wall` done** (the commit that
+     adds this line): `idle` 2, `flash` 3 (once), one seamless tile with
+     `meta.tile`, pivot on the wall's line. Checked on its own at 1:1, 2x
+     and 3x and tiled. For the code: nothing in dreadsquid.lua marks the
+     moment a ring fires, so `flash` needs a hook (or a short magenta tell
+     before the ring, if one is wanted). Next: `boss_dread_club`.
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

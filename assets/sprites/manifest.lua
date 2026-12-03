@@ -6191,6 +6191,39 @@ return {
         },
         stump = 58,
     },
+    boss_dread_wall = {
+        image = "boss_dread_wall.png",
+        frameW = 52,
+        frameH = 64,
+        pivot = { 26, 0 },
+        anims = {
+            flash = {
+                row = 1,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+            flash_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 620, 540 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 2,
+                durations = { 620, 540 },
+                loop = true,
+            },
+        },
+        tile = { 0, 0, 52, 64 },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,
