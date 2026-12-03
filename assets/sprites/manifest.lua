@@ -5902,6 +5902,55 @@ return {
             },
         },
     },
+    boss_gulper_fx = {
+        image = "boss_gulper_fx.png",
+        frameW = 48,
+        frameH = 48,
+        pivot = { 24, 24 },
+        anims = {
+            jet = {
+                row = 1,
+                frames = 3,
+                durations = { 70, 110, 160 },
+                loop = false,
+            },
+            jet_glow = {
+                row = 4,
+                frames = 3,
+                durations = { 70, 110, 160 },
+                loop = false,
+            },
+            snap = {
+                row = 0,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+            snap_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 60, 90, 140 },
+                loop = false,
+            },
+            suck = {
+                row = 2,
+                frames = 2,
+                durations = { 90, 90 },
+                loop = true,
+            },
+            suck_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 90, 90 },
+                loop = true,
+            },
+        },
+        boxes = {
+            jet = { 16, 16, 16, 16 },
+            suck = { 12, 20, 24, 8 },
+        },
+        snapFrom = { 16, 24 },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

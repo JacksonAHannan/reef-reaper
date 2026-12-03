@@ -2550,6 +2550,16 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   at 0.42), the sheen's violet_light glint sliding forward, the organs
   trading light. `darkEdges`: it lies on the strip. Lesson: a square of
   the brightest step at the centre read as a chip; the lens is rounded.
+- `boss_gulper_fx` (48x48 frames, pivot 24,24; the code doesn't draw it
+  yet): `snap` 3 (60, 90, 140, once), the whole frame: crescents of water
+  round `meta.snapFrom` (16, 24), where the lips meet, at radius 8, 15 and
+  22 (bright with an ivory apex; wider with violet_light lips, spray ahead
+  and bubbles behind; broken into dashes and droplets). `jet` 3 (70, 110,
+  160, once) in `meta.boxes.jet` (16, 16, 16, 16), from the box's left edge:
+  a cone of streaks, a vortex ring with bubbles, the bubbles drifting on.
+  `suck` 2 (90, 90, loop) in `meta.boxes.suck` (12, 20, 24, 8): a streak
+  with its head at the right end, its dashes stepping forward a frame. All
+  glow blues, thin and crisp like the eel's `clap`, pointing along +x.
 
 ## Squid boss (rigged parts)
 

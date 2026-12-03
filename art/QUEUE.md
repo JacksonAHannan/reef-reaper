@@ -15,7 +15,7 @@ with the music. Bosses go further.
 
 ## Open
 
-14. [ ] **Gulper boss art** (the eel boss reworked, 2026-12-02;
+14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
    "ultra-black, lit lines"). Nine sheets, hand-drawn in Pixelorama
    (`art/pxo/boss_gulper_*.pxo`, layers `body` and `glow`, every animation
@@ -75,6 +75,13 @@ with the music. Bosses go further.
      egg in the widened strip with the creature dim inside. Next:
      `boss_gulper_fx` (48x48 frames: `snap` 3, `jet` and `suck` centred,
      their boxes in `meta`).
+   - Progress (2026-12-02): **`boss_gulper_fx` done; all nine sheets
+     drawn** (the commit that adds this line): `snap` 3, `jet` 3, `suck` 2,
+     every frame 48x48 with the jet's and the suck's boxes in `meta.boxes`
+     and the snap's centre in `meta.snapFrom`. **For the code:** main.lua
+     doesn't draw `boss_gulper_fx` yet (the snap at the lips, a jet at each
+     gill slit as it fires, suck streaks aimed at the mouth while the pouch
+     balloons).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):
