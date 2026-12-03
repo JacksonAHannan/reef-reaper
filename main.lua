@@ -5971,6 +5971,28 @@ function fx.glowPattern(state, art, anim)
     return (e and e.anims[name]) and name or nil
 end
 
+-- More than one family at rank 6 (the owner, 2026-12-03: "When more than
+-- one family set is complete, I want the glowing effects to overlap"): each
+-- complete family's pattern, in its own colour, added over the others in
+-- Families order (where they cross, brighter); one newly complete fades in
+-- (GLOW_FADE s). One alone keeps the leader's eased tint (fx.familyGlow).
+-- Returns { { fam, row, a } } for those whose rows this art has.
+fx.glowFade, fx.GLOW_FADE = {}, 0.5
+function fx.glowPatterns(state, art, anim)
+    local out, e = {}, sprites.entities[art]
+    if not e then return out end
+    local dt = math.min(0.1, love.timer.getDelta())
+    for _, fam in ipairs(Families.ORDER) do
+        local name = anim .. "_" .. fam:lower()
+        local done = ((state.ranks or {})[fam] or 0) >= 6 and e.anims[name] ~= nil
+        local f = done and math.min(1, (fx.glowFade[fam] or 0) + dt / fx.GLOW_FADE) or 0
+        if settings.reducedMotion and done then f = 1 end
+        fx.glowFade[fam] = f
+        if done then out[#out + 1] = { fam = fam, row = name, a = f } end
+    end
+    return out
+end
+
 fx.UP = -math.pi / 2
 fx.TURN_RATE = 22        -- rad/s toward the way it is moving: an about-face in ~0.14 s
 fx.SETTLE_RATE = 7       -- rad/s back to facing up, once it has rested SETTLE_AFTER s
@@ -7349,23 +7371,44 @@ local function drawPlayer(state)
         love.graphics.setColor(1, 1, 1, alpha)
         love.graphics.draw(rig.mesh)
         local e = sprites.entities[art]
-        local glow = fx.glowPattern(state, art, anim) or (e.anims[anim] and e.anims[anim].glow)   -- (rank 6: its pattern)
-        if glow and rig.glowMesh then
-            -- Its light, added: the halo first, then the glow itself (in its
-            -- leading family's colour: fx.familyGlow).
-            local famSh = fx.familyGlow(state)
-            if famSh then love.graphics.setShader(famSh) end
+        -- Its light, added: the halo first, then the glow itself, in its
+        -- leading family's colour (fx.familyGlow); at rank 6 that family's
+        -- pattern, and two or more complete: each one's, overlapping.
+        local famSh = fx.familyGlow(state)
+        local layers = fx.glowPatterns(state, art, anim)
+        if #layers < 2 then
+            local glow = fx.glowPattern(state, art, anim) or (e.anims[anim] and e.anims[anim].glow)   -- (rank 6: its pattern)
+            layers = glow and { { row = glow } } or {}
+        end
+        if #layers > 0 and rig.glowMesh then
             love.graphics.setBlendMode("add")
-            if rig.haloMesh then
-                fx.fillRigMesh(rig, rig.haloMesh, glow, frame, flip)
-                love.graphics.setColor(1, 1, 1, 0.5 * alpha)
-                love.graphics.draw(rig.haloMesh)
+            -- (Overlapping, they share the light: each pattern 1/sqrt(n), each
+            -- halo 1/n, so four do not wash the body out white.)
+            local n = #layers
+            local gk, hk = 1 / math.sqrt(n), 1 / n
+            for _, L in ipairs(layers) do
+                local sh = famSh
+                if L.fam then                                -- (each its own colour, at rank 6's share)
+                    sh = ui.shader("familyGlow", fx.FAMILY_GLOW_SHADER)
+                    if sh then
+                        local c = ui.TAG_COLOR[L.fam] or IVORY
+                        sh:send("fam", { c[1], c[2], c[3] })
+                        sh:send("k", fx.FAMILY_GLOW[6])
+                    end
+                end
+                love.graphics.setShader(sh)
+                local a = alpha * (L.a or 1)
+                if rig.haloMesh then
+                    fx.fillRigMesh(rig, rig.haloMesh, L.row, frame, flip)
+                    love.graphics.setColor(1, 1, 1, 0.5 * a * hk)
+                    love.graphics.draw(rig.haloMesh)
+                end
+                fx.fillRigMesh(rig, rig.glowMesh, L.row, frame, flip)
+                love.graphics.setColor(1, 1, 1, 0.95 * a * gk)
+                love.graphics.draw(rig.glowMesh)
             end
-            fx.fillRigMesh(rig, rig.glowMesh, glow, frame, flip)
-            love.graphics.setColor(1, 1, 1, 0.95 * alpha)
-            love.graphics.draw(rig.glowMesh)
+            love.graphics.setShader()
             love.graphics.setBlendMode("alpha")
-            if famSh then love.graphics.setShader() end
         end
         local mx, my = fx.rigPoint(rig, e.ax, e.ay, flip)
         if fx.levelGlow > 0 then fx.drawBodyLight(rig, art, anim, frame, mx, my) end
