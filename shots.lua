@@ -38,6 +38,10 @@ Shots.COIL_CYCLE = { 0.75, 0.65, 0.65 }          -- faster: its hit is capped (d
 Shots.COIL_RADIUS = { 220, 260, 260 }
 Shots.COIL_DAMAGE = { 1, 1, 1 }                  -- was 2.5, 3, 3.5
 Shots.COIL_SPEED = 420
+-- A ring's hit on a boss part, this many times its hit (the owner's pick,
+-- 2026-12-02, from the lab's boss step: an area attack's small hit, and a
+-- boss is one target; as the Anglerfish's glow, game.lua AURA.BOSS_BURN).
+Shots.COIL_BOSS = 2.5
 -- The shot types that replace the glob altogether (Spine Burst still fires
 -- globs, so the spit cards keep working with it).
 Shots.SHOTS = { acid_jet = true, spine_burst = true, shock_coil = true }
@@ -236,7 +240,7 @@ local function updateInner(state, dt)
             local d = math.sqrt((state.boss.cx - px) ^ 2 + (state.boss.cy - py) ^ 2)
             if d <= c.r then
                 c.bossHit = true
-                api.hitBossNear(state, px, py, c.r + 60, c.hurt)
+                api.hitBossNear(state, px, py, c.r + 60, c.hurt * Shots.COIL_BOSS)
             end
         end
         if c.r >= c.max then table.remove(S.coils, k) end

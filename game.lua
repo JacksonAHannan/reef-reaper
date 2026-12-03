@@ -382,7 +382,13 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 5, JAW_DAMAGE = 20,
                -- venom stacks with each sting, up to VENOM_STACKS, each stack
                -- eating what venom eats from a fish; all of it falls away
                -- VENOM_TIME s after the last sting.
-               VENOM_STACKS = 5 }
+               VENOM_STACKS = 5,
+               -- From the lab's boss step (the owner's picks, 2026-12-02): the
+               -- Deepshell's shells (the shots it swallowed, spat back) hit a
+               -- boss part SHELL_DEEPSHELL times harder, the slowest at every
+               -- boss; the Moray's Jaw (its weapon) JAW_MORAY times, the
+               -- fastest at most.
+               SHELL_DEEPSHELL = 1.5, JAW_MORAY = 0.8 }
 local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
 
 -- The world's bounds at a scale (1 = the screen).
@@ -2191,7 +2197,8 @@ local function jawDevour(state, x, y, struck, radius, echo)
       -- its own bite goes to the core.
       if b.rig and require("bosskit").crack(b) then emit(state, "armorcrack", x, y) end
       -- (a Jaw that is the weapon takes the spit's damage: the Moray's)
-      local own = Creatures.get(state.creatureId).jawWeapon and state.stats.damage or 1
+      local weapon = Creatures.get(state.creatureId).jawWeapon
+      local own = weapon and state.stats.damage * BOSS.JAW_MORAY or 1
       hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)
         * Traits.bossBiteMul(state) * own)
     end
@@ -2599,7 +2606,9 @@ local function stepWorld(state, dt, input)
           elseif not Harpoon.keep(b, part) then
             b.spent, anySpent = true, true
           end
-          local r = hitBoss(state, part, b.damage or 1, nil,
+          local hurt = (b.damage or 1)
+            * ((b.shell and Creatures.get(state.creatureId).absorbs) and BOSS.SHELL_DEEPSHELL or 1)   -- (the Deepshell's own)
+          local r = hitBoss(state, part, hurt, nil,
             b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).

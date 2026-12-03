@@ -360,7 +360,7 @@ return {
             g:update(DT, {})
             guard = guard + 1
         end
-        t.ok(arm.hp <= arm.max - Game.JAW_BOSS_DAMAGE * 0.8 + 1e-9 or b.parts.arm_r.hp < b.parts.arm_r.max,
+        t.ok(arm.hp <= arm.max - Game.JAW_BOSS_DAMAGE * 0.8 * Game.BOSS.JAW_MORAY + 1e-9 or b.parts.arm_r.hp < b.parts.arm_r.max,
             "the Jaw bit a guard")
 
         -- The Harpoon Eel's dash burst: a sideways dash that passes below the
@@ -407,7 +407,8 @@ return {
             if g.jaw and g.jaw.phase == "back" and not strikeY then strikeY = g.jaw.y end
         end
         t.ok(strikeY ~= nil, "it struck")
-        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8, 1e-6, "a full Jaw bite (the Moray's, 0.8 wide since 2026-11-30)")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8 * Game.BOSS.JAW_MORAY, 1e-6,
+            "a full Jaw bite (the Moray's, 0.8 wide since 2026-11-30; x JAW_MORAY on a boss since 2026-12-02)")
         t.ok(strikeY > y, "at the arm, below its top (struck at " .. tostring(strikeY) .. ")")
         t.ok(strikeY > g.world.top + 60, "not at the wall")
     end,
@@ -425,7 +426,8 @@ return {
             if not g.jaw then break end
             g:update(DT, {})
         end
-        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8, 1e-6, "its smaller jaw (the owner, 2026-11-30)")
+        t.near(arm.max - arm.hp, Game.JAW_BOSS_DAMAGE * 0.8 * Game.BOSS.JAW_MORAY, 1e-6,
+            "its smaller jaw (the owner, 2026-11-30), x JAW_MORAY on a boss (2026-12-02)")
     end,
 
     -- A boss fight has no fish, and kills were the only way Jaw charges grew.
@@ -694,6 +696,45 @@ return {
         g.boss = nil
         H.run(g, 1.5, {})
         t.near(g.auraBoss, 1, 0.02, "back to size once the boss is gone")
+    end,
+
+    -- The lab's boss step (the owner's picks, 2026-12-02): the Deepshell's
+    -- shells hit a boss part harder; others' shells as ever.
+    ["the Deepshell's shells hit a boss part SHELL_DEEPSHELL times; the Spitfin's do not"] = function(t)
+        local function shellHit(creature)
+            local g = atBoss(4, creature)
+            local b = arrived(g)
+            g.player.invulnerable = 999
+            g.fireCooldown = math.huge
+            local arm = b.parts.arm_l
+            local x, y, w, h = Boss.box(b, arm)
+            g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",
+                vx = 0, vy = 0, damage = 4, shell = true } }
+            local hp0 = arm.hp
+            g:update(DT, {})
+            return (hp0 - arm.hp) / require("traits").bossHitMul(g)
+        end
+        t.near(shellHit("deepshell"), 4 * Game.BOSS.SHELL_DEEPSHELL, 1e-6, "the Deepshell's: harder")
+        t.near(shellHit("spitfin"), 4, 1e-6, "the Spitfin's: as ever")
+    end,
+
+    ["a Shock Coil ring hits a boss part COIL_BOSS times its hit"] = function(t)
+        local Shots = require("shots")
+        local g = atBoss(4, "spitfin")
+        local b = arrived(g)
+        g.player.invulnerable = 999
+        g.fireCooldown = math.huge
+        local x, y, w, h = Boss.box(b, b.parts.arm_l)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 20
+        local before = 0
+        for _, part in ipairs(b.list) do before = before + part.hp end
+        g.shots = g.shots or { coils = {}, nextId = 0 }
+        g.shots.coils = { { id = 1, r = 400, max = 2000, hurt = 2, hit = {} } }
+        g:update(DT, {})
+        local after = 0
+        for _, part in ipairs(b.list) do after = after + part.hp end
+        t.near((before - after) / require("traits").bossHitMul(g), 2 * Shots.COIL_BOSS, 1e-6, "the ring's hit, x COIL_BOSS")
     end,
 
     -- The owner's pick (2026-12-02): damage to a boss grows Jaw charges,
