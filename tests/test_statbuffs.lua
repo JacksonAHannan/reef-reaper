@@ -185,8 +185,15 @@ return {
         local e = game("harpoon_eel")
         local st = Game.statsWithBuff(e, "burst")
         t.near(st.burstRadius, e.stats.burstRadius * 1.1, 1e-9, "Wider Burst")
+        -- (Quicker Lunge, Longer Lunge's rework: the owner's pick, 2026-12-03;
+        -- a longer dash carried its burst past the fish it was aimed at.)
         st = Game.statsWithBuff(e, "lunge")
-        t.near(st.dashDistance, e.stats.dashDistance * 1.08, 1e-9, "Longer Lunge")
+        t.near(st.dashCooldown, e.stats.dashCooldown / 1.1, 1e-9, "Quicker Lunge: dashes regrow 10% sooner")
+        t.eq(st.dashDistance, e.stats.dashDistance, "its dash as long as ever")
+        -- (Stronger Tail, 5% to 10%: the owner's pick, 2026-12-03.)
+        st = Game.statsWithBuff(e, "tail")
+        t.near(st.moveSpeed, e.stats.moveSpeed * 1.1, 1e-9, "Stronger Tail: +10% swim")
+        t.near(st.dashCooldown, e.stats.dashCooldown / 1.1, 1e-9, "and dashes regrow 10% sooner")
         local m = game("moray")
         t.eq(Game.statsWithBuff(m, "gullet").bombMax, m.stats.bombMax + 1, "Deeper Gullet")
         local md = game("glass_medusa")
@@ -324,5 +331,31 @@ return {
         t.near(g2.stats.venomRate, 1.2, 1e-9, "two picks: 1.2x")
         t.near(quick / base, 1.2, 0.02, "and it burns 1.2x as fast")
         t.near(Game.VENOM_DPS, 0.75, 1e-9, "every poison 1.5x as fast as the old 0.5")
+    end,
+
+    -- Spreading Venom (the Glass Medusa's; the owner's pick, 2026-12-03, for
+    -- Lingering Venom, whose longer poison measured nothing: fish died first):
+    -- a poisoned fish that dies passes its poison to the nearest fish within
+    -- SPREAD.r, SPREAD.chance a stack.
+    ["Spreading Venom: a poisoned fish's death passes its poison to the nearest fish"] = function(t)
+        local R = StatBuffs.SPREAD.r
+        local function after(stacks, nearX)
+            local g = H.started(1, "glass_medusa")
+            H.calm(g); g.aliens = {}
+            g.statBuffs = { linger = stacks }
+            local a = fish(g, 400, 300)
+            a.venom, a.venomStacks, a.venomDps = 2, 4, 1.5
+            local near = fish(g, nearX, 300)
+            local far = fish(g, 400 + 3 * R, 300)
+            Game.killAlienForTest(g, 1)
+            return near, far
+        end
+        local near, far = after(5, 400 + R * 0.5)          -- (five stacks: certain)
+        t.eq(near.venomStacks, 4, "its four stacks passed on")
+        t.ok((near.venom or 0) > 0 and (near.venomDps or 0) >= 1.5, "burning")
+        t.eq(far.venomStacks, nil, "one fish, the nearest")
+        t.eq(after(0, 400 + R * 0.5).venomStacks, nil, "without it: none")
+        t.eq(after(5, 400 + R * 1.5).venomStacks, nil, "beyond its reach: none")
+        t.eq(StatBuffs.def("linger", H.started(1, "glass_medusa")).name, "Spreading Venom")
     end,
 }

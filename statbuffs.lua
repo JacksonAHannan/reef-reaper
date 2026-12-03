@@ -47,6 +47,7 @@ StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "gullet", "pierce"
 -- counting; the Moray's Swifter Jaw is offered: the owner's pick, 2026-12-02)
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
 StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's pick, 2026-12-01)
+StatBuffs.SPREAD = { chance = 0.20, r = 130 }   -- Spreading Venom: a stack's chance; the reach, px (Death Bloom's)
 
 -- name, the line shown, the art (an item whose icon it borrows), who may
 -- have it (needs: a Traits.provides key; aura: the Anglerfish).
@@ -55,7 +56,8 @@ StatBuffs.DEFS = {
     quicker  = { name = "Quicker Spit", short = "+10% SPIT RATE", text = "+10% spit rate", art = "rapid_fire", needs = "glob" },
     swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob",
                  retired = true },
-    tail     = { name = "Stronger Tail", short = "+5% SWIM AND DASH", text = "+5% swim speed; dashes regrow 5% sooner", art = "thrusters" },
+    -- (10% steps from 5%: the owner's pick, 2026-12-03.)
+    tail     = { name = "Stronger Tail", short = "+10% SWIM AND DASH", text = "+10% swim speed; dashes regrow 10% sooner", art = "thrusters" },
     wider    = { name = "Wider Jaw", short = "+10% JAW BITE", text = "The Jaw bites 10% wider", art = "thrashing_jaw", jaw = true },
     -- each creature's own
     gullet   = { name = "Deeper Gullet", short = "+1 JAW CHARGE", text = "Hold 1 more Jaw charge (3 at most)", art = "twin_jaw",
@@ -64,10 +66,18 @@ StatBuffs.DEFS = {
                  art = "pierce", only = "spitfin", cap = 3 },
     burst    = { name = "Wider Burst", short = "+10% BURST", text = "Your dash's burst is 10% wider", art = "nettle_burst",
                  only = "harpoon_eel" },
-    lunge    = { name = "Longer Lunge", short = "+8% DASH LENGTH", text = "Your dash runs 8% farther", art = "death_roll",
+    -- Quicker Lunge, the Eel's rate (the owner's pick, 2026-12-03, for Longer
+    -- Lunge: its burst and harpoon go off where the dash ends, so a longer
+    -- dash carried them past the fish it was aimed at, 18% fewer a stack in
+    -- the lab; the Eel's dash is its weapon, and it has no Quicker Spit).
+    lunge    = { name = "Quicker Lunge", short = "+10% DASH REGROWTH", text = "Your dashes regrow 10% sooner", art = "death_roll",
                  only = "harpoon_eel" },
-    linger   = { name = "Lingering Venom", short = "+10% POISON TIME", text = "Your poison lasts 10% longer", art = "jellyfish_halo",
-                 only = "glass_medusa" },
+    -- Spreading Venom (the owner's pick, 2026-12-03, for Lingering Venom: a
+    -- longer poison measured nothing, the fish dead first and a boss's kept
+    -- topped up by the stings): game.lua Game.spreadVenom, SPREAD below.
+    linger   = { name = "Spreading Venom", short = "20% POISON SPREADS",
+                 text = "A poisoned fish that dies has a 20% chance to pass its poison to the nearest fish",
+                 art = "jellyfish_halo", only = "glass_medusa" },
     numb     = { name = "Numbing Sting", short = "+4% PARALYSE", text = "+4% chance a sting paralyses (to +20%)",
                  art = "numbing_spit", only = "glass_medusa", cap = 5 },
     -- (The owner's pick, 2026-12-02: poison's speed as its own pick, every
@@ -209,16 +219,16 @@ function StatBuffs.mods(state)
     if n("quicker") > 0 then out[#out + 1] = { stat = "fireCooldown", mul = 1 / (1 + 0.10 * n("quicker")) } end
     if n("swifter") > 0 then out[#out + 1] = { stat = "bulletSpeed", mul = 1 + 0.12 * n("swifter") } end
     if n("tail") > 0 then
-        out[#out + 1] = { stat = "moveSpeed", mul = 1 + 0.05 * n("tail") }
-        out[#out + 1] = { stat = "dashCooldown", mul = 1 / (1 + 0.05 * n("tail")) }
+        out[#out + 1] = { stat = "moveSpeed", mul = 1 + 0.10 * n("tail") }
+        out[#out + 1] = { stat = "dashCooldown", mul = 1 / (1 + 0.10 * n("tail")) }
     end
     if n("wider") > 0 then out[#out + 1] = { stat = "jawRadius", mul = 1 + StatBuffs.JAW_WIDER * n("wider") } end
     if n("sharper") > 0 and glower(state) then out[#out + 1] = { stat = "lureDamage", mul = 1 + 0.10 * n("sharper") } end
     if n("gullet") > 0 then out[#out + 1] = { stat = "bombMax", add = math.min(3, n("gullet")) } end
     if n("pierce") > 0 then out[#out + 1] = { stat = "globPierce", add = math.min(3, n("pierce")) } end
     if n("burst") > 0 then out[#out + 1] = { stat = "burstRadius", mul = 1 + 0.10 * n("burst") } end
-    if n("lunge") > 0 then out[#out + 1] = { stat = "dashDistance", mul = 1 + 0.08 * n("lunge") } end
-    if n("linger") > 0 then out[#out + 1] = { stat = "venomTime", add = 0.4 * n("linger") } end      -- (10% of a sting's 4 s)
+    if n("lunge") > 0 then out[#out + 1] = { stat = "dashCooldown", mul = 1 / (1 + 0.10 * n("lunge")) } end
+    -- (linger, Spreading Venom: no stat; game.lua Game.spreadVenom reads its stacks)
     if n("numb") > 0 then out[#out + 1] = { stat = "stingPara", add = 0.04 * math.min(5, n("numb")) } end
     if n("nacre") > 0 then
         out[#out + 1] = { stat = "shellDamage", mul = 1 + 0.05 * n("nacre") }
@@ -238,7 +248,8 @@ function StatBuffs.mods(state)
     return out
 end
 
--- A hit of yours on fish a (traits.lua onHit): Venomous and Acidic.
+-- A hit of yours on fish a (traits.lua onHit), or on a boss part (game.lua
+-- markPart): Venomous and Acidic.
 -- (chance: its chance times this; the glow's is half)
 function StatBuffs.onHit(state, a, poison, chance)
     local v = count(state, "venomous")

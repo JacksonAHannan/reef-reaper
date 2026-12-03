@@ -722,6 +722,33 @@ return {
         t.near(shellHit("spitfin"), 4, 1e-6, "the Spitfin's: as ever")
     end,
 
+    -- Venomous and Acidic on a boss (the owner's pick, 2026-12-03: they set
+    -- off on fish only, nothing in a boss fight): a glob's hit on a part may
+    -- poison it (a venom stack, as a sting's) and corrode it (Acid's mark: it
+    -- takes more from every hit, for its time, then wears off).
+    ["Venomous and Acidic set off on a boss part's hit; its corrode wears off"] = function(t)
+        local Marks = require("marks")
+        local g = atBoss(4, "spitfin")
+        local b = arrived(g)
+        g.player.invulnerable = 999
+        g.fireCooldown = math.huge
+        g.statBuffs = { venomous = 5, acidic = 5 }            -- (certain)
+        local arm = b.parts.arm_l
+        globOn(g, arm, 1)
+        g:update(DT, {})
+        t.ok((arm.venomStacks or 0) >= 1 and (arm.venom or 0) > 0, "poisoned")
+        t.ok((arm.corrodeStacks or 0) >= 1 and (arm.corrodeT or 0) > 0, "corroded")
+        arm.venom, arm.venomStacks, arm.venomDps = nil, nil, nil   -- (its burn aside)
+        g.statBuffs = {}
+        local hp0, k = arm.hp, Marks.corrodeMul(arm)
+        t.ok(k > 1, "a corroded part")
+        globOn(g, arm, 2)
+        g:update(DT, {})
+        t.near((hp0 - arm.hp) / require("traits").bossHitMul(g), 2 * k, 1e-6, "takes more")
+        H.run(g, Marks.CORRODE_TIME + 0.5, {})
+        t.eq(arm.corrodeStacks, nil, "and it wears off")
+    end,
+
     -- The lab's outliers (the owner's picks, 2026-12-03).
     ["the Harpoon Eel hits a squid EEL_SQUID times; the Spitfin in full; the finale still kills"] = function(t)
         local function hit(creature)

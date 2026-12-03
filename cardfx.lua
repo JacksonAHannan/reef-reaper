@@ -1234,12 +1234,11 @@ function CardFx.bossBite(state)
     end
 end
 
--- Giant's Bane III: a hit on a boss part corrodes it a stack; what the
--- part takes from its corrode (game.lua hitBoss).
+-- What a boss part takes from its corrode (game.lua hitBoss): Giant's Bane
+-- III's, a stack a hit, and Acidic's (statbuffs.lua; game.lua markPart).
 function CardFx.partHit(state, part)
-    if tier(state, "giants_bane") < 3 then return 1 end
     local m = Marks.corrodeMul(part)
-    Marks.corrode(state, part, 1)
+    if tier(state, "giants_bane") >= 3 then Marks.corrode(state, part, 1) end
     return m
 end
 

@@ -46,6 +46,7 @@ local Boss = require("boss")
 local Workshop = require("workshop")
 local Traits = require("traits")
 local Marks = require("marks")
+local StatBuffs = require("statbuffs")
 local CardFx = require("cardfx")
 local Swarm = require("swarm")
 local Hazards = require("hazards")
@@ -845,6 +846,7 @@ local function killAlien(state, index, bite)
   local diving = (a.state == "diving" or a.state == "windup" or a.state == "returning")
   state.score = state.score + math.floor(t.score * (diving and 2 or 1) * mult * (a.worthMul or 1))
   emit(state, "kill", a.cx, a.cy, { type = a.type, diving = diving, bite = bite or false, enemy = a })   -- (enemy: its dissolve, main.lua)
+  if (a.venomStacks or 0) > 0 and (a.venom or 0) > 0 then Game.spreadVenom(state, a) end   -- Spreading Venom
   -- (The Moray's Jaw refills a flat share a kill, not the chain's multiple:
   -- the owner's pick, 2026-12-02; the chain had paid 89% of its strikes in a
   -- thick school. Nothing while its Jaw is tired after a rescue.)
@@ -1652,6 +1654,7 @@ local function updateBoss(state, dt)
   -- Venom on its parts (BOSS.VENOM_STACKS). Outside every shot loop: it can
   -- beat the boss, which clears the enemy shots.
   for _, part in ipairs(b.list) do
+    Marks.tick(part, dt)                        -- its corrode runs down (Acidic, Giant's Bane)
     if part.venom then
       part.venom = part.venom - dt
       if part.dead or part.venom <= 0 then
@@ -1662,6 +1665,20 @@ local function updateBoss(state, dt)
       end
     end
   end
+end
+
+-- Venomous and Acidic on a boss part, as on a fish (StatBuffs.onHit; the
+-- owner's pick, 2026-12-03: they set off on fish only, nothing in a boss
+-- fight): Venomous a stack of venom (as Game.poison's, BOSS.VENOM_STACKS at
+-- most), Acidic a stack of corrode (CardFx.partHit: it takes more).
+local function poisonPart(state, part)
+  local s = state.sting
+  part.venom = math.max(part.venom or 0, CardFx.poisonTime(state, VENOM_TIME))
+  part.venomDps = math.max(part.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
+  part.venomStacks = math.min(BOSS.VENOM_STACKS, (part.venomStacks or 0) + 1)
+end
+local function markPart(state, part, chance)
+  if part and not part.dead then StatBuffs.onHit(state, part, poisonPart, chance) end
 end
 
 -- A sting on a boss part: one more stack of venom (BOSS.VENOM_STACKS), and the
@@ -2158,7 +2175,10 @@ local function updateAura(state, dt)
   local boss = state.boss
   if bossUp then
     local part = Boss.nearestVulnerable(boss, x, y, r)
-    if part then hitBoss(state, part, burn * AURA.BOSS_BURN, nil, "aura") end   -- (hotter on a boss: AURA)
+    if part then
+      hitBoss(state, part, burn * AURA.BOSS_BURN, nil, "aura")              -- (hotter on a boss: AURA)
+      markPart(state, part, StatBuffs.GLOW_CHANCE)                         -- Venomous, Acidic (half)
+    end
   end
   CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
   state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow
@@ -2339,6 +2359,7 @@ local function jawDevour(state, x, y, struck, radius, echo)
       local own = weapon and state.stats.damage * BOSS.JAW_MORAY or 1
       hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)
         * Traits.bossBiteMul(state) * own)
+      markPart(state, part)                                                -- Venomous, Acidic
     end
   end
   -- The fish its strike reaches but does not swallow, out to JAW_RING x its
@@ -2501,7 +2522,10 @@ dashBurstInner = function(state, gorge, x, y, echo)
   end
   if state.boss then
     local part = Boss.nearestVulnerable(state.boss, x, y, r)
-    if part then hitBoss(state, part, damage) end
+    if part then
+      hitBoss(state, part, damage)
+      markPart(state, part)                                                -- Venomous, Acidic
+    end
   end
   if gorge then CardFx.gorgeWiped(state, clearEnemyBullets(state, x, y, r), x, y) end
   emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
@@ -2785,6 +2809,7 @@ local function stepWorld(state, dt, input)
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
           if state.sting and r == "hit" and not b.plain then stingPart(state, part) end
+          if r == "hit" and not b.plain then markPart(state, part) end       -- Venomous, Acidic
         end
       end
     end
@@ -3785,6 +3810,28 @@ function Game:update(dt, input)
 end
 
 -- Poison a fish with the run's venom (Red Tide, Serrated Tooth, Plague Bloom).
+-- Spreading Venom (the Glass Medusa's stat buff, statbuffs.lua SPREAD): a
+-- poisoned fish that dies may pass its poison, every stack of it, to the
+-- nearest fish within its reach.
+function Game.spreadVenom(state, a)
+  local n = (state.statBuffs and state.statBuffs.linger) or 0
+  if n <= 0 then return end
+  local S = StatBuffs.SPREAD
+  if state.rng:random() >= math.min(1, S.chance * n) then return end
+  local best, bestD = nil, S.r * S.r
+  for _, o in ipairs(state.aliens) do
+    if o ~= a and not o.dead and isSolid(o) then
+      local d = (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2
+      if d <= bestD then best, bestD = o, d end
+    end
+  end
+  if not best then return end
+  best.venom = math.max(best.venom or 0, CardFx.poisonTime(state, VENOM_TIME))
+  best.venomStacks = math.min(VENOM_STACKS + Traits.venomCap(state), (best.venomStacks or 0) + a.venomStacks)
+  best.venomDps = math.max(best.venomDps or 0, a.venomDps or 0)
+  best.bloomFed = nil
+end
+
 function Game.poison(state, e)
   if e.dead or e.type == "mothership" and false then return end
   local s = state.sting
