@@ -1057,6 +1057,39 @@ with the music. Bosses go further.
      reads apart; acid is the boldest it has been (bright crosses on the
      dark plates), though its tint still sits nearest the mint body. Next:
      `anglerfish_leviathan`.
+   - Progress (2026-12-03): **Anglerfish leviathan
+     (`anglerfish_leviathan`), all seven** (`idle` only; the commit that
+     adds this line), drawn for the leviathan body (the crown of spines, the
+     steel-armoured jaws, the jaw-corner spikes and the second spikes behind
+     them, the ivory tail spines, the tail and fin followed frame by frame),
+     the four-pixel esca and its stalk (their flicker as the plain glow has
+     it) and the eyes with their glints kept, the gape left dark, 46-86 lit
+     pixels a frame against the plain glow's 20. The master's body layer
+     stays `anglerfish`. Nothing touches the eyes but the shell's dim
+     lower-jaw arc, so they still read as eyes in every family: venom spots
+     on the crown spines, the jaw spikes, the lower jaw, the pectorals and
+     the fin tips, a ring on each flank, a chain of two diamond rings down
+     the belly, a diamond on the tail stem, flashing in two sets; acid at
+     the brightest steps (ivory heads): streaks from the outer crown spines
+     down the steel jaw plates and the pectoral edges, drips off the inner
+     crown spines, plus-shaped tears from under both eyes out of step,
+     plus-shaped drops from the lower jaw down the belly and the tail off
+     the fin, two rows a frame; light bead rows (the crown spines and the
+     ridge, the jaw spikes, the rims, 3 on the lower jaw, 8 across the body,
+     5 and the tail spines, 4, a pair on the tail, the fin) with the pulse
+     walking down, never below mint_mid; spore bright checker clumps (both
+     crown spines, strips down both jaw rims, a run from the lower jaw down
+     the throat and the belly, both lower flanks into the tail spines, the
+     tail stem, the fin lobes), never below mint_mid; ink arched bands
+     drifting two rows a frame, lighting only the rims as they pass the
+     gape; blood a heart at the core, the trunk to the lower jaw and down the
+     tail to a fork in the fin, arteries out under the eyes and up both jaw
+     rims to the crown and jaw spikes, branches to both tail spines; shell
+     the head ridge as the outer growth line, an arc over the lower jaw down
+     to the tail spines, two nested arcs over an umbo at the tail root, a U
+     under it following the tail, banded fin lobes, a glint sliding left to
+     right. In the harness at wave 9 each reads apart; acid's crosses read
+     clearly on the belly, though its tint still sits nearest the mint body.
 
 ## Done
 
