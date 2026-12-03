@@ -14,7 +14,7 @@ return {
     pivot = { 9, 10 },
     meta = { graft = "anglerfish:lantern", sockets = { "maw" }, layer = "over" },
     anims = {
-        { name = "stage1", loop = true, durations = { 220, 160 }, frames = {
+        { name = "stage1", loop = true, particles = "the rays twinkle as single pixels", durations = { 220, 160 }, frames = {
             {
                 "....w.....",
                 "..........",

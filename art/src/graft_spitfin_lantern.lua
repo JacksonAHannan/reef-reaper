@@ -12,7 +12,7 @@ return {
     pivot = { 9, 11 },
     meta = { graft = "spitfin:lantern", sockets = { "crest" }, layer = "over" },
     anims = {
-        { name = "stage1", loop = true, durations = { 220, 160 }, frames = {
+        { name = "stage1", loop = true, particles = "the rays twinkle as single pixels", durations = { 220, 160 }, frames = {
             {
                 "....w.....",
                 "..........",

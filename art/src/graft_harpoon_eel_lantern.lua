@@ -12,7 +12,7 @@ return {
     pivot = { 0, 11 },
     meta = { graft = "harpoon_eel:lantern", sockets = { "crest" }, layer = "over" },
     anims = {
-        { name = "stage1", loop = true, durations = { 220, 160 }, frames = {
+        { name = "stage1", loop = true, particles = "the rays twinkle as single pixels", durations = { 220, 160 }, frames = {
             {
                 ".....w....",
                 "..........",

@@ -14,7 +14,7 @@ return {
     pivot = { 4, 6 },
     meta = { graft = "glass_medusa:lantern", sockets = { "crest" }, layer = "over" },
     anims = {
-        { name = "stage1", loop = true, durations = { 220, 160 }, frames = {
+        { name = "stage1", loop = true, particles = "the rays twinkle as single pixels", durations = { 220, 160 }, frames = {
             {
                 "....w....",
                 ".w.....w.",

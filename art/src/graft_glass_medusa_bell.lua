@@ -14,7 +14,7 @@ return {
     pivot = { 8, 6 },
     meta = { graft = "glass_medusa:bell", sockets = { "core" }, layer = "under" },
     anims = {
-        { name = "stage1", loop = true, durations = { 360, 240 }, frames = {
+        { name = "stage1", loop = true, particles = "the margin's threads are dotted", durations = { 360, 240 }, frames = {
             {
                 ".....hhhhhg......",
                 "...hhiiffffggg...",

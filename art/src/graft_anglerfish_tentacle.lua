@@ -90,7 +90,7 @@ return {
                 "........",
             },
         } },
-        { name = "stage3", loop = true, durations = { 300, 180 }, frames = {
+        { name = "stage3", loop = true, particles = "the lure's spark", durations = { 300, 180 }, frames = {
             {
                 "...gg...",
                 "...gg...",
