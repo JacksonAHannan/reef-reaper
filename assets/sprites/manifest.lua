@@ -4312,7 +4312,7 @@ return {
         image = "graft_spitfin_bell.png",
         frameW = 11,
         frameH = 9,
-        pivot = { 5, 2 },
+        pivot = { 5, 7 },
         anims = {
             stage1 = {
                 row = 0,
@@ -4352,8 +4352,8 @@ return {
             },
         },
         graft = "spitfin:bell",
-        layer = "over",
-        sockets = { "tail" },
+        layer = "under",
+        sockets = { "crest" },
     },
     graft_harpoon_eel_tentacle = {
         image = "graft_harpoon_eel_tentacle.png",
@@ -4453,7 +4453,7 @@ return {
         image = "graft_harpoon_eel_bell.png",
         frameW = 11,
         frameH = 9,
-        pivot = { 5, 5 },
+        pivot = { 5, 7 },
         anims = {
             stage1 = {
                 row = 0,
@@ -4493,8 +4493,8 @@ return {
             },
         },
         graft = "harpoon_eel:bell",
-        layer = "over",
-        sockets = { "tail" },
+        layer = "under",
+        sockets = { "maw" },
     },
     graft_moray_tentacle = {
         image = "graft_moray_tentacle.png",
@@ -4594,7 +4594,7 @@ return {
         image = "graft_moray_bell.png",
         frameW = 9,
         frameH = 14,
-        pivot = { 4, 0 },
+        pivot = { 4, 12 },
         anims = {
             stage1 = {
                 row = 0,
@@ -4634,8 +4634,8 @@ return {
             },
         },
         graft = "moray:bell",
-        layer = "over",
-        sockets = { "core" },
+        layer = "under",
+        sockets = { "maw" },
     },
     graft_glass_medusa_tentacle = {
         image = "graft_glass_medusa_tentacle.png",
@@ -4876,7 +4876,7 @@ return {
         image = "graft_deepshell_bell.png",
         frameW = 11,
         frameH = 8,
-        pivot = { 5, 4 },
+        pivot = { 5, 6 },
         anims = {
             stage1 = {
                 row = 0,
@@ -4916,8 +4916,8 @@ return {
             },
         },
         graft = "deepshell:bell",
-        layer = "over",
-        sockets = { "tail" },
+        layer = "under",
+        sockets = { "crest" },
     },
     graft_anglerfish_tentacle = {
         image = "graft_anglerfish_tentacle.png",
@@ -5017,7 +5017,7 @@ return {
         image = "graft_anglerfish_bell.png",
         frameW = 11,
         frameH = 9,
-        pivot = { 5, 4 },
+        pivot = { 5, 7 },
         anims = {
             stage1 = {
                 row = 0,
@@ -5057,8 +5057,8 @@ return {
             },
         },
         graft = "anglerfish:bell",
-        layer = "over",
-        sockets = { "tail" },
+        layer = "under",
+        sockets = { "maw" },
     },
     boss_bloom = {
         image = "boss_bloom.png",

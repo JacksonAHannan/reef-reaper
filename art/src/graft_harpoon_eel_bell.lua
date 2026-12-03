@@ -1,4 +1,7 @@
 -- Graft: the Harpoon Eel's bell path (Murk Bell, grafts.lua; art/QUEUE.md
+-- (On the head since 2026-12-03, the owner: "The bell should be at the top for all
+-- creatures": the maw socket, drawn under the body. The placement words below
+-- are the first draw's; art/STYLE.md "Graft overlays" has where it sits now.)
 -- job 13). A murk bell of smoky violet glass over the back, behind the
 -- hitbox, riding the tail socket and flaring past the eel's flanks: a
 -- violet rim lit up and left, a violet_light glint, violet_deep glass
@@ -27,8 +30,8 @@
 -- rows unchanged.
 return {
     frameW = 11, frameH = 9,
-    pivot = { 5, 5 },
-    meta = { graft = "harpoon_eel:bell", sockets = { "tail" }, layer = "over" },
+    pivot = { 5, 7 },
+    meta = { graft = "harpoon_eel:bell", sockets = { "maw" }, layer = "under" },
     anims = {
         { name = "stage1", loop = true, durations = { 360, 240 }, frames = {
             {

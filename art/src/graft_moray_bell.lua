@@ -1,4 +1,7 @@
 -- Graft: the Moray's bell path (Barnacle Bell, grafts.lua; art/QUEUE.md
+-- (On the head since 2026-12-03, the owner: "The bell should be at the top for all
+-- creatures": the maw socket, drawn under the body. The placement words below
+-- are the first draw's; art/STYLE.md "Graft overlays" has where it sits now.)
 -- job 13). Its bell is barnacles: three grown on the back behind the hitbox
 -- (at the core socket, drawn over the body), apart so each reads: cones of
 -- shell (ivory lit, haze, steel) round violet glass opercula, the newest a
@@ -27,8 +30,8 @@
 -- rows unchanged.
 return {
     frameW = 9, frameH = 14,
-    pivot = { 4, 0 },
-    meta = { graft = "moray:bell", sockets = { "core" }, layer = "over" },
+    pivot = { 4, 12 },
+    meta = { graft = "moray:bell", sockets = { "maw" }, layer = "under" },
     anims = {
         { name = "stage1", loop = true, durations = { 400, 200 }, frames = {
             {

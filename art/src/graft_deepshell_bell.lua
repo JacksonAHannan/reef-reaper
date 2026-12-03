@@ -1,4 +1,7 @@
 -- Graft: the Deepshell's bell path (Nacre Bell, grafts.lua; art/QUEUE.md
+-- (On the head since 2026-12-03, the owner: "The bell should be at the top for all
+-- creatures": the crest socket, drawn under the body. The placement words below
+-- are the first draw's; art/STYLE.md "Graft overlays" has where it sits now.)
 -- job 13). A nacre bell grown over the back behind the hitbox (riding the
 -- tail socket, drawn over the body), as on the plate: pale glass (steel,
 -- haze) rimmed in ivory, three loaded pearls in its crown, meridians beaded
@@ -27,8 +30,8 @@
 -- rows unchanged.
 return {
     frameW = 11, frameH = 8,
-    pivot = { 5, 4 },
-    meta = { graft = "deepshell:bell", sockets = { "tail" }, layer = "over" },
+    pivot = { 5, 6 },
+    meta = { graft = "deepshell:bell", sockets = { "crest" }, layer = "under" },
     anims = {
         { name = "stage1", loop = true, durations = { 360, 240 }, frames = {
             {

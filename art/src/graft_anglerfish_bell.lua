@@ -1,4 +1,7 @@
 -- Graft: the Anglerfish's bell path (Lantern Bell, grafts.lua; art/QUEUE.md
+-- (On the head since 2026-12-03, the owner: "The bell should be at the top for all
+-- creatures": the maw socket, drawn under the body. The placement words below
+-- are the first draw's; art/STYLE.md "Graft overlays" has where it sits now.)
 -- job 13). A bell of glass rimmed in light over the back and tail, behind
 -- the hitbox (riding the tail socket, drawn over the body), as on the
 -- plate: violet_deep glass, an ivory and violet_light rim, a lantern's
@@ -26,8 +29,8 @@
 -- rows unchanged.
 return {
     frameW = 11, frameH = 9,
-    pivot = { 5, 4 },
-    meta = { graft = "anglerfish:bell", sockets = { "tail" }, layer = "over" },
+    pivot = { 5, 7 },
+    meta = { graft = "anglerfish:bell", sockets = { "maw" }, layer = "under" },
     anims = {
         { name = "stage1", loop = true, durations = { 360, 240 }, frames = {
             {

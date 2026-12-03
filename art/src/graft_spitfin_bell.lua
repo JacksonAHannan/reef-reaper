@@ -1,4 +1,7 @@
 -- Graft: the Spitfin's bell path (Ink Bell, grafts.lua; art/QUEUE.md job 13).
+-- (On the head since 2026-12-03, the owner: "The bell should be at the top for all
+-- creatures": the crest socket, drawn under the body. The placement words below
+-- are the first draw's; art/STYLE.md "Graft overlays" has where it sits now.)
 -- A bell of ink-blue glass grown over the back, behind the hitbox, riding the
 -- tail's root (the tail socket): seen as the creature's own medusa is, apex
 -- forward, a lit rim (glow up and left, glow_mid right), a glow_light glint,
@@ -26,8 +29,8 @@
 -- rows unchanged.
 return {
     frameW = 11, frameH = 9,
-    pivot = { 5, 2 },
-    meta = { graft = "spitfin:bell", sockets = { "tail" }, layer = "over" },
+    pivot = { 5, 7 },
+    meta = { graft = "spitfin:bell", sockets = { "crest" }, layer = "under" },
     anims = {
         { name = "stage1", loop = true, durations = { 360, 240 }, frames = {
             {
