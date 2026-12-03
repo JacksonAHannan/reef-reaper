@@ -2539,6 +2539,17 @@ All parts are hand-drawn in Pixelorama (`art/pxo/boss_gulper_*.pxo`, layers
   forward along the rim. `broken`: every lens burst to a crater (void,
   coral_deep and coral_dark wound), the front one ripped out to a raw
   coral_mid notch; two dim points left in the glow.
+- `boss_gulper_bulge`: `idle` 3 (320, 260, 380, loop). A glossy egg, 30 px
+  long and 25 across (narrower than the widened strip, so the strip frames
+  it), lighter than the black strip because the skin is thin: rule above,
+  shaft through the middle, bg and panel below, a void crease, the violet
+  back rim, a slate sheen crescent at the upper front, two taut creases a
+  side, the lateral organs pulled apart, a glow_dark rim light under the
+  belly. Glow: the swallowed creature's light breathing through the skin
+  (mint_deep to a mint_mid lens; the code draws the creature itself over it
+  at 0.42), the sheen's violet_light glint sliding forward, the organs
+  trading light. `darkEdges`: it lies on the strip. Lesson: a square of
+  the brightest step at the centre read as a chip; the lens is rounded.
 
 ## Squid boss (rigged parts)
 

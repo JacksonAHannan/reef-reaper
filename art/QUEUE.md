@@ -70,6 +70,11 @@ with the music. Bosses go further.
      adds this line): `idle` 3, `broken` 1. In the reel the three clusters
      read as lit swellings on the strip, apart from the lateral dots. Next:
      `boss_gulper_bulge` (32x32, `idle`), then `boss_gulper_fx`.
+   - Progress (2026-12-02): **`boss_gulper_bulge` done** (the commit that
+     adds this line): `idle` 3. In the swallow render it reads as a glossy
+     egg in the widened strip with the creature dim inside. Next:
+     `boss_gulper_fx` (48x48 frames: `snap` 3, `jet` and `suck` centred,
+     their boxes in `meta`).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

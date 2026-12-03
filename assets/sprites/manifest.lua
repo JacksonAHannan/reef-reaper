@@ -5882,6 +5882,26 @@ return {
             },
         },
     },
+    boss_gulper_bulge = {
+        image = "boss_gulper_bulge.png",
+        frameW = 32,
+        frameH = 32,
+        pivot = { 16, 16 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 3,
+                durations = { 320, 260, 380 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 320, 260, 380 },
+                loop = true,
+            },
+        },
+    },
     boss_squid_body = {
         image = "boss_squid_body.png",
         frameW = 52,

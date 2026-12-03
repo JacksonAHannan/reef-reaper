@@ -184,6 +184,7 @@ return {
     { name = "boss_gulper_pouch", tier = 2, group = "bosses" },
     { name = "boss_gulper_lure", tier = 2, group = "bosses" },
     { name = "boss_gulper_organ", tier = 2, group = "bosses" },
+    { name = "boss_gulper_bulge", tier = 2, group = "bosses" },
     { name = "boss_squid_body", tier = 2, group = "bosses" },
     { name = "boss_squid_arm", tier = 2, group = "bosses" },
     { name = "boss_squid_tentacle", tier = 2, group = "bosses" },
