@@ -8554,7 +8554,9 @@ local function drawTitle(state, out)
     end
     if record then leftH = leftH + 12 + smallH end
     -- ...the right column (the Threat picker)...
-    local rightH = ui.threatPickLayout(rw).h
+    -- (MODIFY CREATURE at the right column's foot: under the panel it fell
+    -- off the screen for the creatures with the longest text.)
+    local rightH = ui.threatPickLayout(rw).h + ui.MODIFY_H
     local bodyH = math.max(leftH, rightH)
     -- ...and the foot: the call to hunt (or the lock), then the warning.
     local inner = w - 48
@@ -8609,6 +8611,17 @@ local function drawTitle(state, out)
     love.graphics.setColor(tint(RULE, 1))
     love.graphics.rectangle("fill", rx - 21, bodyY + 4, 2, bodyH - 8)
     ui.drawThreatPick(rx, bodyY, rw)
+    -- MODIFY CREATURE (ui.MODIFY), at the right column's foot, its pad / key
+    -- under it (this screen's footer lies under the panel's art, unseen).
+    do
+        local b = ui.MODIFY
+        local bw = ui.bigButtonW(b)
+        local by = bodyY + bodyH - 36
+        ui.placeButton("modify1", b, rx + bw * 0.85 / 2, by, bw, 38, ui.modifyFocus == 1, 0.85, false, 7)
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.6))
+        love.graphics.printf(p.workshop, rx, math.floor(by + 22), bw * 0.85, "center")
+    end
 
     -- The foot.
     local ctaY = bodyY + bodyH + 22
@@ -8626,17 +8639,6 @@ local function drawTitle(state, out)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(CORAL, 0.95))
         love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
-    end
-    -- MODIFY CREATURE, under the panel (ui.MODIFY), its pad / key beside it
-    -- (this screen's footer lies under the panel's art, unseen).
-    if (out or 0) == 0 then
-        local b = ui.MODIFY
-        local bw = ui.bigButtonW(b)
-        local by = y + h + 34
-        ui.placeButton("modify1", b, VIEW_W / 2, by, bw, 38, ui.modifyFocus == 1, 0.85, false, 7)
-        love.graphics.setFont(fonts.small)
-        love.graphics.setColor(tint(IVORY, 0.6))
-        love.graphics.print(p.workshop, math.floor(VIEW_W / 2 + bw * 0.85 / 2 + 14), math.floor(by - fonts.small:getHeight() / 2))
     end
     -- On its way from the start screen to its well (ui.drawRoster): over the panel.
     if ui.swimFly and (out or 0) == 0 and sprites then drawPlayer(state) end
@@ -9231,12 +9233,14 @@ end
 ui.CORNER = {
     { id = "back",     label = "< MENU",   lamp = "glow" },
 }
--- MODIFY CREATURE: the chosen creature's Workshop, under its panel (the
--- owner, 2026-12-03: "relocate the customization button. It should be under
--- the creature select area and say 'modify creature'"; in the corner it was
--- the mouse's alone). The pad's Triangle / Y (and Tab) opens it too, shown
+-- MODIFY CREATURE: the chosen creature's Workshop, in its panel under the
+-- depth picker (the owner, 2026-12-03: "relocate the customization button.
+-- It should be under the creature select area and say 'modify creature'";
+-- in the corner it was the mouse's alone; under the panel it fell off the
+-- screen for four of the six, whose panels fill it). The pad's Triangle / Y (and Tab) opens it too, shown
 -- under it (Controls.button: "tab").
 ui.MODIFY = { id = "modify", label = "MODIFY CREATURE", lamp = "violet" }
+ui.MODIFY_H = 66                                  -- its room at the right column's foot (its key under it)
 function ui.drawCorners()
     -- Stacked in the left margin, clear of the logo.
     local w = 0
