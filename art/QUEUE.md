@@ -113,6 +113,13 @@ with the music. Bosses go further.
      Their icons and `art =` are not done yet (they borrow `lantern_bulb`).
      Next: `card_hd_22` frames 7-8 (SHELL: deepshell_bell, anglerfish_bell),
      then the six icons in `icons_items` from frame 206 and their `art =`.
+   - Progress (2026-12-02): **plates 17-18, graft_deepshell_bell and
+     graft_anglerfish_bell** (`card_hd_22` frames 7-8; the commit that adds
+     this line). All 18 plates are drawn. Their prey (a scorpionfish, a
+     mola) measure 0.41 and 0.33; with them the sheet's fish measure 0.43
+     (pompano), 0.38, 0.43 (butterflyfish), 0.37. Next: the six icons in
+     `icons_items` from frame 206 (the four lanterns, deepshell_bell,
+     anglerfish_bell) and their `art =`; then the 18 overlays (step 2).
 
 4. [ ] **Card pictures for the cards that borrow an old card's** (`cards.lua`
    `art = "<old id>"`, about 150 lines naming 35 old pictures): each card

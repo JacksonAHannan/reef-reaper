@@ -1766,7 +1766,16 @@ rebuilding the item set, so it may be redesigned.
     graft_deepshell_lantern (the Deepshell side-on as a giant isopod, the
     lantern arching forward from its head; a pearly auger shell leaves its
     mouth, the one before it bored through a giant trevally, a dotted amber
-    seam with frost spreading, and flown on).
+    seam with frost spreading, and flown on), graft_deepshell_bell (the
+    Deepshell under a nacre bell grown over its back: pale glass rimmed in
+    pearl, three loaded pearls in its crown, comb meridians beaded with the
+    pink and blue orient, its margin swinging low at the sides over the
+    plates into lappets and beaded tentacles; a scorpionfish's shot bursts
+    on the rim and cracks the glass), graft_anglerfish_bell (the Anglerfish
+    gaping, its esca dangled before the mouth, under a bell of glass rimmed
+    in light, flaring over its back and tail, a lantern's amber light in
+    the crown, lappets tipped with lights and threads of light hanging; a
+    mola's shot bursts on it). The sheet's eight plates are done.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -2028,8 +2028,19 @@ No new photo was fetched this pass; drawn from these known traits.
   ignobilis*: a steep blunt forehead, a deep body, falcate second dorsal
   and anal lobes, bony scutes along the rear lateral line, a dark spot on
   the gill cover, a forked tail).
+- graft_deepshell_bell: the player's Deepshell with the Queen's bell as
+  nacre (mother-of-pearl: cream glass with a pink and blue orient, pearls
+  for its loaded shells, a jelly's comb rows and lappets); the prey is a
+  scorpionfish (Scorpaenidae: a big spiny head with skin flaps, eyes set
+  high, a large upturned mouth, tall venomous dorsal spines joined by
+  membrane, broad fan pectorals, mottled camouflage, a rounded tail).
+- graft_anglerfish_bell: the player's Anglerfish (`anglerfish` above) under
+  the Queen's bell as a bell of light, its esca dangled before the gape;
+  the prey is an ocean sunfish (*Mola mola*: a tall disc of a body cut off
+  behind, a scalloped clavus in place of a tail, a tall dorsal and anal fin
+  set far back, a small round mouth, rough skin dark above and pale below).
 Plate prey kinds so far add: mahi-mahi, red snapper, pompano, stargazer,
-butterflyfish, giant trevally.
+butterflyfish, giant trevally, scorpionfish, mola.
 
 #### `boss_eel_head`: Eel boss, the head
 - Reference: the pelican or gulper eel (*Eurypharynx pelecanoides*): a small

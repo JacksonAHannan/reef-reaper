@@ -951,6 +951,27 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
         ring can read as a bubble round the pompano; at 1:1 the stargazer's
         head is a block and the Jaw a small skull; the isopod's seams are
         still nearly upright; the shells read as darts more than shells.
+  - [x] Job 13, plates 17-18 (2026-12-02; `card_hd_22` frames 7-8; all 18
+        plates drawn): graft_deepshell_bell (a nacre bell over the
+        Deepshell's back, a scorpionfish's shot bursting on it) and
+        graft_anglerfish_bell (a bell of glass rimmed in light over the
+        Anglerfish's back and tail, a mola's shot bursting on it). Fish
+        0.41 and 0.33. Weak reads: both bells can read as glass cloches
+        over the creature; the mola's dorsal tip and the anglerfish bell's
+        crown sit in the label band's dimmed rows.
+  - Lessons (plates 17-18): a low wide dome over a long body with a
+    straight margin reads as a lid (a cake cover, a car); a taller bell
+    whose margin swings low at the sides over the flanks, lappets and
+    beaded tentacles hanging, reads as a bell grown over it. A bell the
+    same violet as the body, sitting on a round fish's back with a
+    straight brim, reads as a cap; one of pale glass rimmed in light,
+    flaring to its margin and clear of the face, reads as a bell. A big
+    plain prey fish (the mola) matches every smaller one: 0.47-0.50
+    against the butterflyfish until its flat glow areas were broken (a
+    dark back, a pale belly, skin patches) and the butterflyfish's stripes
+    turned dark; then 0.43. Check a frame's layers against its typed
+    grids after drawing: copying long rows into draw_pixels by hand once
+    slipped five pixels along a row and once dropped a pixel.
   - Lessons (plates 13-16): a Jaw clamped on a fish's back with straight
     fangs evenly spaced reads as a cage or a helmet; flying free between
     the fish and the Moray, gape open, hinge lit, an amber path arcing back
