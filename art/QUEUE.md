@@ -509,6 +509,9 @@ with the music. Bosses go further.
    drew an old evolution (`main.lua` fx.BODY_STAGE_CAP): pierce, spread,
    venom_glands, razor_fins, feeding_frenzy, rupture_cysts, lantern_bulb.
    Redraw each stage 3 as the card's own tier III; then drop its cap.
+   Progress (2026-12-03): pierce's stage 3 redrawn (Barbed Spines III, a
+   hooked acid head on the lance, the acid running back over the barbs in
+   turn, 3 frames); its cap can go. Next: spread.
 
 ## Done
 

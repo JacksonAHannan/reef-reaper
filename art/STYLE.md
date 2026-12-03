@@ -626,7 +626,7 @@ relative to the pivot.
 |---|---|---|---|
 | rapid_fire | pulsing extra acid glands (stage 2: two round glands; stage 3: a cluster of three, the charge cycling) | gill_l | over |
 | heavy_rounds | swollen heavy gland bulb (stage 3: a huge bulb on a muscle collar, throbbing) | maw | over |
-| pierce | barbed lance (stage 3: serrated, glowing tip) | maw | over |
+| pierce | barbed lance (stage 3, tier III's every fish corroded: a hooked acid head, the acid running back over the barbs in turn) | maw | over |
 | twin_cannons | extra spitting maws on each shoulder (stage 1: a siphon; stage 2: a toothed maw on a short neck; stage 3: one broad, low maw and a small one at its base, gaping in turn). Kept wide and low, because tall tubes read as horns on the Glass Medusa | spine_l | over |
 | spread | fanned gill vents (stage 3: glowing frills) | gill_l | under |
 | velocity | long tail streamers (stage 2: a lit centre streamer; stage 3: a long comet tail that ripples) | tail | under |

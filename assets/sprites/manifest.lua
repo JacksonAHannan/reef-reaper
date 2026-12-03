@@ -3662,8 +3662,8 @@ return {
             stage2 = { row = 1, frames = 1 },
             stage3 = {
                 row = 2,
-                frames = 2,
-                durations = { 160, 120 },
+                frames = 3,
+                durations = { 150, 130, 130 },
                 loop = true,
             },
         },
