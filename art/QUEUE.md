@@ -858,6 +858,29 @@ with the music. Bosses go further.
      four nested arcs over an umbo at the tail root, two below it, a glint
      sliding left to right. In the harness at wave 5 each reads apart; light
      is the softest (its resting beads at mint_mid). Next: `lancer_adult`.
+   - Progress (2026-12-03): **Harpoon Eel adult (`lancer_adult`), all
+     seven** (`idle` only; the commit that adds this line), drawn for the
+     adult body (the wide gill flares with their four spikes, the finfold
+     swinging with the tail), the harpoon's five lights and the three eyes
+     kept, 36-58 lit pixels a frame against the plain glow's 25. The master's
+     body layer stays `lancer` (mkpat reads the base name): venom spots on
+     the four spikes and the gill bones, a ring on the neck, a ring on the
+     body and a diamond below it, a tail-tip spot, flashing in two sets; acid
+     plus-shaped drops running from under both front eyes down the neck out
+     of step, drips down both flare edges from the upper spikes, two streaks
+     down the body and tail (a lit column, the drop a row a frame) to a drop
+     off the tip; light bead rows (the harpoon base, the upper spikes, the
+     lower spikes and gill bones, then 3, 2, 4, 3, 2, 2, 2 and the tip)
+     with the pulse walking down; spore bright checker clumps (both flares,
+     an X on the neck, a puff on the body, an X on the tail), never below
+     mint_mid; ink arched bands drifting two rows a frame (skipping the
+     harpoon shaft); blood a heart on the neck, the trunk up through the
+     third eye to the harpoon base and down the tail to a fork, arteries out
+     to all four spikes; shell an arc over the head to the upper spikes,
+     side arcs to the lower spikes, a neck arc, two body arcs over an
+     umbo at the tail root and one below it, a glint sliding left to right.
+     In the harness at wave 5 each reads apart; acid's streaks are bright
+     but sit nearest the body's own mint. Next: `bulwark_adult`.
 
 ## Done
 
