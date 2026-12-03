@@ -139,6 +139,12 @@ with the music. Bosses go further.
      with `meta.stalk` and `meta.tip`. Checked on its own at 1:1, 2x and 4x.
      Next: `boss_dread_beak` (40x40, pivot 20,20: `closed`, `opening` 3,
      `chomp` 2, `broken`).
+   - Progress (2026-12-02): **`boss_dread_beak` done** (the commit that adds
+     this line): `closed` 2, `opening` 3 (progress frames), `chomp` 2,
+     `broken` 1; the crown's radius in `meta.ring` and the arm bases in
+     `meta.bases`. Checked at 1:1 and 4x, and at 3x in place under the eye
+     and the mantle. Next: `boss_dread_decoy` (40x30, pivot 20,15: `idle`,
+     `gaze`).
 
 12. [ ] **Card frames by family** (the owner, 2026-12-02: "change the borders
    to the color of the card family"; their pick, the ornament ladder):

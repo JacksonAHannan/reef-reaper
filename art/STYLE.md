@@ -2694,6 +2694,33 @@ radius 42, running up out of the water's top; the gripping arms' half-width
   - `retract` (lit, the parry window): the cups lit from within; the hooks
     and suckers blaze pale, then dimmer.
   `darkEdges`: column 0 is the stalk's cut end (and the smear fades).
+- `boss_dread_beak` (40x40, pivot 20,20 = the beak's centre, `Dread.T.beak`;
+  `meta.ring` 18, the crown's radius; `meta.bases`, the eight arm bases'
+  centres): `closed` 2 (640, 560, loop), `opening` 3 (400, 450, 650,
+  once), `chomp` 2 (70, 280, once), `broken` 1 (600). Seen from below and lit
+  from above like the eye over it. Eight arm bases out to radius 18, split by
+  coral_deep creases with a notch in the rim at each, rimmed coral_mid above
+  and glow_dark below. Each base carries chromatophores and a photophore
+  (glow_deep, lit cyan in the glow). Inside them is the pale buccal lip
+  (coral to coral_light) with eight small suckers. The beak is a dark glossy
+  upper jaw (panel, a steel and haze gloss on its shoulder) hooked down over
+  the lower jaw's amber edges.
+  - `closed`: the photophores twinkle and the suckers glow pink, alternate
+    ones in turn.
+  - `opening` (the pull's tell): progress frames. The jaws part and the
+    throat lights magenta under the hook, its light rimming the jaws'
+    undersides; the radula's ivory teeth show. The suckers wind up magenta to
+    a flare, and motes stream in from the frame's corners.
+  - `chomp`: the lower jaw's edges white-hot ember in body and glow, then
+    cooling ember_dark.
+  - `broken`: the hook snapped off (an amber break face), a crack through
+    the upper jaw, the lower jaw's right half gone, a drip of blood; four
+    photophores left, dim.
+  No `darkEdges`: every glow edge is an edge-safe colour. For the code: draw
+  it under the eye (the eye's lower lid covers its top rows, 0 to 6 in the
+  middle); pick `opening`'s frame by the tell's progress. Lesson: a narrow
+  beak with a lit ridge read as a slit pupil under the eye; a wide dark dome
+  over the lower jaw's amber V reads as a beak.
 
 ## Squid boss (rigged parts)
 
