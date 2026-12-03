@@ -82,6 +82,7 @@ The user asked for epic boss music that builds on whichever combat song is playi
 | Boss | Character | Instruments (LMMS) | Motif |
 |---|---|---|---|
 | Lantern Queen (jelly) | Regal, luminous, electric | AHH choir (Zyn), synth brass (Zyn Space SynthBrass), tubular bells (Mallets), bit-crushed 16th spark arpeggios (TripleOscillator), a deep boom (Kicker), crash, electric zaps | "The Crown": 5-1-2-♭3 rising in a long-short rhythm, falling back, then the sequence a step higher |
+| Rift Gulper (eel) | Predatory, coiling, relentless | War toms (one tom sample pitched three ways, a tresillo groove with a fill every 4 bars), a hard boom on 1 and the lunge, fast strings coiling round the root in 16ths (Zyn Fast Attack), fat brass (Zyn) carrying the motif, a growl an octave under (Monstro), a tape-stop "gulp" ending each 8 bars, crash | "The Coil": a half-step zigzag (1-♭2-1-7-1-♭3) in a 3+3+2 lunge rhythm, then a rising leap |
 
 **How each song gets its own version:**
 - The motif is re-harmonised bar by bar over the song's chords: Shallows in B minor, Neon in E minor, Lumen in D minor/F, Tidal in A minor, Frenzy in D minor rising to E.
@@ -103,7 +104,9 @@ The `stem` command:
 - sets the loudness to −22 dBFS RMS above 100 Hz, peaks held under −1 dBFS;
 - encodes Ogg Vorbis (quality 0.5, about 1.5 MB a layer) with the libsndfile that ships with LMMS, since LÖVE has no encoder.
 
-**LMMS gotcha:** a project loaded from a file can carry a global tempo automation point, which overrides the tempo you set and renders at the old tempo. The racks and song projects have it muted (Automation track > Tempo > Mute). Check that a render lasts 32 bars at the song's tempo plus the tail.
+**LMMS gotchas:**
+- The growl preset (Monstro Growl) ends in a hard limiter, so its track volume does nothing. Its level is the Amplifier at the end of its effect chain.
+- A project loaded from a file can carry a global tempo automation point, which overrides the tempo you set and renders at the old tempo. The racks and song projects have it muted (Automation track > Tempo > Mute). Check that a render lasts 32 bars at the song's tempo plus the tail.
 
 **Verified (each layer):** frame count equal to its song's loop, low-band attacks aligned with the song's (0 lag), loop seam no bigger than the layer's own downbeats. `tests/test_assets.lua` checks every layer's length, format and LMMS source. **Not yet heard by ear:** the user's listening pass should judge the mix and the `BOSS_LAYER` levels.
 
