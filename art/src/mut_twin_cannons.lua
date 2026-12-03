@@ -10,6 +10,14 @@
 --           growth that rises from the shoulder reads as a horn or an arm.
 -- History: the earlier stages 2-3 were two long ringed tubes that read as
 -- horns on the Glass Medusa (2026-11-28 feedback). Maws stay low and round.
+-- Glow (<stage>_glow, a second layer glow in art/pxo/mut_twin_cannons.pxo,
+-- hand-drawn there and added over the overlay at the music's glow level):
+--   stage1-2  the acid in the siphon's mouth, then the maw's ring, hottest
+--             at the centre
+--   stage3    the big maw's throat lit as it gapes, flashing white across
+--             as it spits, the small maw's glimmer, then its throat as it
+--             gapes; dark once both are shut
+-- (The maws' light is mint_light already, so the pulse is a quiet one.)
 return {
     frameW = 8, frameH = 8,
     pivot = { 5, 7 },
@@ -79,6 +87,72 @@ return {
                 ".dcdcd77",
                 "..ddcd77",
                 "....cdc.",
+            },
+        } },
+        { name = "stage1_glow", frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                ".....c..",
+                ".....b..",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "...bcb..",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the small maw's glimmer is a single light", durations = { 170, 70, 170, 70 }, frames = {
+            {
+                "........",
+                "........",
+                "........",
+                "..bcb...",
+                "........",
+                "........",
+                ".......b",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "..ccc...",
+                "........",
+                "........",
+                ".......b",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                ".......c",
+                "......b.",
+                "........",
+            },
+            {
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
             },
         } },
     },

@@ -632,6 +632,11 @@ with the music. Bosses go further.
      line): the vent mouths white-hot (stages 1-2); at stage 3 the spore
      sac's core lit, then the whole sac blazing, the flung spores, the
      new bud's core. Next: mut_twin_cannons.
+   - Progress (2026-12-03): **mut_twin_cannons** (the commit that adds
+     this line): the acid in the siphon and the maw's ring; at stage 3 the
+     big maw's throat as it gapes, a white flash as it spits, then the
+     small maw's. A quiet pulse: the maws' light is mint_light already.
+     Next: mut_evasive.
 
 ## Done
 
