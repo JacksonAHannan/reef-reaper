@@ -594,6 +594,11 @@ with the music. Bosses go further.
      dim, then the crown flaring white-hot into the glass and the tips
      blazing. All six bells are lit. Next: the six tentacles
      (graft_<creature>_tentacle).
+   - Progress (2026-12-03): **graft_spitfin_tentacle** (the commit that
+     adds this line): a light hopping along the coral beads, the magenta
+     tip and its crackle; the Oar's veins and lit edge as it swings; the
+     Lure's amber core dim, then pulsing white-hot with its spark. Next:
+     the Harpoon Eel's tentacle.
 
 ## Done
 

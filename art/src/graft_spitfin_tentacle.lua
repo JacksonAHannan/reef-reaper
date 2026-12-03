@@ -11,8 +11,16 @@
 --           broad violet oar blade, lit up and left; 2 frames, it sweeps
 --   stage3  Lure Tongue (variant b, it reels fish in): the tip swells into a
 --           coral lure lit amber; 2 frames, the light pulses
+-- Glow (<stage>_glow, the .pxo's layer glow, added over the overlay at the
+-- music's glow level):
+--   stage1  a light hopping along the strand's coral beads, the magenta tip
+--           and its crackle
+--   stage2  the oar blade's veins and lit edge (violet_dark) as it swings
+--   stage3  the lure's amber core, dim, then pulsing white-hot with its
+--           spark
 -- Hand-drawn in Pixelorama: art/pxo/graft_spitfin_tentacle.pxo is the
--- master; this file is its --from-pxo import, rows unchanged.
+-- master, its glow a second layer; this file is its --from-pxo import,
+-- rows unchanged.
 return {
     frameW = 8, frameH = 11,
     pivot = { 6, 10 },
@@ -100,6 +108,90 @@ return {
                 "....hg..",
                 ".....hg.",
                 ".....gg.",
+            },
+        } },
+        { name = "stage1_glow", loop = true, particles = "the beads, the tip and its crackle are single lights", durations = { 180, 140 }, frames = {
+            {
+                ".....H..",
+                "....G.H.",
+                "........",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "....H...",
+                "....GH..",
+                "........",
+                ".r......",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage2_glow", loop = true, particles = "the beads are single lights", durations = { 260, 200 }, frames = {
+            {
+                "..gg....",
+                ".g......",
+                "..gg....",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "...gg...",
+                "..g.....",
+                "...gg...",
+                "..g.....",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+        } },
+        { name = "stage3_glow", loop = true, particles = "the beads and the lure's spark are single lights", durations = { 300, 180 }, frames = {
+            {
+                "...v....",
+                "..vvu...",
+                "..uvu...",
+                "........",
+                "........",
+                "........",
+                "..r.....",
+                "........",
+                "........",
+                "........",
+                "........",
+            },
+            {
+                "..ww...v",
+                "..wwwv..",
+                "..wwvu..",
+                "...uu...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
             },
         } },
     },
