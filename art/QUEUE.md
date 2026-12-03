@@ -753,6 +753,19 @@ with the music. Bosses go further.
      pulse walking apex, rim, tentacles; spore checker clumps (apex, upper
      and lower flanks, under the gut, tentacle crossings) twinkling in
      thirds, never below mint_mid. Next: the Moray (`idle` only).
+   - Progress (2026-12-03): **Moray hatchling, all seven** (`idle` only;
+     the commit that adds this line), the gullet and four eyes kept, 36-65
+     lit pixels a frame against the plain glow's 31: venom a ring pair,
+     diamond pair, then ring, diamond, ring down the tail, flashing in turn;
+     acid drips down both jaws, from the gullet and down both flanks and the
+     tail, a drop running a row a frame to the tail tip; light bead rows
+     (between the eyes, across the body, pairs down the tail), the pulse
+     walking down; spore checker clumps (cheeks, flanks, tail) twinkling in
+     thirds; ink chevron bands drifting two rows a frame (a 6-row loop);
+     blood a vein tree from the heart at the core up to the gullet, out to
+     the gills and flanks, down the tail to a fork; shell four stacked
+     growth arcs (mint_mid and mint_dark in turn) over an umbo at the tail
+     root, a glint sliding left to right. Next: the Harpoon Eel (`lancer`).
 
 ## Done
 
