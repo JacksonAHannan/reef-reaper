@@ -3737,14 +3737,29 @@ function fx.drawEelArt(b, t, glowOnly)
     end
 end
 
--- The gulper (gulper.lua; research/gulper-rework.md), on the eel's
--- pictures until its own land: the body's links, swelling round what it
--- swallowed; the lure; the pouch's membrane from the snout to the two-boned
--- jaw (drawn in code: a stand-in for its art), then the head, turned to aim
--- the mouth, and the jaw's bones; the throat burning when open. The look the
--- owner picked (ultra-black, lit lines) waits for its art.
+-- The gulper (gulper.lua; research/gulper-rework.md section 6). Each piece
+-- is drawn from its own sheet once it lands (boss_gulper_*), and until then
+-- from the eel's pictures and stand-ins drawn in code:
+--   the body: one strip bent along the spine (a mesh, as the creatures'),
+--     widened round a swallowed bulge; the stand-in: the eel's links, swelled;
+--   the organ clusters (the coils) and the tail organ on it;
+--   the pouch: the membrane mapped onto a fan from the hinge to its rim; the
+--     stand-in: a dark polygon with a violet rim;
+--   the head, turned to aim the mouth; the jaw's two bones, each stretched
+--     from joint to joint (the outer one lengthens as it unfolds); the
+--     throat burning when open.
 fx.GULPER = { pouch = hex("#07060D"), inner = hex("#7A3CFF"), rim = hex("#9B6BFF"), bone = hex("#1B2333"),
     boneLit = hex("#FF6B6B"), tooth = hex("#EDF0DF") }
+fx.gulperMeshes = {}
+local function gulperMesh(key, n)
+    local m = fx.gulperMeshes[key]
+    if not m or m.n ~= n then
+        m = { n = n, mesh = love.graphics.newMesh(n, "strip", "stream") }
+        fx.gulperMeshes[key] = m
+    end
+    return m.mesh
+end
+
 function fx.drawGulperArt(b, t, glowOnly)
     local G, C, E = b.rig, fx.GULPER, fx.EEL
     local T = G.T
@@ -3753,12 +3768,15 @@ function fx.drawGulperArt(b, t, glowOnly)
     local k = b.k
     local L = fx.light
     local px = Sprites.SCALE * k
+    local ents = sprites.entities
+    local function has(name, anim) return ents[name] ~= nil and sprites:has(name, anim) end
+    local glowAlpha = math.min(1, L.glow * (glowOnly and 1.4 or 1.1))
     local function piece(name, anim, frame, x, y, rot, fX, fY, flash, strong, sc)
         local s = k * (sc or 1)
         sprites:drawScaled(name, anim, frame, x, y, rot, s, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
         if sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, s, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), fX, fY)
+            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, s, glowAlpha, fX, fY)
             love.graphics.setBlendMode("alpha")
         end
         if flash and not glowOnly then
@@ -3767,61 +3785,158 @@ function fx.drawGulperArt(b, t, glowOnly)
             sprites.tint = nil
         end
     end
-    -- The body, tail first; the links round the bulge swell.
+    -- A sheet's frame drawn with its own x and y scales (the bones stretch).
+    local function stretched(name, anim, frame, x, y, rot, sx, sy, alpha)
+        local e = ents[name]
+        local q = e.anims[anim].quads
+        love.graphics.setColor(1, 1, 1, alpha)
+        love.graphics.draw(e.image, q[frame] or q[1], x, y, rot, sx, sy, e.ax, e.ay)
+    end
     local c = b.body
     local n = c.n
     local _, _, bulgeAt = G.inside(b)
-    local function coilOf(i)
-        for q, span in ipairs(T.coils) do
-            if i >= span[1] and i <= span[2] then return P["coil" .. q] end
+    local function swell(i)
+        return bulgeAt and (1 + 0.75 * math.exp(-((i - bulgeAt) / 1.3) ^ 2)) or 1
+    end
+    -- The body.
+    if has("boss_gulper_body", "idle") then
+        -- One strip, the head end at its top row, its left edge the back
+        -- (kept up whichever way it faces).
+        local e = ents.boss_gulper_body
+        local frame = sprites:frameAt("boss_gulper_body", "idle", t)
+        local half = e.w / 2 * px
+        local function fill(mesh, anim)
+            local q = e.anims[anim].quads
+            local qx, qy, qw, qh = (q[frame] or q[1]):getViewport()
+            local iw, ih = e.image:getDimensions()
+            local uBack, uBelly = qx / iw, (qx + qw) / iw
+            if face < 0 then uBack, uBelly = uBelly, uBack end
+            for i = 1, n do
+                local i0, i1 = math.max(1, i - 1), math.min(n, i + 1)
+                local tx, ty = c.x[i1] - c.x[i0], c.y[i1] - c.y[i0]
+                local d = math.max(1e-6, math.sqrt(tx * tx + ty * ty))
+                local nx, ny = -ty / d, tx / d
+                local w = half * swell(i)
+                local v = (qy + (i - 1) / (n - 1) * qh) / ih
+                mesh:setVertex(2 * i - 1, c.x[i] + nx * w, c.y[i] + ny * w, uBack, v)
+                mesh:setVertex(2 * i, c.x[i] - nx * w, c.y[i] - ny * w, uBelly, v)
+            end
+            mesh:setTexture(e.image)
+            love.graphics.draw(mesh)
+        end
+        love.graphics.setColor(1, 1, 1, glowOnly and 0.4 or 1)
+        fill(gulperMesh("body", 2 * n), "idle")
+        if sprites:has("boss_gulper_body", "idle_glow") then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, glowAlpha)
+            fill(gulperMesh("bodyGlow", 2 * n), "idle_glow")
+            love.graphics.setBlendMode("alpha")
+        end
+    else
+        -- The stand-in: the eel's links, tail first, swelling round the bulge.
+        local function coilOf(i)
+            for q, span in ipairs(T.coils) do
+                if i >= span[1] and i <= span[2] then return P["coil" .. q] end
+            end
+        end
+        for i = n, 1, -1 do
+            local j = (i > 1) and i - 1 or 2
+            local a = (i > 1) and math.atan2(c.y[j] - c.y[i], c.x[j] - c.x[i]) or math.atan2(c.y[1] - c.y[2], c.x[1] - c.x[2])
+            local coil = coilOf(i)
+            local anim = (i > n - 3) and "thin" or "link"
+            if coil then anim = coil.dead and "broken" or "coil" end
+            if not sprites:has("boss_eel_body", anim) then anim = "link" end
+            local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
+            piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash, false, swell(i))
         end
     end
-    for i = n, 1, -1 do
-        local j = (i > 1) and i - 1 or 2
-        local a = (i > 1) and math.atan2(c.y[j] - c.y[i], c.x[j] - c.x[i]) or math.atan2(c.y[1] - c.y[2], c.x[1] - c.x[2])
-        local coil = coilOf(i)
-        local anim = (i > n - 3) and "thin" or "link"
-        if coil then anim = coil.dead and "broken" or "coil" end
-        if not sprites:has("boss_eel_body", anim) then anim = "link" end
-        local sc = 1
-        if bulgeAt then sc = 1 + 0.75 * math.exp(-((i - bulgeAt) / 1.3) ^ 2) end
-        local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
-        piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash, false, sc)
+    -- The organ clusters (the three coils), on the strip.
+    if has("boss_gulper_organ", "idle") then
+        for q, span in ipairs(T.coils) do
+            local p = P["coil" .. q]
+            local i = math.floor((span[1] + span[2]) / 2)
+            local a = math.atan2(c.y[i - 1] - c.y[i], c.x[i - 1] - c.x[i])
+            local anim = (p.dead and has("boss_gulper_organ", "broken")) and "broken" or "idle"
+            piece("boss_gulper_organ", anim, sprites:frameAt("boss_gulper_organ", anim, t + q * 0.3), c.x[i], c.y[i], a,
+                false, math.cos(a) < 0, p.flash)
+        end
     end
+    -- The bulge's sheen.
+    if bulgeAt and has("boss_gulper_bulge", "idle") then
+        local x, y = G.inside(b)
+        local i = math.max(2, math.min(n, math.floor(bulgeAt + 0.5)))
+        local a = math.atan2(c.y[i - 1] - c.y[i], c.x[i - 1] - c.x[i])
+        piece("boss_gulper_bulge", "idle", sprites:frameAt("boss_gulper_bulge", "idle", t), x, y, a, false, math.cos(a) < 0)
+    end
+    -- The tail organ.
     if not P.lure.dead then
         local a = math.atan2(c.y[n - 1] - c.y[n], c.x[n - 1] - c.x[n])
+        local name = has("boss_gulper_lure", "idle") and "boss_gulper_lure" or "boss_eel_lure"
         local anim = b.lureFlash and "flash" or "idle"
-        if not sprites:has("boss_eel_lure", anim) then anim = "idle" end
+        if not sprites:has(name, anim) then anim = "idle" end
         local lx, ly = c.x[n] - math.cos(a) * 9 * px, c.y[n] - math.sin(a) * 9 * px
-        piece("boss_eel_lure", anim, sprites:frameAt("boss_eel_lure", anim, t), lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
+        piece(name, anim, sprites:frameAt(name, anim, t), lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
     end
-    -- The pouch: its membrane, near black, lit inside as it fills; its rim.
+    -- The pouch.
     local open = b.gape / T.jaw.gape
     if not P.jaw.dead and (open > 0.03 or b.inflate > 0.03) then
         local poly = G.pouch(b)
-        local ok, tris = pcall(love.math.triangulate, poly)
-        if ok and tris and not glowOnly then
-            love.graphics.setColor(C.pouch[1], C.pouch[2], C.pouch[3], 0.94)
-            for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
-            if b.inflate > 0.02 then
+        local anim = (b.inflate > 0.5 and has("boss_gulper_pouch", "full")) and "full" or "idle"
+        if has("boss_gulper_pouch", anim) then
+            -- The membrane on a fan: each rim point (the snout round to the
+            -- jaw's tip) joined to the hinge; u around the rim, v outward.
+            local e = ents.boss_gulper_pouch
+            local frame = sprites:frameAt("boss_gulper_pouch", anim, t)
+            local hx, hy = poly[1], poly[2]
+            local m = #poly / 2 - 2                                   -- (the rim: all but the hinge and the joint)
+            local function fill(mesh, a2)
+                local q = e.anims[a2].quads
+                local qx, qy, qw, qh = (q[frame] or q[1]):getViewport()
+                local iw, ih = e.image:getDimensions()
+                for j = 1, m do
+                    local u = (qx + (j - 1) / (m - 1) * qw) / iw
+                    mesh:setVertex(2 * j - 1, hx, hy, u, qy / ih)
+                    mesh:setVertex(2 * j, poly[2 * j + 1], poly[2 * j + 2], u, (qy + qh) / ih)
+                end
+                mesh:setTexture(e.image)
+                love.graphics.draw(mesh)
+            end
+            love.graphics.setColor(1, 1, 1, glowOnly and 0.4 or 1)
+            fill(gulperMesh("pouch", 2 * m), anim)
+            if sprites:has("boss_gulper_pouch", anim .. "_glow") then
                 love.graphics.setBlendMode("add")
-                love.graphics.setColor(C.inner[1], C.inner[2], C.inner[3], (0.10 + 0.08 * L.beat) * b.inflate)
-                for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
+                love.graphics.setColor(1, 1, 1, glowAlpha * math.max(0.35, b.inflate))
+                fill(gulperMesh("pouchGlow", 2 * m), anim .. "_glow")
                 love.graphics.setBlendMode("alpha")
             end
+        else
+            local ok, tris = pcall(love.math.triangulate, poly)
+            if ok and tris and not glowOnly then
+                love.graphics.setColor(C.pouch[1], C.pouch[2], C.pouch[3], 0.94)
+                for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
+                if b.inflate > 0.02 then
+                    love.graphics.setBlendMode("add")
+                    love.graphics.setColor(C.inner[1], C.inner[2], C.inner[3], (0.10 + 0.08 * L.beat) * b.inflate)
+                    for _, tri in ipairs(tris) do love.graphics.polygon("fill", tri) end
+                    love.graphics.setBlendMode("alpha")
+                end
+            end
+            love.graphics.setLineWidth(2 * k)
+            love.graphics.setColor(C.rim[1], C.rim[2], C.rim[3], glowOnly and 0.5 or 0.85)
+            love.graphics.polygon("line", poly)
+            love.graphics.setLineWidth(1)
         end
-        love.graphics.setLineWidth(2 * k)
-        love.graphics.setColor(C.rim[1], C.rim[2], C.rim[3], glowOnly and 0.5 or 0.85)
-        love.graphics.polygon("line", poly)
-        love.graphics.setLineWidth(1)
     end
     -- The head, turned to aim its mouth.
+    local m = b.move
+    local headName = has("boss_gulper_head", "idle") and "boss_gulper_head" or "boss_eel_head"
     local anim = "idle"
     if P.plate.dead then anim = "plateless"
-    elseif (b.stunned or 0) > 0 then anim = "stunned" end
-    if not sprites:has("boss_eel_head", anim) then anim = "idle" end
-    local hf = sprites:frameAt("boss_eel_head", anim, t)
-    piece("boss_eel_head", anim, hf, b.cx, b.cy, face * b.tilt, face < 0, false, P.maw.flash or P.plate.flash)
+    elseif (b.stunned or 0) > 0 then anim = "stunned"
+    elseif m and m.stage == "tell" and headName == "boss_gulper_head" then anim = "tell" end
+    if not sprites:has(headName, anim) then anim = "idle" end
+    piece(headName, anim, sprites:frameAt(headName, anim, t), b.cx, b.cy, face * b.tilt, face < 0, false,
+        P.maw.flash or P.plate.flash)
     -- The throat open: the core burning amber.
     if (b.open or 0) > 0 then
         local mx, my = G.at(b, T.throat[1], T.throat[2])
@@ -3830,39 +3945,59 @@ function fx.drawGulperArt(b, t, glowOnly)
         love.graphics.draw(fx.glowTex(), mx, my, 0, 1.6 * k, 1.6 * k, 16, 16)
         love.graphics.setBlendMode("alpha")
     end
-    -- The jaw's two bones, the outer one toothed (lit while it kills).
+    -- The jaw's two bones (lit while they kill).
     if not P.jaw.dead then
         local Hx, Hy, Jx, Jy, Tx, Ty = G.jawPoints(b)
-        local w = T.jaw.r * b.S * 0.9
         local lit = b.jawArmed or P.jaw.tell
-        local col = lit and C.boneLit or C.bone
-        love.graphics.setColor(col[1], col[2], col[3], glowOnly and (lit and 0.9 or 0.35) or 1)
-        love.graphics.setLineWidth(w)
-        love.graphics.line(Hx, Hy, Jx, Jy, Tx, Ty)
-        love.graphics.setLineWidth(1)
-        love.graphics.circle("fill", Hx, Hy, w / 2)
-        love.graphics.circle("fill", Jx, Jy, w / 2)
-        love.graphics.circle("fill", Tx, Ty, w / 2)
-        if not glowOnly then
-            love.graphics.setColor(C.tooth[1], C.tooth[2], C.tooth[3], 1)
-            local dx, dy = Tx - Jx, Ty - Jy
-            local d = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
-            local ux, uy = dx / d, dy / d
-            local nx, ny = -uy, ux
-            local hx0, hy0 = G.at(b, 0, 0)
-            if (nx * (hx0 - Jx) + ny * (hy0 - Jy)) < 0 then nx, ny = -nx, -ny end   -- (teeth toward the snout)
-            for q = 1, 5 do
-                local s = q / 6
-                local x, y = Jx + dx * s + nx * w * 0.6, Jy + dy * s + ny * w * 0.6
-                love.graphics.polygon("fill", x - ux * 2 * k, y - uy * 2 * k, x + ux * 2 * k, y + uy * 2 * k,
-                    x + nx * 5 * k, y + ny * 5 * k)
+        if has("boss_gulper_jaw1", "idle") and has("boss_gulper_jaw2", "idle") then
+            local banim = b.jawArmed and "lit" or (P.jaw.tell and "tell") or "idle"
+            local sy = (face < 0) and -px or px                        -- (its teeth toward the snout)
+            local function bone(name, x0, y0, x1, y1, artLen)
+                local a2 = sprites:has(name, banim) and banim or "idle"
+                local len = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+                local rot = math.atan2(y1 - y0, x1 - x0)
+                local frame = sprites:frameAt(name, a2, t)
+                local sx = len / artLen                                -- (screen px an art px, along it)
+                stretched(name, a2, frame, x0, y0, rot, sx, sy, glowOnly and (lit and 0.9 or 0.35) or 1)
+                if sprites:has(name, a2 .. "_glow") then
+                    love.graphics.setBlendMode("add")
+                    stretched(name, a2 .. "_glow", frame, x0, y0, rot, sx, sy, glowAlpha)
+                    love.graphics.setBlendMode("alpha")
+                end
             end
-        end
-        if P.jaw.flash and not glowOnly then
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+            bone("boss_gulper_jaw1", Hx, Hy, Jx, Jy, T.jaw.bone1)
+            bone("boss_gulper_jaw2", Jx, Jy, Tx, Ty, T.jaw.bone2)
+        else
+            local w = T.jaw.r * b.S * 0.9
+            local col = lit and C.boneLit or C.bone
+            love.graphics.setColor(col[1], col[2], col[3], glowOnly and (lit and 0.9 or 0.35) or 1)
             love.graphics.setLineWidth(w)
             love.graphics.line(Hx, Hy, Jx, Jy, Tx, Ty)
             love.graphics.setLineWidth(1)
+            love.graphics.circle("fill", Hx, Hy, w / 2)
+            love.graphics.circle("fill", Jx, Jy, w / 2)
+            love.graphics.circle("fill", Tx, Ty, w / 2)
+            if not glowOnly then
+                love.graphics.setColor(C.tooth[1], C.tooth[2], C.tooth[3], 1)
+                local dx, dy = Tx - Jx, Ty - Jy
+                local d = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+                local ux, uy = dx / d, dy / d
+                local nx, ny = -uy, ux
+                local hx0, hy0 = G.at(b, 0, 0)
+                if (nx * (hx0 - Jx) + ny * (hy0 - Jy)) < 0 then nx, ny = -nx, -ny end   -- (teeth toward the snout)
+                for q = 1, 5 do
+                    local s = q / 6
+                    local x, y = Jx + dx * s + nx * w * 0.6, Jy + dy * s + ny * w * 0.6
+                    love.graphics.polygon("fill", x - ux * 2 * k, y - uy * 2 * k, x + ux * 2 * k, y + uy * 2 * k,
+                        x + nx * 5 * k, y + ny * 5 * k)
+                end
+            end
+            if P.jaw.flash and not glowOnly then
+                love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+                love.graphics.setLineWidth(w)
+                love.graphics.line(Hx, Hy, Jx, Jy, Tx, Ty)
+                love.graphics.setLineWidth(1)
+            end
         end
     end
 end
