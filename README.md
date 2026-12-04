@@ -17,7 +17,7 @@ part holds two, and buying a third sends one of them to a tray of two
 spares, to grow back later or sell. The Maw decides what your hits do to a fish
 (poison, corrode, paralyse, ink, turn it on its school), and each card past its
 first adds to your attack: a second glob side by side, then a fan (the Moray a
-Jaw more, the Eel a snap more, the Anglerfish a wider glow); the Spine shapes your
+Jaw more, the Tiger a snap more, the Anglerfish a wider glow); the Spine shapes your
 attack, and its rarest cards replace your spit outright: an acid beam, a shock
 ring, a cone of spines (the Anglerfish's glow takes each shape its own way).
 The Fins decide what your dash does or leaves behind: acid along its path, a
@@ -74,7 +74,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 |---|---|---|
 | Swim | Arrows or WASD | Left stick or D-pad |
 | Dash (and bite) | Shift | A or RB |
-| Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Harpoon Eel: primes a gorging dash) | Space | B or LB |
+| Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Tiger: primes a gorging dash) | Space | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R rerolls; Skip mends a chitin layer) | D-pad, A (X rerolls) |
@@ -102,7 +102,7 @@ Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
 the creature select, Tab, or the run summary; left/right picks the creature) on
 permanent upgrades. Each
 creature has its own, led by a few that are only its own, such as the Moray's
-Jaw regrowth or the Harpoon Eel's snap. Max out a creature's Workshop to
+Jaw regrowth or the Tiger's snap. Max out a creature's Workshop to
 prestige it for permanent power. Winning a run lets you dive deeper: ten
 **depth levels**, two in each zone, from Sunlight I (the base game) through
 Sunlight II, Twilight I and II, Midnight I and II and Abyssal I and II to Hadal
@@ -117,8 +117,8 @@ one +1 chitin layer; an iridescent one counts twice toward its family, and an
 abyssal one grows an extra slot in its body part. The Collection shows every item's
 card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
-pays Pearls, four open the keystones, and one makes the fish the Harpoon Eel's
-snap kills explode.
+pays Pearls, four open the keystones, and one makes the fish the Tiger's snap
+kills explode.
 
 ## Playtest cheats
 

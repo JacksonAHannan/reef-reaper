@@ -6104,7 +6104,8 @@ fx.RIGS = {
     interceptor = { joints = 6, bend = 0.5, kind = "fish" },    -- Spitfin
     hornet      = { joints = 6, bend = 0.5, kind = "fish" },    -- Glass Medusa
     bulwark     = { joints = 5, bend = 0.45, kind = "fish" },   -- Deepshell
-    lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- Harpoon Eel
+    lancer      = { joints = 9, bend = 0.4, kind = "eel" },     -- the Tiger's stand-in (and the Moray's)
+    tiger_shark = { joints = 7, bend = 0.45, kind = "fish" },   -- Tiger: a shark's tail-driven swim
     moray       = { joints = 10, bend = 0.4, kind = "eel" },    -- Moray (until its art: lancer)
     anglerfish  = { joints = 6, bend = 0.5, kind = "fish" },    -- Anglerfish (until its art: interceptor)
 }
@@ -9909,10 +9910,10 @@ function ui.collectionItems(tab)
                 extra = "KEYSTONE: from a boss, one a run" .. (fam and (", with " .. fam) or "") .. "."
                     .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
             elseif def.needs == "harpoon" then
-                note = "HARPOON: only the Harpoon Eel is offered it."
+                note = "HARPOON: only the Tiger is offered it."
                 extra = note
             elseif def.orNeeds == "harpoon" then
-                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
+                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE TIGER'S SNAP."
                 extra = "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             local found = {}

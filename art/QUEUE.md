@@ -67,6 +67,34 @@ with the music. Bosses go further.
      weak spots to look at: the burst reads as a wreath of puffs, the
      muzzle's flash frame is mostly white, the crack is a little noisy.
 
+20. [ ] **Tiger, the tiger shark** (the owner, 2026-12-04: "rework the art and
+   creature model for the harpoon eel to a tiger shark called 'Tiger'"; their
+   pick: glowing tiger stripes). It replaces `lancer` as the creature
+   `harpoon_eel` (creatures.lua `art = "tiger_shark"`, falling back to
+   `lancer` until it is built; `lancer` stays, the Moray's fallback too).
+   Three sheets, hand-drawn in Pixelorama (layers `body` and `glow`), each a
+   growth form: `tiger_shark` (the pup: the title, the roster, the Shallows),
+   `tiger_shark_adult` (the Twilight), `tiger_shark_leviathan` (the Abyss).
+   The contract is `lancer`'s, so nothing in play changes but the look:
+   frame 19x34, pivot (9, 15), hitbox (7, 11, 5, 8) (the dash and every
+   collision keep it), `faces` up; animations and timings as lancer's:
+   `idle` 3 frames looping (160, 130, 170), `bank_left` 2 (70, 90),
+   `dash_left` 2 (67, 103: the lunge, its jaws open for the snap), `flame` 3
+   (the bubble wake, kept for the contract), each with its `_glow`, and the
+   seven family idles (`idle_venom`, `_acid`, `_light`, `_spore`, `_ink`,
+   `_blood`, `_shell`: the stripes in each family's light, as lancer's carry
+   theirs); `meta.sockets` on every frame (core, crest, fin_l, fin_r, gill_l,
+   gill_r, maw, spine_l, spine_r, tail), placed on the shark's own anatomy
+   (the maw at the snout's tip, the fins at the pectorals, the tail at the
+   caudal fin). The look: a tiger shark seen from above, facing up, a dark
+   slate body with layered shading, its tiger stripes its light organs
+   glowing amber across its back and fins (in the glow, strobing in places
+   as the jellies' lights do: the art bar, STYLE.md), pale eyes, a broad
+   blunt snout; the adult longer-finned and more striped, the leviathan
+   scarred and its stripes brighter. Its swim rig is a fish's (main.lua
+   fx.RIGS tiger_shark: 7 joints), so the tail does the swimming. Its three
+   grafts (graft_harpoon_eel_*) stay unless they clash with it.
+
 19. [ ] **The Harpoon Eel's snap** (the owner, 2026-12-04: "a cone extended
    out for a 'bite' on each dash", in place of its harpoon and round burst;
    game.lua dashBurst). main.lua `fx.drawSnaps` draws an interim cone on the

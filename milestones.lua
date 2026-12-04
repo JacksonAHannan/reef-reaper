@@ -25,7 +25,7 @@ Milestones.LIST = {
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
     { id = "apex", name = "Apex", text = "Win a run.", goal = 1,
       value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw" },
-    { id = "whaler", name = "Whaler", text = "Clear wave 8 with the Harpoon Eel.", goal = 8,
+    { id = "whaler", name = "Whaler", text = "Clear wave 8 with the Tiger.", goal = 8,
       value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 80,
       perk = "harpoon_tip" },
     { id = "veteran", name = "Old Hunter", text = "Play 50 runs.", goal = 50,
@@ -59,7 +59,7 @@ end
 -- the id kept, as profiles save it; the harpoon's, until the snap).
 Milestones.PERKS = {
     harpoon_tip = { name = "Explosive Snap",
-        text = "Every fish the Harpoon Eel's snap kills bursts, hurting the fish around it." },
+        text = "Every fish the Tiger's snap kills bursts, hurting the fish around it." },
 }
 
 Milestones.BY_ID = {}

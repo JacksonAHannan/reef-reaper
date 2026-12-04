@@ -47,7 +47,11 @@ Creatures.DEFS = {
         mods = {},
     },
     harpoon_eel = {
-        name = "Harpoon Eel", art = "lancer",
+        -- Tiger, a tiger shark (the owner, 2026-12-04: "rework the art and
+        -- creature model for the harpoon eel to a tiger shark called
+        -- 'Tiger'"; its stripes its light). The id stays harpoon_eel: saved
+        -- profiles, its Workshop and milestones key on it.
+        name = "Tiger", art = "tiger_shark", fallbackArt = "lancer",   -- (the eel's until the shark's is drawn: art/QUEUE.md job 20)
         blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a snap: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Two dash charges; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
         -- Its snap (the owner, 2026-12-04: a cone "bite" on each dash, in
