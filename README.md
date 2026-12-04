@@ -84,7 +84,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, combat music, dash aim assist, how hard enemy shots stand out, music and effects volume) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |
-| Workshop (spend Pearls; title or run summary; Left / Right picks the creature) | Tab | Y (D-pad picks the creature) |
+| Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 
@@ -96,8 +96,9 @@ riskier tide that pays more meat. Blood Tide brings extra elites, Riptide brings
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 
-Every run earns **Pearls**. Spend them in the **Workshop** (Tab on the title or
-the run summary; left/right picks the creature) on permanent upgrades. Each
+Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
+the creature select, Tab, or the run summary; left/right picks the creature) on
+permanent upgrades. Each
 creature has its own, led by a few that are only its own, such as the Moray's
 Jaw regrowth or the Harpoon Eel's harpoon. Max out a creature's Workshop to
 prestige it for permanent power. Winning a run lets you dive deeper: five
