@@ -671,6 +671,22 @@ with the music. Bosses go further.
      redrawn with the next icons. Next: deep_corrosion, meltwater,
      thunderclap, galvanic, spore_queen, puppet_master, blackwater,
      smoke_body on `card_hd_24` frames 3-10, icons from 231.
+   - Progress (2026-12-04): **deep_corrosion done; toxic_bloom's icon
+     redrawn** (the commit that adds this line). `card_hd_24` frame 3: a big
+     jack eaten through by acid, a hole in its flank down to the broken
+     spine and ribs with acid pooled glowing in it, two more pits, the mint
+     light dithered over the flesh, bubbles rising, acid thrown at a scad
+     (its fish measure 0.24). `icons_items` frame 230 (toxic_bloom) is now
+     an uneven venom splat flinging droplets; frame 231 (deep_corrosion) the
+     jack with a glowing acid crater, a bone bared in it. deep_corrosion's
+     `like =` removed. A wound ring round a dark centre still reads as an
+     eye at 16 px: the icon's crater is filled with glowing acid. Next:
+     meltwater, thunderclap, galvanic, spore_queen, puppet_master,
+     blackwater, smoke_body on `card_hd_24` frames 4-10, icons from 232;
+     then apex_predator, frenzied_blood, pearl_cannon, turtle_shell on a
+     `card_hd_25` (a cleared copy of sheet 24's master), then job 4's
+     keystones (pestilence, skewer, stilling_light, endless_hunger,
+     thornback).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

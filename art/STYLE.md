@@ -2018,7 +2018,12 @@ rebuilding the item set, so it may be redesigned.
     its back to a herring), toxic_bloom (a fish torn apart by a venom
     splash: uneven lobes, a jet, bulbous lobe ends and droplets round a
     white-hot core, its head and tail flung apart with raw coral flesh and
-    the spine showing, spray thrown on a mackerel and a spadefish). Redrawn
+    the spine showing, spray thrown on a mackerel and a spadefish),
+    deep_corrosion (a big jack eaten through by acid: a hole in its flank
+    down to the broken spine and ribs, acid pooled glowing `mint_light` in
+    it, two more pits and pocks, `mint_dark` and `mint_deep` light dithered
+    over the flesh round them, bubbles rising and acid thrown at a scad;
+    icon: the jack with a glowing crater, a bone bared in it). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
     the subject itself: the flesh nearest the glow is brightest and the far

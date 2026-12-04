@@ -1891,7 +1891,7 @@ local MORE = {
             "A fish reaching 8 poison stacks bursts: its poison's damage all at once, and 6 stacks within 80 px.",
             "A fish reaching 8 poison stacks bursts: its poison's damage at once, and 6 stacks within 120 px.",
         } } },
-    { "deep_corrosion", { name = "Deep Corrosion", part = "CREST", family = "ACID", rarity = "keystone", keystone = true, like = "skewer",
+    { "deep_corrosion", { name = "Deep Corrosion", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
         text = {
             "Corrode stacks to 10 instead of 5.",
             "Corrode stacks to 10 instead of 5, and lasts 6 s.",
