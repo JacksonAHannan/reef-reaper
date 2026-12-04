@@ -144,6 +144,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
         CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
     end
+    if a then CardFx.runBack(state, a) end                       -- Far Sight III: the ink runs on
     if not a or a.dead then return end
     CardFx.rankHit(state, a, dmg or state.stats.damage)          -- Brittle, Conduct (the family ranks)
     if a.dead then return end
@@ -197,12 +198,10 @@ function CardFx.onHit(state, a, dmg, src, glob)
         end
     end
     -- Sepia Spit: hits ink fish (they fire on their own school) for 1.5 s, 2.5 s from
-    -- II; III: inked fish swim at half speed too.
+    -- II; III: a fish you ink, by any ink, fires at once (marks.lua, ink.lua
+    -- panic; the owner's rework, 2026-12-04: it swam at half speed).
     n = tier(state, "sepia_spit")
-    if n > 0 then
-        Marks.ink(state, a, T.sepia.time[n])
-        if n >= 3 then a.slowT = math.max(a.slowT or 0, T.sepia.time[n]) end
-    end
+    if n > 0 then Marks.ink(state, a, T.sepia.time[n]) end
 end
 
 -- The spit fired a volley (game.lua firePlayerVolley): the expansion's.
@@ -749,7 +748,7 @@ CardFx.F = {
     puff      = { n = { 3, 5, 5 } },
     roe       = { r = { 60, 80, 80 }, dmg = 1, spores = 3, life = 6 },
     ink       = { r = { 120, 170, 170 }, time = 2 },
-    slip      = { back = { 0.5, 0.75, 0.75 }, r = 120, ink = 2 },
+    slip      = { back = { 0.5, 0.75, 0.75 }, r = 120, ink = 2, cloud = 60, cloudLife = 2 },
     razor     = { reach = { 40, 55, 55 }, back = 0.25 },
     barracuda = { bites = { 3, 2, 2 }, chain = 2 },
     pearl     = { hit = { 1, 1.3, 1.3 }, deepshell = { 1.3, 1.6, 1.6 }, every = 36, r = 16, time = 2 },
@@ -837,9 +836,6 @@ function CardFx.onDash(state, x, y)
     end
     n = tier(state, "spore_puff")
     if n > 0 then CardFx.spores(state, x, y, F.puff.n[n], "spore_puff", false, n >= 3) end
-    if tier(state, "ink_gland") >= 3 then
-        eachWithin(state, x, y, F.ink.r[3], function(o) Marks.ink(state, o, F.ink.time) end)
-    end
 end
 
 -- A dash ended at (x, y), from (fx, fy) (arsenal.lua onDashEnd): Acid
@@ -848,6 +844,11 @@ function CardFx.dashEnd(state, fx, fy, x, y)
     require("cardfx2").dashEnd(state, fx, fy, x, y)            -- the expansion's Fins
     require("fuse").dashEnd(state, fx, fy, x, y)               -- Razor Wake (a fusion)
     require("graftfx").dashEnd(state, fx, fy, x, y)            -- the grafts (the lash, the gulping burst)
+    local gn = tier(state, "ink_gland")                         -- Ink Gland: a cloud where the dash ends too
+    if gn > 0 then
+        local G = require("ink").GLAND
+        require("ink").cloud(state, x, y, G.r[gn], G.life, gn >= 3 and CardFx.F.ink.time or nil)
+    end
     local F, A = CardFx.F, api()
     local cf = CardFx.state(state)
     local n = tier(state, "acid_wake")
@@ -898,7 +899,7 @@ function CardFx.slip(state)
             if n > 0 then CardFx.refundDash(state, F.back[n], x, y) end
             if n >= 3 then
                 eachWithin(state, x, y, F.r, function(o) Marks.ink(state, o, F.ink) end)
-                api().emit(state, "ink", x, y, { radius = F.r })
+                require("ink").cloud(state, x, y, F.cloud, F.cloudLife)   -- (the owner's Ink rework: a cloud)
             end
             return
         end
@@ -1346,8 +1347,8 @@ CardFx.B = {
     storm    = { every = { 12, 9, 9 }, r = 150, para = 1, dmg = 1, arcs = 4, arcR = 400 },
     cysts    = { chance = { 0.15, 0.2, 0.2 }, spores = 3 },
     lice     = { n = { 2, 3, 3 } },
-    gut      = { after = 1, r = { 100, 140, 140 }, ink = 2, wipe = 100 },
-    bladder  = { every = { 20, 15, 15 }, safe = 1, r = 140, ink = 2 },
+    gut      = { after = 1, r = { 100, 140, 140 }, ink = 2, cloud = 50, cloudLife = 2 },
+    bladder  = { every = { 20, 15, 15 }, safe = 1, r = 140, ink = 2, cloud = 70, cloudLife = 3 },
     scent    = { chain = { 5, 4, 4 }, dmg = { 1, 1, 1 }, bleed = 0.4 },
     frenzy   = { meat = { 1, 2, 2 }, step = 0.03, cap = 0.30, time = 2 },
     shrapnel = { n = { 3, 4, 4 } },
@@ -1400,7 +1401,7 @@ function CardFx.bellyKill(state, a, bite)
     n = tier(state, "ink_gut")
     if n > 0 and cf.lastDash and now - cf.lastDash <= B.gut.after then
         eachWithin(state, a.cx, a.cy, B.gut.r[n], function(o) Marks.ink(state, o, B.gut.ink) end)
-        if n >= 3 then CardFx.clearLater(state, a.cx, a.cy, B.gut.wipe) end
+        if n >= 3 then require("ink").cloud(state, a.cx, a.cy, B.gut.cloud, B.gut.cloudLife) end   -- (was a wipe)
         A.emit(state, "ink", a.cx, a.cy, { radius = B.gut.r[n] })
     end
     -- Ink Bladder: every 20 kills (15 from II) you vanish in ink.
@@ -1412,7 +1413,7 @@ function CardFx.bellyKill(state, a, bite)
             local p = state.player
             local px, py = A.playerCenter(state)
             p.invulnerable = math.max(p.invulnerable or 0, B.bladder.safe)
-            CardFx.clearLater(state, px, py, B.bladder.r)
+            require("ink").cloud(state, px, py, B.bladder.cloud, B.bladder.cloudLife)   -- (was a wipe)
             if n >= 3 then eachWithin(state, px, py, B.bladder.r, function(o) Marks.ink(state, o, B.bladder.ink) end) end
             if state.arsenal then state.arsenal.cloak = B.bladder.safe end     -- (drawn as the ink cloak)
             A.emit(state, "cloak", px, py, { radius = B.bladder.r })
@@ -1423,6 +1424,35 @@ function CardFx.bellyKill(state, a, bite)
     if n > 0 and a.wasWounded then
         for _ = 1, B.frenzy.meat[n] do A.spawnMeat(state, a.cx, a.cy, a.type) end
     end
+end
+
+-- Far Sight III (the owner's rework of Ink, 2026-12-04: "ink runs to the
+-- back" as a card's upgrade): a hit that inked fish a runs its ink on to
+-- the RUN.n fish behind it, farther from you, within RUN.r of it and RUN.cone
+-- of your line to it: fish you did not hit, which live to fire on their
+-- school. (Run on, they set off nothing more: not hits.)
+CardFx.RUN = { n = 2, r = 120, cone = math.rad(30) }
+function CardFx.runBack(state, a)
+    if tier(state, "far_sight") < 3 or (a.inkT or 0) <= 0 then return end
+    if a.inkAt ~= ((state.run and state.run.time) or 0) then return end      -- (inked by this hit)
+    local R, px, py = CardFx.RUN, api().playerCenter(state)
+    local dx, dy = a.cx - px, a.cy - py
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < 1 then return end
+    local ux, uy = dx / d, dy / d
+    local picks = {}
+    for _, o in ipairs(state.aliens) do
+        if o ~= a and not o.dead and (o.inkT or 0) <= 0 then
+            local ox, oy = o.cx - a.cx, o.cy - a.cy
+            local od = math.sqrt(ox * ox + oy * oy)
+            if od > 0 and od <= R.r and (ox * ux + oy * uy) / od >= math.cos(R.cone) then
+                picks[#picks + 1] = { o = o, d = od }
+            end
+        end
+    end
+    table.sort(picks, function(p, q) return p.d < q.d end)
+    for i = 1, math.min(R.n, #picks) do Marks.ink(state, picks[i].o, a.inkT) end
+    if #picks > 0 then api().emit(state, "ink", a.cx, a.cy, { radius = R.r }) end
 end
 
 -- Shots wiped at (x, y) within r, next tick: a kill can come in the middle
@@ -1485,7 +1515,7 @@ CardFx.H = {
     static  = { r = 220, para = { 1.5, 2, 2 }, again = 2 },
     brood   = { n = { 3, 4, 4 }, more = 3, again = 2 },
     husk    = { delay = 1, n = { 6, 9, 9 }, again = 2 },
-    inksac  = { safe = { 1, 1.5, 1.5 }, inkR = 250, ink = 2 },
+    inksac  = { safe = { 1, 1.5, 1.5 }, inkR = 250, ink = 2, cloud = 80, cloudLife = 3 },
     ghost   = { time = { 2, 3, 3 }, burstR = 120, ink = 2 },
     stand   = { mul = { 1.2, 1.4, 1.4 }, tempo = { 1.2, 1.3, 1.3 }, kills = 20 },
     oath    = { r = { 200, 300, 300 }, below = 0.74, refund = 3 },
@@ -1581,10 +1611,11 @@ function CardFx.crackCards(state)
         cf.husks = cf.husks or {}
         cf.husks[#cf.husks + 1] = { x = px, y = py, t = H.husk.delay, n = H.husk.n[n], bursts = n >= 3 and 2 or 1 }
     end
-    -- Ink Sac III: ink the fish around.
+    -- Ink Sac III: ink the fish around, and a cloud where you cracked.
     if tier(state, "evasive") >= 3 then
         eachWithin(state, px, py, H.inksac.inkR, function(o) Marks.ink(state, o, H.inksac.ink) end)
         A.emit(state, "ink", px, py, { radius = H.inksac.inkR })
+        require("ink").cloud(state, px, py, H.inksac.cloud, H.inksac.cloudLife)
     end
     -- Cuttle Ghost: an ink double where you were draws every aimed shot.
     n = tier(state, "cuttle_ghost")

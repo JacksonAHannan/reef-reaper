@@ -119,12 +119,12 @@ Families.RANKS = {
         [6] = { name = "Turncoat Tide", text = "Each wave, the first fish to arrive is turned on its school." },
     },
     INK = {
-        -- (Crossfire, the owner's pick, 2026-12-01: research/item-rework-
-        -- study.md, local. The mark itself: an inked fish fires at the
-        -- nearest other fish, not at you: marks.lua.)
-        [2] = { name = "Deep Ink", text = "Ink lasts 50% longer, and inked fish take 10% more from you." },
-        [4] = { name = "Phantom", text = "The first hit each wave passes through you." },
-        [6] = { name = "Spreading Ink", text = "An inked fish's shot that hits a fish inks it." },
+        -- (Clouds and cover, the owner's rework, 2026-12-04: research/ink-
+        -- rework.md, local; ink.lua. Ink takes enemy shots, which become
+        -- yours, and hides you. Were Deep Ink, Phantom and Spreading Ink.)
+        [2] = { name = "Spilled Ink", text = "An inked fish that dies spills an ink cloud: it takes enemy shots and hides you." },
+        [4] = { name = "Cover", text = "Each dash begins in an ink cloud. Your first hit after leaving one deals 50% more." },
+        [6] = { name = "Black Tide", text = "Every shot your ink takes inks the fish it hits." },
     },
     BLOOD = {
         [2] = { name = "Blood Frenzy", text = "Kill chains last 0.8 s longer." },

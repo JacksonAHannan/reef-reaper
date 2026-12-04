@@ -60,7 +60,6 @@ local Game = {}
 -- where a dash starts, by tier.
 Game.MEAT_PULL_RANGE, Game.MEAT_PULL_SPEED = 2, 90
 Game.CLEAR_PULL, Game.CLEAR_PULL_SPEED = 1.0, 1400   -- the meat phase's last second: all meat comes in
-Game.INK_RADIUS = { 120, 170, 170 }
 Game.WIDTH = 1280      -- 16:9, the average monitor (the owner, 2026-11-30: "a wider sea"; was 960, 4:3)
 Game.HEIGHT = 720
 
@@ -704,44 +703,19 @@ local function rotateAim(x, y, tx, ty, ang)
   return x + dx * c - dy * s, y + dx * s + dy * c
 end
 
--- Crossfire (Ink's mark, the owner's pick, 2026-12-01): an inked fish's shot
+-- Crossfire (Ink's mark, the owner's pick, 2026-12-01; since the rework,
+-- 2026-12-04, one case of ink taking shots: ink.lua): an inked fish's shot
 -- goes at the nearest other fish within CROSSFIRE.reach instead, as your
 -- glob: your damage (the volley's), a plain hit that sets off nothing more,
--- CROSSFIRE.rate a second at most (the rest are lost). At Ink's rank 6
--- (Spreading Ink) it inks the fish it hits for CROSSFIRE.ink s.
+-- CROSSFIRE.rate a second at most across all ink (the rest are lost). At
+-- Ink's rank 6 (Black Tide) it inks the fish it hits for CROSSFIRE.ink s.
 -- Enemies that can't be shot or rammed right now: not a spent Spineburr
 -- waiting on its second ring, nor a Riftworm still under the seabed
 -- (isSolid, below).
 local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
-local CROSSFIRE = { reach = 600, rate = 4, ink = 2 }
-Game.CROSSFIRE = CROSSFIRE
+Game.CROSSFIRE = require("ink").TAKE
 local function crossfire(state, who, x, y)
-  local t = (state.run and state.run.time) or 0
-  local cf = state.crossfire or { budget = CROSSFIRE.rate, at = t }
-  state.crossfire = cf
-  cf.budget = math.min(CROSSFIRE.rate, cf.budget + (t - cf.at) * CROSSFIRE.rate)
-  cf.at = t
-  if cf.budget < 1 then return end
-  local best, bestD = nil, CROSSFIRE.reach * CROSSFIRE.reach
-  for _, a in ipairs(state.aliens) do
-    if a ~= who and not a.dead and not NOT_SOLID[a.state] then
-      local dx, dy = a.cx - x, a.cy - y
-      local d = dx * dx + dy * dy
-      if d < bestD then best, bestD = a, d end
-    end
-  end
-  if not best then return end
-  cf.budget = cf.budget - 1
-  local d = math.max(1, math.sqrt(bestD))
-  local speed = state.stats.bulletSpeed or 640
-  local volley = Creatures.get(state.creatureId).volley or 1
-  local b = addGlob(state, x, y - GLOB_SIZE.spread[2] / 2, (best.cx - x) / d * speed, (best.cy - y) / d * speed,
-    "spread", volley, true)
-  b.src, b.crossfire = "crossfire", true
-  b.hits = { [who] = true }                         -- (it leaves the fish that fired it)
-  if Traits.rank(state, "INK", 6) then b.inkOnHit = CROSSFIRE.ink end   -- Spreading Ink
-  if require("crestfx").banner(state, "INK", 6) then b.inkSplash = require("crestfx").B.inkSplash end   -- (the Ink Banner)
-  emit(state, "crossfire", x, y, { to = best })
+  require("ink").shotAt(state, x, y, who)
 end
 
 -- An enemy shot from (x, y) toward (tx, ty), or straight down when no target.
@@ -751,6 +725,7 @@ end
 local function fireAlien(state, x, y, tx, ty, speed, kind, from, who)
   if who and Marks.inked(who) then return crossfire(state, who, x, y) end
   speed = speed * state.threatRules.shotSpeed
+  tx, ty = require("ink").aimAt(state, tx, ty)     -- hidden in ink: where it last saw you (ink.lua)
   tx, ty = CardFx.aimAt(state, tx, ty)             -- Shadow Twin: some shots aim at the double (cardfx.lua)
   local dx, dy = 0, 1
   if tx then
@@ -880,6 +855,7 @@ local function killAlien(state, index, bite)
   local brood = a.deathSpawn or t.deathSpawn
   if brood then Swarm.spawnBrood(state, a, brood) end
   if a.deathCloud then Hazards.cloud(state, a.deathCloud, a.cx, a.cy) end   -- Venomous, Ink elites
+  if Marks.inked(a) then require("ink").onInkedDeath(state, a.cx, a.cy) end   -- Spilled Ink (Ink 2)
   if a.type == "lanternfish" and a.school and not a.leader then Swarm.scatter(state, a) end
 
   -- A kill's effects resolve plain (their damage sets off nothing more), and
@@ -932,7 +908,8 @@ local function damageAlien(state, index, amount, src)
   local plain = state.plain or (state.hitGlob and state.hitGlob.plain) or nil
   a.plainHit = plain
   local hp0 = math.max(0, a.hp)
-  a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a)   -- phase 5 (arsenal.lua)
+  local cover = plain and 1 or require("ink").coverMul(state)      -- Cover (Ink 4): the first hit out of ink
+  a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a) * cover   -- phase 5 (arsenal.lua)
   credit(state, src, hp0 - math.max(0, a.hp))
   if a.hp <= 1e-9 then
     killAlien(state, index)
@@ -1405,7 +1382,6 @@ Game.logHit = logHit
 
 local function hurtPlayer(state, cause)
   if state.devGod then logHit(state, "dev god mode", cause); return end   -- the dev cheat (dev.lua)
-  if Traits.phantom(state) then logHit(state, "Phantom", cause); return end   -- Phantom: the wave's first hit passes through
   if CardFx.guard(state) then logHit(state, "Still Water or Sea Turtle", cause); return end   -- (cardfx.lua guard)
   if require("graftfx").bellHit(state) then                               -- a graft's bell takes it
     state.lastHit = cause
@@ -1485,6 +1461,7 @@ local function startBoss(state, force)
     -- pieces keep their parent's), for the cause of death.
     fire = function(x, y, ang, speed, pat, move)
       if ctx.live >= Boss.SHOT_CAP then return end
+      ang = require("ink").bossAng(state, x, y, ang)   -- hidden in ink: aimed where it last saw you (ink.lua)
       ctx.live = ctx.live + 1
       local bs = state.bullets
       local w = (pat and pat.big) and PELLET_W * 2 or PELLET_W
@@ -1577,6 +1554,8 @@ local function hitBoss(state, part, amount, quiet, src)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
   if state.creatureId == "harpoon_eel" and b.kind == "squid" and not state.finishing then amount = amount * BOSS.EEL_SQUID end
+  local plain = quiet or state.plain or (state.hitGlob and state.hitGlob.plain)
+  if not plain then amount = amount * require("ink").coverMul(state) end   -- Cover (Ink 4): the first hit out of ink
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane
   credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
@@ -1835,12 +1814,14 @@ local function startDash(state, input)
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
-  -- Ink Gland: an ink cloud where the dash began wipes nearby enemy shots.
+  -- Ink Gland: an ink cloud where the dash begins (and ends: cardfx.lua
+  -- dashEnd); III inks the fish in it. Cover (Ink 4): a smaller one.
   if state.items.ink_gland then
-    local r = Game.INK_RADIUS[Cards.tier(state.items, "ink_gland")]
-    clearEnemyBullets(state, x, y, r)
-    emit(state, "ink", x, y, { radius = r })
+    local n = Cards.tier(state.items, "ink_gland")
+    local G = require("ink").GLAND
+    require("ink").cloud(state, x, y, G.r[n], G.life, n >= 3 and CardFx.F.ink.time or nil)
   end
+  require("ink").onDash(state, x, y)
   Traits.onDash(state)
 end
 
@@ -2749,6 +2730,7 @@ local function stepWorld(state, dt, input)
     end
   end
   Hazards.update(state, dt)
+  require("ink").update(state, dt)               -- your ink's clouds take shots and hide you (ink.lua)
   -- Venom and frenzied bites kill here, outside the loop above, so nothing is
   -- removed from the list while it is being walked.
   for i = #aliens, 1, -1 do
@@ -2798,7 +2780,7 @@ local function stepWorld(state, dt, input)
         local amount = b.damage or 1
         damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
         state.hitGlob = nil
-        if b.inkOnHit and not target.dead then Marks.ink(state, target, b.inkOnHit) end   -- Spreading Ink
+        if b.inkOnHit and not target.dead then Marks.ink(state, target, b.inkOnHit) end   -- Black Tide (Ink 6), Ghostwater III
         if b.inkSplash then                                                   -- (the Ink Banner: the fish around it too)
           require("cardfx2").near(state, target.cx, target.cy, b.inkSplash, function(o) Marks.ink(state, o, b.inkOnHit) end, target)
         end
@@ -3409,6 +3391,7 @@ function Game:start(seed)
   state.aimX, state.aimY, state.bossShots = nil, nil, nil
   state.mineTimer, state.hookTimer = nil, nil                    -- (the swarm's: a new run's first come on time)
   state.preyX, state.preyY, state.preyVX, state.preyVY = nil, nil, nil, nil
+  state.inkClouds, state.inkHide, state.inkCover, state.inkTake = nil, nil, nil, nil   -- (ink.lua)
   -- (Cleared before applyUpgrades below, which built the new run's stats
   -- from the last run's stat buffs and variants until its first pick.)
   state.variants = {}                      -- the held items' variants (cards.lua VARIANTS)
@@ -3800,6 +3783,7 @@ function Game:update(dt, input)
     Game.advanceShots(state, dt)
     Traits.shotPass(state)
     Hazards.settle(state, dt)          -- clouds fade, a crossing shadow finishes (no gape now)
+    require("ink").update(state, dt)   -- your ink's clouds fade too (no frozen effects)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0
@@ -3891,7 +3875,17 @@ Hazards.bind({
   newEnemy = function(state, kind, slot) return Swarm.newEnemy(state, kind, slot) end, place = place,
 })
 
-Marks.bind({ emit = emit, poison = function(state, a) return Game.poison(state, a) end,
+require("ink").bind({
+  emit = emit, playerCenter = playerCenter,
+  nearestFish = function(state, x, y, range, skip) return Traits.api().nearestFish(state, x, y, range, skip) end,
+  bossAim = function(state, x, y) return Traits.api().bossAim(state, x, y) end,
+  -- A taken shot: your plain glob, at the creature's volley's worth.
+  addGlob = function(state, x, y, vx, vy)
+    return addGlob(state, x, y - GLOB_SIZE.spread[2] / 2, vx, vy, "spread", Creatures.get(state.creatureId).volley or 1, true)
+  end,
+})
+
+Marks.bind({ emit = emit, playerCenter = playerCenter, poison = function(state, a) return Game.poison(state, a) end,
   FRENZY_TIME = FRENZY_TIME, damageMul = function(state) return Traits.damageMul(state) end })
 
 Swarm.bind({

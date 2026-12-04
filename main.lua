@@ -3197,6 +3197,17 @@ function fx.drawArsenal(state, layer)
         love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.35 * math.min(1, S.cloak / 0.4))
         love.graphics.circle("fill", px, py, 40, 24)
     end
+    -- Hidden in your ink (ink.lua): a ring in Ink's colour round you, fading
+    -- as the fish find you again. (A stand-in until its art.)
+    local hide = state.inkHide
+    if hide then
+        local k = hide.inside and 1 or math.max(0, 1 - (hide.out or 0) / require("ink").SEEN)
+        local c = ui.TAG_COLOR.INK
+        love.graphics.setColor(c[1], c[2], c[3], 0.6 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", px, py, 30, 20)
+        love.graphics.setLineWidth(1)
+    end
     -- Leviathan's Call: a huge jaw rises through the column above you.
     local L = fx.leviathan
     if L then
@@ -14062,8 +14073,12 @@ function fx.drawCloudShape(c, t)
     love.graphics.setLineWidth(1)
 end
 
-function fx.drawClouds(state)
-    local clouds = state.clouds
+-- list, tint: your own ink's clouds (ink.lua; the owner's Ink rework,
+-- 2026-12-04), drawn from the ink lobes as a stand-in until their art:
+-- thinner, so you show through, and lit in Ink's colour at the rim, unlike
+-- an Ink elite's dark ink.
+function fx.drawClouds(state, list, tint)
+    local clouds = list or state.clouds
     if not clouds or #clouds == 0 then return end
     local calm = settings.reducedMotion
     local t = calm and 0 or now()
@@ -14135,6 +14150,7 @@ function fx.drawClouds(state)
                         local anim = fx.CLOUD_LIGHT[glow][o.anim]
                         -- The ring and the centre carry the light; the inner
                         -- ring's specks would only sprinkle the middle.
+        if tint then c.kind = c.kind or "ink" end
                         if e.anims[anim] and (i <= ring or i == n) then
                             local quads = e.anims[anim].quads
                             love.graphics.draw(img, quads[sprites:frameAt(art, anim, t + o.phase)],
@@ -14142,6 +14158,7 @@ function fx.drawClouds(state)
                         end
                     end
                 end
+            if tint then body = 0.5 end                   -- (yours: you show through it)
             end
             love.graphics.setBlendMode("alpha")
         end
@@ -14176,6 +14193,12 @@ local function drawWorld(state)
         fx.drawArsenal(state)
         fx.drawExpansion(state)
         fx.drawThralls(state)
+            if tint then                                  -- yours: Ink's colour at the rim
+                love.graphics.setColor(tint[1], tint[2], tint[3], 0.55 * fade)
+                love.graphics.setLineWidth(S)
+                love.graphics.circle("line", c.x, c.y, c.r, 24)
+                love.graphics.setLineWidth(1)
+            end
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end
@@ -14220,6 +14243,7 @@ function fx.drawGiantShadow(state)
     love.graphics.setColor(0, 0, 0, 0.28 * dim)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     local x = S.gape and VIEW_W / 2 or (S.dir > 0 and (-0.35 + 1.7 * u) or (1.35 - 1.7 * u)) * VIEW_W
+    fx.drawClouds(state, state.inkClouds, ui.TAG_COLOR.INK)   -- your ink (ink.lua)
     local y = VIEW_H * 0.42
     local k = 4
     if sprites and sprites.entities.leviathan_shadow then

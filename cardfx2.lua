@@ -148,6 +148,13 @@ function X.wipeLater(state, x, y, r, refund, after)
     w.wipes = w.wipes or {}
     w.wipes[#w.wipes + 1] = { x = x, y = y, r = r, refund = refund, after = after }
 end
+-- As wipeLater, but the shots are taken: each becomes yours (ink.lua; the
+-- owner's Ink rework, 2026-12-04: Ink's cards took over from wiping).
+function X.takeLater(state, x, y, r, refund)
+    local w = S(state)
+    w.wipes = w.wipes or {}
+    w.wipes[#w.wipes + 1] = { x = x, y = y, r = r, refund = refund, take = true }
+end
 local function doWipes(state)
     local s = state.cardfx2
     local list = s and s.wipes
@@ -155,7 +162,8 @@ local function doWipes(state)
     s.wipes = {}
     local A = api()
     for _, w in ipairs(list) do
-        local n = A.clearShots(state, w.x, w.y, w.r) or 0
+        local n
+        if w.take then n = require("ink").takeShots(state, w.x, w.y, w.r) else n = A.clearShots(state, w.x, w.y, w.r) or 0 end
         if w.refund and n > 0 then require("cardfx").refundDash(state, w.refund * n, w.x, w.y) end
         if w.after then w.after(n) end
     end
@@ -287,9 +295,9 @@ function X.mawHit(state, a, dmg, src, glob)
         if n >= 3 and (a.slowT or 0) > 0 then Marks.ink(state, a, M.murk.ink) end
         a.slowT = math.max(a.slowT or 0, M.murk.slow[n])
     end
-    -- Shroud Spit: hits wipe enemy shots near the fish; III gives dash back.
+    -- Shroud Spit: hits take the enemy shots near the fish; III gives dash back.
     n = tier(state, "shroud_spit")
-    if n > 0 then X.wipeLater(state, a.cx, a.cy, M.shroud.r[n], n >= 3 and M.shroud.refund or nil) end
+    if n > 0 then X.takeLater(state, a.cx, a.cy, M.shroud.r[n], n >= 3 and M.shroud.refund or nil) end
     -- Serrated Teeth: hits on wounded fish make them bleed.
     n = tier(state, "serrated_teeth")
     if n > 0 and wounded(a) then
@@ -651,7 +659,7 @@ function X.spineTick(state, dt)
                     if b.trail ~= "venom" then
                         local inkn = math.max(1, tier(state, "ink_lines"))
                         trails[#trails + 1] = { x = cx, y = cy, t = P.inklines.life[inkn], kind = "ink",
-                            slowShots = inkn < 3, wipeShots = inkn >= 3 }
+                            slowShots = inkn < 3, wipeShots = inkn >= 3, takeShots = inkn >= 3 }
                     end
                 end
             end
@@ -753,7 +761,7 @@ function X.trailTick(state, dt)
     local now = state.waveTime or 0
     local r2, sr2 = X.TRAIL_R * X.TRAIL_R, X.SHOT_R * X.SHOT_R
     local bullets = state.bullets
-    local doomed, blocked
+    local doomed, blocked, taken
     for i = #trails, 1, -1 do
         local tr = trails[i]
         tr.t = tr.t - dt
@@ -784,6 +792,10 @@ function X.trailTick(state, dt)
                                 doomed = doomed or {}
                                 doomed[b] = true
                                 if tr.blockShell then blocked = (blocked or 0) + 1 end
+                                if tr.takeShots then                 -- ink takes it (ink.lua)
+                                    taken = taken or {}
+                                    taken[#taken + 1] = { b.x + b.w / 2, b.y + b.h / 2 }
+                                end
                             elseif not b.inkSlowed then
                                 b.inkSlowed = true
                                 b.vx, b.vy = (b.vx or 0) * X.SPINE.inklines.slow, (b.vy or 0) * X.SPINE.inklines.slow
@@ -802,6 +814,7 @@ function X.trailTick(state, dt)
         end
         for i = #bullets, kept + 1, -1 do bullets[i] = nil end
     end
+    if taken then for _, q in ipairs(taken) do require("ink").shotAt(state, q[1], q[2]) end end
     if blocked then
         s.coralBlocked = (s.coralBlocked or 0) + blocked
         local p = state.player
@@ -888,7 +901,7 @@ function X.dashEnd(state, fx, fy, x, y)
     n = tier(state, "ink_trail")
     if n > 0 then
         X.trailAlong(state, fx, fy, x, y, F.inktrail.step, { t = F.inktrail.life[n], kind = "ink", inkFish = F.inktrail.ink[n],
-            wipeShots = n >= 3 })
+            wipeShots = n >= 3, takeShots = n >= 3 })
     end
     -- Coral Wake: a coral line that blocks shots.
     n = tier(state, "coral_wake")
@@ -900,7 +913,8 @@ function X.dashEnd(state, fx, fy, x, y)
     local s = S(state)
     if s.inkDash then
         s.inkDash = false
-        X.trailAlong(state, fx, fy, x, y, X.HIDE.escape.step, { t = X.HIDE.escape.life, kind = "ink", wipeShots = true })
+        X.trailAlong(state, fx, fy, x, y, X.HIDE.escape.step, { t = X.HIDE.escape.life, kind = "ink", wipeShots = true,
+            takeShots = true })
     end
     -- Venom Flare: venom bursts round where you stop.
     n = tier(state, "venom_flare")
@@ -1080,7 +1094,7 @@ X.GILLS = {
     polyp     = { every = { 4, 3, 3 }, max = 4, r = 70, period = 5, size = 10, spores = { 2, 2, 3 } },
     eggs      = { n = { 3, 3, 4 }, r = 55, period = 3, size = 10, regrow = { 5, 4, 4 } },
     halo      = { r = { 90, 120, 120 }, ink = 0.3 },
-    hare      = { lag = 0.35, every = { 5, 4, 4 }, r = 100, ink = 2 },
+    hare      = { lag = 0.35, every = { 5, 4, 4 }, r = 100, ink = 2, life = { 2, 2, 3 } },   -- r: its cloud's width
     lampreys  = { n = { 2, 3, 3 }, reach = 140, time = 3, dps = 0.3, rest = 1 },
     cookie    = { r = 48, period = 2.6, every = { 2, 1.5, 1.5 }, reach = 120, bite = 0.1, min = 0.5 },
     pearls    = { n = { 1, 2, 2 }, r = 45, period = 1.8, size = 12, every = { 4, 4, 3 } },
@@ -1335,8 +1349,7 @@ function X.gillsTick(state, dt)
         h.squirt = math.max(0, (h.squirt or 0) - dt)
         if h.t <= 0 then
             h.t, h.squirt = G.hare.every[n], 0.5
-            X.wipeLater(state, h.x, h.y, G.hare.r)
-            A.emit(state, "ink", h.x, h.y, { radius = G.hare.r })
+            require("ink").cloud(state, h.x, h.y, G.hare.r / 2, G.hare.life[n])   -- (was a wipe: the Ink rework)
             if n >= 3 then near(state, h.x, h.y, G.hare.r, function(o) Marks.ink(state, o, G.hare.ink) end) end
         end
         g.hare = h
@@ -1846,9 +1859,9 @@ function X.bellyKill(state, a, bite)
             s.fruits[#s.fruits + 1] = { x = x, y = y, t = B.fruiting.ripe, hatch = n >= 3 }
         end
     end
-    -- Snuffing Gut: kills wipe the shots round them.
+    -- Snuffing Gut: kills take the shots round them.
     n = tier(state, "snuffing_gut")
-    if n > 0 then X.wipeLater(state, x, y, B.snuff.r[n], n >= 3 and B.snuff.refund or nil) end
+    if n > 0 then X.takeLater(state, x, y, B.snuff.r[n], n >= 3 and B.snuff.refund or nil) end
     -- Blood Trail: a kill's leftover damage carries to the nearest fish.
     n = tier(state, "blood_trail")
     if n > 0 and a.hp < -1e-6 and not bite then
@@ -2146,7 +2159,7 @@ X.HEART = {
     lighthouse    = { every = { 10, 8, 8 }, sweep = 1, reach = 420, hit = 1, para = { 0.5, 0.5, 1 }, width = 0.12 },
     bloom_heart   = { every = { 8, 8, 8 }, spores = { 6, 8, 8 } },
     puppet_heart  = { every = { 10, 7, 7 }, n = { 1, 1, 2 }, reach = 250 },
-    ink_heart     = { every = { 8, 8, 8 }, r = { 160, 220, 220 }, ink = 3 },
+    ink_heart     = { every = { 8, 8, 8 }, r = { 160, 220, 220 }, ink = 3, life = { 3, 3, 5 } },   -- r: its cloud's width, and the ink's reach
     tidal_heart   = { every = { 8, 6, 6 } },
     blood_pulse   = { every = { 8, 8, 8 }, r = { 150, 200, 200 }, stacks = { 2, 2, 3 } },
     killing_beat  = { every = { 10, 7, 7 }, below = 0.5, chain = 3 },
@@ -2235,8 +2248,7 @@ function BEAT.puppet_heart(state, n, x, y, P, A)
 end
 function BEAT.ink_heart(state, n, x, y, P, A)
     near(state, x, y, P.r[n], function(o) Marks.ink(state, o, P.ink) end)
-    A.emit(state, "ink", x, y, { radius = P.r[n] })
-    if n >= 3 then X.wipeLater(state, x, y, P.r[n]) end
+    require("ink").cloud(state, x, y, P.r[n] / 2, P.life[n])   -- (III wiped: the Ink rework's cloud)
 end
 function BEAT.tidal_heart(state, n, x, y, P, A)
     X.wholeDash(state, x, y)

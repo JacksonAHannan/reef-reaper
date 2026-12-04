@@ -200,20 +200,25 @@ return {
         end)
     end,
 
-    ["Ink Gland: the ink wipes shots within 120 px (170 from II, and III keeps it); III inks fish"] = function(t)
+    -- (Clouds since the owner's Ink rework, 2026-12-04: 120 px across, 170
+    -- from II, at each dash's start and end; they take the shots in them.)
+    ["Ink Gland: a cloud at each dash's start and end takes the shots in it; III inks fish"] = function(t)
         fins(function()
             local g = with("ink_gland", 3)
             local px, py = center(g)
-            local inside = { x = px - 160, y = py - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "bolt" }
+            local inside = { x = px - 60, y = py - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "bolt" }
             local outside = { x = px + 200, y = py - 3, w = 6, h = 6, owner = "alien", vx = 0, vy = 0, kind = "bolt" }
             g.bullets = { inside, outside }
-            local a = fish(g, px + 100, py - 100, 500)
+            local a = fish(g, px + 40, py + 40, 500)
             g:update(DT, { moveY = -1, dash = true })
             local still = {}
             for _, b in ipairs(g.bullets) do still[b] = true end
-            t.ok(not still[inside], "wiped at 160 px")
-            t.ok(still[outside], "not at 200 px (the old III's 220 is gone)")
+            t.ok(not still[inside], "taken at 60 px (170 across: 85)")
+            t.ok(still[outside], "not at 200 px")
             t.ok((a.inkT or 0) > 0, "III inks the fish inside")
+            t.near(g.inkClouds[1].r, require("ink").GLAND.r[3] * g.world.scale, 1e-9)
+            for _ = 1, 60 do g:update(DT, {}) end
+            t.eq(#g.inkClouds, 2, "and one where it ended")
             t.ok(not Cards.forCreature("ink_gland", "deepshell"), "not the Deepshell's")
         end)
     end,

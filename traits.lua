@@ -175,7 +175,6 @@ function Traits.hitMul(state, a)
         m = m * require("crestfx").num(state, "LIGHT", 4, "paraTaken", Traits.STUNNING_LIGHT)
     end
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' and Acidic's)
-    m = m * require("marks").inkMul(state, a)                                             -- Deep Ink (Ink's rank 2)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
     m = m * require("graftfx").hitMul(state, a)                                          -- (a reeled fish: the Lure Tongue)
     if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
@@ -298,11 +297,10 @@ function Traits.onWaveStart(state)
     t.leechUsed = false
     t.ruptures = {}
     t.pools, t.echoes = {}, {}
-    t.phantomUsed = false
     t.crownUsed = false                                  -- Coral Crown: once a wave
     -- Turncoat Tide: the wave's first fish (the Spore Banner: its first 3)
     t.waveTurn = Traits.rank(state, "SPORE", 6) and require("crestfx").num(state, "SPORE", 6, "turncoat", 1) or false
-    t.phantomN, t.crownN = 0, 0
+    t.crownN = 0
     Arsenal.onWaveStart(state)
 end
 
@@ -518,7 +516,7 @@ function Traits.shotPass(state)
         end
     end
     if not erasers then return end
-    local any = false
+    local any, taken = false, nil
     for _, e in ipairs(bullets) do
         if e.owner == "alien" and not e.erased then
             for _, g in ipairs(erasers) do
@@ -528,11 +526,10 @@ function Traits.shotPass(state)
                     e.erased, any = true, true
                     local x, y = e.x + e.w / 2, e.y + e.h / 2
                     api.emit(state, "ghost", x, y)
-                    if g.mods.ghost == 3 then
-                        -- Ghostwater III: the erased shot inks the fish nearest it.
-                        local o = api.nearestFish(state, x, y, 400, nil)
-                        if o then require("marks").ink(state, o, 1.5) end
-                    end
+                    -- Ghostwater takes it: it becomes yours (ink.lua; the
+                    -- owner's Ink rework, 2026-12-04); III's inks what it hits.
+                    taken = taken or {}
+                    taken[#taken + 1] = { x, y, g.mods.ghost == 3 }
                     break
                 end
             end
@@ -548,7 +545,12 @@ function Traits.shotPass(state)
         end
     end
     for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+    for _, q in ipairs(taken or {}) do
+        local b = require("ink").shotAt(state, q[1], q[2])
+        if b and q[3] then b.inkOnHit = b.inkOnHit or Traits.GHOST_INK end
+    end
 end
+Traits.GHOST_INK = 1.5                    -- Ghostwater III: s a taken shot inks what it hits
 
 -- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge" for a gorge
 -- burst): Thrashing Jaw queues its extra strikes (Traits.tick runs them).
@@ -804,20 +806,6 @@ function Traits.chainFloor(state)
     if chain >= high then return high end
     if chain >= Traits.BLOODRUSH_FLOOR then return Traits.BLOODRUSH_FLOOR end
     return 0
-end
-
--- Phantom: the first hit each wave passes through you. True when it did.
--- (Ink's rank 4 since Crossfire, 2026-12-01; it was its rank 2.)
-function Traits.phantom(state)
-    if not Traits.rank(state, "INK", 4) then return false end
-    local t = tr(state)
-    if t.phantomUsed then return false end
-    t.phantomN = (t.phantomN or 0) + 1                                  -- (the Ink Banner: the first 2)
-    t.phantomUsed = t.phantomN >= require("crestfx").num(state, "INK", 4, "phantomHits", 1)
-    local x, y = api.playerCenter(state)
-    state.player.invulnerable = math.max(state.player.invulnerable, 0.6)
-    api.emit(state, "phantom", x, y)
-    return true
 end
 
 return Traits

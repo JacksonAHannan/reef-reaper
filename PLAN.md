@@ -109,6 +109,32 @@ recommendations."
   and inked fish take 10% more; rank 4 Phantom (was rank 2); rank 6
   Spreading Ink: a crossfire hit inks. (Ambush already pays 20-40% on
   inked fish; left as it is.)
+- [ ] Ink: clouds and cover (the owner's rework, 2026-12-04: "if a build is
+  strong enough to hit the back line ... its usually just killing them
+  before they have an opportunity to hit other creatures"; the design in
+  research/ink-rework.md, local; their picks). Built: ink.lua. Ink is on a
+  fish or in the water (a cloud), and two rules hold for both: it takes
+  enemy shots (they become your plain glob at the nearest fish or the
+  boss's nearest open part, 6 a second across all ink, the rest wiped) and
+  fish can't see you through it (an inked fish dives where you were as it
+  was inked; in a cloud every fish's aimed shots and dives, and a boss's
+  aimed shots, go where it last saw you, until 0.3 s after you leave; a
+  boss's body attacks still find you). Ranks: 2 Spilled Ink (an inked fish
+  that dies spills a cloud), 4 Cover (each dash begins in a cloud; the
+  first hit after leaving one deals 50% more), 6 Black Tide (taken shots
+  ink what they hit); were Deep Ink, Phantom, Spreading Ink. Card upgrades
+  (the owner's pick, one card each): Sepia Spit III, a fish you ink fires
+  at once its own attack on its school (a bonehelm's fan, a lanternmaw's
+  bolt); Far Sight III, a hit that inks runs on to the 2 fish behind. The
+  wipe cards take shots or leave clouds instead (Ghostwater, Shroud Spit,
+  Snuffing Gut, Ink Lines III, Ink Trail III, Slipstream III, Escape Reflex
+  III, Tidal Heart III; Ink Gland, Ink Heart, Ink Bladder, Sea Hare, Ink
+  Gut III, Slip Skin III, Ink Sac III, Sepia Crest III); the Ink Banner
+  retiered. Tests: tests/test_ink.lua, test_ranks, the cards' own, and
+  test_clear (clouds fade in the clear). Left: the art (your ink cloud,
+  drawn now from the elites' ink lobes, thinner and rimmed in Ink's
+  colour; the look of you hidden, now a ring; both stand-ins in main.lua),
+  a lab pass on the Ink cards, and the owner's playtest.
 - [x] Enemy lighting to the jellies' standard (the owner, 2026-12-01): the
   glow layers redrawn (art/QUEUE.md job 10: all eight newer fish light
   35-45% of their bodies), and the newer fish trailing light from their

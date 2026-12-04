@@ -24,6 +24,22 @@ local function cleared(creature, items, before)
 end
 
 return {
+    -- Your ink's clouds fade, and its hiding wears off, in the clear (the
+    -- owner's Ink rework, 2026-12-04: ink.lua).
+    ["your ink's clouds fade and you are seen again in the clear"] = function(t)
+        local Ink = require("ink")
+        local g = cleared("spitfin", nil, function(s)
+            local p = s.player
+            Ink.cloud(s, p.x + p.w / 2, p.y + p.h / 2, 60, 1)
+        end)
+        t.eq(g.mode, "waveclear")
+        t.eq(#g.inkClouds, 1, "still there")
+        t.ok(Ink.seenAt(g), "hidden in it")
+        H.run(g, 1 + Ink.SEEN + 0.1, {})
+        t.eq(#g.inkClouds, 0, "it faded")
+        t.ok(not Ink.seenAt(g), "seen again")
+    end,
+
     -- A Bombardier's sac still in flight when the wave clears lands and
     -- bursts, harmless (attackers.lua Attackers.settle).
     ["a sac in flight lands and bursts harmlessly in the clear"] = function(t)

@@ -51,9 +51,9 @@ Crest.B = {
     sporeEvery = 5,           -- Spore 2: Spore Mother's every nth kill (was 8)
     seeded = 5,               -- Spore 4: a turned fish bursts into this many spores (was 3)
     turncoat = 3,             -- Spore 6: fish turned at a wave's start (was 1)
-    inkTaken = 1.2,           -- Ink 2: inked fish take this much (was 1.1)
-    phantomHits = 2,          -- Ink 4: hits a wave that pass through you (was 1)
-    inkSplash = 40,           -- Ink 6: an inking hit inks the fish within this too
+    spillMul = 1.5,           -- Ink 2: Spilled Ink's clouds this much wider and longer (the Ink rework, 2026-12-04)
+    coverMul = 2,             -- Ink 4: Cover's first hit out of ink (was 1.5)
+    inkSplash = 40,           -- Ink 6: a taken shot's ink inks the fish within this too
     frenzy = 1.6,             -- Blood 2: s more for a kill chain (was 0.8)
     bloodrush = 6,            -- Blood 4: the chain's floor (was 3)
     apexBoss = 3,             -- Blood 6: dash bites and the Jaw on bosses (was 2)
@@ -116,7 +116,7 @@ function Crest.flash(state, a)
                 require("cardfx").spores(state, x, y, F.spores[n], id, n >= 3)
             elseif id == "sepia_crest" then
                 X.near(state, x, y, r, function(o) Marks.ink(state, o, F.ink) end)
-                if n >= 3 then X.wipeLater(state, px, py, F.wipe) end   -- (a hit is inside the shot pass: at the next tick)
+                if n >= 3 then require("ink").cloud(state, px, py, F.wipe, 2) end   -- III: a cloud on you (the Ink rework; was a wipe)
             elseif id == "red_crest" then
                 X.near(state, x, y, r, function(o) X.bleed(state, o, id, F.bleed[n]) end)
                 if n >= 3 and (state.chain or 0) > 0 then state.chainTimer = state.stats.chainWindow end

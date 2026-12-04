@@ -104,7 +104,7 @@ Cards.DEFS = {
         text = {
             "Your attack's hits ink fish: they fire on their own school for 1.5 s.",
             "Your attack's hits ink fish: they fire on their own school for 2.5 s.",
-            "Hits ink fish for 2.5 s. Inked fish also swim at half speed.",
+            "Hits ink fish for 2.5 s. A fish you ink, by any ink, fires at once on its own school.",
         },
     },
     rending_teeth = {
@@ -315,9 +315,9 @@ Cards.DEFS = {
         name = "Ghostwater", part = "SPINE", family = "INK", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "harpoon_eel" },
         text = {
-            "Globs erase the enemy shots they cross.",
-            "Globs erase the enemy shots they pass near.",
-            "Globs erase the shots they pass near. Each erased shot inks the fish nearest it.",
+            "Globs take the enemy shots they cross: each becomes yours, flying at the nearest fish.",
+            "Globs take the enemy shots they pass near: each becomes yours, flying at the nearest fish.",
+            "Globs take the shots they pass near: each becomes yours and inks the fish it hits.",
         },
         alt = {
             harpoon_eel = {
@@ -452,9 +452,9 @@ Cards.DEFS = {
         name = "Ink Gland", part = "FINS", family = "INK", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "moray", "harpoon_eel", "anglerfish" },
         text = {
-            "Each dash starts in an ink cloud that wipes enemy shots within 120 px.",
-            "Each dash starts in an ink cloud that wipes enemy shots within 170 px.",
-            "Each dash starts in an ink cloud: shots within 170 px are wiped, fish inside are inked 2 s.",
+            "Each dash starts and ends in an ink cloud 120 px across: it takes enemy shots and hides you.",
+            "Each dash starts and ends in an ink cloud 170 px across: it takes enemy shots and hides you.",
+            "Each dash starts and ends in an ink cloud 170 px across, and the fish inside are inked 2 s.",
         },
     },
     slip_skin = {
@@ -462,7 +462,7 @@ Cards.DEFS = {
         text = {
             "A slip (a dash through an enemy shot) gives back half a dash.",
             "A slip gives back three quarters of a dash.",
-            "A slip gives back three quarters of a dash and inks fish within 120 px for 2 s.",
+            "A slip gives back three quarters of a dash, inks fish within 120 px and leaves an ink cloud.",
         },
     },
     razor_fins = {
@@ -668,7 +668,7 @@ Cards.DEFS = {
         text = {
             "After a slip, your next 3 attacks deal 30% more.",
             "After a slip, your next 5 attacks deal 30% more.",
-            "After a slip, your next 5 attacks deal 30% more and erase the enemy shots they cross.",
+            "After a slip, your next 5 attacks deal 30% more and take the enemy shots they cross.",
         },
     },
     wounded_prey = {
@@ -762,16 +762,16 @@ Cards.DEFS = {
         text = {
             "Kills made within 1 s of a dash ink the fish within 100 px for 2 s.",
             "Kills made within 1 s of a dash ink the fish within 140 px for 2 s.",
-            "Kills within 1 s of a dash ink fish within 140 px and wipe shots within 100 px.",
+            "Kills within 1 s of a dash ink fish within 140 px and leave an ink cloud 100 px across.",
         },
     },
     ink_bladder = {
         name = "Ink Bladder", part = "BELLY", family = "INK", rarity = "rare",
         art = "siphon",                     -- (its pictures, borrowed until its own are drawn)
         text = {
-            "Every 20 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
-            "Every 15 kills you vanish in ink: untouchable for 1 s, and shots within 140 px are wiped.",
-            "Every 15 kills you vanish in ink for 1 s, wiping shots and inking fish within 140 px.",
+            "Every 20 kills you vanish in an ink cloud 140 px across, untouchable for 1 s.",
+            "Every 15 kills you vanish in an ink cloud 140 px across, untouchable for 1 s.",
+            "Every 15 kills you vanish in an ink cloud, untouchable 1 s, and fish within 140 px are inked.",
         },
     },
     predator_scent = {
@@ -883,7 +883,7 @@ Cards.DEFS = {
         text = {
             "A crack wipes shots twice as far, and you stay untouchable 1 s longer.",
             "A crack wipes shots twice as far, and you stay untouchable 1.5 s longer.",
-            "A crack wipes shots twice as far, keeps you untouchable 1.5 s longer, and inks fish within 250 px.",
+            "Cracks wipe shots twice as far, +1.5 s untouchable, ink fish within 250 px and leave an ink cloud.",
         },
     },
     cuttle_ghost = {
@@ -1182,9 +1182,9 @@ local MORE = {
         } } },
     { "shroud_spit", { name = "Shroud Spit", part = "MAW", family = "INK", rarity = "rare",
         text = {
-            "Your attack's hits wipe enemy shots within 30 px of the fish.",
-            "Your attack's hits wipe enemy shots within 50 px of the fish.",
-            "Hits wipe enemy shots within 50 px of the fish; each one wiped gives back 5% of a dash.",
+            "Your attack's hits take the enemy shots within 30 px of the fish: each becomes yours.",
+            "Your attack's hits take the enemy shots within 50 px of the fish: each becomes yours.",
+            "Hits take the enemy shots within 50 px of the fish; each one taken gives back 5% of a dash.",
         } } },
     { "serrated_teeth", { name = "Serrated Teeth", part = "MAW", family = "BLOOD", rarity = "common",
         text = {
@@ -1323,7 +1323,7 @@ local MORE = {
         text = {
             "Your globs leave an ink line for 1 s; enemy shots crossing it slow to half speed.",
             "Your globs leave an ink line for 2 s; enemy shots crossing it slow to half speed.",
-            "Globs leave an ink line for 2 s; enemy shots crossing it are wiped.",
+            "Globs leave an ink line for 2 s; enemy shots crossing it become yours.",
         },
         alt = { harpoon_eel = {
             "Your harpoon leaves an ink line for 1 s; enemy shots crossing it slow to half speed.",
@@ -1421,7 +1421,7 @@ local MORE = {
         text = {
             "Your dash leaves ink for 2 s; fish crossing it fire on their own school for 2 s.",
             "Your dash leaves ink for 3 s; fish crossing it fire on their own school for 3 s.",
-            "Your dash leaves ink for 3 s: fish crossing it fire on their own school; shots crossing it are wiped.",
+            "Your dash leaves ink for 3 s: fish crossing it fire on their school; shots crossing it become yours.",
         } } },
     { "phantom_fins", { name = "Phantom Fins", part = "FINS", family = "INK", rarity = "rare",
         text = {
@@ -1510,9 +1510,9 @@ local MORE = {
         } } },
     { "sea_hare", { name = "Sea Hare", part = "GILLS", family = "INK", rarity = "rare",
         text = {
-            "A sea hare follows you; every 5 s it squirts ink, wiping enemy shots within 100 px of it.",
-            "A sea hare follows you; every 4 s it squirts ink, wiping enemy shots within 100 px of it.",
-            "Every 4 s your sea hare's ink wipes shots within 100 px; fish there fire on their school 2 s.",
+            "A sea hare follows you; every 5 s it squirts an ink cloud 100 px across.",
+            "A sea hare follows you; every 4 s it squirts an ink cloud 100 px across.",
+            "Every 4 s your sea hare squirts an ink cloud lasting 3 s; fish near it are inked 2 s.",
         } } },
     { "lampreys", { name = "Lampreys", part = "GILLS", family = "BLOOD", rarity = "common",
         text = {
@@ -1591,7 +1591,7 @@ local MORE = {
         text = {
             "Fish more than 300 px from you take 20% more from you.",
             "Fish more than 300 px from you take 30% more from you.",
-            "Fish more than 300 px away take 30% more; those hits ink them: they fire on their school 1 s.",
+            "Fish over 300 px away take 30% more and are inked 1 s. Inking hits also ink 2 fish behind.",
         } } },
     { "calm_eye", { name = "Calm Eye", part = "EYES", family = "INK", rarity = "rare", like = "slipstream",
         text = {
@@ -1674,9 +1674,9 @@ local MORE = {
         } } },
     { "snuffing_gut", { name = "Snuffing Gut", part = "BELLY", family = "INK", rarity = "common", like = "ink_gut",
         text = {
-            "Kills wipe the enemy shots within 50 px.",
-            "Kills wipe the enemy shots within 80 px.",
-            "Kills wipe enemy shots within 80 px; every 5 wiped give back half a dash.",
+            "Kills take the enemy shots within 50 px: each becomes yours.",
+            "Kills take the enemy shots within 80 px: each becomes yours.",
+            "Kills take the enemy shots within 80 px; every 5 taken give back half a dash.",
         } } },
     { "ink_reserve", { name = "Ink Reserve", part = "BELLY", family = "INK", rarity = "epic", like = "ink_bladder",
         text = {
@@ -1767,7 +1767,7 @@ local MORE = {
         text = {
             "A crack gives you back a dash.",
             "A crack gives you back two dashes.",
-            "A crack gives back two dashes, and your next dash leaves ink that wipes enemy shots.",
+            "A crack gives back two dashes, and your next dash leaves ink that takes enemy shots.",
         } } },
     { "blood_rage", { name = "Blood Rage", part = "HIDE", family = "BLOOD", rarity = "common", like = "last_stand",
         text = {
@@ -1844,15 +1844,15 @@ local MORE = {
         } } },
     { "ink_heart", { name = "Ink Heart", part = "HEART", family = "INK", rarity = "common", like = "maelstrom",
         text = {
-            "Every 8 s, ink bursts from you: fish within 160 px fire on their own school for 3 s.",
-            "Every 8 s, ink bursts from you: fish within 220 px fire on their own school for 3 s.",
-            "Every 8 s, ink bursts 220 px round you: fish fire on their school 3 s; shots there are wiped.",
+            "Every 8 s, ink bursts from you: a cloud 160 px across; fish within 160 px are inked 3 s.",
+            "Every 8 s, ink bursts from you: a cloud 220 px across; fish within 220 px are inked 3 s.",
+            "Every 8 s, ink bursts from you: a cloud 220 px across for 5 s; fish within 220 px inked.",
         } } },
     { "tidal_heart", { name = "Tidal Heart", part = "HEART", family = "INK", rarity = "rare", like = "maelstrom",
         text = {
             "Every 8 s, a dash regrows at once.",
             "Every 6 s, a dash regrows at once.",
-            "Every 6 s, a dash regrows at once, and your next dash leaves ink that wipes enemy shots.",
+            "Every 6 s, a dash regrows at once, and your next dash leaves ink that takes enemy shots.",
         } } },
     { "blood_pulse", { name = "Blood Pulse", part = "HEART", family = "BLOOD", rarity = "common", like = "pounding_heart",
         text = {
@@ -2010,7 +2010,7 @@ local CREST_SHOP = {
         text = {
             "Every 10th hit flashes your crest: fish within 90 px are inked.",
             "Every 10th hit flashes your crest: fish within 130 px are inked.",
-            "Every 10th hit flashes your crest: fish within 130 px are inked; shots near you vanish.",
+            "Every 10th hit flashes your crest: fish within 130 px are inked, and an ink cloud forms on you.",
         } } },
     { "red_crest", { name = "Red Crest", part = "CREST", family = "BLOOD", rarity = "common",
         text = {
@@ -2050,9 +2050,9 @@ local CREST_SHOP = {
         } } },
     { "ink_banner", { name = "Ink Banner", part = "CREST", family = "INK", rarity = "rare", needsRank = 2,
         text = {
-            "Ink's rank 2, Deep Ink: inked fish take 20% more from you instead of 10%.",
-            "Inked fish take 20% more; rank 4, Phantom: the first 2 hits each wave pass through you.",
-            "Inked take 20% more, 2 hits pass, and rank 6: an inking hit also inks fish within 40 px.",
+            "Ink's rank 2, Spilled Ink: the clouds inked fish spill are 50% wider and last 50% longer.",
+            "Spills 50% bigger; rank 4, Cover: your first hit after leaving an ink cloud deals double.",
+            "Bigger spills, double from cover, and rank 6: a taken shot's ink also inks fish within 40 px.",
         } } },
     { "blood_banner", { name = "Blood Banner", part = "CREST", family = "BLOOD", rarity = "rare", like = "endless_hunger", needsRank = 2,
         text = {

@@ -95,13 +95,14 @@ return {
         t.ok(hatch, "each one's kill releases one more")
     end,
 
-    ["Sepia Crest: inks the fish around you; III wipes the shots nearby"] = function(t)
+    -- (III's wipe is a cloud on you since the owner's Ink rework, 2026-12-04.)
+    ["Sepia Crest: inks the fish around you; III a cloud on you takes the shots nearby"] = function(t)
         local g = with("sepia_crest", 3)
         local x, y = center(g)
         local b = fish(g, x + 120, y)
         enemyShot(g, x + 30, y); enemyShot(g, x + 300, y)
         tenHits(g, fish(g, x + 10, y))
-        require("cardfx2").tick(g, 1 / 120)                    -- (the wipe comes at the next tick)
+        require("ink").update(g, 1 / 120)                       -- (the cloud takes them in its own tick)
         t.ok(Marks.inked(b), "inked within 130 px")
         local left = 0
         for _, s in ipairs(g.bullets) do if s.owner == "alien" then left = left + 1 end end
@@ -222,16 +223,21 @@ return {
         t.eq(g.trait.waveTurn, 3, "three to turn this wave")
     end,
 
-    ["Ink Banner: inked fish take 20% more; II two hits pass through you"] = function(t)
+    -- (Retiered with the owner's Ink rework, 2026-12-04: Spilled Ink, Cover.)
+    ["Ink Banner: spilled clouds 50% bigger; II Cover's first hit out of ink deals double"] = function(t)
+        local Ink = require("ink")
         local g = ranked("ink_banner", 2, "INK", 4)
         local x, y = center(g)
-        local a = fish(g, x + 200, y)
-        Marks.ink(g, a, 2)
-        t.near(Marks.inkMul(g, a), Crest.B.inkTaken, 1e-9, "20% more")
-        Traits.onWaveStart(g)
-        t.ok(Traits.phantom(g), "the first hit passes")
-        t.ok(Traits.phantom(g), "and the second")
-        t.ok(not Traits.phantom(g), "not the third")
+        Ink.onInkedDeath(g, x + 200, y)
+        local c = g.inkClouds[#g.inkClouds]
+        t.near(c.r, Ink.SPILL.r * Crest.B.spillMul * g.world.scale, 1e-9, "50% wider")
+        t.near(c.life, Ink.SPILL.life * Crest.B.spillMul, 1e-9, "and longer")
+        g.inkCover = true
+        t.near(Ink.coverMul(g), Crest.B.coverMul, 1e-9, "Cover: double")
+        t.near(Ink.coverMul(g), 1, 1e-9, "spent by that hit")
+        local plain = ranked("ink_banner", 1, "INK", 4)
+        plain.inkCover = true
+        t.near(Ink.coverMul(plain), Ink.COVER.mul, 1e-9, "I: Cover's own 50%")
     end,
 
     ["Blood Banner: chains 1.6 s longer; II never below 6 once at 6; III bosses 3x"] = function(t)

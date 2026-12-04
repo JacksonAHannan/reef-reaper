@@ -37,6 +37,9 @@ local function center(g)
     local p = g.player
     return p.x + p.w / 2, p.y + p.h / 2
 end
+local function kill(g, a)
+    for i, o in ipairs(g.aliens) do if o == a then return Game.killAlienForTest(g, i) end end
+end
 
 -- Real cards of each family that work for the Spitfin, each in a different
 -- part (body.lua: two in one part would replace each other). Ranks are at
@@ -211,16 +214,27 @@ return {
         t.eq(g.bullets[#g.bullets].owner, "alien", "an un-inked fish fires at you as ever")
     end,
 
-    ["Deep Ink (Ink 2): ink lasts 50% longer, and inked fish take 10% more"] = function(t)
+    -- Ink's ranks since the owner's rework (2026-12-04: research/ink-
+    -- rework.md, local; ink.lua): Spilled Ink, Cover, Black Tide (were Deep
+    -- Ink, Phantom and Spreading Ink).
+    ["Spilled Ink (Ink 2): an inked fish that dies spills a cloud"] = function(t)
         local g = run(OF.INK)
         t.ok(Traits.rank(g, "INK", 2))
-        local a, b = fish(g, 300, 200, 50), fish(g, 340, 200, 50)
+        local a, b = fish(g, 300, 200, 1), fish(g, 500, 200, 1)
         Marks.ink(g, a, 2)
-        t.near(a.inkT, 3, 1e-9, "2 s: 3 s")
-        t.near(Traits.hitMul(g, a) / Traits.hitMul(g, b), Marks.INK_TAKEN, 1e-9)
+        t.near(a.inkT, 2, 1e-9, "ink lasts as long as it's given (Deep Ink's 50% is gone)")
+        kill(g, a)
+        t.eq(#(g.inkClouds or {}), 1, "a cloud where it died")
+        kill(g, b)
+        t.eq(#g.inkClouds, 1, "none from a fish that wasn't inked")
+        local one = run({ "ink_gland" })
+        local c = fish(one, 300, 200, 1)
+        Marks.ink(one, c, 2)
+        kill(one, c)
+        t.eq(#(one.inkClouds or {}), 0, "not below rank 2")
     end,
 
-    ["Spreading Ink (Ink 6): a crossfire hit inks the fish it hits"] = function(t)
+    ["Black Tide (Ink 6): every shot your ink takes inks the fish it hits"] = function(t)
         local g = run(OF.INK6)
         t.ok(Traits.rank(g, "INK", 6))
         local x, y = center(g)
@@ -303,19 +317,39 @@ return {
         t.eq(g.shields, s0 + 1, "once a wave")
     end,
 
-    ["Phantom (Ink 4): the first hit each wave passes through you"] = function(t)
+    ["Cover (Ink 4): each dash begins in a cloud; the first hit after leaving it deals 50% more"] = function(t)
+        local Ink = require("ink")
         local g = run(OF.INK)
-        t.ok(not Traits.phantom(g), "not at Ink 2 now")
+        Ink.onDash(g, 300, 300)
+        t.eq(#(g.inkClouds or {}), 0, "no cloud at Ink 2")
         g = run(OF.INK4)
         t.ok(Traits.rank(g, "INK", 4))
         local shields = g.shields
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, shields, "passed through")
+        t.eq(g.shields, shields - 1, "no hit passes through any more (Phantom is gone)")
         g.player.invulnerable = 0
-        H.shootPlayer(g)
-        g:update(DT, {})
-        t.eq(g.shields, shields - 1, "the second one lands")
+        g.bullets = {}
+        g:update(DT, { moveY = -1, dash = true })
+        local cover = 0                                  -- (Ink Gland, one of the four, adds its own)
+        for _, c in ipairs(g.inkClouds) do
+            if math.abs(c.r - Ink.COVER.r * g.world.scale) < 1e-9 then cover = cover + 1 end
+        end
+        t.eq(cover, 1, "the dash began in Cover's cloud")
+        t.ok(Ink.seenAt(g), "hidden in it")
+        for _ = 1, 60 do g:update(DT, {}) end
+        t.ok(g.inkCover, "out of it: the ambush is ready")
+        local x, y = center(g)
+        local a, b = fish(g, x, y - 200, 100), fish(g, x + 60, y - 200, 100)
+        g.fireCooldown = math.huge
+        local function hit(f)
+            local hp = f.hp
+            Traits.api().damageFish(g, f, 10)
+            return hp - f.hp
+        end
+        local first, second = hit(a), hit(b)
+        t.near(first / second, Ink.COVER.mul, 1e-9, "the first hit: 50% more; the next as ever")
+        t.ok(not g.inkCover, "spent")
     end,
 
     ["Abyssal Lantern (Light 2): one more lure"] = function(t)

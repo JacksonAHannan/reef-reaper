@@ -160,7 +160,8 @@ return {
         end)
     end,
 
-    ["Ink Gut: a kill within 1 s of a dash inks fish within 100 px (140 from II); III wipes shots"] = function(t)
+    -- (III's wipe is a cloud since the owner's Ink rework, 2026-12-04.)
+    ["Ink Gut: a kill within 1 s of a dash inks fish within 100 px (140 from II); III leaves a cloud"] = function(t)
         belly(function()
             local g = with("ink_gut", 3)
             local a, near = fish(g, 300, 200, 500), fish(g, 400, 200, 500)
@@ -168,9 +169,12 @@ return {
             Traits.onDash(g)
             dies(g, a)
             t.ok((near.inkT or 0) > 0, "inked")
-            t.eq(#g.bullets, 1, "the wipe waits a tick (a kill can come mid-way through the loop over shots)")
-            CardFx.bellyTick(g, DT)
-            t.eq(#g.bullets, 0, "III wipes shots")
+            t.eq(#g.bullets, 1, "the cloud takes it in its own tick, not mid-way through the loop over shots")
+            t.eq(#(g.inkClouds or {}), 1, "III: a cloud where it died")
+            require("ink").update(g, DT)
+            local left = 0
+            for _, b in ipairs(g.bullets) do if b.owner == "alien" then left = left + 1 end end
+            t.eq(left, 0, "the shot in it is taken")
             local late = with("ink_gut", 1)
             local b, c = fish(late, 300, 200, 500), fish(late, 350, 200, 500)
             Traits.onDash(late)
@@ -180,7 +184,7 @@ return {
         end)
     end,
 
-    ["Ink Bladder: every 20 kills (15 from II) you vanish in ink, wiping shots; III inks fish"] = function(t)
+    ["Ink Bladder: every 20 kills (15 from II) you vanish in an ink cloud; III inks fish"] = function(t)
         belly(function()
             local g = with("ink_bladder", 3)
             local px, py = center(g)
@@ -191,8 +195,12 @@ return {
             t.eq(g.player.invulnerable, 0, "not yet")
             dies(g, fish(g, 900, 100, 1))
             t.ok(g.player.invulnerable >= 1, "untouchable")
-            CardFx.bellyTick(g, DT)
-            t.eq(#g.bullets, 0, "shots wiped (next tick)")
+            t.eq(#(g.inkClouds or {}), 1, "a cloud on you (the Ink rework: was a wipe)")
+            require("ink").update(g, DT)
+            local left = 0
+            for _, b in ipairs(g.bullets) do if b.owner == "alien" then left = left + 1 end end
+            t.eq(left, 0, "the shot in it is taken")
+            t.ok(require("ink").seenAt(g), "and you're hidden in it")
             t.ok((near.inkT or 0) > 0, "III inks")
         end)
     end,

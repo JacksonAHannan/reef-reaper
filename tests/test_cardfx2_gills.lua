@@ -140,13 +140,22 @@ return {
         t.ok((a.slowT or 0) > 0)
     end,
 
-    ["Sea Hare: every 5 s its ink wipes shots near it"] = function(t)
+    -- (A cloud since the owner's Ink rework, 2026-12-04: it took over from
+    -- the wipe; ink.lua takes the shots in it.)
+    ["Sea Hare: every 5 s it squirts an ink cloud; the shots in it become yours"] = function(t)
         local g = with("sea_hare", 1)
         repeatFor(4.9, function(dt) X.tick(g, dt) end)
-        local h = g.cardfx2.gills.hare
-        shot(g, h.x + 30, h.y)
+        t.eq(#(g.inkClouds or {}), 0, "not yet")
         repeatFor(0.2, function(dt) X.tick(g, dt) end)
-        t.eq(enemyShots(g), 0)
+        t.eq(#g.inkClouds, 1, "a cloud at the hare")
+        local h = g.cardfx2.gills.hare
+        local prey = fish(g, h.x + 250, h.y)
+        shot(g, h.x + 30, h.y)
+        require("ink").update(g, DT)
+        t.eq(enemyShots(g), 0, "taken")
+        local mine = g.bullets[#g.bullets]
+        t.ok(mine and mine.owner == "player" and mine.vx > 0, "yours, at the fish")
+        t.ok(prey)
     end,
 
     ["Lampreys: latch onto fish near you and drain them; III bleeds"] = function(t)

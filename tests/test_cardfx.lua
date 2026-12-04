@@ -111,16 +111,29 @@ return {
         end)
     end,
 
-    ["Sepia Spit: hits ink fish so they can't aim; III slows them too"] = function(t)
+    -- III (the owner's Ink rework, 2026-12-04: "inking fires at once" as a
+    -- card's upgrade): a fish you ink, by any ink, fires at once on its
+    -- school, before your hit can kill it. (It swam at half speed.)
+    ["Sepia Spit: hits ink fish; III: a fish you ink, by any ink, fires at once on its school"] = function(t)
         withLive("MAW", function()
             local g = with("sepia_spit", 1)
             local a = fish(g, 300, 200)
+            local b = fish(g, 420, 200)
             CardFx.onHit(g, a, 1)
             t.ok(Marks.inked(a)); t.near(a.inkT, 1.5, 1e-9)
-            t.eq(a.slowT, nil, "no slow at I")
+            t.eq(#g.bullets, 0, "no shot at I")
             Pool.upgrade(g, "sepia_spit"); Pool.upgrade(g, "sepia_spit")
-            CardFx.onHit(g, a, 1)
-            t.near(a.inkT, 2.5, 1e-9); t.near(a.slowT, 2.5, 1e-9, "III: half speed too")
+            local c = fish(g, 300, 260)
+            CardFx.onHit(g, c, 1)
+            t.near(c.inkT, 2.5, 1e-9)
+            local shot = g.bullets[#g.bullets]
+            t.ok(shot and shot.owner == "player" and shot.crossfire, "III: it fired at once, as yours")
+            t.eq(a.slowT, nil, "and no slow (Murk Spit's)")
+            local n = #g.bullets
+            CardFx.onHit(g, c, 1)
+            t.eq(#g.bullets, n, "once an inking: not again while it is inked")
+            Marks.ink(g, b, 1)
+            t.eq(#g.bullets, n + 1, "by any ink")
         end)
     end,
 
