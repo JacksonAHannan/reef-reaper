@@ -94,6 +94,14 @@ with the music. Bosses go further.
    scarred and its stripes brighter. Its swim rig is a fish's (main.lua
    fx.RIGS tiger_shark: 7 joints), so the tail does the swimming. Its three
    grafts (graft_harpoon_eel_*) stay unless they clash with it.
+   - Progress (2026-12-04): **`tiger_shark` (the pup) done** (the commit
+     that adds this line): a slate shark in a teal rim, broad blunt snout,
+     pale eyes on the head's edges, swept pectorals, a steel dorsal blade
+     with its shadow, a forked tail; amber_dark bars swept back at the
+     flanks, lit amber_mid in the glow with a pulse running down them, the
+     dorsal tip the core light; the lunge gapes ivory teeth round a coral
+     throat that flash amber_light; the seven family idles draw the bars as
+     each family's pattern. Next: `tiger_shark_adult`.
 
 19. [ ] **The Harpoon Eel's snap** (the owner, 2026-12-04: "a cone extended
    out for a 'bite' on each dash", in place of its harpoon and round burst;

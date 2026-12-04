@@ -240,6 +240,9 @@ return {
     { name = "boss_shadow", tier = 2, group = "bosses" },
 
     { name = "lancer", tier = 2, group = "ships" },
+    -- Tiger, the tiger shark (art/QUEUE.md job 20): the Harpoon Eel's art in
+    -- lancer's place, hand-drawn; its forms below with the others.
+    { name = "tiger_shark", tier = 2, group = "ships" },
     { name = "moray", tier = 2, group = "ships" },
     { name = "anglerfish", tier = 2, group = "ships" },
     { name = "hornet", tier = 2, group = "ships" },
