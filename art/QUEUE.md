@@ -573,6 +573,17 @@ with the music. Bosses go further.
      blood_banner, shell_banner on frames 6-7 (gems already BLOOD, SHELL);
      then the Crest keystones (action style) and the Eyes, Belly, Hide and
      Heart.
+   - Progress (2026-12-04): **blood_banner** (`card_hd_23` frame 6,
+     `icons_items` frame 224; its `like =` removed; the commit that adds
+     this line): a coral pennant with a step-cut ruby, a bloodied bone-fang
+     finial, its tails bitten ragged; a barracuda with a bite out of its
+     back, its blood streaming back from the wound in a cloud. Its prey
+     measures 0.40 (0.44 at first against the ink plate's triggerfish, both
+     long flat glow_mid flanks; belly spots and glints brought it down).
+     Next: shell_banner on frame 7 (gem already SHELL; its icon is drawn in
+     the master, `icons_items.pxo` frame 225, not yet in the source); then
+     the Crest keystones (action style) and the Eyes, Belly, Hide and
+     Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

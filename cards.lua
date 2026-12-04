@@ -2054,7 +2054,7 @@ local CREST_SHOP = {
             "Spills 50% bigger; rank 4, Cover: your first hit after leaving an ink cloud deals double.",
             "Bigger spills, double from cover, and rank 6: a taken shot's ink also inks fish within 40 px.",
         } } },
-    { "blood_banner", { name = "Blood Banner", part = "CREST", family = "BLOOD", rarity = "rare", like = "endless_hunger", needsRank = 2,
+    { "blood_banner", { name = "Blood Banner", part = "CREST", family = "BLOOD", rarity = "rare", needsRank = 2,
         text = {
             "Blood's rank 2, Blood Frenzy: kill chains last 1.6 s longer instead of 0.8.",
             "Chains last 1.6 s longer; rank 4, Bloodrush: once at 6, the chain never drops below 6.",

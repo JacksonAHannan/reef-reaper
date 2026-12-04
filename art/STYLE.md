@@ -1963,7 +1963,13 @@ rebuilding the item set, so it may be redesigned.
     ink puffs, drawn on the emblem layer so it crosses the left arm, that
     winds down into a cloud of ink over a triggerfish's back, its rim
     glow_mid, its body glow_dark, its core glow_deep: ink drawn darker than
-    that, in void, reads as a hole).
+    that, in void, reads as a hole), blood_banner (a coral pennant with a
+    step-cut ruby, a bone fang with a bloodied tip for its finial, a bite
+    out of its upper tail and a tooth notch in its lower; a barracuda with
+    a crescent bite out of its back, the flesh coral in the wound, its
+    blood streaming back from it in a cloud lit coral on top and dark
+    below: blood billowed straight up in round puffs read as balloons, and
+    as a branching plume as a red coral).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
