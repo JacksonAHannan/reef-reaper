@@ -102,6 +102,12 @@ with the music. Bosses go further.
      dorsal tip the core light; the lunge gapes ivory teeth round a coral
      throat that flash amber_light; the seven family idles draw the bars as
      each family's pattern. Next: `tiger_shark_adult`.
+   - Progress (2026-12-04): **`tiger_shark_adult` done** (the commit that
+     adds this line): drawn over the pup; each pectoral a row longer with a
+     second bar, a taller dorsal blade, the bars crossing the midline with
+     thin bars between them and banding the tail; magenta gill slits (the
+     adult's signal); a brighter pulse with an amber_light centre. Next:
+     `tiger_shark_leviathan`.
 
 19. [ ] **The Harpoon Eel's snap** (the owner, 2026-12-04: "a cone extended
    out for a 'bite' on each dash", in place of its harpoon and round burst;
