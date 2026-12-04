@@ -108,6 +108,17 @@ with the music. Bosses go further.
      thin bars between them and banding the tail; magenta gill slits (the
      adult's signal); a brighter pulse with an amber_light centre. Next:
      `tiger_shark_leviathan`.
+   - Progress (2026-12-04): **`tiger_shark_leviathan` done** (the commit
+     that adds this line): drawn over the adult; the darkest body, healed
+     haze scars across the head and through the back bars (the glow breaks
+     where a scar cuts a bar), a notch torn from the dorsal, long
+     interlocking fangs on the lunge, magenta_light eyes; the bars' pulse
+     peaks white-hot over darker resting steps. **All three sheets drawn.**
+     Left: the owner seeing the Tiger in play. The agent's weak spots to
+     look at: the open jaws read a little like a grin from straight above;
+     the adult's and leviathan's family idles are the pup's patterns (with
+     small additions) on the same outline; the swim rig's bend was not seen
+     in the game, only in previews.
 
 19. [ ] **The Harpoon Eel's snap** (the owner, 2026-12-04: "a cone extended
    out for a 'bite' on each dash", in place of its harpoon and round burst;

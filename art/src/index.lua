@@ -255,6 +255,7 @@ return {
     { name = "lancer_adult", tier = 2, group = "ships" },
     { name = "lancer_leviathan", tier = 2, group = "ships" },
     { name = "tiger_shark_adult", tier = 2, group = "ships" },
+    { name = "tiger_shark_leviathan", tier = 2, group = "ships" },
     { name = "moray_adult", tier = 2, group = "ships" },
     { name = "moray_leviathan", tier = 2, group = "ships" },
     { name = "hornet_adult", tier = 2, group = "ships" },
