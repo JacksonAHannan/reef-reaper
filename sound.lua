@@ -38,9 +38,11 @@ local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.
     pickup = 0.08, dive = 0.06, warp = 0.05 }
 -- The mothership's rumble loops while one is crossing (see Sound.update).
 local HUM_PATH = "assets/sfx/mothership.wav"
--- Songs (assets/music/<id>.wav, made from audio/music/<id>.strudel.js). The
--- title plays "Shallows"; combat plays the song chosen in the settings
--- (Settings.MUSIC), crossfading. Each gain brings its loudness (RMS above
+-- Songs (assets/music/<id>.wav, made from audio/music/<id>.strudel.js). Every
+-- screen plays the song chosen in the settings (Settings.MUSIC; the owner,
+-- 2026-12-04: "change the 'battle music' option to just music and have it
+-- select the track that plays even in the start screen"; the title had
+-- always played Shallows), each mode its own mix. Each gain brings its loudness (RMS above
 -- 100 Hz) to Shallows' -18.5 dBFS, so comparing them is fair.
 local TRACKS = {
     shallows = 1.0,     -- -18.5 dBFS
@@ -49,7 +51,6 @@ local TRACKS = {
     lumen    = 1.27,    -- -20.6
     tidal    = 1.17,    -- -19.9
 }
-local TITLE_SONG = "shallows"
 -- How the music sits in each game mode. Muffled = low-pass, as if heard from
 -- further away; the rescue window also drops the pitch like a slowing tape.
 local MUSIC_MIX = {
@@ -278,7 +279,7 @@ end
 
 -- The song a mode plays.
 local function songFor(mode)
-    return (mode == nil or mode == "title") and TITLE_SONG or combatSong
+    return combatSong                              -- (the title's too)
 end
 
 -- A boss layer's stream, opened the first time its boss comes.

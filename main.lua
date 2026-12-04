@@ -15034,7 +15034,7 @@ function ui.drawLogo(x, y)
 end
 
 -- Settings: a small panel over the title or pause screen.
-ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "COMBAT MUSIC",
+ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
     "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
@@ -15042,7 +15042,7 @@ ui.SETTINGS_HELP = {
     "How much the screen shakes and the cards spring and sway.",
     "Reduced: softer screen flashes and slower colour changes.",
     "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
-    "",       -- the combat song's style (ui.settingHelp)
+    "",       -- the song's style (ui.settingHelp)
     "Your dash bends a little toward the fish most in line with it.",
     "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
     "How loud the music plays.",
@@ -15984,6 +15984,19 @@ function love.keypressed(key, scancode, isrepeat)
         and ui.stepThreat((key == "up" or key == "w") and 1 or -1) then
         return
     end
+    -- A pick and the shop pause on Esc or P (the owner, 2026-12-04), but Esc
+    -- first does its own job there: back to the Den from a pick it opened,
+    -- or a carried card put back.
+    if game and (game.mode == "draft" or game.mode == "shop") and (key == "escape" or key == "backspace" or key == "p") then
+        local own = (key ~= "p") and ((game.mode == "draft" and game.draft and game.draft.fromShop)
+            or (game.mode == "shop" and SH.ui.held))
+        if own then
+            if game.mode == "draft" then draftKey(key) else ui.shopKey(key) end
+        else
+            Game.keypressed(game, "p")
+        end
+        return
+    end
     if key == "escape" or key == "backspace" then
         if game and game.mode == "title" then
             ui.menu = "main"
@@ -16085,6 +16098,10 @@ function love.gamepadpressed(joystick, button)
             ui.summaryKey(k)
             return
         end
+    end
+    if (game.mode == "draft" or game.mode == "shop") and button == "start" then
+        Game.keypressed(game, "p")                    -- (a pick and the shop pause: the owner, 2026-12-04)
+        return
     end
     if game.mode == "shop" then
         local k = ({ a = "return", b = "escape", x = "u", y = "i" })[button]

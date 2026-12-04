@@ -24,7 +24,8 @@ Settings.FILE = "settings.txt"
 Settings.HUD_SCALES = { 1, 1.25, 1.5 }
 Settings.MOTION_STEPS = { 0, 0.25, 0.5, 0.75, 1 }
 
--- The combat songs (assets/music/<id>.wav), in the order the option cycles.
+-- The songs (assets/music/<id>.wav), in the order the MUSIC option cycles;
+-- the chosen one plays on every screen, the title too.
 Settings.MUSIC = {
     { id = "frenzy",   name = "FEEDING FRENZY", style = "Triumphant synth anthem, 140 BPM" },
     { id = "neon",     name = "NEON ABYSS",     style = "Darksynth drive, 138 BPM" },

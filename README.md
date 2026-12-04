@@ -81,10 +81,10 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | A boss's spoils (in the shop's layout): take one of its rare cards free, or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
-| Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first) | P or Esc | Start |
+| Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first), in play, a pick or the shop | P or Esc | Start |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, combat music, dash aim assist, how hard enemy shots stand out, music and effects volume) | O, or Options in a menu | View |
+| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, music (the song on every screen), dash aim assist, how hard enemy shots stand out, music and effects volume) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |

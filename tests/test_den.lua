@@ -45,6 +45,30 @@ return {
         t.ok(not g:shopGrow(), "nothing waits in it")
     end,
 
+    -- (The owner, 2026-12-04: "Allow the player to pause in the stat
+    -- selection and shop.")
+    ["a pick pauses, and resumes into the same pick"] = function(t)
+        local g = cleared(1)
+        local d = g.draft
+        t.eq(g.mode, "draft")
+        g:keypressed("p")
+        t.eq(g.mode, "paused")
+        g:update(DT, {})
+        t.eq(g.mode, "paused", "it stays paused")
+        g:keypressed("p")
+        t.eq(g.mode, "draft"); t.ok(g.draft == d, "the same pick")
+    end,
+
+    ["the shop pauses, and resumes into the same shop"] = function(t)
+        local g = inShop(0)
+        local shop = g.shop
+        t.eq(g.mode, "shop")
+        g:keypressed("p")
+        t.eq(g.mode, "paused")
+        g:keypressed("p")
+        t.eq(g.mode, "shop"); t.ok(g.shop == shop, "the same shop, its offers kept")
+    end,
+
     ["GROW opens the levels' picks over the shop; spent, back to the same shop"] = function(t)
         local g = inShop(2)
         local shop = g.shop
