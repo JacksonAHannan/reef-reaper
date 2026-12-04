@@ -2440,6 +2440,40 @@ return {
             },
         },
     },
+    torchfin_beam = {
+        image = "torchfin_beam.png",
+        frameW = 16,
+        frameH = 15,
+        pivot = { 0, 7 },
+        anims = {
+            muzzle = {
+                row = 1,
+                frames = 3,
+                durations = { 80, 60, 90 },
+                loop = true,
+            },
+            muzzle_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 80, 60, 90 },
+                loop = true,
+            },
+            segment = {
+                row = 0,
+                frames = 3,
+                durations = { 70, 60, 80 },
+                loop = true,
+            },
+            segment_glow = {
+                row = 2,
+                frames = 3,
+                durations = { 70, 60, 80 },
+                loop = true,
+            },
+        },
+        bloom = { 7, 7 },
+        tile = { 16, 15 },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

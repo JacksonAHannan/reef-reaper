@@ -3181,6 +3181,31 @@ curtain's safe gap). Each source header is the wiring contract.
   rows thick, 69 px, the ring's 70) chained every 14 art px round the
   circle, turned along it, leaving the gap open.
 
+## Attack effects (2026-12-04, art/QUEUE.md job 18)
+
+The late-wave attackers' attacks, redrawn in the pixel style (the owner:
+"more visually coherent with the rest of the style of the game"). Until
+now main.lua drew them as rectangles and circles (`fx.drawAttackTells`,
+`fx.drawNewTells`, `fx.drawLobs`); since e482ccd the warnings sit on the
+art-pixel grid, and these sheets replace the attacks' own shapes. Hand-drawn
+in Pixelorama, layers `body` and `glow`, every lit animation with its
+`_glow`. The colours keep their meanings (research/projectile-clarity.md
+R4): hostile fire magenta with an ivory core, the lethal edge or area
+ember, amber only for what is locked. Each source header is the wiring
+contract; the code wires them.
+
+- `torchfin_beam` (16x15, pivot 0,7, `meta.tile` 16x15, `meta.bloom`
+  (7, 7)): `segment` 3 looping frames (70, 60, 80), a piece of the beam
+  laid end to end along +x and turned by the beam's angle: rows 2-12 (33
+  px) are an ember rim in lit dashes, an ember_dark sheath, a magenta body
+  (rows 5-9) and an ivory core (row 7); the streaks and the core's breaks
+  move 5 px outward a frame, so the light pours from the fish, and the rim
+  and motes flicker in place. Any frame joins any frame and the band is
+  symmetric, so tiles may take their own phase or flip. `muzzle` 3 looping
+  frames (80, 60, 90): the bloom where the beam leaves the fish, its heart
+  7 px ahead of the pivot; its x 15 joins a segment, so the first segment
+  goes at x 16.
+
 ## Other Tier 2 conventions
 
 - **Lancer, Hornet, Bulwark:** creatures, generated with the Spitfin by

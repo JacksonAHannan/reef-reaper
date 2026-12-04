@@ -15,6 +15,28 @@ with the music. Bosses go further.
 
 ## Open
 
+18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
+   attacks "more visually coherent with the rest of the style of the
+   game"). main.lua `fx.drawAttackTells`, `fx.drawNewTells` and
+   `fx.drawLobs` (e482ccd) draw the warnings on the art-pixel grid and the
+   attacks as interim shapes. Five sheets, hand-drawn in Pixelorama (layers
+   `body` and `glow`), registered in `art/src/index.lua` (effects); the
+   code wires them (not the art job). In order:
+   1. `torchfin_beam`: `segment` (a tile laid along the beam) and `muzzle`;
+   2. `bombardier_sac`: `fly` (the lit sac in flight) and `burst` (filling
+      the 58 px landing ring);
+   3. `rift_crack`: `tell` (the seabed crack the Riftworm strikes from);
+   4. `shadowfin_shadow`: `grow` (the shadow under the creature, no glow);
+   5. `tell_chevron`: `mark` (an ivory arrowhead the code tints ember or
+      amber).
+   Each with its `_glow` where it shines; each source header is the wiring
+   contract (STYLE.md "Attack effects").
+   - Progress (2026-12-04): **`torchfin_beam` done** (the commit that adds
+     this line): `segment` 3 looping frames, 16 px tiles (an ember rim,
+     an ember_dark sheath, a magenta body, an ivory core; the streaks pour
+     outward 5 px a frame), `muzzle` 3 (the bloom at the fish, the middle
+     frame the flash). Next: `bombardier_sac`.
+
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
    "ultra-black, lit lines"). Nine sheets, hand-drawn in Pixelorama

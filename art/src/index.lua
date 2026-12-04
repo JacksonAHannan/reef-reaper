@@ -82,6 +82,8 @@ return {
     { name = "bolt", tier = 1, group = "effects" },
     { name = "particles", tier = 1, group = "effects" },
     { name = "fanfare", tier = 1, group = "effects" },
+    -- The late-wave attackers' attack effects (art/QUEUE.md "attack effects"), hand-drawn
+    { name = "torchfin_beam", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
