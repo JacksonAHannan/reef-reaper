@@ -49,6 +49,11 @@ with the music. Bosses go further.
      adds this line): `grow` 4 progress frames, a soft dithered blob
      growing and sharpening into the ray's own silhouette (23x14), void
      with a dithered rim, no glow. Next: `tell_chevron`.
+   - Progress (2026-12-04): **`tell_chevron` done** (the commit that adds
+     this line): `mark` 2 looping frames, a 5x5 chevron along +x in the
+     neutral steps for the code's ember or amber tint. **All five sheets
+     drawn.** Next: the code wires them (each header is the contract); the
+     job is ticked when the owner has seen them in play.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,

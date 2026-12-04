@@ -42,7 +42,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
   `boss_shadow` (see "Boss area effects"); the family card frames and
   crowns in `card_frames` and the family gems `ui_gems` (see "Card frames by
-  family").
+  family"); and the late-wave attack effects `torchfin_beam`,
+  `bombardier_sac`, `rift_crack`, `shadowfin_shadow` and `tell_chevron`
+  (see "Attack effects").
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
@@ -3224,6 +3226,10 @@ contract; the code wires them.
   silhouette (a rounded front, swept wings, a concave trailing edge, the
   tail). Void only, with a checker-dithered rim: panel is too close to the
   water to read. No light, so no `_glow`.
+- `tell_chevron` (5x5, pivot 2,2): `mark` 2 looping frames (180, 120), a
+  chevron along +x for the warnings' direction (ivory leading edge, haze
+  behind, steel tips; the pulse frame all ivory). Neutral steps only, so
+  the code's ember or amber tint gives its colour.
 
 ## Other Tier 2 conventions
 

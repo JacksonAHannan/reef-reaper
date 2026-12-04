@@ -2540,6 +2540,20 @@ return {
             },
         },
     },
+    tell_chevron = {
+        image = "tell_chevron.png",
+        frameW = 5,
+        frameH = 5,
+        pivot = { 2, 2 },
+        anims = {
+            mark = {
+                row = 0,
+                frames = 2,
+                durations = { 180, 120 },
+                loop = true,
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,
