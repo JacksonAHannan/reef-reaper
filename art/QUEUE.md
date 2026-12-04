@@ -526,6 +526,21 @@ with the music. Bosses go further.
      card_hd_23.lua` (header, names, flags, as sheet 22's) and register it
      in `art/src/index.lua` after `card_hd_22`. Next: the seven banners on
      frames 1-7, icons from 219.
+   - Progress (2026-12-04): **the first banner, venom_banner** (`card_hd_23`
+     frame 1; `art/src/card_hd_23.lua` added and registered in
+     `art/src/index.lua` after `card_hd_22`; `icons_items` frame 219; its
+     `like =` removed; the commit that adds this line). The banners' set
+     (STYLE.md sheet 23): a swallow-tailed pennant in the family's ramp on a
+     bone spine planted in the teal ridge, streaming left over the dish's
+     upper-left rim, the family's gem cut on its near billow; the icon is the
+     same pennant on its pole in the ridge. venom_banner: a violet pennant,
+     the venom diamond, a stinger finial, venom dripping from its tail onto a
+     haddock blotched violet. Its prey measures 0.40 (0.44 at first against
+     sheet 22's scorpionfish; the haddock's dark back and pale flank brought
+     it down). Next: acid_banner, light_banner, spore_banner, ink_banner,
+     blood_banner, shell_banner on frames 2-7 (gems already ACID ... SHELL),
+     icons from 220; then the Crest keystones (action style) and the Eyes,
+     Belly, Hide and Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

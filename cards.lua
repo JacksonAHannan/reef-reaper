@@ -2024,7 +2024,7 @@ local CREST_SHOP = {
             "Every 10th hit flashes your crest, swallowing the enemy shots within 90 px of you.",
             "Every 10th hit flashes your crest, swallowing shots within 90 px of you; each one loads a shell.",
         } } },
-    { "venom_banner", { name = "Venom Banner", part = "CREST", family = "VENOM", rarity = "rare", like = "pestilence", needsRank = 2,
+    { "venom_banner", { name = "Venom Banner", part = "CREST", family = "VENOM", rarity = "rare", needsRank = 2,
         text = {
             "Venom's rank 2, Virulence: poison stacks 4 higher instead of 2.",
             "Virulence stacks 4 higher; rank 4, Contagion: a dying fish passes all its poison, not half.",

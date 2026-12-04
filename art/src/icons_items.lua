@@ -213,6 +213,9 @@
 --   sepia_crest      a zebra-banded violet frill flinging ink drops
 --   red_crest        bone fangs in a blood-red gum, the tallest tip bloodied
 --   pearl_crest      a ribbed scallop fan, a pearl glowing pink on top
+--   The shop's banners (frames 219-225, 2026-12-04), each a swallow-tailed
+--   pennant on a bone pole planted in the creature's teal ridge:
+--   venom_banner     a violet pennant with the venom diamond, a stinger finial
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -256,6 +259,7 @@ return {
             "charged_fins", "spore_puff", "roe_drop", "slip_skin", "nettle_wake", "venom_flare", "jet_spray", "melting_fins", "spark_trail", "storm_dash", "seed_pod", "spawning_run", "ink_trail", "phantom_fins", "hunters_lunge", "tearing_fins", "pearl_bite", "coral_wake", "urchin", "pufferfish", "acid_mist", "sea_cucumber", "firefly_squid", "light_ring", "polyp_ring", "egg_clutch", "ink_halo", "sea_hare", "lampreys", "cookiecutter", "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin", "graft_moray_bell", "graft_glass_medusa_bell", "graft_spitfin_tentacle", "graft_spitfin_bell", "graft_harpoon_eel_bell", "graft_glass_medusa_tentacle", "graft_deepshell_tentacle", "graft_spitfin_lantern", "graft_anglerfish_tentacle", "graft_anglerfish_lantern", "graft_harpoon_eel_tentacle", "graft_moray_tentacle", "graft_harpoon_eel_lantern", "graft_moray_lantern", "graft_glass_medusa_lantern", "graft_deepshell_lantern", "graft_deepshell_bell", "graft_anglerfish_bell",
             "wasp_crest", "bile_crest", "lamp_crest", "puffball_crest", "sepia_crest",
             "red_crest", "pearl_crest",
+            "venom_banner",
         }, frames = {
             {
                 "................",
@@ -4177,6 +4181,24 @@ return {
                 "...7884864665...",
                 "....65565555....",
                 ".edddddddddddcc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                "...........i....",
+                "..........ghg...",
+                ".iii...iiii75...",
+                "hhhhggghhhh85...",
+                ".hhhgfgh7hh85...",
+                ".ggggfg77ih85...",
+                "...ggfghghh85...",
+                ".hhhgfghhhh85...",
+                ".hhhgfghhhh85...",
+                "gggggfggggg85...",
+                ".gggggg....85...",
+                "h..........85...",
+                ".eedddddddddddc.",
                 ".cbbbbbbbbbbbbb.",
                 "..bbbbbbbbbbbb..",
                 "................",

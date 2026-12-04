@@ -1931,6 +1931,22 @@ rebuilding the item set, so it may be redesigned.
     crest's reach is a pale nacre ring round the porthole, where a
     lizardfish's shot breaks into pink and blue motes that stream up into
     the left pearl while a second shot comes on). The sheet is full.
+  - **Sheet 23 (the shop's banners, 2026-12-04):** a copy of sheet 22's
+    master with its scenes cleared, registered in `art/src/index.lua`; its
+    gems redrawn VENOM, ACID, LIGHT, SPORE, INK, BLOOD, SHELL for frames 1-7
+    (the banners in cards.lua order). Each banner is a swallow-tailed
+    pennant in its family's ramp, flying from a bone spine (warm bone, lit
+    on its left, a joint every eight rows, a finial in the family's motif)
+    planted in the creature's teal ridge in the dish, as the crest flashes'
+    are; the pennant rises over the dish's top rim and streams left over
+    its upper-left rim and the left arm, two billows lit (the family's
+    mid step, the top edge its light step) and two folds dark (its dark
+    step with a deep crease), the family's gem cut on the near billow; the
+    struck fish swims under its tails, where the family's rank rule lands
+    harder. venom_banner (a violet pennant with the venom diamond in ivory
+    and violet_light, a stinger finial; venom drips off its lower tail onto
+    a haddock's head, the fish dark-backed and pale-flanked along its
+    lateral line, blotched violet, poison motes rising off it).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

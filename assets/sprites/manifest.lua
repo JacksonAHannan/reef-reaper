@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 218,
+                frames = 219,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2901,6 +2901,7 @@ return {
                     "sepia_crest",
                     "red_crest",
                     "pearl_crest",
+                    "venom_banner",
                 },
             },
         },
@@ -3537,6 +3538,18 @@ return {
                     "red_crest",
                     "pearl_crest",
                 },
+            },
+        },
+    },
+    card_hd_23 = {
+        image = "card_hd_23.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "venom_banner" },
             },
         },
     },
