@@ -3205,6 +3205,14 @@ contract; the code wires them.
   frames (80, 60, 90): the bloom where the beam leaves the fish, its heart
   7 px ahead of the pivot; its x 15 joins a segment, so the first segment
   goes at x 16.
+- `bombardier_sac` (39x39, pivot 19,19): `fly` 2 looping frames (120
+  each), a magenta sac in an ember rim with an ivory glint on the upper
+  left, wobbling 7x9 to 9x7 at the frame's centre; `burst` 5 frames (60,
+  70, 90, 110, 140), not looping: the sac ruptures, a spore cloud heaps
+  out, its nine lobes reach the landing ring (17.5 art px, an ember rim in
+  dashes at 18-19: the ring's 58 px) on frame 3, then break into wisps and
+  specks. Heaped from lobes like the clouds, so the inside never reads as
+  cells: the lobes merge, crests only on the outer side.
 
 ## Other Tier 2 conventions
 

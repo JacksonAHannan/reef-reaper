@@ -2474,6 +2474,38 @@ return {
         bloom = { 7, 7 },
         tile = { 16, 15 },
     },
+    bombardier_sac = {
+        image = "bombardier_sac.png",
+        frameW = 39,
+        frameH = 39,
+        pivot = { 19, 19 },
+        anims = {
+            burst = {
+                row = 1,
+                frames = 5,
+                durations = { 60, 70, 90, 110, 140 },
+                loop = false,
+            },
+            burst_glow = {
+                row = 3,
+                frames = 5,
+                durations = { 60, 70, 90, 110, 140 },
+                loop = false,
+            },
+            fly = {
+                row = 0,
+                frames = 2,
+                durations = { 120, 120 },
+                loop = true,
+            },
+            fly_glow = {
+                row = 2,
+                frames = 2,
+                durations = { 120, 120 },
+                loop = true,
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

@@ -36,6 +36,11 @@ with the music. Bosses go further.
      an ember_dark sheath, a magenta body, an ivory core; the streaks pour
      outward 5 px a frame), `muzzle` 3 (the bloom at the fish, the middle
      frame the flash). Next: `bombardier_sac`.
+   - Progress (2026-12-04): **`bombardier_sac` done** (the commit that adds
+     this line): `fly` 2 looping frames (a magenta sac in an ember rim,
+     wobbling 7x9 to 9x7), `burst` 5 (rupture, a spore cloud, nine lobes
+     reaching the 58 px ring with an ember rim in dashes, wisps, specks),
+     one 39x39 frame. Next: `rift_crack`.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
