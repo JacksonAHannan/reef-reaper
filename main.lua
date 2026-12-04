@@ -12600,6 +12600,28 @@ function SH.drawBadge(state, key, id, x, y, size, alpha)
     end, nil, nil, nil, 0, SH.squash(key), 0, 0.1, alpha, { variant = "negative" })
 end
 
+-- The panel's card text: its own, then only the next tier's (what an
+-- upgrade would do: the owner, 2026-12-04, "a player needs to be able to
+-- see what an upgrade is going to do for a card before committing to the
+-- upgrade"), in the card's colour; the tiers past it give way to the rest.
+function SH.nextTierOnly(info, tier)
+    if not (info and info.lines) then return info end
+    local want = (tier < Pool.MAX_TIER) and ("AT " .. ROMAN[tier + 1] .. ": ") or nil
+    local kept = { info.lines[1] }
+    for k = 2, #info.lines do
+        local l = info.lines[k]
+        if l.text:find("^AT I+: ") then
+            if want and l.text:sub(1, #want) == want then
+                kept[#kept + 1] = { text = l.text, color = info.color or l.color }
+            end
+        else
+            kept[#kept + 1] = l
+        end
+    end
+    info.lines = kept
+    return info
+end
+
 -- What the panel says and offers for what is in focus (or under the mouse).
 function SH.paneFor(state, e)
     local s, Shop = state.shop, Game.Shop
@@ -12607,7 +12629,7 @@ function SH.paneFor(state, e)
     local purse = state.purse or 0
     if e.kind == "offer" then
         local id, tier, v = s.offers[e.i], s.tiers[e.i] or 1, s.variants[e.i]
-        local info = Inspect.card(state, id, tier, v)
+        local info = SH.nextTierOnly(Inspect.card(state, id, tier, v), tier)
         local price = Shop.offerPrice(state, e.i)
         local part = SH.Body.slot(id)
         local open = SH.Body.isOpen(state, part)
@@ -12629,13 +12651,29 @@ function SH.paneFor(state, e)
         }
     elseif e.kind == "body" then
         local id = e.id
-        local info = Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id])
+        local tier = Pool.tier(state, id)
+        local info = SH.nextTierOnly(Inspect.card(state, id, tier, state.variants and state.variants[id]), tier)
         local cost = Shop.upgradeCost(state, id)
         local free = cost and Shop.freeUpgrade(state)      -- (a Blood Tide's, kept)
         local value = Shop.sellValue(state, id)
-        local say = cost and { "UPGRADE TO " .. ROMAN[Pool.tier(state, id) + 1] .. (free and " FREE" or (" FOR " .. cost))
+        local say = cost and { "UPGRADE TO " .. ROMAN[tier + 1] .. (free and " FREE" or (" FOR " .. cost))
                 .. ";  SELL FOR +" .. value, (free or purse >= cost) and AMBER or CORAL }
             or { "AT III.  SELL FOR +" .. value, IVORY }
+        -- What the upgrade would do, before it is bought (the owner,
+        -- 2026-12-04): under its own text, the upgrade and its price, then
+        -- the next tier's text whole, in place of the price line (the
+        -- buttons say the prices); the variant's job gives way first.
+        if cost and info then
+            local rest = {}
+            for k = 2, #info.lines do
+                if not info.lines[k].text:find("^AT I+: ") then rest[#rest + 1] = info.lines[k] end
+            end
+            info.lines = { info.lines[1],
+                { text = "UPGRADED TO " .. ROMAN[tier + 1] .. (free and " (FREE):" or (" (" .. cost .. " MEAT):")), color = say[2] },
+                { text = Pool.text(id, state.creatureId, tier + 1), color = info.color } }
+            for _, l in ipairs(rest) do info.lines[#info.lines + 1] = l end
+            say = nil
+        end
         return info, say, {
             { label = cost and (free and "UPGRADE FREE" or ("UPGRADE " .. cost)) or "AT III", ok = cost ~= nil and (free or purse >= cost),
               act = function() SH.upgrade(e.key) end },
@@ -12684,6 +12722,34 @@ function SH.paneFor(state, e)
         return Inspect.rank(e.fam, e.n, state.water and Families.inWater(state.water, e.fam))
     end
     return nil
+end
+
+-- How tall the panel must be for all of e's lines to show in the body font.
+function SH.paneNeeds(state, e)
+    local info, say, buttons = SH.paneFor(state, e)
+    if not info then return 0 end
+    local tw = SH.PANE_W - 24
+    local h = 10 + fonts.hud:getHeight() + 2
+    local _, sl = fonts.small:getWrap(info.sub or "", tw)
+    h = h + #sl * fonts.small:getHeight() + 6
+    for _, l in ipairs(info.lines or {}) do
+        local _, wl = fonts.body:getWrap(l.text, tw)
+        h = h + #wl * fonts.body:getHeight() + 4
+    end
+    if say then
+        local _, wl = fonts.body:getWrap(say[1], tw)
+        h = h + #wl * fonts.body:getHeight() + 4
+    end
+    return h + (buttons and 40 or 8)
+end
+
+-- A grown card's upgrade preview (its next tier's text whole: SH.paneFor)
+-- that does not fit the panel: the panel goes tall over the tray, as a
+-- family's ladder does; never while a card is carried (the tray is where
+-- it may go).
+function SH.upgradeTall(state, e, u)
+    return e and e.kind == "body" and not (u and (u.held or u.drag))
+        and Game.Shop.upgradeCost(state, e.id) ~= nil and SH.paneNeeds(state, e) > SH.PANE_H
 end
 
 function SH.drawPane(state, e, tall)
@@ -13456,7 +13522,7 @@ function ui.drawShop(state)
     love.graphics.push()
     love.graphics.translate(slide, 0)
     if shown and shown.kind == "rank" then u.famShown = shown.fam end
-    local famPane = shown and shown.kind == "rank"
+    local famPane = (shown and shown.kind == "rank") or SH.upgradeTall(state, shown, u)
     if not famPane then SH.drawPane(state, shown) end
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
@@ -14084,6 +14150,7 @@ function fx.drawClouds(state, list, tint)
     local t = calm and 0 or now()
     local S, L = Sprites.SCALE, fx.light
     for _, c in ipairs(clouds) do
+        if tint then c.kind = c.kind or "ink" end
         local art = fx.CLOUD_ART[c.kind]
         if not (sprites and art and sprites:has(art)) then
             fx.drawCloudShape(c, t)
@@ -14091,6 +14158,7 @@ function fx.drawClouds(state, list, tint)
             local e = sprites.entities[art]
             local fade = math.min(1, (c.life - c.t) / 0.5)
             local r, armed, body, flash = c.r, true, 0.86, 0
+            if tint then body = 0.5 end                   -- (yours: you show through it)
             if c.kind == "venom" then
                 local grow = math.min(1, c.t / math.max(c.arm or 0.01, 0.01))
                 armed = c.t >= (c.arm or 0)
@@ -14125,6 +14193,12 @@ function fx.drawClouds(state, list, tint)
             local y0 = math.floor(c.y - (half + 0.5) * S + 0.5)
             love.graphics.setColor(1, 1, 1, body * fade)
             love.graphics.draw(cv, x0, y0, 0, S, S)
+            if tint then                                  -- yours: Ink's colour at the rim
+                love.graphics.setColor(tint[1], tint[2], tint[3], 0.55 * fade)
+                love.graphics.setLineWidth(S)
+                love.graphics.circle("line", c.x, c.y, c.r, 24)
+                love.graphics.setLineWidth(1)
+            end
             -- The lights: armed, the rim and specks with their halos, crackling;
             -- arming, only the dim specks.
             local glow = armed and "_glow" or "_dim"
@@ -14150,7 +14224,6 @@ function fx.drawClouds(state, list, tint)
                         local anim = fx.CLOUD_LIGHT[glow][o.anim]
                         -- The ring and the centre carry the light; the inner
                         -- ring's specks would only sprinkle the middle.
-        if tint then c.kind = c.kind or "ink" end
                         if e.anims[anim] and (i <= ring or i == n) then
                             local quads = e.anims[anim].quads
                             love.graphics.draw(img, quads[sprites:frameAt(art, anim, t + o.phase)],
@@ -14158,7 +14231,6 @@ function fx.drawClouds(state, list, tint)
                         end
                     end
                 end
-            if tint then body = 0.5 end                   -- (yours: you show through it)
             end
             love.graphics.setBlendMode("alpha")
         end
@@ -14171,6 +14243,7 @@ local function drawWorld(state)
     fx.drawArsenal(state, "ground")
     fx.drawExpansion(state, "ground")
     fx.drawClouds(state)
+    fx.drawClouds(state, state.inkClouds, ui.TAG_COLOR.INK)   -- your ink (ink.lua)
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
@@ -14193,12 +14266,6 @@ local function drawWorld(state)
         fx.drawArsenal(state)
         fx.drawExpansion(state)
         fx.drawThralls(state)
-            if tint then                                  -- yours: Ink's colour at the rim
-                love.graphics.setColor(tint[1], tint[2], tint[3], 0.55 * fade)
-                love.graphics.setLineWidth(S)
-                love.graphics.circle("line", c.x, c.y, c.r, 24)
-                love.graphics.setLineWidth(1)
-            end
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end
@@ -14243,7 +14310,6 @@ function fx.drawGiantShadow(state)
     love.graphics.setColor(0, 0, 0, 0.28 * dim)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     local x = S.gape and VIEW_W / 2 or (S.dir > 0 and (-0.35 + 1.7 * u) or (1.35 - 1.7 * u)) * VIEW_W
-    fx.drawClouds(state, state.inkClouds, ui.TAG_COLOR.INK)   -- your ink (ink.lua)
     local y = VIEW_H * 0.42
     local k = 4
     if sprites and sprites.entities.leviathan_shadow then

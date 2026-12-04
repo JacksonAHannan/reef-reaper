@@ -20,6 +20,19 @@ return {
         t.ok(not top:find("AT III", 1, true), "no 'at III' at III")
     end,
 
+    -- (The owner, 2026-12-04: "a player needs to be able to see what an
+    -- upgrade is going to do for a card before committing to the upgrade":
+    -- at I it showed only III, so the shop's upgrade to II was blind.)
+    ["a card below III says what its next tier does: at I, II and III; at II, III"] = function(t)
+        local g = H.started(1)
+        local one = text(Inspect.card(g, "razor_fins", 1))
+        t.ok(one:find("AT II: " .. Pool.text("razor_fins", g.creatureId, 2), 1, true), "at I: what II does")
+        t.ok(one:find("AT II:", 1, true) < one:find("AT III:", 1, true), "II before III")
+        local two = text(Inspect.card(g, "razor_fins", 2))
+        t.ok(not two:find("AT II:", 1, true), "at II: not II again")
+        t.ok(two:find("AT III: " .. Pool.text("razor_fins", g.creatureId, 3), 1, true), "at II: what III does")
+    end,
+
     ["a card offered says what it ranks up and what its variant does"] = function(t)
         local g = H.started(1)
         g.familyCounts = { BLOOD = 1 }

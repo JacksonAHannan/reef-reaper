@@ -50,8 +50,11 @@ function Inspect.card(state, id, tier, variant)
     local sub = (slot and Body.NAME[slot]:upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
         .. (def.rarity or "common"):upper()
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
-    if tier < Pool.MAX_TIER then
-        lines[#lines + 1] = { text = "AT III: " .. Pool.text(id, creature, Pool.MAX_TIER), color = C.dim }
+    -- What each tier to come does, the next first (the owner, 2026-12-04: "a
+    -- player needs to be able to see what an upgrade is going to do for a
+    -- card before committing to the upgrade"; at I it showed only III).
+    for k = tier + 1, Pool.MAX_TIER do
+        lines[#lines + 1] = { text = "AT " .. ROMAN[k] .. ": " .. Pool.text(id, creature, k), color = C.dim }
     end
     if variant and Cards.VARIANTS[variant] then
         local V = Cards.VARIANTS[variant]
