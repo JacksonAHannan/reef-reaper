@@ -1969,7 +1969,16 @@ rebuilding the item set, so it may be redesigned.
     a crescent bite out of its back, the flesh coral in the wound, its
     blood streaming back from it in a cloud lit coral on top and dark
     below: blood billowed straight up in round puffs read as balloons, and
-    as a branching plume as a red coral).
+    as a branching plume as a red coral), shell_banner (a nacre pennant,
+    haze billows lit bone_warm and ivory, steel folds creased slate, pink
+    and blue orient glints on the cloth, a pearl in a slate setting, a
+    pearl on its pin for the finial, a scalloped hem; a scallop shell hung
+    from its lower tail has cracked, a void crack down its ribs and two
+    shards flying, and a dotted nacre ring (ivory, haze, a pink and a blue
+    dot) sweeps out from it over a parrotfish frozen in frost crackle, its
+    flank a net of scale edges). The four later pennants are blockier
+    than the first three: straight-sided billows, the wave only in their
+    top and bottom edges.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

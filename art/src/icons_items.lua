@@ -221,6 +221,7 @@
 --   spore_banner     a chartreuse pennant with three spore beads, a fungal cap
 --   ink_banner       a blue pennant with the ink drop, its tails fraying, a drop finial
 --   blood_banner     a coral pennant with a step-cut ruby, a bloodied fang finial
+--   shell_banner     a nacre pennant with a pearl, a pearl on its pin
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -264,7 +265,7 @@ return {
             "charged_fins", "spore_puff", "roe_drop", "slip_skin", "nettle_wake", "venom_flare", "jet_spray", "melting_fins", "spark_trail", "storm_dash", "seed_pod", "spawning_run", "ink_trail", "phantom_fins", "hunters_lunge", "tearing_fins", "pearl_bite", "coral_wake", "urchin", "pufferfish", "acid_mist", "sea_cucumber", "firefly_squid", "light_ring", "polyp_ring", "egg_clutch", "ink_halo", "sea_hare", "lampreys", "cookiecutter", "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin", "graft_moray_bell", "graft_glass_medusa_bell", "graft_spitfin_tentacle", "graft_spitfin_bell", "graft_harpoon_eel_bell", "graft_glass_medusa_tentacle", "graft_deepshell_tentacle", "graft_spitfin_lantern", "graft_anglerfish_tentacle", "graft_anglerfish_lantern", "graft_harpoon_eel_tentacle", "graft_moray_tentacle", "graft_harpoon_eel_lantern", "graft_moray_lantern", "graft_glass_medusa_lantern", "graft_deepshell_lantern", "graft_deepshell_bell", "graft_anglerfish_bell",
             "wasp_crest", "bile_crest", "lamp_crest", "puffball_crest", "sepia_crest",
             "red_crest", "pearl_crest",
-            "venom_banner", "acid_banner", "light_banner", "spore_banner", "ink_banner", "blood_banner",
+            "venom_banner", "acid_banner", "light_banner", "spore_banner", "ink_banner", "blood_banner", "shell_banner",
         }, frames = {
             {
                 "................",
@@ -4293,6 +4294,24 @@ return {
                 "..srrqpqqqr85...",
                 ".srrrrrrrrr85...",
                 "sr...r....r85...",
+                ".eedddddddddddc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                "...........78...",
+                "...........I6...",
+                "...........85...",
+                "..888..888885...",
+                "7666566666685...",
+                "65.6546555685...",
+                "5...545788585...",
+                "...654588I585...",
+                "..665456n6585...",
+                "..86546555685...",
+                "7655555555585...",
+                "65.........85...",
                 ".eedddddddddddc.",
                 ".cbbbbbbbbbbbbb.",
                 "..bbbbbbbbbbbb..",

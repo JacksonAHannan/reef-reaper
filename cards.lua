@@ -2060,7 +2060,7 @@ local CREST_SHOP = {
             "Chains last 1.6 s longer; rank 4, Bloodrush: once at 6, the chain never drops below 6.",
             "Chains 1.6 s longer, never below 6, and rank 6: dash bites and the Jaw hit bosses 3x.",
         } } },
-    { "shell_banner", { name = "Shell Banner", part = "CREST", family = "SHELL", rarity = "rare", like = "meat_shield", needsRank = 2,
+    { "shell_banner", { name = "Shell Banner", part = "CREST", family = "SHELL", rarity = "rare", needsRank = 2,
         text = {
             "Shell's rank 2, Living Reef: a crack paralyses fish within 300 px for 2 s.",
             "Living Reef paralyses 2 s within 300 px; rank 4, Coral Crown: a layer every 4th shell, twice a wave.",

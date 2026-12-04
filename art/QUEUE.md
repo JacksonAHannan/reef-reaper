@@ -584,6 +584,26 @@ with the music. Bosses go further.
      the master, `icons_items.pxo` frame 225, not yet in the source); then
      the Crest keystones (action style) and the Eyes, Belly, Hide and
      Heart.
+   - Progress (2026-12-04): **shell_banner; the seven banners are done**
+     (`card_hd_23` frame 7, `icons_items` frame 225; its `like =` removed;
+     the commit that adds this line): a nacre pennant with a pearl, a pearl
+     finial and a scalloped hem; a scallop shell hung from its tail has
+     cracked, and its dotted nacre ring sweeps over a parrotfish frozen in
+     frost crackle. Its prey measures 0.38 (0.57 at first against the ink
+     plate's triggerfish, another deep-bodied fish with a lyre tail drawn
+     the same way; a flank of scale edges on a lit body and a broad fan
+     tail with horizontal rays brought it down). Next: the Crest keystones,
+     14 with `like =`: blight, toxic_bloom (VENOM), deep_corrosion,
+     meltwater (ACID), thunderclap, galvanic (LIGHT), spore_queen,
+     puppet_master (SPORE), blackwater, smoke_body (INK), apex_predator,
+     frenzied_blood (BLOOD), pearl_cannon, turtle_shell (SHELL). They take
+     the action style, a vignette with no plate (STYLE.md "Card art, plate
+     style": its round-3 frame, `card_style_frames` frame 13, was for the
+     owner's review), so they want a master with no frame layer and no
+     gems, not sheet 23's. Sheet 23's frames 8-10 keep the plate (sheet
+     22's SHELL, BLOOD, SHELL gems): they suit the Eyes' first plate cards
+     (necrotic_eye, lurking_eye VENOM, weak_point ACID; gems redrawn VENOM,
+     VENOM, ACID). Icons from 226. Then the Eyes, Belly, Hide and Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
