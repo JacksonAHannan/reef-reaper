@@ -158,6 +158,9 @@ The most useful notes are:
 - **Screen walk:** `Walk.cmd` plays whole runs of every creature through the
   game's real screens, pressing their keys and clicking at random, and fails
   on any error. It checks the last commit; run it before a release.
+- **Frame benchmark:** `Bench.cmd` times the last commit's frames in a few
+  representative scenes (wave 12, a boss, the shop); `tools/bench/main.lua`
+  lists what it measures and its switches.
 
 The design plan and progress are in [PLAN.md](PLAN.md).
 
