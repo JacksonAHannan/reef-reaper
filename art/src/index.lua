@@ -85,6 +85,7 @@ return {
     -- The late-wave attackers' attack effects (art/QUEUE.md "attack effects"), hand-drawn
     { name = "torchfin_beam", tier = 1, group = "effects" },
     { name = "bombardier_sac", tier = 1, group = "effects" },
+    { name = "rift_crack", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

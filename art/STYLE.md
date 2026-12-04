@@ -3213,6 +3213,11 @@ contract; the code wires them.
   dashes at 18-19: the ring's 58 px) on frame 3, then break into wisps and
   specks. Heaped from lobes like the clouds, so the inside never reads as
   cells: the lobes merge, crests only on the outer side.
+- `rift_crack` (24x6, pivot 12,4 on the seam): `tell` 3 looping frames
+  (100, 80, 110), the seabed crack under the Riftworm's column: a jagged
+  seam (ember, amber where hottest) between an amber_dark upper lip and an
+  ember_dark lower lip, sediment crumbs at its ends, sparks rising. The
+  seam stays put; its hot clusters jump along it out of order.
 
 ## Other Tier 2 conventions
 

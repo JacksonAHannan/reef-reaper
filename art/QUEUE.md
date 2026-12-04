@@ -41,6 +41,10 @@ with the music. Bosses go further.
      wobbling 7x9 to 9x7), `burst` 5 (rupture, a spore cloud, nine lobes
      reaching the 58 px ring with an ember rim in dashes, wisps, specks),
      one 39x39 frame. Next: `rift_crack`.
+   - Progress (2026-12-04): **`rift_crack` done** (the commit that adds
+     this line): `tell` 3 looping frames, a jagged seam 24 px across
+     between dark lips, its ember and amber hot clusters jumping along it,
+     sparks rising. Next: `shadowfin_shadow`.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,

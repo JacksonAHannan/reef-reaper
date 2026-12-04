@@ -2506,6 +2506,26 @@ return {
             },
         },
     },
+    rift_crack = {
+        image = "rift_crack.png",
+        frameW = 24,
+        frameH = 6,
+        pivot = { 12, 4 },
+        anims = {
+            tell = {
+                row = 0,
+                frames = 3,
+                durations = { 100, 80, 110 },
+                loop = true,
+            },
+            tell_glow = {
+                row = 1,
+                frames = 3,
+                durations = { 100, 80, 110 },
+                loop = true,
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,
