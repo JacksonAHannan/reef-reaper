@@ -541,6 +541,18 @@ with the music. Bosses go further.
      blood_banner, shell_banner on frames 2-7 (gems already ACID ... SHELL),
      icons from 220; then the Crest keystones (action style) and the Eyes,
      Belly, Hide and Heart.
+   - Progress (2026-12-04): **acid_banner and light_banner** (`card_hd_23`
+     frames 2-3, `icons_items` frames 220-221; their `like =` removed; the
+     commit that adds this line). acid_banner: a mint pennant with a hollow
+     bubble, its hem dripping, over a striped mullet pitted above an acid
+     pool. light_banner: an amber pennant with the star, a lure on its pole
+     and on each tail, a barred bigeye lured to the lower one and frozen.
+     Their prey measure 0.43 and 0.43 (the mullet first 0.47 against sheet
+     21's tilefish, the bigeye 0.53 against sheet 22's scorpionfish; the
+     mullet's scales and glints and the bigeye's bars brought them down).
+     Next: spore_banner, ink_banner, blood_banner, shell_banner on frames
+     4-7 (gems already SPORE, INK, BLOOD, SHELL), icons from 222; then the
+     Crest keystones (action style) and the Eyes, Belly, Hide and Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

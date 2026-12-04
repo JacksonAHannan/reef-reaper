@@ -1946,7 +1946,14 @@ rebuilding the item set, so it may be redesigned.
     harder. venom_banner (a violet pennant with the venom diamond in ivory
     and violet_light, a stinger finial; venom drips off its lower tail onto
     a haddock's head, the fish dark-backed and pale-flanked along its
-    lateral line, blotched violet, poison motes rising off it).
+    lateral line, blotched violet, poison motes rising off it), acid_banner
+    (a mint pennant with a hollow acid bubble, its hem dripping acid over
+    the dish, a bubble finial; a striped, big-scaled mullet over a glowing
+    acid pool on the seabed, its belly pitted, bubbles rising off the
+    pool), light_banner (an amber pennant with the four-point star in
+    ivory, a lure for its finial and a lure hanging from each tail, ringed
+    in dotted amber glow, the Abyssal Lantern's two more; a barred bigeye
+    lured nose-first to the lower one, frozen in frost crackle).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

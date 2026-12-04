@@ -2030,13 +2030,13 @@ local CREST_SHOP = {
             "Virulence stacks 4 higher; rank 4, Contagion: a dying fish passes all its poison, not half.",
             "Virulence 4 higher, Contagion passes all, and rank 6, Plague Carrier: poison spreads every 1 s, not 2.",
         } } },
-    { "acid_banner", { name = "Acid Banner", part = "CREST", family = "ACID", rarity = "rare", like = "skewer", needsRank = 2,
+    { "acid_banner", { name = "Acid Banner", part = "CREST", family = "ACID", rarity = "rare", needsRank = 2,
         text = {
             "Acid's rank 2, Corrosive Maw: its pools burn 4 s instead of 2.5.",
             "Maw pools burn 4 s; rank 4, Brittle: the shatter is the whole hit, within 80 px.",
             "Maw pools burn 4 s, Brittle shatters whole within 80 px, and rank 6: pools corrode 2 more stacks.",
         } } },
-    { "light_banner", { name = "Light Banner", part = "CREST", family = "LIGHT", rarity = "rare", like = "stilling_light", needsRank = 2,
+    { "light_banner", { name = "Light Banner", part = "CREST", family = "LIGHT", rarity = "rare", needsRank = 2,
         text = {
             "Light's rank 2, Abyssal Lantern: +2 lures instead of +1.",
             "Abyssal Lantern +2 lures; rank 4: paralysed fish take 80% more from you, not 50%.",
