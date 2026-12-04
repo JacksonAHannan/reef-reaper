@@ -5983,6 +5983,11 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 }
 ]]
 fx.glowK, fx.glowCol = 0, { 1, 1, 1 }
+-- A family's light on the creature, where its colour (ui.TAG_COLOR) would
+-- vanish into the body's own: Acid's is the creatures' mint (the owner,
+-- 2026-12-03: its patterns read softest of the seven).
+fx.GLOW_COLOR = { ACID = { 0.80, 1.0, 0.16 } }        -- chartreuse (lime drifted to Spore, yellow to Light)
+function fx.glowColor(fam) return fx.GLOW_COLOR[fam] or ui.TAG_COLOR[fam] or IVORY end
 -- The shader for the creature's light now, or nil (no family leads yet);
 -- its share and colour ease toward the leader's.
 function fx.familyGlow(state)
@@ -5999,7 +6004,7 @@ function fx.familyGlow(state)
     local dt = math.min(0.1, love.timer.getDelta())
     fx.glowK = fx.glowK + (want - fx.glowK) * math.min(1, dt * 3)
     if lead then
-        local c = ui.TAG_COLOR[lead] or IVORY
+        local c = fx.glowColor(lead)
         for i = 1, 3 do fx.glowCol[i] = fx.glowCol[i] + (c[i] - fx.glowCol[i]) * math.min(1, dt * 3) end
     end
     if fx.glowK < 0.01 then return nil end
@@ -7444,7 +7449,7 @@ local function drawPlayer(state)
                 if L.fam then                                -- (each its own colour, at rank 6's share)
                     sh = ui.shader("familyGlow", fx.FAMILY_GLOW_SHADER)
                     if sh then
-                        local c = ui.TAG_COLOR[L.fam] or IVORY
+                        local c = fx.glowColor(L.fam)
                         sh:send("fam", { c[1], c[2], c[3] })
                         sh:send("k", fx.FAMILY_GLOW[6])
                     end
@@ -13004,7 +13009,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
     end
     -- Fusions (fuse.lua): a fused pair joined by a bar with its duo's name;
-    -- a pair ready to fuse, by a dimmer bar, "AT THE MOLT".
+    -- a pair ready to fuse, by a dimmer bar, "FUSES AT THE MOLT".
     do
         local Fuse = require("fuse")
         local links = {}
@@ -13029,7 +13034,9 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 love.graphics.setFont(fonts.small)
                 -- (Over the whole strip, clear of its Abyssal badges: a fanned
                 -- pair is too narrow to centre it on.)
-                local label = L.done and Fuse.DUOS[L.duo].name:upper() or "TO FUSE"
+                -- (Not an order: it fuses by itself at the molt. The owner, 2026-12-03, asked
+                -- which button fused it; it said TO FUSE.)
+                local label = L.done and Fuse.DUOS[L.duo].name:upper() or "FUSES AT THE MOLT"
                 local lw = fonts.small:getWidth(label)
                 local bx0, by0, bw = SH.slotRect(L.slot)
                 local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
