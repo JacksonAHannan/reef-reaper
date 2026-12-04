@@ -515,6 +515,17 @@ with the music. Bosses go further.
      VENOM, ACID, LIGHT, SPORE, INK, BLOOD, SHELL) for the seven banners
      (rare, plate style), icons from 219; then the Crest keystones (action
      style) and the Eyes, Belly, Hide and Heart.
+   - Progress (2026-12-03): **`card_hd_23`'s master prepared** for the
+     banners (the commit that adds this line): `art/pxo/card_hd_23.pxo`, a
+     copy of sheet 22's master with its atmosphere, emblem and light layers
+     cleared on all ten frames (checked: every frame is the shared blank
+     plate pixel for pixel outside the gems); gems frames 1-7 VENOM, ACID,
+     LIGHT, SPORE, INK, BLOOD, SHELL for venom_banner ... shell_banner in
+     cards.lua order; frames 8-10 keep sheet 22's SHELL, BLOOD, SHELL. Not
+     in the build yet: with the first banner drawn, add `art/src/
+     card_hd_23.lua` (header, names, flags, as sheet 22's) and register it
+     in `art/src/index.lua` after `card_hd_22`. Next: the seven banners on
+     frames 1-7, icons from 219.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
