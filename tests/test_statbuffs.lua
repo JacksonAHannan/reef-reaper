@@ -158,7 +158,9 @@ return {
             g:keypressed("return")
             return g
         end
-        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet", "swifter" },
+        -- (Swifter Jaw retired, the owner's pick, 2026-12-03: the Jaw's speed
+        -- never held the Moray back, +25% a stack measuring nothing.)
+        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet" },
             glass_medusa = { "linger", "numb", "quickvenom" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
         for c, kinds in pairs(own) do
             local g = game(c)
@@ -177,6 +179,8 @@ return {
             end
             t.ok(StatBuffs.DEFS.swifter.retired, "Swifter Spit retired")
         end
+        local m0 = game("moray")
+        t.ok(not StatBuffs.allowed(m0, "swifter", Creatures.DEFS.moray.provides, nil, 1), "Swifter Jaw retired too")
         local s = game("spitfin")
         for _ = 1, 3 do StatBuffs.take(s, "pierce") end
         t.ok(not StatBuffs.allowed(s, "pierce", Creatures.DEFS.spitfin.provides), "Piercing Spit: 3 at most")
@@ -201,8 +205,13 @@ return {
         t.eq(StatBuffs.def("sharper", md).name, "Sharper Sting")
         local d = game("deepshell")
         t.near(Game.statsWithBuff(d, "nacre").shellDamage, d.stats.shellDamage * 1.05, 1e-9, "Thicker Nacre: +5% hit")
-        t.near(Game.statsWithBuff(d, "nacre").shellSize, d.stats.shellSize * 1.1, 1e-9, "Thicker Nacre: +10% size")
-        t.near(Game.statsWithBuff(d, "gulp").biteReach, d.stats.biteReach * 1.1, 1e-9, "Wide Gullet")
+        -- (+20% size and +20% reach a stack: the owner's picks, 2026-12-03.)
+        t.near(Game.statsWithBuff(d, "nacre").shellSize, d.stats.shellSize * 1.2, 1e-9, "Thicker Nacre: +20% size")
+        t.near(Game.statsWithBuff(d, "gulp").biteReach, d.stats.biteReach * 1.2, 1e-9, "Wide Gullet: +20%")
+        -- Keener Light folded into Hungrier (the owner's pick, 2026-12-03).
+        t.near(Game.statsWithBuff(d, "hungrier").pickupRadius, d.stats.pickupRadius * 1.3, 1e-9, "Hungrier: +30% meat reach")
+        t.near(Game.statsWithBuff(d, "hungrier").meatMult, d.stats.meatMult * 1.1, 1e-9, "and +10% meat")
+        t.ok(not StatBuffs.allowed(d, "keener", Creatures.DEFS.deepshell.provides, nil, 1), "Keener Light retired")
         local a = game("anglerfish")
         t.eq(StatBuffs.def("sharper", a).name, "Brighter Glow")
         t.near(Game.statsWithBuff(a, "sharper").lureDamage, a.stats.lureDamage * 1.1, 1e-9, "it feeds the glow")

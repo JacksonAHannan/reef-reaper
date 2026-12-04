@@ -102,9 +102,9 @@ return {
         t.near(sh.damage, ds.stats.damage * Game.SHELL_DAMAGE * ds.stats.shellDamage, 1e-9, "the shell: not x2.4")
     end,
 
-    -- Thicker Nacre (the owner's pick, 2026-12-03): +5% shell damage and
-    -- +10% shell size a stack; the size is the hitbox (and the art, main.lua).
-    ["Thicker Nacre: shells hit 5% harder and are 10% bigger a stack"] = function(t)
+    -- Thicker Nacre (the owner's picks, 2026-12-03): +5% shell damage and
+    -- +20% shell size a stack; the size is the hitbox (and the art, main.lua).
+    ["Thicker Nacre: shells hit 5% harder and are 20% bigger a stack"] = function(t)
         local function shellOf(nacre)
             local g = Game.new({ seed = 1 })
             g:setCreature("deepshell"); g:keypressed("return")
@@ -119,10 +119,10 @@ return {
         t.ok(a and b and c, "each fires a shell")
         t.near(b.damage, a.damage * 1.05, 1e-9, "one stack: +5%")
         t.near(c.damage, a.damage * 1.10, 1e-9, "two stacks: +10%")
-        t.near(b.w, a.w * 1.1, 1e-9, "one stack: 10% wider")
-        t.near(b.h, a.h * 1.1, 1e-9, "and 10% longer")
-        t.near(c.w, a.w * 1.2, 1e-9, "two stacks: 20%")
-        t.near(b.shellScale, 1.1, 1e-9, "drawn 10% bigger")
+        t.near(b.w, a.w * 1.2, 1e-9, "one stack: 20% wider")
+        t.near(b.h, a.h * 1.2, 1e-9, "and 20% longer")
+        t.near(c.w, a.w * 1.4, 1e-9, "two stacks: 40%")
+        t.near(b.shellScale, 1.2, 1e-9, "drawn 20% bigger")
     end,
 
     -- The user (2026-11-29): the dash-only creature gets a longer dash and a
@@ -343,10 +343,11 @@ return {
         t.near(speed, Game.JAW_SPEED, 1e-9)
         t.eq(StatBuffs.def("quicker", g).name, "Jaw Regrowth")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("moray").provides), "offered, with no spit")
-        -- Swifter Jaw offered again (the owner's pick, 2026-12-02): its speed
-        -- is its flight and its return.
+        -- Swifter Jaw (its speed its flight and its return) is retired (the
+        -- owner's pick, 2026-12-03: it measured nothing); a stack taken still
+        -- counts.
         t.eq(StatBuffs.def("swifter", g).name, "Swifter Jaw")
-        t.ok(StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw offered")
+        t.ok(not StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw retired")
         t.ok(StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous rides its Jaw's ring of marks")
         local s = Game.statsWithBuff(g, "quicker")
         t.near(s.jawRegen, regen / 1.10, 1e-9, "the Jaw regrows 10% sooner")

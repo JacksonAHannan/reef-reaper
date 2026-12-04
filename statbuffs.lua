@@ -86,13 +86,19 @@ StatBuffs.DEFS = {
                  art = "venom_flare", only = "glass_medusa" },
     -- (+5% damage and +10% size a stack: the owner's pick, 2026-12-03, an
     -- exception to the 10% damage step.)
-    nacre    = { name = "Thicker Nacre", short = "+5% HIT +10% SIZE", text = "Your shells hit 5% harder and grow 10% bigger",
+    -- (+20% size a stack and Wide Gullet's +20% reach: the owner's picks,
+    -- 2026-12-03, from the lab: +10% size measured 3% a stack on a school.)
+    nacre    = { name = "Thicker Nacre", short = "+5% HIT +20% SIZE", text = "Your shells hit 5% harder and grow 20% bigger",
                  art = "pearl_spit", only = "deepshell" },
-    gulp     = { name = "Wide Gullet", short = "+10% SWALLOW", text = "You swallow shots and bite from 10% farther",
+    gulp     = { name = "Wide Gullet", short = "+20% SWALLOW", text = "You swallow shots and bite from 20% farther",
                  art = "nacre_throat", only = "deepshell" },
     shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
-    hungrier = { name = "Hungrier", short = "+10% MEAT", text = "+10% meat: growth and meat to spend (5 at most)", art = "gorge" },
-    keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light" },
+    -- (Hungrier takes Keener Light's reach: the owner's pick, 2026-12-03; it
+    -- only saved chasing meat. Keener Light is retired, its stacks counting.)
+    hungrier = { name = "Hungrier", short = "+10% MEAT +30% REACH",
+                 text = "+10% meat (growth and meat to spend), and meat comes from 30% further (5 at most)", art = "gorge" },
+    keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light",
+                 retired = true },
     glow     = { name = "Wider Glow", short = "+10% AURA REACH", text = "+10% aura reach", art = "lantern_bulb", aura = true },
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison (the glow's half)",
                  art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
@@ -126,7 +132,10 @@ StatBuffs.stinger = stinger
 StatBuffs.JAW = {
     sharper = { name = "Sharper Jaw", short = "+10% JAW DAMAGE", text = "+10% Jaw damage", art = "heavy_rounds" },
     quicker = { name = "Jaw Regrowth", short = "+10% JAW REGROWTH", text = "The Jaw regrows 10% sooner", art = "rapid_fire" },
-    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "The Jaw flies and snaps back 12% faster", art = "velocity" },
+    -- (Retired, the owner's pick, 2026-12-03: the Jaw's speed never held the
+    -- Moray back, +25% a stack measuring nothing; a stack taken still counts.)
+    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "The Jaw flies and snaps back 12% faster", art = "velocity",
+                retired = true },
 }
 -- The Anglerfish's (its glow is its weapon): the spit rate's buff quickens
 -- its pulse (game.lua deriveStats; the owner, 2026-12-02).
@@ -232,14 +241,17 @@ function StatBuffs.mods(state)
     if n("numb") > 0 then out[#out + 1] = { stat = "stingPara", add = 0.04 * math.min(5, n("numb")) } end
     if n("nacre") > 0 then
         out[#out + 1] = { stat = "shellDamage", mul = 1 + 0.05 * n("nacre") }
-        out[#out + 1] = { stat = "shellSize", mul = 1 + 0.10 * n("nacre") }
+        out[#out + 1] = { stat = "shellSize", mul = 1 + 0.20 * n("nacre") }
     end
-    if n("gulp") > 0 then out[#out + 1] = { stat = "biteReach", mul = 1 + 0.10 * n("gulp") } end
+    if n("gulp") > 0 then out[#out + 1] = { stat = "biteReach", mul = 1 + 0.20 * n("gulp") } end
     if n("shell") > 0 then out[#out + 1] = { stat = "shieldMax", add = n("shell") } end
     if n("hungrier") > 0 then
         out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * math.min(StatBuffs.HUNGRIER_CAP, n("hungrier")) }
     end
     if n("keener") > 0 then out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * n("keener") } end
+    if n("hungrier") > 0 then               -- (Keener Light's reach, folded in)
+        out[#out + 1] = { stat = "pickupRadius", mul = 1 + 0.30 * math.min(StatBuffs.HUNGRIER_CAP, n("hungrier")) }
+    end
     if n("glow") > 0 then out[#out + 1] = { stat = "lureOrbit", mul = 1 + 0.10 * n("glow") } end
     if n("quickvenom") > 0 then out[#out + 1] = { stat = "venomRate", mul = 1 + 0.10 * n("quickvenom") } end
     if n("venomous") > 0 and stinger(state) then          -- the Medusa's: poison bites harder (adds)
