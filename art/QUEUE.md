@@ -497,6 +497,24 @@ with the music. Bosses go further.
      it in `art/src/index.lua`) for the seven banners (rare, plate style),
      then the Crest keystones (action style) and the Eyes, Belly, Hide and
      Heart.
+   - Progress (2026-12-03): **the shop's crest flashes done: red_crest and
+     pearl_crest** (`card_hd_22` frames 9-10, their gems redrawn BLOOD and
+     SHELL first, so sheet 22 is full; `icons_items` frames 217-218; their
+     `like =` removed; the commit that adds this line). red_crest: raked bone
+     fangs sheathed in a blood-red gum, the tallest's tip bloodied and
+     flashing; a banded spadefish in a dashed coral ring, two gashes in its
+     flank puffing blood. pearl_crest: a ribbed scallop fanned as the crest,
+     pearls on its middle and side ribs, the middle one pink with a
+     swallowed shot; a pale nacre ring round the porthole (the reach) where
+     a lizardfish's shot breaks into motes streaming into the left pearl.
+     Their prey measure 0.37 and 0.37 (the lizardfish first measured 0.50
+     against sheet 21's tilefish; its flank blotches, pale belly and gill
+     edge brought it down). Weakest: red_crest's gum is a heavy dark mass
+     under the fangs. Next: a new `card_hd_23` (copy sheet 22's master with
+     its scenes cleared, register it in `art/src/index.lua`, redraw its gems
+     VENOM, ACID, LIGHT, SPORE, INK, BLOOD, SHELL) for the seven banners
+     (rare, plate style), icons from 219; then the Crest keystones (action
+     style) and the Eyes, Belly, Hide and Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

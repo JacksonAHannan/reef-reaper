@@ -1920,7 +1920,17 @@ rebuilding the item set, so it may be redesigned.
     gaping, its esca dangled before the mouth, under a bell of glass rimmed
     in light, flaring over its back and tail, a lantern's amber light in
     the crown, lappets tipped with lights and threads of light hanging; a
-    mola's shot bursts on it). The sheet's eight plates are done.
+    mola's shot bursts on it). The sheet's eight plates are done. Then the
+    shop's last two crest flashes (frames 9-10, their gems redrawn BLOOD and
+    SHELL, 2026-12-03), each grown from the teal ridge as on sheet 20:
+    red_crest (raked bone fangs sheathed in a blood-red gum, the tallest
+    breaking the rim with a bloodied tip flashing coral; a banded spadefish
+    in a dashed coral ring, two gashes in its flank puffing blood) and
+    pearl_crest (a ribbed scallop fanned as the crest, a pearl on its middle
+    rib glowing pink with a swallowed shot and one on each side rib; the
+    crest's reach is a pale nacre ring round the porthole, where a
+    lizardfish's shot breaks into pink and blue motes that stream up into
+    the left pearl while a second shot comes on). The sheet is full.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

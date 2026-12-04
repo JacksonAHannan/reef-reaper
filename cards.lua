@@ -2012,13 +2012,13 @@ local CREST_SHOP = {
             "Every 10th hit flashes your crest: fish within 130 px are inked.",
             "Every 10th hit flashes your crest: fish within 130 px are inked; shots near you vanish.",
         } } },
-    { "red_crest", { name = "Red Crest", part = "CREST", family = "BLOOD", rarity = "common", like = "rending_teeth",
+    { "red_crest", { name = "Red Crest", part = "CREST", family = "BLOOD", rarity = "common",
         text = {
             "Every 10th hit flashes your crest: fish within 90 px are wounded, bleeding 2 s.",
             "Every 10th hit flashes your crest: fish within 90 px are wounded, bleeding 3 s.",
             "Every 10th hit flashes your crest: fish within 130 px bleed 3 s, and your chain's timer refills.",
         } } },
-    { "pearl_crest", { name = "Pearl Crest", part = "CREST", family = "SHELL", rarity = "common", like = "nacre_throat",
+    { "pearl_crest", { name = "Pearl Crest", part = "CREST", family = "SHELL", rarity = "common",
         text = {
             "Every 10th hit flashes your crest, swallowing the enemy shots within 60 px of you.",
             "Every 10th hit flashes your crest, swallowing the enemy shots within 90 px of you.",
