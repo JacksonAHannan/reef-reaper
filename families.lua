@@ -149,10 +149,17 @@ end
 
 -- The families an item counts for: its own, and a bridge's second. Gut
 -- counts for none.
+-- (Kept per id: the performance pass, 2026-12-04, found the shop making a
+-- new list 137 times a frame. The list is shared: never change it.)
+local LISTS = {}
 function Families.list(id)
+    local l = LISTS[id]
+    if l then return l end
     local d = require("cards").DEFS[id] or require("grafts").DEFS[id]
-    if not (d and d.family) then return {} end
-    return d.bridge and { d.family, d.bridge } or { d.family }
+    if not (d and d.family) then l = {}
+    else l = d.bridge and { d.family, d.bridge } or { d.family } end
+    LISTS[id] = l
+    return l
 end
 
 -- How many cards of each family the run has grown (a holographic card

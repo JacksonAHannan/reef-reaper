@@ -2073,25 +2073,84 @@ function fx.dissolveFrom(a)
     fx.dying[#fx.dying + 1] = { name = name, anim = anim, frame = frame, x = cx, y = cy, flip = flip, rot = rot,
         t0 = now(), edge = { 0.45 + 0.25 * c[1], 0.8 + 0.2 * c[2], 0.9 + 0.1 * c[3] } }   -- (bioluminescent, the light's tint on it)
 end
-function fx.drawDying()
-    if #fx.dying == 0 then return end
-    local sh = ui.shader("dissolve", fx.DISSOLVE_SHADER)
-    local t = now()
-    for i = #fx.dying, 1, -1 do
-        local d = fx.dying[i]
-        local k = (t - d.t0) / fx.DISSOLVE_TIME
-        if k >= 1 then
-            table.remove(fx.dying, i)
-        elseif sh then
-            local img = sprites.entities[d.name].image
-            sh:send("k", k)
-            sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
-            sh:send("edge", d.edge)
-            love.graphics.setShader(sh)
-            sprites:draw(d.name, d.anim, d.frame, d.x, d.y, d.flip, 1, d.rot)
-            love.graphics.setShader()
+-- The dissolve batched (the performance pass, 2026-12-04: a shader switch
+-- and three sends a dying fish made a mass kill's frame 25-35 ms): the
+-- progress rides on each draw's alpha and the edge's light on its colour,
+-- so the shader's one uniform is the sheet's texel, and a sheet's dying
+-- fish draw in one batch.
+fx.DISSOLVE_BATCH_SHADER = [[
+extern vec2 texel;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec4 c = Texel(tex, tc);
+    if (c.a <= 0.0) return c;
+    vec2 p = floor(tc / texel);
+    float n = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    if (n < color.a) return vec4(0.0);
+    if (n < color.a + 0.16) return vec4(color.rgb, c.a);
+    return c;
+}
+]]
+-- A sheet's texel size, kept (no table a draw).
+fx.texels = setmetatable({}, { __mode = "k" })
+function fx.texelOf(img)
+    local v = fx.texels[img]
+    if not v then v = { 1 / img:getWidth(), 1 / img:getHeight() }; fx.texels[img] = v end
+    return v
+end
+
+-- Group list's items by key(item), those keep(item) allows, into the reused
+-- G: G.names in first-seen order, G.groups[name] = { n = count, items... }.
+-- (Reused tables: no garbage a frame once warm.)
+function fx.groupInto(G, list, key, keep)
+    local names, groups = G.names, G.groups
+    for i = 1, #names do
+        local g = groups[names[i]]
+        for k = 1, g.n do g[k] = nil end
+        g.n = 0
+    end
+    for i = #names, 1, -1 do names[i] = nil end
+    for i = 1, #list do
+        local it = list[i]
+        if not keep or keep(it) then
+            local name = key(it)
+            if name then
+                local g = groups[name]
+                if not g then g = { n = 0 }; groups[name] = g end
+                if g.n == 0 then names[#names + 1] = name end
+                g.n = g.n + 1
+                g[g.n] = it
+            end
         end
     end
+    return G
+end
+fx.dyingGroups = { names = {}, groups = {} }
+function fx.dyingKey(d) return d.name end
+
+function fx.drawDying()
+    local list = fx.dying
+    if #list == 0 then return end
+    local t = now()
+    for i = #list, 1, -1 do
+        if (t - list[i].t0) / fx.DISSOLVE_TIME >= 1 then table.remove(list, i) end
+    end
+    if #list == 0 then return end
+    local sh = ui.shader("dissolveBatch", fx.DISSOLVE_BATCH_SHADER)
+    if not sh then return end
+    local G = fx.groupInto(fx.dyingGroups, list, fx.dyingKey)
+    love.graphics.setShader(sh)
+    local saved = sprites.tint
+    for _, name in ipairs(G.names) do
+        sh:send("texel", fx.texelOf(sprites.entities[name].image))
+        local g = G.groups[name]
+        for k = 1, g.n do
+            local d = g[k]
+            sprites.tint = d.edge                      -- (the edge's light, and the progress as alpha)
+            sprites:draw(d.name, d.anim, d.frame, d.x, d.y, d.flip, (t - d.t0) / fx.DISSOLVE_TIME, d.rot)
+        end
+    end
+    sprites.tint = saved
+    love.graphics.setShader()
 end
 
 -- A fish warping in dissolves in from the dark (the polish plan C9): its
@@ -2311,29 +2370,41 @@ function fx.cardMesh()
 end
 -- Draw a layer's canvas (ui.layer) through the card shader. Returns false
 -- when the shader is unavailable (the caller draws it plain).
+-- (The sends' vectors, reused: a send copies them into the shader. The
+-- performance pass, 2026-12-04: two closures and six tables a card a frame.)
+fx.cardScratch = { tilt = { 0, 0 }, res = { 0, 0 }, pivot = { 0, 0 }, rect = { 0, 0, 0, 0 },
+    hole1 = { 0, 0, 0, 0 }, hole2 = { 0, 0, 0, 0 }, none = { -1, -1, -1, -1 } }
+function fx.cardSend(sh, name, value)
+    if sh:hasUniform(name) then sh:send(name, value) end
+end
+-- The card-space rect (x0, y0)-(x1, y1) into out.
+function fx.cardUV(out, m, x, y, k, cw, ch, x0, y0, x1, y1)
+    out[1], out[2] = (m + x0 - x) * k / cw, (m + y0 - y) * k / ch
+    out[3], out[4] = (m + x1 - x) * k / cw, (m + y1 - y) * k / ch
+    return out
+end
 function fx.drawCardLayer(L, look, x, y, w, h, m, k, cx, cy, rot, sc)
     local sh = fx.cardShader()
     if not sh then return false end
     local cw, ch = L.w, L.h
-    local function uv(x0, y0, x1, y1)
-        return { (m + x0 - x) * k / cw, (m + y0 - y) * k / ch, (m + x1 - x) * k / cw, (m + y1 - y) * k / ch }
-    end
-    local function send(name, value)
-        if sh:hasUniform(name) then sh:send(name, value) end
-    end
+    local V, send, uv = fx.cardScratch, fx.cardSend, fx.cardUV
     local px, py = (m + w / 2) * k / cw, (m + h / 2) * k / ch
-    send("mode", fx.VARIANT_MODE[look.variant] or 0)
-    send("time", settings.reducedMotion and 0 or now())
-    send("tilt", { look.tx or 0, look.ty or 0 })
-    send("res", { cw, ch })
-    send("pivot", { px, py })
-    send("focal", 1.8 * math.max(cw, ch))
-    send("px", Sprites.SCALE * k)
-    send("dim", look.dim or 0)
-    send("rect", uv(x, y, x + w, y + h))
-    local holes = look.holes or {}
-    send("hole1", holes[1] and uv(holes[1][1], holes[1][2], holes[1][3], holes[1][4]) or { -1, -1, -1, -1 })
-    send("hole2", holes[2] and uv(holes[2][1], holes[2][2], holes[2][3], holes[2][4]) or { -1, -1, -1, -1 })
+    send(sh, "mode", fx.VARIANT_MODE[look.variant] or 0)
+    send(sh, "time", settings.reducedMotion and 0 or now())
+    V.tilt[1], V.tilt[2] = look.tx or 0, look.ty or 0
+    send(sh, "tilt", V.tilt)
+    V.res[1], V.res[2] = cw, ch
+    send(sh, "res", V.res)
+    V.pivot[1], V.pivot[2] = px, py
+    send(sh, "pivot", V.pivot)
+    send(sh, "focal", 1.8 * math.max(cw, ch))
+    send(sh, "px", Sprites.SCALE * k)
+    send(sh, "dim", look.dim or 0)
+    send(sh, "rect", uv(V.rect, m, x, y, k, cw, ch, x, y, x + w, y + h))
+    local holes = look.holes
+    local h1, h2 = holes and holes[1], holes and holes[2]
+    send(sh, "hole1", h1 and uv(V.hole1, m, x, y, k, cw, ch, h1[1], h1[2], h1[3], h1[4]) or V.none)
+    send(sh, "hole2", h2 and uv(V.hole2, m, x, y, k, cw, ch, h2[1], h2[2], h2[3], h2[4]) or V.none)
     local mesh = fx.cardMesh()
     mesh:setTexture(L.canvas)
     love.graphics.setShader(sh)
@@ -6986,6 +7057,10 @@ local function drawShadows(state)
     sprites.tint = nil
 end
 
+fx.glowGroups = { names = {}, groups = {} }
+function fx.glowKey(a) return (fx.formArt(a)) end
+function fx.glowKeep(a) return a.state ~= "queued" and not fx.statusShine(a) end
+
 local function drawAliens(state)
     local aliens = state.aliens
     if not aliens then return end
@@ -7056,16 +7131,19 @@ local function drawAliens(state)
     end
     fx.drawDying()                                   -- the dead, dissolving (fx.dissolveFrom)
     love.graphics.setBlendMode("add")
+    -- The lights, sheet by sheet (the performance pass, 2026-12-04: added
+    -- light shows no order, and drawn fish by fish the sheets took turns,
+    -- one draw call a fish; 134 of a wave 12 frame's 350).
     local anyStatus = false
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" then
-            if fx.statusShine(a) then anyStatus = true else fx.drawEnemyGlow(a, t, "halo") end
-        end
+        if a.state ~= "queued" and fx.statusShine(a) then anyStatus = true; break end
     end
-    for i = 1, #aliens do
-        local a = aliens[i]
-        if a.state ~= "queued" and not fx.statusShine(a) then fx.drawEnemyGlow(a, t, "glow") end
+    local G = fx.groupInto(fx.glowGroups, aliens, fx.glowKey, fx.glowKeep)
+    for _, name in ipairs(G.names) do
+        local g = G.groups[name]
+        for k = 1, g.n do fx.drawEnemyGlow(g[k], t, "halo") end
+        for k = 1, g.n do fx.drawEnemyGlow(g[k], t, "glow") end
     end
     -- Statused fish: their lights burn the status colour.
     local sh = anyStatus and fx.recolor()
@@ -10825,11 +10903,19 @@ end
 
 -- An item's families for its card label: its family (a bridge's two), or
 -- GUT for the neutral growth cards.
+-- (Its own copy, kept per card and variant: Families.list's is shared.)
+ui.cardFamCache = { holo = {}, plain = {} }
 function ui.cardFamilies(id, variant)
-    local list = Families.list(id)
-    if #list == 0 then return list end                 -- (Twin Maws: no family; "Gut" is not shown)
-    list.gems = {}
-    for k in ipairs(list) do list.gems[k] = (variant == "holo") and 2 or 1 end   -- (Iridescent counts twice)
+    local which = (variant == "holo") and "holo" or "plain"
+    local kept = ui.cardFamCache[which][id]
+    if kept then return kept end
+    local list = {}
+    for k, f in ipairs(Families.list(id)) do list[k] = f end
+    if #list > 0 then                                  -- (Twin Maws: no family; "Gut" is not shown)
+        list.gems = {}
+        for k in ipairs(list) do list.gems[k] = (which == "holo") and 2 or 1 end   -- (Iridescent counts twice)
+    end
+    ui.cardFamCache[which][id] = list
     return list
 end
 
