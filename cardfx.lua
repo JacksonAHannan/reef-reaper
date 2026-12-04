@@ -141,9 +141,7 @@ function CardFx.onHit(state, a, dmg, src, glob)
     if src == "attack" and a and not a.dead and tier(state, "skewer") >= 3 then Marks.corrode(state, a, 1) end   -- Skewer III
     CardFx.finsHit(state, a, src, glob)
     CardFx.eyesHit(state, a, src)
-    if glob and a and a.dead and not glob.spore and tier(state, "spread") >= 3 then
-        CardFx.spores(state, a.cx, a.cy, 1, "spread")            -- Spore Sacs III: a kill bursts into a spore
-    end
+    if glob and glob.sporeSac and a then CardFx.sacBurst(state, glob, a.cx, a.cy) end   -- Spore Sacs: its sac bursts
     if a then CardFx.runBack(state, a) end                       -- Far Sight III: the ink runs on
     if not a or a.dead then return end
     CardFx.rankHit(state, a, dmg or state.stats.damage)          -- Brittle, Conduct (the family ranks)
@@ -390,7 +388,10 @@ end
 CardFx.S = {
     pierce  = { glob = { 1, 2, 1000 }, eel = { 2, 3, 1000 } },
     arc     = { jumps = { 1, 2, 2 }, range = 100, share = 0.5, para = 0.5 },
-    fan     = { 1, 2, 2 },                       -- Spore Sacs: a 3-, 5- or 5-way fan (pairs either side)
+    -- Spore Sacs (the owner's pick, 2026-12-04, once the Maws made the fan):
+    -- every 4th volley (3rd at III) a slow sac that bursts on its first hit
+    -- into hunting spores.
+    sac     = { every = { 4, 4, 3 }, spores = { 4, 6, 6 }, speed = 0.6 },
     coil    = { para = 1, chance = 0.25 },       -- Shock Coil III: a chance a ring's hit paralyses (as Static Spit III)
     stick   = { time = 2, r = 10, share = 0.55 },-- Spine Burst III: spines that miss stick
     nettle  = { r = { 40, 60, 60 }, linger = 1.5, every = 0.5, carry = { 3, 5, 5 } },
@@ -408,31 +409,52 @@ local function angler(state) return state.creatureId == "anglerfish" end
 -- maw spitting straight up. barrels are the x offsets of the maws, fan the
 -- angles of the angled globs (radians from straight up), globDamage each
 -- glob's share, look the art.
-CardFx.FAN_STEP = math.rad(10)    -- angle between neighbouring Spore Sac globs
+CardFx.FAN_STEP = math.rad(10)    -- angle between neighbouring fanned globs
+CardFx.BARREL_GAP = 14            -- px between two Maws' globs side by side
 CardFx.SKEWER_SPLASH = 0.5        -- Skewer: splash damage, as a share of the glob's damage
 CardFx.SKEWER_RADIUS = 60         -- px around each fish a Skewer glob hits
 function CardFx.baseWeapon()
     return { barrels = { 0 }, fan = {}, pierce = 0, globDamage = 1, look = "basic" }
 end
 
--- A spitter's (or the Eel's harpoon's) weapon shape (game.lua applyUpgrades):
--- Spore Sacs' fan.
+-- A spitter's weapon shape (game.lua applyUpgrades): a glob a Maw (the
+-- owner, 2026-12-04: "two maws = old double shot, three maws = old fan
+-- shot"; body.lua Body.maws), each at full damage (their pick). An even
+-- count spits two side by side, an odd one from the middle; the rest fan
+-- out in pairs: 1 one glob, 2 the double, 3 the 3-way fan, 4 the double
+-- and a pair either side.
 function CardFx.weapon(state, w)
     if w and tier(state, "skewer") > 0 then w.skewer = true end        -- Skewer (the Crest): the splash
-    local n = tier(state, "spread")
-    if n <= 0 or state.creatureId == "harpoon_eel" then return end
+    local n = require("body").maws(state)
+    local even = n % 2 == 0
+    w.barrels = even and { -CardFx.BARREL_GAP / 2, CardFx.BARREL_GAP / 2 } or { 0 }
     w.fan = {}
-    for k = 1, CardFx.S.fan[n] do
+    for k = 1, math.floor((n - (even and 2 or 1)) / 2) do
         w.fan[#w.fan + 1] = -k * CardFx.FAN_STEP
         w.fan[#w.fan + 1] = k * CardFx.FAN_STEP
     end
 end
 
--- The Eel's harpoons a throw (Spore Sacs, the Eel's: 2, 3, 3), or nil.
-function CardFx.harpoons(state)
+-- Spore Sacs: count a volley (or a harpoon throw) and, every few, add a
+-- slow sac from (x, y) along (ax, ay) that bursts on its first hit into
+-- spores (CardFx.sacBurst). mul: its damage, as a glob's. Returns the sac.
+function CardFx.sac(state, x, y, ax, ay, speed, mul)
     local n = tier(state, "spread")
-    if n > 0 and state.creatureId == "harpoon_eel" then return n end
-    return nil
+    if n <= 0 then return nil end
+    local S = CardFx.S.sac
+    state.sacCount = (state.sacCount or 0) + 1
+    if state.sacCount % S.every[n] ~= 0 then return nil end
+    local g = api().addGlob(state, x, y, ax * speed * S.speed, ay * speed * S.speed, "heavy", mul or 1)
+    g.sporeSac = S.spores[n]
+    g.pierce, g.hits = 0, nil                                     -- (it bursts on its first hit)
+    return g
+end
+-- A sac's first hit, at (x, y): its spores burst out to hunt.
+function CardFx.sacBurst(state, glob, x, y)
+    local n = glob and glob.sporeSac
+    if not n then return end
+    glob.sporeSac = nil
+    CardFx.spores(state, x, y, n, "spread")
 end
 
 -- Arcs from fish a: up to jumps fish, one after another, each for share of

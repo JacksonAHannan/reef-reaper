@@ -472,6 +472,8 @@ Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RA
 Game.HARPOON = Harpoon.T
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
+Game.JAW_FAN = 0.22                -- rad between the Moray's Jaws (one a Maw: body.lua Body.maws)
+Game.MAW_GLOW = 0.20               -- the Anglerfish's glow reach a Maw past the first (the owner's pick)
 -- Whether the Jaw is tired after a rescue (it grows nothing: Traits.tick).
 function Game.jawTired(state) return (state.jawTiredT or 0) > 0 end
 Game.WARP_TIME = Swarm.WARP_TIME
@@ -610,9 +612,9 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul, plain)
   return b
 end
 
--- Every maw spits straight up, and Spore Sacs' angled globs leave once from
--- the centre: extra shots add, never multiply (Twin Maws plus Spore Sacs
--- spit 4; research/items-design.md).
+-- A glob a Maw (cardfx.lua CardFx.weapon: two side by side, the rest fanned
+-- from the centre), each at full damage; every few volleys Spore Sacs adds
+-- its sac.
 -- The spit goes where it is aimed (state.aimX, aimY: a unit vector; the
 -- user, 2026-11-30: "you have to aim your spit to fire it"). Straight up
 -- (0, -1) is the old volley exactly. The maws sit side by side across the
@@ -644,6 +646,8 @@ local function firePlayerVolley(state)
       addGlob(state, mx + fx * 18, my + fy * 18, fx * speed, fy * speed, "spread", vm).volley = vm
     end
   end
+  if up then CardFx.sac(state, cx, fanTop, 0, -1, speed, vm)
+  else CardFx.sac(state, mx + ax * 18, my + ay * 18, ax, ay, speed, vm) end   -- Spore Sacs
   CardFx.volley(state, mx, my, ax, ay, speed, vm)   -- Siphon Spout's globs behind you (cardfx2.lua)
   Traits.spent(state)
   emit(state, "shoot", cx, p.y, { owner = "player" })
@@ -825,8 +829,14 @@ local function killAlien(state, index, bite)
   -- (The Moray's Jaw refills a flat share a kill, not the chain's multiple:
   -- the owner's pick, 2026-12-02; the chain had paid 89% of its strikes in a
   -- thick school. Nothing while its Jaw is tired after a rescue.)
+  -- (Its kills a charge scale with the Jaws it throws: a Jaw a Maw bit
+  -- twice as often for the same throw, and in a school the doubled kills
+  -- regrew doubled throws, x6 a school in the lab; the owner's pick,
+  -- 2026-12-04.)
   local jawWeapon = Creatures.get(state.creatureId).jawWeapon
-  if not Game.jawTired(state) then addBombCharge(state, (jawWeapon and 1 or mult) / state.stats.bombKills) end
+  if not Game.jawTired(state) then
+    addBombCharge(state, (jawWeapon and 1 / (state.jawMaws or 1) or mult) / state.stats.bombKills)
+  end
 
   local held = (bite and a.para) and PARA_MEAT or 1      -- a paralysed fish bitten pays more
   -- The chain's meat bonus is capped at x2 (the owner, 2026-11-30: it fills
@@ -1259,7 +1269,7 @@ local function triggerGameover(state)
   local x, y = playerCenter(state)
   state.shields = 0
   state.bullets = {}
-  state.jaw = nil
+  state.jaw, state.jawsExtra = nil, nil
   state.mode = "gameover"
   state.waveTimer = 0
   state.run.result = "dead"
@@ -1538,7 +1548,7 @@ local function bossDefeated(state)
   end
   spawnPickup(state, "shield", x, y)
   addBombCharge(state, 1)
-  state.jaw = nil
+  state.jaw, state.jawsExtra = nil, nil
   clearEnemyBullets(state)
   state.mode = "waveclear"
   state.waveTimer = BOSS.CLEAR_DELAY
@@ -2123,6 +2133,7 @@ function Game.auraReach(state)
   local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
   return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow * (state.auraBoss or 1)
     * require("graftfx").auraMul(state)               -- (the Lantern Bell, plated: wider while lit)
+    * (1 + Game.MAW_GLOW * ((state.mawGlow or 1) - 1)) -- (the Anglerfish's Maws: applyUpgrades)
 end
 function Game.auraBurn(state)
   local lv = math.max(0, (state.level or 1) - 1)
@@ -2437,6 +2448,19 @@ local function launchJaw(state, rescue)
   -- Where it is aimed (the last aim: the user, 2026-11-30), else straight up.
   local dx, dy = state.aimX or 0, state.aimY or -1
   state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = dx, dy = dy }
+  -- The Moray throws a Jaw a Maw, in a fan, for the one charge (the owner,
+  -- 2026-12-04: "moray shoots two jaws at a time"); each strikes on its own.
+  state.jawsExtra = nil
+  local n = Creatures.get(state.creatureId).jawWeapon and require("body").maws(state) or 1
+  if n > 1 then
+    local base, list = math.atan2(dy, dx), {}
+    for k = 1, n do
+      local a = base + (k - (n + 1) / 2) * Game.JAW_FAN
+      local j = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = math.cos(a), dy = math.sin(a) }
+      if k == 1 then state.jaw = j else list[#list + 1] = j end
+    end
+    state.jawsExtra = list
+  end
   Traits.onJaw(state)                          -- Cold Light
   if rescue then
     clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
@@ -2447,16 +2471,25 @@ end
 
 -- The Jaw flies straight up, swallowing shots it touches, and strikes at the
 -- first fish it meets or at the end of its reach; then it snaps back.
+local stepJaw
 local function updateJaw(state, dt)
-  local j = state.jaw
-  if not j then return end
+  if state.jaw and stepJaw(state, state.jaw, dt) then state.jaw = nil end
+  local extra = state.jawsExtra                    -- (the Moray's other Maws' Jaws)
+  if extra then
+    for i = #extra, 1, -1 do
+      if stepJaw(state, extra[i], dt) then table.remove(extra, i) end
+    end
+    if #extra == 0 then state.jawsExtra = nil end
+  end
+end
+-- One Jaw a tick; true once it is home.
+stepJaw = function(state, j, dt)
   j.t = j.t + dt
   local speed = (state.stats.jawSpeed or JAW_SPEED) * require("cardfx2").jawSpeed(state)   -- (Acid Lance)
   if j.phase ~= "out" then
     -- (Its return is as quick as its flight: Swifter Jaw, the owner's pick,
     -- 2026-12-02; in a thick school the return had been its cap.)
-    if j.t >= JAW_RETRACT * JAW_SPEED / speed then state.jaw = nil end
-    return
+    return j.t >= JAW_RETRACT * JAW_SPEED / speed
   end
   local step = speed * dt
   j.x, j.y, j.traveled = j.x + (j.dx or 0) * step, j.y + (j.dy or -1) * step, j.traveled + step
@@ -2483,6 +2516,7 @@ local function updateJaw(state, dt)
     jawDevour(state, j.x, j.y, struck)
     j.phase, j.t = "back", 0
   end
+  return false
 end
 
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a
@@ -2546,7 +2580,7 @@ local function useJaw(state)
     local x, y = playerCenter(state)
     emit(state, "gorge", x, y)
     Traits.onJaw(state)                        -- Cold Light
-  elseif not state.jaw then
+  elseif not state.jaw and not state.jawsExtra then
     launchJaw(state, false)
   end
 end
@@ -2812,6 +2846,7 @@ local function stepWorld(state, dt, input)
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
+          if b.sporeSac then CardFx.sacBurst(state, b, b.x + b.w / 2, b.y + b.h / 2) end   -- Spore Sacs
           if state.sting and r == "hit" and not b.plain then stingPart(state, part) end
           if r == "hit" and not b.plain then markPart(state, part) end       -- Venomous, Acidic
         end
@@ -2833,7 +2868,7 @@ local function stepWorld(state, dt, input)
     end
     if not remaining then
       for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
-      state.jaw = nil
+      state.jaw, state.jawsExtra = nil, nil
       state.mode = "waveclear"
       state.waveTimer = WAVE_DELAY
       state.run.wavesCleared = state.wave
@@ -3011,7 +3046,11 @@ local function applyUpgrades(state)
   state.modifiers = mods
   state.stats = Game.deriveStats(mods, state)
   state.weapon = CardFx.baseWeapon()
-  CardFx.weapon(state, state.weapon)              -- Spore Sacs' fan (cardfx.lua)
+  CardFx.weapon(state, state.weapon)              -- a glob a Maw (cardfx.lua)
+  -- The Anglerfish's glow grows a step a Maw past the first instead (the
+  -- owner's pick, 2026-12-04: +20% reach a Maw); its own glow only.
+  state.mawGlow = creatureDef.aura and require("body").maws(state) or nil
+  state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
   local s = state.stats
   if before and s.shieldMax > before.shieldMax then
     state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)
@@ -3429,6 +3468,7 @@ function Game:start(seed)
   state.score = 0
   state.shields = state.stats.shieldMax
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
+  state.jawsExtra = nil
   -- The creature's own, plus its tree's Deep Marrow (the Moray).
   state.bombCharges = math.min((Creatures.get(state.creatureId).startJaw or 0)
     + (Creatures.get(state.creatureId).jaw and Workshop.startJaw((Game.workshopOf(state))) or 0), state.stats.bombMax)
@@ -3826,6 +3866,9 @@ function Game:update(dt, input)
         -- Jaw is tired (the owner's pick, 2026-12-02).
         local j = state.jaw
         if j and j.phase == "out" then jawDevour(state, j.x, j.y, nil) end
+        for _, e in ipairs(state.jawsExtra or {}) do
+          if e.phase == "out" then jawDevour(state, e.x, e.y, nil) end
+        end
         launchJaw(state, true)
         state.jawTiredT = JAW_TIRED
       end

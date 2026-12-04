@@ -289,16 +289,18 @@ Cards.DEFS = {
     spread = {
         name = "Spore Sacs", part = "SPINE", family = "SPORE", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
+        -- (A new effect, the owner's pick, 2026-12-04: the Maws make the fan
+        -- now, a glob a Maw card; cardfx.lua CardFx.sac.)
         text = {
-            "Spit a 3-way fan.",
-            "Spit a 5-way fan.",
-            "Spit a 5-way fan. A fan glob that kills bursts into a spore.",
+            "Every 4th volley adds a spore sac that bursts on its first hit into 4 hunting spores.",
+            "Every 4th volley adds a spore sac that bursts on its first hit into 6 hunting spores.",
+            "Every 3rd volley adds a spore sac that bursts on its first hit into 6 hunting spores.",
         },
         alt = {
             harpoon_eel = {
-                "Throw 2 harpoons in a narrow fan.",
-                "Throw 3 harpoons in a fan.",
-                "Throw 3 harpoons in a fan. A harpoon kill bursts into a spore.",
+                "Every 4th harpoon throw adds a spore sac that bursts on its first hit into 4 hunting spores.",
+                "Every 4th harpoon throw adds a spore sac that bursts on its first hit into 6 hunting spores.",
+                "Every 3rd harpoon throw adds a spore sac that bursts on its first hit into 6 hunting spores.",
             },
         },
     },

@@ -14,10 +14,10 @@
 -- state.shots holds what main.lua draws: beam, coils.
 --
 -- The spit cards shape the shot type (the user's choice, 2026-11-30: held
--- cards keep working): Twin Maws adds one more of the attack per extra maw
--- (a beam beside the first, a ring just after), and Spore Sacs spread it (a
--- wider beam, rings that reach further). SHAPE holds the numbers (Estimates,
--- to tune with the bot).
+-- cards keep working): the Maws shape it as they shape the spit (a glob a
+-- Maw card, 2026-12-04): two side by side add a beam beside the first or a
+-- ring just after, and a fanned pair spreads it (a wider beam, rings that
+-- reach further). SHAPE holds the numbers (Estimates, to tune with the bot).
 
 local Cards = require("cards")
 
@@ -57,13 +57,14 @@ local function tier(state, id) return Cards.tier(state.items, id) end
 Shots.BEAM_LEN = 1400       -- px an aimed Acid Jet reaches (past any edge)
 
 Shots.SHAPE = {
-    JET_WIDEN = 0.3,         -- the beam's width, per Spore Sacs tier
+    JET_WIDEN = 0.3,         -- the beam's width, per fanned pair
     JET_GAP = 6,             -- px between side-by-side beams
-    COIL_REACH = 0.15,       -- a ring's reach, per Spore Sacs tier
+    COIL_REACH = 0.15,       -- a ring's reach, per fanned pair
     COIL_DELAY = 0.12,       -- s between rings
 }
 
--- Extra maws (Twin Maws) and Spore Sacs tiers the spit would have had.
+-- The spit's extra Maws side by side and its fanned pairs (cardfx.lua
+-- CardFx.weapon: a glob a Maw card), which the shot types take.
 local function shape(state)
     local w = state.weapon or {}
     return math.max(0, #(w.barrels or { 0 }) - 1), math.floor(#(w.fan or {}) / 2)

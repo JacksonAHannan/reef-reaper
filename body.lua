@@ -31,7 +31,7 @@ Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = tr
 -- card belongs in the part whose job it does; the audit then found only the
 -- Crest's flashes off theirs, since moved).
 Body.JOB = {
-    MAW = "The marks your attack leaves on fish, and the Jaw.",
+    MAW = "The marks your attack leaves on fish, and the Jaw. Each card past the first: +1 glob, Jaw or harpoon, or +20% glow.",
     SPINE = "Your attack's shape.",
     FINS = "What your dash does. Each card grown here: +1 dash.",
     GILLS = "Companions and orbiters that fight beside you.",
@@ -93,6 +93,16 @@ function Body.capacity(state, slot)
     local n = slot == "MAW" and state.items and state.items.twin_cannons
     if n then return Body.PLACES + (n >= 3 and 2 or 1) + more end
     return Body.PLACES + more
+end
+
+-- How many Maws the creature attacks with (the owner, 2026-12-04: "adding a
+-- maw part adds a glob source (ie two maws = old double shot, three maws =
+-- old fan shot)"; their picks: each Maw card, a fused pair one, at least
+-- one). A spitter's globs, the Moray's Jaws, the Eel's harpoons a throw; the
+-- Anglerfish's glow grows instead (game.lua MAW_GLOW).
+function Body.maws(state)
+    local n = #Body.occupants(state, "MAW") - require("fuse").places(state, "MAW")
+    return math.max(1, n)
 end
 
 -- The cards in a slot that take it up (a negative card does not), in the

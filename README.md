@@ -15,7 +15,9 @@ four or six of a family and it gains a new rule. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
 part holds two, and buying a third sends one of them to a tray of two
 spares, to grow back later or sell. The Maw decides what your hits do to a fish
-(poison, corrode, paralyse, ink, turn it on its school); the Spine shapes your
+(poison, corrode, paralyse, ink, turn it on its school), and each card past its
+first adds to your attack: a second glob side by side, then a fan (the Moray a
+Jaw more, the Eel a harpoon more, the Anglerfish a wider glow); the Spine shapes your
 attack, and its rarest cards replace your spit outright: an acid beam, a shock
 ring, a cone of spines (the Anglerfish's glow takes each shape its own way).
 The Fins decide what your dash does or leaves behind: acid along its path, a

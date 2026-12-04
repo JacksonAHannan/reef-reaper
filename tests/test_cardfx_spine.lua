@@ -68,18 +68,17 @@ return {
         end)
     end,
 
-    ["Spore Sacs: a 3-way fan (5-way from II); the Eel throws 2 harpoons (3); III's kills burst into spores"] = function(t)
+    -- (Its sac, every few volleys: test_maws.lua. The Maws make the fan now,
+    -- 2026-12-04, the owner's pick.)
+    ["Spore Sacs no longer fans the spit or adds harpoons"] = function(t)
         spine(function()
-            t.eq(#with("spread", 1).weapon.fan, 2, "two either side of the middle: 3-way")
-            t.eq(#with("spread", 2).weapon.fan, 4, "5-way")
-            t.eq(CardFx.harpoons(with("spread", 2, "harpoon_eel")), 2, "the Eel's tier")
-            local g = with("spread", 3)
-            local dead = fish(g, 300, 200, 0)
-            dead.dead = true
-            CardFx.onHit(g, dead, 1, "attack", { damage = 1 })
-            t.eq(#g.bullets, 1, "a spore")
-            CardFx.onHit(g, dead, 1, "attack", g.bullets[1])
-            t.eq(#g.bullets, 1, "a spore's own kill does not")
+            t.eq(#with("spread", 2).weapon.fan, 0, "no fan of its own")
+            local g = with("spread", 3, "harpoon_eel")
+            g.bullets = {}
+            require("harpoon").throw(g)
+            local k = 0
+            for _, b in ipairs(g.bullets) do if b.harpoon then k = k + 1 end end
+            t.eq(k, 1, "one harpoon for one Maw")
         end)
     end,
 

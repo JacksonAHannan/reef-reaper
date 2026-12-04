@@ -99,7 +99,7 @@ function Traits.provides(state, creatureProvides, creatureBurst)
     for id in pairs(require("shots").NOT_GLOB) do
         if has(state, id) then
             p.glob = nil                             -- the shot type replaced the spit,
-            p.shottype = true                        -- but Spore Sacs and Twin Maws shape it (shots.lua)
+            p.shottype = true                        -- but the Maws shape it (shots.lua)
         end
     end
     return p

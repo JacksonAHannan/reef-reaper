@@ -7914,8 +7914,13 @@ end
 -- back, the head eases home over Game.JAW_RETRACT. Shapes stand in until the
 -- inner_jaw and jaw_tether art exists.
 local JAW_FLESH = { 0.553, 0.157, 0.224 }
+local drawOneJaw
 local function drawJaw(state)
-    local j, p = state.jaw, state.player
+    drawOneJaw(state, state.jaw)
+    for _, j in ipairs(state.jawsExtra or {}) do drawOneJaw(state, j) end   -- (the Moray's other Maws')
+end
+drawOneJaw = function(state, j)
+    local p = state.player
     if not (j and p and p.w) then return end
     local mawX, mawY = p.x + p.w / 2, p.y
     local hx, hy, anim = j.x, j.y, "strike"
@@ -11558,15 +11563,15 @@ local function drawItemCard(state, i, id)
             end
         end
     end
-    -- Spore Sacs and Twin Maws shape a shot type (shots.lua): the card says
-    -- so when the run has the other half.
+    -- Twin Maws shapes a shot type (shots.lua: the Maws' globs): the card
+    -- says so when the run has the other half.
     if note == "NEW" then
-        if id == "spread" or id == "twin_cannons" then
+        if id == "twin_cannons" then
             for sid in pairs(require("shots").NOT_GLOB) do
                 if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.def(sid).name:upper(), MINT, 0.8 end
             end
         elseif require("shots").NOT_GLOB[id] then
-            local by = (Pool.held(state, "twin_cannons") and "twin_cannons") or (Pool.held(state, "spread") and "spread")
+            local by = Pool.held(state, "twin_cannons") and "twin_cannons"
             if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.def(by).name:upper(), MINT, 0.8 end
         end
     end

@@ -26,7 +26,7 @@ Harpoon.T = {
     -- The explosive tip (the Whaler milestone): a burst on every fish hit.
     tip = { radius = 60, share = 0.75 },
     -- Spore Sacs (the Eel's): harpoons a throw, the fan's step (rad), and extra pierce.
-    twin = { n = { 2, 3, 3 }, step = 0.14, pierce = { 0, 0, 1 } },
+    twin = { step = 0.14 },              -- rad between a throw's harpoons (one a Maw: body.lua Body.maws)
     -- Reel Line: it turns back after range px (or at the water's edge, or
     -- when it would be spent) and swims home at speed, running through every
     -- fish on the way for back x its damage.
@@ -60,21 +60,22 @@ local function make(state, x, y, dx, dy, pierce)
     return b
 end
 
--- Throw from the creature along the way its dash was aimed (Spore Sacs: a
--- fan of them).
+-- Throw from the creature along the way its dash was aimed: a harpoon a
+-- Maw, in a fan (the owner, 2026-12-04: "harpoon eel shoots double
+-- harpoons"); every few throws Spore Sacs adds its sac.
 function Harpoon.throw(state)
     local p = state.player
     local x, y = api.playerCenter(state)
     local dx, dy = p.dashAimX or 0, p.dashAimY or -1
     local T = Harpoon.T
-    local twin = require("cardfx").harpoons(state) or 0        -- (Spore Sacs, the Eel's)
-    local n = twin > 0 and T.twin.n[twin] or 1
-    local pierce = T.PIERCE + (twin > 0 and T.twin.pierce[twin] or 0) + state.stats.harpoonPierce
+    local n = require("body").maws(state)
+    local pierce = T.PIERCE + state.stats.harpoonPierce
     local base = math.atan2(dy, dx)
     for k = 1, n do
         local a = base + (k - (n + 1) / 2) * T.twin.step
         make(state, x, y, math.cos(a), math.sin(a), pierce)
     end
+    require("cardfx").sac(state, x, y, dx, dy, state.stats.bulletSpeed)
     api.emit(state, "harpoon", x, y, { dirX = dx, dirY = dy, n = n })
 end
 
