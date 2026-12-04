@@ -480,8 +480,26 @@ with the music. Bosses go further.
      bile_crest, lamp_crest, puffball_crest, sepia_crest; gems already
      VENOM, ACID, LIGHT, SPORE, INK), icons from 194; then a new
      `card_hd_21` for red_crest, pearl_crest and the seven banners.
+   - Progress (2026-12-03): **the shop's crest flashes, first five**
+     (wasp_crest, bile_crest, lamp_crest, puffball_crest, sepia_crest;
+     `card_hd_20` frames 6-10, so sheet 20 is full; `icons_items` frames
+     212-216, since the grafts took 194-211; their `like =` removed; the
+     commit that adds this line). Each crest grows from the creature's own
+     teal ridge in the dish and breaks its top rim, flashing in its
+     family's colour; the struck fish sits in a flash ring where the
+     family's mark lands (STYLE.md sheet 20). Their prey (a cardinalfish, a
+     grunt, a pomfret, a bonito, a surgeonfish) measure 0.37-0.43. Weakest:
+     sepia_crest (the frill reads as a striped curtain, its ink cloud is
+     flat) and puffball_crest (faint spore trails). Next: red_crest (BLOOD)
+     and pearl_crest (SHELL) on `card_hd_22` frames 9-10, which the grafts
+     left blank (redraw their gems first), icons from 217; then a new
+     `card_hd_23` (copy sheet 22's master with its scenes cleared, register
+     it in `art/src/index.lua`) for the seven banners (rare, plate style),
+     then the Crest keystones (action style) and the Eyes, Belly, Hide and
+     Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
-     jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30.
+     jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
+     (done: main.lua `ui.HD_SHEETS = 30`).
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
    for new enemy shot sprites (outlines, cores, shapes by threat).
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink

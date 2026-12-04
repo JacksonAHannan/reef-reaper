@@ -1837,7 +1837,25 @@ rebuilding the item set, so it may be redesigned.
     with its afterimages wide apart, then bunches up and crawls inside it),
     shadow_twin (an ink double of the porthole beside it, its plates, recess
     and lit floor in deep blues, ink wisps trailing off it; a porkfish's shot
-    arcs over the real porthole and bursts on the double's rim).
+    arcs over the real porthole and bursts on the double's rim). Then the
+    shop's first five Crest cards (frames 6-10, 2026-12-03): each crest
+    grows from the creature's own teal ridge in the dish (lit `mint` on top,
+    `mint_dark` body, a `void` contact shadow) and breaks the dish's top rim,
+    flashing in its family's colour; the struck fish sits in a ring of that
+    colour, the flash's reach, where the family's mark lands on it.
+    wasp_crest (a crest of wasp-banded violet stingers raked through a
+    pleated membrane, a glint on every sting; a cardinalfish poisoned in
+    violet blotches), bile_crest (a cockscomb of glassy mint lobes, each a
+    bile sac glowing from its core, hollow bubbles in it, acid dripping off
+    its edges; a grunt pitted by acid over an acid pool), lamp_crest (a
+    crest sail of bone rays tipped with three amber photophore lamps, the
+    middle one blazing in rays; a pomfret frozen in frost crackle inside a
+    broken amber ring), puffball_crest (three warty puffballs, the middle
+    one bursting a green spore cloud over the rim; spores on dotted trails
+    hunt a bonito, one biting its back) and sepia_crest (a cuttlefish's
+    frilled fin as a crest, zebra-banded violet, flinging ink drops; a
+    surgeonfish inked dark in a cloud, its eye turned magenta, and an enemy
+    shot near the crest dissolving in ink). The sheet is full.
   - **Sheet 21 (the grafts, 2026-12-02):** a copy of sheet 20's master with
     its scenes cleared, registered in `art/src/index.lua`; its gems kept in
     sheet 20's order (SHELL, SHELL, ACID, INK, INK, VENOM, ACID, LIGHT,

@@ -1982,31 +1982,31 @@ end
 -- flashes (common) and the banners (rare, offered from the family's rank 2:
 -- needsRank). Their numbers and behaviour: crestfx.lua.
 local CREST_SHOP = {
-    { "wasp_crest", { name = "Wasp Crest", part = "CREST", family = "VENOM", rarity = "common", like = "venom_glands",
+    { "wasp_crest", { name = "Wasp Crest", part = "CREST", family = "VENOM", rarity = "common",
         text = {
             "Every 10th hit flashes your crest: fish within 90 px are poisoned 1 stack.",
             "Every 10th hit flashes your crest: fish within 90 px are poisoned 2 stacks.",
             "Every 10th hit flashes your crest: fish within 130 px are poisoned 3 stacks.",
         } } },
-    { "bile_crest", { name = "Bile Crest", part = "CREST", family = "ACID", rarity = "common", like = "caustic_spit",
+    { "bile_crest", { name = "Bile Crest", part = "CREST", family = "ACID", rarity = "common",
         text = {
             "Every 10th hit flashes your crest: fish within 90 px corrode 1 stack.",
             "Every 10th hit flashes your crest: fish within 90 px corrode 2 stacks.",
             "Every 10th hit flashes your crest: fish within 130 px corrode 2 stacks, and acid pools for 2 s.",
         } } },
-    { "lamp_crest", { name = "Lamp Crest", part = "CREST", family = "LIGHT", rarity = "common", like = "shock_reflex",
+    { "lamp_crest", { name = "Lamp Crest", part = "CREST", family = "LIGHT", rarity = "common",
         text = {
             "Every 10th hit flashes your crest: fish within 90 px are paralysed 0.3 s.",
             "Every 10th hit flashes your crest: fish within 90 px are paralysed 0.5 s.",
             "Every 10th hit flashes your crest: fish within 130 px are paralysed 0.5 s; it lights the dark.",
         } } },
-    { "puffball_crest", { name = "Puffball Crest", part = "CREST", family = "SPORE", rarity = "common", like = "spore_puff",
+    { "puffball_crest", { name = "Puffball Crest", part = "CREST", family = "SPORE", rarity = "common",
         text = {
             "Every 10th hit flashes your crest, releasing a spore that hunts fish.",
             "Every 10th hit flashes your crest, releasing 2 spores that hunt fish.",
             "Every 10th hit flashes your crest, releasing 3 spores; a fish they kill releases one more.",
         } } },
-    { "sepia_crest", { name = "Sepia Crest", part = "CREST", family = "INK", rarity = "common", like = "sepia_spit",
+    { "sepia_crest", { name = "Sepia Crest", part = "CREST", family = "INK", rarity = "common",
         text = {
             "Every 10th hit flashes your crest: fish within 90 px are inked.",
             "Every 10th hit flashes your crest: fish within 130 px are inked.",

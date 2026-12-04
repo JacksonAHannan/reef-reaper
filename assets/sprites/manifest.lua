@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 211,
+                frames = 216,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2894,6 +2894,11 @@ return {
                     "graft_deepshell_lantern",
                     "graft_deepshell_bell",
                     "graft_anglerfish_bell",
+                    "wasp_crest",
+                    "bile_crest",
+                    "lamp_crest",
+                    "puffball_crest",
+                    "sepia_crest",
                 },
             },
         },
@@ -3471,8 +3476,19 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 5,
-                names = { "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin" },
+                frames = 10,
+                names = {
+                    "pearl_orbit",
+                    "sea_turtle",
+                    "acid_bubbles",
+                    "ink_veil",
+                    "shadow_twin",
+                    "wasp_crest",
+                    "bile_crest",
+                    "lamp_crest",
+                    "puffball_crest",
+                    "sepia_crest",
+                },
             },
         },
     },

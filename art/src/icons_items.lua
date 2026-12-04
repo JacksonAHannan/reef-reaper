@@ -204,6 +204,13 @@
 --   storm_dash       a lightning bolt bursting into arcs at three blue fish
 --   roe_drop         a cluster of green roe, eggs flung off the left
 --   slip_skin        a slick violet flank slicing a magenta shot in two
+--   The shop's Crest cards (frames 212-216, 2026-12-03), each a crest on the
+--   creature's teal ridge:
+--   wasp_crest       wasp-banded violet stingers raked through a membrane
+--   bile_crest       a cockscomb of glowing mint bile lobes, dripping
+--   lamp_crest       a bone-rayed crest sail tipped with three amber lamps
+--   puffball_crest   three warty puffballs, the middle one puffing green spores
+--   sepia_crest      a zebra-banded violet frill flinging ink drops
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -245,6 +252,7 @@ return {
             "heavy_pearls", "orbit_pearls",
             "barbed_fins", "acid_wake", "glow_decoy",
             "charged_fins", "spore_puff", "roe_drop", "slip_skin", "nettle_wake", "venom_flare", "jet_spray", "melting_fins", "spark_trail", "storm_dash", "seed_pod", "spawning_run", "ink_trail", "phantom_fins", "hunters_lunge", "tearing_fins", "pearl_bite", "coral_wake", "urchin", "pufferfish", "acid_mist", "sea_cucumber", "firefly_squid", "light_ring", "polyp_ring", "egg_clutch", "ink_halo", "sea_hare", "lampreys", "cookiecutter", "pearl_orbit", "sea_turtle", "acid_bubbles", "ink_veil", "shadow_twin", "graft_moray_bell", "graft_glass_medusa_bell", "graft_spitfin_tentacle", "graft_spitfin_bell", "graft_harpoon_eel_bell", "graft_glass_medusa_tentacle", "graft_deepshell_tentacle", "graft_spitfin_lantern", "graft_anglerfish_tentacle", "graft_anglerfish_lantern", "graft_harpoon_eel_tentacle", "graft_moray_tentacle", "graft_harpoon_eel_lantern", "graft_moray_lantern", "graft_glass_medusa_lantern", "graft_deepshell_lantern", "graft_deepshell_bell", "graft_anglerfish_bell",
+            "wasp_crest", "bile_crest", "lamp_crest", "puffball_crest", "sepia_crest",
         }, frames = {
             {
                 "................",
@@ -4043,6 +4051,96 @@ return {
                 ".ccc777777777777",
                 "....w.bbbbbbb.w.",
                 ".....w.......w..",
+            },
+            {
+                ".........7......",
+                "......7..i......",
+                "......i..i..7...",
+                "...7..i..g..i...",
+                "...i..ghhg..i...",
+                "...i..gggihhg...",
+                "...ghhiggiggg...",
+                "...gggiggfggi...",
+                "...iggfggfggi...",
+                "...iggfggiggg...",
+                "...gggiggiggg...",
+                "...gffifffffi...",
+                ".eedddddddddddc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                "................",
+                "........ddc.....",
+                ".....ddcded.....",
+                ".....dedcdcddc..",
+                "..ddccdcbcbded..",
+                "..dedbcbbcbdcb..",
+                "..dcbbcbbcbdbb..",
+                "..cbbbcbbcdbcb..",
+                "..dcbbcbbcbcb...",
+                "..ccbbcbbcbbb...",
+                "....bbcbbcbb....",
+                ".d..bbbbbbbb....",
+                ".eedddddddddddc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                ".......x........",
+                "....v.vwwv.v....",
+                ".....vx77xv.....",
+                "...w.wx77xw.w...",
+                ".....vwxxwv.....",
+                ".vwv..uvvu..vwv.",
+                ".wxw.vv65vv.wxw.",
+                ".vwvuuu65uuuvwv.",
+                "...6uuu65uuu5...",
+                "....6uu65uu5....",
+                "....5uu65uu5....",
+                ".....5u65u5.....",
+                "..eeddddddddcc..",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                "....C..BB..C....",
+                ".....BBCBB......",
+                "....BBBCBBB.....",
+                "......BAAB......",
+                "......88066.....",
+                ".....8788665....",
+                ".....8876655....",
+                "..878868665886..",
+                ".87866665687665.",
+                ".86665655586655.",
+                ".66555555565555.",
+                "..555..555.555..",
+                ".eeddddddddddcc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
+            },
+            {
+                "....m......m....",
+                "..l..........l..",
+                "................",
+                ".......ii.......",
+                "...ii.ihfi.ii...",
+                "..ihfihhffihfi..",
+                "l.hhffhhffhhfg.l",
+                "..hhffhhffhhfg..",
+                "..hhffhhffhhfg..",
+                "..hhffhhffhhfg..",
+                "..hhffhhffhhfg..",
+                "..ggffggffggfg..",
+                ".eedddddddddddc.",
+                ".cbbbbbbbbbbbbb.",
+                "..bbbbbbbbbbbb..",
+                "................",
             },
         } },
     },
