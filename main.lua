@@ -808,6 +808,9 @@ local function handleEvent(e)
         Sound.play("enemy_dive", kind == "lobthrow" and 1.3 or 0.8, fx.panX(x))
     elseif kind == "lobburst" then
         if not e.harmless then Sound.play("bomb", 0.45); shake(0.1) end
+        -- (Its burst, bombardier_sac's, sized to its ring: the art fills 58 px.)
+        Effects.addSprite("bombardier_sac", "burst", x, y, false, 0,
+            { k = (e.r or 58) / 58, alpha = 0.75, glow = fx.light.glow })
     elseif kind == "pulsecharge" or kind == "beamcharge" or kind == "ambushtell" then
         -- (each attack's tell its own: research/sound-design.md, Tier 1)
         Sound.play((kind == "pulsecharge" and "tell_pulse") or (kind == "beamcharge" and "tell_beam") or "tell_ambush")
@@ -7204,8 +7207,11 @@ function fx.drawNewTells(state, a, t)
             love.graphics.setColor(E[1], E[2], E[3], fill)
             fx.tellRect(a.laneX - w / 2, top, w, bottom - top)
         end
+        -- (Its way: chevrons down the lane, the way it rushes; without the
+        -- art, its edges' dashes crawl that way.)
+        local chev = fx.tellChevrons(a.laneX, top, a.laneX, bottom, fx.CHEVRON_GAP, t, E, edge)
         love.graphics.setColor(E[1], E[2], E[3], edge)
-        local crawl = fx.tellCrawl(t, 1)                -- (the dashes run down the lane, the way it rushes)
+        local crawl = chev and 0 or fx.tellCrawl(t, 1)
         fx.tellLine(a.laneX - w / 2, top, a.laneX - w / 2, bottom, 3, 2, crawl)
         fx.tellLine(a.laneX + w / 2, top, a.laneX + w / 2, bottom, 3, 2, crawl)
     elseif a.type == "riftworm" and a.state == "rifttell" then
@@ -7221,14 +7227,20 @@ function fx.drawNewTells(state, a, t)
             love.graphics.setColor(E[1], E[2], E[3], fill)
             fx.tellRect(x0, foot - reach, a.w, reach)
         end
+        -- (Its way: chevrons up the column, the way it strikes.)
+        local chev = fx.tellChevrons(a.cx, foot, a.cx, foot - reach, fx.CHEVRON_GAP, t, E, edge)
         love.graphics.setColor(E[1], E[2], E[3], edge)
-        local crawl = fx.tellCrawl(t, -1)               -- (the dashes run up, the way it strikes)
+        local crawl = chev and 0 or fx.tellCrawl(t, -1)
         fx.tellLine(x0, foot, x0, foot - reach, 3, 2, crawl)
         fx.tellLine(x1, foot, x1, foot - reach, 3, 2, crawl)
         fx.tellLine(x0, foot - reach, x1, foot - reach, 1, 1, 0)
-        -- The crack: a jagged bright seam on the seabed, wider than the worm.
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], math.min(1, edge + 0.15))
-        fx.tellCrack(a.cx, foot, a.w * 2.4, t)
+        -- The crack: a jagged bright seam on the seabed, wider than the worm
+        -- (rift_crack; the vector seam without the art).
+        local ca = math.min(1, edge + 0.15)
+        if not fx.effectSprite("rift_crack", "tell", sprites and sprites:frameAt("rift_crack", "tell", t), a.cx, foot, 0, 1, ca) then
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ca)
+            fx.tellCrack(a.cx, foot, a.w * 2.4, t)
+        end
     elseif a.type == "spineburr" and a.state == "fusing" then
         -- Low: a ring closing on the burr as its fuse burns.
         local fuse = Game.ENEMY_TYPES.spineburr.mine.fuse
@@ -7328,6 +7340,63 @@ function fx.tellWedge(cx, cy, a0, a1, len)
     end
     love.graphics.polygon("fill", pts)
 end
+-- An effect sprite's frame (art/QUEUE.md job 18, hand-drawn): its body at
+-- alpha, then its light added (its baked halo and its glow) at the depth's
+-- light; k scales it, flipY mirrors it across its row. False without the art.
+function fx.effectSprite(name, anim, frame, x, y, rot, k, alpha, flipY)
+    if not (sprites and sprites:has(name, anim)) then return false end
+    sprites:drawScaled(name, anim, frame, x, y, rot or 0, k or 1, alpha, false, flipY)
+    local glow = anim .. "_glow"
+    if sprites:has(name, glow) then
+        love.graphics.setBlendMode("add")
+        local L = fx.light
+        if (k or 1) == 1 and not flipY then sprites:drawHalo(name, glow, frame, x, y, false, L.halo * (alpha or 1), rot) end
+        sprites:drawScaled(name, glow, frame, x, y, rot or 0, k or 1, L.glow * (alpha or 1), false, flipY)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+-- Direction chevrons (tell_chevron) from (x1, y1) toward (x2, y2), every gap
+-- art pixels, crawling that way as the dashes do (still, with reduced
+-- motion); tinted c (the art is neutral, so the tint multiplies). False
+-- without the art.
+function fx.tellChevrons(x1, y1, x2, y2, gap, t, c, alpha)
+    if not (sprites and sprites:has("tell_chevron", "mark")) then return false end
+    local S = Sprites.SCALE
+    local dx, dy = x2 - x1, y2 - y1
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 1 then return true end
+    local ux, uy = dx / len, dy / len
+    local rot = math.atan2(dy, dx)
+    local f = sprites:frameAt("tell_chevron", "mark", t)
+    local off = settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
+    sprites.tint = c
+    for d = off + gap * S / 2, len - S, gap * S do
+        sprites:draw("tell_chevron", "mark", f, fx.tellSnap(x1 + ux * d), fx.tellSnap(y1 + uy * d), false, alpha, rot)
+    end
+    sprites.tint = nil
+    return true
+end
+-- The same along an arc round (cx, cy) at radius r, from angle a0 to a1,
+-- pointing the way it runs.
+function fx.tellChevronArc(cx, cy, r, a0, a1, gap, t, c, alpha)
+    if not (sprites and sprites:has("tell_chevron", "mark")) then return false end
+    local S = Sprites.SCALE
+    local span = math.abs(a1 - a0) * r
+    local dir = (a1 >= a0) and 1 or -1
+    local f = sprites:frameAt("tell_chevron", "mark", t)
+    local off = settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
+    sprites.tint = c
+    for d = off + gap * S / 2, span - S, gap * S do
+        local a = a0 + dir * d / r
+        sprites:draw("tell_chevron", "mark", f, fx.tellSnap(cx + math.cos(a) * r), fx.tellSnap(cy + math.sin(a) * r), false, alpha,
+            a + dir * math.pi / 2)
+    end
+    sprites.tint = nil
+    return true
+end
+fx.CHEVRON_GAP = 12                                  -- art px between direction chevrons
+
 -- A crack: a jagged seam of art pixels w wide, centred on (cx, y), flickering.
 function fx.tellCrack(cx, y, w, t)
     local S = Sprites.SCALE
@@ -7363,12 +7432,16 @@ function fx.drawAttackTells(state, a, t)
         fx.tellLine(a.cx, a.cy, a.cx + math.cos(a1) * len, a.cy + math.sin(a1) * len, 2, 3, 0)          -- where it ends
         love.graphics.setColor(c[1], c[2], c[3], edge * 0.8)
         fx.tellLine(a.cx, a.cy, a.cx + math.cos(a.beamAim) * len, a.cy + math.sin(a.beamAim) * len, 1, 3, 0)   -- through you
-        -- The sweep's way: dashes crawling along two arcs, from start to end.
+        -- The sweep's way: chevrons along two arcs, from start to end
+        -- (without the art, dashes crawling along them).
         local crawl = fx.tellCrawl(t, 1)
         love.graphics.setColor(c[1], c[2], c[3], edge)
         for _, r in ipairs({ 150, 330 }) do
-            if dir > 0 then fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a0, a1)
-            else fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a1, a0) end
+            if not fx.tellChevronArc(a.cx, a.cy, r, a0, a1, fx.CHEVRON_GAP, t, c, edge) then
+                love.graphics.setColor(c[1], c[2], c[3], edge)
+                if dir > 0 then fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a0, a1)
+                else fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a1, a0) end
+            end
         end
     elseif a.type == "torchfin" and a.sweep and a.beamAng then
         -- The beam, and the rest of its sweep still to come, faintly.
@@ -7376,16 +7449,32 @@ function fx.drawAttackTells(state, a, t)
         love.graphics.setColor(E[1], E[2], E[3], 0.12)
         fx.tellWedge(a.cx, a.cy, a.beamAng, sw.a1, A.BEAM.LEN)
         local w = A.BEAM.WIDTH
-        love.graphics.push()
-        love.graphics.translate(a.cx, a.cy)
-        love.graphics.rotate(a.beamAng)
-        love.graphics.setColor(E[1], E[2], E[3], 0.25)
-        love.graphics.rectangle("fill", 0, -w, A.BEAM.LEN, w * 2)
-        love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.85)
-        love.graphics.rectangle("fill", 0, -w / 2, A.BEAM.LEN, w)
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95)
-        love.graphics.rectangle("fill", 0, -w / 6, A.BEAM.LEN, w / 3)
-        love.graphics.pop()
+        if sprites and sprites:has("torchfin_beam", "segment") then
+            -- The beam in pixels (torchfin_beam): its muzzle at the fish,
+            -- segments end to end out to its length, every other one flipped
+            -- across the beam so the pour never repeats.
+            local S = Sprites.SCALE
+            local tile = 16 * S
+            local ux, uy = math.cos(a.beamAng), math.sin(a.beamAng)
+            local fr = sprites:frameAt("torchfin_beam", "segment", t)
+            local i = 0
+            for d = tile, A.BEAM.LEN, tile do
+                i = i + 1
+                fx.effectSprite("torchfin_beam", "segment", fr, a.cx + ux * d, a.cy + uy * d, a.beamAng, 1, 0.85, i % 2 == 0)
+            end
+            fx.effectSprite("torchfin_beam", "muzzle", sprites:frameAt("torchfin_beam", "muzzle", t), a.cx, a.cy, a.beamAng, 1, 1)
+        else
+            love.graphics.push()
+            love.graphics.translate(a.cx, a.cy)
+            love.graphics.rotate(a.beamAng)
+            love.graphics.setColor(E[1], E[2], E[3], 0.25)
+            love.graphics.rectangle("fill", 0, -w, A.BEAM.LEN, w * 2)
+            love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.85)
+            love.graphics.rectangle("fill", 0, -w / 2, A.BEAM.LEN, w)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95)
+            love.graphics.rectangle("fill", 0, -w / 6, A.BEAM.LEN, w / 3)
+            love.graphics.pop()
+        end
     elseif a.type == "pulsejelly" and a.pulseT then
         -- Low: a ring closing on the jelly as it swells.
         local k = 1 - a.pulseT / A.PULSE.WINDUP
@@ -7397,8 +7486,12 @@ function fx.drawAttackTells(state, a, t)
         -- with ember in its last half second.
         local k = 1 - a.tell / a.tellTotal
         local rx = 34 * (0.4 + 0.6 * k)
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.4 * k)
-        love.graphics.ellipse("fill", a.spotX, a.spotY, rx, rx * 0.62)
+        -- (Its shadow: the ray's shape sharpening as it rises, shadowfin_shadow;
+        -- an ellipse without the art.)
+        if not fx.effectSprite("shadowfin_shadow", "grow", math.min(4, 1 + math.floor(4 * k)), a.spotX, a.spotY, 0, 1, 0.3 + 0.4 * k) then
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.4 * k)
+            love.graphics.ellipse("fill", a.spotX, a.spotY, rx, rx * 0.62)
+        end
         if a.tellTotal - a.tell >= A.AMBUSH.TRACK then
             local edge, fill = fx.tellAlpha("medium", k, a.tell, t)
             if fill > 0 then
@@ -7441,7 +7534,10 @@ function fx.drawAttackTells(state, a, t)
             fx.tellRect(W.left, y0, W.right - W.left, a.h)
         end
         local dir = (a.slot and a.slot.zone == "left") and 1 or -1
-        local crawl = fx.tellCrawl(t, dir)
+        -- (Its way: chevrons along the lane, the way it comes.)
+        local xa, xb = (dir > 0) and W.left or W.right, (dir > 0) and W.right or W.left
+        local chev = fx.tellChevrons(xa, a.cy, xb, a.cy, fx.CHEVRON_GAP, t, E, edge)
+        local crawl = chev and 0 or fx.tellCrawl(t, dir)
         love.graphics.setColor(E[1], E[2], E[3], edge)
         fx.tellLine(W.left, y0, W.right, y0, 3, 2, crawl)
         fx.tellLine(W.left, y1, W.right, y1, 3, 2, crawl)
@@ -7470,17 +7566,23 @@ function fx.drawLobs(state)
             love.graphics.ellipse("fill", x, y, 7, 4)
         end
         -- The sac: a lit shot (a magenta glow, an ember rim), never a lump
-        -- of meat (research/projectile-clarity.md R4).
+        -- of meat (research/projectile-clarity.md R4); bombardier_sac's, or
+        -- vector circles without the art.
+        local art = sprites and sprites:has("bombardier_sac", "fly")
         love.graphics.setBlendMode(ui.splitBlend())
         love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.6)
         love.graphics.draw(fx.glowTex(), x, y - h, 0, 40 / 32, 40 / 32, 16, 16)
         love.graphics.setBlendMode("alpha")
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
-        love.graphics.circle("fill", x, y - h, 10, 14)
-        love.graphics.setColor(E[1], E[2], E[3], 1)
-        love.graphics.circle("fill", x, y - h, 8, 12)
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-        love.graphics.circle("fill", x - 1, y - h - 1, 4, 10)
+        if art then
+            fx.effectSprite("bombardier_sac", "fly", sprites:frameAt("bombardier_sac", "fly", l.t), x, y - h, 0, 1, 1)
+        else
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
+            love.graphics.circle("fill", x, y - h, 10, 14)
+            love.graphics.setColor(E[1], E[2], E[3], 1)
+            love.graphics.circle("fill", x, y - h, 8, 12)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.circle("fill", x - 1, y - h - 1, 4, 10)
+        end
     end
 end
 

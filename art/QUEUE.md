@@ -54,6 +54,18 @@ with the music. Bosses go further.
      neutral steps for the code's ember or amber tint. **All five sheets
      drawn.** Next: the code wires them (each header is the contract); the
      job is ticked when the owner has seen them in play.
+   - Wired (2026-12-04, the commit that adds this line): main.lua
+     `fx.effectSprite` (a body, then its halo and glow added at the depth's
+     light) draws the beam's muzzle and segments (every other one flipped
+     across the beam), the sac in flight, the Riftworm's crack and the
+     Shadowfin's shadow by progress; `Effects.addSprite` takes a scale,
+     alpha and glow for the sac's burst at its ring; `fx.tellChevrons` and
+     `fx.tellChevronArc` lay chevrons down the Hookfang's lane, up the
+     Riftworm's column, along a flank sweep's lane and along the Torchfin's
+     two arcs, the lanes' edges still. Each falls back to the old shapes
+     without the art. Left: the owner seeing them in play. The agent's
+     weak spots to look at: the burst reads as a wreath of puffs, the
+     muzzle's flash frame is mostly white, the crack is a little noisy.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,

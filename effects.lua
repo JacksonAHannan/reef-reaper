@@ -184,11 +184,14 @@ function Effects.drawShapes(list)
 end
 
 -- One-shot sprite animations ---------------------------------------------------
-function Effects.addSprite(name, anim, x, y, flip, rot)
+-- opts (optional): k its scale, alpha its body's, glow its light's alpha
+-- (its anim .. "_glow", added).
+function Effects.addSprite(name, anim, x, y, flip, rot, opts)
     local sprites = Effects.sprites
     if not (sprites and sprites:has(name, anim)) then return end
     local list = Effects.list
-    list[#list + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip, rot = rot }
+    list[#list + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip, rot = rot,
+        k = opts and opts.k, alpha = opts and opts.alpha, glow = opts and opts.glow }
 end
 
 -- A shock ring growing to radius over dur seconds.
@@ -218,7 +221,17 @@ function Effects.drawSprites()
     if sprites then
         for i = 1, #list do
             local e = list[i]
-            sprites:draw(e.name, e.anim, sprites:frameAt(e.name, e.anim, e.t), e.x, e.y, e.flip, nil, e.rot)
+            local f = sprites:frameAt(e.name, e.anim, e.t)
+            if e.k then
+                sprites:drawScaled(e.name, e.anim, f, e.x, e.y, e.rot, e.k, e.alpha, e.flip)
+            else
+                sprites:draw(e.name, e.anim, f, e.x, e.y, e.flip, e.alpha, e.rot)
+            end
+            if e.glow and sprites:has(e.name, e.anim .. "_glow") then
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled(e.name, e.anim .. "_glow", f, e.x, e.y, e.rot, e.k or 1, e.glow, e.flip)
+                love.graphics.setBlendMode("alpha")
+            end
         end
     end
     -- The rings: a ring of blood blown outward, built of hand-drawn pieces
