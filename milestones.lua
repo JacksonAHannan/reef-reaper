@@ -32,12 +32,12 @@ Milestones.LIST = {
       value = function(p) return p.runs or 0 end, cores = 120 },
     { id = "bottomless", name = "Bottomless", text = "Eat 10,000 fish across all runs.", goal = 10000,
       value = function(p) return p.fish or 0 end, cores = 200 },
-    { id = "rising_tide", name = "Rising Tide", text = "Win in the Midnight Zone or deeper.", goal = 1,
-      value = function(p) return creatureWins(p, 2) end, cores = 250 },
+    { id = "rising_tide", name = "Rising Tide", text = "Win at Midnight I or deeper.", goal = 1,
+      value = function(p) return creatureWins(p, 4) end, cores = 250 },        -- (threat.lua: Midnight I)
     { id = "every_predator", name = "Every Predator", text = "Win with every creature.", goal = 6,
       value = function(p) return creatureWins(p, 0) end, cores = 300 },
-    { id = "deep_wakes", name = "The Deep Wakes", text = "Win in the Hadal Zone.", goal = 1,
-      value = function(p) return creatureWins(p, 4) end, cores = 500 },
+    { id = "deep_wakes", name = "The Deep Wakes", text = "Win at Hadal I or deeper.", goal = 1,
+      value = function(p) return creatureWins(p, 8) end, cores = 500 },        -- (Hadal I)
 }
 
 -- The card expansion (Phase 6, the owner's picks, 2026-12-02): a new profile

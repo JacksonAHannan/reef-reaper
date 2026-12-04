@@ -1,5 +1,7 @@
--- Threat: the challenge ladder, five depth zones (the owner, 2026-11-30), each
--- adding its rules to the zones above; a win opens the next; deeper pays more.
+-- Threat: the challenge ladder, ten levels, a I and a II of each depth zone
+-- (the owner, 2026-12-04; five zones from 2026-11-30), each adding its rules
+-- to the levels above; a win opens the next; deeper pays more. The Torchfins
+-- join the waves from Midnight I (the owner's pick).
 local Game = require("game")
 local Threat = require("threat")
 local Waves = require("waves")
@@ -23,32 +25,67 @@ local function forms(g)
 end
 
 return {
-    ["the zones: five, surface to trench, each adding its rules to the zones above"] = function(t)
-        t.eq(Threat.MAX, 4)
-        t.eq(#Threat.RULES, 10, "the old ladder's ten rules, all kept")
-        local names = { "Sunlight Zone", "Twilight Zone", "Midnight Zone", "Abyssal Zone", "Hadal Zone" }
-        for z = 0, 4 do t.eq(Threat.name(z), names[z + 1]) end
+    ["the levels: ten, a I and a II of each zone, each adding its rules to the levels above"] = function(t)
+        t.eq(Threat.MAX, 9)
+        t.eq(#Threat.RULES, 11, "the old ladder's ten rules and the Torchfins")
+        local names = { "Sunlight I", "Sunlight II", "Twilight I", "Twilight II", "Midnight I", "Midnight II",
+            "Abyssal I", "Abyssal II", "Hadal I", "Hadal II" }
+        for z = 0, 9 do
+            t.eq(Threat.name(z), names[z + 1])
+            t.eq(Threat.ZONES[z].zone, math.floor(z / 2), "two levels a zone")
+        end
+        t.eq(Threat.badge(0), "SI"); t.eq(Threat.badge(5), "MII"); t.eq(Threat.badge(9), "HII")
+        local function adds(level) local o = {}; for _, r in ipairs(Threat.added(level)) do o[#o + 1] = r.name end; return table.concat(o, ", ") end
+        t.eq(adds(0), "", "Sunlight I is the base game")
+        t.eq(adds(1), "Hungry Schools"); t.eq(adds(2), "Sharper Spit"); t.eq(adds(3), "Older Blood")
+        t.eq(adds(4), "Torchfins"); t.eq(adds(5), "Lean Hunting, Brittle Shell"); t.eq(adds(6), "Bigger Shoals")
+        t.eq(adds(7), "Boss Fury"); t.eq(adds(8), "Fewer Second Looks, Swift Predators"); t.eq(adds(9), "The Deep Wakes")
         local r0 = Threat.rules(0)
-        t.eq(r0.dive, 1); t.eq(r0.older, 0); t.eq(r0.rerolls, 0); t.eq(r0.meat, 1)
-        local r1 = Threat.rules(1)
-        t.near(r1.dive, 0.8, 1e-12); t.near(r1.shotSpeed, 1.15, 1e-12)
-        t.eq(r1.older, 0, "the Midnight Zone's rules are not in force in the Twilight")
+        t.eq(r0.dive, 1); t.eq(r0.older, 0); t.eq(r0.rerolls, 0); t.eq(r0.meat, 1); t.eq(r0.torchfin, false)
         local r2 = Threat.rules(2)
-        t.near(r2.older, 0.25, 1e-12); t.near(r2.meat, 0.8, 1e-12); t.near(r2.shard, 0.5, 1e-12)
-        local r4 = Threat.rules(4)
-        t.near(r4.older, 0.5, 1e-12, "the larger older chance holds")
-        t.eq(r4.rerolls, -1); t.near(r4.budget, 1.2, 1e-12); t.near(r4.bossHp, 1.3, 1e-12)
-        t.near(r4.speed, 1.15, 1e-12); t.near(r4.shard, 0.5, 1e-12)
-        local added = Threat.added(3)
-        t.eq(#added, 3)
-        t.eq(added[1].name, "Bigger Shoals"); t.eq(added[3].name, "Fewer Second Looks")
-        t.eq(#Threat.added(0), 0, "the Sunlight Zone is the base game")
-        t.eq(Threat.clamp(-3), 0); t.eq(Threat.clamp(99), 4); t.eq(Threat.clamp(2.7), 2)
-        t.near(Threat.coreMul(4), 2.5, 1e-12, "the Hadal Zone pays what the old Threat 10 did")
+        t.near(r2.dive, 0.8, 1e-12); t.near(r2.shotSpeed, 1.15, 1e-12)
+        t.eq(r2.older, 0, "Twilight II's rule is not in force at Twilight I")
+        t.eq(Threat.rules(3).torchfin, false, "no Torchfins above Midnight I")
+        t.eq(Threat.rules(4).torchfin, true, "the Torchfins from Midnight I")
+        local r9 = Threat.rules(9)
+        t.near(r9.older, 0.5, 1e-12, "the larger older chance holds")
+        t.eq(r9.rerolls, -1); t.near(r9.budget, 1.2, 1e-12); t.near(r9.bossHp, 1.3, 1e-12)
+        t.near(r9.speed, 1.15, 1e-12); t.near(r9.shard, 0.5, 1e-12); t.eq(r9.torchfin, true)
+        t.eq(Threat.clamp(-3), 0); t.eq(Threat.clamp(99), 9); t.eq(Threat.clamp(2.7), 2)
+        t.near(Threat.coreMul(9), 1 + 0.15 * 11, 1e-12, "+15% a rule in force")
         for i, r in ipairs(Threat.RULES) do t.ok(#r.name > 0 and #r.text > 0, "rule " .. i .. " is named") end
-        -- The old ten levels, in zones: the deepest whose rules were all reached.
+        -- The ten levels of before the zones, in the five zones they became
+        -- (save version 1 to 2; version 5 then halves each zone).
         local want = { [0] = 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4 }
         for old = 0, 10 do t.eq(Threat.fromOld(old), want[old], "old Threat " .. old) end
+    end,
+
+    ["the Torchfins join the waves from Midnight I; above it a Loosejaw holds each of their places"] = function(t)
+        local function wave6(level)
+            local g = Game.new({ seed = 9 })
+            g:setThreat(level)
+            g:keypressed("return")
+            g.mode, g.wave, g.bullets = "draft", 5, {}
+            g.levelsBanked, g.bossPickDue = 0, false
+            g.draft = { kind = "trophy", offers = {} }
+            g:draftSkip()
+            H.calmTide(g)
+            local n = { torchfin = 0, sniper = 0 }
+            for _, sl in ipairs(g.slots) do if n[sl.type] then n[sl.type] = n[sl.type] + 1 end end
+            for _, a in ipairs(g.aliens) do t.ok(a.type ~= "torchfin" or level >= 4, "no Torchfin above Midnight I") end
+            return g, n
+        end
+        local spec = Waves.build(6)
+        local planned = 0
+        for _, sl in ipairs(spec.slots) do if sl.type == "torchfin" then planned = planned + 1 end end
+        t.ok(planned > 0 and spec.beam, "wave 6 plans its Torchfins")
+        local g3, n3 = wave6(3)
+        t.eq(n3.torchfin, 0, "Twilight II: none")
+        t.eq(g3.spec.beam, nil, "and no beam timer")
+        local g4, n4 = wave6(4)
+        t.eq(n4.torchfin, planned, "Midnight I: every one")
+        t.ok(g4.spec.beam, "and their beams")
+        t.eq(n3.sniper, n4.sniper + planned, "a Loosejaw in each of their places")
     end,
 
     ["Threat is chosen between runs and stays with the run"] = function(t)
@@ -81,10 +118,10 @@ return {
             end
             return older / all
         end
-        local s2, s4 = share(2), share(4)
+        local s2, s4 = share(3), share(9)
         t.ok(s2 > 0.15 and s2 < 0.35, string.format("Older Blood: about a quarter (%.2f)", s2))
         t.ok(s4 > 0.38 and s4 < 0.62, string.format("The Deep Wakes: about half (%.2f)", s4))
-        local deep = runAt(4)
+        local deep = runAt(9)
         for _, a in ipairs(deep.aliens) do
             if a.form == 2 then
                 t.near(a.hp, Game.ENEMY_TYPES[a.type].hp * Game.FORM_HP[2], 1e-9,
@@ -95,7 +132,7 @@ return {
     end,
 
     ["the swarm: more fish, diving more often, flying faster"] = function(t)
-        local g = runAt(4)
+        local g = runAt(9)
         local base = Waves.build(1)
         t.eq(g.spec.budget, math.max(#base.slots, math.floor(base.budget * 1.2 + 0.5)), "Bigger Shoals")
         t.near(g.spec.dive, base.dive * 0.8, 1e-9, "Hungry Schools")
@@ -114,7 +151,7 @@ return {
                 end
             end
         end
-        local v0, v2 = firstShotSpeed(0), firstShotSpeed(1)
+        local v0, v2 = firstShotSpeed(0), firstShotSpeed(2)
         t.ok(v0 and v2, "both runs fired")
         if v0 and v2 then t.near(v2 / v0, 1.15, 0.02, "15% faster") end
     end,
@@ -127,16 +164,17 @@ return {
             g:update(DT, {})
             return g.meat + g.meatCarry
         end
-        t.near(growth(2) / growth(0), 0.8, 1e-9)
+        t.near(growth(5) / growth(0), 0.8, 1e-9)
     end,
 
     ["Fewer Second Looks: one reroll fewer"] = function(t)
-        t.eq(runAt(3).rerolls, Game.REROLLS_PER_RUN - 1)
+        t.eq(runAt(8).rerolls, Game.REROLLS_PER_RUN - 1)
+        t.eq(runAt(7).rerolls, Game.REROLLS_PER_RUN, "not above Hadal I")
     end,
 
     ["Boss Fury: bosses are tougher"] = function(t)
         local g = Game.new({ seed = 5 })
-        g:setThreat(3)
+        g:setThreat(7)
         g:keypressed("return")
         g.mode, g.wave, g.bullets = "draft", 3, {}
         g.levelsBanked, g.bossPickDue = 0, false
@@ -175,11 +213,11 @@ return {
         Save.record(p, won, 1000, "spitfin")
         t.eq(p.threat, Threat.MAX, "nothing past the top")
         t.eq(p.creature.spitfin.threat, Threat.MAX)
-        -- Payout: +37.5% a zone.
+        -- Payout: +15% a rule in force (Twilight I: two).
         local run = { result = "dead", wavesCleared = 10, bosses = 0, kills = 0 }
         local base = Save.payout(run)
         run.threat = 2
-        t.eq(Save.payout(run), math.floor(base * 1.75 + 0.5))
+        t.eq(Save.payout(run), math.floor(base * 1.3 + 0.5))
         -- Round trip, and an older profile without Threat.
         local back = Save.parse(Save.serialize(p))
         t.eq(back.threat, Threat.MAX); t.eq(back.creature.moray.threat, 1)
@@ -188,9 +226,18 @@ return {
         -- A profile from the old ten levels: each level becomes its zone.
         local ten = Save.parse("version = 1\nthreat = 7\ncreature.moray.runs = 2\ncreature.moray.wins = 1\n" ..
             "creature.moray.threat = 10\nbadge.bitter_bile = 3\n")
-        t.eq(ten.threat, 2, "Threat 7 open: the Midnight Zone")
-        t.eq(ten.creature.moray.threat, 4, "a win at 10: the Hadal Zone")
+        t.eq(ten.threat, 4, "Threat 7 open: the Midnight Zone, now Midnight I")
+        t.eq(ten.creature.moray.threat, 8, "a win at 10: the Hadal Zone, now Hadal I")
         t.eq(ten.badge.bitter_bile, nil, "its card badges cleared with the card set (save version 3)")
-        t.eq(Save.parse(Save.serialize(ten)).threat, 2, "and saved as zones")
+        t.eq(Save.parse(Save.serialize(ten)).threat, 4, "and saved as levels")
+        -- A profile of the five zones (save version 4): each zone opens at its
+        -- I (the owner's pick, 2026-12-04); its badges and records the same.
+        local five = Save.parse("version = 4\nthreat = 2\ncreature.moray.runs = 3\ncreature.moray.wins = 2\n" ..
+            "creature.moray.threat = 4\nbadge.bitter_bile = 3\n")
+        t.eq(five.threat, 4, "the Midnight Zone open: Midnight I")
+        t.eq(five.creature.moray.threat, 8, "a win in the Hadal Zone: Hadal I")
+        t.eq(five.badge.bitter_bile, 6, "a card's Abyssal badge: Abyssal I")
+        local again = Save.parse(Save.serialize(five))
+        t.eq(again.threat, 4, "and kept, not halved again"); t.eq(again.badge.bitter_bile, 6)
     end,
 }

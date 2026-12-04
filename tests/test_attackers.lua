@@ -18,8 +18,21 @@ local function center(g) local p = g.player; return p.x + p.w / 2, p.y + p.h / 2
 
 -- A wave settled into formation, the creature open to hits and nothing else
 -- attacking; shots cleared.
-local function settled(wave)
-    local g = H.startAtWave(wave)
+-- torchfins: their rule alone in force (the Torchfins are a difficulty from
+-- Midnight I, threat.lua; the owner, 2026-12-04), the base game's otherwise.
+local function settled(wave, torchfins)
+    local g
+    if torchfins then
+        g = H.started(1)
+        g.threatRules.torchfin = true
+        g.mode, g.wave, g.bullets = "draft", wave - 1, {}
+        g.levelsBanked, g.bossPickDue = 0, false
+        g.draft = { kind = "trophy", offers = {} }
+        g:draftSkip()
+        H.calmTide(g)
+    else
+        g = H.startAtWave(wave)
+    end
     local formed = H.settle(g)
     g.bullets = {}
     g.player.invulnerable, g.player.dashSafe = 0, 0
@@ -129,7 +142,7 @@ return {
 
     ["Torchfin: its aim follows the creature, holds, then the beam sweeps through where it was"] = function(t)
         local Bm = Attackers.BEAM
-        local g = settled(5)
+        local g = settled(5, true)
         g.beamTimer = 0
         g:update(DT, {})
         local fish = find(g.aliens, "torchfin", function(a) return a.beamT end)
@@ -151,7 +164,8 @@ return {
 
     ["Torchfin: a dash through the beam is safe"] = function(t)
         local Bm = Attackers.BEAM
-        local g = settled(5)
+        local g = settled(5, true)
+        t.ok(find(g.aliens, "torchfin"), "a Torchfin to dash past")
         g.beamTimer = 0
         g:update(DT, {})
         g.player.dashSafe = 99                                       -- dashing through

@@ -176,6 +176,12 @@ local function spawnWave(state, instant)
   spec.budget = math.max(#spec.slots, math.floor(spec.budget * R.budget + 0.5))
   spec.dive = spec.dive * R.dive
   spec.speed = spec.speed * R.speed
+  -- The Torchfins are a difficulty (threat.lua, from Midnight I; the owner,
+  -- 2026-12-04): below it, no beams, and a Loosejaw in each of their places.
+  if not R.torchfin then
+    spec.beam = nil
+    for _, s in ipairs(spec.slots) do if s.type == "torchfin" then s.type = "sniper" end end
+  end
   state.spec = spec
   state.aliens = {}
   state.slots = {}

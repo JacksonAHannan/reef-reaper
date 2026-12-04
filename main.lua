@@ -1590,7 +1590,9 @@ end
 -- zones, "a bar going down indicating what the difficulty is set to and
 -- detailed pixel art for each layer"). The water column, surface to trench,
 -- one band a zone (the depth_zones art; plain bands of the zone's water until
--- it is drawn), the chosen band bracketed and zones not yet opened dimmed.
+-- it is drawn), each band two levels, its I above and its II below (the
+-- owner, 2026-12-04: ten levels); the chosen half bracketed and the levels
+-- not yet opened dimmed.
 -- Beside it: the zone's name, its Pearls bonus, and the rules it adds to the
 -- zones above (deeper holds everything above it). The pixel font draws a
 -- little taller than it reports, so each line keeps GAP clear of the next.
@@ -1625,7 +1627,7 @@ function ui.threatPickLayout(w)
         l.h = #wrapped * l.lineH
         textH = textH + l.h + ((k <= 2) and G or 2)
     end
-    local barH = (Threat.MAX + 1) * ui.DEPTH_BAND.h
+    local barH = (Threat.ZONES[Threat.MAX].zone + 1) * ui.DEPTH_BAND.h
     local h = smallH + G + math.max(barH, textH)
     return { h = h, open = open, level = level, tw = tw, lines = lines, barH = barH }
 end
@@ -1648,10 +1650,12 @@ function ui.drawThreatPick(x, y, w)
     y = y + smallH + G
     -- The water column: a band a zone, surface to trench.
     local art = sprites and sprites.entities.depth_zones and sprites or nil
-    for z = 0, Threat.MAX do
+    local zones = Threat.ZONES[Threat.MAX].zone
+    local half = B.h / 2
+    for z = 0, zones do
         local by = y + z * B.h
         local anim = ui.DEPTH_ANIM[z]
-        local dim = (z > open) and 0.35 or 1
+        local dim = (2 * z > open) and 0.35 or 1
         if art and art:has("depth_zones", anim) then
             -- (Its pivot is its top-left corner: drawn from there.)
             art:drawTopLeft("depth_zones", anim, art:frameAt("depth_zones", anim, t), x, by, false, dim)
@@ -1666,33 +1670,51 @@ function ui.drawThreatPick(x, y, w)
             love.graphics.setColor(c[1], c[2], c[3], dim)
             love.graphics.rectangle("fill", x, by, B.w, B.h)
         end
-        if z > open then                               -- not yet opened: dark water over it, and said
+    end
+    -- Each level, a half band: its I or II, a faint line between them, and
+    -- dark water over the levels not yet opened ("LOCKED" once a zone, or on
+    -- its II alone when its I is open).
+    love.graphics.setFont(fonts.small)
+    local P0 = Sprites.SCALE
+    for lv = 0, Threat.MAX do
+        local hy = y + lv * half
+        if lv > open then
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5)
+            love.graphics.rectangle("fill", x, hy, B.w, half)
+            local first = (lv % 2 == 0) or (lv - 1 <= open)    -- (its zone's first locked half)
+            if first then
+                local hh = (lv % 2 == 0) and B.h or half
+                love.graphics.setColor(tint(IVORY, 0.4))
+                love.graphics.printf("LOCKED", x, hy + (hh - smallH) / 2, B.w, "center")
+            end
+        else
+            love.graphics.setColor(tint(IVORY, 0.75))
+            love.graphics.print(Threat.ZONES[lv].half, x + 4, hy + (half - smallH) / 2)
+        end
+        if lv % 2 == 1 then                            -- (the line between a zone's I and II)
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45)
-            love.graphics.rectangle("fill", x, by, B.w, B.h)
-            love.graphics.setFont(fonts.small)
-            love.graphics.setColor(tint(IVORY, 0.4))
-            love.graphics.printf("LOCKED", x, by + (B.h - smallH) / 2, B.w, "center")
+            love.graphics.rectangle("fill", x, hy - math.floor(P0 / 2), B.w, P0 - 1)
         end
     end
     -- A bone rim round the column, an art pixel wide, lit top and left and
     -- steel bottom and right: the deep bands are the panel's own dark, and
     -- without it the Midnight down to the trench melted into it (the art
     -- agent's note, 2026-11-30).
-    local P, H = Sprites.SCALE, (Threat.MAX + 1) * B.h
+    local P, H = Sprites.SCALE, (zones + 1) * B.h
     love.graphics.setColor(fx.CRUST[1], fx.CRUST[2], fx.CRUST[3], 0.9)
     love.graphics.rectangle("fill", x - P, y - P, B.w + 2 * P, P)
     love.graphics.rectangle("fill", x - P, y, P, H)
     love.graphics.setColor(0.35, 0.39, 0.53, 0.9)                  -- steel
     love.graphics.rectangle("fill", x - P, y + H, B.w + 2 * P, P)
     love.graphics.rectangle("fill", x + B.w, y, P, H)
-    -- The chosen band: an amber bracket and a pointer at its side.
+    -- The chosen level: an amber bracket round its half band and a pointer at its side.
     local pulse = settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(3))
-    local sy = y + level * B.h
+    local sy = y + level * half
     love.graphics.setLineWidth(3)
     love.graphics.setColor(tint(AMBER, pulse))
-    love.graphics.rectangle("line", x - 1, sy - 1, B.w + 2, B.h + 2)
+    love.graphics.rectangle("line", x - 1, sy - 1, B.w + 2, half + 2)
     love.graphics.setLineWidth(1)
-    love.graphics.polygon("fill", x + B.w + 4, sy + B.h / 2, x + B.w + 12, sy + B.h / 2 - 7, x + B.w + 12, sy + B.h / 2 + 7)
+    love.graphics.polygon("fill", x + B.w + 4, sy + half / 2, x + B.w + 12, sy + half / 2 - 7, x + B.w + 12, sy + half / 2 + 7)
     -- Beside it: the zone, its bonus, the rules it adds.
     local tx, ty = x + B.w + 20, y
     for k, l in ipairs(L.lines) do
@@ -9043,12 +9065,13 @@ fx.THREAT_COLORS = { [0] = IVORY, hex("#5AB4F5"), VIOLET, CORAL, AMBER }
 ui.ZONE_FRAME = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
 function ui.drawBadge(level, cx, cy, r)
     level = Threat.clamp(level)
-    local c = fx.THREAT_COLORS[level]
-    local label = Threat.ZONES[level].initial
+    local zone = Threat.ZONES[level].zone               -- (the zone's badge and colour; its I or II printed: "MII")
+    local c = fx.THREAT_COLORS[zone]
+    local label = Threat.badge(level)
     local sheet = (r >= 14) and "zone_badges_large" or "zone_badges_small"
     if sprites and sprites.entities[sheet] then
         local x, y = math.floor(cx + 0.5), math.floor(cy + 0.5)
-        sprites:drawScaled(sheet, "zones", sprites:named(sheet, "zones", ui.ZONE_FRAME[level]), x, y, 0, 1 / Sprites.SCALE, 1)
+        sprites:drawScaled(sheet, "zones", sprites:named(sheet, "zones", ui.ZONE_FRAME[zone]), x, y, 0, 1 / Sprites.SCALE, 1)
         -- (The pixel font at the badge's own scale, 1x or 2x, to fit its plate.)
         local k = (r >= 14) and 2 or 1
         ui.badgeFonts = ui.badgeFonts or {}
@@ -9992,7 +10015,7 @@ function ui.drawCollection()
                 ty = ty + font:getHeight() + 6
             end
             if it.badge then
-                local bc = fx.THREAT_COLORS[Threat.clamp(it.badge)]
+                local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
                 love.graphics.setColor(bc[1], bc[2], bc[3], 1)
                 love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), px + 16, ty, pw - 32, "center")
             end
@@ -10113,7 +10136,7 @@ local function drawSummaryBody(state, x, y, w, h)
         sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
             (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
     end
-    if (run.threat or 0) > 0 then sub = sub .. "  In the " .. Threat.name(run.threat) .. "." end
+    if (run.threat or 0) > 0 then sub = sub .. "  At " .. Threat.name(run.threat) .. "." end
     love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
     local _, subLines = fonts.small:getWrap(sub, w - 48)
     local top = y + 76 + #subLines * fonts.small:getHeight() + 12
@@ -10205,7 +10228,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.printf(line, x, y + h - 96, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("THE " .. Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
+        love.graphics.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
             x, y + h - 96, w, "center")
     end
 
@@ -11338,7 +11361,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     end
     if it.badge then
         ui.drawBadge(it.badge, sx + 11, y + 11, 11)
-        local bc = fx.THREAT_COLORS[Threat.clamp(it.badge)]
+        local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
         love.graphics.setColor(bc[1], bc[2], bc[3], 1)
         love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), sx + 28, y + 11 - lh / 2, sw - 28, "left")
         y = y + 28

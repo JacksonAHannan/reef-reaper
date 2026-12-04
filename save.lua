@@ -20,7 +20,10 @@ local Save = {}
 -- the owner's pick, 2026-12-02).
 -- 4: the card expansion opens by family (milestones.lua); every profile
 -- from before keeps all of it open (the owner's pick, 2026-12-02).
-Save.VERSION = 4
+-- 5: ten Threat levels, a I and a II of each zone (threat.lua); a zone a
+-- profile had reached opens at its I (the owner's pick, 2026-12-04): its
+-- open level, each creature's best and each card's badge, doubled.
+Save.VERSION = 5
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -145,6 +148,12 @@ function Save.parse(text)
     -- Profiles from before the expansion opened by family: all of it open.
     if valid and from < 4 then
         for _, fam in ipairs(require("families").ORDER) do p.expansion[fam] = 1 end
+    end
+    -- Profiles of the five zones: each zone at its I (Midnight: Midnight I).
+    if valid and from < 5 then
+        p.threat = Threat.clamp(2 * (p.threat or 0))
+        for _, c in pairs(p.creature) do c.threat = Threat.clamp(2 * (c.threat or 0)) end
+        for id, b in pairs(p.badge) do p.badge[id] = Threat.clamp(2 * b) end
     end
     -- A card badged or found in a variant was seen (the profiles from before
     -- the seen list).

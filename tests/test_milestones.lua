@@ -44,7 +44,7 @@ return {
     ["creature wins count toward Every Predator and the Threat milestones"] = function(t)
         local p = profile()
         for _, id in ipairs({ "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
-            p.creature[id] = { runs = 1, wins = 1, bestWave = 12, threat = (id == "moray") and 4 or 0 }
+            p.creature[id] = { runs = 1, wins = 1, bestWave = 12, threat = (id == "moray") and 8 or 0 }   -- (Hadal I)
         end
         p.wins = 6
         local ids = {}

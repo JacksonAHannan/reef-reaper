@@ -493,7 +493,7 @@ function MODES.sweep(args)
     local seeds = tonumber(args[2] or 1)
     local crashes = 0
     for _, c in ipairs(Creatures.ORDER) do
-        for _, threat in ipairs({ 0, 2, 4 }) do                      -- the Sunlight, Midnight and Hadal zones
+        for _, threat in ipairs({ 0, 4, 9 }) do                      -- Sunlight I, Midnight I and Hadal II (threat.lua)
             for seed = 1, seeds do
                 for _, mortal in ipairs({ false, true }) do
                     local ok, res = xpcall(function() return playRun(c, seed, threat, mortal, { randomTides = true }) end,

@@ -101,13 +101,15 @@ the creature select, Tab, or the run summary; left/right picks the creature) on
 permanent upgrades. Each
 creature has its own, led by a few that are only its own, such as the Moray's
 Jaw regrowth or the Harpoon Eel's harpoon. Max out a creature's Workshop to
-prestige it for permanent power. Winning a run lets you dive deeper: five
-**depth zones**, from the Sunlight Zone (the base game) through the Twilight,
-Midnight and Abyssal Zones to the Hadal Zone, chosen with up/down on the
-creature screen's depth bar. Each zone adds its rules to every zone above it
-and pays more Pearls. A win earns the zone's **badge**, a hand-drawn emblem with
-its initial, on the creature and on every item taken that run (the creature
-screen and the Collection show the deepest). A card can also come **glowing, nacre, iridescent
+prestige it for permanent power. Winning a run lets you dive deeper: ten
+**depth levels**, two in each zone, from Sunlight I (the base game) through
+Sunlight II, Twilight I and II, Midnight I and II and Abyssal I and II to Hadal
+I and II, chosen with up/down on the creature screen's depth bar. Each level
+adds its rules to every level above it and pays more Pearls; from Midnight I
+the Torchfins, whose beams sweep the water, join the waves. A win earns the
+level's **badge**, a hand-drawn emblem with its letters, on the creature and on
+every item taken that run (the creature screen and the Collection show the
+deepest). A card can also come **glowing, nacre, iridescent
 or abyssal**: while it's grown, a glowing card gives +20% damage and a nacre
 one +1 chitin layer; an iridescent one counts twice toward its family, and an
 abyssal one grows an extra slot in its body part. The Collection shows every item's
