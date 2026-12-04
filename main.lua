@@ -10196,10 +10196,68 @@ end
 
 -- Game over and victory share one summary of the run: a wide, short panel
 -- centred between the HUD and the footer, its stats in two columns.
-ui.SUMMARY_W, ui.SUMMARY_H = 820, 548
+ui.SUMMARY_W, ui.SUMMARY_H = 820, 548              -- (its least height: a row of items)
+ui.SUMMARY_MAX_H = VIEW_H - HUD_H - FOOT_H - 12       -- (its most: between the HUD and the footer)
+ui.SUMMARY_ROW = 13                                   -- items a row at most
+
+-- The line under the heading: how the run ended.
+function ui.summarySub(state)
+    local won = state.mode == "victory"
+    local run = state.run
+    -- A death names its killing hit, finishing the heading: "DEVOURED / by a
+    -- Comb Jelly's ram, at wave 5." (game.lua Game.causeText).
+    local cause = not won and Game.causeText(run.cause)
+    local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
+        or (cause and ("By " .. cause .. ", at wave " .. state.wave .. "."))
+        or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
+    if state.endless then
+        local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
+        sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
+            (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
+    end
+    if (run.threat or 0) > 0 then sub = sub .. "  At " .. Threat.name(run.threat) .. "." end
+    return sub
+end
+
+-- Where the summary's parts go, top down, from the panel's top (the owner,
+-- 2026-12-04: "Victory screen often gets crowded with items": a second row
+-- of items ran into the damage line and the milestone, the panel fixed).
+-- As many rows of items as they need, then the rest of the damage, then
+-- the note; the panel grows to hold them, and past the room between the
+-- HUD and the footer the rows close up.
+function ui.summaryLayout(state)
+    local L = {}
+    L.sub = ui.summarySub(state)
+    local _, subLines = fonts.small:getWrap(L.sub, ui.SUMMARY_W - 48)
+    L.top = 76 + #subLines * fonts.small:getHeight() + 12
+    L.items = L.top + 5 * 26 + 16
+    L.held = ui.heldItems(state)
+    L.share, L.rest = ui.damageShares(state)
+    local n = #L.held
+    local rows = math.max(1, math.ceil(n / ui.SUMMARY_ROW))
+    L.per = math.max(1, math.ceil(n / rows))
+    local below = L.share and 66 or 46                -- (an icon's tier and share under its centre)
+    local function place(pitch)
+        L.rowY = {}
+        local cy = L.items + ((rows == 1) and 64 or 54)
+        for r = 1, rows do L.rowY[r] = cy; cy = cy + pitch end
+        local bottom = L.rowY[rows] + below
+        L.restY = bottom + 6
+        L.noteY = L.rest and (L.restY + 28) or (bottom + 12)
+        return L.noteY + fonts.small:getHeight() + 14 + 62  -- (the buttons below)
+    end
+    local need = place(below + 24)
+    if need > ui.SUMMARY_MAX_H and rows > 1 then
+        need = place(below + 24 - math.ceil((need - ui.SUMMARY_MAX_H) / (rows - 1)))
+    end
+    L.h = math.max(ui.SUMMARY_H, math.min(ui.SUMMARY_MAX_H, need))
+    L.noteY = math.max(L.noteY, L.h - 96)             -- (with room, where it always was)
+    return L
+end
 
 function ui.summaryRect()
-    local w, h = ui.SUMMARY_W, ui.SUMMARY_H
+    local w = ui.SUMMARY_W
+    local h = (game and game.run) and ui.summaryLayout(game).h or ui.SUMMARY_H
     return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2), w, h
 end
 
@@ -10232,21 +10290,9 @@ local function drawSummaryBody(state, x, y, w, h)
     ui.heading(won and "VICTORY" or "DEVOURED", x, y + 22, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
-    -- A death names its killing hit, finishing the heading: "DEVOURED / by a
-    -- Comb Jelly's ram, at wave 5." (game.lua Game.causeText).
-    local cause = not won and Game.causeText(run.cause)
-    local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
-        or (cause and ("By " .. cause .. ", at wave " .. state.wave .. "."))
-        or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
-    if state.endless then
-        local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
-        sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
-            (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
-    end
-    if (run.threat or 0) > 0 then sub = sub .. "  At " .. Threat.name(run.threat) .. "." end
-    love.graphics.printf(sub, x + 24, y + 76, w - 48, "center")
-    local _, subLines = fonts.small:getWrap(sub, w - 48)
-    local top = y + 76 + #subLines * fonts.small:getHeight() + 12
+    local L = ui.summaryLayout(state)
+    love.graphics.printf(L.sub, x + 24, y + 76, w - 48, "center")
+    local top = y + L.top
 
     -- The numbers count up as the summary opens.
     local k = settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - ui.summaryT0() - 0.35) / 0.9))
@@ -10298,25 +10344,21 @@ local function drawSummaryBody(state, x, y, w, h)
         end
     end
 
-    local my = top + 5 * 26 + 16
+    local my = y + L.items
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
     -- The damage screen (the design review, 2026-11-30): each item's share
     -- of the run's damage under it, and what wasn't an item on one line.
-    local share, rest = ui.damageShares(state)
+    local share, rest, held = L.share, L.rest, L.held
     love.graphics.printf(share and "ITEMS AND THEIR SHARE OF THE DAMAGE" or "ITEMS", x, my, w, "center")
-    local held = ui.heldItems(state)
-    if #held > 10 then
-        local half = math.ceil(#held / 2)
-        drawIconRow(state, my + 40, w - 80, { unpack(held, 1, half) }, nil, share)
-        drawIconRow(state, my + (share and 124 or 148), w - 80, { unpack(held, half + 1) }, nil, share)
-    else
-        drawIconRow(state, my + 70, w - 80, held, nil, share)
+    for r, cy in ipairs(L.rowY) do
+        local i0 = (r - 1) * L.per + 1
+        drawIconRow(state, y + cy, w - 80, { unpack(held, i0, math.min(#held, i0 + L.per - 1)) }, nil, share)
     end
     if rest then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.8))
-        love.graphics.printf(rest, x + 30, my + (#held > 10 and 190 or 136), w - 60, "center")
+        love.graphics.printf(rest, x + 30, y + L.restY, w - 60, "center")
     end
 
     love.graphics.setFont(fonts.small)
@@ -10324,7 +10366,7 @@ local function drawSummaryBody(state, x, y, w, h)
     local reached = (ui.bankedRun == run and ui.payout and ui.payout.milestones) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + h - 96, w, "center")
+        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
         local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " PEARLS"
@@ -10332,11 +10374,11 @@ local function drawSummaryBody(state, x, y, w, h)
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf(line, x, y + h - 96, w, "center")
+        love.graphics.printf(line, x, y + L.noteY, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
-            x, y + h - 96, w, "center")
+            x, y + L.noteY, w, "center")
     end
 
     -- The buttons: hunt again, dive deeper (a won run), or back to the title
