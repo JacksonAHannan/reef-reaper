@@ -7170,68 +7170,194 @@ end
 -- shows before it lands): a Hookfang's lane, a Riftworm's seam, a
 -- Spineburr's fuse.
 function fx.drawNewTells(state, a, t)
-    local calm = settings.reducedMotion
+    local T = fx.TELL
     if a.type == "hookfang" and a.state == "locking" and a.laneX then
-        local k = 1 - (a.lock or 0) / Game.ENEMY_TYPES.hookfang.hook.lock
+        -- Medium: the lane it will rush down, outlined; filled in its last half second.
+        local lock = Game.ENEMY_TYPES.hookfang.hook.lock
+        local left = a.lock or 0
+        local edge, fill = fx.tellAlpha("medium", 1 - left / lock, left, t)
         local w, top, bottom = a.w, a.cy + a.h / 2, state.world.h
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.25 * k)
-        love.graphics.rectangle("fill", a.laneX - w / 2, top, w, bottom - top)
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.55 * k)
-        love.graphics.setLineWidth(2)
-        love.graphics.line(a.laneX - w / 2, top, a.laneX - w / 2, bottom)
-        love.graphics.line(a.laneX + w / 2, top, a.laneX + w / 2, bottom)
-        love.graphics.setLineWidth(1)
+        local E = fx.EMBER
+        if fill > 0 then
+            love.graphics.setColor(E[1], E[2], E[3], fill)
+            fx.tellRect(a.laneX - w / 2, top, w, bottom - top)
+        end
+        love.graphics.setColor(E[1], E[2], E[3], edge)
+        local crawl = fx.tellCrawl(t, 1)                -- (the dashes run down the lane, the way it rushes)
+        fx.tellLine(a.laneX - w / 2, top, a.laneX - w / 2, bottom, 3, 2, crawl)
+        fx.tellLine(a.laneX + w / 2, top, a.laneX + w / 2, bottom, 3, 2, crawl)
     elseif a.type == "riftworm" and a.state == "rifttell" then
-        local k = 1 - (a.riftT or 0) / 1.0
+        -- Medium: the column it strikes up, outlined from a crack in the
+        -- seabed under you; filled in its last half second.
+        local left = a.riftT or 0
+        local edge, fill = fx.tellAlpha("medium", 1 - left / 1.0, left, t)
         local foot = a.cy + a.h / 2
         local reach = a.fullH or 120
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.08 + 0.12 * k)
-        love.graphics.rectangle("fill", a.cx - a.w / 2, foot - reach, a.w, reach)
-        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 + 0.45 * k)
-        love.graphics.rectangle("fill", a.cx - a.w * 1.2, foot - 6, a.w * 2.4, 6)
-        for i = 0, 5 do
-            local y = foot - ((calm and i * 20 or (t * 90 + i * 20)) % reach)
-            local x = a.cx + math.sin(i * 2.1 + (calm and 0 or t * 3)) * 5
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * k)
-            love.graphics.circle("line", x, y, 2 + (i % 2), 8)
+        local x0, x1 = a.cx - a.w / 2, a.cx + a.w / 2
+        local E = fx.EMBER
+        if fill > 0 then
+            love.graphics.setColor(E[1], E[2], E[3], fill)
+            fx.tellRect(x0, foot - reach, a.w, reach)
         end
+        love.graphics.setColor(E[1], E[2], E[3], edge)
+        local crawl = fx.tellCrawl(t, -1)               -- (the dashes run up, the way it strikes)
+        fx.tellLine(x0, foot, x0, foot - reach, 3, 2, crawl)
+        fx.tellLine(x1, foot, x1, foot - reach, 3, 2, crawl)
+        fx.tellLine(x0, foot - reach, x1, foot - reach, 1, 1, 0)
+        -- The crack: a jagged bright seam on the seabed, wider than the worm.
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], math.min(1, edge + 0.15))
+        fx.tellCrack(a.cx, foot, a.w * 2.4, t)
     elseif a.type == "spineburr" and a.state == "fusing" then
-        local k = 1 - (a.fuse or 0) / Game.ENEMY_TYPES.spineburr.mine.fuse
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.3 + 0.5 * k)
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", a.cx, a.cy, a.w * (1.5 - 0.6 * k), 20)
-        love.graphics.setLineWidth(1)
+        -- Low: a ring closing on the burr as its fuse burns.
+        local fuse = Game.ENEMY_TYPES.spineburr.mine.fuse
+        local left = a.fuse or 0
+        local k = 1 - left / fuse
+        local edge = fx.tellAlpha("low", k, left, t)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], edge)
+        fx.tellRing(a.cx, a.cy, a.w * (1.5 - 0.6 * k), 2, 1, 0)
     else
         fx.drawAttackTells(state, a, t)
     end
 end
 
--- The new attackers' telegraphs and attacks (attackers.lua). Interim looks,
--- until their pixel-art effects are drawn. Each flashes in its last half
--- second (the telegraph rule for special attacks, 2026-11-30).
+-- The new attackers' telegraphs and attacks (attackers.lua). Each flashes in
+-- its last half second (the telegraph rule for special attacks, 2026-11-30).
 local function flashing(left, t)
     if settings.reducedMotion or left > 0.5 then return 1 end
     return (math.floor(t * 14) % 2 == 0) and 1 or 0.45
 end
+
+-- The warning language (the owner's pick, 2026-12-04: "re-evaluate the
+-- indicator to the scale of the attack ... more visually coherent with the
+-- rest of the style of the game"). A warning marks where the attack will hit,
+-- as loud as the attack is hard to avoid:
+--   low     an outline (the Bombardier's ring, the Pulse Jelly's, a mine's)
+--   medium  an outline, filled in its last half second (the Hookfang's lane,
+--           the Riftworm's column, a flank sweep's lane, the Shadowfin's spot)
+--   high    a filled footprint, a bright edge and its direction (the
+--           Torchfin's sweep)
+-- Ember marks where it hits, amber once its aim is locked; every one flashes
+-- in its last half second; dashes crawl the way the attack moves (still, with
+-- reduced motion). Drawn on the art-pixel grid (Sprites.SCALE) as stand-ins
+-- until the art agent's pixel tiles.
+fx.TELL = { fill = { medium = 0.20, high = 0.20 } }   -- (drawn up to three times a frame: under the fish, over the dark)
+-- A warning's edge and fill alpha now: tier, k its progress (0 to 1), left
+-- its seconds to go.
+function fx.tellAlpha(tier, k, left, t)
+    local f = flashing(left, t)
+    if tier == "high" then return (0.6 + 0.35 * k) * f, (0.08 + fx.TELL.fill.high * k) * f end
+    if tier == "medium" then return (0.45 + 0.4 * k) * f, (left <= 0.5 and fx.TELL.fill.medium or 0) * f end
+    return (0.3 + 0.35 * k) * f, 0
+end
+-- How far the dashes have crawled (art pixels), dir +1 or -1; none with reduced motion.
+function fx.tellCrawl(t, dir)
+    if settings.reducedMotion then return 0 end
+    return math.floor(t * 12) * -(dir or 1)
+end
+-- A value on the art-pixel grid.
+function fx.tellSnap(v)
+    local S = Sprites.SCALE
+    return math.floor(v / S + 0.5) * S
+end
+-- A filled rectangle on the art-pixel grid.
+function fx.tellRect(x, y, w, h)
+    local x0, y0 = fx.tellSnap(x), fx.tellSnap(y)
+    love.graphics.rectangle("fill", x0, y0, fx.tellSnap(x + w) - x0, fx.tellSnap(y + h) - y0)
+end
+-- A dashed line of art pixels from (x1, y1) to (x2, y2): dash pixels on, gap
+-- off (gap 0: solid), shifted by phase pixels.
+function fx.tellLine(x1, y1, x2, y2, dash, gap, phase)
+    local S = Sprites.SCALE
+    local dx, dy = x2 - x1, y2 - y1
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 1 then return end
+    local n = math.floor(len / S)
+    local ux, uy = dx / len * S, dy / len * S
+    local period = dash + gap
+    phase = phase or 0
+    for i = 0, n do
+        if gap == 0 or (i + phase) % period < dash then
+            love.graphics.rectangle("fill", fx.tellSnap(x1 + ux * i - S / 2), fx.tellSnap(y1 + uy * i - S / 2), S, S)
+        end
+    end
+end
+-- A dashed ellipse of art pixels (rx, ry; ry nil: a ring), from angle a0 to a1.
+function fx.tellRing(cx, cy, rx, dash, gap, phase, ry, a0, a1)
+    local S = Sprites.SCALE
+    ry, a0, a1 = ry or rx, a0 or 0, a1 or 2 * math.pi
+    local n = math.max(8, math.floor(math.abs(a1 - a0) * math.max(rx, ry) / S))
+    local period = dash + gap
+    phase = phase or 0
+    for i = 0, n do
+        if gap == 0 or (i + phase) % period < dash then
+            local a = a0 + (a1 - a0) * i / n
+            love.graphics.rectangle("fill", fx.tellSnap(cx + math.cos(a) * rx - S / 2), fx.tellSnap(cy + math.sin(a) * ry - S / 2), S, S)
+        end
+    end
+end
+-- A filled wedge from (cx, cy), angles a0 to a1, out to len.
+function fx.tellWedge(cx, cy, a0, a1, len)
+    local pts = { cx, cy }
+    local n = 14
+    for i = 0, n do
+        local a = a0 + (a1 - a0) * i / n
+        pts[#pts + 1] = cx + math.cos(a) * len
+        pts[#pts + 1] = cy + math.sin(a) * len
+    end
+    love.graphics.polygon("fill", pts)
+end
+-- A crack: a jagged seam of art pixels w wide, centred on (cx, y), flickering.
+function fx.tellCrack(cx, y, w, t)
+    local S = Sprites.SCALE
+    local n = math.floor(w / S)
+    local flick = settings.reducedMotion and 0 or math.floor(t * 10)
+    for i = 0, n do
+        local h = ((i * 7 + flick) % 3 == 0) and 2 or 1
+        love.graphics.rectangle("fill", fx.tellSnap(cx - w / 2 + i * S), fx.tellSnap(y) - h * S, S, h * S)
+    end
+end
+
 function fx.drawAttackTells(state, a, t)
     local A = Attackers
+    local E = fx.EMBER
     if a.type == "torchfin" and a.beamT and a.beamAim then
-        -- The aim line: following the creature, then held (amber) before it fires.
-        local k = 1 - a.beamT / A.BEAM.CHARGE
-        local locked = a.beamT <= A.BEAM.LOCK
-        local c = locked and fx.SHOT_GLOW or fx.EMBER
-        love.graphics.push()
-        love.graphics.translate(a.cx, a.cy)
-        love.graphics.rotate(a.beamAim)
-        love.graphics.setColor(c[1], c[2], c[3], (0.2 + 0.5 * k) * flashing(a.beamT, t))
-        love.graphics.rectangle("fill", 0, -1, A.BEAM.LEN, 2)
-        love.graphics.pop()
+        -- High: the whole wedge it will sweep (centred on its aim, following
+        -- you until it locks), filling as it charges; the edge it starts from
+        -- bright, amber once locked; dashes running the way it will sweep.
+        local Bm = A.BEAM
+        local k = 1 - a.beamT / Bm.CHARGE
+        local locked = a.beamT <= Bm.LOCK
+        local half = (((a.form or 1) >= 2) and Bm.ADULT_SWEEP or Bm.SWEEP) / 2
+        local dir = a.beamDir or 1
+        local a0, a1 = a.beamAim - dir * half, a.beamAim + dir * half
+        local len = Bm.LEN
+        local edge, fill = fx.tellAlpha("high", k, a.beamT, t)
+        love.graphics.setColor(E[1], E[2], E[3], fill)
+        fx.tellWedge(a.cx, a.cy, a0, a1, len)
+        local c = locked and AMBER or E
+        love.graphics.setColor(c[1], c[2], c[3], edge)
+        fx.tellLine(a.cx, a.cy, a.cx + math.cos(a0) * len, a.cy + math.sin(a0) * len, 1, 0, 0)          -- where it starts
+        love.graphics.setColor(E[1], E[2], E[3], edge * 0.6)
+        fx.tellLine(a.cx, a.cy, a.cx + math.cos(a1) * len, a.cy + math.sin(a1) * len, 2, 3, 0)          -- where it ends
+        love.graphics.setColor(c[1], c[2], c[3], edge * 0.8)
+        fx.tellLine(a.cx, a.cy, a.cx + math.cos(a.beamAim) * len, a.cy + math.sin(a.beamAim) * len, 1, 3, 0)   -- through you
+        -- The sweep's way: dashes crawling along two arcs, from start to end.
+        local crawl = fx.tellCrawl(t, 1)
+        love.graphics.setColor(c[1], c[2], c[3], edge)
+        for _, r in ipairs({ 150, 330 }) do
+            if dir > 0 then fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a0, a1)
+            else fx.tellRing(a.cx, a.cy, r, 2, 3, crawl, nil, a1, a0) end
+        end
     elseif a.type == "torchfin" and a.sweep and a.beamAng then
+        -- The beam, and the rest of its sweep still to come, faintly.
+        local sw = a.sweep
+        love.graphics.setColor(E[1], E[2], E[3], 0.12)
+        fx.tellWedge(a.cx, a.cy, a.beamAng, sw.a1, A.BEAM.LEN)
         local w = A.BEAM.WIDTH
         love.graphics.push()
         love.graphics.translate(a.cx, a.cy)
         love.graphics.rotate(a.beamAng)
-        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.25)
+        love.graphics.setColor(E[1], E[2], E[3], 0.25)
         love.graphics.rectangle("fill", 0, -w, A.BEAM.LEN, w * 2)
         love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.85)
         love.graphics.rectangle("fill", 0, -w / 2, A.BEAM.LEN, w)
@@ -7239,56 +7365,64 @@ function fx.drawAttackTells(state, a, t)
         love.graphics.rectangle("fill", 0, -w / 6, A.BEAM.LEN, w / 3)
         love.graphics.pop()
     elseif a.type == "pulsejelly" and a.pulseT then
-        -- A ring closing on the jelly as it swells.
+        -- Low: a ring closing on the jelly as it swells.
         local k = 1 - a.pulseT / A.PULSE.WINDUP
-        love.graphics.setColor(0.78, 0.56, 1, (0.3 + 0.55 * k) * flashing(a.pulseT, t))
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", a.cx, a.cy, a.w * (2.2 - 1.4 * k), 24)
-        love.graphics.setLineWidth(1)
+        local edge = fx.tellAlpha("low", k, a.pulseT, t)
+        love.graphics.setColor(0.78, 0.56, 1, edge)
+        fx.tellRing(a.cx, a.cy, a.w * (2.2 - 1.4 * k), 2, 1, 0)
     elseif a.type == "shadowfin" and a.state == "lurking" and a.spotX then
-        -- Its shadow on the creature, growing; ringed once it holds.
+        -- Medium: its shadow on you, growing; ringed once it holds, filled
+        -- with ember in its last half second.
         local k = 1 - a.tell / a.tellTotal
         local rx = 34 * (0.4 + 0.6 * k)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.3 + 0.4 * k)
         love.graphics.ellipse("fill", a.spotX, a.spotY, rx, rx * 0.62)
         if a.tellTotal - a.tell >= A.AMBUSH.TRACK then
-            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.85 * flashing(a.tell, t))
-            love.graphics.setLineWidth(2)
-            love.graphics.ellipse("line", a.spotX, a.spotY, rx + 4, rx * 0.62 + 3)
-            love.graphics.setLineWidth(1)
+            local edge, fill = fx.tellAlpha("medium", k, a.tell, t)
+            if fill > 0 then
+                love.graphics.setColor(E[1], E[2], E[3], fill)
+                love.graphics.ellipse("fill", a.spotX, a.spotY, rx + 4, rx * 0.62 + 3)
+            end
+            love.graphics.setColor(E[1], E[2], E[3], edge)
+            fx.tellRing(a.spotX, a.spotY, rx + 4, 2, 1, 0, rx * 0.62 + 3)
         end
     elseif a.type == "bellshell" and a.state ~= "warping" then
-        -- Its ward: the ring the fish inside take half within.
-        local r = A.WARD.RADIUS
-        love.graphics.setColor(0.7, 0.85, 1, 0.12 + 0.06 * math.sin(t * 3))
-        love.graphics.circle("fill", a.cx, a.cy, r, 32)
-        love.graphics.setColor(0.7, 0.85, 1, 0.5)
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", a.cx, a.cy, r, 32)
-        love.graphics.setLineWidth(1)
+        -- Its ward (not an attack): a faint dotted ring, no fill, so it never
+        -- competes with a warning.
+        love.graphics.setColor(0.7, 0.85, 1, 0.3 + 0.08 * math.sin(t * 3))
+        fx.tellRing(a.cx, a.cy, A.WARD.RADIUS, 1, 2, 0)
     elseif a.type == "brooder" and a.swellT then
         local k = 1 - a.swellT / A.BROOD.SWELL
-        love.graphics.setColor(0.55, 1, 0.6, (0.3 + 0.55 * k) * flashing(a.swellT, t))
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", a.cx, a.cy, a.w * (1.8 - 1.0 * k), 24)
-        love.graphics.setLineWidth(1)
+        love.graphics.setColor(0.55, 1, 0.6, fx.tellAlpha("low", k, a.swellT, t))
+        fx.tellRing(a.cx, a.cy, a.w * (1.8 - 1.0 * k), 2, 1, 0)
     elseif a.type == "pilferer" and (a.loot or 0) > 0 then
         -- Carrying meat: catch it.
         for k = 1, math.min(3, a.loot) do
             love.graphics.setColor(0.85, 0.25, 0.25, 1)
             love.graphics.circle("fill", a.cx - 8 + (k - 1) * 8, a.cy + a.h / 2 + 4, 3, 8)
         end
-        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.6 + 0.4 * math.sin(t * 12))
+        love.graphics.setColor(E[1], E[2], E[3], 0.6 + 0.4 * math.sin(t * 12))
         love.graphics.circle("line", a.cx, a.cy, a.w * 0.9, 20)
     elseif a.state == "sweepwind" then
-        -- The lane it will sweep, across the water at its height.
+        -- Medium: the lane it will sweep, across the water at its height,
+        -- once a row (its fish share it); dashes running the way it comes.
+        local key = math.floor(a.cy / 8)
+        local seen = fx.laneSeen
+        if seen and seen[key] then return end
+        if seen then seen[key] = true end
         local W = state.world
-        local k = 1 - (a.sweepT or 0) / A.SWEEP.WINDUP
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.18 + 0.2 * k)
-        love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, a.h)
-        love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], (0.3 + 0.5 * k) * flashing(a.sweepT or 0, t))
-        love.graphics.rectangle("fill", W.left, a.cy - a.h / 2, W.right - W.left, 2)
-        love.graphics.rectangle("fill", W.left, a.cy + a.h / 2 - 2, W.right - W.left, 2)
+        local left = a.sweepT or 0
+        local edge, fill = fx.tellAlpha("medium", 1 - left / A.SWEEP.WINDUP, left, t)
+        local y0, y1 = a.cy - a.h / 2, a.cy + a.h / 2
+        if fill > 0 then
+            love.graphics.setColor(E[1], E[2], E[3], fill)
+            fx.tellRect(W.left, y0, W.right - W.left, a.h)
+        end
+        local dir = (a.slot and a.slot.zone == "left") and 1 or -1
+        local crawl = fx.tellCrawl(t, dir)
+        love.graphics.setColor(E[1], E[2], E[3], edge)
+        fx.tellLine(W.left, y0, W.right, y0, 3, 2, crawl)
+        fx.tellLine(W.left, y1, W.right, y1, 3, 2, crawl)
     end
 end
 
@@ -7296,16 +7430,18 @@ end
 function fx.drawLobs(state)
     local L = Attackers.LOB
     for _, l in ipairs(state.lobs or {}) do
+        -- Low (the warning language, 2026-12-04: step out of it): where it
+        -- lands, outlined; filled only while its fuse burns.
         local total = L.FLIGHT + L.FUSE
         local k = math.min(1, l.t / total)
-        local f = flashing(total - l.t, now())
         local E = fx.EMBER
-        love.graphics.setColor(E[1], E[2], E[3], (0.08 + 0.2 * k) * f)
-        love.graphics.circle("fill", l.x1, l.y1, l.r, 32)
-        love.graphics.setColor(E[1], E[2], E[3], (0.45 + 0.45 * k) * f)
-        love.graphics.setLineWidth(2)
-        love.graphics.circle("line", l.x1, l.y1, l.r, 32)
-        love.graphics.setLineWidth(1)
+        local edge = fx.tellAlpha("low", k, total - l.t, now())
+        if l.t >= L.FLIGHT then
+            love.graphics.setColor(E[1], E[2], E[3], 0.22 * flashing(total - l.t, now()))
+            love.graphics.circle("fill", l.x1, l.y1, l.r, 32)
+        end
+        love.graphics.setColor(E[1], E[2], E[3], edge)
+        fx.tellRing(l.x1, l.y1, l.r, 2, 2, 0)
         local x, y, h = Attackers.lobPos(l)
         if h > 0.5 then
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.35)
@@ -7328,6 +7464,7 @@ end
 
 local function drawTelegraphs(state)
     local t = now()
+    fx.laneSeen = {}                                  -- (a flank sweep's lane: once a row)
     fx.drawLobs(state)
     for _, a in ipairs(state.aliens or {}) do
         fx.drawNewTells(state, a, t)
@@ -7337,7 +7474,7 @@ local function drawTelegraphs(state)
             if len > 1 then
                 dx, dy = dx / len, dy / len
                 local k = 1 - a.charge / (a.chargeTotal or Game.SNIPER_CHARGE)
-                local alpha = 0.3 + 0.6 * k
+                local alpha = (0.3 + 0.6 * k) * flashing(a.charge, t)   -- (its last half second flashes)
                 -- An elder's fan draws all three lines.
                 local angles = a.fan and { 0, -math.rad(12), math.rad(12) } or { 0 }
                 for _, ang in ipairs(angles) do
