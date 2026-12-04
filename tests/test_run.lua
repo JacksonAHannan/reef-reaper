@@ -143,12 +143,13 @@ return {
     end,
 
     -- Its spoils open in the shop's layout (the owner's pick, 2026-12-01).
-    -- (The Den, 2026-12-02: the spoils come first; the levels wait for the
-    -- shop's GROW.)
-    ["a boss's fall opens its spoils, the levels waiting: rare or epic, free, one taken"] = function(t)
+    -- (Every level's pick first, 2026-12-04, the owner's pick: then the spoils.)
+    ["a boss's fall opens its spoils after the levels' picks: rare or epic, free, one taken"] = function(t)
         local g = H.startAtWave(2)
         g.bossPickDue = true                   -- as bossDefeated sets it (test_boss.lua)
         H.toDraft(g, nil, 1)
+        t.eq(g.mode, "draft", "the level's pick first"); t.eq(g.draft.kind, "stat")
+        g:draftPick(1)
         t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the boss's spoils")
         t.ok(not g:shopGrow(), "no GROW in the spoils")
         t.eq(#g.shop.offers, Game.Shop.SPOILS)
@@ -164,11 +165,10 @@ return {
         t.eq(g.run.picks[#g.run.picks], id)
         t.eq(#g.shop.offers, 0, "the rest go")
         t.ok(not g:shopReroll(), "nothing left to reroll")
-        t.eq(g.levelsBanked, 1, "the boss's spoils spend no level")
+        t.eq(g.levelsBanked, 0, "the boss's spoils spend no level (it was picked before them)")
         g:shopLeave()
         t.eq(g.mode, "shop"); t.ok(not g.shop.spoils, "then the shop")
-        t.ok(g:shopGrow(), "whose GROW spends the level"); g:draftPick(1)
-        t.eq(g.mode, "shop", "back in the shop"); t.eq(g.levelsBanked, 0)
+        t.ok(not g:shopGrow(), "with no level waiting in it")
         H.calmTide(g)
         t.eq(g.mode, "playing"); t.eq(g.wave, 3)
         H.toDraft(g, nil, 0)

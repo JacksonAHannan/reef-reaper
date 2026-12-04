@@ -3151,9 +3151,12 @@ local function continuePicks(state)
     return
   end
   -- A level is a stat upgrade (the owner, 2026-11-30); cards come from the
-  -- shop. The levels a wave banked wait in the Den (the shop's GROW) unless
-  -- there is no shop to come: before a boss, the picks come first.
-  if state.levelsBanked > 0 and (state.bossAfterPicks or state.noShop or state.shopDone or state.shop) then
+  -- shop. Every level banked is picked here, in a row, before anything else
+  -- (the owner, 2026-12-04: "I'd prefer to get all of them done at once";
+  -- their pick: all before the shop; they had waited in the Den, the shop's
+  -- GROW, but before a boss came first, and the boss's levels waited for the
+  -- next shop). The Den's GROW stays for a level banked in the shop itself.
+  if state.levelsBanked > 0 then
     openDraft(state, "stat")
   elseif state.graftPickDue then
     state.graftPickDue = false

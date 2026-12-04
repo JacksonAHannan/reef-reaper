@@ -6,7 +6,7 @@ Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. The meat you eat grows you and is also
 what you spend: each level you grow is a stat upgrade you choose (one of
-three, and they stack), and after every wave a shop sells parts for your body
+three, and they stack; a wave's are all picked as it ends), and after every wave a shop sells parts for your body
 for meat. In the shop your creature swims beside its parts, big: pick a card up
 and put it onto its part, into the tray or on SELL, and watch your creature
 change. Every item has three tiers (upgrade one in the shop), and each

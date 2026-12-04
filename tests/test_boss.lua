@@ -279,11 +279,12 @@ return {
         t.ok(meat >= Boss.DEFS.bloom.meat - 1, "its meat")
         t.ok(shard, "and a chitin shard")
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
-        -- (The Den, 2026-12-02: the spoils first; the banked level waits for
-        -- the shop's GROW.)
-        -- (Grafts, 2026-12-02: the boss's parts first, then its keystone pick.)
+        -- (All the levels' picks first, 2026-12-04, the owner's pick; then,
+        -- grafts, 2026-12-02: the boss's parts, then its keystone pick.)
+        t.eq(g.mode, "draft", "the banked level's pick first"); t.eq(g.draft.kind, "stat")
+        g:draftPick(1)
         t.eq(g.mode, "draft", "then its parts"); t.eq(g.draft.kind, "graft")
-        t.eq(g.levelsBanked, 1, "the level waits")
+        t.eq(g.levelsBanked, 0, "the level spent")
         t.eq(g.boss, nil, "and no second boss")
     end,
 

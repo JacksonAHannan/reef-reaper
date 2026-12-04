@@ -11494,7 +11494,13 @@ function ui.drawStatCard(state, i, kind)
     for _, c in ipairs(changes) do if c[1] == S.row then ch = c end end   -- (the row it is named for)
     local room = w - 36
     local one = ch and fonts.small:getWidth(ch[1] .. "  " .. ch[2] .. " > " .. ch[3]) <= room
-    local note = ch and (one and ch[1] or (ch[1] .. "\n" .. ch[1]))
+    -- (Two lines, the stat's name above, only where the text leaves room for
+    -- them; else its values alone, on one: the owner, 2026-12-04, text
+    -- collided here. drawCardShell starts a tall text at 146.)
+    local lh = fonts.small:getHeight()
+    local _, tl = fonts.body:getWrap(S.text .. ".", room)
+    local bare = ch and not one and 146 + #tl * fonts.body:getHeight() > CARD_H - 20 - 2 * lh - 8
+    local note = ch and ((one and ch[1]) or (bare and ch[2]) or (ch[1] .. "\n" .. ch[1]))
         or ((have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW")
     drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
         function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, S.name, S.text .. ".", nil, note, nil)
@@ -11503,12 +11509,16 @@ function ui.drawStatCard(state, i, kind)
         return
     end
     love.graphics.setFont(fonts.small)
-    local lh = fonts.small:getHeight()
     local vals = ch[2] .. " > " .. ch[3]
     local seg = { { tint(AMBER, 0.75) }, ch[2], { tint(IVORY, 0.6) }, " > ", { tint(MINT, 1) }, ch[3] }
-    local ly = y + CARD_H - 20 - (one and 1 or 2) * lh
+    local ly = y + CARD_H - 20 - ((one or bare) and 1 or 2) * lh
     local vx = x + 18
-    if one then
+    if bare then
+        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.print(seg, x + w / 2 - fonts.small:getWidth(vals) * k / 2, ly, 0, k, 1)
+        return
+    elseif one then
         love.graphics.setColor(tint(IVORY, 0.7))
         local lw = fonts.small:getWidth(ch[1] .. "  ")
         vx = x + w / 2 - (lw + fonts.small:getWidth(vals)) / 2
@@ -11518,7 +11528,7 @@ function ui.drawStatCard(state, i, kind)
         love.graphics.setColor(tint(IVORY, 0.7))
         love.graphics.printf(ch[1], x + 18, ly, room, "center")
         ly = ly + lh
-        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit)
+        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit, rarely: two lines)
         vx = x + w / 2 - fonts.small:getWidth(vals) * k / 2
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.print(seg, vx, ly, 0, k, 1)
@@ -11602,7 +11612,7 @@ local function drawDraft(state)
         love.graphics.pop()
     else
         love.graphics.setFont(fonts.mid)
-        ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 58, hw, AMBER, CORAL, 4)
+        ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 52, hw, AMBER, CORAL, 4)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
@@ -11624,7 +11634,9 @@ local function drawDraft(state)
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
             or "GROW: CHOOSE AN ITEM"
     end
-    love.graphics.printf(sub, hx, 92, hw, "center")
+    -- (Clear of the focused card's rim, which rises over CARD_Y: the owner,
+    -- 2026-12-04, text collided here.)
+    love.graphics.printf(sub, hx, 82, hw, "center")
 
     local t = now()
     -- The focused card is brought forward: bigger, higher, a deeper shadow
@@ -11930,7 +11942,9 @@ end
 -- where it takes a press (never overlapping); dx, dw: where it is drawn; z:
 -- the drawing order.
 SH.BADGE = 14                                             -- an Abyssal badge, px
-SH.SHUFFLE = 0.28                                         -- s: a fanned part's shuffle (SH.drawBody)
+SH.SHUFFLE = 0.30                                         -- s: a fanned part's shuffle (SH.drawBody)
+SH.SHUFFLE_SWAP = 0.45                                    -- of it: when the stack takes its new order
+SH.SHUFFLE_RISE = 0.55                                    -- of a card's height: how far the new front is pulled up
 function SH.partItems(state, slot, list)
     local fused = state.fusions and state.fusions[slot]
     local here = {}
@@ -12624,6 +12638,10 @@ end
 -- The stats now (state.stats), for the panel under the creature.
 -- view (optional): other stats to show (a stat card's preview): { stats,
 -- buffs, shields }.
+-- A stat's short label, for a column too narrow for its whole one.
+SH.STAT_SHORT = { ["VENOM TIME"] = "VENOM", ["DASH LENGTH"] = "LUNGE", ["JAW SPEED"] = "SPEED",
+    ["JAW BITE"] = "BITE", ["JAW CHARGES"] = "CHARGES", ["JAW EVERY"] = "JAW", ["SHELL SIZE"] = "SIZE",
+    ["GLOW BURN"] = "BURN", ["SWALLOW"] = "GULP" }
 function SH.stats(state, view)
     local s = (view and view.stats) or state.stats
     local buffs = (view and view.buffs) or state.statBuffs or {}
@@ -12634,7 +12652,7 @@ function SH.stats(state, view)
     local function add(label, value) L[#L + 1] = { label, value } end
     add("DAMAGE", string.format("%+d%%", math.floor((s.damageBonus or 0) * 100 + 0.5)))
     if c.jawWeapon then                                   -- (the Moray: the Jaw is its weapon)
-        add("JAW", string.format("EVERY %.1fS", s.jawRegen or 0))
+        add("JAW EVERY", string.format("%.1fS", s.jawRegen or 0))
         add("JAW SPEED", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
         add("JAW BITE", math.floor(s.jawRadius + 0.5) .. " PX")
     end
@@ -13228,36 +13246,51 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 y + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
         end
     end
-    -- The cards, in their drawing order (a fanned part's: its left edges up
-    -- to the front card, its right edges from the far end, the front card
-    -- last); a fanned card slides to its place.
-    local order = {}
-    for i, el in ipairs(E) do
-        if el.kind == "body" and not el.badge then order[#order + 1] = { el = el, i = i } end
-    end
-    table.sort(order, function(a, b)
-        local za, zb = a.el.z or 0, b.el.z or 0
-        if za ~= zb then return za < zb end
-        return a.i < b.i
-    end)
     u.fanX = u.fanX or {}
     local ease = settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 12)
     -- A fanned part's front changing is a shuffle (the owner, 2026-12-03:
     -- "switching between them to look like physically shuffling the cards
-    -- back and forth"): the card coming to the front lifts and tilts as it
-    -- slides over the others, the one it replaces dips and tilts the other
-    -- way as it slides behind them (SH.SHUFFLE s; still with reduced motion).
-    u.fanFront, u.shuffle = u.fanFront or {}, u.shuffle or {}
+    -- back and forth"; 2026-12-04: "the cards taking up the same slot to be
+    -- able to shuffle past one another to the front"). A fanned card keeps
+    -- its place; only the stacking changes. So the card coming to the front
+    -- is pulled up out of the stack still behind the others, the stack
+    -- takes its new order at the top of its arc, and it drops in over them;
+    -- the one it replaces dips and tilts the other way (SH.SHUFFLE s; none
+    -- with reduced motion).
+    u.fanFront, u.shuffle, u.fanZ = u.fanFront or {}, u.shuffle or {}, u.fanZ or {}
     for _, el in ipairs(E) do
         if el.side == "front" then
             local was = u.fanFront[el.slot]
             if was and was ~= el.key and not settings.reducedMotion then
-                local at, to = u.fanX[el.key], el.dx or el.x
-                u.shuffle[el.slot] = { from = was, to = el.key, t0 = now(), dir = (at and at > to) and -1 or 1 }
+                local oldZ = {}                          -- (the stacking as last drawn)
+                for _, e2 in ipairs(E) do
+                    if e2.slot == el.slot and u.fanZ[e2.key] then oldZ[e2.key] = u.fanZ[e2.key] end
+                end
+                local at, to = u.fanX[was], el.dx or el.x
+                u.shuffle[el.slot] = { from = was, to = el.key, t0 = now(), dir = (at and at > to) and -1 or 1, oldZ = oldZ }
             end
             u.fanFront[el.slot] = el.key
         end
     end
+    -- The cards, in their drawing order (a fanned part's: its left edges up
+    -- to the front card, its right edges from the far end, the front card
+    -- last; in a shuffle's first half, its order before).
+    local function zOf(el)
+        local sw = el.slot and u.shuffle[el.slot]
+        if sw and (now() - sw.t0) < SH.SHUFFLE * SH.SHUFFLE_SWAP and sw.oldZ[el.key] then return sw.oldZ[el.key] end
+        return el.z or 0
+    end
+    local order = {}
+    for i, el in ipairs(E) do
+        if el.kind == "body" and not el.badge then
+            order[#order + 1] = { el = el, i = i, z = zOf(el) }
+            u.fanZ[el.key] = order[#order].z
+        end
+    end
+    table.sort(order, function(a, b)
+        if a.z ~= b.z then return a.z < b.z end
+        return a.i < b.i
+    end)
     for _, o in ipairs(order) do
         local el = o.el
         local fam = Families.of(el.id)
@@ -13273,9 +13306,13 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             if k >= 1 then
                 u.shuffle[el.slot] = nil
             else
-                local arc = math.sin(math.pi * k)
-                if el.key == sw.to then sdy, srot, slift = -12 * arc, 0.10 * arc * sw.dir, 0.25 + 0.5 * arc
-                elseif el.key == sw.from then sdy, srot = 7 * arc, -0.07 * arc * sw.dir end
+                -- (Up to its height's SH.SHUFFLE_RISE at the swap, quick out
+                -- of the stack and settling in: the arc peaks at the swap.)
+                local q = SH.SHUFFLE_SWAP
+                local arc = (k < q) and math.sin(0.5 * math.pi * k / q) or math.cos(0.5 * math.pi * (k - q) / (1 - q))
+                if el.key == sw.to then
+                    sdy, srot, slift = -SH.SHUFFLE_RISE * dh * arc, 0.08 * arc * sw.dir, 0.25 + 0.6 * arc
+                elseif el.key == sw.from then sdy, srot = 6 * arc, -0.06 * arc * sw.dir end
             end
         end
         if el.back then                              -- (a fused pair's second card: the edge of the stack)
@@ -13444,27 +13481,32 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
         u0.statWas[row[1]] = row[2]
         local to = after[row[1]]
+        -- (A label too long beside its value takes its short form: the
+        -- columns are tight; the owner, 2026-12-04: text collided here.)
+        local label = row[1]
+        local shown = (to and to ~= row[2]) and to or row[2]
+        if fonts.small:getWidth(label) + fonts.small:getWidth(shown) + 10 > sw and SH.STAT_SHORT[label] then
+            label = SH.STAT_SHORT[label]
+        end
         if to and to ~= row[2] then
-            -- Lit: now, an arrow, and after in mint (narrowed to fit).
+            -- Lit: what it becomes, in mint (the card in focus says from what).
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.16 * fade)
             love.graphics.rectangle("fill", sx0 - 6, ry - 1, sw + 12, fh, 3, 3)
             love.graphics.setColor(tint(IVORY, 0.95 * fade))
-            love.graphics.print(row[1], sx0, ry)
-            local txt = row[2] .. " > " .. to
-            local tw = fonts.small:getWidth(txt)
-            local k = math.min(1, (sw - fonts.small:getWidth(row[1]) - 10) / tw)
-            love.graphics.setColor(1, 1, 1, 1)
-            love.graphics.print({ { tint(AMBER, 0.7 * fade) }, row[2], { tint(IVORY, 0.6 * fade) }, " > ",
-                { tint(MINT, fade) }, to }, sx0 + sw - tw * k, ry, 0, k, 1)
+            love.graphics.print(label, sx0, ry)
+            local tw = fonts.small:getWidth(to)
+            local k = math.min(1, (sw - fonts.small:getWidth(label) - 10) / tw)
+            love.graphics.setColor(tint(MINT, fade))
+            love.graphics.print(to, sx0 + sw - tw * k, ry, 0, k, 1)
         else
             love.graphics.setColor(tint(IVORY, 0.55 * fade))
-            love.graphics.print(row[1], sx0, ry)
+            love.graphics.print(label, sx0, ry)
             local fl = u0.statFlash[row[1]]
             local lit = fl and (now() - fl.t0) < 0.9
             love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
             -- (narrowed to fit beside a long label: the two columns are tight)
             local vw = fonts.small:getWidth(row[2])
-            local kx = math.min(1, (sw - fonts.small:getWidth(row[1]) - 8) / math.max(1, vw))
+            local kx = math.min(1, (sw - fonts.small:getWidth(label) - 8) / math.max(1, vw))
             SH.sprung("stat:" .. row[1], sx0 + sw - vw * kx / 2, ry + fh / 2, function()
                 love.graphics.print(row[2], sx0 + sw - vw * kx, ry, 0, kx, 1)
             end)

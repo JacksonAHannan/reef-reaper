@@ -76,7 +76,7 @@ StatBuffs.DEFS = {
     -- longer poison measured nothing, the fish dead first and a boss's kept
     -- topped up by the stings): game.lua Game.spreadVenom, SPREAD below.
     linger   = { name = "Spreading Venom", short = "20% POISON SPREADS",
-                 text = "A poisoned fish that dies has a 20% chance to pass its poison to the nearest fish",
+                 text = "A poisoned fish's death has a 20% chance to pass its poison on",
                  art = "jellyfish_halo", only = "glass_medusa" },
     numb     = { name = "Numbing Sting", short = "+4% PARALYSE", text = "+4% chance a sting paralyses (to +20%)",
                  art = "numbing_spit", only = "glass_medusa", cap = 5 },
@@ -96,13 +96,13 @@ StatBuffs.DEFS = {
     -- (Hungrier takes Keener Light's reach: the owner's pick, 2026-12-03; it
     -- only saved chasing meat. Keener Light is retired, its stacks counting.)
     hungrier = { name = "Hungrier", short = "+10% MEAT +30% REACH",
-                 text = "+10% meat (growth and meat to spend), and meat comes from 30% further (5 at most)", art = "gorge" },
+                 text = "+10% meat (to grow and spend), pulled from 30% farther (5 at most)", art = "gorge" },
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light",
                  retired = true },
     glow     = { name = "Wider Glow", short = "+10% AURA REACH", text = "+10% aura reach", art = "lantern_bulb", aura = true },
-    venomous = { name = "Venomous", short = "20% HITS POISON", text = "Your hits have a 20% chance to poison (the glow's half)",
+    venomous = { name = "Venomous", short = "20% HITS POISON", text = "20% of your hits poison fish (half by the glow)",
                  art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
-    acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "Your hits have a 20% chance to corrode fish (the glow's half)",
+    acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "20% of your hits corrode fish (half by the glow)",
                  art = "caustic_burst", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
 }
 
