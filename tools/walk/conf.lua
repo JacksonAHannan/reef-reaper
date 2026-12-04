@@ -10,4 +10,6 @@ function love.conf(t)
     t.window.height = 720
     t.modules.physics = false
     t.modules.video = false
+    t.modules.audio = false                -- (silent: it runs behind the owner's own play)
+    t.modules.sound = false
 end

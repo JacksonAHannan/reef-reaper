@@ -37,6 +37,7 @@ local function run()
   -- you are doing (BENCH_VISIBLE=1 shows it; minimized, a driver may skip
   -- the drawing it measures).
   love.window.maximize = function() end
+  love.audio.setVolume(0)                     -- (silent from the start: it runs behind your own play)
   gLoad()
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
   local loadMs = (love.timer.getTime() - t0) * 1000

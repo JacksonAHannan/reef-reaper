@@ -405,6 +405,7 @@ end
 -- The depth reverb's wet level, set on OpenAL's effect slot (EFX); false
 -- when effects are unavailable, so the music simply stays dry.
 local function setDepthReverb(wet)
+    if not love.audio then return false end         -- (the dev tools run the game without audio)
     if math.abs(wet - depthWetSet) < 0.01 then return true end
     local okSupported, supported = pcall(love.audio.isEffectsSupported)
     if not (okSupported and supported) then return false end
