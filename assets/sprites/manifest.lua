@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 228,
+                frames = 230,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2911,6 +2911,8 @@ return {
                     "necrotic_eye",
                     "lurking_eye",
                     "weak_point",
+                    "blight",
+                    "toxic_bloom",
                 },
             },
         },
@@ -3570,6 +3572,18 @@ return {
                     "lurking_eye",
                     "weak_point",
                 },
+            },
+        },
+    },
+    card_hd_24 = {
+        image = "card_hd_24.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 2,
+                names = { "blight", "toxic_bloom" },
             },
         },
     },

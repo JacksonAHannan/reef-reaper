@@ -1998,6 +1998,26 @@ rebuilding the item set, so it may be redesigned.
     mass reads as a disc or a clam until its corners are pointed into a
     lens; a wound drawn as a ring round a dark centre reads as a second eye
     on a fish (fill it with glowing acid instead).
+  - **Sheet 24 (the Crest's new keystones, action style, 2026-12-04):** a
+    copy of sheet 23's master with every layer but the water cleared on all
+    ten frames (its water is the Thrall frame's, pixel for pixel; the frame
+    layer stays empty: no plate, no ring, no gems), registered in
+    `art/src/index.lua`. The game draws a keystone's picture exactly as a
+    plate's (main.lua `ui.cardArt`, `drawCardShell`: 216x84 at 1:1, the same
+    label band and icon mark), so the layout zones above still apply. Each
+    scene is the card's effect, full bleed, its subject big (about 100 px
+    across) on the emblem layer, prey on the atmosphere layer, motes and
+    spray on the light layer; the enemy fish take the Thrall frame's
+    language (a `glow_deep` body, `glow_dark` outline, `glow_mid` and `glow`
+    on the lit back and fins, a void pupil with an ivory glint). blight (a
+    grouper swollen with venom: two great boils glowing violet in bruised
+    patches, a net of veins between them and blisters over the flank, its
+    poison motes drifting to a herring), toxic_bloom (a fish burst in a
+    bloom of six venom petals round a white-hot core, its head flung left
+    and its tail right, the spray spotting a mackerel and a spadefish). A
+    pustule drawn as a plus reads as a twinkle; a filled 3x3 lit at its
+    top-left reads as a blister. A venom glob drawn touching a fish's head
+    reads as a horn.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

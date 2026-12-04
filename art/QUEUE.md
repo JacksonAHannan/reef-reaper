@@ -638,6 +638,25 @@ with the music. Bosses go further.
      its frames 5-9 suit job 4's five keystones: pestilence, skewer,
      stilling_light, endless_hunger, thornback), icons from 229;
      then the rest of the Eyes on a plate sheet `card_hd_26`.
+   - Progress (2026-12-04): **the first two keystones, blight and
+     toxic_bloom** (a new `card_hd_24`, the action-style master: a copy of
+     sheet 23's with every layer but the water cleared, its frame layer left
+     empty; `art/src/card_hd_24.lua` added and registered in
+     `art/src/index.lua` after `card_hd_23`; frames 1-2; `icons_items`
+     frames 229-230; their `like =` removed; the commit that adds this
+     line). The game draws a keystone's picture as it does a plate's
+     (`ui.cardArt`, 216x84 at 1:1), so the frames line up with no code
+     change. blight: a grouper swollen with venom, two great violet boils, a
+     net of veins and blisters, motes drifting to a herring. toxic_bloom: a
+     fish burst in a six-petal venom bloom, head and tail flung apart, a
+     mackerel and a spadefish spotted by the spray. Their fish measure 0.18
+     and 0.22. Weakest: toxic_bloom's petals are regular, more a star than
+     a splash; blight's fish is dark beside the Thrall frame's ally. Next:
+     deep_corrosion, meltwater (ACID), thunderclap, galvanic (LIGHT),
+     spore_queen, puppet_master (SPORE), blackwater, smoke_body (INK) on
+     `card_hd_24` frames 3-10, icons from 231; then apex_predator,
+     frenzied_blood, pearl_cannon, turtle_shell on a `card_hd_25` (a cleared
+     copy of sheet 24's master).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

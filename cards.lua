@@ -1879,13 +1879,13 @@ local MORE = {
             "Every 9 s you close your shell for 1.5 s: untouchable, and each shot that touches you loads a shell.",
         } } },
     -- The Crest: keystones.
-    { "blight", { name = "Blight", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true, like = "pestilence",
+    { "blight", { name = "Blight", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true,
         text = {
             "Poison stacks to 20 instead of 8.",
             "Poison stacks to 20 instead of 8, and lasts 2 s longer.",
             "Poison stacks to 20 and lasts 2 s longer; a fish reaching 20 spreads 5 within 80 px.",
         } } },
-    { "toxic_bloom", { name = "Toxic Bloom", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true, like = "pestilence",
+    { "toxic_bloom", { name = "Toxic Bloom", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true,
         text = {
             "A fish reaching 8 poison stacks bursts: its poison's damage all at once, and 4 stacks within 80 px.",
             "A fish reaching 8 poison stacks bursts: its poison's damage all at once, and 6 stacks within 80 px.",
