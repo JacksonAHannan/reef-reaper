@@ -2042,13 +2042,13 @@ local CREST_SHOP = {
             "Abyssal Lantern +2 lures; rank 4: paralysed fish take 80% more from you, not 50%.",
             "+2 lures, paralysed fish take 80% more, and rank 6, Conduct: a hit paralyses the 2 nearest fish.",
         } } },
-    { "spore_banner", { name = "Spore Banner", part = "CREST", family = "SPORE", rarity = "rare", like = "thrall", needsRank = 2,
+    { "spore_banner", { name = "Spore Banner", part = "CREST", family = "SPORE", rarity = "rare", needsRank = 2,
         text = {
             "Spore's rank 2, Spore Mother: spores every 5th kill instead of every 8th.",
             "Spore Mother every 5th kill; rank 4, Seeded: a turned fish bursts into 5 spores, not 3.",
             "Spore Mother every 5th kill, Seeded 5 spores, and rank 6: the first 3 fish each wave turn.",
         } } },
-    { "ink_banner", { name = "Ink Banner", part = "CREST", family = "INK", rarity = "rare", like = "undertow", needsRank = 2,
+    { "ink_banner", { name = "Ink Banner", part = "CREST", family = "INK", rarity = "rare", needsRank = 2,
         text = {
             "Ink's rank 2, Deep Ink: inked fish take 20% more from you instead of 10%.",
             "Inked fish take 20% more; rank 4, Phantom: the first 2 hits each wave pass through you.",

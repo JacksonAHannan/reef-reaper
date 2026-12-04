@@ -553,6 +553,26 @@ with the music. Bosses go further.
      Next: spore_banner, ink_banner, blood_banner, shell_banner on frames
      4-7 (gems already SPORE, INK, BLOOD, SHELL), icons from 222; then the
      Crest keystones (action style) and the Eyes, Belly, Hide and Heart.
+   - Progress (2026-12-04): **spore_banner and ink_banner** (`card_hd_23`
+     frames 4-5, `icons_items` frames 222-223; their `like =` removed; the
+     commit that adds this line). spore_banner: a chartreuse pennant with
+     three spore beads, mould-spotted, mycelium hanging from its hem, a
+     fungal-cap finial; a goatfish turned green-eyed, fungal stalks on its
+     back, bursting into five spores. ink_banner: a glow-blue pennant with
+     the ink drop and a drop finial, its lower tail fraying into a trail of
+     ink puffs that winds down into a cloud of ink over a triggerfish's
+     back. Their prey measure 0.40 and 0.40 (the goatfish 0.43 at first
+     against sheet 21's first plate; scale ticks and a lesion brought it
+     down). The ink plate is measured on columns 0-55 only (scratchpad
+     `fishmeasure_roi.py`): its pennant is in the glow ramp, so the whole-
+     plate measure counts it as fish (0.15). Weakest: ink_banner's cloud
+     reads as a dark lump on the fish more than as ink at 1:1, and both
+     pennants are blockier than the first three. The icons for
+     blood_banner and shell_banner are already drawn in the master
+     (`icons_items.pxo` frames 224-225) but not yet in the source. Next:
+     blood_banner, shell_banner on frames 6-7 (gems already BLOOD, SHELL);
+     then the Crest keystones (action style) and the Eyes, Belly, Hide and
+     Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

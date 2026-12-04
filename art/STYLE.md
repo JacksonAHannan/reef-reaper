@@ -1953,7 +1953,17 @@ rebuilding the item set, so it may be redesigned.
     pool), light_banner (an amber pennant with the four-point star in
     ivory, a lure for its finial and a lure hanging from each tail, ringed
     in dotted amber glow, the Abyssal Lantern's two more; a barred bigeye
-    lured nose-first to the lower one, frozen in frost crackle).
+    lured nose-first to the lower one, frozen in frost crackle),
+    spore_banner (a chartreuse pennant with three spore beads cut on its
+    near billow, mould spots on the cloth, mycelium threads hanging from
+    its hem, a fungal cap with a warm spot for its finial; a goatfish
+    turned, green-eyed with fungal stalks on its back, bursting into five
+    spores), ink_banner (a glow-blue pennant with the ink drop in ivory and
+    glow_light, an ink-drop finial; its lower tail frays into a trail of
+    ink puffs, drawn on the emblem layer so it crosses the left arm, that
+    winds down into a cloud of ink over a triggerfish's back, its rim
+    glow_mid, its body glow_dark, its core glow_deep: ink drawn darker than
+    that, in void, reads as a hole).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 221,
+                frames = 223,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2904,6 +2904,8 @@ return {
                     "venom_banner",
                     "acid_banner",
                     "light_banner",
+                    "spore_banner",
+                    "ink_banner",
                 },
             },
         },
@@ -3550,8 +3552,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "venom_banner", "acid_banner", "light_banner" },
+                frames = 5,
+                names = { "venom_banner", "acid_banner", "light_banner", "spore_banner", "ink_banner" },
             },
         },
     },
