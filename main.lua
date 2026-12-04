@@ -971,7 +971,12 @@ local function handleEvent(e)
             Effects.gore(x, y, 1.2)
             shake(0.08)
         end
-        Effects.addRing(x, y, e.radius or 80, e.gorge and 0.35 or 0.2)
+        if e.ang then                                  -- the Eel's snap (fx.drawSnaps)
+            fx.snaps[#fx.snaps + 1] = { x = x, y = y, ang = e.ang, half = e.half or 0.6, r = e.radius or 150,
+                gorge = e.gorge, t0 = now() }
+        else
+            Effects.addRing(x, y, e.radius or 80, e.gorge and 0.35 or 0.2)
+        end
     elseif kind == "gorge" then
         Sound.play("bombready")
         Effects.spawn(x, y, 16, GORE.blood, 140, 3, -40)
@@ -2609,6 +2614,37 @@ function fx.drawBolt(a, pts, k, t)
         Effects.drawPieces("bolt", n, cx, cy, t, 0.9 * fade, 0.35 * fade, 0.2 * fade, VIOLET)
     else
         Effects.drawPieces("bolt", n, cx, cy, t, 0.7 * fade, fade, 0.7 * fade)
+    end
+end
+
+-- The Eel's snap (game.lua dashBurst; the owner, 2026-12-04: "a cone
+-- extended out for a 'bite' on each dash"): its cone flashes, its jaws open
+-- along its edges, then snap shut down its middle and fade, on the
+-- art-pixel grid. Interim, until its sprite (art/QUEUE.md).
+fx.snaps = {}
+function fx.drawSnaps()
+    local t = now()
+    for i = #fx.snaps, 1, -1 do
+        local s = fx.snaps[i]
+        local k = (t - s.t0) / (s.gorge and 0.32 or 0.22)
+        if k >= 1 then
+            table.remove(fx.snaps, i)
+        else
+            local close = (k < 0.35) and 0 or math.min(1, (k - 0.35) / 0.25)
+            local fade = (k < 0.6) and 1 or (1 - (k - 0.6) / 0.4)
+            local h = s.half * (1 - 0.85 * close)
+            local c = s.gorge and AMBER or IVORY
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.22 * fade)
+            fx.tellWedge(s.x, s.y, s.ang - h, s.ang + h, s.r)
+            love.graphics.setColor(c[1], c[2], c[3], 0.9 * fade)
+            for _, side in ipairs({ -1, 1 }) do
+                local a = s.ang + side * h
+                fx.tellLine(s.x + math.cos(a) * s.r * 0.2, s.y + math.sin(a) * s.r * 0.2,
+                    s.x + math.cos(a) * s.r, s.y + math.sin(a) * s.r, 2, 1, 0)
+            end
+            love.graphics.setColor(c[1], c[2], c[3], 0.6 * fade)
+            fx.tellRing(s.x, s.y, s.r, 1, 1, 0, nil, s.ang - h, s.ang + h)
+        end
     end
 end
 
@@ -12812,8 +12848,9 @@ function SH.stats(state, view)
         add("PIERCE", tostring(math.floor((s.globPierce or 0) + 0.5)))
     end
     -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)
-    if c.dashBurst then
-        add("BURST", math.floor(s.burstRadius + 0.5) .. " PX")
+    if c.dashBurst then                                   -- (the Eel's snap: its length)
+        local reach = s.burstRadius * Game.SNAP.reach * require("cardfx2").snapReach(state)
+        add("SNAP", math.floor(reach + 0.5) .. " PX")
         add("DASH LENGTH", math.floor(s.dashDistance + 0.5) .. " PX")
     end
     if c.sting then
@@ -14688,6 +14725,7 @@ local function drawWorld(state)
     drawBullets(state)
     fx.drawShots(state)
     fx.drawArcs()
+    fx.drawSnaps()
     fx.drawChunks()
 
     -- Hidden behind the draft, where it would sit under the mutation row.

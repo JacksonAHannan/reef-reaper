@@ -55,10 +55,11 @@ for _, fam in ipairs(Families.ORDER) do
         goal = Milestones.EXPANSION_RANK, cores = Milestones.EXPANSION_PEARLS, family = fam,
         value = function(p) return (p.famBest and p.famBest[fam]) or 0 end }
 end
--- The perks a milestone can open (harpoon.lua reads harpoon_tip).
+-- The perks a milestone can open (cardfx2.lua snapHit reads harpoon_tip:
+-- the id kept, as profiles save it; the harpoon's, until the snap).
 Milestones.PERKS = {
-    harpoon_tip = { name = "Explosive Harpoon",
-        text = "The Harpoon Eel's harpoon bursts on every fish it hits." },
+    harpoon_tip = { name = "Explosive Snap",
+        text = "Every fish the Harpoon Eel's snap kills bursts, hurting the fish around it." },
 }
 
 Milestones.BY_ID = {}

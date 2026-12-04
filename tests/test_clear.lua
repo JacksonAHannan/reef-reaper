@@ -24,6 +24,21 @@ local function cleared(creature, items, before)
 end
 
 return {
+    -- The Eel's snaps a Maw adds (the snap, 2026-12-04: Traits.queueSnaps)
+    -- still snap in the clear.
+    ["the Eel's queued snaps still snap in the clear"] = function(t)
+        local g = cleared("harpoon_eel", nil, function(s)
+            require("traits").queueSnaps(s, 1, 0.1, -math.pi / 2, false)
+        end)
+        t.eq(g.mode, "waveclear")
+        local snapped = false
+        for _ = 1, math.ceil(0.3 / DT) do
+            g:update(DT, {})
+            snapped = snapped or H.hasEvent(g, "dashburst") ~= nil
+        end
+        t.ok(snapped, "it snapped")
+    end,
+
     -- Your ink's clouds fade, and its hiding wears off, in the clear (the
     -- owner's Ink rework, 2026-12-04: ink.lua).
     ["your ink's clouds fade and you are seen again in the clear"] = function(t)

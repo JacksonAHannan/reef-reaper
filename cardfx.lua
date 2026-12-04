@@ -221,14 +221,11 @@ function CardFx.mods(state)
         out[#out + 1] = { stat = "harpoonPierce", add = 1 }
     end
     -- Nacre Throat, the Deepshell's: its shells hit 20% harder (40% from II).
-    -- Barbed Spines: globs (the Eel's harpoon) pass through more fish.
+    -- Barbed Spines: globs pass through more fish (the Eel's snap reaches
+    -- farther instead: cardfx2.lua snapReach).
     local p = tier(state, "pierce")
-    if p > 0 then
-        if state.creatureId == "harpoon_eel" then
-            out[#out + 1] = { stat = "harpoonPierce", add = CardFx.S.pierce.eel[p] }
-        else
-            out[#out + 1] = { stat = "globPierce", add = CardFx.S.pierce.glob[p] }
-        end
+    if p > 0 and state.creatureId ~= "harpoon_eel" then
+        out[#out + 1] = { stat = "globPierce", add = CardFx.S.pierce.glob[p] }
     end
     local n = tier(state, "nacre_throat")
     if n > 0 and state.creatureId == "deepshell" then
@@ -435,7 +432,7 @@ function CardFx.weapon(state, w)
     end
 end
 
--- Spore Sacs: count a volley (or a harpoon throw) and, every few, add a
+-- Spore Sacs: count a volley (or the Eel's snap) and, every few, add a
 -- slow sac from (x, y) along (ax, ay) that bursts on its first hit into
 -- spores (CardFx.sacBurst). mul: its damage, as a glob's. Returns the sac.
 function CardFx.sac(state, x, y, ax, ay, speed, mul)

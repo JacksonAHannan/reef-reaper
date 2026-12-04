@@ -1,0 +1,293 @@
+-- The Harpoon Eel's snap (the owner, 2026-12-04: "Instead of a harpoon that
+-- shoots out on a dash, have a cone extended out for a 'bite' on each dash,
+-- keeping its identity as a dasher"; their picks: it replaces the harpoon
+-- and the round burst, it finishes fish left under a quarter health, a Maw
+-- past the first snaps once more, and its harpoon cards shape the snap).
+-- game.lua dashBurst; its cards cardfx2.lua X.snapHit, X.snapDone. (It
+-- replaced test_harpoon.lua: the harpoon left the game.)
+local Game = require("game")
+local Pool = require("pool")
+local Traits = require("traits")
+local Creatures = require("creatures")
+local RNG = require("rng")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+local SNAP = Game.SNAP
+
+-- An Eel run (or another creature's) with cards taken at tiers[id].
+local function started(creature, items, tiers)
+    local g = Game.new({ seed = 4 })
+    g:setCreature(creature or "harpoon_eel")
+    g:keypressed("return")
+    for _, id in ipairs(items or {}) do Pool.take(g, id) end
+    for id, n in pairs(tiers or {}) do
+        for _ = 2, n do Pool.upgrade(g, id) end
+    end
+    Game.applyUpgrades(g)
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 99
+    return g
+end
+
+local function centre(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+
+local function fishAt(g, x, y, hp)
+    local a = { type = "drone", hp = hp or 1000, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+        cx = x, cy = y, form = 1 }
+    a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+-- Where a dash straight up from here ends.
+local function dashEnd(g)
+    local x, y = centre(g)
+    return x, y - g.stats.dashDistance
+end
+
+-- Dash straight up and run until it snaps; the snap's event (or nil).
+local function dashUp(g)
+    g:update(DT, { moveY = -1, dash = true })
+    for _ = 1, math.ceil(Game.DASH_TIME / DT) + 3 do
+        local e = H.hasEvent(g, "dashburst")
+        if e then return e end
+        g:update(DT, {})
+    end
+    return H.hasEvent(g, "dashburst")
+end
+
+local function snapDamage(g) return g.stats.damage * SNAP.damage end
+
+return {
+    ["each dash ends in a snap the way it was aimed: the fish ahead bitten, one beside not"] = function(t)
+        local g = started()
+        local ex, ey = dashEnd(g)
+        local ahead = fishAt(g, ex, ey - 100)
+        local beside = fishAt(g, ex + 120, ey + 30)
+        local e = dashUp(g)
+        t.ok(e, "it snapped")
+        t.near(e.ang, -math.pi / 2, 1e-6, "up, as aimed")
+        t.near(e.radius, g.stats.burstRadius * SNAP.reach, 1e-6, "its length")
+        t.near(e.half, SNAP.half, 1e-9, "its width")
+        t.near(ahead.maxHp - ahead.hp, snapDamage(g), 1e-6, "the fish ahead: the snap's bite")
+        t.eq(beside.hp, beside.maxHp, "the one beside it: untouched")
+        t.eq(#g.bullets, 0, "no harpoon")
+    end,
+
+    -- (The owner's pick, 2026-12-04: at the dash's end, a fish the dash ran
+    -- through was left behind the cone.)
+    ["the dash snaps the moment it reaches a fish, ahead from there, and once"] = function(t)
+        local g = started()
+        local x, y = centre(g)
+        local first = fishAt(g, x, y - 90)                 -- (on the dash's path)
+        local behind = fishAt(g, x, y - 90 - 110)          -- (in the cone from there; past the dash's end's reach? no: its own)
+        g:update(DT, { moveY = -1, dash = true })
+        local snaps, e = 0, nil
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) + 4 do
+            local ev = H.hasEvent(g, "dashburst")
+            if ev then snaps = snaps + 1; e = e or ev end
+            g:update(DT, {})
+        end
+        t.eq(snaps, 1, "one snap a dash")
+        t.ok(e and e.y > y - g.stats.dashDistance + 20, "where it reached the fish, short of the dash's end")
+        t.ok(first.maxHp - first.hp >= snapDamage(g), "the fish it reached: snapped (and bitten)")
+        t.ok(behind.hp < behind.maxHp, "the one beyond: in the cone")
+    end,
+
+    ["it finishes a fish it leaves under a quarter of its health"] = function(t)
+        local g = started()
+        local ex, ey = dashEnd(g)
+        local d = snapDamage(g)
+        local weak = fishAt(g, ex - 30, ey - 90, 100)
+        weak.hp = d + 10                                   -- (10 of 100 left: under a quarter)
+        local strong = fishAt(g, ex + 30, ey - 90, 100)
+        strong.hp = d + 40                                 -- (40 left: not)
+        dashUp(g)
+        t.ok(weak.dead, "finished")
+        t.ok(not strong.dead, "left")
+        t.near(strong.hp, 40, 1e-6)
+    end,
+
+    ["a gorging snap: a half-circle, longer and harder"] = function(t)
+        local g = started()
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        t.ok(g.gorgeReady)
+        local ex, ey = dashEnd(g)
+        local R = g.stats.burstRadius * SNAP.reach * Game.GORGE_RADIUS
+        local side = fishAt(g, ex + R * 0.8, ey - 20)      -- (80 degrees off its aim, far)
+        local e = dashUp(g)
+        t.ok(e and e.gorge, "a gorging snap")
+        t.near(e.radius, R, 1e-6)
+        t.near(e.half, SNAP.gorgeHalf, 1e-9)
+        t.near(side.maxHp - side.hp, snapDamage(g) * Game.GORGE_DAMAGE, 1e-6)
+    end,
+
+    ["a Maw past the first snaps once more, SNAP.mawGap s on"] = function(t)
+        local g = started(nil, { "thrashing_jaw", "cold_light" })   -- (Maw cards that act only on a gorge)
+        t.eq(g.snapMaws, 2)
+        local ex, ey = dashEnd(g)
+        local ahead = fishAt(g, ex, ey - 80)
+        local e = dashUp(g)
+        t.ok(e, "the first")
+        local snaps = 1
+        for _ = 1, math.ceil(0.3 / DT) do
+            g:update(DT, {})
+            if H.hasEvent(g, "dashburst") then snaps = snaps + 1 end
+        end
+        t.eq(snaps, 2, "two snaps for two Maws")
+        t.near(ahead.maxHp - ahead.hp, 2 * snapDamage(g), 1e-6, "each at full damage")
+    end,
+
+    ["a cut-short dash still snaps, and other creatures never do"] = function(t)
+        local g = started()
+        g.dashCharges = 2
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, Game.DASH_CHAIN + DT, {})
+        g:update(DT, { moveX = 1, dash = true })           -- (cut in by a second dash)
+        t.ok(H.hasEvent(g, "dashburst"), "the cut dash snapped")
+        local s = started("spitfin")
+        s:update(DT, { moveY = -1, dash = true })
+        local any = false
+        for _ = 1, math.ceil(Game.DASH_TIME / DT) + 3 do
+            s:update(DT, {})
+            any = any or H.hasEvent(s, "dashburst") ~= nil
+        end
+        t.ok(not any, "the Spitfin's dash has no snap")
+    end,
+
+    ["the Whaler's Explosive Snap: a fish it kills bursts on the fish around it"] = function(t)
+        local g = started()
+        g.perks = { harpoon_tip = true }
+        local ex, ey = dashEnd(g)
+        local R = g.stats.burstRadius * SNAP.reach
+        local dying = fishAt(g, ex, ey - R + 10, 1)
+        local next = fishAt(g, ex, ey - R - 40)            -- (past the snap, by the dying fish)
+        dashUp(g)
+        t.ok(dying.dead)
+        t.near(next.maxHp - next.hp, snapDamage(g) * require("cardfx2").SNAP.tip.share, 1e-6, "its burst")
+    end,
+
+    ["the Eel's first pick of a run always offers a card shaping its snap"] = function(t)
+        local function shapes(id)
+            local own = Pool.def(id).alt and Pool.def(id).alt.harpoon_eel
+            return own and own[1]:lower():find("snap", 1, true) ~= nil
+        end
+        for seed = 1, 25 do
+            local g = Game.new({ seed = seed })
+            g:setCreature("harpoon_eel")
+            g:keypressed("return")
+            H.toDraft(g, nil, 0)
+            local any = false
+            for _, id in ipairs(g.shop.offers) do any = any or shapes(id) end
+            t.ok(any, "seed " .. seed)
+        end
+        t.eq(Creatures.DEFS.harpoon_eel.firstPick, "snap")
+        t.ok(not Creatures.DEFS.harpoon_eel.harpoon, "no harpoon")
+    end,
+
+    -- Its cards -----------------------------------------------------------------------
+    ["Barbed Spines and Acid Lance III make it longer; Heavy Pearls wider"] = function(t)
+        local X = require("cardfx2")
+        t.near(X.snapReach(started(nil, { "pierce" })), 1.2, 1e-9)
+        t.near(X.snapReach(started(nil, { "pierce" }, { pierce = 2 })), 1.4, 1e-9)
+        t.near(X.snapReach(started(nil, { "acid_lance" }, { acid_lance = 3 })), 1.2, 1e-9)
+        local g = started(nil, { "heavy_pearls" })
+        local e = dashUp(g)
+        t.near(e.half, SNAP.half * 1.5, 1e-9, "Heavy Pearls: 50% wider")
+    end,
+
+    ["Acid Lance corrodes and Reel Line drags the fish it bites"] = function(t)
+        local g = started(nil, { "acid_lance", "reel_line" })
+        local ex, ey = dashEnd(g)
+        local a = fishAt(g, ex, ey - 120)
+        dashUp(g)
+        t.eq(a.corrodeStacks, 1, "corroded")
+        local x, y = centre(g)
+        t.ok(math.abs(a.cy - y) < 120 - 30, "dragged toward the Eel")
+    end,
+
+    ["Rebound: a snap that bites nothing gives part of a dash back"] = function(t)
+        local g = started(nil, { "rebound" })
+        local e = dashUp(g)
+        t.ok(e)
+        t.ok(H.hasEvent(g, "refund") or (g.dashRegen[1] or 99) < g.stats.dashCooldown, "a dash part back")
+    end,
+
+    ["Bloodhound Spit: a snap that kills bites the nearest wounded fish beyond it"] = function(t)
+        local g = started(nil, { "bloodhound" })
+        local ex, ey = dashEnd(g)
+        fishAt(g, ex, ey - 60, 1)
+        local far = fishAt(g, ex + 200, ey - 100)
+        far.hp = far.maxHp * 0.5                           -- (wounded: under Traits.WOUNDED)
+        local hp = far.hp
+        dashUp(g)
+        t.near(hp - far.hp, snapDamage(g), 1e-6, "bitten on")
+    end,
+
+    ["Ghostwater erases and Nacre Throat swallows the shots in its cone"] = function(t)
+        local g = started(nil, { "nacre_throat" })
+        local ex, ey = dashEnd(g)
+        for k = 1, 3 do
+            g.bullets[#g.bullets + 1] = { x = ex - 4 + k * 6, y = ey - 60 - k * 10, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
+        end
+        dashUp(g)
+        t.eq(H.count(g, "alien"), 0, "swallowed")
+        t.ok(g.gorgeReady, "three prime a gorging dash")
+        g = started(nil, { "ghostwater" })
+        ex, ey = dashEnd(g)
+        g.bullets[#g.bullets + 1] = { x = ex, y = ey - 80, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
+        g.bullets[#g.bullets + 1] = { x = ex, y = ey + 140, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
+        dashUp(g)
+        t.eq(H.count(g, "alien"), 1, "the one in its cone erased, the one behind kept")
+    end,
+
+    ["Flash Bulbs: every 3rd snap paralyses the fish in its cone"] = function(t)
+        local g = started(nil, { "flash_bulbs" })
+        g.dashCharges, g.stats.dashCharges = 9, 9
+        local flashed = 0
+        for _ = 1, 3 do
+            g.player.x, g.player.y = 600, 600
+            local ex, ey = dashEnd(g)
+            local a = fishAt(g, ex, ey - 80)
+            dashUp(g)
+            if (a.para or 0) > 0 then flashed = flashed + 1 end
+            H.run(g, Game.DASH_CHAIN + 0.1, {})
+        end
+        t.eq(flashed, 1, "the 3rd")
+    end,
+
+    ["Budding Globs buds globs from its first fish; Spore Sacs adds a sac every 4th"] = function(t)
+        local g = started(nil, { "budding_globs" })
+        local ex, ey = dashEnd(g)
+        fishAt(g, ex, ey - 80)
+        dashUp(g)
+        t.eq(H.count(g, "player"), 2, "2 buds")
+        g = started(nil, { "spread" })
+        local sacs = 0
+        g.dashCharges, g.stats.dashCharges = 9, 9
+        for _ = 1, 4 do
+            g.player.x, g.player.y = 600, 600
+            g.bullets = {}
+            dashUp(g)
+            for _, b in ipairs(g.bullets) do if b.sporeSac then sacs = sacs + 1 end end
+            H.run(g, Game.DASH_CHAIN + 0.1, {})
+        end
+        t.eq(sacs, 1, "one in four")
+    end,
+
+    ["Venom Streamers trails the dash; Static Wake zaps the fish it passes"] = function(t)
+        local g = started(nil, { "venom_streamers", "static_wake" })
+        local x, y = centre(g)
+        local passed = fishAt(g, x + 25, y - 100)          -- (beside its path)
+        dashUp(g)
+        local trails = g.cardfx2 and g.cardfx2.trails or {}
+        t.ok(#trails > 0, "a venom trail")
+        t.ok(passed.hp < passed.maxHp, "zapped")
+    end,
+}

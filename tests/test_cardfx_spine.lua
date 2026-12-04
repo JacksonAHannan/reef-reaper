@@ -29,7 +29,7 @@ end
 local function spine(fn) fn() end   -- (every part is on the new cards)
 
 return {
-    ["Barbed Spines: globs pierce 1 more (2 from II, all at III, corroding); the Eel's harpoon 2 more"] = function(t)
+    ["Barbed Spines: globs pierce 1 more (2 from II, all at III, corroding); the Eel's snap reaches farther"] = function(t)
         spine(function()
             local g0 = H.started(1)
             local g = with("pierce", 1)
@@ -39,9 +39,8 @@ return {
             local a = fish(g, 300, 200)
             CardFx.onHit(g, a, 1, "attack")
             t.eq(a.corrodeStacks, 1, "III corrodes")
-            local e0 = H.started(1, "harpoon_eel")
             local e = with("pierce", 1, "harpoon_eel")
-            t.eq(e.stats.harpoonPierce - e0.stats.harpoonPierce, 2)
+            t.near(require("cardfx2").snapReach(e), 1.2, 1e-9, "the Eel's snap: 20% farther (test_snap.lua)")
         end)
     end,
 

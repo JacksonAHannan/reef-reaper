@@ -130,9 +130,9 @@ Cards.DEFS = {
                 "Globs swallow shots; shells hit 40% harder and swallow every shot in their path.",
             },
             harpoon_eel = {
-                "Your harpoon swallows the shots it touches. Every 3 swallowed prime a gorging dash.",
-                "Your harpoon swallows the shots it touches. Every 2 swallowed prime a gorging dash.",
-                "Your harpoon swallows shots; every 2 prime a gorge. Shots a gorging burst wipes count too.",
+                "Your snap swallows the shots in its cone. Every 3 swallowed prime a gorging dash.",
+                "Your snap swallows the shots in its cone. Every 2 swallowed prime a gorging dash.",
+                "Your snap swallows shots; every 2 prime a gorge. Shots a gorging snap wipes count too.",
             },
             anglerfish = {
                 "Each pulse swallows 1 enemy shot in your glow. Every 3 swallowed make the next pulse twice as wide.",
@@ -151,9 +151,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "A gorging burst bursts again 0.3 s later.",
-                "A gorging burst bursts again, 30% wider.",
-                "A gorging burst bursts three times. Fish its bursts kill add 2 each to your chain.",
+                "A gorging snap snaps again 0.3 s later.",
+                "A gorging snap snaps again, 30% longer.",
+                "A gorging snap snaps three times. Fish its snaps kill add 2 each to your chain.",
             },
         },
     },
@@ -169,7 +169,7 @@ Cards.DEFS = {
             harpoon_eel = {
                 "Priming a gorge flashes: every fish in the water is paralysed for 1 s.",
                 "Priming a gorge flashes: every fish in the water is paralysed for 1.5 s.",
-                "Priming a gorge paralyses every fish 1.5 s; the gorging burst arcs to the 4 nearest fish.",
+                "Priming a gorge paralyses every fish 1.5 s; the gorging snap arcs to the 4 nearest fish.",
             },
         },
     },
@@ -183,8 +183,8 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Where a gorging burst lands, crushed bone hangs for 2 s, cutting fish.",
-                "Where a gorging burst lands, crushed bone hangs for 3 s, cutting fish.",
+                "Where a gorging snap lands, crushed bone hangs for 2 s, cutting fish.",
+                "Where a gorging snap lands, crushed bone hangs for 3 s, cutting fish.",
                 "Crushed bone hangs where a gorge lands for 3 s, cutting fish and swallowing shots that drift in.",
             },
         },
@@ -199,9 +199,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Each gorging burst throws 6 spores that hunt fish.",
-                "Each gorging burst throws 9 spores that hunt fish.",
-                "Each gorging burst throws 9 spores. A spore's kill hatches one more spore.",
+                "Each gorging snap throws 6 spores that hunt fish.",
+                "Each gorging snap throws 9 spores that hunt fish.",
+                "Each gorging snap throws 9 spores. A spore's kill hatches one more spore.",
             },
         },
     },
@@ -215,9 +215,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Fish around a gorging burst, out to twice its reach, corrode 3 stacks.",
-                "Fish around a gorging burst, out to twice its reach, corrode 5 stacks.",
-                "Fish out to twice a gorge's reach corrode 5 stacks; the burst leaves an acid pool for 3 s.",
+                "Fish around a gorging snap, out to twice its reach, corrode 3 stacks.",
+                "Fish around a gorging snap, out to twice its reach, corrode 5 stacks.",
+                "Fish out to twice a gorge's reach corrode 5 stacks; the snap leaves an acid pool for 3 s.",
             },
         },
     },
@@ -231,9 +231,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Your harpoon runs through 2 more fish.",
-                "Your harpoon runs through 3 more fish.",
-                "Your harpoon runs through every fish, corroding each one 1 stack.",
+                "Your snap reaches 20% farther.",
+                "Your snap reaches 40% farther.",
+                "Your snap reaches 40% farther, corroding each fish it bites 1 stack.",
             },
         },
     },
@@ -298,9 +298,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Every 4th harpoon throw adds a spore sac that bursts on its first hit into 4 hunting spores.",
-                "Every 4th harpoon throw adds a spore sac that bursts on its first hit into 6 hunting spores.",
-                "Every 3rd harpoon throw adds a spore sac that bursts on its first hit into 6 hunting spores.",
+                "Every 4th snap adds a spore sac that bursts on its first hit into 4 hunting spores.",
+                "Every 4th snap adds a spore sac that bursts on its first hit into 6 hunting spores.",
+                "Every 3rd snap adds a spore sac that bursts on its first hit into 6 hunting spores.",
             },
         },
     },
@@ -323,9 +323,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Your harpoon erases the enemy shots it crosses.",
-                "Your harpoon erases the enemy shots it passes near.",
-                "Your harpoon erases the shots it passes near. Each erased shot inks the fish nearest it.",
+                "Your snap erases the enemy shots in its cone.",
+                "Your snap erases enemy shots in a cone 50% longer than its bite.",
+                "Your snap erases shots in a cone 50% longer. Each erased shot inks the fish nearest it.",
             },
         },
     },
@@ -348,9 +348,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Your harpoon bounces once off the walls and the top.",
-                "Your harpoon bounces twice off the walls and the top.",
-                "Your harpoon bounces three times. Once it has bounced, it swallows the shots it touches.",
+                "A snap that bites nothing gives back 30% of a dash.",
+                "A snap that bites nothing gives back 60% of a dash.",
+                "A snap that bites nothing gives back 60% of a dash, and your next snap bites 30% harder.",
             },
         },
     },
@@ -374,9 +374,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Your harpoon reels back to you, hitting fish on the way for half damage.",
-                "Your harpoon reels back to you, hitting fish on the way for 80% damage.",
-                "Your harpoon reels back for full damage, dragging the first fish it hits back toward you.",
+                "Your snap drags the fish it bites 40 px toward you.",
+                "Your snap drags the fish it bites 80 px toward you.",
+                "Your snap drags the fish it bites 80 px toward you, paralysing them 0.5 s.",
             },
         },
     },
@@ -404,9 +404,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                "Fish your dash bites or bursts gain 3 poison stacks.",
-                "Fish your dash bites or bursts gain 5 poison stacks.",
-                "Fish your dash bites or bursts gain 5 stacks, and their poison leaps to the 2 nearest.",
+                "Fish your dash bites or snaps gain 3 poison stacks.",
+                "Fish your dash bites or snaps gain 5 poison stacks.",
+                "Fish your dash bites or snaps gain 5 stacks, and their poison leaps to the 2 nearest.",
             },
         },
     },
@@ -1221,9 +1221,9 @@ local MORE = {
             "Globs trail venom 1.5 s, a stack a second. A fish dying in it spreads 2 within 50 px.",
         },
         alt = { harpoon_eel = {
-            "Your harpoon trails venom for 1 s; fish touching it gain a poison stack each second.",
-            "Your harpoon trails venom for 1.5 s; fish touching it gain a poison stack each second.",
-            "The harpoon trails venom 1.5 s, a stack a second. A fish dying in it spreads 2 within 50 px.",
+            "Your dash trails venom for 1 s; fish touching it gain a poison stack each second.",
+            "Your dash trails venom for 1.5 s; fish touching it gain a poison stack each second.",
+            "Your dash trails venom 1.5 s, a stack a second. A fish dying in it spreads 2 within 50 px.",
         } } } },
     { "venom_darts", { name = "Venom Darts", part = "SPINE", family = "VENOM", rarity = "rare",
         text = {
@@ -1239,9 +1239,9 @@ local MORE = {
             "Globs fly 30% faster, corrode 2 stacks a hit and pass through 1 more fish.",
         },
         alt = { harpoon_eel = {
-            "Your harpoon flies 30% faster, and each fish it hits corrodes 1 stack.",
-            "Your harpoon flies 30% faster, and each fish it hits corrodes 2 stacks.",
-            "The harpoon flies 30% faster, corrodes 2 stacks a hit and runs through 1 more fish.",
+            "Each fish your snap bites corrodes 1 stack.",
+            "Each fish your snap bites corrodes 2 stacks.",
+            "Each fish your snap bites corrodes 2 stacks, and your snap reaches 20% farther.",
         },
         moray = {
             "Your Jaw flies 30% faster, and fish its strike marks corrode 1 stack.",
@@ -1256,9 +1256,9 @@ local MORE = {
             "Globs burst into acid pools where they end: 2.5 s, corroding 1 stack a second, burning for half.",
         },
         alt = { harpoon_eel = {
-            "Where the harpoon ends, it bursts into an acid pool for 1.5 s, corroding 1 stack a second.",
-            "Where the harpoon ends, it bursts into an acid pool for 2.5 s, corroding 1 stack a second.",
-            "The harpoon bursts into an acid pool where it ends: 2.5 s, corroding 1 stack a second, burning for half.",
+            "Your snap leaves an acid pool in its cone for 1.5 s, corroding 1 stack a second.",
+            "Your snap leaves an acid pool in its cone for 2.5 s, corroding 1 stack a second.",
+            "Your snap leaves an acid pool for 2.5 s, corroding 1 stack a second and burning for half.",
         },
         moray = {
             "Where your Jaw strikes, an acid pool bursts for 1.5 s, corroding 1 stack a second.",
@@ -1273,9 +1273,9 @@ local MORE = {
             "Globs zap fish they pass within 50 px for 30% damage, paralysing them 0.3 s.",
         },
         alt = { harpoon_eel = {
-            "Your harpoon zaps fish it passes within 30 px for 30% of its damage.",
-            "Your harpoon zaps fish it passes within 50 px for 30% of its damage.",
-            "The harpoon zaps fish it passes within 50 px for 30% damage, paralysing them 0.3 s.",
+            "Your dash zaps fish within 30 px of its path for 30% of your snap's damage.",
+            "Your dash zaps fish within 50 px of its path for 30% of your snap's damage.",
+            "Your dash zaps fish within 50 px for 30% of your snap's damage, paralysing them 0.3 s.",
         } } } },
     { "flash_bulbs", { name = "Flash Bulbs", part = "SPINE", family = "LIGHT", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel", "moray" },
@@ -1285,9 +1285,9 @@ local MORE = {
             "Every 3rd glob flashes where it ends: fish within 90 px paralysed 0.5 s and hit for half.",
         },
         alt = { harpoon_eel = {
-            "Every 3rd harpoon flashes where it ends: fish within 60 px are paralysed for 0.5 s.",
-            "Every 3rd harpoon flashes where it ends: fish within 90 px are paralysed for 0.5 s.",
-            "Every 3rd harpoon flashes where it ends: fish within 90 px paralysed 0.5 s and hit for half.",
+            "Every 3rd snap flashes: fish in its cone are paralysed for 0.5 s.",
+            "Every 3rd snap flashes, paralysing fish in a cone 50% longer than its bite for 0.5 s.",
+            "Every 3rd snap flashes a cone 50% longer: fish in it are paralysed 0.5 s and hit for half.",
         },
         moray = {
             "Every 3rd Jaw strike flashes: fish within 60 px are paralysed for 0.5 s.",
@@ -1309,9 +1309,9 @@ local MORE = {
             "A glob's first hit buds 3 small globs at 40% damage that hunt fish like spores.",
         },
         alt = { harpoon_eel = {
-            "The harpoon's first hit buds 2 small globs that fly on at 40% damage.",
-            "The harpoon's first hit buds 3 small globs that fly on at 40% damage.",
-            "The harpoon's first hit buds 3 small globs at 40% damage that hunt fish like spores.",
+            "Your snap's first fish buds 2 small globs that fly on at 40% damage.",
+            "Your snap's first fish buds 3 small globs that fly on at 40% damage.",
+            "Your snap's first fish buds 3 small globs at 40% damage that hunt fish like spores.",
         } } } },
     { "siphon_spout", { name = "Siphon Spout", part = "SPINE", family = "INK", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
@@ -1328,9 +1328,9 @@ local MORE = {
             "Globs leave an ink line for 2 s; enemy shots crossing it become yours.",
         },
         alt = { harpoon_eel = {
-            "Your harpoon leaves an ink line for 1 s; enemy shots crossing it slow to half speed.",
-            "Your harpoon leaves an ink line for 2 s; enemy shots crossing it slow to half speed.",
-            "The harpoon leaves an ink line for 2 s; enemy shots crossing it are wiped.",
+            "Your dash leaves an ink line for 1 s; enemy shots crossing it slow to half speed.",
+            "Your dash leaves an ink line for 2 s; enemy shots crossing it slow to half speed.",
+            "Your dash leaves an ink line for 2 s; enemy shots crossing it are wiped.",
         } } } },
     { "bloodhound", { name = "Bloodhound Spit", part = "SPINE", family = "BLOOD", rarity = "common",
         creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
@@ -1340,9 +1340,9 @@ local MORE = {
             "A glob that kills turns to the nearest fish and flies on; its next hit makes it bleed.",
         },
         alt = { harpoon_eel = {
-            "A harpoon that kills a fish turns to the nearest wounded fish and flies on.",
-            "A harpoon that kills a fish turns to the nearest fish and flies on.",
-            "A harpoon that kills turns to the nearest fish and flies on; its next hit makes it bleed.",
+            "A snap that kills also bites the nearest wounded fish within 300 px.",
+            "A snap that kills also bites the nearest fish within 300 px.",
+            "A snap that kills also bites the nearest fish within 300 px, making it bleed.",
         } } } },
     { "lamprey_globs", { name = "Lamprey Globs", part = "SPINE", family = "BLOOD", rarity = "epic",
         creatures = { "spitfin", "glass_medusa", "deepshell" },
@@ -1359,9 +1359,9 @@ local MORE = {
             "Globs are twice as big and 10% slower; a glob's first hit shoves the fish 30 px.",
         },
         alt = { harpoon_eel = {
-            "Your harpoon is 50% bigger and 10% slower.",
-            "Your harpoon is twice as big and 10% slower.",
-            "The harpoon is twice as big and 10% slower; its first hit shoves the fish 30 px.",
+            "Your snap's cone is 50% wider.",
+            "Your snap's cone is twice as wide.",
+            "Your snap's cone is twice as wide, and it shoves the fish it bites 30 px.",
         } } } },
     { "orbit_pearls", { name = "Orbit Pearls", part = "SPINE", family = "SHELL", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell" },

@@ -117,11 +117,20 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- charges are untouchable at most about 40% of the time. (It replaced the
 -- same day's tired fins and spent fins: a third dash unprotected, then rows
 -- of three locking the dash.)
--- A dash-burst creature (the Harpoon Eel): every dash ends in a burst of
--- BURST_DAMAGE x stats.damage within stats.burstRadius. A gorge dash (primed
--- by spending a Jaw charge) bursts GORGE_RADIUS times wider and GORGE_DAMAGE
--- times harder, and swallows the shots inside.
-local BURST_DAMAGE = 2
+-- A dash-burst creature (the Harpoon Eel): every dash ends in its snap (the
+-- owner, 2026-12-04: "Instead of a harpoon that shoots out on a dash, have a
+-- cone extended out for a 'bite' on each dash"; their picks: it replaces the
+-- harpoon and the round burst, it finishes fish left under a quarter health,
+-- and a Maw past the first snaps once more). A cone along the dash's aim,
+-- SNAP.reach x stats.burstRadius long and SNAP.half either side, biting
+-- every fish in it for SNAP.damage x stats.damage (the old burst's 2 and the
+-- harpoon's 3); a fish it leaves under SNAP.execute of its health dies. A
+-- gorge dash (primed by spending a Jaw charge) snaps a half-circle
+-- GORGE_RADIUS times longer and GORGE_DAMAGE times harder, and swallows the
+-- shots inside.
+local SNAP = { reach = 1.9, half = math.rad(35), gorgeHalf = math.rad(90), damage = 5, execute = 0.25,
+  mawGap = 0.12, close = 24 }
+local BURST_DAMAGE = SNAP.damage
 local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 -- The Jaw (the player-facing name of the Bomb): a second jaw launched
@@ -469,6 +478,7 @@ Game.DASH_CHAIN = DASH_CHAIN
 Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
+Game.SNAP = SNAP
 Game.HARPOON = Harpoon.T
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
@@ -1813,13 +1823,14 @@ local function startDash(state, input)
   dx, dy = dx / len, dy / len
   if state.aimAssist ~= false then dx, dy = Game.assistAim(state, dx, dy) end
   p.dashDirX, p.dashDirY = dx, dy
-  p.dashAimX, p.dashAimY = dx, dy              -- the harpoon flies this way, rebound or not
+  p.dashAimX, p.dashAimY = dx, dy              -- the Eel's snap goes this way, rebound or not
   p.dashDist = state.stats.dashDistance
   p.dashTimer = DASH_TIME
   p.dashSafe = DASH_TIME + state.stats.dashGrace
   p.dashGhosts = 1
   p.recover = 0
   p.bitten = {}                                 -- each fish bitten once a dash
+  p.snapped = nil                               -- (the Eel: snapped yet this dash)
   Game.spendDash(state)
   local x, y = playerCenter(state)
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
@@ -2279,6 +2290,10 @@ local function dashBite(state)
   local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state) * CardFx.beatMul(state)   -- Pounding Heart
     * require("fuse").biteMul(state)                -- (Ironjaw, a fusion)
   if #victims > 0 then CardFx.beatBit(state, playerCenter(state)) end
+  -- The Eel snaps the moment its dash reaches a fish, ahead from there (the
+  -- owner's pick, 2026-12-04: at the dash's end, a fish it ran through was
+  -- left behind the cone); a dash that reaches none snaps at its end.
+  local snapNow = #victims > 0 and state.dashBurst and not p.snapped and not p.rebound
   for _, v in ipairs(victims) do
     p.bitten[v] = true
     -- Every fish the dash touches loads a shell, killed or only wounded
@@ -2300,6 +2315,12 @@ local function dashBite(state)
         break
       end
     end
+  end
+  if snapNow then
+    p.snapped = true
+    local gorge = state.gorgeReady
+    state.gorgeReady = false
+    dashBurst(state, gorge)
   end
   if p.rebound then return end                     -- bouncing off: no second bite
   local part, cx, cy, parried = biteBoss(state, box.x, box.y, box.w, box.h,
@@ -2329,13 +2350,13 @@ local function dashBite(state)
     -- Only a parry gives half a dash back (the owner, 2026-12-02: a bite on
     -- any part did, which kept a creature untouchable at a boss).
     if parried then Game.dodgeRefund(state, x, y) end
-    -- A burst creature bursts on contact, not where the bounce ends (and
-    -- the Eel throws its harpoon then).
-    if state.dashBurst then
-      dashBurst(state, state.gorgeReady)
-      state.gorgeReady = false
+    -- The Eel snaps on contact, not where the bounce ends.
+    if state.dashBurst and not p.snapped then
+      p.snapped = true
+      local gorge = state.gorgeReady
+      state.gorgeReady = false                       -- (first: a gorge the snap primes, Nacre Throat's, stays)
+      dashBurst(state, gorge)
     end
-    if state.harpoon then Harpoon.throw(state) end
   end
 end
 
@@ -2523,25 +2544,45 @@ end
 -- rescue) is wider and harder and swallows the enemy shots inside it.
 local dashBurstInner
 dashBurst = function(...) return dashBurstInner(...) end
-dashBurstInner = function(state, gorge, x, y, echo)
+dashBurstInner = function(state, gorge, x, y, echo, ang, reach)
   state.burstGorge = gorge and true or nil          -- (Thrashing Jaw III counts a gorge's kills: cardfx.lua)
+  local p = state.player
   if not x then x, y = playerCenter(state) end
-  local r = state.stats.burstRadius * (gorge and GORGE_RADIUS or 1)
-    * require("graftfx").burstMul(state)            -- (an overcharged Eel: twice as wide)
-  local damage = state.stats.damage * BURST_DAMAGE * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
+  -- Its aim: the dash's (as aimed, rebound or not); its echoes keep it.
+  if not ang then
+    if echo and state.snapAng then ang = state.snapAng
+    else ang = math.atan2(p.dashAimY or -1, p.dashAimX or 0) end
+  end
+  if not echo then state.snapAng = ang end
+  local X = require("cardfx2")
+  local r = reach or (state.stats.burstRadius * SNAP.reach * (gorge and GORGE_RADIUS or 1)
+    * require("graftfx").burstMul(state)            -- (an overcharged Eel: twice as long)
+    * X.snapReach(state))                            -- Barbed Spines, Acid Lance III (reach: Thrashing Jaw's echo)
+  local half = math.min(math.pi, (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
+    * (state.stats.snapWidth or 1))                  -- Hunter's Eye (the Workshop)
+  local damage = state.stats.damage * SNAP.damage * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
+    * X.snapMul(state, echo)                         -- Rebound III
+    * (state.stats.snapDamage or 1)                  -- Barbed Teeth (the Workshop)
   Traits.spent(state)
-  local r2 = r * r
+  local ux, uy, cosHalf = math.cos(ang), math.sin(ang), math.cos(half)
+  -- Whether (px, py) is in the cone (anything right at the jaws is).
+  local function inCone(px, py)
+    local dx, dy = px - x, py - y
+    local d2 = dx * dx + dy * dy
+    if d2 > r * r then return false end
+    if d2 <= SNAP.close * SNAP.close then return true end
+    return dx * ux + dy * uy >= cosHalf * math.sqrt(d2)
+  end
   local aliens = state.aliens
   -- (The fish in reach first: a hit's cards may kill others, shrinking the
   -- list, so each is then hit by identity.)
   local inside = {}
   for i = #aliens, 1, -1 do
     local a = aliens[i]
-    if isSolid(a) then
-      local dx, dy = a.cx - x, a.cy - y
-      if dx * dx + dy * dy <= r2 then inside[#inside + 1] = a end
-    end
+    if isSolid(a) and inCone(a.cx, a.cy) then inside[#inside + 1] = a end
   end
+  local info = { x = x, y = y, ang = ang, r = r, half = half, damage = damage, gorge = gorge or false,
+    echo = echo or false, inCone = inCone, hits = {}, kills = 0 }
   for _, a in ipairs(inside) do
     if not a.dead then
       for i = #aliens, 1, -1 do
@@ -2549,24 +2590,59 @@ dashBurstInner = function(state, gorge, x, y, echo)
       end
       local prevPlain = state.plain
       state.plain = true                         -- (the hit's effects: secondary)
-      CardFx.onHit(state, a, damage, "burst")   -- the burst is the Eel's attack (cardfx.lua)
+      CardFx.onHit(state, a, damage, "burst")   -- the snap is the Eel's attack (cardfx.lua)
       if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end   -- Venomous, Acidic
       state.plain = prevPlain
       if not a.dead then
         if state.sting then stingFish(state, a) end
       end
+      -- It finishes a fish it leaves under a quarter of its health (not an
+      -- armoured one, which a dash never kills).
+      if not a.dead and a.maxHp and a.hp < SNAP.execute * a.maxHp and a.elite ~= "armoured" then
+        for i = #aliens, 1, -1 do
+          if aliens[i] == a then killAlien(state, i); break end
+        end
+      end
+      info.hits[#info.hits + 1] = a
+      if a.dead then info.kills = info.kills + 1 end
+      X.snapHit(state, a, info)                     -- the Spine's snap cards (cardfx2.lua)
     end
   end
   if state.boss then
-    local part = Boss.nearestVulnerable(state.boss, x, y, r)
-    if part then
-      hitBoss(state, part, damage)
-      markPart(state, part)                                                -- Venomous, Acidic
+    -- The nearest open part whose nearest edge is in the cone.
+    local b, best, bestD = state.boss, nil, r * r
+    for _, part in ipairs(b.list) do
+      if not part.dead and not Boss.shielded(b, part) then
+        local px, py, pw, ph = Boss.box(b, part)
+        local nx, ny = math.max(px, math.min(x, px + pw)), math.max(py, math.min(y, py + ph))
+        local d = (nx - x) ^ 2 + (ny - y) ^ 2
+        if d <= bestD and inCone(nx, ny) then best, bestD = part, d end
+      end
+    end
+    if best then
+      hitBoss(state, best, damage)
+      markPart(state, best)                                                -- Venomous, Acidic
     end
   end
-  if gorge then CardFx.gorgeWiped(state, clearEnemyBullets(state, x, y, r), x, y) end
-  emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false })
+  if gorge then
+    -- The shots inside a gorging snap are swallowed.
+    local bullets, kept, wiped = state.bullets, 0, 0
+    for i = 1, #bullets do
+      local e = bullets[i]
+      if e.owner == "alien" and inCone(e.x + e.w / 2, e.y + e.h / 2) then wiped = wiped + 1
+      else kept = kept + 1; bullets[kept] = e end
+    end
+    for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+    CardFx.gorgeWiped(state, wiped, x, y)
+  end
+  emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false, ang = ang, half = half })
   if gorge and not echo then Traits.onJawStrike(state, x, y, r, "gorge") end
+  X.snapDone(state, info)                           -- the Spine's snap cards (cardfx2.lua)
+  -- A Maw past the first snaps once more, SNAP.mawGap s apart (the owner's
+  -- pick), from where the creature is then, the same way.
+  if not echo and (state.snapMaws or 1) > 1 then
+    Traits.queueSnaps(state, state.snapMaws - 1, SNAP.mawGap, ang, gorge)
+  end
 end
 
 -- The Jaw button: launch the Jaw, or (for a gorge creature) prime the next
@@ -2666,16 +2742,17 @@ local function regrowDashes(state, dt)
   state.dashCooldown = Game.nextDashRegen(state)
 end
 
--- A dash that ran to its end: its burst, and the Eel's harpoon.
+-- A dash that ran to its end: its snap (the Eel's), unless it snapped on
+-- reaching a fish.
 local function endDash(state)
   local p = state.player
   if not p.dashEnded then return end
   p.dashEnded = false
-  if state.dashBurst then
-    dashBurst(state, state.gorgeReady)
-    state.gorgeReady = false
+  if state.dashBurst and not p.snapped then
+    local gorge = state.gorgeReady
+    state.gorgeReady = false                       -- (first: a gorge the snap primes, Nacre Throat's, stays)
+    dashBurst(state, gorge)
   end
-  if state.harpoon then Harpoon.throw(state) end
 end
 
 local function stepWorld(state, dt, input)
@@ -2707,11 +2784,11 @@ local function stepWorld(state, dt, input)
     if state.dashCharges >= 1 and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
       state.dashBuffer = 0
       if running then
-        if state.dashBurst and not p.rebound then
-          dashBurst(state, state.gorgeReady)
-          state.gorgeReady = false
+        if state.dashBurst and not p.rebound and not p.snapped then
+          local gorge = state.gorgeReady
+          state.gorgeReady = false                       -- (first: a gorge the snap primes, Nacre Throat's, stays)
+          dashBurst(state, gorge)
         end
-        if state.harpoon and not p.rebound then Harpoon.throw(state) end
         p.rebound = nil
         Traits.onDashCut(state)
       end
@@ -3051,6 +3128,7 @@ local function applyUpgrades(state)
   -- owner's pick, 2026-12-04: +20% reach a Maw); its own glow only.
   state.mawGlow = creatureDef.aura and require("body").maws(state) or nil
   state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
+  state.snapMaws = creatureDef.dashBurst and require("body").maws(state) or nil   -- (the Eel's snaps a dash)
   local s = state.stats
   if before and s.shieldMax > before.shieldMax then
     state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)
@@ -4005,9 +4083,11 @@ Traits.bind({
     return best
   end,
   -- Thrashing Jaw's extra strikes (Traits.tick).
-  jawEcho = function(state, x, y, r, kind)
-    if kind == "gorge" then
-      dashBurst(state, true, x, y, true)
+  jawEcho = function(state, x, y, r, kind, e)
+    if kind == "snap" then                        -- a Maw's snap: from where the creature is now
+      dashBurst(state, e.gorge, nil, nil, true, e.ang)
+    elseif kind == "gorge" then
+      dashBurst(state, true, x, y, true, nil, r)   -- (Thrashing Jaw II: its echo 30% longer)
     else
       jawDevour(state, x, y, nil, r, true)
     end

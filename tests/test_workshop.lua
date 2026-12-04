@@ -77,8 +77,10 @@ return {
         t.near(run("moray", { moray_regrowth = 1 }).stats.jawRegen, 1.75, 1e-9, "every 1.75 s at I")
         t.near(plain.stats.jawRegen, 2, 1e-9, "every 2 s without it")
         -- The others' signature stats.
-        local e = run("harpoon_eel", { eel_barb = 1, eel_line = 2, eel_eye = 1 })
-        t.near(e.stats.harpoonDamage, 1.2, 1e-9); t.eq(e.stats.harpoonPierce, 2); t.near(e.stats.harpoonSeek, 1.5, 1e-9)
+        local e = run("harpoon_eel", { eel_barb = 1, eel_line = 2, eel_eye = 1 })   -- (its snap's, 2026-12-04)
+        local e0 = run("harpoon_eel", {})
+        t.near(e.stats.snapDamage, 1.2, 1e-9); t.near(e.stats.burstRadius / e0.stats.burstRadius, 1.15 ^ 2, 1e-9)
+        t.near(e.stats.snapWidth, 1.2, 1e-9)
         local a = run("anglerfish", { angler_lure = 1, angler_bait = 2, angler_ring = 1 })
         local a0 = run("anglerfish", {})
         t.near(a.stats.lureSpin, a0.stats.lureSpin * 1.15, 1e-9, "Second Esca: the aura pulses faster")

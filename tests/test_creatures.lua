@@ -226,7 +226,7 @@ return {
         t.ok(H.contains(g.aliens, farAway), "one outside it does not")
     end,
 
-    ["the eel's Jaw primes a gorge: a much bigger burst"] = function(t)
+    ["the eel's Jaw primes a gorge: a much bigger snap"] = function(t)
         local g = quiet(eel())
         g.bombCharges = 1
         g:update(DT, { bomb = true })
@@ -243,8 +243,8 @@ return {
             g:update(DT, {})
             burst = burst or H.hasEvent(g, "dashburst")
         end
-        t.ok(burst and burst.gorge, "a gorge burst")
-        t.near(burst.radius, g.stats.burstRadius * Game.GORGE_RADIUS, 1e-9)
+        t.ok(burst and burst.gorge, "a gorging snap")
+        t.near(burst.radius, g.stats.burstRadius * Game.SNAP.reach * Game.GORGE_RADIUS, 1e-9)
         t.ok(not H.contains(g.aliens, wide), "it reaches far and hits hard")
         t.ok(not g.gorgeReady, "spent")
     end,

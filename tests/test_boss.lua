@@ -592,17 +592,18 @@ return {
         t.ok(arm.hp < arm.max, "it curved onto the arm")
     end,
 
-    ["the Harpoon Eel's harpoon hurts a boss from beyond the dash's reach"] = function(t)
+    -- (The Eel's snap, 2026-12-04: in place of its harpoon.)
+    ["the Harpoon Eel's snap bites a boss part ahead of the dash, beyond its touch"] = function(t)
         local g = atBoss(4, "harpoon_eel")
         local b = arrived(g)
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
         local p = g.player
-        p.x, p.y = x + w / 2 - p.w / 2, y + h + 380
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + g.stats.dashDistance + 100
         g:update(DT, { moveY = -1, dash = true })
-        H.run(g, 0.7, {})
+        H.run(g, 0.4, {})
         t.eq(p.rebound, nil, "the dash never touched the boss")
-        t.near(arm.max - arm.hp, g.stats.damage * Game.HARPOON.DAMAGE, 1e-6, "the harpoon alone hit the arm")
+        t.near(arm.max - arm.hp, g.stats.damage * Game.SNAP.damage, 1e-6, "the snap alone hit the arm")
     end,
 
     -- The user's playtest notes (2026-11-29): the orbitals grow while a boss

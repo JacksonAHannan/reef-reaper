@@ -509,15 +509,21 @@ function GraftFx.jawTentacle(state, x, y, r, echo)
     end
 end
 
--- A hit (onHit): the Moray's Jaw makes fish bleed; the Eel's harpoon lures;
--- the Spitfin's reeled fish takes the 2x once.
+-- A hit (onHit): the Moray's Jaw makes fish bleed; the Spitfin's reeled
+-- fish takes the 2x once. (The Eel's snap lures: GraftFx.snapHit.)
 function GraftFx.lashHit(state, a, src, glob)
     local t = tentacle(state)
     if not t then return end
     local c = state.creatureId
     if c == "moray" and src == "jaw" then require("cardfx2").bleed(state, a, "graft", GraftFx.T.bleed)
-    elseif c == "harpoon_eel" and t.lure and glob and glob.harpoon then a.graftLureT = GraftFx.T.eelLureTime
     elseif c == "spitfin" and src == "attack" and a.graftLure then a.graftLure = nil end
+end
+
+-- The Eel's snap bit fish a (cardfx2.lua snapHit): its lure takes it (the
+-- harpoon's did, before the snap).
+function GraftFx.snapHit(state, a)
+    local t = tentacle(state)
+    if t and t.lure and state.creatureId == "harpoon_eel" and not a.dead then a.graftLureT = GraftFx.T.eelLureTime end
 end
 
 -- What a hit on fish a is worth (traits.lua hitMul): the reeled fish, 2x.

@@ -67,6 +67,20 @@ with the music. Bosses go further.
      weak spots to look at: the burst reads as a wreath of puffs, the
      muzzle's flash frame is mostly white, the crack is a little noisy.
 
+19. [ ] **The Harpoon Eel's snap** (the owner, 2026-12-04: "a cone extended
+   out for a 'bite' on each dash", in place of its harpoon and round burst;
+   game.lua dashBurst). main.lua `fx.drawSnaps` draws an interim cone on the
+   art-pixel grid: a coral wedge, ivory jaw edges that snap shut down its
+   middle in about 0.1 s, then fade (0.22 s; a gorging snap amber and 0.32 s).
+   One sheet, `eel_snap`, hand-drawn in Pixelorama (layers `body` and
+   `glow`): `snap` (the jaws opening along a cone 70 degrees wide and closing,
+   about 5 frames, not looping; teeth on both edges, the bite's flash where
+   they meet) drawn pointing along +x, its pivot at the cone's point, so the
+   code turns it to the dash's aim and stretches it to the snap's length
+   (152 px, and the gorge's 334 px half-circle: a `gorge` animation of its
+   own, wider). The Eel's palette (art/src/lancer.lua). Then the code wires
+   it in place of the interim cone.
+
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
    "ultra-black, lit lines"). Nine sheets, hand-drawn in Pixelorama

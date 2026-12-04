@@ -387,7 +387,7 @@ function Traits.tick(state, dt)
         e.t = e.t - dt
         if e.t <= 0 then
             table.remove(t.echoes, i)
-            api.jawEcho(state, e.x, e.y, e.r, e.kind)
+            api.jawEcho(state, e.x, e.y, e.r, e.kind, e)
         end
     end
     -- Rupture Cysts: last tick's ruptures burst now (a rupture's kills may
@@ -562,6 +562,15 @@ function Traits.onJawStrike(state, x, y, r, kind)
     local t = tr(state)
     for k, mul in ipairs(Traits.THRASH[n]) do
         t.echoes[#t.echoes + 1] = { t = Traits.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind }
+    end
+end
+
+-- The Eel's snap (game.lua dashBurst): n more snaps, gap s apart, the same
+-- way (a Maw past the first; Traits.tick runs them with the Jaw's echoes).
+function Traits.queueSnaps(state, n, gap, ang, gorge)
+    local t = tr(state)
+    for k = 1, n do
+        t.echoes[#t.echoes + 1] = { t = gap * k, kind = "snap", ang = ang, gorge = gorge }
     end
 end
 

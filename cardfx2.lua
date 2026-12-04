@@ -590,6 +590,176 @@ function X.jawSpeed(state)
     return (tier(state, "acid_lance") > 0) and X.SPINE.lance.speed or 1
 end
 
+-- The Harpoon Eel's snap (game.lua dashBurst: its dash-end cone; the owner,
+-- 2026-12-04: its harpoon's cards rewritten for the snap). Barbed Spines
+-- makes it longer (III corrodes), Acid Lance corrodes (III longer), Heavy
+-- Pearls wider (III shoves), Reel Line drags the fish to you (III
+-- paralyses), Budding Globs buds globs on from its first fish, Rebound gives
+-- part of a dash back when it bites nothing (III: the next bites harder),
+-- Ghostwater erases the shots in its cone, Nacre Throat swallows them,
+-- Bursting Globs leaves an acid pool in it, Flash Bulbs flashes every 3rd,
+-- Bloodhound Spit bites on, and Spore Sacs adds its sac; Venom Streamers,
+-- Ink Lines and Static Wake follow the dash itself (X.spineTick). The
+-- Whaler's Explosive Snap bursts its kills.
+X.SNAP = {
+    barbed  = { reach = { 1.2, 1.4, 1.4 } },
+    lance   = { reach = 1.2 },
+    heavy   = { width = { 1.5, 2, 2 }, push = 30 },
+    reel    = { pull = { 40, 80, 80 }, para = 0.5, keep = 30 },   -- (never pulled closer than keep px)
+    rebound = { back = { 0.3, 0.6, 0.6 }, hard = 1.3 },
+    ghost   = { reach = { 1, 1.5, 1.5 } },
+    bulbs   = { reach = { 1, 1.5, 1.5 } },
+    pool    = { at = 0.5, r = 0.4 },                              -- (mid-cone; of its length)
+    hound   = { reach = 300 },
+    tip     = { r = 60, share = 0.75 },
+}
+function X.snapReach(state)
+    local k, n = 1, tier(state, "pierce")
+    if n > 0 then k = k * X.SNAP.barbed.reach[n] end
+    if tier(state, "acid_lance") >= 3 then k = k * X.SNAP.lance.reach end
+    return k
+end
+function X.snapWidth(state)
+    local n = tier(state, "heavy_pearls")
+    return (n > 0) and X.SNAP.heavy.width[n] or 1
+end
+-- Rebound III: the snap after one that bit nothing bites harder (not its echoes).
+function X.snapMul(state, echo)
+    local s = state.cardfx2
+    if echo or not (s and s.reboundHard) then return 1 end
+    s.reboundHard = nil
+    return X.SNAP.rebound.hard
+end
+-- Whether (px, py) is in a cone from (x, y) along ang, half either side, R long.
+local function inCone(x, y, ang, half, R, px, py)
+    local dx, dy = px - x, py - y
+    local d2 = dx * dx + dy * dy
+    if d2 > R * R then return false end
+    if d2 <= 24 * 24 then return true end
+    return dx * math.cos(ang) + dy * math.sin(ang) >= math.cos(half) * math.sqrt(d2)
+end
+X.inCone = inCone
+-- The enemy shots in a cone, taken out of the water: their centres.
+local function takeShots(state, x, y, ang, half, R)
+    local bullets, kept, taken = state.bullets, 0, {}
+    for i = 1, #bullets do
+        local e = bullets[i]
+        local ex, ey = e.x + e.w / 2, e.y + e.h / 2
+        if e.owner == "alien" and inCone(x, y, ang, half, R, ex, ey) then taken[#taken + 1] = { ex, ey }
+        else kept = kept + 1; bullets[kept] = e end
+    end
+    for i = #bullets, kept + 1, -1 do bullets[i] = nil end
+    return taken
+end
+
+-- The snap bit fish a (info: game.lua dashBurst's snap).
+function X.snapHit(state, a, info)
+    local P, A = X.SNAP, api()
+    local x, y = info.x, info.y
+    if not a.dead then
+        local c, n = 0, tier(state, "acid_lance")
+        if tier(state, "pierce") >= 3 then c = c + 1 end
+        if n > 0 then c = c + X.SPINE.lance.stacks[n] end
+        if c > 0 then Marks.corrode(state, a, c) end
+    end
+    local n = tier(state, "reel_line")
+    if n > 0 and not a.dead then
+        local dx, dy = a.cx - x, a.cy - y
+        local pull = math.min(P.reel.pull[n], math.max(0, math.sqrt(dx * dx + dy * dy) - P.reel.keep))
+        if pull > 0 then X.shove(a, a.cx + dx, a.cy + dy, pull) end    -- (away from beyond it: toward you)
+        if n >= 3 then Marks.paralyse(state, a, P.reel.para) end
+    end
+    if tier(state, "heavy_pearls") >= 3 and not a.dead then X.shove(a, x, y, P.heavy.push) end
+    require("graftfx").snapHit(state, a)                         -- (its graft's lure)
+    if a.dead and state.perks and state.perks.harpoon_tip then  -- the Whaler's Explosive Snap
+        as(state, "harpoon_tip", function()
+            A.hurtAround(state, a.cx, a.cy, P.tip.r, info.damage * P.tip.share, a)
+        end)
+        A.emit(state, "caustic", a.cx, a.cy, { radius = P.tip.r })
+    end
+    -- Budding Globs: its first fish buds globs on, the snap's way.
+    n = tier(state, "budding_globs")
+    if n > 0 and not info.echo and not info.budded then
+        info.budded = true
+        local B, sp = X.SPINE.budding, state.stats.bulletSpeed
+        as(state, "budding_globs", function()
+            for k = 1, B.n[n] do
+                local ang = info.ang + (k - (B.n[n] + 1) / 2) * B.spread
+                local g = A.addGlob(state, a.cx, a.cy, math.cos(ang) * sp, math.sin(ang) * sp, "spread", B.dmg)
+                g.hits = g.hits or {}
+                g.hits[a] = true
+                if n >= 3 then
+                    g.mods = g.mods or {}
+                    g.mods.seek = require("traits").SPORE_SEEK
+                end
+            end
+        end)
+    end
+end
+
+-- A snap ended (not its echoes: a Maw's, Thrashing Jaw's).
+function X.snapDone(state, info)
+    if info.echo then return end
+    local P, A, s = X.SNAP, api(), S(state)
+    local x, y, ang, half = info.x, info.y, info.ang, info.half
+    local ux, uy = math.cos(ang), math.sin(ang)
+    require("cardfx").sac(state, x, y, ux, uy, state.stats.bulletSpeed)   -- Spore Sacs
+    local n = tier(state, "ghostwater")
+    if n > 0 then
+        for _, e in ipairs(takeShots(state, x, y, ang, half, info.r * P.ghost.reach[n])) do
+            if n >= 3 then
+                local o = nearestWhere(state, e[1], e[2], 9999)
+                if o then Marks.ink(state, o, require("traits").GHOST_INK) end
+            end
+        end
+    end
+    if tier(state, "nacre_throat") > 0 then
+        for _, e in ipairs(takeShots(state, x, y, ang, half, info.r)) do require("cardfx").swallowed(state, e[1], e[2]) end
+    end
+    n = tier(state, "bursting_globs")
+    if n > 0 then
+        local B = X.SPINE.bursting
+        X.pool(state, x + ux * info.r * P.pool.at, y + uy * info.r * P.pool.at, info.r * P.pool.r, B.time[n], 1,
+            n >= 3 and B.dps or 0, "bursting_globs")
+    end
+    n = tier(state, "flash_bulbs")
+    if n > 0 then
+        s.bulbs = (s.bulbs or 0) + 1
+        if s.bulbs >= X.SPINE.bulbs.every then
+            s.bulbs = 0
+            local R = info.r * P.bulbs.reach[n]
+            A.emit(state, "reefstun", x + ux * R / 2, y + uy * R / 2, { radius = R / 2 })
+            local list = {}
+            for _, o in ipairs(state.aliens) do
+                if not o.dead and A.isSolid(o) and inCone(x, y, ang, half, R, o.cx, o.cy) then list[#list + 1] = o end
+            end
+            for _, o in ipairs(list) do
+                Marks.paralyse(state, o, X.SPINE.bulbs.para)
+                if n >= 3 and not o.dead then
+                    as(state, "flash_bulbs", function() A.damageFish(state, o, info.damage * X.SPINE.bulbs.hit) end)
+                end
+            end
+        end
+    end
+    n = tier(state, "rebound")
+    if n > 0 and #info.hits == 0 then
+        require("cardfx").refundDash(state, P.rebound.back[n], x, y)
+        if n >= 3 then s.reboundHard = true end
+    end
+    n = tier(state, "bloodhound")
+    if n > 0 and info.kills > 0 then
+        local skip = {}
+        for _, a in ipairs(info.hits) do skip[a] = true end
+        local o = nearestWhere(state, x, y, P.hound.reach, (n < 2) and wounded or nil, skip)
+        if o then
+            A.emit(state, "dashburst", o.cx, o.cy, { radius = info.r * 0.5, ang = math.atan2(o.cy - y, o.cx - x),
+                half = info.half, hound = true })
+            as(state, "bloodhound", function() A.damageFish(state, o, info.damage) end)
+            if n >= 3 and not o.dead then X.bleed(state, o, "bloodhound") end
+        end
+    end
+end
+
 -- Lure Gut's lures: those waiting grow while there is room (3 at once).
 function X.growLures(state, px, py)
     local s, B = S(state), X.BELLY
@@ -635,6 +805,45 @@ function X.spineTick(state, dt)
                 end
             end)
         end
+    end
+    -- The Eel's dash (its snap's cards): Venom Streamers and Ink Lines trail
+    -- it, Static Wake zaps the fish it passes, each once a dash.
+    if state.dashBurst and p and (p.dashTimer or 0) > 0 then
+        local vn, inkn, wn = tier(state, "venom_streamers"), tier(state, "ink_lines"), tier(state, "static_wake")
+        if vn > 0 or inkn > 0 or wn > 0 then
+            s = S(state)
+            local px, py = p.x + p.w / 2, p.y + p.h / 2
+            if p.dashTimer > (s.dashT or 0) + 1e-9 then s.wakeHit = {} end   -- (a new dash)
+            s.dashT = p.dashTimer
+            s.dashTrailT = (s.dashTrailT or 0) - dt
+            if (vn > 0 or inkn > 0) and s.dashTrailT <= 0 then
+                s.dashTrailT = P.streamers.every
+                s.trails = s.trails or {}
+                if vn > 0 then
+                    s.trails[#s.trails + 1] = { x = px, y = py, t = P.streamers.life[vn], kind = "venom", venom = true,
+                        spread = vn >= 3 }
+                end
+                if inkn > 0 then
+                    s.trails[#s.trails + 1] = { x = px, y = py, t = P.inklines.life[inkn], kind = "ink",
+                        slowShots = inkn < 3, wipeShots = inkn >= 3, takeShots = inkn >= 3 }
+                end
+            end
+            if wn > 0 then
+                s.wakeHit = s.wakeHit or {}
+                local dmg = state.stats.damage * require("game").SNAP.damage * P.wake.dmg
+                local list = {}
+                near(state, px, py, P.wake.r[wn], function(o) if not s.wakeHit[o] then s.wakeHit[o] = true; list[#list + 1] = o end end)
+                for _, o in ipairs(list) do
+                    if not o.dead then
+                        as(state, "static_wake", function() A.damageFish(state, o, dmg) end)
+                        if wn >= 3 and not o.dead then Marks.paralyse(state, o, P.wake.para) end
+                        A.emit(state, "arc", px, py, { tx = o.cx, ty = o.cy })
+                    end
+                end
+            end
+        end
+    elseif s then
+        s.dashT = 0
     end
     if not s then return end
     -- The globs in flight: trails, wakes, orbits.
