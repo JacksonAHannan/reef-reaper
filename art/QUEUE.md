@@ -687,6 +687,24 @@ with the music. Bosses go further.
      `card_hd_25` (a cleared copy of sheet 24's master), then job 4's
      keystones (pestilence, skewer, stilling_light, endless_hunger,
      thornback).
+   - Progress (2026-12-04): **meltwater and thunderclap done** (`card_hd_24`
+     frames 4-5, `icons_items` frames 232-233, their `like =` removed; the
+     commit that adds this line). meltwater: a big fish dead on the left
+     bank, jaw slack and eye milky, its rear slumping down into a glowing
+     acid puddle that spreads across the trough, the ribcage standing out of
+     the slump; the puddle lights the water above it and the seabed under
+     its lip; a sea bass rears up out of the fumes, belly pitted. Icon: the
+     dead head and ribs over the glowing puddle. thunderclap: a cod jolted
+     into a U by a white-hot hit on its flank, its flesh lit blue round the
+     burst, a dotted shock ring, four jagged arcs to a sprat, a sweeper, a
+     halfbeak and a scat, each crackling where it lands. Icon: the fish with
+     the burst and four bolts. Their fish measure 0.22 and 0.23. Weakest:
+     thunderclap's cod is smaller (60 px) than the set's subjects and its
+     flash light is an even checker; the shock ring's dashes read as
+     brackets. Next: galvanic, spore_queen, puppet_master, blackwater,
+     smoke_body on `card_hd_24` frames 6-10, icons from 234; then
+     apex_predator, frenzied_blood, pearl_cannon, turtle_shell on a
+     `card_hd_25`, then job 4's keystones.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

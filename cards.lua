@@ -1897,13 +1897,13 @@ local MORE = {
             "Corrode stacks to 10 instead of 5, and lasts 6 s.",
             "Corrode stacks to 10 and lasts 6 s; a fish reaching 10 splashes 2 stacks within 60 px.",
         } } },
-    { "meltwater", { name = "Meltwater", part = "CREST", family = "ACID", rarity = "keystone", keystone = true, like = "skewer",
+    { "meltwater", { name = "Meltwater", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
         text = {
             "Every fish you kill leaves an acid pool for 2 s, corroding 1 stack a second.",
             "Every fish you kill leaves an acid pool for 3 s, corroding 1 stack a second.",
             "Every fish you kill leaves an acid pool for 3 s that corrodes and burns for half.",
         } } },
-    { "thunderclap", { name = "Thunderclap", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true, like = "stilling_light",
+    { "thunderclap", { name = "Thunderclap", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true,
         text = {
             "Every 10th hit is a thunderclap: triple damage, and it arcs to 4 fish for half.",
             "Every 8th hit is a thunderclap: triple damage, and it arcs to 4 fish for half.",

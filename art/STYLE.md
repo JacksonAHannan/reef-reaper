@@ -2023,7 +2023,18 @@ rebuilding the item set, so it may be redesigned.
     down to the broken spine and ribs, acid pooled glowing `mint_light` in
     it, two more pits and pocks, `mint_dark` and `mint_deep` light dithered
     over the flesh round them, bubbles rising and acid thrown at a scad;
-    icon: the jack with a glowing crater, a bone bared in it). Redrawn
+    icon: the jack with a glowing crater, a bone bared in it), meltwater (a
+    big fish dead on the left bank, jaw slack, eye milky haze with no pupil,
+    its rear slumping into a glowing acid puddle across the trough, the
+    ribcage standing out of the slump; the puddle is drawn on the
+    atmosphere layer under the carcass, a `mint_deep` band and dither above
+    its far rim and `acid_deep` on the seabed under its lip; a sea bass
+    rearing out of the fumes, belly up-lit and pitted), thunderclap (a cod
+    jolted into a U by a white-hot hit, its own flesh lit up its blue ramp
+    round the burst, a dotted shock ring, four jagged arcs of
+    `amber_light` with `amber` forks to four fish, a crackle where each
+    lands). The tilted and bent bodies are drawn straight, then moved in
+    column bands of 4-6 px (Pixelorama's move). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
     the subject itself: the flesh nearest the glow is brightest and the far

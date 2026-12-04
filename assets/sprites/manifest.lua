@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 231,
+                frames = 233,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2914,6 +2914,8 @@ return {
                     "blight",
                     "toxic_bloom",
                     "deep_corrosion",
+                    "meltwater",
+                    "thunderclap",
                 },
             },
         },
@@ -3583,8 +3585,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "blight", "toxic_bloom", "deep_corrosion" },
+                frames = 5,
+                names = { "blight", "toxic_bloom", "deep_corrosion", "meltwater", "thunderclap" },
             },
         },
     },
