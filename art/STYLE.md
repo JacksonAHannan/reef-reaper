@@ -2010,14 +2010,25 @@ rebuilding the item set, so it may be redesigned.
     spray on the light layer; the enemy fish take the Thrall frame's
     language (a `glow_deep` body, `glow_dark` outline, `glow_mid` and `glow`
     on the lit back and fins, a void pupil with an ivory glint). blight (a
-    grouper swollen with venom: two great boils glowing violet in bruised
-    patches, a net of veins between them and blisters over the flank, its
-    poison motes drifting to a herring), toxic_bloom (a fish burst in a
-    bloom of six venom petals round a white-hot core, its head flung left
-    and its tail right, the spray spotting a mackerel and a spadefish). A
-    pustule drawn as a plus reads as a twinkle; a filled 3x3 lit at its
-    top-left reads as a blister. A venom glob drawn touching a fish's head
-    reads as a horn.
+    grouper gasping venom, its swollen belly lit from within: two great
+    boils, each an ivory core in `violet_light` and `violet` ringed by a
+    `violet_deep` crease, their light spilling over the flesh as
+    `violet_dark` falling to `violet_deep` with a dithered edge, branching
+    veins thickening into the boils, blisters, a stream of motes rising off
+    its back to a herring), toxic_bloom (a fish torn apart by a venom
+    splash: uneven lobes, a jet, bulbous lobe ends and droplets round a
+    white-hot core, its head and tail flung apart with raw coral flesh and
+    the spine showing, spray thrown on a mackerel and a spadefish). Redrawn
+    2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
+    veins and a regular six-petal star fell short of it. Light comes from
+    the subject itself: the flesh nearest the glow is brightest and the far
+    side stays dark, which turns the body as a solid; veins branch unevenly
+    and swell where they meet a boil. A pustule drawn as a plus reads as a
+    twinkle; a filled 3x3 lit at its top-left reads as a blister. A venom
+    glob drawn touching a fish's head reads as a horn. Torn flesh drawn as
+    an even checker of two corals reads as noise; clump it (runs of
+    `coral_mid` with `coral_deep` hollows) and let shreds and the spine
+    stick out at uneven lengths.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

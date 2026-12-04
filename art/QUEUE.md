@@ -657,6 +657,20 @@ with the music. Bosses go further.
      `card_hd_24` frames 3-10, icons from 231; then apex_predator,
      frenzied_blood, pearl_cannon, turtle_shell on a `card_hd_25` (a cleared
      copy of sheet 24's master).
+   - Progress (2026-12-04): **blight and toxic_bloom redrawn** to the Thrall
+     frame's bar (`card_hd_24` frames 1-2, every layer but the water
+     cleared and redrawn; the commit that adds this line). blight: a big
+     grouper gasping venom, its swollen belly lit violet from within by its
+     two boils (the light falls off over the flesh, the back stays dark
+     blue), branching veins swelling into the boils, blisters, a stream of
+     motes off its back to a herring. toxic_bloom: a fish torn apart by an
+     uneven venom splash (lobes, a jet, droplets, a white-hot core), its
+     head and tail flung apart with raw flesh and the spine showing, spray
+     thrown on the mackerel and the spadefish. Their fish measure 0.15 and
+     0.17. toxic_bloom's icon (frame 230) still shows the old star; it is
+     redrawn with the next icons. Next: deep_corrosion, meltwater,
+     thunderclap, galvanic, spore_queen, puppet_master, blackwater,
+     smoke_body on `card_hd_24` frames 3-10, icons from 231.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
