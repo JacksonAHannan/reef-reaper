@@ -2526,6 +2526,20 @@ return {
             },
         },
     },
+    shadowfin_shadow = {
+        image = "shadowfin_shadow.png",
+        frameW = 23,
+        frameH = 14,
+        pivot = { 11, 6 },
+        anims = {
+            grow = {
+                row = 0,
+                frames = 4,
+                durations = { 250, 250, 250, 250 },
+                loop = false,
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

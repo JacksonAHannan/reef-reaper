@@ -45,6 +45,10 @@ with the music. Bosses go further.
      this line): `tell` 3 looping frames, a jagged seam 24 px across
      between dark lips, its ember and amber hot clusters jumping along it,
      sparks rising. Next: `shadowfin_shadow`.
+   - Progress (2026-12-04): **`shadowfin_shadow` done** (the commit that
+     adds this line): `grow` 4 progress frames, a soft dithered blob
+     growing and sharpening into the ray's own silhouette (23x14), void
+     with a dithered rim, no glow. Next: `tell_chevron`.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,

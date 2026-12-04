@@ -3218,6 +3218,12 @@ contract; the code wires them.
   seam (ember, amber where hottest) between an amber_dark upper lip and an
   ember_dark lower lip, sediment crumbs at its ends, sparks rising. The
   seam stays put; its hot clusters jump along it out of order.
+- `shadowfin_shadow` (23x14, pivot 11,6 on the strike spot): `grow` 4
+  progress frames (frame = min(4, 1 + floor(4k))), the ray's shadow as it
+  rises: a soft blob that grows and sharpens into the Shadowfin's own
+  silhouette (a rounded front, swept wings, a concave trailing edge, the
+  tail). Void only, with a checker-dithered rim: panel is too close to the
+  water to read. No light, so no `_glow`.
 
 ## Other Tier 2 conventions
 

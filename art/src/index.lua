@@ -86,6 +86,7 @@ return {
     { name = "torchfin_beam", tier = 1, group = "effects" },
     { name = "bombardier_sac", tier = 1, group = "effects" },
     { name = "rift_crack", tier = 1, group = "effects" },
+    { name = "shadowfin_shadow", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },
