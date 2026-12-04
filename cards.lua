@@ -1539,19 +1539,19 @@ local MORE = {
             "Your sea turtle takes two hits a wave for you, each time shoving fish within 150 px away.",
         } } },
     -- The Eyes.
-    { "necrotic_eye", { name = "Necrotic Eye", part = "EYES", family = "VENOM", rarity = "common", like = "stonefish_gaze",
+    { "necrotic_eye", { name = "Necrotic Eye", part = "EYES", family = "VENOM", rarity = "common",
         text = {
             "Poisoned fish below a quarter of their health die.",
             "Poisoned fish below a third of their health die.",
             "Poisoned fish below a third of their health die, spreading half their stacks within 60 px.",
         } } },
-    { "lurking_eye", { name = "Lurking Eye", part = "EYES", family = "VENOM", rarity = "rare", like = "fever_sight",
+    { "lurking_eye", { name = "Lurking Eye", part = "EYES", family = "VENOM", rarity = "rare",
         text = {
             "Keep still for 1 s: your hits add 1 more poison stack until you move.",
             "Keep still for 1 s: your hits add 2 more poison stacks until you move.",
             "Kept still 1 s, your hits add 2 more poison stacks and your poison lasts 2 s longer.",
         } } },
-    { "weak_point", { name = "Weak Point", part = "EYES", family = "ACID", rarity = "common", like = "giants_bane",
+    { "weak_point", { name = "Weak Point", part = "EYES", family = "ACID", rarity = "common",
         text = {
             "Your first hit on each elite or big fish corrodes it 3 stacks.",
             "Your first hit on each elite or big fish corrodes it 5 stacks.",

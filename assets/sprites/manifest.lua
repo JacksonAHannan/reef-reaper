@@ -2681,7 +2681,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 225,
+                frames = 228,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -2908,6 +2908,9 @@ return {
                     "ink_banner",
                     "blood_banner",
                     "shell_banner",
+                    "necrotic_eye",
+                    "lurking_eye",
+                    "weak_point",
                 },
             },
         },

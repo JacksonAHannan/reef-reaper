@@ -627,6 +627,17 @@ with the music. Bosses go further.
      turtle_shell; then the rest of the Eyes (etchers_eye ... bastion_eye,
      then job 4's stonefish_gaze, fever_sight, brood_eye, nautilus_eye) on a
      new `card_hd_24`, the Belly, Hide and Heart.
+   - Progress (2026-12-04): **the Eyes' first three done: necrotic_eye,
+     lurking_eye, weak_point** (their icons, `icons_items` frames 226-228,
+     typed from the saved hand designs and fixed against the plates: the
+     necrotic eye's cross pupil cut to a slit, the lurking eye's corners
+     pointed into an almond and its pupil widened into a horizontal bar, the
+     weak point's iris spot made `mint_light`; their `like =` removed; the
+     commit that adds this line). Next: the 14 Crest keystones in the action
+     style on a new `card_hd_24` (frames 1-10) and `card_hd_25` (frames 1-4;
+     its frames 5-9 suit job 4's five keystones: pestilence, skewer,
+     stilling_light, endless_hunger, thornback), icons from 229;
+     then the rest of the Eyes on a plate sheet `card_hd_26`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
