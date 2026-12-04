@@ -3554,7 +3554,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 7,
+                frames = 10,
                 names = {
                     "venom_banner",
                     "acid_banner",
@@ -3563,6 +3563,9 @@ return {
                     "ink_banner",
                     "blood_banner",
                     "shell_banner",
+                    "necrotic_eye",
+                    "lurking_eye",
+                    "weak_point",
                 },
             },
         },

@@ -604,6 +604,29 @@ with the music. Bosses go further.
      22's SHELL, BLOOD, SHELL gems): they suit the Eyes' first plate cards
      (necrotic_eye, lurking_eye VENOM, weak_point ACID; gems redrawn VENOM,
      VENOM, ACID). Icons from 226. Then the Eyes, Belly, Hide and Heart.
+   - Progress (2026-12-04): **the keystones' action style approved** by the
+     owner ("Looks good, approved", on the round-3 Thrall frame,
+     `card_style_frames.pxo` frame 13; STYLE.md "Card art, plate style").
+     **The Eyes' first three plates** (`card_hd_23` frames 8-10, gems
+     redrawn VENOM, VENOM, ACID first, so sheet 23 is full; the commit that
+     adds this line): necrotic_eye (a veined bone eyeball with a violet slit
+     iris, its lid weeping venom over the rim; a pollock blotched violet,
+     its tail rotted to bare bone), lurking_eye (an almond eye hooded by
+     warty violet lids, venom spines through the top rim; a sailfish with
+     venom stacked on its flank), weak_point (an eye on a mint stalk over
+     the rim; a big coelacanth, acid glowing in the hole of a lost scale).
+     Their prey measure 0.43, 0.41 and 0.31. **Their icons are not drawn
+     yet** (`icons_items` frames 226-228: opening `icons_items.pxo` again
+     was refused in this session), so their `like =` stay in cards.lua and
+     the cards still show the borrowed pictures; remove each `like =` when
+     its icon lands. Next (the coordinator's order): the 14 Crest keystones
+     in the action style on a new master with no plate (the full-bleed water
+     scene, as on the Thrall frame): blight, toxic_bloom, deep_corrosion,
+     meltwater, thunderclap, galvanic, spore_queen, puppet_master,
+     blackwater, smoke_body, apex_predator, frenzied_blood, pearl_cannon,
+     turtle_shell; then the rest of the Eyes (etchers_eye ... bastion_eye,
+     then job 4's stonefish_gaze, fever_sight, brood_eye, nautilus_eye) on a
+     new `card_hd_24`, the Belly, Hide and Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

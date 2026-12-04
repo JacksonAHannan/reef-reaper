@@ -1563,8 +1563,9 @@ approved"; style frames in `art/pxo/card_style_frames.pxo`, frames 9-11).
 Every card is redrawn as a specimen plate, in batches, into the `card_hd`
 sheets (216x84, shown 1:1; the format, import route and layout above still
 apply). The keystones use the action style (B) instead: a vignette with no
-plate (its Thrall frame was redrawn as round 3, frame 13, for the owner's
-review before the keystones go to production). A first batch of eight
+plate, the full-bleed water scene (its Thrall frame, redrawn as round 3,
+frame 13, `art/previews/card-style/thrall_B_action_r3@4x.png`; the owner
+approved it for the keystones on 2026-12-04, "Looks good, approved"). A first batch of eight
 plates (sheet 1's part cards) is work in progress in
 `art/pxo/card_plates_batch01_wip.pxo`, not in the game: the owner is
 rebuilding the item set, so it may be redesigned.
@@ -1978,7 +1979,25 @@ rebuilding the item set, so it may be redesigned.
     dot) sweeps out from it over a parrotfish frozen in frost crackle, its
     flank a net of scale edges). The four later pennants are blockier
     than the first three: straight-sided billows, the wave only in their
-    top and bottom edges.
+    top and bottom edges. Then the Eyes' first three (frames 8-10, their
+    gems redrawn VENOM, VENOM, ACID, 2026-12-04), each an eye of the
+    creature's in the dish: necrotic_eye (a bone eyeball filling the dish,
+    veined violet, a violet iris with a slit pupil, a lower lid of violet
+    flesh weeping venom down over the rim; a pollock blotched violet, its
+    rear third rotted to a bone spine and a forked tail skeleton, its eye
+    clouded and mouth gaping), lurking_eye (an almond eye hooded by heavy
+    warty violet lids that cross the ring at both corners, a horizontal
+    pupil, a crest of four bone spines with violet tips through the top
+    rim; a sailfish swimming close with a cluster of venom blotches stacked
+    on its flank), weak_point (an eye on a mint stalk rising from the dish
+    over its upper-left rim, its mint iris and small pupil turned down-left;
+    a big coelacanth in a net of scales, its three-lobed tail and lobed
+    fins, a scale knocked out and acid glowing in the hole, three pits
+    round it and bubbles rising). The sheet is full. A bone eyeball shaded
+    in flat zones reads as an eye only with its iris and pupil; an oval lid
+    mass reads as a disc or a clam until its corners are pointed into a
+    lens; a wound drawn as a ring round a dark centre reads as a second eye
+    on a fish (fill it with glowing acid instead).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
