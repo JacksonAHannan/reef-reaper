@@ -9913,7 +9913,7 @@ function ui.collectionItems(tab)
                 note = "HARPOON: only the Tiger is offered it."
                 extra = note
             elseif def.orNeeds == "harpoon" then
-                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE TIGER'S SNAP."
+                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE TIGER'S BITE."
                 extra = "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             local found = {}
@@ -12851,7 +12851,7 @@ function SH.stats(state, view)
     -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)
     if c.dashBurst then                                   -- (the Eel's snap: its length)
         local reach = s.burstRadius * Game.SNAP.reach * require("cardfx2").snapReach(state)
-        add("SNAP", math.floor(reach + 0.5) .. " PX")
+        add("BITE", math.floor(reach + 0.5) .. " PX")   -- (its snap's length; "bite" to the player)
         add("DASH LENGTH", math.floor(s.dashDistance + 0.5) .. " PX")
     end
     if c.sting then

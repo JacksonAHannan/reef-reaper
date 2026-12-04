@@ -52,15 +52,15 @@ Creatures.DEFS = {
         -- 'Tiger'"; its stripes its light). The id stays harpoon_eel: saved
         -- profiles, its Workshop and milestones key on it.
         name = "Tiger", art = "tiger_shark", fallbackArt = "lancer",   -- (the eel's until the shark's is drawn: art/QUEUE.md job 20)
-        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a snap: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Two dash charges; the Jaw primes a gorging dash.",
+        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a bite: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Two dash charges; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
         -- Its snap (the owner, 2026-12-04: a cone "bite" on each dash, in
         -- place of the harpoon and the round burst; game.lua dashBurst).
-        weaponNote = "EVERY DASH ENDS IN A SNAP",
+        weaponNote = "EVERY DASH ENDS IN A BITE",
         -- burst: its snap (the dash-end burst's cards). jaw: its gorging dash
         -- runs on Jaw charges, so the charge items fit.
         provides = { burst = true, jaw = true },
-        firstPick = "snap",              -- its first pick of a run offers a card shaping its snap
+        firstPick = "bite",              -- its first pick of a run offers a card shaping its bite (its snap, in the code)
         -- Its dash is its only weapon, so it is longer (155 -> 217 px in the
         -- same 0.17 s) and more forgiving: untouchable 0.37 s, not 0.23 s.
         mods = {

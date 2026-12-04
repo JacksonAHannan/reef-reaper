@@ -58,8 +58,8 @@ end
 -- The perks a milestone can open (cardfx2.lua snapHit reads harpoon_tip:
 -- the id kept, as profiles save it; the harpoon's, until the snap).
 Milestones.PERKS = {
-    harpoon_tip = { name = "Explosive Snap",
-        text = "Every fish the Tiger's snap kills bursts, hurting the fish around it." },
+    harpoon_tip = { name = "Explosive Bite",
+        text = "Every fish the Tiger's bite kills bursts, hurting the fish around it." },
 }
 
 Milestones.BY_ID = {}

@@ -94,11 +94,11 @@ local SIG = {
         costs = { 120 }, stats = add("globPierce", 1) },
     -- (The Eel's snap, 2026-12-04: its harpoon's three, the ids kept as
     -- profiles save them.)
-    eel_barb = { name = "Barbed Teeth", text = "Your snap bites 20% harder.",
+    eel_barb = { name = "Barbed Teeth", text = "Your bite hits 20% harder.",
         costs = { 20, 40, 70 }, stats = mul("snapDamage", 1.2) },
-    eel_line = { name = "Long Neck", text = "Your snap reaches 15% farther.",
+    eel_line = { name = "Long Neck", text = "Your bite reaches 15% farther.",
         costs = { 30, 60 }, stats = mul("burstRadius", 1.15) },
-    eel_eye = { name = "Hunter's Eye", text = "Your snap's cone is 20% wider.",
+    eel_eye = { name = "Hunter's Eye", text = "Your bite's cone is 20% wider.",
         costs = { 20, 45 }, stats = mul("snapWidth", 1.2) },
     moray_marrow = { name = "Deep Marrow", text = "Start every run with one more Jaw charge.",
         costs = { 30, 60 }, startJaw = true },

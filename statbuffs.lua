@@ -65,7 +65,7 @@ StatBuffs.DEFS = {
     pierce   = { name = "Piercing Spit", short = "+1 PIERCE", text = "Your globs pass through 1 more fish (3 at most)",
                  art = "pierce", only = "spitfin", cap = 3 },
     -- (Wider Burst until the Eel's snap, 2026-12-04: the same stat, its length.)
-    burst    = { name = "Longer Snap", short = "+10% SNAP", text = "Your dash's snap reaches 10% farther", art = "nettle_burst",
+    burst    = { name = "Longer Bite", short = "+10% BITE", text = "Your dash's bite reaches 10% farther", art = "nettle_burst",
                  only = "harpoon_eel" },
     -- Quicker Lunge, the Eel's rate (the owner's pick, 2026-12-03, for Longer
     -- Lunge: its burst and harpoon go off where the dash ends, so a longer

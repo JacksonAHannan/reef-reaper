@@ -173,10 +173,11 @@ return {
         t.near(next.maxHp - next.hp, snapDamage(g) * require("cardfx2").SNAP.tip.share, 1e-6, "its burst")
     end,
 
-    ["the Eel's first pick of a run always offers a card shaping its snap"] = function(t)
+    -- (Its "bite" to the player, 2026-12-04, the owner: "Rename 'snap' to 'bite'".)
+    ["the Eel's first pick of a run always offers a card shaping its bite"] = function(t)
         local function shapes(id)
             local own = Pool.def(id).alt and Pool.def(id).alt.harpoon_eel
-            return own and own[1]:lower():find("snap", 1, true) ~= nil
+            return own and own[1]:lower():find("bite", 1, true) ~= nil
         end
         for seed = 1, 25 do
             local g = Game.new({ seed = seed })
@@ -187,7 +188,7 @@ return {
             for _, id in ipairs(g.shop.offers) do any = any or shapes(id) end
             t.ok(any, "seed " .. seed)
         end
-        t.eq(Creatures.DEFS.harpoon_eel.firstPick, "snap")
+        t.eq(Creatures.DEFS.harpoon_eel.firstPick, "bite")
         t.ok(not Creatures.DEFS.harpoon_eel.harpoon, "no harpoon")
     end,
 

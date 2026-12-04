@@ -31,7 +31,7 @@ Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = tr
 -- card belongs in the part whose job it does; the audit then found only the
 -- Crest's flashes off theirs, since moved).
 Body.JOB = {
-    MAW = "The marks your attack leaves on fish, and the Jaw. Each card past the first: +1 glob, Jaw or snap, or +20% glow.",
+    MAW = "The marks your attack leaves on fish, and the Jaw. Each card past the first: +1 glob, Jaw or bite, or +20% glow.",
     SPINE = "Your attack's shape.",
     FINS = "What your dash does. Each card grown here: +1 dash.",
     GILLS = "Companions and orbiters that fight beside you.",
