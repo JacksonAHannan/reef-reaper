@@ -1724,7 +1724,7 @@ local MORE = {
             "A crack bleeds acid: a pool 120 px wide for 6 s, corroding 1 stack a second.",
             "A crack bleeds an acid pool 120 px wide for 6 s that corrodes and burns for half.",
         } } },
-    { "seeping_hide", { name = "Seeping Hide", part = "HIDE", family = "ACID", rarity = "rare", like = "caustic_hide",
+    { "seeping_hide", { name = "Seeping Hide", part = "HIDE", family = "ACID", rarity = "rare",
         text = {
             "While you're missing a chitin layer, your hits corrode 1 more stack.",
             "While you're missing a chitin layer, your hits corrode 2 more stacks.",

@@ -2009,6 +2009,22 @@ with the music. Bosses go further.
      breaks into two blobs that can read as a hook; the icon can read as a
      flame on a dish. Next: seeping_hide (ACID) on frame 9, icon 276; then
      charged_hide (LIGHT) on frame 10, icon 277.
+   - Progress (2026-12-05): **seeping_hide done** (`card_hd_28` frame 9,
+     `icons_items` frame 276, its `like =` removed; the commit that adds
+     this line): the creature side-on across the dish, head left past the
+     ring, armoured with arched bone plates down its back; the second
+     plate torn away, the bare skin in the gap glowing with seeping acid
+     that films down its flank into three drips; the torn plate sinking
+     beside the dish, a coral torn edge; the creature's spit trails from
+     its lips and splashes on a rudderfish's face, three acid craters
+     spreading back along its flank (the extra stacks). Icon: a bone plate
+     on a violet hump, its torn edge giving onto a glowing seep that
+     drips. Its fish measures 0.48. Weakest: the plates sit on the back
+     like caps more than overlapping armour; the seep in the gap can read
+     as a small green ghost; the sinking plate is a sliver at 1:1; the
+     rudderfish is boxy with thin tail lobes; nothing shows tier III's
+     longer corrosion. Next: charged_hide (LIGHT) on frame 10, icon 277;
+     then the studio logo (job 32), then `card_hd_29`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

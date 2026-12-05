@@ -2586,6 +2586,17 @@ rebuilding the item set, so it may be redesigned.
     Fumes drawn as wavy 2 px lines rising from the seabed read as
     seaweed: show the acid's breath as bubbles; 3 px plus-shaped rings
     read as twinkles, so 4 px rings.
+    seeping_hide (bone plates as 12x6 arches, an `ivory` crest rising to
+    the rear lip, `bone_warm`, `haze`, `steel` to a `slate` foot, a
+    `slate` shadow cast on the plate behind; the missing plate's gap as
+    bare skin glowing in the mint ramp, torn `steel` stubs at its edges,
+    the seep running down the flank as a film, a `mint` top row over
+    `mint_mid`, into drips of different lengths with teardrop heads;
+    craters 5x4 on the struck fish, as on acid_blood but a step bigger).
+    A raw coral wound with two green rivulets under it reads as a bow
+    with ribbons: show the bare patch glowing with the acid itself. Bone
+    plates either side of a glowing gap in a 16 px icon read as a moth's
+    wings round its body: one big plate torn at one edge reads as armour.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
