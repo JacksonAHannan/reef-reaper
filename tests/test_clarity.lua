@@ -1,23 +1,189 @@
--- The readability prototypes (clarity.lua; 2026-12-05, the owner's pick:
--- each its own setting, off until kept).
+-- The creature's readability and growth (clarity.lua; 2026-12-05): three
+-- settings on by default, and the rule that it grows at each molt, drawn
+-- bigger and its hurt box half as much.
 local Clarity = require("clarity")
 local Settings = require("settings")
+local Game = require("game")
+local RunSave = require("runsave")
+local Attackers = require("attackers")
+local Hazards = require("hazards")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+-- A run at wave n with nothing acting and the creature open to a hit: no fish
+-- but what a test puts in (some still owed, so the wave does not end).
+local function open(n, creature)
+    local g = H.startAtWave(n, 3, creature)
+    H.calm(g)
+    g.fireCooldown = math.huge
+    g.aliens, g.bullets, g.pickups, g.clouds = {}, {}, {}, {}
+    g.budgetLeft = 5
+    g.player.invulnerable, g.player.dashSafe = 0, 0
+    return g
+end
+-- The creature's middle.
+local function mid(g)
+    local p = g.player
+    return p.x + p.w / 2, p.y + p.h / 2
+end
+-- An enemy pellet standing gap px right of the creature's base box.
+local function pellet(g, gap)
+    local p = g.player
+    local _, y = mid(g)
+    return { x = p.x + p.w + gap, y = y - 4.5, w = 9, h = 9, owner = "alien", kind = "pellet", vx = 0, vy = 0, from = "drone" }
+end
+-- True when one tick of g with thing in place costs a layer.
+local function costs(g, place)
+    local before = g.shields
+    place(g)
+    g:update(DT, {})
+    return g.shields < before
+end
 
 return {
-    ["the four prototypes are off by default, kept when on, and an older file keeps them off"] = function(t)
+    ["the three readability settings are on by default, kept when off, and an older file gets them on"] = function(t)
         local d = Settings.defaults()
-        for k in pairs(Settings.CLARITY) do t.eq(d[k], false, k .. " off by default") end
+        local n = 0
+        for k in pairs(Settings.CLARITY) do n = n + 1; t.eq(d[k], true, k .. " on by default") end
+        t.eq(n, 3)
+        for _, k in ipairs({ "creatureMarker", "fadeOwnFx", "chitinPips" }) do t.ok(Settings.CLARITY[k], k) end
         local s = Settings.defaults()
-        for k in pairs(Settings.CLARITY) do s[k] = true end
+        for k in pairs(Settings.CLARITY) do s[k] = false end
         local back = Settings.parse(Settings.serialize(s))
-        for k in pairs(Settings.CLARITY) do t.eq(back[k], true, k .. " kept") end
+        for k in pairs(Settings.CLARITY) do t.eq(back[k], false, k .. " kept off") end
         local old = Settings.parse("hudScale = 1\n")
-        for k in pairs(Settings.CLARITY) do t.eq(old[k], false, k .. " off in an older file") end
-        t.eq(Settings.parse("chitinPips = maybe\n").chitinPips, false, "a bad value: off")
+        for k in pairs(Settings.CLARITY) do t.eq(old[k], true, k .. " on in an older file") end
+        t.eq(Settings.parse("chitinPips = maybe\n").chitinPips, true, "a bad value: the default")
         local one = Settings.defaults()
-        one.fadeOwnFx = true
+        one.fadeOwnFx = false
         local b1 = Settings.parse(Settings.serialize(one))
-        t.eq(b1.fadeOwnFx, true); t.eq(b1.creatureMarker, false); t.eq(b1.growAtMolts, false)
+        t.eq(b1.fadeOwnFx, false); t.eq(b1.creatureMarker, true); t.eq(b1.chitinPips, true)
+    end,
+
+    ["growing at each molt is the game's rule, no setting"] = function(t)
+        t.eq(Settings.CLARITY.growAtMolts, nil)
+        t.eq(Settings.defaults().growAtMolts, nil)
+        local old = Settings.parse("growAtMolts = false\n")          -- (a trial file's switch: ignored)
+        t.eq(old.growAtMolts, nil)
+        t.ok(not Settings.serialize(Settings.defaults()):find("growAtMolts", 1, true))
+    end,
+
+    ["the hurt box grows half as much as the drawing at each depth, about the same middle"] = function(t)
+        local want = { { wave = 1, k = 1, w = 15, h = 24 }, { wave = 5, k = 1.16, w = 17.4, h = 27.84 },
+            { wave = 9, k = 1.3712, w = 20.568, h = 32.9088 } }
+        for _, d in ipairs(want) do
+            local g = open(d.wave)
+            local p = g.player
+            t.near(Clarity.hurtK(g.world.scale), d.k, 1e-9, "wave " .. d.wave .. ": half the drawing's growth")
+            t.near(Clarity.hurtK(g.world.scale), 1 + (Clarity.growK(g.world.scale) - 1) / 2, 1e-12)
+            local b = Clarity.hurtBox(g)
+            t.near(b.w, d.w, 1e-9, "wave " .. d.wave .. ": wide"); t.near(b.h, d.h, 1e-9, "tall")
+            t.near(b.x + b.w / 2, p.x + p.w / 2, 1e-9, "the same middle"); t.near(b.y + b.h / 2, p.y + p.h / 2, 1e-9)
+            t.near(Clarity.hurtRadius(g), d.w * 0.35, 1e-9, "the round the lines and clouds test")
+            t.eq(p.w, 15, "the base box keeps its size"); t.eq(p.h, 24)
+        end
+    end,
+
+    ["a shot just past the base box hits from the second depth, not in the first"] = function(t)
+        for _, d in ipairs({ { 1, 0.5, false }, { 5, 0.5, true }, { 5, 1.5, false }, { 9, 2.5, true }, { 9, 3.0, false } }) do
+            local g = open(d[1])
+            t.eq(costs(g, function(s) s.bullets = { pellet(s, d[2]) } end), d[3], "wave " .. d[1] .. ", " .. d[2] .. " px out")
+        end
+    end,
+
+    ["a fish's touch, a Latcher, a cloud and a ray's line read the hurt box too"] = function(t)
+        local function fish(g, kind, gap)
+            local e = require("swarm").newEnemy(g, kind, nil)
+            local p = g.player
+            local x, y = mid(g)
+            e.state, e.cx, e.cy, e.vx, e.vy = "crawling", p.x + p.w + gap + e.w / 2, y, 0, 0
+            e.crawl = 0
+            e.x, e.y = e.cx - e.w / 2, e.cy - e.h / 2
+            g.aliens = { e }
+            return e
+        end
+        for _, d in ipairs({ { 1, false }, { 5, true } }) do
+            local wave, hit = d[1], d[2]
+            t.eq(costs(open(wave), function(g) fish(g, "drone", 0.5) end), hit, "wave " .. wave .. ": a ram")
+            local g = open(wave)
+            local l = fish(g, "latcher", 0.5)
+            g:update(DT, {})
+            t.eq(l.state == "latched", hit, "wave " .. wave .. ": a latch")
+            -- (A venom cloud armed, its edge 5.6 px from the middle: the base round is 5.25, the second depth's 6.09.)
+            t.eq(costs(open(wave), function(s)
+                local x, y = mid(s)
+                local C = Hazards.CLOUD.venom
+                s.clouds = { { kind = "venom", x = x + C.r * s.world.scale + 5.6, y = y, r = C.r * s.world.scale,
+                    t = C.arm, life = C.life, arm = C.arm } }
+            end), hit, "wave " .. wave .. ": a cloud")
+            t.eq(costs(open(wave), function(s)
+                local _, y = mid(s)
+                local R = Attackers.RAY
+                s.rayLines = { { y = y - R.WIDTH / 2 - 5.6 - R.SPEED * DT, hit = false, speed = R.SPEED } }
+            end), hit, "wave " .. wave .. ": a ray's line")
+        end
+    end,
+
+    ["a Latcher clings at the hurt box's edge"] = function(t)
+        for _, wave in ipairs({ 1, 5, 9 }) do
+            local g = open(wave)
+            local e = require("swarm").newEnemy(g, "latcher", nil)
+            local x, y = mid(g)
+            e.state, e.latchT, e.latchA, e.cx, e.cy = "latched", 0, 0, x, y
+            g.aliens = { e }
+            g:update(DT, {})
+            x, y = mid(g)
+            local _, hh = Clarity.hurtSize(g)
+            t.near(e.cx - x, hh / 2 + 9, 1e-6, "wave " .. wave)
+        end
+    end,
+
+    ["the meat is taken from as near as before at the third depth"] = function(t)
+        local g = open(9)
+        local x, y = mid(g)
+        local r = g.stats.pickupRadius
+        g.pickups = { { kind = "meat", cx = x + r + 2, cy = y, vx = 0, vy = 0, t = 0, phase = 0 } }
+        g:update(DT, {})
+        t.eq(#g.pickups, 1, "just past the pickup's reach: left (the hurt box does not widen it)")
+    end,
+
+    ["a run saved in the second depth comes back its size there"] = function(t)
+        for _, wave in ipairs({ 5, 6 }) do                  -- (5: the checkpoint is taken before the depth's first wave)
+            local snap
+            Game.onCheckpoint = function(state, kind)
+                if state.wave == wave then snap = assert(RunSave.snapshot(state, kind, "test")) end
+            end
+            local a = H.startAtWave(wave, 7)
+            Game.onCheckpoint = nil
+            t.ok(snap, "a checkpoint at wave " .. wave)
+            local b, kind = RunSave.load(snap, Game)
+            Game.resumeCheckpoint(b, kind)
+            t.near(b.world.scale, 1.2, 1e-9, "wave " .. wave .. ": the second depth's water")
+            t.near(Clarity.growK(b.world.scale), 1.32, 1e-9, "drawn as grown")
+            local w, h = Clarity.hurtSize(b)
+            t.near(w, 17.4, 1e-9, "its hurt box"); t.near(h, 27.84, 1e-9)
+            local aw, ah = Clarity.hurtSize(a)
+            t.near(w, aw, 1e-12); t.near(h, ah, 1e-12)
+        end
+    end,
+
+    ["the Jaw's stalk starts at the grown maw"] = function(t)
+        local g = open(1)
+        local p = g.player
+        local x, y = Clarity.maw(p, Clarity.growK(1))
+        t.near(x, p.x + p.w / 2, 1e-9); t.near(y, p.y, 1e-9, "wave 1: the maw it launches from")
+        local mx, my = mid(g)
+        for _, scale in ipairs({ 1.2, 1.44 }) do
+            local k = Clarity.growK(scale)
+            x, y = Clarity.maw(p, k)
+            t.near(x, mx, 1e-9)
+            t.near(my - y, p.h / 2 * k, 1e-9, "scale " .. scale .. ": out with the drawing")
+            t.ok(y < p.y, "ahead of the simulation's maw")
+        end
+        local f = io.open((love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or ".") .. "/main.lua", "rb")
+        local src = f:read("*a"); f:close()
+        local jaw = src:match("drawOneJaw = function.-\nend")
+        t.ok(jaw and jaw:find("Clarity.maw(p, fx.growK)", 1, true), "the drawn Jaw uses it")
     end,
 
     ["your effects thin to the floor at the creature and are whole from 80 screen px"] = function(t)

@@ -33,7 +33,7 @@ local Sound = require("sound")
 local Util = require("util")
 local Background = require("background")
 local Effects = require("effects")
-local Clarity = require("clarity")   -- the readability prototypes (settings; fx.drawCreatureMarker)
+local Clarity = require("clarity")   -- the creature's readability and growth (fx.drawCreatureMarker)
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -6314,7 +6314,7 @@ function fx.shatterCreature(state, x, y)
     local gx, gy = 0, 0
     if glow then gx, gy = glow.quads[1]:getViewport() end
     local iw, ih = e.image:getDimensions()
-    local S, cell = Sprites.SCALE, 4
+    local S, cell = Sprites.SCALE * Clarity.growK(fx.viewScale), 4     -- (as big as it had grown)
     for sx = 0, e.w - 1, cell do
         for sy = 0, e.h - 1, cell do
             local sw, sh = math.min(cell, e.w - sx), math.min(cell, e.h - sy)
@@ -6453,7 +6453,7 @@ function fx.drawDashBar(state)
     if (a < 0.02 and pop <= 0) or not (p and p.w and state.stats) then return end
     local S = Sprites.SCALE
     local w, h = 12 * S, S
-    local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK      -- (GROW AT EACH MOLT: over the grown head)
+    local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK      -- (over the grown head)
     local x = math.floor(p.x + p.w / 2 - w / 2 + 0.5)
     local y = math.floor(p.y + p.h / 2 - above - 4 * S + 0.5)
     local total = math.max(1e-6, state.stats.dashCooldown or 1)
@@ -7567,17 +7567,19 @@ local function drawShadows(state)
     local p = state.player
     if p and p.w and m ~= "title" and m ~= "gameover" and m ~= "draft" then
         local art = playerArt(state)
+        love.graphics.push()                         -- (grown as the creature is, about its middle)
+        love.graphics.translate(p.x + p.w / 2 + ox, p.y + p.h / 2 + oy)
+        love.graphics.scale(fx.growK)
+        love.graphics.translate(-(p.x + p.w / 2), -(p.y + p.h / 2))
         if fx.rig and fx.rig.art == art then
-            love.graphics.push()
-            love.graphics.translate(ox, oy)
             love.graphics.setColor(0, 0, 0, 0.3)
             love.graphics.draw(fx.rig.mesh)          -- last frame's body: a frame late is invisible
-            love.graphics.pop()
         else
             local anim, frame, flip = playerPose(t, art)
             local bob, lean = fx.pose(p, t, 2)
-            sprites:draw(art, anim, frame, p.x + p.w / 2 + ox, p.y + p.h / 2 + oy + bob, flip, 0.3, lean)
+            sprites:draw(art, anim, frame, p.x + p.w / 2, p.y + p.h / 2 + bob, flip, 0.3, lean)
         end
+        love.graphics.pop()
     end
     sprites.tint = nil
 end
@@ -8875,7 +8877,7 @@ local function drawGhosts(state)
         love.graphics.push()
         love.graphics.translate(g.x, g.y)
         love.graphics.rotate(g.rot or 0)
-        if fx.growK ~= 1 then love.graphics.scale(fx.growK) end       -- (GROW AT EACH MOLT)
+        if fx.growK ~= 1 then love.graphics.scale(fx.growK) end       -- (grown, as the creature is)
         love.graphics.translate(-g.x, -g.y)
         for _, m in ipairs(under) do
             sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
@@ -8910,7 +8912,9 @@ end
 drawOneJaw = function(state, j)
     local p = state.player
     if not (j and p and p.w) then return end
-    local mawX, mawY = p.x + p.w / 2, p.y
+    -- (The maw as drawn, grown with the creature; the Jaw's flight and bite
+    -- stay the simulation's.)
+    local mawX, mawY = Clarity.maw(p, fx.growK)
     local hx, hy, anim = j.x, j.y, "strike"
     if j.phase ~= "out" then
         local k = math.min(1, j.t / Game.JAW_RETRACT)
@@ -14233,7 +14237,7 @@ function SH.creatureAt(state, open)
     local p = state.player
     local wx, wy = p.x + p.w / 2, p.y + p.h / 2
     local sx, sy = fx.toScreen(state, wx, wy)
-    local s0 = 1 / (fx.viewScale or 1)
+    local s0 = Clarity.growK(fx.viewScale) / (fx.viewScale or 1)     -- (its grown size in the water)
     local bob = settings.reducedMotion and 0 or 5 * math.sin(now() * 1.3)
     local k = open or ui.win.k
     local e = k * k * (3 - 2 * k)
@@ -16424,14 +16428,15 @@ function fx.drawClouds(state, list, tint)
     end
 end
 
--- The readability prototypes (clarity.lua; 2026-12-05, the owner's pick:
--- each its own setting, off until kept). In a wave-9 frame the creature was
--- lost under its own pools, bursts and rings and the enemy fire, its chitin
--- a small gem in the corner, and each molt drew it smaller. The design
--- library: make the most important thing the most salient, and quiet its
--- competitors rather than only enlarging it (hierarchy.md). All four are
--- code-drawn STAND-INS until the owner keeps them (the art an art agent
--- would draw: PLAN.md, the readability entry).
+-- The creature's readability (clarity.lua; 2026-12-05). In a wave-9 frame
+-- the creature was lost under its own pools, bursts and rings and the enemy
+-- fire, its chitin a small gem in the corner, and each molt drew it smaller.
+-- Three settings, on unless turned off (the marker, fading your effects, the
+-- chitin pips), and the growth at each molt, which is the game's rule. The
+-- design library: make the most important thing the most salient, and quiet
+-- its competitors rather than only enlarging it (hierarchy.md). All of it is
+-- drawn in code, STAND-INS for the art an art agent would draw (PLAN.md, the
+-- readability entry).
 fx.markPose, fx.growK, fx.drawNo, fx.pips = {}, 1, 0, Clarity.newPips()
 
 -- World units per screen px (more once a molt pulls the camera back).
@@ -16439,8 +16444,8 @@ local function worldPerPx(state)
     return cameraActive(state) and fx.viewScale or 1
 end
 
--- GROW AT EACH MOLT: the creature drawn fx.growK times its size, about its
--- middle (its hitbox keeps its size in world units).
+-- Grown at each molt: the creature drawn fx.growK times its size, about its
+-- middle (its hurt box grows half as much: clarity.lua hurtK).
 local function growPush(cx, cy, k)
     love.graphics.push()
     love.graphics.translate(cx, cy)
@@ -16520,7 +16525,7 @@ end
 -- hitbox's middle, kept two wave-1 art pixels across on screen at every
 -- depth ("core"). Enemy shots and hazards still draw over the body (the
 -- shots' rule, research/projectile-clarity.md R1: a shot is never hidden,
--- and a grown body is wider than its hitbox), so only the core is over
+-- and a grown body is wider than its hurt box), so only the core is over
 -- them. Its own blink and the gulper's skin still show on the body; the
 -- outline and core stay whole.
 fx.SILHOUETTE_SHADER = [[
@@ -16645,7 +16650,7 @@ end
 
 local function drawWorld(state)
     fx.drawNo = fx.drawNo + 1
-    fx.growK = (settings.growAtMolts and state.mode ~= "title") and Clarity.growK(fx.viewScale) or 1
+    fx.growK = (state.mode ~= "title") and Clarity.growK(fx.viewScale) or 1
     if state.carcass then fx.drawCarcass(state, now()) end   -- (the Whale Fall: on the seabed, behind all)
     drawShadows(state)
     -- (Each run of the creature's own effects in its own pass: fx.ownBegin,
@@ -17140,9 +17145,9 @@ ui.SETTING = {
             settings.colourblind = not settings.colourblind
             ui.applyFamilyColours()
         end },
-    -- The readability prototypes (clarity.lua; 2026-12-05, the owner's pick:
-    -- each its own switch, to compare in play), off until kept.
-    creatureMarker = { label = "CREATURE MARKER", help = "A mint outline and core on your creature, drawn over every effect and shot. (A trial look.)",
+    -- The creature's readability (clarity.lua; 2026-12-05, the owner's
+    -- pick), each its own switch, on by default; drawn in code (stand-ins).
+    creatureMarker = { label = "CREATURE MARKER", help = "A mint outline on your creature over every effect, and a core over shots too. (A trial look.)",
         value = function() return onOff(settings.creatureMarker) end,
         change = function() settings.creatureMarker = not settings.creatureMarker end },
     fadeOwnFx = { label = "YOUR EFFECTS NEAR YOU", help = "Your own pools, bursts, rings and spores thin out close to your creature. Enemy shots never fade. (A trial look.)",
@@ -17151,9 +17156,6 @@ ui.SETTING = {
     chitinPips = { label = "CHITIN AT YOUR CREATURE", help = "Your chitin layers as pips over your creature: faint, lit by a hit or low chitin. (A trial look.)",
         value = function() return onOff(settings.chitinPips) end,
         change = function() settings.chitinPips = not settings.chitinPips end },
-    growAtMolts = { label = "GROW AT EACH MOLT", help = "Your creature draws bigger at each molt as the view pulls back. Drawn only: what can hit you keeps its size. (A trial look.)",
-        value = function() return onOff(settings.growAtMolts) end,
-        change = function() settings.growAtMolts = not settings.growAtMolts end },
     gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
         value = function() return pct(settings.gameSpeed) end,
         change = function(dir) settings.gameSpeed = Settings.stepSpeed(settings.gameSpeed, dir) end },
@@ -17234,7 +17236,7 @@ ui.SETTINGS_TABS = {
     { label = "CONTROLLER", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
         "pad_lefttrigger", "pad_righttrigger", "rumble", "padReset", "back" } },
     { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed",
-        "creatureMarker", "fadeOwnFx", "chitinPips", "growAtMolts", "back" } },
+        "creatureMarker", "fadeOwnFx", "chitinPips", "back" } },
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 960, 688
 ui.SETTINGS_PITCH = 34                    -- a row and the gap under it

@@ -20,6 +20,7 @@
 
 local Hazards = {}
 local Attackers = require("attackers")      -- the new attackers' sacs, rings and beams tick with the hazards
+local Clarity = require("clarity")          -- the creature's hurt box
 
 Hazards.CLOUD = {
     venom = { r = 56, life = 2.2, arm = 0.45 },
@@ -59,7 +60,7 @@ local function updateClouds(state, dt)
     local clouds = state.clouds
     if not clouds or #clouds == 0 then return end
     local px, py = playerCenter(state)
-    local pr = state.player.w * 0.35
+    local pr = Clarity.hurtRadius(state)
     local bullets = state.bullets
     for i = #clouds, 1, -1 do
         local c = clouds[i]
@@ -147,7 +148,7 @@ local function updateShadow(state, dt)
         G.stage, G.t = "snap", 0
         -- The jaws close on everything outside the lane.
         local px = playerCenter(state)
-        if math.abs(px - G.x) > G.half - state.player.w / 2 and vulnerable(state) then
+        if math.abs(px - G.x) > G.half - Clarity.hurtSize(state) / 2 and vulnerable(state) then
             hurtPlayer(state, { kind = "gape" })
         end
         local aliens = state.aliens

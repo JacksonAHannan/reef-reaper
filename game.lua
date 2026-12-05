@@ -39,6 +39,7 @@
 local RNG = require("rng")
 local Stats = require("stats")
 local Waves = require("waves")
+local Clarity = require("clarity")                  -- (the creature's hurt box, grown at each molt)
 local Cards = require("cards")
 local Pool = require("pool")
 local Creatures = require("creatures")
@@ -72,8 +73,9 @@ local ARENA_RIGHT = Game.WIDTH - 48
 local ARENA_TOP = HUD_H
 local ARENA_BOTTOM = Game.HEIGHT
 
--- The player's hitbox is the Interceptor's 5x8 art-pixel core at 3x; the
--- sprite is drawn around it and is much larger.
+-- The creature's base box is the Interceptor's 5x8 art-pixel core at 3x; the
+-- sprite is drawn around it and is much larger. What hurts it reads a box
+-- grown at each molt (clarity.lua hurtBox).
 local PLAYER_W = 15
 local PLAYER_H = 24
 local PLAYER_SPAWN_Y = 620
@@ -3177,19 +3179,24 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  -- What can hurt, catch or cling to the creature reads its hurt box, grown
+  -- at each molt (clarity.lua; the owner, 2026-12-05). The dash above (its
+  -- slip, its swallow, its close dodge) keeps the base box, p.
+  local hurt = Clarity.hurtBox(state)
+
   if p.invulnerable > 0 or p.dashSafe > 0 then
     -- (The run's log: the shots and fish that touched it while it was
     -- untouchable, each once.)
     if state.run and state.run.hits then
       local key = (p.dashSafe > 0) and "untouchable: dashing" or "untouchable: after a hit"
       for _, b in ipairs(bullets) do
-        if b.owner == "alien" and not b.passLogged and overlaps(b, p) then
+        if b.owner == "alien" and not b.passLogged and overlaps(b, hurt) then
           b.passLogged = true
           logHit(state, key, { kind = (b.from == "boss") and "boss" or "shot", who = (b.from == "boss") and b.bossKind or b.from })
         end
       end
       for _, a in ipairs(aliens) do
-        if not a.passLogged and isSolid(a) and overlaps(a, p) then
+        if not a.passLogged and isSolid(a) and overlaps(a, hurt) then
           a.passLogged = true
           logHit(state, key, { kind = "ram", who = a.type })
         end
@@ -3201,7 +3208,7 @@ local function stepWorld(state, dt, input)
   -- Touching a boss (once it has arrived) costs a shield.
   local boss = state.boss
   if boss and boss.entering <= 0 then
-    local hit, what = Boss.hurts(boss, p.x, p.y, p.w, p.h)
+    local hit, what = Boss.hurts(boss, hurt.x, hurt.y, hurt.w, hurt.h)
     if hit then
       hurtPlayer(state, { kind = "boss", who = boss.kind, move = what or (boss.lunge and boss.lunge.kind) or "touch" })
       return
@@ -3211,7 +3218,7 @@ local function stepWorld(state, dt, input)
   -- A Latcher touching it clings instead (attackers.lua Attackers.LATCH).
   for i = #aliens, 1, -1 do
     local a = aliens[i]
-    if a.type == "latcher" and a.state ~= "latched" and isSolid(a) and overlaps(a, p) then
+    if a.type == "latcher" and a.state ~= "latched" and isSolid(a) and overlaps(a, hurt) then
       local x, y = playerCenter(state)
       a.state, a.latchT, a.latchA = "latched", 0, math.atan2(a.cy - y, a.cx - x)
       a.vx, a.vy = 0, 0
@@ -3221,14 +3228,14 @@ local function stepWorld(state, dt, input)
 
   -- Ramming: an enemy touching the ship dies and costs a shield.
   for i = #aliens, 1, -1 do
-    if isSolid(aliens[i]) and overlaps(aliens[i], p) and aliens[i].champion then
+    if isSolid(aliens[i]) and overlaps(aliens[i], hurt) and aliens[i].champion then
       -- A champion (champions.lua): touching it costs a layer, as a boss's
       -- body does; it does not die of it.
       hurtPlayer(state, { kind = "ram", who = aliens[i].type, champ = aliens[i].champion })
       return
     end
     -- (A Latcher clings instead: above.)
-    if aliens[i].type ~= "latcher" and isSolid(aliens[i]) and overlaps(aliens[i], p) then
+    if aliens[i].type ~= "latcher" and isSolid(aliens[i]) and overlaps(aliens[i], hurt) then
       local who = aliens[i].type
       local spared = CardFx.thornback(state, aliens[i])   -- Thornback (the Crest): it dies, you don't crack
       killAlien(state, i)
@@ -3241,7 +3248,7 @@ local function stepWorld(state, dt, input)
   -- Enemy shots vs the player.
   for i = #bullets, 1, -1 do
     local b = bullets[i]
-    if b.owner == "alien" and overlaps(b, p) then
+    if b.owner == "alien" and overlaps(b, hurt) then
       table.remove(bullets, i)
       if b.from == "boss" then
         hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move })

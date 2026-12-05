@@ -29,6 +29,8 @@
 -- Attackers.update, settle and reset with the rest of the water's hazards.
 -- game.lua's spec timers (waves.lua): lob, pulse, beam, ambush, sweep.
 
+local Clarity = require("clarity")          -- the creature's hurt box
+
 local Attackers = {}
 
 Attackers.LOB = { FLIGHT = 1.0, FUSE = 0.35, R = 58, LIVE = 3, RING = 6, RING_SPEED = 0.55, LEAD = 140, ARC = 120 }
@@ -221,7 +223,7 @@ local function vulnerable(state)
     return p.invulnerable <= 0 and (p.dashSafe or 0) <= 0
 end
 
-local function playerRadius(state) return state.player.w * 0.35 end
+local function playerRadius(state) return Clarity.hurtRadius(state) end   -- (grown at each molt)
 
 -- Due when its timer runs out, then rewound to about `mean` s.
 local function due(state, key, mean, dt)
@@ -680,8 +682,8 @@ function Attackers.updateEnemy(state, e, dt)
     elseif s == "latched" then
         local L = Attackers.LATCH
         local px, py = B.playerCenter(state)
-        local p = state.player
-        local r = math.max(p.w, p.h) * 0.5 + 9                    -- (its disc on the creature's edge: art job 26)
+        local hw, hh = Clarity.hurtSize(state)
+        local r = math.max(hw, hh) * 0.5 + 9                      -- (its disc on the creature's edge: art job 26)
         e.cx, e.cy = px + math.cos(e.latchA) * r, py + math.sin(e.latchA) * r
         e.vx, e.vy = -math.cos(e.latchA), -math.sin(e.latchA)          -- (facing in, for its heading)
         e.latchT = e.latchT + dt

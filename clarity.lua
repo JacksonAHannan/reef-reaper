@@ -1,20 +1,23 @@
--- Reef Reaper -- the creature's readability prototypes (2026-12-05, the
--- owner's pick: all four to compare, each a setting, off until kept).
--- Pure Lua (no LOVE calls): main.lua draws them (fx.drawCreatureMarker,
--- fx.ownBegin/ownEnd, fx.drawChitinPips, fx.growK) and steps the pips each
--- frame in every mode; this module holds their numbers and their timing.
+-- Reef Reaper -- the creature's readability (2026-12-05). Pure Lua (no LOVE
+-- calls): main.lua draws it (fx.drawCreatureMarker, fx.ownBegin/ownEnd,
+-- fx.drawChitinPips, fx.growK) and steps the pips each frame in every mode;
+-- the simulation reads the hurt box here (game.lua, attackers.lua,
+-- hazards.lua). This module holds the numbers and the timing.
 --
---   creatureMarker  a mint outline and core on the creature, drawn last.
+-- Three settings, on unless the player turns them off (the owner, 2026-12-05):
+--   creatureMarker  a mint outline on the creature over every effect, and a
+--                   mint core over everything.
 --   fadeOwnFx       the creature's own pools, bursts, rings and spores thin
 --                   out within FADE_RADIUS screen px of it.
 --   chitinPips      the chitin layers as pips at the creature: faint at
 --                   rest, lit after a hit or a mend, the cracked one
 --                   flashing, and lit and pulsing at low chitin.
---   growAtMolts     the creature drawn bigger at each molt as the camera
---                   pulls back (drawn only: the hitbox keeps its size).
+-- And the game's rule, no setting (the same day): the creature grows at each
+-- molt, drawn bigger as the camera pulls back (growK), its hurt box half as
+-- much (hurtK).
 --
--- All four are code-drawn stand-ins until the owner keeps them; the sprites
--- an art agent would draw are listed in PLAN.md (the readability entry).
+-- The drawing of all four is a code-drawn stand-in; the sprites an art agent
+-- would draw are listed in PLAN.md (the readability entry).
 
 local Clarity = {}
 
@@ -34,7 +37,7 @@ function Clarity.fadeAt(d, radius)
     return Clarity.FADE_FLOOR + (1 - Clarity.FADE_FLOOR) * u
 end
 
--- Grow at molts: the camera pulls back by the world's scale (waves.lua
+-- Grown at each molt: the camera pulls back by the world's scale (waves.lua
 -- WORLD_SCALE: 1, 1.2, 1.44), which draws everything smaller on screen. The
 -- creature is drawn GROW_EXP-th power of it instead, so each molt reads
 -- about 10% bigger on screen (1, 1.10, 1.21) where it was 17% smaller
@@ -47,6 +50,37 @@ end
 -- Its size on screen against wave 1's.
 function Clarity.onScreen(viewScale)
     return Clarity.growK(viewScale) / math.max(1, viewScale or 1)
+end
+-- Where its maw is drawn, grown k times about its middle: the top of its base
+-- box (the simulation's maw) carried out with it. The Jaw's stalk starts here.
+function Clarity.maw(p, k)
+    return p.x + p.w / 2, p.y + p.h / 2 - p.h / 2 * (k or 1)
+end
+
+-- The hurt box: what can hurt, catch or cling to the creature (enemy shots,
+-- rams, a boss's body and strikes, Latchers, currents, beams, sacs, vents,
+-- clouds, the gape) reads its box grown half as much as the drawing, at the
+-- world's scale (the owner, 2026-12-05): where the drawing is s times wave
+-- 1's in world units, the box is 1 + (s - 1) / 2 times: 1, 1.16, 1.37. The
+-- base box (state.player.w, h) is unchanged, and movement, the spit's maw,
+-- the dash (its bite, its close dodge, its slip through a shot) and the meat
+-- go on reading it.
+function Clarity.hurtK(worldScale)
+    return 1 + (Clarity.growK(worldScale) - 1) / 2
+end
+function Clarity.hurtSize(state)
+    local p, k = state.player, Clarity.hurtK(state.world.scale)
+    return p.w * k, p.h * k
+end
+-- The box itself, about the creature's middle.
+function Clarity.hurtBox(state)
+    local p = state.player
+    local w, h = Clarity.hurtSize(state)
+    return { x = p.x + (p.w - w) / 2, y = p.y + (p.h - h) / 2, w = w, h = h }
+end
+-- The round the lines, clouds and bursts test against.
+function Clarity.hurtRadius(state)
+    return (Clarity.hurtSize(state)) * 0.35
 end
 
 -- Chitin at the creature: the pips' timing. ALERT s lit after a hit or a
