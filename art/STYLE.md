@@ -2126,7 +2126,20 @@ rebuilding the item set, so it may be redesigned.
     turtle's, notches where seams meet the outline, its rim three tiers
     each topped with a `haze`/`steel` line over a `rule` shadow row with
     brick-offset ticks; a void crack with chips where a shot struck; shove
-    waves as thin arcs either side, fish tumbling away on streaks). A
+    waves as thin arcs either side, fish tumbling away on streaks),
+    pestilence (a mahi-mahi whose front is still enemy blue and whose rear
+    is stained in the violet ramp: `violet_deep` flesh, `violet_dark`
+    mottles and outline, a `violet` lit back, blisters lit `violet_light`
+    at their top left in clusters, fins `violet_deep` with `violet_dark`
+    rays and `violet` margins where they rot, a ragged front with blotches
+    ahead of it; a milky `haze` eye with a `steel` ghost pupil; a sergeant
+    major biting the rotted tail, its snout blotched), skewer (a lance of
+    `mint_light` between `mint` rows with `mint_dark` edges, `mint_mid` and
+    `mint_dark` through each body over clumped `mint_deep`, an ivory burst
+    at each mouth, cones of single drops onto the fish beside). Venom drawn
+    as round glows with dithered halos read as stars on a fish; a stain
+    over half the body with a ragged front reads as disease, and blisters
+    spread evenly read as polka dots until they are clustered. A
     smooth dome with stacked tiers reads as a serving cloche until the
     scute seams go in. A blood cloud billowing above the snout read as a
     horn: keep blood off a head's top outline. One straight vein through a

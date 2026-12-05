@@ -1033,7 +1033,6 @@ Cards.DEFS = {
     },
     pestilence = {
         name = "Pestilence", part = "CREST", family = "VENOM", rarity = "keystone", keystone = true,
-        art = "red_tide_vial",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Poison never wears off: stacks stay until the fish dies.",
             "Poison never wears off, and it stacks 2 higher.",
@@ -1042,7 +1041,6 @@ Cards.DEFS = {
     },
     skewer = {
         name = "Skewer", part = "CREST", family = "ACID", rarity = "keystone", keystone = true,
-        art = "barbed_tongue",                     -- (its pictures, borrowed until its own are drawn)
         creatures = { "spitfin", "glass_medusa", "deepshell", "harpoon_eel" },
         text = {
             "Your attack passes through every fish, splashing acid on the fish beside each for half damage.",

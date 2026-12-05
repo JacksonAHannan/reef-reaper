@@ -1346,6 +1346,27 @@ with the music. Bosses go further.
      endless_hunger, thornback) on `card_hd_25` frames 5-9, icons from 243;
      then the rest of job 5 by `grep -n 'like = "' cards.lua` (the Eyes,
      Belly, Hide and Heart plates on a new plate-style `card_hd_26`).
+   - Progress (2026-12-05): **job 4's keystones begun: pestilence and
+     skewer** (`card_hd_25` frames 5-6, `icons_items` frames 243-244, their
+     `art =` removed; the commit that adds this line). pestilence: a dying
+     mahi-mahi (about 130 px), milky-eyed and gaping, its rear two-thirds
+     stained violet by venom that never wears off (blistered in clusters,
+     mottled, its dorsal, anal and tail fins rotted ragged with glowing
+     margins), the stain's ragged front creeping toward the head with
+     blotches ahead of it; a sergeant major nips its rotted tail and the
+     stain is already on its snout. skewer: one acid lance threaded through
+     three fleeing fish (a surgeonfish, a trevally, a tarpon), glowing
+     through each body and bursting white from each mouth, its head
+     white-hot past the last; acid sprays in cones from the wounds onto an
+     anchovy above and a triggerfish below. Icons: the half-stained fish
+     with a milky eye and a ragged violet tail; two small fish on a mint
+     lance, drops thrown up and down. Their fish measure 0.30 and 0.32.
+     Weakest: pestilence's mottles are an even scatter of dashes and the
+     scavenger's bite is small at 1:1; skewer's three fish are one size in
+     a flat row, and the lance's glow through each body can read as a
+     stripe. Next: stilling_light, endless_hunger, thornback on `card_hd_25`
+     frames 7-9, icons from 245; then the rest of job 5 by
+     `grep -n 'like = "' cards.lua` on a new plate-style `card_hd_26`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
