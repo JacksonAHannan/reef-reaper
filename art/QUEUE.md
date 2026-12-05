@@ -64,6 +64,27 @@ with the music. Bosses go further.
    pieces the code chains round the ring: `segment` 4 frames looping, a
    round body piece about 5x5 art px with a band; `tail` 1 frame). The code
    lays the segments round the ring behind the head, turning each along it.
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `coiler` (art/pxo/coiler.pxo, layers `body` and `glow`): 13x18 frames,
+     hitbox 1,2 11x11, anchor (6.5, 7.5) on the head, `faces = "up"`, a
+     banded neck behind the head; `idle` 4 frames looping (300/120/160/320
+     ms: a tongue flick, the throat swelling; one light runs snout, chevron,
+     jowls, neck band), `rear` 3 frames once (200/200/300 ms, 0.7 s: it draws
+     back, the jaws part on a coral gape and ivory fangs, the bands and eyes
+     flare magenta). Glow 44-49% of the head. `coiler_body`
+     (art/pxo/coiler_body.pxo): 5x8 frames, pivot (2,2) at the ring's
+     centre, drawn like the head (toward the head is up); `segment` 4
+     frames looping (120/100/140/100 ms: a banded ring 5 px across, its light
+     strobing dim to blue-white), `tail` 1 frame (the ring tapering to a lit
+     tip). Meat chunks `jaw`, `band`, `tail`. Its stand-in is gone from
+     Game.ART_STANDIN. For the code: play `rear` through coilrear
+     (REAR - a.rearT); lay the first segment 10 art px behind the head's
+     anchor (coiler meta.neck), the rest every 4 art px (coiler_body
+     meta.link), each turned along the ring, its frame phased by its index
+     so the light runs down the coil, then the tail; drop fx.drawCoil's
+     ivory squares (the coral ring of dashes stays: it is the warning).
+     Weak spots: chained, the segments read as a string of rings more than
+     a smooth body; the head is darker than its glowing segments.
 
 22. [ ] **The Cleaner Wrasse** (2026-12-04, Phase 3, with the Shieldback).
    game.lua `wrasse` (attackers.lua Attackers.MEND): a small quick fish that

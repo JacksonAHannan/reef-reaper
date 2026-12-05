@@ -34,7 +34,8 @@
 --
 -- 2026-12-04: chunks for the fish built around the dash as their art lands
 -- (art/QUEUE.md jobs 21-26): the shieldback's shell shard, carapace plate and
--- fin; hand-drawn in Pixelorama in the same raw palette.
+-- fin; the coiler's jaw, banded body ring and tail tip; hand-drawn in
+-- Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -756,6 +757,42 @@ return {
                 "..kjjqu..",
                 "...kquu..",
                 "....u....",
+                ".........",
+            },
+        } },
+        -- coiler: a jaw with a fang and its coral gape, a body ring with its wine-red band, the tail's lit tip
+        { name = "coiler", names = { "jaw", "band", "tail" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "..k......",
+                "..k7.....",
+                ".kujk....",
+                ".kjjjk...",
+                "..kqrqk..",
+                "...uqqu..",
+                "....uu...",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..kkkk...",
+                ".kjljjk..",
+                ".kpqqpk..",
+                ".kjjjjk..",
+                "..uqqu...",
+                "...uu....",
+                ".........",
+            },
+            {
+                ".........",
+                "....l....",
+                "....k....",
+                "...kjk...",
+                "...kqk...",
+                "..kjjjk..",
+                "..kpqpk..",
+                "..uuuuu..",
                 ".........",
             },
         } },

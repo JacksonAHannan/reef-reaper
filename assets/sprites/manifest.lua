@@ -1676,6 +1676,75 @@ return {
         },
         faces = "down",
     },
+    coiler = {
+        image = "coiler.png",
+        frameW = 13,
+        frameH = 18,
+        pivot = { 6, 7 },
+        hitbox = { x = 1, y = 2, w = 11, h = 11 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 300, 120, 160, 320 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 300, 120, 160, 320 },
+                loop = true,
+            },
+            rear = {
+                row = 2,
+                frames = 3,
+                durations = { 200, 200, 300 },
+                loop = false,
+            },
+            rear_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 200, 200, 300 },
+                loop = false,
+            },
+        },
+        faces = "up",
+        neck = 10,
+    },
+    coiler_body = {
+        image = "coiler_body.png",
+        frameW = 5,
+        frameH = 8,
+        pivot = { 2, 2 },
+        anims = {
+            segment = {
+                row = 0,
+                frames = 4,
+                durations = { 120, 100, 140, 100 },
+                loop = true,
+            },
+            segment_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 120, 100, 140, 100 },
+                loop = true,
+            },
+            tail = {
+                row = 2,
+                frames = 1,
+                durations = { 167 },
+                loop = false,
+            },
+            tail_glow = {
+                row = 3,
+                frames = 1,
+                durations = { 167 },
+                loop = false,
+            },
+        },
+        faces = "up",
+        link = 4,
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2699,6 +2768,11 @@ return {
                 row = 17,
                 frames = 3,
                 names = { "sac_shard", "head", "tail" },
+            },
+            coiler = {
+                row = 20,
+                frames = 3,
+                names = { "jaw", "band", "tail" },
             },
             diver = {
                 row = 1,
