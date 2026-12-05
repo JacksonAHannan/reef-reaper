@@ -7859,9 +7859,29 @@ function fx.tellLine(x1, y1, x2, y2, dash, gap, phase)
     local ux, uy = dx / len * S, dy / len * S
     local period = dash + gap
     phase = phase or 0
-    for i = 0, n do
-        if gap == 0 or (i + phase) % period < dash then
-            love.graphics.rectangle("fill", fx.tellSnap(x1 + ux * i - S / 2), fx.tellSnap(y1 + uy * i - S / 2), S, S)
+    if dx ~= 0 and dy ~= 0 then
+        for i = 0, n do
+            if gap == 0 or (i + phase) % period < dash then
+                love.graphics.rectangle("fill", fx.tellSnap(x1 + ux * i - S / 2), fx.tellSnap(y1 + uy * i - S / 2), S, S)
+            end
+        end
+        return
+    end
+    -- Level or upright (a lane, a column's edge): each dash's art pixels,
+    -- a whole art pixel apart on the grid, as one rectangle, the same
+    -- pixels in a third of the draws (the frame benchmark, 2026-12-05: a
+    -- wave of flank sweeps drew 6,800 squares a frame here).
+    local from = nil
+    for i = 0, n + 1 do
+        local on = i <= n and (gap == 0 or (i + phase) % period < dash)
+        if on then
+            if not from then from = i end
+        elseif from then
+            local xa, ya = fx.tellSnap(x1 + ux * from - S / 2), fx.tellSnap(y1 + uy * from - S / 2)
+            local xb, yb = fx.tellSnap(x1 + ux * (i - 1) - S / 2), fx.tellSnap(y1 + uy * (i - 1) - S / 2)
+            local x, y = math.min(xa, xb), math.min(ya, yb)
+            love.graphics.rectangle("fill", x, y, math.max(xa, xb) - x + S, math.max(ya, yb) - y + S)
+            from = nil
         end
     end
 end
