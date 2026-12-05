@@ -2149,7 +2149,26 @@ rebuilding the item set, so it may be redesigned.
     dashes, a scalloped `mint_mid` margin with violet eyes and ivory hooks
     at the lappets; the gut `mint_deep` in a `mint_dark` wall, bones in
     `haze`, `steel` and `bone_warm`, meat in the coral ramp; tentacles as
-    hand-stepped waves, `mint_mid` over `mint_dark`, beaded `coral_mid`).
+    hand-stepped waves, `mint_mid` over `mint_dark`, beaded `coral_mid`),
+    thornback (the Harpoon Eel's head low on the left bank, its body drawn
+    straight and then bent into a hump with Pixelorama's move, one column
+    band a row at a time; along its back shingled scutes like a sturgeon's,
+    each rising to its rear tip: a `haze` top, `steel` and `slate` faces, a
+    `void` and `rule` shadow under the front scute's rear edge, the darker
+    second layer peeking out below as `slate` and `rule` lobes; on every
+    scute a hooked bone thorn, `bone_warm` lit edge, `haze`, `steel` back,
+    an `ivory` tip and one `steel` pixel hooking down, upright on the rising
+    side, raked 45 degrees at the top, small toward the tail; a wahoo tipped
+    nose-down into the shoulder, its snout behind the scutes, a thorn out
+    through the top of its snout in `coral_mid` and `coral_dark`, its flank
+    splitting white-hot and six two-pixel bone darts flying out on single
+    `slate` trail dots). A body of flat plates on a straight back reads as
+    a boxcar; arched into a hump, with sawtooth scutes and a hooked thorn
+    on each, it reads as a spined back. Darts drawn as one-pixel lines
+    round a fish read as a sparkle; two pixels thick with an ivory tip they
+    read as spines. A hump at 16 px reads as a bridge, and as a spider once
+    its legs stand under it: the icon is one great hooked thorn out of a
+    scuted back with the fish run through on it.
     A bell drawn as a half-ellipse with a straight margin reads as a
     capsule; hollowed into a cup with a scalloped lip and waving tentacles
     it reads as a jellyfish. A fish in a lens-shaped outline reads as an

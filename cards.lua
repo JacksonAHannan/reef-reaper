@@ -1099,7 +1099,6 @@ Cards.DEFS = {
     },
     thornback = {
         name = "Thornback", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
-        art = "spined_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "While you have 2 or more chitin layers, fish that ram you die without cracking you.",
             "While you have 1 or more chitin layers, fish that ram you die without cracking you.",

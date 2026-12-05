@@ -1389,6 +1389,28 @@ with the music. Bosses go further.
      tentacles are an even zigzag of one weight. Next: thornback on
      `card_hd_25` frame 9, icon 247; then the rest of job 5 by
      `grep -n 'like = "' cards.lua` on a new plate-style `card_hd_26`.
+   - Progress (2026-12-05): **thornback done; job 4's keystones are all
+     drawn** (`card_hd_25` frame 9, `icons_items` frame 247, its `art =`
+     removed; the commit that adds this line). The creature as the Harpoon
+     Eel, its head tucked low on the left bank, its body arched in a hump
+     (drawn straight, then bent with Pixelorama's move a column band at a
+     time) under shingled scutes like a sturgeon's, a darker second layer
+     peeking out below them (the extra chitin), a hooked bone thorn on every
+     scute raked toward the tail; a wahoo that rammed its shoulder is tipped
+     nose-down into it, dead and milky-eyed, a thorn out through the top of
+     its snout, its flank splitting white-hot as six bone darts fly out of
+     it. Icon: one great hooked thorn out of a scuted back, a wahoo run
+     through on it, two darts. The last draft's boxcar is gone: the hump
+     and the sawtooth scutes carry it. Its fish measures 0.55 (best match
+     sheet 24's threadfins: both long and straight-edged; uneven forked bars
+     and a dotted lateral line brought it from 0.57). Weakest: the body is
+     slim under the thorns and reads a little as a caterpillar at 1:1; the
+     wahoo's head is mostly hidden, so the run-through reads mainly by its
+     bloodied tip; at 16 px the icon is a grey shape under a blue blob.
+     Sheet 25's frame 10 stays empty. Next: job 30 (the coordinator's
+     priority), then the rest of job 5 by `grep -n 'like = "' cards.lua`
+     (the Eyes from `etchers_eye`, then the Belly, Hide and Heart) on a new
+     plate-style `card_hd_26`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

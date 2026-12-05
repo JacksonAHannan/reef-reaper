@@ -3290,7 +3290,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 246,
+                frames = 247,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3538,6 +3538,7 @@ return {
                     "skewer",
                     "stilling_light",
                     "endless_hunger",
+                    "thornback",
                 },
             },
         },
@@ -4230,7 +4231,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 8,
+                frames = 9,
                 names = {
                     "apex_predator",
                     "frenzied_blood",
@@ -4240,6 +4241,7 @@ return {
                     "skewer",
                     "stilling_light",
                     "endless_hunger",
+                    "thornback",
                 },
             },
         },
