@@ -98,6 +98,31 @@ with the music. Bosses go further.
      with the music; its meat stays the Bellshell's. Weak spots: the hood
      is a plain brown band; the glow share is at the jellies' low end; seen
      small, the stripes and coil can read as a wheel.
+   - Progress (2026-12-04): **`champ_tyrant` drawn** (the commit that adds
+     this line): `art/pxo/champ_tyrant.pxo` (layers `body` and `glow`),
+     33x37 frames, hitbox 3,4 26x26 (Champions.spawn's 77 px box at 3x),
+     anchor and pivot (16, 17), `faces = "up"`, meta.champion `"tyrant"`.
+     A lanternfish from above: a blunt head with great silver eyes, its
+     photophores grown into a crown of five lit spikes over a brow of
+     lights, a dark back with a red gut showing through, a slate band of
+     scales down each flank set with photophore sockets, swept translucent
+     violet fins and a forked tail. `idle` 6 frames looping (180/140/180/
+     180/140/180 ms, 1.0 s): the tail wags each way, a blue-white light
+     runs down the photophore rows head to tail, the magenta crown pulses
+     outward from its middle spike twice a loop (glow 39% of the body).
+     `flare` 3 frames once (260/260/280 ms, Champions.FLARE.TELL): every
+     light goes magenta, then ember, then ember_light with an ivory crown
+     and the whole outline lit; it ends brightest, held until the bolts.
+     `lunge` 2 frames looping (70/70 ms): fins folded flat, tail closed,
+     the lights smeared down the body and dashes of light streaming behind
+     it (48%). For the code: draw it unscaled (no a.drawK); `flare` by
+     FLARE.TELL - a.flareT; `lunge` while state is "lunging" (turned to
+     its heading, rot = heading + pi/2, as the small fish swim); `idle`
+     otherwise, including the lunge's tell (the coral chevrons mark it);
+     the jelly bell's music-tinted light, as for the Bellwether; its meat
+     stays the Lanternfish's. Weak spots: the back is one dark shape (the
+     light is all at its edges and crown); the crown spikes are single
+     pixels in the body and read only through the glow.
 
 24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
    (attackers.lua Attackers.CHAIN): pairs that leave their slots together

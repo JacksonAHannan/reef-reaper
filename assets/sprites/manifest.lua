@@ -1899,6 +1899,53 @@ return {
             { x = 24, y = 31, n = 6, ramp = "glow", spacing = 3, width = 1 },
         },
     },
+    champ_tyrant = {
+        image = "champ_tyrant.png",
+        frameW = 33,
+        frameH = 37,
+        pivot = { 16, 17 },
+        hitbox = { x = 3, y = 4, w = 26, h = 26 },
+        anims = {
+            flare = {
+                row = 2,
+                frames = 3,
+                durations = { 260, 260, 280 },
+                loop = false,
+            },
+            flare_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 260, 260, 280 },
+                loop = false,
+            },
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 180, 140, 180, 180, 140, 180 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 180, 140, 180, 180, 140, 180 },
+                loop = true,
+            },
+            lunge = {
+                row = 4,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+            lunge_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 70, 70 },
+                loop = true,
+            },
+        },
+        champion = "tyrant",
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
