@@ -30,6 +30,26 @@ return {
         t.eq(Settings.parse("hudScale = 1").keyJaw, "space", "an older file: the defaults")
     end,
 
+    -- The pad's layout (2026-12-05): SWAPPED trades the dash and the Jaw.
+    ["the pad's layout: swapped, the dash and the Jaw trade buttons, the menus' back stays"] = function(t)
+        local d, b = Controls.padActions(true, false)
+        t.ok(d and not b, "standard: A dashes")
+        Controls.applyPad(true)
+        d, b = Controls.padActions(true, false)
+        t.ok(b and not d, "swapped: A is the Jaw")
+        t.eq(Controls.PROMPTS.xbox.dash, "B / LB"); t.eq(Controls.PROMPTS.xbox.bomb, "A / RB")
+        t.eq(Controls.PROMPTS.xbox.bombShort, "A", "the Jaw's short prompt")
+        t.eq(Controls.PROMPTS.playstation.bombShort, "CROSS")
+        t.eq(Controls.PROMPTS.xbox.back, "B", "menus still go back on B")
+        Controls.applyPad(false)
+        t.eq(Controls.PROMPTS.xbox.dash, "A / RB", "standard again")
+        t.eq(Controls.PROMPTS.xbox.bombShort, "B")
+        local s = Settings.defaults()
+        t.eq(s.padSwap, false)
+        s.padSwap = true
+        t.eq(Settings.parse(Settings.serialize(s)).padSwap, true, "saved")
+    end,
+
     ["the prompts show the keys as bound"] = function(t)
         Controls.applyKeys({ dash = "j", jaw = "lctrl" })
         t.eq(Controls.PROMPTS.keyboard.dash, "J")

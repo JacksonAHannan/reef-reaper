@@ -176,8 +176,9 @@ local function pollGamepads()
             triggerHeld[id] = held
             local rt = js:getGamepadAxis("triggerright") > Controls.TRIGGER_PRESS
             local lt = js:getGamepadAxis("triggerleft") > Controls.TRIGGER_PRESS
-            if rt and not held.rt then pending.dash = true; useGamepad(js) end
-            if lt and not held.lt then pending.bomb = true; useGamepad(js) end
+            local d, b = Controls.padActions(rt and not held.rt, lt and not held.lt)   -- (the pad's layout)
+            if d then pending.dash = true; useGamepad(js) end
+            if b then pending.bomb = true; useGamepad(js) end
             held.rt, held.lt = rt, lt
         end
     end
@@ -1502,6 +1503,7 @@ function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
     settings = Settings.parse(ok and text or nil)
     Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
+    Controls.applyPad(settings.padSwap)
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
     Sound.setVolumes(settings.musicVol, settings.sfxVol)
@@ -10914,7 +10916,7 @@ function ui.drawCollection()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.bombShort
+        local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
         local variantKey = (not C.held and ui.collLayoutTab() == 2)
             and (((lastDevice == "keyboard") and "V" or "Y") .. "  VARIANT   ") or ""
         love.graphics.printf(string.format(C.held and "%d / %d      ARROWS  BROWSE   %s  RESUME"
@@ -16107,7 +16109,7 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "PAD LAYOUT", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -16122,10 +16124,11 @@ ui.SETTINGS_HELP = {
     "A short note the first time each part of the game appears.",
     "Keyboard: Enter, then the new dash key (Esc keeps it).",
     "Keyboard: Enter, then the new Jaw key (Esc keeps it).",
+    "Controller: SWAPPED trades the dash's buttons and the Jaw's.",
     "",
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 720, 672
-ui.SETTINGS_PITCH = 35                    -- a row and the gap under it (14 rows since the keys)
+ui.SETTINGS_PITCH = 33                    -- a row and the gap under it (15 rows since the pad's layout)
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -16160,6 +16163,7 @@ function ui.settingValue(i)
         if ui.settingsCapture == i then return "PRESS A KEY" end
         return Controls.keyName((i == 12) and (settings.keyDash or "shift") or (settings.keyJaw or "space"))
     end
+    if i == 14 then return settings.padSwap and "SWAPPED" or "STANDARD" end
     return ""
 end
 
@@ -16197,6 +16201,10 @@ function ui.changeSetting(i, dir)
         if dir == 1 then ui.settingsCapture = i end          -- (Enter: the next key pressed is the new one)
         Sound.play("hit", 1.6)
         return
+    elseif i == 14 then
+        settings.padSwap = not settings.padSwap
+        Controls.applyPad(settings.padSwap)
+        ui.footerKey = nil                                     -- (the prompts read the new layout)
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
@@ -16284,7 +16292,7 @@ function ui.drawSettingsBody(x, y)
     love.graphics.setColor(tint(IVORY, 0.75))
     love.graphics.printf(ui.settingHelp(ui.settingsFocus), x + 20, y + h - 96, w - 40, "center")
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    local back = (lastDevice == "keyboard") and "ESC" or p.back
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. back .. "  BACK", x + 20, y + h - 56, w - 40, "center")
 end
@@ -16564,7 +16572,7 @@ function ui.drawFamiliesPage(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    local back = (lastDevice == "keyboard") and "ESC" or p.back
     local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf(switch .. "  PAGE   " .. p.take .. "  BUY   " .. back .. "  BACK",
@@ -16685,7 +16693,7 @@ function ui.drawWorkshopBody(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.bombShort
+    local back = (lastDevice == "keyboard") and "ESC" or p.back
     local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf(switch .. "  CREATURE   " .. p.take .. "  BUY   " .. back .. "  BACK",
@@ -17391,6 +17399,7 @@ function love.gamepadpressed(joystick, button)
         return
     end
     local key, dash, bomb = Controls.button(button, game.mode)
+    dash, bomb = Controls.padActions(dash, bomb)                 -- (the pad's layout: settings)
     if key == "i" then                               -- inspect: a tooltip on the pick, YOUR BODY in play
         if game.mode == "draft" then draftKey("i") else ui.openBody() end
         return

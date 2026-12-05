@@ -76,11 +76,13 @@ Controls.PROMPTS = {
         move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
         pause = "START", start = "START OR A", restart = "START",
         choose = "D-PAD", take = "A", reroll = "X", settings = "VIEW", workshop = "Y", inspect = "Y", upgrade = "X", putBack = "B",
+        back = "B",
     },
     playstation = {
         move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
         pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
         choose = "D-PAD", take = "CROSS", reroll = "SQUARE", settings = "SHARE", workshop = "TRIANGLE", inspect = "TRIANGLE", upgrade = "SQUARE", putBack = "CIRCLE",
+        back = "CIRCLE",
     },
 }
 
@@ -122,6 +124,29 @@ function Controls.applyKeys(keys)
     K.dash = Controls.keyName(keys.dash or Controls.DEFAULT_KEYS.dash)
     K.bomb = Controls.keyName(keys.jaw or Controls.DEFAULT_KEYS.jaw)
     K.bombShort = K.bomb
+end
+
+-- The pad's layout (2026-12-05, overnight: the pad's half of control
+-- remapping): SWAPPED trades the dash and the Jaw, A/RB/RT with B/LB/LT, in
+-- play only (the menus keep A to choose and B to go back: PROMPTS.back).
+Controls.PAD_SWAP = false
+local PAD_BASE = {}
+for _, fam in ipairs({ "xbox", "playstation" }) do
+    local P = Controls.PROMPTS[fam]
+    PAD_BASE[fam] = { dash = P.dash, bomb = P.bomb, bombShort = P.bombShort, dashShort = P.dash:match("^(%S+)") }
+end
+function Controls.applyPad(swap)
+    Controls.PAD_SWAP = swap and true or false
+    for fam, b in pairs(PAD_BASE) do
+        local P = Controls.PROMPTS[fam]
+        if Controls.PAD_SWAP then P.dash, P.bomb, P.bombShort = b.bomb, b.dash, b.dashShort
+        else P.dash, P.bomb, P.bombShort = b.dash, b.bomb, b.bombShort end
+    end
+end
+-- A pad press's dash and Jaw, as the layout has them.
+function Controls.padActions(dash, bomb)
+    if Controls.PAD_SWAP then return bomb, dash end
+    return dash, bomb
 end
 
 -- Which prompt family suits a controller, from the name the OS reports.
