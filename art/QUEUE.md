@@ -1567,6 +1567,26 @@ with the music. Bosses go further.
      Next: hive_eye and puppeteer_eye (SPORE) on frames 4-5, icons from 251;
      then far_sight, calm_eye (INK), chain_focus, killers_eye (BLOOD),
      pearl_eye (SHELL) on frames 6-10; bastion_eye opens `card_hd_27`.
+   - Progress (2026-12-05): **hive_eye and puppeteer_eye** (`card_hd_26`
+     frames 4-5, `icons_items` frames 251-252; their `like =` removed; the
+     commit that adds this line). hive_eye: a compound eye domed in the dish
+     in a violet socket, its facets round lenses packed like a hive's cells
+     (lit upper left, shaded lower right), a dark pseudopupil, cells torn
+     open at its upper left; its brood, five mint hatchlings, squeeze out
+     over the ring, cross the water and feed on an ocean sunfish (two
+     latched on, coral wounds). puppeteer_eye: the eye half-lidded and sly,
+     tilted down at its puppet, a green iris and mycelium veins in the
+     white; a glowing cord from its corner branches to a turned wolffish's
+     dorsal, its tail and, round its belly, its lower jaw; the wolffish,
+     green-eyed and veined, has its fangs clamped through a capelin in a
+     spray of blood. Icons: the faceted dome with a hatchling leaving it;
+     the sly green eye on a cord to a fish below. Their fish measure 0.46
+     and 0.47. Weakest: the hive's lenses read as a field of small plus
+     shapes up close, its socket barely breaks the ring (the hatchlings do);
+     the wolffish's head is a plain blunt wedge, its bite small at 1:1.
+     Next: far_sight and calm_eye (INK) on frames 6-7, icons from 253; then
+     chain_focus, killers_eye (BLOOD), pearl_eye (SHELL) on frames 8-10;
+     bastion_eye opens `card_hd_27`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

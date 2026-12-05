@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 250,
+                frames = 252,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3676,6 +3676,8 @@ return {
                     "etchers_eye",
                     "flash_eye",
                     "storm_eye",
+                    "hive_eye",
+                    "puppeteer_eye",
                 },
             },
         },
@@ -4390,8 +4392,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "etchers_eye", "flash_eye", "storm_eye" },
+                frames = 5,
+                names = { "etchers_eye", "flash_eye", "storm_eye", "hive_eye", "puppeteer_eye" },
             },
         },
     },

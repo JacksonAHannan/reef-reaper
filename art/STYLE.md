@@ -2231,6 +2231,25 @@ rebuilding the item set, so it may be redesigned.
     only with its eyewall closed round the eye and a gap between the wall
     and each arm. Rows of single-pixel fin ticks along a slim fish read as
     a comb or legs: draw dorsal and anal fins as one membrane with rays.
+    hive_eye (a compound eye domed in the dish inside a `violet_dark`
+    socket lit `mint_mid` on the upper left: round lenses in a hive's
+    packing, a period of four columns and three rows, each lens an `acid`
+    top, an `acid_mid` body and an `acid_dark` foot on `acid_deep` seams,
+    the tops `mint_light` toward the key light and dimmed toward the lower
+    right, a `void` pseudopupil of the lenses looking straight back, an
+    `ivory` wet streak; cells torn open at its upper left, a `bone_warm`
+    larva curled in one; mint hatchlings with violet eyes and ivory fangs
+    squeeze out over the ring and feed on an ocean sunfish, coral wounds
+    where they bite), puppeteer_eye (the eye half-lidded and tilted down
+    to the left, an `acid` iris ringed `acid_dark` with a `void` pupil,
+    `acid_mid` mycelium veins in the white; an `acid` cord with an
+    `acid_mid` underside and `mint_light` spore beads runs from its corner
+    and branches to a turned wolffish's dorsal, its tail and, round its
+    belly, its lower jaw; the wolffish green-eyed and veined `acid_mid`,
+    its ivory fangs through a capelin in a coral spray). Lenses in brick
+    rows read as a grate: offset rounded lenses on dark seams read as a
+    compound eye. A cord that runs over the length of its puppet is lost
+    in it: keep the puppet short and the cord in open water.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

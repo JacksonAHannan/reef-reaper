@@ -1572,13 +1572,13 @@ local MORE = {
             "+10% damage for each paralysed fish in the water, up to +80%.",
             "+10% damage per paralysed fish, up to +80%. Paralysis you cause lasts 0.5 s longer.",
         } } },
-    { "hive_eye", { name = "Hive Eye", part = "EYES", family = "SPORE", rarity = "common", like = "brood_eye",
+    { "hive_eye", { name = "Hive Eye", part = "EYES", family = "SPORE", rarity = "common",
         text = {
             "+10% damage for each of your brood alive, up to +40%.",
             "+10% damage for each of your brood alive, up to +60%.",
             "+10% damage per brood alive, up to +60%. Your brood's kills hatch a spore.",
         } } },
-    { "puppeteer_eye", { name = "Puppeteer's Eye", part = "EYES", family = "SPORE", rarity = "rare", like = "brood_eye",
+    { "puppeteer_eye", { name = "Puppeteer's Eye", part = "EYES", family = "SPORE", rarity = "rare",
         text = {
             "Turned fish bite 50% harder.",
             "Turned fish bite twice as hard.",
