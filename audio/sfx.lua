@@ -3,8 +3,8 @@
 -- Each effect mixes one or more layers into a mono 44.1 kHz WAV in assets/sfx/.
 -- Layer fields:
 --   src       file under audio/src/ (all Kenney, CC0; see audio/AUDIO.md)
---   synth     instead of src: a synthesised layer (audio/tool: "bell" or
---             "growl"), for sounds no sample covers
+--   synth     instead of src: a synthesised layer, for sounds no sample
+--             covers (its kinds: the synth notes in audio/tool/main.lua)
 --   trim      {from, to} seconds, after leading silence is removed
 --   pitch     playback-rate factor (0.8 = lower and longer)
 --   lowpass   Hz, 24 dB/octave. Underwater sounds lose their highs first.
@@ -444,5 +444,228 @@ return {
             { synth = { kind = "noise", length = 0.2, attack = 0.02, seed = 71 }, highpass = 3000, gain = -8 },
         },
         level = -9,
+    },
+
+    -- The new fish and the themed hazards (2026-12-05): a sound of their own
+    -- for each, so every attack is known by ear. The tells (tell_*) rise
+    -- toward the strike and end on it, like the first batch's. Starting
+    -- points: none of them has been listened to in the game yet.
+
+    -- The Electric Ray's charge (Attackers.RAY.CHARGE, 1.0 s): a deep
+    -- electric thrum gathering, a buzzing saw climbing an octave and pulsing,
+    -- the crackle thickening; it ends on the line's release.
+    tell_ray = {
+        layers = {
+            { synth = { kind = "sweep", from = 55, to = 110, length = 1.0, wave = "saw", curve = 1.5, attack = 0.5,
+                release = 0.04, trem = { 14, 0.5 } }, lowpass = 900 },
+            { synth = { kind = "sweep", from = 110, to = 220, length = 1.0, curve = 1.5, attack = 0.6, release = 0.04 },
+                lowpass = 1500, gain = -6 },
+            { synth = { kind = "zap", length = 1.0, density = 40, rise = 0.9, seed = 101 }, highpass = 1800,
+                lowpass = 6000, gain = -10 },
+        },
+        level = -13,
+    },
+    -- Its line of current sweeping down the whole water: a crack, then a
+    -- flickering buzz falling away (180 to 60 Hz) as the line runs on.
+    ray_line = {
+        layers = {
+            { synth = { kind = "zap", length = 0.12, density = 200, seed = 103 }, lowpass = 7000 },
+            { synth = { kind = "thump", from = 150, to = 50, length = 0.3 }, gain = -3 },
+            { synth = { kind = "sweep", from = 180, to = 60, length = 1.3, wave = "saw", curve = 0.6, attack = 0.01,
+                release = 0.5, trem = { 22, 0.45 } }, lowpass = 1400, gain = -4 },
+            { synth = { kind = "zap", length = 1.2, density = 35, seed = 109 }, highpass = 2500, lowpass = 6000,
+                gain = -12 },
+        },
+        reverb = { mix = 0.15, size = 0.4, tail = 0.3 },
+        fadeOut = 0.5, level = -10,
+    },
+    -- Chain Jellies leaving their slots, the current dim between them
+    -- (Attackers.CHAIN.WARN, 0.9 s): two soft tones a few hertz apart beating
+    -- against each other as they climb, a faint fizz; it ends as the current
+    -- goes live.
+    tell_chain = {
+        layers = {
+            { synth = { kind = "sweep", from = 300, to = 340, length = 0.9, curve = 2, attack = 0.5, release = 0.05 },
+                lowpass = 2000 },
+            { synth = { kind = "sweep", from = 306, to = 347, length = 0.9, curve = 2, attack = 0.5, release = 0.05 },
+                lowpass = 2000 },
+            { synth = { kind = "sweep", from = 150, to = 170, length = 0.9, wave = "tri", curve = 2, attack = 0.6,
+                release = 0.05 }, lowpass = 1200, gain = -8 },
+            { synth = { kind = "zap", length = 0.9, density = 20, rise = 0.8, seed = 113 }, highpass = 3000,
+                lowpass = 7000, gain = -14 },
+        },
+        level = -14,
+    },
+    -- The current switching on between them (each live turn): a snap, then
+    -- a buzzing hum (98 Hz) that holds a moment and dies.
+    chain_live = {
+        layers = {
+            { synth = { kind = "zap", length = 0.06, density = 250, seed = 127 }, lowpass = 6000, gain = -2 },
+            { synth = { kind = "sweep", from = 92, to = 98, length = 0.65, wave = "saw", curve = 0.5, attack = 0.01,
+                release = 0.35, trem = { 30, 0.35 } }, lowpass = 1600 },
+            { synth = { kind = "sweep", from = 196, to = 196, length = 0.6, attack = 0.01, release = 0.3 },
+                lowpass = 2000, gain = -6 },
+            { synth = { kind = "zap", length = 0.6, density = 40, seed = 131 }, highpass = 2500, lowpass = 6000,
+                gain = -12 },
+        },
+        fadeOut = 0.25, level = -13,
+    },
+    -- The Coiler rearing in its slot (Attackers.COIL.REAR, 0.7 s): a dry
+    -- hiss rattling and rising over a tightening rubbery tone, a knock as it
+    -- springs.
+    tell_coil = {
+        layers = {
+            { synth = { kind = "noise", length = 0.7, attack = 0.55, seed = 137, trem = { 18, 0.7 } },
+                highpass = 1500, lowpass = 4500, gain = -5 },
+            { synth = { kind = "sweep", from = 140, to = 280, length = 0.7, wave = "tri", curve = 1.5, attack = 0.3,
+                release = 0.05, vib = { 7, 0.02 } }, lowpass = 1800 },
+            { synth = { kind = "thump", from = 220, to = 110, length = 0.12 }, gain = -4, offset = 0.6 },
+        },
+        level = -12,
+    },
+    -- Its ring closing round the creature: water swirling (a whoosh swelling
+    -- and ebbing three times a second) and a whistle curling round.
+    coil_ring = {
+        layers = {
+            { synth = { kind = "noise", length = 1.0, attack = 0.25, seed = 139, trem = { 3.2, 0.6 } },
+                highpass = 300, lowpass = 1800 },
+            { synth = { kind = "sweep", from = 380, to = 520, length = 1.0, attack = 0.1, release = 0.3,
+                vib = { 3.2, 0.12 } }, lowpass = 2500, gain = -8 },
+        },
+        level = -12,
+    },
+    -- The ring broken by a dash: a rubbery snap, water rushing out, the
+    -- Coiler's dazed wobble.
+    coil_break = {
+        layers = {
+            { synth = { kind = "thump", from = 380, to = 120, length = 0.1 } },
+            { synth = { kind = "noise", length = 0.08, attack = 0.002, seed = 149 }, highpass = 1500, lowpass = 5000,
+                gain = -6 },
+            { synth = { kind = "noise", length = 0.35, attack = 0.02, seed = 151 }, highpass = 200, lowpass = 1500,
+                gain = -6, offset = 0.02 },
+            { synth = { kind = "sweep", from = 320, to = 220, length = 0.45, wave = "tri", attack = 0.03,
+                release = 0.15, vib = { 8, 0.05 } }, lowpass = 1800, gain = -7, offset = 0.08 },
+        },
+        reverb = { mix = 0.15, size = 0.35, tail = 0.25 },
+        level = -9,
+    },
+    -- A Latcher clinging like a remora: a wet suction thwop, then a rubbery
+    -- wobble as it grips.
+    latch_on = {
+        layers = {
+            { synth = { kind = "sweep", from = 520, to = 140, length = 0.1, curve = 0.6, attack = 0.004,
+                release = 0.03 }, lowpass = 2000 },
+            { synth = { kind = "noise", length = 0.12, attack = 0.005, seed = 157 }, lowpass = 900, gain = -6 },
+            { synth = { kind = "sweep", from = 160, to = 130, length = 0.3, wave = "tri", attack = 0.02,
+                release = 0.12, trem = { 25, 0.8 } }, lowpass = 1200, gain = -6, offset = 0.06 },
+        },
+        level = -13,
+    },
+    -- Flung off by a dash: the sucker popping free (a cork-like bloop rising),
+    -- then water rushing past as it tumbles away.
+    latch_off = {
+        layers = {
+            { synth = { kind = "sweep", from = 180, to = 900, length = 0.06, curve = 0.8, attack = 0.003,
+                release = 0.02 }, lowpass = 3000 },
+            { synth = { kind = "noise", length = 0.3, attack = 0.03, seed = 163 }, highpass = 250, lowpass = 1600,
+                gain = -7, offset = 0.03 },
+            { synth = { kind = "thump", from = 140, to = 70, length = 0.08 }, gain = -8 },
+        },
+        level = -12,
+    },
+    -- Spit glancing off a Shieldback's nacre shell (often: as quiet and short
+    -- as a hit): a dull hard tock and a short skid off it, darker and far
+    -- shorter than the parry.
+    shell_glance = {
+        layers = {
+            { synth = { kind = "bell", freq = 950, length = 0.15, decay = 0.035 }, lowpass = 4000 },
+            { synth = { kind = "thump", from = 600, to = 300, length = 0.04 }, gain = -4 },
+            { synth = { kind = "noise", length = 0.06, attack = 0.002, seed = 167 }, highpass = 1200, lowpass = 3500,
+                gain = -10 },
+            { synth = { kind = "sweep", from = 1400, to = 700, length = 0.08, curve = 0.7, attack = 0.003,
+                release = 0.04 }, lowpass = 3000, gain = -12, offset = 0.01 },
+        },
+        level = -17,
+    },
+    -- An elder's shell turning the glob back at the creature (over the
+    -- glance): a springy whip rising and the glob launched with a wet blub.
+    shell_reflect = {
+        layers = {
+            { synth = { kind = "sweep", from = 300, to = 1200, length = 0.14, wave = "tri", curve = 0.8,
+                attack = 0.005, release = 0.04 }, lowpass = 3200 },
+            { src = K .. "interface-sounds/bong_001.ogg", pitch = 0.8, lowpass = 1800, gain = -3, offset = 0.06 },
+            { synth = { kind = "bell", freq = 1200, length = 0.2, decay = 0.05 }, gain = -10 },
+        },
+        reverb = { mix = 0.15, size = 0.35, tail = 0.2 },
+        level = -14,
+    },
+    -- The shell cracked open: a ceramic crack (dense snaps), a hollow tock, a
+    -- low thud, fragments ticking after. Not the creature's glass shield.
+    shell_crack = {
+        layers = {
+            { synth = { kind = "zap", length = 0.12, density = 220, seed = 173 }, highpass = 300, lowpass = 3500 },
+            { synth = { kind = "bell", freq = 520, length = 0.3, decay = 0.06 }, gain = -4 },
+            { synth = { kind = "thump", from = 200, to = 80, length = 0.2 }, gain = -3 },
+            { synth = { kind = "zap", length = 0.4, density = 25, seed = 179 }, highpass = 1500, lowpass = 4000,
+                gain = -10, offset = 0.1 },
+        },
+        reverb = { mix = 0.2, size = 0.4, tail = 0.3 },
+        level = -10,
+    },
+    -- A Cleaner Wrasse starting to mend a wounded fish: a soft warm purr and a
+    -- gentle rising sigh, low and soft, unlike the creature's reward chimes.
+    mend = {
+        layers = {
+            { synth = { kind = "sweep", from = 220, to = 247, length = 0.7, wave = "tri", attack = 0.15,
+                release = 0.25, trem = { 11, 0.6 } }, lowpass = 1600, gain = -2 },
+            { synth = { kind = "sweep", from = 392, to = 587, length = 0.5, curve = 0.6, attack = 0.08,
+                release = 0.2 }, lowpass = 2400, gain = -4, offset = 0.1 },
+            { synth = { kind = "bell", freq = 784, length = 0.4, decay = 0.12 }, lowpass = 3000, gain = -14,
+                offset = 0.3 },
+        },
+        reverb = { mix = 0.25, size = 0.5, tail = 0.4 },
+        level = -16,
+    },
+    -- A vent waking (Attackers.VENT.RUMBLE, 1.2 s): a deep rumble building
+    -- from the seabed and bubbles rising up the column, sparse, then thick
+    -- and climbing.
+    tell_vent = {
+        layers = {
+            { synth = { kind = "noise", length = 1.2, attack = 1.05, seed = 181 }, lowpass = 220 },
+            { synth = { kind = "sweep", from = 45, to = 60, length = 1.2, attack = 0.9, release = 0.1 }, lowpass = 300,
+                gain = -4 },
+            { synth = { kind = "bubble", length = 1.2, rate = 30, rise = 0.85, from = 300, to = 700, climb = 1,
+                glide = 1.2, seed = 191 }, lowpass = 2500, gain = -5 },
+        },
+        level = -11,
+    },
+    -- The column erupting (Attackers.VENT.ERUPT, 1.1 s): a boom, then a
+    -- roaring rush of scalding water boiling with bubbles, thinning out.
+    vent_erupt = {
+        layers = {
+            { synth = { kind = "thump", from = 110, to = 40, length = 0.35 } },
+            { synth = { kind = "noise", length = 1.1, attack = 0.03, seed = 193 }, highpass = 150, lowpass = 2500,
+                gain = -1 },
+            { synth = { kind = "noise", length = 1.1, attack = 0.05, seed = 197 }, lowpass = 300, gain = -4 },
+            { synth = { kind = "bubble", length = 1.0, rate = 70, from = 250, to = 900, seed = 199 }, lowpass = 3000,
+                gain = -8, offset = 0.05 },
+        },
+        reverb = { mix = 0.2, size = 0.6, tail = 0.5 },
+        fadeOut = 0.3, level = -9,
+    },
+    -- A Convoy's laden carrier setting out: a deep horn swelling (a filtered
+    -- saw with its fifth, a slow vibrato, like a whale's call) over a churn
+    -- of water.
+    convoy_horn = {
+        layers = {
+            { synth = { kind = "sweep", from = 69, to = 73, length = 1.6, wave = "saw", attack = 0.4, release = 0.5,
+                vib = { 4.5, 0.012 } }, lowpass = 650 },
+            { synth = { kind = "sweep", from = 103, to = 110, length = 1.6, wave = "saw", attack = 0.5, release = 0.5,
+                vib = { 4.5, 0.012 } }, lowpass = 650, gain = -6 },
+            { synth = { kind = "noise", length = 1.6, attack = 0.6, seed = 211, trem = { 2, 0.5 } }, lowpass = 400,
+                gain = -8 },
+        },
+        reverb = { mix = 0.25, size = 0.7, tail = 0.6 },
+        level = -11,
     },
 }

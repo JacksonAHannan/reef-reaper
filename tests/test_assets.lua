@@ -265,7 +265,11 @@ return {
             -- the eel's and the squid's (the second batch)
             "eel_creak", "eel_coil", "eel_gulp", "squid_tick", "squid_whine", "squid_suck",
             -- the third batch
-            "heartbeat", "entry_whoosh", "enemy_dive", "acid_sizzle", "ink_whoosh", "spore_puff" }) do
+            "heartbeat", "entry_whoosh", "enemy_dive", "acid_sizzle", "ink_whoosh", "spore_puff",
+            -- the new fish's and the themed hazards' (2026-12-05)
+            "tell_ray", "ray_line", "tell_chain", "chain_live", "tell_coil", "coil_ring", "coil_break",
+            "latch_on", "latch_off", "shell_glance", "shell_reflect", "shell_crack", "mend",
+            "tell_vent", "vent_erupt", "convoy_horn" }) do
             t.ok(recipes[name], "audio/sfx.lua has no recipe for " .. name)
             local f = io.open(root .. "/assets/sfx/" .. name .. ".wav", "rb")
             t.ok(f, "missing assets/sfx/" .. name .. ".wav (run: lovec.exe audio\\tool sfx)")
@@ -303,7 +307,8 @@ return {
             for _, layer in ipairs(r.layers) do
                 if layer.synth then
                     local k = layer.synth.kind
-                    local known = { bell = true, growl = true, sweep = true, zap = true, thump = true, noise = true }
+                    local known = { bell = true, growl = true, sweep = true, zap = true, thump = true, noise = true,
+                        bubble = true }
                     t.ok(known[k], name .. ": unknown synth kind " .. tostring(k))
                 else
                     local f = io.open(root .. "/audio/src/" .. layer.src, "rb")

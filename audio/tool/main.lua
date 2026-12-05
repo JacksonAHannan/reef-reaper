@@ -238,9 +238,16 @@ end
 --          `buzz` Hz saw. Crackle, sizzle, a discharge.
 --   thump  { from, to, length }: a body hit, a sine falling from `from` to
 --          `to` Hz, dying fast.
---   noise  { length, attack, seed }: white noise rising over `attack` s and
---          dying away after (filter it with the layer's lowpass/highpass):
---          rumbles, whooshes, hiss.
+--   noise  { length, attack, seed, trem }: white noise rising over `attack` s
+--          and dying away after (filter it with the layer's lowpass/highpass):
+--          rumbles, whooshes, hiss. trem { rate, depth } pulses its level
+--          (a rattle, a swirl).
+-- (2026-12-05, the new fish's sounds)
+--   bubble { length, rate, rise, from, to, climb, glide, size, seed }: a
+--          stream of bubbles, `rate` a second (rise 0..1: sparse at the start,
+--          `rate` by the end). Each is a sine blip of 20 to 60 ms (times
+--          `size`) gliding up `glide` octaves (default 1), its pitch picked
+--          between `from` and `to` Hz and raised by `climb` x (0..) by the end.
 local BELL = { { 1, 1, 1 }, { 2.0, 0.55, 0.7 }, { 2.76, 0.35, 0.5 }, { 5.4, 0.18, 0.3 }, { 8.93, 0.08, 0.2 } }
 
 local function synth(o)
@@ -350,7 +357,33 @@ local function synth(o)
             seed = (seed * 1103515245 + 12345) % 2147483648
             local v = seed / 1073741824 - 1
             local env = (t < a) and (t / a) or math.max(0, 1 - (t - a) / math.max(1e-3, L - a)) ^ 2
+            if o.trem then env = env * (1 - o.trem[2] * (0.5 + 0.5 * math.sin(2 * math.pi * o.trem[1] * t))) end
             s[i] = v * env
+        end
+    elseif o.kind == "bubble" then
+        local seed = o.seed or 999
+        local function rnd()
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            return seed / 2147483648
+        end
+        for i = 1, n do s[i] = 0 end
+        local L, rate, rise = o.length or 1, o.rate or 20, o.rise or 0
+        local t = 0
+        while true do
+            local dens = rate * ((1 - rise) + rise * t / L)
+            t = t + (0.3 + 1.4 * rnd()) / math.max(1, dens, rate * 0.1)
+            if t >= L then break end
+            local f0 = (o.from + (o.to - o.from) * rnd()) * (1 + (o.climb or 0) * t / L)
+            local m = math.floor((0.02 + 0.04 * rnd()) * (o.size or 1) * RATE)
+            local amp = 0.4 + 0.6 * rnd()
+            local at, phase = math.floor(t * RATE), 0
+            for k = 1, m do
+                local j = at + k
+                if j > n then break end
+                local q = (k - 1) / m
+                phase = (phase + f0 * 2 ^ ((o.glide or 1) * q) / RATE) % 1
+                s[j] = s[j] + math.sin(2 * math.pi * phase) * amp * math.min(1, k / (0.002 * RATE)) * math.exp(-4 * q)
+            end
         end
     else
         error("unknown synth kind " .. tostring(o.kind))
