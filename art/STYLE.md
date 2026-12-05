@@ -2952,8 +2952,10 @@ rebuilding the item set, so it may be redesigned.
     two swell lines, a `glow_light` and `glow` crest over a broken
     `glow_dark` and `glow_mid` underside, each a row of `ivory` and
     `glow_light` foam tips, the upper one ending in a small curl; three
-    2-px dash chevrons on the emblem layer over them, `mint_mid` and
-    `mint`, the last `mint` and `mint_light` with `ivory` tips in a
+    dash chevrons on the emblem layer over the wing above them, 9 px
+    wide and 11 tall, 3-px strokes in a `glow_deep` outline, brightening
+    in turn: `mint_mid` with a `mint` lead, `mint_mid`, `mint` and
+    `mint_light`, then `mint`, `mint_light` and an `ivory` lead, in a
     sparkle of `mint_light` and `glow_light` dots; left of the dish an
     ink trail of overlapping billows of three sizes, `glow_deep` with
     `glow_dark` crests and `shaft` undersides, two magenta shots flying
@@ -2961,8 +2963,11 @@ rebuilding the item set, so it may be redesigned.
     breaking wave this low reads as a boat or a blade, and billows of one
     size in a row read as a rope: use swell lines and vary the billows.
     A heart left `glow_deep` above the tide vanishes into the dish; use
-    `glow_dark`. In the 16 px icon the heart with a foam line across it
-    and a chevron beside it reads as a heart filled with water.
+    `glow_dark`. Chevrons 2 px thick over the wing's steel spines are
+    lost: 3-px strokes in a dark outline read at once (touch-up,
+    2026-12-05). In the 16 px icon the heart with a foam line across it
+    and a chevron beside it reads as a heart filled with water; the
+    chevron wants 7 rows and 3-px strokes beside an 11-px heart.
     blood_pulse (the anatomical heart in the coral ramp, plain, with two
     pairs of 3-px beat marks in `coral` and `coral_light` over it; on the
     atmosphere layer three 2-px pulse arcs each side, bowed outward, the

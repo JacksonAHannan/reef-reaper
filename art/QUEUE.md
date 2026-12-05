@@ -2605,6 +2605,11 @@ with the music. Bosses go further.
      cloud redrawn as a plume of three billows jetting down-left from the
      heart, two drops off to the right, so it no longer cups the heart
      like a bowl. Still weak: the inked fish are small.
+     **tidal_heart** (`card_hd_30` frame 9, `icons_items` frame 296; the
+     commit that adds this line): the three chevrons redrawn bold, 3-px
+     strokes in a glow_deep outline, brightening to an ivory-tipped
+     third; the icon's heart narrowed to 11 px so its chevron can be 7
+     rows tall with 3-px strokes.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
