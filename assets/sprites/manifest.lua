@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 287,
+                frames = 288,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3713,6 +3713,7 @@ return {
                     "shed_skin",
                     "gulping_hide",
                     "sea_wasp",
+                    "plague_heart",
                 },
             },
         },
@@ -4509,6 +4510,18 @@ return {
                     "gulping_hide",
                     "sea_wasp",
                 },
+            },
+        },
+    },
+    card_hd_30 = {
+        image = "card_hd_30.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "plague_heart" },
             },
         },
     },

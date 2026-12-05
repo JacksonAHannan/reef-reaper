@@ -2779,6 +2779,32 @@ rebuilding the item set, so it may be redesigned.
     rising from the crown reads as a kite: trail the banner back over the
     body and give it a tail fan. In the 16 px icon tentacles splayed outward
     read as legs: hang them straight with small waves.
+  - **Sheet 30 (the Heart's next ten, plate style, 2026-12-05):** a file copy
+    of sheet 29's master with its scenes cleared (water and the bone-ring
+    frame layer kept), registered in `art/src/index.lua`; its gems redrawn
+    VENOM, ACID, ACID, LIGHT, LIGHT, SPORE, SPORE, INK, INK, BLOOD for
+    plague_heart ... blood_pulse in cards.lua order (one gem shape, the
+    family's four steps: deep, light, mid, dark; ACID's are the mint ramp).
+    The Heart's plates show the heart itself in the dish, as the Belly's
+    show the organ: sea_wasp's a box jelly, the rest a heart each in its
+    family's way.
+    plague_heart (an anatomical heart 29 px wide filling the dish's hole,
+    the apex down and left: coral flesh, `coral` on the lit left edge
+    widening to four pixels on the shoulder, a `coral_light` shine,
+    `coral_mid`, a `coral_dark` band and edge on the right, `coral_deep` at
+    the rim; three vessel stubs with cut ends, a `coral_dark` rim round
+    `coral_deep`, the pulmonary trunk tilted up and left, the aorta
+    upright, the vena cava a violet vein; the plague as the coronary vein
+    gone `violet_dark` down the groove, branching over the flesh, pustules
+    3x3, a `violet_light` head in a `violet` cross on `violet_dark`, venom
+    dripping off the apex; fusiliers 20x8, a spindle body, a forked tail, a
+    `glow` lateral stripe; the sick ones with welts, a `violet` eye glint
+    and `violet_dark` on the belly, `violet_dark` wisps with `violet` tips
+    rising off them; the plague passed down a dotted `violet` thread
+    carrying two drops, `violet_light` heads on `violet` tails). In the 16
+    px icon the heart's silhouette keeps to `coral` and `coral_mid`
+    (`coral_dark` and `coral_deep` fail the edge rule), the vessels' cut
+    ends a `coral_mid` rim round `coral_deep` a row down.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

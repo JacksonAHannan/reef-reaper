@@ -1803,7 +1803,7 @@ local MORE = {
             "Every 8 s, venom pulses from you: fish within 180 px gain 3 poison stacks.",
             "Every 8 s, fish within 180 px gain 3 poison stacks; those at 8 also take a hit.",
         } } },
-    { "plague_heart", { name = "Plague Heart", part = "HEART", family = "VENOM", rarity = "rare", like = "vampire_squid",
+    { "plague_heart", { name = "Plague Heart", part = "HEART", family = "VENOM", rarity = "rare",
         text = {
             "Every 10 s, every poisoned fish passes 1 poison stack to its nearest neighbour.",
             "Every 7 s, every poisoned fish passes 1 poison stack to its nearest neighbour.",

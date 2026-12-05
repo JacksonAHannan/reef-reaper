@@ -2320,6 +2320,31 @@ with the music. Bosses go further.
      with its scenes cleared, its gems redrawn in cards.lua order, and
      `art/src/card_hd_30.lua` registered in `art/src/index.lua` with its
      first card.
+   - Progress (2026-12-05): **`card_hd_30` begun; plague_heart done**
+     (`card_hd_30` frame 1, `icons_items` frame 288, its `like =` removed;
+     `art/src/card_hd_30.lua` added and registered after `card_hd_29` in
+     `art/src/index.lua`; the commit that adds this line):
+     `art/pxo/card_hd_30.pxo` a file copy of sheet 29's master with its
+     atmosphere, emblem and light layers cleared on all ten frames, its
+     gems redrawn in cards.lua order: plague_heart VENOM, bile_heart and
+     meltdown ACID, thunderheart and lighthouse LIGHT, bloom_heart and
+     puppet_heart SPORE, ink_heart and tidal_heart INK, blood_pulse BLOOD
+     (checked: the ten frames are the same outside the gems). The plate:
+     the heart itself in the dish, anatomical, coral flesh with three
+     vessel stubs, sick with the plague (its coronary vein gone violet and
+     branching over it, pustules bursting, venom dripping off the apex); on
+     each side a sick fusilier covered in welts, venom wisps rising off it,
+     passes the plague down a dotted thread carrying two drops (tier III's
+     two stacks) to its nearest neighbour, two fresh welts where it lands.
+     Icon: the plague-veined heart with its vessel stubs. Its fish measure
+     0.24. Weakest: the fusiliers are small (20x8) and the sick ones differ
+     from the fresh ones only by violet dots and wisps at 1:1; the threads
+     are faint dotted lines; the heart's flesh is flat in the middle; the
+     four fish repeat one drawing. Next: bile_heart (ACID) on frame 2, icon
+     289; then meltdown, thunderheart, lighthouse, bloom_heart,
+     puppet_heart, ink_heart, tidal_heart, blood_pulse. After sheet 30: job
+     5's last three (killing_beat, pearl_heart, clam_heart) and job 4's 21
+     need sheets 31-33, past `ui.HD_SHEETS = 30` (for the code).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
