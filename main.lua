@@ -13490,6 +13490,7 @@ SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
 SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
 SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL and BANISH, under them
 SH.TIDE_Y, SH.TIDE_H = 560, 104
+SH.TIDE_HEAD = 28                                         -- (the waters' heading, above a focused card's rim)
 -- A first-time tip's place (ui.drawTip): x, y, width, scale, and whether it
 -- stacks its title over its text. In play, under the HUD at the top right;
 -- in the shop, the band between the offers (and REROLL and BANISH) and the
@@ -14787,7 +14788,8 @@ end
 
 -- The panel's heights when it grows: over the tray and the buttons, down to
 -- the waters' heading, over the waters, or (the longest) to the footer.
-SH.PANE_STOPS = { SH.BTN_Y + SH.BTN_H - SH.PANE_Y, SH.TIDE_Y - 20 - SH.PANE_Y, SH.TIDE_Y + SH.TIDE_H - SH.PANE_Y }
+SH.PANE_STOPS = { SH.BTN_Y + SH.BTN_H - SH.PANE_Y, SH.TIDE_Y - SH.TIDE_HEAD - 3 - SH.PANE_Y,
+    SH.TIDE_Y + SH.TIDE_H - SH.PANE_Y }
 SH.SIDE_W = SH.PANE_X - 12 - SH.GRID_X                    -- (the column beside it: over the offers)
 SH.SIDE_HEAD = "MORE ON THIS CARD"
 
@@ -15793,7 +15795,7 @@ function ui.drawShop(state)
     love.graphics.setColor(tint(IVORY, 0.5))
     if not s.spoils then
         love.graphics.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
-            SH.PANEL_X, SH.TIDE_Y - 28, SH.VR - SH.PANEL_X, "center")      -- (clear of a focused card's rim)
+            SH.PANEL_X, SH.TIDE_Y - SH.TIDE_HEAD, SH.VR - SH.PANEL_X, "center")
     end
     if over then SH.drawPane(state, lay) end
     SH.drawMolt(state)                                     -- (a molt's shop: its moment, over the creature)
