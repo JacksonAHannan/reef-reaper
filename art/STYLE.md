@@ -46,7 +46,12 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `bombardier_sac`, `rift_crack`, `shadowfin_shadow` and `tell_chevron`
   (see "Attack effects"); and the window and taskbar icon `app_icon` (the
   Spitfin's fanged maw on a rounded square of deep water, art/QUEUE.md job
-  30).
+  30); and the studio logo `studio_logo` (a portrait in a bone-ring
+  medallion with a flower blooming as the eyepatch, its own `_glow`,
+  art/QUEUE.md job 32: a portrait carved in the bone ramp reads as a
+  likeness from its silhouette and props, the glasses, moustache, tuft and
+  bow tie; a flower drawn as a round disc reads as a sun or a ball, so its
+  edge needs a notch between every petal).
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen

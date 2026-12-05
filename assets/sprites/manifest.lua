@@ -13200,4 +13200,34 @@ return {
             icon = { row = 0, frames = 1 },
         },
     },
+    studio_logo = {
+        image = "studio_logo.png",
+        frameW = 64,
+        frameH = 64,
+        pivot = { 32, 32 },
+        anims = {
+            bloom = {
+                row = 1,
+                frames = 6,
+                durations = { 100, 100, 100, 100, 100, 100 },
+                loop = false,
+            },
+            bloom_glow = {
+                row = 3,
+                frames = 6,
+                durations = { 100, 100, 100, 100, 100, 100 },
+                loop = false,
+            },
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+            },
+            idle_glow = {
+                row = 2,
+                frames = 1,
+                durations = { 167 },
+            },
+        },
+    },
 }

@@ -310,4 +310,7 @@ return {
     { name = "bg_menu", tier = 3, group = "ui", lineup = false },
     -- The window and taskbar icon (art/QUEUE.md job 30), loaded by main.lua.
     { name = "app_icon", tier = 3, group = "ui", lineup = false },
+    -- The studio logo, Ulysses Bloom Studios (art/QUEUE.md job 32), hand-drawn;
+    -- main.lua draws it in the credits and on the boot splash.
+    { name = "studio_logo", tier = 3, group = "ui", lineup = false },
 }

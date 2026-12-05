@@ -34,7 +34,7 @@ with the music. Bosses go further.
    double honeycomb (two lines). Wrasse: aging only (no trick yet). The
    fish book shows the base art; the forms appear from the Twilight on.
 
-32. [ ] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
+32. [x] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
    "a pixel art version of James Joyce with a flower as an eyepatch for the
    logo, somewhat stylized but still recognizable"; credits as Ulysses
    Bloom, a nom de plume). Sheet `studio_logo`: a head-and-shoulders
@@ -49,6 +49,28 @@ with the music. Bosses go further.
    (no lettering in the art). The coordinator adds the splash; it falls
    back to the wordmark alone until the art lands. Do it after sheet 28's
    last cards, before card_hd_29.
+   - Progress (2026-12-05): **drawn** (the commit that adds this line):
+     `art/pxo/studio_logo.pxo` (layers `body` and `glow`, tags `idle` and
+     `bloom`), `art/src/studio_logo.lua`, registered in `art/src/index.lua`
+     after `app_icon` (tier 3, no lineup); 64x64, pivot (32,32). Joyce's
+     head and shoulders in a medallion: a bone ring lit like the plates'
+     dish ring round a violet_deep ground, the portrait carved in the bone
+     ramp with the key light from the upper left: hair combed straight
+     back from a high forehead, round wire glasses, a long face and narrow
+     chin, a moustache and a small tuft under the lip, a wing collar, a
+     violet bow tie, a dark coat. Over his left eye (the right-hand lens)
+     a five-petalled coral flower with an amber heart on a dark patch
+     filling the lens, its stem the patch's strap up to his temple with a
+     mint leaf. `idle` one frame (full bloom); `bloom` 6 frames at 100 ms,
+     once: a closed bud swells, parts round its heart and opens (the last
+     frame is idle's); `idle_glow` and `bloom_glow`: a glint on the left
+     lens, the lit petals and the heart. No lettering. Checked at 3x and
+     1x by preview, body alone and with the glow added. Weak spots: the
+     hair reads as a close cap more than a swept-back mass; the face is
+     split sharply into a lit and a shaded half, more mask than modelled;
+     the ears are faint; at 1x the flower is a coral dot. The medallion
+     ring is an addition to the brief (it gives the logo one clean edge
+     and passes the edge rule; the portrait alone would need darkEdges).
 
 31. [ ] **The descent's five stops** (2026-12-05, the coordinator: the
    descent screen, descent.lua and main.lua ui.drawDescentCard, shows
