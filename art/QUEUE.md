@@ -2063,6 +2063,21 @@ with the music. Bosses go further.
      between them short; the right half of the plate is quiet; the icon's
      arc is thin and its scale can read as a plum. Next: the studio logo
      (job 32), then `card_hd_29` (lightning_rod onward).
+   - Progress (2026-12-05): **`card_hd_29`'s master prepared** in the plate
+     style (the commit that adds this line): `art/pxo/card_hd_29.pxo`, a
+     file copy of sheet 28's master with its atmosphere, emblem and light
+     layers cleared on all ten frames, its water and bone-ring frame layer
+     kept, the gems redrawn in the families' four steps in cards.lua order:
+     lightning_rod LIGHT, mould_hide and mindspore_hide SPORE, smoke_screen
+     and escape_reflex INK, blood_rage and vengeful_hide BLOOD, shed_skin
+     and gulping_hide SHELL (with the pearl's two orient pixels), sea_wasp
+     VENOM (checked: its layered import has the water row for row the same
+     as sheet 28's, the frame layer the same outside the gems, each gem
+     the same as sheet 28's gem of its family or sheet 27's for SPORE,
+     every other layer empty). Not in the build yet: with lightning_rod
+     drawn, add `art/src/card_hd_29.lua` and register it after
+     `card_hd_28`. Next: lightning_rod on frame 1, icon 278; then the
+     other nine on frames 2-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
