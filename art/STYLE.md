@@ -41,8 +41,8 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `_bar`, `_ink` and `_fx` (see "Squid boss (rigged parts)"); and the
   bosses' area effects `boss_mark`, `boss_lane`, `boss_ring` and
   `boss_shadow` (see "Boss area effects"); the family card frames and
-  crowns in `card_frames` and the family gems `ui_gems` (see "Card frames by
-  family"); and the late-wave attack effects `torchfin_beam`,
+  crowns in `card_frames`, the family gems `ui_gems` and the tier ornaments
+  `card_tiers` (see "Card frames by family"); and the late-wave attack effects `torchfin_beam`,
   `bombardier_sac`, `rift_crack`, `shadowfin_shadow` and `tell_chevron`
   (see "Attack effects"); and the window and taskbar icon `app_icon` (the
   Spitfin's fanged maw on a rounded square of deep water, art/QUEUE.md job
@@ -1208,6 +1208,26 @@ colours, each its own cut so the families read apart without colour: venom a
 four-facet diamond, acid a round bubble brilliant, light a four-point star,
 spore a cluster of three spore beads, ink an ink drop, blood a step-cut ruby,
 shell a pearl.
+
+**Tier ornaments** (`card_tiers`, the owner, 2026-12-05: the card's tier shown
+by a family-coloured ornament on the frame, not on the plate; art/QUEUE.md job
+36). Anim `tier`, frames named `I`, `II`, `III`, each 24x6: a clasp set in the
+frame's bottom band, centred, holding one, two or three photophores (8, 14 and
+20 art px wide). The count carries the tier, the colour the family, so it
+reads in grey like the rarity ladder and sits opposite the keystone's crown.
+- **One drawing a tier, coloured in code:** drawn in a grey reference ramp
+  that the code maps exactly to the family's gem steps (the table above):
+  haze to glint (the lights' cores), steel to lit (their rims), slate to body
+  (the clasp's lit top edge), rule to shadow (its fill). Void (the outline)
+  and ivory (each light's spark) stay as drawn. The clasp is a step darker
+  than the frame's band, so it reads as set into it, and the lights are the
+  brightest thing on the frame's foot.
+- **Placement:** anchor the frame's centre (12,3) at x + w/2, y + h - 9:
+  rows 2-5 lie on the frame's 4-px bottom band, rows 0-1 rise 2 art px into
+  the card. 20 art px leaves the corner slices clear on a 124-wide card.
+- **Source:** hand-drawn; `art/pxo/card_tiers.pxo` is the master. Bring
+  changes in with `--from-pxo=card_tiers`; never `--pxo-only` or
+  `--pxo-force`.
 
 **Card art** (`card_art`, 2026-11-29 onward, hand-drawn in Pixelorama,
 `art/pxo/card_art.pxo` is the master): every item gets an illustrated window

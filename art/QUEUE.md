@@ -15,6 +15,54 @@ with the music. Bosses go further.
 
 ## Open
 
+36. [ ] **A tier ornament on the card frame** (2026-12-05, the owner's pick:
+   the card's tier, I, II or III, shown by a family-coloured ornament on
+   the frame, not on the plate). `card_tiers`, anim `tier`, frames named
+   `I`, `II`, `III` (24x6 each): a clasp set in the frame's bottom band
+   holding one, two or three photophores, drawn once in a grey reference
+   ramp that the code maps to the family's gem steps (STYLE.md "Tier
+   ornaments"). Count carries the tier and colour the family, so it reads
+   in grey like the rarity ladder.
+   - Progress (2026-12-05, ART2): **drawn** (art/pxo/card_tiers.pxo, the
+     master); preview for the owner in research/art2-tier-ornament/
+     (drawn by a harness-only copy of the code below). Waiting on the
+     owner's look before a code agent wires it.
+   - **For the code** (main.lua, not yet wired):
+     - **Colour:** at load, for each family, copy the sheet's ImageData and
+       map its four reference colours exactly (#A3ABC6 haze -> glint,
+       #66719A steel -> lit, #3B4569 slate -> body, #252F4A rule ->
+       shadow) to the family's gem steps in STYLE.md's "Card frames by
+       family" table (venom violet_light, violet, violet_dark,
+       violet_deep; acid mint_light, mint, mint_mid, mint_dark; light
+       amber_light, amber, amber_mid, amber_dark; spore amber_light, acid,
+       acid_mid, acid_dark; ink glow_light, glow, glow_mid, glow_dark;
+       blood coral_light, coral, coral_mid, coral_dark; shell ivory,
+       bone_warm, haze, steel). Void and ivory stay. One Image per family,
+       nearest filter, built once. These are the frame art's own colours,
+       not the FAMILY COLOURS setting (the frames don't follow that
+       setting either; the count reads without colour). A card with no
+       family draws the greys as they are. (A plain multiply tint by the
+       family's colour also works, as a fallback, but leaves the colours
+       off the palette.)
+     - **Place:** the family from `Pool.def(id).family`, the frame
+       `tier` (1-3). Anchor the frame's centre (12, 3) at
+       (x + w/2, y + h - 3 * 3): at Sprites.SCALE 3 its top-left is
+       (x + w/2 - 36, y + h - 18), rows 2-5 lie exactly on the frame's
+       4-art-px bottom band and rows 0-1 rise 6 px into the card. Draw it
+       right after the frame, before the card's text.
+     - **Where and how big:** the pick cards (ui.drawItemFace) and shop
+       offers 120 wide or more (SH.miniFace): scale 3, on the frame's own
+       pixel grid. Narrow offers (a shop of seven, under 120 wide): scale
+       2 (top-left x + w/2 - 24, y + h - 12; at 3 the III clasp, 60 px,
+       overruns the corner slices of a 90-wide frame). Not on short cards
+       (h < SH.TALL_H: the tray's 84x82, where the name sits on the foot
+       and the clasp covers it) nor the fanned stacks on the body (too
+       small; their numerals stay). A fused card (SH.fusedFace) is always
+       III: the first card's family, or skip it.
+     - The amber numeral in the shop's label strip and the name's numeral
+       on a pick card can stay (the owner's call); the pips under a
+       picture-less pick card's name become redundant.
+
 33. [ ] **The six new fish's adult and elder forms** (2026-12-05, the owner
    asked that the new fish be buffed as the older ones are; each form now
    has a trick, attackers.lua and game.lua Game.SHIELD, but draws its base

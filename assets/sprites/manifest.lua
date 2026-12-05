@@ -5087,6 +5087,18 @@ return {
         },
         nineSlice = { bottom = 9, left = 9, right = 9, top = 9 },
     },
+    card_tiers = {
+        image = "card_tiers.png",
+        frameW = 24,
+        frameH = 6,
+        anims = {
+            tier = {
+                row = 0,
+                frames = 3,
+                names = { "I", "II", "III" },
+            },
+        },
+    },
     ui_panel = {
         image = "ui_panel.png",
         frameW = 32,

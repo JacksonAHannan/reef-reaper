@@ -168,6 +168,7 @@ return {
     { name = "card_hd_31", tier = 1, group = "ui" },
     { name = "hud_icons", tier = 1, group = "ui" },
     { name = "card_frames", tier = 1, group = "ui" },
+    { name = "card_tiers", tier = 1, group = "ui" },
     { name = "ui_panel", tier = 1, group = "ui" },
     { name = "ui_button", tier = 1, group = "ui" },
     { name = "ui_focus", tier = 1, group = "ui" },
