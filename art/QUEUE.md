@@ -123,6 +123,30 @@ with the music. Bosses go further.
      stays the Lanternfish's. Weak spots: the back is one dark shape (the
      light is all at its edges and crown); the crown spikes are single
      pixels in the body and read only through the glow.
+   - Progress (2026-12-04): **`champ_coiler` drawn** (the commit that adds
+     this line): `art/pxo/champ_coiler.pxo` (layers `body` and `glow`),
+     27x36 frames, hitbox 5,5 17x17 (Champions.spawn's 52 px box at 3x),
+     anchor (13.5, 13.5), pivot (13, 13), `faces = "up"`, meta.champion
+     `"greatcoiler"`, meta.neck 22, meta.bodyK 2. A sea krait's blunt head
+     marked with six nested chevrons from the snout back over the jowls,
+     an amber lip, nostrils, ringed eyes on its edges, and a neck ringed in
+     wine-red bands. `idle` 6 frames looping (240/100/140/200/220/260 ms,
+     1.16 s): a tongue flicks out and forks, the throat swells a pixel
+     either side; every chevron is lit and one light runs down them snout
+     to neck (blue-white, a violet wake), into the neck's bands (glow 45%
+     of the body). `rear` 3 frames once (200/200/300 ms,
+     Attackers.COIL.REAR): all magenta_mid, then the jaws part on a coral
+     gape with ivory fangs, then the gape wide with the chevrons banded
+     magenta_light and magenta_mid; it ends brightest. For the code: draw
+     it unscaled (no a.drawK); `rear` through coilrear as the Coiler's;
+     lay coiler_body's segments at 2x (meta.bodyK) from meta.neck (22 art
+     px behind the anchor), every coiler_body meta.link x 2, phased so the
+     light runs on down from the neck; the jelly bell's music-tinted light,
+     as for the other two; its meat stays the Coiler's. **All three
+     champions drawn**; the job is ticked when the code draws them and the
+     owner has seen them. Weak spots: at 2x the body segments are blockier
+     than the head (a `champ_coiler_body` at this size would fix it); the
+     head's outline is lit all round, so at rest it is close to a lit tube.
 
 24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
    (attackers.lua Attackers.CHAIN): pairs that leave their slots together

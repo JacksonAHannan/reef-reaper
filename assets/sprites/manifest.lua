@@ -1946,6 +1946,43 @@ return {
         champion = "tyrant",
         faces = "up",
     },
+    champ_coiler = {
+        image = "champ_coiler.png",
+        frameW = 27,
+        frameH = 36,
+        pivot = { 13, 13 },
+        hitbox = { x = 5, y = 5, w = 17, h = 17 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 240, 100, 140, 200, 220, 260 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 240, 100, 140, 200, 220, 260 },
+                loop = true,
+            },
+            rear = {
+                row = 2,
+                frames = 3,
+                durations = { 200, 200, 300 },
+                loop = false,
+            },
+            rear_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 200, 200, 300 },
+                loop = false,
+            },
+        },
+        bodyK = 2,
+        champion = "greatcoiler",
+        faces = "up",
+        neck = 22,
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
