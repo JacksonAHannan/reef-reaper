@@ -1681,7 +1681,7 @@ local MORE = {
             "Every 20 meat you eat banks a dodge: the next hit on you is a slip, not a crack.",
             "Every 20 meat banks a dodge: the next hit on you is a slip, and inks fish near you.",
         } } },
-    { "blood_trail", { name = "Blood Trail", part = "BELLY", family = "BLOOD", rarity = "common", like = "predator_scent",
+    { "blood_trail", { name = "Blood Trail", part = "BELLY", family = "BLOOD", rarity = "common",
         text = {
             "Damage left over from a kill carries to the nearest fish within 100 px.",
             "Damage left over from a kill carries to the nearest fish within 150 px.",

@@ -2476,6 +2476,22 @@ rebuilding the item set, so it may be redesigned.
     teardrop, translucent on top and filled with `glow_dark` ink, reads as
     an ink drop; its shot's trail in `magenta_dark` fails the edge rule,
     so `magenta_mid`.
+    blood_trail (the kill a herring in the glow ramp, `glow_dark` back,
+    `glow_mid`, `glow`, a `glow_light` belly, a milky eye `steel`, `haze`,
+    `ivory`; torn edges ragged `coral_dark`, `coral_mid`, `coral`,
+    `coral_light`, a `bone_warm` and `ivory` spine end; the burst an
+    `ivory` core in `coral_light` and `coral` with single coral spray
+    pixels; the creature's shot a mint wake with a `mint` crest row and
+    curls above it, `mint_mid` body and `mint_dark` underside, broken by
+    gaps; the carried damage a blood trail in segments 6-10 px long, a lit
+    `coral`/`coral_light` row over a `coral_mid` row, thickening to a
+    four-row head with an `ivory` core where it strikes, shed drops round
+    it; a bluefin trevally with a steep forehead, `glow_dark` spots on a
+    `glow` upper flank and a `glow_dark` scute line to the tail; its bleed
+    `coral_mid` and `coral_dark` wisps dragging back along its belly).
+    Damage that carries on reads when the shot's wake runs into the kill
+    from one side and the blood trail leaves it on the other. A half fish
+    stood on end reads as a post: tilt it.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

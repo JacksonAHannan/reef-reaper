@@ -1848,6 +1848,22 @@ with the music. Bosses go further.
      more than one turned by it (its trail is two dots). Next: blood_trail
      (BLOOD) on frame 2, icon 269; then glutton, calcified_gut, bone_feast,
      weeping_hide, puffer_hide, acid_blood, seeping_hide, charged_hide.
+   - Progress (2026-12-05): **blood_trail done** (`card_hd_28` frame 2,
+     `icons_items` frame 269, its `like =` removed; the commit that adds
+     this line): a herring split in two in the dish by the creature's shot,
+     its mint wake running in from the left under the arm, blood bursting
+     white-hot between the head (milky-eyed, a bone poking from the torn
+     edge) and the rear half knocked tail-down; the damage left over
+     streaks on as a broken blood trail, segments thickening toward their
+     head, over the ring to a bluefin trevally's cheek, a wound with an
+     ivory flash, and the wound bleeds back along its belly in wisps (tier
+     III). Icon: a red streak rising into a burst on a blue fish's face.
+     Its fish measures 0.40. Weakest: the rear half stood tail-down reads
+     as a blue post more than half a fish; the wake is a thin green beam;
+     the trail's segments read as flying dashes; the icon's fish is small
+     with a weak tail. Next: glutton (BLOOD) on frame 3, icon 270; then
+     calcified_gut, bone_feast, weeping_hide, puffer_hide, acid_blood,
+     seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
