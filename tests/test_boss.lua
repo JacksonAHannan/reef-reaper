@@ -1063,4 +1063,42 @@ return {
         t.ok(most > 30, "it fired (" .. most .. ")")
         t.ok(most <= Boss.SHOT_CAP, "at most " .. Boss.SHOT_CAP .. " (" .. most .. ")")
     end,
+
+    -- (The owner, 2026-12-05: main.lua's pattern tints were keyed by retired
+    -- bosses, so the three depth bosses fired plain magenta.)
+    ["every depth's boss tints its pattern shots its depth's colour"] = function(t)
+        local f = assert(io.open(repoRoot() .. "/main.lua", "r"))
+        local src = f:read("*a")
+        f:close()
+        local expr = src:match("\nfx%.PAT_TINT = ([^\r\n]+)")
+        t.ok(expr, "main.lua sets fx.PAT_TINT")
+        local make = assert(loadstring("return " .. expr))
+        setfenv(make, { Boss = Boss, hex = function(s) return s end, fx = { EMBER = "ember" } })
+        local tint = make()
+        t.eq(tint[Boss.forDepth(1)], "#FFB8F0", "depth 1: petal pink")
+        t.eq(tint[Boss.forDepth(2)], "ember", "depth 2: ember")
+        t.eq(tint[Boss.forDepth(3)], "#E9CCFA", "depth 3: abyss violet")
+        -- Each depth's boss, fought: the shots its patterns fire carry a tint
+        -- the table knows.
+        for depth = 1, 3 do
+            local g = atBoss(depth * 4, nil, true)
+            t.eq(g.boss.kind, Boss.forDepth(depth))
+            local b = arrived(g)
+            g.fireCooldown = math.huge
+            local seen = 0
+            for _ = 1, math.floor(30 / DT) do
+                g.player.invulnerable = 999
+                g:update(DT, {})
+                if not g.boss then break end
+                for _, s in ipairs(g.bullets) do
+                    if s.owner == "alien" and s.pat and s.pat.tint then
+                        seen = seen + 1
+                        if not tint[s.pat.tint] then t.ok(false, "depth " .. depth .. ": no tint for " .. s.pat.tint) end
+                    end
+                end
+                if seen > 20 then break end
+            end
+            t.ok(seen > 0, "depth " .. depth .. " (" .. b.kind .. ") fired pattern shots")
+        end
+    end,
 }

@@ -190,6 +190,15 @@ end
 -- keeps that depth's credit. Giving a depth a new boss, add the old id here.
 Boss.RETIRED = { { "bloom" }, { "shellwarden" }, { "tidemother" } }   -- by depth
 
+-- Values given by depth (1-3), keyed by the id of the boss that leads each
+-- depth today: for whatever is drawn or kept by a boss's id (main.lua's shot
+-- tints), so a renamed boss cannot lose it.
+function Boss.byDepth(list)
+    local out = {}
+    for depth, v in ipairs(list) do out[Boss.forDepth(depth)] = v end
+    return out
+end
+
 -- Whether profile p (save.lua: p.beat, by boss id) has beaten the boss of
 -- depth (1-3). Unlocks and milestones ask this, never a boss by its id.
 function Boss.beaten(p, depth)

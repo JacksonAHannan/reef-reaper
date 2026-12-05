@@ -9367,9 +9367,10 @@ end
 -- shot pulsing before it turns on the creature). Meat is lit amber, never a
 -- shot's colour.
 fx.enemyShots = {}
--- A boss's pattern shots, in its colour (on the palette: petal pink, ember,
--- abyss violet; research/projectile-clarity.md R4).
-fx.PAT_TINT = { bloom = hex("#FFB8F0"), shellwarden = fx.EMBER, tidemother = hex("#E9CCFA") }
+-- A boss's pattern shots, in its depth's colour (on the palette: petal pink,
+-- ember, abyss violet; research/projectile-clarity.md R4). By depth, as the
+-- boss that leads it changes (they were keyed by retired bosses' ids).
+fx.PAT_TINT = Boss.byDepth({ hex("#FFB8F0"), fx.EMBER, hex("#E9CCFA") })
 local function enemyPose(b, frame, t)
     if b.kind == "bolt" then
         local f, rot = Sprites.heading(b.vx or 0, b.vy)
