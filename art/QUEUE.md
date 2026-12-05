@@ -47,6 +47,18 @@ with the music. Bosses go further.
      draw it bigger, older and lit, then from-pxo, check, build), then
      shieldback, chainjelly, eray, coiler, wrasse. Next: `latcher_adult`
      idle frame 1.
+   - Progress (2026-12-05, W14): **Latcher drawn**: `latcher_adult` (a
+     wider disc with three ridges, the pulse brighter, a magenta bead
+     running down the disc's rims, a magenta gut; cling grips with 7 px of
+     disc, a magenta light walking the contact row; glow 41-49%) and
+     `latcher_elder` (heavy bone jaws curled round a dark, scarred disc,
+     closing over the snout through the idle; milky eyes, an ember gut,
+     fang glints only on the bite; glow 10-16%), both to the base contract
+     (13x13, hitbox 2,3 8x7, idle/cling/flung with `_glow`). For the code:
+     main.lua fx.poseOf plays cling and flung only when the art's name is
+     `latcher` (and the Shieldback's facing, block and cracked only for
+     `shieldback`), so the forms swim while clinging until that test reads
+     the type; `coiler_body` has no form lookup. Next: `shieldback_adult`.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,
