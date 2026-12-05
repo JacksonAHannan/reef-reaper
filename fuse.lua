@@ -1,6 +1,8 @@
 -- Reef Reaper -- fusions: the body's duos (the systems synthesis, 2026-12-02,
 -- the owner's pick: "attune and fuse"; research/systems-review.md 4.2,
--- local). Pure Lua: no LOVE calls.
+-- local; attunement, a gem more for a part whose cards share a family, was
+-- cut on 2026-12-05, and a part's pair means this alone). Pure Lua: no LOVE
+-- calls.
 --
 -- A part's places are a pair. When a part holds two cards whose families
 -- make one of the duos below (a bridge card counts for both its families),

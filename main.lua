@@ -15244,31 +15244,6 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             SH.drawBadge(state, el.key, el.id, el.x + SH.shake(el.key), el.y, el.w, fade)
         end
     end
-    -- Attuned parts (cards sharing a family: one gem more): their cards
-    -- ringed in the family's colour, a gem on the ring.
-    for fam, parts in pairs(Traits.attuned(state)) do
-        local c = ui.TAG_COLOR[fam] or IVORY
-        for _, slot in ipairs(parts) do
-            local x0, y0, x1, y1
-            for _, el in ipairs(E) do
-                if el.kind == "body" and el.slot == slot and Families.list(el.id) then
-                    local mine = false
-                    for _, f in ipairs(Families.list(el.id)) do if f == fam then mine = true end end
-                    if mine then
-                        x0, y0 = math.min(x0 or el.x, el.x), math.min(y0 or el.y, el.y)
-                        x1, y1 = math.max(x1 or el.x + el.w, el.x + el.w), math.max(y1 or el.y + el.h, el.y + el.h)
-                    end
-                end
-            end
-            if x0 and fade > 0 then
-                love.graphics.setLineWidth(2)
-                love.graphics.setColor(c[1], c[2], c[3], (0.55 + 0.25 * ui.wave(2)) * fade)
-                love.graphics.rectangle("line", x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8, 8, 8)
-                love.graphics.setLineWidth(1)
-                ui.drawGems(fam, 1, x1 - 2, y0 - 4, fade)
-            end
-        end
-    end
     -- The stats, under the creature, and the family ranks along the foot.
     local L = SH.stats(state)
     -- (A stat card in focus: the rows it changes, and what they become; a

@@ -3483,6 +3483,13 @@ end
 -- restored from one goes on from there with Game.resumeCheckpoint, as the
 -- game it was taken from did.
 function Game.resumeCheckpoint(state, kind)
+  -- The build is worked out afresh, so a run saved by a build that counted
+  -- its gems another way (attunement, cut 2026-12-05) comes back counted from
+  -- its cards; a rank lost takes what it held with it.
+  local most, shells = state.stats.shieldMax, state.stats.shellMax
+  applyUpgrades(state)
+  if state.stats.shieldMax < most then state.shields = math.min(state.shields, state.stats.shieldMax) end
+  if (state.stats.shellMax or 0) < (shells or 0) then state.shellCharges = math.min(state.shellCharges or 0, state.stats.shellMax) end
   if kind == "boss" then
     startBoss(state)
   else

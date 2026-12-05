@@ -150,23 +150,67 @@ return {
         t.eq(select(1, pools()), 2, "a fish outside it: a pool of its own")
     end,
 
-    -- The systems synthesis (2026-12-02, the owner's pick): a part whose
-    -- cards share a family is attuned to it, one gem more.
-    ["attunement: two cards of a family in one part count a gem more"] = function(t)
-        local g = run({ "venom_glands", "caustic_spit" })       -- (Maw: Venom, Acid)
-        t.eq(Traits.familyCounts(g).VENOM, 1, "different families: no")
-        local v = run({ "venom_glands" })
-        for _, id in ipairs(require("cards").ORDER) do          -- a second Venom Maw card
-            local d = require("cards").DEFS[id]
-            if d.part == "MAW" and d.family == "VENOM" and id ~= "venom_glands" and not d.bridge then
-                H.give(v, id)
-                break
+    -- A family's count is the gems on the cards grown, however they sit on
+    -- the body (attunement, a gem more for a part whose cards share a family,
+    -- was cut: the owner, 2026-12-05).
+    ["two cards of a family in one part count their own two gems, no more"] = function(t)
+        local Cards = require("cards")
+        local pairs_ = 0
+        for _, fam in ipairs(Families.ORDER) do
+            local byPart, done = {}, false
+            for _, id in ipairs(Cards.ORDER) do
+                local d = Cards.DEFS[id]
+                if d.family == fam and not d.bridge and not d.keystone and d.part ~= "CREST" and not done then
+                    if byPart[d.part] then
+                        local g = run({ byPart[d.part], id })
+                        t.eq(Traits.familyCounts(g)[fam], 2, fam .. " in the " .. d.part)
+                        t.eq(g.ranks[fam], 2, fam .. ": the rank from the gems")
+                        local info = require("inspect").text(require("inspect").part(g, d.part))
+                        t.ok(not info:lower():find("attune", 1, true), info)
+                        done, pairs_ = true, pairs_ + 1
+                    end
+                    byPart[d.part] = id
+                end
             end
         end
-        t.eq(Traits.familyCounts(v).VENOM, 3, "two Venom Maw cards: 2, and 1 for the attuned Maw")
-        t.ok(Traits.attuned(v).VENOM, "the Maw is attuned to Venom")
-        local w = run({ "venom_glands", "barbed_fins" })        -- (Venom, two parts)
-        t.eq(Traits.familyCounts(w).VENOM, 2, "two parts: no attunement")
+        t.eq(pairs_, #Families.ORDER, "a pair tried in every family")
+    end,
+
+    -- (Two of these in the Spine: once 4 gems from 3 cards, and 6 from 5.)
+    ["rank 4, the second boss's keystone and rank 6 come from gems alone"] = function(t)
+        local g = run({ "rebound", "spine_burst", "quill_trail" })
+        g.run.bosses = 2
+        local key = Pool.def("meat_shield")
+        t.eq(g.ranks.SHELL, 3, "three gems")
+        t.ok(not Traits.rank(g, "SHELL", 4), "no rank 4")
+        t.ok(not Pool.keystoneOpen(g, key), "the second boss's keystone stays shut")
+        H.give(g, "bone_shards")
+        t.eq(g.ranks.SHELL, 4)
+        t.ok(Traits.rank(g, "SHELL", 4) and Pool.keystoneOpen(g, key), "the fourth gem: both")
+        H.give(g, "bastion_eye")
+        t.ok(not Traits.rank(g, "SHELL", 6), "five gems: not rank 6")
+        H.give(g, "bone_feast")
+        t.eq(g.ranks.SHELL, 6)
+        t.ok(Traits.rank(g, "SHELL", 6), "the sixth gem")
+    end,
+
+    ["a run saved with a gem more is counted from its cards when it comes back"] = function(t)
+        local RunSave = require("runsave")
+        local g = run({ "rebound", "spine_burst", "quill_trail" })
+        local base = g.stats.shellMax
+        -- As a build with attunement saved it: Shell at 4, so Coral Crown's
+        -- shell more held, and full.
+        g.ranks.SHELL = 4
+        g.stats = Game.deriveStats(Game.upgradeMods(g), g)
+        t.eq(g.stats.shellMax, base + 1, "the saved run held a shell more")
+        g.shellCharges = g.stats.shellMax
+        local snap = assert(RunSave.snapshot(g, "wave", "test"))
+        local back = assert(RunSave.load(snap, Game))
+        Game.resumeCheckpoint(back, "wave")
+        t.eq(back.ranks.SHELL, 3, "counted from the cards")
+        t.eq(back.stats.shellMax, base, "the rank's shell gone")
+        t.ok(back.shellCharges <= back.stats.shellMax, "and the shell it held")
+        t.ok(back.shields <= back.stats.shieldMax)
     end,
 
     ["Living Reef (Shell 2): +1 layer, and a crack paralyses the fish around you"] = function(t)

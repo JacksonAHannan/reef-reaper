@@ -196,16 +196,6 @@ function Inspect.part(state, slot)
             (#occ .. " of " .. Body.capacity(state, slot) .. " places grown."), color = C.ivory }
     end
     if Body.JOB[slot] then table.insert(lines, 1, { text = Body.JOB[slot], color = C.mint or C.ivory }) end   -- (its job)
-    for fam, parts in pairs(require("traits").attuned(state)) do                -- (attuned: one gem more)
-        for _, s in ipairs(parts) do
-            if s == slot then
-                lines[#lines + 1] = { text = "Attuned to " .. fam .. ": its cards share the family, one gem more toward its rank.", color = C.amber or C.ivory }
-            end
-        end
-    end
-    if open and #Body.occupants(state, slot) < 2 then
-        lines[#lines + 1] = { text = "Two cards of one family here attune it: one gem more.", color = C.ivory }
-    end
     local Fuse = require("fuse")                                           -- (fusions)
     local f = state.fusions and state.fusions[slot]
     if f and Fuse.DUOS[f.duo] then
