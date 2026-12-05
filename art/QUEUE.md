@@ -2244,6 +2244,23 @@ with the music. Bosses go further.
      failed (four discs read as berries, one wisp as a red sock). Next:
      vengeful_hide (BLOOD) on frame 7, icon 284; then shed_skin,
      gulping_hide, sea_wasp.
+   - Progress (2026-12-05): **vengeful_hide done** (`card_hd_29` frame 7,
+     `icons_items` frame 284, its `like =` removed; the commit that adds
+     this line): the creature in a horizontal dash across the dish (a new
+     pose), head right over the ring, its jaws just snapped shut (teeth
+     interlocked, blood on them), a red eye, a filled crescent tail and
+     speed streaks behind; its back cracked in a zigzag glowing
+     coral_light, two branches breaking the rim and one down the flank;
+     the bite has torn a whiting into three pieces flung apart (the head
+     high, the middle level, the tail tumbling low), each cut face raw
+     flesh round a bone spine that pokes out, every piece bleeding (tier
+     III). Icon: the whiting in three pieces tumbling apart on a
+     diagonal, red cut faces, blood between. Its fish measures 0.28.
+     Weakest: the body is again a long plain tube; the zigzag crack can
+     read as a lightning line; the pieces are small (12 px) and the
+     middle one a plain chunk; the "three times as hard" is told only by
+     the three pieces; the icon is sparse. Next: shed_skin (SHELL) on
+     frame 8, icon 285; then gulping_hide, sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

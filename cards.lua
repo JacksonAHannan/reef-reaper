@@ -1772,7 +1772,7 @@ local MORE = {
             "For 8 s after a crack, +30% damage.",
             "For 8 s after a crack, +30% damage, and each kill adds 1 more to your chain.",
         } } },
-    { "vengeful_hide", { name = "Vengeful Hide", part = "HIDE", family = "BLOOD", rarity = "epic", like = "blood_oath",
+    { "vengeful_hide", { name = "Vengeful Hide", part = "HIDE", family = "BLOOD", rarity = "epic",
         text = {
             "After a crack, your next 3 dash bites hit three times as hard.",
             "After a crack, your next 5 dash bites hit three times as hard.",

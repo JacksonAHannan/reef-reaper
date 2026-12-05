@@ -2713,6 +2713,19 @@ rebuilding the item set, so it may be redesigned.
     plumes from one point reads as a red tree, as four shaded discs a
     bunch of berries, as one solid wisp a red sock: separate small drops
     rising over a glowing crack read as bleeding.
+    vengeful_hide (the creature level, its jaws shut on a three-row band:
+    `coral_mid` lips over and under a row of `ivory` teeth alternating
+    with `void`, two of the gaps `coral_mid` for blood; the crack a
+    one-pixel zigzag of `coral_light` along the back, `coral` where it
+    breaks the rim and a few `coral` pixels beside it on the light layer;
+    a crescent tail filled, `mint_mid` and `mint` on the upper lobe,
+    `mint_dark` over `mint_deep` on the lower; the prey cut in three, each
+    cut face two pixels deep and jagged, `coral_mid` and `coral` round an
+    `ivory` and `bone_warm` spine that pokes a pixel out). Pieces of one
+    fish set side by side in a line read as one fish with a red band:
+    fan them apart, high, level and low, with blood between. A cut face
+    one pixel deep and straight reads as a painted stripe: make it two
+    deep and jagged, with the spine sticking out.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
