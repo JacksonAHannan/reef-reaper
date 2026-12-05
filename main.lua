@@ -7576,7 +7576,7 @@ local function drawAliens(state)
         local a = aliens[i]
         if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
         if a.type == "coiler" then fx.drawCoil(a, t) end
-        if a.champion then fx.drawChampionTell(a, t) end
+        if a.champion then fx.drawChampionLight(a, t); fx.drawChampionTell(a, t) end
         if a.rayT then                                       -- (an Electric Ray charging: sparks round it)
             local k = 1 - a.rayT / Attackers.RAY.CHARGE
             love.graphics.setColor(0.31, 0.85, 1, 0.4 + 0.6 * k)
@@ -7762,6 +7762,34 @@ function fx.tellLine(x1, y1, x2, y2, dash, gap, phase)
     end
 end
 -- A dashed ellipse of art pixels (rx, ry; ry nil: a ring), from angle a0 to a1.
+-- A champion in its own art (art job 25), lit as the jelly boss's bell is
+-- (fx.drawJellyBellArt): its body washed in the beat's hue, strobing, its
+-- glow haloed a pixel round in the opposite hue, so its patterns change
+-- with the music.
+fx.champTint = { { 1, 1, 1 }, { 1, 1, 1 } }
+function fx.drawChampionLight(a, t)
+    if a.state == "queued" or a.state == "warping" then return end
+    local name, anim, frame, x, y, _, rot = fx.enemyPose(a, t)
+    if not name or name ~= a.champArt then return end
+    local L, k = fx.light, fx.strobeK()
+    local hue = L.hue + t * 0.05
+    local c1, c2 = fx.champTint[1], fx.champTint[2]
+    c1[1], c1[2], c1[3] = fx.rainbow(hue)
+    c2[1], c2[2], c2[3] = fx.rainbow(hue + 0.5)
+    love.graphics.setBlendMode("add")
+    sprites.tint = c1
+    sprites:drawScaled(name, anim, frame, x, y, rot or 0, 1, math.min(1, 0.1 + 0.3 * L.beat * k))
+    if sprites:has(name, anim .. "_glow") then
+        local px = Sprites.SCALE
+        sprites.tint = c2
+        for _, o in ipairs(fx.HALO4) do
+            sprites:drawScaled(name, anim .. "_glow", frame, x + o[1] * px, y + o[2] * px, rot or 0, 1, 0.45 * L.glow)
+        end
+    end
+    sprites.tint = nil
+    love.graphics.setBlendMode("alpha")
+end
+
 -- A champion's tells (champions.lua), on the art-pixel grid: the
 -- Bellwether's toll a coral ring drawing in on it; the Tyrant's flare its
 -- fan's lines brightening toward the creature; its lunge the lane in coral
@@ -7938,6 +7966,11 @@ function fx.drawCoil(a, t)
             local ents = sprites.entities
             local kk = a.drawK or 1
             local neck = (ents.coiler and ents.coiler.meta.neck or 10) * S * kk
+            local own = a.champArt and ents[a.champArt]            -- (the Great Coiler's own head: its spacing, job 25)
+            if own then
+                kk = own.meta.bodyK or kk
+                neck = (own.meta.neck or 22) * S
+            end
             local link = (ents.coiler_body.meta.link or 4) * S * kk
             local dir = a.coilDir or 1
             local run = math.min(a.ringR * 4.4, 2 * math.pi * a.ringR - neck)

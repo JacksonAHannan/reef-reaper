@@ -170,6 +170,14 @@ with the music. Bosses go further.
      than the head (a `champ_coiler_body` at this size would fix it); the
      head's outline is lit all round, so at rest it is close to a lit tube.
 
+   - Wired (2026-12-04, the code session): champions.lua Champions.ART;
+     main.lua fx.formArt draws each from its own sheet at its size (the
+     grown fish only until it exists), fx.poseOf plays `toll`, `flare`,
+     `lunge` (turned to its heading) and `rear`, fx.drawChampionLight lights
+     it as the jelly bell is (a wash of the beat's hue, its glow haloed in
+     the opposite hue), and fx.drawCoil lays the Great Coiler's body from
+     its meta.neck and meta.bodyK. Ticked when the owner has seen them in
+     play.
 24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
    (attackers.lua Attackers.CHAIN): pairs that leave their slots together
    and drift down, a current between them live and dim by turns. They stand
