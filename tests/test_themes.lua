@@ -156,6 +156,34 @@ return {
         t.ok(#settled(g, "left") > 0 and #settled(g, "right") > 0, "fish on both walls")
     end,
 
+    -- (The owner's pick, 2026-12-04: each route a theme and a water.)
+    ["before a themed wave each water is a route with its theme; the one taken sets the wave"] = function(t)
+        Game.THEMES_ON = true
+        local g = H.started(5)
+        Game.THEMES_ON = false
+        local th, alt = g.run.themes[2], g.run.themeAlts[2]
+        t.ok(th and alt and th ~= alt, "two themes for wave 2")
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
+        g:update(DT, {})
+        g.waveTimer = 0
+        g:update(DT, {})
+        t.eq(g.mode, "shop")
+        t.eq(g.shop.routes[1], th, "Calm's route: its theme")
+        t.eq(g.shop.routes[2], alt, "the risky water's: the other")
+        t.ok(g:shopLeave(2))
+        t.eq(g.run.themes[2], alt, "the route taken")
+        t.eq(g.spec.theme, alt, "wave 2 plays it")
+        t.ok(g.run.themes[3] ~= alt, "wave 3 never repeats it")
+    end,
+
+    ["a route taken swaps the depth's later theme, never twice"] = function(t)
+        local run = { themes = { [6] = "ring", [7] = "bloom" }, themeAlts = { [6] = "bloom", [7] = "pack" } }
+        Waves.takeRoute(run, 6, "bloom")
+        t.eq(run.themes[6], "bloom"); t.eq(run.themes[7], "ring", "the later wave takes the one left")
+        t.ok(run.themeAlts[7] ~= run.themes[7] and run.themeAlts[7] ~= "bloom", "its other route is neither")
+        t.eq(Waves.routes(run, 5), nil, "a wave not themed: no routes")
+    end,
+
     ["a themed wave runs to its end"] = function(t)
         for _, id in ipairs(Waves.THEME_ORDER) do
             local n = (Waves.THEMES[id].sectors[1] == 1) and 2 or ((Waves.THEMES[id].sectors[1] == 2) and 6 or 10)

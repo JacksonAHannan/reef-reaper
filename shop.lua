@@ -98,6 +98,7 @@ function Shop.open(state)
     Shop.deal(state)
     state.shop.tides = require("tides").offer(state.draftRng)   -- the next wave's water: how you leave
     state.shop.brings = require("families").tideBrings(state.draftRng, state.water, #state.shop.tides)   -- (Currents)
+    state.shop.routes = require("waves").routes(state.run, state.wave + 1)   -- (before a themed wave: each water's theme)
     B.emit(state, "shopopen", state.world.w / 2, state.world.h / 2)
     if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
@@ -412,6 +413,7 @@ function Shop.leave(state, i)
     if (state.levelsBanked or 0) > 0 then return B.grow(state, i or true) end
     state.shopLeaveNext = nil
     state.pendingTides, state.pendingBrings = tides, state.shop and state.shop.brings
+    state.pendingRoutes = state.shop and state.shop.routes
     state.shop, state.shopSlots = nil, nil
     state.shopDone = true
     B.continue(state)

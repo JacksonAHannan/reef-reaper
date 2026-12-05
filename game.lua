@@ -3329,7 +3329,9 @@ local function continuePicks(state)
     state.mode = "tide"
     state.tideOffer = state.pendingTides or require("tides").offer(state.draftRng)   -- (the shop's, when it rolled them)
     state.tideBrings = state.pendingBrings or require("families").tideBrings(state.draftRng, state.water, #state.tideOffer)
-    state.pendingTides, state.pendingBrings = nil, nil
+    -- Before a themed wave each water is a route with its theme (waves.lua).
+    state.tideRoutes = state.pendingRoutes or Waves.routes(state.run, state.wave + 1)
+    state.pendingTides, state.pendingBrings, state.pendingRoutes = nil, nil, nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
 end
@@ -3364,8 +3366,11 @@ function Game:chooseTide(i)
     local out = require("families").bring(state.water, fam, state.creatureId, Traits.familyCounts(state), state.aspect)
     emit(state, "water", state.world.w / 2, state.world.h / 2, { fam = fam, out = out })
   end
-  state.tideOffer, state.tideBrings = nil, nil
-  emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id })
+  -- The route's theme for the wave it leads to (waves.lua).
+  local route = state.tideRoutes and state.tideRoutes[i]
+  if route then Waves.takeRoute(state.run, state.wave + 1, route) end
+  state.tideOffer, state.tideBrings, state.tideRoutes = nil, nil, nil
+  emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id, theme = route })
   beginNextWave(state)
   return true
 end
@@ -3537,7 +3542,11 @@ function Game:start(seed)
   -- Its themed waves (waves.lua; the owner, 2026-12-04): drawn from their
   -- own stream, so the swarm's and the picks' stay as they were. (The tests
   -- of one wave's own fish turn them off: tests/helpers.lua.)
-  state.run.themes = Game.THEMES_ON and Waves.drawThemes(RNG.new(state.runSeed * 17 + 3), Waves.LAST_DEFINED + 40) or {}
+  if Game.THEMES_ON then
+    state.run.themes, state.run.themeAlts = Waves.drawThemes(RNG.new(state.runSeed * 17 + 3), Waves.LAST_DEFINED + 40)
+  else
+    state.run.themes, state.run.themeAlts = {}, {}
+  end
   state.draft = nil
   local tree = Game.workshopOf(state)
   state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(tree) + state.threatRules.rerolls)

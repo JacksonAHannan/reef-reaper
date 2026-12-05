@@ -102,7 +102,9 @@ riskier tide that pays more meat. Blood Tide brings extra elites, Riptide brings
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 
-Two waves in each depth are **themed**, different every run: The Ring circles
+Two waves in each depth are **themed**, and before each the two waters are two
+routes, each with its own theme, so you choose what comes as well as how risky
+the water is: The Ring circles
 you and closes in, Jelly Bloom spins a ball of jellies in the middle of the
 water, Predator Pack comes from both walls at once, Minefield drifts mines down
 through thin schools, Spawning Run's brooders lay fry as fast as you eat, and

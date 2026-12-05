@@ -10561,7 +10561,8 @@ function ui.drawTide(state)
     ui.heading("THE TIDE TURNS", 0, 58, VIEW_W, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    love.graphics.printf("CHOOSE THE WATER FOR WAVE " .. (state.wave + 1), 0, 92, VIEW_W, "center")
+    love.graphics.printf((state.tideRoutes and "CHOOSE THE ROUTE TO WAVE " or "CHOOSE THE WATER FOR WAVE ") .. (state.wave + 1),
+        0, 92, VIEW_W, "center")
     local w, h, gap = ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP
     local motion = not settings.reducedMotion
     local age, t = ui.tideAge(), now()
@@ -10582,6 +10583,17 @@ function ui.drawTide(state)
         local x, y = cx - w / 2, cy - h / 2
         ui.layer("tide" .. i, x, y, w, h, function() ui.drawTideCard(id, x, y, w, h, focused) end, nil, nil, nil,
             rot, sc, dy, 0.35 + 0.35 * f)
+        -- Its route's theme, above it (before a themed wave).
+        local route = state.tideRoutes and state.tideRoutes[i] and Waves.THEMES[state.tideRoutes[i]]
+        if route then
+            local top = cy + dy - h * sc / 2 - 16                   -- (clear of the card and its lights as it lifts and swells)
+            love.graphics.setFont(fonts.small)
+            local _, bl = fonts.small:getWrap(route.blurb, w + 40)
+            local by = top - #bl * fonts.small:getHeight()
+            ui.shadowPrintf(route.blurb, x - 20, by, w + 40, "center", IVORY, 0.8 * back)
+            love.graphics.setFont(fonts.mid)
+            ui.shadowPrintf(route.name, x - 20, by - fonts.mid:getHeight() - 4, w + 40, "center", AMBER, back)
+        end
         if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
         ui.menuRects["tide" .. i] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
     end
@@ -14200,6 +14212,17 @@ function ui.drawShop(state)
             love.graphics.print(def.name, el.x + 32, el.y + 6)
             love.graphics.setFont(fonts.small)
             local fhh = fonts.small:getHeight()
+            -- Before a themed wave each water is a route: its theme on the
+            -- title's row (the owner's pick, 2026-12-04).
+            local route = s.routes and s.routes[el.i] and Waves.THEMES[s.routes[el.i]]
+            if route then
+                local nx = el.x + 32 + fonts.hud:getWidth(def.name) + 10
+                local room = el.x + el.w - 10 - nx
+                local tw = fonts.small:getWidth(route.name)
+                local k = math.min(1, room / math.max(1, tw))
+                love.graphics.setColor(tint(AMBER, 1))
+                love.graphics.print(route.name, el.x + el.w - 10 - tw * k, el.y + 10, 0, k, 1)
+            end
             local danger = "DANGER: " .. (def.dangerShort or def.danger:upper())
             local _, dl = fonts.small:getWrap(danger, el.w - 16)
             love.graphics.setColor(tint(CORAL, 0.95))
@@ -14229,7 +14252,8 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
     if not s.spoils then
-        love.graphics.printf("NEXT WAVE: CHOOSE THE WATER", SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
+        love.graphics.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
+            SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
     end
     if famPane then SH.drawPane(state, shown, true) end
     SH.drawMolt(state)                                     -- (a molt's shop: its moment, over the creature)

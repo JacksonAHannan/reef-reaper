@@ -227,9 +227,12 @@ function Waves.isThemed(n)
 end
 
 -- The run's themes: for each themed wave, one from its depth's pool, never
--- one already drawn in that depth (rng: the run's). { [wave] = theme id }.
+-- one already drawn in that depth (rng: the run's). { [wave] = theme id },
+-- and for each its other route's theme (the owner's pick, 2026-12-04: each
+-- route a theme and a water): another of the pool, one the depth has not
+-- drawn where it can.
 function Waves.drawThemes(rng, last)
-    local out, used = {}, {}
+    local out, used, alt = {}, {}, {}
     for n = 1, last or Waves.LAST_DEFINED do
         if Waves.isThemed(n) then
             local sec = Waves.sector(n)
@@ -242,7 +245,44 @@ function Waves.drawThemes(rng, last)
             out[n] = id
         end
     end
-    return out
+    for n = 1, last or Waves.LAST_DEFINED do
+        if out[n] then
+            local sec, free = Waves.sector(n), {}
+            for _, id in ipairs(Waves.pool(sec)) do if id ~= out[n] and not used[sec][id] then free[#free + 1] = id end end
+            if #free == 0 then
+                for _, id in ipairs(Waves.pool(sec)) do if id ~= out[n] then free[#free + 1] = id end end
+            end
+            if #free > 0 then alt[n] = free[rng:random(#free)] end
+        end
+    end
+    return out, alt
+end
+
+-- The routes to wave n: its theme and its other, in the order of the waters
+-- offered (Calm's first), or nil when it is not themed.
+function Waves.routes(run, n)
+    local a, b = run and run.themes and run.themes[n], run and run.themeAlts and run.themeAlts[n]
+    if a and b then return { a, b } end
+    return nil
+end
+
+-- The route taken to wave n: its theme. A later themed wave of the same depth
+-- that had it takes the one left (never the same theme twice in a depth),
+-- and its other route is one it does not hold.
+function Waves.takeRoute(run, n, id)
+    local was = run.themes[n]
+    run.themes[n] = id
+    local sec = Waves.sector(n)
+    for m = n + 1, n + 8 do
+        if Waves.sector(m) == sec and run.themes[m] then
+            if run.themes[m] == id then run.themes[m] = was end
+            if run.themeAlts and run.themeAlts[m] == run.themes[m] then
+                for _, t in ipairs(Waves.pool(sec)) do
+                    if t ~= run.themes[m] and t ~= id then run.themeAlts[m] = t; break end
+                end
+            end
+        end
+    end
 end
 
 -- Build wave n: copies the table entry (past wave 12, the last entry with a
