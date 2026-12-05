@@ -1,4 +1,4 @@
-// Reef Reaper -- "Feeding Frenzy", the fight theme.
+// Reef Reaper -- "Blood in the Water", the fight theme.
 // The user asked (2026-11-29) for high intensity and triumphant, soaring
 // vibes. An 8-bit render was too harsh ("it sounds better in the mellower
 // Strudel sound"), so it is voiced in Shallows' palette: 909-style drums, a

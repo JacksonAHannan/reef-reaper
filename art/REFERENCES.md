@@ -761,7 +761,7 @@ In `Pool.ORDER` order (mutations first, then trophies). Each heading is the item
   - [Istiophorus platypterus.jpg](https://commons.wikimedia.org/wiki/File:Istiophorus_platypterus.jpg) (direct: <https://upload.wikimedia.org/wikipedia/commons/5/50/Istiophorus_platypterus.jpg>)
 - Take: The sharp spine at the tail base; the raised dorsal sail.
 
-#### 12. `feeding_frenzy`: Feeding Frenzy
+#### 12. `feeding_frenzy`: Blood Meal
 - Does: Each meat eaten: +4% tempo for 2 s, up to +36%.
 - Reference: piranhas or sharks in a frenzy.
 - Links:

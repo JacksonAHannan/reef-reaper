@@ -196,7 +196,7 @@ end
 -- Tempo: how much faster spit and dash regrowth run (cooldowns divide by it).
 function Traits.tempo(state)
     local t = tr(state)
-    local m = 1 + t.hunger                           -- Feeding Frenzy III (cardfx.lua onEat)
+    local m = 1 + t.hunger                           -- Blood Meal III (cardfx.lua onEat)
     if has(state, "still_water") and t.still >= Traits.STILL_AFTER then m = m * Traits.STILL_RATE[tier(state, "still_water")] end
     m = m * require("cardfx2").tempo(state)              -- the expansion's (Calm Eye III)
     return m * Arsenal.tempo(state)
@@ -290,7 +290,7 @@ end
 function Traits.onEat(state, n)
     if n <= 0 then return end
     local t = tr(state)
-    require("cardfx").onEat(state, n)                    -- Feeding Frenzy III (the new card)
+    require("cardfx").onEat(state, n)                    -- Blood Meal III (the new card)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
         -- Leech Barb III (the new card): at full chitin, a spare layer instead.

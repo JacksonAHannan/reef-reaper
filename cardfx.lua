@@ -1449,7 +1449,7 @@ function CardFx.bellyKill(state, a, bite)
             A.emit(state, "cloak", px, py, { radius = B.bladder.r })
         end
     end
-    -- Feeding Frenzy: a wounded fish you kill drops more meat.
+    -- Blood Meal: a wounded fish you kill drops more meat.
     n = tier(state, "feeding_frenzy")
     if n > 0 and a.wasWounded then
         for _ = 1, B.frenzy.meat[n] do A.spawnMeat(state, a.cx, a.cy, a.type) end
@@ -1494,7 +1494,7 @@ function CardFx.clearLater(state, x, y, r)
     cf.clears[#cf.clears + 1] = { x = x, y = y, r = r }
 end
 
--- Meat was eaten (traits.lua onEat): Feeding Frenzy III's tempo, 3% a
+-- Meat was eaten (traits.lua onEat): Blood Meal III's tempo, 3% a
 -- piece for 2 s, to 30%.
 function CardFx.onEat(state, n)
     require("cardfx2").onEat(state, n)                          -- the expansion's Belly

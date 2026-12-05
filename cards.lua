@@ -789,7 +789,7 @@ Cards.DEFS = {
         },
     },
     feeding_frenzy = {
-        name = "Feeding Frenzy", part = "BELLY", family = "BLOOD", rarity = "common",
+        name = "Blood Meal", part = "BELLY", family = "BLOOD", rarity = "common",
         text = {
             "Wounded fish you kill drop 1 more meat.",
             "Wounded fish you kill drop 2 more meat.",

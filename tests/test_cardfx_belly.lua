@@ -218,7 +218,7 @@ return {
         end)
     end,
 
-    ["Feeding Frenzy: wounded fish drop 1 more meat (2 from II); III's meat gives tempo, to 30%"] = function(t)
+    ["Blood Meal: wounded fish drop 1 more meat (2 from II); III's meat gives tempo, to 30%"] = function(t)
         belly(function()
             local g = with("feeding_frenzy", 2)
             local function meat() local n = 0; for _, k in ipairs(g.pickups) do if k.kind == "meat" then n = n + 1 end end; return n end

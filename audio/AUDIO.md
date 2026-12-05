@@ -5,7 +5,7 @@ The songs are composed in [Strudel](https://strudel.cc); the boss layers over th
 | What | Source of truth | Built asset |
 |---|---|---|
 | Title music, and a combat option: "Shallows" | `audio/music/shallows.strudel.js` | `assets/music/shallows.wav` (126 BPM, 60.95 s) |
-| Combat: "Feeding Frenzy" | `audio/music/frenzy.strudel.js` | `assets/music/frenzy.wav` (140 BPM, 54.86 s) |
+| Combat: "Blood in the Water" | `audio/music/frenzy.strudel.js` | `assets/music/frenzy.wav` (140 BPM, 54.86 s) |
 | Combat: "Neon Abyss" | `audio/music/neon.strudel.js` | `assets/music/neon.wav` (138 BPM, 55.65 s) |
 | Combat: "Lumen Drift" | `audio/music/lumen.strudel.js` | `assets/music/lumen.wav` (172 BPM, 44.65 s) |
 | Combat: "Tidal Rave" | `audio/music/tidal.strudel.js` | `assets/music/tidal.wav` (140 BPM, 54.86 s) |
@@ -36,13 +36,13 @@ The user asked for several fast-paced, vaguely futuristic combat themes to compa
 
 | Song | Style | Shape (32 bars) |
 |---|---|---|
-| Feeding Frenzy | Triumphant synth anthem, D minor | fanfare intro 4, verse 8, chorus 8 (resolves to D major), half-time bridge 4 (bass climbing G-A-Bb-B), chorus a whole step up 8 |
+| Blood in the Water | Triumphant synth anthem, D minor | fanfare intro 4, verse 8, chorus 8 (resolves to D major), half-time bridge 4 (bass climbing G-A-Bb-B), chorus a whole step up 8 |
 | Neon Abyss | Darksynth, E minor | kick-and-bass intro 4, gated stabs and arpeggio 8, the lead 8, beatless "deep" 4, everything with the lead an octave up 8 |
 | Lumen Drift | Liquid drum & bass, D minor / F major | beatless glow 4, breakbeat drop 8, the floating lead 8, still 4, drop with shimmer 8 |
 | Tidal Rave | Euphoric trance, A minor | kick and offbeat bass 4, pumping chords build 8, breakdown 4, drop 8, peak with a doubled lead 8 |
 | Shallows | The original dreamy techno, B minor | groove 8, full 8, hook 8, bridge 8 |
 
-- **Feeding Frenzy keeps the 8-bit theme's composition.** `frenzy.strudel.js` was generated from its note data (the harmony lines and the transposed chorus come out exact). The file is the source of truth; edit it directly.
+- **Blood in the Water keeps the 8-bit theme's composition.** `frenzy.strudel.js` was generated from its note data (the harmony lines and the transposed chorus come out exact). The file is the source of truth; edit it directly.
 - **In-game loudness is matched:** each song's gain in `sound.lua` brings its loudness (RMS above 100 Hz: one 100 Hz high-pass on the mono mix) to Shallows' −18.6 dBFS. Re-measured with the synthesised drums (2026-12-05; each song came out 0.2 to 0.6 dB louder than with the 909's):
   - Frenzy −18.6 dBFS, gain 1.0;
   - Neon −19.6, gain 1.11;
