@@ -154,11 +154,13 @@ After job 5, the order is: job 33 (the six new fish's adult and elder forms), jo
   3. Add `t.modules.joystick = false` to that conf.lua.
   4. Run `WALK_SEEDS=1 lovec $W > $W.out` in the background. It takes 15-25 min.
   5. Check for `SCREEN WALK CLEAN`, then delete `$W`.
+  - The walk opens every system. `WALK_FRESH=1` walks each run on a new profile, its systems still closed (milestones.lua).
 - **Render harness:** `scratchpad/bossview_mine`, save identity `reef-reaper-harness`.
   - Build gamemain.lua as main.lua plus a trailing `return { game = function() return game end, ui = ui, SH = SH, sprites = function() return sprites end, fx = fx }`.
   - Copy in the other root .lua files.
   - Run `HARNESS_QUIET=offscreen lovec . . <scene>`.
   - Scenes written this session: saveview, whaleview, ventview, sardineview, seepview, netview, themesview.
+  - A harness's empty profile is a new player's: set `require("milestones").ALL_OPEN = true` before `love.load` to reach every system.
 - **Frame benchmark:** `Bench.cmd`, or a copy with tools/bench. Compare builds by alternating runs, more than once. Sprite counts are exact; frame times are noisy while other work runs.
 - **Splitting hunks for a commit:** `git diff -U5`, filter the hunks by marker words in Python, then `git apply --cached`. For a mixed doc file, build the staged blob from HEAD plus the wanted lines and `git update-index --cacheinfo`. Python heredocs lose backslashes, so use `chr(92)`.
 - **Bot crash check:** `bot sweep 2` from a scratch copy.

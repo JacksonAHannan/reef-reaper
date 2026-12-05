@@ -171,6 +171,13 @@ unlock each. **Milestones** (in the Collection) are goals across runs: each
 pays Pearls, four open the keystones, and one makes the fish the Tiger's bite
 kills explode.
 
+A new player meets all this in steps. The first runs have the waves, the dash,
+levels, the shop and its parts, the families, and Calm Waters beside one
+riskier tide. Beating a first boss opens the tray, banishing and fusions
+(before it, the first two shops deal simpler cards). Reaching wave 9 opens the
+choice of route before a themed wave, and the stops between depths. A first win
+opens card variants. Anyone who had already played keeps everything.
+
 ## Playtest cheats
 
 Press **F1** to turn on the developer cheats, and a line at the bottom lists
@@ -186,7 +193,7 @@ them:
 | F7 | Hurt the boss |
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
-| F10 | Unlock every creature, keystone and milestone perk (this session) |
+| F10 | Unlock every creature, keystone, milestone perk and system (this session) |
 | F11 | Summon the jellyfish boss here |
 
 Try a run without them first. Use them to reach later depths and bosses
@@ -215,7 +222,8 @@ The most useful notes are:
   last commit.
 - **Screen walk:** `Walk.cmd` plays whole runs of every creature through the
   game's real screens, pressing their keys and clicking at random, and fails
-  on any error. It checks the last commit; run it before a release.
+  on any error. It checks the last commit; run it before a release. It walks
+  with everything open; `set WALK_FRESH=1` first to walk new players' runs.
 - **Playtest pace log:** every run the game ends (a death, a win, or one left
   part way) adds its waves to `playtest/waves-v1.csv` and itself to
   `runs-v1.csv` in the save folder, and `lastrun.txt` gets a wave-by-wave
