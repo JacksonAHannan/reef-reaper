@@ -88,6 +88,9 @@ return {
     { name = "rift_crack", tier = 1, group = "effects" },
     { name = "shadowfin_shadow", tier = 1, group = "effects" },
     { name = "tell_chevron", tier = 1, group = "effects" },
+    -- Tiger's bite and gorging bite (art/QUEUE.md job 19), hand-drawn
+    { name = "tiger_bite", tier = 1, group = "effects" },
+    { name = "tiger_gorge", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

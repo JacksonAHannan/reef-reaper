@@ -2554,6 +2554,52 @@ return {
             },
         },
     },
+    tiger_bite = {
+        image = "tiger_bite.png",
+        frameW = 54,
+        frameH = 63,
+        pivot = { 1, 31 },
+        anims = {
+            bite = {
+                row = 0,
+                frames = 5,
+                durations = { 50, 30, 50, 50, 40 },
+                loop = false,
+            },
+            bite_glow = {
+                row = 1,
+                frames = 5,
+                durations = { 50, 30, 50, 50, 40 },
+                loop = false,
+            },
+        },
+        edge = { 33.7, 18.4, 0, 0, 0 },
+        reach = 51,
+        split = 31,
+    },
+    tiger_gorge = {
+        image = "tiger_gorge.png",
+        frameW = 90,
+        frameH = 171,
+        pivot = { 5, 85 },
+        anims = {
+            gorge = {
+                row = 0,
+                frames = 5,
+                durations = { 70, 40, 80, 70, 60 },
+                loop = false,
+            },
+            gorge_glow = {
+                row = 1,
+                frames = 5,
+                durations = { 70, 40, 80, 70, 60 },
+                loop = false,
+            },
+        },
+        edge = { 90, 45, 0, 0, 0 },
+        reach = 81,
+        split = 85,
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,

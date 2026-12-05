@@ -133,6 +133,19 @@ with the music. Bosses go further.
    (152 px, and the gorge's 334 px half-circle: a `gorge` animation of its
    own, wider). The Eel's palette (art/src/lancer.lua). Then the code wires
    it in place of the interim cone.
+   - Progress (2026-12-04): **drawn for Tiger as two sheets** (the commit
+     that adds this line), the Tiger's own jaws (art/src/tiger_shark.lua):
+     `tiger_bite` (54x63, pivot 1,31) `bite` 5 frames once (50, 30, 50, 50,
+     40): the jaws open on the cone's edges (+-33.7 deg, reach 51 art px),
+     swing (+-18.4, smear trails), shut down the midline with the flash in
+     the glow, dissolve, specks; `tiger_gorge` (90x171, pivot 5,85) `gorge`
+     5 frames once (70, 40, 80, 70, 60): the jaws flung open to 180 deg
+     (reach 81), sweeping in at +-45, shut with an amber flash, dissolving,
+     specks. Each with its `_glow`; `meta.reach`, `meta.edge` (the jaws'
+     angle per frame) and `meta.split`; each header is the wiring contract
+     (scaling, and turning each half as its own quad for a wider bite).
+     Next: the code wires them in place of `fx.drawSnaps`; ticked when the
+     owner has seen them in play.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
