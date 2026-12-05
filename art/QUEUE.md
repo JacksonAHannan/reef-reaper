@@ -15,6 +15,43 @@ with the music. Bosses go further.
 
 ## Open
 
+31. [ ] **The descent's five stops** (2026-12-05, the coordinator: the
+   descent screen, descent.lua and main.lua ui.drawDescentCard, shows
+   three text-only cards between depths in every run that beats a boss;
+   every other choice in the game has a picture). One sheet
+   `descent_events`, 5 frames of 84x28 art px (shown 3x on the card,
+   252x84), in order whalefall, nursery, wreck, shrine, pearlbed (the
+   subjects in descent.lua DEFS): a small scene each in the card plates'
+   water and light, the plate style, no text and no border; each card's
+   lamp colour hints at its key light (whale fall mint, nursery and pearl
+   bed glow-blue, wreck amber, shrine violet). The code places the picture
+   under each card's title rule and moves GAIN and COST down.
+   - Progress (2026-12-05): **all five drawn** (the commit that adds this
+     line): `art/pxo/descent_events.pxo` (layers `water`, `scene`,
+     `light`; the water shared by all five), `art/src/descent_events.lua`
+     (flattened), one animation `scene` with named frames `whalefall`,
+     `nursery`, `wreck`, `shrine`, `pearlbed` (static; draw by name, as
+     the card plates are). Whale fall: the skull, jaw, bared spine and
+     ribs, the fleshed rear and flukes on a seabed mound, hagfish and bone
+     worms, mint bacterial mats glowing round it. Nursery: translucent
+     glow-blue eggs piled on a boulder, an embryo and a lit eye in each,
+     two drifting up. Wreck: a hull broken in two, the bow raised, the
+     stern settled with its cabin and a leaning mast, a lantern hung from
+     it, meat spilling from the breach lit amber. Shrine: an altar of
+     stacked long bones with a dark niche, a slab, two vertebra pillars
+     and a great skull, violet light in the sockets and the niche,
+     spilling on the seabed. Pearl bed: a great open clam, its nacre fan
+     raised behind a pearl in its bowl, two small open shells with pearls,
+     a closed one, loose pearls, the orient magenta_light and glow_light.
+     Checked at 3x and 1x in previews; the flattened import matched the
+     typed passes pixel for pixel. Weak spots: the wreck's bow reads as a
+     long slanted plank more than a curved hull; the shrine's bones are
+     close to stone at 1x; the nursery's eggs can read as blue bubbles.
+     The whale fall shares no pixels with job 29's carcass (a different
+     size and view); its design (skull left, ribs bared, fleshed rear,
+     mint mats) is the carcass's starting point. Ticked when the code
+     shows them and the owner has seen them.
+
 30. [ ] **The game's window and taskbar icon** (2026-12-05, the coordinator's
    priority: the window still showed LÖVE's default heart; a release shows
    its own). One frame, 32x32, built to `assets/sprites/app_icon.png`;

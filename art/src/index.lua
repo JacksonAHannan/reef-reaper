@@ -154,6 +154,8 @@ return {
     { name = "ui_bar", tier = 1, group = "ui" },
     { name = "ui_pips", tier = 1, group = "ui" },
     { name = "ui_gems", tier = 1, group = "ui" },
+    -- The descent's five stops, a small scene each (art/QUEUE.md job 31), hand-drawn.
+    { name = "descent_events", tier = 1, group = "ui" },
     -- The depth bar (difficulty picker): five stacked zones, hand-drawn.
     { name = "depth_zones", tier = 1, group = "ui" },
     -- Zone badges (deepest zone won), hand-drawn at each size: 20x20 and 30x30.

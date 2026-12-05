@@ -4513,6 +4513,18 @@ return {
             venom = { row = 0, frames = 1 },
         },
     },
+    descent_events = {
+        image = "descent_events.png",
+        frameW = 84,
+        frameH = 28,
+        anims = {
+            scene = {
+                row = 0,
+                frames = 5,
+                names = { "whalefall", "nursery", "wreck", "shrine", "pearlbed" },
+            },
+        },
+    },
     depth_zones = {
         image = "depth_zones.png",
         frameW = 36,
