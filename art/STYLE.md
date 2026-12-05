@@ -2343,6 +2343,17 @@ rebuilding the item set, so it may be redesigned.
     face, three stack blotches round the hit; coral meat drifts in from
     the right toward the sac). A smooth teardrop with a straight lower edge
     reads as a leaf or a bean: round the fundus and narrow only the neck.
+    digestive_acid (the dish as a stomach: a band of rugae round its inner
+    edge, `coral` lit on the upper left, `coral_mid`, `coral_dark` folds
+    notched `coral_deep`; a pool of acid in its lower half, its surface
+    tilted a little and lit `mint_light` and `mint`, its body `mint_mid`
+    deepening to `mint_dark` and `mint_deep`; a kill dissolved to its
+    skull, the bone pitted `slate` and gnawed `mint`; acid bubbling and
+    bursting up in drops tailed toward the kill; two arcs of drops fly out
+    over the ring and the arms to a toadfish on the left and a fusilier
+    on the right, a filled acid crater on each). A splash drawn as columns
+    on a solid cup reads as a castle, and a mound on the pool as a hill:
+    keep the burst to separate drops with their tails toward the kill.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

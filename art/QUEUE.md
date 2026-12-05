@@ -1709,6 +1709,19 @@ with the music. Bosses go further.
      digestive_acid and acid_reflux (ACID) on frames 4-5, icons from 261;
      then flash_gut, lure_gut, brood_feast, fruiting_body, snuffing_gut on
      frames 6-10.
+   - Progress (2026-12-05): **digestive_acid done** (`card_hd_27` frame 4,
+     `icons_items` frame 261, its `like =` removed; the commit that adds
+     this line): the dish as a stomach lined with coral folds, a pool of
+     glowing acid in it dissolving a kill down to its skull; acid bursts
+     up in drops that fly out over the ring both ways, pitting a toadfish
+     on the left and a fusilier on the right with a crater each. Icon: a
+     coral-lined stomach of green acid, a skull in it, drops flying up.
+     Its fish measure 0.43. Weakest: the stomach reads as a pink-lined
+     bowl of green soup more than an organ; the toadfish is long and flat
+     and reads a little as a submarine (its mouth is a straight black
+     strip); the drops are single small dashes. Next: acid_reflux (ACID)
+     on frame 5, icon 262; then flash_gut, lure_gut, brood_feast,
+     fruiting_body, snuffing_gut on frames 6-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

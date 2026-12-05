@@ -1633,7 +1633,7 @@ local MORE = {
             "Every 10 meat you eat, your next 5 hits add 3 poison stacks each.",
             "Every 10 meat eaten, your next 5 hits add 3 poison stacks, and 1 to fish within 40 px.",
         } } },
-    { "digestive_acid", { name = "Digestive Acid", part = "BELLY", family = "ACID", rarity = "common", like = "acid_bloat",
+    { "digestive_acid", { name = "Digestive Acid", part = "BELLY", family = "ACID", rarity = "common",
         text = {
             "Kills corrode the fish within 50 px 1 stack.",
             "Kills corrode the fish within 50 px 2 stacks.",
