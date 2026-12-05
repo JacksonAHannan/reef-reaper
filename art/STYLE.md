@@ -2250,6 +2250,20 @@ rebuilding the item set, so it may be redesigned.
     rows read as a grate: offset rounded lenses on dark seams read as a
     compound eye. A cord that runs over the length of its puppet is lost
     in it: keep the puppet short and the cord in open water.
+    far_sight (the eye on a telescoping stalk of three `violet_dark`
+    sections, wider toward the dish, `violet` tops with a `violet_light`
+    sheen, `violet_deep` undersides, `mint_mid` and `mint_dark` collars at
+    the joints, its round eyeball at the end over the ring, the iris
+    looking left; a dotted `violet_dark` cone from the lens to a milkfish
+    drawn small and dim for distance, inked `violet_deep` over its head,
+    its eye turned `magenta`, a mint glob's hit on its flank), calm_eye
+    (the eye at rest: heavy lids lowered evenly to a thin lens, a
+    `violet_deep` fold, a `void` lash line with `violet_deep` lashes
+    hanging over the white, a still iris in `glow_dark`, `glow_mid`,
+    `glow`; a ring of still water in single `violet` dots every three rows
+    round the dish, on the atmosphere layer; the seatrout's shots stalled
+    at the ring, trailing `magenta_dark` dashes, their fronts breaking into
+    `violet_dark` and `violet_deep` puffs of ink).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -1584,13 +1584,13 @@ local MORE = {
             "Turned fish bite twice as hard.",
             "Turned fish bite twice as hard, and a turned fish's kill turns the fish nearest it.",
         } } },
-    { "far_sight", { name = "Far Sight", part = "EYES", family = "INK", rarity = "common", like = "ambush",
+    { "far_sight", { name = "Far Sight", part = "EYES", family = "INK", rarity = "common",
         text = {
             "Fish more than 300 px from you take 20% more from you.",
             "Fish more than 300 px from you take 30% more from you.",
             "Fish over 300 px away take 30% more and are inked 1 s. Inking hits also ink 2 fish behind.",
         } } },
-    { "calm_eye", { name = "Calm Eye", part = "EYES", family = "INK", rarity = "rare", like = "slipstream",
+    { "calm_eye", { name = "Calm Eye", part = "EYES", family = "INK", rarity = "rare",
         text = {
             "With no enemy shot within 150 px of you: +20% damage.",
             "With no enemy shot within 150 px of you: +30% damage.",

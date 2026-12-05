@@ -1587,6 +1587,24 @@ with the music. Bosses go further.
      Next: far_sight and calm_eye (INK) on frames 6-7, icons from 253; then
      chain_focus, killers_eye (BLOOD), pearl_eye (SHELL) on frames 8-10;
      bastion_eye opens `card_hd_27`.
+   - Progress (2026-12-05): **far_sight and calm_eye** (`card_hd_26`
+     frames 6-7, `icons_items` frames 253-254; their `like =` removed; the
+     commit that adds this line). far_sight: the eye on a telescoping
+     violet stalk of three sections (mint collars, a sheen on each) out of
+     the dish and over the ring, its lens trained along a dotted violet cone
+     on a milkfish far off, drawn small and dim, inked (its eye turned
+     magenta) and struck by a glob. calm_eye: the eye at rest, heavy lids
+     lowered evenly to a thin lens, lashes hanging, a still ink-blue iris;
+     a ring of still water in violet dots round it, a seatrout's two shots
+     stalled at its edge and breaking up into ink, the seatrout struck by
+     the creature's glob. Icons: the eye on its stalk; the lowered eye, a
+     shot breaking into ink above it. Their fish measure 0.45 (the iris
+     counted with it) and 0.50. Weakest: the stalk is a flat violet box
+     more than a cylinder, and far_sight's gaze cone is faint; calm_eye's
+     lid mass is large beside its thin opening, and its glob's hit is small.
+     Next: chain_focus and killers_eye (BLOOD) on frames 8-9, icons from
+     255; then pearl_eye (SHELL) on frame 10; bastion_eye opens
+     `card_hd_27`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
