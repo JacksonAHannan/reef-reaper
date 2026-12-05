@@ -34,6 +34,34 @@ with the music. Bosses go further.
    double honeycomb (two lines). Wrasse: aging only (no trick yet). The
    fish book shows the base art; the forms appear from the Twilight on.
 
+35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
+   the owner: "creatures spawning from the player, like brood or undead,
+   need their own glow art for dark levels"). In the Abyss and the dark
+   waters (main.lua fx.drawDark: only light shows) the creature's allies
+   must read at a glance, and read as its own, not as the swarm's. The
+   game's language for an ally is the creature's mint (#80E0A2: the code
+   already tints the risen fish and a stand-in fry mint, "so it reads as a
+   friend, not a shadow").
+   - First, a survey: render each spawn at depth 3 in the dark (the render
+     harness, scratchpad/bossview_mine in the session's temp folder, its
+     own save identity) and list which read and which do not: hatchlings
+     (`hatchling`: Hatchery, Brood Hide), lice (`louse`: Carrion Lice),
+     the hunting spores (Hatchery III, Husk Pod: find their art via
+     cardfx/arsenal), the familiars (`remora`, `pilot_fish`, `bait_fish`,
+     `halo_jelly`, `anemone_sprout`), and the Thrall keystone's risen fish
+     (the undead: today any fish's own sprite drawn additively in mint).
+   - Then, for each that fails, its `idle_glow` (and any other `_glow`)
+     redrawn in Pixelorama: the mint ally light, strong enough to read at
+     1x in the dark, its shape telling it from the swarm's glows (a ring,
+     eyes, a crown of light: the artist's call, one language for all).
+   - The undead get their own sheet `risen_glow`: a hand-drawn ghost-light
+     overlay in three sizes for the fish's size classes (animations
+     `small`, `medium`, `large`, 4 frames looping, pivot at the middle),
+     drawn over the risen fish so any kind reads as risen. The coordinator
+     wires `risen_glow` into main.lua fx.drawThralls when it lands.
+   - Ticked when every spawn reads in the dark in a render and the owner
+     has seen them in play.
+
 34. [ ] **The game's icon: a neon R** (2026-12-05, the owner's pick of four
    proposals: the neon R, over a reaper skeleton, the Spitfin's maw and the
    anglerfish's lure). It replaces job 30's Spitfin maw as the window and
