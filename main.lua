@@ -1588,7 +1588,10 @@ function ui.updateTips(dt)
             end
         end
     end
-    if not ui.tipNow and settings.tips ~= false then
+    -- (In play a tip waits out a theme's or a champion's banner, which it
+    -- would cover at a big HUD: fx.themeBanner.)
+    local banner = game.mode == "playing" and fx.themeBanner and (now() - fx.themeBanner.t0) < fx.THEME_TIME
+    if not ui.tipNow and settings.tips ~= false and not banner then
         for i, id in ipairs(ui.tipQueue) do
             if Tips.fits(id, game.mode, kind) then
                 table.remove(ui.tipQueue, i)
@@ -12954,7 +12957,14 @@ SH.TIDE_Y, SH.TIDE_H = 560, 104
 function ui.tipPlace(g)
     if g.mode == "playing" then
         local S, w = settings.hudScale, ui.TIP_W
-        return VIEW_W - 16 - w * S, math.floor(HUD_H * S) + 14, w, S, true
+        local x, y = VIEW_W - 16 - w * S, math.floor(HUD_H * S) + 14
+        -- A boss's or a champion's bar under the HUD (fx.drawBossBar,
+        -- fx.drawChampionBar; the wider, 420): a big HUD's tip reaches it, so
+        -- it sits below the bar and its OPEN line instead (2026-12-05).
+        local e = g.championAt
+        local bar = g.boss or (e and not e.dead and e.state ~= "queued")
+        if bar and x < (VIEW_W + 420) / 2 + 12 then y = math.floor(HUD_H * S) + 70 end
+        return x, y, w, S, true
     elseif g.mode == "shop" then
         return SH.GRID_X, SH.BTN_Y + SH.BTN_H + 8, SH.VR - SH.GRID_X, 1, false
     elseif g.mode == "descent" then                          -- (under the three cards)
