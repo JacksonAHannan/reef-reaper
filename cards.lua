@@ -1730,7 +1730,7 @@ local MORE = {
             "While you're missing a chitin layer, your hits corrode 2 more stacks.",
             "While missing a chitin layer, your hits corrode 2 more stacks, lasting 6 s.",
         } } },
-    { "charged_hide", { name = "Charged Hide", part = "HIDE", family = "LIGHT", rarity = "common", like = "static_hide",
+    { "charged_hide", { name = "Charged Hide", part = "HIDE", family = "LIGHT", rarity = "common",
         text = {
             "For 4 s after a crack, your hits arc to 1 fish nearby for half damage.",
             "For 6 s after a crack, your hits arc to 1 fish nearby for half damage.",

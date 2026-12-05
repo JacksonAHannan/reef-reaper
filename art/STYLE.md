@@ -2597,6 +2597,14 @@ rebuilding the item set, so it may be redesigned.
     with ribbons: show the bare patch glowing with the acid itself. Bone
     plates either side of a glowing gap in a 16 px icon read as a moth's
     wings round its body: one big plate torn at one edge reads as armour.
+    charged_hide (a charged crack as a branching 2 px zigzag, `amber_light`
+    core beside `amber`, `amber_dark` at the ends, `ivory` at the bends;
+    sparks as 2 px zigzags of four or five rows; chain arcs the same, each
+    ending in an `ivory` pixel on the fish it reaches, `ivory` and
+    `glow_light` crackle on the flank). A crack in the creature's own
+    dark flesh lit amber reads as lightning in the hide at 1:1 without
+    plates or rays. Three fish chained in a short zigzag read as a chain
+    when each arc touches both fish.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

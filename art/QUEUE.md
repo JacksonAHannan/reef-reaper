@@ -2025,6 +2025,22 @@ with the music. Bosses go further.
      rudderfish is boxy with thin tail lobes; nothing shows tier III's
      longer corrosion. Next: charged_hide (LIGHT) on frame 10, icon 277;
      then the studio logo (job 32), then `card_hd_29`.
+   - Progress (2026-12-05): **charged_hide done; `card_hd_28` full**
+     (`card_hd_28` frame 10, `icons_items` frame 277, its `like =`
+     removed; the commit that adds this line): the creature side-on across
+     the dish, head left past the ring (seeping_hide's body, retyped,
+     without its plates), its flank cracked in a branching crack charged
+     amber (an `amber_light` core, `amber`, `amber_dark` ends, `ivory` hot
+     points), sparks leaping off its back, tail and belly; its spit hits a
+     halfbeak's tail in an ivory star round the mint glob, and the hit arcs
+     on in amber zigzags to a pomfret and from it to a scat (tier III's two
+     in a row), ivory and `glow_light` crackle on each. Icon: a violet
+     scale with an amber crack, an arc leaping from it to a small fish. Its
+     fish measure 0.27. Weakest: the creature repeats seeping_hide's pose;
+     the chain's three fish are small and crowded at the left, the arcs
+     between them short; the right half of the plate is quiet; the icon's
+     arc is thin and its scale can read as a plum. Next: the studio logo
+     (job 32), then `card_hd_29` (lightning_rod onward).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
