@@ -1651,7 +1651,7 @@ local MORE = {
             "Kills flash: fish within 70 px are paralysed for 0.3 s.",
             "Kills flash, paralysing fish within 70 px 0.3 s; a flash catching 3 arcs to 1 more.",
         } } },
-    { "lure_gut", { name = "Lure Gut", part = "BELLY", family = "LIGHT", rarity = "rare", like = "storm_gut",
+    { "lure_gut", { name = "Lure Gut", part = "BELLY", family = "LIGHT", rarity = "rare",
         text = {
             "Every 10 meat eaten grows a hunting lure for 6 s that bites what it touches; 3 at most.",
             "Every 10 meat eaten grows a hunting lure for 8 s that bites what it touches; 3 at most.",

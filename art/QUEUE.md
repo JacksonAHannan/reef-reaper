@@ -1753,6 +1753,20 @@ with the music. Bosses go further.
      boxfish are small; the vertical ray is two pixels wide. Next: lure_gut
      (LIGHT) on frame 7, icon 264; then brood_feast, fruiting_body (SPORE),
      snuffing_gut (INK) on frames 8-10.
+   - Progress (2026-12-05): **lure_gut done** (`card_hd_27` frame 7,
+     `icons_items` frame 264, its `like =` removed; the commit that adds
+     this line): the creature's gut a violet dome in the dish, mottled and
+     folded, three coral stalks grown from it (three lures at most): two
+     arch out over the arms to glowing amber lures with fanged mouths, one
+     clamped on a john dory's back (blood at the fangs, crackle on its
+     flank: tier III's paralysing bite), one gaping over a butterflyfish;
+     the third still a bud on the ring. Icon: a coral stalk from a violet
+     mound to a fanged amber lure. Its fish measure 0.36. Weakest: the dome
+     and its three stalks can read as a bug with feelers; the lures are
+     11 px and their teeth a grin more than a bite; the dory's back is
+     hidden under the lure. Next: brood_feast and fruiting_body (SPORE) on
+     frames 8-9, icons from 265; then snuffing_gut (INK) on frame 10; then
+     the rest of the Belly on a new `card_hd_28`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

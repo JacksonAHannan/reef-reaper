@@ -2390,6 +2390,17 @@ rebuilding the item set, so it may be redesigned.
     over the ring makes it a stomach. A dark silhouette inside a glow reads
     at card size where a lit shape does not; in the 16 px icon give the
     fish a forked tail two pixels clear of its body.
+    lure_gut (the gut as a violet dome, `violet` and `violet_light` on the
+    upper left, `violet_dark`, `violet_deep` folds and the lower right;
+    three coral stalks from its top, each a three-pixel band, `coral` on
+    its lit side, `coral_mid`, `coral_dark` underneath, the arches drawn a
+    column at a time with the lit row on top; the lures 11 px bulbs,
+    `amber_dark` rim, `amber_mid`, `amber`, `amber_light` to an `ivory`
+    core, split by a mouth of ivory fangs on `coral_deep`, the biting one's
+    gap left open so the prey shows through it; a bud a closed 6 px bulb).
+    A dome with thin stalks reads as a bug with feelers: keep the stalks
+    off one another and the lures large. A fish under a lure's jaws needs
+    its tail and belly clear of them to read.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
