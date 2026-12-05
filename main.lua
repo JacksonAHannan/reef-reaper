@@ -9473,6 +9473,7 @@ local function drawHUD(state)
     local gapL, gapR = leftEnd + 16, x - 16
     local subY = subCy - (fonts.pixel and 8 or 9)
     local below = W - 22
+    ui.hudSubRight = false                     -- (whether the row under the bar's right end is in use: ui.tipPlace)
     if status then
         if fonts.small:getWidth(status) <= gapR - gapL then
             love.graphics.setColor(tint(statusColor, 1))
@@ -9480,6 +9481,7 @@ local function drawHUD(state)
         else
             ui.shadowPrintf(status, 0, subY, below, "right", statusColor, 1)
             below = below - fonts.small:getWidth(status) - 24
+            ui.hudSubRight = true
         end
     end
     if not status and fonts.small:getWidth(waveText) <= gapR - gapL then
@@ -9487,6 +9489,7 @@ local function drawHUD(state)
         love.graphics.printf(waveText, gapL, sy, gapR - gapL, "center")
     else
         ui.shadowPrintf(waveText, 0, subY, below, "right", IVORY, 0.75)
+        ui.hudSubRight = true
     end
     -- The feast stream, under the growth bar (below the boss bar in a fight).
     fx.drawFeastStream(feastX - 4, HUD_H + 8 + (state.boss and 34 or 0))
@@ -12964,6 +12967,9 @@ function ui.tipPlace(g)
         local e = g.championAt
         local bar = g.boss or (e and not e.dead and e.state ~= "queued")
         if bar and x < (VIEW_W + 420) / 2 + 12 then y = math.floor(HUD_H * S) + 70 end
+        -- The wave (or a status) dropped to the row under the HUD's right
+        -- end, where the tip sits: below that row (drawHUD).
+        if ui.hudSubRight then y = math.max(y, math.floor((HUD_H + 30) * S) + 8) end
         return x, y, w, S, true
     elseif g.mode == "shop" then
         return SH.GRID_X, SH.BTN_Y + SH.BTN_H + 8, SH.VR - SH.GRID_X, 1, false
