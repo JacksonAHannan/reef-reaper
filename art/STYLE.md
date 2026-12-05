@@ -2639,6 +2639,24 @@ rebuilding the item set, so it may be redesigned.
     end at a fish without a flash read as passing it: a flash on the fish's
     face lands the hit. In the 16 px icon, one-pixel bolts read as
     scribbles: two pixels (`ivory` and `amber_light`), each with a jog.
+    mould_hide (the creature as a 12 px band arched over the dish, its
+    head resting on the seabed; bone plates as a four-row band down the
+    back shaded by depth from the edge, `ivory`, `bone_warm`, `haze`,
+    `slate` on the lit side and `bone_warm`, `haze`, `steel`, `slate` on
+    the far side, cut every 12 px by a `slate` seam with a `void` notch at
+    the top and the rear corner standing a row proud in `ivory`; the torn
+    plate's gap raw `violet_dark` and `coral_dark` under an `acid_dark`
+    mat with `acid_mid` tufts and an `acid_deep` underside; pin-mould
+    sporangia 4x4 heads, `acid_mid` and `acid` with an `amber_light` glint
+    and an `acid_dark` foot, on `acid_mid` stalks, the tallest two pixels
+    wide with an `acid_dark` shade; spores as comet beads, an
+    `amber_light` glint, `acid` body, `acid_mid` tail, on trails of single
+    `acid_mid` dots fading to `acid_dark`). A thick arch 20 px deep reads
+    as a blanket or a hill: a 12 px band with a head bigger than the neck
+    reads as an eel leaping. Plates shaded by depth alone read as one bone
+    stripe: a `void` notch at each seam and a proud rear corner cut them
+    into plates. Spores drawn as 5 px crosses read as twinkles: a comet
+    bead with its tail on the trail reads as a spore in flight.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

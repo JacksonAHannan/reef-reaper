@@ -2100,6 +2100,26 @@ with the music. Bosses go further.
      (SPORE) on frame 2, icon 279; then mindspore_hide, smoke_screen,
      escape_reflex, blood_rage, vengeful_hide, shed_skin, gulping_hide,
      sea_wasp.
+   - Progress (2026-12-05): **mould_hide done** (`card_hd_29` frame 2,
+     `icons_items` frame 279, its `like =` removed; the commit that adds
+     this line): the creature arched over the dish in a leap, a 12 px band
+     (a new pose), its head resting on the seabed at the left with crossed
+     fangs, its tail fin at the right; bone plates shingled down its back,
+     their rear corners standing proud over dark seams; the plate at the
+     top of the arch torn away (torn stubs either side) and mould growing
+     on the bare flesh, an acid_dark mat creeping onto the plates either
+     side, five pin-mould sporangia (beaded heads with a warm glint) on
+     stalks; two spores leave on dotted trails (tier III's two), one
+     bursting on a spotted drum's face on the left (a tall dorsal sail),
+     one homing on a convict tang on the right. Icon: a bone plate on a
+     violet lump of hide, a pin-mould tuft sprouting from the bare patch
+     beside it, a spore flying off. Its fish measure 0.31. Weakest: the
+     mould is small at 1:1 against the long arch; the body's flanks below
+     the plates are plain; the tang reads as a striped ball; the trails
+     are single dots; the icon can read as a plant in a pot. Next:
+     mindspore_hide (SPORE) on frame 3, icon 280; then smoke_screen,
+     escape_reflex, blood_rage, vengeful_hide, shed_skin, gulping_hide,
+     sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

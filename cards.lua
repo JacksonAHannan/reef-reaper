@@ -1742,7 +1742,7 @@ local MORE = {
             "A crack strikes the 8 fish nearest you with lightning for double damage.",
             "A crack strikes the 8 fish nearest you for double damage, paralysing them 1 s.",
         } } },
-    { "mould_hide", { name = "Mould Hide", part = "HIDE", family = "SPORE", rarity = "common", like = "brood_hide",
+    { "mould_hide", { name = "Mould Hide", part = "HIDE", family = "SPORE", rarity = "common",
         text = {
             "While you're missing a chitin layer, a spore leaves you every 2 s.",
             "While you're missing a chitin layer, a spore leaves you every 1.5 s.",
