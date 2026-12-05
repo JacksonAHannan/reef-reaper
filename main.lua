@@ -148,8 +148,10 @@ local function useGamepad(joystick)
     lastPad = joystick
 end
 
--- A short rumble on the pad in use, where the pad and driver support it.
+-- A short rumble on the pad in use, where the pad and driver support it
+-- and the settings' RUMBLE is on.
 local function rumble(left, right, seconds)
+    if settings.rumble == false then return end
     if lastDevice ~= "gamepad" or not lastPad or not lastPad:isConnected() then return end
     local okSupported, supported = pcall(lastPad.isVibrationSupported, lastPad)
     if okSupported and supported then pcall(lastPad.setVibration, lastPad, left, right, seconds) end
@@ -1505,6 +1507,7 @@ function ui.loadSettings()
     settings = Settings.parse(ok and text or nil)
     Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
     Controls.applyPad(settings.padSwap)
+    if love.keyboard and love.keyboard.getKeyFromScancode then Controls.applyLayout(love.keyboard.getKeyFromScancode) end
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
     Sound.setVolumes(settings.musicVol, settings.sfxVol)
@@ -16203,7 +16206,8 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "PAD LAYOUT", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "PAD LAYOUT",
+    "RUMBLE", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -16219,10 +16223,11 @@ ui.SETTINGS_HELP = {
     "Keyboard: Enter, then the new dash key (Esc keeps it).",
     "Keyboard: Enter, then the new Jaw key (Esc keeps it).",
     "Controller: SWAPPED trades the dash's buttons and the Jaw's.",
+    "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
     "",
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 672
-ui.SETTINGS_PITCH = 33                    -- a row and the gap under it (15 rows since the pad's layout)
+ui.SETTINGS_W, ui.SETTINGS_H = 720, 688
+ui.SETTINGS_PITCH = 32                    -- a row and the gap under it (16 rows since the rumble)
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -16258,6 +16263,7 @@ function ui.settingValue(i)
         return Controls.keyName((i == 12) and (settings.keyDash or "shift") or (settings.keyJaw or "space"))
     end
     if i == 14 then return settings.padSwap and "SWAPPED" or "STANDARD" end
+    if i == 15 then return (settings.rumble ~= false) and "ON" or "OFF" end
     return ""
 end
 
@@ -16299,6 +16305,10 @@ function ui.changeSetting(i, dir)
         settings.padSwap = not settings.padSwap
         Controls.applyPad(settings.padSwap)
         ui.footerKey = nil                                     -- (the prompts read the new layout)
+    elseif i == 15 then
+        settings.rumble = (settings.rumble == false)
+        if settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
+        elseif lastPad and lastPad:isConnected() then pcall(lastPad.setVibration, lastPad) end
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
@@ -17287,6 +17297,8 @@ end
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
     lastDevice = "keyboard"
+    key = Controls.positional(key, scancode)           -- (WASD by place: ZQSD on AZERTY)
+    if not key then return end
 
     -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).
     if key == "f11" or ((key == "return" or key == "kpenter")
@@ -17412,8 +17424,8 @@ function love.keypressed(key, scancode, isrepeat)
     end
 end
 
-function love.keyreleased(key)
-    local slot = KEY_SLOT[key]
+function love.keyreleased(key, scancode)
+    local slot = KEY_SLOT[Controls.positional(key, scancode) or ""]
     if slot then keys[slot] = false end
 end
 

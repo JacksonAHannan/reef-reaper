@@ -85,4 +85,13 @@ return {
         t.eq(Settings.parse("motion = 0.3\n").motion, 1, "not a step: the default")
         t.eq(Settings.parse("hudScale = 1\n").motion, 1, "an older file: full motion")
     end,
+
+    ["the pad's rumble: on by default, and kept off once turned off"] = function(t)
+        t.eq(Settings.defaults().rumble, true)
+        local s = Settings.defaults()
+        s.rumble = false
+        t.eq(Settings.parse(Settings.serialize(s)).rumble, false)
+        t.eq(Settings.parse("hudScale = 1\n").rumble, true, "an older file: on")
+        t.eq(Settings.parse("rumble = maybe\n").rumble, true, "a bad value: on")
+    end,
 }

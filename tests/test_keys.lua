@@ -58,4 +58,23 @@ return {
         t.eq(Controls.PROMPTS.keyboard.dash, "SHIFT", "back to the defaults")
         t.eq(Controls.PROMPTS.keyboard.bomb, "SPACE")
     end,
+
+    ["WASD moves by place on any keyboard layout"] = function(t)
+        for _, k in ipairs({ "w", "a", "s", "d", "q", "e", "space", "lshift" }) do
+            t.eq(Controls.positional(k, k), k, "US layout: " .. k .. " as is")
+        end
+        -- AZERTY: Z, Q, S, D sit where W, A, S, D are on a US keyboard.
+        t.eq(Controls.positional("z", "w"), "w", "AZERTY Z moves up")
+        t.eq(Controls.positional("q", "a"), "a", "AZERTY Q moves left")
+        t.eq(Controls.positional("a", "q"), nil, "AZERTY A: not a second left")
+        t.eq(Controls.positional("w", "z"), nil, "AZERTY W: not a second up")
+        t.eq(Controls.positional("e", "e"), "e", "other letters keep theirs")
+        t.eq(Controls.positional("w", nil), "w", "a key without a place: as is")
+        Controls.applyLayout(function(sc) return ({ w = "z", a = "q", s = "s", d = "d" })[sc] end)
+        t.eq(Controls.PROMPTS.keyboard.move, "ARROWS / ZQSD")
+        Controls.applyLayout(function() error("no keyboard") end)
+        t.eq(Controls.PROMPTS.keyboard.move, "ARROWS / WASD", "unreadable: WASD")
+        Controls.applyLayout(function(sc) return sc end)
+        t.eq(Controls.PROMPTS.keyboard.move, "ARROWS / WASD")
+    end,
 }

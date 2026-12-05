@@ -118,6 +118,29 @@ function Controls.keyName(binding)
         lalt = "ALT", ralt = "ALT", space = "SPACE", lgui = "SUPER", rgui = "SUPER" }
     return names[binding] or tostring(binding):upper()
 end
+-- Moving by place, not by letter (2026-12-05, overnight: other keyboard
+-- layouts): W, A, S and D are read where they sit on a US keyboard, so ZQSD
+-- moves on AZERTY and the same four keys on any layout; a W, A, S or D
+-- printed elsewhere does nothing (nil), so no direction has two keys. Every
+-- other key keeps its letter. scancode nil (a key sent by a script): as is.
+Controls.MOVE_LETTERS = { w = true, a = true, s = true, d = true }
+function Controls.positional(key, scancode)
+    if scancode == nil then return key end
+    if Controls.MOVE_LETTERS[scancode] then return scancode end
+    if Controls.MOVE_LETTERS[key] then return nil end
+    return key
+end
+-- The move prompt with the four keys as this keyboard prints them (keyAt:
+-- love.keyboard.getKeyFromScancode); WASD when they can't be read.
+function Controls.applyLayout(keyAt)
+    local s = ""
+    for _, sc in ipairs({ "w", "a", "s", "d" }) do
+        local ok, k = pcall(keyAt, sc)
+        if not ok or type(k) ~= "string" or #k ~= 1 then s = "WASD"; break end
+        s = s .. k:upper()
+    end
+    Controls.PROMPTS.keyboard.move = "ARROWS / " .. s
+end
 -- The keyboard prompts with the bindings in them.
 function Controls.applyKeys(keys)
     local K = Controls.PROMPTS.keyboard
