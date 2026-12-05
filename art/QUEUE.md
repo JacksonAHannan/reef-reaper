@@ -2619,6 +2619,12 @@ with the music. Bosses go further.
      line): the needlefish redrawn 40 px long (its jaws running back
      behind the upstroke) and 8 rows deep, with a lit back, a lateral
      stripe, an eye, its fins and a forked tail. Icon unchanged.
+     **pearl_heart** (`card_hd_31` frame 2, `icons_items` frame 299; the
+     commit that adds this line): the flash's eight rays lengthened back
+     to the shell, the upper popped shot a 5x5 star, the heart's sheen a
+     four-colour band 11 rows long, a glint on each loaded scallop; the
+     icon recoloured with an ivory lustre, the sheen, a haze band and a
+     steel edge. Still quiet: the left two thirds of the plate.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

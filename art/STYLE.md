@@ -3007,16 +3007,24 @@ rebuilding the item set, so it may be redesigned.
     pearl_heart (the anatomical heart in the SHELL ramp warmed to a pearl:
     `bone_warm` body, `haze` and `steel` shade, `ivory` edge and a large
     `ivory` lustre on the upper left, a diagonal sheen of `violet_light`,
-    `magenta_light` and `mint_light` beside it; three 11x9 scallops for
+    `magenta_light`, `mint_light` and `glow_light` beside it, 11 rows
+    long; three 11x9 scallops for
     the loaded shells, ribs alternating `ivory` and `bone_warm` over
     `haze` grooves, ears and hinge in `steel` and `slate`, two on the left
-    and one on the right; round the right one a flash of eight 3-px rays
-    in `ivory` and `haze`, two enemy shots at its edge popped into 3x3
-    stars of `magenta_light` and `magenta`, their trails broken into
-    `magenta_dark` bits; no fish). The same heart in `haze` with `steel`
-    shade reads as metal against the dish's steel ring: warm it. In the
-    16 px icon the cream heart with the sheen at its edge reads as a
-    pearl.
+    and one on the right, the two loaded ones each with a `magenta_light`
+    and a `glow_light` glint; round the right one a flash of eight rays
+    reaching back to the shell, two `ivory` pixels at the root, then
+    `haze`, `ivory` and a `haze` tip, two enemy shots at its edge popped,
+    the upper into a 5x5 star of `magenta_light`, `magenta` and
+    `magenta_mid`, the lower (in the icon zone) a 3x3 one, their trails
+    broken into `magenta_dark` bits; no fish). The same heart in `haze`
+    with `steel` shade reads as metal against the dish's steel ring: warm
+    it. Short rays standing off the shell read as a quiet plate: rays
+    from the shell's edge read as a burst; a dark halo behind it reads as
+    a ball (touch-up, 2026-12-05). In the 16 px icon the cream heart with
+    the sheen at its edge reads as a pearl; in bone and ivory alone it is
+    pale: a four-colour sheen by an `ivory` lustre, a `haze` band and a
+    `steel` edge on the shadow side give it a pearl's roundness.
     clam_heart (a clam's two valves on the emblem layer over the dish,
     domed, each 49 px wide at the lip, `bone_warm` with `haze` on the
     right and a `steel` outline, five `ivory` ribs radiating from each
