@@ -133,6 +133,7 @@ function Crash.handler(getGame)
                     small = love.graphics.newFont(math.floor(13 * k)) }
             end
             local x, w = math.floor(70 * k), W - math.floor(140 * k)
+            love.graphics.origin()                         -- (an error mid-draw can leave a scale or offset)
             love.graphics.clear(NAVY)
             local y = math.floor(56 * k)
             local function line(font, col, text)
