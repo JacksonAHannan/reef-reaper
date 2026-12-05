@@ -57,6 +57,31 @@ with the music. Bosses go further.
    with a hold of glowing roe or stolen meat lit in `_glow` (the prize),
    `idle` (4-6 frames looping). When it lands, the code draws it unscaled
    (attackers.lua's drawK goes) and sets `faces`.
+   - Progress (2026-12-05): **drawn** (the commit that adds this line):
+     `art/pxo/carrier.pxo` (layers `body` and `glow`), sheet `carrier`,
+     28x30 frames, hitbox 4,5 20x19 (60x57 at 3x), anchor (14, 14.5) on
+     the hold, pivot (14, 14), `faces = "up"`, two code-drawn tail
+     streamers (meta.tentacles, glow, rooted at 10,26 and 17,26). A big
+     gravid fish from above: a blunt head with eyes on its edges and a
+     coral_dark lip, three lateral photophores a side, short violet paddle
+     fins behind the eyes, a body swollen into a round translucent hold
+     packed with roe (eggs of three sizes, amber_dark on coral_deep) either
+     side of a backbone of glow_dark vertebrae, the membrane's sheen on its
+     upper left and its shadow on its lower right, and a deep forked tail.
+     `idle` 6 frames looping (200 ms each, 1.2 s): the pectorals row in
+     pairs (out, half, back, back, half, out), the tail beats left and
+     right, a band of amber light runs down the roe front to back in four
+     steps with the backbone lit beside it, then the hold dims a beat and
+     comes back (glow 34-36% of the body; the dim beat 29%). The light
+     stays in `idle_glow` only. For the code: draw `carrier` at its own
+     size (attackers.lua's drawK and the 0.8 box scaling go; cr.w, cr.h =
+     60, 57 match the hitbox), turned to its heading as the jellies are
+     (rot = heading + pi/2), `idle` throughout (the pulse lift falls on the
+     fins' power stroke); its meat stays the Brooder's. Weak spots: upright
+     and at 1x, the round hold over a narrow tail can read as a goblet or a
+     turtle; the head's dark back stripe is plain; each side's roe is still
+     close to a lattice. Ticked when the code draws it and the owner has
+     seen it in play.
 
 27. [ ] **The Electric Ray** (2026-12-04, Phase 3). game.lua `eray`
    (attackers.lua Attackers.RAY): charges in its slot, then sends a line of

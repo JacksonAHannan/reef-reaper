@@ -2029,6 +2029,32 @@ return {
         faces = "up",
         neck = 22,
     },
+    carrier = {
+        image = "carrier.png",
+        frameW = 28,
+        frameH = 30,
+        pivot = { 14, 14 },
+        hitbox = { x = 4, y = 5, w = 20, h = 19 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 200, 200, 200, 200, 200, 200 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 200, 200, 200, 200, 200, 200 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 10, y = 26, n = 5, ramp = "glow", spacing = 2, width = 1 },
+            { x = 17, y = 26, n = 5, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
