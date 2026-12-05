@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 285,
+                frames = 286,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3711,6 +3711,7 @@ return {
                     "blood_rage",
                     "vengeful_hide",
                     "shed_skin",
+                    "gulping_hide",
                 },
             },
         },
@@ -4494,7 +4495,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 8,
+                frames = 9,
                 names = {
                     "lightning_rod",
                     "mould_hide",
@@ -4504,6 +4505,7 @@ return {
                     "blood_rage",
                     "vengeful_hide",
                     "shed_skin",
+                    "gulping_hide",
                 },
             },
         },

@@ -2738,6 +2738,26 @@ rebuilding the item set, so it may be redesigned.
     filled with a dotted scale pattern reads as metal mesh, and as an
     outline with full-height creases as a cage: a solid fill with leaning
     fold crests reads as crumpled skin.
+    gulping_hide (the creature in a lying S, 12 rows deep in column blocks
+    of 4-6 px stepping a row each; the crack torn open on the crest as a
+    maw 21 px wide, its upper lip raised over the back, `coral` on its top
+    row over `coral_mid`, `ivory` teeth alternating with `void` round both
+    lips, a `void` throat, `coral_dark` on the lower lip and the corners;
+    the pearl lodged at the lower lip's corner; cracks from the maw's
+    corners in single `coral_mid` and `coral_dark` pixels; shots a 2x2
+    `magenta_light` over `magenta` head on a trail of `magenta_mid` dashes
+    fading to single `magenta_dark` dots; a banded archerfish, a straight
+    back, a raked soft dorsal set far back, four `glow_dark` wedge bars from
+    the back, a big eye high on the head, an upturned `glow_deep` mouth). An
+    almond maw with the pearl at its centre, set in the dish's hole, reads
+    as an eye: lodge the pearl at a corner and let the throat and teeth
+    fill the middle. Lips flaring up from a V notch in the back read as
+    horns or a beak. Shots on unbroken one-pixel trails read as strings:
+    dashes fading out read as flight. In the 16 px icon shots coming down
+    onto a lipped mouth read as antennae on a face, and a band of hide with
+    a flat rim and inset lower corners as a drum: a band running off both
+    edges with an arched rim, a pearl rising from its crack and shots coming
+    in on a diagonal read as hide.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

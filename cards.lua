@@ -1788,7 +1788,7 @@ local MORE = {
             "A crack loads 3 shells.",
             "A crack loads 3 shells, and you stay untouchable 0.5 s longer.",
         } } },
-    { "gulping_hide", { name = "Gulping Hide", part = "HIDE", family = "SHELL", rarity = "rare", like = "nacre_bulwark",
+    { "gulping_hide", { name = "Gulping Hide", part = "HIDE", family = "SHELL", rarity = "rare",
         text = {
             "Every 3 shots a crack wipes load a shell.",
             "Every 2 shots a crack wipes load a shell.",

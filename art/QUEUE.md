@@ -2279,6 +2279,26 @@ with the music. Bosses go further.
      cage); the pearls are small at 1:1; tier III's longer untouchable
      time is not shown; the icon reads as two balls in a grey basket.
      Next: gulping_hide (SHELL) on frame 9, icon 286; then sea_wasp.
+   - Progress (2026-12-05): **gulping_hide done** (`card_hd_29` frame 9,
+     `icons_items` frame 286, its `like =` removed; the commit that adds
+     this line): the creature in a lying S (a new pose), its head low on
+     the left with its jaws shut in a grin, its back cresting inside the
+     dish's hole, where the crack has torn open into a toothed maw (a
+     raised coral upper lip, ivory teeth round both lips, a void throat),
+     cracks running from its corners; a banded archerfish at the upper
+     right spits, and its shot and two from off the plate above are pulled
+     into the maw on dashed trails; a pearl (the loaded shell) is lodged at
+     the corner of the maw's lower lip. Icon: a pearl rising from a crack in
+     an arched band of hide, two shots flying in. Its fish measures 0.50.
+     Weakest: the maw is small at 1:1 and can still read as a red eye in
+     the ring; tier III's doubled reach is told only by the far
+     archerfish's shot being pulled in (wipe rings round the maw tangled
+     with the dish's ring); the body is again a long plain band and the S
+     is shallow; the cracks at the maw's corners can read as whiskers; the
+     icon reads as a pearl on a cushion more than hide gulping shots (a
+     mouth under the shots read as a face with antennae, a flat band as a
+     drum). Next: sea_wasp (VENOM, HEART) on frame 10, icon 287; then a
+     new `card_hd_30` for the rest of the Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
