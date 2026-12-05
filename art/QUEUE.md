@@ -46,6 +46,8 @@ with the music. Bosses go further.
      glow. No `ray_current` sheet yet; draw one if a playtest says the
      line is thin. Weak spots: charging, the pale organs and their light
      read close to white; the tail's fins are single pixels.
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf plays `charge`
+     while a.rayT. Ticked when the owner has seen it in play.
 
 26. [ ] **The Latcher** (2026-12-04, Phase 3). game.lua `latcher`
    (attackers.lua Attackers.LATCH): a remora that dives at the creature and

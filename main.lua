@@ -7106,6 +7106,9 @@ function fx.poseOf(a, t)
     if kind == "chainjelly" and a.drift and e and e.anims.live and Attackers.chainLive(a.drift) then
         return name, "live", sprites:frameAt(name, "live", tt), cx, cy, false, lean
     end
+    if kind == "eray" and a.rayT and e and e.anims.charge then          -- (an Electric Ray charging: job 27)
+        return name, "charge", sprites:frameAt(name, "charge", tt), cx, cy, false, lean
+    end
     -- (A stand-in drawn with poses of its own, such as the Bonehelm's helm
     -- for the Shieldback: its whole one.)
     local idle = (e and not e.anims.idle and e.anims.idle_intact) and "idle_intact" or "idle"
