@@ -2598,6 +2598,13 @@ with the music. Bosses go further.
      the tendril's mycelium spreading down over it, so it works the bar;
      the icon recomposed with the heart on top gripping the tilted bar,
      two strings hanging from its ends to a fish at each corner.
+     **ink_heart** (`card_hd_30` frame 8, `icons_items` frame 295; the
+     commit that adds this line): the heart lifted a step (glow body,
+     glow_light rim, ivory shine) so it stands off the dish's water and
+     the cloud; a magenta daze spark over each inked fish; the icon's
+     cloud redrawn as a plume of three billows jetting down-left from the
+     heart, two drops off to the right, so it no longer cups the heart
+     like a bowl. Still weak: the inked fish are small.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

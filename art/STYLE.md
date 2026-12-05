@@ -2921,20 +2921,29 @@ rebuilding the item set, so it may be redesigned.
     its tendril gripping a tilted bar below it, two strings hanging from
     the bar's ends to a fish at each corner reads as the hand working the
     control (touch-up, 2026-12-05).
-    ink_heart (the anatomical heart recoloured in the INK ramp, `glow`
-    lit edge, `glow_light` highlight, `glow_mid` body, `glow_dark` and
-    `glow_deep` shade; on the atmosphere layer a cloud about 150 px wide
+    ink_heart (the anatomical heart recoloured in the INK ramp a step
+    above the dish's water: `glow_light` lit edge, an `ivory` shine,
+    `glow` body, a `glow_mid` band and a `glow_deep` edge; on the
+    atmosphere layer a cloud about 150 px wide
     behind the dish and wings, billows of three sizes (5x4, 9x7, 13x10,
     17x12) with `glow_deep` bodies, `glow_dark` crests and a `glow_mid`
     glint on each upper-left arc and `shaft` crescents on each lower
     right, the largest billows nearest the dish, tapering to small ones at
     the ends; three small billows on the emblem layer jetting from the
     vessel stubs into it; one 16x7 chromis each side inside it, a
-    `glow_deep` smear over the eye with a drip and a `magenta` eye). The
+    `glow_deep` smear over the eye with a drip and a `magenta` eye, a
+    `magenta_light` and `magenta` daze spark over its head on the light
+    layer). The heart in `glow_mid` sat in the value of the dish's water,
+    so the plate read as one blue: a step up for the heart and the
+    magenta sparks separate it (touch-up, 2026-12-05); ink drawn inside
+    the heart as a curl and a pool read as a face. The
     same billows in `glow_dark` with `glow_mid` crests read as a row of
     bright bubbles: one step darker reads as ink. In the 16 px icon the
     heart rising from a dark billowed cloud needs its drops off-symmetry
-    and no light dots inside the cloud, or it reads as a face.
+    and no light dots inside the cloud, or it reads as a face, and a cloud
+    cupped under the heart reads as a bowl: the heart in the upper right
+    jetting a plume of three billows, big to small, down to the lower
+    left, two drops flying off to the right, reads as ink thrown out.
     tidal_heart (the anatomical heart in the INK ramp, emptied above and
     filled below: its upper half `glow_dark` with a `glow_mid` outline on
     the right, its lower half `glow_mid` water with a `glow` lit edge, the
