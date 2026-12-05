@@ -2299,6 +2299,27 @@ with the music. Bosses go further.
      mouth under the shots read as a face with antennae, a flat band as a
      drum). Next: sea_wasp (VENOM, HEART) on frame 10, icon 287; then a
      new `card_hd_30` for the rest of the Heart.
+   - Progress (2026-12-05): **sea_wasp done; `card_hd_29` full**
+     (`card_hd_29` frame 10, `icons_items` frame 287, its `like =`
+     removed; the commit that adds this line): the heart as a box jelly
+     (the sea wasp) in the dish's hole, a violet glass box in a mint rim,
+     clear so the dish's water shows through, its gonads as curtains down
+     the walls, the manubrium hanging to the velarium, an eye low on each
+     side, pedalia at the corners trailing beaded tentacles through the
+     ring; its venom pulses out in two rings of violet lights round the
+     dish (the fresh beat near, the older one far); a goatfish on the left
+     carries three welts, and a bannerfish on the right, at eight, takes
+     the hit, bursting violet (tier III). Icon: the box jelly, its beaded
+     tentacles hanging, pulse marks at its shoulders. Its fish measure
+     0.27. Weakest: the bell's thick top over the manubrium reads as a T
+     in a box; the fish are small and their welts single pixels at 1:1;
+     the outer ring is faint and partly behind the wings; tier II's longer
+     reach is not told apart; the banner's loop is small; the plate's left
+     and right thirds are empty. Next: a new `card_hd_30` for the rest of
+     the Heart (plague_heart onward): a file copy of sheet 29's master
+     with its scenes cleared, its gems redrawn in cards.lua order, and
+     `art/src/card_hd_30.lua` registered in `art/src/index.lua` with its
+     first card.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -1795,7 +1795,7 @@ local MORE = {
             "A crack wipes shots twice as far; every 2 it wipes load a shell.",
         } } },
     -- The Heart.
-    { "sea_wasp", { name = "Sea Wasp", part = "HEART", family = "VENOM", rarity = "common", like = "anemone",
+    { "sea_wasp", { name = "Sea Wasp", part = "HEART", family = "VENOM", rarity = "common",
         text = {
             "Every 8 s, venom pulses from you: fish within 140 px gain 3 poison stacks.",
             "Every 8 s, venom pulses from you: fish within 180 px gain 3 poison stacks.",

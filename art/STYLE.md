@@ -2758,6 +2758,27 @@ rebuilding the item set, so it may be redesigned.
     a flat rim and inset lower corners as a drum: a band running off both
     edges with an arched rim, a pearl rising from its crack and shots coming
     in on a diagonal read as hide.
+    sea_wasp (the heart as a box jelly in the dish's hole: a box bell 22 px
+    wide in a mint rim, `mint` and `mint_mid` on the upper left, `mint_dark`
+    on the right, a `violet_dark` wall and a `violet_deep` inner wall
+    inside it, its thick top `violet_deep` with a `violet_light` glint, the
+    rest clear so the dish's water shows through; the gonads thin `violet`
+    curtains down the inner walls with `violet_light` tops, the manubrium a
+    `violet` and `violet_dark` stalk to the velarium, a rhopalium low on
+    each side, a `void` eye with a `violet_light` glint; pedalia three-pixel
+    blades at the corners; tentacles one pixel wide, `violet` with
+    `violet_light` nematocyst beads every four rows staggered per tentacle,
+    fading to `violet_dark`; the venom's pulses as rings concentric with
+    the dish on the atmosphere layer, pairs of `violet_light` and `violet`
+    lights for the fresh beat, `violet_dark` and `violet` for the older;
+    welts single `violet` pixels or `violet_light` and `violet` pairs; the
+    hit a 9 px star, an `ivory` core, `violet_light`, `violet` and
+    `violet_dark` rays). A box bell filled solid, its gonads as blobs either
+    side of the manubrium, reads as a face: leave the bell clear and hang
+    the gonads as curtains down its walls. A disc fish with its banner
+    rising from the crown reads as a kite: trail the banner back over the
+    body and give it a tail fan. In the 16 px icon tentacles splayed outward
+    read as legs: hang them straight with small waves.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
