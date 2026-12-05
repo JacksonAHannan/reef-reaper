@@ -45,7 +45,7 @@ return {
         t.eq(table.concat(ids, " "), "eye mantle tentacle1 tentacle2 arm1 arm2 arm3 arm4 funnel fin1 fin2")
         local total = 0
         for _, p in ipairs(b.list) do total = total + p.max end
-        t.near(total, 1900, 1e-9, "1900 in all (about 3x the old last boss)")
+        t.near(total, 1900 * Squid.HP_SCALE, 1e-6, "1900 in all at x1 (about 3x the old last boss), times its scale")
         t.ok(not Boss.shielded(b, b.parts.eye), "the eye always hit, its armor soaking first")
     end,
 
@@ -394,7 +394,7 @@ return {
                         end
                         if best then
                             b.open = math.max(b.open, 1e-3)    -- (past the armor: the wear paces the phases)
-                            Boss.damage(b, best, math.max(best.max * 0.06, 25))
+                            Boss.damage(b, best, math.max(best.max * 0.06, 25 * Squid.HP_SCALE))   -- (the floor as at x1)
                         end
                     end
                 end

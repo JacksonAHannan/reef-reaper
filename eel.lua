@@ -96,7 +96,14 @@ Eel.T = {
     phases = { 0.66, 0.33 },
     parry = { mul = 5, open = 1.5 },
 }
-Eel.HP_SCALE = 1
+-- Boss length by health only (the owner, 2026-12-05: a run of about 20
+-- minutes, bosses about 100 / 140 / 180 s for a median build; no act gates).
+-- Set from the lab's boss step (lab/bossfight.lua, the ladder's builds with
+-- their levels' stat buffs, dashing every 1.2 s, two seeds): the median of
+-- the six creatures lands near 140 s (it was 25 s at x1).
+-- Every part scales alike, so the armour (a share of the core), its regrowth
+-- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
+Eel.HP_SCALE = 5.2
 Eel.SUMMON = "fry"                                       -- its summons, from phase 2: Fry, from its maw (bosskit.lua)
 function Eel.summonAt(b) return Eel.at(b, Eel.T.maw[1] + Eel.T.maw[3], Eel.T.maw[2] + Eel.T.maw[4] / 2) end
 

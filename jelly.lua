@@ -116,7 +116,14 @@ Jelly.T = {
     alarm = { rings = 2, n = 16, gap = 1.0, speed = 0.6 },
     beatUp = 1.15,                                    -- phase 3: the bell's metronome quickens
 }
-Jelly.HP_SCALE = 1
+-- Boss length by health only (the owner, 2026-12-05: a run of about 20
+-- minutes, bosses about 100 / 140 / 180 s for a median build; no act gates).
+-- Set from the lab's boss step (lab/bossfight.lua, the ladder's builds with
+-- their levels' stat buffs, dashing every 1.2 s, two seeds): the median of
+-- the six creatures lands near 100 s (it was 26 s at x1).
+-- Every part scales alike, so the armour (a share of the core), its regrowth
+-- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
+Jelly.HP_SCALE = 3.3
 Jelly.SUMMON = "diver"                                -- its summons, from phase 2: Comb Jellies (bosskit.lua)
 Jelly.LANE_LOOK = "sting"                             -- (its painted lanes: crackling)
 function Jelly.summonAt(b) return b.cx, b.cy + 30 * b.S end

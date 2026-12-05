@@ -20,14 +20,14 @@
 local B = {}
 
 B.DT = 1 / 120
-B.CAP = 90
+B.CAP = 600                                            -- (the bosses aim at about 100 / 140 / 180 s now: 2026-12-05)
 B.DASH_EVERY = 1.2
 B.DASH_EVERY_WEAPON = 0.35                             -- (as soon as a charge is ready: the dash is its weapon)
 B.HOLD, B.HOLD_AURA = 0.8, 0.7
 -- Each depth's boss: the wave it closes and its kind (the eel's twice).
 B.BOSSES = { { id = "jelly", wave = 4 }, { id = "eel", wave = 8 }, { id = "gulper", wave = 8, kind = "eel", gulper = true },
     { id = "squid", wave = 12 }, { id = "dread", wave = 12, kind = "squid", dread = true } }
-B.CAP_FOR = { dread = 300 }                            -- (the final boss's target is about two minutes)
+B.CAP_FOR = {}                                         -- (a boss's own cap, if one needs it)
 
 local Game, Boss
 

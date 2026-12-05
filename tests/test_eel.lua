@@ -48,7 +48,7 @@ return {
         t.eq(b.parts.core, b.parts.maw)
         local total = 0
         for _, p in ipairs(b.list) do total = total + p.max end
-        t.near(total, 1000, 1e-9, "1000 in all (2.5x the old second boss's 400)")
+        t.near(total, 1000 * Eel.HP_SCALE, 1e-6, "1000 in all at x1 (2.5x the old second boss's 400), times its scale")
     end,
 
     ["it rises on its side; then its maw is always hit, its armor soaking first"] = function(t)

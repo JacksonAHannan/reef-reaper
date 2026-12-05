@@ -111,7 +111,14 @@ Squid.T = {
     -- (rad a px/s, at most leanMax).
     flow = { speed = 2.0, wave = 0.55, tentacle = 0.12, arm = 0.14, k = 0.16, damp = 0.92, lean = 0.0012, leanMax = 0.6 },
 }
-Squid.HP_SCALE = 1
+-- Boss length by health only (the owner, 2026-12-05: a run of about 20
+-- minutes, bosses about 100 / 140 / 180 s for a median build; no act gates).
+-- Set from the lab's boss step (lab/bossfight.lua, the ladder's builds with
+-- their levels' stat buffs, dashing every 1.2 s, two seeds): the median of
+-- the six creatures lands near 180 s (it was 30 s at x1).
+-- Every part scales alike, so the armour (a share of the core), its regrowth
+-- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
+Squid.HP_SCALE = 6.6
 Squid.SUMMON = "lanternfish"                          -- its summons, from phase 2 (bosskit.lua)
 Squid.LANE_LOOK = "ink"                               -- (its painted lanes: ink)
 function Squid.summonAt(b) return Squid.at(b, 0, 20) end

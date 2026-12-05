@@ -92,7 +92,16 @@ Dread.T = {
     dodgeOpen = 1.0,
     parry = { mul = 5, open = 1.5 },
 }
-Dread.HP_SCALE = 1
+-- Boss length by health only (the owner, 2026-12-05: a run of about 20
+-- minutes, bosses about 100 / 140 / 180 s for a median build; no act gates).
+-- Set from the lab's boss step (lab/bossfight.lua, the ladder's builds with
+-- their levels' stat buffs, dashing every 1.2 s, two seeds): the median of
+-- the six creatures lands near 180 s (it was 92 s at x1).
+-- Every part scales alike, so the armour (a share of the core), its regrowth
+-- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
+-- (Behind Boss.DREAD, off. Its x1 eye of 1900 was tuned to about two
+-- minutes for a good build on 2026-12-02; the new depth-3 target replaces it.)
+Dread.HP_SCALE = 2.1
 Dread.SUMMON = "lanternfish"
 -- The strikes a dash through earns a close dodge (boss.lua closeDodge).
 Dread.DODGEABLE = { gaze = true, spear = true, beak = true, sweep = true, lunge = true, clubs = true }

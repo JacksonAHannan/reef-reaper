@@ -21,6 +21,9 @@ local function step(g, tick, clearTo)
     elseif m == "descent" then g:chooseDescent(1)
     elseif m == "playing" or m == "waveclear" or m == "rescue" then
         if clearTo and m == "playing" and g.wave < clearTo and not g.boss then Dev.clearWave(g) end
+        -- A boss on the way is fought a minute, then finished (its health is
+        -- set for fights of 100-180 s: boss length by health, 2026-12-05).
+        if clearTo and m == "playing" and g.wave < clearTo and g.boss and (g.boss.t or 0) > 60 then Dev.clearWave(g) end
         local phase = math.floor(tick / 60) % 4
         g.player.invulnerable = 999
         g:update(DT, { moveX = (phase == 0) and 1 or ((phase == 2) and -1 or 0), moveY = (phase == 1) and -0.5 or 0,

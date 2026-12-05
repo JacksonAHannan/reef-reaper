@@ -1101,4 +1101,36 @@ return {
             t.ok(seen > 0, "depth " .. depth .. " (" .. b.kind .. ") fired pattern shots")
         end
     end,
+    -- Boss length by health only (the owner, 2026-12-05; W5): each depth's
+    -- boss is its parts' health times its HP_SCALE, set from the lab's boss
+    -- step for about 100 / 140 / 180 s; Threat's Boss Fury and endless's
+    -- growth still multiply that new base.
+    ["boss health: the lab's scales on every part, Threat and endless on top"] = function(t)
+        local base = { jelly = 450, eel = 1000, squid = 1900 }
+        local mod = { jelly = require("jelly"), eel = require("eel"), squid = require("squid") }
+        local function total(g)
+            local s = 0
+            for _, p in ipairs(g.boss.list) do s = s + p.max end
+            return s
+        end
+        local scales = {}
+        for _, kind in ipairs(Boss.ORDER) do
+            local g = H.startAtWave(4)
+            Game.startBoss(g, kind)
+            t.near(total(g), base[kind] * mod[kind].HP_SCALE, 1e-6, kind .. " at x1 times its scale")
+            t.ok(mod[kind].HP_SCALE > 1, kind .. ": scaled up from the old fights")
+            scales[#scales + 1] = base[kind] * mod[kind].HP_SCALE
+            local fury = H.startAtWave(4)
+            fury.threatRules.bossHp = 1.3
+            Game.startBoss(fury, kind)
+            t.near(total(fury), 1.3 * base[kind] * mod[kind].HP_SCALE, 1e-6, kind .. ": Boss Fury on top")
+        end
+        t.ok(scales[1] < scales[2] and scales[2] < scales[3], "each depth's boss sturdier than the last")
+        -- Endless: wave 16 brings the jelly round again at 16/4 = 4x.
+        local g = H.startAtWave(16)
+        g.budgetLeft, g.aliens = 0, {}
+        Game.startBoss(g)
+        t.eq(g.boss.kind, "jelly")
+        t.near(total(g), 4 * base.jelly * mod.jelly.HP_SCALE, 1e-6, "endless's growth on the new base")
+    end,
 }
