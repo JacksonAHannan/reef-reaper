@@ -2614,10 +2614,68 @@ function fx.drawBolt(a, pts, k, t)
     end
 end
 
--- The Eel's snap (game.lua dashBurst; the owner, 2026-12-04: "a cone
--- extended out for a 'bite' on each dash"): its cone flashes, its jaws open
--- along its edges, then snap shut down its middle and fade, on the
--- art-pixel grid. Interim, until its sprite (art/QUEUE.md).
+-- The Tiger's bite as its hand-drawn jaws (art/src/tiger_bite.lua and
+-- tiger_gorge.lua, art/QUEUE.md job 19), by the sheets' contract: turned to
+-- the bite's aim, k = its reach over the drawn reach. The open frames are
+-- stretched across so the jaws lie on the cone's edges; the shut ones lie on
+-- the midline, so they scale evenly. A bite much wider than its drawing
+-- (Heavy Pearls, Hunter's Eye, Thrashing Jaw II's echo) opens as its two
+-- halves turned outward instead, so the jaws keep their shape. False
+-- without the art.
+fx.biteQuads = {}
+function fx.drawBiteSprite(s, age)
+    local name, anim = s.gorge and "tiger_gorge" or "tiger_bite", s.gorge and "gorge" or "bite"
+    if not (sprites and sprites:has(name, anim)) then return false end
+    local e = sprites.entities[name]
+    local M = e.meta
+    local frame = sprites:frameAt(name, anim, age)
+    local S = Sprites.SCALE
+    local k = s.r / (M.reach * S)
+    local e1, ef = math.rad(M.edge[1]), math.rad(M.edge[frame] or 0)
+    local open = ef > 0
+    local halves = open and s.half > e1 + math.rad(s.gorge and 2 or 20)
+    local sy = k
+    if open and not halves and e1 < math.rad(60) then                -- (the gorge's 90-degree gape is never stretched)
+        sy = k * math.tan(math.min(s.half, e1 + math.rad(20))) / math.tan(e1)
+    end
+    local L = fx.light
+    for _, layer in ipairs({ anim, anim .. "_glow" }) do
+        local a = e.anims[layer]
+        if a then
+            local quad = a.quads[frame] or a.quads[1]
+            if layer == anim then
+                love.graphics.setColor(1, 1, 1, 0.92)
+            else
+                love.graphics.setBlendMode("add")
+                love.graphics.setColor(1, 1, 1, L.glow)
+            end
+            if halves then
+                local turn = (s.half - e1) * ef / e1
+                local key = name .. layer .. frame
+                local hq = fx.biteQuads[key]
+                if not hq then
+                    local qx, qy, qw, qh = quad:getViewport()
+                    local iw, ih = e.image:getDimensions()
+                    local sp = M.split
+                    hq = { love.graphics.newQuad(qx, qy, qw, sp + 1, iw, ih),
+                           love.graphics.newQuad(qx, qy + sp, qw, qh - sp, iw, ih) }
+                    fx.biteQuads[key] = hq
+                end
+                love.graphics.draw(e.image, hq[1], s.x, s.y, s.ang - turn, S * k, S * k, e.ax, e.ay)
+                love.graphics.draw(e.image, hq[2], s.x, s.y, s.ang + turn, S * k, S * k, e.ax, e.ay - M.split)
+            else
+                love.graphics.draw(e.image, quad, s.x, s.y, s.ang, S * k, S * sy, e.ax, e.ay)
+            end
+        end
+    end
+    love.graphics.setBlendMode("alpha")
+    return true
+end
+
+-- The Tiger's bite (game.lua dashBurst; the owner, 2026-12-04: "a cone
+-- extended out for a 'bite' on each dash"): its sprite (fx.drawBiteSprite);
+-- without the art, its cone flashes, its jaws open along its edges, then
+-- snap shut down its middle and fade, on the art-pixel grid.
 fx.snaps = {}
 function fx.drawSnaps()
     local t = now()
@@ -2626,6 +2684,8 @@ function fx.drawSnaps()
         local k = (t - s.t0) / (s.gorge and 0.32 or 0.22)
         if k >= 1 then
             table.remove(fx.snaps, i)
+        elseif fx.drawBiteSprite(s, t - s.t0) then
+            -- (drawn)
         else
             local close = (k < 0.35) and 0 or math.min(1, (k - 0.35) / 0.25)
             local fade = (k < 0.6) and 1 or (1 - (k - 0.6) / 0.4)

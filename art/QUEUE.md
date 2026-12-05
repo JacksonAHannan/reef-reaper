@@ -146,6 +146,14 @@ with the music. Bosses go further.
      (scaling, and turning each half as its own quad for a wider bite).
      Next: the code wires them in place of `fx.drawSnaps`; ticked when the
      owner has seen them in play.
+   - Wired (2026-12-04, the code session): main.lua `fx.drawBiteSprite`, by
+     the headers' contract (turned to the aim, k = reach over the drawn
+     reach, the open frames stretched across up to 20 degrees past their
+     drawn edge, wider bites as two halves turned outward; the gorge never
+     stretched across); fx.drawSnaps keeps its interim wedge only without
+     the art. Rendered at every frame: a plain bite, an 80-degree bite, a
+     gorge and a 130-degree gorge. The job is ticked when the owner has seen
+     it in play.
 
 14. [x] **Gulper boss art** (the eel boss reworked, 2026-12-02;
    `research/gulper-rework.md` section 6 is the contract; the owner's look,
