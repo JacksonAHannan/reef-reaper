@@ -176,13 +176,13 @@ end
 -- theme.by[sector] holds what changes with depth; letters as LETTER.
 Waves.THEMED = { [2] = true, [3] = true, [6] = true, [7] = true, [10] = true, [11] = true }
 Waves.THEMES = {
-    ring = { name = "THE RING", shape = "ring", sectors = { 1, 2, 3 }, budget = 0.8,
+    ring = { name = "THE RING", shape = "ring", sectors = { 1 }, budget = 0.8,
         blurb = "A school circles you and closes in. Dash through a gap.",
         by = { { rings = { { n = 14, r = 230, types = "D" }, { n = 10, r = 160, types = "V" } } },
                { rings = { { n = 16, r = 240, types = "DL" }, { n = 12, r = 170, types = "VVP" } } },
                { rings = { { n = 18, r = 250, types = "DLD" }, { n = 14, r = 180, types = "VVS" } } } },
         fire = 1.0, dive = 2.5 },                                  -- (it holds its ring: its shots and its closing are the threat)
-    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1, 2, 3 }, budget = 0.85,
+    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1 }, budget = 0.85,
         blurb = "Jellies only, in a spinning bloom. Their rings ripple out.",
         by = { { rings = { { n = 5, r = 42, types = "W" }, { n = 10, r = 88, types = "J" }, { n = 15, r = 134, types = "DV" } }, pulse = 3.6 },
                { rings = { { n = 6, r = 44, types = "W" }, { n = 12, r = 92, types = "JD" }, { n = 18, r = 140, types = "DV" } }, pulse = 3.2 },
@@ -194,12 +194,12 @@ Waves.THEMES = {
                { layout = { ".H..A..H." }, flank = { "PV", "VV", "PV", "VV", "PV" }, hook = 3.6, ambush = 6.0 },
                { layout = { "AH.EAE.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0, coil = 5.0 } },
         dive = 0.75 },
-    minefield = { name = "MINEFIELD", shape = "top", sectors = { 1, 2 }, budget = 0.55,
+    minefield = { name = "MINEFIELD", shape = "top", sectors = { 1 }, budget = 0.55,
         blurb = "Mines drift down through thin schools. Mind the rings.",
         by = { { layout = { "B.B.B.B.B", ".D.D.D.D.", "DDDDDDDDD" }, mine = 2.4 },
                { layout = { "B.BOB.B.B", ".BLB.BLB.", "DDDDDDDDD", "VVVVVVVVV" }, mine = 2.0 } },
         fire = 1.4 },
-    spawning = { name = "SPAWNING RUN", shape = "top", sectors = { 2, 3 }, budget = 0.75,
+    spawning = { name = "SPAWNING RUN", shape = "top", sectors = { 3 }, budget = 0.75,
         blurb = "Brooders lay fry as fast as you eat. Rich in meat.",
         by = { nil,
                { layout = { "YY.YY.YY", "DDDDDDDD", "VVVVVVVV" }, brood = true },
@@ -207,7 +207,7 @@ Waves.THEMES = {
     -- (The second batch, 2026-12-04.) From Below: every flight rises from
     -- under the seabed, through the creature's water (swarm.lua
     -- Swarm.RISE_WARN warns it longer, at the bottom edge).
-    rise = { name = "FROM BELOW", shape = "top", entry = "rise", sectors = { 1, 2, 3 }, budget = 0.8,
+    rise = { name = "FROM BELOW", shape = "top", entry = "rise", sectors = { 1, 3 }, budget = 0.8,
         blurb = "Schools rise from the deep behind you. Watch the seabed.",
         by = { { layout = { "DDDDDDDDD", "VVVVVVVVV", "DDDDDDDDD" } },
                { layout = { "PDPDPDPDP", "VVVVVVVVV", "LLLLLLLLL", "VVVVVVVVV" } },
@@ -216,7 +216,7 @@ Waves.THEMES = {
     -- The Conga: chains winding a figure-eight, each led by a head that
     -- shoots (swarm.lua Swarm.CONGA); kill a link and the chain splits.
     -- A Bonehelm leads from the Twilight on, so a chain is cut in its middle.
-    conga = { name = "THE CONGA", shape = "conga", sectors = { 1, 2, 3 }, budget = 1.0,
+    conga = { name = "THE CONGA", shape = "conga", sectors = { 1, 2 }, budget = 1.0,
         blurb = "Chains wind through the water. Cut one and it splits.",
         by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV" }, congaFire = 2.8 },
                { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD" }, congaFire = 2.4 },
@@ -231,26 +231,43 @@ Waves.THEMES = {
         fire = 1.3 },
     -- The Convoy: laden carriers cross with their escorts (attackers.lua
     -- Attackers.CONVOY); eat one before it gets away for its hold.
-    convoy = { name = "THE CONVOY", shape = "top", sectors = { 2, 3 }, budget = 0.6,
+    convoy = { name = "THE CONVOY", shape = "top", sectors = { 2 }, budget = 0.6,
         blurb = "Laden carriers cross with their escorts. Catch one before it gets away.",
         by = { nil,
                { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD" }, convoy = { n = 2, escort = "DDDDDD" } },
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL" }, convoy = { n = 3, escort = "PDVDPDVD" } } } },
     -- The Vent Field: vents across the seabed erupt in turn (attackers.lua
     -- Attackers.VENT); the fish are scalded too.
-    vents = { name = "VENT FIELD", shape = "top", sectors = { 2, 3 }, budget = 0.75,
+    vents = { name = "VENT FIELD", shape = "top", sectors = { 3 }, budget = 0.75,
         blurb = "Vents erupt from the seabed. Watch for the rumble; lead the fish through.",
         by = { nil,
                { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD", "VVVVVVVV" }, vents = { n = 3, every = 2.6 } },
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL", "VVVVVVVVVV" }, vents = { n = 4, every = 2.1 } } } },
-    lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
+    lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2 }, budget = 0.9,
         blurb = "Lantern shoals screen the snipers behind them.",
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
+    -- Whale Fall (2026-12-05, the owner: "start on the biomes and Whale
+    -- Fall event"): a whale carcass on the seabed (art job 29). Fish leave
+    -- their places to feed on it, every whalefall.every s, staying feed s,
+    -- and come away full (twice the meat); a dash bite into the carcass
+    -- tears meat from it (attackers.lua Attackers.WHALE).
+    whalefall = { name = "WHALE FALL", shape = "top", sectors = { 3 }, budget = 0.8,
+        blurb = "Fish feed on a whale carcass, worth twice the meat there. Dash low over it to bite.",
+        by = { nil, nil,
+               { layout = { "SOS..SOS", "VVVVVVVVVV", "DDDDDDDDDD", "LLLLLLLLLL" }, whalefall = { every = 1.6, feed = 4.0 } } } },
+}
+-- The biomes (2026-12-05, the owner's pick from the PLAN's proposal, step
+-- A): each depth its own themed waves (THEMES' sectors) and a banner as it
+-- opens (swarm.lua spawnWave, the first wave of each depth).
+Waves.BIOMES = {
+    { name = "THE KELP SHALLOWS", blurb = "Sunlight through the kelp: rings, blooms, mines and chains." },
+    { name = "THE LANTERN TWILIGHT", blurb = "Below the light every fish is a lantern: shoals, packs and convoys." },
+    { name = "THE VENT ABYSS", blurb = "Vents and brine on the seabed, and whatever sinks to it." },
 }
 Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
-    "vents" }
+    "vents", "whalefall" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -259,6 +276,17 @@ function Waves.pool(sector)
         for _, s in ipairs(Waves.THEMES[id].sectors) do
             if s == sector then out[#out + 1] = id; break end
         end
+    end
+    return out
+end
+
+-- The themes wave n can be: its depth's (Waves.BIOMES), or in endless,
+-- past the last depth, every theme with a deep form (its by[3]).
+function Waves.poolFor(n)
+    if n <= Waves.LAST_DEFINED then return Waves.pool(Waves.sector(n)) end
+    local out = {}
+    for _, id in ipairs(Waves.THEME_ORDER) do
+        if Waves.THEMES[id].by[3] then out[#out + 1] = id end
     end
     return out
 end
@@ -278,11 +306,11 @@ function Waves.drawThemes(rng, last)
     local out, used, alt = {}, {}, {}
     for n = 1, last or Waves.LAST_DEFINED do
         if Waves.isThemed(n) then
-            local sec = Waves.sector(n)
+            local sec = (n > Waves.LAST_DEFINED) and "endless" or Waves.sector(n)
             used[sec] = used[sec] or {}
             local free = {}
-            for _, id in ipairs(Waves.pool(sec)) do if not used[sec][id] then free[#free + 1] = id end end
-            if #free == 0 then free = Waves.pool(sec) end
+            for _, id in ipairs(Waves.poolFor(n)) do if not used[sec][id] then free[#free + 1] = id end end
+            if #free == 0 then free = Waves.poolFor(n) end
             local id = free[rng:random(#free)]
             used[sec][id] = true
             out[n] = id
@@ -290,10 +318,10 @@ function Waves.drawThemes(rng, last)
     end
     for n = 1, last or Waves.LAST_DEFINED do
         if out[n] then
-            local sec, free = Waves.sector(n), {}
-            for _, id in ipairs(Waves.pool(sec)) do if id ~= out[n] and not used[sec][id] then free[#free + 1] = id end end
+            local sec, free = (n > Waves.LAST_DEFINED) and "endless" or Waves.sector(n), {}
+            for _, id in ipairs(Waves.poolFor(n)) do if id ~= out[n] and not used[sec][id] then free[#free + 1] = id end end
             if #free == 0 then
-                for _, id in ipairs(Waves.pool(sec)) do if id ~= out[n] then free[#free + 1] = id end end
+                for _, id in ipairs(Waves.poolFor(n)) do if id ~= out[n] then free[#free + 1] = id end end
             end
             if #free > 0 then alt[n] = free[rng:random(#free)] end
         end
@@ -320,7 +348,7 @@ function Waves.takeRoute(run, n, id)
         if Waves.sector(m) == sec and run.themes[m] then
             if run.themes[m] == id then run.themes[m] = was end
             if run.themeAlts and run.themeAlts[m] == run.themes[m] then
-                for _, t in ipairs(Waves.pool(sec)) do
+                for _, t in ipairs(Waves.poolFor(m)) do
                     if t ~= run.themes[m] and t ~= id then run.themeAlts[m] = t; break end
                 end
             end
@@ -433,6 +461,7 @@ function Waves.themed(spec, src, T, by, k, id)
     if by.brood then spec.brood = true end
     if by.convoy then spec.convoy = { n = by.convoy.n, escort = by.convoy.escort, pace = pace } end
     if by.vents then spec.vents = { n = by.vents.n, every = by.vents.every * pace } end
+    if by.whalefall then spec.whalefall = { every = by.whalefall.every * pace, feed = by.whalefall.feed } end
     spec.slots = {}
     if T.shape == "conga" then
         for n, chain in ipairs(by.chains) do

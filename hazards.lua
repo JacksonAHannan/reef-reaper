@@ -37,7 +37,7 @@ local emit, playerCenter, hurtPlayer, killAlien, newEnemy, place
 function Hazards.bind(t)
     emit, playerCenter, hurtPlayer = t.emit, t.playerCenter, t.hurtPlayer
     killAlien, newEnemy, place = t.killAlien, t.newEnemy, t.place
-    Attackers.bind({ hurtPlayer = t.hurtPlayer, hurtFish = t.hurtFish })
+    Attackers.bind({ hurtPlayer = t.hurtPlayer, hurtFish = t.hurtFish, spawnPickup = t.spawnPickup })
 end
 
 -- A cloud of kind at (x, y).

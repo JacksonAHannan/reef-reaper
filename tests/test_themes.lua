@@ -375,4 +375,90 @@ return {
             t.eq(g.mode, "waveclear", id .. " clears")
         end
     end,
+
+    -- The biomes (2026-12-05, the owner's pick: each depth its own themed
+    -- waves, waves.lua Waves.BIOMES).
+    ["each depth draws from its own themes, and endless from every deep one"] = function(t)
+        local seen = {}
+        for sec = 1, 3 do
+            local pool = Waves.pool(sec)
+            t.ok(#pool >= 4, "depth " .. sec .. " has enough for two waves and their other routes: " .. #pool)
+            for _, id in ipairs(pool) do seen[id] = (seen[id] or 0) + 1 end
+        end
+        for id, n in pairs(seen) do t.ok(n <= 2, id .. " in at most two depths") end
+        for _, id in ipairs(Waves.THEME_ORDER) do t.ok(seen[id], id .. " in some depth") end
+        t.ok(Waves.THEMES.whalefall and seen.whalefall, "the Whale Fall in a depth")
+        local deep = Waves.poolFor(Waves.LAST_DEFINED + 2)
+        t.ok(#deep > #Waves.pool(3), "endless mixes more than the Abyss's own")
+        for _, id in ipairs(deep) do t.ok(Waves.THEMES[id].by[3], id .. " has a deep form") end
+        local th = Waves.drawThemes(RNG.new(3), Waves.LAST_DEFINED + 12)
+        for n = Waves.LAST_DEFINED + 1, Waves.LAST_DEFINED + 12 do
+            if th[n] then t.ok(Waves.THEMES[th[n]].by[3], "endless wave " .. n .. ": " .. th[n]) end
+        end
+    end,
+
+    ["a new depth's first wave names its biome, and no other wave does"] = function(t)
+        local g = H.started(1)
+        for n = 1, Waves.LAST_DEFINED do
+            g.wave, g.events = n, {}
+            g.run.themes = {}
+            Swarm.spawnWave(g)
+            local name
+            for _, ev in ipairs(g.events) do if ev.kind == "biome" then name = ev.name end end
+            if n == 1 or n == 5 or n == 9 then
+                t.eq(name, Waves.BIOMES[Waves.sector(n)].name, "wave " .. n)
+            else
+                t.eq(name, nil, "wave " .. n)
+            end
+        end
+    end,
+
+    -- The Whale Fall (2026-12-05, the owner: "start on the biomes and Whale
+    -- Fall event"; attackers.lua Attackers.WHALE).
+    ["the Whale Fall: fish leave their places to feed on the carcass, worth more, then go home"] = function(t)
+        local Attackers = require("attackers")
+        local Wh = Attackers.WHALE
+        local g = themed(10, "whalefall")
+        local fed, back
+        for _ = 1, math.floor(14 / DT) do
+            wait(g, DT)
+            t.ok(g.carcass, "a carcass on the seabed")
+            local n = 0
+            for _, a in ipairs(g.aliens) do
+                if a.state == "scavswim" or a.state == "scavenging" then n = n + 1 end
+                if a.state == "scavenging" and not fed then
+                    fed = a
+                    t.ok(math.abs(a.cx - g.carcass.x) <= Wh.W / 2, "on the carcass")
+                    t.ok(a.cy > g.carcass.y - Wh.TOP * 1.2, "down at it")
+                    t.eq(a.worthMul, Wh.MEAT, "worth more meat")
+                end
+            end
+            t.ok(n <= Wh.FEEDERS, "never more than " .. Wh.FEEDERS .. " feeding")
+            if fed and not fed.dead and fed.state ~= "scavenging" and fed.state ~= "scavswim" then back = fed.state end
+            if back then break end
+        end
+        t.ok(fed, "a fish fed")
+        t.ok(back == "returning" or back == "formation", "then swam home: " .. tostring(back))
+    end,
+
+    ["the Whale Fall: a dash into the carcass tears meat from it, a few times a wave"] = function(t)
+        local Wh = require("attackers").WHALE
+        local g = themed(10, "whalefall")
+        wait(g, 0.1)
+        local c, p = g.carcass, g.player
+        for i = 1, Wh.BITES + 3 do
+            p.x, p.y = c.x - p.w / 2, g.world.zoneBottom - p.h
+            g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
+            local had, torn = c.bites, false
+            for f = 1, math.floor(0.5 / DT) do
+                g.player.invulnerable = 999
+                g:update(DT, { dash = f == 1 })
+                for _, k in ipairs(g.pickups) do torn = torn or k.src == "whale" end
+                for _, ev in ipairs(g.events) do torn = torn or (ev.kind == "pickup" and ev.src == "whale") end
+            end
+            if c.bites > had then t.ok(torn, "meat torn away, bite " .. i) end
+            wait(g, Wh.GAP + 0.2)
+        end
+        t.eq(c.bites, Wh.BITES, "at most " .. Wh.BITES .. " bites a wave")
+    end,
 }

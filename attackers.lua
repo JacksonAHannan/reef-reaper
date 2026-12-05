@@ -102,6 +102,18 @@ Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16, ADULT = 1.25, SECOND = 
 -- that), so a dive can be led through it. In the clear a column finishes,
 -- harmless, and no more erupt.
 Attackers.VENT = { RUMBLE = 1.2, ERUPT = 1.1, WIDTH = 46, SCALD = 0.35 }
+-- The Whale Fall (waves.lua THEMES.whalefall; 2026-12-05, the owner's pick:
+-- the biomes and the Whale Fall): a carcass in the middle of the seabed, W
+-- wide and TOP high above it (the art's 90 px and the 33 over its pivot, at
+-- 3x), resting FLOOR x the world's scale above the world's bottom (on the
+-- control bar, main.lua FOOT_H, so it is seen whole). Every spec.whalefall.every s a small fish in its place (FEED_TYPES)
+-- swims down at SPEED to feed on its top for spec.whalefall.feed s, up to
+-- FEEDERS at once, worth MEAT x its meat from the moment it feeds, then
+-- swims home. A dash taken low over it (the creature's underside within
+-- REACH of its top: the swim zone ends above the seabed) bites into it and
+-- tears a chunk away: CHUNK pieces of meat, at most BITES a wave, GAP s apart.
+Attackers.WHALE = { W = 270, TOP = 99, REACH = 12, FLOOR = 34, SPEED = 260, FEEDERS = 6, MEAT = 2, CHUNK = 5, BITES = 6, GAP = 0.8,
+    FEED_TYPES = { drone = true, diver = true, lanternfish = true } }
 
 -- Their forms (2026-12-05, the owner's pick; game.lua: "adult and then
 -- elder forms: tougher, with one new trick each", which these fish had
@@ -770,6 +782,29 @@ function Attackers.updateEnemy(state, e, dt)
             end
         end
         return true
+    elseif s == "scavswim" or s == "scavenging" then
+        -- A Whale Fall's scavenger: down to the carcass, then feeding there.
+        local Wh = Attackers.WHALE
+        if not state.carcass then e.state = "returning"; return true end
+        local dx, dy = e.feedX - e.cx, e.feedY - e.cy
+        local d = math.sqrt(dx * dx + dy * dy)
+        if s == "scavswim" then
+            local sp = Wh.SPEED * (state.spec and state.spec.speed or 1)
+            if d <= sp * dt then
+                e.cx, e.cy, e.vx, e.vy = e.feedX, e.feedY, 0, 0
+                e.state = "scavenging"
+                if not e.fedMeat then e.fedMeat, e.worthMul = true, (e.worthMul or 1) * Wh.MEAT end
+                B.emit(state, "scavenge", e.cx, e.cy)
+            else
+                e.vx, e.vy = dx / d * sp, dy / d * sp
+                e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+            end
+        else
+            e.vx, e.vy = 0, 0
+            e.feedT = e.feedT - dt
+            if e.feedT <= 0 then e.state = "returning" end
+        end
+        return true
     elseif s == "mending" then
         local M = Attackers.MEND
         local a = e.patient
@@ -877,6 +912,8 @@ function Attackers.update(state, dt)
     Attackers.updateRays(state, dt, false)
     -- The Vent Field's vents.
     Attackers.updateVents(state, dt, false)
+    -- The Whale Fall's carcass and its scavengers.
+    Attackers.updateWhale(state, dt)
     -- The Convoy's carriers set out on their clock.
     local cv = state.spec and state.spec.convoy
     if cv and (state.convoySent or 0) < cv.n then
@@ -959,6 +996,51 @@ end
 -- The Vent Field's vents: their places across the seabed (made on the
 -- wave's first tick), the next to go every spec.vents.every s, its rumble,
 -- then its eruption (harmless: in the clear, and none start).
+-- The Whale Fall: its carcass, its scavengers sent down on its clock, and
+-- the creature's bites into it.
+function Attackers.updateWhale(state, dt)
+    local cfg = state.spec and state.spec.whalefall
+    if not cfg then return end
+    local Wh, W = Attackers.WHALE, state.world
+    if not state.carcass then
+        state.carcass = { x = (W.left + W.right) / 2, y = W.bottom - Wh.FLOOR * (W.scale or 1), bites = 0, biteAt = -99, flip = state.rng:random() < 0.5 }
+        state.whaleClock = 2.0
+    end
+    local c = state.carcass
+    state.whaleClock = state.whaleClock - dt
+    if state.whaleClock <= 0 then
+        state.whaleClock = cfg.every * (0.8 + 0.4 * state.rng:random())
+        local feeding, ready = 0, {}
+        for _, a in ipairs(state.aliens) do
+            if a.state == "scavswim" or a.state == "scavenging" then feeding = feeding + 1
+            elseif a.state == "formation" and a.slot and not a.para and not a.champion and Wh.FEED_TYPES[a.type] then
+                ready[#ready + 1] = a
+            end
+        end
+        if feeding < Wh.FEEDERS and #ready > 0 then
+            local e = ready[state.rng:random(#ready)]
+            e.state = "scavswim"
+            e.feedX = c.x + (state.rng:random() - 0.5) * Wh.W * 0.8
+            e.feedY = c.y - Wh.TOP * (0.8 + 0.3 * state.rng:random())
+            e.feedT = cfg.feed
+        end
+    end
+    -- The creature's bite: a dash low over the carcass.
+    local p = state.player
+    if (p.dashTimer or 0) > 0 and c.bites < Wh.BITES and ((state.waveTime or 0) - c.biteAt) >= Wh.GAP then
+        local px, py = B.playerCenter(state)
+        if math.abs(px - c.x) < Wh.W / 2 and p.y + p.h >= c.y - Wh.TOP - Wh.REACH then
+            c.bites, c.biteAt = c.bites + 1, state.waveTime or 0
+            if B.spawnPickup then
+                for _ = 1, Wh.CHUNK do
+                    B.spawnPickup(state, "meat", px + (state.rng:random() - 0.5) * 80, c.y - Wh.TOP)
+                end
+            end
+            B.emit(state, "carcassbite", px, py)
+        end
+    end
+end
+
 function Attackers.updateVents(state, dt, harmless)
     local cfg = state.spec and state.spec.vents
     if not cfg and not state.vents then return end
@@ -1079,6 +1161,7 @@ function Attackers.reset(state)
     state.convoySent = nil
     state.rayTimer, state.rayLines = nil, nil
     state.vents, state.ventClock = nil, nil
+    state.carcass, state.whaleClock = nil, nil
     state.straggleT = nil                              -- (swarm.lua's stragglers)
 end
 

@@ -58,6 +58,8 @@ Tips.DEFS = {
         text = "Watch the seabed: a rumble, then scalding water to the top. It scalds the fish too." },
     convoy = { mode = "playing", title = "A CARRIER",
         text = "Eat it before it reaches the far side, and its hold is yours: a free upgrade." },
+    whale = { mode = "playing", title = "A WHALE FALL",
+        text = "Fish feeding on the carcass are worth twice the meat. Dash low over it (%dash%) to tear meat away." },
     ray = { mode = "playing", title = "AN ELECTRIC RAY",
         text = "Its current sweeps the whole water: no gap. Dash through it (%dash%) as it reaches you." },
     latch = { mode = "playing", title = "A LATCHER",

@@ -4223,6 +4223,7 @@ Hazards.bind({
   end,
   emit = emit, playerCenter = playerCenter, hurtPlayer = hurtPlayer, killAlien = killAlien,
   newEnemy = function(state, kind, slot) return Swarm.newEnemy(state, kind, slot) end, place = place,
+  spawnPickup = function(state, kind, x, y) spawnPickup(state, kind, x, y, "whale") end,   -- (the Whale Fall's meat)
 })
 
 require("ink").bind({

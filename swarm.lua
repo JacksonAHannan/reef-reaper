@@ -301,6 +301,13 @@ local function spawnWave(state, instant)
     emit(state, "theme", state.world.w / 2, state.world.h / 2, { name = spec.themeName,
       blurb = Waves.THEMES[spec.theme].blurb })
   end
+  -- A new depth's first wave: its biome's banner (waves.lua Waves.BIOMES).
+  local sec = Waves.sector(state.wave)
+  local first = state.wave == 1 or Waves.sector(state.wave - 1) ~= sec
+  if not instant and first and state.wave <= Waves.LAST_DEFINED then
+    local bio = Waves.BIOMES[sec]
+    if bio then emit(state, "biome", state.world.w / 2, state.world.h / 2, { name = bio.name, blurb = bio.blurb }) end
+  end
   state.waveTime = 0
   state.budgetLeft = spec.budget - #state.slots
   state.diveTimer = spec.dive

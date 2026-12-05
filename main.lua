@@ -938,6 +938,18 @@ local function handleEvent(e)
     elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
         toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
         Sound.play("pickup")
+    elseif kind == "biome" then                         -- (a new depth's first wave: waves.lua Waves.BIOMES)
+        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        Sound.play("tell_pulse", 0.7)
+    elseif kind == "carcassbite" then                   -- (a dash bite into the Whale Fall: attackers.lua)
+        fx.carcassBite = now()
+        Sound.play("eel_gulp", 0.9, fx.panX(x))
+        Effects.spawn(x, y, 10, CORAL, 170, 3)
+        Effects.spawn(x, y, 6, AMBER, 120, 2)
+        shake(0.12)
+    elseif kind == "scavenge" then                      -- (a scavenger settles on the carcass)
+        Effects.spawn(x, y, 3, MINT, 60, 2)
+        ui.tip("whale")
     elseif kind == "champion" then                      -- (a depth's champion arrives: champions.lua)
         fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
         Sound.play("wave", 0.8)
@@ -7917,16 +7929,42 @@ end
 -- rumble its column marked in coral dashes, bubbles rising up it and the
 -- mouth brightening; an eruption a column of scalding water, amber and
 -- ivory, its edges wavering, to the top of the water.
+-- The Whale Fall's carcass (attackers.lua Attackers.WHALE; art job 29):
+-- its pivot on the seabed, its mats' light additive; bitten once a bite.
+function fx.drawCarcass(state, t)
+    local c = state.carcass
+    if not (sprites and sprites:has("whale_fall", "idle")) then return end
+    local anim, ft = "idle", t
+    if fx.carcassBite and t - fx.carcassBite < sprites:duration("whale_fall", "bitten") then
+        anim, ft = "bitten", t - fx.carcassBite
+    end
+    local f = sprites:frameAt("whale_fall", anim, ft)
+    sprites:draw("whale_fall", anim, f, c.x, c.y, c.flip, 1, 0)
+    if sprites:has("whale_fall", anim .. "_glow") then
+        love.graphics.setBlendMode("add")
+        sprites:draw("whale_fall", anim .. "_glow", f, c.x, c.y, c.flip, 0.9 * fx.light.glow, 0)
+        love.graphics.setBlendMode("alpha")
+    end
+end
+
+-- The seabed as seen: the world's bottom less the control bar that covers
+-- it (drawFooter, FOOT_H at the HUD's scale), in world units. What sits on
+-- the seabed is drawn here, or the bar hides it.
+function fx.floorY(W)
+    return W.bottom - FOOT_H * (settings.hudScale or 1) * (fx.viewScale or W.scale or 1)
+end
+
 function fx.drawVents(state, t)
     local W, V, S = state.world, Attackers.VENT, Sprites.SCALE
     local half = V.WIDTH / 2
+    local floor = fx.floorY(W)
     for i, v in ipairs(state.vents) do
         local glow = (v.phase == "rumble") and (1 - v.t / V.RUMBLE) or ((v.phase == "erupt") and 1 or 0.15)
         -- The mouth.
         love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
-        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.8), fx.tellSnap(W.bottom - 3 * S), half * 1.6, 3 * S)
+        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.8), fx.tellSnap(floor - 3 * S), half * 1.6, 3 * S)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35 + 0.65 * glow)
-        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.35), fx.tellSnap(W.bottom - 4 * S), half * 0.7, S)
+        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.35), fx.tellSnap(floor - 4 * S), half * 0.7, S)
         if v.phase == "rumble" then
             local k = 1 - v.t / V.RUMBLE
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.55 * k)
@@ -7936,7 +7974,7 @@ function fx.drawVents(state, t)
             for b = 0, 5 do
                 local u = ((t * (0.6 + 0.2 * b) + b * 0.37 + i * 0.13) % 1) * k
                 local bx = v.x + math.sin(t * 3 + b * 2.1) * half * 0.5
-                love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(W.bottom - u * (W.bottom - W.top) * 0.6), S, S)
+                love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(floor - u * (floor - W.top) * 0.6), S, S)
             end
         elseif v.phase == "erupt" then
             local k = math.min(1, (V.ERUPT - v.t) / 0.15, v.t / 0.25)
@@ -8823,7 +8861,7 @@ function fx.drawEntryWarns(state)
             local y = math.max(W.top + 6, math.min(W.zoneBottom, w.y))
             local fade = math.min(1, (w.dur + 0.2 - age) / 0.25)
             if w.path == "rise" then
-                y = W.bottom - 8
+                y = fx.floorY(W) - 8
                 fx.tellChevrons(x, y - 10, x, y - 230, 9, t, CORAL, 0.75 * fade)
             end
             love.graphics.setLineWidth(2)
@@ -16111,6 +16149,7 @@ function fx.drawClouds(state, list, tint)
 end
 
 local function drawWorld(state)
+    if state.carcass then fx.drawCarcass(state, now()) end   -- (the Whale Fall: on the seabed, behind all)
     drawShadows(state)
     fx.drawBlood(state)
     fx.drawArsenal(state, "ground")

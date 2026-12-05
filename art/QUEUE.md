@@ -34,6 +34,23 @@ with the music. Bosses go further.
    double honeycomb (two lines). Wrasse: aging only (no trick yet). The
    fish book shows the base art; the forms appear from the Twilight on.
 
+34. [ ] **The game's icon: a neon R** (2026-12-05, the owner's pick of four
+   proposals: the neon R, over a reaper skeleton, the Spitfin's maw and the
+   anglerfish's lure). It replaces job 30's Spitfin maw as the window and
+   taskbar icon, and at release becomes the exe's icon and Steam's client
+   icon. One letter R in the title logo's neon tubes (sheet `logo`,
+   `assets/sprites/logo.png`: match its R's strokes and its violet, blue
+   and pink) on a deep-water rounded square (`glow_deep`, a `glow_dark`
+   rim, the corners transparent, as job 30's). Hand-drawn at each size,
+   never scaled: `app_icon` 32x32 (the frame main.lua already loads with
+   love.window.setIcon), `app_icon_16` 16x16, `app_icon_48` 48x48, and a
+   64x64 master `app_icon_64` (the .ico's 256 px entry is it at 4x,
+   nearest, made by the release build). Each must read on a light
+   (#F3F3F3) and a dark (#202020) taskbar; at 16 px the tube is 2 px wide
+   with a 1 px gap between strokes, and the glow never blurs the letter.
+   Keep the maw's master in the repo under a new name (it may serve the
+   store art later). Ticked when the owner has seen it on the taskbar.
+
 32. [x] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
    "a pixel art version of James Joyce with a flower as an eyepatch for the
    logo, somewhat stylized but still recognizable"; credits as Ulysses
@@ -163,6 +180,11 @@ with the music. Bosses go further.
      the rear flesh is one flat coral_dark mass (no folds); the mats are
      small at 1x; the shared design with job 31's picture is by eye only.
      Ticked when the theme uses it and the owner has seen it in play.
+   - Used (2026-12-05): the Whale Fall theme draws it (main.lua
+     fx.drawCarcass), its pivot on the control bar's top at the middle of
+     the seabed, `bitten` once a bite, mirrored at random. At depth 3's
+     zoom it reads small and dark: the owner's playtest will say whether
+     it wants a larger master.
 
 28. [ ] **The Convoy's carrier** (2026-12-04, overnight). attackers.lua
    Attackers.CONVOY: a laden carrier crossing the water ringed by its

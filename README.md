@@ -130,7 +130,16 @@ through the water, splitting wherever you cut them, the Shield Wall
 screens its shooters behind a line of Shieldbacks, in the Convoy laden
 carriers cross with their escorts (eat one before it gets away for its hold),
 and in the Vent Field the seabed erupts in columns of scalding water that
-take the fish too.
+take the fish too, and in the Whale Fall fish leave their places to feed on a
+whale carcass, worth twice the meat there, and a dash low over it tears meat
+from it.
+
+Each depth is its own **biome**, named as you enter it, with its own themed
+waves: the Kelp Shallows (the Ring, Jelly Bloom, Minefield, From Below, the
+Conga), the Lantern Twilight (Lantern Gauntlet, Predator Pack, Shield Wall, the
+Convoy, the Conga) and the Vent Abyss (Vent Field, Spawning Run, Predator
+Pack, Shield Wall, From Below, the Whale Fall). Endless mixes every theme's
+deep form.
 
 Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
 the creature select, Tab, or the run summary; left/right picks the creature) on
