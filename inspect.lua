@@ -100,9 +100,15 @@ function Inspect.card(state, id, tier, variant)
                 end
             end
         else
+            -- (One line for all of them: each its own, three partners said
+            -- "once both are at III" three times over.)
+            local with = {}
             for _, p in ipairs(Fuse.partnersFor(state, id)) do
-                lines[#lines + 1] = { text = "FUSES WITH YOUR " .. Pool.def(p.partner).name:upper() .. ": "
-                    .. Fuse.DUOS[p.duo].name:upper() .. ", ONCE BOTH ARE AT III.", color = C.amber }
+                with[#with + 1] = "YOUR " .. Pool.def(p.partner).name:upper() .. ": " .. Fuse.DUOS[p.duo].name:upper()
+            end
+            if #with > 0 then
+                lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(with, "; OR ") .. ", ONCE BOTH ARE AT III.",
+                    color = C.amber }
             end
         end
     end
@@ -220,7 +226,9 @@ end
 -- else it grows down, and the buttons then sit after what fits the usual
 -- height (never lower: below it the panel lies over the tray and the
 -- tides, which the mouse would take on its way down). Past its tallest the
--- lines close up, and last of all draw smaller.
+-- lines close up, and last of all go on in a column under the offers. No
+-- line is ever drawn smaller (the owner, 2026-12-05: some drew at two
+-- thirds, too small to read).
 --   P.lines    the info's lines, { text, color, keep } each (keep: a heading,
 --              never parted from the line after it)
 --   P.say      the outcome line { text, color }, or nil
@@ -230,20 +238,22 @@ end
 --   P.side     the tallest a column beside it may be (the tray's card: the
 --              panel cannot grow over the tray, so the rest goes beside), or
 --              nil
---   P.sideHead the height of that column's heading
+--   P.below    the tallest a column under the offers may be, for what does
+--              not fit the panel at its tallest, or nil
+--   P.sideHead the height of either column's heading
 --   P.fixed    keep the usual height (a card is carried to the tray under
 --              it): what does not fit waits
 --   P.measure  function(text, level, side): its height wrapped to the
---              panel (side: to the column beside it), with level
---              { font = "body"|"small", gap, scale }
--- Returns { level, h (its height), side (the column's, or nil), items }:
--- items { kind = "line"|"say"|"buttons", n (the line's), y (from the top of
--- its column), side (true: in the column beside) }, in reading order.
+--              panel (side: to the column), with level { font = "body"|
+--              "small", gap }
+-- Returns { level, h (its height), side (the column's, or nil), below
+-- (true: that column is the one under the offers), items }: items { kind =
+-- "line"|"say"|"buttons", n (the line's), y (from the top of its column),
+-- side (true: in the column) }, in reading order.
 Inspect.LEVELS = {
-    { font = "body", gap = 4, scale = 1 },
-    { font = "small", gap = 4, scale = 1 },
-    { font = "small", gap = 2, scale = 1 },
-    { font = "small", gap = 2, scale = 2 / 3 },
+    { font = "body", gap = 4 },
+    { font = "small", gap = 4 },
+    { font = "small", gap = 2 },
 }
 Inspect.BUTTON_ROW, Inspect.FOOT, Inspect.SIDE_PAD = 40, 8, 10
 
@@ -335,6 +345,31 @@ local function beside(P, level, H)
         side = (sy > top) and (sy - level.gap + Inspect.SIDE_PAD) or nil }
 end
 
+-- Grown to its tallest, the rest in a column under the offers: from the
+-- first item that would pass the panel's foot (a heading with its text), all
+-- that follow. The buttons sit within the usual height, so never go.
+local function under(P, level, H)
+    local out = grown(P, level, H)
+    local bottom, cut, ends = P.max - Inspect.FOOT, nil, {}
+    for i, it in ipairs(out.items) do
+        local h = (it.kind == "line") and H.lines[it.n] - level.gap or (it.kind == "say") and H.say - level.gap
+            or Inspect.BUTTON_ROW
+        ends[i] = it.y + h
+        if ends[i] > bottom then cut = i; break end
+    end
+    if not cut then return out end
+    local function heading(it) return it and it.kind == "line" and P.lines[it.n].keep end
+    while cut > 2 and heading(out.items[cut - 1]) do cut = cut - 1 end
+    local top = Inspect.SIDE_PAD + (P.sideHead or 0)
+    local sy, h = top, ends[cut - 1] or P.head
+    for i = cut, #out.items do
+        local it = out.items[i]
+        it.y, it.side = sy, true
+        sy = sy + P.measure((it.kind == "say") and P.say.text or P.lines[it.n].text, level, true) + level.gap
+    end
+    return { level = level, h = h + Inspect.FOOT, items = out.items, side = sy - level.gap + Inspect.SIDE_PAD, below = true }
+end
+
 -- Held to the usual height: the card's own text, then what fits, the outcome
 -- kept.
 local function held(P, level, H)
@@ -371,6 +406,13 @@ function Inspect.layout(P)
         else
             out = grown(P, level, H)
             if out.h <= P.max then return out end
+        end
+    end
+    if P.below and not P.side then
+        for i = 2, #Inspect.LEVELS do                          -- (the lines apart, if the column allows)
+            local level = Inspect.LEVELS[i]
+            out = under(P, level, measured(P, level))
+            if (out.side or 0) <= P.below then return out end
         end
     end
     return out

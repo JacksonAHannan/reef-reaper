@@ -11,14 +11,14 @@ local function text(info) return Inspect.text(info) end
 -- The shop's panel as main.lua measures it, with a stand-in for its pixel
 -- font: 12 px a letter, 21 px a line, wrapped by words.
 local function measure(str, level, side)
-    local width = ((side and 414 or 324) - 24) / level.scale
+    local width = (side and 414 or 324) - 24
     local n, used = 1, 0
     for word in str:gmatch("%S+") do
         local w = #word * 12
         if used > 0 and used + 12 + w > width then n, used = n + 1, w
         else used = used + ((used > 0) and 12 or 0) + w end
     end
-    return n * 21 * level.scale
+    return n * 21
 end
 
 local function pane(info, over)
@@ -58,6 +58,8 @@ local function whole(t, P, out, what)
     for k = 1, #P.lines do t.ok(seen[k], what .. ": dropped: " .. P.lines[k].text) end
     t.eq(says, P.say and 1 or 0, what .. ": the outcome")
     t.ok(out.h <= P.max, what .. ": no taller than the screen allows")
+    t.ok(not out.level.scale, what .. ": at full size")
+    if out.below then t.ok(out.side <= P.below, what .. ": the column under the offers fits") end
     if P.side then
         t.eq(out.h, P.short, what .. ": beside, never over what is under it")
         t.ok((out.side or 0) <= P.side, what .. ": the column beside fits")
@@ -150,7 +152,7 @@ return {
         for _, id in ipairs(require("cards").ORDER) do
             if not Pool.held(g, id) then
                 for _, variant in ipairs({ false, "holo" }) do
-                    local P, out = pane(Inspect.card(g, id, 1, variant or nil))
+                    local P, out = pane(Inspect.card(g, id, 1, variant or nil), { below = 207 })
                     whole(t, P, out, id)
                     n = n + 1
                     if out.h > P.short then grew = grew + 1 end
@@ -181,7 +183,10 @@ return {
         t.eq(out.items[#out.items].y, 250 - Inspect.BUTTON_ROW)
     end,
 
-    ["past its tallest the panel closes its lines up, then draws them smaller"] = function(t)
+    -- (The owner, 2026-12-05: the longest panels drew at two thirds, too
+    -- small to read.)
+    ["past its tallest the panel closes its lines up, then goes on under the offers, never smaller"] = function(t)
+        for _, level in ipairs(Inspect.LEVELS) do t.ok(not level.scale, "no level draws smaller") end
         local long = { lines = {} }
         for k = 1, 8 do long.lines[k] = { text = string.rep("word ", 20) } end
         local P, out = pane(long, { max = 5000 })
@@ -190,10 +195,56 @@ return {
         local full = out.h
         P, out = pane(long, { max = full - 4 })
         whole(t, P, out, "closed up")
-        t.eq(out.level.gap, 2); t.eq(out.level.scale, 1)
-        P, out = pane(long, { max = 600 })
-        whole(t, P, out, "smaller")
-        t.ok(out.level.scale < 1)
+        t.eq(out.level.gap, 2)
+        P, out = pane(long, { max = 600, below = 600 })
+        whole(t, P, out, "under the offers")
+        t.ok(out.below and out.side, "the rest goes on")
+        local under, panel = 0, 0
+        for _, it in ipairs(out.items) do
+            if it.side then under = under + 1 else panel = panel + 1 end
+            t.ok(not (it.kind == "buttons" and it.side), "the buttons stay in the panel")
+        end
+        t.ok(under > 0 and panel > under, "the panel filled first")
+        -- A heading goes with its text.
+        local first
+        for _, it in ipairs(out.items) do if it.side and not first then first = it.n end end
+        long.lines[first - 1].keep = true
+        P, out = pane(long, { max = 600, below = 600 })
+        whole(t, P, out, "a heading at the cut")
+        for _, it in ipairs(out.items) do
+            if it.kind == "line" and it.n == first - 1 then t.ok(it.side, "the heading goes with its text") end
+        end
+    end,
+
+    -- (Each partner's own line said "once both are at III" again, and a card
+    -- with three took nine rows.)
+    ["a card with several partners names them all on one line"] = function(t)
+        local Fuse, Body = require("fuse"), require("body")
+        local found
+        for _, slot in ipairs(Body.ORDER) do
+            local m = Body.MEMBERS[slot]
+            for a = 1, #m do for b = a + 1, #m do for c = 1, #m do
+                if not found and c ~= a and c ~= b then
+                    local g = H.started(1)
+                    g.run.bosses = 2
+                    Pool.take(g, m[a]); Pool.take(g, m[b])
+                    g.variants = { [m[a]] = "negative" }              -- (a place stays free: none makes room)
+                    local with = Fuse.partnersFor(g, m[c])
+                    if #with == 2 then found = { g = g, id = m[c], with = with } end
+                end
+            end end end
+        end
+        t.ok(found, "a card with two partners")
+        local lines = {}
+        for _, l in ipairs(Inspect.card(found.g, found.id, 1).lines) do
+            if not l.inspectOnly and l.text:find("^FUSES WITH") then lines[#lines + 1] = l.text end
+        end
+        t.eq(#lines, 1, "one line")
+        for _, p in ipairs(found.with) do
+            t.ok(lines[1]:find(Pool.def(p.partner).name:upper() .. ": " .. Fuse.DUOS[p.duo].name:upper(), 1, true), lines[1])
+        end
+        local _, twice = lines[1]:gsub("AT III", "")
+        t.eq(twice, 1)
     end,
 
     ["while a card is carried the panel keeps its height, the card's text and outcome first"] = function(t)

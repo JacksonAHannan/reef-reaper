@@ -1613,7 +1613,7 @@ function ui.updateTips(dt)
             -- Its screen has gone (a pause keeps it, hidden).
             if game.mode ~= "paused" then ui.tipNow = nil end
         else
-            cur.t = cur.t + dt
+            if not (ui.tipHidden and game.mode == "shop") then cur.t = cur.t + dt end
             local waiting = false
             for _, q in ipairs(ui.tipQueue) do if Tips.fits(q, game.mode, kind) then waiting = true end end
             if (game.mode == "playing" and cur.t >= Tips.PLAY_TIME + Tips.FADE)
@@ -1647,7 +1647,8 @@ end
 -- title run into the text. The mint rule down its left marks a tip.
 function ui.drawTip(g)
     local cur = ui.tipNow
-    if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or settings.tips == false then return end
+    if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or settings.tips == false
+        or (ui.tipHidden and g.mode == "shop") then return end
     local d = Tips.DEFS[cur.id]
     local pad, fh = 12, fonts.small:getHeight()
     local foot = cur.first and "  (Tips can be turned off in the settings.)" or ""
@@ -14785,16 +14786,24 @@ end
 
 -- The panel's heights when it grows: over the tray and the buttons, down to
 -- the waters' heading, over the waters, or (the longest) to the footer.
+-- SH.BELOW_Y: the top of the column under the offers (two rows of them and
+-- their prices end above it), where a card longer than the tallest panel
+-- goes on: over the waters, never over an offer.
 SH.PANE_STOPS = { SH.BTN_Y + SH.BTN_H - SH.PANE_Y, SH.TIDE_Y - SH.TIDE_HEAD - 3 - SH.PANE_Y,
     SH.TIDE_Y + SH.TIDE_H - SH.PANE_Y }
 SH.SIDE_W = SH.PANE_X - 12 - SH.GRID_X                    -- (the column beside it: over the offers)
+-- The column under the offers takes the grid's width; for the few cards that
+-- would not fit it, over the body's stats and family badges too.
+SH.WIDE_W = SH.PANE_X - 12 - SH.OX
 SH.SIDE_HEAD = "MORE ON THIS CARD"
+SH.BELOW_Y = SH.OFFER_Y + SH.ROW_PITCH + SH.OFFER_H + 36
 
 -- How the panel shows what is in focus (inspect.lua Inspect.layout): its
--- usual height while everything fits, else grown down. What lies under it
--- (the tray, SELL, REROLL, BANISH, the waters) keeps its place and takes a
--- column beside the panel, so it is never covered while in focus. held: a
--- card is carried, and the panel stays out of the tray's way.
+-- usual height while everything fits, else grown down, and past its tallest
+-- on in the column under the offers. What lies under the panel (the tray,
+-- SELL, REROLL, BANISH, the waters) keeps its place and takes a column
+-- beside it, so it is never covered while in focus. held: a card is
+-- carried, and the panel stays out of the tray's way.
 function SH.paneLayout(state, e, held)
     local info, say, buttons = SH.paneFor(state, e)
     -- For a moment, what was just done, in place of what the card would do.
@@ -14811,15 +14820,25 @@ function SH.paneLayout(state, e, held)
     local under = e and (e.kind == "tray" or e.kind == "sell" or e.kind == "btn" or e.kind == "tide" or e.kind == "onward")
     -- (To the footer at its tallest: drawFooter draws over what is lower.)
     local max = math.floor(VIEW_H - FOOT_H * settings.hudScale) - 4 - SH.PANE_Y
-    local lay = Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
-        head = 10 + titleH + #sl * fonts.small:getHeight() + 6, buttons = buttons ~= nil,
-        short = SH.PANE_H, max = max, side = under and max or nil, sideHead = fonts.small:getHeight() + 6,
-        fixed = held,
-        measure = function(text, level, side)
-            local f = fonts[level.font]
-            local _, wl = f:getWrap(text, math.floor(((side and SH.SIDE_W or SH.PANE_W) - 24) / level.scale))
-            return math.ceil(#wl * f:getHeight() * level.scale)
-        end })
+    local below = SH.PANE_Y + max - SH.BELOW_Y
+    local function arrange(sideW)
+        return Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
+            head = 10 + titleH + #sl * fonts.small:getHeight() + 6, buttons = buttons ~= nil,
+            short = SH.PANE_H, max = max, side = under and max or nil, sideHead = fonts.small:getHeight() + 6,
+            below = below, fixed = held,
+            measure = function(text, level, side)
+                local f = fonts[level.font]
+                local _, wl = f:getWrap(text, (side and sideW or SH.PANE_W) - 24)
+                return #wl * f:getHeight()
+            end })
+    end
+    local sideW = SH.SIDE_W
+    local lay = arrange(sideW)
+    if lay.below and lay.side > below then
+        sideW = SH.WIDE_W
+        lay = arrange(sideW)
+    end
+    lay.sideW, lay.sideX = sideW, SH.PANE_X - 12 - sideW
     -- Grown, it stops on a clean edge; a family's ladder always covers the
     -- tray and the buttons, which are not in use while a family is in focus.
     if lay.h > SH.PANE_H or (e and e.kind == "rank") then
@@ -14831,13 +14850,16 @@ function SH.paneLayout(state, e, held)
     return lay
 end
 
--- Whether the panel (or the column beside it) lies over el.
+-- Where the panel's other column starts: beside it, or under the offers.
+function SH.sideY(lay) return lay.below and SH.BELOW_Y or SH.PANE_Y end
+
+-- Whether the panel (or its other column) lies over el.
 function SH.paneOver(lay, el)
-    local function over(x, w, h)
-        return el.x + el.w > x and el.x < x + w and el.y + el.h > SH.PANE_Y and el.y < SH.PANE_Y + h
+    local function over(x, y, w, h)
+        return el.x + el.w > x and el.x < x + w and el.y + el.h > y and el.y < y + h
     end
-    return (lay.h > SH.PANE_H and over(SH.PANE_X, SH.PANE_W, lay.h)) or (lay.side and over(SH.GRID_X, SH.SIDE_W, lay.side))
-        or false
+    return (lay.h > SH.PANE_H and over(SH.PANE_X, SH.PANE_Y, SH.PANE_W, lay.h))
+        or (lay.side and over(lay.sideX, SH.sideY(lay), lay.sideW, lay.side)) or false
 end
 
 -- The buttons' widths across w, 8 apart: equal, unless a label would wrap
@@ -14860,15 +14882,15 @@ function SH.drawPane(state, lay)
     local x, y, w, h = SH.PANE_X, SH.PANE_Y, SH.PANE_W, lay.h
     local info, say, buttons = lay.info, lay.say, lay.buttons
     local c = (info and info.color) or RULE
-    local function box(bx, bw, bh, solid)                  -- (solid: nothing under it showing through)
+    local function box(bx, by, bw, bh, solid)              -- (solid: nothing under it showing through)
         love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], solid and 1 or 0.92)
-        love.graphics.rectangle("fill", bx, y, bw, bh, 6, 6)
+        love.graphics.rectangle("fill", bx, by, bw, bh, 6, 6)
         love.graphics.setColor(c[1], c[2], c[3], 0.8)
         love.graphics.setLineWidth(2)
-        love.graphics.rectangle("line", bx + 1, y + 1, bw - 2, bh - 2, 6, 6)
+        love.graphics.rectangle("line", bx + 1, by + 1, bw - 2, bh - 2, 6, 6)
         love.graphics.setLineWidth(1)
     end
-    box(x, w, h, h > SH.PANE_H)
+    box(x, y, w, h, h > SH.PANE_H)
     SH.ui.buttons = {}
     local pad = 12
     if not info then
@@ -14879,11 +14901,12 @@ function SH.drawPane(state, lay)
         end
         return
     end
+    local sideY = SH.sideY(lay)
     if lay.side then
-        box(SH.GRID_X, SH.SIDE_W, lay.side, true)
+        box(lay.sideX, sideY, lay.sideW, lay.side, true)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.55))
-        love.graphics.printf(SH.SIDE_HEAD, SH.GRID_X + pad, y + 10, SH.SIDE_W - 2 * pad, "left")
+        love.graphics.printf(SH.SIDE_HEAD, lay.sideX + pad, sideY + 10, lay.sideW - 2 * pad, "left")
     end
     local tw = w - 2 * pad
     love.graphics.setFont(fonts.hud)
@@ -14915,12 +14938,11 @@ function SH.drawPane(state, lay)
             if it.kind == "say" then text, color = say[1], say[2]
             else text, color = lay.lines[it.n].text, lay.lines[it.n].color end
             color = color or IVORY
-            local lx, lw = x, w
-            if it.side then lx, lw = SH.GRID_X, SH.SIDE_W end
+            local lx, ly, lw = x, y, w
+            if it.side then lx, ly, lw = lay.sideX, sideY, lay.sideW end
             love.graphics.setFont(fonts[level.font])
             love.graphics.setColor(color[1], color[2], color[3], 1)
-            love.graphics.printf(text, lx + pad, y + it.y, math.floor((lw - 2 * pad) / level.scale), "left",
-                0, level.scale, level.scale)
+            love.graphics.printf(text, lx + pad, ly + it.y, lw - 2 * pad, "left")
         end
     end
 end
@@ -15653,7 +15675,8 @@ function ui.drawShop(state)
     local lay = SH.paneLayout(state, shown, (u.held or u.drag) and true or false)
     -- (Grown, or with a column beside it: drawn after what it lies over.)
     local over = lay.h > SH.PANE_H or lay.side ~= nil
-    u.paneBottom, u.sideBottom = SH.PANE_Y + lay.h, lay.side and (SH.PANE_Y + lay.side) or 0
+    u.paneBottom, u.sideBottom = SH.PANE_Y + lay.h, lay.side and (SH.sideY(lay) + lay.side) or 0
+    ui.tipHidden = lay.below                               -- (that column takes the tip's band: it waits)
     if not over then SH.drawPane(state, lay) end
     -- The tray, SELL, REROLL, BANISH.
     love.graphics.setFont(fonts.small)
