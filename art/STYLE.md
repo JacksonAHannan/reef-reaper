@@ -2977,6 +2977,17 @@ rebuilding the item set, so it may be redesigned.
     shade reads as metal against the dish's steel ring: warm it. In the
     16 px icon the cream heart with the sheen at its edge reads as a
     pearl.
+    clam_heart (a clam's two valves on the emblem layer over the dish,
+    domed, each 49 px wide at the lip, `bone_warm` with `haze` on the
+    right and a `steel` outline, five `ivory` ribs radiating from each
+    hinge; the lips a row of `ivory`, `bone_warm` and `steel` with
+    `steel` teeth between; between them the heart squeezed to eight rows,
+    its two lobes and taper kept; a magenta shot striking each valve in
+    a star of `magenta_light` and `ivory` sparks, and a 5x4 scallop
+    flying off beside each for the shell it loads; no fish). The heart as
+    a full-width band between the valves reads as a mouth: keep its lobes
+    and taper. In the 16 px icon toothed lips read as a mouth too: draw
+    smooth lips and the heart's lobes between them.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

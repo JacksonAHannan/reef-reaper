@@ -2494,6 +2494,18 @@ with the music. Bosses go further.
      the icon is pale and low in contrast inside itself; the scallops
      are small. Next: clam_heart (SHELL) on `card_hd_31` frame 3, icon
      300; then job 33.
+   - Progress (2026-12-05): **clam_heart done** (`card_hd_31` frame 3,
+     `icons_items` frame 300, its `like =` removed; the commit that adds
+     this line), and with it **job 5**: no card in cards.lua borrows a
+     picture (`like =`) any more. The plate: a giant clam closed round the
+     dish, its ribbed valves meeting in a toothed lip, the heart showing
+     between them; enemy shots strike the shell on each side in sparks,
+     each turned into a small loaded scallop flying off. Icon: the heart
+     between the two valves. No fish on this plate (the rule touches
+     shots), so the fish measure has nothing to measure. Weakest: the
+     clam hides the dish and most of the heart; the plate can read as a
+     mouth or a bun at a glance; the icon is lopsided (its widest heart
+     row runs a pixel right) and can read as a macaron. Next: job 33.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

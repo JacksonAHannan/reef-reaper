@@ -1875,7 +1875,7 @@ local MORE = {
             "Every 12 s, load a shell.",
             "Every 12 s, load a shell; with 3 loaded, wipe the shots within 150 px instead.",
         } } },
-    { "clam_heart", { name = "Clam Heart", part = "HEART", family = "SHELL", rarity = "rare", like = "reef_heart",
+    { "clam_heart", { name = "Clam Heart", part = "HEART", family = "SHELL", rarity = "rare",
         text = {
             "Every 12 s you close your shell for 1 s: untouchable, and each shot that touches you loads a shell.",
             "Every 9 s you close your shell for 1 s: untouchable, and each shot that touches you loads a shell.",
