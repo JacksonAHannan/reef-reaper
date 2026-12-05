@@ -985,6 +985,17 @@ with the music. Bosses go further.
      pearl_cannon, turtle_shell on a new `card_hd_25` (a cleared copy of
      sheet 24's master, registered in `art/src/index.lua`), icons from 239;
      then job 4's keystones on its frames 5-9.
+   - Progress (2026-12-04): **`card_hd_25`'s master prepared** (the commit
+     that adds this line): `art/pxo/card_hd_25.pxo`, a copy of sheet 24's
+     master with its atmosphere, emblem and light layers cleared on all ten
+     frames (checked: its layered import has the water layer row for row
+     the same as sheet 24's and every other layer empty; the frame layer
+     stays empty, no gems). Not in the build yet: with the first keystone
+     drawn, add `art/src/card_hd_25.lua` (header, names, flags, as sheet
+     24's) and register it in `art/src/index.lua` after `card_hd_24`. Next:
+     apex_predator, frenzied_blood, pearl_cannon, turtle_shell on frames
+     1-4, icons from 239; then job 4's keystones (pestilence, skewer,
+     stilling_light, endless_hunger, thornback) on frames 5-9.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
