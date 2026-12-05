@@ -33,6 +33,9 @@ Champions.DEFS = {
         blurb = "It rings you wide. Dash out, and bite it while it reels." },
 }
 Champions.ORDER = { "bellwether", "tyrant", "greatcoiler" }     -- by depth
+-- Their own art (art/QUEUE.md job 25), drawn at its size once it exists;
+-- until then the type's, grown (drawK).
+Champions.ART = { bellwether = "champ_bellwether", tyrant = "champ_tyrant", greatcoiler = "champ_coiler" }
 
 -- ON: whether they come (off in tests/helpers.lua: the tests of a wave's
 -- own fish clear it by emptying the water; tests/test_champions.lua turns
@@ -86,7 +89,7 @@ function Champions.spawn(state, id)
     e.hp = e.hp / t.hp * D.hp
     e.maxHp = e.hp
     e.w, e.h = math.floor(t.w * D.k * 0.8), math.floor(t.h * D.k * 0.8)   -- (its hitbox inside its art)
-    e.drawK, e.champion = D.k, id
+    e.drawK, e.champion, e.champArt = D.k, id, Champions.ART[id]
     e.taken, e.biteMul, e.worthMul = Champions.TAKEN, Champions.BITE, Champions.WORTH
     e.attackT = 1.6
     if id == "greatcoiler" then e.coilR0, e.coilClose = Champions.COIL.R0, Champions.COIL.CLOSE end

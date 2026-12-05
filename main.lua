@@ -6938,6 +6938,7 @@ fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's h
     latcher = { 0.85, 1.0, 0.75 },                           -- (a Pilferer, pale green: the remora)
     eray = { 1.0, 0.95, 0.55 } }                             -- (a Bombardier, electric yellow: the ray)
 function fx.formArt(a)
+    if a.champArt and sprites.entities[a.champArt] then return a.champArt, false end   -- (a champion's own art)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
     local kind, form = a.type, a.form or 1
@@ -6971,6 +6972,22 @@ function fx.poseOf(a, t)
     end
     if a.para then
         bob, tt = 0, 0                               -- held still: no pulse, frozen frame
+    end
+    -- A champion in its own art (job 25): its attacks' poses when drawn
+    -- (the toll, the flare, the lunge turned to its heading, the rear), its
+    -- idle otherwise.
+    if a.champion and name == a.champArt and e then
+        local function has(an) return e.anims[an] ~= nil end
+        if a.tollT and has("toll") then
+            return name, "toll", sprites:frameAt(name, "toll", Champions.TOLL.TELL - a.tollT), a.cx, a.cy, false, 0
+        elseif a.flareT and has("flare") then
+            return name, "flare", sprites:frameAt(name, "flare", Champions.FLARE.TELL - a.flareT), a.cx, a.cy, false, 0
+        elseif (s == "lunging" or s == "lungetell") and has("lunge") then
+            local rot = (s == "lunging") and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or ((a.lungeAim or 0) + math.pi / 2)
+            return name, "lunge", sprites:frameAt(name, "lunge", tt), a.cx, a.cy, false, rot
+        elseif s == "coilrear" and has("rear") then
+            return name, "rear", sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), a.cx, a.cy, false, 0
+        end
     end
     -- The Latcher (its art, job 26): clinging, flat in profile with its
     -- disc (+y) pressed into the creature; flung, tumbling.
@@ -7101,7 +7118,7 @@ local function drawEnemy(a, t, ox, oy, alpha)
     if not name then return end
     ox, oy = ox or 0, oy or 0
     if warp and ox ~= 0 then return end              -- no shadow under a warp-in
-    if a.drawK and not warp then                      -- (a champion: its fish grown huge, champions.lua)
+    if a.drawK and not warp and name ~= a.champArt then   -- (a champion: its fish grown huge, till its own art)
         sprites:drawScaled(name, anim, frame, cx + ox, cy + oy, rot or 0, a.drawK, alpha or 1, flip)
         return
     end
@@ -7121,7 +7138,7 @@ function fx.drawEnemyGlow(a, t, part)
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
     local L = fx.light
-    if a.drawK then                                   -- (a champion: its light scaled with it, no halo)
+    if a.drawK and name ~= a.champArt then            -- (a champion grown: its light scaled with it, no halo)
         if part ~= "halo" then sprites:drawScaled(name, glow, frame, cx, cy, rot or 0, a.drawK, L.glow, flip) end
         return
     end
