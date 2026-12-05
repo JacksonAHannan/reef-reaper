@@ -2553,6 +2553,21 @@ rebuilding the item set, so it may be redesigned.
     rear corners stand proud with a dark seam behind each. Billows that
     stand on the seabed read as a cloud bank: a few small puffs at the
     fishes' height put the fish in it.
+    puffer_hide (the creature as a ball rx 23, ry 21, its centre 6 px
+    right of and 4 px above the dish's: rim `mint` on the upper left,
+    `mint_mid` round the top right, `mint_dark` lower right; a
+    `violet_deep` crescent inside the lit rim, `panel` back, a `void`
+    crescent inside the lower right; the belly `mint_dark` with a
+    `mint_deep` shadow and a `mint_mid` rim, its line curving down from
+    the beak to the middle and up to the tail; spines two pixels at the
+    base, `bone_warm` and `haze`, an `ivory` shaft, `violet` and
+    `violet_light` tips; hide spikes a `bone_warm` pixel over a `haze`
+    one; the eye a mint ring round a 4 px `void` pupil with an `ivory`
+    glint). A round body the size of the dish's hole sits in the ring as
+    a dial or a pupil, its spines as studs on the ring: make it bigger
+    than the hole and off centre so it bursts out of it. A two-tone ball
+    split by a level line reads as a bowl filled with water: curve the
+    belly line round the ball.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

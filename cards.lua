@@ -1712,7 +1712,7 @@ local MORE = {
             "For 5 s after a crack, fish within 80 px of you gain a poison stack every 0.5 s.",
             "For 5 s after a crack, fish within 120 px of you gain a poison stack every 0.5 s.",
         } } },
-    { "puffer_hide", { name = "Puffer Hide", part = "HIDE", family = "VENOM", rarity = "rare", like = "toxic_hide",
+    { "puffer_hide", { name = "Puffer Hide", part = "HIDE", family = "VENOM", rarity = "rare",
         text = {
             "A crack puffs you up for 3 s: fish touching you gain 4 poison stacks and take a hit.",
             "A crack puffs you up for 5 s: fish touching you gain 4 poison stacks and take a hit.",

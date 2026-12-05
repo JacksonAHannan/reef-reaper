@@ -1935,6 +1935,26 @@ with the music. Bosses go further.
      slab over a hanging tear can read as a lamp. Next: puffer_hide
      (VENOM) on frame 7, icon 274; then acid_blood, seeping_hide,
      charged_hide.
+   - Progress (2026-12-05): **puffer_hide done** (`card_hd_28` frame 7,
+     `icons_items` frame 274, its `like =` removed; the commit that adds
+     this line): the creature puffed into a spiny ball 47 px wide,
+     centred up and right of the dish so it bursts out of the porthole
+     (the ring shows at its lower left), a dark back with a violet_deep
+     lit crescent over a pale teal belly whose line curves round the
+     ball, a big mint-ringed eye, a bone beak, a pectoral fin, a forked
+     tail, short bone spikes over the hide; the scute on its crown split
+     in two, venom welling from the crack and running down; eighteen
+     bone spines tipped violet all round; a hogfish (dark snout, trailing
+     dorsal rays, lyre tail) and a cardinalfish (big eye, eye stripe, a
+     dark bar at the tail) rammed onto the spines, a white-hot hit in
+     venom at each contact and three poison blotches on each. Icon: the
+     spiny ball with its eye, beak and tail, violet tips on the spines.
+     Its fish measure 0.26. Weakest: the eye is a mint ring that can read
+     as a hole; the hogfish's snout meets the spines behind the ring, so
+     the hit sits on the ring more than on the fish; the hogfish's
+     trailing rays are thin lines; the icon at 1:1 is close to a sea
+     urchin. Next: acid_blood (ACID) on frame 8, icon 275; then
+     seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

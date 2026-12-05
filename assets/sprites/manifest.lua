@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 273,
+                frames = 274,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3699,6 +3699,7 @@ return {
                     "calcified_gut",
                     "bone_feast",
                     "weeping_hide",
+                    "puffer_hide",
                 },
             },
         },
@@ -4459,8 +4460,16 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 6,
-                names = { "ink_reserve", "blood_trail", "glutton", "calcified_gut", "bone_feast", "weeping_hide" },
+                frames = 7,
+                names = {
+                    "ink_reserve",
+                    "blood_trail",
+                    "glutton",
+                    "calcified_gut",
+                    "bone_feast",
+                    "weeping_hide",
+                    "puffer_hide",
+                },
             },
         },
     },
