@@ -16888,6 +16888,11 @@ end
 function love.load()
     love.graphics.setBackgroundColor(VOID[1], VOID[2], VOID[3], 1)
     love.graphics.setDefaultFilter("nearest", "nearest")
+    -- The window's and taskbar's icon, once drawn (art job 30); till then LOVE's.
+    if love.filesystem.getInfo("assets/sprites/app_icon.png") then
+        local ok, icon = pcall(love.image.newImageData, "assets/sprites/app_icon.png")
+        if ok then pcall(love.window.setIcon, icon) end
+    end
 
     background = Background.new(ART_W, ART_H, ART_SCALE)
     fx.buildMotes()
@@ -17416,6 +17421,14 @@ end
 
 function love.joystickremoved(joystick)
     triggerHeld[joystick:getID()] = nil
+    -- The pad being played with came loose: pause, as on losing focus
+    -- (2026-12-05, overnight: a 1.0 release basic; the creature swam on).
+    if joystick == lastPad and lastDevice == "gamepad" then
+        releaseAllKeys()
+        if game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "rescue") then
+            game:keypressed("p")
+        end
+    end
 end
 
 function love.focus(focused)
