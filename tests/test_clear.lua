@@ -24,6 +24,19 @@ local function cleared(creature, items, before)
 end
 
 return {
+    -- A Latcher's slow lets go in the clear (the fish built around the dash,
+    -- 2026-12-04: attackers.lua Attackers.LATCH): the wave's fish are gone,
+    -- so the creature swims at full speed while it eats.
+    ["a Latcher's slow lets go in the clear"] = function(t)
+        local g = cleared("spitfin", nil, function(s) s.latchSlow = 0.6 end)
+        t.eq(g.mode, "waveclear")
+        g:update(DT, {})
+        t.eq(g.latchSlow, nil, "full speed")
+        local x0 = g.player.x
+        for _ = 1, 20 do g:update(DT, { moveX = 1 }) end
+        t.ok(g.player.x - x0 > g.stats.moveSpeed * 20 * DT * 0.8, "swimming free")
+    end,
+
     -- The Eel's snaps a Maw adds (the snap, 2026-12-04: Traits.queueSnaps)
     -- still snap in the clear.
     ["the Eel's queued snaps still snap in the clear"] = function(t)

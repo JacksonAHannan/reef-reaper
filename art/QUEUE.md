@@ -15,6 +15,16 @@ with the music. Bosses go further.
 
 ## Open
 
+26. [ ] **The Latcher** (2026-12-04, Phase 3). game.lua `latcher`
+   (attackers.lua Attackers.LATCH): a remora that dives at the creature and
+   clings to it, slowing it, until a dash flings it off. It stands in as the
+   Pilferer tinted pale green. To the jellies' bar: a remora (its sucking
+   disc on its head is the reference: ridged like a sole), slim, its disc
+   and fin edges lit in `_glow`, `faces = "up"`: `idle` (4 frames looping),
+   `cling` (3 frames looping: flat to a surface, its disc pulsing, drawn
+   with the disc toward +y so the code turns it onto the creature), and
+   `flung` (2 frames: tumbling). About 8x7 art px (24x21 at 3x).
+
 25. [ ] **The champions** (2026-12-04, the content-depth plan's Phase 4;
    champions.lua): one a depth, each one of the swarm's fish grown huge,
    now drawn as that fish's sprite scaled up (2.4x, 3.6x, 2.0x: blocky).

@@ -69,6 +69,11 @@ Attackers.COIL = { REAR = 0.7, SPEED = 460, R0 = 170, SPIN = 3.2, CLOSE = 2.6, C
 -- them is dim for WARN s, then live ON s and dim OFF s by turns, WIDTH px
 -- wide. Off the bottom, each swims home from the top. One eaten: no current.
 Attackers.CHAIN = { DRIFT = 80, GAP = 240, SPREAD = 260, WARN = 0.9, ON = 1.2, OFF = 0.9, WIDTH = 14 }
+-- The Latcher (2026-12-04, Phase 3): touching the creature, it clings
+-- (game.lua's ram check), each one slowing it by SLOW (to MIN at most);
+-- left on BITE s, it bites a layer and is gone. A dash flings it off at
+-- FLING px/s, bitten, dazed DAZE s.
+Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6 }
 
 -- Whether a Chain pair's current is live now.
 function Attackers.chainLive(D)
@@ -486,6 +491,28 @@ function Attackers.updateEnemy(state, e, dt)
         e.exposedT = e.exposedT - dt
         if e.exposedT <= 0 then e.state = "returning" end
         return true
+    elseif s == "latched" then
+        local L = Attackers.LATCH
+        local px, py = B.playerCenter(state)
+        local p = state.player
+        local r = math.max(p.w, p.h) * 0.45
+        e.cx, e.cy = px + math.cos(e.latchA) * r, py + math.sin(e.latchA) * r
+        e.vx, e.vy = -math.cos(e.latchA), -math.sin(e.latchA)          -- (facing in, for its heading)
+        e.latchT = e.latchT + dt
+        if e.latchT >= L.BITE and vulnerable(state) then
+            B.hurtPlayer(state, { kind = "ram", who = "latcher", move = "bite" })
+            e.gone = true                                            -- (it fed: gone)
+        end
+        return true
+    elseif s == "flung" then
+        e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+        e.vx, e.vy = e.vx * (1 - math.min(1, 4 * dt)), e.vy * (1 - math.min(1, 4 * dt))
+        e.dazeT = e.dazeT - dt
+        if e.dazeT <= 0 then                                              -- (one with no place crawls at you)
+            e.state = e.slot and "returning" or "crawling"
+            if not e.slot then e.crawl = e.crawl or 150 end
+        end
+        return true
     elseif s == "chaindrift" then
         local C, W = Attackers.CHAIN, state.world
         local D = e.drift
@@ -680,6 +707,10 @@ end
 
 function Attackers.update(state, dt)
     updateLobs(state, dt, false)
+    -- Latchers clinging slow the creature.
+    local clung = 0
+    for _, e in ipairs(state.aliens) do if e.state == "latched" then clung = clung + 1 end end
+    state.latchSlow = (clung > 0) and math.max(Attackers.LATCH.MIN, 1 - Attackers.LATCH.SLOW * clung) or nil
     -- The wrasses in their slots look for the wounded, every LOOK s (one
     -- clock for them all: no draw on the swarm's rng).
     state.mendTimer = (state.mendTimer or Attackers.MEND.LOOK) - dt
@@ -730,6 +761,7 @@ end
 -- effects in the meat collection; tests/test_clear.lua).
 function Attackers.settle(state, dt)
     updateLobs(state, dt, true)
+    state.latchSlow = nil                  -- (the wave's fish are gone: nothing clings)
 end
 
 function Attackers.reset(state)
@@ -738,6 +770,7 @@ function Attackers.reset(state)
     state.pilferTimer, state.broodTimer = nil, nil
     state.coilTimer, state.chainJellyTimer, state.mendTimer = nil, nil, nil   -- (the fish built round the dash)
     state.championAt, state.championFor = nil, nil                          -- (champions.lua)
+    state.latchSlow = nil
 end
 
 return Attackers

@@ -39,7 +39,8 @@ that circle you, hatchlings that hunt, a leviathan that rises from below. Mines 
 from the seabed, Shieldbacks turn a shell to you that spit glances off (bite
 through it), Cleaner Wrasses mend the wounded, Coilers ring you and close
 (dash out as the ring tightens), pairs of Chain Jellies drift down with a
-current pulsing between them, and in the deepest water a shadow passes. Three bosses wait
+current pulsing between them, Latchers cling to you and slow you until a dash
+shakes them off, and in the deepest water a shadow passes. Three bosses wait
 at the bottom of each depth: a giant jellyfish trailing a net of long
 tentacles (only their crackling tips sting, until it overcharges), a
 gulping eel that swings its jaw like an oar (bite the swinging jaw to parry

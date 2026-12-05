@@ -305,11 +305,18 @@ local ENEMY_TYPES = {
   -- Attackers.CHAIN). Slip through while it is dim, dash through it, or
   -- eat one end and the current dies.
   chainjelly  = { hp = 3, w = 30, h = 30, score = 110, anchor = true, fireWeight = 0, meat = 1 },
+  -- The Latcher (a remora): dives as a Comb Jelly does, but on touching the
+  -- creature it clings instead of ramming (attackers.lua Attackers.LATCH):
+  -- it slows the creature, and bites a layer if left on; a dash shakes it
+  -- off, bitten.
+  latcher     = { hp = 2, w = 24, h = 21, score = 90, flyer = true, diveWeight = 2, windup = 0.4,
+                  diveSpeed = 330, homing = 1.4, diveShot = 0, fireWeight = 0, meat = 1 },
 }
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = { shieldback = "plated", wrasse = "lanternfish", coiler = "hookfang", chainjelly = "pulsejelly" }
+Game.ART_STANDIN = { shieldback = "plated", wrasse = "lanternfish", coiler = "hookfang", chainjelly = "pulsejelly",
+  latcher = "pilferer" }
 -- The Shieldback's shell: globs from within ARC of where it faces glance
 -- off; it turns TURN rad/s toward the creature, so a creature that swims
 -- round it (or dashes past) gets at its flank.
@@ -322,7 +329,7 @@ local FISH_NAMES = {
   spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
   bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
   bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer", shieldback = "Shieldback",
-  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly",
+  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly", latcher = "Latcher",
 }
 for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 
@@ -1886,6 +1893,18 @@ local function startDash(state, input)
   p.snapped = nil                               -- (the Eel: snapped yet this dash)
   Game.spendDash(state)
   local x, y = playerCenter(state)
+  -- Latchers clinging are shaken off, bitten (attackers.lua Attackers.LATCH).
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if a and a.state == "latched" then
+      local L = require("attackers").LATCH
+      a.state, a.dazeT = "flung", L.DAZE
+      a.vx, a.vy = math.cos(a.latchA or 0) * L.FLING, math.sin(a.latchA or 0) * L.FLING
+      emit(state, "unlatch", a.cx, a.cy)
+      damageAlien(state, i, state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state))
+    end
+  end
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
   emit(state, "dashghost", x, y, { dirX = dx, dirY = dy })
   -- Ink Gland: an ink cloud where the dash begins (and ends: cardfx.lua
@@ -2010,7 +2029,7 @@ local function movePlayer(state, dt, input)
       p.recover, p.dashEnded, p.rebound = DASH_RECOVER_TIME, not p.rebound, nil
     end
   else
-    local speed = state.stats.moveSpeed
+    local speed = state.stats.moveSpeed * (state.latchSlow or 1)   -- (Latchers clinging: attackers.lua)
     if p.recover > 0 then
       speed = speed * DASH_RECOVER_MULT
       p.recover = math.max(0, p.recover - dt)
@@ -3076,6 +3095,17 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  -- A Latcher touching it clings instead (attackers.lua Attackers.LATCH).
+  for i = #aliens, 1, -1 do
+    local a = aliens[i]
+    if a.type == "latcher" and a.state ~= "latched" and isSolid(a) and overlaps(a, p) then
+      local x, y = playerCenter(state)
+      a.state, a.latchT, a.latchA = "latched", 0, math.atan2(a.cy - y, a.cx - x)
+      a.vx, a.vy = 0, 0
+      emit(state, "latch", a.cx, a.cy)
+    end
+  end
+
   -- Ramming: an enemy touching the ship dies and costs a shield.
   for i = #aliens, 1, -1 do
     if isSolid(aliens[i]) and overlaps(aliens[i], p) and aliens[i].champion then
@@ -3084,7 +3114,8 @@ local function stepWorld(state, dt, input)
       hurtPlayer(state, { kind = "ram", who = aliens[i].type })
       return
     end
-    if isSolid(aliens[i]) and overlaps(aliens[i], p) then
+    -- (A Latcher clings instead: above.)
+    if aliens[i].type ~= "latcher" and isSolid(aliens[i]) and overlaps(aliens[i], p) then
       local who = aliens[i].type
       local spared = CardFx.thornback(state, aliens[i])   -- Thornback (the Crest): it dies, you don't crack
       killAlien(state, i)

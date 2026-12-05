@@ -46,6 +46,8 @@ Tips.DEFS = {
         text = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them." },
     champion = { mode = "playing", title = "A CHAMPION",
         text = "Spit barely scratches its armour; your dash bites go through. The wave ends when it is eaten." },
+    latch = { mode = "playing", title = "A LATCHER",
+        text = "It clings and slows you, and bites if left on. %dash% shakes it off, bitten." },
     descent = { mode = "descent", title = "THE DESCENT",
         text = "Between depths you sink past three things: stop at one. What it gives is yours in the molt's shop." },
     keystone = { mode = "shop", kind = "keystones", title = "A KEYSTONE",

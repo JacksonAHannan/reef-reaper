@@ -898,6 +898,12 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "latch" then                         -- (a Latcher clinging: attackers.lua)
+        Sound.play("squid_suck", 0.6, fx.panX(x))
+        ui.tip("latch")
+    elseif kind == "unlatch" then
+        Sound.play("closedodge", 0.6, fx.panX(x))
+        Effects.spawn(x, y, 4, IVORY, 140, 2)
     elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
         toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
         Sound.play("pickup")
@@ -2098,7 +2104,7 @@ end
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
     frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true,
     pilfering = true, fleeing = true, conga = true, mending = true, coilswim = true, coiling = true, coildazed = true,
-    lungetell = true, lunging = true }
+    lungetell = true, lunging = true, flung = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -6904,7 +6910,8 @@ fx.formNames = {}
 fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's helm, paled to nacre)
     wrasse = { 0.55, 1.0, 0.7 },                             -- (a Lanternfish, mint: the mender)
     coiler = { 1.0, 0.72, 0.55 },                            -- (a Hookfang, warm: the constrictor)
-    chainjelly = { 0.75, 0.8, 1.0 } }                        -- (a Pulse Jelly, cold: the current)
+    chainjelly = { 0.75, 0.8, 1.0 },                         -- (a Pulse Jelly, cold: the current)
+    latcher = { 0.85, 1.0, 0.75 } }                          -- (a Pilferer, pale green: the remora)
 function fx.formArt(a)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
@@ -7492,6 +7499,11 @@ local function drawAliens(state)
         if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
         if a.type == "coiler" then fx.drawCoil(a, t) end
         if a.champion then fx.drawChampionTell(a, t) end
+        if a.state == "latched" and a.latchT then            -- (its bite coming: a coral arc filling)
+            local k = math.min(1, a.latchT / Attackers.LATCH.BITE)
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
+            fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.7, 1, 0, 0, nil, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k)
+        end
         if a.type == "chainjelly" and a.drift and a.side == -1 then fx.drawChain(a.drift, t) end
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then

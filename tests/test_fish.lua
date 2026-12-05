@@ -350,6 +350,66 @@ return {
         t.eq(a.drift, nil)
     end,
 
+    ["a Latcher touching the creature clings, slows it, and bites if left on"] = function(t)
+        local Attackers = require("attackers")
+        local g = themed(5, nil, 0)
+        local p = g.player
+        -- One Latcher alone in the water, swimming at the creature.
+        local a = Swarm.newEnemy(g, "latcher", nil)
+        a.state, a.dazeT, a.vx, a.vy = "flung", 99, 0, 0   -- (held still beside the creature)
+        g.aliens = { a }
+        a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2 - 2
+        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+        local shields = g.shields
+        p.invulnerable, p.dashSafe = 0, 0
+        g.fireCooldown = math.huge
+        g.events = {}
+        g:update(DT, {})
+        t.eq(a.state, "latched", "clinging")
+        t.eq(g.shields, shields, "not a ram")
+        t.ok(H.hasEvent(g, "latch"))
+        -- Slowed.
+        g:update(DT, {})
+        t.near(g.latchSlow, 1 - Attackers.LATCH.SLOW, 1e-9, "slowed")
+        local x0 = p.x
+        for _ = 1, 30 do g.fireCooldown = math.huge; p.invulnerable = 0; g:update(DT, { moveX = 1 }) end
+        local slowRun = p.x - x0
+        t.ok(slowRun < g.stats.moveSpeed * 30 * DT * 0.9 and slowRun > 0, "swims slower: " .. slowRun)
+        -- Left on, it bites.
+        for _ = 1, math.floor(Attackers.LATCH.BITE / DT) + 5 do
+            g.fireCooldown = math.huge; p.dashSafe = 0
+            g:update(DT, {})
+            if g.shields < shields then break end
+        end
+        t.ok(g.shields < shields or g.mode ~= "playing", "a layer bitten")
+        t.ok(a.gone or a.dead, "and it is gone")
+    end,
+
+    ["a dash shakes a Latcher off, bitten"] = function(t)
+        local g = themed(5, nil, 0)
+        local p = g.player
+        local a = Swarm.newEnemy(g, "latcher", nil)
+        a.hp, a.maxHp = 50, 50                       -- (tough enough to see it flung, not eaten)
+        a.state, a.dazeT, a.vx, a.vy = "flung", 99, 0, 0   -- (held still beside the creature)
+        g.aliens = { a }
+        a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2 - 2
+        a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+        p.invulnerable, p.dashSafe = 0, 0
+        g.fireCooldown = math.huge
+        g:update(DT, {})
+        t.eq(a.state, "latched")
+        g.dashCharges = 2
+        g.events = {}
+        g:update(DT, { moveX = 1, dash = true })
+        t.eq(a.state, "flung", "shaken off")
+        t.ok(a.hp < 50, "bitten")
+        t.ok(H.hasEvent(g, "unlatch"))
+        g.player.invulnerable = 999
+        step(g, 1)
+        t.ok(a.state == "returning" or a.state == "formation" or a.state == "flung" or a.state == "crawling" or a.gone, "away: " .. a.state)
+        t.eq(g.latchSlow, nil, "no longer slowed")
+    end,
+
     ["Shieldbacks hold the front in the Abyss"] = function(t)
         local function count(spec)
             local n = 0
