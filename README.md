@@ -88,7 +88,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first), in play, a pick or the shop | P or Esc | Start |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, music (the song on every screen), dash aim assist, how hard enemy shots stand out, music and effects volume) | O, or Options in a menu | View |
+| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, music (the song on every screen), dash aim assist, how hard enemy shots stand out, music and effects volume, first-time tips) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |

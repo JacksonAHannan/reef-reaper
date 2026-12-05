@@ -10,6 +10,7 @@ local Game = require("game")
 local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
+local Tips = require("tips")
 local Attackers = require("attackers")
 local Families = require("families")
 local Inspect = require("inspect")
@@ -399,6 +400,7 @@ local function handleEvent(e)
         toast = { text = Pool.def(e.to).name:upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.def(e.from).name:upper(),
             color = AMBER, t0 = now() }
     elseif kind == "rank" then
+        ui.tip("families")
         -- A family rank reached (the item overhaul: families.lua).
         toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
         Sound.play("bombready")
@@ -657,6 +659,7 @@ local function handleEvent(e)
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
     elseif kind == "bossenter" then
+        ui.tip("boss")
         toast = { text = (e.name or "BOSS"):upper(), color = CORAL, t0 = now() }
         Sound.play("wave", 0.6)
         shake(0.45)
@@ -1433,6 +1436,128 @@ function ui.loadProfile()
     local moved = Workshop.migrate(ui.profile, Creatures.ORDER)
     -- Milestones already reached (before they existed, or since) pay now.
     if #Milestones.claim(ui.profile) > 0 or moved then pcall(Save.write, love.filesystem, ui.profile) end
+end
+
+-- First-time tips (tips.lua): a short note beside each part of the game the
+-- first time it appears, never pausing the game or taking input; once a
+-- profile, and off in the settings. One at a time, queued; a tip waits for
+-- its screen. In play it shows Tips.PLAY_TIME s; on a menu screen until the
+-- screen changes (or Tips.MENU_MIN s when another waits).
+ui.tipQueue, ui.tipNow = {}, nil
+ui.TIP_W = 340
+
+-- The screen's kind (the shop's or draft's), as tips.lua names them.
+function ui.tipKind(g)
+    if g.mode == "draft" then return g.draft and g.draft.kind end
+    if g.mode == "shop" and g.shop then
+        return g.shop.keystones and "keystones" or g.shop.spoils and "spoils" or g.shop.molt and "molt" or "shop"
+    end
+    return nil
+end
+
+-- Queue tip id if this profile has yet to see it.
+function ui.tip(id)
+    if not Tips.due(ui.profile, settings.tips ~= false, id) then return end
+    if ui.tipNow and ui.tipNow.id == id then return end
+    for _, q in ipairs(ui.tipQueue) do if q == id then return end end
+    ui.tipQueue[#ui.tipQueue + 1] = id
+end
+
+-- The tips a screen brings the first time (love.update, on a mode change).
+function ui.tipsForScreen(g)
+    local kind = ui.tipKind(g)
+    if g.mode == "playing" and (g.wave or 1) <= 1 then
+        ui.tip("eat"); ui.tip("dash")
+    elseif g.mode == "draft" then
+        if kind == "stat" then ui.tip("levels") elseif kind == "graft" then ui.tip("graft") end
+    elseif g.mode == "shop" then
+        if kind == "shop" then
+            for _, id in ipairs(Tips.SHOP_ORDER) do                -- (one a visit)
+                if Tips.due(ui.profile, settings.tips ~= false, id) then ui.tip(id); break end
+            end
+        elseif kind == "molt" then
+            ui.tip("molt")
+        elseif kind == "keystones" then
+            ui.tip("keystone")
+        end
+    end
+end
+
+function ui.updateTips(dt)
+    if not game then return end
+    local cur = ui.tipNow
+    local kind = ui.tipKind(game)
+    if cur then
+        if not Tips.fits(cur.id, game.mode, kind) then
+            -- Its screen has gone (a pause keeps it, hidden).
+            if game.mode ~= "paused" then ui.tipNow = nil end
+        else
+            cur.t = cur.t + dt
+            local waiting = false
+            for _, q in ipairs(ui.tipQueue) do if Tips.fits(q, game.mode, kind) then waiting = true end end
+            if (game.mode == "playing" and cur.t >= Tips.PLAY_TIME + Tips.FADE)
+                or (game.mode ~= "playing" and (cur.t >= Tips.MENU_TIME + Tips.FADE or (waiting and cur.t >= Tips.MENU_MIN))) then
+                ui.tipNow = nil
+            end
+        end
+    end
+    if not ui.tipNow and settings.tips ~= false then
+        for i, id in ipairs(ui.tipQueue) do
+            if Tips.fits(id, game.mode, kind) then
+                table.remove(ui.tipQueue, i)
+                if Tips.due(ui.profile, true, id) then
+                    local first = not next(ui.profile and ui.profile.tips or {})
+                    Tips.mark(ui.profile, id)
+                    if ui.profile then pcall(Save.write, love.filesystem, ui.profile) end
+                    ui.tipNow = { id = id, t = 0, first = first, text = Tips.text(id, prompts()) }
+                end
+                break
+            end
+        end
+    end
+end
+
+-- A tip as drawn. In play, a card under the HUD at the top right (at the
+-- HUD's scale): its title over its text. On a menu screen, a strip in the
+-- screen's free band (ui.tipPlace, by the screens' layouts below): the
+-- title run into the text. The mint rule down its left marks a tip.
+function ui.drawTip(g)
+    local cur = ui.tipNow
+    if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or settings.tips == false then return end
+    local d = Tips.DEFS[cur.id]
+    local pad, fh = 12, fonts.small:getHeight()
+    local foot = cur.first and "  (Tips can be turned off in the settings.)" or ""
+    local a = math.min(1, cur.t / Tips.FADE)
+    local life = (g.mode == "playing") and Tips.PLAY_TIME or Tips.MENU_TIME
+    a = math.max(0, math.min(a, (life + Tips.FADE - cur.t) / Tips.FADE))
+    if settings.reducedMotion then a = (a > 0) and 1 or 0 end
+    local x, y, w, S, stacked = ui.tipPlace(g)
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(S, S)
+    local h
+    if stacked then
+        local _, lines = fonts.small:getWrap(cur.text .. foot, w - 2 * pad)
+        h = pad + fonts.hud:getHeight() + 6 + #lines * fh + pad
+        ui.button("normal", 0, 0, w, h, a)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], a)
+        love.graphics.print(d.title, pad + 2, pad)
+        love.graphics.setFont(fonts.small)
+        love.graphics.printf({ { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text, { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot },
+            pad + 2, pad + fonts.hud:getHeight() + 6, w - 2 * pad, "left")
+    else
+        love.graphics.setFont(fonts.small)
+        local head = d.title .. ":  "
+        local _, lines = fonts.small:getWrap(head .. cur.text .. foot, w - 2 * pad)
+        h = #lines * fh + 2 * pad - 2
+        ui.button("normal", 0, 0, w, h, a)
+        love.graphics.printf({ { AMBER[1], AMBER[2], AMBER[3], a }, head, { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text,
+            { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot }, pad + 2, pad - 1, w - 2 * pad, "left")
+    end
+    love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9 * a)            -- (a tip's mark: the mint rule)
+    love.graphics.rectangle("fill", 0, 5, 3, h - 10)
+    love.graphics.pop()
 end
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
@@ -10874,6 +10999,7 @@ local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also size
 local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
+ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
@@ -12144,6 +12270,19 @@ SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
 SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
 SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL and BANISH, under them
 SH.TIDE_Y, SH.TIDE_H = 560, 104
+-- A first-time tip's place (ui.drawTip): x, y, width, scale, and whether it
+-- stacks its title over its text. In play, under the HUD at the top right;
+-- in the shop, the band between the offers (and REROLL and BANISH) and the
+-- waters; on a draft, under its buttons.
+function ui.tipPlace(g)
+    if g.mode == "playing" then
+        local S, w = settings.hudScale, ui.TIP_W
+        return VIEW_W - 16 - w * S, math.floor(HUD_H * S) + 14, w, S, true
+    elseif g.mode == "shop" then
+        return SH.GRID_X, SH.BTN_Y + SH.BTN_H + 8, SH.VR - SH.GRID_X, 1, false
+    end
+    return ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y, VIEW_W - 16 - ui.DRAFT_TIP_X, 1, false
+end
 SH.TIDE_W = math.floor((SH.VR - SH.GRID_X - 16) / 2)
 SH.IN_TIME, SH.OUT_TIME = 0.6, 0.65
 SH.ui = { shop = nil, inT0 = nil, out = nil, focus = nil, held = nil, press = nil, drag = nil, fly = nil,
@@ -14159,6 +14298,7 @@ function ui.drawShop(state)
             -- shift: below), and its pane names both and the duo.
             local partners = (not carried) and require("fuse").partnersFor(state, id) or {}
             if #partners > 0 then
+                ui.tip("fusion")
                 local x0, y0, x1, y1 = el.x - 5, el.y + dy - 5, el.x + el.w + 5, el.y + dy + el.h + 5
                 local crawl = fx.tellCrawl(now(), 1)
                 love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], motion and (0.75 + 0.25 * ui.wave(3)) or 1)
@@ -15319,7 +15459,7 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -15331,10 +15471,11 @@ ui.SETTINGS_HELP = {
     "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
     "How loud the music plays.",
     "How loud every sound effect plays.",
+    "A short note the first time each part of the game appears.",
     "",
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 720, 672
-ui.SETTINGS_PITCH = 44                    -- a row and the gap under it
+ui.SETTINGS_PITCH = 41                    -- a row and the gap under it (12 rows since TIPS)
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -15364,6 +15505,7 @@ function ui.settingValue(i)
     if i == 8 then return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end
     if i == 9 then return string.format("%d%%", math.floor((settings.musicVol or 1) * 100 + 0.5)) end
     if i == 10 then return string.format("%d%%", math.floor((settings.sfxVol or 1) * 100 + 0.5)) end
+    if i == 11 then return (settings.tips ~= false) and "ON" or "OFF" end
     return ""
 end
 
@@ -15394,6 +15536,9 @@ function ui.changeSetting(i, dir)
         local key = (i == 9) and "musicVol" or "sfxVol"
         settings[key] = Settings.stepVolume(settings[key], dir)
         Sound.setVolumes(settings.musicVol, settings.sfxVol)
+    elseif i == 11 then
+        settings.tips = (settings.tips == false)
+        if not settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
@@ -15436,7 +15581,7 @@ function ui.drawSettingsBody(x, y)
     love.graphics.setFont(fonts.mid)
     ui.heading("SETTINGS", x, y + 34, w, AMBER, CORAL, 3)
 
-    local rowW, rowH = w - 120, 40
+    local rowW, rowH = w - 120, ui.SETTINGS_PITCH - 4
     local rx = x + 60
     for i, label in ipairs(ui.SETTINGS_ROWS) do
         local ry = y + 76 + (i - 1) * ui.SETTINGS_PITCH
@@ -16118,7 +16263,9 @@ function love.update(dt)
         if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
         if game.mode == "paused" then ui.openPause() end
         if game.mode == "tide" then ui.tideFocus = 1 end           -- Calm Waters, the safe default
+        ui.tipsForScreen(game)
     end
+    ui.updateTips(dt)
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
     if game then
         -- The HUD score rolls up to the real one.
@@ -16336,6 +16483,7 @@ function love.draw()
         if footerUnder then drawFooter(game) end
         drawOverlay(game)
         if not footerUnder and not feeding then drawFooter(game) end
+        ui.drawTip(game)
         Effects.draw(Effects.ui)
         ui.drawDev()
         if ui.body.open then ui.drawBody(game) end

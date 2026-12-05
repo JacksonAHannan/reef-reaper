@@ -1,0 +1,80 @@
+-- Reef Reaper -- first-time tips (2026-12-04; the gap to a 1.0 release:
+-- "a first-run path"; the owner approved the night's decisions ahead).
+-- Pure Lua: no LOVE calls.
+--
+-- One short note the first time each part of the game appears, beside it,
+-- never pausing the game or taking input (the design library: teach through
+-- the real task, routine information inline rather than modal, and never
+-- block a returning player with repeated tours). Each is shown once a
+-- profile (save.lua tips.<id>), and the settings can turn them all off.
+--
+-- Each tip: its screen (mode, and the shop's or draft's kind when it
+-- matters), a title, and a line or two. %name% in the text is the player's
+-- button for it (controls.lua PROMPTS), so it reads right on a keyboard and
+-- on a pad. In play a tip shows for PLAY_TIME s; on a menu screen until the
+-- screen changes, MENU_TIME s at most, or MENU_MIN s when another waits.
+
+local Tips = {}
+
+Tips.PLAY_TIME = 8
+Tips.FADE = 0.4
+Tips.MENU_MIN = 6
+Tips.MENU_TIME = 30
+
+Tips.DEFS = {
+    eat = { mode = "playing", title = "EAT TO GROW",
+        text = "Your spit aims itself. Swim over the meat fish drop: it grows you, and it is what you spend in the shop." },
+    dash = { mode = "playing", title = "DASH",
+        text = "%dash% dashes. Every dash is untouchable; your dashes come back together a moment after the last." },
+    levels = { mode = "draft", kind = "stat", title = "A LEVEL GROWN",
+        text = "Each level is a stat upgrade: pick one of three. They stack." },
+    shop = { mode = "shop", kind = "shop", title = "THE SHOP",
+        text = "Put a card on its part of your body to grow it. Each part holds two; a third sends one to the tray." },
+    water = { mode = "shop", kind = "shop", title = "CHOOSE THE WATER",
+        text = "You leave by choosing the next wave's water. Calm Waters mends you; a riskier one pays more. Some lead to a themed wave." },
+    tiers = { mode = "shop", kind = "shop", title = "TIERS",
+        text = "%upgrade% upgrades a grown card to II, then III. %inspect% shows what each tier does." },
+    families = { mode = "shop", kind = "shop", title = "A FAMILY RANKED",
+        text = "Grow two, four or six cards of one family and it gains a new rule." },
+    fusion = { mode = "shop", kind = "shop", title = "A FUSION",
+        text = "Amber dashes mark a card that fuses with one in its part: grow both to III and they become one." },
+    boss = { mode = "playing", title = "A BOSS",
+        text = "Keep hitting it or its armor regrows. When it channels its big move, three dash bites break it." },
+    graft = { mode = "draft", kind = "graft", title = "A GRAFT",
+        text = "The boss's body breaks into parts. The one you take grafts on for the rest of the run." },
+    molt = { mode = "shop", kind = "molt", title = "A MOLT",
+        text = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them." },
+    keystone = { mode = "shop", kind = "keystones", title = "A KEYSTONE",
+        text = "A keystone changes one rule of the game for the rest of the run." },
+}
+
+-- The shop's own tips, one a visit, in this order.
+Tips.SHOP_ORDER = { "shop", "water", "tiers" }
+
+-- A tip's text with the player's buttons filled in (prompts: a controls.lua
+-- PROMPTS table).
+function Tips.text(id, prompts)
+    local d = Tips.DEFS[id]
+    return (d.text:gsub("%%(%w+)%%", function(k) return (prompts and prompts[k]) or k:upper() end))
+end
+
+-- Whether a tip is still to show for this profile (and tips are on).
+function Tips.due(profile, on, id)
+    if not on or not Tips.DEFS[id] then return false end
+    return not (profile and profile.tips and profile.tips[id])
+end
+
+-- Mark a tip shown.
+function Tips.mark(profile, id)
+    if not profile then return end
+    profile.tips = profile.tips or {}
+    profile.tips[id] = 1
+end
+
+-- Whether a tip belongs on this screen (mode, and its kind when it names one).
+function Tips.fits(id, mode, kind)
+    local d = Tips.DEFS[id]
+    return d ~= nil and d.mode == mode and (d.kind == nil or d.kind == kind)
+end
+
+return Tips

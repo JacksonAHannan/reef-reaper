@@ -17,6 +17,7 @@
 --   reduceFlash    full-screen flashes capped low and the music light's
 --                  colour changing at most three times a second (before the
 --                  bosses strobe to the music).
+--   tips           the first-time tips (tips.lua), on by default.
 
 local Settings = {}
 
@@ -57,7 +58,7 @@ end
 
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
-        aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1 }
+        aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1, tips = true }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -96,7 +97,7 @@ function Settings.parse(text)
             for _, ok in ipairs(Settings.MOTION_STEPS) do
                 if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
             end
-        elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" then
+        elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" or k == "tips" then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -117,12 +118,12 @@ end
 
 function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
-        "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\n",
+        "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
         Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1,
-        s.musicVol or 1, s.sfxVol or 1)
+        s.musicVol or 1, s.sfxVol or 1, tostring(s.tips ~= false))
 end
 
 -- The motion scale dir steps away (1 = more), stopping at the ends.
