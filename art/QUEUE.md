@@ -33,6 +33,20 @@ with the music. Bosses go further.
    shell (it turns spit back). Electric Ray: adult larger organs; elder a
    double honeycomb (two lines). Wrasse: aging only (no trick yet). The
    fish book shows the base art; the forms appear from the Twilight on.
+   - Progress (2026-12-05, W2): **started**; nothing drawn yet. The
+     base contracts every form must keep (frame size, then animations,
+     each with a `_glow`): `latcher` 13x13 (idle, cling, flung);
+     `shieldback` 17x17 (idle, block, cracked); `chainjelly` 14x13
+     (idle, live); `eray` 17x18 (idle, charge); `coiler` 13x18 (idle,
+     rear) and `coiler_body` 5x8 (segment, tail); `wrasse` 9x15 (idle).
+     Precedent: `drone_adult`/`drone_elder` keep the base's 15x18 and
+     pivot (7,7); `diver_elder` grows to 15x20 at the same pivot, so an
+     elder may take extra rows below if its base's pivot and hitbox stay.
+     Order: latcher first (its master `art/pxo/latcher.pxo` exists; start
+     each form's .pxo as a file copy of the base master, clear the art,
+     draw it bigger, older and lit, then from-pxo, check, build), then
+     shieldback, chainjelly, eray, coiler, wrasse. Next: `latcher_adult`
+     idle frame 1.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,
