@@ -98,8 +98,8 @@ the rare colours carry meaning*):
   - `ember`: danger. Red means danger, and it is the only red light: use it
     for aimed shots and their sources, never decoratively.
   - **Enemy shots** (research/projectile-clarity.md): hostile fire is
-    magenta (`#FF5FE0`): the pellet's body (tinted in code until its repaint,
-    art/QUEUE.md) and every shot's glow. The aimed bolt and the lethal
+    magenta (`#FF5FE0`): the pellet's body (drawn magenta, 2026-12-05; the
+    code's tint keeps each step's value) and every shot's glow. The aimed bolt and the lethal
     tells (beams, landing rings) are ember. The code draws every enemy shot
     last, on a soft VOID halo and a one-art-pixel VOID rim, so a shot sprite
     needs no dark outline of its own. Meat stays coral and is lit amber:

@@ -1494,6 +1494,17 @@ with the music. Bosses go further.
      (done: main.lua `ui.HD_SHEETS = 30`).
 6. [ ] **Projectile clarity art**, if `research/projectile-clarity.md` calls
    for new enemy shot sprites (outlines, cores, shapes by threat).
+   - Progress (2026-12-05): the research's one ART item (R4) **drawn**
+     (the commit that adds this line): `enemy_pellet` repainted magenta
+     by hand over its master (`art/pxo/enemy_pellet.pxo`; same 5x5 frame,
+     pivot, hitbox and timing): a magenta_mid rim, magenta fill, a
+     magenta_light hot spot, the ivory glint and a magenta_dark belly,
+     each step at the old coral step's value, so the code's
+     brightness-keeping tint shows tinted shots exactly as before, while
+     the untinted fallback and the sprite itself no longer share the
+     meat's coral. The outline (R3) and draw order are code. Left: R4's
+     optional bolt trail in ember (`sniper_bolt`), only if a playtest asks
+     for it.
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
    veil's ring, the shadow twin, Husk Pod's husk, Pounding Heart's beat cue,
    Roe Drop's sac (drawn as an ink mine).
