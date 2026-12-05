@@ -124,6 +124,22 @@ return {
         t.eq(back.name, s.name); t.eq(back.flag, false); t.eq(back[7], "seven")
     end,
 
+    -- (Found by the frame benchmark, 2026-12-05: a Spitfin with Lure Gut was
+    -- never saved, its lures' bites keyed by the fish they bit.)
+    ["a table kept as a key comes back as the same table"] = function(t)
+        local fish = { cx = 10, hp = 3 }
+        local s = { aliens = { fish }, lures = { { bit = { [fish] = 4.5 } } } }
+        local back = RunSave.load(assert(RunSave.snapshot(s, "wave")), Game)
+        local k, v = next(back.lures[1].bit)
+        t.ok(k == back.aliens[1], "the key is the fish itself")
+        t.eq(v, 4.5)
+        local lonely = { bit = { [{ cx = 1 }] = true } }
+        local back2 = RunSave.load(assert(RunSave.snapshot(lonely, "wave")), Game)
+        t.eq(next(back2.bit).cx, 1, "a key held nowhere else is kept whole")
+        local _, err = RunSave.snapshot({ f = { [print] = 1 } }, "wave")
+        t.ok(err and err:find("function key", 1, true), "a function key still refused: " .. tostring(err))
+    end,
+
     ["a damaged or foreign file is refused, and never run"] = function(t)
         t.eq(RunSave.load("", Game), nil)
         t.eq(RunSave.load("os.exit(1)", Game), nil, "Lua is not read as Lua")

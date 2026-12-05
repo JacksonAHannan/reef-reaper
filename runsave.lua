@@ -14,7 +14,9 @@
 -- rebuilds anyway (SKIP). It holds no functions and no metatables but the
 -- random generators' (rng.lua), and RunSave.snapshot refuses anything else,
 -- so a field that would not come back whole is found at once
--- (tests/test_runsave.lua). Shared tables and cycles keep their shape.
+-- (tests/test_runsave.lua). Shared tables and cycles keep their shape, and a
+-- table may be a key (a lure's bites, keyed by the fish: cardfx2.lua), the
+-- same table as everywhere else it is held.
 --
 -- The file is a stream of tokens, parsed, never loaded as Lua, so a save
 -- file cannot run code: n<number>; s<len>:<bytes> T F r<id>; and
@@ -56,11 +58,12 @@ function RunSave.snapshot(state, kind, build)
             for k, x in pairs(v) do
                 if not (path == "state" and RunSave.SKIP[k]) then
                     local tk = type(k)
-                    if tk ~= "string" and tk ~= "number" and tk ~= "boolean" then
+                    if tk ~= "string" and tk ~= "number" and tk ~= "boolean" and tk ~= "table" then
                         bad = "a " .. tk .. " key at " .. path; return
                     end
-                    enc(k, path)
-                    enc(x, (path == "") and tostring(k) or (path .. "." .. tostring(k)))
+                    local name = (tk == "table") and "[table]" or tostring(k)
+                    enc(k, path .. "[key]")
+                    enc(x, (path == "") and name or (path .. "." .. name))
                 end
             end
             out[#out + 1] = "}"
