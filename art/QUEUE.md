@@ -15,6 +15,41 @@ with the music. Bosses go further.
 
 ## Open
 
+33. [ ] **The six new fish's adult and elder forms** (2026-12-05, the owner
+   asked that the new fish be buffed as the older ones are; each form now
+   has a trick, attackers.lua and game.lua Game.SHIELD, but draws its base
+   art tinted). Sheets `<type>_adult` and `<type>_elder` for `shieldback`,
+   `wrasse`, `coiler`, `chainjelly`, `latcher` and `eray` (main.lua
+   fx.formArt picks them up by name: no code), each to its base sheet's
+   contract (frame size, pivot, hitbox, every animation and its frames,
+   `_glow`, sockets), the way `drone_adult` and `drone_elder` grow from
+   `drone`: bigger, older, more light, and showing its trick. Latcher:
+   adult a wider, ridged disc (it clings tighter); elder heavy jaws round
+   it (it bites sooner). Coiler (its head; `coiler_body` too if the bands
+   should match): adult more chevrons; elder a scarred, crowned head.
+   Chain Jelly: adult a brighter, longer-burning nerve ring; elder a
+   heavier bell with trailing filaments (it chains three). Shieldback:
+   adult a thicker shell with more plates; elder a mirror-bright nacre
+   shell (it turns spit back). Electric Ray: adult larger organs; elder a
+   double honeycomb (two lines). Wrasse: aging only (no trick yet). The
+   fish book shows the base art; the forms appear from the Twilight on.
+
+32. [ ] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
+   "a pixel art version of James Joyce with a flower as an eyepatch for the
+   logo, somewhat stylized but still recognizable"; credits as Ulysses
+   Bloom, a nom de plume). Sheet `studio_logo`: a head-and-shoulders
+   portrait, about 64x64 art px, shown 3x on a boot splash: round wire
+   glasses, swept-back hair, moustache, bow tie or high collar, the long
+   face and chin; a flower worn as the eyepatch over his left eye (a
+   bloom: the name). Stylized to the game's pixel language and palette
+   (the import holds to it), recognizable at a glance. Animations: `idle`
+   (one frame) and `bloom` (about 6 frames at 10 fps: the flower opening,
+   for the splash), with a `_glow` on the flower and the lenses. The
+   wordmark ULYSSES BLOOM STUDIOS is set in the game's pixel font by code
+   (no lettering in the art). The coordinator adds the splash; it falls
+   back to the wordmark alone until the art lands. Do it after sheet 28's
+   last cards, before card_hd_29.
+
 31. [ ] **The descent's five stops** (2026-12-05, the coordinator: the
    descent screen, descent.lua and main.lua ui.drawDescentCard, shows
    three text-only cards between depths in every run that beats a boss;
