@@ -1947,13 +1947,13 @@ local MORE = {
             "Your dash bites kill any fish below 60% of its health.",
             "Dash bites kill any fish below 60% of its health; each such kill gives back a third of a dash.",
         } } },
-    { "frenzied_blood", { name = "Bloodlust", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true, like = "endless_hunger",
+    { "frenzied_blood", { name = "Bloodlust", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
         text = {
             "+10% tempo for every 10 in your kill chain, without limit.",
             "+10% tempo for every 5 in your kill chain, without limit.",
             "+10% tempo for every 5 in your chain, and +10% damage for every 10, without limit.",
         } } },
-    { "pearl_cannon", { name = "Pearl Cannon", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true, like = "meat_shield",
+    { "pearl_cannon", { name = "Pearl Cannon", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
         text = {
             "A shell loads on its own every 4 s.",
             "A shell loads on its own every 3 s.",

@@ -1305,6 +1305,27 @@ with the music. Bosses go further.
      opening another file. Next: frenzied_blood, pearl_cannon, turtle_shell
      on `card_hd_25` frames 2-4, icons from 240; then job 4's keystones on
      frames 5-9.
+   - Progress (2026-12-05): **frenzied_blood and pearl_cannon done**
+     (`card_hd_25` frames 2-3, `icons_items` frames 240-241, their `like =`
+     removed; the commit that adds this line). frenzied_blood (Bloodlust):
+     the Spitfin (about 80 px with its finfold) in a blood frenzy, a lumpy
+     heart glowing coral through its violet flesh with uneven veins and red
+     eyes, spitting globs packed tighter toward its ring maw (the tempo
+     rising) at the chain of its kills: a goatfish taking a glob in the
+     face, a wrasse rolled belly-up and bleeding, a skeleton, linked to it
+     by a thread of blood motes. pearl_cannon: the Deepshell, its domed
+     back plates each growing a pearl from seed-small at the tail to full
+     at the head (loading on its own), a fired pearl on a nacre trail, its
+     shock ring (blast rays inside) shattering a squirrelfish's magenta
+     shots. Icons: the frenzied Spitfin with a red heart spitting a packed
+     stream; the domed shell with three growing pearls, one fired into a
+     ring. Their fish measure 0.40 and 0.44. Weakest: both subjects are
+     smaller than sheet 24's (the Spitfin's body is about 72 px); the
+     Deepshell's plates are flat dark panels; the blood-mote thread can
+     read as a second stream; the ring around the pearl can read as a
+     bubble. Next: turtle_shell on `card_hd_25` frame 4, icon 242; then
+     job 4's keystones (pestilence, skewer, stilling_light, endless_hunger,
+     thornback) on frames 5-9.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

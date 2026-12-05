@@ -2107,8 +2107,24 @@ rebuilding the item set, so it may be redesigned.
     kept inside one band; an ivory core in `coral_light` and `coral`
     between the halves, `coral_dark` and `coral_deep` dithered over the
     snout and lower jaw where the burst lights them; `mint_deep` and
-    `mint_dark` streaks for the dash). A blood cloud billowing above the
-    snout read as a horn: keep blood off a head's top outline.
+    `mint_dark` streaks for the dash), frenzied_blood (the Spitfin side-on
+    as in its graft plates, `violet_dark` flesh with a dithered
+    `violet_deep` lower band, a lumpy heart: an ivory core in
+    `coral_light`, `coral`, `coral_mid`, ringed `coral_dark` and a
+    `coral_deep` checker where its light spills; veins `coral_mid` to
+    `coral_deep` as they thin; mint globs packed tighter toward the maw;
+    the kills in three stages, hit, belly-up, bones), pearl_cannon (the
+    Deepshell as a dome of plates, notched seams, `mint` joint lights,
+    single prism sheen dots, pointed epimera and hooked legs; pearls
+    `ivory`, `bone_warm`, `haze`, `steel` with a `magenta_light` and a
+    `glow_light` orient pixel on the shadow side; a 1-px shock ring
+    `glow_dark`, lit `glow_mid` on its upper-left arc, short blast rays
+    inside it, shots shattering on it into scattered magenta pixels round
+    an ivory flash). A blood cloud billowing above the snout read as a
+    horn: keep blood off a head's top outline. One straight vein through a
+    body reads as a skewer; a body of flat plates with seam lines carried
+    down through its dark lower half reads as a boxcar (keep only the
+    joint lights below).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
