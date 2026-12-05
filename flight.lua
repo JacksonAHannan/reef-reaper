@@ -41,6 +41,7 @@ end
 -- The world's width (game.lua Game.WIDTH; 1280 since the 16:9 rebuild, set
 -- there: requiring game.lua here would loop).
 Flight.W = 1280
+Flight.H = 720
 local function mirror(side, x) return side == 1 and x or Flight.W - x end
 
 Flight.ENTRY = {
@@ -62,6 +63,13 @@ Flight.ENTRY = {
     flank = function(side, y)
         local m = function(x) return mirror(side, x) end
         return m(-30), y or 360, { { m(30), y or 360 } }
+    end,
+    -- From Below (waves.lua THEMES.rise): up from under the seabed in a
+    -- column at x (the flight's middle), straight through the creature's
+    -- water, then on up to the formation.
+    rise = function(side, y, x)
+        x = x or Flight.W / 2
+        return x, Flight.H + 40, { { x, 560 }, { x, 400 } }
     end,
 }
 Flight.ENTRY_NAMES = { "sweep", "drop" }     -- the top's paths

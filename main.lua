@@ -797,6 +797,9 @@ local function handleEvent(e)
         shake(kind == "riftstrike" and 0.2 or 0.1)
     elseif kind == "scatter" or kind == "blink" then
         Sound.play("warp", 0.6)
+    elseif kind == "congasplit" then                       -- (a Conga chain cut: the fish behind leads)
+        Sound.play("warp", 0.5, fx.panX(x))
+        Effects.addRing(x, y, 26, 0.18)
     elseif kind == "rifttell" then
         Sound.play("dive", 0.6)
     -- The new attackers (attackers.lua).
@@ -1923,7 +1926,7 @@ end
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
     frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true,
-    pilfering = true, fleeing = true }
+    pilfering = true, fleeing = true, conga = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -8092,6 +8095,10 @@ function fx.drawEntryWarns(state)
             local x = math.max(W.left + 6, math.min(W.right - 6, w.x))
             local y = math.max(W.top + 6, math.min(W.zoneBottom, w.y))
             local fade = math.min(1, (w.dur + 0.2 - age) / 0.25)
+            if w.path == "rise" then
+                y = W.bottom - 8
+                fx.tellChevrons(x, y - 10, x, y - 230, 9, t, CORAL, 0.75 * fade)
+            end
             love.graphics.setLineWidth(2)
             for k = 0, 2 do
                 local p = ((age / 0.45) + k / 3) % 1

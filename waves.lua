@@ -201,13 +201,30 @@ Waves.THEMES = {
         by = { nil,
                { layout = { "YY.YY.YY", "DDDDDDDD", "VVVVVVVV" }, brood = true },
                { layout = { "YYY.YY.YYY", "DDDDDDDDDD", "VVVVVVVVVV", "DDDDDDDDDD" }, brood = true } } },
+    -- (The second batch, 2026-12-04.) From Below: every flight rises from
+    -- under the seabed, through the creature's water (swarm.lua
+    -- Swarm.RISE_WARN warns it longer, at the bottom edge).
+    rise = { name = "FROM BELOW", shape = "top", entry = "rise", sectors = { 1, 2, 3 }, budget = 0.8,
+        blurb = "Schools rise from the deep behind you. Watch the seabed.",
+        by = { { layout = { "DDDDDDDDD", "VVVVVVVVV", "DDDDDDDDD" } },
+               { layout = { "PDPDPDPDP", "VVVVVVVVV", "LLLLLLLLL", "VVVVVVVVV" } },
+               { layout = { "SPDPSPDPS", "VVVVVVVVVVV", "LLLLLLLLLLL", "VVVVVVVVVVV" } } },
+        dive = 1.3 },
+    -- The Conga: chains winding a figure-eight, each led by a head that
+    -- shoots (swarm.lua Swarm.CONGA); kill a link and the chain splits.
+    -- A Bonehelm leads from the Twilight on, so a chain is cut in its middle.
+    conga = { name = "THE CONGA", shape = "conga", sectors = { 1, 2, 3 }, budget = 1.0,
+        blurb = "Chains wind through the water. Cut one and it splits.",
+        by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV" }, congaFire = 2.8 },
+               { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD" }, congaFire = 2.4 },
+               { chains = { "PDDVDDVDDVDDVD", "PVVLVVLVVLVVLV", "PDDVDDVDDVDDVD", "PLLDLLDLLDLLDL" }, congaFire = 2.1 } } },
     lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
         blurb = "Lantern shoals screen the snipers behind them.",
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
 }
-Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns" }
+Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -365,16 +382,24 @@ end
 -- A themed wave's spec: the wave's own pacing (spec, from its row src),
 -- scaled by the theme, and the theme's slots in its shape.
 function Waves.themed(spec, src, T, by, k, id)
-    spec.theme, spec.themeName, spec.shape = id, T.name, T.shape
+    spec.theme, spec.themeName, spec.shape, spec.entry = id, T.name, T.shape, T.entry
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
     if T.fire then spec.fire = spec.fire * T.fire end
     if T.dive then spec.dive = spec.dive * T.dive end
-    for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe" }) do
+    for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe", "congaFire" }) do
         if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS end
     end
     if by.brood then spec.brood = true end
     spec.slots = {}
-    if T.shape == "ring" or T.shape == "ball" then
+    if T.shape == "conga" then
+        for n, chain in ipairs(by.chains) do
+            local len = math.floor(#chain * k + 0.5)
+            for i = 1, len do
+                local c = chain:sub((i - 1) % #chain + 1, (i - 1) % #chain + 1)
+                spec.slots[#spec.slots + 1] = { zone = "conga", row = n, col = i, type = LETTER[c], x0 = 0, y0 = 0 }
+            end
+        end
+    elseif T.shape == "ring" or T.shape == "ball" then
         for layer, ring in ipairs(by.rings) do
             local n = math.floor(ring.n * k + 0.5)
             for i = 1, n do

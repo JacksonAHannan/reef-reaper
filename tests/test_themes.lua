@@ -156,6 +156,98 @@ return {
         t.ok(#settled(g, "left") > 0 and #settled(g, "right") > 0, "fish on both walls")
     end,
 
+    -- (The second batch.)
+    ["From Below: its flights rise from under the seabed, warned there longer"] = function(t)
+        local g = themed(6, "rise")
+        local warned, rose = false, false
+        for _ = 1, math.floor(4 / DT) do
+            g.player.invulnerable = 999
+            g.fireCooldown = math.huge
+            g.events = {}
+            g:update(DT, {})
+            for _, ev in ipairs(g.events) do
+                if ev.kind == "entrywarn" then
+                    t.eq(ev.path, "rise", "every flight rises")
+                    t.near(ev.t, Swarm.RISE_WARN, 1e-9, "warned longer")
+                    t.ok(ev.y > g.world.h, "from under the seabed")
+                    warned = true
+                end
+            end
+            for _, a in ipairs(g.aliens) do
+                if a.state == "entering" and a.cy > g.world.h * 0.75 and a.vy < 0 then rose = true end
+            end
+        end
+        t.ok(warned, "its warning")
+        t.ok(rose, "fish rising up through the creature's water")
+        wait(g, 8)
+        t.ok(#settled(g, "top") >= 10, "and formed up at the top: " .. #settled(g, "top"))
+    end,
+
+    ["The Conga: chains on their leaders' trails, split where a link dies"] = function(t)
+        local g = themed(6, "conga")
+        wait(g, 9)
+        local heads, links = {}, {}
+        for _, a in ipairs(g.aliens) do
+            if a.state == "conga" then
+                if a.pred then links[#links + 1] = a else heads[#heads + 1] = a end
+            end
+        end
+        t.eq(#heads, 3, "three chains, each led")
+        t.eq(heads[1].type, "plated", "a Bonehelm leads in the Twilight")
+        local on = 0
+        for _, a in ipairs(links) do
+            local d = math.sqrt((a.cx - a.pred.cx) ^ 2 + (a.cy - a.pred.cy) ^ 2)
+            -- (Within a frame's swim: a link can be moved before its leader.)
+            if d <= Swarm.CONGA.GAP * g.world.scale * 1.15 and d >= Swarm.CONGA.GAP * g.world.scale * 0.6 then on = on + 1 end
+        end
+        t.ok(on >= #links * 0.8, "links on their leaders' trails: " .. on .. " of " .. #links)
+        local W = g.world
+        for _, a in ipairs(heads) do
+            t.ok(a.cx > W.left - 40 and a.cx < W.right + 40 and a.cy < W.zoneBottom, "a head winds in the water")
+        end
+        -- Cut a chain in its middle.
+        local cut
+        for _, a in ipairs(links) do
+            local n, b = 0, a
+            while b.pred do n = n + 1; b = b.pred end
+            if n == 4 then cut = a; break end
+        end
+        t.ok(cut, "a fifth link")
+        local behind
+        for _, a in ipairs(links) do if a.pred == cut then behind = a end end
+        H.shootDead(g, cut)
+        local split = false
+        for _ = 1, 3 do                                   -- (each update starts its own events)
+            g.player.invulnerable = 999
+            g.fireCooldown = math.huge
+            g:update(DT, {})
+            split = split or H.hasEvent(g, "congasplit")
+        end
+        t.ok(cut.dead, "the link eaten")
+        t.eq(behind.pred, nil, "the fish behind it leads now")
+        t.ok(split, "the split")
+        local x0, y0 = behind.cx, behind.cy
+        wait(g, 0.5)
+        t.ok(math.abs(behind.cx - x0) + math.abs(behind.cy - y0) > 20, "and swims on")
+    end,
+
+    ["a Conga head shoots at the creature"] = function(t)
+        local g = themed(2, "conga")
+        g.bullets = {}
+        for _ = 1, math.floor(12 / DT) do
+            g.player.invulnerable = 999
+            g.fireCooldown = math.huge
+            g:update(DT, {})
+            for _, b in ipairs(g.bullets) do
+                if b.owner == "alien" and b.shooter and b.shooter.state == "conga" then
+                    t.eq(b.shooter.pred, nil, "a head's")
+                    return
+                end
+            end
+        end
+        t.ok(false, "no head shot")
+    end,
+
     -- (The owner's pick, 2026-12-04: each route a theme and a water.)
     ["before a themed wave each water is a route with its theme; the one taken sets the wave"] = function(t)
         Game.THEMES_ON = true

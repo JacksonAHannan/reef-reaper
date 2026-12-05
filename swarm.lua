@@ -116,7 +116,18 @@ local function isFlank(slot) return slot ~= nil and (slot.zone == "left" or slot
 -- ball spins at the middle of the water, its inner rings faster.
 Swarm.RING = { SPIN = 0.25, FLAT = 0.85, START = 1.7, FORM = 5, CLOSE = 0.72, CLOSE_TIME = 30, FOLLOW = 0.45 }
 Swarm.BALL = { SPIN = 0.9, AT = 0.42 }
-local MAIN_ZONE = { top = true, ring = true, ball = true }       -- (the walls open in their pulses)
+local MAIN_ZONE = { top = true, ring = true, ball = true, conga = true }   -- (the walls open in their pulses)
+-- The Conga (waves.lua THEMES.conga): chains that wind a figure-eight
+-- through the water, each fish on its leader's trail GAP px behind; a
+-- chain's head shoots at the creature every FIRE s. Kill a link and the
+-- chain splits: the fish behind it leads a chain of its own, heading off
+-- round the eight. SPEED px/s; RATE radians/s round the eight; AT/WIDE/TALL
+-- its middle and size in the water.
+Swarm.CONGA = { SPEED = 165, TURN = 3.2, GAP = 30, RATE = 0.42, FIRE = 2.6, AT = 0.42, WIDE = 0.4, TALL = 0.3,
+                CHAIN_GAP = 2.4 }
+-- From Below: a rising flight's warning, longer than the others' (it comes
+-- from behind the creature).
+Swarm.RISE_WARN = 1.3
 Swarm.isFlank = isFlank
 
 local function slotPos(state, slot)
@@ -128,6 +139,11 @@ local function slotPos(state, slot)
     local mid = (W.top + W.zoneBottom) / 2
     return wall + dir * (FLANK.INSET + (slot.col - 1) * FLANK.COL),
       mid + (slot.row - ((slot.rows or 1) + 1) / 2) * FLANK.ROW + FLANK.SWAY * math.sin(f.t * FLANK.SWAY_RATE + dir)
+  end
+  if slot.zone == "conga" then                      -- (no place of its own: where its fish is)
+    local o = slot.occupant
+    if o and not o.dead then return o.cx, o.cy end
+    return f.cx, state.world.formationTop
   end
   if slot.zone == "ring" then
     local R = Swarm.RING
@@ -185,17 +201,41 @@ end
 -- Queue a flight of flyers into their slots along one entry path, warned
 -- ENTRY_WARN s ahead by a ripple where it enters.
 local function queueFlight(state, slots, pathName, side, at)
-  local launch = math.max(at, (state.waveTime or 0) + ENTRY_WARN)
+  local warn = (pathName == "rise") and Swarm.RISE_WARN or ENTRY_WARN
+  local launch = math.max(at, (state.waveTime or 0) + warn)
+  local k = state.world.scale
+  local mx = 0                                     -- (a rising flight comes up under its middle)
+  for _, slot in ipairs(slots) do mx = mx + slotPos(state, slot) end
+  mx = mx / #slots / k
   for i, slot in ipairs(slots) do
     local e = newEnemy(state, slot.type, slot)
     e.launchAt = launch + (i - 1) * 0.13
-    e.entry, e.side = pathName, side
+    e.entry, e.side, e.entryX = pathName, side, mx
   end
-  local k = state.world.scale
   local _, y = slotPos(state, slots[1])
-  local sx, sy = Flight.ENTRY[pathName](side, y / k)
+  local sx, sy = Flight.ENTRY[pathName](side, y / k, mx)
   state.warns = state.warns or {}
-  state.warns[#state.warns + 1] = { at = launch - ENTRY_WARN, x = sx * k, y = sy * k, side = side, path = pathName }
+  state.warns[#state.warns + 1] = { at = launch - warn, x = sx * k, y = sy * k, side = side, path = pathName, t = warn }
+end
+
+-- A Conga chain: its fish in order, the first its head, all from one top
+-- corner, each following the one before onto the water (the theme's).
+local function queueChain(state, slots, at, n)
+  local W = state.world
+  local side = (n % 2 == 1) and 1 or -1
+  local launch = math.max(at, (state.waveTime or 0) + ENTRY_WARN)
+  local prev
+  local x = (side == 1) and (W.left - 30) or (W.right + 30)
+  local y = W.top + (W.zoneBottom - W.top) * 0.15
+  for _, slot in ipairs(slots) do
+    local e = newEnemy(state, slot.type, slot)
+    e.launchAt, e.entry, e.side, e.pred = launch, "conga", side, prev
+    e.congaU = (n - 1) * 2.1 + (side == 1 and math.pi or 0)
+    e.congaX, e.congaY = x, y
+    prev = e
+  end
+  state.warns = state.warns or {}
+  state.warns[#state.warns + 1] = { at = launch - ENTRY_WARN, x = x, y = y, side = side, path = "conga", t = ENTRY_WARN }
 end
 
 local queueFlank                       -- (below: a pincer's walls fly in with the wave)
@@ -263,7 +303,7 @@ local function spawnWave(state, instant)
   -- The pulses: the top opens now; each flank waits its turn, its fish
   -- held in the budget (so reinforcements cannot spend them).
   state.warns = {}
-  state.zoneOpen = { top = true, ring = true, ball = true }
+  state.zoneOpen = { top = true, ring = true, ball = true, conga = true }
   if spec.flanksOpen then state.zoneOpen.left, state.zoneOpen.right = true, true end   -- (a pincer)
   state.pulses = {}
   local first = (state.rng:random(2) == 1) and "left" or "right"
@@ -293,9 +333,12 @@ local function spawnWave(state, instant)
 
   -- Anchors warp in first; flyers arrive in flights, back rows first, each
   -- row split into a left flight and a right flight.
-  local anchors, rows, walls = {}, {}, { left = {}, right = {} }
+  local anchors, rows, walls, chains = {}, {}, { left = {}, right = {} }, {}
   for _, slot in ipairs(state.slots) do
-    if isFlank(slot) then
+    if slot.zone == "conga" then
+      chains[slot.row] = chains[slot.row] or {}
+      table.insert(chains[slot.row], slot)
+    elseif isFlank(slot) then
       if spec.flanksOpen then table.insert(walls[slot.zone], slot) end   -- (a pincer's: at once; else its pulse)
     elseif ENEMY_TYPES[slot.type].anchor then
       anchors[#anchors + 1] = slot
@@ -308,6 +351,10 @@ local function spawnWave(state, instant)
     end
   end
   for i, slot in ipairs(anchors) do queueWarp(state, slot, 0.5 + (i - 1) * 0.06) end
+  for n, chain in ipairs(chains) do
+    table.sort(chain, function(a, b) return a.col < b.col end)
+    queueChain(state, chain, OPENING.FIRST + (n - 1) * Swarm.CONGA.CHAIN_GAP, n)
+  end
   for _, zone in ipairs({ "left", "right" }) do
     if #walls[zone] > 0 then queueFlank(state, walls[zone], OPENING.FIRST + ((zone == "left") and 0 or OPENING.SIDE)) end
   end
@@ -320,7 +367,7 @@ local function spawnWave(state, instant)
     local left, right = rows[r].left, rows[r].right
     table.sort(left, function(a, b) return a.col < b.col end)    -- outermost first
     table.sort(right, function(a, b) return a.col > b.col end)
-    local path = Flight.ENTRY_NAMES[group % #Flight.ENTRY_NAMES + 1]
+    local path = spec.entry or Flight.ENTRY_NAMES[group % #Flight.ENTRY_NAMES + 1]
     if #left > 0 then queueFlight(state, left, path, 1, OPENING.FIRST + group * OPENING.GAP) end
     if #right > 0 then queueFlight(state, right, path, -1, OPENING.FIRST + group * OPENING.GAP + OPENING.SIDE) end
     group = group + 1
@@ -349,7 +396,7 @@ end
 function Swarm.nearestFreeSlot(state, x, y)
   local best, bestD
   for _, slot in ipairs(state.slots or {}) do
-    if not slot.occupant and (not state.zoneOpen or state.zoneOpen[slot.zone or "top"]) then
+    if not slot.occupant and slot.zone ~= "conga" and (not state.zoneOpen or state.zoneOpen[slot.zone or "top"]) then
       local sx, sy = slotPos(state, slot)
       local d = (sx - x) ^ 2 + (sy - y) ^ 2
       if not bestD or d < bestD then best, bestD = slot, d end
@@ -410,7 +457,7 @@ local function sendWarns(state)
   if not w then return end
   for i = #w, 1, -1 do
     if state.waveTime >= w[i].at then
-      emit(state, "entrywarn", w[i].x, w[i].y, { side = w[i].side, path = w[i].path, t = ENTRY_WARN })
+      emit(state, "entrywarn", w[i].x, w[i].y, { side = w[i].side, path = w[i].path, t = w[i].t or ENTRY_WARN })
       table.remove(w, i)
     end
   end
@@ -482,10 +529,12 @@ local function reinforce(state, dt)
   end
   local share = thin and 1 or REINFORCE.share         -- thin water: the whole gap at once
   local n = math.min(math.max(4, math.ceil(#empty * share)), #empty, spend)
-  local flyers, flank = {}, { left = {}, right = {} }
+  local flyers, flank, chain = {}, { left = {}, right = {} }, {}
   for i = 1, n do
     local slot = empty[i]
-    if isFlank(slot) then
+    if slot.zone == "conga" then
+      chain[#chain + 1] = slot                      -- (a Conga's: a new chain)
+    elseif isFlank(slot) then
       table.insert(flank[slot.zone], slot)
     elseif ENEMY_TYPES[slot.type].anchor then
       queueWarp(state, slot, state.waveTime + (i - 1) * 0.1)
@@ -496,12 +545,16 @@ local function reinforce(state, dt)
   for _, zone in ipairs({ "left", "right" }) do
     if #flank[zone] > 0 then queueFlank(state, flank[zone], state.waveTime) end
   end
+  if #chain > 0 then
+    state.chainsSent = (state.chainsSent or 0) + 1
+    queueChain(state, chain, state.waveTime, state.chainsSent)
+  end
   if #flyers > 0 then
     local side = (state.rng:random(2) == 1) and 1 or -1
     for k = 0, math.ceil(#flyers / REINFORCE.flight) - 1 do
       local flight = {}
       for j = k * REINFORCE.flight + 1, math.min(#flyers, (k + 1) * REINFORCE.flight) do flight[#flight + 1] = flyers[j] end
-      local path = Flight.ENTRY_NAMES[state.rng:random(#Flight.ENTRY_NAMES)]
+      local path = state.spec.entry or Flight.ENTRY_NAMES[state.rng:random(#Flight.ENTRY_NAMES)]
       queueFlight(state, flight, path, side, state.waveTime + k * REINFORCE.gap)
       side = -side
     end
@@ -518,16 +571,81 @@ local function beginEntry(state, e)
     e.state, e.warp = "warping", WARP_TIME
     e.cx, e.cy = slotPos(state, e.slot)
     emit(state, "warp", e.cx, e.cy, { type = e.type })
+  elseif e.entry == "conga" then
+    e.state = "conga"
+    e.cx, e.cy, e.vx, e.vy = e.congaX, e.congaY, 0, 0
+    e.trail = { e.cx, e.cy }
+    e.fireAt = Swarm.CONGA.FIRE * (0.6 + 0.8 * state.rng:random())
   else
     local k = state.world.scale                       -- entry paths are drawn for the screen
     local _, slotY = slotPos(state, e.slot)
-    local sx, sy, wps = Flight.ENTRY[e.entry](e.side, slotY / k)
+    local sx, sy, wps = Flight.ENTRY[e.entry](e.side, slotY / k, e.entryX)
     for _, wp in ipairs(wps) do wp[1], wp[2] = wp[1] * k, wp[2] * k end
     e.state = "entering"
     e.cx, e.cy, e.vx, e.vy = sx * k, sy * k, 0, 0
     e.wps, e.wp = wps, 1
   end
   place(e)
+end
+
+-- The point gap px back along a trail (flat x, y pairs, oldest first) from
+-- (x, y), and whether the trail reached that far (else its oldest point).
+local function trailBack(trail, x, y, gap)
+  local px, py, left = x, y, gap
+  for i = #trail - 1, 1, -2 do
+    local tx, ty = trail[i], trail[i + 1]
+    local d = math.sqrt((tx - px) ^ 2 + (ty - py) ^ 2)
+    if d >= left and d > 0 then
+      local u = left / d
+      return px + (tx - px) * u, py + (ty - py) * u, true
+    end
+    left = left - d
+    px, py = tx, ty
+  end
+  return px, py, false
+end
+
+-- One Conga fish's swim (Swarm.CONGA): a head steers round the eight and
+-- shoots at the creature; a follower lies on its leader's trail GAP px back.
+-- A follower whose leader is dead (or torn from the chain) leads the rest
+-- of its chain on round the eight from there.
+function Swarm.congaStep(state, e, dt)
+  local C, W = Swarm.CONGA, state.world
+  local lead = e.pred
+  if lead and (lead.dead or lead.state ~= "conga") then
+    e.pred = nil
+    e.congaU = (lead.congaU or e.congaU or 0) + math.pi * 0.6
+    e.fireAt = (state.spec.congaFire or C.FIRE) * 0.5
+    emit(state, "congasplit", e.cx, e.cy, { type = e.type })
+    lead = nil
+  end
+  local ox, oy = e.cx, e.cy
+  if lead then
+    e.cx, e.cy = trailBack(lead.trail, lead.cx, lead.cy, C.GAP * W.scale)
+    e.congaU = lead.congaU
+    if dt > 0 then e.vx, e.vy = (e.cx - ox) / dt, (e.cy - oy) / dt end
+  else
+    local speed = C.SPEED * W.scale * state.spec.speed
+    e.congaU = (e.congaU or 0) + C.RATE * state.spec.speed * dt
+    local zt, zb = W.top, W.zoneBottom
+    local tx = (W.left + W.right) / 2 + (W.right - W.left) * C.WIDE * math.sin(e.congaU)
+    local ty = zt + (zb - zt) * C.AT + (zb - zt) * C.TALL * math.sin(2 * e.congaU)
+    Flight.steer(e, tx, ty, speed, C.TURN, dt)
+    e.fireAt = (e.fireAt or C.FIRE) - dt
+    if e.fireAt <= 0 then
+      e.fireAt = state.spec.congaFire or C.FIRE
+      if e.cx > W.left and e.cx < W.right and e.cy > zt and countAlienBullets(state) < maxAlienBullets(state) then
+        local px, py = preyAt(state, e)
+        fireAlien(state, e.cx, e.cy, px, py, PELLET_SPEED, nil, e.type, e)
+      end
+    end
+  end
+  -- Its own trail, for the fish behind it.
+  local tr = e.trail
+  if (e.cx - tr[#tr - 1]) ^ 2 + (e.cy - tr[#tr]) ^ 2 >= 9 then
+    tr[#tr + 1], tr[#tr + 2] = e.cx, e.cy
+    if #tr > 80 then table.remove(tr, 1); table.remove(tr, 1) end
+  end
 end
 
 -- Steer home to the slot, then settle into formation.
@@ -696,6 +814,8 @@ local function updateEnemy(state, e, dt)
     e.cx, e.cy = slotPos(state, e.slot)
     e.warp = e.warp - dt
     if e.warp <= 0 then e.state = "formation" end
+  elseif s == "conga" then
+    Swarm.congaStep(state, e, dt)
   elseif s == "entering" then
     local speed = ENTRY_SPEED * state.spec.speed
     local wp = e.wps[e.wp]
