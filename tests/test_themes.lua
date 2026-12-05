@@ -80,9 +80,14 @@ return {
         t.near(ring.dive, plain.dive * Waves.THEMES.ring.dive, 1e-9, "its wave's dives, as its theme scales them (the Ring holds)")
         t.near(ring.mine or 0, plain.mine or 0, 1e-9, "the rest of its wave's pace")
         local n = 0
-        for _, s in ipairs(ring.slots) do t.eq(s.zone, "ring"); n = n + 1 end
+        for _, s in ipairs(ring.slots) do
+            if s.support then t.eq(s.zone, "top", "the plain wave's rows join it")
+            else t.eq(s.zone, "ring"); n = n + 1 end
+        end
         t.eq(n, 24, "two rings, 14 and 10")
-        t.ok(ring.budget >= #ring.slots and ring.budget < plain.budget, "a smaller budget")
+        -- (2026-12-05, the owner: themed waves as big as plain ones: Waves.PARITY.)
+        t.ok(#ring.slots >= Waves.PARITY.PLACES * #plain.slots, "as many places as a plain wave, nearly")
+        t.ok(ring.budget >= plain.budget, "a plain wave's budget at least")
         local bloom = Waves.build(6, "bloom")
         for _, s in ipairs(bloom.slots) do
             t.ok(s.type == "drone" or s.type == "diver" or s.type == "pulsejelly" or s.type == "bellshell", "jellies only: " .. s.type)
@@ -115,7 +120,8 @@ return {
         wait(g, 8)
         g.bullets = {}
         g.fireTimer = 0
-        for _ = 1, 20 do
+        -- (The plain wave's rows share its turns to fire: Waves.PARITY.)
+        for _ = 1, math.floor(8 / DT) do
             g.player.invulnerable = 999
             g:update(DT, {})
             for _, b in ipairs(g.bullets) do
@@ -183,6 +189,23 @@ return {
         t.ok(#settled(g, "top") >= 10, "and formed up at the top: " .. #settled(g, "top"))
     end,
 
+    -- (2026-12-05, the owner: "Conga comes in slow and easy to kill with few
+    -- enemies": it brought 20 fish at once at wave 2 against a plain wave's
+    -- 48, 42 against 106 at wave 6.)
+    ["The Conga: as many fish as a plain wave, and in as soon"] = function(t)
+        for _, n in ipairs({ 2, 6 }) do
+            local plain = Waves.build(n)
+            local conga = Waves.build(n, "conga")
+            t.ok(#conga.slots >= 0.9 * #plain.slots, "wave " .. n .. ": " .. #conga.slots .. " places against " .. #plain.slots)
+            t.ok(conga.budget >= plain.budget, "wave " .. n .. ": a budget of " .. conga.budget .. " against " .. plain.budget)
+            local g = themed(n, "conga")
+            wait(g, 3)
+            local c = 0
+            for _, a in ipairs(g.aliens) do if a.state ~= "queued" then c = c + 1 end end
+            t.ok(c >= 0.8 * #conga.slots, "wave " .. n .. ": " .. c .. " in the water at 3 s")
+        end
+    end,
+
     ["The Conga: chains on their leaders' trails, split where a link dies"] = function(t)
         local g = themed(6, "conga")
         wait(g, 9)
@@ -192,7 +215,7 @@ return {
                 if a.pred then links[#links + 1] = a else heads[#heads + 1] = a end
             end
         end
-        t.eq(#heads, 3, "three chains, each led")
+        t.eq(#heads, #Waves.THEMES.conga.by[2].chains, "every chain in, each led")
         t.eq(heads[1].type, "plated", "a Bonehelm leads in the Twilight")
         local on = 0
         for _, a in ipairs(links) do

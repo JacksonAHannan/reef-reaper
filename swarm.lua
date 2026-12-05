@@ -127,8 +127,8 @@ local MAIN_ZONE = { top = true, ring = true, ball = true, conga = true }   -- (t
 -- chain splits: the fish behind it leads a chain of its own, heading off
 -- round the eight. SPEED px/s; RATE radians/s round the eight; AT/WIDE/TALL
 -- its middle and size in the water.
-Swarm.CONGA = { SPEED = 165, TURN = 3.2, GAP = 30, RATE = 0.42, FIRE = 2.6, AT = 0.42, WIDE = 0.4, TALL = 0.3,
-                CHAIN_GAP = 2.4 }
+Swarm.CONGA = { SPEED = 200, TURN = 3.2, GAP = 30, RATE = 0.5, FIRE = 2.6, AT = 0.5, WIDE = 0.4, TALL = 0.24,
+                CHAIN_GAP = 1.0 }   -- (2026-12-05, the owner's playtest: was 165, 0.42, AT 0.42, TALL 0.3, 2.4 s; the eight below the new formation)
 -- From Below: a rising flight's warning, longer than the others' (it comes
 -- from behind the creature).
 Swarm.RISE_WARN = 1.3

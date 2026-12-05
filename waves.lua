@@ -182,20 +182,20 @@ Waves.THEMES = {
                { rings = { { n = 16, r = 240, types = "DL" }, { n = 12, r = 170, types = "VVP" } } },
                { rings = { { n = 18, r = 250, types = "DLD" }, { n = 14, r = 180, types = "VVS" } } } },
         fire = 1.0, dive = 2.5 },                                  -- (it holds its ring: its shots and its closing are the threat)
-    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1 }, budget = 0.85,
+    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1 }, budget = 0.85, only = "DVJW",   -- (jellies only, the rows it is given too)
         blurb = "Jellies only, in a spinning bloom. Their rings ripple out.",
         by = { { rings = { { n = 5, r = 42, types = "W" }, { n = 10, r = 88, types = "J" }, { n = 15, r = 134, types = "DV" } }, pulse = 3.6 },
                { rings = { { n = 6, r = 44, types = "W" }, { n = 12, r = 92, types = "JD" }, { n = 18, r = 140, types = "DV" } }, pulse = 3.2 },
                { rings = { { n = 6, r = 46, types = "WJ" }, { n = 14, r = 96, types = "JD" }, { n = 20, r = 146, types = "DVD" } }, pulse = 3.0 } },
         fire = 1.5 },
     pack = { name = "PREDATOR PACK", shape = "pincer", sectors = { 2, 3 }, budget = 0.7,
-        blurb = "Fewer fish, all hunting you, from both walls and above.",
+        blurb = "They hunt you from both walls and above.",
         by = { nil,
                { layout = { ".H..A..H." }, flank = { "PV", "VV", "PV", "VV", "PV" }, hook = 3.6, ambush = 6.0 },
                { layout = { "AH.EAE.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0, coil = 5.0 } },
         dive = 0.75 },
     minefield = { name = "MINEFIELD", shape = "top", sectors = { 1 }, budget = 0.55,
-        blurb = "Mines drift down through thin schools. Mind the rings.",
+        blurb = "Mines drift down through the schools. Mind the rings.",
         by = { { layout = { "B.B.B.B.B", ".D.D.D.D.", "DDDDDDDDD" }, mine = 2.4 },
                { layout = { "B.BOB.B.B", ".BLB.BLB.", "DDDDDDDDD", "VVVVVVVVV" }, mine = 2.0 } },
         fire = 1.4 },
@@ -216,11 +216,19 @@ Waves.THEMES = {
     -- The Conga: chains winding a figure-eight, each led by a head that
     -- shoots (swarm.lua Swarm.CONGA); kill a link and the chain splits.
     -- A Bonehelm leads from the Twilight on, so a chain is cut in its middle.
+    -- (2026-12-05, the owner: "Conga comes in slow and easy to kill with few
+    -- enemies": it had chains alone, 20 fish in the water at wave 2 against a
+    -- plain wave's 48 and 42 against 106 at wave 6, chains 2.4 s apart. Now
+    -- a formation of shooters above the eight as well, a chain more, chains
+    -- 1 s apart; its budget a plain wave's at least, as every theme's:
+    -- Waves.PARITY.)
     conga = { name = "THE CONGA", shape = "conga", sectors = { 1, 2 }, budget = 1.0,
         blurb = "Chains wind through the water. Cut one and it splits.",
-        by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV" }, congaFire = 2.8 },
-               { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD" }, congaFire = 2.4 },
-               { chains = { "PDDVDDVDDVDDVD", "PVVLVVLVVLVVLV", "PDDVDDVDDVDDVD", "PLLDLLDLLDLLDL" }, congaFire = 2.1 } } },
+        by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV", "DDVDDVDDVD" }, layout = { "V.VVVV.V", "DDDDDDDD" }, congaFire = 2.8 },
+               { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD", "PVVLVVLVVLVV" },
+                 layout = { "S.LLLLLL.S", "VVVVVVVVVV", "DDDDDDDDDD" }, congaFire = 2.4 },
+               { chains = { "PDDVDDVDDVDDVD", "PVVLVVLVVLVVLV", "PDDVDDVDDVDDVD", "PLLDLLDLLDLLDL", "PVVDVVDVVDVVDV" },
+                 layout = { "SS.LLLL.SS", "VVVVVVVVVV", "DDDDDDDDDD" }, congaFire = 2.1 } } },
     -- Shield Wall: a front line of Shieldbacks (K) screening the shooters
     -- behind; spit glances off, so bite through.
     shieldwall = { name = "SHIELD WALL", shape = "top", sectors = { 2, 3 }, budget = 0.75,
@@ -449,6 +457,63 @@ function Waves.themePace(n)
     return 0.95 ^ math.max(0, n - Waves.THEME_REF[Waves.sector(n)])
 end
 
+-- Parity with a plain wave (2026-12-05, the owner: "The new attack patterns
+-- still haven't been buffed. Conga comes in slow and easy to kill with few
+-- enemies"; before that: "Make sure new attack patterns also adopt the
+-- quantity and speed of replenishment that the previous waves exhibited").
+-- Measured, the themed waves held 25-90% of a plain wave's fish at once and
+-- spent 61-91% of its budget. Now a themed wave holds at least PLACES of a
+-- plain wave's places: short of them, the plain wave's own rows join behind
+-- the theme's (the back row first), then its walls if the theme has none;
+-- and it spends at least a plain wave's budget (Waves.themed). Its own
+-- shape and trick are unchanged; a theme of some fish only (T.only, letters)
+-- has the rows it is given in those fish, a drone or a diver for any other.
+Waves.PARITY = { PLACES = 0.9 }
+function Waves.parity(spec, T)
+    local only
+    if T and T.only then
+        only = {}
+        for c in T.only:gmatch(".") do only[LETTER[c]] = true end
+    end
+    local function kind(sl)
+        if not only or only[sl.type] then return sl.type end
+        return (sl.col % 2 == 0) and "diver" or "drone"
+    end
+    local plain = Waves.build(spec.wave)
+    local want = math.ceil(Waves.PARITY.PLACES * #plain.slots)
+    if #spec.slots >= want then return plain.budget end
+    local rowsUsed, walls = 0, false
+    for _, sl in ipairs(spec.slots) do
+        if sl.zone == "top" then rowsUsed = math.max(rowsUsed, sl.row) end
+        if sl.zone == "left" or sl.zone == "right" then walls = true end
+    end
+    local byRow, rows = {}, {}
+    for _, sl in ipairs(plain.slots) do
+        if sl.zone == "top" then
+            if not byRow[sl.row] then byRow[sl.row] = {}; rows[#rows + 1] = sl.row end
+            table.insert(byRow[sl.row], sl)
+        end
+    end
+    table.sort(rows)
+    for _, r in ipairs(rows) do
+        if #spec.slots >= want then break end
+        rowsUsed = rowsUsed + 1
+        for _, sl in ipairs(byRow[r]) do
+            spec.slots[#spec.slots + 1] = { x0 = sl.x0, y0 = (rowsUsed - 1) * Waves.ROW_PITCH, row = rowsUsed, col = sl.col,
+                type = kind(sl), zone = "top", support = true }
+        end
+    end
+    if #spec.slots < want and not walls then
+        for _, sl in ipairs(plain.slots) do
+            if sl.zone == "left" or sl.zone == "right" then
+                spec.slots[#spec.slots + 1] = { x0 = 0, y0 = 0, row = sl.row, col = sl.col, rows = sl.rows, type = kind(sl),
+                    zone = sl.zone, support = true }
+            end
+        end
+    end
+    return plain.budget
+end
+
 function Waves.themed(spec, src, T, by, k, id)
     spec.theme, spec.themeName, spec.shape, spec.entry = id, T.name, T.shape, T.entry
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
@@ -507,9 +572,11 @@ function Waves.themed(spec, src, T, by, k, id)
         end
         spec.flanksOpen = T.shape == "pincer" or nil            -- (a pincer's walls come at once)
     end
+    local plainBudget = Waves.parity(spec, T)
     for _, sl in ipairs(spec.slots) do                           -- (a wall's fish on top of the budget, as ever)
         if sl.zone == "left" or sl.zone == "right" then spec.budget = spec.budget + 1 end
     end
+    spec.budget = math.max(spec.budget, plainBudget)             -- (at least a plain wave's: Waves.PARITY)
     if spec.budget < #spec.slots then spec.budget = #spec.slots end
     return spec
 end
