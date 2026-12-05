@@ -66,6 +66,8 @@ return {
     { name = "chainjelly_elder", tier = 1, group = "enemies" },
     { name = "eray_adult", tier = 1, group = "enemies" },
     { name = "eray_elder", tier = 1, group = "enemies" },
+    { name = "coiler_adult", tier = 1, group = "enemies" },
+    { name = "coiler_elder", tier = 1, group = "enemies" },
     -- The champions, one a depth (2026-12-04, art/QUEUE.md job 25), hand-drawn at their own size
     { name = "champ_bellwether", tier = 1, group = "enemies" },
     { name = "champ_tyrant", tier = 1, group = "enemies" },

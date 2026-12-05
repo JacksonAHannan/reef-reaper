@@ -94,7 +94,16 @@ with the music. Bosses go further.
      time; the charge burns the front pair, the back pair, then both ember;
      glow 13-19%, charge 43-59%), both to the base contract (17x18, hitbox
      2,1 13x10, idle 6 and charge 4 with `_glow`). Weak spot: at rest the
-     elder's organs read as a grey grille. Next: `coiler_adult`.
+     elder's organs read as a grey grille.
+   - Progress (2026-12-05, W14): **Coiler drawn** (its head; `coiler_body`
+     stays the base's, since main.lua draws no form of it): `coiler_adult`
+     (two more cranial chevrons in magenta_dark, nested above and below the
+     base's, flaring magenta as the running light passes; glow 49-53%) and
+     `coiler_elder` (bone horns crowning the skull, riding to the jaw
+     corners as it gapes, two slate scars; ember eyes and one dim running
+     light; the rear flares ember instead of magenta; glow 6-7%, rear
+     42-44%), both to the base contract (13x18, hitbox 1,2 11x11, neck 10,
+     idle 4 and rear 3 with `_glow`). Next: `wrasse_adult`.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,

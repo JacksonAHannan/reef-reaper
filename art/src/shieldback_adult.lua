@@ -1,6 +1,7 @@
 -- Shieldback adult (form 2, the Twilight on; art/QUEUE.md job 33): the
--- armoured fish grown (game.lua Game.SHIELD; its form's trick in
--- attackers.lua). Fuller and brighter, the way drone_adult grows from drone:
+-- armoured fish grown. Its trick: its shell takes more hits to crack
+-- (game.lua Game.SHIELD.ADULT_CRACK). Fuller and brighter, the way
+-- drone_adult grows from drone:
 --   body   the base fish behind a thicker shield: the nacre crescent a row
 --          deeper and wider at its foot, split into five plates and a crest
 --          by steel seams, a magenta_dark crest at its middle

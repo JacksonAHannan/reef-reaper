@@ -1,5 +1,5 @@
 -- Electric Ray adult (form 2, the Twilight on; art/QUEUE.md job 33): the
--- torpedo ray grown. Its trick: a stronger line (attackers.lua). Fuller and
+-- torpedo ray grown. Its trick: its line runs faster (attackers.lua). Fuller and
 -- brighter, the way drone_adult grows from drone:
 --   body   the base's disc with larger electric organs: the honeycomb spread
 --          out to the disc's flanks and down to its pelvic edge, a

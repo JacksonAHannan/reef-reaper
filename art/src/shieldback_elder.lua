@@ -1,5 +1,6 @@
 -- Shieldback elder (form 3, the Deep Dark on; art/QUEUE.md job 33): the
--- armoured fish old. Its trick: its shield turns spit back (attackers.lua).
+-- armoured fish old. Its trick: its shield turns spit back (game.lua
+-- Game.SHIELD.REFLECT).
 -- Older and stranger, with less light than the adult, the way drone_elder
 -- grows from drone:
 --   body   the base fish darkened (its carapace panel-dark, a slate scar,
