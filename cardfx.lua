@@ -1077,7 +1077,7 @@ function CardFx.gillsTick(state, dt)
                                     if q ~= o then Marks.corrode(state, q, B.stacks) end
                                 end)
                             end
-                            A.emit(state, "caustic", bub.x, bub.y, { radius = n >= 3 and B.splash or 16 })
+                            A.emit(state, "caustic", bub.x, bub.y, { radius = n >= 3 and B.splash or 16, bubble = true })
                             bub.t = B.regrow
                             break
                         end

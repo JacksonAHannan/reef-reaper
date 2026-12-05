@@ -535,6 +535,7 @@ local function handleEvent(e)
         Sound.play("dash", 0.6)
         Sound.play("hit", 1.9)
     elseif kind == "caustic" then
+        if e.bubble then Effects.addSprite("cardfx_bits", "bubble_pop", x, y, false, 0, { glow = 0.9 }) end   -- (an Acid Bubble bursting: art job 7)
         Effects.spawn(x, y, 10, MINT, 140, 2)
         Sound.play("acid_sizzle", 1, fx.panX(x))
     elseif kind == "ghost" then
@@ -3178,6 +3179,21 @@ end
 
 -- One familiar: its own art (the art agent's), turned to its heading, with
 -- its glow; until that art exists, a fry tinted in the creature's mint.
+-- A card's small effect from its own art (art/src/cardfx_bits.lua, art job
+-- 7: an Acid Bubble, Roe Drop's sac), lit with its glow. False when the art
+-- is missing, so the caller draws its old shapes.
+local function drawBit(anim, x, y)
+    if not (sprites and sprites:has("cardfx_bits", anim)) then return false end
+    local f = sprites:frameAt("cardfx_bits", anim, settings.reducedMotion and 0 or now())
+    sprites:draw("cardfx_bits", anim, f, x, y, false, 1, 0)
+    if sprites:has("cardfx_bits", anim .. "_glow") then
+        love.graphics.setBlendMode(ui.splitBlend())
+        sprites:draw("cardfx_bits", anim .. "_glow", f, x, y, false, 0.9 * fx.light.glow, 0)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+
 local function drawFamiliar(name, x, y, heading, small)
     local t = now()
     local art = (sprites and sprites:has(name, "idle")) and name or nil
@@ -3476,16 +3492,19 @@ function fx.drawArsenal(state, layer)
             drawFamiliar("anemone_sprout", an.x, an.y, 0)
         end
         for _, m in ipairs(S.mines) do
-            local pulse = 0.5 + 0.5 * math.sin(spin * 6)
-            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.9)
-            love.graphics.circle("fill", m.x, m.y, 9, 14)
-            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.5 + 0.4 * pulse)
-            for k = 0, 5 do
-                local ang = k * math.pi / 3 + spin
-                love.graphics.line(m.x + math.cos(ang) * 8, m.y + math.sin(ang) * 8,
-                    m.x + math.cos(ang) * 14, m.y + math.sin(ang) * 14)
+            -- Roe Drop's sac in its art (art job 7); an ink mine (or no art), drawn.
+            if not (m.roe and drawBit("roe", m.x, m.y)) then
+                local pulse = 0.5 + 0.5 * math.sin(spin * 6)
+                love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.9)
+                love.graphics.circle("fill", m.x, m.y, 9, 14)
+                love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.5 + 0.4 * pulse)
+                for k = 0, 5 do
+                    local ang = k * math.pi / 3 + spin
+                    love.graphics.line(m.x + math.cos(ang) * 8, m.y + math.sin(ang) * 8,
+                        m.x + math.cos(ang) * 14, m.y + math.sin(ang) * 14)
+                end
+                love.graphics.circle("line", m.x, m.y, 9, 14)
             end
-            love.graphics.circle("line", m.x, m.y, 9, 14)
         end
         love.graphics.setLineWidth(2)
         for _, q in ipairs(S.quills) do
@@ -3556,12 +3575,14 @@ function fx.drawArsenal(state, layer)
             love.graphics.polygon("fill", 0, -8, 3, 0, 0, 8, -3, 0)
             love.graphics.pop()
         elseif o.kind == "bubble" then
-            -- Acid Bubbles (cardfx.lua): a stand-in until its art is drawn.
-            love.graphics.setColor(0.55, 0.95, 0.35, 0.35)
-            love.graphics.circle("fill", o.x, o.y, 7, 14)
-            love.graphics.setColor(0.75, 1, 0.5, 0.9)
-            love.graphics.circle("line", o.x, o.y, 7, 14)
-            love.graphics.points(o.x - 2, o.y - 3)
+            -- Acid Bubbles (cardfx.lua) in their art (art job 7); without it, drawn shapes.
+            if not drawBit("bubble", o.x, o.y) then
+                love.graphics.setColor(0.55, 0.95, 0.35, 0.35)
+                love.graphics.circle("fill", o.x, o.y, 7, 14)
+                love.graphics.setColor(0.75, 1, 0.5, 0.9)
+                love.graphics.circle("line", o.x, o.y, 7, 14)
+                love.graphics.points(o.x - 2, o.y - 3)
+            end
         else
             drawFamiliar("halo_jelly", o.x, o.y, 0, true)
         end
@@ -3570,10 +3591,18 @@ function fx.drawArsenal(state, layer)
     -- Ink Veil's ring, the Shadow Twin (your creature in ink).
     local cf = state.cardfx
     if cf and cf.veil then
-        love.graphics.setLineWidth(3)
-        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.12)
-        love.graphics.circle("line", px, py, cf.veil, 48)
-        love.graphics.setLineWidth(1)
+        if sprites and sprites:has("cardfx_bits", "veil_n") then
+            -- The veil's ring of ink laid from its pieces (art job 7), as the
+            -- Anglerfish's glow lays aura_rim's: translucent, the crest on the radius.
+            local n = Effects.ringPieces(0, "veil", cf.veil / Sprites.SCALE, 8, 0, 3)
+            Effects.drawPieces("cardfx_bits", n, px, py, settings.reducedMotion and 0 or now(), 0.45,
+                0.6 * fx.light.glow, 0.25 * fx.light.halo)
+        else
+            love.graphics.setLineWidth(3)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.12)
+            love.graphics.circle("line", px, py, cf.veil, 48)
+            love.graphics.setLineWidth(1)
+        end
     end
     if cf and cf.twin and not cf.twin.gone and sprites then
         local art = playerArt(state)
