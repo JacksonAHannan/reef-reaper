@@ -138,6 +138,11 @@ with the music. Bosses go further.
      wrapping about 80 degrees either side, a little wider than ARC's 62).
      Weak spots: the seams' travelling light is subtle at 3x on frames 2-3;
      `block`'s first frame whitens the whole shell for its 70 ms.
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf turns it to
+     its face (rot = face - pi/2) and plays `block` once from fx.shellFlash;
+     fx.drawShell keeps only the cracked-open marker (dim shards, the shell
+     cracking under spit since b2497f8). The job is ticked when the owner
+     has seen it in play.
 
 18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
    attacks "more visually coherent with the rest of the style of the

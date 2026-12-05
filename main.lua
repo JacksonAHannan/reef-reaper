@@ -6960,6 +6960,16 @@ function fx.poseOf(a, t)
     if a.para then
         bob, tt = 0, 0                               -- held still: no pulse, frozen frame
     end
+    -- The Shieldback (its own art, drawn facing down: art/QUEUE.md job 21)
+    -- turned to its face; a glob glancing off plays its block once.
+    if kind == "shieldback" and a.face and name == "shieldback" and e then
+        local since = fx.shellFlash[a] and (t - fx.shellFlash[a]) or 99
+        local rot = a.face - math.pi / 2
+        if since < sprites:duration(name, "block") then
+            return name, "block", sprites:frameAt(name, "block", since), a.cx, a.cy, false, rot
+        end
+        return name, "idle", sprites:frameAt(name, "idle", tt), a.cx, a.cy, false, rot
+    end
     local cx, cy = a.cx, a.cy + bob
     if a.frenzy and not settings.reducedMotion then
         cx = cx + math.floor(math.sin(t * 61 + (st and st.phase or 0)) * 2 + 0.5)
@@ -7793,6 +7803,7 @@ function fx.drawShell(a, t)
         fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.78, 1, 3, 0, nil, a.face - Game.SHIELD.ARC, a.face + Game.SHIELD.ARC)
         return
     end
+    if sprites and sprites:has("shieldback", "idle") then return end   -- (its shell is in its art now)
     local A = Game.SHIELD.ARC
     local chips = a.shellChips or 0
     local r = math.max(a.w, a.h) * 0.78
