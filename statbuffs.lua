@@ -184,6 +184,7 @@ StatBuffs.count = count
 function StatBuffs.allowed(state, kind, provides, aura, sector)
     local d = StatBuffs.def(kind, state)
     if d.retired then return false end
+    if require("game").deadPick(state, kind) then return false end      -- (Longer Bite at the Tiger's reach cap)
     if d.needs and not (provides and provides[d.needs]) then return false end
     if d.needsAny then
         local any = false

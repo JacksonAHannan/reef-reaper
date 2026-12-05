@@ -184,6 +184,7 @@ function Pool.offer(rng, state, n, opts)
             and not (def.orNeeds and provides[def.orNeeds]))
             and Cards.forCreature(id, state.creatureId)                   -- (a card's creatures)
             and not (def.needsRank and not require("traits").rank(state, def.family, def.needsRank))   -- (a banner)
+            and not require("game").deadPick(state, id)                    -- (Heavy Pearls at the Tiger's width cap)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         if def.keystone and not Pool.keystoneOpen(state, def) then rarityOk = false end   -- (by family)
@@ -333,8 +334,10 @@ function Pool.offer(rng, state, n, opts)
             local def = Pool.def(id)
             if def.needs == g or def.orNeeds == g then return true end
             -- A new card shapes the Tiger's bite when its own text for the
-            -- Tiger names it (cards.lua alt).
+            -- Tiger names it (cards.lua alt; not the lines made only for its
+            -- dash refunds' figure, cards.lua REFUND_LINES).
             local own = Cards.live(id) and def.alt and def.alt.harpoon_eel
+            if def.refundOnly and def.refundOnly.harpoon_eel then own = nil end
             return own and own[1]:lower():find(g, 1, true) ~= nil or false
         end)
     end

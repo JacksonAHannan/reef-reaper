@@ -22,6 +22,9 @@ Traits.GHOST_REACH = { 1, 1.6, 1.6 }    -- Ghostwater: how far past the glob it 
 Traits.BLOOD_RADIUS, Traits.BLOOD_SLOW = 36, 0.5   -- a pool's radius when it gives none; how a slowed fish swims
 Traits.THRASH_DELAY = 0.3               -- Thrashing Jaw: seconds between strikes
 Traits.THRASH = { { 1 }, { 1.3 }, { 1, 1 } }   -- each extra strike's radius, by tier
+-- The Tiger's gorge's (the owner, 2026-12-05: its width cap made II's 30%
+-- wider echo the same as I's; II echoes twice instead).
+Traits.THRASH_GORGE = { { 1 }, { 1, 1 }, { 1, 1 } }
 Traits.COLD_FREEZE = { 1, 1.5, 1.5 }      -- Cold Light: seconds every fish freezes
 
 -- Tuning (estimates; research/build-design.md).
@@ -604,7 +607,7 @@ function Traits.onJawStrike(state, x, y, r, kind, area)
     local n = tier(state, "thrashing_jaw")
     if n <= 0 then return end
     local t = tr(state)
-    for k, mul in ipairs(Traits.THRASH[n]) do
+    for k, mul in ipairs(((kind == "gorge") and Traits.THRASH_GORGE or Traits.THRASH)[n]) do
         t.echoes[#t.echoes + 1] = { t = Traits.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind, mul = mul }
     end
 end

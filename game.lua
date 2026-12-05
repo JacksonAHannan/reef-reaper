@@ -2673,19 +2673,36 @@ end
 -- source multiplied, then capped (SNAP.maxReach of its base length, base
 -- the stats.lua burstRadius; SNAP.maxHalf, a gorge's SNAP.gorgeMaxHalf).
 -- reach, wide: a Thrashing Jaw echo's own, capped the same; stats: a
--- preview's (the stats screen's), default the run's.
-function Game.snapSize(state, gorge, reach, wide, stats)
+-- preview's (the stats screen's), default the run's; steady: its lasting
+-- size, the overcharge's doubling (a few seconds') left out.
+function Game.snapSize(state, gorge, reach, wide, stats, steady)
   stats = stats or state.stats
   local X = require("cardfx2")
   local long = SNAP.reach * (gorge and GORGE_RADIUS or 1)
   local r = reach or (stats.burstRadius * long
-    * require("graftfx").burstMul(state)            -- (an overcharged Tiger: twice as long)
+    * (steady and 1 or require("graftfx").burstMul(state))   -- (an overcharged Tiger: twice as long)
     * X.snapReach(state))                            -- Barbed Spines, Acid Lance III
   r = math.min(r, Stats.BASE.burstRadius * long * SNAP.maxReach)
   local half = (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
     * (stats.snapWidth or 1)                         -- Hunter's Eye (the Workshop)
-    * (wide or 1)                                    -- Thrashing Jaw II's echo: 30% wider
+    * (wide or 1)                                    -- (a Thrashing Jaw echo's own: none since 2026-12-05)
   return r, math.min(half, gorge and SNAP.gorgeMaxHalf or SNAP.maxHalf)
+end
+
+-- A pick that would give the Tiger nothing, its bite at a cap (the owner,
+-- 2026-12-05: no dead picks at the cap; Game.snapSize's lasting size, the
+-- plain bite's): Longer Bite (the stat pick "burst") at its reach cap,
+-- Heavy Pearls at its width cap. Not offered then (statbuffs.lua allowed;
+-- pool.lua offer: drafts, the shop, rerolls). id: a stat kind or a card's.
+Game.CAPPED_PICKS = { burst = "reach", heavy_pearls = "width" }
+function Game.deadPick(state, id)
+  local cap = Game.CAPPED_PICKS[id]
+  if not (cap and state and state.stats and state.creatureId and Creatures.get(state.creatureId).dashBurst) then
+    return false
+  end
+  local r, half = Game.snapSize(state, false, nil, nil, nil, true)
+  if cap == "reach" then return r >= Stats.BASE.burstRadius * SNAP.reach * SNAP.maxReach - 1e-9 end
+  return half >= SNAP.maxHalf - 1e-9
 end
 
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a

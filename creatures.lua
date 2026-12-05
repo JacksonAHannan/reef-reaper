@@ -71,6 +71,10 @@ Creatures.DEFS = {
             { stat = "dashDistance", mul = 1.4 },
             { stat = "dashGrace", add = 0.05 },
         },
+        -- The share of every dash refund it gets: the rule (cardfx.lua
+        -- CardFx.refundShare) and its cards' lines (cards.lua REFUND_LINES)
+        -- both read this.
+        refundShare = 0.5,
     },
     -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with
     -- 3 charges, regrows twice as fast (15 kills, not 30) and on its own (a

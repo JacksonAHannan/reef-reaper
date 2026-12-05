@@ -776,10 +776,11 @@ CardFx.F = {
 -- (the owner, 2026-12-05: "Tiger is way too easy to become untouchable
 -- on"). Every route that gives dash back takes it: this, traits.lua
 -- Traits.refundDash (Barracuda Fang), cardfx2.lua X.wholeDash (Escape
--- Reflex, Tidal Heart).
-CardFx.TIGER_REFUND = 0.5
+-- Reflex, Tidal Heart). The share is the creature's (creatures.lua
+-- refundShare), which its cards' lines read too (cards.lua REFUND_LINES).
 function CardFx.refundShare(state)
-    return (state.creatureId == "harpoon_eel") and CardFx.TIGER_REFUND or 1
+    local c = state.creatureId and require("creatures").DEFS[state.creatureId]
+    return (c and c.refundShare) or 1
 end
 
 -- Give back frac of a dash: the regrowing charge nearest done jumps ahead

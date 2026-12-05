@@ -151,9 +151,10 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
-                -- (II's echo was 30% wider: a gorge never widens since its cap, 2026-12-05.)
+                -- (II's echo was 30% wider until a gorge's width cap; it echoes
+                -- twice since, the owner's pick, 2026-12-05: traits.lua THRASH_GORGE.)
                 "A gorging bite bites again 0.3 s later.",
-                "A gorging bite bites again 0.3 s later.",
+                "A gorging bite bites three times, 0.3 s apart.",
                 "A gorging bite bites three times. Fish it kills add 2 each to your chain.",
             },
         },
@@ -348,11 +349,12 @@ Cards.DEFS = {
             "Globs bounce three times. A glob that has bounced swallows the next shot it touches.",
         },
         alt = {
+            -- (Its dash at full worth: the Tiger's own share, half, is
+            -- Cards.REFUND_LINES's, below, which these lines give way to.)
             harpoon_eel = {
-                -- (The Tiger's refunds worth half, 2026-12-05: 30% and 60% before.)
-                "A bite that hits nothing gives back 15% of a dash.",
                 "A bite that hits nothing gives back 30% of a dash.",
-                "A bite that hits nothing gives back 30% of a dash, and your next bite hits 30% harder.",
+                "A bite that hits nothing gives back 60% of a dash.",
+                "A bite that hits nothing gives back 60% of a dash, and your next bite hits 30% harder.",
             },
         },
     },
@@ -2084,6 +2086,75 @@ for _, d in pairs(Cards.DEFS) do
     if d.like and not d.art then
         local L = Cards.DEFS[d.like]
         d.art = L and (L.art or d.like) or nil
+    end
+end
+
+-- A dash given back, in words ("half a dash"), or as a share of one
+-- ("12.5% of a dash") when pct.
+local DASH_WORDS = { { 2, "two dashes" }, { 1, "a dash" }, { 3 / 4, "three quarters of a dash" },
+    { 1 / 2, "half a dash" }, { 3 / 8, "three eighths of a dash" }, { 1 / 3, "a third of a dash" },
+    { 1 / 4, "a quarter of a dash" }, { 1 / 6, "a sixth of a dash" }, { 1 / 8, "an eighth of a dash" } }
+function Cards.dashWords(d, pct)
+    if not pct then
+        for _, w in ipairs(DASH_WORDS) do if math.abs(w[1] - d) < 1e-9 then return w[2] end end
+    end
+    local p = d * 100
+    local whole = math.floor(p + 0.5)
+    return ((math.abs(p - whole) < 1e-9) and tostring(whole) or string.format("%.1f", p)) .. "% of a dash"
+end
+
+-- A creature's own lines on the cards that give dash back (the owner,
+-- 2026-12-05: the Tiger's refunds are worth half, and its cards say so).
+-- Each tier's line has %s where the dash given back goes (a literal % is
+-- %%), with that tier's dash at full worth and "pct" when it reads as a
+-- share; a tier left out keeps the card's own line. The figure is that dash
+-- times the creature's refundShare (creatures.lua), the number the rule
+-- uses too (cardfx.lua CardFx.refundShare), so the two cannot drift apart.
+-- (refundOnly[creature]: lines made here for a card with none of its own
+-- for it; pool.lua's first-pick guarantee reads only a card's own.)
+Cards.REFUND_LINES = {
+    harpoon_eel = {
+        escape_reflex = { { "A crack gives you back %s.", 1 }, { "A crack gives you back %s.", 2 },
+            { "A crack gives back %s, and your next dash leaves ink that takes enemy shots.", 2 } },
+        hunters_lunge = { { "A dash bite on a wounded fish gives back %s, once a dash.", 1 / 3 },
+            { "A dash bite on a wounded fish gives back %s, once a dash.", 1 / 2 },
+            { "Once a dash, biting a wounded fish gives back %s and adds 1 to the chain.", 1 / 2 } },
+        razor_fins = { [3] = { "Your dash bites every fish within 55 px of its path. Each bite kill gives back %s.", 0.25, "pct" } },
+        slip_skin = { { "A slip (a dash through an enemy shot) gives back %s.", 1 / 2 }, { "A slip gives back %s.", 3 / 4 },
+            { "A slip gives back %s, inks fish within 120 px and leaves an ink cloud.", 3 / 4 } },
+        blood_oath = { [3] = { "A crack keeps your chain and wounds fish within 300 px. For 3 s, bite kills refund %s.", 1 } },
+        pounding_heart = { [3] = { "Every 5 s your heart pounds; a dash bite within a second hits triple and gives back %s.", 1 } },
+        killers_eye = { [3] = { "Fish below a third of their health take 60%% more; killing one gives back %s.", 0.1, "pct" } },
+        apex_predator = { [3] = { "Dash bites kill any fish below 60%% of its health; each such kill gives back %s.", 1 / 3 } },
+        shroud_spit = { [3] = { "Hits take the enemy shots within 50 px of the fish; each one taken gives back %s.", 0.05, "pct" } },
+        snuffing_gut = { [3] = { "Kills take the enemy shots within 80 px; every 5 taken give back %s.", 1 / 2 } },
+        barracuda_fang = { { "A dash that bites 3 fish gives back %s.", 1 }, { "A dash that bites 2 fish gives back %s.", 1 },
+            { "A dash that bites 2 fish gives back %s. Its bite kills add 2 each to your chain.", 1 } },
+        tidal_heart = { { "Every 8 s, %s regrows at once.", 1 }, { "Every 6 s, %s regrows at once.", 1 },
+            { "Every 6 s, %s regrows at once, and your next dash leaves ink that takes enemy shots.", 1 } },
+        rebound = { { "A bite that hits nothing gives back %s.", 0.3, "pct" }, { "A bite that hits nothing gives back %s.", 0.6, "pct" },
+            { "A bite that hits nothing gives back %s, and your next bite hits 30%% harder.", 0.6, "pct" } },
+    },
+}
+do
+    local Creatures = require("creatures")
+    for c, cards in pairs(Cards.REFUND_LINES) do
+        local share = Creatures.DEFS[c].refundShare or 1
+        for id, lines in pairs(cards) do
+            local d = assert(Cards.DEFS[id], id)
+            local own = (d.alt and d.alt[c]) or d.text
+            local out = {}
+            for k = 1, 3 do
+                local L = lines[k]
+                out[k] = L and string.format(L[1], Cards.dashWords(L[2] * share, L[3] == "pct")) or own[k]
+            end
+            if not (d.alt and d.alt[c]) then
+                d.refundOnly = d.refundOnly or {}
+                d.refundOnly[c] = true
+            end
+            d.alt = d.alt or {}
+            d.alt[c] = out
+        end
     end
 end
 

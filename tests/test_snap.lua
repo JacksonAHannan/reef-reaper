@@ -424,4 +424,139 @@ return {
         local _, h1 = Game.snapSize(one, false)
         t.near(h1, SNAP.half * 1.5, 1e-9, "Heavy Pearls I alone: 50% wider")
     end,
+
+    -- The owner's follow-ups (2026-12-05) ------------------------------------------
+    -- No dead picks at the cap: Longer Bite at the reach cap, Heavy Pearls at
+    -- the width cap (Game.deadPick, by Game.snapSize's lasting size).
+    ["at its reach cap the Tiger is offered no Longer Bite, and the Third Eye still shows four"] = function(t)
+        local StatBuffs = require("statbuffs")
+        local prov = Creatures.DEFS.harpoon_eel.provides           -- (burst, jaw)
+        local function tiger(stacks, eye)
+            local g = Game.new({ seed = 4, workshop = eye and { eye = 1 } or nil })
+            g:setCreature("harpoon_eel")
+            g:keypressed("return")
+            Pool.take(g, "pierce"); Pool.upgrade(g, "pierce")      -- Barbed Spines II: 40% farther
+            for _ = 1, stacks do StatBuffs.take(g, "burst") end    -- Longer Bite: 10% a stack
+            Game.applyUpgrades(g)
+            return g
+        end
+        local under, at = tiger(3), tiger(5)                       -- (276 px; 319 px, so 304)
+        t.ok(not Game.deadPick(under, "burst"), "under the cap: it still reaches farther")
+        t.ok(StatBuffs.allowed(under, "burst", prov, false, 1), "offered")
+        t.ok(Game.deadPick(at, "burst"), "at the cap")
+        t.ok(not StatBuffs.allowed(at, "burst", prov, false, 1), "not offered")
+        local rng = RNG.new(2)
+        for _ = 1, 300 do t.ok(StatBuffs.roll(rng, at, prov, false, 1) ~= "burst", "never rolled") end
+        -- (The overcharge's doubling is a few seconds': a bare Tiger overcharged is offered it.)
+        local bare = tiger(0)
+        bare.graft = { path = "lantern" }
+        bare.lantern = { clock = 0, bites = {}, untilT = 99, shellT = 0 }
+        t.near(Game.snapSize(bare, false), 2 * Game.SNAP.reach * 80, 1e-9, "overcharged: at the cap for now")
+        t.ok(not Game.deadPick(bare, "burst"), "but not for good: still offered")
+        -- With the Third Eye a pick shows four, and a reroll four, without it.
+        local g = tiger(5, true)
+        H.calm(g)
+        H.toDraft(g)
+        t.eq(g.draft.kind, "stat")
+        t.eq(#g.draft.offers, 4, "four")
+        for _, k in ipairs(g.draft.offers) do t.ok(k ~= "burst", "no Longer Bite") end
+        g:draftReroll()
+        t.eq(#g.draft.offers, 4, "a reroll: four still")
+        for _, k in ipairs(g.draft.offers) do t.ok(k ~= "burst", "no Longer Bite after the reroll") end
+    end,
+
+    ["at its width cap the Tiger is offered no Heavy Pearls, at any tier"] = function(t)
+        local function tiger()
+            local g = Game.new({ seed = 4 })
+            g:setCreature("harpoon_eel")
+            g:keypressed("return")
+            return g
+        end
+        local prov = Creatures.DEFS.harpoon_eel.provides           -- (burst, jaw)
+        local function offered(g)
+            local rng, seen = RNG.new(3), false
+            for _ = 1, 80 do
+                for _, id in ipairs(Pool.offer(rng, g, 12, { provides = prov })) do
+                    if id == "heavy_pearls" then seen = true end
+                end
+            end
+            return seen
+        end
+        local g = tiger()
+        t.ok(not Game.deadPick(g, "heavy_pearls"), "its 70 degrees: Heavy Pearls widens it")
+        t.ok(offered(g), "offered")
+        -- (No source of today's but Heavy Pearls takes it to the cap: Hunter's
+        -- Eye II is 50 degrees a side of 60. A wider bite, as a new source would make it:)
+        g.stats.snapWidth = 2
+        local _, half = Game.snapSize(g, false)
+        t.near(half, math.rad(60), 1e-9, "at the cap")
+        t.ok(Game.deadPick(g, "heavy_pearls"), "Heavy Pearls would add nothing")
+        t.ok(not offered(g), "not offered")
+        -- (And not to another creature: it widens their globs.)
+        local s = Game.new({ seed = 4 }); s:keypressed("return")
+        s.stats.snapWidth = 2
+        t.ok(not Game.deadPick(s, "heavy_pearls"), "the Spitfin's Heavy Pearls is its own")
+    end,
+
+    -- (Its echo was 30% wider at II until the gorge's width cap made that
+    -- nothing: the owner's pick, 2026-12-05, two echoes instead.)
+    ["Thrashing Jaw II: a gorging bite echoes twice, I once, III twice; the Moray's II one wider strike"] = function(t)
+        local function gorgeBites(tier)
+            local g = started(nil, { "thrashing_jaw" }, { thrashing_jaw = tier })
+            g.bombCharges = 1
+            g:update(DT, { bomb = true })
+            g:update(DT, { moveY = -1, dash = true })
+            local n = 0
+            for _ = 1, math.ceil(1.0 / DT) do
+                for _, e in ipairs(g.events) do if e.kind == "dashburst" and e.gorge then n = n + 1 end end
+                g:update(DT, {})
+            end
+            return n
+        end
+        t.eq(gorgeBites(1), 2, "I: the gorge and one echo")
+        t.eq(gorgeBites(2), 3, "II: the gorge and two echoes")
+        t.eq(gorgeBites(3), 3, "III: three bites")
+        t.ok(Pool.text("thrashing_jaw", "harpoon_eel", 2):find("three times", 1, true), "its Tiger line says so")
+        -- The Moray's Jaw keeps II's wider second strike.
+        local m = Game.new({ seed = 4 }); m:setCreature("moray"); m:keypressed("return")
+        Pool.take(m, "thrashing_jaw"); Pool.upgrade(m, "thrashing_jaw")
+        Traits.onJawStrike(m, 300, 300, 100, "jaw")
+        local echoes = m.trait.echoes
+        t.eq(#echoes, 1, "the Moray: one more strike")
+        t.near(echoes[1].r, 130, 1e-9, "30% wider")
+    end,
+
+    -- (The owner, 2026-12-05: each card that gives dash back shows the
+    -- Tiger its halved figure; cards.lua REFUND_LINES, from the same share
+    -- as the rule, CardFx.refundShare.)
+    ["the cards that give dash back show the Tiger its share of the dash"] = function(t)
+        local Cards = require("cards")
+        local CardFx = require("cardfx")
+        local share = CardFx.refundShare({ creatureId = "harpoon_eel" })
+        t.eq(share, Creatures.DEFS.harpoon_eel.refundShare, "the rule's share is the creature's")
+        t.near(share, 0.5, 1e-9)
+        local lines = Cards.REFUND_LINES.harpoon_eel
+        for _, id in ipairs({ "escape_reflex", "hunters_lunge", "razor_fins", "slip_skin", "blood_oath",
+            "pounding_heart", "killers_eye", "apex_predator", "shroud_spit", "snuffing_gut", "barracuda_fang",
+            "tidal_heart", "rebound" }) do
+            t.ok(lines[id], id .. " has the Tiger's lines")
+            for k = 1, 3 do
+                local L = lines[id][k]
+                local own = Pool.text(id, "harpoon_eel", k)
+                if L then
+                    local fig = Cards.dashWords(L[2] * share, L[3] == "pct")
+                    t.ok(own:find(fig, 1, true), id .. " " .. k .. ": " .. own .. " (" .. fig .. ")")
+                end
+                if id ~= "rebound" then t.eq(Pool.text(id, "spitfin", k), Cards.DEFS[id].text[k], id .. ": the others' as written") end
+            end
+        end
+        t.eq(Pool.text("escape_reflex", "harpoon_eel", 1), "A crack gives you back half a dash.")
+        t.eq(Pool.text("escape_reflex", "harpoon_eel", 2), "A crack gives you back a dash.")
+        t.ok(Pool.text("razor_fins", "harpoon_eel", 3):find("12.5% of a dash", 1, true))
+        t.ok(Pool.text("rebound", "harpoon_eel", 1):find("15% of a dash", 1, true))
+        t.ok(Pool.text("hunters_lunge", "harpoon_eel", 1):find("a sixth of a dash", 1, true))
+        -- Made only for the figure, they do not make a card one that shapes its bite.
+        t.ok(Cards.DEFS.hunters_lunge.refundOnly and Cards.DEFS.hunters_lunge.refundOnly.harpoon_eel)
+        t.ok(not (Cards.DEFS.rebound.refundOnly and Cards.DEFS.rebound.refundOnly.harpoon_eel), "Rebound's are its own")
+    end,
 }
