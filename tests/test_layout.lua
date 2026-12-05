@@ -67,6 +67,71 @@ local function setting(pattern)
 end
 
 return {
+    -- (The owner, 2026-12-05: the long names were squeezed to half their
+    -- width on a seven-card shop, the tray and the route cards.)
+    ["every card's and fusion's name fits a shop card at full size, in three lines at most"] = function(t)
+        local Pool, Cards, Fuse, Inspect = require("pool"), require("cards"), require("fuse"), require("inspect")
+        local small = font("font_pixel_small")
+        local ox = setting("SH%.OX = (%d+)")
+        local panel = setting("SH%.PANEL_X = (%d+) %+ SH%.OX") + ox
+        local offer = setting("SH%.OFFER_Y, SH%.OFFER_W, SH%.OFFER_H, SH%.TAG_H = %d+, (%d+)")
+        local gx, gap = setting("SH%.GRID_X, SH%.GRID_GAP, SH%.ROW_PITCH = SH%.PANEL_X %+ (%d+), (%d+)")
+        gx = panel + gx
+        local pane = gx + 3 * offer + 2 * gap + setting("SH%.PANE_X = SH%.GRID_X %+ 3 %* SH%.OFFER_W %+ 2 %* SH%.GRID_GAP %+ (%d+)")
+        local back, sgap = setting("SH%.SEVEN_X, SH%.SEVEN_GAP = SH%.GRID_X %- (%d+), (%d+)")
+        local edge = setting("return math%.floor%(%(SH%.PANE_X %- (%d+) %- SH%.SEVEN_X")
+        local seven = math.floor((pane - edge - (gx - back) - 3 * sgap) / 4)
+        local tray = setting("SH%.TRAY_W = (%d+)")
+        local trayH = setting("SH%.ROW_Y, SH%.ROW_H = %d+, (%d+)")
+        local narrow = setting("SH%.NARROW_W, SH%.TALL_H = (%d+)")
+        local wideBy, narrowBy = setting("return w %- %(%(w >= SH%.NARROW_W%) and (%d+) or (%d+)%)")
+        local names = {}
+        for _, id in ipairs(Cards.ORDER) do names[#names + 1] = Pool.def(id).name:upper() end
+        for _, d in ipairs(Fuse.ORDER) do names[#names + 1] = Fuse.DUOS[d].name:upper() end
+        local words = {}
+        for _, w in ipairs({ offer, seven, tray }) do
+            local room = w - ((w >= narrow) and wideBy or narrowBy)
+            for _, name in ipairs(names) do
+                local lines = Inspect.nameLines(small.width, name, room)
+                t.ok(#lines <= 3, name .. " takes " .. #lines .. " lines on a card " .. w .. " wide")
+                for _, line in ipairs(lines) do
+                    t.ok(small.width(line) <= room, name .. ": " .. line .. " is " .. small.width(line) .. " of " .. room
+                        .. " (a break for inspect.lua BREAKS)")
+                end
+                for word in name:gmatch("%S+") do words[word] = true end
+            end
+        end
+        for word, at in pairs(Inspect.BREAKS) do
+            t.ok(words[word], word .. " is in no name")
+            t.eq((at[1]:gsub("%-$", "")) .. at[2], word, "its two parts")
+        end
+        -- Three lines (closed up by 3 px) fit a tray card under its top strip.
+        local strip = 8 + small.height + 2
+        t.ok(3 * (small.height - 3) <= trayH - 8 - strip, "a tray card " .. trayH .. " high")
+    end,
+
+    ["every route's theme fits its water's card at full size, under the name if need be"] = function(t)
+        local Tides, Waves = require("tides"), require("waves")
+        local small = font("font_pixel_small")
+        local ox = setting("SH%.OX = (%d+)")
+        local panel = setting("SH%.PANEL_X = (%d+) %+ SH%.OX") + ox
+        local gx = panel + setting("SH%.GRID_X, SH%.GRID_GAP, SH%.ROW_PITCH = SH%.PANEL_X %+ (%d+)")
+        local vr = 1280 - setting("SH%.VR = VIEW_W %- (%d+)")
+        local w = math.floor((vr - gx - setting("SH%.TIDE_W = math%.floor%(%(SH%.VR %- SH%.GRID_X %- (%d+)%) / 2%)")) / 2)
+        local h = setting("SH%.TIDE_Y, SH%.TIDE_H = %d+, (%d+)")
+        local below = setting("local dy = below and (%d+) or %d+")
+        for _, theme in pairs(Waves.THEMES) do
+            t.ok(32 + small.width(theme.name) <= w - 10, theme.name)
+        end
+        for id, d in pairs(Tides.DEFS) do
+            -- One line each, or the theme's own row would push the reward out.
+            t.ok(small.width("DANGER: " .. (d.dangerShort or d.danger:upper())) <= w - 16, id .. "'s danger")
+            t.ok(small.width(d.rewardShort or d.reward:upper()) <= w - 16, id .. "'s reward")
+            t.ok(small.width(d.rewardShortNoBanish or "") <= w - 16, id .. "'s reward before the banish opens")
+        end
+        t.ok(below + 2 * small.height + 1 <= h - 6, "the two lines under a theme end inside the card")
+    end,
+
     ["every graft's text and rank line fit its card"] = function(t)
         local Pool, Grafts, Families = require("pool"), require("grafts"), require("families")
         local small = font("font_pixel_small")

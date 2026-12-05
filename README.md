@@ -9,7 +9,11 @@ what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack; a wave's are all picked as it ends), and after every wave a shop sells parts for your body
 for meat. In the shop your creature swims beside its parts, big: pick a card up
 and put it onto its part, into the tray or on SELL, and watch your creature
-change. Every item has three tiers (upgrade one in the shop), and each
+change. The shop keeps quiet what isn't in play yet: a family with nothing
+grown shows as its gem, a locked part as a lock, SELL and the tray wake when
+there is something there or a card is carried, and the stats show what
+matters to your creature and what you have changed (focus them for the rest).
+ Every item has three tiers (upgrade one in the shop), and each
 belongs to one of seven families: grow two,
 four or six of a family and it gains a new rule (and each common Venom card
 grown adds to your poison). Two cards in one part whose

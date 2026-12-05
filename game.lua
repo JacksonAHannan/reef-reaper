@@ -3329,6 +3329,19 @@ function Game.statsWithBuff(state, kind)
   return Game.deriveStats(mods, state)
 end
 
+-- The run's creature as it started: no cards, stat buffs, ranks or graft
+-- (the shop's stat rows show what differs from it: inspect.lua statRows). A
+-- copy; the run is left as it is.
+function Game.bareState(state)
+  local b = {}
+  for k, v in pairs(state) do b[k] = v end
+  setmetatable(b, getmetatable(state))
+  b.items, b.upgrades, b.tiers, b.variants, b.statBuffs, b.ranks = {}, {}, {}, {}, {}, {}
+  b.graft, b.fusions, b.duos, b.bell = nil, nil, nil, nil
+  b.stats = Game.deriveStats(Game.upgradeMods(b), b)
+  return b
+end
+
 -- Rebuild stats and the shot pattern from the mutation stacks and trophies.
 -- New chitin layers (Chitinous Layer, Molt Husk) and dash charges (Second
 -- Stomach) arrive filled.

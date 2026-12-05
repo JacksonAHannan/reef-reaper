@@ -13690,7 +13690,8 @@ SH.STATS_X, SH.STATS_Y = 130 + SH.OX, 480                 -- the stats: under th
 SH.FAM_Y, SH.FAM_H = 650, 30                              -- the family badges: one row along the bottom
 SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
 SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
-SH.ROW_Y, SH.ROW_H = 334, 82                              -- the tray and SELL, under the pane
+SH.ROW_Y, SH.ROW_H = 328, 94                              -- the tray and SELL, under the pane
+SH.TRAY_W = 99                                            -- a tray card: wide and tall enough for any name
 SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL and BANISH, under them
 SH.TIDE_Y, SH.TIDE_H = 560, 104
 SH.TIDE_HEAD = 28                                         -- (the waters' heading, above a focused card's rim)
@@ -13753,16 +13754,18 @@ end
 
 -- The offers' grid: two rows of three, full-size cards (the owner,
 -- 2026-12-01: "I want the cards to be presented in two rows of three"); a
--- seventh (the Third Eye) makes rows of four, a little narrower to fit.
+-- seventh (the Third Eye) makes rows of four, a little narrower, and nearer
+-- the body and the pane so their names keep their full size.
 function SH.offerCols(n) return (n > 6) and 4 or 3 end
+SH.SEVEN_X, SH.SEVEN_GAP = SH.GRID_X - 8, 8
 function SH.offerW(n)
     if n <= 6 then return SH.OFFER_W end
-    local room = SH.PANE_X - 26 - SH.GRID_X
-    return math.floor((room - 3 * SH.GRID_GAP) / 4)
+    return math.floor((SH.PANE_X - 12 - SH.SEVEN_X - 3 * SH.SEVEN_GAP) / 4)
 end
 function SH.offerX(i, n)
-    local cols = SH.offerCols(n)
-    return SH.GRID_X + ((i - 1) % cols) * (SH.offerW(n) + SH.GRID_GAP)
+    local x, gap = SH.GRID_X, SH.GRID_GAP
+    if n > 6 then x, gap = SH.SEVEN_X, SH.SEVEN_GAP end
+    return x + ((i - 1) % SH.offerCols(n)) * (SH.offerW(n) + gap)
 end
 -- A boss's spoils stand lower, their rows further apart: a keystone's crown
 -- rises above its card, into the line under the heading and the price above.
@@ -13909,11 +13912,15 @@ function SH.layout(state)
             w = SH.offerW(n), h = SH.OFFER_H }
     end
     SH.bodyLayout(state, E, SH.ui.focus)
+    E[#E + 1] = SH.statsPlace(state)                         -- (the stats: focus shows them all)
     for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end   -- (the family badges: focus shows their rules)
+    local pitch = SH.TRAY_W + 8
     for t = 1, Game.Shop.traySize(state) do                    -- (none before the tray is open)
-        E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
+        E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * pitch, y = SH.ROW_Y,
+            w = SH.TRAY_W, h = SH.ROW_H }
     end
-    E[#E + 1] = { key = "sell", kind = "sell", x = SH.PANE_X + 184, y = SH.ROW_Y, w = 96, h = SH.ROW_H }
+    local sx = SH.PANE_X + Game.Shop.TRAY * pitch
+    E[#E + 1] = { key = "sell", kind = "sell", x = sx, y = SH.ROW_Y, w = SH.VR - sx, h = SH.ROW_H }
     if (state.levelsBanked or 0) > 0 and not s.spoils then      -- (the Den: the levels' picks, when you like)
         E[#E + 1] = { key = "grow", kind = "grow", x = SH.CX - 70, y = 80, w = 140, h = 28 }
     end
@@ -13931,6 +13938,29 @@ function SH.layout(state)
             w = SH.TIDE_W, h = SH.TIDE_H }
     end
     return E
+end
+
+-- The creature's stat rows now: all of them, those the shop's window shows
+-- (inspect.lua statRows: what matters to it, and what has changed) and the
+-- rest. Its start, which changes are measured from, is kept for the run.
+function SH.shownStats(state)
+    local c = SH.ui.bare
+    if not c or c.run ~= state.run or c.creature ~= state.creatureId then
+        c = { run = state.run, creature = state.creatureId, rows = SH.stats(Game.bareState(state)) }
+        SH.ui.bare = c
+    end
+    local all = SH.stats(state)
+    local shown, rest = Inspect.statRows(all, c.rows)
+    return all, shown, rest
+end
+
+-- Where the shop's stats stand, in two columns: the rows shown and, with
+-- some left out, a last cell saying how many.
+function SH.statsPlace(state)
+    local _, shown, rest = SH.shownStats(state)
+    local half = math.ceil((#shown + ((#rest > 0) and 1 or 0)) / 2)
+    return { key = "stats", kind = "stats", x = SH.STATS_X - 8, y = SH.STATS_Y - 6,
+        w = SH.PANEL_X - 14 - SH.STATS_X + 16, h = half * (fonts.small:getHeight() + 2) + 10 }
 end
 
 function SH.find(E, key)
@@ -14596,23 +14626,13 @@ function ui.statPreview(state, kind)
     return c.by[kind]
 end
 
--- A name in at most two lines (or most), broken between words (a word too
--- wide for the card is narrowed when drawn, never split).
-function SH.nameLines(font, name, maxW, most)
-    local lines, cur = {}, nil
-    for word in name:gmatch("%S+") do
-        local try = cur and (cur .. " " .. word) or word
-        if cur and font:getWidth(try) > maxW then
-            lines[#lines + 1] = cur
-            cur = word
-        else
-            cur = try
-        end
-    end
-    if cur then lines[#lines + 1] = cur end
-    while #lines > (most or 2) do lines[#lines - 1] = lines[#lines - 1] .. " " .. table.remove(lines) end
-    return lines
+-- A card's name in lines that fit room at full size (inspect.lua nameLines).
+function SH.nameLines(font, name, room)
+    return Inspect.nameLines(function(s) return font:getWidth(s) end, name, room)
 end
+-- The room a name has on a small card w wide: clear of the frame's sides, a
+-- narrow card's nearer them.
+function SH.nameRoom(w) return w - ((w >= SH.NARROW_W) and 10 or 6) end
 
 -- The molt's moment (the systems synthesis, phase 3: the molt is evolution):
 -- as a molt's shop opens, over the creature, THE MOLT swells in with what
@@ -14719,21 +14739,10 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     love.graphics.printf(ROMAN[tier] or "", x + 4, ty, w - 13, "right")
     local nameTop = y + h
     if wide then
-        local lines = SH.nameLines(font, def.name:upper(), w - 12)
-        local nameW = w - ((lay == "icon") and 14 or 10)
-        -- (A tall narrow card whose name two lines would crush, over the
-        -- frame's sides, takes a third.)
-        local pitch = fh
-        if h >= SH.TALL_H then
-            for _, line in ipairs(lines) do
-                if font:getWidth(line) * 0.75 > nameW then
-                    lines, pitch = SH.nameLines(font, def.name:upper(), w - 12, 3), fh - 3
-                    break
-                end
-            end
-        end
-        -- (A tall card's name stands clear of the frame's foot; a short
-        -- one's narrows a little more, clear of its corner ornaments.)
+        local nameW = SH.nameRoom(w)
+        local lines = SH.nameLines(font, def.name:upper(), nameW)
+        local pitch = (#lines > 2) and (fh - 3) or fh        -- (three lines close up)
+        -- (A tall card's name stands clear of the frame's foot.)
         nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * pitch
         love.graphics.setColor(tint(IVORY, 0.95))
         for k, line in ipairs(lines) do
@@ -14808,11 +14817,11 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     love.graphics.printf("III", x + 4, y + 10, w - 13, "right")
     local nameTop = y + h
     if wide then
-        local lines = SH.nameLines(font, D.name:upper(), w - 12)
+        local lines = SH.nameLines(font, D.name:upper(), SH.nameRoom(w))
         nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * fh   -- (clear of the tier ornament)
         for k, line in ipairs(lines) do
             local lw = font:getWidth(line)
-            local sx = math.min(1, (w - 10) / math.max(1, lw))
+            local sx = math.min(1, SH.nameRoom(w) / math.max(1, lw))
             love.graphics.setColor(tint((k % 2 == 1) and AMBER or IVORY, 0.95))
             love.graphics.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * fh, 0, sx, 1)
         end
@@ -14955,7 +14964,7 @@ function SH.paneFor(state, e)
         local rec = state.tray and state.tray[e.n]
         if not rec then
             return { title = "THE TRAY", color = IVORY, sub = "SPARE CARDS, NOT GROWN",
-                lines = { { text = "A card swapped off your body waits here, to grow back later or to sell. Drop one here, or buy one straight into it.", color = IVORY } } }
+                lines = { { text = "A card swapped off your body waits here, to grow back later or to sell. Put one here, or buy one straight into it.", color = IVORY } } }
         end
         local info = SH.nextTierOnly(Inspect.card(state, rec.id, rec.tier or 1, rec.variant), rec.tier or 1)
         local open = SH.Body.isOpen(state, SH.Body.slot(rec.id))
@@ -14966,9 +14975,11 @@ function SH.paneFor(state, e)
         }
     elseif e.kind == "slot" then
         return Inspect.part(state, e.slot)
+    elseif e.kind == "stats" then
+        return Inspect.allStats((SH.shownStats(state)), Creatures.get(state.creatureId).name or "")
     elseif e.kind == "sell" then
         return { title = "SELL", color = AMBER, sub = "HALF OF ALL YOU PAID",
-            lines = { { text = "Drop a card here, from your body" .. ((Shop.traySize(state) > 0) and " or the tray" or "")
+            lines = { { text = "Put a card here, from your body" .. ((Shop.traySize(state) > 0) and " or the tray" or "")
                 .. ", to sell it for half of all you paid for it (a free card: half its price).", color = IVORY } } }
     elseif e.kind == "grow" then
         local nb = state.levelsBanked or 0
@@ -15192,9 +15203,25 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
         love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
         love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
     end
-    love.graphics.setColor(tint(open and IVORY or CORAL, (open and 0.4 or 0.55) * alpha))
-    local note = open and ((w >= 70) and "EMPTY" or "+") or ((slot == "HEART") and "AFTER BOSS 2" or "AFTER BOSS 1")
-    love.graphics.printf(note, x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
+    if not open then                                       -- (when it opens: its inspect)
+        ui.drawLock(x + w / 2, y + h / 2 + 12, CORAL, 0.55 * alpha)
+        return
+    end
+    love.graphics.setColor(tint(IVORY, 0.4 * alpha))
+    love.graphics.printf((w >= 70) and "EMPTY" or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
+end
+
+-- A locked part's mark: a padlock in the art's three-pixel squares, its
+-- middle at (cx, cy).
+function ui.drawLock(cx, cy, color, alpha)
+    cx, cy = math.floor(cx), math.floor(cy)
+    love.graphics.setColor(color[1], color[2], color[3], alpha)
+    love.graphics.rectangle("fill", cx - 6, cy - 15, 12, 3)      -- the shackle
+    love.graphics.rectangle("fill", cx - 9, cy - 12, 3, 9)
+    love.graphics.rectangle("fill", cx + 6, cy - 12, 3, 9)
+    love.graphics.rectangle("fill", cx - 12, cy - 3, 24, 18)     -- the body
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], alpha)
+    love.graphics.rectangle("fill", cx - 3, cy + 3, 6, 6)        -- the keyhole
 end
 
 -- The body's side (the shop's left; the stat pick's too, the owner
@@ -15496,22 +15523,11 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             if not have[row[1]] then L[#L + 1] = { row[1], "-" } end
         end
     end
-    love.graphics.setFont(fonts.small)
-    local fh = fonts.small:getHeight() + 2
-    local half = math.ceil(#L / 2)
-    local bx0, bx1 = SH.STATS_X, SH.PANEL_X - 14
-    local colW = math.floor((bx1 - bx0 - 16) / 2)
-    local sy0 = SH.STATS_Y
-    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
-    love.graphics.rectangle("fill", bx0 - 8, sy0 - 6, bx1 - bx0 + 16, half * fh + 10, 6, 6)
     -- (A line that changed since it was last drawn, this run, flashes: mint
     -- when its number rose, coral when it fell; the polish plan B8.)
     local u0 = SH.ui
     if u0.statRun ~= state.run then u0.statWas, u0.statFlash, u0.statRun = {}, {}, state.run end
-    for k, row in ipairs(L) do
-        local col = (k > half) and 1 or 0
-        local sx0, sw = bx0 + col * (colW + 16), colW
-        local ry = sy0 + (k - 1 - col * half) * fh
+    for _, row in ipairs(L) do
         local was = u0.statWas[row[1]]
         if was and was ~= row[2] then
             local a, b = tonumber(was:match("%-?[%d%.]+")), tonumber(row[2]:match("%-?[%d%.]+"))
@@ -15519,6 +15535,28 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             SH.poke("stat:" .. row[1], 0.8)
         end
         u0.statWas[row[1]] = row[2]
+    end
+    -- The shop's window shows what matters to the creature and what has
+    -- changed (every line above is still watched, so one that appears
+    -- flashes); the rest are on its inspect, counted in the last cell.
+    local statsEl = SH.find(E, "stats")
+    local more = 0
+    if statsEl then
+        local _, shown, rest = SH.shownStats(state)
+        L, more = shown, #rest
+    end
+    love.graphics.setFont(fonts.small)
+    local fh = fonts.small:getHeight() + 2
+    local half = math.ceil((#L + ((more > 0) and 1 or 0)) / 2)
+    local bx0, bx1 = SH.STATS_X, SH.PANEL_X - 14
+    local colW = math.floor((bx1 - bx0 - 16) / 2)
+    local sy0 = SH.STATS_Y
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
+    love.graphics.rectangle("fill", bx0 - 8, sy0 - 6, bx1 - bx0 + 16, half * fh + 10, 6, 6)
+    for k, row in ipairs(L) do
+        local col = (k > half) and 1 or 0
+        local sx0, sw = bx0 + col * (colW + 16), colW
+        local ry = sy0 + (k - 1 - col * half) * fh
         local to = after[row[1]]
         -- (A label too long beside its value takes its short form: the
         -- columns are tight; the owner, 2026-12-04: text collided here.)
@@ -15551,17 +15589,35 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             end)
         end
     end
+    if statsEl then
+        local focused = u.focus == "stats"
+        if more > 0 then
+            local k = #L + 1
+            local col = (k > half) and 1 or 0
+            love.graphics.setColor(tint(MINT, (focused and 1 or 0.65) * fade))
+            love.graphics.print("+" .. more .. " MORE", bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
+        end
+        if focused then
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], fade)
+            love.graphics.setLineWidth(2)
+            love.graphics.rectangle("line", statsEl.x, statsEl.y, statsEl.w, statsEl.h, 6, 6)
+            love.graphics.setLineWidth(1)
+        end
+    end
     -- The families: all seven as badges, each its count and three pips for
-    -- its rules at 2, 4 and 6 (lit when reached); hover or focus one and the
-    -- pane shows its rules (Inspect.rank).
+    -- its rules at 2, 4 and 6 (lit when reached), one with none grown just
+    -- its gem (the owner, 2026-12-05); hover or focus one and the pane shows
+    -- its rules (Inspect.rank).
     love.graphics.setFont(fonts.small)
     u.chips = SH.famBadges(state)
     for _, b in ipairs(u.chips) do
         local c = ui.TAG_COLOR[b.fam] or IVORY
         local held = b.n > 0
         local focused = u.focus == b.key
-        love.graphics.setColor(c[1], c[2], c[3], (held and 0.2 or 0.07) * fade)
-        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, 4, 4)
+        if held then
+            love.graphics.setColor(c[1], c[2], c[3], 0.2 * fade)
+            love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, 4, 4)
+        end
         if focused then
             love.graphics.setColor(c[1], c[2], c[3], fade)
             love.graphics.setLineWidth(2)
@@ -15580,21 +15636,25 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
         -- Its short name at the left, its count at the right in ivory: run
         -- together they read as one word ("LIGO", "SHE0").
-        local name, count = SH.famLabel(b.fam), tostring(b.n)
-        local nx, cx, kx = SH.famBadgeText(b.w, fonts.small:getWidth(name), fonts.small:getWidth(count))
-        love.graphics.setColor(c[1], c[2], c[3], (held and 1 or 0.45) * fade)
-        love.graphics.print(name, b.x + nx, b.y + 2, 0, kx, 1)
-        love.graphics.setColor(tint(IVORY, (held and 1 or 0.45) * fade))
-        love.graphics.print(count, b.x + cx, b.y + 2)
-        for k, step in ipairs(Families.RANK_STEPS) do
-            local px = b.x + 6 + (k - 1) * 8                       -- (three pips under the name: 2, 4, 6)
-            local py = b.y + b.h - 7
-            if b.n >= step then
-                love.graphics.setColor(c[1], c[2], c[3], fade)
-                love.graphics.rectangle("fill", px, py, 4, 4)
-            else
-                love.graphics.setColor(c[1], c[2], c[3], 0.4 * fade)
-                love.graphics.rectangle("line", px + 0.5, py + 0.5, 3, 3)
+        if not held then
+            ui.drawGems(b.fam, 1, math.floor(b.x + (b.w - ui.GEM) / 2), math.floor(b.y + b.h / 2), 0.7 * fade)
+        else
+            local name, count = SH.famLabel(b.fam), tostring(b.n)
+            local nx, cx, kx = SH.famBadgeText(b.w, fonts.small:getWidth(name), fonts.small:getWidth(count))
+            love.graphics.setColor(c[1], c[2], c[3], fade)
+            love.graphics.print(name, b.x + nx, b.y + 2, 0, kx, 1)
+            love.graphics.setColor(tint(IVORY, fade))
+            love.graphics.print(count, b.x + cx, b.y + 2)
+            for k, step in ipairs(Families.RANK_STEPS) do
+                local px = b.x + 6 + (k - 1) * 8                   -- (three pips under the name: 2, 4, 6)
+                local py = b.y + b.h - 7
+                if b.n >= step then
+                    love.graphics.setColor(c[1], c[2], c[3], fade)
+                    love.graphics.rectangle("fill", px, py, 4, 4)
+                else
+                    love.graphics.setColor(c[1], c[2], c[3], 0.4 * fade)
+                    love.graphics.rectangle("line", px + 0.5, py + 0.5, 3, 3)
+                end
             end
         end
     end
@@ -15708,6 +15768,17 @@ function ui.drawBody(state)
     B.entries = E
     if B.focus > #E then B.focus = math.max(1, #E) end
     ui.insp.padKey = E[B.focus] and E[B.focus].key or nil
+end
+
+-- Whether a route's theme in shop s cannot stand beside its water's name.
+function SH.routeBelow(s)
+    for i, tide in ipairs(s.tides or {}) do
+        local route = s.routes and s.routes[i] and Waves.THEMES[s.routes[i]]
+        if route and 32 + fonts.hud:getWidth(ui.TIDES.DEFS[tide].name) + 10 + fonts.small:getWidth(route.name) > SH.TIDE_W - 10 then
+            return true
+        end
+    end
+    return false
 end
 
 function ui.drawShop(state)
@@ -15905,11 +15976,17 @@ function ui.drawShop(state)
             love.graphics.translate(-(el.x + el.w / 2), -(el.y + el.h / 2))
         end
         if el.kind == "tray" then
+            -- (The tray and SELL keep their places but stay quiet until there
+            -- is something there, a card is carried that may go there, or
+            -- they are in focus: the owner, 2026-12-05.)
             local rec = state.tray and state.tray[el.n]
             local hot = T and T["tray" .. el.n]
-            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.6)
-            love.graphics.rectangle("fill", el.x, el.y, el.w, el.h, 6, 6)
-            love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.8)
+            local awake = rec or hot or u.focus == el.key
+            if awake then
+                love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.6)
+                love.graphics.rectangle("fill", el.x, el.y, el.w, el.h, 6, 6)
+            end
+            love.graphics.setColor(RULE[1], RULE[2], RULE[3], awake and 0.8 or 0.3)
             love.graphics.rectangle("line", el.x + 1, el.y + 1, el.w - 2, el.h - 2, 6, 6)
             if rec and not (h and h.key == el.key) then
                 local ox, oy = el.x + SH.shake(el.key), el.y
@@ -15920,19 +15997,26 @@ function ui.drawShop(state)
                 SH.drawCard(state, el.key, rec.id, rec.tier or 1, rec.variant, ox, oy, el.w, el.h,
                     "TRAY", IVORY, {})
             else
-                love.graphics.setColor(tint(IVORY, 0.4))
+                love.graphics.setColor(tint(IVORY, awake and 0.55 or 0.3))
                 love.graphics.printf("TRAY", el.x, el.y + el.h / 2 - 8, el.w, "center")
             end
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "sell" then
             local hot = T and T.sell
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], hot and 0.22 or 0.1)
-            love.graphics.rectangle("fill", el.x + SH.shake(el.key), el.y, el.w, el.h, 6, 6)
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], hot and 1 or 0.6)
-            love.graphics.setLineWidth(2)
+            local awake = hot or u.focus == el.key
+            if awake then
+                love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], hot and 0.22 or 0.1)
+                love.graphics.rectangle("fill", el.x + SH.shake(el.key), el.y, el.w, el.h, 6, 6)
+                love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
+                love.graphics.setLineWidth(2)
+            else
+                love.graphics.setColor(RULE[1], RULE[2], RULE[3], 0.3)
+            end
             love.graphics.rectangle("line", el.x + 1 + SH.shake(el.key), el.y + 1, el.w - 2, el.h - 2, 6, 6)
             love.graphics.setLineWidth(1)
             love.graphics.setFont(fonts.hud)
+            if awake then love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
+            else love.graphics.setColor(tint(IVORY, 0.3)) end
             love.graphics.printf("SELL", el.x, el.y + el.h / 2 - fonts.hud:getHeight() / 2, el.w, "center")
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "grow" then                         -- the Den's GROW: banked levels glowing
@@ -15966,21 +16050,23 @@ function ui.drawShop(state)
             local fhh = fonts.small:getHeight()
             -- Before a themed wave each water is a route: its theme on the
             -- title's row (the owner's pick, 2026-12-04).
+            -- A theme too long for the title's row at full size takes the
+            -- row under it, on both cards alike (SH.routeBelow).
             local route = s.routes and s.routes[el.i] and Waves.THEMES[s.routes[el.i]]
+            local below = SH.routeBelow(s)
             if route then
-                local nx = el.x + 32 + fonts.hud:getWidth(def.name) + 10
-                local room = el.x + el.w - 10 - nx
-                local tw = fonts.small:getWidth(route.name)
-                local k = math.min(1, room / math.max(1, tw))
                 love.graphics.setColor(tint(AMBER, 1))
-                love.graphics.print(route.name, el.x + el.w - 10 - tw * k, el.y + 10, 0, k, 1)
+                if below then love.graphics.print(route.name, el.x + 32, el.y + 29)
+                else love.graphics.print(route.name, el.x + el.w - 10 - fonts.small:getWidth(route.name), el.y + 10) end
             end
             local danger = "DANGER: " .. (def.dangerShort or def.danger:upper())
             local _, dl = fonts.small:getWrap(danger, el.w - 16)
+            local dy = below and 52 or 34
             love.graphics.setColor(tint(CORAL, 0.95))
-            love.graphics.printf(danger, el.x + 8, el.y + 34, el.w - 16, "left")
+            love.graphics.printf(danger, el.x + 8, el.y + dy, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
-            love.graphics.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
+            love.graphics.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + dy + (below and 1 or 6) + #dl * fhh,
+                el.w - 16, "left")
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)

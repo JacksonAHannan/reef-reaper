@@ -99,14 +99,14 @@ return {
         offerW, offerH = tonumber(offerW), tonumber(offerH)
         t.eq(at(offerW, offerH), "3 " .. (offerW / 2 - 36) .. " " .. (offerH - 18), "a shop offer")
         t.eq(at(120, offerH), "3 24 138", "120 wide is still full size")
-        t.eq(at(89, offerH), "2 20 141", "a shop of seven's narrow offer")
+        t.eq(at(99, offerH), "2 25 141", "a shop of seven's narrow offer")
         t.eq(at(224, 330), "3 76 312", "a pick card")
         t.eq(at(210, 330), "3 69 312", "a four-card pick's")
     end,
 
     ["the tray's cards and the body's, fanned or not, go without it"] = function(t)
         local _, rowH = mainPair("SH.ROW_Y", "SH.ROW_H")
-        t.eq(Sprites.tierPlace(84, rowH), nil, "a tray card")
+        t.eq(Sprites.tierPlace(99, rowH), nil, "a tray card")
         local main = read("main.lua")
         local slotW, slotH = main:match("\nSH%.SLOT_W, SH%.SLOT_H, SH%.SLOT_Y, SH%.SLOT_PITCH = (%d+), (%d+)")
         local strip = tonumber(main:match("\nSH%.NAME_STRIP = (%d+)"))

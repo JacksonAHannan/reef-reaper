@@ -391,6 +391,51 @@ return {
             "gains, losses and ranks kept all seen (" .. seen.gain .. ", " .. seen.lost .. ", " .. seen.kept .. ")")
     end,
 
+    -- (The shop's declutter, the owner, 2026-12-05: stat rows show what
+    -- matters to the creature and what has changed; the rest on inspect.)
+    ["the shop's stat rows: what matters to the creature, and any other once it has changed"] = function(t)
+        local bare = { { "DAMAGE", "+0%" }, { "SPIT", "2.6/S" }, { "GLOBS", "X1.00" }, { "SWIM", "340" } }
+        local now = { { "DAMAGE", "+0%" }, { "SPIT", "2.6/S" }, { "GLOBS", "X1.00" }, { "SWIM", "370" }, { "POISON", "10%" } }
+        local shown, rest = Inspect.statRows(now, bare)
+        local function labels(list)
+            local out = {}
+            for i, r in ipairs(list) do out[i] = r[1] end
+            return table.concat(out, ",")
+        end
+        t.eq(labels(shown), "DAMAGE,SPIT,SWIM,POISON", "core rows, a changed one, a new one")
+        t.eq(labels(rest), "GLOBS", "the rest")
+        local info = Inspect.allStats(now, "Spitfin")
+        t.eq(#info.lines, #now, "the inspect has every row")
+        t.ok(text(info):find("GLOBS:  X1.00", 1, true), "the hidden one too")
+    end,
+
+    ["a creature's start is what its run began with, whatever it has grown since"] = function(t)
+        local Game = require("game")
+        for _, creature in ipairs(require("creatures").ORDER) do
+            local g = H.started(1, creature)
+            local start = {}
+            for k, v in pairs(g.stats) do start[k] = v end
+            local function same(why)
+                local b = Game.bareState(g)
+                for k, v in pairs(start) do
+                    if type(v) == "number" then t.near(b.stats[k], v, 1e-9, creature .. " " .. k .. " " .. why) end
+                end
+            end
+            same("at the start")
+            Pool.take(g, "venom_glands")
+            g.variants = { venom_glands = "shiny" }
+            require("statbuffs").take(g, "sharper", 1)
+            Game.applyUpgrades(g)
+            local now = g.stats.damageBonus
+            t.ok(now > start.damageBonus, "grown since")
+            same("grown")
+            t.eq(g.stats.damageBonus, now, "the run is left as it is")
+            t.eq(g.items.venom_glands, 1)
+            t.eq(g.variants.venom_glands, "shiny")
+            t.eq(g.statBuffs.sharper, 1)
+        end
+    end,
+
     ["an offer that swaps nothing loses nothing"] = function(t)
         local g = H.started(1)
         for _, id in ipairs(require("cards").ORDER) do

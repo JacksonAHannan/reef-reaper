@@ -506,4 +506,89 @@ function Inspect.text(info)
     return table.concat(out, "\n")
 end
 
+-- The creature window's stat rows in the shop (the coherence audit's
+-- declutter; the owner, 2026-12-05): those that matter to a creature,
+-- whatever they read, and any other once it differs from the creature's
+-- start. The rest are on the stats' inspect.
+Inspect.CORE_STATS = { DAMAGE = true, DASH = true, CHITIN = true,              -- every creature's
+    SPIT = true,                                                              -- a spitter's
+    ["JAW EVERY"] = true, ["JAW BITE"] = true, ["JAW CHARGES"] = true,        -- the Moray's
+    BITE = true, ["DASH LENGTH"] = true,                                      -- the Tiger's
+    ["VENOM TIME"] = true, NUMB = true,                                       -- the Medusa's
+    SHELLS = true, SWALLOW = true,                                            -- the Deepshell's
+    AURA = true, ["GLOW BURN"] = true, PULSE = true }                         -- the Anglerfish's
+
+-- rows and bare (the creature's at its start): { label, value } each.
+-- Returns the rows shown and the rest.
+function Inspect.statRows(rows, bare)
+    local was = {}
+    for _, r in ipairs(bare or {}) do was[r[1]] = r[2] end
+    local shown, rest = {}, {}
+    for _, r in ipairs(rows) do
+        local list = (Inspect.CORE_STATS[r[1]] or was[r[1]] ~= r[2]) and shown or rest
+        list[#list + 1] = r
+    end
+    return shown, rest
+end
+
+-- Every stat row of creature name, for the stats' inspect.
+function Inspect.allStats(rows, name)
+    local lines = {}
+    for _, r in ipairs(rows) do lines[#lines + 1] = { text = r[1] .. ":  " .. r[2], color = C.ivory } end
+    return { title = "ALL STATS", color = C.mint, sub = name:upper() .. ", NOW", lines = lines }
+end
+
+-- Card names on their faces, at full size (the owner, 2026-12-05: long ones
+-- were squeezed to half their width on a seven-card shop and in the tray):
+-- broken between words, and a word wider than the card in two, here.
+-- (Every word of a card's or a fusion's name wider than a narrow card needs
+-- its place: tests/test_layout.lua.)
+Inspect.BREAKS = {
+    ANEMONE = { "ANEM-", "ONE" }, BARRACUDA = { "BARRA-", "CUDA" }, BLACKWATER = { "BLACK-", "WATER" },
+    BLOODHOUND = { "BLOOD-", "HOUND" }, BLOODLUST = { "BLOOD-", "LUST" }, BURSTING = { "BURST-", "ING" },
+    CALCIFIED = { "CALCI-", "FIED" }, CLAMSHELL = { "CLAM-", "SHELL" }, COOKIECUTTER = { "COOKIE-", "CUTTER" },
+    CORDYCEPS = { "CORDY-", "CEPS" }, CORROSION = { "CORRO-", "SION" }, CORROSIVE = { "CORRO-", "SIVE" },
+    CUCUMBER = { "CUCUM-", "BER" }, DIGESTIVE = { "DIGES-", "TIVE" }, DISSOLVING = { "DIS-", "SOLVING" },
+    FRUITING = { "FRUIT-", "ING" }, GALVANIC = { "GAL-", "VANIC" }, GHOSTWATER = { "GHOST-", "WATER" },
+    HATCHERY = { "HATCH-", "ERY" }, HYDROTHERMAL = { "HYDRO-", "THERMAL" }, JELLYFISH = { "JELLY-", "FISH" },
+    LAMPREYS = { "LAM-", "PREYS" }, ["LEVIATHAN'S"] = { "LEVIA-", "THAN'S" }, LIGHTHOUSE = { "LIGHT-", "HOUSE" },
+    LIGHTNING = { "LIGHT-", "NING" }, LIONFISH = { "LION-", "FISH" }, MAELSTROM = { "MAEL-", "STROM" },
+    MELTDOWN = { "MELT-", "DOWN" }, MELTWATER = { "MELT-", "WATER" }, MINDSPORE = { "MIND-", "SPORE" },
+    NAUTILUS = { "NAUTI-", "LUS" }, NECROTIC = { "NECRO-", "TIC" }, NEUROTOXIN = { "NEURO-", "TOXIN" },
+    NUMBING = { "NUMB-", "ING" }, PESTILENCE = { "PESTI-", "LENCE" }, PHOTOPHORE = { "PHOTO-", "PHORE" },
+    POUNDING = { "POUND-", "ING" }, PREDATOR = { "PREDA-", "TOR" }, ["PREDATOR'S"] = { "PREDA-", "TOR'S" },
+    PUFFBALL = { "PUFF-", "BALL" }, PUFFERFISH = { "PUFFER-", "FISH" }, ["PUPPETEER'S"] = { "PUPPET-", "EER'S" },
+    SERRATED = { "SER-", "RATED" }, SHRAPNEL = { "SHRAP-", "NEL" }, SLIPSTREAM = { "SLIP-", "STREAM" },
+    SNUFFING = { "SNUFF-", "ING" }, SPAWNING = { "SPAWN-", "ING" }, STILLING = { "STILL-", "ING" },
+    STINGING = { "STING-", "ING" }, STONEFISH = { "STONE-", "FISH" }, STREAMERS = { "STREAM-", "ERS" },
+    TENDRILS = { "TEN-", "DRILS" }, THORNBACK = { "THORN-", "BACK" }, THRASHING = { "THRASH-", "ING" },
+    -- (Two words in one: parted without a hyphen, which would not fit.)
+    THUNDERCLAP = { "THUNDER", "CLAP" }, THUNDERHEART = { "THUNDER", "HEART" },
+    UNDERTOW = { "UNDER-", "TOW" }, VENGEFUL = { "VENGE-", "FUL" },
+}
+
+-- name (upper case) in lines no wider than room; width(text) in its font.
+function Inspect.nameLines(width, name, room)
+    local lines, cur = {}, nil
+    local function push()
+        if cur then lines[#lines + 1] = cur; cur = nil end
+    end
+    local function put(piece)
+        if cur and width(cur .. " " .. piece) > room then push() end
+        cur = cur and (cur .. " " .. piece) or piece
+    end
+    for word in name:gmatch("%S+") do
+        local at = (width(word) > room) and Inspect.BREAKS[word]
+        if at then
+            put(at[1])
+            push()
+            put(at[2])
+        else
+            put(word)
+        end
+    end
+    push()
+    return lines
+end
+
 return Inspect
