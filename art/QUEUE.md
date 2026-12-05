@@ -84,7 +84,17 @@ with the music. Bosses go further.
      frame; live, an ember ring with ember_light knots; outer tentacles
      ember, inner n 9; glow 11-19%, live 50-52%), both to the base
      contract (14x13, hitbox 2,1 10x10, idle 5 and live 3 with `_glow`).
-     Next: `eray_adult`.
+   - Progress (2026-12-05, W14): **Electric Ray drawn**: `eray_adult` (the
+     organs spread over the disc's flanks to its pelvic edge with magenta
+     cores, every cell lit and trading, a magenta light down the tail's
+     fins; the charge blazes them to glow_light; glow 43-50%, charge 63-64%)
+     and `eray_elder` (a darkened disc with a double honeycomb, two organs
+     a side split by a dark seam, the cells dull slate and steel, its
+     spiracles a second pair of eyes; ember eyes, one cell glinting at a
+     time; the charge burns the front pair, the back pair, then both ember;
+     glow 13-19%, charge 43-59%), both to the base contract (17x18, hitbox
+     2,1 13x10, idle 6 and charge 4 with `_glow`). Weak spot: at rest the
+     elder's organs read as a grey grille. Next: `coiler_adult`.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,
