@@ -29,6 +29,17 @@ return {
         end
     end,
 
+    -- (The fish built around the dash and their hazards, 2026-12-04.)
+    ["tonight's fish and hazards read as what they did"] = function(t)
+        t.eq(Game.causeText({ kind = "shot", who = "vent", move = "eruption" }), "a scalding vent's eruption")
+        t.eq(Game.causeText({ kind = "shot", who = "eray", move = "current" }), "an Electric Ray's current")
+        t.eq(Game.causeText({ kind = "shot", who = "chainjelly", move = "current" }), "a Chain Jelly's current")
+        t.eq(Game.causeText({ kind = "ram", who = "latcher", move = "bite" }), "a Latcher's bite")
+        t.eq(Game.causeText({ kind = "ram", who = "coiler" }), "a Coiler's coil")
+        t.eq(Game.causeText({ kind = "ram", who = "lanternfish", champ = "tyrant" }), "the Lantern Tyrant's bulk")
+        t.eq(Game.causeText({ kind = "ram", who = "coiler", champ = "greatcoiler" }), "the Great Coiler's bulk")
+    end,
+
     ["a ram that kills is the run's cause: a Comb Jelly's ram"] = function(t)
         local g = H.started(1)
         local a = H.settle(g)[1]

@@ -1397,8 +1397,9 @@ end
 
 -- What a hit cause (hurtPlayer) reads as, finishing the summary's DEVOURED:
 -- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
-local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush" }
-local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam" }
+local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush",
+  latcher = "bite", coiler = "coil" }
+local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam", current = "current" }
 local BOSS_MOVE = { touch = "bulk", dive = "rise" }       -- the rest read as their own name
 local function withArticle(name)
   return (name:match("^[AEIOU]") and "an " or "a ") .. name
@@ -1408,6 +1409,17 @@ function Game.causeText(cause)
   if cause.kind == "boss" then
     local def = Boss.DEFS[cause.who or ""]
     return "the " .. (def and def.name or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
+  elseif cause.champ then                           -- (a champion's body: champions.lua)
+    local D = require("champions").DEFS[cause.champ]
+    if not D then return "a champion's bulk" end
+    -- "THE LANTERN TYRANT" reads "the Lantern Tyrant".
+    local words = {}
+    for w in D.name:lower():gmatch("%S+") do
+      words[#words + 1] = (w == "the") and w or (w:sub(1, 1):upper() .. w:sub(2))
+    end
+    return table.concat(words, " ") .. "'s bulk"
+  elseif cause.who == "vent" then                   -- (the Vent Field: attackers.lua)
+    return "a scalding vent's eruption"
   elseif cause.kind == "ram" or cause.kind == "shot" then
     local t = ENEMY_TYPES[cause.who or ""]
     if not t then return "a stray shot" end
@@ -3129,7 +3141,7 @@ local function stepWorld(state, dt, input)
     if isSolid(aliens[i]) and overlaps(aliens[i], p) and aliens[i].champion then
       -- A champion (champions.lua): touching it costs a layer, as a boss's
       -- body does; it does not die of it.
-      hurtPlayer(state, { kind = "ram", who = aliens[i].type })
+      hurtPlayer(state, { kind = "ram", who = aliens[i].type, champ = aliens[i].champion })
       return
     end
     -- (A Latcher clings instead: above.)
