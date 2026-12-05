@@ -85,6 +85,27 @@ with the music. Bosses go further.
    of marine snow drifting down) and `bitten` (3 frames, once: a chunk
    torn away, flesh and light spilling, for when the creature feeds on it).
    The code then builds the theme on it.
+   - Progress (2026-12-05): **drawn** (the commit that adds this line):
+     `art/pxo/whale_fall.pxo` (layers `body` and `glow`), sheet
+     `whale_fall`, 90x38 frames, pivot (45,33) at the middle of its
+     sediment mound's top line (the seabed), no hitbox, no `faces` (seen
+     from the side, skull to the left; mirror it for variety). The skull
+     with its eye socket and rostrum, the lower jaw on the mound, the spine
+     and six ribs bared and arching back, flesh shreds, the rear still
+     fleshed and torn raw at its front, the flukes (one raised), hagfish,
+     snails, bone worms' red plumes, mint bacterial mats and little blue
+     worms on the mound, marine snow. `idle` 5 frames looping (260 ms
+     each, 1.3 s): the mats breathe mint (one hand-placed grid coloured
+     per frame), the worms flicker out of step, the snow sinks a pixel a
+     frame. `bitten` 3 frames once (80, 120, 200 ms): a chunk torn from the
+     rear's top, raw flesh and fat in the notch lit amber and fading, the
+     chunk flung up and away with specks, the mats flaring; it ends on the
+     notch. For the code: draw it with the pivot on the seabed line; its
+     `_glow` additive as the fish's; play `bitten` once per feed, then
+     `idle` (the notch heals between bites, as idle is whole). Weak spots:
+     the rear flesh is one flat coral_dark mass (no folds); the mats are
+     small at 1x; the shared design with job 31's picture is by eye only.
+     Ticked when the theme uses it and the owner has seen it in play.
 
 28. [ ] **The Convoy's carrier** (2026-12-04, overnight). attackers.lua
    Attackers.CONVOY: a laden carrier crossing the water ringed by its

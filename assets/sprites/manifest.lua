@@ -2055,6 +2055,36 @@ return {
             { x = 17, y = 26, n = 5, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    whale_fall = {
+        image = "whale_fall.png",
+        frameW = 90,
+        frameH = 38,
+        pivot = { 45, 33 },
+        anims = {
+            bitten = {
+                row = 1,
+                frames = 3,
+                durations = { 80, 120, 200 },
+            },
+            bitten_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 80, 120, 200 },
+            },
+            idle = {
+                row = 0,
+                frames = 5,
+                durations = { 260, 260, 260, 260, 260 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 5,
+                durations = { 260, 260, 260, 260, 260 },
+                loop = true,
+            },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,

@@ -63,6 +63,8 @@ return {
     { name = "champ_coiler", tier = 1, group = "enemies" },
     -- The Convoy's carrier (2026-12-05, art/QUEUE.md job 28), hand-drawn at its own size
     { name = "carrier", tier = 1, group = "enemies" },
+    -- The Whale Fall theme's carcass (2026-12-05, art/QUEUE.md job 29), hand-drawn
+    { name = "whale_fall", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },
