@@ -11430,6 +11430,11 @@ end
 -- input waits DESCENT_LOCK.
 ui.descentFocus = 1
 ui.DESCENT_W, ui.DESCENT_H, ui.DESCENT_GAP, ui.DESCENT_Y, ui.DESCENT_LOCK = 300, 320, 36, 380, 0.45
+-- Each stop's picture (art/src/descent_events.lua, art job 31: 84x28 art px,
+-- 252x84 on the card) under the title's rule; the card grows PIC for it.
+ui.DESCENT_PIC = 92
+function ui.descentArt() return sprites and sprites:has("descent_events", "scene") end
+function ui.descentH() return ui.DESCENT_H + (ui.descentArt() and ui.DESCENT_PIC or 0) end
 
 function ui.drawDescentCard(id, x, y, w, h, focused, d)
     local def = Descent.DEFS[id]
@@ -11440,7 +11445,14 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
     ui.shadowPrintf(def.name, x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
-    for _, r in ipairs({ { "GAIN", Descent.gainText(id, d), MINT, 112 }, { "COST", def.cost, CORAL, 222 } }) do
+    local pic = 0
+    local frame = ui.descentArt() and sprites:named("descent_events", "scene", id)
+    if frame then
+        love.graphics.setColor(1, 1, 1, 1)
+        sprites:draw("descent_events", "scene", frame, x + w / 2, y + 104 + 42, false, 1, 0)
+        pic = ui.DESCENT_PIC
+    end
+    for _, r in ipairs({ { "GAIN", Descent.gainText(id, d), MINT, 112 + pic }, { "COST", def.cost, CORAL, 222 + pic } }) do
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(r[3], 0.95))
         love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
@@ -11459,7 +11471,7 @@ function ui.drawDescent(state)
     love.graphics.printf("SINKING TO THE NEXT DEPTH, YOU PASS THESE: STOP AT ONE", 0, 92, VIEW_W, "center")
     local offer = state.descentOffer or {}
     local n = #offer
-    local w, h, gap = ui.DESCENT_W, ui.DESCENT_H, ui.DESCENT_GAP
+    local w, h, gap = ui.DESCENT_W, ui.descentH(), ui.DESCENT_GAP
     local motion = not settings.reducedMotion
     local age, t = now() - (ui.modeT0 or 0), now()
     local d = math.max(1, state.run and state.run.bosses or 1)
@@ -13010,7 +13022,7 @@ function ui.tipPlace(g)
     elseif g.mode == "shop" then
         return SH.GRID_X, SH.BTN_Y + SH.BTN_H + 8, SH.VR - SH.GRID_X, 1, false
     elseif g.mode == "descent" then                          -- (under the three cards)
-        return 120, ui.DESCENT_Y + ui.DESCENT_H / 2 + 36, VIEW_W - 240, 1, false
+        return 120, ui.DESCENT_Y + ui.descentH() / 2 + 36, VIEW_W - 240, 1, false
     end
     return ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y, VIEW_W - 16 - ui.DRAFT_TIP_X, 1, false
 end
