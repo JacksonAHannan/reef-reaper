@@ -1693,7 +1693,7 @@ local MORE = {
             "Every 10th kill in a chain drops 3 more meat.",
             "Every 10th kill in a chain drops 3 more meat and keeps the chain 0.5 s longer.",
         } } },
-    { "calcified_gut", { name = "Calcified Gut", part = "BELLY", family = "SHELL", rarity = "common", like = "leech_barb",
+    { "calcified_gut", { name = "Calcified Gut", part = "BELLY", family = "SHELL", rarity = "common",
         text = {
             "Every 50 meat you eat loads a shell.",
             "Every 35 meat you eat loads a shell.",

@@ -2505,6 +2505,21 @@ rebuilding the item set, so it may be redesigned.
     line, the far ones small and plain, the counted one large and doing
     more. In the 16 px icon the heap needs a `coral_mid` outline: its
     `coral_dark` seams fail the edge rule.
+    calcified_gut (a whelk on a diagonal, spire up and right: its whorls
+    bands between sutures that run down and right two pixels a row, each
+    band `ivory` just under the suture above it, `bone_warm`, `haze`, its
+    shadow side and sutures in `violet_dark` and `violet_deep` rather than
+    the frame's `steel` and `slate`; spiral grooves parallel to the
+    shoulder; the aperture a slot down the body whorl's left side, a
+    two-pixel `ivory` and `bone_warm` lip, `coral_light` and `coral` inside
+    it deepening to `coral_deep`, a `bone_warm` columella; the canal a
+    narrow slit at its foot; pearls 5 px as on bastion_eye; a bigeye with a
+    5 px eye, an upturned jaw, a spiny dorsal drawn as a membrane). A shell
+    shaded in the frame's greys sinks into the ring: its shadows go violet.
+    A flatfish drawn as an oval disc with a fringe all round reads as a
+    flying saucer: draw a fish with a head, a tail and a body that
+    tapers. Rows typed freehand drift; build long rows from hand-typed
+    segments with the typing aid and check their widths.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

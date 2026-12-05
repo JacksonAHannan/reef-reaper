@@ -1881,6 +1881,22 @@ with the music. Bosses go further.
      a cake with a candle. Next: calcified_gut (SHELL) on frame 4, icon
      271; then bone_feast, weeping_hide, puffer_hide, acid_blood,
      seeping_hide, charged_hide.
+   - Progress (2026-12-05): **calcified_gut done** (`card_hd_28` frame 4,
+     `icons_items` frame 271, its `like =` removed; the commit that adds
+     this line): the gut turned to a whelk shell in the dish, its spire up
+     and right breaking the ring, chalky whorls lit ivory and bone with
+     violet sutures and spiral grooves, knobs on the shoulder, a glossy
+     coral aperture down its left side swallowing the meat that drifts in
+     from the left; three loaded shells, pearls with pink and blue orient,
+     have rolled out of its canal onto the seabed; on the right a bigeye
+     killed, a wound on its back and two bone splinters bursting from it
+     (tier III). Icon: a whelk with a coral aperture, a meat chunk going
+     in, a pearl beside it. Its fish measures 0.47. Weakest: the splinters
+     are thin and leave the bigeye's back in a V that can read as
+     antennae; the spire's top is blunt where it meets the ring; the
+     pearls are three copies of one sprite (they are made things). Next:
+     bone_feast (SHELL) on frame 5, icon 272; then weeping_hide,
+     puffer_hide, acid_blood, seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
