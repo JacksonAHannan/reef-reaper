@@ -1917,13 +1917,13 @@ local MORE = {
             "Every hit of your attack paralyses its fish for 0.3 s.",
             "Every hit paralyses its fish 0.3 s, and the fish nearest it too.",
         } } },
-    { "spore_queen", { name = "Spore Queen", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true, like = "thrall",
+    { "spore_queen", { name = "Spore Queen", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true,
         text = {
             "Every fish you kill releases a spore.",
             "Every fish you kill releases 2 spores.",
             "Every fish you kill releases 2 spores; their kills hatch one more.",
         } } },
-    { "puppet_master", { name = "Puppet Master", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true, like = "thrall",
+    { "puppet_master", { name = "Puppet Master", part = "CREST", family = "SPORE", rarity = "keystone", keystone = true,
         text = {
             "Turned fish stay turned until they die.",
             "Turned fish stay turned until they die, and 10% of your hits turn a fish.",

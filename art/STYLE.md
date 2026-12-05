@@ -2042,7 +2042,19 @@ rebuilding the item set, so it may be redesigned.
     `amber_dark` and dashed toward head and tail; every fin splayed stiff
     with `amber_light` sparks at the tips, `glow_light` frost ticks one
     pixel off the outline; an arc from its upper tail tip to a butterfish,
-    its bands lit `amber` to `amber_dark`). The tilted and bent bodies are drawn straight, then moved in
+    its bands lit `amber` to `amber_dark`), spore_queen (a killed bream
+    belly-up, milky `haze` eye with a `steel` ring, jaw slack, its fins
+    limp, crowned by five fungal clubs on bent `haze`/`acid_dark` stalks,
+    the clubs `mint_light`, `acid`, `acid_mid`, `acid_dark` from the tip
+    down, the tallest in the middle; `acid_mid` sores where they pierce,
+    `acid_dark` roots and an `acid_deep` dither in the flesh under them, an
+    `acid_deep` checker halo in the water round them; spores off the tips,
+    two on dotted `acid_dark` trails to a croaker), puppet_master (a turned
+    emperor hung on four mycelium strings, `acid_mid` beaded `acid` and
+    fading to `acid_dark` upward, knotted `acid` at the jaw, the dorsal tip,
+    the tail tip and the pectoral tip, rising into the label band toward an
+    unseen master; a green eye, `acid_dark` veins along its lateral line
+    and out to the knots, its jaws on a dartfish's tail). The tilted and bent bodies are drawn straight, then moved in
     column bands of 4-6 px (Pixelorama's move). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
@@ -2056,7 +2068,8 @@ rebuilding the item set, so it may be redesigned.
     stick out at uneven lengths. Even, unbroken bands across a fish read as
     a barred pattern; they read as current when they brighten toward a hot
     source that lights the flesh round it and break into dashes as they
-    fade.
+    fade. Straight pale stalks with lit tips read as candles: bend
+    them and glow a halo round the heads.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

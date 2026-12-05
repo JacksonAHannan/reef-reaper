@@ -859,6 +859,23 @@ with the music. Bosses go further.
      puppet_master, blackwater, smoke_body on `card_hd_24` frames 7-10,
      icons from 235; then apex_predator, frenzied_blood, pearl_cannon,
      turtle_shell on a `card_hd_25`, then job 4's keystones.
+   - Progress (2026-12-04): **spore_queen and puppet_master done**
+     (`card_hd_24` frames 7-8, `icons_items` frames 235-236, their `like =`
+     removed; the commit that adds this line). spore_queen: a killed bream
+     drifting belly-up, milky-eyed, crowned by five glowing fungal clubs on
+     bent stalks rising from its belly, roots and light in its flesh, a
+     green halo in the water, spores puffing off and two flying on trails
+     to a croaker. puppet_master: a turned emperor hung like a marionette
+     on four glowing mycelium strings rising out of frame, its eye burning
+     green, veins lit under its skin, its jaws driven onto a dartfish's
+     tail. Icons: the corpse with three glowing clubs; a fish on three
+     strings, green-eyed, jaws open. Their fish measure 0.22 and 0.21.
+     Weakest: both big bodies are flat glow_deep away from their lights;
+     spore_queen's crown is small (33 px) beside the corpse, and the icon's
+     three clubs can still read as candles. Next: blackwater, smoke_body on
+     `card_hd_24` frames 9-10, icons from 237; then apex_predator,
+     frenzied_blood, pearl_cannon, turtle_shell on a `card_hd_25`, then
+     job 4's keystones.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
