@@ -303,7 +303,9 @@ local function synth(o)
         while t < L do
             local p = t / L
             local dens = (o.density or 40) * ((o.rise and (1 - o.rise) + o.rise * p) or 1)
-            t = t + (0.3 + 1.4 * rnd()) / math.max(1, dens)
+            -- (at least a tenth of `density`: rise 1 starts at none, and the first
+            -- gap used to jump past the end, leaving the layer silent)
+            t = t + (0.3 + 1.4 * rnd()) / math.max(1, dens, (o.density or 40) * 0.1)
             local len = math.floor((0.002 + 0.012 * rnd()) * RATE)
             local amp = 0.35 + 0.65 * rnd()
             local at = math.floor(t * RATE)
