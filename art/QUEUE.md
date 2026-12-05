@@ -1990,6 +1990,25 @@ with the music. Bosses go further.
      trailing rays are thin lines; the icon at 1:1 is close to a sea
      urchin. Next: acid_blood (ACID) on frame 8, icon 275; then
      seeping_hide, charged_hide.
+   - Progress (2026-12-05): **acid_blood done** (`card_hd_28` frame 8,
+     `icons_items` frame 275, its `like =` removed; the commit that adds
+     this line): the creature side-on across the dish, head right past the
+     ring, violet flesh on a teal belly rim, a violet eye with a slit,
+     ivory fangs on coral lips, bone scutes shingled down its back; the
+     middle scute cracked, its acid blood gushing from the crack in a
+     thick, lumpy arc up and back over the tail, breaking at the crest
+     into globs that fall to a splash crown, a runnel down its flank
+     dripping into the dish; the acid pooled in the seabed's basin under
+     the dish, 124 px wide, its surface lit by the splash; a ladyfish on
+     the left and a weever on the right skimming the pool, both pitted
+     with acid craters, bubbles rising off the pool and the craters round
+     them (tier III's burn). Icon: a mint drop falling to a wide pool, a
+     splash at its edges. Its fish measure 0.30. Weakest: the body is a
+     long violet slab, plain below the scutes; the scutes read as spikes
+     more than plates; the runnel is a thin line at 1:1; the gush's crest
+     breaks into two blobs that can read as a hook; the icon can read as a
+     flame on a dish. Next: seeping_hide (ACID) on frame 9, icon 276; then
+     charged_hide (LIGHT) on frame 10, icon 277.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

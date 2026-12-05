@@ -1718,7 +1718,7 @@ local MORE = {
             "A crack puffs you up for 5 s: fish touching you gain 4 poison stacks and take a hit.",
             "A crack puffs you up for 5 s: fish touching you gain 6 poison stacks and take a hit.",
         } } },
-    { "acid_blood", { name = "Acid Blood", part = "HIDE", family = "ACID", rarity = "common", like = "caustic_hide",
+    { "acid_blood", { name = "Acid Blood", part = "HIDE", family = "ACID", rarity = "common",
         text = {
             "A crack bleeds acid: a pool 120 px wide for 4 s, corroding 1 stack a second.",
             "A crack bleeds acid: a pool 120 px wide for 6 s, corroding 1 stack a second.",

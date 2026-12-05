@@ -2568,6 +2568,24 @@ rebuilding the item set, so it may be redesigned.
     than the hole and off centre so it bursts out of it. A two-tone ball
     split by a level line reads as a bowl filled with water: curve the
     belly line round the ball.
+    acid_blood (the creature side-on, head right breaking the ring:
+    `violet_deep` flesh with `violet_dark` mottles and lit flank, `violet`
+    and `violet_light` on the brow, a `mint_dark` belly rim, bone scutes
+    lit at their rear lip; acid blood in the mint ramp, a gush 4-5 px
+    thick with a `mint_light` core, `mint` body, `mint_mid` outer edge and
+    one `mint_dark` underside pixel, breaking at its crest into blobs and
+    falling as teardrop globs to a splash crown; the pool in the seabed's
+    basin on the atmosphere layer behind the frame, a `mint_mid` surface
+    with `mint` and `mint_light` glints by the splash, `mint_dark` under
+    it and a `mint_deep` body; bubbles as 4 px rings, `mint_mid` with a
+    `mint_light` glint and a `mint_dark` foot). The seabed's basin under
+    the dish holds a pool 120 px wide with no new ground drawn. An arc of
+    even thickness from the back reads as a hoop or a handle: thicken it
+    at the wound and break it at the crest. A stream shaded `mint_dark` on
+    a whole side vanishes into the water and looks thin: one dark pixel.
+    Fumes drawn as wavy 2 px lines rising from the seabed read as
+    seaweed: show the acid's breath as bubbles; 3 px plus-shaped rings
+    read as twinkles, so 4 px rings.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
