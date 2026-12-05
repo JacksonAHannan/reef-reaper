@@ -2,6 +2,8 @@
 
 Task record for the multi-session rework. Update the checklists as work lands.
 
+Handover (2026-12-05): **HANDOVER.md** has the state at the end of that session, what waits on the owner, and the next steps.
+
 ## Goal
 
 Turn the fixed-grid shooter into a run-based **fragile power fantasy**:
