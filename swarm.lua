@@ -527,21 +527,33 @@ end
 -- budget is spent and STRAGGLE.N or fewer fish have held their places
 -- STRAGGLE.WAIT s, they leave them and come for the creature, crawling at
 -- STRAGGLE.CRAWL px/s. A champion keeps its own moves.
-Swarm.STRAGGLE = { N = 3, WAIT = 12, CRAWL = 110 }
+-- The pacing proposal's switches (W5, 2026-12-05; research/pacing-proposal.md,
+-- local; the defaults are the rule as built, for the owner to pick):
+--   STILL  true: the clock waits for still water (any fish diving, swimming
+--          in or back restarts it; measured, that is 75% of a wave's tail,
+--          so the rule almost never fires). false: it counts whenever few
+--          enough fish are left; the ones holding their places then come.
+--   SHARE  the count rises to this share of the wave's places (0: N alone).
+Swarm.STRAGGLE = { N = 3, WAIT = 12, CRAWL = 110, STILL = true, SHARE = 0 }
 local function stragglers(state, dt)
   local G = Swarm.STRAGGLE
   if (state.budgetLeft or 0) > 0 or state.boss then state.straggleT = 0; return end
-  local held = {}
+  local held, left = {}, 0
   for _, a in ipairs(state.aliens) do
     if a.slot and not a.dead then
-      if a.state ~= "formation" and a.state ~= "warping" then state.straggleT = 0; return end   -- (the water still moving)
-      if not a.champion then held[#held + 1] = a end
+      if a.state ~= "formation" and a.state ~= "warping" and G.STILL then state.straggleT = 0; return end   -- (the water still moving)
+      if not a.champion then
+        left = left + 1
+        if a.state == "formation" or G.STILL then held[#held + 1] = a end
+      end
     end
   end
-  if #held == 0 or #held > G.N then state.straggleT = 0; return end
+  local most = math.max(G.N, math.floor(G.SHARE * #(state.slots or {})))
+  if left == 0 or left > most then state.straggleT = 0; return end
   state.straggleT = (state.straggleT or 0) + dt
   if state.straggleT < G.WAIT then return end
   state.straggleT = 0
+  if #held == 0 then return end                  -- (all already coming: STILL off)
   for _, a in ipairs(held) do
     if a.state == "formation" then
       a.state, a.crawl, a.vx, a.vy = "crawling", G.CRAWL, 0, 0

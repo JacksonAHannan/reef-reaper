@@ -350,5 +350,49 @@ return {
         local d1 = math.sqrt((keep.cx - px) ^ 2 + (keep.cy - py) ^ 2)
         t.ok(d1 < d0, "closer: " .. math.floor(d0) .. " to " .. math.floor(d1))
     end,
+    -- The pacing proposal's switches (W5, 2026-12-05): STILL off counts
+    -- while another fish is on the move; SHARE raises the count with the
+    -- wave's places. Their defaults keep the rule as built.
+    ["stragglers: STILL off counts while a fish is on the move; SHARE raises the count"] = function(t)
+        local Swarm = require("swarm")
+        local G = Swarm.STRAGGLE
+        t.eq(G.STILL, true, "default: the clock waits for still water")
+        t.eq(G.SHARE, 0, "default: N alone")
+        local function scene(n)
+            local g = H.startAtWave(4)
+            local formed = H.settle(g)
+            local keep = {}
+            for i = 1, n do keep[i] = formed[i] end
+            g.aliens, g.bullets = keep, {}
+            g.budgetLeft = 0
+            g.fireCooldown = math.huge
+            g.player.invulnerable = 999
+            return g, keep
+        end
+        local was = { STILL = G.STILL, SHARE = G.SHARE }
+        local ok, err = pcall(function()
+            -- One fish crawling at the creature, one holding its place.
+            local g, keep = scene(2)
+            keep[2].state, keep[2].crawl = "crawling", 1    -- (slow: still on its way)
+            H.run(g, G.WAIT + 1)
+            t.eq(keep[1].state, "formation", "as built: a fish on the move restarts the clock")
+            G.STILL = false
+            g, keep = scene(2)
+            keep[2].state, keep[2].crawl = "crawling", 1
+            H.run(g, G.WAIT + 1)
+            t.eq(keep[1].state, "crawling", "STILL off: the one holding its place comes")
+            -- Five left: more than N, so they hold, unless SHARE counts them.
+            G.STILL = true
+            g, keep = scene(5)
+            H.run(g, G.WAIT + 1)
+            t.eq(keep[1].state, "formation", "five left, N " .. G.N .. ": they hold")
+            G.SHARE = 5 / #g.slots + 1e-6
+            g, keep = scene(5)
+            H.run(g, G.WAIT + 1)
+            t.eq(keep[1].state, "crawling", "SHARE counting five: they come")
+        end)
+        G.STILL, G.SHARE = was.STILL, was.SHARE
+        if not ok then error(err, 0) end
+    end,
 
 }
