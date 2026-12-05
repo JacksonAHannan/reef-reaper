@@ -105,7 +105,14 @@ return {
 
     ["a card offered says what it ranks up and what its variant does"] = function(t)
         local g = H.started(1)
-        g.familyCounts = { BLOOD = 1 }
+        local Families, Body = require("families"), require("body")
+        local blood                                          -- (a Blood card grown, outside the Fins: BLOOD 1)
+        for _, id in ipairs(require("cards").ORDER) do
+            local l = Families.list(id)
+            if not blood and #l == 1 and l[1] == "BLOOD" and Body.slot(id) ~= "FINS" then blood = id end
+        end
+        Pool.take(g, blood)
+        t.eq(require("traits").familyCounts(g).BLOOD, 1)
         local s = text(Inspect.card(g, "razor_fins", 1, "holo"))
         t.ok(s:find("BLOOD 1 TO 2", 1, true), "the rank it reaches")
         t.ok(s:find("IRIDESCENT", 1, true) and s:find("twice", 1, true), "the variant's job")
@@ -322,6 +329,75 @@ return {
         s = text(Inspect.card(found.g, found.id, 1))
         t.ok(s:find("FUSES WITH YOUR " .. name, 1, true), s)
         t.ok(not s:find("FREE ANOTHER PLACE", 1, true), s)
+    end,
+
+    -- (The owner, 2026-12-05: count the leaving card's gems, and name any
+    -- rank a swap would lose.)
+    ["a swapping offer names only the ranks the swap reaches, and those it loses"] = function(t)
+        local Families, Body, Traits = require("families"), require("body"), require("traits")
+        local function counts(g, id, variant, out)
+            -- The truth: the counts after really swapping.
+            local was = Traits.familyCounts(g)
+            local items, variants = {}, {}
+            for k, v in pairs(g.items) do items[k] = v end
+            for k, v in pairs(g.variants or {}) do variants[k] = v end
+            if out then items[out] = nil; variants[out] = nil end
+            items[id] = 1; variants[id] = variant
+            local after = Traits.familyCounts({ items = items, variants = variants, graft = g.graft, upgrades = g.upgrades })
+            return was, after
+        end
+        local cards = require("cards").ORDER
+        local seen = { gain = 0, lost = 0, kept = 0 }
+        for seed = 1, 6 do
+            local g = H.started(seed)
+            g.run.bosses = 2
+            g.variants = g.variants or {}
+            for k = seed, #cards, 3 do
+                local id = cards[k]
+                local slot = Body.slot(id)
+                if slot and not Pool.held(g, id) and #Body.occupants(g, slot) < Body.capacity(g, slot) then
+                    Pool.take(g, id)
+                    g.run.picks[#g.run.picks + 1] = id
+                    if k % 5 == 0 then g.variants[id] = "holo" end
+                end
+            end
+            for _, id in ipairs(cards) do
+                local out = not Pool.held(g, id) and Body.replaces(g, id)
+                if out then
+                    for _, variant in ipairs({ false, "holo" }) do
+                        local was, after = counts(g, id, variant or nil, out)
+                        local s = text(Inspect.card(g, id, 1, variant or nil))
+                        for _, fam in ipairs(Families.ORDER) do
+                            for _, step in ipairs(Families.RANK_STEPS) do
+                                local r = Families.RANKS[fam] and Families.RANKS[fam][step]
+                                if r then
+                                    local a, b = (was[fam] or 0) >= step, (after[fam] or 0) >= step
+                                    local gain = s:find(fam .. " " .. (was[fam] or 0) .. " TO " .. step .. ": " .. r.name:upper(), 1, true)
+                                    local line = s:match("SWAPPING [^\n]- OUT LOSES [^\n]+")
+                                    local lost = line and line:find(fam .. " " .. step .. ": " .. r.name:upper(), 1, true)
+                                    t.eq(gain ~= nil, (not a) and b, id .. " for " .. out .. ": " .. fam .. " " .. step .. " reached\n" .. s)
+                                    t.eq(lost ~= nil, a and not b, id .. " for " .. out .. ": " .. fam .. " " .. step .. " lost\n" .. s)
+                                    if gain then seen.gain = seen.gain + 1 end
+                                    if lost then seen.lost = seen.lost + 1 end
+                                    if a and b and Families.counts({ out }, g.variants)[fam] then seen.kept = seen.kept + 1 end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        t.ok(seen.gain > 0 and seen.lost > 0 and seen.kept > 0,
+            "gains, losses and ranks kept all seen (" .. seen.gain .. ", " .. seen.lost .. ", " .. seen.kept .. ")")
+    end,
+
+    ["an offer that swaps nothing loses nothing"] = function(t)
+        local g = H.started(1)
+        for _, id in ipairs(require("cards").ORDER) do
+            if require("body").slot(id) then
+                t.ok(not text(Inspect.card(g, id, 1, "holo")):find("OUT LOSES", 1, true), id)
+            end
+        end
     end,
 
     ["an offer for a locked part says so once"] = function(t)

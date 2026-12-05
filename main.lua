@@ -13555,7 +13555,6 @@ local function drawDraft(state)
 
     -- What can be inspected here (inspect.lua): the cards, the buttons, the
     -- items grown. A pad's inspect (Y / Triangle) shows the focused one's.
-    state.familyCounts = Traits.familyCounts(state)
     for i, id in ipairs(d.offers or {}) do
         local tier, v = (d.tiers and d.tiers[i]) or 1, d.variants and d.variants[i]
         ui.inspectable("card" .. i, cardX(i), draftUI.cardY, draftUI.cardW, draftUI.cardH, function()
@@ -15735,7 +15734,6 @@ function ui.drawShop(state)
     -- What can be inspected (the mouse's tooltip; I, or a pad's Y / Triangle,
     -- for the focused one), once the shop is in and nothing is in hand.
     if e >= 0.99 and not h then
-        state.familyCounts = Traits.familyCounts(state)
         for _, el in ipairs(E) do
             local info
             if el.kind == "offer" then

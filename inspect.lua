@@ -26,15 +26,30 @@ function Inspect.colors(c) for k, v in pairs(c) do C[k] = v end end
 
 local function famColor(f) return (C.family and C.family[f]) or C.ivory end
 
--- The rank rule this family reaches next above count n, as a line.
-local function nextRule(fam, n, w)
-    for _, step in ipairs(Families.RANK_STEPS) do
-        local r = Families.RANKS[fam] and Families.RANKS[fam][step]
-        if r and n < step and n + (w or 1) >= step then
-            return fam .. " " .. n .. " TO " .. step .. ": " .. r.name:upper() .. ". " .. r.text
+-- What growing card id (with variant) does to the family ranks, the card
+-- out leaving its part (or nil) taking its gems with it (the owner,
+-- 2026-12-05: a swap named ranks it would not reach). gains: the rules
+-- reached that are not reached now; lost: those that go. Each { fam, from
+-- (the count now), step, rule }.
+function Inspect.rankChanges(state, id, variant, out)
+    local counts = require("traits").familyCounts(state)
+    local add = Families.counts({ id }, { [id] = variant })
+    local gone = out and Families.counts({ out }, state.variants) or {}
+    local gains, lost = {}, {}
+    local function look(fam)
+        local n = counts[fam] or 0
+        local after = n - (gone[fam] or 0) + (add[fam] or 0)
+        for _, step in ipairs(Families.RANK_STEPS) do
+            local r = Families.RANKS[fam] and Families.RANKS[fam][step]
+            if r and n < step and after >= step then gains[#gains + 1] = { fam = fam, from = n, step = step, rule = r }
+            elseif r and n >= step and after < step then lost[#lost + 1] = { fam = fam, from = n, step = step, rule = r } end
         end
     end
-    return nil
+    for _, fam in ipairs(Families.list(id)) do look(fam) end
+    for _, fam in ipairs(Families.ORDER) do
+        if gone[fam] and not add[fam] then look(fam) end
+    end
+    return gains, lost
 end
 
 -- A card: id at tier (taken or offered), with its variant; state for the
@@ -71,13 +86,19 @@ function Inspect.card(state, id, tier, variant)
         local stings = state and StatBuffs.stinger(state)
         lines[#lines + 1] = { text = stings and E.stinger or E.text, color = famColor(def.family) }
     end
-    -- What it ranks up, for a card not yet grown.
+    -- What it ranks up, for a card not yet grown, and any rank that goes
+    -- with the card it takes the place of.
     if state and not Pool.held(state, id) then
-        local counts = state.familyCounts or {}
-        local w = (variant == "holo") and 2 or 1
-        for _, f in ipairs(fams) do
-            local r = nextRule(f, counts[f] or 0, w)
-            if r then lines[#lines + 1] = { text = r, color = C.amber } end
+        local gains, lost = Inspect.rankChanges(state, id, variant, out)
+        for _, g in ipairs(gains) do
+            lines[#lines + 1] = { text = g.fam .. " " .. g.from .. " TO " .. g.step .. ": " .. g.rule.name:upper() .. ". "
+                .. g.rule.text, color = C.amber }
+        end
+        if #lost > 0 then
+            local names = {}
+            for _, l in ipairs(lost) do names[#names + 1] = l.fam .. " " .. l.step .. ": " .. l.rule.name:upper() end
+            lines[#lines + 1] = { text = "SWAPPING " .. Pool.def(out).name:upper() .. " OUT LOSES "
+                .. table.concat(names, "; AND ") .. ".", color = C.coral }
         end
     end
     if slot and not (state and Body.isOpen(state, slot)) and state then
