@@ -415,10 +415,6 @@ local function handleEvent(e)
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
-    elseif kind == "water" then                      -- a tide brought a family into the water (Currents)
-        local name = (Families.NAME[e.fam] or e.fam):upper()
-        toast = { text = name .. " COMES INTO THE WATER" .. (e.out and ("; " .. (Families.NAME[e.out] or e.out):upper() .. " EBBS") or ""),
-            color = ui.TAG_COLOR[e.fam] or MINT, t0 = now() }
     elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
         local d = Pool.def(e.id)
         toast = { text = "GRAFTED: " .. (d and d.name:upper() or "?"), color = AMBER, t0 = now() }
@@ -15771,16 +15767,6 @@ function ui.drawShop(state)
             love.graphics.printf(danger, el.x + 8, el.y + 34, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
             love.graphics.printf(def.rewardShort or def.reward:upper(), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
-            local fam = s.brings and s.brings[el.i]                    -- (Currents: what it brings into the water)
-            if fam then
-                local word = "BRINGS " .. (Families.NAME[fam] or fam):upper()
-                local ww = fonts.small:getWidth(word)
-                local bx = el.x + 10
-                local by = el.y + el.h - fhh / 2 - 6                 -- (its own line at the foot, under the reward)
-                ui.drawGems(fam, 1, bx, by, 1)
-                love.graphics.setColor(tint(ui.TAG_COLOR[fam] or IVORY, 1))
-                love.graphics.print(word, bx + ui.GEM + 4, by - fhh / 2)
-            end
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)

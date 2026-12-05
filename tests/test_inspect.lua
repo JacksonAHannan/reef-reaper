@@ -219,7 +219,8 @@ return {
     -- (pool.lua thins only the families neither in the water nor grown.)
     ["a family's water line is true grown or not"] = function(t)
         t.ok(text(Inspect.rank("VENOM", 0, true)):find("IN THE WATER: the shop deals it.", 1, true))
-        t.ok(text(Inspect.rank("VENOM", 0, false)):find("OUT OF THE WATER: dealt rarely", 1, true))
+        t.ok(text(Inspect.rank("VENOM", 0, false)):find("OUT OF THE WATER: dealt rarely, until you grow one of its cards.", 1, true))
+        t.ok(not text(Inspect.rank("VENOM", 0, false)):find("tide", 1, true), "no tide brings it")
         local grown = text(Inspect.rank("VENOM", 5, false))
         t.ok(grown:find("NOT IN THE WATER, BUT GROWN", 1, true) and not grown:find("rarely", 1, true), grown)
     end,

@@ -3566,10 +3566,9 @@ local function continuePicks(state)
     -- From the draft's rng, so the swarm's stream is untouched.
     state.mode = "tide"
     state.tideOffer = state.pendingTides or require("tides").offer(state.draftRng)   -- (the shop's, when it rolled them)
-    state.tideBrings = state.pendingBrings or require("families").tideBrings(state.draftRng, state.water, #state.tideOffer)
     -- Before a themed wave each water is a route with its theme (waves.lua).
     state.tideRoutes = state.pendingRoutes or Waves.routes(state.run, state.wave + 1)
-    state.pendingTides, state.pendingBrings, state.pendingRoutes = nil, nil, nil
+    state.pendingTides, state.pendingRoutes = nil, nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
 end
@@ -3612,16 +3611,10 @@ function Game:chooseTide(i)
   end
   if R.spoils then state.spoilsPickDue = true end
   state.tierUp = (state.tierUp or 0) + R.tierUp
-  -- The family the tide brings into the water (Currents).
-  local fam = state.tideBrings and state.tideBrings[i]
-  if fam and state.water then
-    local out = require("families").bring(state.water, fam, state.creatureId, Traits.familyCounts(state), state.aspect)
-    emit(state, "water", state.world.w / 2, state.world.h / 2, { fam = fam, out = out })
-  end
   -- The route's theme for the wave it leads to (waves.lua).
   local route = state.tideRoutes and state.tideRoutes[i]
   if route then Waves.takeRoute(state.run, state.wave + 1, route) end
-  state.tideOffer, state.tideBrings, state.tideRoutes = nil, nil, nil
+  state.tideOffer, state.tideRoutes = nil, nil
   emit(state, "tide", state.world.w / 2, state.world.h / 2, { tide = id, theme = route })
   beginNextWave(state)
   return true
@@ -3815,7 +3808,6 @@ function Game:start(seed)
   -- (its aspect: a family kept in the water; Game:setAspects)
   state.aspect = state.aspects and state.aspects[state.creatureId] or nil
   state.water = require("families").rollWater(state.draftRng, state.creatureId, state.aspect)
-  state.tideBrings, state.pendingBrings = nil, nil
   state.mode = "playing"
   state.score = 0
   state.shields = state.stats.shieldMax

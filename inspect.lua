@@ -172,10 +172,11 @@ function Inspect.rank(fam, n, inWater)
     if E then table.insert(lines, 1, { text = E.text .. " " .. E.note, color = C.ivory }) end
     if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
         -- (A family grown is never dealt rarely: pool.lua thins only the
-        -- families neither in the water nor grown.)
+        -- families neither in the water nor grown. The water is the run's
+        -- start's: no tide brings a family in.)
         local text = inWater and "IN THE WATER: the shop deals it."
             or (n > 0) and "NOT IN THE WATER, BUT GROWN: the shop deals it as if it were."
-            or "OUT OF THE WATER: dealt rarely, until a tide brings it."
+            or "OUT OF THE WATER: dealt rarely, until you grow one of its cards."
         table.insert(lines, 1, { text = text, color = (inWater or n > 0) and C.mint or C.dim })
     end
     return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),

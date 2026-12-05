@@ -1,11 +1,44 @@
 -- The water (the systems synthesis, phase 4, "Currents"; the owner's pick,
 -- 2026-12-02): four families in the water each run, the creature's two
 -- natives and two drawn; the shop deals mostly from them and from families
--- grown; each tide brings a family in, for the drawn one grown least.
+-- grown. The water is the run's start's: a tide brings no family in (the
+-- owner, 2026-12-05).
 local Families = require("families")
 local Pool = require("pool")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
+
+-- A wave cleared: the shop open.
+local function toShop(t, g)
+    g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g:update(H.DT, {}); g.waveTimer = 0; g:update(H.DT, {})
+    g.levelsBanked = 0
+    if g.mode == "draft" then g.draft, g.levelsBanked = nil, 0; require("shop").open(g) end
+    t.eq(g.mode, "shop", "the shop")
+end
+
+local function water(g) return table.concat(g.water, " ") end
+
+-- Waves cleared and shops left by tide i (or by none, the tide screen's
+-- tide i): the water as it was at the start, and no tide brings anything.
+local function tidesKeep(t, g, i, byScreen)
+    local was = water(g)
+    for n = 1, 3 do
+        toShop(t, g)
+        t.eq(g.shop.brings, nil, "a tide brings nothing")
+        g.events = {}
+        if byScreen then
+            t.ok(g:shopLeave(), "left with no tide")
+            t.eq(g.mode, "tide", "the tide screen")
+            t.ok(g:chooseTide(i))
+        else
+            t.ok(g:shopLeave(i), "left by tide " .. i)
+        end
+        t.eq(g.mode, "playing")
+        t.eq(water(g), was, "wave " .. g.wave .. ": the water as at the start")
+        t.eq(H.hasEvent(g, "water"), nil, "no family comes in")
+    end
+end
 
 return {
     -- The aspect (the owner's pick, 2026-12-02): a creature's first prestige
@@ -19,11 +52,8 @@ return {
             t.eq(#g.water, Families.WATER, "four in the water")
             t.ok(Families.inWater(g.water, "VENOM"), "seed " .. seed .. ": Venom, the aspect")
             for _, f in ipairs(Families.NATIVE.spitfin) do t.ok(Families.inWater(g.water, f), "and the natives") end
-            -- Every tide's family comes in for the other drawn one, never the aspect's.
-            for _, fam in ipairs(Families.ORDER) do
-                Families.bring(g.water, fam, "spitfin", {}, g.aspect)
-                t.ok(Families.inWater(g.water, "VENOM"), "Venom stays through " .. fam)
-            end
+            tidesKeep(t, g, 1 + seed % 2)
+            t.ok(Families.inWater(g.water, "VENOM"), "Venom stays through the tides")
         end
         local w = Families.rollWater(RNG.new(3), "spitfin", "ACID")    -- a native: no change
         t.eq(#w, Families.WATER, "a native aspect changes nothing")
@@ -79,26 +109,12 @@ return {
         t.ok(blood > 150, "Blood grown: dealt freely (" .. blood .. ")")
     end,
 
-    ["a tide brings a family in, for the drawn one grown least; the natives stay"] = function(t)
-        local water = { "ACID", "INK", "VENOM", "LIGHT" }           -- (the Spitfin's natives: Acid, Ink)
-        local out = Families.bring(water, "SPORE", "spitfin", { VENOM = 3, LIGHT = 0 })
-        t.eq(out, "LIGHT", "the drawn one grown least")
-        t.ok(Families.inWater(water, "SPORE") and Families.inWater(water, "ACID") and Families.inWater(water, "INK"))
-        t.eq(#water, 4)
-        local brings = Families.tideBrings(RNG.new(2), water, 2)
-        t.eq(#brings, 2)
-        for _, f in ipairs(brings) do t.ok(not Families.inWater(water, f), f .. " is not in the water") end
-    end,
-
-    ["leaving the shop by a tide brings its family"] = function(t)
-        local g = H.started(1)
-        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
-        g:update(H.DT, {}); g.waveTimer = 0; g:update(H.DT, {})
-        t.eq(g.mode, "shop")
-        local fam = g.shop.brings[1]
-        t.ok(fam and not Families.inWater(g.water, fam), "the first tide brings a family not in the water")
-        g:shopLeave(1)
-        t.ok(Families.inWater(g.water, fam), fam .. " came in")
-        t.eq(#g.water, Families.WATER)
+    -- (The owner, 2026-12-05: "BRINGS" removed. A tide is danger against
+    -- reward, and a route; the water is the start's.)
+    ["leaving the shop by a tide leaves the water as it was"] = function(t)
+        for _, c in ipairs(require("creatures").ORDER) do
+            for i = 1, 2 do tidesKeep(t, H.started(i, c), i) end
+        end
+        tidesKeep(t, H.started(5), 2, true)
     end,
 }
