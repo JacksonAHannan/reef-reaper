@@ -40,6 +40,14 @@ local function costs(g, place)
     return g.shields < before
 end
 
+-- main.lua read as text: drawing runs only in the game.
+local function mainSource(t)
+    local f = io.open((love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or ".") .. "/main.lua", "rb")
+    t.ok(f, "main.lua read")
+    local src = f:read("*a"); f:close()
+    return src
+end
+
 return {
     ["the three readability settings are on by default, kept when off, and an older file gets them on"] = function(t)
         local d = Settings.defaults()
@@ -138,6 +146,21 @@ return {
         end
     end,
 
+    -- (Drawing runs only in the game, so main.lua's order is read.)
+    ["a clinging Latcher and its bite arc are drawn once, over the body and under the shots"] = function(t)
+        local src = mainSource(t)
+        local world = src:match("local function drawWorld%(state%).-\nend")
+        t.ok(world, "drawWorld found")
+        local body = world:find('fx.drawCreatureMarker(state, "body")', 1, true)
+        local cling = world:find("fx.drawClinging(state)", 1, true)
+        local hazards = world:find("fx.drawBossHazards(state)", 1, true)
+        local shots = world:find("fx.drawEnemyShots(state)", 1, true)
+        t.ok(body and cling and hazards and shots and body < cling and cling < hazards and cling < shots, "the order")
+        t.ok(src:find("a.state ~= \"queued\" and not fx.clingsOver(a) then fx.drawEnemyBody(a, t)", 1, true), "its body left out of the swarm's pass")
+        t.ok(src:find("not fx.statusShine(a) and not fx.clingsOver(a)", 1, true), "and its light")
+        t.ok(src:match("function fx%.drawClinging.-\nend"):find("fx.drawLatchTell(a)", 1, true), "its bite arc with it")
+    end,
+
     ["the meat is taken from as near as before at the third depth"] = function(t)
         local g = open(9)
         local x, y = mid(g)
@@ -180,8 +203,7 @@ return {
             t.near(my - y, p.h / 2 * k, 1e-9, "scale " .. scale .. ": out with the drawing")
             t.ok(y < p.y, "ahead of the simulation's maw")
         end
-        local f = io.open((love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or ".") .. "/main.lua", "rb")
-        local src = f:read("*a"); f:close()
+        local src = mainSource(t)
         local jaw = src:match("drawOneJaw = function.-\nend")
         t.ok(jaw and jaw:find("Clarity.maw(p, fx.growK)", 1, true), "the drawn Jaw uses it")
     end,

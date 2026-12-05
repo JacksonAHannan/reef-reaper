@@ -7584,9 +7584,76 @@ local function drawShadows(state)
     sprites.tint = nil
 end
 
+-- Does fish a cling to you where it is drawn over your body (drawWorld's
+-- fx.drawClinging) rather than with the swarm? Not while the body is hidden.
+function fx.clingsOver(a) return a.state == "latched" and fx.overBody == true end
+
+-- One fish's body: its elite crust and tell, its tints, a hit's flash.
+function fx.drawEnemyBody(a, t)
+    local _, tinted, stand = fx.formArt(a)
+    if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
+    sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
+        or (tinted and fx.FORM_TINT[a.form]) or nil
+    fx.drawSpawnIn(a, t)                      -- a warping fish's body, dissolving in
+    drawEnemy(a, t)
+    if a.elite then fx.drawEliteTell(a, t) end
+    local f = fx.hitFlash[a]
+    if f and f > 0 then
+        love.graphics.setBlendMode("add")
+        sprites.tint = IVORY
+        drawEnemy(a, t)
+        love.graphics.setBlendMode("alpha")
+    end
+    local shine, shineA = fx.statusShine(a)
+    local sh = shine and fx.recolor()
+    if sh then
+        love.graphics.setShader(sh)
+        sprites.tint = shine
+        drawEnemy(a, t, 0, 0, shineA)
+        love.graphics.setShader()
+    end
+    sprites.tint = nil
+end
+
+-- The coral arc filling round a clinging fish as its bite comes.
+function fx.drawLatchTell(a)
+    if not a.latchT then return end
+    local k = math.min(1, a.latchT / Attackers.latchBiteOf(a))
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
+    fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.7, 1, 0, 0, nil, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k)
+end
+
+-- The fish clinging to you, over the grown body and its marker, with the arc
+-- of the bite coming: under the enemy shots and the hazards (2026-12-05, the
+-- owner's pick: under the body they were lost from the second depth on).
+-- Drawn here only, so their light is added once.
+function fx.drawClinging(state)
+    if not (sprites and fx.overBody and state.aliens) then return end
+    local t = now()
+    for i = 1, #state.aliens do
+        local a = state.aliens[i]
+        if a.state == "latched" then
+            if a.elite then fx.drawEliteRing(a, t) end
+            fx.drawEnemyBody(a, t)
+            love.graphics.setBlendMode("add")
+            local shine = fx.statusShine(a)
+            local sh = shine and fx.recolor()
+            if sh then love.graphics.setShader(sh) end
+            sprites.tint = sh and shine or nil
+            fx.drawEnemyGlow(a, t, "halo")
+            fx.drawEnemyGlow(a, t, "glow")
+            sprites.tint = nil
+            if sh then love.graphics.setShader() end
+            love.graphics.setBlendMode("alpha")
+            fx.drawLatchTell(a)
+            love.graphics.setColor(1, 1, 1, 1)
+        end
+    end
+end
+
 fx.glowGroups = { names = {}, groups = {} }
 function fx.glowKey(a) return (fx.formArt(a)) end
-function fx.glowKeep(a) return a.state ~= "queued" and not fx.statusShine(a) end
+function fx.glowKeep(a) return a.state ~= "queued" and not fx.statusShine(a) and not fx.clingsOver(a) end
 
 local function drawAliens(state)
     local aliens = state.aliens
@@ -7626,35 +7693,11 @@ local function drawAliens(state)
     love.graphics.setBlendMode("alpha")
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.elite and a.state ~= "queued" and a.state ~= "warping" then fx.drawEliteRing(a, t) end
+        if a.elite and a.state ~= "queued" and a.state ~= "warping" and not fx.clingsOver(a) then fx.drawEliteRing(a, t) end
     end
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" then
-            local _, tinted, stand = fx.formArt(a)
-            if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
-            sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
-                or (tinted and fx.FORM_TINT[a.form]) or nil
-            fx.drawSpawnIn(a, t)                      -- a warping fish's body, dissolving in
-            drawEnemy(a, t)
-            if a.elite then fx.drawEliteTell(a, t) end
-            local f = fx.hitFlash[a]
-            if f and f > 0 then
-                love.graphics.setBlendMode("add")
-                sprites.tint = IVORY
-                drawEnemy(a, t)
-                love.graphics.setBlendMode("alpha")
-            end
-            local shine, shineA = fx.statusShine(a)
-            local sh = shine and fx.recolor()
-            if sh then
-                love.graphics.setShader(sh)
-                sprites.tint = shine
-                drawEnemy(a, t, 0, 0, shineA)
-                love.graphics.setShader()
-            end
-            sprites.tint = nil
-        end
+        if a.state ~= "queued" and not fx.clingsOver(a) then fx.drawEnemyBody(a, t) end
     end
     fx.drawDying()                                   -- the dead, dissolving (fx.dissolveFrom)
     love.graphics.setBlendMode("add")
@@ -7678,7 +7721,7 @@ local function drawAliens(state)
         if sh then love.graphics.setShader(sh) end
         for i = 1, #aliens do
             local a = aliens[i]
-            local shine = a.state ~= "queued" and fx.statusShine(a)
+            local shine = a.state ~= "queued" and not fx.clingsOver(a) and fx.statusShine(a)
             if shine then
                 sprites.tint = sh and shine or nil
                 fx.drawEnemyGlow(a, t, "halo")
@@ -7721,11 +7764,7 @@ local function drawAliens(state)
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
             love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(by), math.max(S, bw * math.max(0, a.hp / a.maxHp)), S)
         end
-        if a.state == "latched" and a.latchT then            -- (its bite coming: a coral arc filling)
-            local k = math.min(1, a.latchT / Attackers.latchBiteOf(a))
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
-            fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.7, 1, 0, 0, nil, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k)
-        end
+        if a.state == "latched" and not fx.clingsOver(a) then fx.drawLatchTell(a) end   -- (its bite coming)
         if a.type == "chainjelly" and a.drift and Attackers.chainLead(a.drift) == a then fx.drawChain(a.drift, t) end
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then
@@ -16667,6 +16706,12 @@ local function drawWorld(state)
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
+    -- (The creature drawn in the water: not in the menus over it, nor while it
+    -- swims home from the shop's window. What clings to it is then drawn over
+    -- its body: fx.clingsOver.)
+    local m = state.mode
+    local shown = m ~= "title" and m ~= "gameover" and m ~= "draft" and m ~= "shop" and state.player
+    fx.overBody = (shown and not ui.win.home) and true or false
     drawAliens(state)
     drawBullets(state)
     own = fx.ownBegin(state)
@@ -16677,8 +16722,6 @@ local function drawWorld(state)
     fx.ownEnd(own)
 
     -- Hidden behind the draft, where it would sit under the mutation row.
-    local m = state.mode
-    local shown = m ~= "title" and m ~= "gameover" and m ~= "draft" and m ~= "shop" and state.player
     if shown then
         own = fx.ownBegin(state)
         if own then                                   -- (faded: your ghosts and aura under the Jaw and the warnings)
@@ -16718,6 +16761,7 @@ local function drawWorld(state)
     local marked = shown and not ui.win.home
     if marked then fx.drawCreatureMarker(state, "body") end   -- (over every effect and the dark)
     if shown then fx.drawChitinPips(state) end        -- (under what can hurt you)
+    fx.drawClinging(state)                            -- (what clings to you, over your body)
     fx.drawBossHazards(state)                         -- what can hurt you, over everything
     fx.drawEnemyShots(state)
     if marked then fx.drawCreatureMarker(state, "core") end   -- (over even that)
