@@ -11543,7 +11543,7 @@ function ui.tideKey(key)
 end
 
 function ui.mouseTarget(mx, my)
-    if not game or ui.settingsOpen or ui.workshopOpen then return nil end
+    if not game or ui.settingsOpen or ui.workshopOpen or ui.body.open then return nil end
     if ui.collection.open then
         local what, i = ui.collectionHit(mx, my)
         return what and ("coll" .. what), i
@@ -11593,6 +11593,9 @@ function love.mousemoved(mx, my)
         local scale, offX, offY, scaleY = ui.letterbox()
         ui.mouseView, ui.mouseAt = { (mx - offX) / scale, (my - offY) / scaleY }, now()
     end
+    if ui.settingsOpen then ui.settingsMouseMoved(mx, my); return end
+    if ui.workshopOpen then ui.workshopMouseMoved(mx, my); return end
+    if ui.body.open then return end                   -- (YOUR BODY reads the pointer as it draws)
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
         ui.draftHover(i, id)
@@ -11627,6 +11630,15 @@ end
 
 function love.mousepressed(mx, my, button)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the click)
+    if ui.settingsOpen then ui.settingsMousePressed(mx, my, button); return end
+    if ui.workshopOpen then ui.workshopMousePressed(mx, my, button); return end
+    -- YOUR BODY covers the screen: nothing under it takes a click (a click
+    -- over the pause menu's hidden RESUME had set the run going behind it);
+    -- a right-click closes it.
+    if ui.body.open then
+        if button == 2 then ui.closeBody() end
+        return
+    end
     if game and game.mode == "shop" then              -- pick up, put down; a right-click sells
         ui.shopMousePressed(mx, my, button)
         return
@@ -14899,7 +14911,7 @@ function ui.drawBody(state)
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf((lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I OR ESC TO CLOSE."
+    love.graphics.printf((lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
         or ("USE THE D-PAD TO READ EACH ONE.  " .. prompts().back .. " TO CLOSE."),
         rx0, VIEW_H - 40, rw, "center")
     -- The focus follows a mouse that moves (a still one leaves the pad's).
@@ -16401,6 +16413,49 @@ function ui.drawSettingsBody(x, y)
     love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. back .. "  BACK", x + 20, y + h - 56, w - 40, "center")
 end
 
+-- The mouse in the settings (2026-12-05, overnight: the panel was keys and
+-- pad only, though a click opens it): the row under the pointer takes the
+-- focus; a click changes it as Enter does, a click on its "<" (or a right-
+-- click) steps it back, and BACK closes. A click while a key is being bound
+-- keeps the old key, as Esc does.
+function ui.settingsHit(mx, my)
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
+    local w, h = ui.SETTINGS_W, ui.SETTINGS_H
+    local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    local rowW, rowH, rx = w - 120, ui.SETTINGS_PITCH - 4, x + 60
+    if vx < rx or vx > rx + rowW then return nil end
+    local i = math.floor((vy - (y + 76)) / ui.SETTINGS_PITCH) + 1
+    if i < 1 or i > #ui.SETTINGS_ROWS then return nil end
+    if vy > y + 76 + (i - 1) * ui.SETTINGS_PITCH + rowH then return nil end      -- (the gap under a row)
+    local dir = 1
+    if i < #ui.SETTINGS_ROWS then
+        local lx = rx + rowW - 46 - fonts.hud:getWidth(ui.settingValue(i)) - 28    -- (the "<", as drawn)
+        if vx >= lx - 10 and vx <= lx + fonts.hud:getWidth("<") + 10 then dir = -1 end
+    end
+    return i, dir
+end
+
+function ui.settingsMouseMoved(mx, my)
+    local i = ui.settingsHit(mx, my)
+    if i and i ~= ui.settingsFocus and not ui.settingsCapture then
+        ui.settingsFocus = i
+        Sound.play("hit", 1.6)
+    end
+end
+
+function ui.settingsMousePressed(mx, my, button)
+    if ui.settingsCapture then
+        ui.settingsCapture = nil
+        Sound.play("hit", 1.6)
+        return
+    end
+    local i, dir = ui.settingsHit(mx, my)
+    if not i or (button ~= 1 and button ~= 2) then return end
+    ui.settingsFocus = i
+    ui.changeSetting(i, (button == 2) and -1 or dir)
+end
+
 -- Developer cheats (dev.lua): F1 toggles them; F2-F8 act while they are on,
 -- and a legend in the lower left lists them.
 function ui.devKey(key)
@@ -16591,6 +16646,53 @@ function ui.workshopKey(key)
     elseif key == "escape" or key == "tab" or key == "backspace" then
         ui.workshopOpen = false
         Sound.play("pickup")
+    end
+end
+
+-- The mouse in the Workshop (2026-12-05, overnight: a click on a creature's
+-- UPGRADES opened it, then the mouse did nothing): the row under the pointer
+-- takes the focus and a click buys it as Enter does (PRESTIGE asks twice);
+-- the "<" and ">" beside the page's name turn the page. Returns "row", i or
+-- "page", -1/1 (the layout of ui.drawWorkshopBody and ui.drawFamiliesPage).
+function ui.workshopHit(mx, my)
+    local scale, offX, offY, scaleY = ui.letterbox()
+    local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
+    local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
+    local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    local families = ui.workshopCreature == "families"
+    if vy >= y + 56 and vy <= y + 68 + fonts.hud:getHeight() then
+        local name = families and "THE FAMILIES" or Creatures.get(ui.workshopCreature or "spitfin").name:upper()
+        local nameW, arrowW = fonts.hud:getWidth(name), fonts.hud:getWidth("<")
+        local lx, gx = x + w / 2 - nameW / 2 - 34, x + w / 2 + nameW / 2 + 20
+        if vx >= lx - 14 and vx <= lx + arrowW + 14 then return "page", -1 end
+        if vx >= gx - 14 and vx <= gx + arrowW + 14 then return "page", 1 end
+        return nil
+    end
+    local n, top, gap = #ui.workshopOrder(), y + 120, 4
+    local rowH = math.min(38, math.floor((h - (top - y) - 104) / (n + 2)) - gap)
+    local rowW, rx = w - 100, x + 50
+    if vx < rx or vx > rx + rowW or vy < top then return nil end
+    local i = math.floor((vy - top) / (rowH + gap)) + 1
+    if i > ui.workshopRows() or vy > top + (i - 1) * (rowH + gap) + rowH then return nil end
+    return "row", i
+end
+
+function ui.workshopMouseMoved(mx, my)
+    local what, i = ui.workshopHit(mx, my)
+    if what == "row" and i ~= ui.workshopFocus then
+        ui.workshopFocus, ui.workshopArmed = i, nil
+        Sound.play("hit", 1.6)
+    end
+end
+
+function ui.workshopMousePressed(mx, my, button)
+    if button ~= 1 then return end
+    local what, i = ui.workshopHit(mx, my)
+    if what == "page" then
+        ui.workshopKey((i < 0) and "left" or "right")
+    elseif what == "row" then
+        if i ~= ui.workshopFocus then ui.workshopFocus, ui.workshopArmed = i, nil end
+        ui.workshopKey("return")
     end
 end
 
