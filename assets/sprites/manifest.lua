@@ -1745,6 +1745,46 @@ return {
         faces = "up",
         link = 4,
     },
+    chainjelly = {
+        image = "chainjelly.png",
+        frameW = 14,
+        frameH = 13,
+        pivot = { 7, 6 },
+        hitbox = { x = 2, y = 1, w = 10, h = 10 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 5,
+                durations = { 110, 140, 220, 260, 300 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 5,
+                durations = { 110, 140, 220, 260, 300 },
+                loop = true,
+            },
+            live = {
+                row = 2,
+                frames = 3,
+                durations = { 60, 50, 70 },
+                loop = true,
+            },
+            live_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 60, 50, 70 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 3, y = 10, n = 6, ramp = "glow", spacing = 2, width = 1 },
+            { x = 5, y = 10, n = 7, ramp = "glow", spacing = 2, width = 1 },
+            { x = 8, y = 10, n = 7, ramp = "glow", spacing = 2, width = 1 },
+            { x = 10, y = 10, n = 6, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2768,6 +2808,11 @@ return {
                 row = 17,
                 frames = 3,
                 names = { "sac_shard", "head", "tail" },
+            },
+            chainjelly = {
+                row = 21,
+                frames = 3,
+                names = { "bell_corner", "stomach", "tentacle" },
             },
             coiler = {
                 row = 20,

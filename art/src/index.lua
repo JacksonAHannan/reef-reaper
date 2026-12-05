@@ -53,6 +53,7 @@ return {
     { name = "shieldback", tier = 1, group = "enemies" },
     { name = "coiler", tier = 1, group = "enemies" },
     { name = "coiler_body", tier = 1, group = "enemies" },
+    { name = "chainjelly", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

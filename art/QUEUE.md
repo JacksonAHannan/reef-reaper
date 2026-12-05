@@ -62,6 +62,24 @@ with the music. Bosses go further.
    read too thin for a hazard across 240 px, a `chain_current` sheet the
    code chains between the pair (`live` 3 frames, a thick braided arc;
    `dim` 2 frames, a faint thread).
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `art/pxo/chainjelly.pxo` (layers `body` and `glow`), 14x13 frames,
+     hitbox 2,1 10x10, anchor (7, 6), `faces = "up"`, four code-drawn
+     tentacles from the corners (meta.tentacles). A square box-jelly bell:
+     its stomach hanging down the middle, gonads on its faces, an eye low on
+     either side, the nerve ring along the margin. `idle` 5 frames looping
+     (110/140/220/260/300 ms, the Crown Jelly's pulse: contracted, flared,
+     relaxed), a crackle jumping round the bell a new place each frame, the
+     knot under the stomach lit; glow 41-48%, body luminance 0.064. `live`
+     3 frames looping (60/50/70 ms): the bell held contracted and lit
+     through, the ring glow_light, its knot ivory, sparks thrown off.
+     Meat chunks `bell_corner`, `stomach`, `tentacle`. Its stand-in is gone
+     from Game.ART_STANDIN. For the code: play `live` while
+     Attackers.chainLive(D), `idle` otherwise (the pulse lift applies, as
+     for the jellies). No `chain_current` sheet yet: the bolt chain over its
+     cyan glow may read well enough; draw one if a playtest says it is thin.
+     Weak spots: the stomach reads as a straight red bar; at rest the bell
+     is a plain box (no top curve).
 
 23. [ ] **The Coiler** (2026-12-04, Phase 3, with the Shieldback and the
    Wrasse). game.lua `coiler` (attackers.lua Attackers.COIL): an eel that

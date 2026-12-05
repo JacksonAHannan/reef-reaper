@@ -34,8 +34,9 @@
 --
 -- 2026-12-04: chunks for the fish built around the dash as their art lands
 -- (art/QUEUE.md jobs 21-26): the shieldback's shell shard, carapace plate and
--- fin; the coiler's jaw, banded body ring and tail tip; hand-drawn in
--- Pixelorama in the same raw palette.
+-- fin; the coiler's jaw, banded body ring and tail tip; the chain jelly's
+-- bell corner, stomach and tentacle; hand-drawn in Pixelorama in the same raw
+-- palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -793,6 +794,42 @@ return {
                 "..kjjjk..",
                 "..kpqpk..",
                 "..uuuuu..",
+                ".........",
+            },
+        } },
+        -- chainjelly: a corner of the square bell with its stubs, the stomach, a tentacle
+        { name = "chainjelly", names = { "bell_corner", "stomach", "tentacle" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                ".kkkk....",
+                ".kjjjk...",
+                ".kfjjjk..",
+                ".kffjju..",
+                ".kgluu...",
+                ".k.k.....",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                "...uuu...",
+                "..uqqqu..",
+                "..kqRqk..",
+                "..kjqjk..",
+                "..kjqjk..",
+                "...kRk...",
+                "....l....",
+                ".........",
+            },
+            {
+                ".........",
+                "......uu.",
+                ".....kju.",
+                "....kjk..",
+                "...kjk...",
+                "..kjk....",
+                ".klk.....",
+                ".kk......",
                 ".........",
             },
         } },
