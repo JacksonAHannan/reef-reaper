@@ -50,6 +50,8 @@ function Inspect.card(state, id, tier, variant)
     local sub = (slot and Body.NAME[slot]:upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
         .. (def.rarity or "common"):upper()
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
+    -- The card that growing this one would take off its part, or nil.
+    local out = state and slot and Body.isOpen(state, slot) and Body.replaces(state, id, variant) or nil
     -- What each tier to come does, the next first (the owner, 2026-12-04: "a
     -- player needs to be able to see what an upgrade is going to do for a
     -- card before committing to the upgrade"; at I it showed only III).
@@ -60,6 +62,8 @@ function Inspect.card(state, id, tier, variant)
         local V = Cards.VARIANTS[variant]
         lines[#lines + 1] = { text = V.name .. ": " .. V.job .. ".", color = C.variant and C.variant[variant] or C.amber }
     end
+    local rule = state and not Pool.held(state, id) and Inspect.partRule(state, slot, variant, out)
+    if rule then lines[#lines + 1] = { text = rule, color = C.mint or C.ivory } end
     -- Its family's bonus for each such card grown (families.lua EACH: a
     -- common Venom card's chance to poison and poison damage).
     local E = Families.EACH[def.family or ""]
@@ -77,7 +81,8 @@ function Inspect.card(state, id, tier, variant)
         end
     end
     if slot and not (state and Body.isOpen(state, slot)) and state then
-        lines[#lines + 1] = { text = "ITS PART, THE " .. Body.NAME[slot]:upper() .. ", IS NOT GROWN YET.", color = C.coral }
+        lines[#lines + 1] = { text = "ITS PART, THE " .. Body.NAME[slot]:upper() .. ", IS NOT GROWN YET.", color = C.coral,
+            locked = true }
     end
     -- Its fusions (fuse.lua; the owner, 2026-12-04: "some kind of indication
     -- of which parts create fusions together"): fused, paired (and how far
@@ -102,14 +107,20 @@ function Inspect.card(state, id, tier, variant)
         else
             -- (One line for all of them: each its own, three partners said
             -- "once both are at III" three times over.)
-            local with = {}
+            -- (A partner that this card would take the place of goes to the
+            -- tray or is sold: the two fuse only if another card makes room.)
+            local with, instead = {}, nil
             for _, p in ipairs(Fuse.partnersFor(state, id)) do
-                with[#with + 1] = "YOUR " .. Pool.def(p.partner).name:upper() .. ": " .. Fuse.DUOS[p.duo].name:upper()
+                local name, duo = Pool.def(p.partner).name:upper(), Fuse.DUOS[p.duo].name:upper()
+                if p.partner == out then
+                    instead = "TO FUSE WITH YOUR " .. name .. " (" .. duo .. " AT III + III), FREE ANOTHER PLACE FIRST."
+                else with[#with + 1] = "YOUR " .. name .. ": " .. duo end
             end
             if #with > 0 then
                 lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(with, "; OR ") .. ", ONCE BOTH ARE AT III.",
                     color = C.amber }
             end
+            if instead then lines[#lines + 1] = { text = instead, color = C.amber } end
         end
     end
     local makes = {}
@@ -121,6 +132,50 @@ function Inspect.card(state, id, tier, variant)
     end
     return { title = def.name:upper() .. ((tier > 1) and (" " .. ROMAN[tier]) or ""),
         color = famColor(fams[1] or "GUT"), sub = sub, lines = lines }
+end
+
+-- What growing a card in the Fins or the Maw adds by the part's own rule
+-- (body.lua Body.JOB; the coherence audit, 2026-12-05: it showed only in the
+-- part's tooltip): a dash for each Fins card; for each Maw card past the
+-- first a glob, a Jaw, a bite or glow, by the creature. out: the card it
+-- takes the place of, or nil. Nil for other parts.
+function Inspect.partRule(state, slot, variant, out)
+    if slot == "FINS" then
+        return "FINS: +1 DASH FOR EACH CARD GROWN HERE." .. (out and " IT SWAPS ONE OUT: NO MORE." or "")
+    end
+    if slot ~= "MAW" then return nil end
+    local c = require("creatures").get(state.creatureId)
+    local more = c.aura and "20% GLOW" or c.jawWeapon and "1 JAW" or c.dashBurst and "1 BITE A DASH" or "1 GLOB"
+    local text = "MAW: +" .. more .. " FOR EACH CARD PAST THE FIRST."
+    if variant == "negative" then return text .. " AN ABYSSAL ONE ADDS NONE." end
+    if out then return text .. " IT SWAPS ONE OUT: NO MORE." end
+    local places = #Body.occupants(state, "MAW") - require("fuse").places(state, "MAW")
+    return text .. ((places >= 1) and " THIS IS ONE." or "")
+end
+
+-- The shop's outcome line for an offer at price, and its colour. What it
+-- says is taken off the card's own lines (info): a locked part was said
+-- twice.
+function Inspect.outcome(state, info, id, variant, price)
+    local Shop = require("shop")
+    local part = Body.slot(id)
+    local name = (Body.NAME[part or "MAW"] or "BODY"):upper()
+    local purse = state.purse or 0
+    local full = #(state.tray or {}) >= Shop.TRAY
+    if purse < price then return "YOU NEED " .. (price - purse) .. " MORE MEAT", C.coral end
+    if not Body.isOpen(state, part) then
+        for k = #info.lines, 1, -1 do
+            if info.lines[k].locked then table.remove(info.lines, k) end
+        end
+        return "YOUR " .. name .. " IS NOT GROWN YET" .. (full and ", AND THE TRAY IS FULL" or ": INTO THE TRAY IT CAN GO"),
+            C.coral
+    end
+    local old = Body.replaces(state, id, variant)
+    if old then
+        return "ON YOUR " .. name .. ", " .. Pool.def(old).name:upper()
+            .. (full and (" IS SOLD (+" .. Shop.sellValue(state, old) .. ")") or " GOES TO THE TRAY"), C.amber
+    end
+    return "IT GROWS ON YOUR " .. name, C.mint
 end
 
 -- A fused pair, one combined card (fuse.lua; the owner, 2026-12-04): its
@@ -239,15 +294,17 @@ end
 --              panel cannot grow over the tray, so the rest goes beside), or
 --              nil
 --   P.below    the tallest a column under the offers may be, for what does
---              not fit the panel at its tallest, or nil
+--              not fit the panel at its tallest, or nil; a column taller
+--              than this at its usual width is measured wide
 --   P.sideHead the height of either column's heading
 --   P.fixed    keep the usual height (a card is carried to the tray under
 --              it): what does not fit waits
 --   P.measure  function(text, level, side): its height wrapped to the
---              panel (side: to the column), with level { font = "body"|
---              "small", gap }
+--              panel (side: to the column; "wide": to the wide column under
+--              the offers), with level { font = "body"|"small", gap }
 -- Returns { level, h (its height), side (the column's, or nil), below
--- (true: that column is the one under the offers), items }: items { kind =
+-- (true: that column is the one under the offers), wide (true: at its
+-- wider width), items }: items { kind =
 -- "line"|"say"|"buttons", n (the line's), y (from the top of its column),
 -- side (true: in the column) }, in reading order.
 Inspect.LEVELS = {
@@ -348,7 +405,7 @@ end
 -- Grown to its tallest, the rest in a column under the offers: from the
 -- first item that would pass the panel's foot (a heading with its text), all
 -- that follow. The buttons sit within the usual height, so never go.
-local function under(P, level, H)
+local function under(P, level, H, column)
     local out = grown(P, level, H)
     local bottom, cut, ends = P.max - Inspect.FOOT, nil, {}
     for i, it in ipairs(out.items) do
@@ -365,7 +422,7 @@ local function under(P, level, H)
     for i = cut, #out.items do
         local it = out.items[i]
         it.y, it.side = sy, true
-        sy = sy + P.measure((it.kind == "say") and P.say.text or P.lines[it.n].text, level, true) + level.gap
+        sy = sy + P.measure((it.kind == "say") and P.say.text or P.lines[it.n].text, level, column) + level.gap
     end
     return { level = level, h = h + Inspect.FOOT, items = out.items, side = sy - level.gap + Inspect.SIDE_PAD, below = true }
 end
@@ -409,10 +466,13 @@ function Inspect.layout(P)
         end
     end
     if P.below and not P.side then
-        for i = 2, #Inspect.LEVELS do                          -- (the lines apart, if the column allows)
-            local level = Inspect.LEVELS[i]
-            out = under(P, level, measured(P, level))
-            if (out.side or 0) <= P.below then return out end
+        for _, column in ipairs({ true, "wide" }) do           -- (the grid's width; if too tall, wider)
+            for i = 2, #Inspect.LEVELS do                      -- (the lines apart, if the column allows)
+                local level = Inspect.LEVELS[i]
+                out = under(P, level, measured(P, level), column)
+                out.wide = (column == "wide") or nil
+                if (out.side or 0) <= P.below then return out end
+            end
         end
     end
     return out

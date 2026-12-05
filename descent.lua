@@ -30,7 +30,7 @@ Descent.DEFS = {
     wreck = { name = "A WRECK", lamp = "amber",
         gain = "Its hold: a hoard of meat to spend.", cost = "Two more elites hunt the next wave." },
     shrine = { name = "A BONE SHRINE", lamp = "violet",
-        gain = "Three rerolls and a banish.", cost = "A chitin layer cracked." },
+        gain = "Three pick rerolls and a banish.", cost = "A chitin layer cracked." },
     pearlbed = { name = "A PEARL BED", lamp = "glow",
         gain = "Pearls for the Workshop.", cost = "None." },
 }

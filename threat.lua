@@ -45,7 +45,7 @@ Threat.RULES = {
     { name = "Brittle Shell", short = "Fewer shards",      text = "Chitin shards drop half as often.",               rule = { shard = 0.5 } },
     { name = "Bigger Shoals", short = "Bigger waves",      text = "Waves bring 20% more fish.",                      rule = { budget = 1.2 } },
     { name = "Boss Fury", short = "Fiercer bosses",          text = "Bosses have 30% more health and attack faster.",  rule = { bossHp = 1.3, bossTempo = 1.15 } },
-    { name = "Fewer Second Looks", short = "One reroll less", text = "One reroll fewer per run.",                       rule = { rerolls = -1 } },
+    { name = "Fewer Second Looks", short = "One pick reroll less", text = "One pick reroll fewer per run.",             rule = { rerolls = -1 } },
     { name = "Swift Predators", short = "Faster fish",    text = "Fish swim and dive 15% faster.",                  rule = { speed = 1.15 } },
     { name = "The Deep Wakes", short = "Older still",     text = "Half the fish come one form older.",              rule = { older = 0.5 } },
 }

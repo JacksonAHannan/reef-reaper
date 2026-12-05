@@ -13298,7 +13298,7 @@ local function drawDraft(state)
     if d.kind == "graft" then
         drawButton(DRAFT_REROLL, "REROLL", "NOT FOR GRAFTS", false, IVORY)
     else
-        drawButton(DRAFT_REROLL, "REROLL", rr .. " LEFT THIS RUN", rr > 0, rr > 0 and AMBER or CORAL)
+        drawButton(DRAFT_REROLL, "REROLL", "PICK REROLLS: " .. rr, rr > 0, rr > 0 and AMBER or CORAL)
     end
     local bn = state.banishes or 0
     if d.kind == "stat" or d.kind == "graft" then
@@ -14684,15 +14684,7 @@ function SH.paneFor(state, e)
         local price = Shop.offerPrice(state, e.i)
         local part = SH.Body.slot(id)
         local open = SH.Body.isOpen(state, part)
-        local old = open and SH.Body.replaces(state, id, v)
-        local say
-        if purse < price then say = { "YOU NEED " .. (price - purse) .. " MORE MEAT", CORAL }
-        elseif not open then say = { "YOUR " .. SH.Body.NAME[part]:upper() .. " IS NOT GROWN YET: INTO THE TRAY IT CAN GO", CORAL }
-        elseif old then
-            local full = #(state.tray or {}) >= Shop.TRAY
-            say = { "ON YOUR " .. SH.Body.NAME[part or "MAW"]:upper() .. ", " .. Pool.def(old).name:upper()
-                .. (full and (" IS SOLD (+" .. Shop.sellValue(state, old) .. ")") or " GOES TO THE TRAY"), AMBER }
-        else say = { "IT GROWS ON YOUR " .. (SH.Body.NAME[part or "MAW"] or "BODY"):upper(), MINT } end
+        local say = { Inspect.outcome(state, info, id, v, price) }
         local i = e.i
         return info, say, {
             { label = s.spoils and "TAKE FREE" or ("BUY " .. price), ok = purse >= price and open,
@@ -14821,24 +14813,18 @@ function SH.paneLayout(state, e, held)
     -- (To the footer at its tallest: drawFooter draws over what is lower.)
     local max = math.floor(VIEW_H - FOOT_H * settings.hudScale) - 4 - SH.PANE_Y
     local below = SH.PANE_Y + max - SH.BELOW_Y
-    local function arrange(sideW)
-        return Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
-            head = 10 + titleH + #sl * fonts.small:getHeight() + 6, buttons = buttons ~= nil,
-            short = SH.PANE_H, max = max, side = under and max or nil, sideHead = fonts.small:getHeight() + 6,
-            below = below, fixed = held,
-            measure = function(text, level, side)
-                local f = fonts[level.font]
-                local _, wl = f:getWrap(text, (side and sideW or SH.PANE_W) - 24)
-                return #wl * f:getHeight()
-            end })
-    end
-    local sideW = SH.SIDE_W
-    local lay = arrange(sideW)
-    if lay.below and lay.side > below then
-        sideW = SH.WIDE_W
-        lay = arrange(sideW)
-    end
-    lay.sideW, lay.sideX = sideW, SH.PANE_X - 12 - sideW
+    local lay = Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
+        head = 10 + titleH + #sl * fonts.small:getHeight() + 6, buttons = buttons ~= nil,
+        short = SH.PANE_H, max = max, side = under and max or nil, sideHead = fonts.small:getHeight() + 6,
+        below = below, fixed = held,
+        measure = function(text, level, side)
+            local f = fonts[level.font]
+            local w = (side == "wide") and SH.WIDE_W or side and SH.SIDE_W or SH.PANE_W
+            local _, wl = f:getWrap(text, w - 24)
+            return #wl * f:getHeight()
+        end })
+    lay.sideW = lay.wide and SH.WIDE_W or SH.SIDE_W
+    lay.sideX = SH.PANE_X - 12 - lay.sideW
     -- Grown, it stops on a clean edge; a family's ladder always covers the
     -- tray and the buttons, which are not in use while a family is in focus.
     if lay.h > SH.PANE_H or (e and e.kind == "rank") then

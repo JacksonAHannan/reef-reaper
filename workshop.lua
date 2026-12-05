@@ -59,7 +59,7 @@ Workshop.DEFS = {
         stats = function(n) return { { stat = "meatMult", mul = 1.08 ^ n } } end,
     },
     instinct = {
-        name = "Old Instinct", text = "One more reroll in every run.",
+        name = "Old Instinct", text = "One more pick reroll in every run.",
         costs = { 20, 40, 70 },
     },
     eye = {

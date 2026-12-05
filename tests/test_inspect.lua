@@ -11,7 +11,7 @@ local function text(info) return Inspect.text(info) end
 -- The shop's panel as main.lua measures it, with a stand-in for its pixel
 -- font: 12 px a letter, 21 px a line, wrapped by words.
 local function measure(str, level, side)
-    local width = (side and 414 or 324) - 24
+    local width = ((side == "wide") and 910 or side and 414 or 324) - 24
     local n, used = 1, 0
     for word in str:gmatch("%S+") do
         local w = #word * 12
@@ -49,7 +49,7 @@ local function whole(t, P, out, what)
                 t.eq(it.n, last + 1, what .. ": in order")
                 last, seen[it.n] = it.n, true
             else says = says + 1 end
-            h = measure(str, out.level, side)
+            h = measure(str, out.level, side and out.wide and "wide" or side)
             t.ok(it.y + h <= (side and out.side or out.h) + 0.5, what .. ": below its column: " .. str)
         end
         t.ok(it.y >= ends[side] - 0.5, what .. ": over the text above")
@@ -287,6 +287,116 @@ return {
         local s = text(Inspect.part(g, "FINS"))
         t.ok(s:find("Fuses once both its cards are at III (now I + II): Ironjaw", 1, true), s)
         t.ok(not s:find("molt", 1, true), s)
+    end,
+
+    -- (The coherence audit and its panel fix, 2026-12-05: what was left.)
+    ["an offer that would take its partner's place doesn't say it fuses with it"] = function(t)
+        local Fuse, Body = require("fuse"), require("body")
+        local found
+        for _, slot in ipairs(Body.ORDER) do
+            local m = Body.MEMBERS[slot]
+            for a = 1, #m do for b = 1, #m do for c = 1, #m do
+                if not found and a ~= b and c ~= a and c ~= b then
+                    local g = H.started(1)
+                    g.run.bosses = 2
+                    Pool.take(g, m[a]); Pool.take(g, m[b])
+                    g.run.picks = { m[a], m[b] }
+                    local out = Body.replaces(g, m[c])
+                    for _, p in ipairs(Fuse.partnersFor(g, m[c])) do
+                        if p.partner == out then found = { g = g, id = m[c], out = out, duo = p.duo, other = (out == m[a]) and m[b] or m[a] } end
+                    end
+                end
+            end end end
+        end
+        t.ok(found, "an offer whose partner makes room for it")
+        local name = Pool.def(found.out).name:upper()
+        local s = text(Inspect.card(found.g, found.id, 1))
+        for line in s:gmatch("[^\n]+") do
+            if line:find("^FUSES WITH YOUR") then t.ok(not line:find("YOUR " .. name .. ":", 1, true), line) end
+        end
+        t.ok(s:find("TO FUSE WITH YOUR " .. name .. " (" .. Fuse.DUOS[found.duo].name:upper()
+            .. " AT III + III), FREE ANOTHER PLACE FIRST.", 1, true), s)
+        -- Free the other card's place and it is true again: nothing makes room.
+        found.g.items[found.other] = nil
+        t.eq(Body.replaces(found.g, found.id), nil)
+        s = text(Inspect.card(found.g, found.id, 1))
+        t.ok(s:find("FUSES WITH YOUR " .. name, 1, true), s)
+        t.ok(not s:find("FREE ANOTHER PLACE", 1, true), s)
+    end,
+
+    ["an offer for a locked part says so once"] = function(t)
+        local Shop = require("shop")
+        local function said(g, purse)
+            g.purse = purse
+            local id = require("body").MEMBERS.HEART[1]
+            local info = Inspect.card(g, id, 1)
+            local say = Inspect.outcome(g, info, id, nil, 100)
+            local n = 0
+            for line in (text(info) .. "\n" .. say):gmatch("[^\n]+") do
+                if line:find("NOT GROWN YET", 1, true) then n = n + 1 end
+            end
+            return n, say
+        end
+        local g = H.started(1)
+        local heart = require("body").MEMBERS.HEART[1]
+        local n, say = said(g, 500)
+        t.eq(n, 1, say)
+        t.eq(say, "YOUR HEART IS NOT GROWN YET: INTO THE TRAY IT CAN GO")
+        n, say = said(g, 10)
+        t.eq(n, 1, "short of meat, the card's line says it")
+        t.eq(say, "YOU NEED 90 MORE MEAT")
+        g.tray = {}
+        for k = 1, Shop.TRAY do g.tray[k] = { id = "pierce", tier = 1 } end
+        n, say = said(g, 500)
+        t.eq(n, 1)
+        t.eq(say, "YOUR HEART IS NOT GROWN YET, AND THE TRAY IS FULL")
+    end,
+
+    ["a Fins offer says its dash, and a Maw offer its glob, Jaw, bite or glow"] = function(t)
+        local Body = require("body")
+        local function rule(g, id, variant)
+            for _, l in ipairs(Inspect.card(g, id, 1, variant).lines) do
+                if l.text:find("^FINS: ") or l.text:find("^MAW: ") then return l.text end
+            end
+        end
+        local fins, maw = Body.MEMBERS.FINS, {}
+        for _, id in ipairs(Body.MEMBERS.MAW) do if id ~= "twin_cannons" then maw[#maw + 1] = id end end
+        local g = H.started(1)
+        t.eq(rule(g, fins[1]), "FINS: +1 DASH FOR EACH CARD GROWN HERE.")
+        t.eq(rule(g, maw[1]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST.", "the first adds none")
+        Pool.take(g, maw[1]); Pool.take(g, fins[1])
+        require("game").applyUpgrades(g)
+        local dashes = g.stats.dashCharges
+        t.eq(rule(g, maw[2]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. THIS IS ONE.")
+        t.eq(rule(g, maw[2], "negative"), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. AN ABYSSAL ONE ADDS NONE.")
+        t.eq(rule(g, fins[2], "negative"), "FINS: +1 DASH FOR EACH CARD GROWN HERE.")
+        t.eq(rule(g, maw[1]), nil, "not on a grown card: its part's tooltip says it")
+        Pool.take(g, maw[2]); Pool.take(g, fins[2])
+        require("game").applyUpgrades(g)
+        t.eq(g.stats.dashCharges, dashes + 1, "as the line said")
+        t.eq(Body.maws(g), 2)
+        -- Full: the new card swaps one out, and adds no more.
+        t.eq(rule(g, maw[3]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. IT SWAPS ONE OUT: NO MORE.")
+        t.eq(rule(g, fins[3]), "FINS: +1 DASH FOR EACH CARD GROWN HERE. IT SWAPS ONE OUT: NO MORE.")
+        for creature, word in pairs({ moray = "+1 JAW", harpoon_eel = "+1 BITE A DASH", anglerfish = "+20% GLOW",
+            deepshell = "+1 GLOB", glass_medusa = "+1 GLOB" }) do
+            local r = rule(H.started(1, creature), maw[1])
+            t.ok(r:find("MAW: " .. word .. " FOR EACH", 1, true), creature .. ": " .. r)
+        end
+    end,
+
+    ["the run's rerolls are pick rerolls wherever they are named"] = function(t)
+        local texts = { require("descent").DEFS.shrine.gain, require("workshop").DEFS.instinct.text }
+        for _, r in ipairs(require("threat").RULES) do
+            if r.rule.rerolls then texts[#texts + 1] = r.text; texts[#texts + 1] = r.short end
+        end
+        t.eq(#texts, 4)
+        for _, s in ipairs(texts) do t.ok(s:lower():find("pick reroll", 1, true), s) end
+        local root = love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or "."
+        local f = assert(io.open(root .. "/main.lua", "r"))
+        local src = f:read("*a")
+        f:close()
+        t.ok(src:find('"PICK REROLLS: " .. rr', 1, true), "the pick screen's button")
     end,
 
     ["a body part says it is locked until it grows, or what it holds"] = function(t)
