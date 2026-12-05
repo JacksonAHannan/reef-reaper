@@ -123,7 +123,7 @@ routes, each with its own theme, so you choose what comes as well as how risky
 the water is: The Ring circles
 you and closes in, Jelly Bloom spins a ball of jellies in the middle of the
 water, Predator Pack comes from both walls at once, Minefield drifts mines down
-through thin schools, Spawning Run's brooders lay fry as fast as you eat, and
+through the schools, Spawning Run's brooders lay fry as fast as you eat, and
 the Lantern Gauntlet screens its snipers behind shoals of lanternfish, From
 Below's schools rise from the seabed behind you, and the Conga's chains wind
 through the water, splitting wherever you cut them, the Shield Wall
@@ -132,13 +132,18 @@ carriers cross with their escorts (eat one before it gets away for its hold),
 and in the Vent Field the seabed erupts in columns of scalding water that
 take the fish too, and in the Whale Fall fish leave their places to feed on a
 whale carcass, worth twice the meat there, and a dash low over it tears meat
-from it.
+from it, and in the Sardine Run a bait ball of fry wheels mid-water, a
+mouthful for a dash through it, in a Cold Seep a dash into a column of
+bubbles rides it straight up, and a Ghost Net sinks through the water,
+trapping the fish it catches and slowing you until a dash tears through it
+(and frees the fish there). Every themed wave is as big as a plain one:
+the plain wave's rows join a theme that would be smaller.
 
 Each depth is its own **biome**, named as you enter it, with its own themed
 waves: the Kelp Shallows (the Ring, Jelly Bloom, Minefield, From Below, the
-Conga), the Lantern Twilight (Lantern Gauntlet, Predator Pack, Shield Wall, the
-Convoy, the Conga) and the Vent Abyss (Vent Field, Spawning Run, Predator
-Pack, Shield Wall, From Below, the Whale Fall). Endless mixes every theme's
+Conga, the Sardine Run), the Lantern Twilight (Lantern Gauntlet, Predator Pack, Shield Wall, the
+Convoy, the Conga, the Ghost Net) and the Vent Abyss (Vent Field, Spawning Run, Predator
+Pack, Shield Wall, From Below, the Whale Fall, Cold Seep). Endless mixes every theme's
 deep form.
 
 Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on

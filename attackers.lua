@@ -112,6 +112,31 @@ Attackers.VENT = { RUMBLE = 1.2, ERUPT = 1.1, WIDTH = 46, SCALD = 0.35 }
 -- swims home. A dash taken low over it (the creature's underside within
 -- REACH of its top: the swim zone ends above the seabed) bites into it and
 -- tears a chunk away: CHUNK pieces of meat, at most BITES a wave, GAP s apart.
+-- The Sardine Run (waves.lua THEMES.sardines; 2026-12-05, the owner: "Do 5
+-- next", the events brainstorm): a bait ball of spec.sardines.n fry, as wide
+-- as spec.sardines.r, AT s after the wave opens. They stream in from a wall
+-- (IN s each, one after another) and wheel round its middle at SPIN rad/s;
+-- the ball drifts across DRIFT of the water above the creature's zone.
+-- Outside the formation, the wave never waits for them (the rest swim off
+-- with it).
+-- Ghost Net (waves.lua THEMES.ghostnet; 2026-12-05, the owner: "Do 5 next",
+-- the events brainstorm): AT s into the wave a net WIDE of the water across
+-- and H high (x the world's scale) sinks from above the top at SINK px/s,
+-- swaying SWAY px, to rest on the seabed as seen (WHALE.FLOOR). Each fish
+-- out of the queue whose middle it sweeps over is caught, up to CATCH: stuck
+-- in it, moving with it, never firing, still holding its place. Inside it
+-- the creature swims at SLOW of its speed. A dash through it tears a HOLE
+-- (once a dash): no slow there, and the fish caught in it go free.
+Attackers.NET = { AT = 2.0, WIDE = 0.36, H = 120, SINK = 42, SWAY = 30, MESH = 15, CATCH = 14, HOLE = 66, SLOW = 0.4 }
+Attackers.NET_FREE = { queued = true, warping = true, lurking = true, burst = true, rifttell = true, netted = true,
+    sweepwind = true, sweeping = true }
+-- Cold Seep (waves.lua THEMES.seeps; 2026-12-05, the owner: "Do 5 next",
+-- the events brainstorm): spec.seeps.n columns of bubbles, WIDTH wide (x the
+-- world's scale), from the seabed to the top. A dash that reaches one turns
+-- straight up it, RIDE x as far, untouchable SAFE s longer: once a dash. A
+-- fish out of its place in one swims at half speed (the swarm's slowT).
+Attackers.SEEP = { WIDTH = 58, RIDE = 1.6, SAFE = 0.25 }
+Attackers.SARDINE = { AT = 1.5, IN = 1.8, SPIN = 1.1, DRIFT = 0.3, FLAT = 0.6 }
 Attackers.WHALE = { W = 270, TOP = 99, REACH = 12, FLOOR = 34, SPEED = 260, FEEDERS = 6, MEAT = 2, CHUNK = 5, BITES = 6, GAP = 0.8,
     FEED_TYPES = { drone = true, diver = true, lanternfish = true } }
 
@@ -782,6 +807,26 @@ function Attackers.updateEnemy(state, e, dt)
             end
         end
         return true
+    elseif s == "netted" then
+        -- Caught in a Ghost Net: carried with it.
+        local net = state.net
+        if not net then e.state = e.slot and "returning" or "crawling"; e.crawl = e.crawl or 100; return true end
+        e.cx, e.cy, e.vx, e.vy = net.x + e.netDX, net.y + e.netDY, 0, 0
+        return true
+    elseif s == "baitball" then
+        -- A fry of the Sardine Run's ball: in from its wall, then wheeling.
+        local ball, Sd = state.baitball, Attackers.SARDINE
+        if not ball then e.state, e.crawl = "crawling", 115; return true end
+        e.ballA = e.ballA + Sd.SPIN * dt
+        e.ballIn = e.ballIn + dt / Sd.IN
+        local tx = ball.x + math.cos(e.ballA) * e.ballR
+        local ty = ball.y + math.sin(e.ballA) * e.ballR * Sd.FLAT
+        local k = math.max(0, math.min(1, e.ballIn))
+        k = k * k * (3 - 2 * k)
+        local nx, ny = e.fromX + (tx - e.fromX) * k, e.fromY + (ty - e.fromY) * k
+        if dt > 0 then e.vx, e.vy = (nx - e.cx) / dt, (ny - e.cy) / dt end
+        e.cx, e.cy = nx, ny
+        return true
     elseif s == "scavswim" or s == "scavenging" then
         -- A Whale Fall's scavenger: down to the carcass, then feeding there.
         local Wh = Attackers.WHALE
@@ -914,6 +959,12 @@ function Attackers.update(state, dt)
     Attackers.updateVents(state, dt, false)
     -- The Whale Fall's carcass and its scavengers.
     Attackers.updateWhale(state, dt)
+    -- The Sardine Run's bait ball.
+    Attackers.updateSardines(state, dt)
+    -- The Cold Seep's columns.
+    Attackers.updateSeeps(state, dt)
+    -- The Ghost Net.
+    Attackers.updateNet(state, dt)
     -- The Convoy's carriers set out on their clock.
     local cv = state.spec and state.spec.convoy
     if cv and (state.convoySent or 0) < cv.n then
@@ -991,11 +1042,148 @@ function Attackers.update(state, dt)
     end
 end
 
--- Between waves: sacs still in flight land and burst, harmless (no frozen
--- effects in the meat collection; tests/test_clear.lua).
--- The Vent Field's vents: their places across the seabed (made on the
--- wave's first tick), the next to go every spec.vents.every s, its rumble,
--- then its eruption (harmless: in the clear, and none start).
+-- The Ghost Net: sinking, catching, slowing the creature, torn by dashes.
+local function inHole(net, x)
+    for _, h in ipairs(net.holes) do
+        if math.abs(x - h.x) <= h.half then return true end
+    end
+    return false
+end
+Attackers.netHole = inHole
+-- A fish the net never catches (not yet in the water, already caught, a
+-- champion, a crossing colony).
+function Attackers.netSkip(a)
+    return Attackers.NET_FREE[a.state] or a.champion or a.type == "mothership" or a.dead
+end
+-- harmless (the clear): it sinks and sways on, and catches, slows and tears
+-- nothing (no frozen effects: tests/test_clear.lua).
+function Attackers.updateNet(state, dt, harmless)
+    state.netSlow = nil
+    if not (state.spec and state.spec.net) then return end
+    if harmless and not state.net then return end
+    local N, W = Attackers.NET, state.world
+    local k = W.scale or 1
+    state.netClock = (state.netClock or 0) + dt
+    local net = state.net
+    if not net then
+        if state.netClock < N.AT then return end
+        local w, h = (W.right - W.left) * N.WIDE, N.H * k
+        local x0 = W.left + w / 2 + state.rng:random() * ((W.right - W.left) - w)
+        net = { x0 = x0, x = x0, y = W.top - h, w = w, h = h, t = 0, holes = {}, caught = 0 }
+        state.net = net
+        B.emit(state, "netdrop", x0, W.top)
+    end
+    net.t = net.t + dt
+    local rest = W.bottom - Attackers.WHALE.FLOOR * k - net.h
+    if net.y < rest then net.y = math.min(rest, net.y + N.SINK * k * dt) end
+    net.x = math.max(W.left + net.w / 2, math.min(W.right - net.w / 2, net.x0 + math.sin(net.t * 0.4) * N.SWAY * k))
+    local x0, x1, y0, y1 = net.x - net.w / 2, net.x + net.w / 2, net.y, net.y + net.h
+    for _, a in ipairs(state.aliens) do                 -- (the caught where the net is now, not a frame behind)
+        if a.state == "netted" then a.cx, a.cy = net.x + a.netDX, net.y + a.netDY; B.place(a) end
+    end
+    if harmless then return end
+    -- Fish swept up.
+    if net.caught < N.CATCH then
+        for _, a in ipairs(state.aliens) do
+            if not Attackers.netSkip(a) and a.cx > x0 and a.cx < x1 and a.cy > y0 and a.cy < y1 and not inHole(net, a.cx) then
+                a.state, a.netDX, a.netDY, a.vx, a.vy = "netted", a.cx - net.x, a.cy - net.y, 0, 0
+                net.caught = net.caught + 1
+                B.emit(state, "netcatch", a.cx, a.cy)
+                if net.caught >= N.CATCH then break end
+            end
+        end
+    end
+    -- The creature: slowed inside, unless in a hole; a dash tears one.
+    local p = state.player
+    local px, py = B.playerCenter(state)
+    local inside = px > x0 and px < x1 and py > y0 and py < y1
+    if inside and (p.dashTimer or 0) > 0 and not p.netTore then
+        p.netTore = true
+        local hole = { x = px, half = N.HOLE * k / 2 }
+        net.holes[#net.holes + 1] = hole
+        for _, a in ipairs(state.aliens) do
+            if a.state == "netted" and math.abs(a.cx - hole.x) <= hole.half then
+                a.state = a.slot and "returning" or "crawling"
+                a.crawl = a.crawl or 100
+            end
+        end
+        B.emit(state, "nettear", px, py)
+    elseif inside and (p.dashTimer or 0) <= 0 and not inHole(net, px) then
+        state.netSlow = N.SLOW
+    end
+end
+-- The Cold Seep: its columns placed, a dash in one carried up it, and the
+-- fish swimming through one slowed.
+function Attackers.inSeep(state, x)
+    local Sp, W = Attackers.SEEP, state.world
+    for _, c in ipairs(state.seeps or {}) do
+        if math.abs(x - c.x) <= Sp.WIDTH * (W.scale or 1) / 2 then return c end
+    end
+    return nil
+end
+function Attackers.updateSeeps(state, dt)
+    local cfg = state.spec and state.spec.seeps
+    if not cfg then return end
+    local Sp, W = Attackers.SEEP, state.world
+    if not state.seeps then
+        state.seeps = {}
+        for i = 1, cfg.n do
+            local u = (i - 0.5) / cfg.n + (state.rng:random() - 0.5) * 0.1
+            state.seeps[i] = { x = W.left + (W.right - W.left) * u, phase = state.rng:random() * 10 }
+        end
+        B.emit(state, "seeps", (W.left + W.right) / 2, W.bottom, { n = cfg.n })
+    end
+    local p = state.player
+    if (p.dashTimer or 0) > 0 and not p.seepRode then
+        local px = B.playerCenter(state)
+        local c = Attackers.inSeep(state, px)
+        if c then
+            p.seepRode = true
+            p.dashDirX, p.dashDirY = 0, -1
+            p.dashDist = p.dashDist * Sp.RIDE
+            p.dashSafe = math.max(p.dashSafe or 0, p.dashTimer + Sp.SAFE)
+            local _, py = B.playerCenter(state)
+            B.emit(state, "seepride", c.x, py)
+        end
+    end
+    for _, a in ipairs(state.aliens) do
+        if a.state ~= "formation" and a.state ~= "queued" and Attackers.inSeep(state, a.cx) then
+            a.slowT = math.max(a.slowT or 0, 0.1)
+        end
+    end
+end
+
+-- The Sardine Run: the ball's middle drifting, and its fry let in.
+function Attackers.updateSardines(state, dt)
+    local cfg = state.spec and state.spec.sardines
+    if not cfg then return end
+    local Sd, W = Attackers.SARDINE, state.world
+    local ball = state.baitball
+    if not ball then
+        ball = { t = 0, phase = state.rng:random() * 6.2831853 }
+        state.baitball = ball
+    end
+    ball.t = ball.t + dt
+    local k = W.scale or 1
+    ball.x = (W.left + W.right) / 2 + math.sin(ball.phase + ball.t * 0.3) * (W.right - W.left) * Sd.DRIFT
+    ball.y = W.zoneTop - cfg.r * Sd.FLAT - 30 * k + math.sin(ball.t * 0.5) * 18 * k
+    if not ball.spawned and ball.t >= Sd.AT then
+        ball.spawned = true
+        local fromX = (state.rng:random() < 0.5) and (W.left - 60) or (W.right + 60)
+        for i = 1, cfg.n do
+            local e = B.newEnemy(state, "fry", nil)
+            e.state = "baitball"
+            e.ballA = state.rng:random() * 6.2831853
+            e.ballR = cfg.r * math.sqrt(0.12 + 0.88 * state.rng:random())
+            e.ballIn = -(i / cfg.n) * 0.9                      -- (one after another)
+            e.fromX, e.fromY = fromX, ball.y + (state.rng:random() - 0.5) * cfg.r
+            e.cx, e.cy = e.fromX, e.fromY
+            B.place(e)
+        end
+        B.emit(state, "baitball", ball.x, ball.y, { n = cfg.n })
+    end
+end
+
 -- The Whale Fall: its carcass, its scavengers sent down on its clock, and
 -- the creature's bites into it.
 function Attackers.updateWhale(state, dt)
@@ -1041,6 +1229,11 @@ function Attackers.updateWhale(state, dt)
     end
 end
 
+-- Between waves: sacs still in flight land and burst, harmless (no frozen
+-- effects in the meat collection; tests/test_clear.lua).
+-- The Vent Field's vents: their places across the seabed (made on the
+-- wave's first tick), the next to go every spec.vents.every s, its rumble,
+-- then its eruption (harmless: in the clear, and none start).
 function Attackers.updateVents(state, dt, harmless)
     local cfg = state.spec and state.spec.vents
     if not cfg and not state.vents then return end
@@ -1148,6 +1341,7 @@ function Attackers.settle(state, dt)
     updateLobs(state, dt, true)
     Attackers.updateRays(state, dt, true)                -- (a line runs on out, harmless)
     Attackers.updateVents(state, dt, true)               -- (a column finishes, harmless)
+    Attackers.updateNet(state, dt, true)                 -- (a Ghost Net sinks on, harmless)
     state.latchSlow = nil                  -- (the wave's fish are gone: nothing clings)
 end
 
@@ -1162,6 +1356,9 @@ function Attackers.reset(state)
     state.rayTimer, state.rayLines = nil, nil
     state.vents, state.ventClock = nil, nil
     state.carcass, state.whaleClock = nil, nil
+    state.baitball = nil
+    state.seeps = nil
+    state.net, state.netClock, state.netSlow = nil, nil, nil
     state.straggleT = nil                              -- (swarm.lua's stragglers)
 end
 

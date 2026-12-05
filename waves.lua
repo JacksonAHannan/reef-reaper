@@ -265,17 +265,45 @@ Waves.THEMES = {
         blurb = "Fish feed on a whale carcass, worth twice the meat there. Dash low over it to bite.",
         by = { nil, nil,
                { layout = { "SOS..SOS", "VVVVVVVVVV", "DDDDDDDDDD", "LLLLLLLLLL" }, whalefall = { every = 1.6, feed = 4.0 } } } },
+    -- Ghost Net (2026-12-05, the owner: "Do 5 next", the events brainstorm):
+    -- a lost net sinks through the water to the seabed (attackers.lua
+    -- Attackers.NET). Fish it sweeps up are stuck in it, easy meat that still
+    -- holds the wave; inside it the creature is slowed; a dash tears a hole
+    -- through it, and frees the fish caught there.
+    ghostnet = { name = "GHOST NET", shape = "top", sectors = { 2 }, budget = 0.8,
+        blurb = "A lost net sinks. Fish caught in it are stuck; it slows you. A dash tears it, and frees them.",
+        by = { nil,
+               { layout = { "S.LLLLLL.S", "VVVVVVVVVV", "DDDDDDDDDD" }, net = true },
+               { layout = { "SS.LLLL.SS", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" }, net = true } } },
+    -- Cold Seep (2026-12-05, the owner: "Do 5 next", the events
+    -- brainstorm): columns of bubbles rise from the seabed (attackers.lua
+    -- Attackers.SEEP). A dash into one rides it up, further and untouchable;
+    -- a fish swimming through one (out of its place) is slowed.
+    seeps = { name = "COLD SEEP", shape = "top", sectors = { 3 }, budget = 0.8,
+        blurb = "Bubbles rise from the seabed. Dash into a column to ride it up; fish in it slow.",
+        by = { nil, nil,
+               { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" }, seeps = { n = 3 } } } },
+    -- The Sardine Run (2026-12-05, the owner: "Do 5 next", the events
+    -- brainstorm): a bait ball of fry turns mid-water (attackers.lua
+    -- Attackers.SARDINE), a meat each and outside the formation, so the wave
+    -- never waits for it; touched, each fry rams as any fish does, so the
+    -- ball is eaten by dashing through it.
+    sardines = { name = "SARDINE RUN", shape = "top", sectors = { 1 }, budget = 0.7,
+        blurb = "A bait ball turns mid-water. Dash through it for a mouthful; don't swim into it.",
+        by = { { layout = { "VVVVVVVV", "DDDDDDDD" }, sardines = { n = 32, r = 74 } },
+               { layout = { "H.VVVV.H", "DDDDDDDD", "VVVVVVVV" }, sardines = { n = 40, r = 82 } },
+               { layout = { "H.SVVS.H", "DDDDDDDDDD", "VVVVVVVVVV" }, sardines = { n = 48, r = 90 } } } },
 }
 -- The biomes (2026-12-05, the owner's pick from the PLAN's proposal, step
 -- A): each depth its own themed waves (THEMES' sectors) and a banner as it
 -- opens (swarm.lua spawnWave, the first wave of each depth).
 Waves.BIOMES = {
-    { name = "THE KELP SHALLOWS", blurb = "Sunlight through the kelp: rings, blooms, mines and chains." },
-    { name = "THE LANTERN TWILIGHT", blurb = "Below the light every fish is a lantern: shoals, packs and convoys." },
-    { name = "THE VENT ABYSS", blurb = "Vents and brine on the seabed, and whatever sinks to it." },
+    { name = "THE KELP SHALLOWS", blurb = "Sunlight through the kelp: rings, blooms, mines, chains and bait balls." },
+    { name = "THE LANTERN TWILIGHT", blurb = "Below the light every fish is a lantern: shoals, packs, convoys and what drifts down." },
+    { name = "THE VENT ABYSS", blurb = "Vents and seeps on the seabed, and whatever sinks to it." },
 }
 Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
-    "vents", "whalefall" }
+    "vents", "whalefall", "sardines", "seeps", "ghostnet" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -527,6 +555,9 @@ function Waves.themed(spec, src, T, by, k, id)
     if by.convoy then spec.convoy = { n = by.convoy.n, escort = by.convoy.escort, pace = pace } end
     if by.vents then spec.vents = { n = by.vents.n, every = by.vents.every * pace } end
     if by.whalefall then spec.whalefall = { every = by.whalefall.every * pace, feed = by.whalefall.feed } end
+    if by.sardines then spec.sardines = { n = by.sardines.n, r = by.sardines.r } end
+    if by.seeps then spec.seeps = { n = by.seeps.n } end
+    if by.net then spec.net = true end
     spec.slots = {}
     if T.shape == "conga" then
         for n, chain in ipairs(by.chains) do
@@ -536,6 +567,9 @@ function Waves.themed(spec, src, T, by, k, id)
                 spec.slots[#spec.slots + 1] = { zone = "conga", row = n, col = i, type = LETTER[c], x0 = 0, y0 = 0 }
             end
         end
+    end
+    if T.shape == "conga" and not by.layout then
+        -- (chains alone)
     elseif T.shape == "ring" or T.shape == "ball" then
         for layer, ring in ipairs(by.rings) do
             local n = math.floor(ring.n * k + 0.5)

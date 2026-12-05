@@ -1931,6 +1931,8 @@ local function startDash(state, input)
   p.dashGhosts = 1
   p.recover = 0
   p.bitten = {}                                 -- each fish bitten once a dash
+  p.seepRode = nil                              -- (a Cold Seep's ride: once a dash, attackers.lua)
+  p.netTore = nil                               -- (a Ghost Net's tear: once a dash, attackers.lua)
   p.snapped = nil                               -- (the Eel: snapped yet this dash)
   Game.spendDash(state)
   local x, y = playerCenter(state)
@@ -2072,6 +2074,7 @@ local function movePlayer(state, dt, input)
     end
   else
     local speed = state.stats.moveSpeed * (state.latchSlow or 1)   -- (Latchers clinging: attackers.lua)
+      * (state.netSlow or 1)                                        -- (a Ghost Net: attackers.lua)
     if p.recover > 0 then
       speed = speed * DASH_RECOVER_MULT
       p.recover = math.max(0, p.recover - dt)

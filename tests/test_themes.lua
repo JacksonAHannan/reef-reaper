@@ -484,4 +484,163 @@ return {
         end
         t.eq(c.bites, Wh.BITES, "at most " .. Wh.BITES .. " bites a wave")
     end,
+
+    -- The Sardine Run (2026-12-05, the owner: "Do 5 next"; attackers.lua
+    -- Attackers.SARDINE).
+    ["the Sardine Run: a bait ball streams in and wheels mid-water, above the creature"] = function(t)
+        local Sd = require("attackers").SARDINE
+        local g = themed(2, "sardines")
+        local n, r = g.spec.sardines.n, g.spec.sardines.r
+        wait(g, Sd.AT + Sd.IN * 1.9 + 0.3)
+        local ball, fry = g.baitball, 0
+        t.ok(ball and ball.spawned, "a ball")
+        for _, a in ipairs(g.aliens) do
+            if a.state == "baitball" then
+                fry = fry + 1
+                t.ok(math.abs(a.cx - ball.x) <= r + 1 and math.abs(a.cy - ball.y) <= r * Sd.FLAT + 1, "in the ball")
+                t.eq(a.slot, nil, "outside the formation")
+            end
+        end
+        t.eq(fry, n, "the whole ball in")
+        t.ok(ball.y + r * Sd.FLAT < g.world.zoneTop, "above the creature's zone")
+        local x0 = ball.x
+        wait(g, 2)
+        t.ok(math.abs(g.baitball.x - x0) > 1, "it drifts")
+    end,
+
+    ["the Sardine Run: the wave never waits for the ball"] = function(t)
+        local Sd = require("attackers").SARDINE
+        local g = themed(2, "sardines")
+        wait(g, Sd.AT + Sd.IN * 1.9 + 0.3)
+        g.budgetLeft = 0
+        for i = #g.aliens, 1, -1 do
+            local a = g.aliens[i]
+            if a.slot then
+                if a.slot.occupant == a then a.slot.occupant = nil end
+                table.remove(g.aliens, i)
+            end
+        end
+        t.ok(#g.aliens > 0, "the ball still turning")
+        wait(g, DT)
+        t.eq(g.mode, "waveclear", "the wave over with the formation")
+        t.eq(#g.aliens, 0, "the ball gone with it")
+    end,
+
+    ["the Sardine Run: a dash through the ball eats a mouthful, and costs nothing"] = function(t)
+        local Sd = require("attackers").SARDINE
+        local g = themed(2, "sardines")
+        wait(g, Sd.AT + Sd.IN * 1.9 + 0.3)
+        local ball, p = g.baitball, g.player
+        local before = 0
+        for _, a in ipairs(g.aliens) do if a.state == "baitball" then before = before + 1 end end
+        local shields = g.shields
+        p.invulnerable = 0
+        p.x, p.y = ball.x - g.spec.sardines.r - p.w - 10, ball.y - p.h / 2
+        g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
+        for f = 1, math.floor(0.35 / DT) do
+            g.fireCooldown = math.huge
+            g:update(DT, { moveX = 1, dash = f == 1 })
+        end
+        local after = 0
+        for _, a in ipairs(g.aliens) do if a.state == "baitball" then after = after + 1 end end
+        t.ok(before - after >= 4, "a mouthful: " .. (before - after))
+        t.eq(g.shields, shields, "no layer lost")
+    end,
+
+    -- Cold Seep (2026-12-05, the owner: "Do 5 next"; attackers.lua Attackers.SEEP).
+    ["Cold Seep: a dash into a column turns up it and carries further, once"] = function(t)
+        local Sp = require("attackers").SEEP
+        local g = themed(10, "seeps")
+        g.aimAssist = false
+        wait(g, 0.2)
+        t.eq(#g.seeps, g.spec.seeps.n, "its columns")
+        local c, p = g.seeps[1], g.player
+        local half = Sp.WIDTH * g.world.scale / 2
+        p.x, p.y = c.x - half - 40 - p.w / 2, g.world.zoneBottom - p.h
+        local x0, y0 = p.x + p.w / 2, p.y + p.h / 2
+        g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
+        local rode = false
+        for f = 1, math.floor(0.6 / DT) do
+            g.player.invulnerable = 0
+            g.fireCooldown = math.huge
+            g.events = {}
+            g:update(DT, (f == 1) and { moveX = 1, dash = true } or {})
+            rode = rode or H.hasEvent(g, "seepride")
+        end
+        local x1, y1 = p.x + p.w / 2, p.y + p.h / 2
+        t.ok(rode, "it rode the column")
+        t.ok(y0 - y1 > g.stats.dashDistance * 0.9, "carried up: " .. math.floor(y0 - y1) .. " px")
+        t.ok(math.abs(x1 - c.x) < half + 45, "up the column, not across it")
+        -- A dash from inside, once more: a new dash rides again.
+        g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
+        p.x, p.y = c.x - p.w / 2, g.world.zoneBottom - p.h
+        g.events = {}
+        g:update(DT, { moveX = 1, dash = true })
+        t.ok(H.hasEvent(g, "seepride") or p.seepRode, "every dash its own ride")
+    end,
+
+    ["Cold Seep: a fish out of its place slows in a column; the formation does not"] = function(t)
+        local g = themed(10, "seeps")
+        wait(g, 6)
+        local c = g.seeps[1]
+        local mover
+        for _, a in ipairs(g.aliens) do if a.state == "formation" and a.slot then mover = a; break end end
+        t.ok(mover, "a fish to move")
+        mover.state, mover.cx = "returning", c.x
+        g:update(DT, {})
+        t.ok(mover.slowT and mover.slowT > 0, "slowed in the column")
+        for _, a in ipairs(g.aliens) do
+            if a.state == "formation" then t.eq(a.slowT, nil, "the formation not slowed") end
+        end
+    end,
+
+    -- Ghost Net (2026-12-05, the owner: "Do 5 next"; attackers.lua Attackers.NET).
+    ["Ghost Net: it sinks through the water and catches fish, a few, that ride in it"] = function(t)
+        local N = require("attackers").NET
+        local g = themed(6, "ghostnet")
+        wait(g, N.AT + 0.5)
+        t.ok(g.net, "a net")
+        local y0 = g.net.y
+        wait(g, 8)
+        t.ok(g.net.y > y0, "sinking")
+        local caught = {}
+        for _, a in ipairs(g.aliens) do if a.state == "netted" then caught[#caught + 1] = a end end
+        t.ok(#caught >= 3, "fish caught: " .. #caught)
+        t.ok(#caught <= N.CATCH, "at most " .. N.CATCH)
+        local a = caught[1]
+        t.ok(a.slot, "still holding its place")
+        wait(g, 1)
+        if not a.dead and a.state == "netted" then
+            t.near(a.cx - g.net.x, a.netDX, 1e-6, "carried with the net")
+            t.near(a.cy - g.net.y, a.netDY, 1e-6)
+        end
+    end,
+
+    ["Ghost Net: it slows the creature; a dash tears a hole that frees the fish there"] = function(t)
+        local N = require("attackers").NET
+        local g = themed(6, "ghostnet")
+        g.aimAssist = false
+        wait(g, N.AT + 0.1)
+        local net, p = g.net, g.player
+        net.y = g.world.bottom - require("attackers").WHALE.FLOOR * g.world.scale - net.h
+        net.x0 = net.x
+        p.x, p.y = net.x - p.w / 2, g.world.zoneBottom - p.h
+        g:update(DT, {})
+        t.eq(g.netSlow, N.SLOW, "slowed inside it")
+        -- A fish caught right there.
+        local fish
+        for _, a in ipairs(g.aliens) do if a.slot and a.state == "formation" then fish = a; break end end
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        fish.state, fish.netDX, fish.netDY = "netted", px - net.x, (net.h / 2)
+        g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
+        g.events = {}
+        g:update(DT, { moveY = -1, dash = true })
+        t.ok(#net.holes == 1, "torn")
+        t.ok(fish.state ~= "netted", "the fish there freed: " .. tostring(fish.state))
+        for _ = 1, math.floor(0.5 / DT) do g.player.invulnerable = 999; g:update(DT, {}) end
+        p.x, p.y = net.holes[1].x - p.w / 2, g.world.zoneBottom - p.h
+        net.x0, net.t = net.x, 0
+        g:update(DT, {})
+        t.eq(g.netSlow, nil, "no slow in the hole")
+    end,
 }

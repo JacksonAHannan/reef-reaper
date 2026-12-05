@@ -27,6 +27,26 @@ return {
     -- A Latcher's slow lets go in the clear (the fish built around the dash,
     -- 2026-12-04: attackers.lua Attackers.LATCH): the wave's fish are gone,
     -- so the creature swims at full speed while it eats.
+    -- A Ghost Net (2026-12-05: attackers.lua Attackers.NET) sinks and sways
+    -- on in the clear, and lets the creature swim free.
+    ["a Ghost Net sinks on in the clear, and slows nothing"] = function(t)
+        local N = require("attackers").NET
+        local g = cleared("spitfin", nil, function(g)
+            g.spec.net = true
+            g.netClock = N.AT + 1
+            g:update(DT, {})
+        end)
+        t.eq(g.mode, "waveclear")
+        local net, p = g.net, g.player
+        t.ok(net, "the net still there")
+        p.x, p.y = net.x - p.w / 2, net.y + net.h / 2 - p.h / 2
+        local y0, x0 = net.y, net.x
+        for _ = 1, math.floor(1 / DT) do g:update(DT, {}) end
+        t.ok(net.y > y0, "still sinking")
+        t.ok(math.abs(net.x - x0) > 1e-6, "still swaying")
+        t.eq(g.netSlow, nil, "no slow in the clear")
+    end,
+
     ["a Latcher's slow lets go in the clear"] = function(t)
         local g = cleared("spitfin", nil, function(s) s.latchSlow = 0.6 end)
         t.eq(g.mode, "waveclear")

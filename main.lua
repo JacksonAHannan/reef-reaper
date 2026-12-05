@@ -947,6 +947,23 @@ local function handleEvent(e)
         Effects.spawn(x, y, 10, CORAL, 170, 3)
         Effects.spawn(x, y, 6, AMBER, 120, 2)
         shake(0.12)
+    elseif kind == "netdrop" then                       -- (a Ghost Net sinks in: attackers.lua)
+        Sound.play("entry_whoosh", 0.6, fx.panX(x))
+        ui.tip("net")
+    elseif kind == "netcatch" then                      -- (a fish caught in it)
+        Effects.spawn(x, y, 3, IVORY, 60, 2)
+    elseif kind == "nettear" then                       -- (a dash tears through it)
+        Sound.play("latch_off", 1, fx.panX(x))
+        Effects.spawn(x, y, 12, IVORY, 180, 2)
+        shake(0.1)
+    elseif kind == "seeps" then                         -- (the Cold Seep's columns: attackers.lua)
+        ui.tip("seep")
+    elseif kind == "seepride" then                      -- (a dash carried up a column)
+        Sound.play("ink_whoosh", 0.9, fx.panX(x))
+        Effects.spawn(x, y, 10, IVORY, 160, 2)
+    elseif kind == "baitball" then                      -- (the Sardine Run's ball streams in: attackers.lua)
+        Sound.play("entry_whoosh", 0.8, fx.panX(x))
+        ui.tip("sardines")
     elseif kind == "scavenge" then                      -- (a scavenger settles on the carcass)
         Effects.spawn(x, y, 3, MINT, 60, 2)
         ui.tip("whale")
@@ -7671,6 +7688,10 @@ local function drawAliens(state)
     love.graphics.setBlendMode("alpha")
     -- The Vent Field's vents (attackers.lua).
     if state.vents then fx.drawVents(state, t) end
+    -- The Cold Seep's columns (attackers.lua).
+    if state.seeps then fx.drawSeeps(state, t) end
+    -- The Ghost Net (attackers.lua).
+    if state.net then fx.drawNet(state, t) end
     -- The Electric Rays' lines of current, edge to edge (attackers.lua).
     for _, L in ipairs(state.rayLines or {}) do fx.drawRayLine(L, state.world, t) end
     -- The Shieldbacks' shells, over everything of theirs (the tentacles too),
@@ -7972,6 +7993,84 @@ end
 -- the seabed is drawn here, or the bar hides it.
 function fx.floorY(W)
     return W.bottom - FOOT_H * (settings.hudScale or 1) * (fx.viewScale or W.scale or 1)
+end
+
+-- The Ghost Net (attackers.lua Attackers.NET): a square mesh of art-pixel
+-- cords, pale and frayed, its torn holes left open; floats along its top.
+function fx.drawNet(state, t)
+    local net, N, S = state.net, Attackers.NET, Sprites.SCALE
+    local k = state.world.scale or 1
+    local mesh = N.MESH * k
+    local x0, y0 = net.x - net.w / 2, net.y
+    local x1, y1 = x0 + net.w, y0 + net.h
+    local holes = {}
+    for _, h in ipairs(net.holes) do holes[#holes + 1] = { h.x - h.half, h.x + h.half } end
+    table.sort(holes, function(a, b) return a[1] < b[1] end)
+    love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.06)
+    love.graphics.rectangle("fill", fx.tellSnap(x0), fx.tellSnap(y0), net.w, net.h)
+    -- The upright cords.
+    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.42)
+    local x = x0
+    while x <= x1 do
+        if not Attackers.netHole(net, x) then
+            love.graphics.rectangle("fill", fx.tellSnap(x), fx.tellSnap(y0), S, fx.tellSnap(y1) - fx.tellSnap(y0))
+        end
+        x = x + mesh
+    end
+    -- The level cords, broken where it is torn.
+    local y = y0
+    while y <= y1 do
+        local from = x0
+        for _, h in ipairs(holes) do
+            if h[2] > from and h[1] < x1 then
+                if h[1] > from then love.graphics.rectangle("fill", fx.tellSnap(from), fx.tellSnap(y), fx.tellSnap(h[1]) - fx.tellSnap(from), S) end
+                from = math.max(from, h[2])
+            end
+        end
+        if from < x1 then love.graphics.rectangle("fill", fx.tellSnap(from), fx.tellSnap(y), fx.tellSnap(x1) - fx.tellSnap(from), S) end
+        y = y + mesh
+    end
+    -- The head rope and its floats.
+    love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
+    love.graphics.rectangle("fill", fx.tellSnap(x0), fx.tellSnap(y0) - S, fx.tellSnap(x1) - fx.tellSnap(x0), S)
+    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85)
+    local fx0 = x0
+    while fx0 <= x1 do
+        love.graphics.rectangle("fill", fx.tellSnap(fx0) - S, fx.tellSnap(y0 + math.sin(t * 1.6 + fx0 * 0.02) * S) - 2 * S, 2 * S, 2 * S)
+        fx0 = fx0 + mesh * 4
+    end
+end
+
+-- The Cold Seep's columns (attackers.lua Attackers.SEEP): a faint column of
+-- water from the seabed as seen to the top, bubbles of an art pixel or two
+-- rising up it, wobbling, faster near the seabed; a mound at its foot.
+function fx.drawSeeps(state, t)
+    local W, Sp, S = state.world, Attackers.SEEP, Sprites.SCALE
+    local half = Sp.WIDTH * (W.scale or 1) / 2
+    local floor = fx.floorY(W)
+    for i, c in ipairs(state.seeps) do
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.09)
+        love.graphics.rectangle("fill", fx.tellSnap(c.x - half), W.top, half * 2, floor - W.top)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.3)
+        fx.tellLine(c.x - half, floor, c.x - half, W.top, 1, 4, fx.tellCrawl(t, 1))
+        fx.tellLine(c.x + half, floor, c.x + half, W.top, 1, 4, fx.tellCrawl(t, 1))
+        love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
+        love.graphics.rectangle("fill", fx.tellSnap(c.x - half * 0.7), fx.tellSnap(floor - 2 * S), half * 1.4, 2 * S)
+        love.graphics.rectangle("fill", fx.tellSnap(c.x - half * 0.4), fx.tellSnap(floor - 3 * S), half * 0.8, S)
+        for b = 0, 29 do
+            local speed = 0.18 + 0.05 * (b % 4)
+            local u = (t * speed + b * 0.0337 + c.phase) % 1
+            local y = floor - u * (floor - W.top)
+            local x = c.x + math.sin(t * 2.3 + b * 1.7 + c.phase) * half * 0.6
+            local big = b % 3 == 0
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.8 * (1 - u * 0.5))
+            if big then
+                love.graphics.rectangle("line", fx.tellSnap(x) + 0.5, fx.tellSnap(y) + 0.5, 2 * S - 1, 2 * S - 1)
+            else
+                love.graphics.rectangle("fill", fx.tellSnap(x), fx.tellSnap(y), S, S)
+            end
+        end
+    end
 end
 
 function fx.drawVents(state, t)
