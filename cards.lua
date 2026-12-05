@@ -1639,7 +1639,7 @@ local MORE = {
             "Kills corrode the fish within 50 px 2 stacks.",
             "Kills corrode fish within 50 px 2 stacks; a corroded fish's kill also splashes them for half.",
         } } },
-    { "acid_reflux", { name = "Acid Reflux", part = "BELLY", family = "ACID", rarity = "rare", like = "acid_bloat",
+    { "acid_reflux", { name = "Acid Reflux", part = "BELLY", family = "ACID", rarity = "rare",
         text = {
             "Every 20 meat you eat, you spit acid on the thickest school: 3 corrode stacks and a hit.",
             "Every 15 meat you eat, you spit acid on the thickest school: 3 corrode stacks and a hit.",

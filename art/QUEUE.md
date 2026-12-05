@@ -1722,6 +1722,22 @@ with the music. Bosses go further.
      strip); the drops are single small dashes. Next: acid_reflux (ACID)
      on frame 5, icon 262; then flash_gut, lure_gut, brood_feast,
      fruiting_body, snuffing_gut on frames 6-10.
+   - Progress (2026-12-05): **acid_reflux done** (`card_hd_27` frame 5,
+     `icons_items` frame 262, its `like =` removed; the commit that adds
+     this line): the creature's head reared up in the dish (violet skin, a
+     lit cranium, a heavy brow over a mint eye, red gill slits on its neck),
+     jaws agape, retching a gout of acid with half-digested meat in it; the
+     gout leaves the mouth wide, lumps and necks as it arcs high over the
+     right arm, and lands on the thickest school, six scad packed under the
+     arm, in a splash crown, a crater on every fish, the spill pooling on
+     the mound (tier III); two scad on the left are spared. Icon: the violet
+     head agape, a thick mint gout flaring into a gob up and right, drops
+     flung. Its fish measure 0.26. Weakest: the rising gout is still a
+     smooth band and can read as a ribbon or hose; the head is a large flat
+     violet mass; the six scad are one sprite repeated; the splash buries
+     the struck fish's back. Next: flash_gut and lure_gut (LIGHT) on frames
+     6-7, icons from 263; then brood_feast, fruiting_body (SPORE),
+     snuffing_gut (INK) on frames 8-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -2354,6 +2354,26 @@ rebuilding the item set, so it may be redesigned.
     on the right, a filled acid crater on each). A splash drawn as columns
     on a solid cup reads as a castle, and a mound on the pool as a hill:
     keep the burst to separate drops with their tails toward the kill.
+    acid_reflux (the creature's head reared up in the dish, snout up: a
+    `violet_dark` skull, its back edge lit `violet` with a `violet_light`
+    streak on the cranium, a `violet` brow ridge over a `violet_deep`
+    shadow, a mint eye with a slit pupil, a `violet_deep` band along the
+    `coral_mid` lips, `coral_dark` gill slits on the neck, a `violet_deep`
+    crease round the cheek; jaws agape on a `coral_deep` mouth, ivory fangs
+    shaded `bone_warm`; a gout of acid from the throat, `mint_light` core,
+    `mint` body, a `mint_mid` lit edge and a `mint_dark` underside, a coral
+    chunk of meat in it at the lips and another at the top of the arc; the
+    gout lumps and necks as it arcs over the right arm, drips from its
+    underside, sheds drops off its back, and lands on a school of six scad
+    in a splash crown (a sheet over the struck fish's back, an arm rising
+    at each end, drops flung from the tips), a crater on every fish, the
+    spill pooled on the mound; two scad on the left are spared). A stream
+    of even width shaded in parallel bands reads as a hose or a tentacle,
+    and a round gob on its end as a bulb: let it lump and neck, drip from
+    its underside and break into a splash crown where it lands; a dark
+    underside wider than two pixels makes it a ribbon. In a 16 px icon a
+    thin stream into a round gob reads as a lollipop: flare the stream into
+    one teardrop with its head away from the mouth.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
