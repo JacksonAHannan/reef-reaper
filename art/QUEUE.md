@@ -2198,6 +2198,24 @@ with the music. Bosses go further.
      small; the icon's body is a dark slab against the cloud. Next:
      blood_rage (BLOOD) on frame 6, icon 283; then vengeful_hide,
      shed_skin, gulping_hide, sea_wasp.
+   - Progress (2026-12-05): **blood_rage done** (`card_hd_29` frame 6,
+     `icons_items` frame 283, its `like =` removed; the commit that adds
+     this line): the creature sagging in a U through the dish (a new
+     pose), head left over the ring with its jaws agape and a red eye,
+     the tail rising right past the ring with a fringe; its back cracked
+     at the bottom of the U, the crack glowing red in a ramp, coral veins
+     running out of it along the body and up the neck to the eye, hackles
+     raised either side, blood drops rising into the dish; its spit
+     bursts big (13 px) on an ocean sunfish's face on the left, blood
+     thrown off it. Icon: a snarling head with a red eye, its crown
+     cracked and bleeding. Its fish measures 0.52. Weakest: the U's body
+     is long and plain; the rage reads through the crack, veins and eye
+     but nothing marks the damage boost on the hit beyond its size; the
+     drops and hackles are small at 1:1; nothing shows tier III's chain;
+     the icon's drops can read as antennae. Two tries at a blood plume
+     failed (four discs read as berries, one wisp as a red sock). Next:
+     vengeful_hide (BLOOD) on frame 7, icon 284; then shed_skin,
+     gulping_hide, sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -1766,7 +1766,7 @@ local MORE = {
             "A crack gives you back two dashes.",
             "A crack gives back two dashes, and your next dash leaves ink that takes enemy shots.",
         } } },
-    { "blood_rage", { name = "Blood Rage", part = "HIDE", family = "BLOOD", rarity = "common", like = "last_stand",
+    { "blood_rage", { name = "Blood Rage", part = "HIDE", family = "BLOOD", rarity = "common",
         text = {
             "For 5 s after a crack, +30% damage.",
             "For 8 s after a crack, +30% damage.",

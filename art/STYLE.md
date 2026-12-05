@@ -2698,6 +2698,21 @@ rebuilding the item set, so it may be redesigned.
     shards scattered round a distant cloud read as specks with no source:
     shed them along the path behind the crack they came from. In the 16 px
     icon a horizontal body with an open jaw reads better than a diagonal.
+    blood_rage (the creature in a U through the dish, 10-row column
+    blocks stepping a row each 4 px, the head 18 rows deep with jaws
+    agape; a red eye, `coral_light` glint, `coral`, a `void` slit; the
+    crack a lens of `void` lined `coral_dark` and `coral_mid` with
+    `coral` welling over it, the hide round it glowing in a ramp on the
+    light layer, `coral` at the crack, `coral_mid` a pixel out,
+    `coral_dark` beyond; veins one pixel wide in `coral_dark`, forking
+    once each side and running up the neck to the eye; hackles two or
+    three pixels tall, `mint_mid` at the base, `coral_mid` and `coral`
+    tips; blood drops a `coral` head over a `coral_mid` or `coral_dark`
+    tail; the hit a 13 px star, an `ivory` core, `coral_light`, `coral`
+    and `coral_mid` rays). Blood rising in water drawn as thin branching
+    plumes from one point reads as a red tree, as four shaded discs a
+    bunch of berries, as one solid wisp a red sock: separate small drops
+    rising over a glowing crack read as bleeding.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
