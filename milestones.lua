@@ -5,6 +5,8 @@
 -- (Milestones.PERKS; the game reads them with Game:setPerks).
 -- Pure Lua: no LOVE calls.
 
+local Boss = require("boss")
+
 local Milestones = {}
 
 local function creatureWins(p, minThreat)
@@ -19,8 +21,8 @@ end
 Milestones.LIST = {
     { id = "abyss", name = "Into the Abyss", text = "Reach wave 9.", goal = 9,
       value = function(p) return p.best.wave or 0 end, cores = 60, keystone = "undertow" },
-    { id = "shellbreaker", name = "Shell Breaker", text = "Beat the Shellwarden.", goal = 1,
-      value = function(p) return (p.beat and p.beat.shellwarden) or 0 end, cores = 60, keystone = "meat_shield" },
+    { id = "shellbreaker", name = "Shell Breaker", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
+      value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 60, keystone = "meat_shield" },
     { id = "devourer", name = "Devourer", text = "Eat 2,500 fish across all runs.", goal = 2500,
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
     { id = "apex", name = "Apex", text = "Win a run.", goal = 1,

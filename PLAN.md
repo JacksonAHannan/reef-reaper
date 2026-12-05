@@ -724,7 +724,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Testing:** F9 (dev cheats) gives +500 Cores. Tests: `tests/test_workshop.lua`.
 - [x] ~~Ships with their own weapons and exclusive upgrades~~: superseded by the Phase 3c creatures, which each have their own mechanic and card remaps.
 - [x] Creature unlocks and records (2026-11-28; the user's choice: milestones).
-  - **Unlocks:** the Spitfin and the Harpoon Eel are open from the first run. The Moray opens on beating the Bloom Matriarch, the Anglerfish on beating the Shellwarden, the Glass Medusa on clearing wave 9, and the Deepshell on a win (`Creatures.unlocked(profile)`; reordered by difficulty 2026-11-30; a creature already played stays open).
+  - **Unlocks:** the Spitfin and the Harpoon Eel are open from the first run. The Moray opens on beating the Bloom Matriarch, the Anglerfish on beating the Shellwarden, the Glass Medusa on clearing wave 9, and the Deepshell on a win (`Creatures.unlocked(profile)`; reordered by difficulty 2026-11-30; a creature already played stays open). Since the boss rework the Moray and the Anglerfish open on the first and second depths' bosses, whichever they are (`Boss.beaten`; a profile that beat a retired boss keeps the credit). The readers still named the old bosses until 2026-12-05, so a new profile could not open either.
   - **Title:** a locked creature shows as a slate silhouette, with LOCKED and its milestone; Enter is refused.
   - **Summary:** names any creature a run unlocked.
   - **Profile:** now counts fish eaten in total and bosses beaten by kind. Older profiles are credited with the Bloom if they beat any boss, and with their best run's fish.
@@ -757,7 +757,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
 - [x] Wave modifiers and elite-wave choice (the tides, 117b1ef; elites, d600f44)
 - [x] Splitter (the Sporepuff, d600f44)
 - [x] Milestones (2026-11-29; `milestones.lua`): nine goals across runs, read from the profile. Each pays Cores once.
-  - Four open the keystones: Into the Abyss (reach wave 9) opens Undertow; Shell Breaker (beat the Shellwarden) opens Meat Shield; Devourer (eat 2,500 fish) opens Thrall; Apex (win a run) opens Living Jaw.
+  - Four open the keystones: Into the Abyss (reach wave 9) opens Undertow; Shell Breaker (beat the second depth's boss) opens Meat Shield; Devourer (eat 2,500 fish) opens Thrall; Apex (win a run) opens Living Jaw.
   - Cores only: 50 runs, 10,000 fish, a win at Threat 3 or higher, a win with every creature, a win at Threat 10.
   - Claimed when a run is banked (the summary names it) and once at load, so a profile gets credit for goals reached before milestones existed. Saved as `milestone.<id>`.
   - The Collection has a MILESTONES tab with progress rings; the items tab names each keystone's milestone. F10 (dev) opens the keystones.

@@ -29,6 +29,8 @@
 --   absorbs           dashing through enemy shots, or biting, stores shell
 --                     charges; each turns the next volley into a shell
 
+local Boss = require("boss")
+
 local Creatures = {}
 
 Creatures.ORDER = { "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }
@@ -178,11 +180,15 @@ end
 -- Milestones that open the later creatures (save.lua's profile fields).
 -- In order of difficulty (the design review, 2026-11-30): the Moray, then
 -- the Anglerfish, the Glass Medusa, and the Deepshell, the hardest, last.
+-- A depth's boss opens one: the text and the test follow whichever boss leads
+-- that depth now (boss.lua).
+local function beatBoss(depth)
+    return { text = "BEAT THE " .. Boss.DEFS[Boss.forDepth(depth)].name:upper(),
+        test = function(p) return Boss.beaten(p, depth) end }
+end
 local UNLOCKS = {
-    moray = { text = "BEAT THE BLOOM MATRIARCH",
-        test = function(p) return ((p.beat or {}).bloom or 0) >= 1 end },
-    anglerfish = { text = "BEAT THE SHELLWARDEN",
-        test = function(p) return ((p.beat or {}).shellwarden or 0) >= 1 end },
+    moray = beatBoss(1),
+    anglerfish = beatBoss(2),
     glass_medusa = { text = "CLEAR WAVE 9",
         test = function(p) return ((p.best or {}).wave or 0) >= 9 end },
     deepshell = { text = "WIN A RUN",

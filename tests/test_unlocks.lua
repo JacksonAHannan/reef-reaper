@@ -2,12 +2,41 @@
 local Game = require("game")
 local Creatures = require("creatures")
 local Save = require("save")
+local Milestones = require("milestones")
+local Boss = require("boss")
 local H = love.filesystem.load("helpers.lua")()
 
 local function run(t)
     t = t or {}
     return { wavesCleared = t.waves or 0, bosses = t.bosses or 0, kills = t.kills or 0, bestChain = 0,
         time = 100, result = t.result or "dead", beaten = t.beaten }
+end
+
+-- A real run that has just killed depth's boss, whichever leads that depth.
+local function beatDepth(t, depth)
+    local Dev = require("dev")
+    local g = H.startAtWave(depth * 4)
+    g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+    g:update(H.DT, {})
+    g.waveTimer = 0
+    g:update(H.DT, {})
+    t.ok(g.boss, "depth " .. depth .. "'s boss arrived")
+    t.eq(g.boss.kind, Boss.forDepth(depth))
+    g.boss.entering = 0
+    g.player.invulnerable = 99
+    for _ = 1, 600 do
+        if not g.boss then break end
+        Dev.hurtBoss(g, true)
+        g:update(H.DT, {})
+    end
+    t.ok(not g.boss, "depth " .. depth .. "'s boss beaten")
+    return g
+end
+
+local function claimed(p)
+    local set = {}
+    for _, m in ipairs(Milestones.claim(p)) do set[m.id] = true end
+    return set
 end
 
 return {
@@ -39,6 +68,80 @@ return {
             beaten = { bloom = true, shellwarden = true, tidemother = true } }), 0)
         t.ok(Creatures.unlocked(p).deepshell, "a win opens the Deepshell")
         t.eq(p.beat.bloom, 4, "four runs beat the Bloom Matriarch")
+    end,
+
+    ["a new profile earns each depth's creature and keystone by beating its boss"] = function(t)
+        local p = Save.defaults()
+        local g = beatDepth(t, 1)
+        Save.record(p, g.run, 0, "spitfin")
+        t.ok(Creatures.unlocked(p).moray, "the first depth's boss opens the Moray")
+        t.ok(not Creatures.unlocked(p).anglerfish, "and only the Moray")
+        t.ok(not claimed(p).shellbreaker, "Shell Breaker waits for the second depth")
+        g = beatDepth(t, 2)
+        Save.record(p, g.run, 0, "spitfin")
+        t.ok(Creatures.unlocked(p).anglerfish, "the second depth's boss opens the Anglerfish")
+        t.ok(claimed(p).shellbreaker, "and reaches Shell Breaker")
+        t.ok(not Milestones.lockedKeystones(p).meat_shield, "which opens the Meat Shield")
+        t.ok(not Creatures.unlocked(p).deepshell, "the Deepshell waits for a win")
+        -- Saved and read back.
+        local q = Save.parse(Save.serialize(p))
+        t.ok(Creatures.unlocked(q).moray and Creatures.unlocked(q).anglerfish)
+        t.eq(#Milestones.claim(q), 0, "claimed once")
+    end,
+
+    ["a new profile that wins a run has every creature"] = function(t)
+        local g = beatDepth(t, 3)
+        H.run(g, Game.BOSS_CLEAR_DELAY + 0.1)
+        t.eq(g.run.result, "won", "the third depth's boss wins the run")
+        local p = Save.defaults()
+        -- The run's three bosses, as a whole run records them.
+        for depth = 1, 3 do g.run.beaten[Boss.forDepth(depth)] = true end
+        t.eq(g.run.wavesCleared, Game.LAST_WAVE)
+        Save.record(p, g.run, 0, "spitfin")
+        local open = Creatures.unlocked(p)
+        for _, id in ipairs(Creatures.ORDER) do t.ok(open[id], id .. " open: Every Predator can be reached") end
+        local got = claimed(p)
+        t.ok(got.shellbreaker and got.apex)
+    end,
+
+    ["a profile that beat a retired boss keeps that depth's credit"] = function(t)
+        local head = "version = " .. Save.VERSION .. "\nfish = 5\n"
+        local p = Save.parse(head .. "beat.bloom = 1\n")
+        t.ok(Creatures.unlocked(p).moray, "the Bloom opens the Moray still")
+        t.ok(not Creatures.unlocked(p).anglerfish)
+        t.ok(not claimed(p).shellbreaker)
+        p = Save.parse(head .. "beat.shellwarden = 2\n")
+        t.ok(Creatures.unlocked(p).anglerfish, "the Shellwarden opens the Anglerfish still")
+        t.ok(claimed(p).shellbreaker, "and Shell Breaker")
+        p = Save.parse(head .. "beat.shellwarden = 1\nmilestone.shellbreaker = 1\n")
+        t.ok(not claimed(p).shellbreaker, "already claimed: not paid again")
+        t.ok(not Milestones.lockedKeystones(p).meat_shield)
+        for depth, ids in ipairs(Boss.RETIRED) do
+            for _, id in ipairs(ids) do
+                local q = Save.defaults()
+                q.beat[id] = 1
+                for d = 1, 3 do t.eq(Boss.beaten(q, d), d == depth, id .. " at depth " .. d) end
+            end
+        end
+    end,
+
+    ["unlock and milestone texts name the bosses that lead the depths"] = function(t)
+        local function name(depth) return Boss.DEFS[Boss.forDepth(depth)].name end
+        t.eq(Creatures.get("moray").unlock.text, "BEAT THE " .. name(1):upper())
+        t.eq(Creatures.get("anglerfish").unlock.text, "BEAT THE " .. name(2):upper())
+        t.eq(Milestones.BY_ID.shellbreaker.text, "Beat the " .. name(2) .. ".")
+        local texts = {}
+        for _, m in ipairs(Milestones.LIST) do texts[#texts + 1] = m.text end
+        for _, id in ipairs(Creatures.ORDER) do
+            local u = Creatures.get(id).unlock
+            if u then texts[#texts + 1] = u.text end
+        end
+        for _, ids in ipairs(Boss.RETIRED) do
+            for _, id in ipairs(ids) do
+                local old = Boss.DEFS[id].name:upper()
+                for _, text in ipairs(texts) do t.ok(not text:upper():find(old, 1, true), text) end
+            end
+        end
     end,
 
     ["a creature already played stays open after the reorder"] = function(t)

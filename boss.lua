@@ -186,6 +186,21 @@ function Boss.forDepth(depth)
     return Boss.ORDER[math.max(1, math.min(#Boss.ORDER, depth))]
 end
 
+-- The bosses that led each depth before today's: a profile that beat one
+-- keeps that depth's credit. Giving a depth a new boss, add the old id here.
+Boss.RETIRED = { { "bloom" }, { "shellwarden" }, { "tidemother" } }   -- by depth
+
+-- Whether profile p (save.lua: p.beat, by boss id) has beaten the boss of
+-- depth (1-3). Unlocks and milestones ask this, never a boss by its id.
+function Boss.beaten(p, depth)
+    local beat = (p and p.beat) or {}
+    if (beat[Boss.forDepth(depth)] or 0) >= 1 then return true end
+    for _, id in ipairs(Boss.RETIRED[depth] or {}) do
+        if (beat[id] or 0) >= 1 then return true end
+    end
+    return false
+end
+
 -- A part's box on its sheet, mirrored if it is a mirror part.
 function Boss.artBox(def, p)
     if p.box then return p.box[1], p.box[2], p.box[3], p.box[4] end
