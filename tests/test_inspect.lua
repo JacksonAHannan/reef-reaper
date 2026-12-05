@@ -8,6 +8,74 @@ local H = love.filesystem.load("helpers.lua")()
 
 local function text(info) return Inspect.text(info) end
 
+-- The shop's panel as main.lua measures it, with a stand-in for its pixel
+-- font: 12 px a letter, 21 px a line, wrapped by words.
+local function measure(str, level, side)
+    local width = ((side and 414 or 324) - 24) / level.scale
+    local n, used = 1, 0
+    for word in str:gmatch("%S+") do
+        local w = #word * 12
+        if used > 0 and used + 12 + w > width then n, used = n + 1, w
+        else used = used + ((used > 0) and 12 or 0) + w end
+    end
+    return n * 21 * level.scale
+end
+
+local function pane(info, over)
+    local lines = {}
+    for _, l in ipairs(info.lines) do if not l.inspectOnly then lines[#lines + 1] = l end end
+    local P = { lines = lines, say = { text = "ON YOUR FINS, BARRACUDA FANG GOES TO THE TRAY" }, head = 81,
+        buttons = true, short = 250, max = 610, sideHead = 27, measure = measure }
+    for k, v in pairs(over or {}) do P[k] = v end
+    if over and over.say == false then P.say = nil end
+    return P, Inspect.layout(P)
+end
+
+-- Every line and the outcome placed once, in reading order, inside their
+-- column and over nothing; the buttons within the panel's usual height.
+local function whole(t, P, out, what)
+    local seen, says, ends = {}, 0, { [false] = P.head, [true] = 0 }
+    local last = 0
+    for _, it in ipairs(out.items) do
+        local side = it.side or false
+        local h
+        if it.kind == "buttons" then
+            h = Inspect.BUTTON_ROW
+            t.ok(it.y + h <= P.short + 0.5, what .. ": the buttons below the usual panel")
+        else
+            local str = P.say and P.say.text
+            if it.kind == "line" then
+                str = P.lines[it.n].text
+                t.eq(it.n, last + 1, what .. ": in order")
+                last, seen[it.n] = it.n, true
+            else says = says + 1 end
+            h = measure(str, out.level, side)
+            t.ok(it.y + h <= (side and out.side or out.h) + 0.5, what .. ": below its column: " .. str)
+        end
+        t.ok(it.y >= ends[side] - 0.5, what .. ": over the text above")
+        ends[side] = it.y + h
+    end
+    for k = 1, #P.lines do t.ok(seen[k], what .. ": dropped: " .. P.lines[k].text) end
+    t.eq(says, P.say and 1 or 0, what .. ": the outcome")
+    t.ok(out.h <= P.max, what .. ": no taller than the screen allows")
+    if P.side then
+        t.eq(out.h, P.short, what .. ": beside, never over what is under it")
+        t.ok((out.side or 0) <= P.side, what .. ": the column beside fits")
+    end
+end
+
+-- A mid-run body: a card in several parts, so offers pair and rank up.
+local function midRun()
+    local g = H.started(1)
+    g.run.bosses = 1
+    for _, id in ipairs({ "venom_glands", "pierce", "razor_fins", "ink_veil", "rupture_cysts", "spined_hide" }) do
+        assert(Pool.def(id), id)
+        Pool.take(g, id)
+    end
+    require("game").applyUpgrades(g)
+    return g
+end
+
 return {
     -- (Ported from the old cards' versions at the phase D cleanup.)
     ["a card says its part, family, rarity, its text and its text at III"] = function(t)
@@ -71,6 +139,102 @@ return {
         t.ok(s:find(E.stinger, 1, true) and not s:find("chance your hits poison", 1, true), "the Medusa's: damage alone")
         t.ok(text(Inspect.rank("VENOM", 1)):find(E.text, 1, true), "the family's rank says it")
         t.ok(not text(Inspect.rank("ACID", 1)):find("Each common", 1, true), "Acid has none")
+    end,
+
+    -- (The coherence audit, 2026-12-05: the panel dropped every line from the
+    -- first that did not fit, so most offers lost their next tier, their
+    -- fusion or the rank they reach.)
+    ["no offer drops a line: each card, plain and iridescent, mid-run"] = function(t)
+        local g = midRun()
+        local grew, n = 0, 0
+        for _, id in ipairs(require("cards").ORDER) do
+            if not Pool.held(g, id) then
+                for _, variant in ipairs({ false, "holo" }) do
+                    local P, out = pane(Inspect.card(g, id, 1, variant or nil))
+                    whole(t, P, out, id)
+                    n = n + 1
+                    if out.h > P.short then grew = grew + 1 end
+                    local Q, tray = pane(Inspect.card(g, id, 1, variant or nil), { side = 610 })
+                    whole(t, Q, tray, id .. " in the tray")
+                end
+            end
+        end
+        t.ok(n > 300 and grew > 100, "and many need the panel grown (" .. grew .. " of " .. n .. ")")
+    end,
+
+    ["no family's ladder drops a rule, in the water or out"] = function(t)
+        for _, fam in ipairs(require("families").ORDER) do
+            for n = 0, 8 do
+                for _, water in ipairs({ true, false }) do
+                    local P, out = pane(Inspect.rank(fam, n, water), { say = false, buttons = false })
+                    whole(t, P, out, fam .. " " .. n)
+                end
+            end
+        end
+    end,
+
+    ["a short card keeps the usual panel, its buttons at the foot"] = function(t)
+        local P, out = pane({ lines = { { text = "Short." } } })
+        whole(t, P, out, "short")
+        t.eq(out.h, 250)
+        t.eq(out.items[#out.items].kind, "buttons")
+        t.eq(out.items[#out.items].y, 250 - Inspect.BUTTON_ROW)
+    end,
+
+    ["past its tallest the panel closes its lines up, then draws them smaller"] = function(t)
+        local long = { lines = {} }
+        for k = 1, 8 do long.lines[k] = { text = string.rep("word ", 20) } end
+        local P, out = pane(long, { max = 5000 })
+        whole(t, P, out, "room to grow")
+        t.eq(out.level.gap, 4)
+        local full = out.h
+        P, out = pane(long, { max = full - 4 })
+        whole(t, P, out, "closed up")
+        t.eq(out.level.gap, 2); t.eq(out.level.scale, 1)
+        P, out = pane(long, { max = 600 })
+        whole(t, P, out, "smaller")
+        t.ok(out.level.scale < 1)
+    end,
+
+    ["while a card is carried the panel keeps its height, the card's text and outcome first"] = function(t)
+        local g = midRun()
+        local P, out = pane(Inspect.card(g, "pearl_gullet", 1, "holo"), { fixed = true })
+        t.eq(out.h, P.short)
+        t.eq(out.items[1].n, 1, "the card's own text")
+        local said
+        for _, it in ipairs(out.items) do if it.kind == "say" then said = true end end
+        t.ok(said, "and the outcome")
+    end,
+
+    ["a heading is never parted from its text by the buttons"] = function(t)
+        local info = { lines = { { text = string.rep("word ", 12) }, { text = "UPGRADED TO II (459 MEAT):", keep = true },
+            { text = string.rep("word ", 12) } } }
+        local P, out = pane(info, { say = false })
+        whole(t, P, out, "upgrade")
+        for i, it in ipairs(out.items) do
+            if it.kind == "line" and it.n == 2 then t.eq(out.items[i + 1].n, 3, "its text follows it") end
+        end
+    end,
+
+    -- (pool.lua thins only the families neither in the water nor grown.)
+    ["a family's water line is true grown or not"] = function(t)
+        t.ok(text(Inspect.rank("VENOM", 0, true)):find("IN THE WATER: the shop deals it.", 1, true))
+        t.ok(text(Inspect.rank("VENOM", 0, false)):find("OUT OF THE WATER: dealt rarely", 1, true))
+        local grown = text(Inspect.rank("VENOM", 5, false))
+        t.ok(grown:find("NOT IN THE WATER, BUT GROWN", 1, true) and not grown:find("rarely", 1, true), grown)
+    end,
+
+    -- (A pair fuses once both cards are at III: fuse.lua, 2026-12-04.)
+    ["a part with a pair says it fuses at III + III, with their tiers"] = function(t)
+        local g = H.started(1)
+        Pool.take(g, "razor_fins"); Pool.take(g, "pearl_gullet")
+        require("game").applyUpgrades(g)
+        local ready = require("fuse").ready(g)
+        t.eq(#ready, 1, "a pair")
+        Pool.upgrade(g, ready[1].b)
+        local s = text(Inspect.part(g, "FINS"))
+        t.ok(s:find("Fuses once both its cards are at III (now I + II): Ironjaw", 1, true), s)
+        t.ok(not s:find("molt", 1, true), s)
     end,
 
     ["a body part says it is locked until it grows, or what it holds"] = function(t)

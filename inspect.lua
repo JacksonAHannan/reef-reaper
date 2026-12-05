@@ -171,8 +171,12 @@ function Inspect.rank(fam, n, inWater)
     local E = Families.EACH[fam]                            -- (its bonus for each card grown: families.lua)
     if E then table.insert(lines, 1, { text = E.text .. " " .. E.note, color = C.ivory }) end
     if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
-        table.insert(lines, 1, { text = inWater and "IN THE WATER: the shop deals it."
-            or "OUT OF THE WATER: dealt rarely, until a tide brings it.", color = inWater and C.mint or C.dim })
+        -- (A family grown is never dealt rarely: pool.lua thins only the
+        -- families neither in the water nor grown.)
+        local text = inWater and "IN THE WATER: the shop deals it."
+            or (n > 0) and "NOT IN THE WATER, BUT GROWN: the shop deals it as if it were."
+            or "OUT OF THE WATER: dealt rarely, until a tide brings it."
+        table.insert(lines, 1, { text = text, color = (inWater or n > 0) and C.mint or C.dim })
     end
     return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),
         sub = "FAMILY: RULES AT 2, 4 AND 6 GEMS", lines = lines }
@@ -208,12 +212,177 @@ function Inspect.part(state, slot)
     else
         for _, r in ipairs(Fuse.ready(state)) do
             if r.slot == slot then
-                lines[#lines + 1] = { text = "Fuses at the next molt: " .. Fuse.DUOS[r.duo].name .. ". "
+                local ta, tb = Fuse.tiers(state, r)              -- (they fuse at III + III: fuse.lua)
+                lines[#lines + 1] = { text = "Fuses once both its cards are at III (now " .. ROMAN[math.min(3, ta)]
+                    .. " + " .. ROMAN[math.min(3, tb)] .. "): " .. Fuse.DUOS[r.duo].name .. ". "
                     .. Fuse.DUOS[r.duo].text, color = C.amber or C.ivory }
             end
         end
     end
     return { title = Body.NAME[slot]:upper(), color = C.ivory, sub = "BODY PART", lines = lines }
+end
+
+-- How the shop's panel lays an info out, so every line shows (the coherence
+-- audit, 2026-12-05: at its fixed 250 px it dropped every line from the
+-- first that did not fit, so most offers lost their next tier, their fusion
+-- or the rank they reach). It keeps its usual height while all fits;
+-- else it grows down, and the buttons then sit after what fits the usual
+-- height (never lower: below it the panel lies over the tray and the
+-- tides, which the mouse would take on its way down). Past its tallest the
+-- lines close up, and last of all draw smaller.
+--   P.lines    the info's lines, { text, color, keep } each (keep: a heading,
+--              never parted from the line after it)
+--   P.say      the outcome line { text, color }, or nil
+--   P.head     the height of the title and sub above the lines
+--   P.buttons  whether the panel has buttons
+--   P.short    its usual height; P.max its tallest
+--   P.side     the tallest a column beside it may be (the tray's card: the
+--              panel cannot grow over the tray, so the rest goes beside), or
+--              nil
+--   P.sideHead the height of that column's heading
+--   P.fixed    keep the usual height (a card is carried to the tray under
+--              it): what does not fit waits
+--   P.measure  function(text, level, side): its height wrapped to the
+--              panel (side: to the column beside it), with level
+--              { font = "body"|"small", gap, scale }
+-- Returns { level, h (its height), side (the column's, or nil), items }:
+-- items { kind = "line"|"say"|"buttons", n (the line's), y (from the top of
+-- its column), side (true: in the column beside) }, in reading order.
+Inspect.LEVELS = {
+    { font = "body", gap = 4, scale = 1 },
+    { font = "small", gap = 4, scale = 1 },
+    { font = "small", gap = 2, scale = 1 },
+    { font = "small", gap = 2, scale = 2 / 3 },
+}
+Inspect.BUTTON_ROW, Inspect.FOOT, Inspect.SIDE_PAD = 40, 8, 10
+
+local function measured(P, level)
+    local H = { lines = {}, sum = 0 }
+    for k, l in ipairs(P.lines) do
+        H.lines[k] = P.measure(l.text, level) + level.gap
+        H.sum = H.sum + H.lines[k]
+    end
+    H.say = P.say and (P.measure(P.say.text, level) + level.gap) or 0
+    return H
+end
+
+-- The usual panel: the lines, the outcome, the buttons at its foot.
+local function usual(P, level, H)
+    local items, y = {}, P.head
+    for k = 1, #P.lines do
+        items[#items + 1] = { kind = "line", n = k, y = y }
+        y = y + H.lines[k]
+    end
+    if P.say then items[#items + 1] = { kind = "say", y = y } end
+    if P.buttons then items[#items + 1] = { kind = "buttons", y = P.short - Inspect.BUTTON_ROW } end
+    return { level = level, h = P.short, items = items }
+end
+
+-- How many of the lines (the card's own always) fit the usual height with
+-- the buttons' row, and whether the outcome fits there too.
+local function above(P, H)
+    local limit, row = P.short, P.buttons and Inspect.BUTTON_ROW or Inspect.FOOT
+    local n = math.min(1, #P.lines)
+    local y = P.head + (H.lines[1] or 0)
+    while n < #P.lines and y + H.lines[n + 1] + H.say + row <= limit do
+        n = n + 1
+        y = y + H.lines[n]
+    end
+    while n > 1 and n < #P.lines and P.lines[n].keep do
+        y = y - H.lines[n]
+        n = n - 1
+    end
+    return n, y + H.say + row <= limit
+end
+
+-- Grown: one column, in reading order.
+local function grown(P, level, H)
+    local items, y = {}, P.head
+    local n, sayUp = #P.lines, true
+    if P.buttons then n, sayUp = above(P, H) end
+    local function line(k)
+        items[#items + 1] = { kind = "line", n = k, y = y }
+        y = y + H.lines[k]
+    end
+    local function say()
+        if P.say then items[#items + 1] = { kind = "say", y = y }; y = y + H.say end
+    end
+    for k = 1, n do line(k) end
+    if sayUp then say() end
+    if P.buttons then
+        items[#items + 1] = { kind = "buttons", y = y }
+        y = y + Inspect.BUTTON_ROW
+    end
+    if not sayUp then say() end
+    for k = n + 1, #P.lines do line(k) end
+    return { level = level, h = y + Inspect.FOOT, items = items }
+end
+
+-- The usual panel and the rest in a column beside it (under its sideHead;
+-- measured at its own width).
+local function beside(P, level, H)
+    local n, sayUp = above(P, H)
+    local items, y = {}, P.head
+    local top = Inspect.SIDE_PAD + (P.sideHead or 0)
+    local sy = top
+    local function put(item, text)
+        item.y, item.side = sy, true
+        items[#items + 1] = item
+        sy = sy + P.measure(text, level, true) + level.gap
+    end
+    for k = 1, n do
+        items[#items + 1] = { kind = "line", n = k, y = y }
+        y = y + H.lines[k]
+    end
+    if P.say then
+        if sayUp then items[#items + 1] = { kind = "say", y = y }
+        else put({ kind = "say" }, P.say.text) end
+    end
+    if P.buttons then items[#items + 1] = { kind = "buttons", y = P.short - Inspect.BUTTON_ROW } end
+    for k = n + 1, #P.lines do put({ kind = "line", n = k }, P.lines[k].text) end
+    return { level = level, h = P.short, items = items,
+        side = (sy > top) and (sy - level.gap + Inspect.SIDE_PAD) or nil }
+end
+
+-- Held to the usual height: the card's own text, then what fits, the outcome
+-- kept.
+local function held(P, level, H)
+    local items, y = {}, P.head
+    local bottom = P.short - (P.buttons and Inspect.BUTTON_ROW or Inspect.FOOT)
+    for k = 1, #P.lines do
+        local need = H.lines[k] + (P.lines[k].keep and H.lines[k + 1] or 0)
+        if k > 1 and y + need - level.gap > bottom - H.say then break end
+        items[#items + 1] = { kind = "line", n = k, y = y }
+        y = y + H.lines[k]
+    end
+    if P.say and y + H.say - level.gap <= bottom + 6 then items[#items + 1] = { kind = "say", y = y } end
+    if P.buttons then items[#items + 1] = { kind = "buttons", y = P.short - Inspect.BUTTON_ROW } end
+    return { level = level, h = P.short, items = items }
+end
+
+function Inspect.layout(P)
+    local row = P.buttons and Inspect.BUTTON_ROW or Inspect.FOOT
+    for i = 1, 2 do
+        local level = Inspect.LEVELS[i]
+        local H = measured(P, level)
+        if P.head + H.sum + H.say + row <= P.short then return usual(P, level, H) end
+    end
+    if P.fixed then
+        local level = Inspect.LEVELS[2]
+        return held(P, level, measured(P, level))
+    end
+    local out
+    for _, level in ipairs(Inspect.LEVELS) do
+        local H = measured(P, level)
+        if P.side then
+            out = beside(P, level, H)
+            if (out.side or 0) <= P.side then return out end
+        else
+            out = grown(P, level, H)
+            if out.h <= P.max then return out end
+        end
+    end
+    return out
 end
 
 -- The plain text of an info (tests and the bot): its title, sub and lines.
