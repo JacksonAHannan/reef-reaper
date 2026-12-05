@@ -195,6 +195,35 @@ with the music. Bosses go further.
      wires `risen_glow` into main.lua fx.drawThralls when it lands.
    - Ticked when every spawn reads in the dark in a render and the owner
      has seen them in play.
+   - Progress (2026-12-05, ART2): **drawn**; waits on the code pass below
+     and the owner's look in play. The survey (render harness, wave 9 and
+     the Deep Dark, every spawn near the creature and out in the dark;
+     research/art2-spawn-dark/before_after.png): **none read.** Two causes:
+     (1) code: the allies, the risen and the creature's spores are drawn
+     before the depth light and the Deep Dark (main.lua drawWorld), and
+     unlike the fish (fx.drawEnemyGlow) nothing of theirs is drawn again
+     over the dark, so beyond the creature's pool they go dim or black;
+     (2) art: their `idle_glow` was a pixel or two of eye light, specks
+     even when redrawn over the dark. Redrawn (one language, STYLE.md
+     "Familiars", "In the dark"): every ally's `idle_glow` is now a mint
+     lit contour of its own body with amber eyes (`hatchling`, `louse`,
+     `bait_fish`, `pilot_fish`, `remora`, `halo_jelly`, `anemone_sprout`;
+     `cleaner_shrimp` left as it was: nothing in main.lua draws it). New
+     sheet `risen_glow` (small, medium, large; 4 frames, 120 ms, looping,
+     31x31, pivot 15,15): a halo of soul-light with a chasing pair of
+     motes. With a harness-only pass drawing them over the dark, every
+     ally and risen fish reads at 1x in both.
+   - **For the code** (not wired): after fx.drawDepthLight and
+     fx.drawDark in drawWorld, draw the allies' light again, additively,
+     as fx.drawEnemyGlow does the fish's: each familiar, hatchling,
+     louse, halo jelly (S.orbit) and anemone's `idle_glow` at the same
+     frame, place and heading drawFamiliar uses; then the risen
+     (fx.drawThralls's mint body again, and `risen_glow` over each,
+     additive, its anim by the fish's manifest hitbox: max(w, h) <= 7
+     small, <= 14 medium, else large; alpha fading with h.life as the
+     body does). The creature's hunting spores are player globs (cardfx
+     spores): in the Deep Dark draw them again over the dark too (the
+     fx.drawDark comment says every shot is; only the enemies' are).
 
 34. [ ] **The game's icon: a neon R** (2026-12-05, the owner's pick of four
    proposals: the neon R, over a reaper skeleton, the Spitfin's maw and the

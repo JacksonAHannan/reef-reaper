@@ -14,6 +14,8 @@ return {
     { name = "louse", tier = 1, group = "ships" },
     { name = "anemone_sprout", tier = 1, group = "ships" },
     { name = "halo_jelly", tier = 1, group = "ships" },
+    -- The risen fish's halo (the Thrall keystone), hand-drawn.
+    { name = "risen_glow", tier = 1, group = "ships" },
 
     { name = "drone", tier = 1, group = "enemies" },
     { name = "diver", tier = 1, group = "enemies" },

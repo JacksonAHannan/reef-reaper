@@ -26,6 +26,7 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   reef), `icons_items` (every card's icon), `icons_evolutions`, the
   familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, the
   phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
+  the risen fish's halo `risen_glow`,
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
   `aura_beam`, `bolt`, `particles` and `fanfare`; the depth bar
@@ -419,6 +420,26 @@ louse with a mint stripe), `anemone_sprout` (13x13, a planted mint anemone
 that stays put; idle sways its crown, idle_glow lights the tentacle tips
 amber) and `halo_jelly` (9x9, a violet bell with a mint rim and tentacles that
 circles the creature; idle pulses).
+
+**In the dark** (2026-12-05, art/QUEUE.md job 35; the owner: the creature's
+spawn "need their own glow art for dark levels"): every ally's `idle_glow` is
+a **mint lit contour**. The edge pixels of its own body (never outside it)
+light in mint (mint_mid on the tail and tentacles, mint_light on tips and
+crests), with its eyes amber_light and an ivory spark where it has one, so in
+the Abyss and the Deep Dark it shows as a mint-outlined ghost of itself. The
+swarm's glows are inner patterns in blue, violet and magenta, so the outline
+alone says "yours". The glow must be drawn again over the dark for it to show
+(the fish's glow is, fx.drawEnemyGlow; the allies' is not yet: job 35's code
+note).
+
+**The risen** (`risen_glow`, the Thrall keystone): a risen fish is any kind
+of fish in its own art lit mint, so it gets an overlay instead, drawn
+additively over it: a halo of soul-light, a faint mint ring (mint_dark) with
+eight motes on it (mint_mid) and a bright opposite pair (an ivory heart,
+mint_light and mint flares) chasing round clockwise over 4 frames (120 ms
+each, looping). Anims `small` (an 11 px ring), `medium` (19 px) and `large`
+(31 px), each centred in a 31x31 frame, pivot 15,15 on the fish's centre; the
+size by the fish's hitbox: 7 px or less small, up to 14 medium, bigger large.
 
 ### Eldritch creatures (2026-11-28)
 

@@ -452,6 +452,32 @@ return {
         },
         faces = "up",
     },
+    risen_glow = {
+        image = "risen_glow.png",
+        frameW = 31,
+        frameH = 31,
+        pivot = { 15, 15 },
+        anims = {
+            large = {
+                row = 2,
+                frames = 4,
+                durations = { 120, 120, 120, 120 },
+                loop = true,
+            },
+            medium = {
+                row = 1,
+                frames = 4,
+                durations = { 120, 120, 120, 120 },
+                loop = true,
+            },
+            small = {
+                row = 0,
+                frames = 4,
+                durations = { 120, 120, 120, 120 },
+                loop = true,
+            },
+        },
+    },
     drone = {
         image = "drone.png",
         frameW = 15,
