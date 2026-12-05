@@ -85,6 +85,8 @@ function X.loadShell(state, x, y)
 end
 
 -- One whole dash back: the regrowing charge nearest ready (not one that is).
+-- (The Tiger's: half of one, its share of a cooldown off that charge's wait:
+-- cardfx.lua CardFx.refundShare.)
 function X.wholeDash(state, x, y)
     local regen = state.dashRegen
     if not regen then return end
@@ -93,7 +95,8 @@ function X.wholeDash(state, x, y)
         if left > 0 and (not at or left < regen[at]) then at = k end
     end
     if at then
-        regen[at] = 0
+        local share = require("cardfx").refundShare(state)
+        regen[at] = (share < 1) and math.max(0, regen[at] - state.stats.dashCooldown * share) or 0
         api().emit(state, "refund", x, y)
     end
 end

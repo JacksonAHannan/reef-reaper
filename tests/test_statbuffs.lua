@@ -144,7 +144,7 @@ return {
         t.eq(g.dashCharges, 3, "and ready to use")
         local e = H.started(3, "harpoon_eel")
         H.give(e, fins[1])
-        t.eq(e.stats.dashCharges, 3, "the Eel: its two and one")
+        t.eq(e.stats.dashCharges, 2, "the Tiger: its one and one (two of its own until 2026-12-05)")
         local m = H.started(3, "moray")
         H.give(m, require("body").MEMBERS.MAW[1])
         t.eq(m.stats.dashCharges, 1, "a card elsewhere: no dash")

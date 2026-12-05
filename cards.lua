@@ -151,8 +151,9 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
+                -- (II's echo was 30% wider: a gorge never widens since its cap, 2026-12-05.)
                 "A gorging bite bites again 0.3 s later.",
-                "A gorging bite bites again, 30% wider.",
+                "A gorging bite bites again 0.3 s later.",
                 "A gorging bite bites three times. Fish it kills add 2 each to your chain.",
             },
         },
@@ -348,9 +349,10 @@ Cards.DEFS = {
         },
         alt = {
             harpoon_eel = {
+                -- (The Tiger's refunds worth half, 2026-12-05: 30% and 60% before.)
+                "A bite that hits nothing gives back 15% of a dash.",
                 "A bite that hits nothing gives back 30% of a dash.",
-                "A bite that hits nothing gives back 60% of a dash.",
-                "A bite that hits nothing gives back 60% of a dash, and your next bite hits 30% harder.",
+                "A bite that hits nothing gives back 30% of a dash, and your next bite hits 30% harder.",
             },
         },
     },
@@ -1353,10 +1355,12 @@ local MORE = {
             "Your globs are twice as big and 10% slower.",
             "Globs are twice as big and 10% slower; a glob's first hit shoves the fish 30 px.",
         },
+        -- (The Tiger's bite's cap, 2026-12-05: a third of a circle at most,
+        -- so II's twice as wide stops there; a gorge never widens.)
         alt = { harpoon_eel = {
-            "Your bite's cone is 50% wider.",
-            "Your bite's cone is twice as wide.",
-            "Your bite's cone is twice as wide, and it shoves the fish it hits 30 px.",
+            "Your bite's cone is 50% wider, to a third of a circle at most.",
+            "Your bite's cone opens to its widest: a third of a circle.",
+            "Your bite's cone opens to a third of a circle, and it shoves the fish it hits 30 px.",
         } } } },
     { "orbit_pearls", { name = "Orbit Pearls", part = "SPINE", family = "SHELL", rarity = "rare",
         creatures = { "spitfin", "glass_medusa", "deepshell" },

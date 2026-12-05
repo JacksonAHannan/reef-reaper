@@ -123,8 +123,8 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- harpoon and the round burst, it finishes fish left under a quarter health,
 -- and a Maw past the first snaps once more). A cone along the dash's aim,
 -- SNAP.reach x stats.burstRadius long and SNAP.half either side, biting
--- every fish in it for SNAP.damage x stats.damage (the old burst's 2 and the
--- harpoon's 3); a fish it leaves under SNAP.execute of its health dies. A
+-- every fish in it for SNAP.damage x stats.damage (below); a fish it leaves
+-- under SNAP.execute of its health dies. A
 -- gorge dash (primed by spending a Jaw charge) snaps a half-circle
 -- GORGE_RADIUS times longer and GORGE_DAMAGE times harder, and swallows the
 -- shots inside.
@@ -133,7 +133,15 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- pick, 2026-12-04.) The gorge's cards (Bone Crusher, Gastric Jaw) take an
 -- area of their own: SNAP.gorgeArea x stats.burstRadius (the old burst's
 -- 176 px), where the bite lands (SNAP.areaAt of its length on).
-local SNAP = { reach = 1.9, half = math.rad(35), gorgeHalf = math.rad(90), damage = 5, execute = 0.25,
+-- Its damage is the Spitfin's glob's (creatures.lua spitfin.volley, x2.4;
+-- it was x5) and its size is capped (Game.snapSize): at most SNAP.maxReach
+-- times its base length (the base burstRadius's, every source counting),
+-- and SNAP.maxHalf either side (a gorge SNAP.gorgeMaxHalf, its base: it
+-- never widens). (The owner, 2026-12-05: "Jaw size needs to be capped ...
+-- Jaws should share glob base damage of spitfin.")
+local SNAP = { reach = 1.9, half = math.rad(35), gorgeHalf = math.rad(90),
+  damage = Creatures.DEFS.spitfin.volley, execute = 0.25,
+  maxReach = 2, maxHalf = math.rad(60), gorgeMaxHalf = math.rad(90),
   mawGap = 0.12, close = 24, gorgeArea = 2.2, areaAt = 0.5 }
 local BURST_DAMAGE = SNAP.damage
 local GORGE_RADIUS, GORGE_DAMAGE = 1.6, 3
@@ -2008,7 +2016,8 @@ function Game.swallowedTick(state, dt, input)
 end
 
 -- A parry or a close dodge at a boss gives back BOSS.DASH_REFUND of a dash:
--- the shared refill's wait is that share of a cooldown shorter.
+-- the shared refill's wait is that share of a cooldown shorter (the
+-- Tiger's half that: cardfx.lua CardFx.refundShare).
 function Game.dodgeRefund(state, x, y)
   CardFx.refundDash(state, BOSS.DASH_REFUND, x, y)
   state.dashCooldown = Game.nextDashRegen(state)
@@ -2658,6 +2667,25 @@ stepJaw = function(state, j, dt)
   return false
 end
 
+-- The Tiger's bite's length and half-width (a gorge's if gorge): every
+-- source multiplied, then capped (SNAP.maxReach of its base length, base
+-- the stats.lua burstRadius; SNAP.maxHalf, a gorge's SNAP.gorgeMaxHalf).
+-- reach, wide: a Thrashing Jaw echo's own, capped the same; stats: a
+-- preview's (the stats screen's), default the run's.
+function Game.snapSize(state, gorge, reach, wide, stats)
+  stats = stats or state.stats
+  local X = require("cardfx2")
+  local long = SNAP.reach * (gorge and GORGE_RADIUS or 1)
+  local r = reach or (stats.burstRadius * long
+    * require("graftfx").burstMul(state)            -- (an overcharged Tiger: twice as long)
+    * X.snapReach(state))                            -- Barbed Spines, Acid Lance III
+  r = math.min(r, Stats.BASE.burstRadius * long * SNAP.maxReach)
+  local half = (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
+    * (stats.snapWidth or 1)                         -- Hunter's Eye (the Workshop)
+    * (wide or 1)                                    -- Thrashing Jaw II's echo: 30% wider
+  return r, math.min(half, gorge and SNAP.gorgeMaxHalf or SNAP.maxHalf)
+end
+
 -- A dash-burst creature's burst where its dash ended. A gorge burst (or a
 -- rescue) is wider and harder and swallows the enemy shots inside it.
 local dashBurstInner
@@ -2673,12 +2701,7 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
   end
   if not echo then state.snapAng = ang end
   local X = require("cardfx2")
-  local r = reach or (state.stats.burstRadius * SNAP.reach * (gorge and GORGE_RADIUS or 1)
-    * require("graftfx").burstMul(state)            -- (an overcharged Eel: twice as long)
-    * X.snapReach(state))                            -- Barbed Spines, Acid Lance III (reach: Thrashing Jaw's echo)
-  local half = math.min(math.pi, (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
-    * (state.stats.snapWidth or 1)                   -- Hunter's Eye (the Workshop)
-    * (wide or 1))                                   -- Thrashing Jaw II's echo: 30% wider
+  local r, half = Game.snapSize(state, gorge, reach, wide)
   local damage = state.stats.damage * SNAP.damage * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
     * X.snapMul(state, echo)                         -- Rebound III
     * (state.stats.snapDamage or 1)                  -- Barbed Teeth (the Workshop)

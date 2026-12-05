@@ -66,9 +66,12 @@ return {
         t.ok(not g:setCreature("nonsense"))
     end,
 
-    ["the Harpoon Eel starts with two dash charges and no guns"] = function(t)
+    -- (Two charges until the owner, 2026-12-05: "Tiger is way too easy to
+    -- become untouchable on"; one, as every creature starts with.)
+    ["the Tiger starts with one dash charge and no guns"] = function(t)
         local g = quiet(eel())
-        t.eq(g.stats.dashCharges, 2); t.eq(g.dashCharges, 2)
+        t.eq(g.stats.dashCharges, 1); t.eq(g.dashCharges, 1)
+        t.eq(g.stats.dashCharges, Stats.BASE.dashCharges, "the same as every creature")
         g.fireCooldown = 0
         H.run(g, 1.0)
         t.eq(H.count(g, "player"), 0, "it never fires")
@@ -127,8 +130,9 @@ return {
 
     -- The user (2026-11-29): the dash-only creature gets a longer dash and a
     -- more forgiving untouchable window. Every other creature keeps the
-    -- approved base dash.
-    ["the Harpoon Eel dashes farther and stays untouchable longer"] = function(t)
+    -- approved base dash. (0.14 s more until the owner, 2026-12-05: "Tiger
+    -- is way too easy to become untouchable on"; 0.05 s.)
+    ["the Tiger dashes farther and stays untouchable 0.05 s longer"] = function(t)
         local function dashFrom(g)
             quiet(g)
             local p = g.player
@@ -148,7 +152,52 @@ return {
         t.near(baseDist, Stats.BASE.dashDistance, 1, "the Spitfin keeps the base dash")
         t.near(eelDist, Stats.BASE.dashDistance * 1.4, 1, "the Eel's dash runs 40% farther")
         t.near(baseSafe, Game.DASH_TIME + Stats.BASE.dashGrace, 2 * DT, "base: untouchable for the dash and its grace")
-        t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.14, 2 * DT, "the Eel: 0.14 s more")
+        t.near(eelSafe, Game.DASH_TIME + Stats.BASE.dashGrace + 0.05, 2 * DT, "the Tiger: 0.05 s more")
+        local e = eel()
+        t.near(e.stats.dashGrace, Stats.BASE.dashGrace + 0.05, 1e-9, "its grace: the base's and 0.05 s")
+    end,
+
+    -- (The owner, 2026-12-05: kill refunds pushed the Tiger to near 100%
+    -- untouchable; every route that gives dash back gives it half:
+    -- cardfx.lua CardFx.refundShare.)
+    ["a dash refund is worth half to the Tiger and whole to another creature"] = function(t)
+        local CardFx = require("cardfx")
+        local Traits = require("traits")
+        local X = require("cardfx2")
+        local function spent(id)
+            local g = Game.new({ seed = 1 }); g:setCreature(id); g:keypressed("return")
+            quiet(g)
+            local cd = g.stats.dashCooldown
+            g.dashCharges, g.dashRegen = g.stats.dashCharges - 1, { cd }
+            return g, cd
+        end
+        for id, share in pairs({ harpoon_eel = 0.5, spitfin = 1, moray = 1 }) do
+            -- A card's share of a dash (Razor Fins III, Lunge, Rebound, Killer's
+            -- Eye, Apex Predator, a boss's close dodge).
+            local g, cd = spent(id)
+            CardFx.refundDash(g, 0.5, 0, 0)
+            t.near(g.dashRegen[1], cd * (1 - 0.5 * share), 1e-9, id .. ": half a dash refunded")
+            -- A boss's parry or close dodge (game.lua Game.dodgeRefund).
+            g, cd = spent(id)
+            Game.dodgeRefund(g, 0, 0)
+            t.near(g.dashRegen[1], cd * (1 - Game.BOSS.DASH_REFUND * share), 1e-9, id .. ": a close dodge")
+            -- A whole charge (Barracuda Fang: traits.lua Traits.refundDash).
+            g, cd = spent(id)
+            local charges = g.dashCharges
+            Traits.refundDash(g, 0, 0)
+            if share < 1 then
+                t.eq(g.dashCharges, charges, id .. ": no whole charge")
+                t.near(g.dashRegen[1], cd * (1 - share), 1e-9, id .. ": half a cooldown off its wait instead")
+            else
+                t.eq(g.dashCharges, charges + 1, id .. ": a whole charge")
+                t.eq(#g.dashRegen, 0, id .. ": its wait gone")
+            end
+            -- A whole dash (Escape Reflex, Tidal Heart: cardfx2.lua X.wholeDash).
+            g, cd = spent(id)
+            X.wholeDash(g, 0, 0)
+            t.near(g.dashRegen[1], (share < 1) and cd * (1 - share) or 0, 1e-9, id .. ": a whole dash")
+        end
+        t.eq(CardFx.refundShare({ creatureId = "harpoon_eel" }), 0.5)
     end,
 
     -- The user (2026-11-29): double-dashing had a delay (the second press
@@ -190,6 +239,9 @@ return {
     -- time": the charges regrow together on one timer each dash restarts.)
     ["spent dash charges all come back one cooldown after the last dash"] = function(t)
         local g = quiet(eel())
+        H.giveItem(g, "quill_trail")                     -- (a Fins card: a second dash; the Tiger has one of its own)
+        quiet(g)
+        t.eq(g.stats.dashCharges, 2)
         local cd = g.stats.dashCooldown
         g:update(DT, { moveX = -1, dash = true })
         t.eq(#g.dashRegen, 1, "the first dash's charge starts regrowing at once")

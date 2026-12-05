@@ -132,7 +132,9 @@ return {
     -- for the tiger bite. One is waaay bigger than the other, it almost takes
     -- up the whole screen": Thrashing Jaw II's echo ran 30% past a 334 px
     -- gorge, and Bone Crusher's and Gastric Jaw's circles took its length.)
-    ["a gorging bite's cards keep to it: Thrashing Jaw II wider, Bone Crusher where it lands"] = function(t)
+    -- (Its echo was 30% wider until the gorge's width cap, 2026-12-05: now
+    -- no wider than the gorge's half-circle.)
+    ["a gorging bite's cards keep to it: Thrashing Jaw II's echo no wider, Bone Crusher where it lands"] = function(t)
         local g = started(nil, { "thrashing_jaw", "bone_crusher" }, { thrashing_jaw = 2 })
         g.bombCharges = 1
         g:update(DT, { bomb = true })
@@ -146,13 +148,11 @@ return {
         local R = g.stats.burstRadius * SNAP.reach * Game.GORGE_RADIUS
         t.near(Game.GORGE_RADIUS, 1.6, 1e-9, "the gorge 1.6x a bite")
         t.ok(#bites >= 3, "the gorge, a Maw's and Thrashing Jaw's")
-        local wider = 0
         for _, e in ipairs(bites) do
             t.ok(e.gorge, "each a gorging bite")
             t.near(e.radius, R, 1e-6, "none longer than the gorge")
-            if math.abs(e.half - math.min(math.pi, SNAP.gorgeHalf * 1.3)) < 1e-6 then wider = wider + 1 end
+            t.near(e.half, SNAP.gorgeHalf, 1e-9, "none wider: Thrashing Jaw II's echo at the gorge's cap")
         end
-        t.eq(wider, 1, "Thrashing Jaw II's: 30% wider")
         local pool
         for _, q in ipairs(g.trait.pools) do if q.src == "bone_crusher" then pool = q end end
         t.ok(pool, "Bone Crusher's bone")
@@ -322,5 +322,106 @@ return {
         local trails = g.cardfx2 and g.cardfx2.trails or {}
         t.ok(#trails > 0, "a venom trail")
         t.ok(passed.hp < passed.maxHp, "zapped")
+    end,
+
+    -- The owner's caps and damage (2026-12-05: "Jaw size needs to be capped.
+    -- Also, poison doesn't seem super important on Tiger given that his jaws
+    -- oneshot most enemies. Jaws should share glob base damage of spitfin").
+    ["its bite hits for the Spitfin's glob base; a gorge x3; the execute at a quarter"] = function(t)
+        t.eq(SNAP.damage, Creatures.DEFS.spitfin.volley, "the Spitfin's glob multiplier, read from it")
+        t.near(SNAP.damage, 2.4, 1e-9)
+        t.eq(Game.BURST_DAMAGE, SNAP.damage)
+        t.eq(Game.GORGE_DAMAGE, 3, "the gorge x3")
+        t.near(SNAP.execute, 0.25, 1e-9, "the execute: under a quarter")
+        -- In play: a bite and a gorge on fish too tough to finish.
+        local g = started()
+        local ex, ey = dashEnd(g)
+        local a = fishAt(g, ex, ey - 90)
+        dashUp(g)
+        t.near(a.maxHp - a.hp, g.stats.damage * 2.4, 1e-6, "a bite: x2.4")
+        local s = started("spitfin")
+        s.fireCooldown = 0
+        s:update(DT, {})
+        local glob
+        for _, b in ipairs(s.bullets) do if b.owner == "player" then glob = b end end
+        t.ok(glob, "the Spitfin spat")
+        t.near(g.stats.damage * SNAP.damage, glob.damage, 1e-9, "the bite hits as hard as a Spitfin glob")
+        g = started()
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        ex, ey = dashEnd(g)
+        a = fishAt(g, ex, ey - 90)
+        dashUp(g)
+        t.near(a.maxHp - a.hp, g.stats.damage * 2.4 * 3, 1e-6, "a gorge: x7.2")
+        -- The execute: a fish left just under a quarter dies, one just over lives.
+        g = started()
+        ex, ey = dashEnd(g)
+        local d = snapDamage(g)
+        local under = fishAt(g, ex - 30, ey - 90, 100); under.hp = d + 24.9
+        local over = fishAt(g, ex + 30, ey - 90, 100); over.hp = d + 25.1
+        dashUp(g)
+        t.ok(under.dead, "24.9% left: finished")
+        t.ok(not over.dead, "25.1% left: lives")
+    end,
+
+    ["its bite's reach is capped at twice its base, every source stacked"] = function(t)
+        local StatBuffs = require("statbuffs")
+        local Stats = require("stats")
+        local g = Game.new({ seed = 4 })
+        g:setTrees({ harpoon_eel = { eel_line = 2 } })         -- Long Neck II: 32% farther
+        g:setCreature("harpoon_eel")
+        g:keypressed("return")
+        Pool.take(g, "pierce"); Pool.upgrade(g, "pierce")      -- Barbed Spines II: 40% farther
+        Pool.take(g, "acid_lance"); Pool.upgrade(g, "acid_lance"); Pool.upgrade(g, "acid_lance")   -- III: 20%
+        for _ = 1, 5 do StatBuffs.take(g, "burst") end         -- Longer Bite x5: 50% farther
+        Game.applyUpgrades(g)
+        H.calm(g)
+        g.aliens, g.bullets, g.pickups = {}, {}, {}
+        g.player.invulnerable = 99
+        g.graft = { path = "lantern" }                         -- Burst Lantern, overcharged: twice as long
+        g.lantern = { clock = 0, bites = {}, untilT = 99, shellT = 0 }
+        t.ok(require("graftfx").burstMul(g) == 2, "overcharged")
+        local base = Stats.BASE.burstRadius * SNAP.reach
+        t.near(base, 152, 1e-9, "the plain bite's base: 152 px")
+        t.ok(g.stats.burstRadius * SNAP.reach * 2 * 1.4 * 1.2 > 2 * base, "uncapped, far past it")
+        local r = Game.snapSize(g, false)
+        t.near(r, 2 * base, 1e-9, "the plain bite: 304 px at most")
+        local e = dashUp(g)
+        t.near(e.radius, 2 * base, 1e-6, "as it bites")
+        t.near(Game.snapSize(g, true), 2 * base * Game.GORGE_RADIUS, 1e-9, "the gorge: 486 px at most")
+        t.near(2 * base * Game.GORGE_RADIUS, 486.4, 1e-9)
+        t.near(Game.snapSize(g, true, 9999), 2 * base * Game.GORGE_RADIUS, 1e-9, "an echo's own reach: capped too")
+        -- Under the cap, a source still counts in full.
+        local one = Game.new({ seed = 4 }); one:setCreature("harpoon_eel"); one:keypressed("return")
+        Pool.take(one, "pierce")
+        Game.applyUpgrades(one)
+        t.near(Game.snapSize(one, false), base * 1.2, 1e-9, "Barbed Spines alone: 20% farther")
+    end,
+
+    ["its bite's width is capped: 120 degrees across, a gorge never widens"] = function(t)
+        local g = Game.new({ seed = 4 })
+        g:setTrees({ harpoon_eel = { eel_eye = 2 } })          -- Hunter's Eye II: 44% wider
+        g:setCreature("harpoon_eel")
+        g:keypressed("return")
+        Pool.take(g, "heavy_pearls"); Pool.upgrade(g, "heavy_pearls")   -- Heavy Pearls II: twice as wide
+        Game.applyUpgrades(g)
+        H.calm(g)
+        g.aliens, g.bullets, g.pickups = {}, {}, {}
+        g.player.invulnerable = 99
+        local _, half = Game.snapSize(g, false)
+        t.near(half, math.rad(60), 1e-9, "the plain bite: 60 degrees either side")
+        local e = dashUp(g)
+        t.near(e.half, math.rad(60), 1e-9, "as it bites")
+        local _, gh = Game.snapSize(g, true)
+        t.near(gh, SNAP.gorgeHalf, 1e-9, "the gorge: its base half-circle")
+        t.near(SNAP.gorgeHalf, math.rad(90), 1e-9)
+        local _, echo = Game.snapSize(g, true, nil, 1.3)
+        t.near(echo, math.rad(90), 1e-9, "Thrashing Jaw II's echo: no wider")
+        -- Under the cap, a source still counts in full.
+        local one = Game.new({ seed = 4 }); one:setCreature("harpoon_eel"); one:keypressed("return")
+        Pool.take(one, "heavy_pearls")
+        Game.applyUpgrades(one)
+        local _, h1 = Game.snapSize(one, false)
+        t.near(h1, SNAP.half * 1.5, 1e-9, "Heavy Pearls I alone: 50% wider")
     end,
 }

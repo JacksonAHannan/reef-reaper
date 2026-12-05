@@ -772,11 +772,22 @@ CardFx.F = {
     quill     = { n = { 4, 6, 6 }, swallowR = 14 },
 }
 
+-- The share of a dash refund a creature gets: the Tiger's are worth half
+-- (the owner, 2026-12-05: "Tiger is way too easy to become untouchable
+-- on"). Every route that gives dash back takes it: this, traits.lua
+-- Traits.refundDash (Barracuda Fang), cardfx2.lua X.wholeDash (Escape
+-- Reflex, Tidal Heart).
+CardFx.TIGER_REFUND = 0.5
+function CardFx.refundShare(state)
+    return (state.creatureId == "harpoon_eel") and CardFx.TIGER_REFUND or 1
+end
+
 -- Give back frac of a dash: the regrowing charge nearest done jumps ahead
--- (as a boss bite's half dash does: game.lua dashBite).
+-- (as a boss bite's half dash does: game.lua dashBite). (The Tiger's: half.)
 function CardFx.refundDash(state, frac, x, y)
     local regen = state.dashRegen
     if not regen or #regen == 0 then return end
+    frac = frac * CardFx.refundShare(state)
     -- (the charges regrow together: the shared wait is shorter for all)
     for k, left in ipairs(regen) do regen[k] = math.max(0, left - state.stats.dashCooldown * frac) end
     api().emit(state, "refund", x, y)

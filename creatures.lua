@@ -52,7 +52,7 @@ Creatures.DEFS = {
         -- 'Tiger'"; its stripes its light). The id stays harpoon_eel: saved
         -- profiles, its Workshop and milestones key on it.
         name = "Tiger", art = "tiger_shark", fallbackArt = "lancer",   -- (the eel's until the shark's is drawn: art/QUEUE.md job 20)
-        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable longer, and every one ends in a bite: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Two dash charges; the Jaw primes a gorging dash.",
+        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable a little longer, and every one ends in a bite: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Dash refunds are worth half to it; the Jaw primes a gorging dash.",
         weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
         -- Its snap (the owner, 2026-12-04: a cone "bite" on each dash, in
         -- place of the harpoon and the round burst; game.lua dashBurst).
@@ -61,12 +61,15 @@ Creatures.DEFS = {
         -- runs on Jaw charges, so the charge items fit.
         provides = { burst = true, jaw = true },
         firstPick = "bite",              -- its first pick of a run offers a card shaping its bite (its snap, in the code)
-        -- Its dash is its only weapon, so it is longer (155 -> 217 px in the
-        -- same 0.17 s) and more forgiving: untouchable 0.37 s, not 0.23 s.
+        -- Its dash is its only weapon, so it is longer (220 -> 308 px in the
+        -- same 0.24 s) and a little more forgiving: untouchable 0.35 s, not
+        -- 0.30 s. One dash charge, as every creature starts with, and its dash
+        -- refunds worth half (cardfx.lua CardFx.refundShare). (The owner,
+        -- 2026-12-05: "Tiger is way too easy to become untouchable on"; it
+        -- had two charges and 0.14 s more grace, 0.44 s a dash.)
         mods = {
-            { stat = "dashCharges", add = 1 },
             { stat = "dashDistance", mul = 1.4 },
-            { stat = "dashGrace", add = 0.14 },
+            { stat = "dashGrace", add = 0.05 },
         },
     },
     -- The Jaw is the main weapon (research/creatures-and-shots.md): it starts with

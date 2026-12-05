@@ -94,9 +94,11 @@ return {
     end,
 
     -- The rule's ceiling, the owner's pick knowing it (2026-12-02): dashing
-    -- again as soon as each dash's untouchable time runs out.
-    ["steady dashing: untouchable about 59% with three charges (the Eel's about 74%)"] = function(t)
-        for _, c in ipairs({ { "spitfin", 0.55, 0.63 }, { "harpoon_eel", 0.70, 0.78 } }) do
+    -- again as soon as each dash's untouchable time runs out. (The Tiger's
+    -- was about 74%, with 0.14 s more grace, until the owner, 2026-12-05:
+    -- "Tiger is way too easy to become untouchable on"; 0.05 s more.)
+    ["steady dashing: untouchable about 59% with three charges (the Tiger's about 66%)"] = function(t)
+        for _, c in ipairs({ { "spitfin", 0.55, 0.63 }, { "harpoon_eel", 0.62, 0.70 } }) do
             local g = fresh(3, c[1])
             local p = g.player
             local safe, frames, dir = 0, 0, 1

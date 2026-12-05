@@ -14242,7 +14242,7 @@ function SH.stats(state, view)
     end
     -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)
     if c.dashBurst then                                   -- (the Eel's snap: its length)
-        local reach = s.burstRadius * Game.SNAP.reach * require("cardfx2").snapReach(state)
+        local reach = Game.snapSize(state, false, nil, nil, s)   -- (capped: game.lua SNAP.maxReach)
         add("BITE", math.floor(reach + 0.5) .. " PX")   -- (its snap's length; "bite" to the player)
         add("DASH LENGTH", math.floor(s.dashDistance + 0.5) .. " PX")
     end

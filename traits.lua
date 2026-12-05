@@ -244,8 +244,12 @@ function Traits.onBite(state, a)
     end
 end
 
--- Give a dash charge back (Barracuda Fang), at (x, y).
+-- Give a dash charge back (Barracuda Fang), at (x, y). The Tiger gets half a
+-- charge's worth: its share of a cooldown off the regrowing wait
+-- (cardfx.lua CardFx.refundShare), not a whole charge.
 function Traits.refundDash(state, x, y)
+    local CardFx = require("cardfx")
+    if CardFx.refundShare(state) < 1 then return CardFx.refundDash(state, 1, x, y) end
     state.dashCharges = math.min(state.stats.dashCharges, state.dashCharges + 1)
     -- The charge given back stops the regrowth furthest off.
     local regen = state.dashRegen
