@@ -38,11 +38,14 @@ local function step(g, s)
     end
 end
 
--- A Chain pair drifting: wave 9 formed up, its chain timer run out.
-local function chaining()
+-- A Chain pair drifting: wave 9 formed up, its chain timer run out. Its
+-- jellies all of form f (1, the juvenile's pair, unless asked: the forms
+-- have their own tests below).
+local function chaining(f)
     local g = themed(9, nil, 0)
     g.chainJellyTimer = math.huge                     -- (none of its own while it forms up)
     step(g, 6)
+    for _, a in ipairs(g.aliens) do if a.type == "chainjelly" then a.form = f or 1 end end
     g.chainJellyTimer = 0
     for _ = 1, math.floor(3 / DT) do
         step(g, DT)
@@ -120,6 +123,7 @@ return {
     ["spit that keeps on cracks the shell open a while; left alone, it mends"] = function(t)
         local g = themed(6, "shieldwall")
         local a = find(g, "shieldback")
+        a.form = 1                                   -- (the juvenile's shell: the forms' own test below)
         local px, py = centre(g)
         local S = Game.SHIELD
         for _ = 1, S.CRACK do
@@ -384,6 +388,7 @@ return {
         local p = g.player
         -- One Latcher alone in the water, swimming at the creature.
         local a = Swarm.newEnemy(g, "latcher", nil)
+        a.form = 1                                   -- (the juvenile's: the forms' own test below)
         a.state, a.dazeT, a.vx, a.vy = "flung", 99, 0, 0   -- (held still beside the creature)
         g.aliens = { a }
         a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2 - 2
@@ -446,6 +451,7 @@ return {
         step(g, 6)
         local e = find(g, "eray")
         t.ok(e, "a ray formed up")
+        for _, a in ipairs(g.aliens) do if a.type == "eray" then a.form = 1 end end   -- (the juvenile's line)
         g.rayTimer = 0
         g.events = {}
         step(g, DT)

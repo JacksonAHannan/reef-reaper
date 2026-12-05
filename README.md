@@ -41,7 +41,8 @@ through it), Cleaner Wrasses mend the wounded, Coilers ring you and close
 (dash out as the ring tightens), pairs of Chain Jellies drift down with a
 current pulsing between them, Latchers cling to you and slow you until a dash
 shakes them off, Electric Rays send a line of current down the whole water
-(dash through it), and in the deepest water a shadow passes. Three bosses wait
+(dash through it), and every fish comes back deeper as an adult and then an
+elder, each with a new trick. In the deepest water a shadow passes. Three bosses wait
 at the bottom of each depth: a giant jellyfish trailing a net of long
 tentacles (only their crackling tips sting, until it overcharges), a
 gulping eel that swings its jaw like an oar (bite the swinging jaw to parry

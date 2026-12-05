@@ -7167,7 +7167,7 @@ function fx.poseOf(a, t)
     if kind == "coiler" and s == "coilrear" and e and e.anims.rear then
         return name, "rear", sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
     end
-    if kind == "chainjelly" and a.drift and e and e.anims.live and Attackers.chainLive(a.drift) then
+    if kind == "chainjelly" and a.drift and e and e.anims.live and Attackers.chainLiveAt(a.drift, a) then
         return name, "live", sprites:frameAt(name, "live", tt), cx, cy, false, lean
     end
     if kind == "eray" and a.rayT and e and e.anims.charge then          -- (an Electric Ray charging: job 27)
@@ -7655,11 +7655,11 @@ local function drawAliens(state)
             love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(by), math.max(S, bw * math.max(0, a.hp / a.maxHp)), S)
         end
         if a.state == "latched" and a.latchT then            -- (its bite coming: a coral arc filling)
-            local k = math.min(1, a.latchT / Attackers.LATCH.BITE)
+            local k = math.min(1, a.latchT / Attackers.latchBiteOf(a))
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
             fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.7, 1, 0, 0, nil, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k)
         end
-        if a.type == "chainjelly" and a.drift and a.side == -1 then fx.drawChain(a.drift, t) end
+        if a.type == "chainjelly" and a.drift and Attackers.chainLead(a.drift) == a then fx.drawChain(a.drift, t) end
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then
             local d = math.sqrt((pt.cx - a.cx) ^ 2 + (pt.cy - a.cy) ^ 2)
@@ -7960,8 +7960,13 @@ end
 -- dotted violet line where it will be (brightening through its first
 -- warning). Nothing once one end is eaten.
 function fx.drawChain(D, t)
-    if D.broken or D.a.dead or D.b.dead then return end
-    local x1, y1, x2, y2 = D.a.cx, D.a.cy, D.b.cx, D.b.cy
+    if D.broken then return end
+    for _, sg in ipairs(Attackers.chainSegments(D)) do      -- (an elder's three: two currents)
+        fx.drawChainSegment(D, sg[1].cx, sg[1].cy, sg[2].cx, sg[2].cy, t)
+    end
+end
+
+function fx.drawChainSegment(D, x1, y1, x2, y2, t)
     if Attackers.chainLive(D) then
         local pts = { x1, y1 }
         for s = 1, 5 do
@@ -8097,7 +8102,8 @@ function fx.drawShell(a, t)
         local alpha = (layer == 1) and 1 or (0.7 + 0.3 * k)
         love.graphics.setColor(c[1], c[2], c[3], alpha)
         -- (chipped: gaps open in it as it nears cracking)
-        local gap = (chips >= Game.SHIELD.CRACK * 0.6) and 2 or ((chips >= Game.SHIELD.CRACK * 0.3) and 1 or 0)
+        local crack = Game.shellCrack(a)
+        local gap = (chips >= crack * 0.6) and 2 or ((chips >= crack * 0.3) and 1 or 0)
         fx.tellRing(a.cx, a.cy, r + layer * Sprites.SCALE, (gap > 0) and 3 or 1, gap, layer, nil, a.face - A, a.face + A)
     end
 end

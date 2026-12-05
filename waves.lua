@@ -410,17 +410,29 @@ end
 
 -- A themed wave's spec: the wave's own pacing (spec, from its row src),
 -- scaled by the theme, and the theme's slots in its shape.
+-- A themed wave's own clocks (its `by` timers, the Convoy's carriers, the
+-- vents) are set for its depth's first themed wave (THEME_REF) and come 5%
+-- sooner every wave past it, the plain waves' pace past wave 12 (2026-12-05,
+-- the owner: the new patterns should "adopt the quantity and speed of
+-- replenishment that the previous waves exhibited"; they had stayed fixed,
+-- in endless too).
+Waves.THEME_REF = { 2, 6, 10 }
+function Waves.themePace(n)
+    return 0.95 ^ math.max(0, n - Waves.THEME_REF[Waves.sector(n)])
+end
+
 function Waves.themed(spec, src, T, by, k, id)
     spec.theme, spec.themeName, spec.shape, spec.entry = id, T.name, T.shape, T.entry
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
     if T.fire then spec.fire = spec.fire * T.fire end
     if T.dive then spec.dive = spec.dive * T.dive end
+    local pace = Waves.themePace(spec.wave)
     for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe", "congaFire", "lob", "coil", "chain", "ray" }) do
-        if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS end
+        if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS * pace end
     end
     if by.brood then spec.brood = true end
-    if by.convoy then spec.convoy = by.convoy end
-    if by.vents then spec.vents = by.vents end
+    if by.convoy then spec.convoy = { n = by.convoy.n, escort = by.convoy.escort, pace = pace } end
+    if by.vents then spec.vents = { n = by.vents.n, every = by.vents.every * pace } end
     spec.slots = {}
     if T.shape == "conga" then
         for n, chain in ipairs(by.chains) do

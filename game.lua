@@ -328,7 +328,12 @@ Game.ART_STANDIN = {}
 -- (the bot's sweep, 2026-12-04: a spit build could never get through, so
 -- waves of Shieldbacks never ended; as the bosses' armour, it gives way to
 -- hitting that keeps on).
-Game.SHIELD = { ARC = math.rad(62), TURN = 1.1, CRACK = 8, OPEN = 3.0, MEND = 1.5 }
+-- Its forms (2026-12-05, the owner's pick: one new trick each, as the older
+-- fish): an adult's shell takes ADULT_CRACK chips to crack; an elder's turns
+-- a glob that glances off back at the creature, a pellet at most every
+-- REFLECT s (attackers.lua has the other new fish's).
+Game.SHIELD = { ARC = math.rad(62), TURN = 1.1, CRACK = 8, OPEN = 3.0, MEND = 1.5, ADULT_CRACK = 12, REFLECT = 0.3 }
+function Game.shellCrack(a) return ((a.form or 1) >= 2) and Game.SHIELD.ADULT_CRACK or Game.SHIELD.CRACK end
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {
@@ -1399,7 +1404,7 @@ end
 -- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
 local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush",
   latcher = "bite", coiler = "coil" }
-local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam", current = "current" }
+local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam", current = "current", reflect = "shell, turning your spit back" }
 local BOSS_MOVE = { touch = "bulk", dive = "rise" }       -- the rest read as their own name
 local function withArticle(name)
   return (name:match("^[AEIOU]") and "an " or "a ") .. name
@@ -2988,7 +2993,17 @@ local function stepWorld(state, dt, input)
         b.spent, anySpent = true, true
         emit(state, "shieldblock", b.x + b.w / 2, b.y + b.h / 2, { face = target.face })
         target.shellChips, target.chipAt = (target.shellChips or 0) + 1, state.waveTime
-        if target.shellChips >= Game.SHIELD.CRACK then
+        -- An elder's shell turns it back at the creature.
+        if (target.form or 1) >= 3 and (state.waveTime - (target.reflectAt or -1)) >= Game.SHIELD.REFLECT
+           and countAlienBullets(state) < maxAlienBullets(state) then
+          target.reflectAt = state.waveTime
+          local px, py = playerCenter(state)
+          local n = #state.bullets
+          fireAlien(state, b.x + b.w / 2, b.y + b.h / 2, px, py, PELLET_SPEED, nil, "shieldback", target)
+          local nb = state.bullets[#state.bullets]
+          if #state.bullets > n and nb.owner == "alien" and nb.shooter == target then nb.move = "reflect" end
+        end
+        if target.shellChips >= Game.shellCrack(target) then
           target.shellChips, target.shellOpen = 0, Game.SHIELD.OPEN
           emit(state, "shellcrack", target.cx, target.cy)
         end
@@ -3163,7 +3178,7 @@ local function stepWorld(state, dt, input)
       if b.from == "boss" then
         hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move })
       else
-        hurtPlayer(state, { kind = "shot", who = b.from, move = b.kind })
+        hurtPlayer(state, { kind = "shot", who = b.from, move = b.move or b.kind })
       end
       return
     end

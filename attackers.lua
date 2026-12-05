@@ -63,17 +63,19 @@ Attackers.MEND = { RANGE = 340, SPEED = 300, NEAR = 34, RATE = 0.3, WOUND = 0.85
 -- never gets out). A creature outside the ring (a dash, as it tightens)
 -- breaks it: the Coiler hangs dazed DAZE s, then swims home. Left alone,
 -- its head meets the creature: a ram (game.lua).
-Attackers.COIL = { REAR = 0.7, SPEED = 460, R0 = 170, SPIN = 3.2, CLOSE = 2.6, CHASE = 1.2, MARGIN = 14, DAZE = 1.4 }
+Attackers.COIL = { REAR = 0.7, SPEED = 460, R0 = 170, SPIN = 3.2, CLOSE = 2.6, CHASE = 1.2, MARGIN = 14, DAZE = 1.4,
+                   ADULT_CLOSE = 0.8 }
 -- Chain Jellies (2026-12-04, Phase 3): a pair leaves its slots together and
 -- drifts down at DRIFT px/s, spreading to GAP px apart; the current between
 -- them is dim for WARN s, then live ON s and dim OFF s by turns, WIDTH px
 -- wide. Off the bottom, each swims home from the top. One eaten: no current.
-Attackers.CHAIN = { DRIFT = 80, GAP = 240, SPREAD = 260, WARN = 0.9, ON = 1.2, OFF = 0.9, WIDTH = 14 }
+Attackers.CHAIN = { DRIFT = 80, GAP = 240, SPREAD = 260, WARN = 0.9, ON = 1.2, OFF = 0.9, WIDTH = 14,
+                    ADULT_ON = 1.5, ELDER_GAP = 1.6 }
 -- The Latcher (2026-12-04, Phase 3): touching the creature, it clings
 -- (game.lua's ram check), each one slowing it by SLOW (to MIN at most);
 -- left on BITE s, it bites a layer and is gone. A dash flings it off at
 -- FLING px/s, bitten, dazed DAZE s.
-Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6 }
+Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6, ADULT_SLOW = 0.3, ELDER_BITE = 2.0 }
 -- The Convoy (waves.lua THEMES.convoy; 2026-12-04, the content-depth plan's
 -- second batch): carriers (a Brooder grown K x, HP x its health, WORTH x its
 -- meat) cross the water at SPEED px/s, AT down it, from FIRST s into the
@@ -90,7 +92,7 @@ Attackers.CONVOY = { K = 1.8, HP = 6, WORTH = 10, SPEED = 70, AT = 0.42, FIRST =
 -- down the whole width of the water from it at SPEED px/s, WIDTH px thick.
 -- Touching it costs a layer; a dash through it (untouchable) is the answer.
 -- One line at a time. In the clear a line runs on out of the water, harmless.
-Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16 }
+Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16, ADULT = 1.25, SECOND = 0.7 }
 -- The Vent Field (waves.lua THEMES.vents; 2026-12-04, the content-depth
 -- plan's second batch): n vents across the seabed erupt in turn, one every
 -- spec.vents.every s: RUMBLE s of rumble (bubbles rising up its column: the
@@ -101,11 +103,71 @@ Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16 }
 -- harmless, and no more erupt.
 Attackers.VENT = { RUMBLE = 1.2, ERUPT = 1.1, WIDTH = 46, SCALD = 0.35 }
 
--- Whether a Chain pair's current is live now.
+-- Their forms (2026-12-05, the owner's pick; game.lua: "adult and then
+-- elder forms: tougher, with one new trick each", which these fish had
+-- lacked). An elder keeps its adult trick.
+--   Latcher        adult: each one clinging slows by ADULT_SLOW; elder: it
+--                  bites after ELDER_BITE s.
+--   Coiler         adult: the ring closes in ADULT_CLOSE x the time; elder:
+--                  a ring broken, it rears where it is and coils once more.
+--   Chain Jellies  adult: the current is live ADULT_ON s a turn; elder:
+--                  three in a chain, ELDER_GAP x as wide, two currents.
+--   Electric Ray   adult: its line runs ADULT x as fast; elder: a second
+--                  line SECOND s behind the first.
+--   (The Shieldback's: game.lua Game.SHIELD. The Wrasse has none yet: its
+--   mending is the first suspect for the long waves.)
+-- Every one's tempo also follows the difficulty, as the older fish's do: a
+-- Ray's line is a shot (threat.lua shotSpeed), a Coiler's ring its body
+-- (spec.speed: the wave's pace and Swift Predators).
+local function form(e) return e.form or 1 end
+function Attackers.latchSlowOf(e) return (form(e) >= 2) and Attackers.LATCH.ADULT_SLOW or Attackers.LATCH.SLOW end
+function Attackers.latchBiteOf(e) return (form(e) >= 3) and Attackers.LATCH.ELDER_BITE or Attackers.LATCH.BITE end
+
+-- How many of a new fish's attacks may run at once (Rays' volleys, Chains,
+-- Coilers out): half the wave's diving schools (spec.divers), at least one,
+-- so they grow as the dives do, wave by wave and on into endless (1 at wave
+-- 8, 2 from wave 9, 3 by wave 14). They had been one at a time throughout.
+function Attackers.liveCap(state)
+    return math.max(1, math.floor(((state.spec and state.spec.divers) or 1) / 2))
+end
+local function count(state, test)
+    local n = 0
+    for _, a in ipairs(state.aliens) do if test(a) then n = n + 1 end end
+    return n
+end
+
+-- Whether a Chain's current is live now.
 function Attackers.chainLive(D)
     local C = Attackers.CHAIN
     if not D or D.broken or D.t < C.WARN then return false end
-    return (D.t - C.WARN) % (C.ON + C.OFF) < C.ON
+    local on = D.on or C.ON
+    return (D.t - C.WARN) % (on + C.OFF) < on
+end
+-- A Chain's currents: each pair of neighbours still drifting together (a
+-- pair has one; an elder's three, two; an end eaten takes its own).
+function Attackers.chainSegments(D)
+    local out, nodes = {}, D.nodes or { D.a, D.b }
+    for i = 1, #nodes - 1 do
+        local p, q = nodes[i], nodes[i + 1]
+        if not p.dead and not q.dead and p.state == "chaindrift" and q.state == "chaindrift" then
+            out[#out + 1] = { p, q }
+        end
+    end
+    return out
+end
+-- Whether e carries a live current now (its glow).
+function Attackers.chainLiveAt(D, e)
+    if not Attackers.chainLive(D) then return false end
+    for _, sg in ipairs(Attackers.chainSegments(D)) do
+        if sg[1] == e or sg[2] == e then return true end
+    end
+    return false
+end
+-- The Chain's first jelly not eaten (it draws the currents).
+function Attackers.chainLead(D)
+    for _, e in ipairs(D.nodes or { D.a, D.b }) do
+        if not e.dead then return e end
+    end
 end
 
 -- Bound helpers (swarm.lua and hazards.lua: Attackers.bind).
@@ -340,34 +402,56 @@ function Attackers.direct(state, dt, inFormation)
         end
     end
     if due(state, "sweepTimer", spec.sweep, dt) then Attackers.sweep(state, inFormation) end
-    if due(state, "rayTimer", spec.ray, dt) and #(state.rayLines or {}) == 0
-       and not any(state, function(a) return a.rayT end) then
+    -- (Rays: one charging at a time, volleys in the water under the cap; an
+    -- elder's second line is the same volley. A new one waits until every
+    -- line has passed the creature: each line wants a dash, and a third dash
+    -- in a row locks the dash, so volleys must never pile up on it.)
+    local volleys, ahead = 0, false
+    local _, pyRay = B.playerCenter(state)
+    for _, L in ipairs(state.rayLines or {}) do
+        if not L.second then volleys = volleys + 1 end
+        if L.y < pyRay + playerRadius(state) + Attackers.RAY.WIDTH then ahead = true end
+    end
+    if due(state, "rayTimer", spec.ray, dt) and volleys < Attackers.liveCap(state) and not ahead
+       and not any(state, function(a) return a.rayT or a.rayAgain end) then
         local e = pick(state, inFormation, "eray")
         if e then
             e.rayT = Attackers.RAY.CHARGE
             B.emit(state, "raycharge", e.cx, e.cy)
         end
     end
-    if due(state, "chainJellyTimer", spec.chain, dt)
-       and not any(state, function(a) return a.state == "chaindrift" end) then
-        -- A pair: a Chain Jelly in its slot and its nearest neighbour in its row.
+    local chains = {}
+    for _, a in ipairs(state.aliens) do if a.state == "chaindrift" and a.drift then chains[a.drift] = true end end
+    local nChains = 0
+    for _ in pairs(chains) do nChains = nChains + 1 end
+    if due(state, "chainJellyTimer", spec.chain, dt) and nChains < Attackers.liveCap(state) then
+        -- A pair: a Chain Jelly in its slot and its nearest neighbour in its
+        -- row (an elder: its nearest two, three in a chain).
+        local C = Attackers.CHAIN
         for _, e in ipairs(inFormation) do
             if e.type == "chainjelly" and not e.para and e.slot then
-                local o, best
+                local others = {}
                 for _, a in ipairs(inFormation) do
                     if a ~= e and a.type == "chainjelly" and not a.para and a.slot and a.slot.row == e.slot.row then
-                        local d = math.abs(a.cx - e.cx)
-                        if not best or d < best then o, best = a, d end
+                        others[#others + 1] = a
                     end
                 end
-                if o then
-                    local W = state.world
-                    local left, right = (e.cx < o.cx) and e or o, (e.cx < o.cx) and o or e
-                    local D = { t = 0, y = (e.cy + o.cy) / 2, mid = (e.cx + o.cx) / 2, spread = math.abs(o.cx - e.cx),
-                        a = left, b = right }
-                    D.mid = math.max(W.left + Attackers.CHAIN.GAP / 2 + 20, math.min(W.right - Attackers.CHAIN.GAP / 2 - 20, D.mid))
-                    left.state, left.drift, left.side = "chaindrift", D, -1
-                    right.state, right.drift, right.side = "chaindrift", D, 1
+                if #others > 0 then
+                    table.sort(others, function(p, q) return math.abs(p.cx - e.cx) < math.abs(q.cx - e.cx) end)
+                    local n = (form(e) >= 3 and #others >= 2) and 3 or 2
+                    local nodes = { e }
+                    for i = 1, n - 1 do nodes[#nodes + 1] = others[i] end
+                    table.sort(nodes, function(p, q) return p.cx < q.cx end)
+                    local W, y = state.world, 0
+                    for _, a in ipairs(nodes) do y = y + a.cy / n end
+                    local gap = (n == 3) and C.GAP * C.ELDER_GAP or C.GAP
+                    local D = { t = 0, y = y, mid = (nodes[1].cx + nodes[n].cx) / 2, spread = nodes[n].cx - nodes[1].cx,
+                        gap = gap, nodes = nodes, a = nodes[1], b = nodes[n], on = (form(e) >= 2) and C.ADULT_ON or nil }
+                    D.mid = math.max(W.left + gap / 2 + 20, math.min(W.right - gap / 2 - 20, D.mid))
+                    for i, a in ipairs(nodes) do
+                        a.state, a.drift = "chaindrift", D
+                        a.side = (n == 2) and ((i == 1) and -1 or 1) or (i - 2)      -- (-1 and 1; or -1, 0, 1)
+                    end
                     B.emit(state, "chaindrift", D.mid, D.y)
                     break
                 end
@@ -375,10 +459,11 @@ function Attackers.direct(state, dt, inFormation)
         end
     end
     if due(state, "coilTimer", spec.coil, dt)
-       and not any(state, function(a) return a.type == "coiler" and a.state ~= "formation" and a.state ~= "queued" and a.state ~= "warping" end) then
+       and count(state, function(a) return a.type == "coiler" and a.state ~= "formation" and a.state ~= "queued" and a.state ~= "warping" end)
+           < Attackers.liveCap(state) then
         local e = pick(state, inFormation, "coiler")
         if e then
-            e.state, e.rearT = "coilrear", Attackers.COIL.REAR
+            e.state, e.rearT, e.recoiled, e.rearHere = "coilrear", Attackers.COIL.REAR, nil, nil
             B.emit(state, "coilrear", e.cx, e.cy)
         end
     end
@@ -563,7 +648,7 @@ function Attackers.updateEnemy(state, e, dt)
         e.cx, e.cy = px + math.cos(e.latchA) * r, py + math.sin(e.latchA) * r
         e.vx, e.vy = -math.cos(e.latchA), -math.sin(e.latchA)          -- (facing in, for its heading)
         e.latchT = e.latchT + dt
-        if e.latchT >= L.BITE and vulnerable(state) then
+        if e.latchT >= Attackers.latchBiteOf(e) and vulnerable(state) then
             B.hurtPlayer(state, { kind = "ram", who = "latcher", move = "bite" })
             e.gone = true                                            -- (it fed: gone)
         end
@@ -586,20 +671,24 @@ function Attackers.updateEnemy(state, e, dt)
             local wasLive = Attackers.chainLive(D)
             D.t = D.t + dt
             D.y = D.y + C.DRIFT * state.spec.speed * dt
-            D.spread = math.min(C.GAP, D.spread + C.SPREAD * dt)
-            D.broken = D.broken or D.a.dead or D.b.dead or D.a.state ~= "chaindrift" or D.b.state ~= "chaindrift"
+            D.spread = math.min(D.gap or C.GAP, D.spread + C.SPREAD * dt)
+            local segments = Attackers.chainSegments(D)
+            D.broken = D.broken or #segments == 0
             local live = Attackers.chainLive(D)
             if live and not wasLive then B.emit(state, "chainlive", D.mid, D.y) end
-            -- The current: a hit when the creature touches it.
+            -- The current: a hit when the creature touches one.
             if live and vulnerable(state) then
                 local px, py = B.playerCenter(state)
-                local ax, ay, bx, by = D.a.cx, D.a.cy, D.b.cx, D.b.cy
-                local vx, vy = bx - ax, by - ay
-                local len2 = vx * vx + vy * vy
-                local u = (len2 > 0) and math.max(0, math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2)) or 0
-                local qx, qy = ax + vx * u - px, ay + vy * u - py
-                if qx * qx + qy * qy < (C.WIDTH / 2 + playerRadius(state)) ^ 2 then
-                    B.hurtPlayer(state, { kind = "shot", who = "chainjelly", move = "current" })
+                for _, sg in ipairs(segments) do
+                    local ax, ay, bx, by = sg[1].cx, sg[1].cy, sg[2].cx, sg[2].cy
+                    local vx, vy = bx - ax, by - ay
+                    local len2 = vx * vx + vy * vy
+                    local u = (len2 > 0) and math.max(0, math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2)) or 0
+                    local qx, qy = ax + vx * u - px, ay + vy * u - py
+                    if qx * qx + qy * qy < (C.WIDTH / 2 + playerRadius(state)) ^ 2 then
+                        B.hurtPlayer(state, { kind = "shot", who = "chainjelly", move = "current" })
+                        break
+                    end
                 end
             end
         end
@@ -614,9 +703,9 @@ function Attackers.updateEnemy(state, e, dt)
         end
         return true
     elseif s == "coilrear" then
-        e.cx, e.cy = B.slotPos(state, e.slot)
+        if e.rearHere then e.vx, e.vy = 0, 0 else e.cx, e.cy = B.slotPos(state, e.slot) end   -- (an elder's second: where it is)
         e.rearT = e.rearT - dt
-        if e.rearT <= 0 then e.state = "coilswim" end
+        if e.rearT <= 0 then e.state, e.rearHere = "coilswim", nil end
         return true
     elseif s == "coilswim" then
         local C = Attackers.COIL
@@ -625,6 +714,9 @@ function Attackers.updateEnemy(state, e, dt)
         local d = math.sqrt(dx * dx + dy * dy)
         if d <= (e.coilR0 or C.R0) then                 -- (a champion's ring is wider: champions.lua)
             e.state, e.coilT = "coiling", 0
+            -- Its close: an adult's sooner; every one's at the swarm's pace.
+            e.closeT = (e.coilClose or C.CLOSE) * ((form(e) >= 2 and not e.champion) and C.ADULT_CLOSE or 1)
+                / (state.spec.speed or 1)
             e.ringX, e.ringY, e.ringR0 = px, py, math.max(d, 60)
             e.ringR = e.ringR0
             e.coilA = math.atan2(e.cy - py, e.cx - px)
@@ -648,7 +740,7 @@ function Attackers.updateEnemy(state, e, dt)
             e.ringX, e.ringY = e.ringX + dx / d * step, e.ringY + dy / d * step
         end
         e.coilT = e.coilT + dt
-        local close = e.coilClose or C.CLOSE
+        local close = e.closeT or e.coilClose or C.CLOSE
         e.ringR = e.ringR0 * math.max(0, 1 - e.coilT / close)
         -- Out of the ring: broken.
         local ox, oy = px - e.ringX, py - e.ringY
@@ -659,7 +751,7 @@ function Attackers.updateEnemy(state, e, dt)
             return true
         end
         local x0, y0 = e.cx, e.cy
-        e.coilA = e.coilA + e.coilDir * C.SPIN * dt
+        e.coilA = e.coilA + e.coilDir * C.SPIN * (state.spec.speed or 1) * dt
         e.cx = e.ringX + math.cos(e.coilA) * e.ringR
         e.cy = e.ringY + math.sin(e.coilA) * e.ringR
         if dt > 0 then e.vx, e.vy = (e.cx - x0) / dt, (e.cy - y0) / dt end
@@ -668,7 +760,15 @@ function Attackers.updateEnemy(state, e, dt)
     elseif s == "coildazed" then
         e.dazeT = e.dazeT - dt
         e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
-        if e.dazeT <= 0 then e.state = "returning" end
+        if e.dazeT <= 0 then
+            if form(e) >= 3 and not e.champion and not e.recoiled then
+                -- An elder rears where it is and coils once more.
+                e.state, e.rearT, e.rearHere, e.recoiled = "coilrear", Attackers.COIL.REAR, true, true
+                B.emit(state, "coilrear", e.cx, e.cy)
+            else
+                e.state = "returning"
+            end
+        end
         return true
     elseif s == "mending" then
         local M = Attackers.MEND
@@ -779,7 +879,7 @@ function Attackers.update(state, dt)
     local cv = state.spec and state.spec.convoy
     if cv and (state.convoySent or 0) < cv.n then
         local C = Attackers.CONVOY
-        if (state.waveTime or 0) >= C.FIRST + (state.convoySent or 0) * C.EVERY then
+        if (state.waveTime or 0) >= C.FIRST + (state.convoySent or 0) * C.EVERY * (cv.pace or 1) then
             state.convoySent = (state.convoySent or 0) + 1
             local W = state.world
             local dir = (state.convoySent % 2 == 1) and 1 or -1
@@ -803,9 +903,9 @@ function Attackers.update(state, dt)
         end
     end
     -- Latchers clinging slow the creature.
-    local clung = 0
-    for _, e in ipairs(state.aliens) do if e.state == "latched" then clung = clung + 1 end end
-    state.latchSlow = (clung > 0) and math.max(Attackers.LATCH.MIN, 1 - Attackers.LATCH.SLOW * clung) or nil
+    local slow = 0
+    for _, e in ipairs(state.aliens) do if e.state == "latched" then slow = slow + Attackers.latchSlowOf(e) end end
+    state.latchSlow = (slow > 0) and math.max(Attackers.LATCH.MIN, 1 - slow) or nil
     -- The wrasses in their slots look for the wounded, every LOOK s (one
     -- clock for them all: no draw on the swarm's rng).
     state.mendTimer = (state.mendTimer or Attackers.MEND.LOOK) - dt
@@ -917,16 +1017,29 @@ function Attackers.updateRays(state, dt, harmless)
     local R = Attackers.RAY
     state.rayLines = state.rayLines or {}
     if not harmless then
+        -- A line: an adult's faster, every one's at the difficulty's shot speed.
+        local function fire(e, second)
+            local speed = R.SPEED * ((form(e) >= 2) and R.ADULT or 1) * (state.threatRules and state.threatRules.shotSpeed or 1)
+            state.rayLines[#state.rayLines + 1] = { y = e.cy + e.h / 2, hit = false, t0 = state.waveTime, speed = speed,
+                second = second }
+            B.emit(state, "rayfire", e.cx, e.cy)
+        end
         for _, e in ipairs(state.aliens) do
-            if e.rayT then
+            if e.rayT or e.rayAgain then
                 if e.state ~= "formation" or e.para or e.dead then
-                    e.rayT = nil
-                else
+                    e.rayT, e.rayAgain = nil, nil
+                elseif e.rayT then
                     e.rayT = e.rayT - dt
                     if e.rayT <= 0 then
                         e.rayT = nil
-                        state.rayLines[#state.rayLines + 1] = { y = e.cy + e.h / 2, hit = false, t0 = state.waveTime }
-                        B.emit(state, "rayfire", e.cx, e.cy)
+                        fire(e)
+                        if form(e) >= 3 then e.rayAgain = R.SECOND end      -- (an elder: a second line behind)
+                    end
+                else
+                    e.rayAgain = e.rayAgain - dt
+                    if e.rayAgain <= 0 then
+                        e.rayAgain = nil
+                        fire(e, true)
                     end
                 end
             end
@@ -935,7 +1048,7 @@ function Attackers.updateRays(state, dt, harmless)
     local W = state.world
     for i = #state.rayLines, 1, -1 do
         local L = state.rayLines[i]
-        L.y = L.y + R.SPEED * dt
+        L.y = L.y + (L.speed or R.SPEED) * dt
         if not harmless and not L.hit and vulnerable(state) then
             local _, py = B.playerCenter(state)
             if math.abs(py - L.y) < R.WIDTH / 2 + playerRadius(state) then
