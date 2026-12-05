@@ -9537,10 +9537,10 @@ local function drawFooter(state)
             if state.mode == "paused" then
                 list = { { kb and "UP/DOWN" or "D-PAD", "CHOOSE" }, { p.take, "SELECT" }, { kb and "ESC" or p.pause, "RESUME" } }
             elseif ui.menu == "main" then
-                list = { { kb and "ARROWS" or "D-PAD", "CHOOSE" }, { kb and "ENTER" or "A", "SELECT" }, { p.workshop, "WORKSHOP" } }
+                list = { { kb and "ARROWS" or "D-PAD", "CHOOSE" }, { kb and "ENTER" or p.take, "SELECT" }, { p.workshop, "WORKSHOP" } }
             else
                 list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "MODIFY CREATURE" },
-                         { kb and "ESC" or "B", "MENU" } }
+                         { kb and "ESC" or p.back, "MENU" } }
                 if ui.aspectOpen(state.creatureId) then table.insert(list, 3, { kb and "F" or p.reroll, "ASPECT" }) end
             end
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
@@ -9587,6 +9587,19 @@ local function drawFooter(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
+    -- The build, at the left of the title's footer: a player can name it in
+    -- a report (version.lua; 2026-12-05, overnight).
+    if state.mode == "title" then
+        ui.buildText = ui.buildText or ("BUILD " .. tostring(require("version")):upper())
+        local plain = {}
+        for _, part in ipairs(ui.footerText) do if type(part) == "string" then plain[#plain + 1] = part end end
+        local font = love.graphics.getFont()
+        local left = (W - font:getWidth(table.concat(plain))) / 2
+        if left > font:getWidth(ui.buildText) + 36 then          -- (only clear of the prompts: a big HUD has no room)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
+            love.graphics.print(ui.buildText, 12, fonts.pixel and 9 or 11)
+        end
+    end
     love.graphics.pop()
 end
 
@@ -10918,10 +10931,14 @@ function ui.drawCollection()
         local p = prompts()
         local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
         local variantKey = (not C.held and ui.collLayoutTab() == 2)
-            and (((lastDevice == "keyboard") and "V" or "Y") .. "  VARIANT   ") or ""
-        love.graphics.printf(string.format(C.held and "%d / %d      ARROWS  BROWSE   %s  RESUME"
-            or "%d / %d      ARROWS  BROWSE   %sTAB  NEXT GROUP   %s  BACK", C.index, #items,
-            C.held and back or variantKey, C.held and "" or back),
+            and (((lastDevice == "keyboard") and "V" or p.inspect) .. "  VARIANT   ") or ""   -- (p.inspect: the Y button's name)
+        -- (A pad browses on the D-pad and changes group on the shoulders.)
+        local kb = lastDevice ~= "gamepad"
+        local browse = kb and "ARROWS" or "D-PAD"
+        local group = kb and "TAB  NEXT GROUP" or ((p == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
+        love.graphics.printf(string.format(C.held and "%d / %d      %s  BROWSE   %s  RESUME"
+            or "%d / %d      %s  BROWSE   %s%s   %s  BACK", C.index, #items, browse,
+            C.held and back or variantKey, C.held and "" or group, C.held and "" or back),
             x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
 end
@@ -14807,7 +14824,8 @@ function ui.drawBody(state)
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf("HOVER OR USE THE D-PAD TO READ EACH ONE.  I, ESC OR B TO CLOSE.",
+    love.graphics.printf((lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I OR ESC TO CLOSE."
+        or ("USE THE D-PAD TO READ EACH ONE.  " .. prompts().back .. " TO CLOSE."),
         rx0, VIEW_H - 40, rw, "center")
     -- The focus follows a mouse that moves (a still one leaves the pad's).
     local mx, my = love.mouse.getPosition()
