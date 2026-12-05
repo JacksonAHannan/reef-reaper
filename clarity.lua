@@ -52,9 +52,19 @@ function Clarity.onScreen(viewScale)
     return Clarity.growK(viewScale) / math.max(1, viewScale or 1)
 end
 -- Where its maw is drawn, grown k times about its middle: the top of its base
--- box (the simulation's maw) carried out with it. The Jaw's stalk starts here.
+-- box carried out with it. The Jaw's stalk starts here.
 function Clarity.maw(p, k)
     return p.x + p.w / 2, p.y + p.h / 2 - p.h / 2 * (k or 1)
+end
+
+-- The maw the spit and the Jaw leave from in the simulation: the drawing's, at
+-- the world's scale (the owner, 2026-12-05). mouthOut is how far past the base
+-- box's top it stands: 0, 3.84, 8.91; wave 1's is the base box's top exactly.
+function Clarity.mouthOut(state)
+    return state.player.h / 2 * (Clarity.growK(state.world.scale) - 1)
+end
+function Clarity.mouthY(state)
+    return state.player.y - Clarity.mouthOut(state)
 end
 
 -- The hurt box: what can hurt, catch or cling to the creature (enemy shots,
@@ -63,8 +73,8 @@ end
 -- have hit) reads its box grown half as much as the drawing, at the world's
 -- scale (the owner, 2026-12-05): where the drawing is s times wave 1's in
 -- world units, the box is 1 + (s - 1) / 2 times: 1, 1.16, 1.37. The base box
--- (state.player.w, h) is unchanged, and movement, the spit's maw, the dash
--- (its bite, its slip through a shot) and the meat go on reading it.
+-- (state.player.w, h) is unchanged, and movement, the dash (its bite, its
+-- slip through a shot) and the meat go on reading it.
 function Clarity.hurtK(worldScale)
     return 1 + (Clarity.growK(worldScale) - 1) / 2
 end

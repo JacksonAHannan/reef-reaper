@@ -695,14 +695,17 @@ local function firePlayerVolley(state)
   local speed = state.stats.bulletSpeed
   local vm = state.volleyMul or 1                -- the Spitfin's x2.4 (creatures.lua volley)
   local up = (ax == 0 and ay == -1)
-  local straightTop, fanTop = p.y - GLOB_SIZE[w.look][2], p.y - GLOB_SIZE.spread[2]
-  local mx, my = cx, p.y + p.h / 2                 -- the maw, for an aimed volley
+  -- (From the maw as grown with the creature: clarity.lua mouthY. An aimed
+  -- volley leaves as far past its middle.)
+  local mouth, out = Clarity.mouthY(state), 18 + Clarity.mouthOut(state)
+  local straightTop, fanTop = mouth - GLOB_SIZE[w.look][2], mouth - GLOB_SIZE.spread[2]
+  local mx, my = cx, p.y + p.h / 2                 -- its middle, for an aimed volley
   for _, dx in ipairs(w.barrels) do
     if up then
       addGlob(state, cx + dx, straightTop, 0, -speed, w.look, vm).volley = vm
     else
       local ox, oy = mx - ay * dx, my + ax * dx    -- across the aim
-      local g = addGlob(state, ox + ax * 18, oy + ay * 18, ax * speed, ay * speed, w.look, vm)
+      local g = addGlob(state, ox + ax * out, oy + ay * out, ax * speed, ay * speed, w.look, vm)
       g.volley = vm
     end
   end
@@ -712,14 +715,14 @@ local function firePlayerVolley(state)
     if up then
       addGlob(state, cx, fanTop, math.sin(a) * speed, -math.cos(a) * speed, "spread", vm).volley = vm
     else
-      addGlob(state, mx + fx * 18, my + fy * 18, fx * speed, fy * speed, "spread", vm).volley = vm
+      addGlob(state, mx + fx * out, my + fy * out, fx * speed, fy * speed, "spread", vm).volley = vm
     end
   end
   if up then CardFx.sac(state, cx, fanTop, 0, -1, speed, vm)
-  else CardFx.sac(state, mx + ax * 18, my + ay * 18, ax, ay, speed, vm) end   -- Spore Sacs
+  else CardFx.sac(state, mx + ax * out, my + ay * out, ax, ay, speed, vm) end   -- Spore Sacs
   CardFx.volley(state, mx, my, ax, ay, speed, vm)   -- Siphon Spout's globs behind you (cardfx2.lua)
   Traits.spent(state)
-  emit(state, "shoot", cx, p.y, { owner = "player" })
+  emit(state, "shoot", cx, mouth, { owner = "player" })
 end
 
 -- The Deepshell stores a charge (capped at stats.shellMax: SHELL_MAX, and
@@ -742,8 +745,9 @@ local function fireShell(state, ox, oy, dirX, dirY)
   local ax, ay = dirX or state.aimX or 0, dirY or state.aimY or -1   -- aimed, as the spit is
   local sw = (ax == 0 and ay == -1) and size[1] or math.floor((size[1] + size[2]) / 2)
   local sh = (ax == 0 and ay == -1) and size[2] or sw
-  local sx = (ax == 0 and ay == -1) and (cx - sw / 2) or (cx + ax * 20 - sw / 2)
-  local sy = (ax == 0 and ay == -1) and (p.y - sh) or (p.y + p.h / 2 + ay * 20 - sh / 2)
+  local mouth, out = Clarity.mouthY(state), 20 + Clarity.mouthOut(state)   -- (the grown maw)
+  local sx = (ax == 0 and ay == -1) and (cx - sw / 2) or (cx + ax * out - sw / 2)
+  local sy = (ax == 0 and ay == -1) and (mouth - sh) or (p.y + p.h / 2 + ay * out - sh / 2)
   if ox then sx, sy = ox - sw / 2, oy - sh / 2 end
   state.bullets[#state.bullets + 1] = {
     x = sx, y = sy, w = sw, h = sh,
@@ -754,7 +758,7 @@ local function fireShell(state, ox, oy, dirX, dirY)
     -- (pierce: the fish it passes through before the one that spends it)
     pierce = (state.creatureId == "deepshell") and math.huge or (SHELL_BORROWED_HITS - 1), hits = {},
   }
-  emit(state, "shell", cx, p.y, { charges = state.shellCharges })
+  emit(state, "shell", cx, mouth, { charges = state.shellCharges })
 end
 
 -- A ring of n globs bursting out of the creature in every direction (Spore
@@ -2599,7 +2603,8 @@ local function launchJaw(state, rescue)
   if state.bombCharge >= 1 - 1e-9 then addBombCharge(state, 0) end   -- (a full next charge: ready now)
   -- Where it is aimed (the last aim: the user, 2026-11-30), else straight up.
   local dx, dy = state.aimX or 0, state.aimY or -1
-  state.jaw = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = dx, dy = dy }
+  local mouth = Clarity.mouthY(state)               -- (the grown maw: clarity.lua)
+  state.jaw = { x = cx, y = mouth, oy = mouth, traveled = 0, phase = "out", t = 0, dx = dx, dy = dy }
   -- The Moray throws a Jaw a Maw, in a fan, for the one charge (the owner,
   -- 2026-12-04: "moray shoots two jaws at a time"); each strikes on its own.
   state.jawsExtra = nil
@@ -2608,7 +2613,7 @@ local function launchJaw(state, rescue)
     local base, list = math.atan2(dy, dx), {}
     for k = 1, n do
       local a = base + (k - (n + 1) / 2) * Game.JAW_FAN
-      local j = { x = cx, y = p.y, oy = p.y, traveled = 0, phase = "out", t = 0, dx = math.cos(a), dy = math.sin(a) }
+      local j = { x = cx, y = mouth, oy = mouth, traveled = 0, phase = "out", t = 0, dx = math.cos(a), dy = math.sin(a) }
       if k == 1 then state.jaw = j else list[#list + 1] = j end
     end
     state.jawsExtra = list
@@ -2618,7 +2623,7 @@ local function launchJaw(state, rescue)
     clearEnemyBullets(state, cx, cy, SHIELD_CLEAR_RADIUS)
     p.invulnerable = math.max(p.invulnerable, RESCUE_INVULN)
   end
-  emit(state, "jaw", cx, p.y, { rescue = rescue or false })
+  emit(state, "jaw", cx, mouth, { rescue = rescue or false })
 end
 
 -- The Jaw flies straight up, swallowing shots it touches, and strikes at the

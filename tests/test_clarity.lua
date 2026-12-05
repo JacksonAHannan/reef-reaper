@@ -201,11 +201,57 @@ return {
             x, y = Clarity.maw(p, k)
             t.near(x, mx, 1e-9)
             t.near(my - y, p.h / 2 * k, 1e-9, "scale " .. scale .. ": out with the drawing")
-            t.ok(y < p.y, "ahead of the simulation's maw")
+            t.ok(y < p.y, "ahead of the base box's top")
         end
         local src = mainSource(t)
         local jaw = src:match("drawOneJaw = function.-\nend")
         t.ok(jaw and jaw:find("Clarity.maw(p, fx.growK)", 1, true), "the drawn Jaw uses it")
+    end,
+
+    ["spit, shells, spines and the Jaw leave from the grown maw at each depth"] = function(t)
+        for _, wave in ipairs({ 1, 5, 9 }) do
+            local at = "wave " .. wave .. ": "
+            local function ready(creature, card)
+                local g = open(wave, creature)
+                if card then H.give(g, card) end
+                g.stats.bulletSpeed = 0                 -- (the globs stay where they left from)
+                g.bullets, g.fireCooldown = {}, 0
+                return g, Clarity.mouthOut(g)
+            end
+            local function mine(g)
+                local list = {}
+                for _, b in ipairs(g.bullets) do if b.owner == "player" then list[#list + 1] = b end end
+                return list
+            end
+            local g, out = ready("spitfin")
+            t.near(out, g.player.h / 2 * (Clarity.growK(g.world.scale) - 1), 1e-9)
+            if wave == 1 then t.eq(out, 0, "wave 1: the base box's top") end
+            g:update(DT, { aimX = 0, aimY = -1 })
+            local b = mine(g)[1]
+            t.near(b.y + b.h, g.player.y - out, 1e-6, at .. "spit, straight up")
+            g, out = ready("spitfin")
+            g:update(DT, { aimX = 1, aimY = 0 })
+            b = mine(g)[1]
+            t.near(b.x + b.w / 2, mid(g) + 18 + out, 1e-6, at .. "spit, aimed")
+            g, out = ready("deepshell")
+            g.shellCharges = 1
+            g:update(DT, { aimX = 0, aimY = -1 })
+            b = mine(g)[1]
+            t.ok(b.shell, at .. "a shell")
+            t.near(b.y + b.h, g.player.y - out, 1e-6, at .. "a shell")
+            g, out = ready("spitfin", "spine_burst")
+            g:update(DT, { aimX = 0, aimY = -1 })
+            b = mine(g)[1]
+            local x, y = mid(g)
+            t.near(math.sqrt((b.x + b.w / 2 - x) ^ 2 + (b.y - y) ^ 2), 24 + out, 1e-6, at .. "Spine Burst")
+            g, out = ready("moray")
+            g.bombCharges = 1
+            g:update(DT, { bomb = true, aimX = 0, aimY = -1, fire = false })
+            t.ok(g.jaw, at .. "the Jaw out")
+            t.near(g.jaw.oy, g.player.y - out, 1e-6, at .. "the Jaw")
+            local _, drawn = Clarity.maw(g.player, Clarity.growK(g.world.scale))
+            t.near(g.jaw.oy, drawn, 1e-9, at .. "where its stalk is drawn from")
+        end
     end,
 
     ["your effects thin to the floor at the creature and are whole from 80 screen px"] = function(t)

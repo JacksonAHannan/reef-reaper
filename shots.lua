@@ -19,6 +19,7 @@
 -- ring just after, and a fanned pair spreads it (a wider beam, rings that
 -- reach further). SHAPE holds the numbers (Estimates, to tune with the bot).
 
+local Clarity = require("clarity")
 local Cards = require("cards")
 
 local Shots = {}
@@ -154,11 +155,12 @@ local function fireInner(state)
         local n = Shots.SPINE_COUNT[t]
         local speed = state.stats.bulletSpeed
         local ax, ay = aim(state)
+        local out = 24 + Clarity.mouthOut(state)                    -- (past the grown maw: clarity.lua)
         for k = 1, n do
             local ang = (k - (n + 1) / 2) / math.max(1, n - 1) * Shots.SPINE_CONE
             local c, s = math.cos(ang), math.sin(ang)
             local dx, dy = ax * c - ay * s, ax * s + ay * c       -- the aim turned by the spine's angle
-            local g = api.addGlob(state, px + dx * 24, py + dy * 24, dx * speed, dy * speed, "pierce",
+            local g = api.addGlob(state, px + dx * out, py + dy * out, dx * speed, dy * speed, "pierce",
                 Shots.SPINE_DAMAGE / math.max(1e-9, state.weapon.globDamage or 1))
             g.pierce = math.max(g.pierce or 0, 1)
             g.hits = g.hits or {}

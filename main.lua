@@ -1043,7 +1043,8 @@ local function handleEvent(e)
     elseif kind == "shieldbreak" then
         Sound.play("shieldbreak")
         Sound.duck(0.7, 0.15)                                  -- (a hit on you: the music dips)
-        Effects.addSprite("deflector", "break", x, y, false, fx.rig and (fx.rig.heading - fx.UP) or nil)
+        Effects.addSprite("deflector", "break", x, y, false, fx.rig and (fx.rig.heading - fx.UP) or nil,
+            { k = fx.growK })                                  -- (as big as the creature has grown)
         Effects.spawn(x, y, 18, MINT, 215, 3)
         Effects.spawn(x, y, 8, IVORY, 150, 2)
         freeze(0.08)
@@ -8951,8 +8952,8 @@ end
 drawOneJaw = function(state, j)
     local p = state.player
     if not (j and p and p.w) then return end
-    -- (The maw as drawn, grown with the creature; the Jaw's flight and bite
-    -- stay the simulation's.)
+    -- (The maw as drawn, grown with the creature, following the camera's
+    -- glide; the simulation's Jaw leaves from it too: clarity.lua mouthY.)
     local mawX, mawY = Clarity.maw(p, fx.growK)
     local hx, hy, anim = j.x, j.y, "strike"
     if j.phase ~= "out" then
