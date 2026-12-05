@@ -2610,6 +2610,11 @@ with the music. Bosses go further.
      strokes in a glow_deep outline, brightening to an ivory-tipped
      third; the icon's heart narrowed to 11 px so its chevron can be 7
      rows tall with 3-px strokes.
+     **blood_pulse** (`card_hd_30` frame 10; the commit that adds this
+     line): the beat marks (two parallel dashes a shoulder, read as
+     scratches) redrawn as three throb strokes fanning out from each
+     shoulder, ivory-tipped; a shine on each lobe; a blood cloud under
+     each gashed triggerfish. Icon unchanged. Still thin: the pulse arcs.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

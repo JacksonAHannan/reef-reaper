@@ -2968,17 +2968,23 @@ rebuilding the item set, so it may be redesigned.
     2026-12-05). In the 16 px icon the heart with a foam line across it
     and a chevron beside it reads as a heart filled with water; the
     chevron wants 7 rows and 3-px strokes beside an 11-px heart.
-    blood_pulse (the anatomical heart in the coral ramp, plain, with two
-    pairs of 3-px beat marks in `coral` and `coral_light` over it; on the
+    blood_pulse (the anatomical heart in the coral ramp, a `coral_light`
+    shine on each lobe; its beat as three 3-px throb strokes fanning out
+    from each shoulder, `coral` at the root, `coral_light`, an `ivory`
+    tip; on the
     atmosphere layer three 2-px pulse arcs each side, bowed outward, the
     nearest `ivory` and `coral_light`, the middle `coral_light` and
     `coral`, the farthest `coral_mid` and `coral_dark`, each with its
     lighter edge leading; a 17x11 triggerfish in the glow ramp between the
     outer arcs each side, a spine on its back, `coral_dark` gashes across
     its flank turning `coral_mid` on the belly, drops of `coral` over
-    `coral_mid` falling under it). The ink plate's chromis repeated here
-    measured 0.94 against it: a new body (the triggerfish's deep diamond)
-    brought it to 0.42. In the 16 px icon the heart between a pair of
+    `coral_mid` falling under it into a blood cloud on the atmosphere
+    layer, `coral_deep` with `coral_dark` wisps, spreading and thinning
+    downward). Two parallel dashes per shoulder read as scratches; three
+    strokes fanning out read as a throb, and the clouds fill the plate's
+    sparse lower half (touch-up, 2026-12-05). The ink plate's chromis
+    repeated here measured 0.94 against it: a new body (the triggerfish's
+    deep diamond) brought it to 0.42. In the 16 px icon the heart between a pair of
     arcs each side with two drops under it reads as a beat.
     Sheet 31 (`card_hd_31`, the last three Heart cards) carries on this
     plate: its master begun as a file copy of sheet 30's with the scenes
