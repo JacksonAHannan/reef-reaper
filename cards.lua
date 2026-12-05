@@ -1815,7 +1815,7 @@ local MORE = {
             "Every 8 s, acid spills round you: a pool 140 px wide for 4 s, corroding 1 stack a second.",
             "Every 8 s, an acid pool 140 px wide spills round you for 4 s, corroding and burning for half.",
         } } },
-    { "meltdown", { name = "Meltdown", part = "HEART", family = "ACID", rarity = "epic", like = "acid_rain",
+    { "meltdown", { name = "Meltdown", part = "HEART", family = "ACID", rarity = "epic",
         text = {
             "Every 12 s, each corroded fish takes half your damage for each corrode stack on it.",
             "Every 9 s, each corroded fish takes half your damage for each corrode stack on it.",

@@ -2834,6 +2834,27 @@ rebuilding the item set, so it may be redesigned.
     a notch at the top reads as a gem: the notch and two lobes make it a
     heart (the notch's floor takes `mint_mid`, not `mint_deep`, for the
     edge rule).
+    meltdown (an anatomical heart 29 px wide, coral flesh: `coral` two
+    pixels down the lit left edge with a `coral_light` shine on the left
+    shoulder, `coral_mid`, a four-pixel `coral_dark` band and a
+    `coral_deep` edge on the right; three vessel stubs, the aorta upright,
+    the pulmonary trunk tilted left, the vena cava on the right; the sides
+    taper from the widest row into the melt; the hot core a `mint_light`
+    lozenge in `mint` at the heart's middle with `coral_light` flecks
+    beside it, cracks one pixel wide running out from it in alternating
+    `mint_light` and `mint` to the edges; the lower rows eaten to `mint_mid`
+    and `mint_dark` blotches, then all `mint`, hanging in drips two pixels
+    wide, `mint` on the left over `mint_mid` and `mint_dark`, each ending
+    in a `mint_light` bead, the longest falling into a `mint` pool in the
+    dish's bottom; the beat as one ring of three-to-five-pixel arcs round
+    the dish on the atmosphere layer, `mint_light` centres, `mint` and
+    `mint_mid` ends; corrode stacks as `mint_mid` pits with a `mint_dark`
+    core, the hits 5 px crosses, `mint_light` centre, `mint` arms, `mint_mid`
+    tips, one per stack, three merging into a 16 px blast round an `ivory`
+    core). A heart with straight sides from shoulder to melt reads as a
+    box: taper it. In the 16 px icon a round body with drips reads as a
+    jellyfish: two lobes with a notch make it a heart, and cracks in
+    straight lines form a window: run them diagonally as an X.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

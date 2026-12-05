@@ -2362,6 +2362,22 @@ with the music. Bosses go further.
      lighthouse, bloom_heart, puppet_heart, ink_heart, tidal_heart,
      blood_pulse; then `card_hd_31` (killing_beat, pearl_heart,
      clam_heart).
+   - Progress (2026-12-05): **meltdown done** (`card_hd_30` frame 3,
+     `icons_items` frame 290, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish melting down, a hot mint
+     core blazing through cracks that run out from it, its lower half
+     dissolving into mint drips that pool in the dish's bottom; its beat
+     sends a ring of mint light out round the dish to three corroded fish,
+     each bursting once per corrode stack: a damselfish on the far left
+     once, a cardinalfish twice, a grouper on the right three times in one
+     blast (the card's per-stack damage). Icon: the two-lobed coral heart
+     with a glowing core and an X of cracks, melting into mint drips. Its
+     fish measure 0.32. Weakest: the core and its cracks read as a
+     crosshair or a compass rose as much as heat; the ring is faint at 1:1
+     and mostly behind the wings; the damselfish's single burst is small;
+     tier III's refreshed stacks are not shown. Next: thunderheart (LIGHT)
+     on frame 4, icon 291; then lighthouse, bloom_heart, puppet_heart,
+     ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
