@@ -1935,7 +1935,7 @@ local MORE = {
             "Enemy shots fly at 60% speed.",
             "Enemy shots fly at 60% speed, and at 40% within 100 px of you.",
         } } },
-    { "smoke_body", { name = "Smoke Body", part = "CREST", family = "INK", rarity = "keystone", keystone = true, like = "undertow",
+    { "smoke_body", { name = "Smoke Body", part = "CREST", family = "INK", rarity = "keystone", keystone = true,
         text = {
             "Fish aim where you were 0.4 s ago.",
             "Fish aim where you were 0.6 s ago.",

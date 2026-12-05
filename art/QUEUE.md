@@ -966,6 +966,25 @@ with the music. Bosses go further.
      as a target. Next: smoke_body on `card_hd_24` frame 10, icon 238 (sheet
      24 is then full); then apex_predator, frenzied_blood, pearl_cannon,
      turtle_shell on a `card_hd_25`, then job 4's keystones.
+   - Progress (2026-12-04): **smoke_body done; sheet 24 is full**
+     (`card_hd_24` frame 10, `icons_items` frame 238, its `like =` removed;
+     the commit that adds this line): the creature's double in ink smoke, a
+     head billow with an empty eye socket and smoke fangs, then billows
+     shrinking and parting toward its tail, streamers trailing up and back
+     off them; a threadfin bream (upper right) fires at it where the
+     creature was, the shot crossing a channel through its rear billows; an
+     earlier shot went through its jaw and bursts on the shooter's own
+     schoolmate (rank III), and the real creature (panel body mottled
+     violet, a mint rim, a violet eye, three ivory fangs) grins at its double
+     from the upper left. Icon: the smoke head with an empty socket and an
+     open jaw, a shot inside it, puffs breaking off its tail. The two
+     threadfins measure 0.56 and 0.60 against every plate, both against
+     sepia_crest's ink cloud; with that cloud left out, 0.50 and 0.53.
+     Weakest: the smoke body's middle billows are round balls, and the
+     creature is small (40 px). Next: apex_predator, frenzied_blood,
+     pearl_cannon, turtle_shell on a new `card_hd_25` (a cleared copy of
+     sheet 24's master, registered in `art/src/index.lua`), icons from 239;
+     then job 4's keystones on its frames 5-9.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

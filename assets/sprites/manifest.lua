@@ -2841,7 +2841,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 237,
+                frames = 238,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3080,6 +3080,7 @@ return {
                     "spore_queen",
                     "puppet_master",
                     "blackwater",
+                    "smoke_body",
                 },
             },
         },
@@ -3749,7 +3750,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 9,
+                frames = 10,
                 names = {
                     "blight",
                     "toxic_bloom",
@@ -3760,6 +3761,7 @@ return {
                     "spore_queen",
                     "puppet_master",
                     "blackwater",
+                    "smoke_body",
                 },
             },
         },

@@ -2062,7 +2062,15 @@ rebuilding the item set, so it may be redesigned.
     meets the water, tendrils curling off it; a soldierfish's shots slow as
     they go in: a long magenta streak, a shorter one with a `glow_mid` bow
     arc, three stacked afterimages in a drag ring, a crawling shot in two
-    rings, and the creature's slanted violet eyes in the heart). The tilted and bent bodies are drawn straight, then moved in
+    rings, and the creature's slanted violet eyes in the heart),
+    smoke_body (the creature's double built of ink billows shaded the
+    same way, a head billow with an empty eye socket and smoke fangs,
+    billows shrinking and parting toward the tail, streamers trailing up
+    and back; a threadfin's shot crosses a channel through it, an earlier
+    one bursts on the shooter's schoolmate, and the real creature, `panel`
+    mottled `violet_dark` with a `mint` rim fading to `mint_dark` behind,
+    a `violet_light` eye and three ivory fangs over a `void` underside,
+    watches from the upper left). The tilted and bent bodies are drawn straight, then moved in
     column bands of 4-6 px (Pixelorama's move). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
@@ -2081,7 +2089,9 @@ rebuilding the item set, so it may be redesigned.
     `glow_mid` with a straight diagonal shadow line read as glassy bubbles:
     shade each billow's shadow as a crescent (the billow minus itself moved
     up and left), keep the crests to the top billows' upper-left arcs, and
-    let tendrils curl off the edges.
+    let tendrils curl off the edges. A creature drawn solid in the ink
+    ramp reads as a finned fish; built of billows it reads as smoke, but
+    upright curls on its billows read as fuses: trail the streamers back.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
