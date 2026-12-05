@@ -103,7 +103,16 @@ with the music. Bosses go further.
      corners as it gapes, two slate scars; ember eyes and one dim running
      light; the rear flares ember instead of magenta; glow 6-7%, rear
      42-44%), both to the base contract (13x18, hitbox 1,2 11x11, neck 10,
-     idle 4 and rear 3 with `_glow`). Next: `wrasse_adult`.
+     idle 4 and rear 3 with `_glow`).
+   - Progress (2026-12-05, W14): **Wrasse drawn**: `wrasse_adult` (a
+     magenta stripe end and tail tips; a magenta pulse climbs the streak
+     against the base's falling one and flashes the eyes; magenta
+     streamers; glow 39-45%) and `wrasse_elder` (the stripe broken, two
+     scars, a parasite clinging at its gill with a blinking ember eye,
+     milky eyes, one dim pulse; glow 16%), both to the base contract (9x15,
+     hitbox 0,4 9x7, idle 6 with `_glow`). **All twelve forms are drawn.**
+     Ticked when main.lua plays the Latcher's and Shieldback's poses for
+     their forms (see above) and the owner has seen them in play.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,

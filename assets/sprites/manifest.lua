@@ -2305,6 +2305,58 @@ return {
         faces = "up",
         neck = 10,
     },
+    wrasse_adult = {
+        image = "wrasse_adult.png",
+        frameW = 9,
+        frameH = 15,
+        pivot = { 4, 7 },
+        hitbox = { x = 0, y = 4, w = 9, h = 7 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 1, y = 13, n = 4, ramp = "magenta", spacing = 2, width = 1 },
+            { x = 7, y = 13, n = 4, ramp = "magenta", spacing = 2, width = 1 },
+        },
+    },
+    wrasse_elder = {
+        image = "wrasse_elder.png",
+        frameW = 9,
+        frameH = 15,
+        pivot = { 4, 7 },
+        hitbox = { x = 0, y = 4, w = 9, h = 7 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 1, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     champ_bellwether = {
         image = "champ_bellwether.png",
         frameW = 37,
