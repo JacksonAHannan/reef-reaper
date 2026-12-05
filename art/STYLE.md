@@ -2994,9 +2994,15 @@ rebuilding the item set, so it may be redesigned.
     plate, flat on the left with one small blip under a wounded 14x10
     boxfish, gashed and dripping; on the right one tall spike, its
     upstroke `coral_light` and `coral`, its peak `ivory`, its downstroke
-    `ivory` and `coral_light` cutting a 23x5 needlefish in two, the cut
+    `ivory` and `coral_light` cutting a needlefish in two, the cut
     faces `coral_mid` and `coral_dark`, the tail half dropped two rows,
-    drops of blood round the cut). In the 16 px icon the heart with the
+    drops of blood round the cut; the needlefish 40 px long and 8 rows
+    deep, its long jaws running back behind the upstroke, a `glow_light`
+    back and lateral stripe, a void eye with a glint, its dorsal and anal
+    fins set far back by a forked tail). The first needlefish, 23x5, was
+    too small for an epic card's kill; with the spike's two strokes and
+    the icon zone fencing it, it grows in length through its jaws and in
+    depth (touch-up, 2026-12-05). In the 16 px icon the heart with the
     trace running into it and one spike beside it reads as a beat.
     pearl_heart (the anatomical heart in the SHELL ramp warmed to a pearl:
     `bone_warm` body, `haze` and `steel` shade, `ivory` edge and a large

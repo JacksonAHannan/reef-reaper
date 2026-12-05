@@ -2615,6 +2615,10 @@ with the music. Bosses go further.
      scratches) redrawn as three throb strokes fanning out from each
      shoulder, ivory-tipped; a shine on each lobe; a blood cloud under
      each gashed triggerfish. Icon unchanged. Still thin: the pulse arcs.
+     **killing_beat** (`card_hd_31` frame 1; the commit that adds this
+     line): the needlefish redrawn 40 px long (its jaws running back
+     behind the upstroke) and 8 rows deep, with a lit back, a lateral
+     stripe, an eye, its fins and a forked tail. Icon unchanged.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
