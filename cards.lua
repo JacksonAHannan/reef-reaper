@@ -1627,7 +1627,7 @@ local MORE = {
             "A poisoned fish that dies leaves a venom cloud for 3 s: fish in it gain a stack a second.",
             "A poisoned fish that dies leaves a wide venom cloud for 3 s: a stack a second in it.",
         } } },
-    { "bile_sac", { name = "Bile Sac", part = "BELLY", family = "VENOM", rarity = "rare", like = "red_tide_vial",
+    { "bile_sac", { name = "Bile Sac", part = "BELLY", family = "VENOM", rarity = "rare",
         text = {
             "Every 10 meat you eat, your next 3 hits add 3 poison stacks each.",
             "Every 10 meat you eat, your next 5 hits add 3 poison stacks each.",

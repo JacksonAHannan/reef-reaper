@@ -1694,6 +1694,21 @@ with the music. Bosses go further.
      dorsal is a comb under its head. Next: bile_sac (VENOM) on frame 3,
      icon 260; then digestive_acid, acid_reflux, flash_gut, lure_gut,
      brood_feast, fruiting_body, snuffing_gut on frames 4-10.
+   - Progress (2026-12-05): **bile_sac done** (`card_hd_27` frame 3,
+     `icons_items` frame 260, its `like =` removed; the commit that adds
+     this line): a pear-shaped violet bile sac filling the dish, meat
+     chunks and a bone stewing in it, veined, its duct out over the ring
+     to a coral sphincter spitting mint globs laced with violet bile, three
+     drops trailing each; the first bursts on a lumpfish's face with three
+     stack blotches; meat drifts in from the right toward the sac. Icon:
+     the violet sac with a meat chunk in it, its duct ending in a coral
+     sphincter, a drop below. Its fish measures 0.57 (best match sheet
+     20's frame 8; a round fish is generic). Weakest: the lumpfish is a
+     round blob with a stubby tail, close to the measure's limit; the
+     meat chunks in the sac read as red spots; the globs are small. Next:
+     digestive_acid and acid_reflux (ACID) on frames 4-5, icons from 261;
+     then flash_gut, lure_gut, brood_feast, fruiting_body, snuffing_gut on
+     frames 6-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

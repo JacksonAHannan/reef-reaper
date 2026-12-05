@@ -2331,6 +2331,18 @@ rebuilding the item set, so it may be redesigned.
     top as a glove: one mass with inner crest arcs reads as a cloud. A
     fish torn to a bare spine and ribs reads as a carcass where a whole
     fish belly up still reads as swimming.
+    bile_sac (a pear-shaped bile sac filling the dish: its round fundus
+    upper right, `violet_dark` lit `violet` along its upper-left rim with a
+    `violet_light` specular streak and window glint, a `violet_deep` band
+    inside its lower-right edge and a thin `violet` arc of transmitted
+    light inside that, `coral_dark` veins from its neck, three coral meat
+    chunks, a small bone and bubbles stewing in it; its neck narrows to
+    the lower left into a duct out over the ring, ending in a puckered
+    coral sphincter; it spits mint globs ringed in violet bile, three
+    violet drops trailing each, the first bursting violet on a lumpfish's
+    face, three stack blotches round the hit; coral meat drifts in from
+    the right toward the sac). A smooth teardrop with a straight lower edge
+    reads as a leaf or a bean: round the fundus and narrow only the neck.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
