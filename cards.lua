@@ -1754,7 +1754,7 @@ local MORE = {
             "A crack turns the 5 fish nearest you on their school.",
             "A crack turns the 5 fish nearest you; each bursts into a spore when it dies.",
         } } },
-    { "smoke_screen", { name = "Smoke Screen", part = "HIDE", family = "INK", rarity = "common", like = "evasive",
+    { "smoke_screen", { name = "Smoke Screen", part = "HIDE", family = "INK", rarity = "common",
         text = {
             "A crack inks every fish in the water: they fire on their own school for 2 s.",
             "A crack inks every fish in the water: they fire on their own school for 3 s.",

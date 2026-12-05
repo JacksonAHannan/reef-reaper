@@ -2668,6 +2668,16 @@ rebuilding the item set, so it may be redesigned.
     head of broccoli: a burst of separate beads fanning out of the split
     reads as spores. In the 16 px icon a fish with a green eye and two
     stalks on its head reads as infected.
+    smoke_screen (an ink cloud 100 px wide: `glow_dark` billows, crests
+    `glow_mid` with a `glow` glint on each top billow's upper-left arc,
+    `glow_deep` crescents on each lower right and down the cloud's lower
+    edge, inner billows' crests to show them overlapping; inked fish with
+    a `glow_deep` smear over the eye and a drip, a `magenta` eye; enemy
+    shots a 2x2 `magenta_light` and `magenta` head on a `magenta_mid`
+    trail). A plain oval fish in `glow_light` with a `glow` back matches
+    the plates' other plain fish (0.69): dash its flank in `glow_mid`. In
+    the 16 px icon two fish drawn as eyes in a cloud read as a face: give
+    each a tail and set them at different heights.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

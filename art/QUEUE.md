@@ -2161,6 +2161,24 @@ with the music. Bosses go further.
      far from the action; the infected eyes are two pixels. Next:
      smoke_screen (INK) on frame 4, icon 281; then escape_reflex,
      blood_rage, vengeful_hide, shed_skin, gulping_hide, sea_wasp.
+   - Progress (2026-12-05): **smoke_screen done** (`card_hd_29` frame 4,
+     `icons_items` frame 281, its `like =` removed; the commit that adds
+     this line): an ink cloud in the INK cloud language filling the water
+     below the dish; the creature bursting up-left out of it (a new pose,
+     its lower body lost in the ink), head over the ring's top-left with
+     its jaws agape, ink spewing from a crack in its back over its
+     shoulder and down into the cloud; every fish inked, magenta-eyed and
+     smeared: a flagtail in the cloud fires blind, and a striped grunt and
+     a mojarra on the right fire on each other, their magenta shots
+     crossing. Icon: an ink cloud with two pale fish in it, magenta-eyed,
+     firing at each other. Its fish measure 0.57 (the mojarra was 0.69 plain;
+     striped, 0.57: close to the limit). Weakest: the cloud is one flat
+     blob with few billows; the creature is small against it and its arc
+     reads as diving in as much as bursting out; the ink on the fish is a
+     few dark pixels; the crossfire is small at 1:1; the ink jet from the
+     crack is blue on blue. Next: escape_reflex (INK) on frame 5, icon
+     282; then blood_rage, vengeful_hide, shed_skin, gulping_hide,
+     sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
