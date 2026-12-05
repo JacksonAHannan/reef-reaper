@@ -72,6 +72,40 @@ function Inspect.card(state, id, tier, variant)
     if slot and not (state and Body.isOpen(state, slot)) and state then
         lines[#lines + 1] = { text = "ITS PART, THE " .. Body.NAME[slot]:upper() .. ", IS NOT GROWN YET.", color = C.coral }
     end
+    -- Its fusions (fuse.lua; the owner, 2026-12-04: "some kind of indication
+    -- of which parts create fusions together"): fused, paired (and how far
+    -- from III + III), or the grown card it would pair with; then, in the
+    -- inspect alone (not the shop's pane), every duo its families make.
+    local Fuse = require("fuse")
+    if state then
+        local fused = slot and state.fusions and state.fusions[slot]
+        if fused and Pool.held(state, id) and (fused.a == id or fused.b == id) then
+            local D = Fuse.DUOS[fused.duo]
+            lines[#lines + 1] = { text = "FUSED: " .. D.name:upper() .. ". " .. D.text, color = C.amber }
+        elseif Pool.held(state, id) then
+            for _, f in ipairs(Fuse.ready(state)) do
+                if f.a == id or f.b == id then
+                    local other = (f.a == id) and f.b or f.a
+                    local ta, tb = Fuse.tiers(state, f)
+                    lines[#lines + 1] = { text = "PAIRED WITH " .. Pool.def(other).name:upper() .. ": "
+                        .. Fuse.DUOS[f.duo].name:upper() .. " AT III + III (NOW " .. ROMAN[math.min(3, ta)] .. " + "
+                        .. ROMAN[math.min(3, tb)] .. ").", color = C.amber }
+                end
+            end
+        else
+            for _, p in ipairs(Fuse.partnersFor(state, id)) do
+                lines[#lines + 1] = { text = "FUSES WITH YOUR " .. Pool.def(p.partner).name:upper() .. ": "
+                    .. Fuse.DUOS[p.duo].name:upper() .. ", ONCE BOTH ARE AT III.", color = C.amber }
+            end
+        end
+    end
+    local makes = {}
+    for _, f in ipairs(fams) do
+        for _, d in ipairs(Fuse.duosOf(f)) do makes[#makes + 1] = d.with .. " IN ITS PART: " .. Fuse.DUOS[d.duo].name:upper() end
+    end
+    if #makes > 0 then
+        lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(makes, "; WITH ") .. ".", color = C.dim, inspectOnly = true }
+    end
     return { title = def.name:upper() .. ((tier > 1) and (" " .. ROMAN[tier]) or ""),
         color = famColor(fams[1] or "GUT"), sub = sub, lines = lines }
 end

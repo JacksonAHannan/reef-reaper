@@ -430,12 +430,8 @@ local function handleEvent(e)
         Sound.play("bombready", 1.3)
     elseif kind == "lash" then                       -- a graft's tentacle lashes
         Effects.addRing(x, y, e.r or 60, 0.2)
-    elseif kind == "fusion" then                     -- a fusion at the molt (fuse.lua)
-        local D = require("fuse").DUOS[e.duo]
-        toast = { text = "FUSED: " .. (D and D.name:upper() or "?") .. "  (" .. Pool.def(e.a).name:upper() .. " + "
-            .. Pool.def(e.b).name:upper() .. ")", color = AMBER, t0 = now() }
-        Sound.play("bombready", 0.9)
-        Effects.spawn(x, y, 36, AMBER, 260, 3)
+    elseif kind == "fusion" then                     -- a pair fused, both at III (fuse.lua): its fanfare
+        ui.queueFusion(e)
     elseif kind == "phantom" then
         Effects.spawn(x, y, 16, hex("#9D7FF2"), 160, 3)
         Sound.play("shieldup", 1.4)
@@ -9989,6 +9985,30 @@ function ui.collectionItems(tab)
                     love.graphics.printf(tag:sub(1, 1), cx - 20, cy - fonts.small:getHeight() / 2, 40, "center")
                 end }
         end
+        -- The fusions after them (fuse.lua; the owner, 2026-12-04: "a fusion
+        -- chart"): the ring of seven duos, each two families' and its rule.
+        local Fuse = require("fuse")
+        for _, id in ipairs(Fuse.ORDER) do
+            local D = Fuse.DUOS[id]
+            local f1, f2 = D.fams[1], D.fams[2]
+            out[#out + 1] = { name = D.name:upper(), text = D.text,
+                side = "A FUSION: A " .. Families.NAME[f1]:upper() .. " CARD AND A " .. Families.NAME[f2]:upper()
+                    .. " CARD IN ONE PART FUSE ONCE BOTH ARE AT III. THEY TAKE ONE PLACE, AND THE PART GROWS ONE FREE.",
+                sideColor = AMBER, tags = { f1, f2 },
+                icon = function(cx, cy)
+                    for k, f in ipairs({ f1, f2 }) do
+                        local c = ui.TAG_COLOR[f] or IVORY
+                        local x = cx + ((k == 1) and -8 or 8)
+                        love.graphics.setColor(c[1], c[2], c[3], 0.35)
+                        love.graphics.circle("fill", x, cy, 15, 18)
+                        love.graphics.setColor(c[1], c[2], c[3], 1)
+                        love.graphics.circle("line", x, cy, 15, 18)
+                    end
+                    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+                    love.graphics.setFont(fonts.small)
+                    love.graphics.printf("+", cx - 10, cy - fonts.small:getHeight() / 2, 20, "center")
+                end }
+        end
     end
     return out
 end
@@ -10694,6 +10714,7 @@ function love.mousemoved(mx, my)
 end
 
 function love.mousepressed(mx, my, button)
+    if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the click)
     if game and game.mode == "shop" then              -- pick up, put down; a right-click sells
         ui.shopMousePressed(mx, my, button)
         return
@@ -13061,7 +13082,8 @@ function SH.nextTierOnly(info, tier)
     local kept = { info.lines[1] }
     for k = 2, #info.lines do
         local l = info.lines[k]
-        if l.text:find("^AT I+: ") then
+        if l.inspectOnly then                       -- (the inspect's alone: every duo its families make)
+        elseif l.text:find("^AT I+: ") then
             if want and l.text:sub(1, #want) == want then
                 kept[#kept + 1] = { text = l.text, color = info.color or l.color }
             end
@@ -13556,7 +13578,9 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
     end
     -- Fusions (fuse.lua): a fused pair joined by a bar with its duo's name;
-    -- a pair ready to fuse, by a dimmer bar, "FUSES AT THE MOLT".
+    -- a pair to fuse, by a dimmer bar, its duo and both tiers ("CAUSTIC ROT:
+    -- II + III"), brighter as it nears III + III, when it fuses (the owner,
+    -- 2026-12-04; it fused at the molt).
     do
         local Fuse = require("fuse")
         local links = {}
@@ -13569,7 +13593,9 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             if ea and eb and fade > 0 then
                 local ax, ay = ea.x + ea.w / 2, ea.y + ea.h / 2
                 local bx, by = eb.x + eb.w / 2, eb.y + eb.h / 2
-                local k = L.done and 1 or (0.45 + 0.25 * ui.wave(3))
+                local ta, tb = Fuse.tiers(state, L)
+                local near = (math.min(3, ta) + math.min(3, tb) - 2) / 4       -- (0 at I + I, 1 at III + III)
+                local k = L.done and 1 or (0.4 + 0.35 * near + 0.2 * ui.wave(3))
                 if not stacked then
                     love.graphics.setLineWidth(L.done and 3 or 2)
                     love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
@@ -13581,9 +13607,14 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 love.graphics.setFont(fonts.small)
                 -- (Over the whole strip, clear of its Abyssal badges: a fanned
                 -- pair is too narrow to centre it on.)
-                -- (Not an order: it fuses by itself at the molt. The owner, 2026-12-03, asked
-                -- which button fused it; it said TO FUSE.)
-                local label = L.done and Fuse.DUOS[L.duo].name:upper() or "FUSES AT THE MOLT"
+                -- (Not an order: it fuses by itself, at III + III. The owner, 2026-12-03,
+                -- asked which button fused it; it said TO FUSE.)
+                -- (A pair's name and its tiers in turn, 1.6 s each: both
+                -- together were squeezed past reading in a narrow part.)
+                local label = Fuse.DUOS[L.duo].name:upper()
+                if not L.done and math.floor(now() / 1.6) % 2 == 1 then
+                    label = ROMAN[math.min(3, ta)] .. " + " .. ROMAN[math.min(3, tb)]
+                end
                 local lw = fonts.small:getWidth(label)
                 local bx0, by0, bw = SH.slotRect(L.slot)
                 local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
@@ -13968,6 +13999,22 @@ function ui.drawShop(state)
                     part and SH.Body.NAME[part]:upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
                     { dy = dy, dim = afford and 0 or 0.4, lift = focused and 0.6 or 0.25, sc = focused and 1.05 or 1 })
             end
+            -- A card that would pair with one grown in its part (the owner,
+            -- 2026-12-04: "some kind of indication of which parts create
+            -- fusions together"): amber dashes crawl round it; in focus, a
+            -- line runs from it to the card it pairs with (after the panel's
+            -- shift: below), and its pane names both and the duo.
+            local partners = (not carried) and require("fuse").partnersFor(state, id) or {}
+            if #partners > 0 then
+                local x0, y0, x1, y1 = el.x - 5, el.y + dy - 5, el.x + el.w + 5, el.y + dy + el.h + 5
+                local crawl = fx.tellCrawl(now(), 1)
+                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], motion and (0.75 + 0.25 * ui.wave(3)) or 1)
+                fx.tellLine(x0, y0, x1, y0, 3, 2, crawl)
+                fx.tellLine(x1, y0, x1, y1, 3, 2, crawl)
+                fx.tellLine(x1, y1, x0, y1, 3, 2, crawl)
+                fx.tellLine(x0, y1, x0, y0, 3, 2, crawl)
+                if focused then u.fuseLink = { x = el.x + el.w / 2 + slide, y = el.y + dy + el.h / 2, partner = partners[1].partner } end
+            end
             -- Its price.
             local ty = el.y + el.h + 6 + math.max(0, dy)
             ui.button(afford and "normal" or "disabled", el.x + 12, ty, el.w - 24, SH.TAG_H)
@@ -13979,6 +14026,16 @@ function ui.drawShop(state)
         end
     end
     love.graphics.pop()
+    -- The focused offer's line to the grown card it would fuse with.
+    local link = u.fuseLink
+    u.fuseLink = nil
+    if link then
+        local pe = SH.find(E, "card:" .. link.partner)
+        if pe then
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85)
+            fx.tellLine(link.x, link.y, pe.x + pe.w / 2, pe.y + pe.h / 2, 2, 2, fx.tellCrawl(now(), -1))
+        end
+    end
 
     -- The panel: what is in focus (or under the mouse) does.
     local shown = SH.find(E, u.focus)
@@ -15657,9 +15714,163 @@ local function drawOverlay(state)
     elseif mode == "shop" then
         ui.drawShop(state)
     end
+    ui.drawFusion(state)                             -- a fusion's fanfare, over the screen
     if ui.collection.open then ui.drawCollection() end
     if ui.settingsOpen then ui.drawSettings() end
     if ui.workshopOpen then ui.drawWorkshop() end
+end
+
+-- A fusion's fanfare (the owner, 2026-12-04: "there should be an animation
+-- with a lot of fanfare when this happens"; their pick: a full-screen
+-- moment). The screen dims; the two cards fly in from the sides, circle each
+-- other faster and tighter as the charge builds, and crash in a white flash
+-- and a burst of their families' colours; the fused card pops up, its
+-- partner stacked behind it, under FUSION and the duo's name, with the two
+-- cards' names and the duo's rule. A press before the crash goes to the
+-- crash; after it, ends it. One at a time (ui.fuseShow, a queue).
+ui.FUSE = { fly = 0.55, orbit = 0.75, hold = 2.2, w = 168, h = 224, cy = 336 }
+ui.fuseShow, ui.fuseBits = {}, {}
+function ui.queueFusion(e)
+    ui.fuseShow[#ui.fuseShow + 1] = { duo = e.duo, a = e.a, b = e.b, slot = e.slot }
+end
+function ui.fusionActive() return ui.fuseShow[1] ~= nil end
+function ui.fusionSkip()
+    local f = ui.fuseShow[1]
+    if not (f and f.t0) then return f ~= nil end
+    local F = ui.FUSE
+    local t, crash = now() - f.t0, F.fly + F.orbit
+    if t < 0.25 then return true end                 -- (a press as it opens: kept from skipping it)
+    if t < crash then f.t0 = now() - crash
+    else table.remove(ui.fuseShow, 1); ui.fuseBits = {} end
+    return true
+end
+-- Its pixels: art-pixel squares flung out and fading.
+function ui.fuseBitsAt(x, y, n, colors, speed)
+    for _ = 1, n do
+        local a = math.random() * 2 * math.pi
+        local v = speed * (0.35 + 0.65 * math.random())
+        ui.fuseBits[#ui.fuseBits + 1] = { x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v,
+            c = colors[math.random(#colors)], life = 0.5 + 0.6 * math.random(), t = 0 }
+    end
+end
+function ui.drawFusion(state)
+    local f = ui.fuseShow[1]
+    if not (f and state) then return end
+    local Fuse = require("fuse")
+    local D = Fuse.DUOS[f.duo]
+    if not D then table.remove(ui.fuseShow, 1); return end
+    local F = ui.FUSE
+    if not f.t0 then
+        f.t0 = now()
+        Sound.play("jelly_charge", 0.8)
+    end
+    local t, crash = now() - f.t0, F.fly + F.orbit
+    if t >= crash + F.hold then
+        table.remove(ui.fuseShow, 1)
+        ui.fuseBits = {}
+        return
+    end
+    local motion = not settings.reducedMotion
+    local ca, cb = ui.TAG_COLOR[D.fams[1]] or AMBER, ui.TAG_COLOR[D.fams[2]] or MINT
+    local cx, cy, cw, ch = VIEW_W / 2, F.cy, F.w, F.h
+    local dim = math.min(1, t / 0.3) * math.min(1, (crash + F.hold - t) / 0.35)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.88 * dim)
+    love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    local sx, sy = 0, 0
+    if motion and t >= crash and t < crash + 0.45 then
+        local k = 1 - (t - crash) / 0.45
+        sx, sy = (math.random() * 2 - 1) * 12 * k, (math.random() * 2 - 1) * 12 * k
+    end
+    love.graphics.push()
+    love.graphics.translate(sx, sy)
+    local function card(id, key, x, y, rot, sc, alpha)
+        local part = SH.Body.slot(id)
+        SH.drawCard(state, key, id, Pool.tier(state, id), state.variants and state.variants[id], x - cw / 2, y - ch / 2,
+            cw, ch, part and SH.Body.NAME[part]:upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
+            { rot = rot, sc = sc or 1, lift = 0.6, alpha = alpha or 1 })
+    end
+    local dt = love.timer.getDelta()
+    if t < crash then
+        local ax, ay, bx, by, rot
+        if t < F.fly then
+            local k = 1 - (1 - t / F.fly) ^ 3
+            ax, bx = -cw + (cx - 190 + cw) * k, VIEW_W + cw - (VIEW_W + cw - cx - 190) * k
+            ay, by, rot = cy, cy, (1 - k) * 0.5
+        else
+            local k = (t - F.fly) / F.orbit
+            local ang = math.pi * 3.5 * k * k
+            local r = 190 * (1 - k) ^ 1.4
+            ax, ay = cx - math.cos(ang) * r, cy - math.sin(ang) * r * 0.45
+            bx, by = cx + math.cos(ang) * r, cy + math.sin(ang) * r * 0.45
+            rot = 0.35 * math.sin(ang)
+            if motion then
+                ui.fuseBitsAt(ax, ay, 2, { ca }, 60)
+                ui.fuseBitsAt(bx, by, 2, { cb }, 60)
+            end
+            -- The charge: a light growing between them.
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, 0.5 * k)
+            love.graphics.draw(fx.glowTex(), cx, cy, 0, (40 + 160 * k) / 32, (40 + 160 * k) / 32, 16, 16)
+            love.graphics.setBlendMode("alpha")
+        end
+        card(f.a, "fuse:a", ax, ay, rot)
+        card(f.b, "fuse:b", bx, by, -rot)
+    else
+        if not f.crashed then
+            f.crashed = true
+            Sound.play("bossdeath", 0.7)
+            Sound.play("levelup", 1)
+            ui.fuseBitsAt(cx, cy, motion and 110 or 30, { ca, cb, IVORY, AMBER }, 520)
+            rumble(1.0, 1.0, 0.35)
+        end
+        local k = t - crash
+        local pop = motion and (1 + 0.3 * math.exp(-k * 6) * math.cos(k * 16)) or 1
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(ca[1], ca[2], ca[3], 0.35)
+        love.graphics.draw(fx.glowTex(), cx - 30, cy, 0, 300 / 32, 300 / 32, 16, 16)
+        love.graphics.setColor(cb[1], cb[2], cb[3], 0.35)
+        love.graphics.draw(fx.glowTex(), cx + 30, cy, 0, 300 / 32, 300 / 32, 16, 16)
+        love.graphics.setBlendMode("alpha")
+        card(f.b, "fuse:b", cx + 30, cy - 10, 0.09, pop, 0.9)            -- (fanned: the pair, one place)
+        card(f.a, "fuse:a", cx - 22, cy + 4, -0.05, pop)
+        ui.lumenRim(cx + 4, cy - 3, cw * pop + 70, ch * pop + 28, 1)
+        local ta = math.min(1, k / 0.3)
+        love.graphics.setFont(fonts.mid)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ta)
+        love.graphics.printf("FUSION", 0, 70, VIEW_W, "center")
+        love.graphics.setFont(fonts.big)
+        ui.heading(D.name:upper(), 0, 100, VIEW_W, ca, cb, 4)
+        love.graphics.setFont(fonts.small)
+        ui.shadowPrintf(Pool.def(f.a).name:upper() .. "  +  " .. Pool.def(f.b).name:upper(), 0, cy + ch / 2 + 26,
+            VIEW_W, "center", IVORY, 0.85 * ta)
+        love.graphics.setFont(fonts.body)
+        ui.shadowPrintf(D.text, VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
+        if k > 1.0 then
+            love.graphics.setFont(fonts.small)
+            ui.shadowPrintf("ANY KEY", 0, VIEW_H - FOOT_H - 34, VIEW_W, "center", IVORY, 0.5 + 0.3 * ui.wave(2))
+        end
+    end
+    -- Its pixels.
+    for i = #ui.fuseBits, 1, -1 do
+        local b = ui.fuseBits[i]
+        b.t = b.t + dt
+        if b.t >= b.life then
+            table.remove(ui.fuseBits, i)
+        else
+            b.x, b.y = b.x + b.vx * dt, b.y + b.vy * dt
+            b.vx, b.vy = b.vx * (1 - 2.5 * dt), b.vy * (1 - 2.5 * dt)
+            love.graphics.setColor(b.c[1], b.c[2], b.c[3], 1 - b.t / b.life)
+            love.graphics.rectangle("fill", math.floor(b.x / 3) * 3, math.floor(b.y / 3) * 3, 3, 3)
+        end
+    end
+    love.graphics.pop()
+    -- The crash's white flash (softer with reduced flashes).
+    if t >= crash and t < crash + 0.4 then
+        local a = (1 - (t - crash) / 0.4) * (settings.reduceFlash and 0.3 or 0.9)
+        if not motion then a = a * 0.5 end
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
+    end
 end
 
 -- LOVE callbacks -----------------------------------------------------------
@@ -15971,6 +16182,7 @@ function love.keypressed(key, scancode, isrepeat)
         return
     end
     if ui.dev and game and ui.devKey(key) then return end
+    if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if ui.settingsOpen then
         ui.settingsKey(key)
         return
@@ -16080,6 +16292,7 @@ end
 
 function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
+    if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if not game then return end
     if ui.settingsOpen then
         local k = ui.PAD_SETTINGS[button]

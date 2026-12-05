@@ -1,6 +1,8 @@
 -- Fusions (the systems synthesis, 2026-12-02, the owner's pick: "attune and
--- fuse"): two cards in a part whose families make a duo fuse at the molt,
--- taking one place between them, and the duo's rule turns on (fuse.lua).
+-- fuse"): two cards in a part whose families make a duo fuse once both are
+-- at III (the owner, 2026-12-04: "it shouldn't be when the creature molts";
+-- it was at the molt), taking one place between them, and the duo's rule
+-- turns on (fuse.lua).
 local Fuse = require("fuse")
 local Pool = require("pool")
 local Body = require("body")
@@ -16,6 +18,16 @@ local function grown(ids, creature)
     g.aliens, g.bullets, g.budgetLeft = {}, {}, 99
     g.fireCooldown = math.huge
     for _, id in ipairs(ids) do Pool.take(g, id) end
+    Game.applyUpgrades(g)
+    return g
+end
+
+-- Grown, and both at III: fused (game.lua applyUpgrades runs Fuse.check).
+local function fused(ids, creature)
+    local g = grown(ids, creature)
+    for _, id in ipairs(ids) do
+        while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+    end
     Game.applyUpgrades(g)
     return g
 end
@@ -40,41 +52,71 @@ return {
         t.eq(Fuse.duoOf("VENOM", "INK"), nil, "not every pair (yet)")
     end,
 
-    ["a part holding a duo's two families is ready; the molt fuses it and frees a place"] = function(t)
+    ["a part holding a duo's two families is a pair; both at III fuse it, announced, and free a place"] = function(t)
         local g = grown({ "venom_glands", "caustic_spit" })       -- (Maw: Venom, Acid)
         local ready = Fuse.ready(g)
         t.eq(#ready, 1); t.eq(ready[1].slot, "MAW"); t.eq(ready[1].duo, "caustic_rot")
         local cap = Body.capacity(g, "MAW")
-        t.ok(not Fuse.has(g, "caustic_rot"), "not before the molt")
-        Fuse.molt(g)
-        t.ok(Fuse.has(g, "caustic_rot"), "fused")
+        Pool.upgrade(g, "venom_glands"); Pool.upgrade(g, "venom_glands")
+        Pool.upgrade(g, "caustic_spit")
+        g.events = {}
+        Game.applyUpgrades(g)
+        t.ok(not Fuse.has(g, "caustic_rot"), "III + II: not yet")
+        t.ok(not H.hasEvent(g, "fusion"))
+        Pool.upgrade(g, "caustic_spit")
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot"), "III + III: fused")
+        local e = H.hasEvent(g, "fusion")
+        t.ok(e and e.duo == "caustic_rot" and e.slot == "MAW", "announced (its fanfare: main.lua)")
         t.eq(Body.capacity(g, "MAW"), cap + 1, "the pair takes one place: a place free")
-        t.eq(#Fuse.ready(g), 0, "fused, no longer ready")
+        t.eq(#Fuse.ready(g), 0, "fused, no longer a pair to fuse")
+        g.events = {}
+        Game.applyUpgrades(g)
+        t.ok(not H.hasEvent(g, "fusion"), "announced once")
     end,
 
     ["selling a fused card breaks the fusion"] = function(t)
-        local g = grown({ "venom_glands", "caustic_spit" })
-        Fuse.molt(g)
+        local g = fused({ "venom_glands", "caustic_spit" })
+        t.ok(Fuse.has(g, "caustic_rot"))
         Pool.remove(g, "caustic_spit")
         Game.applyUpgrades(g)
         t.ok(not Fuse.has(g, "caustic_rot"), "broken")
         t.eq(Body.capacity(g, "MAW"), Body.PLACES, "the place goes back")
     end,
 
-    ["the boss's molt fuses, announced"] = function(t)
+    ["the molt no longer fuses a pair under III"] = function(t)
         local g = grown({ "venom_glands", "caustic_spit" })
         g.moltPickDue, g.levelsBanked, g.bossPickDue = true, 0, false
         g.run.bosses = 1
         g.events = {}
         g.mode = "waveclear"; g.waveTimer = 0
         g:update(DT, {})
-        t.ok(H.hasEvent(g, "fusion"), "a fusion event")
-        t.ok(Fuse.has(g, "caustic_rot"))
+        t.ok(not H.hasEvent(g, "fusion"), "no fusion")
+        t.ok(not Fuse.has(g, "caustic_rot"))
+    end,
+
+    -- (The owner, 2026-12-04: "some kind of indication of which parts create
+    -- fusions together".)
+    ["a card says what it fuses with: an offer, a pair's progress, and every duo its families make"] = function(t)
+        local Inspect = require("inspect")
+        local g = grown({ "venom_glands" })
+        local function has(info, pat)
+            for _, l in ipairs(info.lines) do if l.text:find(pat, 1, true) then return l end end
+            return nil
+        end
+        local offer = Inspect.card(g, "caustic_spit", 1)
+        t.ok(has(offer, "FUSES WITH YOUR VENOM GLANDS: CAUSTIC ROT"), "the offer names its fusion")
+        t.eq(#Fuse.partnersFor(g, "caustic_spit"), 1)
+        local every = has(offer, "IN ITS PART: CAUSTIC ROT")
+        t.ok(every and every.inspectOnly, "every duo its family makes (the inspect alone)")
+        Pool.take(g, "caustic_spit"); Game.applyUpgrades(g)
+        t.ok(has(Inspect.card(g, "venom_glands", 1), "PAIRED WITH CAUSTIC SPIT: CAUSTIC ROT AT III + III (NOW I + I)"), "its progress")
+        g = fused({ "venom_glands", "caustic_spit" })
+        t.ok(has(Inspect.card(g, "venom_glands", 3), "FUSED: CAUSTIC ROT"), "fused")
     end,
 
     ["Caustic Rot: poisoned fish corrode a stack a second"] = function(t)
-        local g = grown({ "venom_glands", "caustic_spit" })
-        Fuse.molt(g)
+        local g = fused({ "venom_glands", "caustic_spit" })
         local a = fish(g, 300, 200, 5000)
         Marks.poison(g, a, 2)
         H.run(g, 2.05)
@@ -82,8 +124,7 @@ return {
     end,
 
     ["Razor Wake: the dash's wake wounds the fish crossing it"] = function(t)
-        local g = grown({ "ink_gland", "razor_fins" })            -- (Fins: Ink, Blood)
-        Fuse.molt(g)
+        local g = fused({ "ink_gland", "razor_fins" })            -- (Fins: Ink, Blood)
         t.ok(Fuse.has(g, "razor_wake"))
         local a = fish(g, 300, 200, 5000)
         CardFx.dashEnd(g, 200, 200, 400, 200)

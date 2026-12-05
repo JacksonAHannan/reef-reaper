@@ -4,11 +4,13 @@
 --
 -- A part's places are a pair. When a part holds two cards whose families
 -- make one of the duos below (a bridge card counts for both its families),
--- they are ready to fuse; at the next molt they fuse: the two take one place
--- between them (the part grows a place free) and the duo's rule turns on.
--- Both cards keep their own effects. Selling or replacing either breaks the
--- fusion. Seven duos first (the owner's pick): a ring, each family in two.
--- Numbers are Estimates.
+-- they are a pair; once both are at III they fuse (the owner, 2026-12-04:
+-- "it shouldn't be when the creature molts, the player should be able to
+-- fuse the parts by getting both to tier 3"; it was at the next molt): the
+-- two take one place between them (the part grows a place free) and the
+-- duo's rule turns on. Both cards keep their own effects. Selling or
+-- replacing either breaks the fusion. Seven duos first (the owner's pick):
+-- a ring, each family in two. Numbers are Estimates.
 
 local Fuse = {}
 
@@ -79,7 +81,8 @@ local function stands(state, slot, f)
         and Body.slot(f.a) == slot and Body.slot(f.b) == slot
 end
 
--- The parts ready to fuse at the next molt: { { slot, a, b, duo } }.
+-- The pairs not yet fused, a part each: { { slot, a, b, duo } }. They fuse
+-- once both are at III (Fuse.check).
 function Fuse.ready(state)
     local out = {}
     for _, slot in ipairs(require("body").ORDER) do
@@ -100,13 +103,52 @@ function Fuse.ready(state)
     return out
 end
 
--- The molt: every ready part fuses. Returns the fusions made.
-function Fuse.molt(state)
-    state.fusions = state.fusions or {}
-    local made = Fuse.ready(state)
-    for _, f in ipairs(made) do state.fusions[f.slot] = { a = f.a, b = f.b, duo = f.duo } end
-    Fuse.refresh(state)
+-- The tier a pair's cards must both reach to fuse.
+Fuse.TIER = 3
+
+local function tierOf(state, id) return require("cards").tier(state.items, id) end
+
+-- Every pair whose two cards are both at Fuse.TIER fuses (game.lua
+-- applyUpgrades runs this after any card changes). Returns the fusions made.
+function Fuse.check(state)
+    local made = {}
+    for _, f in ipairs(Fuse.ready(state)) do
+        if tierOf(state, f.a) >= Fuse.TIER and tierOf(state, f.b) >= Fuse.TIER then
+            state.fusions = state.fusions or {}
+            state.fusions[f.slot] = { a = f.a, b = f.b, duo = f.duo }
+            made[#made + 1] = f
+        end
+    end
+    if #made > 0 then Fuse.refresh(state) end
     return made
+end
+
+-- A pair's progress: the tiers of its two cards (for the part's label).
+function Fuse.tiers(state, f) return tierOf(state, f.a), tierOf(state, f.b) end
+
+-- The grown cards a card id (not grown) would pair with in its part, and
+-- the duo each makes: { { partner, duo } }. None when the part has fused.
+function Fuse.partnersFor(state, id)
+    local Body = require("body")
+    local slot = Body.slot(id)
+    local out = {}
+    if not slot or (state.fusions and state.fusions[slot]) then return out end
+    for _, other in ipairs(grownIn(state, slot)) do
+        local d = (other ~= id) and Fuse.duoOfCards(id, other)
+        if d then out[#out + 1] = { partner = other, duo = d } end
+    end
+    return out
+end
+
+-- The duos a family makes, and with which family: { { duo, with } }.
+function Fuse.duosOf(fam)
+    local out = {}
+    for _, id in ipairs(Fuse.ORDER) do
+        local d = Fuse.DUOS[id]
+        if d.fams[1] == fam then out[#out + 1] = { duo = id, with = d.fams[2] }
+        elseif d.fams[2] == fam then out[#out + 1] = { duo = id, with = d.fams[1] } end
+    end
+    return out
 end
 
 -- Drop fusions whose cards went; note the duos standing (state.duos).

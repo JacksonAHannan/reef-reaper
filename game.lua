@@ -3108,6 +3108,12 @@ local function applyUpgrades(state)
   local before = state.stats
   local creatureDef = Creatures.get(state.creatureId)
   require("fuse").refresh(state)                    -- (a fusion whose card went is broken)
+  -- A pair whose two cards are both at III fuses now (the owner, 2026-12-04:
+  -- it was at the molt), announced with its fanfare (main.lua).
+  for _, f in ipairs(require("fuse").check(state)) do
+    local x, y = playerCenter(state)
+    emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
+  end
   -- Family ranks (traits.lua; the item overhaul) first: some change stats.
   for _, r in ipairs(Traits.refreshRanks(state)) do
     local x, y = playerCenter(state)
@@ -3287,15 +3293,10 @@ local function continuePicks(state)
     -- The molt: the shop that follows offers cards for the parts it grew.
     state.moltPickDue = false
     state.shopSlots = require("body").MOLT_OPENS[state.run.bosses or 0]
-    -- The molt fuses the parts ready to (fuse.lua; the systems synthesis).
-    local made = require("fuse").molt(state)
-    for _, f in ipairs(made) do
-      local x, y = playerCenter(state)
-      emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
-    end
     -- What this molt did, for its moment in the shop (main.lua SH.drawMolt):
-    -- the graft taken at its boss, the fusions, the parts grown.
-    state.lastMolt = { graft = state.graftThisBoss, fusions = made, parts = state.shopSlots, wave = state.wave }
+    -- the graft taken at its boss, the parts grown. (Fusions no longer wait
+    -- for it: a pair fuses once both are at III, fuse.lua.)
+    state.lastMolt = { graft = state.graftThisBoss, parts = state.shopSlots, wave = state.wave }
     state.graftThisBoss = nil
     continuePicks(state)
   elseif state.spoilsPickDue then

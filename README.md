@@ -11,7 +11,10 @@ for meat. In the shop your creature swims beside its parts, big: pick a card up
 and put it onto its part, into the tray or on SELL, and watch your creature
 change. Every item has three tiers (upgrade one in the shop), and each
 belongs to one of seven families: grow two,
-four or six of a family and it gains a new rule. Most items grow in a part of
+four or six of a family and it gains a new rule. Two cards in one part whose
+families make one of seven duos fuse the moment both reach tier III: they share
+one place and the duo's rule turns on (the shop marks the cards that would
+pair, and the Collection's Families tab charts the duos). Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
 part holds two, and buying a third sends one of them to a tray of two
 spares, to grow back later or sell. The Maw decides what your hits do to a fish
