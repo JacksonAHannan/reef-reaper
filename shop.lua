@@ -103,17 +103,19 @@ function Shop.open(state)
     if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
 
--- A boss's spoils: its rare and epic cards, free, in the shop's layout.
+-- A boss's spoils: its rare and epic cards, free, in the shop's layout; after
+-- a graft, a keystone pick, or those cards again when no keystone can be dealt
+-- (one grown already, or none open; the owner's pick, 2026-12-05: the screen
+-- was skipped, and the free upgrade with it).
 function Shop.openSpoils(state)
     state.mode = "shop"
     state.shop = { spoils = true, from = state.spoilsFrom, rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {},
         keystones = state.keystoneSpoils }
     Shop.deal(state)
     state.keystoneSpoils = nil
-    if state.shop.keystones and #state.shop.offers == 0 then   -- (no keystone to offer: on)
-        state.shop = nil
-        B.continue(state)
-        return
+    if state.shop.keystones and #state.shop.offers == 0 then
+        state.shop.keystones = nil
+        Shop.deal(state)
     end
     B.emit(state, "spoilsopen", state.world.w / 2, state.world.h / 2)
 end
