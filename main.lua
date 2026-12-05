@@ -11,6 +11,8 @@ local Sprites = require("sprites")
 local Controls = require("controls")
 local Waves = require("waves")
 local Tips = require("tips")
+local Champions = require("champions")
+local Descent = require("descent")
 local Attackers = require("attackers")
 local Families = require("families")
 local Inspect = require("inspect")
@@ -896,6 +898,27 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
+        toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
+        Sound.play("pickup")
+    elseif kind == "champion" then                      -- (a depth's champion arrives: champions.lua)
+        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        Sound.play("wave", 0.8)
+        shake(0.35)
+        ui.tip("champion")
+    elseif kind == "championdown" then
+        toast = { text = "CHAMPION EATEN", color = MINT, t0 = now() }
+        Sound.play("bossdeath", 0.7)
+        Effects.gore(x, y, 2.5)
+        shake(0.5)
+    elseif kind == "championtell" then
+        Sound.play((e.move == "lunge") and "tell_hook" or ((e.move == "flare") and "snipercharge" or "tell_pulse"), 0.9, fx.panX(x))
+    elseif kind == "championtoll" then
+        Sound.play("bomb", 0.55, fx.panX(x))
+    elseif kind == "championflare" then
+        Sound.play("snipershot", 0.9, fx.panX(x))
+    elseif kind == "championlunge" then
+        Sound.play("pounce", 0.9, fx.panX(x))
     elseif kind == "chaindrift" then                    -- (a Chain pair leaving its slots: attackers.lua)
         Sound.play("jelly_charge", 0.6, fx.panX(x))
     elseif kind == "chainlive" then
@@ -1489,6 +1512,8 @@ function ui.tipsForScreen(g)
     local kind = ui.tipKind(g)
     if g.mode == "playing" and (g.wave or 1) <= 1 then
         ui.tip("eat"); ui.tip("dash")
+    elseif g.mode == "descent" then
+        ui.tip("descent")
     elseif g.mode == "draft" then
         if kind == "stat" then ui.tip("levels") elseif kind == "graft" then ui.tip("graft") end
     elseif g.mode == "shop" then
@@ -2072,7 +2097,8 @@ end
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
     frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true,
-    pilfering = true, fleeing = true, conga = true, mending = true, coilswim = true, coiling = true, coildazed = true }
+    pilfering = true, fleeing = true, conga = true, mending = true, coilswim = true, coiling = true, coildazed = true,
+    lungetell = true, lunging = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -6210,6 +6236,20 @@ function fx.drawChunks()
     love.graphics.setBlendMode("alpha")
 end
 
+-- A champion's name and health under the HUD bar (champions.lua), where a
+-- boss's bar goes (there is never both).
+function fx.drawChampionBar(state)
+    local e = state.championAt
+    if not e or e.dead or state.boss or state.mode ~= "playing" or e.state == "queued" then return end
+    local w = math.min(360, VIEW_W - 200)
+    local x = math.floor((VIEW_W - w) / 2)
+    local y = math.floor(HUD_H * settings.hudScale) + 30
+    ui.bar(math.max(0, e.hp / math.max(1e-9, e.maxHp)), x, y, w, "fill_meat", 0)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.printf(Champions.DEFS[e.champion].name, x, y - 22, w, "center")
+end
+
 -- The boss's name and health under the HUD bar (screen space).
 function fx.drawBossBar(state)
     local b = state.boss
@@ -7003,6 +7043,10 @@ local function drawEnemy(a, t, ox, oy, alpha)
     if not name then return end
     ox, oy = ox or 0, oy or 0
     if warp and ox ~= 0 then return end              -- no shadow under a warp-in
+    if a.drawK and not warp then                      -- (a champion: its fish grown huge, champions.lua)
+        sprites:drawScaled(name, anim, frame, cx + ox, cy + oy, rot or 0, a.drawK, alpha or 1, flip)
+        return
+    end
     sprites:draw(name, anim, frame, cx + ox, cy + oy, flip, alpha or 1, rot)
 end
 
@@ -7019,6 +7063,10 @@ function fx.drawEnemyGlow(a, t, part)
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
     local L = fx.light
+    if a.drawK then                                   -- (a champion: its light scaled with it, no halo)
+        if part ~= "halo" then sprites:drawScaled(name, glow, frame, cx, cy, rot or 0, a.drawK, L.glow, flip) end
+        return
+    end
     if part == "halo" then
         sprites.tint = fx.lightTint(cx)
         sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo + ((a.type == "parasite") and 0.35 or 0), rot)
@@ -7443,6 +7491,7 @@ local function drawAliens(state)
         local a = aliens[i]
         if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
         if a.type == "coiler" then fx.drawCoil(a, t) end
+        if a.champion then fx.drawChampionTell(a, t) end
         if a.type == "chainjelly" and a.drift and a.side == -1 then fx.drawChain(a.drift, t) end
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then
@@ -7584,6 +7633,36 @@ function fx.tellLine(x1, y1, x2, y2, dash, gap, phase)
     end
 end
 -- A dashed ellipse of art pixels (rx, ry; ry nil: a ring), from angle a0 to a1.
+-- A champion's tells (champions.lua), on the art-pixel grid: the
+-- Bellwether's toll a coral ring drawing in on it; the Tyrant's flare its
+-- fan's lines brightening toward the creature; its lunge the lane in coral
+-- chevrons, crawling the way it will come.
+function fx.drawChampionTell(a, t)
+    local r = math.max(a.w, a.h)
+    if a.tollT then
+        local k = 1 - a.tollT / Champions.TOLL.TELL
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.6 * k)
+        fx.tellRing(a.cx, a.cy, r * (1.6 - 0.8 * k), 2, 1, fx.tellCrawl(t, 1))
+    elseif a.flareT and game then
+        local k = 1 - a.flareT / Champions.FLARE.TELL
+        local px, py = game.player.x + game.player.w / 2, game.player.y + game.player.h / 2
+        local aim = math.atan2(py - a.cy, px - a.cx)
+        local F = Champions.FLARE
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.25 + 0.6 * k)
+        for i = 1, F.BOLTS do
+            local ang = aim + (i - (F.BOLTS + 1) / 2) * F.SPREAD
+            fx.tellLine(a.cx, a.cy, a.cx + math.cos(ang) * 260, a.cy + math.sin(ang) * 260, 1, 3, fx.tellCrawl(t, 1))
+        end
+    elseif a.state == "lungetell" and a.lungeAim then
+        local k = 1 - a.lungeT / Champions.LUNGE.TELL
+        local x2, y2 = a.cx + math.cos(a.lungeAim) * 1400, a.cy + math.sin(a.lungeAim) * 1400
+        if not fx.tellChevrons(a.cx, a.cy, x2, y2, 10, t, CORAL, 0.5 + 0.5 * k) then
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
+            fx.tellLine(a.cx, a.cy, x2, y2, 2, 2, fx.tellCrawl(t, 1))
+        end
+    end
+end
+
 -- A Chain pair's current (attackers.lua Attackers.CHAIN): live, the
 -- hand-drawn lightning (bolt) chained between them, flickering; dim, a
 -- dotted violet line where it will be (brightening through its first
@@ -9135,12 +9214,13 @@ local function drawFooter(state)
     local cards = (draft and state.draft) and #state.draft.offers or 3
     local summary = state.mode == "gameover" or state.mode == "victory"
     local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
-    local tide = state.mode == "tide"
+    local tide = state.mode == "tide" or state.mode == "descent"
+    local descent = state.mode == "descent"
     local shop = state.mode == "shop"
     if shop and state.shop then cards = #state.shop.offers end
     local holding = shop and ui.shopHolding and ui.shopHolding()
     local fromShop = draft and state.draft and state.draft.fromShop
-    local key = tostring(p) .. (draft and "d" or tide and "w" or shop and "h" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
+    local key = tostring(p) .. (draft and "d" or descent and "e" or tide and "w" or shop and "h" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
         .. (fromShop and "D" or "")
         .. (holding and "H" or "")
     if key ~= ui.footerKey then
@@ -9152,7 +9232,7 @@ local function drawFooter(state)
             if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
             if fromShop then list[#list + 1] = { p.putBack, "BACK" } end      -- (to the Den)
         elseif tide then
-            list = { { (p.choose:gsub("1%-3", "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
+            list = { { (p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
         elseif shop then
             -- The body and the shop (ui.shopKey): pick a card up, put it down.
             local kb = p == Controls.PROMPTS.keyboard
@@ -10941,6 +11021,88 @@ function ui.drawTide(state)
     end
 end
 
+-- The descent (descent.lua): between depths, three things the creature
+-- sinks past, each a card in the water screen's style (its name, GAIN in
+-- mint, COST in coral, the rows level across), focus a lift and the lights;
+-- input waits DESCENT_LOCK.
+ui.descentFocus = 1
+ui.DESCENT_W, ui.DESCENT_H, ui.DESCENT_GAP, ui.DESCENT_Y, ui.DESCENT_LOCK = 300, 320, 36, 380, 0.45
+
+function ui.drawDescentCard(id, x, y, w, h, focused, d)
+    local def = Descent.DEFS[id]
+    local ramp = ui.LUMEN[def.lamp]
+    ui.button(focused and "focus" or "normal", x, y, w, h)
+    ui.drawOrb(ramp, math.floor(x + w / 2 - 7.5), y + 20)
+    love.graphics.setFont(fonts.mid)
+    ui.shadowPrintf(def.name, x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
+    love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
+    love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
+    for _, r in ipairs({ { "GAIN", Descent.gainText(id, d), MINT, 112 }, { "COST", def.cost, CORAL, 222 } }) do
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(r[3], 0.95))
+        love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
+        love.graphics.setFont(fonts.body)
+        love.graphics.setColor(tint(IVORY, 0.88))
+        love.graphics.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+    end
+end
+
+function ui.drawDescent(state)
+    ui.backdrop("draft", 0.9)
+    love.graphics.setFont(fonts.mid)
+    ui.heading("THE DESCENT", 0, 58, VIEW_W, AMBER, CORAL, 4)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.8))
+    love.graphics.printf("SINKING TO THE NEXT DEPTH, YOU PASS THESE: STOP AT ONE", 0, 92, VIEW_W, "center")
+    local offer = state.descentOffer or {}
+    local n = #offer
+    local w, h, gap = ui.DESCENT_W, ui.DESCENT_H, ui.DESCENT_GAP
+    local motion = not settings.reducedMotion
+    local age, t = now() - (ui.modeT0 or 0), now()
+    local d = math.max(1, state.run and state.run.bosses or 1)
+    for i, id in ipairs(offer) do
+        local focused = ui.descentFocus == i
+        local f = ui.menuLift["descent" .. i] or 0
+        local back = motion and ui.back((age - (i - 1) * 0.08) / 0.32) or 1
+        local cx = VIEW_W / 2 + (i - (n + 1) / 2) * (w + gap)
+        local cy = ui.DESCENT_Y + (1 - back) * 340
+        local sc = motion and (1 + 0.06 * f) or (focused and 1.06 or 1)
+        local rot = motion and (0.018 * math.sin(t * 1.1 + i * 2.1) * (1 - f) + (1 - back) * 0.3 * (i - (n + 1) / 2)) or 0
+        local dy = motion and -6 * f or 0
+        local ramp = ui.LUMEN[Descent.DEFS[id].lamp]
+        love.graphics.setBlendMode(ui.splitBlend())
+        love.graphics.setColor(ramp[2][1], ramp[2][2], ramp[2][3], (0.1 + 0.16 * f + 0.12 * fx.light.beat) * back)
+        love.graphics.draw(fx.glowTex(), cx, cy + dy, 0, (w + 120) / 32, (h + 120) / 32, 16, 16)
+        love.graphics.setBlendMode("alpha")
+        local x, y = cx - w / 2, cy - h / 2
+        ui.layer("descent" .. i, x, y, w, h, function() ui.drawDescentCard(id, x, y, w, h, focused, d) end, nil, nil, nil,
+            rot, sc, dy, 0.35 + 0.35 * f)
+        if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
+        ui.menuRects["descent" .. i] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
+    end
+end
+
+function ui.descentActivate(i)
+    if not game or game.mode ~= "descent" or now() - (ui.modeT0 or 0) < ui.DESCENT_LOCK then return end
+    ui.descentFocus = i
+    if game:chooseDescent(i) then ui.spin = 1.0 end
+end
+
+function ui.descentKey(key)
+    local n = #(game.descentOffer or {})
+    if key == "left" or key == "a" or key == "right" or key == "d" then
+        local f = math.max(1, math.min(n, ui.descentFocus + ((key == "left" or key == "a") and -1 or 1)))
+        if f ~= ui.descentFocus then
+            ui.descentFocus = f
+            Sound.play("hit", 1.6)
+        end
+    elseif tonumber(key) and tonumber(key) >= 1 and tonumber(key) <= n then
+        ui.descentActivate(tonumber(key))
+    elseif key == "return" then
+        ui.descentActivate(ui.descentFocus)
+    end
+end
+
 function ui.tideActivate(i)
     if not game or game.mode ~= "tide" or ui.tideAge() < ui.TIDE_LOCK then return end
     ui.tideFocus = i
@@ -10988,6 +11150,9 @@ function ui.mouseTarget(mx, my)
     elseif game.mode == "tide" then
         local i = ui.buttonAt(mx, my, "tide", #(game.tideOffer or {}))
         return i and "tide", i
+    elseif game.mode == "descent" then
+        local i = ui.buttonAt(mx, my, "descent", #(game.descentOffer or {}))
+        return i and "descent", i
     elseif game.mode == "draft" then
         local i, id = ui.draftHit(mx, my)
         return i and "draft", i, id
@@ -11077,6 +11242,8 @@ function love.mousepressed(mx, my, button)
         end
     elseif what == "tide" then
         ui.tideActivate(i)
+    elseif what == "descent" then
+        ui.descentActivate(i)
     elseif what == "colltab" then
         ui.collection.tab, ui.collection.index = i, 1
         Sound.play("hit", 1.6)
@@ -12429,6 +12596,8 @@ function ui.tipPlace(g)
         return VIEW_W - 16 - w * S, math.floor(HUD_H * S) + 14, w, S, true
     elseif g.mode == "shop" then
         return SH.GRID_X, SH.BTN_Y + SH.BTN_H + 8, SH.VR - SH.GRID_X, 1, false
+    elseif g.mode == "descent" then                          -- (under the three cards)
+        return 120, ui.DESCENT_Y + ui.DESCENT_H / 2 + 36, VIEW_W - 240, 1, false
     end
     return ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y, VIEW_W - 16 - ui.DRAFT_TIP_X, 1, false
 end
@@ -16193,6 +16362,8 @@ local function drawOverlay(state)
         drawDraft(state)
     elseif mode == "tide" then
         ui.drawTide(state)
+    elseif mode == "descent" then
+        ui.drawDescent(state)
     elseif mode == "shop" then
         ui.drawShop(state)
     end
@@ -16412,6 +16583,7 @@ function love.update(dt)
         if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
         if game.mode == "paused" then ui.openPause() end
         if game.mode == "tide" then ui.tideFocus = 1 end           -- Calm Waters, the safe default
+        if game.mode == "descent" then ui.descentFocus = 1 end
         ui.tipsForScreen(game)
     end
     ui.updateTips(dt)
@@ -16622,6 +16794,7 @@ function love.draw()
         fx.drawLevelTexts(game)
         drawHUD(game)
         fx.drawBossBar(game)
+        fx.drawChampionBar(game)
         fx.drawMorsels(game)
         -- The footer's prompts stay on top of menu backdrops (the title's
         -- panel covers that strip, so there it goes underneath).
@@ -16762,6 +16935,8 @@ function love.keypressed(key, scancode, isrepeat)
         draftKey(key)
     elseif game and game.mode == "tide" then
         ui.tideKey(key)
+    elseif game and game.mode == "descent" then
+        ui.descentKey(key)
     elseif game and game.mode == "shop" then
         ui.shopKey(key)
     elseif game and Game.keypressed then
@@ -16813,6 +16988,10 @@ function love.gamepadpressed(joystick, button)
     end
     if game.mode == "tide" then
         if menuPad[button] then ui.tideKey(menuPad[button]) end
+        return
+    end
+    if game.mode == "descent" then
+        if menuPad[button] then ui.descentKey(menuPad[button]) end
         return
     end
     if game.mode == "title" and ui.menu ~= "main" and button == "x" and ui.cycleAspect() then return end   -- (the aspect)

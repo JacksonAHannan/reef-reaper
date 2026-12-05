@@ -44,6 +44,10 @@ Tips.DEFS = {
         text = "The boss's body breaks into parts. The one you take grafts on for the rest of the run." },
     molt = { mode = "shop", kind = "molt", title = "A MOLT",
         text = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them." },
+    champion = { mode = "playing", title = "A CHAMPION",
+        text = "Spit barely scratches its armour; your dash bites go through. The wave ends when it is eaten." },
+    descent = { mode = "descent", title = "THE DESCENT",
+        text = "Between depths you sink past three things: stop at one. What it gives is yours in the molt's shop." },
     keystone = { mode = "shop", kind = "keystones", title = "A KEYSTONE",
         text = "A keystone changes one rule of the game for the rest of the run." },
 }

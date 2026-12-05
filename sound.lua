@@ -62,6 +62,7 @@ local MUSIC_MIX = {
     gameover  = { vol = 0.22, pitch = 1.0,  muffled = true },
     draft     = { vol = 0.40, pitch = 1.0,  muffled = true },
     tide      = { vol = 0.40, pitch = 1.0,  muffled = true },
+    descent   = { vol = 0.40, pitch = 1.0,  muffled = true },     -- (between depths: descent.lua)
     victory   = { vol = 0.50, pitch = 1.0,  muffled = false },
     -- The settings panel previews the combat song chosen there.
     preview   = { vol = 0.55, pitch = 1.0,  muffled = false },

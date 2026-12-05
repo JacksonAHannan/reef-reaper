@@ -532,7 +532,7 @@ function Attackers.updateEnemy(state, e, dt)
         local px, py = B.playerCenter(state)
         local dx, dy = px - e.cx, py - e.cy
         local d = math.sqrt(dx * dx + dy * dy)
-        if d <= C.R0 then
+        if d <= (e.coilR0 or C.R0) then                 -- (a champion's ring is wider: champions.lua)
             e.state, e.coilT = "coiling", 0
             e.ringX, e.ringY, e.ringR0 = px, py, math.max(d, 60)
             e.ringR = e.ringR0
@@ -557,7 +557,8 @@ function Attackers.updateEnemy(state, e, dt)
             e.ringX, e.ringY = e.ringX + dx / d * step, e.ringY + dy / d * step
         end
         e.coilT = e.coilT + dt
-        e.ringR = e.ringR0 * math.max(0, 1 - e.coilT / C.CLOSE)
+        local close = e.coilClose or C.CLOSE
+        e.ringR = e.ringR0 * math.max(0, 1 - e.coilT / close)
         -- Out of the ring: broken.
         local ox, oy = px - e.ringX, py - e.ringY
         if math.sqrt(ox * ox + oy * oy) > e.ringR + C.MARGIN then
@@ -571,7 +572,7 @@ function Attackers.updateEnemy(state, e, dt)
         e.cx = e.ringX + math.cos(e.coilA) * e.ringR
         e.cy = e.ringY + math.sin(e.coilA) * e.ringR
         if dt > 0 then e.vx, e.vy = (e.cx - x0) / dt, (e.cy - y0) / dt end
-        if e.coilT >= C.CLOSE then e.state = "returning" end      -- (closed on nothing: home)
+        if e.coilT >= close then e.state = "returning" end      -- (closed on nothing: home)
         return true
     elseif s == "coildazed" then
         e.dazeT = e.dazeT - dt
@@ -736,6 +737,7 @@ function Attackers.reset(state)
     state.lobTimer, state.pulseTimer, state.beamTimer, state.ambushTimer, state.sweepTimer = nil, nil, nil, nil, nil
     state.pilferTimer, state.broodTimer = nil, nil
     state.coilTimer, state.chainJellyTimer, state.mendTimer = nil, nil, nil   -- (the fish built round the dash)
+    state.championAt, state.championFor = nil, nil                          -- (champions.lua)
 end
 
 return Attackers

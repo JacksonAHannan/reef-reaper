@@ -1,5 +1,7 @@
 -- Shared helpers for the simulation tests (loaded with love.filesystem.load).
 local Game = require("game")
+require("champions").ON = false   -- (tests of a wave's own fish clear it by emptying it: test_champions turns them on)
+require("descent").ON = false     -- (tests of a boss's spoils go straight to the molt: test_descent turns it on)
 -- A wave's own fish, as its table lays them out: the themed waves are
 -- tested on their own (test_themes.lua turns them on).
 Game.THEMES_ON = false

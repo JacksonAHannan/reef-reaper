@@ -7,6 +7,7 @@
 
 local Waves = require("waves")
 local Flight = require("flight")
+local Champions = require("champions")
 local Attackers = require("attackers")
 
 local Swarm = {}
@@ -87,6 +88,7 @@ function Swarm.bind(t)
   ENEMY_TYPES, FORM_HP, BOLT_SPEED, PELLET_SPEED = t.ENEMY_TYPES, t.FORM_HP, t.BOLT_SPEED, t.PELLET_SPEED
   SHIELD = t.SHIELD
   Attackers.bind(t)
+  Champions.bind(t)
 end
 
 -- Where diving fish aim: the newest glowing decoy (Glow Decoy: cardfx.lua,
@@ -142,6 +144,7 @@ local function slotPos(state, slot)
     return wall + dir * (FLANK.INSET + (slot.col - 1) * FLANK.COL),
       mid + (slot.row - ((slot.rows or 1) + 1) / 2) * FLANK.ROW + FLANK.SWAY * math.sin(f.t * FLANK.SWAY_RATE + dir)
   end
+  if slot.zone == "champion" then return Champions.place(state) end   -- (champions.lua)
   if slot.zone == "conga" then                      -- (no place of its own: where its fish is)
     local o = slot.occupant
     if o and not o.dead then return o.cx, o.cy end
@@ -381,7 +384,8 @@ end
 -- formation fish. The rng is drawn only when the wave has elites.
 function Swarm.makeElites(state)
   local Elites = require("elites")
-  local n = Elites.cap(state.wave, state.eliteBonus)
+  local n = Elites.cap(state.wave, (state.eliteBonus or 0) + (state.descentElites or 0))   -- (a Wreck's: descent.lua)
+  state.descentElites = nil
   if n <= 0 then return end
   local pool = {}
   for _, a in ipairs(state.aliens) do
@@ -507,6 +511,7 @@ local function updatePulses(state)
 end
 
 local function reinforce(state, dt)
+  Champions.update(state, dt)                       -- (its arrival judged before the wave's end)
   sendWarns(state)
   updatePulses(state)
   -- The budget held for flanks still to open.
@@ -809,6 +814,10 @@ end
 
 local function updateEnemy(state, e, dt)
   if e.type == "shieldback" and e.state ~= "queued" then turnShell(state, e, dt) end
+  if e.champion and Champions.updateEnemy(state, e, dt) then
+    place(e)
+    return
+  end
   if e.slowT then                          -- Blood in the Water: half speed in a pool
     e.slowT = e.slowT - dt
     if e.slowT <= 0 then e.slowT = nil end
@@ -1146,7 +1155,7 @@ local function directSwarm(state, dt)
   for _, a in ipairs(state.aliens) do
     if a.slot then
       if a.state ~= "queued" then alive = alive + 1 end
-      if a.state == "formation" and not a.para then
+      if a.state == "formation" and not a.para and not a.champion then   -- (a champion keeps its own moves)
         nForm = nForm + 1
         inFormation[nForm] = a
       end
@@ -1323,6 +1332,7 @@ end
 
 Swarm.slotPos, Swarm.newEnemy = slotPos, newEnemy
 Attackers.bind({ slotPos = slotPos, newEnemy = newEnemy, spawnBrood = Swarm.spawnBrood })
+Champions.bind({ slotPos = slotPos, newEnemy = newEnemy })
 Swarm.spawnWave, Swarm.updateFormation, Swarm.reinforce = spawnWave, updateFormation, reinforce
 Swarm.updateEnemy, Swarm.directSwarm = updateEnemy, directSwarm
 

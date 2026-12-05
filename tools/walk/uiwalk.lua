@@ -24,6 +24,7 @@ return function(H, gameUpdate, gameDraw, frames)
         shop = { "return", "return", "left", "right", "up", "down", "r", "u", "b", "x", "delete", "escape",
                  "backspace", "i", "a", "d", "w", "s" },
         tide = { "left", "right", "return", "return", "a", "d" },
+        descent = { "left", "right", "return", "return", "1", "3" },
     }
     local W, Hh = love.graphics.getDimensions()
     local rng = love.math.newRandomGenerator(4242)
@@ -66,7 +67,8 @@ return function(H, gameUpdate, gameDraw, frames)
             local ok = g.draft and g.draft.offers and #g.draft.offers > 0 and g:draftPick(1)
             if not ok then g:draftSkip() end
         elseif g.mode == "shop" then g:shopLeave()
-        elseif g.mode == "tide" then g:chooseTide(1) end
+        elseif g.mode == "tide" then g:chooseTide(1)
+        elseif g.mode == "descent" then g:chooseDescent(1) end
     end
 
     local function run(creature, seed)
@@ -102,7 +104,7 @@ return function(H, gameUpdate, gameDraw, frames)
                 end
                 Dev.clearWave(g)
                 frames(20)
-            elseif mode == "draft" or mode == "shop" or mode == "tide" then
+            elseif mode == "draft" or mode == "shop" or mode == "tide" or mode == "descent" then
                 onScreen = onScreen + 1
                 if onScreen > 60 then advance(g); onScreen = 0 else act(g) end
                 frames(3)

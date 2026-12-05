@@ -49,6 +49,7 @@ function Dev.clearWave(g)
     if g.mode ~= "playing" then return nil end
     if g.boss then return Dev.hurtBoss(g, true) end
     g.budgetLeft, g.aliens = 0, {}
+    g.championFor, g.championAt = g.wave, nil        -- (its champion skipped too: champions.lua)
     for i = #g.bullets, 1, -1 do
         if g.bullets[i].owner == "alien" then table.remove(g.bullets, i) end
     end

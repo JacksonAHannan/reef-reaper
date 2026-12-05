@@ -381,6 +381,8 @@ local function playRun(creature, seed, threat, mortal, opts)
                 if #list > 0 and g:shopUpgrade(list[math.floor(rng:random() * #list) + 1]) then r.upgrades = r.upgrades + 1 end
             end
             g:shopLeave()
+        elseif m == "descent" then
+            g:chooseDescent(1)                          -- (descent.lua: between depths)
         elseif m == "tide" then
             r.meatAt[g.wave] = g.meat
             local choice = opts.randomTides and (math.floor(rng:random() * #g.tideOffer) + 1) or 1

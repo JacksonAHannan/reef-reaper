@@ -845,6 +845,10 @@ local function killAlien(state, index, bite)
   a.dead = true
   if a.slot and a.slot.occupant == a then a.slot.occupant = nil end
   local t = ENEMY_TYPES[a.type]
+  if a.champion then                                 -- (a depth's champion eaten: champions.lua)
+    if state.championAt == a then state.championAt = nil end
+    emit(state, "championdown", a.cx, a.cy, { id = a.champion })
+  end
 
   local before = chainMultiplier(CardFx.chainSteps(state, state.chain))
   -- A kill the lice made is still the run's, but it does not carry the kill
@@ -1572,6 +1576,7 @@ local function bossDefeated(state)
   -- molt pick follows the spoils (not in endless).
   if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
     state.moltPickDue = true
+    state.descentDue = require("descent").ON or nil  -- (the descent first: descent.lua)
   end
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
@@ -2350,9 +2355,10 @@ local function dashBite(state)
     CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
-      if aliens[i] == v and v.elite ~= "armoured" and not Traits.executes(state, v)
-         and v.hp - bite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
-        damageAlien(state, i, bite)                 -- a wound, not a kill
+      local vbite = bite * (v.biteMul or 1)          -- (a champion: bites go through its armour)
+      if aliens[i] == v and v.elite ~= "armoured" and (v.champion or not Traits.executes(state, v))
+         and v.hp - vbite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
+        damageAlien(state, i, vbite)                -- a wound, not a kill
         break
       elseif aliens[i] == v then
         local worth = killAlien(state, i, "dash")
@@ -3072,6 +3078,12 @@ local function stepWorld(state, dt, input)
 
   -- Ramming: an enemy touching the ship dies and costs a shield.
   for i = #aliens, 1, -1 do
+    if isSolid(aliens[i]) and overlaps(aliens[i], p) and aliens[i].champion then
+      -- A champion (champions.lua): touching it costs a layer, as a boss's
+      -- body does; it does not die of it.
+      hurtPlayer(state, { kind = "ram", who = aliens[i].type })
+      return
+    end
     if isSolid(aliens[i]) and overlaps(aliens[i], p) then
       local who = aliens[i].type
       local spared = CardFx.thornback(state, aliens[i])   -- Thornback (the Crest): it dies, you don't crack
@@ -3344,6 +3356,13 @@ local function continuePicks(state)
     -- Its spoils, in the shop's layout (shop.lua; the owner's pick,
     -- 2026-12-01: it was the old centred draft).
     require("shop").openSpoils(state)
+  elseif state.descentDue then
+    -- The descent (descent.lua): sinking to the next depth, the creature
+    -- stops at one of three things; what it gives is spent in the molt's shop.
+    state.descentDue = false
+    state.mode = "descent"
+    state.descentOffer = require("descent").offer(state, state.draftRng)
+    emit(state, "descentoffer", state.world.w / 2, state.world.h / 2)
   elseif state.moltPickDue then
     -- The molt: the shop that follows offers cards for the parts it grew.
     state.moltPickDue = false
@@ -3382,6 +3401,20 @@ local function continuePicks(state)
     state.pendingTides, state.pendingBrings, state.pendingRoutes = nil, nil, nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
+end
+
+-- Stop at descent event i (descent.lua), then on to the molt's shop.
+function Game:chooseDescent(i)
+  local state = self
+  if state.mode ~= "descent" then return false end
+  local id = state.descentOffer and state.descentOffer[i]
+  if not id then return false end
+  require("descent").apply(state, id)
+  state.descentOffer = nil
+  local x, y = playerCenter(state)
+  emit(state, "descent", x, y, { id = id })
+  continuePicks(state)
+  return true
 end
 
 -- Choose the next wave's tide (index into state.tideOffer) and begin it.
@@ -3604,6 +3637,7 @@ function Game:start(seed)
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
   state.purse, state.tray, state.paid, state.shopDone, state.shopSlots = 0, {}, {}, false, nil   -- the shop
+  state.descentDue, state.descentOffer, state.descentElites = nil, nil, nil                    -- the descent
   state.bossPickDue, state.moltPickDue, state.spoilsPickDue, state.tierUp = false, false, false, 0
   state.freeUpgrades = 0                            -- the Blood Tide's, kept for the shop
   -- The water's families (Currents, families.lua), from the draft's rng.
@@ -3942,7 +3976,7 @@ function Game:update(dt, input)
 
   local mode = state.mode
   if mode == "title" or mode == "paused" or mode == "gameover"
-     or mode == "draft" or mode == "tide" or mode == "victory" or mode == "shop" then
+     or mode == "draft" or mode == "tide" or mode == "victory" or mode == "shop" or mode == "descent" then
     if mode == "gameover" and state.deathT and state.deathT < Game.DEATH_TIME then
       Game.stepFeeding(state, dt)                    -- the swarm feeds on the corpse
     end

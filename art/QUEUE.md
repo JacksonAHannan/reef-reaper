@@ -15,6 +15,19 @@ with the music. Bosses go further.
 
 ## Open
 
+25. [ ] **The champions** (2026-12-04, the content-depth plan's Phase 4;
+   champions.lua): one a depth, each one of the swarm's fish grown huge,
+   now drawn as that fish's sprite scaled up (2.4x, 3.6x, 2.0x: blocky).
+   Each its own sheet at its size, to the bar the bosses set (whole-body
+   colour patterns strobing with the music, fx.light): `champ_bellwether`
+   (a great Bellshell, its bell cracked with age and hung with barnacles;
+   `idle`, `toll` 4 frames: the bell swelling and ringing), 
+   `champ_tyrant` (a great Lanternfish, its photophores a crown of lights,
+   `faces = "up"`; `idle`, `flare` 3 frames, `lunge` 2 frames streaked),
+   `champ_coiler` (the Great Coiler's head, `faces = "up"`; `idle`, `rear`;
+   its body reuses job 23's `coiler_body` segments, larger). The code then
+   draws them unscaled (main.lua drawEnemy's a.drawK goes).
+
 24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
    (attackers.lua Attackers.CHAIN): pairs that leave their slots together
    and drift down, a current between them live and dim by turns. They stand

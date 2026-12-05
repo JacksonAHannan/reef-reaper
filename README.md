@@ -105,6 +105,15 @@ riskier tide that pays more meat. Blood Tide brings extra elites, Riptide brings
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 
+Sinking from one depth to the next, after a boss, you pass three things and
+stop at one: a whale fall to feast on, a nursery, a wreck's hoard (and two
+more elites), a bone shrine's trade or a pearl bed.
+
+Each depth's third wave ends with its **champion**, one of the swarm grown
+huge and armoured against all but your dash bites: the Bellwether tolls rings
+of pellets, the Lantern Tyrant flares bolts and lunges across the water, and
+the Great Coiler rings you wide.
+
 Two waves in each depth are **themed**, and before each the two waters are two
 routes, each with its own theme, so you choose what comes as well as how risky
 the water is: The Ring circles
