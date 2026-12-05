@@ -6961,6 +6961,7 @@ fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's h
     eray = { 1.0, 0.95, 0.55 } }                             -- (a Bombardier, electric yellow: the ray)
 function fx.formArt(a)
     if a.champArt and sprites.entities[a.champArt] then return a.champArt, false end   -- (a champion's own art)
+    if a.ownArt and sprites.entities[a.ownArt] then return a.ownArt, false end         -- (a Convoy's carrier: job 28)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
     local kind, form = a.type, a.form or 1
@@ -7042,6 +7043,12 @@ function fx.poseOf(a, t)
     -- 2026-11-29: in the rush to feed after a game over, plated and sniper
     -- fish slid in backwards and motherships flew sideways).
     local heading = (up and FLIGHT_STATES[s]) and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or nil
+    -- A fish in its own art (a Convoy's carrier): its idle, turned to the
+    -- way it swims (it faces up).
+    if a.ownArt and name == a.ownArt then
+        local rot = up and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or 0
+        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, rot
+    end
     if kind == "mothership" then
         if up then
             local rot = (s == "feeding" and heading) or ((a.vx > 0) and math.pi / 2 or -math.pi / 2)
@@ -7146,7 +7153,7 @@ local function drawEnemy(a, t, ox, oy, alpha)
     if not name then return end
     ox, oy = ox or 0, oy or 0
     if warp and ox ~= 0 then return end              -- no shadow under a warp-in
-    if a.drawK and not warp and name ~= a.champArt then   -- (a champion: its fish grown huge, till its own art)
+    if a.drawK and not warp and name ~= a.champArt and name ~= a.ownArt then   -- (a champion or a carrier: its fish grown huge, till its own art)
         sprites:drawScaled(name, anim, frame, cx + ox, cy + oy, rot or 0, a.drawK, alpha or 1, flip)
         return
     end
@@ -7166,7 +7173,7 @@ function fx.drawEnemyGlow(a, t, part)
     local glow = sprites.entities[name].anims[anim].glow
     if not glow then return end
     local L = fx.light
-    if a.drawK and name ~= a.champArt then            -- (a champion grown: its light scaled with it, no halo)
+    if a.drawK and name ~= a.champArt and name ~= a.ownArt then   -- (a champion grown: its light scaled with it, no halo)
         if part ~= "halo" then sprites:drawScaled(name, glow, frame, cx, cy, rot or 0, a.drawK, L.glow, flip) end
         return
     end

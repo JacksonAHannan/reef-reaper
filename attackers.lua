@@ -82,8 +82,9 @@ Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6 
 -- pays its hold (a free upgrade, kept for the shop); one that reaches the
 -- far side is gone with it. Carriers and escorts hold no place, so the wave
 -- does not wait for them; with its carrier gone an escort hunts the creature.
+-- W x H: its box, the hitbox of its art (the `carrier` sheet, job 28).
 Attackers.CONVOY = { K = 1.8, HP = 6, WORTH = 10, SPEED = 70, AT = 0.42, FIRST = 3, EVERY = 11, RING = 74,
-                     SPIN = 0.8, FIRE = 3.2, CRAWL = 150 }
+                     SPIN = 0.8, FIRE = 3.2, CRAWL = 150, W = 60, H = 57 }
 -- The Electric Ray (2026-12-04, Phase 3; built around the dash): it charges
 -- CHARGE s in its slot (crackling: its tell), then a line of current runs
 -- down the whole width of the water from it at SPEED px/s, WIDTH px thick.
@@ -785,7 +786,10 @@ function Attackers.update(state, dt)
             local cr = B.newEnemy(state, "brooder", nil)
             cr.hp = cr.hp * C.HP
             cr.maxHp, cr.worthMul, cr.drawK, cr.carrier, cr.dir = cr.hp, C.WORTH, C.K, true, dir
-            cr.w, cr.h = math.floor(cr.w * C.K * 0.8), math.floor(cr.h * C.K * 0.8)
+            -- Its own art (art job 28, 2026-12-05): drawn at its size (drawK
+            -- is the fallback without it), its box the art's hitbox.
+            cr.ownArt = "carrier"
+            cr.w, cr.h = C.W, C.H
             cr.state = "carrier"
             cr.cx, cr.cy = (dir == 1) and (W.left - 70) or (W.right + 70), W.top + (W.zoneBottom - W.top) * C.AT
             for i = 1, #cv.escort do
