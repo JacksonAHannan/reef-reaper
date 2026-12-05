@@ -11643,6 +11643,7 @@ function love.mousepressed(mx, my, button)
         ui.shopMousePressed(mx, my, button)
         return
     end
+    if button == 2 and game and ui.collection.open then ui.collectionKey("escape"); return end   -- (as YOUR BODY)
     if button ~= 1 then return end
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
