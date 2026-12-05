@@ -1830,6 +1830,24 @@ with the music. Bosses go further.
      other layer empty). Not in the build yet: with ink_reserve drawn, add
      `art/src/card_hd_28.lua` and register it after `card_hd_27`. Next:
      ink_reserve on frame 1, icon 268; then the other nine on frames 2-10.
+   - Progress (2026-12-05): **ink_reserve done** (`card_hd_28` frame 1,
+     `icons_items` frame 268, its `like =` removed; `art/src/card_hd_28.lua`
+     added and registered after `card_hd_27`; the commit that adds this
+     line): an ink sac in the dish, its upper third translucent violet with
+     two meat chunks sinking and dissolving into the black ink below a lit,
+     broken ink level; a coral gullet with folded walls reaches over the
+     ring on the left to swallow the meat drifting in; a violet siphon on
+     the right jets a glow-blue ink cloud; a clown triggerfish's magenta
+     shot glances off the cloud's crest and skids away up and left (the
+     slip), and an ink tendril curls over the triggerfish's brow, its eye
+     turned magenta (tier III). Icon: a teardrop of ink, its top
+     translucent with a meat chunk in it, a magenta shot bouncing off its
+     side. Its fish measures 0.51. Weakest: the sac is a dark round shape
+     in the porthole and close to reading as a pupil; the gullet is a
+     straight pink tube; the deflected shot reads as a shot over the cloud
+     more than one turned by it (its trail is two dots). Next: blood_trail
+     (BLOOD) on frame 2, icon 269; then glutton, calcified_gut, bone_feast,
+     weeping_hide, puffer_hide, acid_blood, seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

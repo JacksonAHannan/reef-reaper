@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 267,
+                frames = 268,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3693,6 +3693,7 @@ return {
                     "brood_feast",
                     "fruiting_body",
                     "snuffing_gut",
+                    "ink_reserve",
                 },
             },
         },
@@ -4443,6 +4444,18 @@ return {
                     "fruiting_body",
                     "snuffing_gut",
                 },
+            },
+        },
+    },
+    card_hd_28 = {
+        image = "card_hd_28.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "ink_reserve" },
             },
         },
     },

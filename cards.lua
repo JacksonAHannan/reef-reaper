@@ -1675,7 +1675,7 @@ local MORE = {
             "Kills take the enemy shots within 80 px: each becomes yours.",
             "Kills take the enemy shots within 80 px; every 5 taken give back half a dash.",
         } } },
-    { "ink_reserve", { name = "Ink Reserve", part = "BELLY", family = "INK", rarity = "epic", like = "ink_bladder",
+    { "ink_reserve", { name = "Ink Reserve", part = "BELLY", family = "INK", rarity = "epic",
         text = {
             "Every 25 meat you eat banks a dodge: the next hit on you is a slip, not a crack.",
             "Every 20 meat you eat banks a dodge: the next hit on you is a slip, not a crack.",

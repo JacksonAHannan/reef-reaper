@@ -2444,6 +2444,38 @@ rebuilding the item set, so it may be redesigned.
     `glow_deep` vanishes on the water: outline amber in `amber_dark`. A
     plain `glow_mid` oval fish matches the other plain fish (0.73): light
     its pattern in another step.
+  - **Sheet 28 (the Belly's last five, the Hide's first five, plate style,
+    2026-12-05):** a file copy of sheet 27's master with its scenes cleared
+    (water and the bone-ring frame layer kept), registered in
+    `art/src/index.lua`; its gems redrawn INK, BLOOD, BLOOD, SHELL, SHELL,
+    VENOM, VENOM, ACID, ACID, LIGHT for ink_reserve ... charged_hide in
+    cards.lua order.
+    ink_reserve (an ink sac 27 px round in the dish: a one-pixel rim
+    `glow_mid` on the upper left, `glow_dark` elsewhere, `violet_dark` and
+    `violet_deep` on the lower right, a `glow_light` sheen inside the lit
+    arc and an `ivory` glint; its upper third translucent `violet_deep`
+    with coral meat chunks sinking, `void` threads dripping from them; the
+    ink below a `void` body with `panel` swirls under a level lit
+    `glow_mid` and `glow_dark` on the left only, broken where the drips
+    land; a coral gullet with `coral_dark` rugae notches and a lipped
+    `coral_deep` mouth over the ring on the left, meat chunks drifting
+    into it; a violet siphon with `violet_deep` rings and a flared `void`
+    lumen over the ring on the right; the jetted cloud in the INK cloud
+    language below; a clown triggerfish, `glow_dark` with large
+    `glow_light` belly spots ringed `glow`, an amber reticulated saddle on
+    the back, `amber` lips, a raked first dorsal spine; its shot glancing
+    off a cloud crest, the crest scuffed `glow_light` and `ivory`). An INK
+    cloud is `glow_dark` billows with `glow_mid` crests on the top
+    billows' upper-left arcs and `glow_deep` crescents on each lower
+    right (as blackwater): drawn in the violet ramp with `void` crescents
+    it reads as a purple rock with holes. Billows drawn back to front, one
+    small draw each, keep their crests and crescents clean. A coral tube
+    with a swallowed lump bulging it reads as a bone or a hammer: a
+    straight folded gullet with lips reads as a gullet. In the 16 px icon
+    a sac filled `void` with a puff beside it reads as a gaping mouth: a
+    teardrop, translucent on top and filled with `glow_dark` ink, reads as
+    an ink drop; its shot's trail in `magenta_dark` fails the edge rule,
+    so `magenta_mid`.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

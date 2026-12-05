@@ -149,6 +149,7 @@ return {
     { name = "card_hd_25", tier = 1, group = "ui" },
     { name = "card_hd_26", tier = 1, group = "ui" },
     { name = "card_hd_27", tier = 1, group = "ui" },
+    { name = "card_hd_28", tier = 1, group = "ui" },
     { name = "hud_icons", tier = 1, group = "ui" },
     { name = "card_frames", tier = 1, group = "ui" },
     { name = "ui_panel", tier = 1, group = "ui" },
