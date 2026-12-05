@@ -1605,6 +1605,24 @@ with the music. Bosses go further.
      Next: chain_focus and killers_eye (BLOOD) on frames 8-9, icons from
      255; then pearl_eye (SHELL) on frame 10; bastion_eye opens
      `card_hd_27`.
+   - Progress (2026-12-05): **chain_focus and killers_eye** (`card_hd_26`
+     frames 8-9, `icons_items` frames 255-256; their `like =` removed; the
+     commit that adds this line). chain_focus: the eye narrowed in focus, a
+     coral iris round a tight slit; a stringer of blood-red links (a ring
+     link and an edge-on link in turn) sags from its corner and holds its
+     chain of kills hung head up by the mouth: a fresh grunt, bitten and
+     bleeding, a dead sweeper, milky-eyed and torn, and one picked to the
+     bone. killers_eye: a great glossy black eye rimmed coral_deep in a lens
+     of violet skin, three old scars raked across it and over the ring, the
+     bleeding fish's red caught in the eye, its white membrane rolling up
+     from below; a tuna torn down to its front third flees left, its spine
+     and ribs bared, its blood dragged back toward the eye. Icons: the
+     coral slit eye with a chain to a hung fish; the black eye in scarred
+     skin. Their fish measure 0.41 and 0.53. Weakest: the hung fish are
+     small (16x27) and the chain thin; the tuna's blood is a solid smear
+     more than a cloud, and the icon's hung fish is a blue bar at 16 px.
+     Next: pearl_eye (SHELL) on frame 10, icon 257 (sheet 26 is then
+     full); bastion_eye opens `card_hd_27`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

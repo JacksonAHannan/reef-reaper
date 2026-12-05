@@ -2264,6 +2264,23 @@ rebuilding the item set, so it may be redesigned.
     round the dish, on the atmosphere layer; the seatrout's shots stalled
     at the ring, trailing `magenta_dark` dashes, their fronts breaking into
     `violet_dark` and `violet_deep` puffs of ink).
+    chain_focus (the eye narrowed, a coral iris ringed `coral_deep`,
+    `coral_dark` and `coral_mid` round a tight `void` slit, lit `coral` and
+    `coral_light` upper left; a stringer of `coral_mid` links, a ring link
+    and an edge-on link in turn, lit `coral` on top and `coral_dark` below,
+    sagging between three kills hung head up by the mouth: a fresh grunt,
+    a dead sweeper with a `haze` eye, a skeleton in the bone ramp), and
+    killers_eye (a round `void` eye rimmed `coral_deep`, glossy `panel` and
+    `bg` reflections on its far side, an `ivory` glint, a `coral_dark`
+    smear of the bleeding fish caught in it, a crescent of white membrane
+    rising from below, `bone_warm` on its edge; a lens of violet skin
+    pointed over the ring; three old scars in `coral_light` edged
+    `coral_mid` raked over the skin and the ring; a tuna torn to its front
+    third, its torn end ragged `coral`, `coral_light` and `coral_dark`
+    flesh round a bared bone spine, its blood dragged back in a smear lit
+    `coral` on top, `coral_dark` and `coral_deep` below). Fish hung head
+    up read as fish only with the eye off to one side and no straight gill
+    line: a centred eye over a level line reads as a face on a body.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

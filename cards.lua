@@ -1596,13 +1596,13 @@ local MORE = {
             "With no enemy shot within 150 px of you: +30% damage.",
             "With no enemy shot within 150 px of you: +30% damage and 20% faster tempo.",
         } } },
-    { "chain_focus", { name = "Chain Focus", part = "EYES", family = "BLOOD", rarity = "common", like = "wounded_prey",
+    { "chain_focus", { name = "Chain Focus", part = "EYES", family = "BLOOD", rarity = "common",
         text = {
             "+10% damage for every 5 in your kill chain, up to +30%.",
             "+10% damage for every 5 in your kill chain, up to +50%.",
             "+10% damage for every 5 in your chain, up to +50%. Each kill keeps the chain 0.5 s longer.",
         } } },
-    { "killers_eye", { name = "Killer's Eye", part = "EYES", family = "BLOOD", rarity = "epic", like = "heart_of_the_eaten",
+    { "killers_eye", { name = "Killer's Eye", part = "EYES", family = "BLOOD", rarity = "epic",
         text = {
             "Fish below a third of their health take 40% more from you.",
             "Fish below a third of their health take 60% more from you.",
