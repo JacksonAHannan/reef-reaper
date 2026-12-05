@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 297,
+                frames = 298,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3723,6 +3723,7 @@ return {
                     "ink_heart",
                     "tidal_heart",
                     "blood_pulse",
+                    "killing_beat",
                 },
             },
         },
@@ -4542,6 +4543,18 @@ return {
                     "tidal_heart",
                     "blood_pulse",
                 },
+            },
+        },
+    },
+    card_hd_31 = {
+        image = "card_hd_31.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "killing_beat" },
             },
         },
     },

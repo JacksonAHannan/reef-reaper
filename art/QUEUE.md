@@ -2467,6 +2467,21 @@ with the music. Bosses go further.
      the beat marks read as scratches; tiers (radius, stacks) are not
      told apart. Next: `card_hd_31` (killing_beat, pearl_heart,
      clam_heart), started with new_sheet.py.
+   - Progress (2026-12-05): **killing_beat done** (`card_hd_31` frame 1,
+     `icons_items` frame 298, its `like =` removed; the commit that adds
+     this line), and `card_hd_31` started: its master a file copy of
+     sheet 30's with the scenes cleared and gems redrawn (BLOOD, SHELL,
+     SHELL), `art/src/card_hd_31.lua` begun with new_sheet.py, the sheet
+     registered in `art/src/index.lua` (no code change: `ui.HD_SHEETS` is
+     99). The plate: the anatomical heart in the dish, its beat drawn as
+     a trace across the plate, flat on the left under a wounded boxfish,
+     on the right one tall spike whose downstroke cuts a needlefish in
+     two. Icon: the heart with the trace running into it and one spike
+     beside it. Its fish measure 0.42 (against thunderheart). Weakest:
+     the needlefish is thin and small for an epic card's kill; the trace
+     crosses the right wing; tier III's chain is not shown. Next:
+     pearl_heart (SHELL) on `card_hd_31` frame 2, icon 299; then
+     clam_heart on frame 3, icon 300.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

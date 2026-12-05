@@ -1863,7 +1863,7 @@ local MORE = {
             "Every 8 s, fish within 200 px of you bleed 2 stacks.",
             "Every 8 s, fish within 200 px of you bleed 3 stacks.",
         } } },
-    { "killing_beat", { name = "Killing Beat", part = "HEART", family = "BLOOD", rarity = "epic", like = "leviathans_call",
+    { "killing_beat", { name = "Killing Beat", part = "HEART", family = "BLOOD", rarity = "epic",
         text = {
             "Every 10 s, your next dash bite kills any fish below half its health.",
             "Every 7 s, your next dash bite kills any fish below half its health.",

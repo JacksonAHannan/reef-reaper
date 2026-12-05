@@ -2952,6 +2952,18 @@ rebuilding the item set, so it may be redesigned.
     measured 0.94 against it: a new body (the triggerfish's deep diamond)
     brought it to 0.42. In the 16 px icon the heart between a pair of
     arcs each side with two drops under it reads as a beat.
+    Sheet 31 (`card_hd_31`, the last three Heart cards) carries on this
+    plate: its master begun as a file copy of sheet 30's with the scenes
+    cleared and the gems redrawn BLOOD, SHELL, SHELL. killing_beat (the
+    anatomical heart in the coral ramp, plain; its beat as a 1-px trace
+    of `coral_light` over a `coral` shadow on the emblem layer across the
+    plate, flat on the left with one small blip under a wounded 14x10
+    boxfish, gashed and dripping; on the right one tall spike, its
+    upstroke `coral_light` and `coral`, its peak `ivory`, its downstroke
+    `ivory` and `coral_light` cutting a 23x5 needlefish in two, the cut
+    faces `coral_mid` and `coral_dark`, the tail half dropped two rows,
+    drops of blood round the cut). In the 16 px icon the heart with the
+    trace running into it and one spike beside it reads as a beat.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
