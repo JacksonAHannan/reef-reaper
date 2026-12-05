@@ -128,6 +128,38 @@ return {
         t.near(side.maxHp - side.hp, snapDamage(g) * Game.GORGE_DAMAGE, 1e-6)
     end,
 
+    -- (The owner, 2026-12-04: "Something weird is up with the maw extensions
+    -- for the tiger bite. One is waaay bigger than the other, it almost takes
+    -- up the whole screen": Thrashing Jaw II's echo ran 30% past a 334 px
+    -- gorge, and Bone Crusher's and Gastric Jaw's circles took its length.)
+    ["a gorging bite's cards keep to it: Thrashing Jaw II wider, Bone Crusher where it lands"] = function(t)
+        local g = started(nil, { "thrashing_jaw", "bone_crusher" }, { thrashing_jaw = 2 })
+        g.bombCharges = 1
+        g:update(DT, { bomb = true })
+        local ex, ey = dashEnd(g)
+        g:update(DT, { moveY = -1, dash = true })
+        local bites = {}
+        for _ = 1, math.ceil(0.8 / DT) do
+            for _, e in ipairs(g.events) do if e.kind == "dashburst" then bites[#bites + 1] = e end end
+            g:update(DT, {})
+        end
+        local R = g.stats.burstRadius * SNAP.reach * Game.GORGE_RADIUS
+        t.near(Game.GORGE_RADIUS, 1.6, 1e-9, "the gorge 1.6x a bite")
+        t.ok(#bites >= 3, "the gorge, a Maw's and Thrashing Jaw's")
+        local wider = 0
+        for _, e in ipairs(bites) do
+            t.ok(e.gorge, "each a gorging bite")
+            t.near(e.radius, R, 1e-6, "none longer than the gorge")
+            if math.abs(e.half - math.min(math.pi, SNAP.gorgeHalf * 1.3)) < 1e-6 then wider = wider + 1 end
+        end
+        t.eq(wider, 1, "Thrashing Jaw II's: 30% wider")
+        local pool
+        for _, q in ipairs(g.trait.pools) do if q.src == "bone_crusher" then pool = q end end
+        t.ok(pool, "Bone Crusher's bone")
+        t.near(pool.r, g.stats.burstRadius * SNAP.gorgeArea * 0.8, 1e-6, "the old burst's size")
+        t.ok(math.abs(pool.y - (ey - R * SNAP.areaAt)) < 4, "where the bite lands, not round the creature")
+    end,
+
     ["a Maw past the first snaps once more, SNAP.mawGap s on"] = function(t)
         local g = started(nil, { "thrashing_jaw", "cold_light" })   -- (Maw cards that act only on a gorge)
         t.eq(g.snapMaws, 2)

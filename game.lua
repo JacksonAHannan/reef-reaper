@@ -128,10 +128,15 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 -- gorge dash (primed by spending a Jaw charge) snaps a half-circle
 -- GORGE_RADIUS times longer and GORGE_DAMAGE times harder, and swallows the
 -- shots inside.
+-- (The gorge's length 1.6x a bite's, 243 px: at 2.2x, 334 px, it and
+-- Thrashing Jaw II's 30% longer echo nearly filled the screen; the owner's
+-- pick, 2026-12-04.) The gorge's cards (Bone Crusher, Gastric Jaw) take an
+-- area of their own: SNAP.gorgeArea x stats.burstRadius (the old burst's
+-- 176 px), where the bite lands (SNAP.areaAt of its length on).
 local SNAP = { reach = 1.9, half = math.rad(35), gorgeHalf = math.rad(90), damage = 5, execute = 0.25,
-  mawGap = 0.12, close = 24 }
+  mawGap = 0.12, close = 24, gorgeArea = 2.2, areaAt = 0.5 }
 local BURST_DAMAGE = SNAP.damage
-local GORGE_RADIUS, GORGE_DAMAGE = 2.2, 3
+local GORGE_RADIUS, GORGE_DAMAGE = 1.6, 3
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
 -- The Jaw (the player-facing name of the Bomb): a second jaw launched
 -- straight up from the maw like a rocket. It flies until it meets a fish or
@@ -2544,7 +2549,7 @@ end
 -- rescue) is wider and harder and swallows the enemy shots inside it.
 local dashBurstInner
 dashBurst = function(...) return dashBurstInner(...) end
-dashBurstInner = function(state, gorge, x, y, echo, ang, reach)
+dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
   state.burstGorge = gorge and true or nil          -- (Thrashing Jaw III counts a gorge's kills: cardfx.lua)
   local p = state.player
   if not x then x, y = playerCenter(state) end
@@ -2559,7 +2564,8 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach)
     * require("graftfx").burstMul(state)            -- (an overcharged Eel: twice as long)
     * X.snapReach(state))                            -- Barbed Spines, Acid Lance III (reach: Thrashing Jaw's echo)
   local half = math.min(math.pi, (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
-    * (state.stats.snapWidth or 1))                  -- Hunter's Eye (the Workshop)
+    * (state.stats.snapWidth or 1)                   -- Hunter's Eye (the Workshop)
+    * (wide or 1))                                   -- Thrashing Jaw II's echo: 30% wider
   local damage = state.stats.damage * SNAP.damage * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
     * X.snapMul(state, echo)                         -- Rebound III
     * (state.stats.snapDamage or 1)                  -- Barbed Teeth (the Workshop)
@@ -2636,7 +2642,11 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach)
     CardFx.gorgeWiped(state, wiped, x, y)
   end
   emit(state, "dashburst", x, y, { radius = r, gorge = gorge or false, ang = ang, half = half })
-  if gorge and not echo then Traits.onJawStrike(state, x, y, r, "gorge") end
+  if gorge and not echo then
+    local d = r * SNAP.areaAt
+    Traits.onJawStrike(state, x, y, r, "gorge",
+      { x = x + ux * d, y = y + uy * d, r = state.stats.burstRadius * SNAP.gorgeArea })
+  end
   X.snapDone(state, info)                           -- the Spine's snap cards (cardfx2.lua)
   -- A Maw past the first snaps once more, SNAP.mawGap s apart (the owner's
   -- pick), from where the creature is then, the same way.
@@ -4088,7 +4098,7 @@ Traits.bind({
     if kind == "snap" then                        -- a Maw's snap: from where the creature is now
       dashBurst(state, e.gorge, nil, nil, true, e.ang)
     elseif kind == "gorge" then
-      dashBurst(state, true, x, y, true, nil, r)   -- (Thrashing Jaw II: its echo 30% longer)
+      dashBurst(state, true, x, y, true, nil, nil, e and e.mul)   -- (Thrashing Jaw II: its echo 30% wider)
     else
       jawDevour(state, x, y, nil, r, true)
     end

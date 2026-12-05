@@ -552,16 +552,20 @@ function Traits.shotPass(state)
 end
 Traits.GHOST_INK = 1.5                    -- Ghostwater III: s a taken shot inks what it hits
 
--- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge" for a gorge
--- burst): Thrashing Jaw queues its extra strikes (Traits.tick runs them).
-function Traits.onJawStrike(state, x, y, r, kind)
-    Arsenal.onJawStrike(state, x, y, r)                  -- Bone Crusher
-    require("cardfx").onJawStrike(state, x, y, r, kind)  -- the new Jaw cards (cardfx.lua)
+-- The Jaw struck at (x, y) with radius r (kind "jaw", or "gorge" for the
+-- Tiger's gorging bite): Thrashing Jaw queues its extra strikes (Traits.tick
+-- runs them). area ({ x, y, r }), a gorging bite's: where its cards' areas
+-- go (where the bite lands, the old burst's size), not the bite's length
+-- round the creature.
+function Traits.onJawStrike(state, x, y, r, kind, area)
+    local a = area or { x = x, y = y, r = r }
+    Arsenal.onJawStrike(state, a.x, a.y, a.r)                  -- Bone Crusher
+    require("cardfx").onJawStrike(state, a.x, a.y, a.r, kind)  -- the new Jaw cards (cardfx.lua)
     local n = tier(state, "thrashing_jaw")
     if n <= 0 then return end
     local t = tr(state)
     for k, mul in ipairs(Traits.THRASH[n]) do
-        t.echoes[#t.echoes + 1] = { t = Traits.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind }
+        t.echoes[#t.echoes + 1] = { t = Traits.THRASH_DELAY * k, x = x, y = y, r = r * mul, kind = kind, mul = mul }
     end
 end
 

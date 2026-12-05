@@ -152,7 +152,7 @@ Cards.DEFS = {
         alt = {
             harpoon_eel = {
                 "A gorging bite bites again 0.3 s later.",
-                "A gorging bite bites again, 30% longer.",
+                "A gorging bite bites again, 30% wider.",
                 "A gorging bite bites three times. Fish it kills add 2 each to your chain.",
             },
         },
