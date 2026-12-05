@@ -12160,7 +12160,7 @@ function SH.partItems(state, slot, list)
     local items, badges = {}, {}
     for _, id in ipairs(list) do
         if state.variants and state.variants[id] == "negative" then badges[#badges + 1] = id
-        elseif pair and id == fused.a then items[#items + 1] = { id = id, back = fused.b }
+        elseif pair and id == fused.a then items[#items + 1] = { id = id, fused = fused }   -- (one combined card)
         elseif not (pair and id == fused.b) then items[#items + 1] = { id = id } end
     end
     return items, badges, pair and 1 or 0
@@ -12194,7 +12194,8 @@ function SH.bodyLayout(state, E, focus)
                             x = ex, y = cy + ch - 2, w = ew, h = 8, z = z - 0.5 }
                     end
                     E[#E + 1] = { key = "card:" .. it.id, kind = "body", id = it.id, slot = slot, side = side,
-                        x = ex, y = cy, w = ew, h = ch, dx = dx, dw = dw, z = z, stacked = it.back and true or nil }
+                        x = ex, y = cy, w = ew, h = ch, dx = dx, dw = dw, z = z,
+                        stacked = (it.back or it.fused) and true or nil, fused = it.fused }
                 end
                 if n <= 2 then                              -- (room for all: as ever)
                     local cw = w / places
@@ -12333,7 +12334,7 @@ function SH.targets(state, h)
         if open then T["slot:" .. (part or "MAW")] = true end
         freeTray()
     elseif h.from == "body" then
-        freeTray()
+        if not require("fuse").ofCard(state, h.id) then freeTray() end   -- (a fused card stays whole)
         T.sell = true
     else
         if open then T["slot:" .. (part or "MAW")] = true end
@@ -12361,6 +12362,10 @@ function SH.place(h, dk)
         ok = state:shopBuyToTray(h.i)
         if ok then toast = { text = name .. " INTO THE TRAY", color = MINT, t0 = now() }; Sound.play("pickup") end
     elseif h.from == "body" and dk:sub(1, 4) == "tray" then
+        if require("fuse").ofCard(state, h.id) then
+            toast = { text = "A FUSED CARD STAYS WHOLE: SELL IT, OR KEEP IT", color = CORAL, t0 = now() }
+            return false
+        end
         ok = state:shopToTray(h.id)
         if ok then toast = { text = name .. " TO THE TRAY", color = IVORY, t0 = now() }; Sound.play("pickup", 0.8) end
     elseif h.from == "tray" and dk:sub(1, 5) == "slot:" then
@@ -12371,6 +12376,9 @@ function SH.place(h, dk)
             Sound.play("shieldup")
         end
     elseif dk == "sell" then
+        local f = h.from == "body" and require("fuse").ofCard(state, h.id)   -- (a fused card sells whole)
+        if f then name = require("fuse").DUOS[f.duo].name:upper() .. " (" .. Pool.def(f.a).name:upper() .. " + "
+            .. Pool.def(f.b).name:upper() .. ")" end
         if h.from == "body" then ok, a = state:shopSell(h.id) else ok, a = state:shopSell(nil, h.n) end
         if ok then
             toast = { text = "SOLD " .. name .. "  +" .. a .. " MEAT", color = AMBER, t0 = now() }
@@ -13044,13 +13052,90 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     love.graphics.pop()
 end
 
+-- A fused pair's one combined card (the owner, 2026-12-04: "When a fusion
+-- happens, turn them into one combined card with an alternating color
+-- scheme of both families"): the two cards' own frames in diagonal bands,
+-- one then the other, crawling (still with reduced motion); both families'
+-- gems and its tier; both icons side by side; the duo's name.
+fx.BAND_SHADER = [[
+extern number w;
+extern number off;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    if (mod(floor((sc.x + sc.y + off) / w), 2.0) < 1.0) discard;
+    return Texel(tex, tc) * color;
+}
+]]
+function fx.bandShader()
+    if fx.bandSh == nil then
+        local ok, sh = pcall(love.graphics.newShader, fx.BAND_SHADER)
+        fx.bandSh = ok and sh or false
+    end
+    return fx.bandSh or nil
+end
+function SH.fusedFace(state, f, x, y, w, h, label)
+    local D = require("fuse").DUOS[f.duo]
+    drawFrame(ui.frameFor(f.a), x, y, w, h, 1)
+    local sh = fx.bandShader()
+    if sh then
+        local prev = love.graphics.getShader()
+        sh:send("w", 12)
+        sh:send("off", settings.reducedMotion and 0 or (now() * 16) % 24)
+        love.graphics.setShader(sh)
+        drawFrame(ui.frameFor(f.b), x, y, w, h, 1)
+        love.graphics.setShader(prev)
+    end
+    local font = fonts.small
+    local fh = font:getHeight()
+    love.graphics.setFont(font)
+    local wide = w >= 70
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.75)
+    love.graphics.rectangle("fill", x + 6, y + 8, w - 12, fh + 4)
+    local gx = x + 9
+    if wide and label then
+        love.graphics.setColor(tint(ui.TAG_COLOR[D.fams[1]] or IVORY, 0.9))
+        love.graphics.print(label, x + 9, y + 10)
+        gx = x + 9 + font:getWidth(label) + 5
+    end
+    local room = x + w - 13 - font:getWidth("III") - 4
+    for _, fam in ipairs(D.fams) do
+        local gw = ui.gemsWidth(1)
+        if gx + gw > room then break end
+        gx = gx + ui.drawGems(fam, 1, gx, y + 10 + fh / 2 + 1, 1) + 4
+    end
+    love.graphics.setColor(tint(AMBER, 1))
+    love.graphics.printf("III", x + 4, y + 10, w - 13, "right")
+    local nameTop = y + h
+    if wide then
+        local lines = SH.nameLines(font, D.name:upper(), w - 12)
+        nameTop = y + h - 8 - #lines * fh
+        for k, line in ipairs(lines) do
+            local lw = font:getWidth(line)
+            local sx = math.min(1, (w - 10) / math.max(1, lw))
+            love.graphics.setColor(tint((k % 2 == 1) and AMBER or IVORY, 0.95))
+            love.graphics.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * fh, 0, sx, 1)
+        end
+    end
+    local top = y + fh + 14
+    local room2 = nameTop - top - 2
+    local isc = math.max(0.3, math.min(0.75, room2 / 52, (w / 2 - 4) / 52))
+    for k, id in ipairs({ f.a, f.b }) do
+        love.graphics.push()
+        love.graphics.translate(x + w * ((k == 1) and 0.3 or 0.7), top + room2 / 2 + ((k == 1) and -3 or 3))
+        love.graphics.scale(isc, isc)
+        drawItemIconPlain(state, id, 0, 0, 1)
+        love.graphics.pop()
+    end
+end
+
 -- A card drawn through its layer (its variant's shader, a tilt, a shadow).
 function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColor, opts)
     opts = opts or {}
     local motion = not settings.reducedMotion
     local rot = opts.rot or (motion and 0.015 * (settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
+    local f = not opts.single and require("fuse").ofCard(state, id)      -- (a fused pair: one combined card)
     ui.layer("sh:" .. key, x, y, w, h, function()
-        SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
+        if f then SH.fusedFace(state, f, x, y, w, h, label)
+        else SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant) end
     end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
         { variant = variant, dim = opts.dim or 0 })
 end
@@ -13124,6 +13209,14 @@ function SH.paneFor(state, e)
         }
     elseif e.kind == "body" then
         local id = e.id
+        -- A fused pair, one combined card: its fusion, and a sale of both.
+        local f = require("fuse").ofCard(state, id)
+        if f then
+            local value = Shop.sellValue(state, f.a) + Shop.sellValue(state, f.b)
+            return Inspect.fusion(state, f), { "FUSED: ONE CARD.  SELL BOTH FOR +" .. value, AMBER }, {
+                { label = "SELL +" .. value, ok = true, act = function() SH.sell(e.key) end },
+            }
+        end
         local tier = Pool.tier(state, id)
         local info = SH.nextTierOnly(Inspect.card(state, id, tier, state.variants and state.variants[id]), tier)
         local cost = Shop.upgradeCost(state, id)
@@ -13590,6 +13683,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             local ea, eb = SH.find(E, "card:" .. L.a), SH.find(E, "card:" .. L.b)
             local stacked = ea and ea.stacked                      -- (a fused pair drawn as one card: no bar)
             if stacked then eb = ea end
+            if L.done and ea and not eb then eb = ea end
             if ea and eb and fade > 0 then
                 local ax, ay = ea.x + ea.w / 2, ea.y + ea.h / 2
                 local bx, by = eb.x + eb.w / 2, eb.y + eb.h / 2
@@ -13913,7 +14007,11 @@ function ui.drawShop(state)
                 info = function() return Inspect.card(state, id, tier, v) end
             elseif el.kind == "body" then
                 local id = el.id
-                info = function() return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id]) end
+                info = function()
+                    local f = require("fuse").ofCard(state, id)
+                    if f then return Inspect.fusion(state, f) end
+                    return Inspect.card(state, id, Pool.tier(state, id), state.variants and state.variants[id])
+                end
             elseif el.kind == "tray" then
                 local rec = state.tray and state.tray[el.n]
                 if rec then info = function() return Inspect.card(state, rec.id, rec.tier or 1, rec.variant) end end
@@ -15783,11 +15881,11 @@ function ui.drawFusion(state)
     end
     love.graphics.push()
     love.graphics.translate(sx, sy)
-    local function card(id, key, x, y, rot, sc, alpha)
+    local function card(id, key, x, y, rot, sc, alpha, whole)
         local part = SH.Body.slot(id)
         SH.drawCard(state, key, id, Pool.tier(state, id), state.variants and state.variants[id], x - cw / 2, y - ch / 2,
             cw, ch, part and SH.Body.NAME[part]:upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
-            { rot = rot, sc = sc or 1, lift = 0.6, alpha = alpha or 1 })
+            { rot = rot, sc = sc or 1, lift = 0.6, alpha = alpha or 1, single = not whole })
     end
     local dt = love.timer.getDelta()
     if t < crash then
@@ -15831,9 +15929,8 @@ function ui.drawFusion(state)
         love.graphics.setColor(cb[1], cb[2], cb[3], 0.35)
         love.graphics.draw(fx.glowTex(), cx + 30, cy, 0, 300 / 32, 300 / 32, 16, 16)
         love.graphics.setBlendMode("alpha")
-        card(f.b, "fuse:b", cx + 30, cy - 10, 0.09, pop, 0.9)            -- (fanned: the pair, one place)
-        card(f.a, "fuse:a", cx - 22, cy + 4, -0.05, pop)
-        ui.lumenRim(cx + 4, cy - 3, cw * pop + 70, ch * pop + 28, 1)
+        card(f.a, "fuse:ab", cx, cy, 0, pop, 1, true)                    -- (the one combined card)
+        ui.lumenRim(cx, cy, cw * pop + 18, ch * pop + 18, 1)
         local ta = math.min(1, k / 0.3)
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ta)

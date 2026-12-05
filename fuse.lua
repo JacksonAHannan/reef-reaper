@@ -159,6 +159,16 @@ function Fuse.refresh(state)
     end
 end
 
+-- The standing fusion card id is in, and its part, or nil (a fused pair is
+-- one combined card: the owner, 2026-12-04; it sells as one and never goes
+-- to the tray or makes room: shop.lua, body.lua).
+function Fuse.ofCard(state, id)
+    for slot, f in pairs(state.fusions or {}) do
+        if (f.a == id or f.b == id) and stands(state, slot, f) then return f, slot end
+    end
+    return nil
+end
+
 -- A place more in a part whose pair has fused (they take one place).
 function Fuse.places(state, slot)
     local f = state.fusions and state.fusions[slot]

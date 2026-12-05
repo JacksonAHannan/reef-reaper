@@ -275,9 +275,11 @@ function Shop.buyToTray(state, i)
     return true, id
 end
 
--- Move a grown card off the body into the tray (free), while a space is free.
+-- Move a grown card off the body into the tray (free), while a space is free
+-- (not a fused card: it is one combined card with its partner, sold whole).
 function Shop.toTray(state, id)
     if state.mode ~= "shop" or not (id and Pool.held(state, id)) then return false end
+    if require("fuse").ofCard(state, id) then return false end
     state.tray = state.tray or {}
     if #state.tray >= Shop.TRAY then return false end
     state.tray[#state.tray + 1] = ungrow(state, id)
@@ -297,9 +299,21 @@ function Shop.sell(state, id, n)
         id = rec.id
     else
         if not (id and Pool.held(state, id)) then return false end
-        local rec = ungrow(state, id)
-        v = Shop.sellValue(state, id, rec.paid)
+        -- A fused card sells whole: both its cards, and the fusion ends.
+        local f = require("fuse").ofCard(state, id)
+        local ids = f and { f.a, f.b } or { id }
+        v = 0
+        for _, k in ipairs(ids) do
+            local rec = ungrow(state, k)
+            v = v + Shop.sellValue(state, k, rec.paid)
+        end
         B.apply(state)
+        if f then
+            addPurse(state, v)
+            local x, y = B.playerCenter(state)
+            B.emit(state, "shopsell", x, y, { id = id, value = v, duo = f.duo, a = f.a, b = f.b })
+            return true, v
+        end
     end
     addPurse(state, v)
     local x, y = B.playerCenter(state)

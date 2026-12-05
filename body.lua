@@ -129,9 +129,12 @@ function Body.replaces(state, id, variant)
     local occ = Body.occupants(state, slot)
     if #occ < Body.capacity(state, slot) then return nil end
     local best, bestT
+    local Fuse = require("fuse")
     for _, o in ipairs(occ) do
         local t = (state.tiers and state.tiers[o]) or 1
-        if not bestT or t < bestT then best, bestT = o, t end
+        -- (A fused card is one combined card with its partner: never the
+        -- one that makes room.)
+        if not Fuse.ofCard(state, o) and (not bestT or t < bestT) then best, bestT = o, t end
     end
     return best
 end

@@ -110,6 +110,25 @@ function Inspect.card(state, id, tier, variant)
         color = famColor(fams[1] or "GUT"), sub = sub, lines = lines }
 end
 
+-- A fused pair, one combined card (fuse.lua; the owner, 2026-12-04): its
+-- duo's rule, then each card's own at its tier, and how it acts as one.
+function Inspect.fusion(state, f)
+    local Fuse = require("fuse")
+    local D = Fuse.DUOS[f.duo]
+    local slot = Body.slot(f.a)
+    local creature = state and state.creatureId
+    local lines = { { text = D.text, color = C.amber } }
+    for _, id in ipairs({ f.a, f.b }) do
+        local t = Cards.tier(state and state.items or {}, id)
+        lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " " .. (ROMAN[t] or "") .. ": "
+            .. Pool.text(id, creature, math.max(1, t)), color = C.ivory }
+    end
+    lines[#lines + 1] = { text = "ONE CARD: IT SELLS WHOLE AND NEVER GOES TO THE TRAY.", color = C.dim }
+    return { title = D.name:upper(), color = famColor(D.fams[1]),
+        sub = (slot and Body.NAME[slot]:upper() or "FUSION") .. "  |  " .. D.fams[1] .. " + " .. D.fams[2] .. "  |  FUSION",
+        lines = lines }
+end
+
 -- A stat buff: its kind and how many the run has (n), and what it would
 -- add as one more (offered).
 function Inspect.stat(kind, n, offered, state)

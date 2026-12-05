@@ -75,6 +75,25 @@ return {
         t.ok(not H.hasEvent(g, "fusion"), "announced once")
     end,
 
+    -- (The owner, 2026-12-04: "When a fusion happens, turn them into one
+    -- combined card"; their pick: it acts as one card.)
+    ["a fused pair is one card: it sells whole, never goes to the tray, never makes room"] = function(t)
+        local Shop = require("shop")
+        local g = fused({ "venom_glands", "caustic_spit" })
+        g.mode = "shop"
+        t.ok(Fuse.ofCard(g, "venom_glands") and Fuse.ofCard(g, "caustic_spit"), "both in it")
+        t.ok(not Shop.toTray(g, "venom_glands"), "never to the tray")
+        Pool.take(g, "numbing_spit")
+        Game.applyUpgrades(g)
+        t.eq(Body.replaces(g, "rending_teeth"), "numbing_spit", "a purchase makes room with the other card, not it")
+        local v = Shop.sellValue(g, "venom_glands") + Shop.sellValue(g, "caustic_spit")
+        local ok, got = Shop.sell(g, "caustic_spit")
+        t.ok(ok); t.eq(got, v, "both cards' values")
+        t.ok(not Pool.held(g, "venom_glands") and not Pool.held(g, "caustic_spit"), "both sold")
+        t.ok(not Fuse.has(g, "caustic_rot"), "the fusion ends")
+        t.ok(Pool.held(g, "numbing_spit"), "the part's other card stays")
+    end,
+
     ["selling a fused card breaks the fusion"] = function(t)
         local g = fused({ "venom_glands", "caustic_spit" })
         t.ok(Fuse.has(g, "caustic_rot"))
