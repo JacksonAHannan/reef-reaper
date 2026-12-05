@@ -35,7 +35,8 @@ Tides.DEFS = {
               dangerShort = "TWO MORE ELITES", rewardShort = "+50% MEAT, A FREE UPGRADE" },
     riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
                 reward = "30% more meat, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 },
-                dangerShort = "CURRENTS", rewardShort = "+30% MEAT, A BANISH" },
+                dangerShort = "CURRENTS", rewardShort = "+30% MEAT, A BANISH",
+                rewardNoBanish = "30% more meat.", rewardShortNoBanish = "+30% MEAT" },
     dark = { name = "DEEP DARK", lamp = "violet", danger = "The water goes dark. Only living light shows.",
              reward = "40% more meat, and the next card you buy arrives a tier higher.",
              rules = { dark = true, meat = 1.4, tierUp = 1 },
@@ -47,6 +48,14 @@ Tides.RISKY = { "blood", "riptide", "dark" }
 -- at CURRENT.push px/s (well under the creature's 340, so it can always swim
 -- free), every CURRENT.gap[1]..[2] s.
 Tides.CURRENT = { warn = 2.0, flow = 6.0, push = 55, gap = { 9, 13 } }
+
+-- Tide id's REWARD line, and its short one, in a run whose systems closed
+-- names are not open yet (milestones.lua): a banish is not promised.
+function Tides.reward(id, closed)
+    local d = Tides.DEFS[id]
+    if closed and closed.banish and d.rewardNoBanish then return d.rewardNoBanish, d.rewardShortNoBanish end
+    return d.reward, d.rewardShort or d.reward:upper()
+end
 
 -- The choices before a wave: Calm Waters first, then one risky tide.
 function Tides.offer(rng)

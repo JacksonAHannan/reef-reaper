@@ -27,6 +27,8 @@
 --             tides in the shop, 2026-11-30.)
 -- A card can also be bought straight into the tray, and a grown card moved
 -- to the tray (free): the body screen's cards are picked up and moved.
+-- A run without the tray yet (a new profile: milestones.lua) sells what a
+-- full part gives up; one without banish has no banish.
 -- A boss's spoils (the owner's pick, 2026-12-01; it was the old centred
 -- draft) open in the same layout (Shop.openSpoils): SPOILS rare or epic
 -- cards, free; take one, or upgrade a grown card free instead, and the rest
@@ -61,6 +63,14 @@ Shop.SPOILS = 3                     -- a boss's spoils: cards (the Third Eye's o
 -- From game.lua (Shop.bind).
 local B = {}
 function Shop.bind(t) for k, v in pairs(t) do B[k] = v end end
+
+-- Whether the run has system (milestones.lua).
+local function has(state, system) return require("milestones").runHas(state, system) end
+
+-- The tray's places in this run: TRAY, or none before it is open.
+function Shop.traySize(state) return has(state, "tray") and Shop.TRAY or 0 end
+-- Whether a card more would fit the tray.
+function Shop.trayFree(state) return #(state.tray or {}) < Shop.traySize(state) end
 
 local function depth(state) return 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1) end
 
@@ -97,7 +107,8 @@ function Shop.open(state)
     state.shop = { rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {}, molt = state.shopSlots }
     Shop.deal(state)
     state.shop.tides = require("tides").offer(state.draftRng)   -- the next wave's water: how you leave
-    state.shop.routes = require("waves").routes(state.run, state.wave + 1)   -- (before a themed wave: each water's theme)
+    -- (before a themed wave: each water's theme, once routes are open)
+    state.shop.routes = has(state, "routes") and require("waves").routes(state.run, state.wave + 1) or nil
     B.emit(state, "shopopen", state.world.w / 2, state.world.h / 2)
     if state.shopSlots then B.emit(state, "moltpick", state.world.w / 2, state.world.h / 2) end
 end
@@ -195,7 +206,7 @@ end
 local function makeRoom(state, old)
     local rec = ungrow(state, old)
     state.tray = state.tray or {}
-    if #state.tray < Shop.TRAY then
+    if Shop.trayFree(state) then
         state.tray[#state.tray + 1] = rec
         return "tray", 0
     end
@@ -263,7 +274,7 @@ function Shop.buyToTray(state, i)
     local s = state.shop
     if state.mode ~= "shop" or not s or not s.offers[i] then return false end
     state.tray = state.tray or {}
-    if #state.tray >= Shop.TRAY then return false end
+    if not Shop.trayFree(state) then return false end
     local id, tier, variant = s.offers[i], s.tiers[i] or 1, s.variants[i]
     local price = pay(state, i)
     if not price then return false end
@@ -283,7 +294,7 @@ function Shop.toTray(state, id)
     if state.mode ~= "shop" or not (id and Pool.held(state, id)) then return false end
     if require("fuse").ofCard(state, id) then return false end
     state.tray = state.tray or {}
-    if #state.tray >= Shop.TRAY then return false end
+    if not Shop.trayFree(state) then return false end
     state.tray[#state.tray + 1] = ungrow(state, id)
     B.apply(state)
     return true
@@ -383,6 +394,7 @@ end
 function Shop.banish(state, i)
     local s = state.shop
     if state.mode ~= "shop" or not s or (state.banishes or 0) <= 0 or not s.offers[i] then return false end
+    if not has(state, "banish") then return false end
     state.banishes = state.banishes - 1
     state.banished = state.banished or {}
     local id = s.offers[i]

@@ -18,6 +18,16 @@ function H.started(seed, creature)
     return g
 end
 
+-- A started run of a new profile: the systems still to open closed
+-- (milestones.lua; a run from H.started has every one).
+function H.newPlayer(seed, creature)
+    local g = Game.new({ seed = seed or 1 })
+    if creature then g:setCreature(creature) end
+    g:setGates(require("milestones").closed(require("save").defaults()))
+    g:keypressed("return")
+    return g
+end
+
 -- A fresh run that begins at wave n: skips an empty pick after wave n-1.
 function H.startAtWave(n, seed, creature)
     local g = H.started(seed, creature)

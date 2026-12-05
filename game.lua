@@ -1638,7 +1638,8 @@ local function bossDefeated(state)
   -- molt pick follows the spoils (not in endless).
   if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
     state.moltPickDue = true
-    state.descentDue = require("descent").ON or nil  -- (the descent first: descent.lua)
+    -- (the descent first, once it is open: descent.lua)
+    state.descentDue = (require("descent").ON and Game.opened(state, "descent")) or nil
   end
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
@@ -3271,7 +3272,9 @@ end
 -- ---------------------------------------------------------------------------
 -- What the run summary reports.
 local function newRun()
-  return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0,
+  -- reached: the deepest wave begun. closed (set at Game:start, Game:setGates):
+  -- the systems this run goes without, or nil for none (milestones.lua).
+  return { kills = 0, bites = 0, time = 0, bestChain = 0, wavesCleared = 0, reached = 1,
            picks = {}, upgrades = {}, variants = {}, result = nil,
            seen = {},                          -- the cards offered (the Collection's discovery: save.lua)
            hits = { counts = {}, causes = {} } }   -- what reached the creature and what stopped it (logHit)
@@ -3375,6 +3378,10 @@ local function applyUpgrades(state)
   end
 end
 
+-- Whether the run under way has system (milestones.lua: a new profile meets
+-- them in steps; a run keeps what it started with).
+function Game.opened(state, system) return require("milestones").runHas(state, system) end
+
 -- A pick's offers (kind "item" for a level, "boss" after a boss falls).
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
@@ -3441,12 +3448,19 @@ local function markPassed(state, offers, taken)
   end
 end
 
+-- An offer's variant, or nil. The draw is made either way (so a seed's picks
+-- run the same), and kept only once variants are open (milestones.lua).
+function Game.rollVariant(state)
+  local v = Pool.rollVariant(state.draftRng)
+  return Game.opened(state, "variants") and v or nil
+end
+
 -- Each offer's variant and tier (pool.lua rollVariant, rollTier), from the
 -- draft's rng.
 local function dressOffers(state, d)
   d.variants, d.tiers = {}, {}
   for i, id in ipairs(d.offers) do
-    d.variants[i] = Pool.rollVariant(state.draftRng)
+    d.variants[i] = Game.rollVariant(state)
     -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
     -- (A foil card arrives a tier up: its job in the body.)
     d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0))
@@ -3479,6 +3493,7 @@ local function beginNextWave(state)
   state.draft = nil
   state.shopDone = false
   state.wave = state.wave + 1
+  state.run.reached = math.max(state.run.reached or 0, state.wave)
   state.bullets = {}
   state.dashBuffer = 0
   p.dashEnded = false
@@ -3586,8 +3601,9 @@ local function continuePicks(state)
     -- From the draft's rng, so the swarm's stream is untouched.
     state.mode = "tide"
     state.tideOffer = state.pendingTides or require("tides").offer(state.draftRng)   -- (the shop's, when it rolled them)
-    -- Before a themed wave each water is a route with its theme (waves.lua).
-    state.tideRoutes = state.pendingRoutes or Waves.routes(state.run, state.wave + 1)
+    -- Before a themed wave each water is a route with its theme (waves.lua),
+    -- once the routes are open: until then the wave keeps the theme drawn.
+    state.tideRoutes = Game.opened(state, "routes") and (state.pendingRoutes or Waves.routes(state.run, state.wave + 1)) or nil
     state.pendingTides, state.pendingRoutes = nil, nil
     emit(state, "tideoffer", state.world.w / 2, state.world.h / 2)
   end
@@ -3618,7 +3634,7 @@ function Game:chooseTide(i)
   state.rerolls = state.rerolls + R.rerolls
   -- Each tide's reward (tides.lua): Calm mends (or pays Pearls when whole),
   -- Riptide banishes, Blood a rare pick after the wave, Deep Dark a tier.
-  state.banishes = (state.banishes or 0) + R.banishes
+  if Game.opened(state, "banish") then state.banishes = (state.banishes or 0) + R.banishes end
   if R.mend then
     local x, y = playerCenter(state)
     if state.shields < state.stats.shieldMax then
@@ -3804,6 +3820,10 @@ function Game:start(seed)
   state.threatRules = require("threat").rules(state.threat)
   state.run = newRun()
   state.run.threat = state.threat
+  if state.nextClosed then                          -- (its own copy: Game:setGates)
+    state.run.closed = {}
+    for k, v in pairs(state.nextClosed) do state.run.closed[k] = v end
+  end
   -- Its themed waves (waves.lua; the owner, 2026-12-04): drawn from their
   -- own stream, so the swarm's and the picks' stay as they were. (The tests
   -- of one wave's own fish turn them off: tests/helpers.lua.)
@@ -3927,6 +3947,13 @@ end
 -- milestones.lua): { [id] = true }, or nil for none (the tests and the bot).
 function Game:setLockedItems(set)
   self.lockedItems = set
+end
+
+-- The systems the next run goes without ({ [system] = true }, from the
+-- profile: milestones.lua Milestones.closed), or nil for none (the tests, the
+-- lab and the bot). A run under way keeps what it started with.
+function Game:setGates(closed)
+  self.nextClosed = closed
 end
 
 -- Lasting perks the milestones opened (milestones.lua): { [id] = true }, or
@@ -4096,12 +4123,13 @@ function Game:draftBanish(i)
   local d = state.draft
   if state.mode ~= "draft" or (state.banishes or 0) <= 0 or not (d and d.offers[i]) then return false end
   if d.kind == "stat" or d.kind == "graft" then return false end   -- stat upgrades and grafts are never banished
+  if not Game.opened(state, "banish") then return false end
   state.banishes = state.banishes - 1
   state.banished[d.offers[i]] = true
   local new = offersFor(state, d.kind, d.offers, 1)[1]
   if new then
     d.offers[i] = new
-    d.variants[i] = Pool.rollVariant(state.draftRng)
+    d.variants[i] = Game.rollVariant(state)
     d.tiers[i] = Pool.rollTier(state.draftRng, new)
   else
     -- (variants has holes, which table.remove does not shift past: shift

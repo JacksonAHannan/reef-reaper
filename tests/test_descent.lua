@@ -11,9 +11,10 @@ local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
 -- A run at wave n with its boss arrived, then beaten (as test_molt's).
-local function beatBoss(n)
+local function beatBoss(n, closed)
     Descent.ON = true
     local g = H.startAtWave(n)
+    g.run.closed = closed
     g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
     g:update(DT, {})
     g.waveTimer = 0
@@ -57,6 +58,14 @@ return {
         t.eq(g.mode, "shop", "then the molt's shop")
         t.ok(g.shop.molt, "a molt's")
         t.ok(not g:chooseDescent(1), "and no second stop")
+    end,
+
+    ["before the descent opens, the spoils lead straight to the molt's shop"] = function(t)
+        local g = beatBoss(4, { descent = true })
+        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils first")
+        g:shopLeave()
+        t.eq(g.mode, "shop", "no descent"); t.ok(g.shop.molt, "the molt's shop")
+        t.ok(not g.descentDue)
     end,
 
     ["not after the last boss"] = function(t)

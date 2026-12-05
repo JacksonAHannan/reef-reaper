@@ -379,6 +379,22 @@ return {
         t.ok(g.run.themes[3] ~= alt, "wave 3 never repeats it")
     end,
 
+    ["before routes open, the themed wave still comes and the waters name no theme"] = function(t)
+        Game.THEMES_ON = true
+        local g = H.started(5)
+        Game.THEMES_ON = false
+        g.run.closed = { routes = true }
+        local th = g.run.themes[2]
+        g.budgetLeft, g.aliens, g.bullets, g.levelsBanked = 0, {}, {}, 0
+        g:update(DT, {})
+        g.waveTimer = 0
+        g:update(DT, {})
+        t.eq(g.mode, "shop")
+        t.eq(g.shop.routes, nil, "no routes")
+        t.ok(g:shopLeave(2))
+        t.eq(g.run.themes[2], th); t.eq(g.spec.theme, th, "wave 2 plays the theme drawn")
+    end,
+
     ["a route taken swaps the depth's later theme, never twice"] = function(t)
         local run = { themes = { [6] = "ring", [7] = "bloom" }, themeAlts = { [6] = "bloom", [7] = "pack" } }
         Waves.takeRoute(run, 6, "bloom")

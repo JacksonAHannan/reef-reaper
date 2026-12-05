@@ -57,6 +57,20 @@ return {
         t.near(growth(g) / growth(calm), 1.5, 1e-9)
     end,
 
+    -- (A new profile meets banish after its first boss: milestones.lua.)
+    ["before banish opens, Riptide pays its meat alone and says no banish"] = function(t)
+        local g = atTide(1, "riptide")
+        g.run.closed = { banish = true }
+        local banishes = g.banishes
+        t.ok(g:chooseTide(2))
+        t.eq(g.banishes, banishes, "no banish")
+        for _, text in ipairs({ Tides.reward("riptide", g.run.closed) }) do
+            t.ok(not text:lower():find("banish", 1, true), text)
+        end
+        local reward, short = Tides.reward("riptide")
+        t.ok(reward:find("banish", 1, true) and short:find("BANISH", 1, true), "with banish, as before")
+    end,
+
     ["Riptide: a banish, then surges that push you and the shots, warned first"] = function(t)
         local g = atTide(1, "riptide")
         local banishes, rerolls = g.banishes, g.rerolls

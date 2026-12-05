@@ -165,4 +165,25 @@ return {
         g.duos, g.shields = { ironjaw = true }, 3
         t.near(Fuse.biteMul(g), 1.3, 1e-9)
     end,
+
+    -- (A new profile meets fusions after its first boss: milestones.lua.)
+    ["before fusions open, a duo's pair at III stays two cards, and no card speaks of it"] = function(t)
+        local g = grown({})
+        g.run.closed = require("milestones").closed(require("save").defaults())
+        for _, id in ipairs({ "venom_glands", "caustic_spit" }) do
+            Pool.take(g, id)
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(not Fuse.has(g, "caustic_rot"), "no fusion")
+        t.eq(Fuse.ofCard(g, "venom_glands"), nil)
+        t.eq(#Fuse.ready(g), 0)
+        t.eq(#Fuse.partnersFor(g, "venom_glands"), 0)
+        for _, l in ipairs(require("inspect").card(g, "venom_glands", 3).lines) do
+            t.ok(not l.text:find("CAUSTIC ROT", 1, true) and not l.text:find("FUSE", 1, true), l.text)
+        end
+        g.run.closed = nil                                   -- (a later run, with them)
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot"))
+    end,
 }

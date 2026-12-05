@@ -120,4 +120,73 @@ return {
         local old = Save.parse("version = 1\ncores = 5\n")
         t.ok(old.milestone ~= nil and next(old.milestone) == nil, "an older profile has none, and loads")
     end,
+
+    -- Progressive disclosure (2026-12-05, the owner's ladder for 1.0): a new
+    -- profile meets the game's systems in steps.
+    ["a new profile: every later system closed, and its run starts without them"] = function(t)
+        local closed = Milestones.closed(Save.defaults())
+        local new, all = H.newPlayer(1), H.started(1)
+        for _, s in ipairs(Milestones.SYSTEMS) do
+            t.ok(closed[s], s .. " closed")
+            t.ok(not Game.opened(new, s), s .. ": not in its run")
+            t.ok(Game.opened(all, s), s .. ": in a run never gated")
+        end
+    end,
+
+    ["each milestone opens its own systems"] = function(t)
+        local function opened(set)
+            local p = profile()
+            set(p)
+            local closed = Milestones.closed(p) or {}
+            local out = {}
+            for _, s in ipairs(Milestones.SYSTEMS) do
+                if not closed[s] then out[#out + 1] = s end
+            end
+            return table.concat(out, " ")
+        end
+        local boss = "tray banish fusions"
+        t.eq(opened(function() end), "")
+        t.eq(opened(function(p) p.bosses = 1 end), boss, "a first boss, in a run banked")
+        t.eq(opened(function(p) p.best.bosses = 1 end), boss, "or in a run left part way")
+        t.eq(opened(function(p) p.beat.eel = 1 end), boss)
+        t.eq(opened(function(p) p.best.reached = 8 end), "", "wave 8 is not wave 9")
+        t.eq(opened(function(p) p.best.reached = 9 end), "routes descent")
+        t.eq(opened(function(p) p.wins = 1 end), "variants", "a win")
+        t.eq(opened(function(p) p.bosses, p.best.reached, p.wins = 3, 12, 1 end),
+            table.concat(Milestones.SYSTEMS, " "))
+        t.eq(opened(function(p) p.milestone = { first_boss = 1, abyss = 1, apex = 1 } end),
+            table.concat(Milestones.SYSTEMS, " "), "a claimed milestone keeps them open")
+    end,
+
+    ["every system has a milestone that opens it, named in its words"] = function(t)
+        for _, s in ipairs(Milestones.SYSTEMS) do
+            t.ok(Milestones.opener(s), s)
+            t.ok(Milestones.SYSTEM_NAME[s], s .. " named")
+        end
+        t.eq(Milestones.opensText(Milestones.BY_ID.first_boss), "THE TRAY, BANISH AND FUSIONS")
+        t.eq(Milestones.opensText(Milestones.BY_ID.abyss), "THEMED ROUTES AND THE DESCENT")
+        t.eq(Milestones.opensText(Milestones.BY_ID.apex), "CARD VARIANTS")
+        t.eq(Milestones.opensText(Milestones.BY_ID.devourer), nil)
+    end,
+
+    ["what a run opens: claimed at its end, listed in order"] = function(t)
+        local p = profile()
+        local before = Milestones.closed(p)
+        Save.record(p, { wavesCleared = 8, reached = 9, bosses = 2, result = "dead" }, 100, "spitfin")
+        local ids = {}
+        for _, m in ipairs(Milestones.claim(p)) do ids[m.id] = true end
+        t.ok(ids.first_boss and ids.abyss and not ids.apex)
+        t.eq(table.concat(Milestones.newlyOpen(before, Milestones.closed(p)), " "),
+            "tray banish fusions routes descent")
+        t.eq(#Milestones.newlyOpen(Milestones.closed(p), Milestones.closed(p)), 0)
+        t.eq(#Milestones.newlyOpen(nil, nil), 0, "nothing for a profile with everything")
+    end,
+
+    ["the all-open switch opens everything, whatever the profile says"] = function(t)
+        Milestones.ALL_OPEN = true
+        local closed = Milestones.closed(Save.defaults())
+        Milestones.ALL_OPEN = false
+        t.eq(closed, nil)
+        t.ok(Milestones.closed(Save.defaults()), "and off again")
+    end,
 }

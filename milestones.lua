@@ -2,7 +2,9 @@
 -- profile (save.lua). Each pays Cores once when it is reached, and four open
 -- the keystones (keystones.lua), which stay out of every offer until then.
 -- A milestone can open a perk instead: a lasting change to a creature's kit
--- (Milestones.PERKS; the game reads them with Game:setPerks).
+-- (Milestones.PERKS; the game reads them with Game:setPerks). And some open
+-- the game's systems to a new profile, which meets them in steps (m.opens:
+-- "Progressive disclosure", below).
 -- Pure Lua: no LOVE calls.
 
 local Boss = require("boss")
@@ -17,10 +19,22 @@ local function creatureWins(p, minThreat)
     return n
 end
 
+-- Whether profile p has ever beaten a boss, in a run banked or left.
+local function beatABoss(p)
+    return (p.bosses or 0) > 0 or (p.best.bosses or 0) > 0 or next(p.beat or {}) ~= nil
+end
+
 -- value(profile) counts toward goal; a milestone is reached at value >= goal.
 Milestones.LIST = {
+    -- (It pays no Pearls: what it opens is the reward.)
+    { id = "first_boss", name = "First Giant", text = "Beat a boss.", goal = 1,
+      value = function(p) return beatABoss(p) and 1 or 0 end, cores = 0,
+      opens = { "tray", "banish", "fusions" } },
+    -- (best.reached: the deepest wave begun; best.wave, the waves cleared,
+    -- stands in for profiles from before it was kept.)
     { id = "abyss", name = "Into the Abyss", text = "Reach wave 9.", goal = 9,
-      value = function(p) return p.best.wave or 0 end, cores = 60, keystone = "undertow" },
+      value = function(p) return math.max(p.best.wave or 0, p.best.reached or 0) end, cores = 60, keystone = "undertow",
+      opens = { "routes", "descent" } },
     -- (Named for the second depth's boss since 2026-12-05, the owner; the id
     -- kept, as profiles save it.)
     { id = "shellbreaker", name = "Gulper's Bane", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
@@ -28,7 +42,8 @@ Milestones.LIST = {
     { id = "devourer", name = "Devourer", text = "Eat 2,500 fish across all runs.", goal = 2500,
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
     { id = "apex", name = "Apex", text = "Win a run.", goal = 1,
-      value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw" },
+      value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw",
+      opens = { "variants" } },
     { id = "whaler", name = "Whaler", text = "Clear wave 8 with the Tiger.", goal = 8,
       value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 80,
       perk = "harpoon_tip" },
@@ -68,6 +83,78 @@ Milestones.PERKS = {
 
 Milestones.BY_ID = {}
 for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
+
+-- Progressive disclosure (2026-12-05, the owner's ladder for 1.0): a new
+-- profile's first runs have the waves, the dash, levels, the shop, the parts,
+-- the family ranks, Calm Waters and a risky tide, and the grafts and
+-- keystones. The rest opens with the milestones above (m.opens):
+--   First Giant     the tray, banish, fusions
+--   Into the Abyss  themed waves as a choice of routes, and the descent
+--   Apex            card variants (and Threat, as before)
+-- (Aspects open with a prestige and a family's expansion at rank 4 or for
+-- Pearls, as before.) A system not open is absent, never greyed. A profile
+-- that had played before this has everything (save.lua allOpen, version 6).
+-- A run keeps what it started with (game.lua state.run.closed).
+Milestones.SYSTEMS = { "tray", "banish", "fusions", "routes", "descent", "variants" }
+-- What each is called where it is announced.
+Milestones.SYSTEM_NAME = { tray = "THE TRAY", banish = "BANISH", fusions = "FUSIONS",
+    routes = "THEMED ROUTES", descent = "THE DESCENT", variants = "CARD VARIANTS" }
+-- The one switch that opens everything, whatever the profile says: the
+-- screen walk and the render harness set it. (A game never handed a set,
+-- Game:setGates, has everything too: the tests, the lab and the bot.)
+Milestones.ALL_OPEN = false
+
+-- The systems profile p has yet to open: { [system] = true }, or nil for
+-- none.
+function Milestones.closed(p)
+    if Milestones.ALL_OPEN or not p or (p.allOpen or 0) > 0 then return nil end
+    local out
+    for _, m in ipairs(Milestones.LIST) do
+        if m.opens and not (Milestones.done(p, m) or m.value(p) >= m.goal) then
+            out = out or {}
+            for _, s in ipairs(m.opens) do out[s] = true end
+        end
+    end
+    return out
+end
+
+-- Whether the run under way in state has system.
+function Milestones.runHas(state, system)
+    local c = state and state.run and state.run.closed
+    return not (c and c[system])
+end
+
+-- The milestone that opens system.
+function Milestones.opener(system)
+    for _, m in ipairs(Milestones.LIST) do
+        for _, s in ipairs(m.opens or {}) do
+            if s == system then return m end
+        end
+    end
+    return nil
+end
+
+-- A list of systems in words ("THE TRAY, BANISH AND FUSIONS"), or nil.
+function Milestones.namesOf(systems)
+    local names = {}
+    for _, s in ipairs(systems or {}) do names[#names + 1] = Milestones.SYSTEM_NAME[s] end
+    if #names == 0 then return nil end
+    if #names == 1 then return names[1] end
+    return table.concat(names, ", ", 1, #names - 1) .. " AND " .. names[#names]
+end
+
+-- What milestone m opens, in words, or nil.
+function Milestones.opensText(m) return Milestones.namesOf(m.opens) end
+
+-- The systems closed before (a Milestones.closed set) and open after, in
+-- SYSTEMS order.
+function Milestones.newlyOpen(before, after)
+    local out = {}
+    for _, s in ipairs(Milestones.SYSTEMS) do
+        if before and before[s] and not (after and after[s]) then out[#out + 1] = s end
+    end
+    return out
+end
 
 -- Whether milestone m is claimed in profile p.
 function Milestones.done(p, m)

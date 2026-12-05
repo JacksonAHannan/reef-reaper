@@ -12,7 +12,9 @@
 -- two take one place between them (the part grows a place free) and the
 -- duo's rule turns on. Both cards keep their own effects. Selling or
 -- replacing either breaks the fusion. Seven duos first (the owner's pick):
--- a ring, each family in two. Numbers are Estimates.
+-- a ring, each family in two. Numbers are Estimates. A run without fusions
+-- yet (a new profile: milestones.lua) has no pairs, so nothing fuses, shows
+-- or is offered.
 
 local Fuse = {}
 
@@ -83,10 +85,14 @@ local function stands(state, slot, f)
         and Body.slot(f.a) == slot and Body.slot(f.b) == slot
 end
 
+-- Whether the run has fusions (milestones.lua).
+function Fuse.open(state) return require("milestones").runHas(state, "fusions") end
+
 -- The pairs not yet fused, a part each: { { slot, a, b, duo } }. They fuse
 -- once both are at III (Fuse.check).
 function Fuse.ready(state)
     local out = {}
+    if not Fuse.open(state) then return out end
     for _, slot in ipairs(require("body").ORDER) do
         if not (state.fusions and state.fusions[slot]) then
             local list = grownIn(state, slot)
@@ -134,7 +140,7 @@ function Fuse.partnersFor(state, id)
     local Body = require("body")
     local slot = Body.slot(id)
     local out = {}
-    if not slot or (state.fusions and state.fusions[slot]) then return out end
+    if not slot or (state.fusions and state.fusions[slot]) or not Fuse.open(state) then return out end
     for _, other in ipairs(grownIn(state, slot)) do
         local d = (other ~= id) and Fuse.duoOfCards(id, other)
         if d then out[#out + 1] = { partner = other, duo = d } end

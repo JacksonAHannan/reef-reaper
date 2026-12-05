@@ -132,4 +132,19 @@ return {
         t.eq(#g.run.variants, 1)
         t.eq(g.run.variants[1].id, "tapeworm"); t.eq(g.run.variants[1].variant, "holo")
     end,
+
+    -- (A new profile meets variants after its first win: milestones.lua.)
+    ["a run before variants open is offered none, and its cards run the same"] = function(t)
+        local a, b = H.started(4), H.started(4)
+        b.run.closed = { variants = true }
+        for _, g in ipairs({ a, b }) do H.toDraft(g, nil, 0); g.purse = 10000000 end
+        local seen = 0
+        for i = 1, 60 do
+            t.eq(table.concat(b.shop.offers, ","), table.concat(a.shop.offers, ","), "the same cards, reroll " .. i)
+            t.eq(next(b.shop.variants), nil, "none")
+            if next(a.shop.variants) then seen = seen + 1 end
+            a:shopReroll(); b:shopReroll()
+        end
+        t.ok(seen > 0, "the open run saw some")
+    end,
 }

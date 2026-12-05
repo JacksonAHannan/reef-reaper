@@ -151,4 +151,16 @@ return {
         local _, err = RunSave.load(good:gsub("version", "versioN", 1), Game)
         t.ok(err, "an unknown version: " .. tostring(err))
     end,
+
+    -- (A new profile's systems: the run keeps what it started with, whatever
+    -- the profile has opened since.)
+    ["a saved run keeps the systems it started with"] = function(t)
+        local Milestones = require("milestones")
+        local g = H.newPlayer(3)
+        local b = assert(RunSave.load(assert(RunSave.snapshot(g, "wave", "test")), Game))
+        b:setGates(nil)                                      -- (the profile has opened everything since)
+        for _, s in ipairs(Milestones.SYSTEMS) do t.ok(not Game.opened(b, s), s .. " still closed") end
+        b:start(5)
+        for _, s in ipairs(Milestones.SYSTEMS) do t.ok(Game.opened(b, s), s .. " open in the next run") end
+    end,
 }

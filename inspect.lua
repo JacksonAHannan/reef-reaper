@@ -124,7 +124,7 @@ function Inspect.card(state, id, tier, variant)
         end
     end
     local makes = {}
-    for _, f in ipairs(fams) do
+    for _, f in ipairs((not state or Fuse.open(state)) and fams or {}) do
         for _, d in ipairs(Fuse.duosOf(f)) do makes[#makes + 1] = d.with .. " IN ITS PART: " .. Fuse.DUOS[d.duo].name:upper() end
     end
     if #makes > 0 then
@@ -161,14 +161,14 @@ function Inspect.outcome(state, info, id, variant, price)
     local part = Body.slot(id)
     local name = (Body.NAME[part or "MAW"] or "BODY"):upper()
     local purse = state.purse or 0
-    local full = #(state.tray or {}) >= Shop.TRAY
+    local tray, full = Shop.traySize(state) > 0, not Shop.trayFree(state)
     if purse < price then return "YOU NEED " .. (price - purse) .. " MORE MEAT", C.coral end
     if not Body.isOpen(state, part) then
         for k = #info.lines, 1, -1 do
             if info.lines[k].locked then table.remove(info.lines, k) end
         end
-        return "YOUR " .. name .. " IS NOT GROWN YET" .. (full and ", AND THE TRAY IS FULL" or ": INTO THE TRAY IT CAN GO"),
-            C.coral
+        return "YOUR " .. name .. " IS NOT GROWN YET"
+            .. ((not tray) and "" or full and ", AND THE TRAY IS FULL" or ": INTO THE TRAY IT CAN GO"), C.coral
     end
     local old = Body.replaces(state, id, variant)
     if old then

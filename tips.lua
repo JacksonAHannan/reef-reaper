@@ -13,6 +13,9 @@
 -- button for it (controls.lua PROMPTS), so it reads right on a keyboard and
 -- on a pad. In play a tip shows for PLAY_TIME s; on a menu screen until the
 -- screen changes, MENU_TIME s at most, or MENU_MIN s when another waits.
+-- A new profile meets some systems in steps (milestones.lua): a system's tip
+-- shows when the run first has it (Tips.applies), and a tip that speaks of
+-- one the run lacks reads otherwise (def.without).
 
 local Tips = {}
 
@@ -29,11 +32,18 @@ Tips.DEFS = {
     levels = { mode = "draft", kind = "stat", title = "A LEVEL GROWN",
         text = "Each level is a stat upgrade: pick one of three. They stack." },
     shop = { mode = "shop", kind = "shop", title = "THE SHOP",
-        text = "Put a card on its part of your body to grow it. Each part holds two; a third sends one to the tray." },
+        text = "Put a card on its part of your body to grow it. Each part grows two; a third sends one to the tray.",
+        without = { tray = "Put a card on its part of your body to grow it. Each part grows two; a third replaces one, which is sold." } },
     water = { mode = "shop", kind = "shop", title = "CHOOSE THE WATER",
-        text = "You leave by choosing the next wave's water. Calm Waters mends you; a riskier one pays more. Some lead to a themed wave." },
+        text = "You leave by choosing the next wave's water. Calm Waters mends you; a riskier one pays more." },
     tiers = { mode = "shop", kind = "shop", title = "TIERS",
         text = "%upgrade% upgrades a grown card to II, then III. %inspect% shows what each tier does." },
+    tray = { mode = "shop", kind = "shop", title = "THE TRAY",
+        text = "A card swapped off your body now waits in the tray: grow it back later, or sell it. Banish drops an offer from the run for good." },
+    routes = { mode = "shop", kind = "shop", title = "THEMED WATERS",
+        text = "Before a themed wave, each water leads to its own theme, named on it. Your choice of water is your choice of wave." },
+    variants = { mode = "shop", title = "A VARIANT",
+        text = "A card can come as a variant, with a job of its own: Glowing, Nacre, Iridescent or Abyssal. %inspect% says what it does." },
     families = { mode = "shop", kind = "shop", title = "A FAMILY RANKED",
         text = "Grow two, four or six cards of one family and it gains a new rule. Each common Venom card grown also adds to your poison." },
     fusion = { mode = "shop", kind = "shop", title = "A FUSION",
@@ -77,13 +87,31 @@ Tips.DEFS = {
 }
 
 -- The shop's own tips, one a visit, in this order.
-Tips.SHOP_ORDER = { "shop", "water", "tiers" }
+Tips.SHOP_ORDER = { "shop", "water", "tiers", "tray", "routes", "variants" }
+
+-- The tips that came with the systems opening in steps: a profile from before
+-- them has met those systems (save.lua counts these read).
+Tips.OPENING = { "tray", "routes", "variants" }
+
+-- Whether the run in state, on its shop screen, shows what tip id is about:
+-- true for a tip with no such condition.
+function Tips.applies(id, state)
+    local shop = state and state.shop
+    if id == "tray" then return require("milestones").runHas(state, "tray") end
+    if id == "routes" then return (shop and shop.routes) ~= nil end
+    if id == "variants" then return (shop and shop.variants and next(shop.variants)) ~= nil end
+    return true
+end
 
 -- A tip's text with the player's buttons filled in (prompts: a controls.lua
--- PROMPTS table).
-function Tips.text(id, prompts)
+-- PROMPTS table), as the run in state reads it (nil: the full game).
+function Tips.text(id, prompts, state)
     local d = Tips.DEFS[id]
-    return (d.text:gsub("%%(%w+)%%", function(k) return (prompts and prompts[k]) or k:upper() end))
+    local text = d.text
+    for system, other in pairs(d.without or {}) do
+        if not require("milestones").runHas(state, system) then text = other end
+    end
+    return (text:gsub("%%(%w+)%%", function(k) return (prompts and prompts[k]) or k:upper() end))
 end
 
 -- Whether a tip is still to show for this profile (and tips are on).

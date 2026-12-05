@@ -58,4 +58,26 @@ return {
         t.ok(Tips.fits("levels", "draft", "stat") and Tips.fits("graft", "draft", "graft"))
         for _, id in ipairs(Tips.SHOP_ORDER) do t.ok(Tips.DEFS[id], id) end
     end,
+
+    -- (A new profile meets some systems in steps: a system's tip shows when
+    -- the run first has it.)
+    ["a system's tip waits for the system, and no tip speaks of a tray the run lacks"] = function(t)
+        local H = love.filesystem.load("helpers.lua")()
+        local kb = Controls.PROMPTS.keyboard
+        local new, all = H.newPlayer(1), H.started(1)
+        H.toDraft(new, nil, 0); H.toDraft(all, nil, 0)
+        for _, id in ipairs(Tips.OPENING) do t.ok(not Tips.applies(id, new), id .. ": not yet") end
+        for _, id in ipairs({ "shop", "water", "tiers" }) do t.ok(Tips.applies(id, new), id) end
+        for _, id in ipairs(Tips.SHOP_ORDER) do
+            t.ok(not Tips.text(id, kb, new):lower():find("tray", 1, true) or id == "tray", id)
+        end
+        t.ok(Tips.text("shop", kb, all):find("tray", 1, true), "with a tray, the tip says so")
+        t.ok(Tips.applies("tray", all))
+        all.shop.variants, all.shop.routes = {}, nil
+        t.ok(not Tips.applies("variants", all), "none offered")
+        t.ok(not Tips.applies("routes", all), "no themed wave next")
+        all.shop.variants, all.shop.routes = { [2] = "foil" }, { "ring", "bloom" }
+        t.ok(Tips.applies("variants", all) and Tips.applies("routes", all))
+        for _, id in ipairs(Tips.OPENING) do t.ok(Tips.DEFS[id], id) end
+    end,
 }

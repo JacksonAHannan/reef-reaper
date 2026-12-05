@@ -23,7 +23,10 @@ local Save = {}
 -- 5: ten Threat levels, a I and a II of each zone (threat.lua); a zone a
 -- profile had reached opens at its I (the owner's pick, 2026-12-04): its
 -- open level, each creature's best and each card's badge, doubled.
-Save.VERSION = 5
+-- 6: a new profile meets the game's systems in steps (milestones.lua
+-- Milestones.closed); every profile that had played a run keeps all of them
+-- open (allOpen; the owner's ladder, 2026-12-05).
+Save.VERSION = 6
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -44,8 +47,12 @@ end
 Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
 
 -- threat: the highest Threat level open (a win at a level opens the next).
-local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat" }
-local BEST = { "wave", "score", "chain", "kills", "winTime", "endless" }   -- winTime: the fastest win, s (0 = none); endless: the deepest endless wave
+-- allOpen: 1 for a profile from before the systems opened in steps.
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat", "allOpen" }
+-- winTime: the fastest win, s (0 = none); endless: the deepest endless wave;
+-- reached: the deepest wave begun, and bosses: the most beaten in a run, both
+-- noted for a run left part way too (Save.progress).
+local BEST = { "wave", "score", "chain", "kills", "winTime", "endless", "reached", "bosses" }
 -- threat: the highest Threat level the creature has won at (when wins > 0).
 local PER_CREATURE = { "runs", "wins", "bestWave", "threat", "prestige" }   -- prestige: its Workshop tree's
 
@@ -161,6 +168,13 @@ function Save.parse(text)
     -- the seen list).
     for id in pairs(p.badge) do p.seen[id] = 1 end
     for id in pairs(p.variant) do p.seen[id] = 1 end
+    -- Profiles from before the systems opened in steps that had played a run
+    -- (banked, or left part way: a card seen, a tip shown): all open, and the
+    -- notes new with the steps counted as read.
+    if valid and from < 6 and ((p.runs or 0) > 0 or next(p.seen) or next(p.tips)) then
+        p.allOpen = 1
+        for _, id in ipairs(require("tips").OPENING) do p.tips[id] = 1 end
+    end
     if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish
@@ -277,13 +291,22 @@ function Save.hasSeen(p, id)
     return (p and p.seen and p.seen[id]) ~= nil
 end
 
--- The cards run offered or took join p's seen list. (Save.record does it;
--- main.lua too for a run left from the pause menu, which is not banked.)
+-- The cards run offered or took join p's seen list, and how far it got is
+-- kept (Save.progress). (Save.record does it; main.lua too for a run left
+-- from the pause menu, which is not banked.)
 function Save.see(p, run)
+    Save.progress(p, run)
     p.seen = p.seen or {}
     for id in pairs(run.seen or {}) do p.seen[id] = 1 end
     for _, id in ipairs(run.picks or {}) do p.seen[id] = 1 end
     for _, v in ipairs(run.variants or {}) do if v.id then p.seen[v.id] = 1 end end
+end
+
+-- How far run got, for the milestones that open the game's systems
+-- (milestones.lua): kept for a run left part way too.
+function Save.progress(p, run)
+    p.best.reached = math.max(p.best.reached or 0, run.reached or 0)
+    p.best.bosses = math.max(p.best.bosses or 0, run.bosses or 0)
 end
 
 function Save.record(p, run, score, creatureId)

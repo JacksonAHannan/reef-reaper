@@ -221,4 +221,36 @@ variant.skewer = 2
         local _, none = Save.erase(memfs(), "x")
         t.eq(none, nil, "nothing to keep: nothing kept")
     end,
+
+    -- (2026-12-05, the owner: every profile that has already played a run
+    -- opens everything; a new one meets the systems in steps.)
+    ["a profile that has played a run opens every system; an unplayed one does not"] = function(t)
+        local Milestones = require("milestones")
+        for _, text in ipairs({ "version = 5\nruns = 1\n", "version = 2\nruns = 4\n",
+                "version = 5\nseen.razor_fins = 1\n", "version = 5\ntips.shop = 1\n" }) do
+            local p = Save.parse(text)
+            t.eq(Milestones.closed(p), nil, text)
+            for _, id in ipairs(require("tips").OPENING) do t.eq(p.tips[id], 1, id .. " counted read") end
+            t.eq(Milestones.closed(Save.parse(Save.serialize(p))), nil, "kept through a save")
+        end
+        for _, text in ipairs({ "", "version = 5\nruns = 0\ncores = 0\n" }) do
+            local p = Save.parse(text)
+            t.ok(Milestones.closed(p), "never played: " .. text)
+            t.eq(p.tips.tray, nil)
+        end
+        local new = Save.parse(Save.serialize(Save.defaults()))
+        t.ok(Milestones.closed(new).tray, "a new profile saved and loaded stays in steps")
+        new.runs, new.seen.razor_fins = 3, 1
+        t.ok(Milestones.closed(Save.parse(Save.serialize(new))).tray, "its own later runs do not open them")
+    end,
+
+    ["how far a run got is kept, banked or left part way"] = function(t)
+        local p = Save.defaults()
+        Save.see(p, { reached = 9, bosses = 2 })             -- (left from the pause menu)
+        Save.see(p, { reached = 3, bosses = 0 })
+        local q = Save.parse(Save.serialize(p))
+        t.eq(q.best.reached, 9); t.eq(q.best.bosses, 2)
+        t.eq(require("milestones").closed(q).tray, nil, "the boss counts")
+        t.eq(require("milestones").closed(q).routes, nil, "and wave 9")
+    end,
 }

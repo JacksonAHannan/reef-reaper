@@ -22,6 +22,18 @@ local function inShop(offers, seed)
     return g
 end
 
+-- A new profile's run in its first shop (milestones.lua), its offers set.
+local function newShop(offers, seed)
+    local g = H.newPlayer(seed or 1)
+    H.toDraft(g, nil, 0)
+    if offers then
+        local s = g.shop
+        s.offers, s.tiers, s.variants, s.gifts = {}, {}, {}, {}
+        for i, id in ipairs(offers) do s.offers[i], s.tiers[i], s.gifts[i] = id, 1, 0 end
+    end
+    return g
+end
+
 -- The first n Fins cards.
 local function fins(n)
     local out = {}
@@ -284,5 +296,35 @@ return {
     ["a run starts with an empty purse and tray"] = function(t)
         local g = H.started(1)
         t.eq(g.purse, 0); t.eq(#g.tray, 0)
+    end,
+
+    -- A new profile's run (the owner's ladder, 2026-12-05): no tray or
+    -- banish before the first boss.
+    ["without the tray: a full part sells what it gives up, and nothing goes to a tray"] = function(t)
+        local f = fins(3)
+        local g = newShop({ f[1], f[2], f[3] })
+        t.eq(Shop.traySize(g), 0); t.ok(not Shop.trayFree(g))
+        g.purse = 10000
+        t.ok(not g:shopBuyToTray(1), "no tray to buy into")
+        g:shopBuy(1); g:shopBuy(1)                           -- the Fins' two places full
+        t.ok(not g:shopToTray(f[1]), "nor to move a card to")
+        local purse, paid = g.purse, g.paid[f[1]]
+        local ok, _, fate, old = g:shopBuy(1)
+        t.ok(ok); t.eq(fate, "sold"); t.eq(old, f[1])
+        t.eq(g.purse, purse - g.paid[f[3]] + Shop.sellValue(g, f[1], paid), "sold for half")
+        t.eq(#(g.tray or {}), 0)
+    end,
+
+    ["without banish: neither the shop nor a pick banishes, even with one in hand"] = function(t)
+        local g = newShop()
+        g.banishes = 3
+        local first = g.shop.offers[1]
+        t.ok(not g:shopBanish(1))
+        t.eq(g.shop.offers[1], first); t.eq(g.banishes, 3)
+        local d = H.newPlayer(2)
+        H.toDraft(d, { "razor_fins", "acid_wake", "venom_glands" }, 1)
+        d.banishes = 3
+        t.ok(not d:draftBanish(1))
+        t.eq(d.draft.offers[1], "razor_fins"); t.eq(d.banishes, 3)
     end,
 }
