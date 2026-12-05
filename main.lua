@@ -950,6 +950,9 @@ local function handleEvent(e)
         Effects.spawn(x, y, 2, MINT, 60, 2)
     elseif kind == "mendstart" then
         Sound.play("pickup", 0.35, fx.panX(x))
+    elseif kind == "shellcrack" then                    -- (a Shieldback's shell cracked open by spit)
+        Sound.play("shieldbreak", 0.7, fx.panX(x))
+        Effects.spawn(x, y, 10, IVORY, 200, 3)
     elseif kind == "shieldblock" then                   -- (a glob glancing off a Shieldback's shell)
         Sound.play("parry", 0.45, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 120, 2)
@@ -7785,7 +7788,13 @@ end
 -- (art/QUEUE.md).
 fx.shellFlash = setmetatable({}, { __mode = "k" })
 function fx.drawShell(a, t)
+    if (a.shellOpen or 0) > 0 then                       -- (cracked open: a few shards, dim)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
+        fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.78, 1, 3, 0, nil, a.face - Game.SHIELD.ARC, a.face + Game.SHIELD.ARC)
+        return
+    end
     local A = Game.SHIELD.ARC
+    local chips = a.shellChips or 0
     local r = math.max(a.w, a.h) * 0.78
     local f = fx.shellFlash[a]
     local k = f and math.max(0, 1 - (t - f) / 0.18) or 0
@@ -7793,7 +7802,9 @@ function fx.drawShell(a, t)
         local c = (layer == 1) and IVORY or { 0.31, 0.85, 1 }        -- (the bolts' cyan)
         local alpha = (layer == 1) and 1 or (0.7 + 0.3 * k)
         love.graphics.setColor(c[1], c[2], c[3], alpha)
-        fx.tellRing(a.cx, a.cy, r + layer * Sprites.SCALE, 1, 0, 0, nil, a.face - A, a.face + A)
+        -- (chipped: gaps open in it as it nears cracking)
+        local gap = (chips >= Game.SHIELD.CRACK * 0.6) and 2 or ((chips >= Game.SHIELD.CRACK * 0.3) and 1 or 0)
+        fx.tellRing(a.cx, a.cy, r + layer * Sprites.SCALE, (gap > 0) and 3 or 1, gap, layer, nil, a.face - A, a.face + A)
     end
 end
 

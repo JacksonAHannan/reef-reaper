@@ -117,6 +117,34 @@ return {
         t.ok(a.hp < hp or a.dead, "hurt from behind")
     end,
 
+    ["spit that keeps on cracks the shell open a while; left alone, it mends"] = function(t)
+        local g = themed(6, "shieldwall")
+        local a = find(g, "shieldback")
+        local px, py = centre(g)
+        local S = Game.SHIELD
+        for _ = 1, S.CRACK do
+            g.bullets = {}
+            globAt(g, a, a.cx + (px - a.cx) * 0.2, a.cy + (py - a.cy) * 0.2)
+            g.player.invulnerable = 999; g.fireCooldown = math.huge
+            g:update(DT, {})
+        end
+        t.ok((a.shellOpen or 0) > 0, "cracked open")
+        t.ok(not Game.shieldFacing(a, px, py), "the spit aims at it now")
+        local hp = a.hp
+        g.bullets = {}
+        globAt(g, a, a.cx + (px - a.cx) * 0.2, a.cy + (py - a.cy) * 0.2)
+        g:update(DT, {})
+        t.ok(a.hp < hp or a.dead, "a glob hurts it from the front")
+        step(g, S.OPEN + 0.1)
+        t.ok(a.dead or (a.shellOpen or 0) <= 0, "then shut again")
+        -- Chips mend when it is left alone.
+        if not a.dead then
+            a.shellChips, a.chipAt = 4, g.waveTime
+            step(g, S.MEND * 5 + 0.1)
+            t.near(a.shellChips, 0, 1e-6, "mended")
+        end
+    end,
+
     ["a dash bite goes through the shell"] = function(t)
         local g = themed(6, "shieldwall")
         local a = find(g, "shieldback")

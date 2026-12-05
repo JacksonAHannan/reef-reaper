@@ -804,6 +804,11 @@ end
 
 -- A Shieldback turns its shell toward the creature (game.lua Game.SHIELD).
 local function turnShell(state, e, dt)
+  if (e.shellOpen or 0) > 0 then e.shellOpen = e.shellOpen - dt end       -- (cracked open: a while)
+  -- (The chips mend only once it is left alone a MEND s.)
+  if (e.shellChips or 0) > 0 and (state.waveTime or 0) - (e.chipAt or -99) > SHIELD.MEND then
+    e.shellChips = math.max(0, e.shellChips - dt / SHIELD.MEND)
+  end
   local px, py = playerCenter(state)
   local want = math.atan2(py - e.cy, px - e.cx)
   local face = e.face or want

@@ -315,12 +315,17 @@ local ENEMY_TYPES = {
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = { shieldback = "plated", wrasse = "lanternfish", coiler = "hookfang", chainjelly = "pulsejelly",
+Game.ART_STANDIN = { wrasse = "lanternfish", coiler = "hookfang", chainjelly = "pulsejelly",
   latcher = "pilferer" }
 -- The Shieldback's shell: globs from within ARC of where it faces glance
 -- off; it turns TURN rad/s toward the creature, so a creature that swims
 -- round it (or dashes past) gets at its flank.
-Game.SHIELD = { ARC = math.rad(62), TURN = 1.1 }
+-- Every glob that glances off chips it; CRACK chips crack it open for OPEN
+-- s (everything hits), and the chips mend one each MEND s it is left alone
+-- (the bot's sweep, 2026-12-04: a spit build could never get through, so
+-- waves of Shieldbacks never ended; as the bosses' armour, it gives way to
+-- hitting that keeps on).
+Game.SHIELD = { ARC = math.rad(62), TURN = 1.1, CRACK = 8, OPEN = 3.0, MEND = 1.5 }
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {
@@ -1823,7 +1828,7 @@ function Game.doomed(state, a)
 end
 -- Whether a Shieldback's shell covers the way to (x, y).
 function Game.shieldFacing(a, x, y)
-  if a.type ~= "shieldback" or not a.face then return false end
+  if a.type ~= "shieldback" or not a.face or (a.shellOpen or 0) > 0 then return false end
   local d = math.atan2(y - a.cy, x - a.cx) - a.face
   d = (d + math.pi) % (2 * math.pi) - math.pi
   return math.abs(d) <= Game.SHIELD.ARC
@@ -2963,9 +2968,15 @@ local function stepWorld(state, dt, input)
         target, index = scanFirstHit(aliens, b)
       end
       if target and Game.shieldBlocks(target, b) then
-        -- A Shieldback's shell: the glob glances off, spent (pierce or not).
+        -- A Shieldback's shell: the glob glances off, spent (pierce or not),
+        -- and chips it; enough chips crack it open (Game.SHIELD).
         b.spent, anySpent = true, true
         emit(state, "shieldblock", b.x + b.w / 2, b.y + b.h / 2, { face = target.face })
+        target.shellChips, target.chipAt = (target.shellChips or 0) + 1, state.waveTime
+        if target.shellChips >= Game.SHIELD.CRACK then
+          target.shellChips, target.shellOpen = 0, Game.SHIELD.OPEN
+          emit(state, "shellcrack", target.cx, target.cy)
+        end
       elseif target then
         if b.pierce and b.pierce > 0 then
           b.pierce = b.pierce - 1
