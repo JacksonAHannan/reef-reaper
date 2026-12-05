@@ -15,6 +15,28 @@ with the music. Bosses go further.
 
 ## Open
 
+30. [ ] **The game's window and taskbar icon** (2026-12-05, the coordinator's
+   priority: the window still showed LÖVE's default heart; a release shows
+   its own). One frame, 32x32, built to `assets/sprites/app_icon.png`;
+   main.lua already loads that path with love.window.setIcon when it exists.
+   It must read at 32 px in the taskbar and at 16 px in the title bar, on
+   light and dark taskbars: one bold silhouette, few colours, strong edge
+   contrast, no fine detail or text.
+   - Progress (2026-12-05): **drawn** (the commit that adds this line):
+     `art/pxo/app_icon.pxo` (one layer), `art/src/app_icon.lua`, registered
+     in `art/src/index.lua` after `bg_menu` (tier 3, no lineup). The Spitfin,
+     the starting creature, seen from above as the game shows it, its head
+     filling a rounded square of deep water (`glow_deep`, a `glow_dark` rim;
+     the corners transparent): violet flesh lit mint on the left, its gaping
+     maw ringed with great ivory fangs, the acid glow deep in its throat,
+     three violet eyes down each side, paddle pectorals, its body running
+     off the bottom edge. Checked by preview on a light (#F3F3F3) and a dark
+     (#202020) taskbar at 32 px and box-shrunk to 16 px, and loaded with
+     love.image.newImageData (32x32, corners clear). Weak spots: below the
+     maw the body is a plain violet trunk; at 16 px the fangs merge into a
+     pale ring, so it reads as a monster's mouth more than as the Spitfin.
+     Ticked when the owner has seen it on the taskbar.
+
 29. [ ] **A whale carcass** (2026-12-04, overnight; for the Whale Fall
    theme, still to be built in code: the content-depth plan's second
    batch). A whale fall on the seabed in the middle of the water, its

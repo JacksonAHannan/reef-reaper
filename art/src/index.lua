@@ -297,4 +297,6 @@ return {
     { name = "logo", tier = 3, group = "ui", lineup = false },
     { name = "bg_title", tier = 3, group = "ui", lineup = false },
     { name = "bg_menu", tier = 3, group = "ui", lineup = false },
+    -- The window and taskbar icon (art/QUEUE.md job 30), loaded by main.lua.
+    { name = "app_icon", tier = 3, group = "ui", lineup = false },
 }

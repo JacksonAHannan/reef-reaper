@@ -12947,4 +12947,12 @@ return {
             still = { row = 0, frames = 1 },
         },
     },
+    app_icon = {
+        image = "app_icon.png",
+        frameW = 32,
+        frameH = 32,
+        anims = {
+            icon = { row = 0, frames = 1 },
+        },
+    },
 }

@@ -44,7 +44,9 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   crowns in `card_frames` and the family gems `ui_gems` (see "Card frames by
   family"); and the late-wave attack effects `torchfin_beam`,
   `bombardier_sac`, `rift_crack`, `shadowfin_shadow` and `tell_chevron`
-  (see "Attack effects").
+  (see "Attack effects"); and the window and taskbar icon `app_icon` (the
+  Spitfin's fanged maw on a rounded square of deep water, art/QUEUE.md job
+  30).
 - **Retired generators:** the scratch logo generators (never in the repo);
   bggen `title` (it now stops with an error); the boss specs and the ship
   specs (stubs); the scratch icon compositor (never in the repo); bggen
