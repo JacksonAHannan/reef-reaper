@@ -34,31 +34,33 @@ function Controls.button(button, mode)
         if button == "y" then return "i", false, false end      -- inspect the focused thing
         return nil, false, false
     end
-    if button == "y" and (mode == "playing" or mode == "waveclear" or mode == "paused") then
-        return "i", false, false                                -- inspect: YOUR BODY
-    end
-    -- Y (Triangle) opens the Workshop between runs.
-    if button == "y" and (mode == "title" or mode == "gameover" or mode == "victory") then
-        return "tab", false, false
-    end
-    -- On the title screen the D-pad chooses the creature.
-    if mode == "title" and (button == "dpleft" or button == "dpright") then
-        return (button == "dpleft") and "left" or "right", false, false
-    end
     local inMenu = (mode == "title" or mode == "gameover" or mode == "victory")
-    if button == "start" then
-        return inMenu and "return" or "p", false, false
-    elseif button == "back" then
-        -- Back (View, Share) opens the settings on the title and pause screens.
-        if mode == "title" or mode == "paused" then return "o", false, false end
-        if not inMenu then return "p", false, false end
-    elseif button == "a" then
-        if mode == "title" then return "return", false, false end
-        return nil, true, false
-    elseif button == "rightshoulder" then
-        return nil, true, false
-    elseif button == "b" or button == "leftshoulder" then
-        return nil, false, true
+    if inMenu then
+        -- Y (Triangle) opens the Workshop between runs; on the title the D-pad
+        -- chooses the creature and A hunts.
+        if button == "y" then return "tab", false, false end
+        if mode == "title" and (button == "dpleft" or button == "dpright") then
+            return (button == "dpleft") and "left" or "right", false, false
+        end
+        if button == "start" then return "return", false, false end
+        if button == "back" then return (mode == "title") and "o" or nil, false, false end
+        if button == "a" then
+            if mode == "title" then return "return", false, false end
+            return nil, true, false
+        end
+        if button == "rightshoulder" then return nil, true, false end
+        if button == "b" or button == "leftshoulder" then return nil, false, true end
+        return nil, false, false
+    end
+    -- In play (and paused): Start pauses, Back (View, Share) pauses or, paused,
+    -- opens the settings; the play buttons do what the pad's map has them do.
+    if button == "start" then return "p", false, false end
+    if button == "back" then return (mode == "paused") and "o" or "p", false, false end
+    local act = Controls.padMap[button]
+    if act == "dash" then return nil, true, false end
+    if act == "jaw" then return nil, false, true end
+    if act == "body" then
+        if mode == "playing" or mode == "waveclear" or mode == "paused" then return "i", false, false end
     end
     return nil, false, false
 end
@@ -86,23 +88,56 @@ Controls.PROMPTS = {
     },
 }
 
--- The keyboard's dash and Jaw keys can be rebound (2026-12-04, overnight on
--- the owner's standing approval: control remapping, a 1.0 basic). A binding
--- is a LOVE key name; "shift" is either Shift. Keys the game already uses
--- for moving, menus and the rest cannot be taken.
-Controls.DEFAULT_KEYS = { dash = "shift", jaw = "space" }
-Controls.RESERVED = {
+-- Control remapping (2026-12-04, overnight: the keyboard's dash and Jaw;
+-- 2026-12-05, the owner's pick for 1.0: "full key remapping"). Every play
+-- action of the keyboard has a binding, and each of the pad's play buttons
+-- an action.
+--
+-- The keyboard. A binding is a LOVE key name ("shift": either Shift), or
+-- "@x": the key in x's place on a US keyboard (its scancode), so moving's
+-- defaults, WASD, are ZQSD on AZERTY and the same four keys on any layout.
+-- The game reads canonical keys: Controls.translate turns a press into the
+-- canonical key of the action bound to it (CANON: w a s d moving, p pause, i
+-- YOUR BODY, m mute), passes the dash's and the Jaw's keys as they are (play
+-- matches them: Controls.matches), and drops a canonical letter no action
+-- holds now (W moved off MOVE UP does nothing; an AZERTY A is not a second
+-- left). The arrows, Enter, Esc and the menus' letters never move (FIXED),
+-- so no binding can lock a player out of the menus.
+Controls.KEY_ACTIONS = { "up", "down", "left", "right", "dash", "jaw", "pause", "body", "mute" }
+Controls.KEY_LABELS = { up = "MOVE UP", down = "MOVE DOWN", left = "MOVE LEFT", right = "MOVE RIGHT",
+    dash = "DASH", jaw = "JAW", pause = "PAUSE", body = "YOUR BODY", mute = "MUTE" }
+Controls.CANON = { up = "w", down = "s", left = "a", right = "d", pause = "p", body = "i", mute = "m" }
+Controls.KEY_DEFAULTS = { up = "@w", down = "@s", left = "@a", right = "@d", dash = "shift", jaw = "space",
+    pause = "p", body = "i", mute = "m" }
+Controls.DEFAULT_KEYS = Controls.KEY_DEFAULTS                    -- (its first name)
+Controls.FIXED = {
     escape = true, ["return"] = true, kpenter = true, backspace = true, tab = true,
-    up = true, down = true, left = true, right = true, w = true, a = true, s = true, d = true,
-    p = true, m = true, o = true, i = true, r = true, b = true, u = true, x = true, f11 = true,
+    up = true, down = true, left = true, right = true, pageup = true, pagedown = true,
+    r = true, b = true, u = true, x = true, o = true,                -- (the shop's and the title's letters)
     ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true,
+    lalt = true, ralt = true, lgui = true, rgui = true, menu = true, application = true,
 }
--- Whether key may be bound (a function key, the reserved and the empty may not).
-function Controls.bindable(key)
-    if type(key) ~= "string" or key == "" or Controls.RESERVED[key] then return false end
-    if key:match("^f%d+$") then return false end
-    return true
+Controls.RESERVED = Controls.FIXED                               -- (its first name)
+-- The Collection's letters: no moving action may take them (a menu would
+-- read the move instead); the dash and the Jaw may (they act only in play).
+local MENU_LETTERS = { q = true, e = true, v = true }
+local CANON_LETTER = {}
+for _, c in pairs(Controls.CANON) do CANON_LETTER[c] = true end
+Controls.keys = {}
+
+-- Whether binding b suits action (a canonical action may take a canonical
+-- letter or a place; the dash and the Jaw neither).
+function Controls.validBinding(action, b)
+    if type(b) ~= "string" or b == "" then return false end
+    local canon = Controls.CANON[action] ~= nil
+    if b:sub(1, 1) == "@" then return canon and #b == 2 and b:sub(2):match("^%l$") ~= nil end
+    if Controls.FIXED[b] or b:match("^f%d+$") then return false end
+    if canon then return not MENU_LETTERS[b] end
+    return not CANON_LETTER[b]
 end
+-- Whether key may be bound to the dash or the Jaw (its first use).
+function Controls.bindable(key) return Controls.validBinding("dash", key) end
+
 -- Whether a pressed key is the binding (shift: either Shift; a Shift or
 -- Ctrl key bound on one side takes both sides).
 function Controls.matches(key, binding)
@@ -112,64 +147,198 @@ function Controls.matches(key, binding)
     if binding == "lctrl" or binding == "rctrl" then return key == "lctrl" or key == "rctrl" end
     return key == binding
 end
--- A binding as a prompt shows it.
+-- Whether a press (key, scancode) is binding b (a place: by its scancode).
+function Controls.pressed(b, key, scancode)
+    if not b then return false end
+    if b:sub(1, 1) == "@" then return scancode ~= nil and scancode == b:sub(2) end
+    return Controls.matches(key, b)
+end
+
+-- The bindings in force: t[action] for each, the default where t has none
+-- or one unfit; a binding taken twice (a hand-edited file) goes back to its
+-- default.
+function Controls.setKeys(t)
+    t = t or {}
+    local K, seen = {}, {}
+    for _, a in ipairs(Controls.KEY_ACTIONS) do
+        local b = t[a]
+        if not Controls.validBinding(a, b) then b = Controls.KEY_DEFAULTS[a] end
+        local same = (b:sub(1, 1) == "@") and b:sub(2) or b
+        if seen[same] then b = Controls.KEY_DEFAULTS[a]; same = (b:sub(1, 1) == "@") and b:sub(2) or b end
+        seen[same] = true
+        K[a] = b
+    end
+    Controls.keys = K
+    return K
+end
+
+-- A press as the game reads it (see above). scancode nil (a key sent by a
+-- script): as it is.
+function Controls.translate(key, scancode)
+    if scancode == nil then return key end
+    local K = Controls.keys
+    for _, a in ipairs(Controls.KEY_ACTIONS) do
+        local canon = Controls.CANON[a]
+        if canon and Controls.pressed(K[a], key, scancode) then return canon end
+    end
+    if Controls.pressed(K.dash, key, scancode) or Controls.pressed(K.jaw, key, scancode) then return key end
+    if CANON_LETTER[key] then return nil end
+    return key
+end
+Controls.positional = Controls.translate                         -- (its first name: WASD by place)
+
+-- Bind action to the press (key, scancode). A press another action holds
+-- swaps the two (that one takes this one's old key), unless the old key
+-- does not suit it. Returns whether it was bound, and the action swapped.
+function Controls.bind(action, key, scancode)
+    local want = (key == "lshift" or key == "rshift") and "shift" or key
+    if not Controls.validBinding(action, want) then return false end
+    local K = Controls.keys
+    local old = K[action]
+    for _, other in ipairs(Controls.KEY_ACTIONS) do
+        if other ~= action and Controls.pressed(K[other], key, scancode) then
+            if not Controls.validBinding(other, old) then return false end
+            K[other], K[action] = old, want
+            return true, other
+        end
+    end
+    K[action] = want
+    return true
+end
+
+-- A binding as a prompt shows it (a place: the key this keyboard has there,
+-- when known: Controls.applyLayout).
 function Controls.keyName(binding)
     local names = { shift = "SHIFT", lshift = "SHIFT", rshift = "SHIFT", lctrl = "CTRL", rctrl = "CTRL",
         lalt = "ALT", ralt = "ALT", space = "SPACE", lgui = "SUPER", rgui = "SUPER" }
-    return names[binding] or tostring(binding):upper()
-end
--- Moving by place, not by letter (2026-12-05, overnight: other keyboard
--- layouts): W, A, S and D are read where they sit on a US keyboard, so ZQSD
--- moves on AZERTY and the same four keys on any layout; a W, A, S or D
--- printed elsewhere does nothing (nil), so no direction has two keys. Every
--- other key keeps its letter. scancode nil (a key sent by a script): as is.
-Controls.MOVE_LETTERS = { w = true, a = true, s = true, d = true }
-function Controls.positional(key, scancode)
-    if scancode == nil then return key end
-    if Controls.MOVE_LETTERS[scancode] then return scancode end
-    if Controls.MOVE_LETTERS[key] then return nil end
-    return key
-end
--- The move prompt with the four keys as this keyboard prints them (keyAt:
--- love.keyboard.getKeyFromScancode); WASD when they can't be read.
-function Controls.applyLayout(keyAt)
-    local s = ""
-    for _, sc in ipairs({ "w", "a", "s", "d" }) do
-        local ok, k = pcall(keyAt, sc)
-        if not ok or type(k) ~= "string" or #k ~= 1 then s = "WASD"; break end
-        s = s .. k:upper()
+    binding = tostring(binding)
+    if binding:sub(1, 1) == "@" then
+        local k
+        if Controls.keyAt then
+            local ok, got = pcall(Controls.keyAt, binding:sub(2))
+            if ok and type(got) == "string" and #got == 1 then k = got end
+        end
+        return (k or binding:sub(2)):upper()
     end
-    Controls.PROMPTS.keyboard.move = "ARROWS / " .. s
-end
--- The keyboard prompts with the bindings in them.
-function Controls.applyKeys(keys)
-    local K = Controls.PROMPTS.keyboard
-    K.dash = Controls.keyName(keys.dash or Controls.DEFAULT_KEYS.dash)
-    K.bomb = Controls.keyName(keys.jaw or Controls.DEFAULT_KEYS.jaw)
-    K.bombShort = K.bomb
+    return names[binding] or binding:upper()
 end
 
--- The pad's layout (2026-12-05, overnight: the pad's half of control
--- remapping): SWAPPED trades the dash and the Jaw, A/RB/RT with B/LB/LT, in
--- play only (the menus keep A to choose and B to go back: PROMPTS.back).
-Controls.PAD_SWAP = false
-local PAD_BASE = {}
-for _, fam in ipairs({ "xbox", "playstation" }) do
-    local P = Controls.PROMPTS[fam]
-    PAD_BASE[fam] = { dash = P.dash, bomb = P.bomb, bombShort = P.bombShort, dashShort = P.dash:match("^(%S+)") }
+-- The keyboard prompts from the bindings (and the four moving keys as this
+-- keyboard prints them).
+local function keyboardPrompts()
+    local K, P = Controls.keys, Controls.PROMPTS.keyboard
+    local function name(a) return Controls.keyName(K[a] or Controls.KEY_DEFAULTS[a]) end
+    local move = name("up") .. name("left") .. name("down") .. name("right")
+    P.move = "ARROWS / " .. ((#move == 4) and move or (name("up") .. " " .. name("left") .. " " .. name("down") .. " " .. name("right")))
+    P.dash = name("dash")
+    P.bomb = name("jaw")
+    P.bombShort = P.bomb
+    P.pause = name("pause") .. " OR ESC"
+    P.mute = name("mute")
+    P.inspect = name("body") .. " / MOUSE"
+    P.body = name("body")
 end
-function Controls.applyPad(swap)
-    Controls.PAD_SWAP = swap and true or false
-    for fam, b in pairs(PAD_BASE) do
+-- The keys' layout: keyAt is love.keyboard.getKeyFromScancode (nil: unknown).
+function Controls.applyLayout(keyAt)
+    Controls.keyAt = keyAt
+    keyboardPrompts()
+end
+-- The bindings in force (all of them: t[action], defaults for the rest),
+-- and the keyboard's prompts with them.
+function Controls.applyKeys(t)
+    Controls.setKeys(t)
+    keyboardPrompts()
+end
+
+-- The pad (the owner's pick: full remapping). Each of its play buttons
+-- (PAD_BUTTONS) does one action in play (PAD_ACTIONS: the dash, the Jaw,
+-- YOUR BODY, or nothing); the menus keep their own (A chooses, B goes back,
+-- Y inspects, Start pauses, View opens the settings). PAD_SWAPPED is the
+-- old PAD LAYOUT's SWAPPED.
+Controls.PAD_BUTTONS = { "a", "b", "x", "y", "leftshoulder", "rightshoulder", "lefttrigger", "righttrigger" }
+Controls.PAD_ACTIONS = { "dash", "jaw", "body", "none" }
+Controls.PAD_ACTION_NAMES = { dash = "DASH", jaw = "JAW", body = "YOUR BODY", none = "NOTHING" }
+Controls.PAD_DEFAULT = { a = "dash", b = "jaw", x = "none", y = "body", leftshoulder = "jaw", rightshoulder = "dash",
+    lefttrigger = "jaw", righttrigger = "dash" }
+Controls.PAD_SWAPPED = { a = "jaw", b = "dash", x = "none", y = "body", leftshoulder = "dash", rightshoulder = "jaw",
+    lefttrigger = "dash", righttrigger = "jaw" }
+Controls.PAD_NAMES = {
+    xbox = { a = "A", b = "B", x = "X", y = "Y", leftshoulder = "LB", rightshoulder = "RB", lefttrigger = "LT", righttrigger = "RT" },
+    playstation = { a = "CROSS", b = "CIRCLE", x = "SQUARE", y = "TRIANGLE", leftshoulder = "L1", rightshoulder = "R1",
+        lefttrigger = "L2", righttrigger = "R2" },
+}
+Controls.padMap = {}
+local PAD_ACTION_OK = { dash = true, jaw = true, body = true, none = true }
+
+-- The pad's prompts from its map: an action's face and shoulder buttons
+-- (its triggers only when it has nothing else), "-" when none.
+local function padPrompts()
+    for fam, names in pairs(Controls.PAD_NAMES) do
         local P = Controls.PROMPTS[fam]
-        if Controls.PAD_SWAP then P.dash, P.bomb, P.bombShort = b.bomb, b.dash, b.dashShort
-        else P.dash, P.bomb, P.bombShort = b.dash, b.bomb, b.bombShort end
+        local function list(action)
+            local out, triggers = {}, {}
+            for _, b in ipairs(Controls.PAD_BUTTONS) do
+                if Controls.padMap[b] == action then
+                    if b:find("trigger") then triggers[#triggers + 1] = names[b] else out[#out + 1] = names[b] end
+                end
+            end
+            if #out == 0 then out = triggers end
+            return out
+        end
+        local dash, jaw, body = list("dash"), list("jaw"), list("body")
+        P.dash = (#dash > 0) and table.concat(dash, " / ") or "-"
+        P.bomb = (#jaw > 0) and table.concat(jaw, " / ") or "-"
+        P.bombShort = jaw[1] or "-"
+        P.dashShort = dash[1] or "-"
+        P.body = body[1] or "-"
     end
 end
--- A pad press's dash and Jaw, as the layout has them.
-function Controls.padActions(dash, bomb)
-    if Controls.PAD_SWAP then return bomb, dash end
-    return dash, bomb
+-- The pad's map: map[button] for each, the default where map has none.
+function Controls.setPadMap(map)
+    map = map or {}
+    local M = {}
+    for _, b in ipairs(Controls.PAD_BUTTONS) do
+        M[b] = PAD_ACTION_OK[map[b]] and map[b] or Controls.PAD_DEFAULT[b]
+    end
+    Controls.padMap = M
+    Controls.PAD_SWAP = (M.a == "jaw" and M.b == "dash")                -- (its first form's flag)
+    padPrompts()
+    return M
+end
+-- The map as settings.lua keeps it ("a:dash,b:jaw,..."), and back.
+function Controls.padMapText(map)
+    local out = {}
+    for _, b in ipairs(Controls.PAD_BUTTONS) do out[#out + 1] = b .. ":" .. tostring((map or {})[b] or Controls.PAD_DEFAULT[b]) end
+    return table.concat(out, ",")
+end
+function Controls.parsePadMap(text)
+    local map = {}
+    for b, a in tostring(text or ""):gmatch("(%w+):(%w+)") do
+        if Controls.PAD_DEFAULT[b] and PAD_ACTION_OK[a] then map[b] = a end
+    end
+    return map
+end
+-- The next action for button (dir 1 the next, -1 the one before).
+function Controls.stepPadAction(button, dir)
+    local cur, at = Controls.padMap[button] or Controls.PAD_DEFAULT[button], 1
+    for i, a in ipairs(Controls.PAD_ACTIONS) do if a == cur then at = i end end
+    local n = #Controls.PAD_ACTIONS
+    Controls.padMap[button] = Controls.PAD_ACTIONS[(at - 1 + dir) % n + 1]
+    Controls.setPadMap(Controls.padMap)
+    return Controls.padMap[button]
+end
+-- The triggers' presses (rt, lt: newly pressed) as the dash, the Jaw and
+-- YOUR BODY.
+function Controls.triggerActions(rt, lt)
+    local M = Controls.padMap
+    local function did(action) return (rt and M.righttrigger == action) or (lt and M.lefttrigger == action) or false end
+    return did("dash"), did("jaw"), did("body")
+end
+-- (Its first forms: PAD LAYOUT's SWAPPED, and the triggers' dash and Jaw.)
+function Controls.applyPad(swap) Controls.setPadMap(swap and Controls.PAD_SWAPPED or Controls.PAD_DEFAULT) end
+function Controls.padActions(rt, lt)
+    local d, b = Controls.triggerActions(rt, lt)
+    return d, b
 end
 
 -- Which prompt family suits a controller, from the name the OS reports.
@@ -181,5 +350,8 @@ function Controls.family(name)
     end
     return "xbox"
 end
+
+Controls.setKeys({})
+Controls.setPadMap({})
 
 return Controls

@@ -178,9 +178,10 @@ local function pollGamepads()
             triggerHeld[id] = held
             local rt = js:getGamepadAxis("triggerright") > Controls.TRIGGER_PRESS
             local lt = js:getGamepadAxis("triggerleft") > Controls.TRIGGER_PRESS
-            local d, b = Controls.padActions(rt and not held.rt, lt and not held.lt)   -- (the pad's layout)
+            local d, b, body = Controls.triggerActions(rt and not held.rt, lt and not held.lt)   -- (the pad's map)
             if d then pending.dash = true; useGamepad(js) end
             if b then pending.bomb = true; useGamepad(js) end
+            if body then pending.body = true; useGamepad(js) end      -- (opened in love.update)
             held.rt, held.lt = rt, lt
         end
     end
@@ -1505,8 +1506,8 @@ end
 function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
     settings = Settings.parse(ok and text or nil)
-    Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
-    Controls.applyPad(settings.padSwap)
+    Controls.applyKeys(Settings.keys(settings))
+    Controls.setPadMap(Controls.parsePadMap(settings.padMap))
     if love.keyboard and love.keyboard.getKeyFromScancode then Controls.applyLayout(love.keyboard.getKeyFromScancode) end
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
@@ -9637,7 +9638,7 @@ local function drawFooter(state)
             if jawKind then list[#list + 1] = { p.bomb, jawWord } end
             -- What the run's items do (ui.openHeld): a key on the keyboard,
             -- the pause menu on a gamepad.
-            list[#list + 1] = { p.inspect, "YOUR BODY" }           -- inspect (inspect.lua)
+            list[#list + 1] = { (lastDevice == "gamepad") and (p.body or p.inspect) or p.inspect, "YOUR BODY" }   -- inspect (inspect.lua; a pad's: its map's)
             list[#list + 1] = { p.pause, "PAUSE" }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         end
@@ -11663,6 +11664,7 @@ function love.mousemoved(mx, my)
 end
 
 function love.mousepressed(mx, my, button)
+    if ui.splash then ui.skipSplash(); return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the click)
     if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then ui.settingsMousePressed(mx, my, button); return end
@@ -16263,26 +16265,6 @@ end
 -- returns "nosave" when it saves nothing or plays its own sound).
 local function onOff(v) return v and "ON" or "OFF" end
 local function pct(v) return string.format("%d%%", math.floor((v or 1) * 100 + 0.5)) end
-local function keyRow(field, label, default)
-    return { label = label, help = "Keyboard: Enter, then the new key (Esc keeps it).",
-        value = function(id)
-            if ui.settingsCapture == id then return "PRESS A KEY" end
-            return Controls.keyName(settings[field] or default)
-        end,
-        change = function(dir, id)
-            if dir == 1 then ui.settingsCapture = id end          -- (Enter: the next key pressed is the new one)
-            Sound.play("hit", 1.6)
-            return "nosave"
-        end,
-        capture = function(key)
-            local want = (key == "lshift" or key == "rshift") and "shift" or key
-            local other = (field == "keyDash") and (settings.keyJaw or "space") or (settings.keyDash or "shift")
-            if not (want == "shift" or Controls.bindable(want)) or Controls.matches(key, other) then return false end
-            settings[field] = want
-            Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
-            return true
-        end }
-end
 ui.SETTING = {
     aimAssist = { label = "DASH AIM ASSIST", help = "Your dash bends a little toward the fish most in line with it.",
         value = function() return onOff(settings.aimAssist ~= false) end,
@@ -16352,15 +16334,6 @@ ui.SETTING = {
             settings.sfxVol = Settings.stepVolume(settings.sfxVol, dir)
             Sound.setVolumes(settings.musicVol, settings.sfxVol)
         end },
-    keyDash = keyRow("keyDash", "DASH KEY", "shift"),
-    keyJaw = keyRow("keyJaw", "JAW KEY", "space"),
-    padSwap = { label = "PAD LAYOUT", help = "Controller: SWAPPED trades the dash's buttons and the Jaw's.",
-        value = function() return settings.padSwap and "SWAPPED" or "STANDARD" end,
-        change = function()
-            settings.padSwap = not settings.padSwap
-            Controls.applyPad(settings.padSwap)
-            ui.footerKey = nil                                     -- (the prompts read the new layout)
-        end },
     rumble = { label = "RUMBLE", help = "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
         value = function() return onOff(settings.rumble ~= false) end,
         change = function()
@@ -16387,14 +16360,78 @@ ui.SETTING = {
             return "nosave"
         end },
 }
+-- Full remapping's rows (2026-12-05, the owner's pick for 1.0): KEYBOARD,
+-- every play action's key (Enter, then the new key; Esc keeps it; a key
+-- another action holds swaps the two: controls.lua Controls.bind), and
+-- CONTROLLER, what each play button does (left/right: the dash, the Jaw,
+-- YOUR BODY, nothing; the menus keep their own buttons).
+function ui.keysToSettings()
+    for _, a in ipairs(Controls.KEY_ACTIONS) do settings[Settings.KEY_FIELD[a]] = Controls.keys[a] end
+end
+for _, a in ipairs(Controls.KEY_ACTIONS) do
+    ui.SETTING["key_" .. a] = { label = Controls.KEY_LABELS[a],
+        help = (a == "up" or a == "down" or a == "left" or a == "right")
+            and "Enter, then the new key (Esc keeps it). The arrows always move too."
+            or "Enter, then the new key (Esc keeps it). A key another action has: the two swap.",
+        value = function(id)
+            if ui.settingsCapture == id then return "PRESS A KEY" end
+            return Controls.keyName(Controls.keys[a])
+        end,
+        change = function(dir, id)
+            if dir == 1 then ui.settingsCapture = id end          -- (Enter: the next key pressed is the new one)
+            Sound.play("hit", 1.6)
+            return "nosave"
+        end,
+        capture = function(key, scancode)
+            if not Controls.bind(a, key, scancode) then return false end
+            Controls.applyKeys(Controls.keys)                     -- (the prompts)
+            ui.keysToSettings()
+            return true
+        end }
+end
+ui.SETTING.keysReset = { label = "RESET KEYS", help = "Every key back to its first: WASD, Shift, Space, P, I, M.",
+    change = function(dir)
+        if dir ~= 1 then return "nosave" end
+        Controls.applyKeys({})
+        ui.keysToSettings()
+        ui.footerKey = nil
+        ui.saveSettings()
+        Sound.play("pickup")
+        return "nosave"
+    end }
+for _, b in ipairs(Controls.PAD_BUTTONS) do
+    ui.SETTING["pad_" .. b] = {
+        label = Controls.PAD_NAMES.xbox[b] .. " / " .. Controls.PAD_NAMES.playstation[b],
+        help = "What this button does in play (the menus keep their own).",
+        value = function() return Controls.PAD_ACTION_NAMES[Controls.padMap[b]] end,
+        change = function(dir)
+            Controls.stepPadAction(b, dir)
+            settings.padMap = Controls.padMapText(Controls.padMap)
+            ui.footerKey = nil                                     -- (the prompts read the new map)
+        end }
+end
+ui.SETTING.padReset = { label = "RESET BUTTONS", help = "Every button back to its first: A and RB dash, B and LB the Jaw, Y YOUR BODY.",
+    change = function(dir)
+        if dir ~= 1 then return "nosave" end
+        Controls.setPadMap({})
+        settings.padMap = Controls.padMapText(Controls.padMap)
+        ui.footerKey = nil
+        ui.saveSettings()
+        Sound.play("pickup")
+        return "nosave"
+    end }
+
 ui.SETTINGS_TABS = {
     { label = "GAME", rows = { "aimAssist", "tips", "credits", "erase", "back" } },
     { label = "VIDEO", rows = { "fullscreen", "hudScale", "motion", "back" } },
     { label = "AUDIO", rows = { "music", "musicVol", "sfxVol", "back" } },
-    { label = "CONTROLS", rows = { "keyDash", "keyJaw", "padSwap", "rumble", "back" } },
+    { label = "KEYBOARD", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",
+        "key_body", "key_mute", "keysReset", "back" } },
+    { label = "CONTROLLER", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
+        "pad_lefttrigger", "pad_righttrigger", "rumble", "padReset", "back" } },
     { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "gameSpeed", "back" } },
 }
-ui.SETTINGS_W, ui.SETTINGS_H = 780, 688
+ui.SETTINGS_W, ui.SETTINGS_H = 960, 688
 ui.SETTINGS_PITCH = 34                    -- a row and the gap under it
 ui.SETTINGS_TABS_Y, ui.SETTINGS_ROWS_Y = 70, 122          -- (from the panel's top)
 ui.settingsTab = 1
@@ -16446,12 +16483,12 @@ end
 
 -- Rebinding a key row: the next key pressed becomes it, if it may be bound
 -- and is not another action's; Esc keeps the old one.
-function ui.captureKey(key)
+function ui.captureKey(key, scancode)
     local id = ui.settingsCapture
     ui.settingsCapture = nil
     if key == "escape" then Sound.play("hit", 1.6); return end
     local S = ui.SETTING[id]
-    if not (S and S.capture and S.capture(key)) then
+    if not (S and S.capture and S.capture(key, scancode)) then
         Sound.play("hit", 0.6)                               -- (refused: a low tick)
         return
     end
@@ -17374,6 +17411,49 @@ function ui.drawFusion(state)
 end
 
 -- LOVE callbacks -----------------------------------------------------------
+-- The studio's splash at boot (2026-12-05, the owner: Ulysses Bloom
+-- Studios, its logo art job 32): the logo blooming over the wordmark, about
+-- 2.4 s, fading in and out over the title; any key, click or button skips
+-- it (that press does nothing else). The tools that drive the game clear it
+-- after loading (ui.splash = nil: the screen walk, the benchmark).
+ui.SPLASH = { IN = 0.35, HOLD = 1.6, OUT = 0.45, FPS = 10 }
+function ui.skipSplash()
+    local S = ui.SPLASH
+    local t = now() - ui.splash.t0
+    if t < S.IN + S.HOLD then ui.splash.t0 = now() - (S.IN + S.HOLD) end      -- (straight to its fade)
+end
+function ui.updateSplash()
+    local S = ui.SPLASH
+    if ui.splash and now() - ui.splash.t0 >= S.IN + S.HOLD + S.OUT then ui.splash = nil end
+end
+function ui.drawSplash()
+    local S = ui.SPLASH
+    local t = now() - ui.splash.t0
+    local fadeOut = math.max(0, math.min(1, (t - S.IN - S.HOLD) / S.OUT))
+    local a = math.min(1, t / S.IN) * (1 - fadeOut)                  -- (its content)
+    local W, H = love.graphics.getDimensions()
+    love.graphics.push("all")
+    love.graphics.origin()
+    love.graphics.setScissor()
+    love.graphics.setColor(BG[1], BG[2], BG[3], 1 - fadeOut)          -- (the title stays hidden until the fade)
+    love.graphics.rectangle("fill", 0, 0, W, H)
+    local scale, offX, offY, scaleY = ui.letterbox()
+    love.graphics.translate(offX, offY)
+    love.graphics.scale(scale, scaleY)
+    local cy = VIEW_H / 2 + 10
+    if sprites and sprites:has("studio_logo") then
+        local anim = sprites:has("studio_logo", "bloom") and "bloom" or "idle"
+        local n = #sprites.entities.studio_logo.anims[anim].quads
+        local f = math.min(n, math.floor(math.max(0, t - S.IN * 0.5) * S.FPS) + 1)   -- (the flower opens once)
+        sprites:drawScaled("studio_logo", anim, f, VIEW_W / 2, VIEW_H / 2 - 60, 0, 1, a)
+        cy = VIEW_H / 2 + 80
+    end
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(IVORY, a))
+    love.graphics.printf("ULYSSES BLOOM STUDIOS", 0, cy, VIEW_W, "center")
+    love.graphics.pop()
+end
+
 function love.load()
     love.graphics.setBackgroundColor(VOID[1], VOID[2], VOID[3], 1)
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -17413,6 +17493,7 @@ function love.load()
     ui.syncUnlocks()
     prevMode = game.mode
     acc = 0
+    ui.splash = { t0 = now() }                         -- (the studio's splash: ui.drawSplash)
 end
 
 local function updateBank(dt)
@@ -17533,7 +17614,13 @@ function love.update(dt)
     fx.updateLight()
     fx.updateTide(dt)
     comboPop = math.max(0, comboPop - dt * 3)
+    ui.updateSplash()
 
+    -- A trigger the pad's map gives YOUR BODY (pollGamepads).
+    if pending.body then
+        pending.body = false
+        if (game.mode == "playing" or game.mode == "waveclear") and not ui.body.open then ui.openBody() end
+    end
     if game.mode == "paused" then
         pending.dash, pending.bomb = false, false
         return
@@ -17670,12 +17757,16 @@ function love.draw()
 
     love.graphics.pop()
     love.graphics.setScissor()
+    if ui.splash then ui.drawSplash() end
 end
 
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
     lastDevice = "keyboard"
-    key = Controls.positional(key, scancode)           -- (WASD by place: ZQSD on AZERTY)
+    if ui.splash then ui.skipSplash(); return end
+    -- Rebinding a key takes the press as it is, before the bindings read it.
+    if ui.settingsOpen and ui.settingsCapture then ui.captureKey(key, scancode); return end
+    key = Controls.translate(key, scancode)            -- (the bindings: controls.lua; WASD by place)
     if not key then return end
 
     -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).
@@ -17699,7 +17790,6 @@ function love.keypressed(key, scancode, isrepeat)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then
-        if ui.settingsCapture then ui.captureKey(key); return end    -- (rebinding a key)
         ui.settingsKey(key)
         return
     end
@@ -17781,8 +17871,8 @@ function love.keypressed(key, scancode, isrepeat)
     local slot = KEY_SLOT[key]
     if slot then keys[slot] = true end
     -- The dash and the Jaw: their keys as bound (settings.lua, controls.lua).
-    if Controls.matches(key, settings.keyJaw or "space") then pending.bomb = true end
-    if Controls.matches(key, settings.keyDash or "shift") then pending.dash = true end
+    if Controls.matches(key, Controls.keys.jaw) then pending.bomb = true end
+    if Controls.matches(key, Controls.keys.dash) then pending.dash = true end
 
     if key == "kpenter" then key = "return" end
     if game and game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
@@ -17805,12 +17895,13 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.keyreleased(key, scancode)
-    local slot = KEY_SLOT[Controls.positional(key, scancode) or ""]
+    local slot = KEY_SLOT[Controls.translate(key, scancode) or ""]
     if slot then keys[slot] = false end
 end
 
 function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
+    if ui.splash then ui.skipSplash(); return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if not game then return end
     if ui.creditsOpen then ui.closeCredits(); return end
@@ -17886,7 +17977,6 @@ function love.gamepadpressed(joystick, button)
         return
     end
     local key, dash, bomb = Controls.button(button, game.mode)
-    dash, bomb = Controls.padActions(dash, bomb)                 -- (the pad's layout: settings)
     if key == "i" then                               -- inspect: a tooltip on the pick, YOUR BODY in play
         if game.mode == "draft" then draftKey("i") else ui.openBody() end
         return

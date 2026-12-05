@@ -39,6 +39,7 @@ local function run()
   love.window.maximize = function() end
   love.audio.setVolume(0)                     -- (silent from the start: it runs behind your own play)
   gLoad()
+  Hd.ui.splash = nil                          -- (no studio splash: the scenes start at once)
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
   local loadMs = (love.timer.getTime() - t0) * 1000
   love.keyboard.isDown = function() return false end

@@ -25,8 +25,26 @@
 --   keyDash, keyJaw the keyboard's dash and Jaw keys (controls.lua: a LOVE
 --                  key name, or "shift"); a key that may not be bound keeps
 --                  its default.
+--   keyUp, keyDown, keyLeft, keyRight, keyPause, keyBody, keyMute
+--                  the rest of the keyboard's play actions (full remapping,
+--                  2026-12-05: controls.lua; "@w" is the key in W's place).
+--   padMap         what each of the pad's play buttons does (controls.lua
+--                  Controls.padMapText); an older file's padSwap gives the
+--                  swapped map.
 
+local Controls = require("controls")
 local Settings = {}
+-- Each keyboard action's field.
+Settings.KEY_FIELD = { up = "keyUp", down = "keyDown", left = "keyLeft", right = "keyRight", dash = "keyDash",
+    jaw = "keyJaw", pause = "keyPause", body = "keyBody", mute = "keyMute" }
+local FIELD_KEY = {}
+for a, f in pairs(Settings.KEY_FIELD) do FIELD_KEY[f] = a end
+-- The keyboard's bindings in s, by action (for Controls.applyKeys).
+function Settings.keys(s)
+    local t = {}
+    for a, f in pairs(Settings.KEY_FIELD) do t[a] = s[f] end
+    return t
+end
 
 Settings.FILE = "settings.txt"
 Settings.HUD_SCALES = { 1, 1.25, 1.5 }
@@ -66,7 +84,9 @@ end
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
         aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1, tips = true,
-        keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1 }
+        keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
+        keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
+        padMap = Controls.padMapText(Controls.PAD_DEFAULT) }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -96,6 +116,7 @@ end
 -- defaults, so a damaged or older file never breaks the game.
 function Settings.parse(text)
     local s = Settings.defaults()
+    local mapSeen = false
     for line in (text or ""):gmatch("[^\r\n]+") do
         local k, v = line:match("^%s*([%w_]+)%s*=%s*(%S+)%s*$")
         if k == "hudScale" then
@@ -124,26 +145,33 @@ function Settings.parse(text)
             end
         elseif k == "padSwap" then
             s.padSwap = (v == "true")
-        elseif k == "keyDash" or k == "keyJaw" then
-            if v == "shift" or require("controls").bindable(v) then s[k] = v end
+        elseif FIELD_KEY[k] then
+            if Controls.validBinding(FIELD_KEY[k], v) then s[k] = v end
+        elseif k == "padMap" then
+            s.padMap, mapSeen = Controls.padMapText(Controls.parsePadMap(v)), true
         elseif k == "musicVol" or k == "sfxVol" then
             local n = tonumber(v)
             if n and n >= 0 and n <= 1 then s[k] = math.floor(n * 10 + 0.5) / 10 end
         end
     end
+    -- An older file's PAD LAYOUT SWAPPED: the swapped map.
+    if not mapSeen and s.padSwap then s.padMap = Controls.padMapText(Controls.PAD_SWAPPED) end
     return s
 end
 
 function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
-        "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n",
+        "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
+        "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
         Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1,
         s.musicVol or 1, s.sfxVol or 1, tostring(s.tips ~= false), s.keyDash or "shift", s.keyJaw or "space",
-        tostring(s.padSwap == true), tostring(s.rumble ~= false), s.gameSpeed or 1)
+        tostring(s.padMap == Controls.padMapText(Controls.PAD_SWAPPED)), tostring(s.rumble ~= false), s.gameSpeed or 1,
+        s.keyUp or "@w", s.keyDown or "@s", s.keyLeft or "@a", s.keyRight or "@d", s.keyPause or "p", s.keyBody or "i",
+        s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT))
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed

@@ -106,4 +106,21 @@ return {
         t.eq(Settings.parse("gameSpeed = 0.33" .. string.char(10)).gameSpeed, 1, "not a step: full")
         t.eq(Settings.parse("hudScale = 1" .. string.char(10)).gameSpeed, 1, "an older file: full")
     end,
+
+    ["every key binding and the pad's map are kept; an older file's swap carries over"] = function(t)
+        local Controls = require("controls")
+        local s = Settings.defaults()
+        t.eq(s.keyUp, "@w"); t.eq(s.keyPause, "p"); t.eq(s.padMap, Controls.padMapText(Controls.PAD_DEFAULT))
+        s.keyUp, s.keyBody, s.keyPause, s.keyDash = "i", "@w", "k", "j"
+        s.padMap = Controls.padMapText({ x = "dash", a = "none" })
+        local back = Settings.parse(Settings.serialize(s))
+        t.eq(back.keyUp, "i"); t.eq(back.keyBody, "@w"); t.eq(back.keyPause, "k"); t.eq(back.keyDash, "j")
+        t.eq(Controls.parsePadMap(back.padMap).x, "dash")
+        t.eq(Controls.parsePadMap(back.padMap).a, "none")
+        t.eq(Settings.parse("keyUp = escape").keyUp, "@w", "a fixed key: its default")
+        t.eq(Settings.parse("keyDash = w").keyDash, "shift", "the dash never takes a moving letter")
+        local old = Settings.parse("padSwap = true")
+        t.eq(old.padMap, Controls.padMapText(Controls.PAD_SWAPPED), "an older file's swap")
+        t.eq(Settings.keys(back).up, "i")
+    end,
 }

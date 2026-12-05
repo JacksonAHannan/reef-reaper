@@ -30,6 +30,7 @@ end
 function love.load()
     love.window.maximize = function() end           -- (the game maximizes its window; the walk keeps it small)
     gameLoad()
+    H.ui.splash = nil                               -- (no studio splash: the walk starts at the title)
     love.window.minimize()                          -- (out of the way; it still draws)
     local failed = love.filesystem.load("uiwalk.lua")()(H, gameUpdate, gameDraw, frames)
     love.event.quit((failed or 0) > 0 and 1 or 0)
