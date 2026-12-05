@@ -16500,6 +16500,9 @@ end
 -- the art-pixel grid so the edge steps as pixel art. The canvas holds
 -- premultiplied colour, so an added glow (alpha 0) fades with the rest.
 -- Enemy shots, telegraphs and hostile clouds are never in a run.
+-- The canvas goes in only at a run's first draw (fx.ownWatch): most runs are
+-- empty (bare, four of the five), and each cost two canvas switches and a
+-- screen-wide shader pass for nothing.
 fx.OWN_FADE_SHADER = [[
 extern vec2 centre;
 extern number radius;
@@ -16514,6 +16517,37 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     return Texel(tex, tc) * k * color;
 }
 ]]
+-- Every love.graphics call that puts something on the target; while a run
+-- waits for its first draw each goes through fx.ownOpen first. So does
+-- push("all"), whose pop would otherwise put the old canvas back over ours.
+fx.OWN_DRAWS = { "draw", "rectangle", "circle", "ellipse", "line", "polygon", "arc", "points", "print", "printf" }
+function fx.ownWatch(on)
+    if not fx.ownHooks then
+        fx.ownReal, fx.ownHooks = {}, {}
+        for _, name in ipairs(fx.OWN_DRAWS) do
+            local real = love.graphics[name]
+            fx.ownReal[name] = real
+            fx.ownHooks[name] = function(...) fx.ownOpen(); return real(...) end
+        end
+        local push = love.graphics.push
+        fx.ownReal.push = push
+        fx.ownHooks.push = function(...)
+            if (...) == "all" then fx.ownOpen() end
+            return push(...)
+        end
+    end
+    for name, f in pairs(on and fx.ownHooks or fx.ownReal) do love.graphics[name] = f end
+    fx.ownWaiting = on
+end
+-- The run's first draw: its canvas in. A draw into a canvas of the effect's
+-- own (a cloud's, a glow's) passes by, as does one after the target was reset
+-- (the crash screen).
+function fx.ownOpen()
+    if not fx.ownWaiting or love.graphics.getCanvas() ~= fx.ownPrev then return end
+    fx.ownWatch(false)
+    love.graphics.setCanvas(fx.ownCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+end
 function fx.ownBegin(state)
     local p = state.player
     if fx.ownOn or not (settings.fadeOwnFx and p and p.w) or state.mode == "title" then return false end
@@ -16541,12 +16575,16 @@ function fx.ownBegin(state)
     sh:send("cell", math.max(1, math.sqrt((x2 - x0) ^ 2 + (y2 - y0) ^ 2)))
     sh:send("size", { w, h })
     fx.ownPrev, fx.ownOn = prev, true
-    love.graphics.setCanvas(fx.ownCanvas)
-    love.graphics.clear(0, 0, 0, 0)
+    fx.ownWatch(true)
     return true
 end
 function fx.ownEnd(on)
     if not on then return end
+    if fx.ownWaiting then                            -- (nothing was drawn: nothing to lay down)
+        fx.ownWatch(false)
+        fx.ownPrev, fx.ownOn = nil, false
+        return
+    end
     love.graphics.setCanvas(fx.ownPrev)
     fx.ownPrev, fx.ownOn = nil, false
     love.graphics.push("all")
