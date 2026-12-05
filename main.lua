@@ -14789,6 +14789,12 @@ SH.SIDE_W = SH.PANE_X - 12 - SH.GRID_X                    -- (the column beside 
 SH.WIDE_W = SH.PANE_X - 12 - SH.OX
 SH.SIDE_HEAD = "MORE ON THIS CARD"
 SH.BELOW_Y = SH.OFFER_Y + SH.ROW_PITCH + SH.OFFER_H + 36
+-- That column's top: lower when this shop's last row of offers ends lower.
+function SH.belowY(state)
+    local s = state.shop
+    local n = s and #(s.offers or {}) or 0
+    return math.max(SH.BELOW_Y, SH.offerY(n, n, s and s.spoils) + SH.OFFER_H + SH.TAG_H + 12)
+end
 
 -- How the panel shows what is in focus (inspect.lua Inspect.layout): its
 -- usual height while everything fits, else grown down, and past its tallest
@@ -14812,7 +14818,8 @@ function SH.paneLayout(state, e, held)
     local under = e and (e.kind == "tray" or e.kind == "sell" or e.kind == "btn" or e.kind == "tide" or e.kind == "onward")
     -- (To the footer at its tallest: drawFooter draws over what is lower.)
     local max = math.floor(VIEW_H - FOOT_H * settings.hudScale) - 4 - SH.PANE_Y
-    local below = SH.PANE_Y + max - SH.BELOW_Y
+    local belowY = SH.belowY(state)
+    local below = SH.PANE_Y + max - belowY
     local lay = Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
         head = 10 + titleH + #sl * fonts.small:getHeight() + 6, buttons = buttons ~= nil,
         short = SH.PANE_H, max = max, side = under and max or nil, sideHead = fonts.small:getHeight() + 6,
@@ -14823,6 +14830,8 @@ function SH.paneLayout(state, e, held)
             local _, wl = f:getWrap(text, w - 24)
             return #wl * f:getHeight()
         end })
+    -- (A column still too tall for the room there stands on the footer.)
+    lay.belowY = lay.below and math.min(belowY, SH.PANE_Y + max - lay.side) or belowY
     lay.sideW = lay.wide and SH.WIDE_W or SH.SIDE_W
     lay.sideX = SH.PANE_X - 12 - lay.sideW
     -- Grown, it stops on a clean edge; a family's ladder always covers the
@@ -14837,7 +14846,7 @@ function SH.paneLayout(state, e, held)
 end
 
 -- Where the panel's other column starts: beside it, or under the offers.
-function SH.sideY(lay) return lay.below and SH.BELOW_Y or SH.PANE_Y end
+function SH.sideY(lay) return lay.below and lay.belowY or SH.PANE_Y end
 
 -- Whether the panel (or its other column) lies over el.
 function SH.paneOver(lay, el)
