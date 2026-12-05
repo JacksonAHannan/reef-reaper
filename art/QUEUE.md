@@ -1433,6 +1433,21 @@ with the music. Bosses go further.
      priority), then the rest of job 5 by `grep -n 'like = "' cards.lua`
      (the Eyes from `etchers_eye`, then the Belly, Hide and Heart) on a new
      plate-style `card_hd_26`.
+   - Progress (2026-12-05): **`card_hd_26`'s master prepared** in the plate
+     style (the commit that adds this line): `art/pxo/card_hd_26.pxo`, a
+     copy of sheet 23's master (the last plate-style sheet; sheets 24-25 are
+     the keystones' action style with an empty frame layer) with its
+     atmosphere, emblem and light layers cleared on all ten frames, its
+     water and frame layers kept. Gems redrawn in the families' four steps
+     for the Eyes in cards.lua order: etchers_eye ACID, flash_eye and
+     storm_eye LIGHT, hive_eye and puppeteer_eye SPORE, far_sight and
+     calm_eye INK, chain_focus and killers_eye BLOOD, pearl_eye SHELL
+     (checked: its layered import has the water row for row the same as
+     sheet 23's, the frame layer the same outside the gems, each gem the
+     same as sheet 23's gem of its family, every other layer empty). Not in
+     the build yet: with the first plate drawn, add `art/src/card_hd_26.lua`
+     and register it after `card_hd_25`. Next: the ten Eyes on frames 1-10,
+     icons from 248; bastion_eye then opens `card_hd_27`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
