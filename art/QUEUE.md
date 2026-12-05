@@ -15,6 +15,66 @@ with the music. Bosses go further.
 
 ## Open
 
+24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
+   (attackers.lua Attackers.CHAIN): pairs that leave their slots together
+   and drift down, a current between them live and dim by turns. They stand
+   in as the Pulse Jelly tinted cold; the current is the `bolt` chain over a
+   cyan glow (main.lua fx.drawChain). To the jellies' bar: a small
+   electric jelly (a box jelly's square bell is the reference), its rim and
+   the knot of nerve under its bell crackling in `_glow`, `faces = "up"`:
+   `idle` (4-6 frames, looping) and `live` (2-3 frames looping, the bell
+   lit and sparking while its current runs). And, if the `bolt` pieces
+   read too thin for a hazard across 240 px, a `chain_current` sheet the
+   code chains between the pair (`live` 3 frames, a thick braided arc;
+   `dim` 2 frames, a faint thread).
+
+23. [ ] **The Coiler** (2026-12-04, Phase 3, with the Shieldback and the
+   Wrasse). game.lua `coiler` (attackers.lua Attackers.COIL): an eel that
+   rears in its slot, swims to the creature and rings it, the ring closing
+   as it swims round; the creature dashes out as it tightens. It stands in
+   as the Hookfang tinted warm, its ring and body drawn as interim coral
+   dashes and ivory segments (main.lua fx.drawCoil). To the jellies' bar: a
+   banded sea snake or a moray's long body (a banded sea krait is the
+   reference), translucent, its bands strobing in `_glow`. Two sheets:
+   `coiler` (the head, `faces = "up"`: `idle` 4 frames looping, `rear` 3
+   frames, once: jaws open, bands flaring, the tell) and `coiler_body` (the
+   pieces the code chains round the ring: `segment` 4 frames looping, a
+   round body piece about 5x5 art px with a band; `tail` 1 frame). The code
+   lays the segments round the ring behind the head, turning each along it.
+
+22. [ ] **The Cleaner Wrasse** (2026-12-04, Phase 3, with the Shieldback).
+   game.lua `wrasse` (attackers.lua Attackers.MEND): a small quick fish that
+   leaves its slot to mend the most wounded fish near it, beside it, then
+   the next, then swims home. It stands in as a Lanternfish tinted mint,
+   its mending drawn as interim mint motes and a ring (main.lua drawAliens).
+   To the jellies' bar: a slender cleaner wrasse (the blue-streak cleaner
+   wrasse is the reference: a black stripe nose to tail on pale blue), its
+   stripe and fins lit in `_glow`. One sheet `wrasse`, `faces = "up"` like
+   the jellies (it turns to its heading while it swims): `idle` (4-6
+   frames, looping), and a sheet `mend_motes` (or frames on an existing
+   effects sheet) for the mending: `mote` (3-4 frames, a mint speck that
+   the code chains from the wrasse to its patient) and `ring` (a soft mint
+   rim the code scales round the patient). About 9x7 art px (27x21 at 3x).
+
+21. [ ] **The Shieldback** (2026-12-04, the content-depth plan's Phase 3,
+   overnight on the owner's standing approval: fish built around the dash).
+   game.lua `shieldback` (Game.SHIELD): a fish with a shell over its face
+   that it turns toward the creature (about 1.1 rad/s); spits from within
+   62 degrees of where it faces glance off, so it screens the fish behind
+   it, and a dash bite goes through. It stands in as the Bonehelm's helm
+   (Game.ART_STANDIN, tinted pale) with an interim arc drawn on the
+   art-pixel grid (main.lua fx.drawShell). To the jellies' bar (translucent,
+   layered, its light only in `_glow`, strobing with the music): a squat
+   armoured fish, its face one curved plate of nacre (an armoured
+   boxfish's or a pillbug's plates are references), soft glowing gills and
+   fins behind it. One sheet `shieldback` (layers `body` and `glow`), drawn
+   facing DOWN (+y) with its shell at the bottom, pivot at its body's
+   centre, so the code turns it to its face (rot = face - pi/2):
+   `idle` (4-6 frames, looping: fins sculling, the gills' light breathing),
+   `block` (3 frames, once: the plate flaring where a glob glanced off).
+   About 13x12 art px (the formation's 39x36 at 3x). When it lands, the code
+   drops its stand-in and the interim arc and turns the sprite.
+
 18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
    attacks "more visually coherent with the rest of the style of the
    game"). main.lua `fx.drawAttackTells`, `fx.drawNewTells` and

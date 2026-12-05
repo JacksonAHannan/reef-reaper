@@ -44,7 +44,8 @@ Waves.LAST_DEFINED = 12
 local LETTER = { D = "drone", V = "diver", P = "plated", S = "sniper", U = "sporepuff",
                  B = "spineburr", L = "lanternfish", H = "hookfang",
                  O = "bombardier", J = "pulsejelly", T = "torchfin", A = "shadowfin",
-                 W = "bellshell", Y = "brooder" }
+                 W = "bellshell", Y = "brooder", K = "shieldback", C = "wrasse", E = "coiler",
+                 N = "chainjelly" }
 
 local TABLE = {
     { budget = 30, dive = 3.2, fire = 2.6, divers = 1,
@@ -70,14 +71,14 @@ local TABLE = {
       layout = { "AS.HSSHTSA", "PWOJBBJOWP", "VVVVVVVVVV", "LLLLLLLLLL", "DUDDUUDDUD", "DD.DDDD.DD" },
       flank = { "PP", "VV", "LL", "DD", "VV" } },
     { budget = 96, dive = 1.7, fire = 1.6, divers = 3, snipe = 3.6, mothership = true, mine = 5.0, hook = 5.0,
-      lob = 3.9, pulse = 4.6, beam = 6.0, ambush = 7.5, sweep = 7.2, pilfer = 9.5, brood = true,
-      layout = { "SATHSSHTAS", "POWJBBJWOP", "VVVVVVVVVV", "VVYLLLLYVV", "DUDUDDUDUD", "LLLLLLLLLL" },
+      lob = 3.9, pulse = 4.6, beam = 6.0, ambush = 7.5, sweep = 7.2, pilfer = 9.5, brood = true, coil = 7.0, chain = 8.0,
+      layout = { "SATESSHTAS", "POWJCCJWOP", "VVVVVVVVVV", "VVYLNNLYVV", "DUDUDDUDUD", "LLLLLLLLLL" },
       flank = { "PP", "VV", "LL", "DD", "VV" } },
     -- The Abyss: every species, the Riftworms from wave 10, the giant shadow
     -- on 11 and 12 (its gape on 12).
     { budget = 104, dive = 1.6, fire = 1.5, divers = 4, snipe = 3.4, mothership = true, mine = 5.0, hook = 4.8,
-      lob = 3.8, pulse = 4.5, beam = 5.8, ambush = 7.0, sweep = 7.0, pilfer = 9, brood = true,
-      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYLLLLYVV", "DDDDDDDDDD", "LLLLLLLLLL" },
+      lob = 3.8, pulse = 4.5, beam = 5.8, ambush = 7.0, sweep = 7.0, pilfer = 9, brood = true, coil = 6.5, chain = 7.5,
+      layout = { "SATHSSETAS", "POJCWWCJOP", "VVVVVVVVVV", "VVYNNNNYVV", "DDDDDDDDDD", "LLKLLLLKLL" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 110, dive = 1.5, fire = 1.45, divers = 4, snipe = 3.2, mothership = true, mine = 4.8, hook = 4.6, rift = 7,
       lob = 3.7, pulse = 4.4, beam = 5.6, ambush = 6.6, sweep = 6.8, pilfer = 8.5, brood = true,
@@ -89,7 +90,8 @@ local TABLE = {
       flank = { "PP", "VV", "LL", "VV", "DD" } },
     { budget = 120, dive = 1.3, fire = 1.3, divers = 5, snipe = 3.0, mothership = true, mine = 4.4, hook = 4.2, rift = 6,
       shadow = 12, gape = true, lob = 3.5, pulse = 4.2, beam = 5.2, ambush = 6.0, sweep = 6.4, pilfer = 8, brood = true,
-      layout = { "SATHSSHTAS", "POJBWWBJOP", "VVVVVVVVVV", "VVYVVVVYVV", "LLLLLLLLLL", "DDDDDDDDDD" },
+      coil = 5.5, chain = 6.0,
+      layout = { "SATESSETAS", "POJCWWCJOP", "VVVVVVVVVV", "VVYNNNNYVV", "LLLLLLLLLL", "DKDDKKDDKD" },
       flank = { "PP", "VV", "LL", "VV", "DD" } },
 }
 
@@ -189,7 +191,7 @@ Waves.THEMES = {
         blurb = "Fewer fish, all hunting you, from both walls and above.",
         by = { nil,
                { layout = { ".H..A..H." }, flank = { "PV", "VV", "PV", "VV", "PV" }, hook = 3.6, ambush = 6.0 },
-               { layout = { "AH.HAH.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0 } },
+               { layout = { "AH.EAE.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0, coil = 5.0 } },
         dive = 0.75 },
     minefield = { name = "MINEFIELD", shape = "top", sectors = { 1, 2 }, budget = 0.55,
         blurb = "Mines drift down through thin schools. Mind the rings.",
@@ -218,13 +220,21 @@ Waves.THEMES = {
         by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV" }, congaFire = 2.8 },
                { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD" }, congaFire = 2.4 },
                { chains = { "PDDVDDVDDVDDVD", "PVVLVVLVVLVVLV", "PDDVDDVDDVDDVD", "PLLDLLDLLDLLDL" }, congaFire = 2.1 } } },
+    -- Shield Wall: a front line of Shieldbacks (K) screening the shooters
+    -- behind; spit glances off, so bite through.
+    shieldwall = { name = "SHIELD WALL", shape = "top", sectors = { 2, 3 }, budget = 0.75,
+        blurb = "Shieldbacks screen the shooters. Bite through the wall.",
+        by = { nil,
+               { layout = { "S.OS..SO.S", "VVVVVVVVVV", "K.KK.KK.KK" }, snipe = 3.0, lob = 4.5 },
+               { layout = { "SSOSCCSOSS", "VVVVVVVVVV", "VVVVVVVVVV", "KKKK.KKKKK" }, snipe = 2.7, lob = 4.0 } },
+        fire = 1.3 },
     lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
         blurb = "Lantern shoals screen the snipers behind them.",
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
 }
-Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga" }
+Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -326,6 +336,8 @@ function Waves.build(n, theme)
         ambush = src.ambush and src.ambush * 0.95 ^ extra or nil,
         sweep = src.sweep and src.sweep * 0.95 ^ extra or nil,
         pilfer = src.pilfer and src.pilfer * 0.95 ^ extra or nil,
+        coil = src.coil and src.coil * 0.95 ^ extra or nil,
+        chain = src.chain and src.chain * 0.95 ^ extra or nil,
         brood = src.brood,
         -- Past wave 12 (endless) the shadow crosses every other wave and gapes
         -- every fourth.
@@ -386,7 +398,7 @@ function Waves.themed(spec, src, T, by, k, id)
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
     if T.fire then spec.fire = spec.fire * T.fire end
     if T.dive then spec.dive = spec.dive * T.dive end
-    for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe", "congaFire" }) do
+    for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe", "congaFire", "lob", "coil", "chain" }) do
         if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS end
     end
     if by.brood then spec.brood = true end

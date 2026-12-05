@@ -36,7 +36,10 @@ lice, ink to vanish in, more meat from wounded prey. The Hide decides what
 happens when your chitin cracks, and the Heart beats out one big pulse every
 few seconds. Others give any creature new ways to kill: bone shards
 that circle you, hatchlings that hunt, a leviathan that rises from below. Mines drift down, viperfish rush their lanes, worms strike
-from the seabed, and in the deepest water a shadow passes. Three bosses wait
+from the seabed, Shieldbacks turn a shell to you that spit glances off (bite
+through it), Cleaner Wrasses mend the wounded, Coilers ring you and close
+(dash out as the ring tightens), pairs of Chain Jellies drift down with a
+current pulsing between them, and in the deepest water a shadow passes. Three bosses wait
 at the bottom of each depth: a giant jellyfish trailing a net of long
 tentacles (only their crackling tips sting, until it overcharges), a
 gulping eel that swings its jaw like an oar (bite the swinging jaw to parry
@@ -110,7 +113,8 @@ water, Predator Pack comes from both walls at once, Minefield drifts mines down
 through thin schools, Spawning Run's brooders lay fry as fast as you eat, and
 the Lantern Gauntlet screens its snipers behind shoals of lanternfish, From
 Below's schools rise from the seabed behind you, and the Conga's chains wind
-through the water, splitting wherever you cut them.
+through the water, splitting wherever you cut them, and the Shield Wall
+screens its shooters behind a line of Shieldbacks.
 
 Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
 the creature select, Tab, or the run summary; left/right picks the creature) on

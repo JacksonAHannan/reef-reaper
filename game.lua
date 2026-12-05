@@ -286,11 +286,34 @@ local ENEMY_TYPES = {
   bellshell   = { hp = 5, w = 36, h = 36, score = 140, anchor = true, fireWeight = 0, meat = 2 },
   brooder     = { hp = 8, w = 42, h = 39, score = 160, anchor = true, fireWeight = 0, meat = 3 },
   pilferer    = { hp = 2, w = 27, h = 24, score = 100, meat = 1 },
+  -- The fish built around the dash (the content-depth plan's Phase 3,
+  -- 2026-12-04, overnight on the owner's standing approval). The Shieldback:
+  -- a shell over its face, turned to the creature, that spits glance off
+  -- (Game.SHIELD), screening the fish behind it; a dash bite (or anything
+  -- but a glob) goes through.
+  shieldback  = { hp = 5, w = 39, h = 36, score = 130, anchor = true, fireWeight = 0, meat = 2 },
+  -- The Cleaner Wrasse: leaves its slot to mend the most wounded fish near
+  -- it (attackers.lua Attackers.MEND), then the next, then swims home. Quick
+  -- and frail: bite it first.
+  wrasse      = { hp = 2, w = 27, h = 21, score = 100, anchor = true, fireWeight = 0, meat = 1 },
+  -- The Coiler: an eel that leaves its slot, rings the creature and closes
+  -- (attackers.lua Attackers.COIL). The ring follows faster than the
+  -- creature swims; a dash out of it as it tightens breaks it.
+  coiler      = { hp = 5, w = 33, h = 33, score = 150, anchor = true, fireWeight = 0, meat = 2 },
+  -- Chain Jellies: pairs that leave their slots together and drift down the
+  -- water, a current live between them in pulses (attackers.lua
+  -- Attackers.CHAIN). Slip through while it is dim, dash through it, or
+  -- eat one end and the current dies.
+  chainjelly  = { hp = 3, w = 30, h = 30, score = 110, anchor = true, fireWeight = 0, meat = 1 },
 }
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = {}
+Game.ART_STANDIN = { shieldback = "plated", wrasse = "lanternfish", coiler = "hookfang", chainjelly = "pulsejelly" }
+-- The Shieldback's shell: globs from within ARC of where it faces glance
+-- off; it turns TURN rad/s toward the creature, so a creature that swims
+-- round it (or dashes past) gets at its flank.
+Game.SHIELD = { ARC = math.rad(62), TURN = 1.1 }
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
 local FISH_NAMES = {
@@ -298,7 +321,8 @@ local FISH_NAMES = {
   mothership = "Siphon Colony", sporepuff = "Sporepuff", fry = "Fry", parasite = "Parasite",
   spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
   bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
-  bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer",
+  bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer", shieldback = "Shieldback",
+  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly",
 }
 for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 
@@ -1781,6 +1805,24 @@ function Game.doomed(state, a)
   if CardFx.endlessPoison(state) then return true end            -- (Pestilence: it never wears off)
   return a.venomDps * (a.venomStacks or 1) * state.stats.venomRate * a.venom >= a.hp - 1e-9
 end
+-- Whether a Shieldback's shell covers the way to (x, y).
+function Game.shieldFacing(a, x, y)
+  if a.type ~= "shieldback" or not a.face then return false end
+  local d = math.atan2(y - a.cy, x - a.cx) - a.face
+  d = (d + math.pi) % (2 * math.pi) - math.pi
+  return math.abs(d) <= Game.SHIELD.ARC
+end
+
+-- Whether glob b glances off a's shell: it came in from within the shell's
+-- arc (against where it faces). Globs only: bites, beams, bursts, poison
+-- and the rest go through.
+function Game.shieldBlocks(a, b)
+  if a.type ~= "shieldback" or not a.face then return false end
+  local vx, vy = b.vx or 0, b.vy or 0
+  if vx == 0 and vy == 0 then return false end
+  return Game.shieldFacing(a, a.cx - vx, a.cy - vy)
+end
+
 function Game.autoAim(state)
   local px, py = playerCenter(state)
   local W = state.world
@@ -1796,7 +1838,9 @@ function Game.autoAim(state)
   end
   local sting = state.sting
   for _, a in ipairs(state.aliens) do
-    if isSolid(a) and not a.dead then consider(a.cx, a.cy, sting and Game.doomed(state, a)) end
+    if isSolid(a) and not a.dead then
+      consider(a.cx, a.cy, (sting and Game.doomed(state, a)) or Game.shieldFacing(a, px, py))   -- (a shell turned to you: last)
+    end
   end
   local b = state.boss
   if b and (b.entering or 0) <= 0 then
@@ -2889,7 +2933,11 @@ local function stepWorld(state, dt, input)
       else
         target, index = scanFirstHit(aliens, b)
       end
-      if target then
+      if target and Game.shieldBlocks(target, b) then
+        -- A Shieldback's shell: the glob glances off, spent (pierce or not).
+        b.spent, anySpent = true, true
+        emit(state, "shieldblock", b.x + b.w / 2, b.y + b.h / 2, { face = target.face })
+      elseif target then
         if b.pierce and b.pierce > 0 then
           b.pierce = b.pierce - 1
           b.hits[target] = true
@@ -4041,6 +4089,7 @@ Swarm.bind({
   fireAlien = fireAlien, rotateAim = rotateAim,
   countAlienBullets = countAlienBullets, maxAlienBullets = maxAlienBullets,
   ENEMY_TYPES = ENEMY_TYPES, FORM_HP = FORM_HP, BOLT_SPEED = BOLT_SPEED, PELLET_SPEED = PELLET_SPEED,
+  SHIELD = Game.SHIELD, isSolid = isSolid,
 })
 
 Traits.bind({

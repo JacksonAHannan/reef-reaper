@@ -896,6 +896,27 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "chaindrift" then                    -- (a Chain pair leaving its slots: attackers.lua)
+        Sound.play("jelly_charge", 0.6, fx.panX(x))
+    elseif kind == "chainlive" then
+        Sound.play("zap", 0.55, fx.panX(x))
+    elseif kind == "coilrear" then                      -- (a Coiler rearing in its slot: attackers.lua)
+        Sound.play("tell_hook", 0.8, fx.panX(x))
+    elseif kind == "coilstart" then
+        Sound.play("eel_coil", 0.7, fx.panX(x))
+    elseif kind == "coilbreak" then                     -- (dashed out of its ring)
+        Sound.play("closedodge", 0.9, fx.panX(x))
+        Effects.addRing(x, y, 40, 0.2)
+    elseif kind == "mend" then                          -- (a Cleaner Wrasse mending a fish: attackers.lua)
+        Effects.spawn(x, y, 2, MINT, 60, 2)
+    elseif kind == "mendstart" then
+        Sound.play("pickup", 0.35, fx.panX(x))
+    elseif kind == "shieldblock" then                   -- (a glob glancing off a Shieldback's shell)
+        Sound.play("parry", 0.45, fx.panX(x))
+        Effects.spawn(x, y, 4, IVORY, 120, 2)
+        for _, a in ipairs(game and game.aliens or {}) do
+            if a.type == "shieldback" and math.abs(a.cx - x) < a.w and math.abs(a.cy - y) < a.h then fx.shellFlash[a] = now() end
+        end
     elseif kind == "absorb" then
         -- The Deepshell swallows a shot (or a bitten fish) and loads a shell.
         Effects.spawn(x, y, 8, AMBER, 120, 2, -30)
@@ -2051,7 +2072,7 @@ end
 -- Entities -----------------------------------------------------------------
 local FLIGHT_STATES = { entering = true, diving = true, returning = true, crawling = true, feeding = true,
     frenzied = true, hooking = true, rushing = true, scatter = true, sweeping = true, rising = true,
-    pilfering = true, fleeing = true, conga = true }
+    pilfering = true, fleeing = true, conga = true, mending = true, coilswim = true, coiling = true, coildazed = true }
 
 -- Swimming in water (presentation only; the simulation never reads it).
 -- A swimmer's state: its smoothed velocity, its lean into sideways motion,
@@ -6840,7 +6861,10 @@ end
 fx.formNames = {}
 -- A new fish's art not yet drawn: an older fish's, tinted (game.lua
 -- Game.ART_STANDIN). The third return is the stand-in, when one is used.
-fx.STANDIN_TINT = {}
+fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's helm, paled to nacre)
+    wrasse = { 0.55, 1.0, 0.7 },                             -- (a Lanternfish, mint: the mender)
+    coiler = { 1.0, 0.72, 0.55 },                            -- (a Hookfang, warm: the constrictor)
+    chainjelly = { 0.75, 0.8, 1.0 } }                        -- (a Pulse Jelly, cold: the current)
 function fx.formArt(a)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
@@ -6967,7 +6991,10 @@ function fx.poseOf(a, t)
         local el = Game.ENEMY_TYPES.lanternfish.windup - (a.windup or 0)
         return name, "bright", sprites:frameAt(name, "bright", el), cx, cy, false, lean
     end
-    return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, lean
+    -- (A stand-in drawn with poses of its own, such as the Bonehelm's helm
+    -- for the Shieldback: its whole one.)
+    local idle = (e and not e.anims.idle and e.anims.idle_intact) and "idle_intact" or "idle"
+    return name, idle, sprites:frameAt(name, idle, tt), cx, cy, false, lean
 end
 
 -- The enemy's body, offset (for its seabed shadow) and faded by alpha.
@@ -7409,6 +7436,25 @@ local function drawAliens(state)
         if sh then love.graphics.setShader() end
     end
     love.graphics.setBlendMode("alpha")
+    -- The Shieldbacks' shells, over everything of theirs (the tentacles too),
+    -- and each Cleaner Wrasse's mending: mint motes crawling to its patient,
+    -- the patient ringed (interim, on the art-pixel grid, until its art).
+    for i = 1, #aliens do
+        local a = aliens[i]
+        if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
+        if a.type == "coiler" then fx.drawCoil(a, t) end
+        if a.type == "chainjelly" and a.drift and a.side == -1 then fx.drawChain(a.drift, t) end
+        local pt = a.type == "wrasse" and a.state == "mending" and a.patient
+        if pt and not pt.dead then
+            local d = math.sqrt((pt.cx - a.cx) ^ 2 + (pt.cy - a.cy) ^ 2)
+            if d < Attackers.MEND.NEAR * 1.5 then
+                love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.85)
+                fx.tellLine(a.cx, a.cy, pt.cx, pt.cy, 1, 2, fx.tellCrawl(t, 1))
+                love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.4 + 0.3 * math.sin(t * 9))
+                fx.tellRing(pt.cx, pt.cy, math.max(pt.w, pt.h) * 0.6, 1, 2, fx.tellCrawl(t, 1))
+            end
+        end
+    end
 end
 
 -- A charging sniper paints its locked aim: a pulsing line that brightens as
@@ -7538,6 +7584,109 @@ function fx.tellLine(x1, y1, x2, y2, dash, gap, phase)
     end
 end
 -- A dashed ellipse of art pixels (rx, ry; ry nil: a ring), from angle a0 to a1.
+-- A Chain pair's current (attackers.lua Attackers.CHAIN): live, the
+-- hand-drawn lightning (bolt) chained between them, flickering; dim, a
+-- dotted violet line where it will be (brightening through its first
+-- warning). Nothing once one end is eaten.
+function fx.drawChain(D, t)
+    if D.broken or D.a.dead or D.b.dead then return end
+    local x1, y1, x2, y2 = D.a.cx, D.a.cy, D.b.cx, D.b.cy
+    if Attackers.chainLive(D) then
+        local pts = { x1, y1 }
+        for s = 1, 5 do
+            local u = s / 6
+            local seed = math.floor(t * 14)
+            pts[#pts + 1] = x1 + (x2 - x1) * u + math.sin(seed * 7.1 + s * 3.3) * 6
+            pts[#pts + 1] = y1 + (y2 - y1) * u + math.sin(seed * 5.3 + s * 9.7) * 10
+        end
+        pts[#pts + 1], pts[#pts + 2] = x2, y2
+        local arc = { x1 = x1, y1 = y1, x2 = x2, y2 = y2, t0 = math.floor(t * 14) / 14 }
+        -- (A hazard line: a cyan glow under the bolt so it stands out of a
+        -- crowded formation.)
+        love.graphics.setBlendMode("add")
+        love.graphics.setLineWidth(10)
+        love.graphics.setColor(0.31, 0.85, 1, 0.28 + 0.12 * math.sin(t * 40))
+        love.graphics.line(pts)
+        love.graphics.setLineWidth(4)
+        love.graphics.setColor(0.31, 0.85, 1, 0.45)
+        love.graphics.line(pts)
+        love.graphics.setLineWidth(1)
+        love.graphics.setBlendMode("alpha")
+        if sprites and sprites:has("bolt") then
+            fx.drawBolt(arc, pts, (t * 7) % 0.5, t)
+        else
+            love.graphics.setColor(0.9, 0.97, 1, 0.9)
+            love.graphics.setLineWidth(2)
+            love.graphics.line(pts)
+            love.graphics.setLineWidth(1)
+        end
+    else
+        local C = Attackers.CHAIN
+        local warm = (D.t < C.WARN) and (D.t / C.WARN) or 0.4
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.25 + 0.5 * warm)
+        fx.tellLine(x1, y1, x2, y2, 1, 2, fx.tellCrawl(t, 1))
+    end
+end
+
+-- A Coiler (attackers.lua Attackers.COIL), interim on the art-pixel grid:
+-- rearing, a coral ring pulsing round it; ringing the creature, the ring it
+-- closes along (coral dashes crawling its way, brighter as it tightens) and
+-- its body trailing round behind its head; dazed, a few stars of ivory.
+function fx.drawCoil(a, t)
+    local s = a.state
+    if s == "coilrear" then
+        local k = 1 - (a.rearT or 0) / Attackers.COIL.REAR
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
+        fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * (0.9 - 0.3 * k), 2, 1, 0)
+    elseif s == "coiling" and a.ringR then
+        local k = 1 - a.ringR / math.max(1, a.ringR0 or a.ringR)
+        local S = Sprites.SCALE
+        -- (A hard attack, loudly warned: two rows of dashes, brightening
+        -- as it closes.)
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.6 + 0.4 * k)
+        fx.tellRing(a.ringX, a.ringY, a.ringR, 3, 2, fx.tellCrawl(t, a.coilDir or 1))
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
+        fx.tellRing(a.ringX, a.ringY, a.ringR + S, 3, 2, fx.tellCrawl(t, a.coilDir or 1))
+        -- Its body: segments trailing back round the ring from its head,
+        -- thick near the head, banded amber.
+        local n = math.max(10, math.floor(a.ringR * 4.4 / (2 * S)))
+        local stepA = math.min(0.34, 2 * S / math.max(1, a.ringR))
+        for i = 1, n do
+            local ang = a.coilA - (a.coilDir or 1) * i * stepA
+            local x, y = a.ringX + math.cos(ang) * a.ringR, a.ringY + math.sin(ang) * a.ringR
+            local c = (i % 4 == 0) and AMBER or IVORY
+            love.graphics.setColor(c[1], c[2], c[3], 0.95 * (1 - 0.6 * i / n))
+            local sz = S * ((i < n * 0.6) and 3 or 2)
+            love.graphics.rectangle("fill", fx.tellSnap(x - sz / 2), fx.tellSnap(y - sz / 2), sz, sz)
+        end
+    elseif s == "coildazed" then
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.8)
+        for i = 0, 2 do
+            local ang = t * 4 + i * 2.1
+            local S = Sprites.SCALE
+            love.graphics.rectangle("fill", fx.tellSnap(a.cx + math.cos(ang) * 16 - S / 2), fx.tellSnap(a.cy - 18 + math.sin(ang) * 5 - S / 2), S, S)
+        end
+    end
+end
+
+-- A Shieldback's shell (game.lua Game.SHIELD), on the art-pixel grid: a
+-- thick arc over its face, the way it turns, pale nacre with a teal rim that
+-- flashes when a glob glances off it (fx.shellFlash). Interim, until its art
+-- (art/QUEUE.md).
+fx.shellFlash = setmetatable({}, { __mode = "k" })
+function fx.drawShell(a, t)
+    local A = Game.SHIELD.ARC
+    local r = math.max(a.w, a.h) * 0.78
+    local f = fx.shellFlash[a]
+    local k = f and math.max(0, 1 - (t - f) / 0.18) or 0
+    for layer = 0, 2 do
+        local c = (layer == 1) and IVORY or { 0.31, 0.85, 1 }        -- (the bolts' cyan)
+        local alpha = (layer == 1) and 1 or (0.7 + 0.3 * k)
+        love.graphics.setColor(c[1], c[2], c[3], alpha)
+        fx.tellRing(a.cx, a.cy, r + layer * Sprites.SCALE, 1, 0, 0, nil, a.face - A, a.face + A)
+    end
+end
+
 function fx.tellRing(cx, cy, rx, dash, gap, phase, ry, a0, a1)
     local S = Sprites.SCALE
     ry, a0, a1 = ry or rx, a0 or 0, a1 or 2 * math.pi

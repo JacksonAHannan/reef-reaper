@@ -108,6 +108,7 @@ function H.calm(g)
     g.lobTimer, g.pulseTimer, g.beamTimer = math.huge, math.huge, math.huge   -- the new attackers (attackers.lua)
     g.ambushTimer, g.sweepTimer = math.huge, math.huge
     g.pilferTimer, g.broodTimer = math.huge, math.huge         -- the support fish (attackers.lua)
+    g.coilTimer, g.chainJellyTimer, g.mendTimer = math.huge, math.huge, math.huge   -- the Coilers, Chain Jellies and Wrasses
     g.motherAt = nil
 end
 

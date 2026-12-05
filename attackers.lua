@@ -50,6 +50,32 @@ Attackers.SWEEP = { WINDUP = 0.6, SPEED = 400, GAP = 2 }
 Attackers.WARD = { RADIUS = 90, TAKEN = 0.5 }
 Attackers.PILFER = { SPEED = 380, GRAB = 70, LOOT = 6, MIN_MEAT = 4, FLEE = 200 }
 Attackers.BROOD = { EVERY = 4, SWELL = 0.6, N = 2, CAP = 12 }
+-- The Cleaner Wrasse (2026-12-04, the content-depth plan's Phase 3): every
+-- LOOK s one in its slot looks for the most wounded fish (under WOUND of
+-- its health) within RANGE px that no other wrasse tends, swims to it at
+-- SPEED and, within NEAR px, mends RATE of its health a second until it is
+-- whole; then the next, or home.
+Attackers.MEND = { RANGE = 340, SPEED = 300, NEAR = 34, RATE = 0.3, WOUND = 0.85, LOOK = 0.5 }
+-- The Coiler (2026-12-04, Phase 3; built around the dash): it rears in its
+-- slot REAR s (its tell), swims at SPEED to R0 px of the creature, then
+-- rings it: round at SPIN rad/s, the ring closing to nothing over CLOSE s,
+-- its middle chasing the creature at CHASE x its swim speed (so swimming
+-- never gets out). A creature outside the ring (a dash, as it tightens)
+-- breaks it: the Coiler hangs dazed DAZE s, then swims home. Left alone,
+-- its head meets the creature: a ram (game.lua).
+Attackers.COIL = { REAR = 0.7, SPEED = 460, R0 = 170, SPIN = 3.2, CLOSE = 2.6, CHASE = 1.2, MARGIN = 14, DAZE = 1.4 }
+-- Chain Jellies (2026-12-04, Phase 3): a pair leaves its slots together and
+-- drifts down at DRIFT px/s, spreading to GAP px apart; the current between
+-- them is dim for WARN s, then live ON s and dim OFF s by turns, WIDTH px
+-- wide. Off the bottom, each swims home from the top. One eaten: no current.
+Attackers.CHAIN = { DRIFT = 80, GAP = 240, SPREAD = 260, WARN = 0.9, ON = 1.2, OFF = 0.9, WIDTH = 14 }
+
+-- Whether a Chain pair's current is live now.
+function Attackers.chainLive(D)
+    local C = Attackers.CHAIN
+    if not D or D.broken or D.t < C.WARN then return false end
+    return (D.t - C.WARN) % (C.ON + C.OFF) < C.ON
+end
 
 -- Bound helpers (swarm.lua and hazards.lua: Attackers.bind).
 local B = {}
@@ -283,6 +309,40 @@ function Attackers.direct(state, dt, inFormation)
         end
     end
     if due(state, "sweepTimer", spec.sweep, dt) then Attackers.sweep(state, inFormation) end
+    if due(state, "chainJellyTimer", spec.chain, dt)
+       and not any(state, function(a) return a.state == "chaindrift" end) then
+        -- A pair: a Chain Jelly in its slot and its nearest neighbour in its row.
+        for _, e in ipairs(inFormation) do
+            if e.type == "chainjelly" and not e.para and e.slot then
+                local o, best
+                for _, a in ipairs(inFormation) do
+                    if a ~= e and a.type == "chainjelly" and not a.para and a.slot and a.slot.row == e.slot.row then
+                        local d = math.abs(a.cx - e.cx)
+                        if not best or d < best then o, best = a, d end
+                    end
+                end
+                if o then
+                    local W = state.world
+                    local left, right = (e.cx < o.cx) and e or o, (e.cx < o.cx) and o or e
+                    local D = { t = 0, y = (e.cy + o.cy) / 2, mid = (e.cx + o.cx) / 2, spread = math.abs(o.cx - e.cx),
+                        a = left, b = right }
+                    D.mid = math.max(W.left + Attackers.CHAIN.GAP / 2 + 20, math.min(W.right - Attackers.CHAIN.GAP / 2 - 20, D.mid))
+                    left.state, left.drift, left.side = "chaindrift", D, -1
+                    right.state, right.drift, right.side = "chaindrift", D, 1
+                    B.emit(state, "chaindrift", D.mid, D.y)
+                    break
+                end
+            end
+        end
+    end
+    if due(state, "coilTimer", spec.coil, dt)
+       and not any(state, function(a) return a.type == "coiler" and a.state ~= "formation" and a.state ~= "queued" and a.state ~= "warping" end) then
+        local e = pick(state, inFormation, "coiler")
+        if e then
+            e.state, e.rearT = "coilrear", Attackers.COIL.REAR
+            B.emit(state, "coilrear", e.cx, e.cy)
+        end
+    end
     if due(state, "pilferTimer", spec.pilfer, dt)
        and not any(state, function(a) return a.type == "pilferer" end) then
         Attackers.pilfer(state)
@@ -426,6 +486,133 @@ function Attackers.updateEnemy(state, e, dt)
         e.exposedT = e.exposedT - dt
         if e.exposedT <= 0 then e.state = "returning" end
         return true
+    elseif s == "chaindrift" then
+        local C, W = Attackers.CHAIN, state.world
+        local D = e.drift
+        -- (The pair's drift advances once a frame, whichever moves first.)
+        if D.stamp ~= state.waveTime then
+            D.stamp = state.waveTime
+            local wasLive = Attackers.chainLive(D)
+            D.t = D.t + dt
+            D.y = D.y + C.DRIFT * state.spec.speed * dt
+            D.spread = math.min(C.GAP, D.spread + C.SPREAD * dt)
+            D.broken = D.broken or D.a.dead or D.b.dead or D.a.state ~= "chaindrift" or D.b.state ~= "chaindrift"
+            local live = Attackers.chainLive(D)
+            if live and not wasLive then B.emit(state, "chainlive", D.mid, D.y) end
+            -- The current: a hit when the creature touches it.
+            if live and vulnerable(state) then
+                local px, py = B.playerCenter(state)
+                local ax, ay, bx, by = D.a.cx, D.a.cy, D.b.cx, D.b.cy
+                local vx, vy = bx - ax, by - ay
+                local len2 = vx * vx + vy * vy
+                local u = (len2 > 0) and math.max(0, math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2)) or 0
+                local qx, qy = ax + vx * u - px, ay + vy * u - py
+                if qx * qx + qy * qy < (C.WIDTH / 2 + playerRadius(state)) ^ 2 then
+                    B.hurtPlayer(state, { kind = "shot", who = "chainjelly", move = "current" })
+                end
+            end
+        end
+        e.cx = D.mid + e.side * D.spread / 2
+        e.cy = D.y
+        e.vx, e.vy = 0, C.DRIFT
+        if e.cy > W.bottom + 40 then
+            -- Off the bottom: home from above its slot.
+            local sx = B.slotPos(state, e.slot)
+            e.cx, e.cy, e.drift = sx, W.top - 40, nil
+            e.state = "returning"
+        end
+        return true
+    elseif s == "coilrear" then
+        e.cx, e.cy = B.slotPos(state, e.slot)
+        e.rearT = e.rearT - dt
+        if e.rearT <= 0 then e.state = "coilswim" end
+        return true
+    elseif s == "coilswim" then
+        local C = Attackers.COIL
+        local px, py = B.playerCenter(state)
+        local dx, dy = px - e.cx, py - e.cy
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d <= C.R0 then
+            e.state, e.coilT = "coiling", 0
+            e.ringX, e.ringY, e.ringR0 = px, py, math.max(d, 60)
+            e.ringR = e.ringR0
+            e.coilA = math.atan2(e.cy - py, e.cx - px)
+            e.coilDir = (state.rng:random(2) == 1) and 1 or -1
+            B.emit(state, "coilstart", px, py, { r = e.ringR0 })
+        else
+            local sp = C.SPEED * state.spec.speed
+            e.vx, e.vy = dx / d * sp, dy / d * sp
+            e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+        end
+        return true
+    elseif s == "coiling" then
+        local C = Attackers.COIL
+        local px, py = B.playerCenter(state)
+        -- Its middle chases the creature, faster than it swims.
+        local dx, dy = px - e.ringX, py - e.ringY
+        local d = math.sqrt(dx * dx + dy * dy)
+        local chase = C.CHASE * (state.stats.moveSpeed or 340) * dt
+        if d > 0 then
+            local step = math.min(d, chase)
+            e.ringX, e.ringY = e.ringX + dx / d * step, e.ringY + dy / d * step
+        end
+        e.coilT = e.coilT + dt
+        e.ringR = e.ringR0 * math.max(0, 1 - e.coilT / C.CLOSE)
+        -- Out of the ring: broken.
+        local ox, oy = px - e.ringX, py - e.ringY
+        if math.sqrt(ox * ox + oy * oy) > e.ringR + C.MARGIN then
+            e.state, e.dazeT = "coildazed", C.DAZE
+            e.vx, e.vy = e.vx * 0.2, e.vy * 0.2
+            B.emit(state, "coilbreak", e.cx, e.cy)
+            return true
+        end
+        local x0, y0 = e.cx, e.cy
+        e.coilA = e.coilA + e.coilDir * C.SPIN * dt
+        e.cx = e.ringX + math.cos(e.coilA) * e.ringR
+        e.cy = e.ringY + math.sin(e.coilA) * e.ringR
+        if dt > 0 then e.vx, e.vy = (e.cx - x0) / dt, (e.cy - y0) / dt end
+        if e.coilT >= C.CLOSE then e.state = "returning" end      -- (closed on nothing: home)
+        return true
+    elseif s == "coildazed" then
+        e.dazeT = e.dazeT - dt
+        e.cx, e.cy = e.cx + e.vx * dt, e.cy + e.vy * dt
+        if e.dazeT <= 0 then e.state = "returning" end
+        return true
+    elseif s == "mending" then
+        local M = Attackers.MEND
+        local a = e.patient
+        if not a or a.dead or a.hp >= a.maxHp - 1e-9 or not B.isSolid(a) then
+            if a and a.mender == e then a.mender = nil end
+            e.patient = Attackers.patientFor(state, e)
+            if e.patient then
+                e.patient.mender = e
+            else
+                e.state = "returning"
+            end
+            return true
+        end
+        -- Beside it, on the side it came from.
+        local side = (e.cx < a.cx) and -1 or 1
+        local tx, ty = a.cx + side * (a.w / 2 + e.w / 2 - 4), a.cy - 4
+        local dx, dy = tx - e.cx, ty - e.cy
+        local d = math.sqrt(dx * dx + dy * dy)
+        local sp = M.SPEED * state.spec.speed
+        if d > 2 then
+            local step = math.min(d, sp * dt)
+            e.vx, e.vy = dx / d * sp, dy / d * sp
+            e.cx, e.cy = e.cx + dx / d * step, e.cy + dy / d * step
+        else
+            e.vx, e.vy = 0, 0
+        end
+        if d <= M.NEAR then
+            a.hp = math.min(a.maxHp, a.hp + M.RATE * a.maxHp * dt)
+            e.mendT = (e.mendT or 0) - dt
+            if e.mendT <= 0 then
+                e.mendT = 0.3
+                B.emit(state, "mend", a.cx, a.cy, { from = e })
+            end
+        end
+        return true
     elseif s == "pilfering" then
         -- To the thickest meat; there, it grabs what lies within GRAB px.
         local P = Attackers.PILFER
@@ -474,8 +661,39 @@ end
 -- Each tick of a wave (hazards.lua): the sacs in flight, and the Pulse
 -- Jellies' and Torchfins' attacks from their slots.
 -- ---------------------------------------------------------------------------
+-- The fish a wrasse should mend next: the most wounded (by share of its
+-- health) within RANGE, under WOUND, not a wrasse, not tended by another.
+function Attackers.patientFor(state, e)
+    local M = Attackers.MEND
+    local best, bestK
+    for _, a in ipairs(state.aliens) do
+        if a ~= e and a.type ~= "wrasse" and not a.dead and B.isSolid(a) and a.maxHp and a.maxHp > 0
+           and (not a.mender or a.mender == e or a.mender.dead or a.mender.patient ~= a)
+           and (a.cx - e.cx) ^ 2 + (a.cy - e.cy) ^ 2 <= M.RANGE * M.RANGE then
+            local k = a.hp / a.maxHp
+            if k < M.WOUND and (not bestK or k < bestK) then best, bestK = a, k end
+        end
+    end
+    return best
+end
+
 function Attackers.update(state, dt)
     updateLobs(state, dt, false)
+    -- The wrasses in their slots look for the wounded, every LOOK s (one
+    -- clock for them all: no draw on the swarm's rng).
+    state.mendTimer = (state.mendTimer or Attackers.MEND.LOOK) - dt
+    if state.mendTimer <= 0 then
+        state.mendTimer = Attackers.MEND.LOOK
+        for _, e in ipairs(state.aliens) do
+            if e.type == "wrasse" and e.state == "formation" and not e.para then
+                local a = Attackers.patientFor(state, e)
+                if a then
+                    e.state, e.patient, a.mender = "mending", a, e
+                    B.emit(state, "mendstart", e.cx, e.cy, {})
+                end
+            end
+        end
+    end
     local bells = {}
     for _, a in ipairs(state.aliens) do
         a.warded = nil
@@ -517,6 +735,7 @@ function Attackers.reset(state)
     state.lobs = {}
     state.lobTimer, state.pulseTimer, state.beamTimer, state.ambushTimer, state.sweepTimer = nil, nil, nil, nil, nil
     state.pilferTimer, state.broodTimer = nil, nil
+    state.coilTimer, state.chainJellyTimer, state.mendTimer = nil, nil, nil   -- (the fish built round the dash)
 end
 
 return Attackers

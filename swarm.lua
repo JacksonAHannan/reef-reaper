@@ -78,12 +78,14 @@ local WAKE_EVERY, WAKE_PELLETS, WAKE_SPEED = 0.3, 3, 140   -- elder lancers' pel
 -- From game.lua (Swarm.bind).
 local place, emit, makeWorld, playerCenter, fireAlien, rotateAim, countAlienBullets, maxAlienBullets
 local ENEMY_TYPES, FORM_HP, BOLT_SPEED, PELLET_SPEED
+local SHIELD                                  -- (game.lua Game.SHIELD: the Shieldback's shell)
 
 function Swarm.bind(t)
   place, emit, makeWorld, playerCenter = t.place, t.emit, t.makeWorld, t.playerCenter
   fireAlien, rotateAim = t.fireAlien, t.rotateAim
   countAlienBullets, maxAlienBullets = t.countAlienBullets, t.maxAlienBullets
   ENEMY_TYPES, FORM_HP, BOLT_SPEED, PELLET_SPEED = t.ENEMY_TYPES, t.FORM_HP, t.BOLT_SPEED, t.PELLET_SPEED
+  SHIELD = t.SHIELD
   Attackers.bind(t)
 end
 
@@ -795,7 +797,18 @@ local function flashstep(state, e, dt)
   end
 end
 
+-- A Shieldback turns its shell toward the creature (game.lua Game.SHIELD).
+local function turnShell(state, e, dt)
+  local px, py = playerCenter(state)
+  local want = math.atan2(py - e.cy, px - e.cx)
+  local face = e.face or want
+  local d = (want - face + math.pi) % (2 * math.pi) - math.pi
+  local step = SHIELD.TURN * dt
+  e.face = face + math.max(-step, math.min(step, d))
+end
+
 local function updateEnemy(state, e, dt)
+  if e.type == "shieldback" and e.state ~= "queued" then turnShell(state, e, dt) end
   if e.slowT then                          -- Blood in the Water: half speed in a pool
     e.slowT = e.slowT - dt
     if e.slowT <= 0 then e.slowT = nil end
