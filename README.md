@@ -198,6 +198,15 @@ The most useful notes are:
 - **Screen walk:** `Walk.cmd` plays whole runs of every creature through the
   game's real screens, pressing their keys and clicking at random, and fails
   on any error. It checks the last commit; run it before a release.
+- **Playtest pace log:** every run the game ends (a death, a win, or one left
+  part way) adds its waves to `playtest/waves-v1.csv` and itself to
+  `runs-v1.csv` in the save folder, and `lastrun.txt` gets a wave-by-wave
+  table: each wave's time, the tail after its last fish set out, the waiting
+  on spawns, kills a second, the longest stretch without a kill, layers lost
+  and to what, dashes, the Wrasses' mending, the shells' blocks
+  (`pacelog.lua`). `PaceReport.cmd` sums every logged run (and any folder
+  named, a friend's) into `research/playtest-report.md`. With the F1 cheats
+  on, a PACE line shows the wave's numbers as it plays.
 - **Frame benchmark:** `Bench.cmd` times the last commit's frames in a few
   representative scenes (wave 12, a boss, the shop); `tools/bench/main.lua`
   lists what it measures and its switches.

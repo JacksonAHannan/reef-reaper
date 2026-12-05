@@ -2002,7 +2002,31 @@ function ui.writeRunLog(state)
     line("")
     line("What reached the creature: " .. sorted(H.causes))
     line("What became of it: " .. sorted(H.counts))
+    -- Wave by wave, and the playtest log every run adds to (pacelog.lua; the
+    -- owner, 2026-12-05: measurement tools for pacing and balance).
+    local PaceLog = require("pacelog")
+    if run.paceCur then PaceLog.endWave(state, "") end      -- (a run left mid-wave)
+    line("")
+    for _, l in ipairs(PaceLog.table(run)) do line(l) end
     pcall(love.filesystem.write, "lastrun.txt", table.concat(L, "\n") .. "\n")
+    local meta = { date = os.date("%Y-%m-%d %H:%M"), build = require("version"), seed = state.runSeed or "",
+        creature = state.creatureId, threat = run.threat or 0, result = run.result or "quit", wave = state.wave or 0,
+        time = math.floor((run.time or 0) * 10 + 0.5) / 10, kills = run.kills or 0,
+        cause = (run.result == "dead") and Game.causeCode(run.cause) or "", cards = #ui.heldItems(state),
+        endless = state.endless and "yes" or "", speed = settings.gameSpeed or 1 }
+    pcall(function()
+        love.filesystem.createDirectory("playtest")
+        local function append(path, header, lines)
+            if #lines == 0 then return end
+            if not love.filesystem.getInfo(path) then love.filesystem.write(path, header .. "\n") end
+            love.filesystem.append(path, table.concat(lines, "\n") .. "\n")
+        end
+        -- (Each wave once: a won run that dives on into endless is written again
+        -- at its end, with only its new waves.)
+        append(PaceLog.WAVES_FILE, PaceLog.header(), PaceLog.waveRows(run, meta, (run.paceWritten or 0) + 1))
+        run.paceWritten = #(run.waves or {})
+        append(PaceLog.RUNS_FILE, PaceLog.runHeader(), { PaceLog.runRow(run, meta) })
+    end)
 end
 
 -- Bank a finished run once (on its gameover or victory event) and keep what
@@ -11317,6 +11341,9 @@ function ui.keepDiscoveries()
     if game and game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
         Save.see(ui.profile, game.run)
         pcall(Save.write, love.filesystem, ui.profile)
+        -- (and its pace: a run left part way still tells where the time went)
+        if (game.run.result or "") == "" then game.run.result = "quit" end
+        pcall(ui.writeRunLog, game)
     end
 end
 
@@ -16528,6 +16555,23 @@ function ui.drawDev()
     local n = ui.devNote
     if n and now() - n.t0 < 1.6 then
         ui.shadowPrintf(n.text, 0, y - lh - 12, VIEW_W, "center", VIOLET, 1)
+    end
+    -- The wave's pace as it plays (pacelog.lua), for playtests: its time, the
+    -- tail after its last fish set out, the waiting on spawns, kills a
+    -- second, the longest stretch without a kill, layers lost.
+    local w = game and game.run and game.run.paceCur
+    if w then
+        local function ms(s) s = math.floor(s + 0.5); return string.format("%d:%02d", math.floor(s / 60), s % 60) end
+        local pace = string.format("PACE  WAVE %d %s  TIME %s  TAIL %s  WAIT %s  KILLS/S %.2f  NO-KILL %.0fs  LAYERS %d  LEFT %d",
+            w.wave, (w.theme ~= "" and w.theme:upper() or "PLAIN"), ms(w.time), ms(w.tail), ms(w.wait),
+            (w.time > 0) and (w.kills / w.time) or 0, w.gap, w.layers, game.budgetLeft or 0)
+        local pw = fonts.small:getWidth(pace)
+        local px = math.floor((VIEW_W - pw) / 2)
+        local py = y - lh - 12 - ((n and now() - n.t0 < 1.6) and (lh + 8) or 0)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
+        love.graphics.rectangle("fill", px - 8, py - 4, pw + 16, lh + 8)
+        love.graphics.setColor(tint(MINT, 1))
+        love.graphics.print(pace, px, py)
     end
 end
 

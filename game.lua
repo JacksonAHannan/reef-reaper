@@ -49,6 +49,7 @@ local Marks = require("marks")
 local StatBuffs = require("statbuffs")
 local CardFx = require("cardfx")
 local Swarm = require("swarm")
+local PaceLog = require("pacelog")                 -- (each wave's pace, for the playtests' numbers)
 local Hazards = require("hazards")
 
 local Game = {}
@@ -883,6 +884,7 @@ local function killAlien(state, index, bite)
   end
   local run = state.run
   run.kills = run.kills + 1
+  PaceLog.kill(state, a)
   if bite then run.bites = run.bites + 1 end
   if state.chain > run.bestChain then run.bestChain = state.chain end
   local mult = chainMultiplier(CardFx.chainSteps(state, state.chain))
@@ -957,6 +959,7 @@ end
 -- modules), else "other".
 local function credit(state, src, dealt)
   if not (dealt and dealt > 0 and state.run) then return end
+  PaceLog.dealt(state, dealt)                     -- (the wave's damage dealt: pacelog.lua)
   local d = state.run.damage
   if not d then d = {}; state.run.damage = d end
   src = src or state.dmgSrc or "other"
@@ -987,6 +990,10 @@ local function damageAlien(state, index, amount, src)
   local cover = plain and 1 or require("ink").coverMul(state)      -- Cover (Ink 4): the first hit out of ink
   a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a) * cover   -- phase 5 (arsenal.lua)
   credit(state, src, hp0 - math.max(0, a.hp))
+  if a.warded then                                -- (what a Bellshell's ward took away: pacelog.lua)
+    local W = require("attackers").WARD
+    PaceLog.warded(state, (hp0 - math.max(0, a.hp)) * (1 / W.TAKEN - 1))
+  end
   if a.hp <= 1e-9 then
     killAlien(state, index)
   else
@@ -1337,6 +1344,7 @@ local function triggerGameover(state)
   state.bullets = {}
   state.jaw, state.jawsExtra = nil, nil
   state.mode = "gameover"
+  PaceLog.endWave(state, "died")
   state.waveTimer = 0
   state.run.result = "dead"
   state.run.cause = state.lastHit             -- what landed the killing hit (hurtPlayer)
@@ -1458,6 +1466,7 @@ end
 -- by outcome, causes by what reached it. main.lua writes it to lastrun.txt at
 -- the run's end (ui.writeRunLog).
 local function logHit(state, outcome, cause)
+  PaceLog.hit(state, outcome, cause)
   local L = state.run and state.run.hits
   if not L then return end
   L.counts[outcome] = (L.counts[outcome] or 0) + 1
@@ -1530,6 +1539,7 @@ local function startBoss(state, force)
     part.max = part.hp
   end
   state.boss, state.bossWave, state.bossShots = b, state.wave, 0
+  PaceLog.startBoss(state, kind)
   -- Fresh re-bite timers: they count in waveTime, which the next wave resets,
   -- so a long earlier fight's timers must not lock this boss's bites.
   state.bossBiteAt = {}
@@ -1630,6 +1640,7 @@ local function bossDefeated(state)
   state.jaw, state.jawsExtra = nil, nil
   clearEnemyBullets(state)
   state.mode = "waveclear"
+  PaceLog.endWave(state, "cleared")
   state.waveTimer = BOSS.CLEAR_DELAY
   emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name, boss = b })
 end
@@ -2004,6 +2015,7 @@ end
 -- starts over (one shared timer the dash restarts: they all come back
 -- stats.dashCooldown s after the last dash).
 function Game.spendDash(state)
+  PaceLog.dash(state)
   state.dashCharges = state.dashCharges - 1
   local regen = state.dashRegen
   regen[#regen + 1] = 0
@@ -2868,6 +2880,11 @@ local function stepWorld(state, dt, input)
   local stats = state.stats
   state.waveTime = state.waveTime + dt
   state.run.time = state.run.time + dt
+  if state.mode == "playing" and state.run.paceCur then
+    local left = state.budgetLeft or 0
+    PaceLog.tick(state, dt, { budgetLeft = left, boss = state.boss ~= nil, latched = state.latchSlow ~= nil,
+      thin = left > 0 and Swarm.thinWater(state) })
+  end
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
   Game.tickDashSafe(p, dt)
@@ -2991,6 +3008,7 @@ local function stepWorld(state, dt, input)
         -- A Shieldback's shell: the glob glances off, spent (pierce or not),
         -- and chips it; enough chips crack it open (Game.SHIELD).
         b.spent, anySpent = true, true
+        PaceLog.blocked(state)
         emit(state, "shieldblock", b.x + b.w / 2, b.y + b.h / 2, { face = target.face })
         target.shellChips, target.chipAt = (target.shellChips or 0) + 1, state.waveTime
         -- An elder's shell turns it back at the creature.
@@ -3073,6 +3091,7 @@ local function stepWorld(state, dt, input)
       for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
       state.jaw, state.jawsExtra = nil, nil
       state.mode = "waveclear"
+      PaceLog.endWave(state, "cleared")
       state.waveTimer = WAVE_DELAY
       state.run.wavesCleared = state.wave
       clearEnemyBullets(state)

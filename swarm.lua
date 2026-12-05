@@ -268,6 +268,7 @@ local function spawnWave(state, instant)
     for _, s in ipairs(spec.slots) do if s.type == "torchfin" then s.type = "sniper" end end
   end
   state.spec = spec
+  require("pacelog").startWave(state)                -- (the wave's pace record: pacelog.lua)
   state.aliens = {}
   state.slots = {}
   for i, s in ipairs(spec.slots) do

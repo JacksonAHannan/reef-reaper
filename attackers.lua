@@ -797,7 +797,9 @@ function Attackers.updateEnemy(state, e, dt)
             e.vx, e.vy = 0, 0
         end
         if d <= M.NEAR then
+            local before = a.hp
             a.hp = math.min(a.maxHp, a.hp + M.RATE * a.maxHp * dt)
+            require("pacelog").mended(state, a.hp - before)      -- (the wave's mending: pacelog.lua)
             e.mendT = (e.mendT or 0) - dt
             if e.mendT <= 0 then
                 e.mendT = 0.3

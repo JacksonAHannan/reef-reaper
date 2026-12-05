@@ -94,6 +94,7 @@ function Champions.spawn(state, id)
     e.attackT = 1.6
     if id == "greatcoiler" then e.coilR0, e.coilClose = Champions.COIL.R0, Champions.COIL.CLOSE end
     e.launchAt, e.entry = state.waveTime, "warp"
+    e.paceT0 = require("pacelog").now(state)          -- (its fight's length: pacelog.lua)
     state.championFor, state.championAt = state.wave, e
     if state.run then                                  -- (met: the fish book, fishbook.lua)
         state.run.seen = state.run.seen or {}
