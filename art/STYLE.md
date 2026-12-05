@@ -2054,7 +2054,15 @@ rebuilding the item set, so it may be redesigned.
     fading to `acid_dark` upward, knotted `acid` at the jaw, the dorsal tip,
     the tail tip and the pectoral tip, rising into the label band toward an
     unseen master; a green eye, `acid_dark` veins along its lateral line
-    and out to the knots, its jaws on a dartfish's tail). The tilted and bent bodies are drawn straight, then moved in
+    and out to the knots, its jaws on a dartfish's tail), blackwater (a
+    free-floating ink cloud of billows of different sizes, `glow_mid`
+    crests on the upper-left of the top billows only, `glow_dark` bodies,
+    each billow's shadow a crescent of `glow_deep` on its lower-right
+    merging into a `glow_deep` heart, a `glow_dark` rim where the shadow
+    meets the water, tendrils curling off it; a soldierfish's shots slow as
+    they go in: a long magenta streak, a shorter one with a `glow_mid` bow
+    arc, three stacked afterimages in a drag ring, a crawling shot in two
+    rings, and the creature's slanted violet eyes in the heart). The tilted and bent bodies are drawn straight, then moved in
     column bands of 4-6 px (Pixelorama's move). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
@@ -2069,7 +2077,11 @@ rebuilding the item set, so it may be redesigned.
     a barred pattern; they read as current when they brighten toward a hot
     source that lights the flesh round it and break into dashes as they
     fade. Straight pale stalks with lit tips read as candles: bend
-    them and glow a halo round the heads.
+    them and glow a halo round the heads. Ink billows each rimmed in
+    `glow_mid` with a straight diagonal shadow line read as glassy bubbles:
+    shade each billow's shadow as a crescent (the billow minus itself moved
+    up and left), keep the crests to the top billows' upper-left arcs, and
+    let tendrils curl off the edges.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -1929,7 +1929,7 @@ local MORE = {
             "Turned fish stay turned until they die, and 10% of your hits turn a fish.",
             "Turned fish stay turned; 10% of your hits turn a fish; a turned fish's death turns its nearest.",
         } } },
-    { "blackwater", { name = "Blackwater", part = "CREST", family = "INK", rarity = "keystone", keystone = true, like = "undertow",
+    { "blackwater", { name = "Blackwater", part = "CREST", family = "INK", rarity = "keystone", keystone = true,
         text = {
             "Enemy shots fly at 70% speed.",
             "Enemy shots fly at 60% speed.",

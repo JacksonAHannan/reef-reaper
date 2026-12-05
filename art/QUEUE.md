@@ -936,6 +936,23 @@ with the music. Bosses go further.
      `card_hd_24` frames 9-10, icons from 237; then apex_predator,
      frenzied_blood, pearl_cannon, turtle_shell on a `card_hd_25`, then
      job 4's keystones.
+   - Progress (2026-12-04): **blackwater done** (`card_hd_24` frame 9,
+     `icons_items` frame 237, its `like =` removed; the commit that adds
+     this line): a free-floating ink cloud (about 100x49 px) of billows of
+     different sizes, lit on the upper-left crests of the top ones, its
+     heart glow_deep, tendrils curling off its trailing lobe, its lower
+     left and its bottom; a big-eyed soldierfish fires into it and each
+     shot slows the deeper it goes (a long streak outside, a shorter one at
+     the rim with a bow arc, three stacked afterimages in a drag ring, a
+     crawling shot in two drag rings) toward the creature's violet eyes in
+     the dark. Icon: a lobed ink cloud, a magenta streak entering it, the
+     shot slowed inside behind a bow arc, two violet eyes in its shadow.
+     Its fish measures 0.38 (columns 10-66; the cloud is in the glow
+     ramp). Weakest: the cloud is still a cumulus of round billows more
+     than wispy ink, and the drag rings round the last shot read a little
+     as a target. Next: smoke_body on `card_hd_24` frame 10, icon 238 (sheet
+     24 is then full); then apex_predator, frenzied_blood, pearl_cannon,
+     turtle_shell on a `card_hd_25`, then job 4's keystones.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
