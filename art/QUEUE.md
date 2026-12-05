@@ -15,6 +15,27 @@ with the music. Bosses go further.
 
 ## Open
 
+29. [ ] **A whale carcass** (2026-12-04, overnight; for the Whale Fall
+   theme, still to be built in code: the content-depth plan's second
+   batch). A whale fall on the seabed in the middle of the water, its
+   scavengers feeding round it. One sheet `whale_fall` (layers `body` and
+   `glow`), about 90x40 art px, pivot at its middle on the seabed: the ribs
+   arching up out of a slumped body, bone and torn flesh, hagfish and
+   snails on it, a few lit bacterial mats and bioluminescent worms in
+   `_glow`; `idle` (4-6 frames looping: the mats' light breathing, specks
+   of marine snow drifting down) and `bitten` (3 frames, once: a chunk
+   torn away, flesh and light spilling, for when the creature feeds on it).
+   The code then builds the theme on it.
+
+28. [ ] **The Convoy's carrier** (2026-12-04, overnight). attackers.lua
+   Attackers.CONVOY: a laden carrier crossing the water ringed by its
+   escort; it is drawn as the Brooder grown 1.8x (blocky). One sheet
+   `carrier` at its size (about 26x24 art px), `faces = "up"` (the code turns
+   it to its heading as it crosses): a big slow fish, its belly swollen
+   with a hold of glowing roe or stolen meat lit in `_glow` (the prize),
+   `idle` (4-6 frames looping). When it lands, the code draws it unscaled
+   (attackers.lua's drawK goes) and sets `faces`.
+
 27. [ ] **The Electric Ray** (2026-12-04, Phase 3). game.lua `eray`
    (attackers.lua Attackers.RAY): charges in its slot, then sends a line of
    current down the whole water. It stands in as the Bombardier tinted
