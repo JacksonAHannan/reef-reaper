@@ -1687,7 +1687,7 @@ local MORE = {
             "Damage left over from a kill carries to the nearest fish within 150 px.",
             "A kill's leftover damage carries to the nearest fish within 150 px and makes it bleed.",
         } } },
-    { "glutton", { name = "Glutton", part = "BELLY", family = "BLOOD", rarity = "rare", like = "feeding_frenzy",
+    { "glutton", { name = "Glutton", part = "BELLY", family = "BLOOD", rarity = "rare",
         text = {
             "Every 10th kill in a chain drops 2 more meat.",
             "Every 10th kill in a chain drops 3 more meat.",

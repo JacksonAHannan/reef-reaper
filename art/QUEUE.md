@@ -1864,6 +1864,23 @@ with the music. Bosses go further.
      with a weak tail. Next: glutton (BLOOD) on frame 3, icon 270; then
      calcified_gut, bone_feast, weeping_hide, puffer_hide, acid_blood,
      seeping_hide, charged_hide.
+   - Progress (2026-12-05): **glutton done** (`card_hd_28` frame 3,
+     `icons_items` frame 270, its `like =` removed; the commit that adds
+     this line): the dish heaped with meat, chunks with fat streaks piled
+     to its rim and spilling over the ring, a rib bone sticking up from
+     the heap; on the right the chain's tenth kill, a fish stripped to its
+     skeleton (an ivory skull with a dark socket and bared teeth, spine,
+     neural spines, raked ribs, a fanned tail), its flesh bursting off in
+     six chunks that fly into the dish trailing drops; on the left the
+     chain's earlier kills, three smaller skeletons fading with distance,
+     each dropping a single chunk. Icon: a heap of meat with a bone
+     sticking up and two more chunks falling onto it. No enemy-blue fish
+     to measure (the kills are bones). Weakest: the heap at 1:1 can read
+     as a bowl of berries; the left skeletons are small and the chain
+     between the kills is only implied by their line; the icon can read as
+     a cake with a candle. Next: calcified_gut (SHELL) on frame 4, icon
+     271; then bone_feast, weeping_hide, puffer_hide, acid_blood,
+     seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

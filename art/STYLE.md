@@ -2492,6 +2492,19 @@ rebuilding the item set, so it may be redesigned.
     Damage that carries on reads when the shot's wake runs into the kill
     from one side and the blood trail leaves it on the other. A half fish
     stood on end reads as a post: tilt it.
+    glutton (meat chunks 5-8 px, a `coral_light` corner on the upper left,
+    `coral`, `coral_mid` with a `bone_warm` fat streak, `coral_dark` and
+    `coral_deep` seams at the lower right; a heap drawn in bands from the
+    top down so each lower chunk overlaps the one behind it; fish
+    skeletons in the bone ramp, an `ivory` and `bone_warm` skull lit upper
+    left, a `void` socket ringed `slate`, `ivory` teeth over a `void` gap,
+    the spine in `bone_warm` vertebrae with `steel` joints over a `haze`
+    shadow row, neural spines and ribs as one-pixel raked lines fading to
+    `steel` and `slate`, the far kills in `steel` and `slate` only). A
+    count (every tenth kill) reads as the same kind of kill repeated in a
+    line, the far ones small and plain, the counted one large and doing
+    more. In the 16 px icon the heap needs a `coral_mid` outline: its
+    `coral_dark` seams fail the edge rule.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
