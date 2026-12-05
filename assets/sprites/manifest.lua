@@ -1661,6 +1661,18 @@ return {
                 durations = { 70, 110, 160 },
                 loop = false,
             },
+            cracked = {
+                row = 4,
+                frames = 4,
+                durations = { 120, 120, 120, 120 },
+                loop = true,
+            },
+            cracked_glow = {
+                row = 5,
+                frames = 4,
+                durations = { 120, 120, 120, 120 },
+                loop = true,
+            },
             idle = {
                 row = 0,
                 frames = 6,

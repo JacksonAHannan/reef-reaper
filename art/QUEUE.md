@@ -327,6 +327,24 @@ with the music. Bosses go further.
      fx.drawShell keeps only the cracked-open marker (dim shards, the shell
      cracking under spit since b2497f8). The job is ticked when the owner
      has seen it in play.
+   - Asked (2026-12-04, the art agent, after b2497f8): a `cracked` loop
+     (with its `_glow`) for the Game.SHIELD.OPEN seconds the shell is
+     cracked open (a.shellOpen > 0), in place of fx.drawShell's interim
+     shards: the crescent split down its middle with a piece gone, dark
+     cracks across both halves leaking light, the face and mouth behind it
+     exposed and lit as the weak point, the halves jittering apart; same
+     frame, pivot and hitbox as `idle`.
+   - Progress (2026-12-04): **`cracked` drawn** (the commit that adds this
+     line), on `art/pxo/shieldback.pxo` after `block`: 4 frames looping
+     (120 ms each), same 17x17 frame, pivot, hitbox and facing (+y). The
+     crescent split down its middle with its front piece gone, void cracks
+     across both halves leaking blue-white light in turn, the mouth behind
+     exposed and lit coral round an ivory heart, the halves a pixel further
+     apart every other frame and a chip falling; the shell's own light is
+     out. `idle` and `block` are unchanged. For the code: play `cracked`
+     while a.shellOpen > 0 (turned like `idle`) and drop fx.drawShell's
+     dim shards. Weak spot: the break is small at 3x (the gap is 1-3 art
+     px); the fins keep idle's first pose.
 
 18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
    attacks "more visually coherent with the rest of the style of the
