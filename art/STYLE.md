@@ -2657,6 +2657,17 @@ rebuilding the item set, so it may be redesigned.
     stripe: a `void` notch at each seam and a proud rear corner cut them
     into plates. Spores drawn as 5 px crosses read as twinkles: a comet
     bead with its tail on the trail reads as a spore in flight.
+    mindspore_hide (the creature in a hairpin, two 10 px strands with a
+    gap between them showing the dish; a split in the hide as a lens of
+    `void` lined `coral_dark` with spores inside; spore beads 2x2,
+    `amber_light` or `acid` over `acid_mid` and `acid_dark`, fanning out
+    with single `acid_dark` haze dots; infected fish with an `acid_mid`
+    and `acid` eye, 2x2 spore patches and a two-pixel fungal stalk on the
+    head; a bite as `coral_mid` and `coral` pixels on the victim's face).
+    A spore cloud drawn as billows on a narrow stem reads as a tree or a
+    head of broccoli: a burst of separate beads fanning out of the split
+    reads as spores. In the 16 px icon a fish with a green eye and two
+    stalks on its head reads as infected.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

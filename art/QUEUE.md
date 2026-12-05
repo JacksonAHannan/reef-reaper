@@ -2142,6 +2142,25 @@ with the music. Bosses go further.
      mindspore_hide (SPORE) on frame 3, icon 280; then smoke_screen,
      escape_reflex, blood_rage, vengeful_hide, shed_skin, gulping_hide,
      sea_wasp.
+   - Progress (2026-12-05): **mindspore_hide done** (`card_hd_29` frame
+     3, `icons_items` frame 280, its `like =` removed; the commit that
+     adds this line): the creature doubled back on itself in a hairpin
+     across the dish (a new pose), head left on the upper strand, the fold
+     at the right, the lower strand running back to a tail fin; the hide
+     on its back split open (raw coral lips, spores inside) and a burst of
+     spore beads fanning up out of the split; dotted trails carry the
+     spores to the three fish nearest it (a lizardfish and a bream on the
+     left, a squirrelfish on the right), each with a glowing green eye,
+     spore patches and a fungal stalk on its head; the squirrelfish turns
+     and bites its own school, a parrotfish bleeding at the beak. Icon: a
+     fish with a green eye, spore patches and two fungal stalks on its
+     head, a spore trail below. Its fish measure 0.25. Weakest: the
+     hairpin's strands are long plain bands; the burst of beads is busy
+     and small at 1:1; the bite is three coral pixels and the turn on the
+     school reads only up close; the lower-left bream and its trail are
+     far from the action; the infected eyes are two pixels. Next:
+     smoke_screen (INK) on frame 4, icon 281; then escape_reflex,
+     blood_rage, vengeful_hide, shed_skin, gulping_hide, sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

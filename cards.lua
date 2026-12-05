@@ -1748,7 +1748,7 @@ local MORE = {
             "While you're missing a chitin layer, a spore leaves you every 1.5 s.",
             "While you're missing a chitin layer, 2 spores leave you every 1.5 s.",
         } } },
-    { "mindspore_hide", { name = "Mindspore Hide", part = "HIDE", family = "SPORE", rarity = "rare", like = "husk_pod",
+    { "mindspore_hide", { name = "Mindspore Hide", part = "HIDE", family = "SPORE", rarity = "rare",
         text = {
             "A crack turns the 3 fish nearest you on their school.",
             "A crack turns the 5 fish nearest you on their school.",
