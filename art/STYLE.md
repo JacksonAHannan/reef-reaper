@@ -2208,6 +2208,29 @@ rebuilding the item set, so it may be redesigned.
     craters. An eye's lids drawn as an even band all round read as a
     lozenge frame; the icon's lids need pointed corners to read as an
     almond rather than goggles.
+    flash_eye (the eye snapped wide in a lens of lids pointed over the ring
+    at both corners, the upper lid heavy, its crest lit `mint_mid` and
+    `violet`, a `void` lash line; the sclera steel, lit haze and a
+    `bone_warm` crescent upper left, slate lower right; an amber iris
+    stepping `amber_dark`, `amber_mid`, `amber`, `amber_light` in to a
+    white-hot `ivory` core: the flash; rays of uneven length on the light
+    layer from the lids out over the ring, each a ramp from `amber_light`
+    to `amber_dark`; one beam crosses the water to a pompano's face, its
+    face rim lit amber, the hit a small `ivory` star, frost crackle in
+    `ivory` and `glow_light` jags over its flank), storm_eye (the eye calm
+    at the heart of a storm: a round eye, a still amber iris and a round
+    `void` pupil with an `ivory` glint, inside an eyewall of `violet_dark`
+    cloud, its upper-left crests `violet`, its undersides `violet_deep`,
+    lit from within by short `amber_light` forks in `violet_light`; two
+    spiral arms leave the wall at the upper left and lower right and sweep
+    out over the ring, tapering, a dark gap between each arm and the wall;
+    bolts of `amber_light` with `amber` forks jump from the arms to a hake,
+    a blenny on the seabed and a sardine, an `ivory` crackle where each
+    lands). A round eye ringed by an even lid reads as a porthole inside
+    the porthole: point the corners. A spiral of cloud reads as a storm
+    only with its eyewall closed round the eye and a gap between the wall
+    and each arm. Rows of single-pixel fin ticks along a slim fish read as
+    a comb or legs: draw dorsal and anal fins as one membrane with rays.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

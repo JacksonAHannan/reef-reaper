@@ -1560,13 +1560,13 @@ local MORE = {
             "+10% damage for each corroded fish in the water, up to +60%.",
             "+10% damage per corroded fish, up to +60%. A corroded fish's death corrodes the nearest fish 2.",
         } } },
-    { "flash_eye", { name = "Flash Eye", part = "EYES", family = "LIGHT", rarity = "common", like = "shock_reflex",
+    { "flash_eye", { name = "Flash Eye", part = "EYES", family = "LIGHT", rarity = "common",
         text = {
             "Your first hit after each dash paralyses the fish for 1 s.",
             "Your first hit after each dash paralyses the fish for 1.5 s.",
             "Your first hit after each dash paralyses the fish 1.5 s and arcs to 2 more for half.",
         } } },
-    { "storm_eye", { name = "Eye of the Storm", part = "EYES", family = "LIGHT", rarity = "epic", like = "predators_eye",
+    { "storm_eye", { name = "Eye of the Storm", part = "EYES", family = "LIGHT", rarity = "epic",
         text = {
             "+10% damage for each paralysed fish in the water, up to +60%.",
             "+10% damage for each paralysed fish in the water, up to +80%.",

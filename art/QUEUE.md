@@ -1547,6 +1547,26 @@ with the music. Bosses go further.
      Next: flash_eye and storm_eye (LIGHT) on frames 2-3, icons from 249;
      then hive_eye, puppeteer_eye (SPORE), far_sight, calm_eye (INK),
      chain_focus, killers_eye (BLOOD), pearl_eye (SHELL) on frames 4-10.
+   - Progress (2026-12-05): **flash_eye and storm_eye** (`card_hd_26`
+     frames 2-3, `icons_items` frames 249-250, the sheet's first two new
+     frames; their `like =` removed; the commit that adds this line).
+     flash_eye: the eye snapped wide in a lens of violet lids pointed over
+     the ring at both corners, its amber iris blazing to a white-hot core,
+     the flash bursting in rays of uneven length over the lids and the ring;
+     one beam lands on a pompano's face (falcate fins, a forked tail),
+     locked in frost crackle, its face lit amber. storm_eye: the eye calm at
+     the heart of a storm, a still amber iris with a round void pupil inside
+     an eyewall of violet cloud flickering with lightning, two spiral arms
+     sweeping out over the ring left and right; bolts jump from the arms to
+     a hake, a blenny on the seabed and a sardine, each crackling where it
+     lands. Icons: the lens eye with a blazing iris in eight rays; the calm
+     eye in a violet swirl, a bolt off its arm. Their fish measure 0.42 and
+     0.28. Weakest: flash_eye's diagonal rays are thin single pixels and the
+     right side of its plate is empty water; storm_eye's cloud arms are
+     smooth ribbons more than billows, and its blenny is a plain sausage.
+     Next: hive_eye and puppeteer_eye (SPORE) on frames 4-5, icons from 251;
+     then far_sight, calm_eye (INK), chain_focus, killers_eye (BLOOD),
+     pearl_eye (SHELL) on frames 6-10; bastion_eye opens `card_hd_27`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
