@@ -1647,6 +1647,20 @@ with the music. Bosses go further.
      frames 2-10); with bastion_eye drawn, add `art/src/card_hd_27.lua` and
      register it after `card_hd_26` in `art/src/index.lua`; then the rest
      of the Belly, the Hide and the Heart.
+   - Progress (2026-12-05): **`card_hd_27`'s master prepared** in the plate
+     style (the commit that adds this line): `art/pxo/card_hd_27.pxo`, a
+     file copy of sheet 26's master with its atmosphere, emblem and light
+     layers cleared on all ten frames, its water and bone-ring frame layer
+     kept, the gems redrawn in the families' four steps in cards.lua order:
+     bastion_eye SHELL (with the pearl's two orient pixels), toxic_carcass
+     and bile_sac VENOM, digestive_acid and acid_reflux ACID, flash_gut and
+     lure_gut LIGHT, brood_feast and fruiting_body SPORE, snuffing_gut INK
+     (checked: its layered import has the water row for row the same as
+     sheet 26's, the frame layer the same outside the gems, each gem the
+     same as sheet 26's gem of its family or sheet 23's for VENOM, every
+     other layer empty). Not in the build yet: with bastion_eye drawn, add
+     `art/src/card_hd_27.lua` and register it after `card_hd_26`. Next:
+     bastion_eye on frame 1, icon 258; then the Belly's nine on frames 2-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
