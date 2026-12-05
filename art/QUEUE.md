@@ -2404,6 +2404,19 @@ with the music. Bosses go further.
      horn on the heart; tiers II and III are not told apart. Next:
      bloom_heart (SPORE) on frame 6, icon 293; then puppet_heart,
      ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **bloom_heart done** (`card_hd_30` frame 6,
+     `icons_items` frame 293, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish overgrown with mould,
+     threads and nodes over the coral, three pin-mould stalks rising from
+     its vessels; a trail of spores arcs over the right wing into a school
+     of four chromis and bursts in a bloom at its middle, the fish
+     scattering. Icon: the heart with mould threads across it and two
+     sporangia over its lobes. Its fish measure 0.51 (against a
+     card_hd_29 plate). Weakest: the bloom is small next to the fish (an
+     8-px spark); the spore trail is faint over the wing; the school is
+     packed tight; tiers II and III (more spores, kills hatching) are not
+     shown. Next: puppet_heart (HEART) on frame 7, icon 294; then
+     ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -1833,7 +1833,7 @@ local MORE = {
             "Every 8 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 0.5 s.",
             "Every 8 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 1 s.",
         } } },
-    { "bloom_heart", { name = "Bloom Heart", part = "HEART", family = "SPORE", rarity = "common", like = "spore_storm",
+    { "bloom_heart", { name = "Bloom Heart", part = "HEART", family = "SPORE", rarity = "common",
         text = {
             "Every 8 s, a spore bloom bursts at the thickest school: 6 spores.",
             "Every 8 s, a spore bloom bursts at the thickest school: 8 spores.",

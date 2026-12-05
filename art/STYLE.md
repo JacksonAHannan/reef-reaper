@@ -2884,6 +2884,17 @@ rebuilding the item set, so it may be redesigned.
     lamp at their end, read as speed lines behind a fish: fill the cone
     and turn the fish away. In the 16 px icon a beam that leaves the heart
     with a gap reads as a fish's tail: draw the cone touching the heart.
+    bloom_heart (the anatomical heart in the coral ramp, overgrown: threads
+    of `acid_dark` mycelium with `acid_mid` nodes over the coral; three
+    pin-mould sporangia on `acid_mid` stalks from the vessel stubs, 4x4
+    heads of `acid_mid` round `acid` with an `amber_light` glint; spores
+    as single `acid_mid` and `acid` dots arcing from the right head over
+    the wing, a row lower every 2-3 px; the bloom a 5-px `acid` puff with
+    an `amber_light` core on a 9-px `acid_dark` diamond on the atmosphere
+    layer, eight short spore beads round it; four 16x7 chromis in the
+    glow ramp round the bloom, the two on the right turned to scatter).
+    In the 16 px icon two sporangia over the lobes and mould threads
+    across the heart read as a growth on it.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
