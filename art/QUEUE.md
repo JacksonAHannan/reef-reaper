@@ -1798,6 +1798,24 @@ with the music. Bosses go further.
      vanish at 1:1, so the spores read as loose green beads; the hatchling
      is small and its head close to the arm. Next: snuffing_gut (INK) on
      frame 10, icon 267; then the rest of the Belly on a new `card_hd_28`.
+   - Progress (2026-12-05): **snuffing_gut done; `card_hd_27` full**
+     (`card_hd_27` frame 10, `icons_items` frame 267, its `like =`
+     removed; the commit that adds this line): the gut in the dish
+     swirling with ink, two violet arms spiralling in on its kill's bones;
+     two magenta enemy shots drawn in from the right, one snuffed dim on
+     the outer arm, one gone dark on the inner; two mint globs leave the
+     swirl on the left and a third bursts on a palette tang's face (a
+     crater and spray at its mouth). Icon: the violet swirl, a magenta
+     shot going in at the top right, a mint glob coming out at the bottom
+     left. Its fish measures 0.46 (0.73 at first against sheet 26's
+     hive_eye fish while its body was plain `glow_mid`: the palette loop
+     was lit `glow` and the lower body `glow_dark`). Weakest: the swirl's
+     arms are near-concentric and the disc can read as a portal; the
+     shots are small at 1:1 and nothing shows the ink taking them except
+     their place on the arms; the tang's marking is boxy. Next: a new
+     `card_hd_28` for ink_reserve, blood_trail, glutton, calcified_gut,
+     bone_feast, then the Hide's first five (weeping_hide, puffer_hide,
+     acid_blood, seeping_hide, charged_hide).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

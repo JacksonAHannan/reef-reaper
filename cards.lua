@@ -1669,7 +1669,7 @@ local MORE = {
             "Every 6th kill grows a fruiting body that bursts 2 s later into 5 spores.",
             "Every 6th kill grows a fruiting body that bursts into 5 spores; their kills hatch one more.",
         } } },
-    { "snuffing_gut", { name = "Snuffing Gut", part = "BELLY", family = "INK", rarity = "common", like = "ink_gut",
+    { "snuffing_gut", { name = "Snuffing Gut", part = "BELLY", family = "INK", rarity = "common",
         text = {
             "Kills take the enemy shots within 50 px: each becomes yours.",
             "Kills take the enemy shots within 80 px: each becomes yours.",

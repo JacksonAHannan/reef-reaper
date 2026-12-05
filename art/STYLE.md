@@ -2428,6 +2428,22 @@ rebuilding the item set, so it may be redesigned.
     reads as a table lamp: a broad dome cap on a stocky stalk with a skirt
     and a bulb reads as a toadstool at 1:1. Dust trails in `acid_deep`
     vanish at 1:1: use `acid_dark` and `acid_mid`.
+    snuffing_gut (a `violet_deep` disc of ink filling the dish, two arms
+    spiralling in, three pixels wide on the outer turn (`violet` outside,
+    `violet_dark` inside) and two on the inner, a fish's bones at the
+    centre; enemy shots in the pellet's own steps (`magenta_mid` rim,
+    `magenta`, `magenta_light`, an `ivory` glint, a `magenta_dark` belly),
+    a snuffed one dimmed to `magenta_dark` and `magenta_mid` in a
+    `violet_dark` wrap, a dark one an ink blot with one `magenta_mid`
+    pixel; the creature's globs 5 px, `mint` and `mint_light` with an
+    `ivory` glint, a `mint_mid` rim and a `mint_dark` underside and drip;
+    a palette tang on the atmosphere layer, its loop lit `glow`, the
+    lower body `glow_dark`, an `amber` lunate tail outlined `amber_dark`).
+    Thin ink tendrils from a swirl out to a shot read as balloon strings:
+    let the shots' own trails carry the pull. A tail outlined in
+    `glow_deep` vanishes on the water: outline amber in `amber_dark`. A
+    plain `glow_mid` oval fish matches the other plain fish (0.73): light
+    its pattern in another step.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

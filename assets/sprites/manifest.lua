@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 266,
+                frames = 267,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3692,6 +3692,7 @@ return {
                     "lure_gut",
                     "brood_feast",
                     "fruiting_body",
+                    "snuffing_gut",
                 },
             },
         },
@@ -4429,7 +4430,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 9,
+                frames = 10,
                 names = {
                     "bastion_eye",
                     "toxic_carcass",
@@ -4440,6 +4441,7 @@ return {
                     "lure_gut",
                     "brood_feast",
                     "fruiting_body",
+                    "snuffing_gut",
                 },
             },
         },
