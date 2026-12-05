@@ -21,7 +21,9 @@ end
 Milestones.LIST = {
     { id = "abyss", name = "Into the Abyss", text = "Reach wave 9.", goal = 9,
       value = function(p) return p.best.wave or 0 end, cores = 60, keystone = "undertow" },
-    { id = "shellbreaker", name = "Shell Breaker", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
+    -- (Named for the second depth's boss since 2026-12-05, the owner; the id
+    -- kept, as profiles save it.)
+    { id = "shellbreaker", name = "Gulper's Bane", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
       value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 60, keystone = "meat_shield" },
     { id = "devourer", name = "Devourer", text = "Eat 2,500 fish across all runs.", goal = 2500,
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },

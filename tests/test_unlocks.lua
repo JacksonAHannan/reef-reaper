@@ -76,11 +76,11 @@ return {
         Save.record(p, g.run, 0, "spitfin")
         t.ok(Creatures.unlocked(p).moray, "the first depth's boss opens the Moray")
         t.ok(not Creatures.unlocked(p).anglerfish, "and only the Moray")
-        t.ok(not claimed(p).shellbreaker, "Shell Breaker waits for the second depth")
+        t.ok(not claimed(p).shellbreaker, "Gulper's Bane waits for the second depth")
         g = beatDepth(t, 2)
         Save.record(p, g.run, 0, "spitfin")
         t.ok(Creatures.unlocked(p).anglerfish, "the second depth's boss opens the Anglerfish")
-        t.ok(claimed(p).shellbreaker, "and reaches Shell Breaker")
+        t.ok(claimed(p).shellbreaker, "and reaches Gulper's Bane")
         t.ok(not Milestones.lockedKeystones(p).meat_shield, "which opens the Meat Shield")
         t.ok(not Creatures.unlocked(p).deepshell, "the Deepshell waits for a win")
         -- Saved and read back.
@@ -112,7 +112,7 @@ return {
         t.ok(not claimed(p).shellbreaker)
         p = Save.parse(head .. "beat.shellwarden = 2\n")
         t.ok(Creatures.unlocked(p).anglerfish, "the Shellwarden opens the Anglerfish still")
-        t.ok(claimed(p).shellbreaker, "and Shell Breaker")
+        t.ok(claimed(p).shellbreaker, "and Gulper's Bane")
         p = Save.parse(head .. "beat.shellwarden = 1\nmilestone.shellbreaker = 1\n")
         t.ok(not claimed(p).shellbreaker, "already claimed: not paid again")
         t.ok(not Milestones.lockedKeystones(p).meat_shield)
@@ -122,6 +122,20 @@ return {
                 q.beat[id] = 1
                 for d = 1, 3 do t.eq(Boss.beaten(q, d), d == depth, id .. " at depth " .. d) end
             end
+        end
+    end,
+
+    -- (The owner, 2026-12-05: Shell Breaker, which now means beating the
+    -- Rift Gulper, renamed; profiles keep it by its id.)
+    ["the second depth's milestone is Gulper's Bane, still saved as shellbreaker"] = function(t)
+        local m = Milestones.BY_ID.shellbreaker
+        t.eq(m.name, "Gulper's Bane")
+        t.eq(m.keystone, "meat_shield", "the same keystone")
+        local p = Save.parse("version = " .. Save.VERSION .. "\nmilestone.shellbreaker = 1\n")
+        t.ok(Milestones.done(p, m), "a profile that claimed it keeps it")
+        t.ok(not Milestones.lockedKeystones(p).meat_shield)
+        for _, other in ipairs(Milestones.LIST) do
+            t.ok(other.name ~= "Shell Breaker", "the old name is gone")
         end
     end,
 
