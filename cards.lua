@@ -1851,7 +1851,7 @@ local MORE = {
             "Every 8 s, ink bursts from you: a cloud 220 px across; fish within 220 px are inked 3 s.",
             "Every 8 s, ink bursts from you: a cloud 220 px across for 5 s; fish within 220 px inked.",
         } } },
-    { "tidal_heart", { name = "Tidal Heart", part = "HEART", family = "INK", rarity = "rare", like = "maelstrom",
+    { "tidal_heart", { name = "Tidal Heart", part = "HEART", family = "INK", rarity = "rare",
         text = {
             "Every 8 s, a dash regrows at once.",
             "Every 6 s, a dash regrows at once.",

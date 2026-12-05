@@ -2443,6 +2443,18 @@ with the music. Bosses go further.
      icon's cloud can read as a bowl the heart sits in; tiers II and III
      (wider, lingering cloud) are not told apart. Next: tidal_heart
      (HEART) on frame 9, icon 296; then blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **tidal_heart done** (`card_hd_30` frame 9,
+     `icons_items` frame 296, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish holding a tide, its
+     upper half empty, its lower half water under a foam-crested line; on
+     the right swell lines carry three dash chevrons, the last regrown in
+     a sparkle; on the left a trail of ink billows swallows two enemy
+     shots (tier III). Icon: the heart with a foam line across it, a dash
+     chevron beside it. Its fish measure 0.48 (against a card_hd_29
+     plate). Weakest: the swell lines are thin and the chevrons sit on
+     them, so the dash reads only at a second look; the plate is again
+     mostly one blue; the icon's chevron is small. Next: blood_pulse
+     (BLOOD) on frame 10, icon 297; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

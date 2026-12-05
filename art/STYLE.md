@@ -2921,6 +2921,25 @@ rebuilding the item set, so it may be redesigned.
     bright bubbles: one step darker reads as ink. In the 16 px icon the
     heart rising from a dark billowed cloud needs its drops off-symmetry
     and no light dots inside the cloud, or it reads as a face.
+    tidal_heart (the anatomical heart in the INK ramp, emptied above and
+    filled below: its upper half `glow_dark` with a `glow_mid` outline on
+    the right, its lower half `glow_mid` water with a `glow` lit edge, the
+    tide line four rows of foam crests, `ivory` over `glow_light`, the
+    troughs left `glow_dark`; on the atmosphere layer, right of the dish,
+    two swell lines, a `glow_light` and `glow` crest over a broken
+    `glow_dark` and `glow_mid` underside, each a row of `ivory` and
+    `glow_light` foam tips, the upper one ending in a small curl; three
+    2-px dash chevrons on the emblem layer over them, `mint_mid` and
+    `mint`, the last `mint` and `mint_light` with `ivory` tips in a
+    sparkle of `mint_light` and `glow_light` dots; left of the dish an
+    ink trail of overlapping billows of three sizes, `glow_deep` with
+    `glow_dark` crests and `shaft` undersides, two magenta shots flying
+    into it and a few `magenta_dark` sparks left inside). A solid
+    breaking wave this low reads as a boat or a blade, and billows of one
+    size in a row read as a rope: use swell lines and vary the billows.
+    A heart left `glow_deep` above the tide vanishes into the dish; use
+    `glow_dark`. In the 16 px icon the heart with a foam line across it
+    and a chevron beside it reads as a heart filled with water.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
