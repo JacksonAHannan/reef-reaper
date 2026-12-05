@@ -20,6 +20,8 @@
 --   tips           the first-time tips (tips.lua), on by default.
 --   padSwap        the pad's dash and Jaw traded (controls.lua PAD_SWAP).
 --   rumble         the pad's rumble (main.lua rumble), on by default.
+--   gameSpeed      the whole game's pace (accessibility: more time to react),
+--                  one of GAME_SPEEDS; 1 by default.
 --   keyDash, keyJaw the keyboard's dash and Jaw keys (controls.lua: a LOVE
 --                  key name, or "shift"); a key that may not be bound keeps
 --                  its default.
@@ -64,7 +66,7 @@ end
 function Settings.defaults()
     return { hudScale = 1, reducedMotion = false, fullscreen = false, music = Settings.MUSIC[1].id,
         aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1, tips = true,
-        keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true }
+        keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1 }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -115,6 +117,11 @@ function Settings.parse(text)
         elseif k == "shotContrast" then
             local n = tonumber(v)
             if n and Settings.SHOT_CONTRAST[n] then s.shotContrast = n end
+        elseif k == "gameSpeed" then
+            local n = tonumber(v)
+            for _, ok in ipairs(Settings.GAME_SPEEDS) do
+                if n and math.abs(n - ok) < 1e-6 then s.gameSpeed = ok end
+            end
         elseif k == "padSwap" then
             s.padSwap = (v == "true")
         elseif k == "keyDash" or k == "keyJaw" then
@@ -130,13 +137,25 @@ end
 function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
-        "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\n",
+        "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
         Settings.SHOT_CONTRAST[s.shotContrast or 1] and (s.shotContrast or 1) or 1,
         s.musicVol or 1, s.sfxVol or 1, tostring(s.tips ~= false), s.keyDash or "shift", s.keyJaw or "space",
-        tostring(s.padSwap == true), tostring(s.rumble ~= false))
+        tostring(s.padSwap == true), tostring(s.rumble ~= false), s.gameSpeed or 1)
+end
+
+-- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed
+-- for accessibility): the whole game, swarm and creature alike, in 10% steps.
+Settings.GAME_SPEEDS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5 }
+-- The pace dir steps away (1 = faster), stopping at the ends.
+function Settings.stepSpeed(current, dir)
+    local at = 1
+    for i, v in ipairs(Settings.GAME_SPEEDS) do
+        if math.abs(v - (current or 1)) < 1e-6 then at = i end
+    end
+    return Settings.GAME_SPEEDS[math.max(1, math.min(#Settings.GAME_SPEEDS, at - dir))]
 end
 
 -- The motion scale dir steps away (1 = more), stopping at the ends.

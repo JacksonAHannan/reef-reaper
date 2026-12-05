@@ -94,4 +94,16 @@ return {
         t.eq(Settings.parse("hudScale = 1\n").rumble, true, "an older file: on")
         t.eq(Settings.parse("rumble = maybe\n").rumble, true, "a bad value: on")
     end,
+
+    ["the game's pace: full by default, slowed in tens to half, kept"] = function(t)
+        t.eq(Settings.defaults().gameSpeed, 1)
+        t.eq(Settings.stepSpeed(1, -1), 0.9, "slower")
+        t.eq(Settings.stepSpeed(1, 1), 1, "never past full")
+        t.eq(Settings.stepSpeed(0.5, -1), 0.5, "never past half")
+        local s = Settings.defaults()
+        s.gameSpeed = 0.7
+        t.eq(Settings.parse(Settings.serialize(s)).gameSpeed, 0.7)
+        t.eq(Settings.parse("gameSpeed = 0.33" .. string.char(10)).gameSpeed, 1, "not a step: full")
+        t.eq(Settings.parse("hudScale = 1" .. string.char(10)).gameSpeed, 1, "an older file: full")
+    end,
 }

@@ -203,4 +203,22 @@ variant.skewer = 2
         t.eq(Save.parse(fs.files[Save.BACKUP]).cores, 7, "the good backup is kept")
         t.eq(Save.parse(fs.files[Save.FILE]).cores, 9)
     end,
+
+    ["erasing progress starts afresh, the old profile kept aside under its own name"] = function(t)
+        local fs = memfs()
+        local p = Save.defaults()
+        p.cores = 1234
+        Save.write(fs, p)
+        p.cores = 1300
+        Save.write(fs, p)                                  -- (the backup holds 1234)
+        local fresh, kept = Save.erase(fs, "20261205-1000")
+        t.eq(fresh.cores, Save.defaults().cores, "a fresh profile")
+        t.eq(kept, "profile-erased-20261205-1000.txt")
+        t.eq(Save.parse(fs.files[kept]).cores, 1300, "the old one kept aside")
+        local loaded = Save.load(fs)
+        t.eq(loaded.cores, Save.defaults().cores, "loading gives the fresh one")
+        t.eq(Save.parse(fs.files[Save.BACKUP]).cores, Save.defaults().cores, "and so does the backup")
+        local _, none = Save.erase(memfs(), "x")
+        t.eq(none, nil, "nothing to keep: nothing kept")
+    end,
 }

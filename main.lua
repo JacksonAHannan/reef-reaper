@@ -11626,6 +11626,7 @@ function love.mousemoved(mx, my)
         local scale, offX, offY, scaleY = ui.letterbox()
         ui.mouseView, ui.mouseAt = { (mx - offX) / scale, (my - offY) / scaleY }, now()
     end
+    if ui.creditsOpen then return end
     if ui.settingsOpen then ui.settingsMouseMoved(mx, my); return end
     if ui.workshopOpen then ui.workshopMouseMoved(mx, my); return end
     if ui.body.open then return end                   -- (YOUR BODY reads the pointer as it draws)
@@ -11663,6 +11664,7 @@ end
 
 function love.mousepressed(mx, my, button)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the click)
+    if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then ui.settingsMousePressed(mx, my, button); return end
     if ui.workshopOpen then ui.workshopMousePressed(mx, my, button); return end
     -- YOUR BODY covers the screen: nothing under it takes a click (a click
@@ -16250,155 +16252,235 @@ function ui.drawLogo(x, y)
     end
 end
 
--- Settings: a small panel over the title or pause screen.
-ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "PAD LAYOUT",
-    "RUMBLE", "BACK" }
-ui.SETTINGS_HELP = {
-    "Size of the HUD, footer and in-play messages.",
-    "No shake, flashes or camera glide; still menus.",
-    "How much the screen shakes and the cards spring and sway.",
-    "Reduced: softer screen flashes and slower colour changes.",
-    "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
-    "",       -- the song's style (ui.settingHelp)
-    "Your dash bends a little toward the fish most in line with it.",
-    "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
-    "How loud the music plays.",
-    "How loud every sound effect plays.",
-    "A short note the first time each part of the game appears.",
-    "Keyboard: Enter, then the new dash key (Esc keeps it).",
-    "Keyboard: Enter, then the new Jaw key (Esc keeps it).",
-    "Controller: SWAPPED trades the dash's buttons and the Jaw's.",
-    "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
-    "",
-}
-ui.SETTINGS_W, ui.SETTINGS_H = 720, 688
-ui.SETTINGS_PITCH = 32                    -- a row and the gap under it (16 rows since the rumble)
-
--- The help line under the rows; the music row names the song's style and
--- says it is playing (changing it previews the song, ui.musicPreview).
-function ui.settingHelp(i)
-    if i == 6 then
-        return Settings.musicStyle(settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
-    end
-    return ui.SETTINGS_HELP[i]
+-- Settings: a panel over the title or pause screen, its rows in tabs by
+-- purpose (2026-12-05, the owner's list for 1.0; the design library: group
+-- by purpose, familiar labels, the current tab always in sight, every input
+-- able to reach every part): GAME, VIDEO, AUDIO, CONTROLS, ACCESSIBILITY.
+-- Tab and Q/E (PageUp/PageDown; a pad's LB/RB; a click) change the tab, the
+-- Collection's own keys for its groups. Each row is ui.SETTING[id]: its
+-- label, its help line, value() (the text at its right; nil for a button
+-- row, drawn centred), and change(dir) (dir 1: right or Enter; -1: left; it
+-- returns "nosave" when it saves nothing or plays its own sound).
+local function onOff(v) return v and "ON" or "OFF" end
+local function pct(v) return string.format("%d%%", math.floor((v or 1) * 100 + 0.5)) end
+local function keyRow(field, label, default)
+    return { label = label, help = "Keyboard: Enter, then the new key (Esc keeps it).",
+        value = function(id)
+            if ui.settingsCapture == id then return "PRESS A KEY" end
+            return Controls.keyName(settings[field] or default)
+        end,
+        change = function(dir, id)
+            if dir == 1 then ui.settingsCapture = id end          -- (Enter: the next key pressed is the new one)
+            Sound.play("hit", 1.6)
+            return "nosave"
+        end,
+        capture = function(key)
+            local want = (key == "lshift" or key == "rshift") and "shift" or key
+            local other = (field == "keyDash") and (settings.keyJaw or "space") or (settings.keyDash or "shift")
+            if not (want == "shift" or Controls.bindable(want)) or Controls.matches(key, other) then return false end
+            settings[field] = want
+            Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
+            return true
+        end }
 end
+ui.SETTING = {
+    aimAssist = { label = "DASH AIM ASSIST", help = "Your dash bends a little toward the fish most in line with it.",
+        value = function() return onOff(settings.aimAssist ~= false) end,
+        change = function()
+            settings.aimAssist = (settings.aimAssist == false)
+            if game then game:setAimAssist(settings.aimAssist) end
+        end },
+    tips = { label = "TIPS", help = "A short note the first time each part of the game appears.",
+        value = function() return onOff(settings.tips ~= false) end,
+        change = function()
+            settings.tips = (settings.tips == false)
+            if not settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
+        end },
+    credits = { label = "CREDITS", help = "Who made the game, and with what.",
+        change = function(dir) if dir == 1 then ui.openCredits() end; return "nosave" end },
+    erase = { label = "ERASE PROGRESS",
+        help = function()
+            if not ui.settingEnabled("erase") then return "Only from the title screen, between runs." end
+            if ui.eraseArmed and now() - ui.eraseArmed < 3 then
+                return "All Pearls, unlocks, records and cards found go. Press again."
+            end
+            return "Start afresh: every Pearl, unlock, record and card found. Asks twice."
+        end,
+        label2 = function() return (ui.eraseArmed and now() - ui.eraseArmed < 3) and "PRESS AGAIN TO ERASE" or nil end,
+        enabled = function() return game ~= nil and game.mode == "title" end,
+        change = function(dir)
+            if dir ~= 1 then return "nosave" end
+            if ui.eraseArmed and now() - ui.eraseArmed < 3 then
+                ui.eraseArmed = nil
+                ui.eraseProgress()
+            else
+                ui.eraseArmed = now()                        -- (the first press only asks)
+                Sound.play("snipercharge")
+            end
+            return "nosave"
+        end },
+    fullscreen = { label = "FULLSCREEN", help = "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
+        value = function() return onOff(settings.fullscreen) end,
+        change = function() settings.fullscreen = not settings.fullscreen; ui.applyFullscreen() end },
+    hudScale = { label = "HUD SCALE", help = "Size of the HUD, footer and in-play messages.",
+        value = function() return pct(settings.hudScale) end,
+        change = function(dir) settings.hudScale = Settings.stepScale(settings.hudScale, dir) end },
+    motion = { label = "MOTION", help = "How much the screen shakes and the cards spring and sway.",
+        value = function() return pct(settings.motion) end,
+        change = function(dir) settings.motion = Settings.stepMotion(settings.motion, dir) end },
+    music = { label = "MUSIC",
+        help = function()
+            return Settings.musicStyle(settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
+        end,
+        value = function() return Settings.musicName(settings.music) end,
+        change = function(dir)
+            -- The next combat song, previewed (unmuffled) while the panel is open.
+            settings.music = Settings.stepMusic(settings.music, dir)
+            Sound.setCombatSong(settings.music)
+            Sound.restartMusic()
+            ui.musicPreview = true
+        end },
+    musicVol = { label = "MUSIC VOLUME", help = "How loud the music plays.",
+        value = function() return pct(settings.musicVol) end,
+        change = function(dir)
+            settings.musicVol = Settings.stepVolume(settings.musicVol, dir)
+            Sound.setVolumes(settings.musicVol, settings.sfxVol)
+        end },
+    sfxVol = { label = "EFFECTS VOLUME", help = "How loud every sound effect plays.",
+        value = function() return pct(settings.sfxVol) end,
+        change = function(dir)
+            settings.sfxVol = Settings.stepVolume(settings.sfxVol, dir)
+            Sound.setVolumes(settings.musicVol, settings.sfxVol)
+        end },
+    keyDash = keyRow("keyDash", "DASH KEY", "shift"),
+    keyJaw = keyRow("keyJaw", "JAW KEY", "space"),
+    padSwap = { label = "PAD LAYOUT", help = "Controller: SWAPPED trades the dash's buttons and the Jaw's.",
+        value = function() return settings.padSwap and "SWAPPED" or "STANDARD" end,
+        change = function()
+            settings.padSwap = not settings.padSwap
+            Controls.applyPad(settings.padSwap)
+            ui.footerKey = nil                                     -- (the prompts read the new layout)
+        end },
+    rumble = { label = "RUMBLE", help = "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
+        value = function() return onOff(settings.rumble ~= false) end,
+        change = function()
+            settings.rumble = (settings.rumble == false)
+            if settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
+            elseif lastPad and lastPad:isConnected() then pcall(lastPad.setVibration, lastPad) end
+        end },
+    reducedMotion = { label = "REDUCED MOTION", help = "No shake, flashes or camera glide; still menus.",
+        value = function() return onOff(settings.reducedMotion) end,
+        change = function() settings.reducedMotion = not settings.reducedMotion end },
+    reduceFlash = { label = "FLASHES", help = "Reduced: softer screen flashes and slower colour changes.",
+        value = function() return settings.reduceFlash and "REDUCED" or "FULL" end,
+        change = function() settings.reduceFlash = not settings.reduceFlash end },
+    shotContrast = { label = "ENEMY SHOTS", help = "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
+        value = function() return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end,
+        change = function(dir) settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir) end },
+    gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
+        value = function() return pct(settings.gameSpeed) end,
+        change = function(dir) settings.gameSpeed = Settings.stepSpeed(settings.gameSpeed, dir) end },
+    back = { label = "BACK", help = "",
+        change = function()
+            ui.settingsOpen, ui.musicPreview, ui.eraseArmed = false, false, nil
+            Sound.play("pickup")
+            return "nosave"
+        end },
+}
+ui.SETTINGS_TABS = {
+    { label = "GAME", rows = { "aimAssist", "tips", "credits", "erase", "back" } },
+    { label = "VIDEO", rows = { "fullscreen", "hudScale", "motion", "back" } },
+    { label = "AUDIO", rows = { "music", "musicVol", "sfxVol", "back" } },
+    { label = "CONTROLS", rows = { "keyDash", "keyJaw", "padSwap", "rumble", "back" } },
+    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "gameSpeed", "back" } },
+}
+ui.SETTINGS_W, ui.SETTINGS_H = 780, 688
+ui.SETTINGS_PITCH = 34                    -- a row and the gap under it
+ui.SETTINGS_TABS_Y, ui.SETTINGS_ROWS_Y = 70, 122          -- (from the panel's top)
+ui.settingsTab = 1
 ui.PAD_SETTINGS = { dpup = "up", dpdown = "down", dpleft = "left", dpright = "right",
-    a = "return", b = "escape", back = "escape", start = "escape" }
+    a = "return", b = "escape", back = "escape", start = "escape", leftshoulder = "pageup", rightshoulder = "pagedown" }
+
+-- The current tab's rows (ids), and the focused row's id.
+function ui.settingsRows() return ui.SETTINGS_TABS[ui.settingsTab].rows end
+function ui.settingsFocusId() return ui.settingsRows()[ui.settingsFocus] end
+function ui.settingEnabled(id)
+    local S = ui.SETTING[id]
+    return not (S and S.enabled) or S.enabled()
+end
+
+-- The help line under the rows.
+function ui.settingHelp(id)
+    local S = ui.SETTING[id]
+    if not S then return "" end
+    if type(S.help) == "function" then return S.help() end
+    return S.help or ""
+end
 
 function ui.openSettings()
-    ui.settingsOpen, ui.settingsFocus, ui.musicPreview = true, 1, false
+    ui.settingsOpen, ui.settingsFocus, ui.musicPreview, ui.eraseArmed = true, 1, false, nil
     ui.settingsT0 = now()
     Sound.play("pickup")
 end
 
-function ui.settingValue(i)
-    if i == 1 then return string.format("%d%%", math.floor(settings.hudScale * 100 + 0.5)) end
-    if i == 2 then return settings.reducedMotion and "ON" or "OFF" end
-    if i == 3 then return string.format("%d%%", math.floor((settings.motion or 1) * 100 + 0.5)) end
-    if i == 4 then return settings.reduceFlash and "REDUCED" or "FULL" end
-    if i == 5 then return settings.fullscreen and "ON" or "OFF" end
-    if i == 6 then return Settings.musicName(settings.music) end
-    if i == 7 then return (settings.aimAssist ~= false) and "ON" or "OFF" end
-    if i == 8 then return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end
-    if i == 9 then return string.format("%d%%", math.floor((settings.musicVol or 1) * 100 + 0.5)) end
-    if i == 10 then return string.format("%d%%", math.floor((settings.sfxVol or 1) * 100 + 0.5)) end
-    if i == 11 then return (settings.tips ~= false) and "ON" or "OFF" end
-    if i == 12 or i == 13 then
-        if ui.settingsCapture == i then return "PRESS A KEY" end
-        return Controls.keyName((i == 12) and (settings.keyDash or "shift") or (settings.keyJaw or "space"))
-    end
-    if i == 14 then return settings.padSwap and "SWAPPED" or "STANDARD" end
-    if i == 15 then return (settings.rumble ~= false) and "ON" or "OFF" end
-    return ""
+-- Another tab (dir 1: the next), the focus at its top.
+function ui.settingsTabStep(dir)
+    ui.settingsTab = (ui.settingsTab - 1 + dir) % #ui.SETTINGS_TABS + 1
+    ui.settingsFocus, ui.settingsCapture, ui.eraseArmed = 1, nil, nil
+    Sound.play("hit", 1.6)
 end
 
-function ui.changeSetting(i, dir)
-    if i == 1 then
-        settings.hudScale = Settings.stepScale(settings.hudScale, dir)
-    elseif i == 2 then
-        settings.reducedMotion = not settings.reducedMotion
-    elseif i == 3 then
-        settings.motion = Settings.stepMotion(settings.motion, dir)
-    elseif i == 4 then
-        settings.reduceFlash = not settings.reduceFlash
-    elseif i == 5 then
-        settings.fullscreen = not settings.fullscreen
-        ui.applyFullscreen()
-    elseif i == 6 then
-        -- The next combat song, previewed (unmuffled) while the panel is open.
-        settings.music = Settings.stepMusic(settings.music, dir)
-        Sound.setCombatSong(settings.music)
-        Sound.restartMusic()
-        ui.musicPreview = true
-    elseif i == 7 then
-        settings.aimAssist = (settings.aimAssist == false)
-        if game then game:setAimAssist(settings.aimAssist) end
-    elseif i == 8 then
-        settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir)
-    elseif i == 9 or i == 10 then
-        local key = (i == 9) and "musicVol" or "sfxVol"
-        settings[key] = Settings.stepVolume(settings[key], dir)
-        Sound.setVolumes(settings.musicVol, settings.sfxVol)
-    elseif i == 11 then
-        settings.tips = (settings.tips == false)
-        if not settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
-    elseif i == 12 or i == 13 then
-        if dir == 1 then ui.settingsCapture = i end          -- (Enter: the next key pressed is the new one)
-        Sound.play("hit", 1.6)
-        return
-    elseif i == 14 then
-        settings.padSwap = not settings.padSwap
-        Controls.applyPad(settings.padSwap)
-        ui.footerKey = nil                                     -- (the prompts read the new layout)
-    elseif i == 15 then
-        settings.rumble = (settings.rumble == false)
-        if settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
-        elseif lastPad and lastPad:isConnected() then pcall(lastPad.setVibration, lastPad) end
-    else
-        ui.settingsOpen, ui.musicPreview = false, false
-        Sound.play("pickup")
-        return
-    end
+function ui.settingValue(id)
+    local S = ui.SETTING[id]
+    return S and S.value and S.value(id) or nil
+end
+
+function ui.changeSetting(id, dir)
+    local S = ui.SETTING[id]
+    if not S or not ui.settingEnabled(id) then Sound.play("hit", 0.6); return end
+    if not S.value and dir ~= 1 then return end             -- (a button row: Enter or a click only)
+    if S.change(dir, id) == "nosave" then return end
     ui.saveSettings()
     Sound.play("hit", 1.6)
 end
 
--- Rebinding (DASH KEY, JAW KEY): the next key pressed becomes it, if it
--- may be bound and is not the other action's; Esc keeps the old one.
+-- Rebinding a key row: the next key pressed becomes it, if it may be bound
+-- and is not another action's; Esc keeps the old one.
 function ui.captureKey(key)
-    local row = ui.settingsCapture
+    local id = ui.settingsCapture
     ui.settingsCapture = nil
     if key == "escape" then Sound.play("hit", 1.6); return end
-    local want = (key == "lshift" or key == "rshift") and "shift" or key
-    local other = (row == 12) and (settings.keyJaw or "space") or (settings.keyDash or "shift")
-    if not (want == "shift" or Controls.bindable(want)) or Controls.matches(key, other) then
+    local S = ui.SETTING[id]
+    if not (S and S.capture and S.capture(key)) then
         Sound.play("hit", 0.6)                               -- (refused: a low tick)
         return
     end
-    if row == 12 then settings.keyDash = want else settings.keyJaw = want end
-    Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
     ui.footerKey = nil                                         -- (the prompts read the new keys)
     ui.saveSettings()
     Sound.play("pickup")
 end
 
 function ui.settingsKey(key)
-    local n = #ui.SETTINGS_ROWS
+    local rows = ui.settingsRows()
+    local n = #rows
     if key == "up" or key == "w" then
-        ui.settingsFocus = (ui.settingsFocus - 2) % n + 1
+        ui.settingsFocus, ui.eraseArmed = (ui.settingsFocus - 2) % n + 1, nil
         Sound.play("hit", 1.6)
-    elseif key == "down" or key == "s" or key == "tab" then
-        ui.settingsFocus = ui.settingsFocus % n + 1
+    elseif key == "down" or key == "s" then
+        ui.settingsFocus, ui.eraseArmed = ui.settingsFocus % n + 1, nil
         Sound.play("hit", 1.6)
+    elseif key == "tab" or key == "e" or key == "pagedown" then
+        ui.settingsTabStep(1)
+    elseif key == "q" or key == "pageup" then
+        ui.settingsTabStep(-1)
     elseif key == "left" or key == "a" then
-        if ui.settingsFocus < n then ui.changeSetting(ui.settingsFocus, -1) end
+        ui.changeSetting(rows[ui.settingsFocus], -1)
     elseif key == "right" or key == "d" then
-        if ui.settingsFocus < n then ui.changeSetting(ui.settingsFocus, 1) end
+        ui.changeSetting(rows[ui.settingsFocus], 1)
     elseif key == "return" or key == "kpenter" or key == "space" then
-        ui.changeSetting(ui.settingsFocus, 1)
+        ui.changeSetting(rows[ui.settingsFocus], 1)
     elseif key == "escape" or key == "o" or key == "backspace" then
-        ui.settingsOpen, ui.musicPreview = false, false
+        ui.settingsOpen, ui.musicPreview, ui.eraseArmed = false, false, nil
         Sound.play("pickup")
     end
 end
@@ -16410,27 +16492,57 @@ function ui.drawSettings()
     ui.layer("settings", x, y, w, h, ui.drawSettingsBody, x, y, nil, 0, ui.pop(ui.settingsT0), 0, 0.6)
 end
 
+-- The tabs' boxes (panel-relative to x, y): { x, y, w, h } each, centred
+-- in a row.
+function ui.settingsTabRects(x, y)
+    local pad, gap = 9, 6
+    local total = 0
+    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + fonts.hud:getWidth(tb.label) + 2 * pad end
+    total = total + gap * (#ui.SETTINGS_TABS - 1)
+    local cx, out = x + (ui.SETTINGS_W - total) / 2, {}
+    local th = fonts.hud:getHeight() + 12
+    for i, tb in ipairs(ui.SETTINGS_TABS) do
+        local tw = fonts.hud:getWidth(tb.label) + 2 * pad
+        out[i] = { cx, y + ui.SETTINGS_TABS_Y, tw, th }
+        cx = cx + tw + gap
+    end
+    return out
+end
+
 function ui.drawSettingsBody(x, y)
     local w, h = ui.SETTINGS_W, ui.SETTINGS_H
     drawPanel(x, y, w, h)
     love.graphics.setFont(fonts.mid)
     ui.heading("SETTINGS", x, y + 34, w, AMBER, CORAL, 3)
 
+    -- The tabs: the current one lit, the rest dim.
+    love.graphics.setFont(fonts.hud)
+    for i, r in ipairs(ui.settingsTabRects(x, y)) do
+        local on = i == ui.settingsTab
+        ui.button(on and "focus" or "normal", r[1], r[2], r[3], r[4])
+        love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.6))
+        love.graphics.printf(ui.SETTINGS_TABS[i].label, r[1], r[2] + math.floor((r[4] - fonts.hud:getHeight()) / 2), r[3], "center")
+    end
+
     local rowW, rowH = w - 120, ui.SETTINGS_PITCH - 4
     local rx = x + 60
-    for i, label in ipairs(ui.SETTINGS_ROWS) do
-        local ry = y + 76 + (i - 1) * ui.SETTINGS_PITCH
+    for i, id in ipairs(ui.settingsRows()) do
+        local S = ui.SETTING[id]
+        local ry = y + ui.SETTINGS_ROWS_Y + (i - 1) * ui.SETTINGS_PITCH
         local focused = ui.settingsFocus == i
-        ui.button(focused and "focus" or "normal", rx, ry, rowW, rowH)
+        local enabled = ui.settingEnabled(id)
+        ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), rx, ry, rowW, rowH)
         if focused then drawFocus(rx, ry, rowW, rowH) end
         local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
         love.graphics.setFont(fonts.hud)
-        love.graphics.setColor(tint(IVORY, 1))
-        if i == #ui.SETTINGS_ROWS then
+        local value = ui.settingValue(id)
+        if not value then
+            local label = (S.label2 and S.label2()) or S.label
+            love.graphics.setColor(tint((S.label2 and S.label2()) and CORAL or IVORY, enabled and 1 or 0.5))
             love.graphics.printf(label, rx, ty, rowW, "center")
         else
-            love.graphics.print(label, rx + 18, ty)
-            local value = ui.settingValue(i)
+            love.graphics.setColor(tint(IVORY, 1))
+            love.graphics.print(S.label, rx + 18, ty)
             love.graphics.printf(value, rx, ty, rowW - 46, "right")
             love.graphics.setColor(tint(AMBER, focused and 1 or 0.6))
             love.graphics.print("<", rx + rowW - 46 - fonts.hud:getWidth(value) - 28, ty)
@@ -16440,40 +16552,48 @@ function ui.drawSettingsBody(x, y)
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.75))
-    love.graphics.printf(ui.settingHelp(ui.settingsFocus), x + 20, y + h - 96, w - 40, "center")
+    love.graphics.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.back
+    local kb = lastDevice ~= "gamepad"
+    local back = kb and "ESC" or p.back
+    local tabs = kb and "Q/E" or ((p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB")
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. back .. "  BACK", x + 20, y + h - 56, w - 40, "center")
+    love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. tabs .. "  TAB   " .. back .. "  BACK",
+        x + 20, y + h - 56, w - 40, "center")
 end
 
--- The mouse in the settings (2026-12-05, overnight: the panel was keys and
--- pad only, though a click opens it): the row under the pointer takes the
--- focus; a click changes it as Enter does, a click on its "<" (or a right-
--- click) steps it back, and BACK closes. A click while a key is being bound
--- keeps the old key, as Esc does.
+-- The mouse in the settings (2026-12-05: the panel was keys and pad only,
+-- though a click opens it): a click on a tab opens it; the row under the
+-- pointer takes the focus; a click changes it as Enter does, a click on its
+-- "<" (or a right-click) steps it back. A click while a key is being bound
+-- keeps the old key, as Esc does. Returns "tab", i or "row", i, dir.
 function ui.settingsHit(mx, my)
     local scale, offX, offY, scaleY = ui.letterbox()
     local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     local w, h = ui.SETTINGS_W, ui.SETTINGS_H
     local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    for i, r in ipairs(ui.settingsTabRects(x, y)) do
+        if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "tab", i end
+    end
     local rowW, rowH, rx = w - 120, ui.SETTINGS_PITCH - 4, x + 60
     if vx < rx or vx > rx + rowW then return nil end
-    local i = math.floor((vy - (y + 76)) / ui.SETTINGS_PITCH) + 1
-    if i < 1 or i > #ui.SETTINGS_ROWS then return nil end
-    if vy > y + 76 + (i - 1) * ui.SETTINGS_PITCH + rowH then return nil end      -- (the gap under a row)
+    local rows = ui.settingsRows()
+    local i = math.floor((vy - (y + ui.SETTINGS_ROWS_Y)) / ui.SETTINGS_PITCH) + 1
+    if i < 1 or i > #rows then return nil end
+    if vy > y + ui.SETTINGS_ROWS_Y + (i - 1) * ui.SETTINGS_PITCH + rowH then return nil end      -- (the gap under a row)
     local dir = 1
-    if i < #ui.SETTINGS_ROWS then
-        local lx = rx + rowW - 46 - fonts.hud:getWidth(ui.settingValue(i)) - 28    -- (the "<", as drawn)
+    local value = ui.settingValue(rows[i])
+    if value then
+        local lx = rx + rowW - 46 - fonts.hud:getWidth(value) - 28    -- (the "<", as drawn)
         if vx >= lx - 10 and vx <= lx + fonts.hud:getWidth("<") + 10 then dir = -1 end
     end
-    return i, dir
+    return "row", i, dir
 end
 
 function ui.settingsMouseMoved(mx, my)
-    local i = ui.settingsHit(mx, my)
-    if i and i ~= ui.settingsFocus and not ui.settingsCapture then
-        ui.settingsFocus = i
+    local what, i = ui.settingsHit(mx, my)
+    if what == "row" and i ~= ui.settingsFocus and not ui.settingsCapture then
+        ui.settingsFocus, ui.eraseArmed = i, nil
         Sound.play("hit", 1.6)
     end
 end
@@ -16484,10 +16604,113 @@ function ui.settingsMousePressed(mx, my, button)
         Sound.play("hit", 1.6)
         return
     end
-    local i, dir = ui.settingsHit(mx, my)
-    if not i or (button ~= 1 and button ~= 2) then return end
+    local what, i, dir = ui.settingsHit(mx, my)
+    if not what or (button ~= 1 and button ~= 2) then return end
+    if what == "tab" then
+        if i ~= ui.settingsTab then ui.settingsTabStep(i - ui.settingsTab) end
+        return
+    end
+    if i ~= ui.settingsFocus then ui.eraseArmed = nil end
     ui.settingsFocus = i
-    ui.changeSetting(i, (button == 2) and -1 or dir)
+    ui.changeSetting(ui.settingsRows()[i], (button == 2) and -1 or dir)
+end
+
+-- Erase progress (the GAME tab's ERASE PROGRESS, asked twice, from the title
+-- only; save.lua Save.erase keeps the old profile aside): a fresh profile,
+-- and the title set back to its first creature and depth.
+function ui.eraseProgress()
+    local ok, p = pcall(Save.erase, love.filesystem, os.date("%Y%m%d-%H%M%S"))
+    if not ok or not p then Sound.play("hit", 0.6); return end
+    ui.profile = p
+    ui.bankedRun, ui.payout = nil, nil
+    ui.tipNow, ui.tipQueue = nil, {}
+    if game then
+        game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
+        ui.syncUnlocks()
+        if not Creatures.unlocked(ui.profile)[game.creatureId] then game:setCreature(Creatures.ORDER[1]) end
+    end
+    flash = math.max(flash, 0.3)
+    Sound.play("shieldbreak")
+    ui.devNote = { text = "PROGRESS ERASED", t0 = now() }
+end
+
+-- Credits (the GAME tab's CREDITS; the owner, 2026-12-05: credited as
+-- Ulysses Bloom, the studio Ulysses Bloom Studios): a panel over the
+-- settings; any key, button or click closes it.
+ui.CREDITS = {
+    { "REEF REAPER", "big" },
+    { "A GAME BY ULYSSES BLOOM", "head" },
+    { "ULYSSES BLOOM STUDIOS", "studio" },
+    { "" },
+    { "MADE WITH", "label" }, { "LOVE, the free 2D game framework (love2d.org), under the zlib licence" },
+    { "SOUND EFFECTS", "label" }, { "Kenney's CC0 packs (kenney.nl), processed, and synthesised for the game" },
+    { "MUSIC", "label" }, { "Written for the game in Strudel (strudel.cc); the bosses' layers in LMMS (lmms.io)" },
+    { "REFERENCE", "label" }, { "Deep-sea photographs in the public domain and under Creative Commons" },
+    { "" },
+    { "THANK YOU FOR PLAYING", "head" },
+}
+function ui.openCredits()
+    ui.creditsOpen, ui.creditsT0 = true, now()
+    Sound.play("pickup")
+end
+function ui.closeCredits()
+    ui.creditsOpen = false
+    Sound.play("hit", 1.6)
+end
+
+function ui.drawCredits()
+    ui.backdrop("pause", 0.96)
+    local w, h = 760, 600
+    local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
+    ui.layer("credits", x, y, w, h, function()
+        drawPanel(x, y, w, h)
+        local cy = y + 28
+        local logo = sprites and sprites:has("studio_logo") and "studio_logo"
+        -- (A line's height: its font's, times the lines it wraps to.)
+        local function tall(font, text, width)
+            local _, lines = font:getWrap(text, width)
+            return font:getHeight() * math.max(1, #lines)
+        end
+        for _, line in ipairs(ui.CREDITS) do
+            local text, kind = line[1], line[2]
+            if kind == "big" then
+                love.graphics.setFont(fonts.big)
+                local bh = fonts.big:getHeight()
+                ui.heading(text, x, cy + math.floor(bh / 2), w, AMBER, CORAL, 3)
+                cy = cy + bh + 34
+            elseif kind == "studio" then
+                if logo then                                   -- (art job 32: 64 art px, shown 2x here)
+                    sprites:drawScaled(logo, "idle", 1, x + w / 2, cy + 64, 0, 2 / 3, 1)
+                    cy = cy + 136
+                end
+                love.graphics.setFont(fonts.hud)
+                love.graphics.setColor(tint(MINT, 1))
+                love.graphics.printf(text, x, cy, w, "center")
+                cy = cy + fonts.hud:getHeight() + 8
+            elseif kind == "head" then
+                love.graphics.setFont(fonts.mid)
+                love.graphics.setColor(tint(IVORY, 1))
+                love.graphics.printf(text, x, cy, w, "center")
+                cy = cy + tall(fonts.mid, text, w) + 6
+            elseif kind == "label" then
+                love.graphics.setFont(fonts.hud)
+                love.graphics.setColor(tint(AMBER, 0.9))
+                love.graphics.printf(text, x, cy, w, "center")
+                cy = cy + tall(fonts.hud, text, w) + 2
+            elseif text == "" then
+                cy = cy + 12
+            else
+                love.graphics.setFont(fonts.small)
+                love.graphics.setColor(tint(IVORY, 0.8))
+                love.graphics.printf(text, x + 40, cy, w - 80, "center")
+                cy = cy + tall(fonts.small, text, w - 80) + 12
+            end
+        end
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.6))
+        local p = prompts()
+        love.graphics.printf(((lastDevice ~= "gamepad") and "ANY KEY" or p.back) .. "  BACK", x, y + h - 40, w, "center")
+    end, nil, nil, nil, 0, ui.pop(ui.creditsT0), 0, 0.6)
 end
 
 -- Developer cheats (dev.lua): F1 toggles them; F2-F8 act while they are on,
@@ -16994,6 +17217,7 @@ local function drawOverlay(state)
     ui.drawFusion(state)                             -- a fusion's fanfare, over the screen
     if ui.collection.open then ui.drawCollection() end
     if ui.settingsOpen then ui.drawSettings() end
+    if ui.creditsOpen then ui.drawCredits() end
     if ui.workshopOpen then ui.drawWorkshop() end
 end
 
@@ -17325,6 +17549,7 @@ function love.update(dt)
     end
 
     acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat
+        * (settings.gameSpeed or 1)                       -- (GAME SPEED, accessibility: settings.lua)
     -- Keyboard wins when both are in use; otherwise the gamepad steers.
     local padX, padY = pollGamepads()
     if game.mode == "draft" then
@@ -17461,8 +17686,9 @@ function love.keypressed(key, scancode, isrepeat)
         ui.saveSettings()
         return
     end
-    -- Developer cheats: F1 toggles them, then F2-F8 (ui.devKey).
-    if key == "f1" then
+    -- Developer cheats: F1 toggles them, then F2-F8 (ui.devKey). Never in a
+    -- store release (build.lua).
+    if key == "f1" and not require("build").release then
         ui.dev = not ui.dev
         if not ui.dev then ui.devSpeed = 1 end
         ui.devNote = { text = ui.dev and "DEV CHEATS ON" or "DEV CHEATS OFF", t0 = now() }
@@ -17471,6 +17697,7 @@ function love.keypressed(key, scancode, isrepeat)
     end
     if ui.dev and game and ui.devKey(key) then return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
+    if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then
         if ui.settingsCapture then ui.captureKey(key); return end    -- (rebinding a key)
         ui.settingsKey(key)
@@ -17586,6 +17813,7 @@ function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if not game then return end
+    if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then
         ui.settingsCapture = nil                        -- (rebinding is the keyboard's: a pad press cancels it)
         local k = ui.PAD_SETTINGS[button]

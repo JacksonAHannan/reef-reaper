@@ -371,4 +371,21 @@ function Save.write(fs, p)
     return fs.write(Save.FILE, Save.serialize(p)) and true or false
 end
 
+-- Erase all progress (2026-12-05, the owner's list for 1.0: an erase-progress
+-- option): a fresh profile, saved over the old. The old one is kept first as
+-- profile-erased-<stamp>.txt (never read again by the game), so an erase
+-- made by mistake can still be put back by hand. Returns the new profile and
+-- the kept file's name (nil when there was nothing to keep).
+function Save.erase(fs, stamp)
+    local kept
+    if fs.getInfo(Save.FILE) then
+        kept = "profile-erased-" .. tostring(stamp) .. ".txt"
+        fs.write(kept, fs.read(Save.FILE))
+    end
+    local p = Save.defaults()
+    fs.write(Save.FILE, Save.serialize(p))
+    if fs.getInfo(Save.BACKUP) then fs.write(Save.BACKUP, Save.serialize(p)) end   -- (no way back through the backup)
+    return p, kept
+end
+
 return Save
