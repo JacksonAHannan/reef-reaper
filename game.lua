@@ -319,7 +319,7 @@ local ENEMY_TYPES = {
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
-Game.ART_STANDIN = { latcher = "pilferer", eray = "bombardier" }
+Game.ART_STANDIN = { eray = "bombardier" }
 -- The Shieldback's shell: globs from within ARC of where it faces glance
 -- off; it turns TURN rad/s toward the creature, so a creature that swims
 -- round it (or dashes past) gets at its flank.

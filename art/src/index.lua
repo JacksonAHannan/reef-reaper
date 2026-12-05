@@ -55,6 +55,7 @@ return {
     { name = "coiler_body", tier = 1, group = "enemies" },
     { name = "chainjelly", tier = 1, group = "enemies" },
     { name = "wrasse", tier = 1, group = "enemies" },
+    { name = "latcher", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

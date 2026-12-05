@@ -36,6 +36,23 @@ with the music. Bosses go further.
    `cling` (3 frames looping: flat to a surface, its disc pulsing, drawn
    with the disc toward +y so the code turns it onto the creature), and
    `flung` (2 frames: tumbling). About 8x7 art px (24x21 at 3x).
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `art/pxo/latcher.pxo` (layers `body` and `glow`), 13x13 frames, hitbox
+     2,3 8x7, anchor (6, 6.5), `faces = "up"`. A slim translucent remora,
+     its disc on top of its head (violet_dark ridges over violet_deep
+     grooves). `idle` 4 frames looping (160/120/160/120 ms: pectorals out,
+     back, in, back, the tail beating each way; a pulse climbs the disc's
+     ridges, glow 39-40%); `cling` 3 frames looping (120/90/140 ms): in
+     profile, head to +x, the disc along its underside toward +y and
+     pressed flat (its contact row 3 art px below the anchor), pulsing dim,
+     bright, mid, the tail flicking; `flung` 2 frames (80/80 ms): tumbling
+     belly-up along +x then head down, dazed and dim (15-19%). Meat chunks
+     `disc`, `gut`, `tail`. Its stand-in is gone from Game.ART_STANDIN. For
+     the code: `cling` turned so +y points into the creature, its anchor
+     about 9 px out from the creature's edge; `flung` while dazed (spin it
+     too if it reads stiff); `idle` swimming, turned to its heading. Weak
+     spots: in `cling` the fish is a thin profile and the disc reads as a
+     striped belly; `flung` has only two poses.
 
 25. [ ] **The champions** (2026-12-04, the content-depth plan's Phase 4;
    champions.lua): one a depth, each one of the swarm's fish grown huge,

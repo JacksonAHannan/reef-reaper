@@ -1811,6 +1811,52 @@ return {
             { x = 7, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    latcher = {
+        image = "latcher.png",
+        frameW = 13,
+        frameH = 13,
+        pivot = { 6, 6 },
+        hitbox = { x = 2, y = 3, w = 8, h = 7 },
+        anims = {
+            cling = {
+                row = 2,
+                frames = 3,
+                durations = { 120, 90, 140 },
+                loop = true,
+            },
+            cling_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 120, 90, 140 },
+                loop = true,
+            },
+            flung = {
+                row = 4,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            flung_glow = {
+                row = 5,
+                frames = 2,
+                durations = { 80, 80 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 4,
+                durations = { 160, 120, 160, 120 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 160, 120, 160, 120 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2901,6 +2947,11 @@ return {
                 row = 9,
                 frames = 3,
                 names = { "head", "flank", "tail" },
+            },
+            latcher = {
+                row = 23,
+                frames = 3,
+                names = { "disc", "gut", "tail" },
             },
             mothership = {
                 row = 4,
