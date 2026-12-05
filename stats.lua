@@ -69,6 +69,10 @@ Stats.BASE = {
   globMul       = 1,     -- its globs' damage alone, times (the Glass Medusa's weak globs)
   venomRate     = 1,     -- how fast all its poison burns, times (Quicker Venom, the Medusa's)
   venomTime     = 0,     -- s it lasts, more
+  -- Each common Venom card grown (families.lua EACH): a hit's chance to
+  -- poison (statbuffs.lua onHit), and every poison's damage, times.
+  poisonChance  = 0,
+  poisonMul     = 1,
   stingPara     = 0,     -- chance a sting freezes, more
   shellMax      = 3,     -- the Deepshell: shells it can store
   shellDamage   = 1,     -- their damage, times

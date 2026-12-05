@@ -1193,6 +1193,7 @@ function CardFx.canCause(state, what, provides)
     if key and provides and provides[key] then return true end
     local buff = CAUSE_BUFF[what]
     if buff and ((state.statBuffs or {})[buff] or 0) > 0 then return true end   -- (Venomous, Acidic)
+    if what == "poison" and require("statbuffs").poisonChance(state) > 0 then return true end   -- (the common Venom cards' chance)
     for id, n in pairs(state.items or {}) do
         local d = Cards.live(id) and Cards.DEFS[id]
         if d and n > 0 and d.requires ~= what then

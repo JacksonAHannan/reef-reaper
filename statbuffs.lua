@@ -14,7 +14,13 @@
 --             a creature whose own hits poison (the Glass Medusa's stings),
 --             +20% poison damage instead (the owner, 2026-11-30: "The poison
 --             stat upgrade for the medusa should be to increase poison
---             damage"; StatBuffs.def).
+--             damage"; StatBuffs.def). The Medusa's alone since the owner,
+--             2026-12-05: "get rid of poison upgrades for all creatures
+--             other than Medusa. Have the venom class give 10% to poison for
+--             common cards so that other creatures can still build poison":
+--             the chance retired from the picks, a run's stacks still
+--             counting (as Swifter Spit's), and each common Venom card grown
+--             adds its own chance (families.lua EACH; StatBuffs.poisonChance).
 --   Acidic    each stack: a hit's ACID_CHANCE to corrode the fish a stack
 --             (Acid's mark, marks.lua), as Venomous poisons. (The owner's
 --             pick, 2026-12-02; it was its own flat 15% a stack for 3 s,
@@ -102,8 +108,10 @@ StatBuffs.DEFS = {
     keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light",
                  retired = true },
     glow     = { name = "Wider Glow", short = "+10% AURA REACH", text = "+10% aura reach", art = "lantern_bulb", aura = true },
+    -- (Retired from the picks, 2026-12-05: the Glass Medusa's own, STINGER
+    -- below, is offered; a run's stacks of this still count.)
     venomous = { name = "Venomous", short = "20% HITS POISON", text = "20% of your hits poison fish (half by the glow)",
-                 art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
+                 art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" }, retired = true },
     acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "20% of your hits corrode fish (half by the glow)",
                  art = "caustic_burst", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
 }
@@ -262,12 +270,22 @@ function StatBuffs.mods(state)
     return out
 end
 
+-- A hit's chance to poison: Venomous's stacks (a run's from before
+-- 2026-12-05) and each common Venom card grown (stats.poisonChance:
+-- families.lua EACH), added, with no cap; none for a creature whose stings
+-- poison already. stats, buffs: a preview's (the stats screen's).
+function StatBuffs.poisonChance(state, stats, buffs)
+    if stinger(state) then return 0 end
+    local v = ((buffs or state.statBuffs or {}).venomous) or 0
+    return StatBuffs.VENOM_CHANCE * v + ((stats or state.stats or {}).poisonChance or 0)
+end
+
 -- A hit of yours on fish a (traits.lua onHit), or on a boss part (game.lua
--- markPart): Venomous and Acidic.
+-- markPart): Venomous and the Venom cards' chance to poison, Acidic.
 -- (chance: its chance times this; the glow's is half)
 function StatBuffs.onHit(state, a, poison, chance)
-    local v = count(state, "venomous")
-    if v > 0 and not stinger(state) and state.rng:random() < StatBuffs.VENOM_CHANCE * v * (chance or 1) then poison(state, a) end
+    local p = StatBuffs.poisonChance(state)
+    if p > 0 and state.rng:random() < p * (chance or 1) then poison(state, a) end
     local c = count(state, "acidic")
     if c > 0 and not a.dead and state.rng:random() < StatBuffs.ACID_CHANCE * c * (chance or 1) then
         require("marks").corrode(state, a, 1)

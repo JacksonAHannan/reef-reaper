@@ -57,6 +57,22 @@ return {
         t.ok(text(Inspect.rank("SHELL", 0)):find("RULES AT 2, 4 AND 6", 1, true), "the ladder, even with none grown")
     end,
 
+    -- (The owner, 2026-12-05: "Have the venom class give 10% to poison for
+    -- common cards": families.lua EACH, on the card, the family and the Collection.)
+    ["a common Venom card and the Venom family say what each grown gives"] = function(t)
+        local Families = require("families")
+        local E = Families.EACH.VENOM
+        local g = H.started(1)
+        t.ok(text(Inspect.card(g, "venom_glands", 1)):find(E.text, 1, true), "a common Venom card: chance and damage")
+        t.ok(not text(Inspect.card(g, "death_bloom", 1)):find(E.text, 1, true), "an epic: not")
+        t.ok(not text(Inspect.card(g, "caustic_spit", 1)):find(E.text, 1, true), "another family's: not")
+        local m = H.started(1, "glass_medusa")
+        local s = text(Inspect.card(m, "venom_glands", 1))
+        t.ok(s:find(E.stinger, 1, true) and not s:find("chance your hits poison", 1, true), "the Medusa's: damage alone")
+        t.ok(text(Inspect.rank("VENOM", 1)):find(E.text, 1, true), "the family's rank says it")
+        t.ok(not text(Inspect.rank("ACID", 1)):find("Each common", 1, true), "Acid has none")
+    end,
+
     ["a body part says it is locked until it grows, or what it holds"] = function(t)
         local g = H.started(1)
         t.ok(text(Inspect.part(g, "EYES")):find("first boss", 1, true), "locked")

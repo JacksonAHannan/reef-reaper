@@ -11018,6 +11018,8 @@ function ui.collectionItems(tab)
                 if r then lines[#lines + 1] = step .. ". " .. r.name .. ": " .. r.text end
             end
             local note = "GROW " .. tag .. " ITEMS TO RANK UP."
+            local E = Families.EACH[tag]                  -- (its bonus for each card grown: Venom's commons)
+            if E then note = note .. " " .. E.short end
             if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
             local size = Milestones.familySize(tag)
             local open = ui.profile and Milestones.familyOpen(ui.profile, tag)
@@ -14267,9 +14269,14 @@ function SH.stats(state, view)
     add("MEAT", string.format("X%.2f", s.meatMult or 1))
     add("REACH", math.floor(s.pickupRadius + 0.5) .. " PX")
     local SB = require("statbuffs")
-    if (buffs.venomous or 0) > 0 then
-        if SB.stinger(state) then add("POISON", string.format("X%.1f", s.venomMul or 1))
-        else add("POISON", math.floor(100 * SB.VENOM_CHANCE * buffs.venomous + 0.5) .. "%") end   -- (a hit's chance)
+    -- (Venomous, and each common Venom card grown: families.lua EACH)
+    local pmul = s.poisonMul or 1
+    if SB.stinger(state) then
+        if (buffs.venomous or 0) > 0 or pmul > 1 then add("POISON", string.format("X%.1f", (s.venomMul or 1) * pmul)) end
+    else
+        local chance = SB.poisonChance(state, s, buffs)                       -- (a hit's chance)
+        if chance > 0 then add("POISON", math.floor(100 * chance + 0.5) .. "%") end
+        if pmul > 1 then add("VENOM", string.format("X%.1f", pmul)) end         -- (its damage: one row's width each)
     end
     if (buffs.acidic or 0) > 0 then add("CORRODE", math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5) .. "%") end   -- (a hit's chance)
     return L

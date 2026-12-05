@@ -60,6 +60,13 @@ function Inspect.card(state, id, tier, variant)
         local V = Cards.VARIANTS[variant]
         lines[#lines + 1] = { text = V.name .. ": " .. V.job .. ".", color = C.variant and C.variant[variant] or C.amber }
     end
+    -- Its family's bonus for each such card grown (families.lua EACH: a
+    -- common Venom card's chance to poison and poison damage).
+    local E = Families.EACH[def.family or ""]
+    if E and (def.rarity or "common") == E.rarity and Cards.DEFS[id] then
+        local stings = state and StatBuffs.stinger(state)
+        lines[#lines + 1] = { text = stings and E.stinger or E.text, color = famColor(def.family) }
+    end
     -- What it ranks up, for a card not yet grown.
     if state and not Pool.held(state, id) then
         local counts = state.familyCounts or {}
@@ -161,6 +168,8 @@ function Inspect.rank(fam, n, inWater)
         end
     end
     if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
+    local E = Families.EACH[fam]                            -- (its bonus for each card grown: families.lua)
+    if E then table.insert(lines, 1, { text = E.text .. " " .. E.note, color = C.ivory }) end
     if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
         table.insert(lines, 1, { text = inWater and "IN THE WATER: the shop deals it."
             or "OUT OF THE WATER: dealt rarely, until a tide brings it.", color = inWater and C.mint or C.dim })

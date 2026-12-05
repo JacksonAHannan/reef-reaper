@@ -35,7 +35,7 @@ Tips.DEFS = {
     tiers = { mode = "shop", kind = "shop", title = "TIERS",
         text = "%upgrade% upgrades a grown card to II, then III. %inspect% shows what each tier does." },
     families = { mode = "shop", kind = "shop", title = "A FAMILY RANKED",
-        text = "Grow two, four or six cards of one family and it gains a new rule." },
+        text = "Grow two, four or six cards of one family and it gains a new rule. Each common Venom card grown also adds to your poison." },
     fusion = { mode = "shop", kind = "shop", title = "A FUSION",
         text = "Amber dashes mark a card that fuses with one in its part: grow both to III and they become one." },
     boss = { mode = "playing", title = "A BOSS",

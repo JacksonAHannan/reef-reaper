@@ -137,6 +137,13 @@ function Traits.mods(state)
     if Traits.rank(state, "BLOOD", 2) then
         out[#out + 1] = { stat = "chainWindow", add = C.num(state, "BLOOD", 2, "frenzy", Traits.BLOOD_FRENZY) }
     end
+    -- Each common Venom card grown (families.lua EACH): a hit's chance to
+    -- poison (not for a creature whose stings poison already) and poison damage.
+    local E, v = Families.EACH.VENOM, Families.eachCount("VENOM", state.items)
+    if v > 0 then
+        if not require("statbuffs").stinger(state) then out[#out + 1] = { stat = "poisonChance", add = E.chance * v } end
+        out[#out + 1] = { stat = "poisonMul", add = E.damage * v }
+    end
     return out
 end
 

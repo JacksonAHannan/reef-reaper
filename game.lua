@@ -1049,6 +1049,7 @@ local function tickStatus(state, a, dt)
     a.hp = a.hp - (a.venomDps or VENOM_DPS) * (a.venomStacks or 1) * dt
       * require("fuse").poisonTick(state, a, dt)     -- (fusions: Caustic Rot, Neurotoxin)
       * state.stats.venomRate                       -- (Quicker Venom, the Medusa's)
+      * (state.stats.poisonMul or 1)                -- (the common Venom cards: families.lua EACH)
     a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
@@ -1120,7 +1121,7 @@ local function stingFish(state, e)
   if not e.stingBitten then                         -- (its first sting: the bite; stepWorld resolves a kill)
     e.stingBitten = true
     local hp0 = math.max(0, e.hp)
-    e.hp = e.hp - e.venomDps * stats.venomRate * Game.STING_BITE
+    e.hp = e.hp - e.venomDps * stats.venomRate * (stats.poisonMul or 1) * Game.STING_BITE
     e.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, e.hp))
   end
@@ -1770,7 +1771,8 @@ local function updateBoss(state, dt)
       if part.dead or part.venom <= 0 then
         part.venom, part.venomStacks, part.venomDps = nil, nil, nil
       else
-        hitBoss(state, part, part.venomDps * part.venomStacks * dt * state.stats.venomRate, true, "poison")
+        hitBoss(state, part, part.venomDps * part.venomStacks * dt * state.stats.venomRate * (state.stats.poisonMul or 1),
+          true, "poison")
         if not state.boss then return end
       end
     end
@@ -1864,7 +1866,7 @@ end
 function Game.doomed(state, a)
   if not a.venom or not a.venomDps then return false end
   if CardFx.endlessPoison(state) then return true end            -- (Pestilence: it never wears off)
-  return a.venomDps * (a.venomStacks or 1) * state.stats.venomRate * a.venom >= a.hp - 1e-9
+  return a.venomDps * (a.venomStacks or 1) * state.stats.venomRate * (state.stats.poisonMul or 1) * a.venom >= a.hp - 1e-9
 end
 -- Whether a Shieldback's shell covers the way to (x, y).
 function Game.shieldFacing(a, x, y)
@@ -3354,11 +3356,20 @@ local function offersFor(state, kind, avoid, n)
     local out, seen = {}, {}
     for _, a in ipairs(avoid or {}) do seen[a] = true end
     local want = n or math.min(MAX_CARDS, DRAFT_CARDS + state.extraCards)
+    local prov = Traits.provides(state, c.provides, c.dashBurst)
     for _ = 1, 40 do
       if #out >= want then break end
-      local k = SB.roll(state.draftRng, state, Traits.provides(state, c.provides, c.dashBurst), c.aura,
-        Waves.sector(state.wave))
+      local k = SB.roll(state.draftRng, state, prov, c.aura, Waves.sector(state.wave))
       if k and not seen[k] then seen[k] = true; out[#out + 1] = k end
+    end
+    -- Too few kinds left for a reroll to show only new ones (Venomous the
+    -- Medusa's alone since 2026-12-05: seven kinds for some, and the Third
+    -- Eye shows four): the rest from those it replaced, so a pick keeps its count.
+    for _, a in ipairs(avoid or {}) do
+      if #out >= want then break end
+      local taken = false
+      for _, k in ipairs(out) do if k == a then taken = true end end
+      if not taken and SB.allowed(state, a, prov, c.aura, Waves.sector(state.wave)) then out[#out + 1] = a end
     end
     return out
   end

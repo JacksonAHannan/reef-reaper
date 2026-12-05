@@ -218,14 +218,16 @@ return {
         t.eq(StatBuffs.def("sharper", a).row, "GLOW BURN", "and its pick card shows the glow's burn")
     end,
 
-    ["Venomous and Acidic ride every attack that marks: the Eel, the Anglerfish and the Moray are offered them"] = function(t)
+    -- (Venomous too until the owner, 2026-12-05: "get rid of poison upgrades
+    -- for all creatures other than Medusa": the common Venom cards instead.)
+    ["Acidic rides every attack that marks: the Tiger, the Anglerfish and the Moray are offered it"] = function(t)
         for _, c in ipairs({ "harpoon_eel", "anglerfish", "moray" }) do
             local g = Game.new({ seed = 3 })
             g:setCreature(c)
             g:keypressed("return")
             local def = Creatures.DEFS[c]
             local prov = Traits.provides(g, def.provides, def.dashBurst)
-            t.ok(StatBuffs.allowed(g, "venomous", prov, def.aura, 1), c .. ": Venomous")
+            t.ok(not StatBuffs.allowed(g, "venomous", prov, def.aura, 1), c .. ": no Venomous")
             t.ok(StatBuffs.allowed(g, "acidic", prov, def.aura, 1), c .. ": Acidic")
         end
     end,
@@ -366,5 +368,166 @@ return {
         t.eq(after(0, 400 + R * 0.5).venomStacks, nil, "without it: none")
         t.eq(after(5, 400 + R * 1.5).venomStacks, nil, "beyond its reach: none")
         t.eq(StatBuffs.def("linger", H.started(1, "glass_medusa")).name, "Spreading Venom")
+    end,
+
+    -- The owner (2026-12-05): "get rid of poison upgrades for all creatures
+    -- other than Medusa. Have the venom class give 10% to poison for common
+    -- cards so that other creatures can still build poison" (families.lua EACH).
+    ["Venomous is offered to the Glass Medusa alone"] = function(t)
+        local rng = RNG.new(5)
+        for _, c in ipairs(Creatures.ORDER) do
+            local g = Game.new({ seed = 3 })
+            g:setCreature(c)
+            g:keypressed("return")
+            local def = Creatures.DEFS[c]
+            local prov = Traits.provides(g, def.provides, def.dashBurst)
+            local medusa = (c == "glass_medusa")
+            t.eq(StatBuffs.allowed(g, "venomous", prov, def.aura, 1), medusa, c)
+            if not medusa then
+                for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, prov, def.aura, 1) ~= "venomous", c .. ": never rolled") end
+            end
+        end
+        t.eq(StatBuffs.def("venomous", H.started(1, "glass_medusa")).text, "+20% poison damage", "hers, as it was")
+    end,
+
+    ["each common Venom card grown: +10% chance a hit poisons and +10% poison damage"] = function(t)
+        local CardFx = require("cardfx")
+        local commons = { "venom_glands", "nettle_burst", "barbed_fins", "stinging_cells", "fever_sight",
+            "red_tide_vial", "toxic_hide", "anemone", "lionfish_barbs", "venom_streamers" }
+        local function with(n, tier)
+            local g = H.started(1, "spitfin")
+            H.calm(g)
+            g.aliens, g.bullets = {}, {}
+            for k = 1, n do
+                local id = commons[k]
+                t.eq(require("cards").DEFS[id].family, "VENOM", id)
+                t.eq(require("cards").DEFS[id].rarity, "common", id)
+                Pool.take(g, id)
+                for _ = 2, tier or 1 do Pool.upgrade(g, id) end
+            end
+            Game.applyUpgrades(g)
+            return g
+        end
+        for _, n in ipairs({ 0, 1, 2, 4 }) do
+            local g = with(n)
+            t.near(g.stats.poisonChance, 0.1 * n, 1e-9, n .. " cards: the chance")
+            t.near(StatBuffs.poisonChance(g), 0.1 * n, 1e-9, n .. " cards: a hit's")
+            t.near(g.stats.poisonMul, 1 + 0.1 * n, 1e-9, n .. " cards: the damage")
+        end
+        t.near(with(2, 3).stats.poisonChance, 0.2, 1e-9, "whatever the tier")
+        -- Two: about one hit in five poisons.
+        local g = with(2)
+        local hits = 0
+        for _ = 1, 600 do
+            local a = fish(g, 300, 200)
+            Traits.onHit(g, a)
+            if a.venom then hits = hits + 1 end
+        end
+        t.ok(hits > 80 and hits < 160, "about 20%: " .. hits .. " of 600")
+        -- Ten, 100%: every hit poisons; no cap past it.
+        g = with(10)
+        t.near(g.stats.poisonChance, 1.0, 1e-9)
+        for _ = 1, 100 do
+            local a = fish(g, 300, 200)
+            Traits.onHit(g, a)
+            t.ok(a.venom, "every hit")
+        end
+        -- The damage: every poison of yours, the cards' too, burns that much harder.
+        local function burnt(n)
+            local h = with(n)
+            local a = fish(h, 300, 200, 1000)
+            a.venom, a.venomStacks, a.venomDps = 99, 2, 1
+            h:update(DT, {})
+            return 1000 - a.hp
+        end
+        t.near(burnt(4) / burnt(0), 1.4, 1e-6, "four: +40% poison damage")
+        -- And the offers count the chance as a cause of poison.
+        t.ok(CardFx.canCause(with(1), "poison", {}), "a common Venom card's chance poisons")
+    end,
+
+    ["rare and epic Venom cards give neither"] = function(t)
+        local Cards = require("cards")
+        local g = H.started(1, "spitfin")
+        for _, id in ipairs({ "stonefish_gaze", "jellyfish_halo", "death_bloom", "fevered_hide" }) do
+            t.eq(Cards.DEFS[id].family, "VENOM", id)
+            t.ok(Cards.DEFS[id].rarity ~= "common", id .. " is not common")
+            Pool.take(g, id)
+        end
+        Game.applyUpgrades(g)
+        t.near(g.stats.poisonChance, 0, 1e-9, "no chance")
+        t.near(g.stats.poisonMul, 1, 1e-9, "no damage")
+        -- (A common card of another family: neither.)
+        Pool.take(g, "caustic_spit")
+        Game.applyUpgrades(g)
+        t.near(g.stats.poisonChance, 0, 1e-9)
+    end,
+
+    ["the Glass Medusa's common Venom cards give the damage alone"] = function(t)
+        local function medusa(n)
+            local g = H.started(1, "glass_medusa")
+            H.calm(g)
+            g.aliens, g.bullets = {}, {}
+            for _, id in ipairs({ "venom_glands", "nettle_burst", "barbed_fins" }) do
+                if n > 0 then Pool.take(g, id); n = n - 1 end
+            end
+            Game.applyUpgrades(g)
+            return g
+        end
+        local m = medusa(3)
+        t.near(m.stats.poisonChance, 0, 1e-9, "no chance: her stings poison every fish already")
+        t.near(StatBuffs.poisonChance(m), 0, 1e-9)
+        t.near(m.stats.poisonMul, 1.3, 1e-9, "+30% poison damage")
+        local function burnt(n)
+            local g = medusa(n)
+            local a = fish(g, 300, 200, 1000)
+            a.venom, a.venomStacks, a.venomDps = 99, 2, 1
+            g:update(DT, {})
+            return 1000 - a.hp
+        end
+        t.near(burnt(3) / burnt(0), 1.3, 1e-6, "her venom burns 30% harder")
+        -- Her sting's bite and its venom, in play.
+        local function sting(g)
+            g.fireCooldown = 0
+            local a = fish(g, g.player.x + g.player.w / 2, g.player.y - 120, 1000)
+            for _ = 1, 30 do
+                g:update(DT, {})
+                if a.stingBitten then break end
+            end
+            return 1000 - a.hp
+        end
+        local m0, m3 = medusa(0), medusa(3)
+        local d0, d3 = sting(m0), sting(m3)
+        t.ok(d0 > 0, "stung")
+        t.ok(d3 > d0, "harder with the cards (her glob's own hit the same): " .. d0 .. " -> " .. d3)
+    end,
+
+    -- (A run saved mid-way, runsave.lua, keeps its Venomous stacks: they still
+    -- count, as Swifter Spit's do; its stats may come from a build without
+    -- the cards' chance and damage.)
+    ["a run with Venomous stacks from before still loads and plays"] = function(t)
+        local RunSave = require("runsave")
+        local g = H.started(3, "spitfin")
+        g.statBuffs = { venomous = 2 }
+        Game.applyUpgrades(g)
+        g.stats.poisonChance, g.stats.poisonMul = nil, nil     -- (as an older build's stats were)
+        local text = assert(RunSave.snapshot(g, "wave", "old"))
+        local b, kind = RunSave.load(text, Game)
+        t.ok(b, "loaded")
+        Game.resumeCheckpoint(b, kind)
+        t.eq(b.statBuffs.venomous, 2, "its stacks kept")
+        t.near(StatBuffs.poisonChance(b), 0.4, 1e-9, "and counting: 40%")
+        local poisoned = 0
+        for _ = 1, 60 do
+            local a = fish(b, 300, 200)
+            Traits.onHit(b, a)
+            if a.venom then poisoned = poisoned + 1 end
+        end
+        t.ok(poisoned > 5 and poisoned < 45, "its hits poison: " .. poisoned .. " of 60")
+        b.player.invulnerable = 99
+        H.run(b, 3, {})                                        -- (it plays on: its poison ticks with no cards' stats)
+        t.ok(b.mode == "playing" or b.mode == "waveclear" or b.mode == "rescue", "playing: " .. tostring(b.mode))
+        t.ok(not StatBuffs.allowed(b, "venomous", SPITFIN, false, 1), "and is offered no more")
+        Game.applyUpgrades(b)
+        t.near(b.stats.poisonMul, 1, 1e-9, "its stats rebuilt at the next pick")
     end,
 }

@@ -11,7 +11,8 @@ for meat. In the shop your creature swims beside its parts, big: pick a card up
 and put it onto its part, into the tray or on SELL, and watch your creature
 change. Every item has three tiers (upgrade one in the shop), and each
 belongs to one of seven families: grow two,
-four or six of a family and it gains a new rule. Two cards in one part whose
+four or six of a family and it gains a new rule (and each common Venom card
+grown strengthens your poison). Two cards in one part whose
 families make one of seven duos fuse the moment both reach tier III: they
 become one combined card, framed in both families' colours, that takes one
 place, sells whole and turns the duo's rule on (the shop marks the cards that

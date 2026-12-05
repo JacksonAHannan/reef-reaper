@@ -139,6 +139,39 @@ Families.RANKS = {
 }
 Families.RANK_STEPS = { 2, 4, 6 }
 
+-- A family's bonus for each of its cards of one rarity grown, whatever the
+-- tier (traits.lua Traits.mods). Venom's (the owner, 2026-12-05: "get rid of
+-- poison upgrades for all creatures other than Medusa. Have the venom class
+-- give 10% to poison for common cards so that other creatures can still
+-- build poison"; Venomous is the Glass Medusa's alone since, statbuffs.lua):
+-- each common Venom card grown, +10% chance a hit poisons (summed, no cap:
+-- from 100% every hit poisons; the glow at half, as Venomous was:
+-- statbuffs.lua onHit) and +10% poison damage, every poison of yours
+-- (stats.poisonMul). A creature whose own hits poison (the Glass Medusa)
+-- gets the damage alone. text: the rule; stinger: that creature's; note:
+-- where no creature is in view (a family's inspect); short: the
+-- Collection's note under its grid (its panel is full with the ranks).
+Families.EACH = {
+    VENOM = { rarity = "common", chance = 0.10, damage = 0.10,
+        text = "Each common Venom card grown: +10% chance your hits poison and +10% poison damage.",
+        stinger = "Each common Venom card grown: +10% poison damage (your stings poison every fish already).",
+        note = "The Glass Medusa gets the damage alone.",
+        short = "EACH COMMON ONE GROWN: +10% POISON CHANCE, +10% POISON DAMAGE (THE MEDUSA: THE DAMAGE)." },
+}
+
+-- How many cards the run has grown that earn fam's EACH bonus (items: the
+-- run's grown cards, id -> tier).
+function Families.eachCount(fam, items)
+    local E = Families.EACH[fam]
+    if not E then return 0 end
+    local Cards, n = require("cards"), 0
+    for id in pairs(items or {}) do
+        local d = Cards.DEFS[id]
+        if d and d.family == fam and (d.rarity or "common") == E.rarity then n = n + 1 end
+    end
+    return n
+end
+
 -- An item's family ("GUT" for the neutral growth cards), or nil for an id
 -- that is not an item.
 function Families.of(id)

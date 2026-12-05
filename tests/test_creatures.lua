@@ -400,7 +400,10 @@ return {
         -- counts.
         t.eq(StatBuffs.def("swifter", g).name, "Swifter Jaw")
         t.ok(not StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw retired")
-        t.ok(StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous rides its Jaw's ring of marks")
+        -- (Venomous rode its Jaw's ring of marks until 2026-12-05: the Glass
+        -- Medusa's alone since; Acidic still does.)
+        t.ok(not StatBuffs.allowed(g, "venomous", Creatures.get("moray").provides), "Venomous: the Medusa's alone")
+        t.ok(StatBuffs.allowed(g, "acidic", Creatures.get("moray").provides), "Acidic rides its Jaw's ring of marks")
         local s = Game.statsWithBuff(g, "quicker")
         t.near(s.jawRegen, regen / 1.10, 1e-9, "the Jaw regrows 10% sooner")
         s = Game.statsWithBuff(g, "swifter")

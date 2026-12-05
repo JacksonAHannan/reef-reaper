@@ -140,6 +140,7 @@ return {
     ["the marks ride every attack: a Spitfin's glob, the Anglerfish's glow"] = function(t)
         withLive("MAW", function()
             local g = with("venom_glands", 1)
+            g.stats.poisonChance = 0                -- (the card's own mark: its family's chance a hit, families.lua EACH, aside)
             local a = fish(g, 480, 200, 50)
             g.bullets[#g.bullets + 1] = { x = a.cx - 4, y = a.cy - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 1 }
             g:update(DT, {})
