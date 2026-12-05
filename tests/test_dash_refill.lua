@@ -158,6 +158,37 @@ return {
             "half a dash back: " .. tostring(g.dashRegen[1]))
     end,
 
+    -- (2026-12-05, the owner's pick: the close dodge reads the grown hurt box.)
+    ["a dash through a strike only the grown body would take is a close dodge"] = function(t)
+        local g, b = eelSweeping()
+        local p = g.player
+        local hw = require("clarity").hurtSize(g)
+        t.ok(hw > p.w, "grown at this depth: " .. hw)
+        -- A strike down a line that keeps just past the base box's side,
+        -- inside the grown box's, wherever the dash carries the creature.
+        local past = (hw - p.w) / 4
+        local rig = b.rig
+        b.rig = setmetatable({
+            hurts = function(_, x, _, w)
+                local line = p.x + p.w + past
+                if x < line and line < x + w then return true, "sweep" end
+                return false
+            end,
+            hitTest = function() return nil end,
+        }, { __index = rig })
+        p.invulnerable = 0
+        g.shields = 3
+        g:update(DT, { moveY = -1, dash = true })
+        local dodged = H.hasEvent(g, "closedodge")
+        for _ = 1, 8 do
+            g:update(DT, {})
+            dodged = dodged or H.hasEvent(g, "closedodge")
+        end
+        b.rig = rig
+        t.ok(dodged, "dodged")
+        t.eq(g.shields, 3, "unhurt")
+    end,
+
     ["at a boss, a close dodge gives back half a dash"] = function(t)
         local g, b = eelSweeping()
         -- A dash through the jaw bites it (a parry), so this boss's strike

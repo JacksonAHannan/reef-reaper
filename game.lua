@@ -3167,22 +3167,23 @@ local function stepWorld(state, dt, input)
     end
   end
 
+  -- What can hurt, catch or cling to the creature reads its hurt box, grown
+  -- at each molt (clarity.lua; the owner, 2026-12-05), and so does a close
+  -- dodge: it counts the strikes that would have hit. The dash's slip and the
+  -- Deepshell's swallow, above, keep the base box, p.
+  local hurt = Clarity.hurtBox(state)
+
   -- A close dodge: a dash through a rigged boss's strike as it lands opens
   -- its core (boss.lua closeDodge; the owner, 2026-12-01) and gives back
   -- half a dash (2026-12-02).
   local hunter = state.boss
   if p.dashTimer > 0 and hunter and hunter.rig and hunter.entering <= 0 then
-    local hit, what = Boss.hurts(hunter, p.x, p.y, p.w, p.h)
+    local hit, what = Boss.hurts(hunter, hurt.x, hurt.y, hurt.w, hurt.h)
     if hit and Boss.closeDodge(hunter, what) then
       emit(state, "closedodge", p.x + p.w / 2, p.y + p.h / 2, { boss = hunter })
       Game.dodgeRefund(state, p.x + p.w / 2, p.y + p.h / 2)
     end
   end
-
-  -- What can hurt, catch or cling to the creature reads its hurt box, grown
-  -- at each molt (clarity.lua; the owner, 2026-12-05). The dash above (its
-  -- slip, its swallow, its close dodge) keeps the base box, p.
-  local hurt = Clarity.hurtBox(state)
 
   if p.invulnerable > 0 or p.dashSafe > 0 then
     -- (The run's log: the shots and fish that touched it while it was

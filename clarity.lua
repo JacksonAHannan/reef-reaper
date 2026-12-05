@@ -59,12 +59,12 @@ end
 
 -- The hurt box: what can hurt, catch or cling to the creature (enemy shots,
 -- rams, a boss's body and strikes, Latchers, currents, beams, sacs, vents,
--- clouds, the gape) reads its box grown half as much as the drawing, at the
--- world's scale (the owner, 2026-12-05): where the drawing is s times wave
--- 1's in world units, the box is 1 + (s - 1) / 2 times: 1, 1.16, 1.37. The
--- base box (state.player.w, h) is unchanged, and movement, the spit's maw,
--- the dash (its bite, its close dodge, its slip through a shot) and the meat
--- go on reading it.
+-- clouds, the gape; and a close dodge, which counts the strikes that would
+-- have hit) reads its box grown half as much as the drawing, at the world's
+-- scale (the owner, 2026-12-05): where the drawing is s times wave 1's in
+-- world units, the box is 1 + (s - 1) / 2 times: 1, 1.16, 1.37. The base box
+-- (state.player.w, h) is unchanged, and movement, the spit's maw, the dash
+-- (its bite, its slip through a shot) and the meat go on reading it.
 function Clarity.hurtK(worldScale)
     return 1 + (Clarity.growK(worldScale) - 1) / 2
 end
