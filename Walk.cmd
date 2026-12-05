@@ -7,6 +7,8 @@ rem (git archive of HEAD), as Package.cmd builds it: run it before a release.
 rem   Walk.cmd           two runs a creature
 rem   Walk.cmd 1         one run a creature
 rem   set WALK_GULPER=1  first, for the eel boss as the gulper rework
+rem   set WALK_FRESH=1   first, for runs on a new profile (its systems still
+rem                      to open; without it every system is open)
 rem (tools\walk: the harness and the walk itself; its own save folder.)
 setlocal
 cd /d "%~dp0"

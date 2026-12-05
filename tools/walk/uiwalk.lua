@@ -10,7 +10,9 @@
 -- through the game's own calls (logged). An error: its traceback and the
 -- last actions, then the next run.
 -- Env: WALK_SEEDS (runs per creature, default 2), WALK_ONLY (one creature),
--- WALK_GULPER=1 (the eel boss as the gulper rework: boss.lua Boss.GULPER).
+-- WALK_GULPER=1 (the eel boss as the gulper rework: boss.lua Boss.GULPER),
+-- WALK_FRESH=1 (each run on a new profile, with a new player's systems still
+-- to open: milestones.lua. Without it every system is open).
 -- Returns the number of failed runs (an error, or a run that did not win).
 return function(H, gameUpdate, gameDraw, frames)
     local Dev = require("dev")
@@ -18,6 +20,8 @@ return function(H, gameUpdate, gameDraw, frames)
     local seeds = tonumber(os.getenv("WALK_SEEDS") or "2")
     local only = os.getenv("WALK_ONLY")
     if os.getenv("WALK_GULPER") == "1" then require("boss").GULPER = true end
+    local fresh = os.getenv("WALK_FRESH") == "1"
+    require("milestones").ALL_OPEN = not fresh          -- (the all-open switch: the walk reaches every system)
     local KEYS = {
         draft = { "return", "return", "return", "left", "right", "up", "down", "1", "2", "3", "4", "r", "u", "b",
                   "escape", "backspace", "i", "a", "d", "w", "s", "space" },
@@ -72,9 +76,11 @@ return function(H, gameUpdate, gameDraw, frames)
     end
 
     local function run(creature, seed)
-        H.ui.devAllCreatures = true                     -- (every creature open: the walk's save has none)
+        if fresh then H.ui.profile = require("save").defaults() end
+        H.ui.devAllCreatures = not fresh                -- (every creature open: the walk's save has none)
         H.ui.syncUnlocks()
         local g = H.game()
+        if fresh then g:setUnlocked(nil) end            -- (every creature still walks, the systems closed)
         g.mode = "title"
         g:setCreature(creature)
         g:keypressed("return")
@@ -82,6 +88,9 @@ return function(H, gameUpdate, gameDraw, frames)
         g = H.game()
         if g.mode == "title" or g.creatureId ~= creature then
             error("the run did not start (" .. tostring(g.creatureId) .. ", " .. tostring(g.mode) .. ")")
+        end
+        if fresh and not (g.run.closed and g.run.closed.tray) then
+            error("a fresh profile's run started with its systems open")
         end
         g.devGod = true
         local lastMode, onScreen, waveSeen, guard = nil, 0, -1, 0

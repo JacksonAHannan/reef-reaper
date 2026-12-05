@@ -388,7 +388,7 @@ local function handleEvent(e)
         if e.tide ~= "calm" then
             toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
                 danger = "DANGER: " .. (def.dangerShort or def.danger:upper()),
-                reward = "REWARD: " .. (def.rewardShort or def.reward:upper()) }
+                reward = "REWARD: " .. select(2, ui.tideReward(e.tide)) }
             Sound.play("bombready")
         else
             Sound.play("pickup")
@@ -1596,9 +1596,10 @@ function ui.tipsForScreen(g)
     elseif g.mode == "draft" then
         if kind == "stat" then ui.tip("levels") elseif kind == "graft" then ui.tip("graft") end
     elseif g.mode == "shop" then
+        if kind ~= "shop" and Tips.applies("variants", g) then ui.tip("variants") end   -- (a boss's shops too)
         if kind == "shop" then
             for _, id in ipairs(Tips.SHOP_ORDER) do                -- (one a visit)
-                if Tips.due(ui.profile, settings.tips ~= false, id) then ui.tip(id); break end
+                if Tips.applies(id, g) and Tips.due(ui.profile, settings.tips ~= false, id) then ui.tip(id); break end
             end
         elseif kind == "molt" then
             ui.tip("molt")
@@ -1637,7 +1638,7 @@ function ui.updateTips(dt)
                     local first = not next(ui.profile and ui.profile.tips or {})
                     Tips.mark(ui.profile, id)
                     if ui.profile then pcall(Save.write, love.filesystem, ui.profile) end
-                    ui.tipNow = { id = id, t = 0, first = first, text = Tips.text(id, prompts()) }
+                    ui.tipNow = { id = id, t = 0, first = first, text = Tips.text(id, prompts(), game) }
                 end
                 break
             end
@@ -1784,6 +1785,13 @@ function ui.steerHandoff(input)
     input.moveX, input.moveY, input.dash, input.bomb = 0, 0, false, false
 end
 
+-- The systems the profile has yet to open (milestones.lua Milestones.closed),
+-- or nil for none: none under the dev cheat.
+function ui.closedSystems()
+    if ui.devAllCreatures then return nil end
+    return Milestones.closed(ui.profile)
+end
+
 -- Hand the game the creatures the profile has unlocked (all of them while
 -- the dev cheat says so).
 function ui.syncUnlocks()
@@ -1791,6 +1799,7 @@ function ui.syncUnlocks()
     if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
     if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end
     if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
+    if game then game:setGates(ui.closedSystems()) end        -- (the next run's: a new profile's steps)
     if game then game:setAspects(ui.aspects()) end
     if game then game:setThreat(ui.threatLevel()) end
 end
@@ -2090,7 +2099,10 @@ function fx.bankRun()
     for _, id in ipairs(Creatures.ORDER) do
         if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.get(id).name end
     end
-    ui.payout = { earned = earned, beat = beat, unlocked = opened, milestones = reached }
+    -- (The systems the run went without and the profile has opened since: this
+    -- run's end, or a quit part way through it.)
+    ui.payout = { earned = earned, beat = beat, unlocked = opened, milestones = reached,
+        systems = Milestones.namesOf(Milestones.newlyOpen(game.run.closed, Milestones.closed(ui.profile))) }
     ui.syncUnlocks()
     pcall(Save.write, love.filesystem, ui.profile)
     ui.syncUnlocks()
@@ -9886,13 +9898,14 @@ local function drawFooter(state)
     local key = tostring(p) .. (draft and "d" or descent and "e" or tide and "w" or shop and "h" or summary and "s" or menu or "p") .. jawWord .. tostring(Sound.muted) .. S .. cards
         .. (fromShop and "D" or "")
         .. (holding and "H" or "")
+        .. (Game.opened(state, "banish") and "" or "n")
     if key ~= ui.footerKey then
         local list
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
             list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" }, { p.inspect, "INSPECT" } }
-            if p.banish then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
+            if p.banish and Game.opened(state, "banish") then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
             if fromShop then list[#list + 1] = { p.putBack, "BACK" } end      -- (to the Den)
         elseif tide then
             list = { { (p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
@@ -11085,6 +11098,7 @@ function ui.collectionItems(tab)
         end
         local seenN = 0
         for _, id in ipairs(Pool.ORDER) do if seenCard(id) then seenN = seenN + 1 end end
+        local noVariants = (ui.closedSystems() or {}).variants
         local unseenNote = "SEEN " .. seenN .. " OF " .. #Pool.ORDER .. " CARDS."
         for _, id in ipairs(Pool.ORDER) do
           if not seenCard(id) then
@@ -11119,7 +11133,7 @@ function ui.collectionItems(tab)
             local found = {}
             for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
             out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
-                badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = found,
+                badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = (not noVariants) and found or nil,
                 id = id, tier = 1, atIII = def.text[3], extra = extra,
                 note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
           end
@@ -11131,7 +11145,11 @@ function ui.collectionItems(tab)
             local done = p and Milestones.done(p, m)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
-            local reward = "+" .. m.cores .. " PEARLS" .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
+            local opens = Milestones.opensText(m)
+            local reward = ((m.cores > 0) and ("+" .. m.cores .. " PEARLS") or "")
+                .. (opens and (((m.cores > 0) and "; " or "") .. "OPENS " .. opens
+                    .. (((ui.closedSystems() or {})[m.opens[1]]) and "" or " (OPEN)")) or "")
+                .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
                 .. (m.family and ("; OPENS " .. Families.NAME[m.family]:upper() .. "'S " .. Milestones.familySize(m.family)
                     .. " EXPANSION CARDS" .. ((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and " (OPEN)" or "")) or "")
                 .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
@@ -11194,7 +11212,23 @@ function ui.collectionItems(tab)
         -- The fusions after them (fuse.lua; the owner, 2026-12-04: "a fusion
         -- chart"): the ring of seven duos, each two families' and its rule.
         local Fuse = require("fuse")
-        for _, id in ipairs(Fuse.ORDER) do
+        local noFusions = (ui.closedSystems() or {}).fusions
+        if noFusions then                                  -- (not open yet: the milestone to reach for them)
+            local m = Milestones.opener("fusions")
+            out[#out + 1] = { name = "FUSIONS", text = "Two cards of the right families in one part can fuse into one.",
+                side = "FUSIONS OPEN WITH THE MILESTONE " .. m.name:upper() .. ": " .. m.text:upper(),
+                sideColor = AMBER, locked = true, note = "OPENS WITH " .. m.name:upper() .. ": " .. m.text:upper(),
+                icon = function(cx, cy)
+                    love.graphics.setColor(tint(RULE, 1))
+                    love.graphics.setLineWidth(4)
+                    love.graphics.circle("line", cx, cy, 18, 28)
+                    love.graphics.setLineWidth(1)
+                    love.graphics.setColor(tint(AMBER, 1))
+                    love.graphics.setFont(fonts.small)
+                    love.graphics.printf("+", cx - 10, cy - fonts.small:getHeight() / 2, 20, "center")
+                end }
+        end
+        for _, id in ipairs(noFusions and {} or Fuse.ORDER) do
             local D = Fuse.DUOS[id]
             local f1, f2 = D.fams[1], D.fams[2]
             out[#out + 1] = { name = D.name:upper(), text = D.text,
@@ -11397,8 +11431,18 @@ function ui.drawCollection()
         if C.lastTab ~= C.tab or C.lastHeld ~= C.held then C.scroll, C.lastTab, C.lastHeld = 0, C.tab, C.held end
         -- The items tab views one variant at a time (chips under the grid):
         -- its cells found in it wear it, the rest fade.
-        local chipsOn = ui.collLayoutTab() == 2 and not C.held
-        local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true) or 0
+        -- (Variants not open yet: no chips, the milestone to reach in their
+        -- place.)
+        local noVariants = ui.collLayoutTab() == 2 and not C.held and (ui.closedSystems() or {}).variants
+        if noVariants then C.variant = 1 end
+        local chipsOn = ui.collLayoutTab() == 2 and not C.held and not noVariants
+        local variantNote
+        if noVariants then
+            local m = Milestones.opener("variants")
+            variantNote = "CARD VARIANTS OPEN WITH THE MILESTONE " .. m.name:upper() .. ": " .. m.text:upper()
+        end
+        local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true)
+            or (variantNote and (#select(2, fonts.small:getWrap(variantNote, cols * cell)) * fonts.small:getHeight() + 8)) or 0
         local view = chipsOn and ui.COLL_VARIANTS[C.variant or 1] or "base"
         local rows = math.max(1, math.floor((y + h - 60 - gy - chipsH) / cell))
         local totalRows = math.ceil(#items / cols)
@@ -11453,6 +11497,11 @@ function ui.drawCollection()
         end
         C.variantRects = {}
         if chipsOn then ui.variantChips(items[C.index], gx, y + h - 60 - chipsH + 8, cols * cell) end
+        if variantNote then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(AMBER, 0.9))
+            love.graphics.printf(variantNote, gx, y + h - 60 - chipsH + 8, cols * cell, "left")
+        end
         -- The focused entry: an item's card, or its own panel.
         local it = items[C.index]
         local px, pw = gx + cols * cell + 24, x + w - 40 - (gx + cols * cell + 24)
@@ -11519,7 +11568,7 @@ function ui.drawCollection()
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
         local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
-        local variantKey = (not C.held and ui.collLayoutTab() == 2)
+        local variantKey = (not C.held and ui.collLayoutTab() == 2 and not noVariants)
             and (((lastDevice == "keyboard") and "V" or p.inspect) .. "  VARIANT   ") or ""   -- (p.inspect: the Y button's name)
         -- (A pad browses on the D-pad and changes group on the shoulders.)
         local kb = lastDevice ~= "gamepad"
@@ -11545,7 +11594,7 @@ function ui.collectionKey(key)
         if C.index - cols >= 1 then C.index = C.index - cols end
     elseif key == "down" or key == "s" then
         if C.index + cols <= n then C.index = C.index + cols end
-    elseif key == "v" and not C.held and ui.collLayoutTab() == 2 then
+    elseif key == "v" and not C.held and ui.collLayoutTab() == 2 and not (ui.closedSystems() or {}).variants then
         C.variant = (C.variant or 1) % #ui.COLL_VARIANTS + 1
     elseif (key == "tab" or key == "e" or key == "pagedown") and not C.held then
         C.tab, C.index = C.tab % #ui.COLLECTION_TABS + 1, 1
@@ -11633,13 +11682,16 @@ function ui.summaryLayout(state)
     local rows = math.max(1, math.ceil(n / ui.SUMMARY_ROW))
     L.per = math.max(1, math.ceil(n / rows))
     local below = L.share and 66 or 46                -- (an icon's tier and share under its centre)
+    -- The systems this run opened take a line of their own above the note.
+    L.nowOpen = (ui.bankedRun == state.run and ui.payout and ui.payout.systems) or nil
+    local extra = L.nowOpen and (fonts.small:getHeight() + 6) or 0
     local function place(pitch)
         L.rowY = {}
         local cy = L.items + ((rows == 1) and 64 or 54)
         for r = 1, rows do L.rowY[r] = cy; cy = cy + pitch end
         local bottom = L.rowY[rows] + below
         L.restY = bottom + 6
-        L.noteY = L.rest and (L.restY + 28) or (bottom + 12)
+        L.noteY = (L.rest and (L.restY + 28) or (bottom + 12)) + extra
         return L.noteY + fonts.small:getHeight() + 14 + ui.SUMMARY_BTN.lift  -- (the buttons below)
     end
     local need = place(below + 24)
@@ -11648,6 +11700,7 @@ function ui.summaryLayout(state)
     end
     L.h = math.max(ui.SUMMARY_H, math.min(ui.SUMMARY_MAX_H, need))
     L.noteY = math.max(L.noteY, L.h - ui.SUMMARY_BTN.lift - 34)   -- (with room, just above the buttons)
+    L.openY = L.noteY - extra
     return L
 end
 
@@ -11766,7 +11819,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
-        local line = "MILESTONE: " .. m.name:upper() .. "  +" .. m.cores .. " PEARLS"
+        local line = "MILESTONE: " .. m.name:upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
         if m.keystone then line = line .. "  OPENS " .. Pool.def(m.keystone).name:upper() end
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
@@ -11776,6 +11829,12 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
             x, y + L.noteY, w, "center")
+    end
+
+    if L.nowOpen then                                  -- (a new profile's next step: milestones.lua)
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(MINT, 1))
+        love.graphics.printf("NOW OPEN FROM YOUR NEXT RUN: " .. L.nowOpen, x, y + L.openY, w, "center")
     end
 
     -- The buttons: hunt again, dive deeper (a won run), or back to the title
@@ -11851,6 +11910,7 @@ end
 function ui.keepDiscoveries()
     if game and game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
         Save.see(ui.profile, game.run)
+        Milestones.claim(ui.profile)                    -- (a boss beaten or wave 9 reached counts, left or not)
         pcall(Save.write, love.filesystem, ui.profile)
         -- (and its pace: a run left part way still tells where the time went;
         -- not a run kept to continue, which writes its own at its end)
@@ -11911,6 +11971,9 @@ ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP, ui.TIDE_Y, ui.TIDE_LOCK = 330, 330, 56, 390, 
 
 function ui.tideAge() return now() - (ui.modeT0 or 0) end
 
+-- Tide id's reward line and short one, as this run reads them (tides.lua).
+function ui.tideReward(id) return ui.TIDES.reward(id, game and game.run and game.run.closed) end
+
 function ui.drawTideCard(id, x, y, w, h, focused)
     local def = ui.TIDES.DEFS[id]
     local ramp = ui.LUMEN[def.lamp]
@@ -11920,7 +11983,7 @@ function ui.drawTideCard(id, x, y, w, h, focused)
     ui.shadowPrintf(def.name, x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
-    for _, r in ipairs({ { "DANGER", def.danger, CORAL, 112 }, { "REWARD", def.reward, MINT, 222 } }) do
+    for _, r in ipairs({ { "DANGER", def.danger, CORAL, 112 }, { "REWARD", (ui.tideReward(id)), MINT, 222 } }) do
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(r[3], 0.95))
         love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
@@ -12318,7 +12381,10 @@ end
 
 -- The button row, left to right: reroll, banish, skip (a level pick's Skip
 -- carries its stat buff).
-local function draftButtons() return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP } end
+local function draftButtons()
+    if game and not Game.opened(game, "banish") then return { DRAFT_REROLL, DRAFT_SKIP } end
+    return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP }
+end
 local function buttonW() return draftUI.btnW end
 local function buttonX(which)
     local list = draftButtons()
@@ -12390,7 +12456,7 @@ draftMoveInner = function(dx, dy)
     local f = draftUI.focus
     if f == DRAFT_ROW then
         if dy < 0 then
-            draftUI.focus = DRAFT_BANISH
+            draftUI.focus = draftButtons()[2]           -- (BANISH; SKIP while there is none)
         elseif dx ~= 0 then
             draftUI.rowId = rowStep(draftUI.rowId, dx)
             draftUI.pulse[DRAFT_ROW] = 1
@@ -12539,7 +12605,7 @@ local function draftKey(key)
     elseif key == "i" then                               -- inspect: a tooltip on the focused thing
         ui.insp.padOn = not ui.insp.padOn
         Sound.play("hit", ui.insp.padOn and 1.4 or 1.1)
-    elseif key == "b" then
+    elseif key == "b" and Game.opened(game, "banish") then
         if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
         draftActivate(DRAFT_BANISH)
     end
@@ -13431,7 +13497,8 @@ local function drawDraft(state)
         drawButton(DRAFT_REROLL, "REROLL", "PICK REROLLS: " .. rr, rr > 0, rr > 0 and AMBER or CORAL)
     end
     local bn = state.banishes or 0
-    if d.kind == "stat" or d.kind == "graft" then
+    if not Game.opened(state, "banish") then            -- (not open yet: no button)
+    elseif d.kind == "stat" or d.kind == "graft" then
         drawButton(DRAFT_BANISH, "BANISH", (d.kind == "graft") and "NOT FOR GRAFTS" or "NOT FOR STATS", false, IVORY)
     else
         drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
@@ -13835,7 +13902,7 @@ function SH.layout(state)
     end
     SH.bodyLayout(state, E, SH.ui.focus)
     for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end   -- (the family badges: focus shows their rules)
-    for t = 1, Game.Shop.TRAY do
+    for t = 1, Game.Shop.traySize(state) do                    -- (none before the tray is open)
         E[#E + 1] = { key = "tray" .. t, kind = "tray", n = t, x = SH.PANE_X + (t - 1) * 92, y = SH.ROW_Y, w = 84, h = SH.ROW_H }
     end
     E[#E + 1] = { key = "sell", kind = "sell", x = SH.PANE_X + 184, y = SH.ROW_Y, w = 96, h = SH.ROW_H }
@@ -13844,7 +13911,9 @@ function SH.layout(state)
     end
     local bw = math.floor((SH.PANE_W - 10) / 2)
     E[#E + 1] = { key = "reroll", kind = "btn", x = SH.PANE_X, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
-    E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + bw + 10, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
+    if Game.opened(state, "banish") then
+        E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + bw + 10, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
+    end
     for i = 1, #(s.tides or {}) do
         E[#E + 1] = { key = "tide" .. i, kind = "tide", i = i, x = SH.GRID_X + (i - 1) * (SH.TIDE_W + 16), y = SH.TIDE_Y,
             w = SH.TIDE_W, h = SH.TIDE_H }
@@ -13901,7 +13970,7 @@ end
 function SH.targets(state, h)
     local T = {}
     local function freeTray()
-        for t = #(state.tray or {}) + 1, Game.Shop.TRAY do T["tray" .. t] = true end
+        for t = #(state.tray or {}) + 1, Game.Shop.traySize(state) do T["tray" .. t] = true end
     end
     local id = SH.heldCard(state, h)
     local part = SH.Body.slot(id)
@@ -14803,6 +14872,15 @@ function SH.nextTierOnly(info, tier)
     return info
 end
 
+-- The panel's buttons, TO TRAY (tray = true) only once the tray is open.
+function SH.withTray(state, buttons)
+    local out = {}
+    for _, b in ipairs(buttons) do
+        if not b.tray or Game.Shop.traySize(state) > 0 then out[#out + 1] = b end
+    end
+    return out
+end
+
 -- What the panel says and offers for what is in focus (or under the mouse).
 function SH.paneFor(state, e)
     local s, Shop = state.shop, Game.Shop
@@ -14816,12 +14894,12 @@ function SH.paneFor(state, e)
         local open = SH.Body.isOpen(state, part)
         local say = { Inspect.outcome(state, info, id, v, price) }
         local i = e.i
-        return info, say, {
+        return info, say, SH.withTray(state, {
             { label = s.spoils and "TAKE FREE" or ("BUY " .. price), ok = purse >= price and open,
               act = function() SH.place({ from = "offer", i = i, key = e.key }, "slot:" .. (part or "MAW")) end },
-            { label = "TO TRAY", ok = purse >= price and #(state.tray or {}) < Shop.TRAY,
+            { label = "TO TRAY", tray = true, ok = purse >= price and Shop.trayFree(state),
               act = function() SH.place({ from = "offer", i = i, key = e.key }, "tray1") end },
-        }
+        })
     elseif e.kind == "body" then
         local id = e.id
         -- A fused pair, one combined card: its fusion, and a sale of both.
@@ -14855,13 +14933,14 @@ function SH.paneFor(state, e)
             for _, l in ipairs(rest) do info.lines[#info.lines + 1] = l end
             say = nil
         end
-        return info, say, {
+        return info, say, SH.withTray(state, {
             -- (Its price is on the line above: three buttons have no room for it.)
             { label = cost and "UPGRADE" or "AT III", ok = cost ~= nil and (free or purse >= cost),
               act = function() SH.upgrade(e.key) end },
-            { label = "TO TRAY", ok = #(state.tray or {}) < Shop.TRAY, act = function() SH.place({ from = "body", id = id, key = e.key }, "tray1") end },
+            { label = "TO TRAY", tray = true, ok = Shop.trayFree(state),
+              act = function() SH.place({ from = "body", id = id, key = e.key }, "tray1") end },
             { label = "SELL +" .. value, ok = true, act = function() SH.sell(e.key) end },
-        }
+        })
     elseif e.kind == "tray" then
         local rec = state.tray and state.tray[e.n]
         if not rec then
@@ -14879,7 +14958,8 @@ function SH.paneFor(state, e)
         return Inspect.part(state, e.slot)
     elseif e.kind == "sell" then
         return { title = "SELL", color = AMBER, sub = "HALF OF ALL YOU PAID",
-            lines = { { text = "Drop a card here, from your body or the tray, to sell it for half of all you paid for it (a free card: half its price).", color = IVORY } } }
+            lines = { { text = "Drop a card here, from your body" .. ((Shop.traySize(state) > 0) and " or the tray" or "")
+                .. ", to sell it for half of all you paid for it (a free card: half its price).", color = IVORY } } }
     elseif e.kind == "grow" then
         local nb = state.levelsBanked or 0
         return { title = "GROW", color = MINT, sub = nb .. ((nb == 1) and " LEVEL" or " LEVELS") .. " TO SPEND",
@@ -14895,7 +14975,8 @@ function SH.paneFor(state, e)
     elseif e.kind == "tide" then
         local def = ui.TIDES.DEFS[s.tides[e.i]]
         return { title = def.name, color = ui.LUMEN[def.lamp][3], sub = "THE NEXT WAVE'S WATER: CHOOSING IT LEAVES THE SHOP",
-            lines = { { text = "Danger: " .. def.danger, color = CORAL }, { text = "Reward: " .. def.reward, color = MINT } } }
+            lines = { { text = "Danger: " .. def.danger, color = CORAL },
+                { text = "Reward: " .. ui.tideReward(s.tides[e.i]), color = MINT } } }
     elseif e.kind == "onward" then
         return { title = s.taken and "GO ON" or "TAKE NOTHING", color = s.taken and MINT or IVORY, sub = "LEAVES THE SPOILS",
             lines = { { text = s.taken and "The spoils are yours. On to the next shop." or
@@ -15890,7 +15971,7 @@ function ui.drawShop(state)
             love.graphics.setColor(tint(CORAL, 0.95))
             love.graphics.printf(danger, el.x + 8, el.y + 34, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
-            love.graphics.printf(def.rewardShort or def.reward:upper(), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
+            love.graphics.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + 40 + #dl * fhh, el.w - 16, "left")
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
@@ -17739,7 +17820,7 @@ function ui.devKey(key)
     elseif key == "f10" then
         ui.devAllCreatures = not ui.devAllCreatures
         ui.syncUnlocks()
-        label = ui.devAllCreatures and "ALL CREATURES AND ZONES OPEN" or "CREATURE AND ZONE LOCKS BACK"
+        label = ui.devAllCreatures and "ALL CREATURES, ZONES AND SYSTEMS OPEN" or "CREATURE, ZONE AND SYSTEM LOCKS BACK"
     elseif key == "f11" then
         label = Dev.jelly(game)
     elseif key == "f12" then

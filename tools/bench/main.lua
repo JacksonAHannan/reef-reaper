@@ -38,6 +38,7 @@ local function run()
   -- the drawing it measures).
   love.window.maximize = function() end
   love.audio.setVolume(0)                     -- (silent from the start: it runs behind your own play)
+  require("milestones").ALL_OPEN = true       -- (the scenes reach every system: this save folder has no runs)
   gLoad()
   Hd.ui.splash = nil                          -- (no studio splash: the scenes start at once)
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
