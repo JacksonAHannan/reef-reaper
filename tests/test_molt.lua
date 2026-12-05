@@ -114,6 +114,22 @@ return {
         t.eq(g.mode, "shop"); t.ok(g.shop.molt, "then the molt's shop")
     end,
 
+    -- A keystone pick's reroll stays a keystone pick (the owner's pick,
+    -- 2026-12-05: it had dealt the boss's rare and epic cards instead).
+    ["a keystone pick's reroll deals keystones"] = function(t)
+        for n, setup in pairs({ [4] = function() end, [8] = secondBoss }) do
+            local g = beatBoss(n, function(g)
+                setup(g)
+                H.give(g, "venom_glands")
+            end)
+            t.ok(g.shop.spoils and g.shop.keystones, "wave " .. n .. ": a keystone pick")
+            g.purse = 1000
+            t.ok(g:shopReroll(), "wave " .. n .. ": rerolled")
+            t.ok(#g.shop.offers > 0, "wave " .. n .. ": dealt")
+            for _, id in ipairs(g.shop.offers) do t.ok(Pool.def(id).keystone, "wave " .. n .. " reroll: " .. id) end
+        end
+    end,
+
     ["a run with no keystone gets the keystone pick at both bosses"] = function(t)
         for n, setup in pairs({ [4] = function() end, [8] = secondBoss }) do
             local g = beatBoss(n, function(g)

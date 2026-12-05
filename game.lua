@@ -3393,7 +3393,9 @@ local function offersFor(state, kind, avoid, n)
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   local out = Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
-    keystoneOnly = (kind == "boss") and state.keystoneSpoils or nil,   -- (after a graft: the keystone pick)
+    -- (after a graft: the keystone pick; its rerolls and banishes too, the
+    -- owner's pick, 2026-12-05: they had dealt ordinary spoils)
+    keystoneOnly = (kind == "boss") and (state.keystoneSpoils or (state.shop and state.shop.spoils and state.shop.keystones)) or nil,
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
     provides = Traits.provides(state, c.provides, c.dashBurst), held = Traits.familyCounts(state),
     natives = require("families").NATIVE[state.creatureId],
