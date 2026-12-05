@@ -3290,7 +3290,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 241,
+                frames = 242,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3533,6 +3533,7 @@ return {
                     "apex_predator",
                     "frenzied_blood",
                     "pearl_cannon",
+                    "turtle_shell",
                 },
             },
         },
@@ -4225,8 +4226,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "apex_predator", "frenzied_blood", "pearl_cannon" },
+                frames = 4,
+                names = { "apex_predator", "frenzied_blood", "pearl_cannon", "turtle_shell" },
             },
         },
     },

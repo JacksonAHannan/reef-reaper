@@ -2120,7 +2120,15 @@ rebuilding the item set, so it may be redesigned.
     `glow_light` orient pixel on the shadow side; a 1-px shock ring
     `glow_dark`, lit `glow_mid` on its upper-left arc, short blast rays
     inside it, shots shattering on it into scattered magenta pixels round
-    an ivory flash). A blood cloud billowing above the snout read as a
+    an ivory flash), turtle_shell (the Anglerfish under a carapace in the
+    neutral ramp, `slate` scutes with `steel` bevels at their upper left
+    and `rule` seams, the vertebral and pleural seams offset like a
+    turtle's, notches where seams meet the outline, its rim three tiers
+    each topped with a `haze`/`steel` line over a `rule` shadow row with
+    brick-offset ticks; a void crack with chips where a shot struck; shove
+    waves as thin arcs either side, fish tumbling away on streaks). A
+    smooth dome with stacked tiers reads as a serving cloche until the
+    scute seams go in. A blood cloud billowing above the snout read as a
     horn: keep blood off a head's top outline. One straight vein through a
     body reads as a skewer; a body of flat plates with seam lines carried
     down through its dark lower half reads as a boxcar (keep only the

@@ -1326,6 +1326,26 @@ with the music. Bosses go further.
      bubble. Next: turtle_shell on `card_hd_25` frame 4, icon 242; then
      job 4's keystones (pestilence, skewer, stilling_light, endless_hunger,
      thornback) on frames 5-9.
+   - Progress (2026-12-05): **turtle_shell done; the Crest's 14 new
+     keystones are all drawn** (`card_hd_25` frame 4, `icons_items` frame
+     242, its `like =` removed; the commit that adds this line): the
+     Anglerfish (its fanged head and lure out front, its tail fan behind)
+     sunk heavy on the seabed under a great turtle carapace (about 80x27:
+     vertebral and pleural scutes in `slate` with `steel` bevels and `rule`
+     seams, notches where the seams meet the outline), its rim three
+     stacked tiers for the extra chitin layers, silt kicked up at the rim;
+     a magenta shot has cracked the outer tier (a void crack, ivory and
+     haze chips), and the crack's shove waves (`glow_mid` inner, `glow_dark`
+     outer, on both flanks) push a grunt and a cardinalfish tumbling away
+     on streaks. Icon: the scuted dome with its tiers, the angler's fanged
+     face under its front, a crack with sparks, shove arcs either side.
+     Its fish measure 0.38. Weakest: the dome's smooth top still has a
+     little of a cloche; the angler's head is small beside the shell; the
+     shove arcs are two brackets with a gap over the top (the label band).
+     Next: job 4's keystones (pestilence, skewer, stilling_light,
+     endless_hunger, thornback) on `card_hd_25` frames 5-9, icons from 243;
+     then the rest of job 5 by `grep -n 'like = "' cards.lua` (the Eyes,
+     Belly, Hide and Heart plates on a new plate-style `card_hd_26`).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

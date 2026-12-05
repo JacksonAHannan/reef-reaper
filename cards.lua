@@ -1959,7 +1959,7 @@ local MORE = {
             "A shell loads on its own every 3 s.",
             "A shell loads on its own every 3 s; firing one wipes the enemy shots within 100 px.",
         } } },
-    { "turtle_shell", { name = "Turtle Shell", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true, like = "thornback",
+    { "turtle_shell", { name = "Turtle Shell", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
         text = {
             "+2 chitin layers, but you swim 20% slower.",
             "+3 chitin layers, but you swim 20% slower.",
