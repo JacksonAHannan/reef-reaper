@@ -1845,7 +1845,7 @@ local MORE = {
             "Every 7 s, the healthiest fish within 250 px of you turns on its school.",
             "Every 7 s, the 2 healthiest fish within 250 px of you turn on their school.",
         } } },
-    { "ink_heart", { name = "Ink Heart", part = "HEART", family = "INK", rarity = "common", like = "maelstrom",
+    { "ink_heart", { name = "Ink Heart", part = "HEART", family = "INK", rarity = "common",
         text = {
             "Every 8 s, ink bursts from you: a cloud 160 px across; fish within 160 px are inked 3 s.",
             "Every 8 s, ink bursts from you: a cloud 220 px across; fish within 220 px are inked 3 s.",

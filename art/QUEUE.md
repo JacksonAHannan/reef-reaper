@@ -2430,6 +2430,19 @@ with the music. Bosses go further.
      are not told apart; the icon shows the heart as the puppet rather
      than the puppeteer. Next: ink_heart (HEART) on frame 8, icon 295;
      then tidal_heart, blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **ink_heart done** (`card_hd_30` frame 8,
+     `icons_items` frame 295, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish in the ink ramp, ink
+     jetting from its vessels into a cloud of billows bursting out behind
+     the dish to both sides; a fish caught in the cloud each side, inked,
+     its eye smeared and turned magenta. Icon: the blue heart rising out
+     of a dark billowed cloud, two drops flying. Its fish measure 0.32
+     (against a card_hd_22 plate). Weakest: the plate is all one blue,
+     the heart close in value to the dish's water; the billows near the
+     seabed still read a little as bubbles; the inked fish are small; the
+     icon's cloud can read as a bowl the heart sits in; tiers II and III
+     (wider, lingering cloud) are not told apart. Next: tidal_heart
+     (HEART) on frame 9, icon 296; then blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -2907,6 +2907,20 @@ rebuilding the item set, so it may be redesigned.
     over the heart reads as a cross: tilt it, drop its upright and hold it
     up from below. In the 16 px icon the heart hung on two strings from a
     tilted bar reads at once as a puppet.
+    ink_heart (the anatomical heart recoloured in the INK ramp, `glow`
+    lit edge, `glow_light` highlight, `glow_mid` body, `glow_dark` and
+    `glow_deep` shade; on the atmosphere layer a cloud about 150 px wide
+    behind the dish and wings, billows of three sizes (5x4, 9x7, 13x10,
+    17x12) with `glow_deep` bodies, `glow_dark` crests and a `glow_mid`
+    glint on each upper-left arc and `shaft` crescents on each lower
+    right, the largest billows nearest the dish, tapering to small ones at
+    the ends; three small billows on the emblem layer jetting from the
+    vessel stubs into it; one 16x7 chromis each side inside it, a
+    `glow_deep` smear over the eye with a drip and a `magenta` eye). The
+    same billows in `glow_dark` with `glow_mid` crests read as a row of
+    bright bubbles: one step darker reads as ink. In the 16 px icon the
+    heart rising from a dark billowed cloud needs its drops off-symmetry
+    and no light dots inside the cloud, or it reads as a face.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
