@@ -191,4 +191,25 @@ function Families.nextStep(c)
     return nil
 end
 
+-- The families' colours for colour-blind players (2026-12-05, the owner's
+-- list for 1.0: a colourblind option). The standard colours (main.lua
+-- ui.TAG_COLOR) fail the dataviz validator on the game's navy (#101629):
+-- Spore's lime and Light's amber are one colour to a deuteranope (OKLab
+-- Delta E 0.6) and Acid and Spore are near even to full colour vision (7.2,
+-- under the floor of 15). These were searched in OKLCH (each family kept
+-- near its own hue where it could be; Light kept bright) and scored by the
+-- validator: every pair at least 14.2 apart under deutan and protan, 7.6
+-- under tritan (legal with the families' names beside them, as on every
+-- badge and card), 19.4 to full colour vision, all at least 3:1 on the
+-- navy. Shell stays ivory. RGB 0..1.
+Families.COLOURBLIND = {
+    VENOM = { 0.569, 0.420, 0.565 },   -- #916B90 mauve
+    ACID = { 0.247, 0.765, 0.675 },    -- #3FC3AC teal
+    LIGHT = { 0.827, 0.827, 0.000 },   -- #D3D300 yellow
+    SPORE = { 0.875, 0.514, 0.078 },   -- #DF8314 orange
+    INK = { 0.102, 0.573, 1.000 },     -- #1A92FF blue
+    BLOOD = { 0.831, 0.031, 0.118 },   -- #D4081E red
+    SHELL = { 0.929, 0.941, 0.875 },   -- #EDF0DF ivory
+}
+
 return Families

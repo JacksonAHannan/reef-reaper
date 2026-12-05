@@ -230,11 +230,12 @@ return {
             for _, b in ipairs(g.bullets) do if b.owner == "alien" and b.move == "reflect" then n = n + 1 end end
             return n
         end
-        g.bullets = {}
+        g.bullets, g.events = {}, {}
         globAt(g, a, a.cx + (px - a.cx) * 0.2, a.cy + (py - a.cy) * 0.2)
         g.player.invulnerable = 999; g.fireCooldown = math.huge
         g:update(DT, {})
         t.eq(shots(), 1, "turned back")
+        t.ok(H.hasEvent(g, "shellreflect"), "its sound's event")
         local b
         for _, x in ipairs(g.bullets) do if x.move == "reflect" then b = x end end
         t.eq(b.from, "shieldback")

@@ -123,4 +123,11 @@ return {
         t.eq(old.padMap, Controls.padMapText(Controls.PAD_SWAPPED), "an older file's swap")
         t.eq(Settings.keys(back).up, "i")
     end,
+
+    ["the colour-blind family colours: off by default, kept"] = function(t)
+        t.eq(Settings.defaults().colourblind, false)
+        local s = Settings.defaults()
+        s.colourblind = true
+        t.eq(Settings.parse(Settings.serialize(s)).colourblind, true)
+    end,
 }

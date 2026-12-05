@@ -907,20 +907,20 @@ local function handleEvent(e)
         Sound.play("pickup", 1.6)
     elseif kind == "ventrumble" then                    -- (a vent about to erupt: attackers.lua)
         ui.tip("vent")
-        Sound.play("eel_creak", 0.7, fx.panX(x))
+        Sound.play("tell_vent", nil, fx.panX(x))
     elseif kind == "venterupt" then
-        Sound.play("bomb", 0.6, fx.panX(x))
+        Sound.play("vent_erupt", nil, fx.panX(x))
         shake(0.12)
     elseif kind == "raycharge" then                     -- (an Electric Ray charging: attackers.lua)
-        Sound.play("jelly_charge", 0.8, fx.panX(x))
+        Sound.play("tell_ray", nil, fx.panX(x))
     elseif kind == "rayfire" then
         ui.tip("ray")
-        Sound.play("zap", 0.9, fx.panX(x))
+        Sound.play("ray_line", nil, fx.panX(x))
         shake(0.15)
     elseif kind == "convoy" then                        -- (a Convoy's carrier sets out: attackers.lua)
         ui.tip("convoy")
         toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
-        Sound.play("tell_brood", 0.8, fx.panX(x))
+        Sound.play("convoy_horn", nil, fx.panX(x))
     elseif kind == "convoyescape" then
         toast = { text = "THE CARRIER GOT AWAY", color = CORAL, t0 = now() }
         Sound.play("warp", 0.6, fx.panX(x))
@@ -929,10 +929,10 @@ local function handleEvent(e)
         Sound.play("levelup", 0.8)
         Effects.gore(x, y, 2)
     elseif kind == "latch" then                         -- (a Latcher clinging: attackers.lua)
-        Sound.play("squid_suck", 0.6, fx.panX(x))
+        Sound.play("latch_on", nil, fx.panX(x))
         ui.tip("latch")
     elseif kind == "unlatch" then
-        Sound.play("closedodge", 0.6, fx.panX(x))
+        Sound.play("latch_off", nil, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 140, 2)
     elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
         toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
@@ -957,28 +957,30 @@ local function handleEvent(e)
         Sound.play("pounce", 0.9, fx.panX(x))
     elseif kind == "chaindrift" then                    -- (a Chain pair leaving its slots: attackers.lua)
         ui.tip("chain")
-        Sound.play("jelly_charge", 0.6, fx.panX(x))
+        Sound.play("tell_chain", nil, fx.panX(x))
     elseif kind == "chainlive" then
-        Sound.play("zap", 0.55, fx.panX(x))
+        Sound.play("chain_live", nil, fx.panX(x))
     elseif kind == "coilrear" then                      -- (a Coiler rearing in its slot: attackers.lua)
-        Sound.play("tell_hook", 0.8, fx.panX(x))
+        Sound.play("tell_coil", nil, fx.panX(x))
     elseif kind == "coilstart" then
         ui.tip("coil")
-        Sound.play("eel_coil", 0.7, fx.panX(x))
+        Sound.play("coil_ring", nil, fx.panX(x))
     elseif kind == "coilbreak" then                     -- (dashed out of its ring)
-        Sound.play("closedodge", 0.9, fx.panX(x))
+        Sound.play("coil_break", nil, fx.panX(x))
         Effects.addRing(x, y, 40, 0.2)
     elseif kind == "mend" then                          -- (a Cleaner Wrasse mending a fish: attackers.lua)
         Effects.spawn(x, y, 2, MINT, 60, 2)
     elseif kind == "mendstart" then
         ui.tip("mend")
-        Sound.play("pickup", 0.35, fx.panX(x))
+        Sound.play("mend", nil, fx.panX(x))
+    elseif kind == "shellreflect" then                -- (an elder's shell turns a glob back: game.lua)
+        Sound.play("shell_reflect", nil, fx.panX(x))
     elseif kind == "shellcrack" then                    -- (a Shieldback's shell cracked open by spit)
-        Sound.play("shieldbreak", 0.7, fx.panX(x))
+        Sound.play("shell_crack", nil, fx.panX(x))
         Effects.spawn(x, y, 10, IVORY, 200, 3)
     elseif kind == "shieldblock" then                   -- (a glob glancing off a Shieldback's shell)
         ui.tip("shell")
-        Sound.play("parry", 0.45, fx.panX(x))
+        Sound.play("shell_glance", nil, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 120, 2)
         for _, a in ipairs(game and game.aliens or {}) do
             if a.type == "shieldback" and math.abs(a.cx - x) < a.w and math.abs(a.cy - y) < a.h then fx.shellFlash[a] = now() end
@@ -1508,6 +1510,7 @@ function ui.loadSettings()
     settings = Settings.parse(ok and text or nil)
     Controls.applyKeys(Settings.keys(settings))
     Controls.setPadMap(Controls.parsePadMap(settings.padMap))
+    ui.applyFamilyColours()
     if love.keyboard and love.keyboard.getKeyFromScancode then Controls.applyLayout(love.keyboard.getKeyFromScancode) end
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
@@ -6486,6 +6489,7 @@ fx.glowK, fx.glowCol = 0, { 1, 1, 1 }
 -- vanish into the body's own: Acid's is the creatures' mint (the owner,
 -- 2026-12-03: its patterns read softest of the seven).
 fx.GLOW_COLOR = { ACID = { 0.80, 1.0, 0.16 } }        -- chartreuse (lime drifted to Spore, yellow to Light)
+fx.GLOW_ACID = fx.GLOW_COLOR.ACID
 function fx.glowColor(fam) return fx.GLOW_COLOR[fam] or ui.TAG_COLOR[fam] or IVORY end
 -- The shader for the creature's light now, or nil (no family leads yet);
 -- its share and colour ease toward the leader's.
@@ -12101,6 +12105,20 @@ ui.TAG_COLOR = {
     BLOOD = CORAL, SHELL = IVORY, GUT = { 0.85, 0.62, 0.5 },
 }
 
+-- The families' colours as the settings have them (FAMILY COLOURS: the
+-- standard, or the colour-blind palette, families.lua Families.COLOURBLIND).
+-- Every draw reads ui.TAG_COLOR, so swapping its entries recolours the
+-- badges, outlines, glows and texts at once (the art's own gems stay).
+ui.TAG_STANDARD = {}
+for fam, c in pairs(ui.TAG_COLOR) do ui.TAG_STANDARD[fam] = c end
+function ui.applyFamilyColours()
+    local cb = settings.colourblind
+    for fam, c in pairs(ui.TAG_STANDARD) do
+        ui.TAG_COLOR[fam] = (cb and Families.COLOURBLIND[fam]) or c
+    end
+    fx.GLOW_COLOR.ACID = (not cb) and fx.GLOW_ACID or nil              -- (Acid's own glow, standard only)
+end
+
 -- ---------------------------------------------------------------------------
 -- Inspecting (the UI overhaul, phase A; inspect.lua says what a thing does).
 -- Screens register what can be inspected as they draw (ui.inspectable);
@@ -16350,6 +16368,13 @@ ui.SETTING = {
     shotContrast = { label = "ENEMY SHOTS", help = "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
         value = function() return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end,
         change = function(dir) settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir) end },
+    colourblind = { label = "FAMILY COLOURS",
+        help = "COLOURBLIND: the seven families in colours chosen to stay apart with every common colour blindness.",
+        value = function() return settings.colourblind and "COLOURBLIND" or "STANDARD" end,
+        change = function()
+            settings.colourblind = not settings.colourblind
+            ui.applyFamilyColours()
+        end },
     gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
         value = function() return pct(settings.gameSpeed) end,
         change = function(dir) settings.gameSpeed = Settings.stepSpeed(settings.gameSpeed, dir) end },
@@ -16429,7 +16454,7 @@ ui.SETTINGS_TABS = {
         "key_body", "key_mute", "keysReset", "back" } },
     { label = "CONTROLLER", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
         "pad_lefttrigger", "pad_righttrigger", "rumble", "padReset", "back" } },
-    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "gameSpeed", "back" } },
+    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed", "back" } },
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 960, 688
 ui.SETTINGS_PITCH = 34                    -- a row and the gap under it
@@ -16697,7 +16722,7 @@ end
 
 function ui.drawCredits()
     ui.backdrop("pause", 0.96)
-    local w, h = 760, 600
+    local w, h = 760, 690
     local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
     ui.layer("credits", x, y, w, h, function()
         drawPanel(x, y, w, h)
@@ -16716,9 +16741,9 @@ function ui.drawCredits()
                 ui.heading(text, x, cy + math.floor(bh / 2), w, AMBER, CORAL, 3)
                 cy = cy + bh + 34
             elseif kind == "studio" then
-                if logo then                                   -- (art job 32: 64 art px, shown 2x here)
-                    sprites:drawScaled(logo, "idle", 1, x + w / 2, cy + 64, 0, 2 / 3, 1)
-                    cy = cy + 136
+                if logo then                                   -- (art job 32: 64 art px, shown 1.5x here)
+                    sprites:drawScaled(logo, "idle", 1, x + w / 2, cy + 48, 0, 0.5, 1)
+                    cy = cy + 104
                 end
                 love.graphics.setFont(fonts.hud)
                 love.graphics.setColor(tint(MINT, 1))

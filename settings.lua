@@ -22,6 +22,8 @@
 --   rumble         the pad's rumble (main.lua rumble), on by default.
 --   gameSpeed      the whole game's pace (accessibility: more time to react),
 --                  one of GAME_SPEEDS; 1 by default.
+--   colourblind    the families in the colour-blind palette (families.lua
+--                  Families.COLOURBLIND), off by default.
 --   keyDash, keyJaw the keyboard's dash and Jaw keys (controls.lua: a LOVE
 --                  key name, or "shift"); a key that may not be bound keeps
 --                  its default.
@@ -86,7 +88,7 @@ function Settings.defaults()
         aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1, tips = true,
         keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
-        padMap = Controls.padMapText(Controls.PAD_DEFAULT) }
+        padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -127,7 +129,7 @@ function Settings.parse(text)
                 if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
             end
         elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" or k == "tips"
-            or k == "rumble" then
+            or k == "rumble" or k == "colourblind" then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -163,7 +165,7 @@ function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
-        "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\n",
+        "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -171,7 +173,7 @@ function Settings.serialize(s)
         s.musicVol or 1, s.sfxVol or 1, tostring(s.tips ~= false), s.keyDash or "shift", s.keyJaw or "space",
         tostring(s.padMap == Controls.padMapText(Controls.PAD_SWAPPED)), tostring(s.rumble ~= false), s.gameSpeed or 1,
         s.keyUp or "@w", s.keyDown or "@s", s.keyLeft or "@a", s.keyRight or "@d", s.keyPause or "p", s.keyBody or "i",
-        s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT))
+        s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true))
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed

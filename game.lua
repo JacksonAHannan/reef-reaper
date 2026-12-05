@@ -3019,7 +3019,10 @@ local function stepWorld(state, dt, input)
           local n = #state.bullets
           fireAlien(state, b.x + b.w / 2, b.y + b.h / 2, px, py, PELLET_SPEED, nil, "shieldback", target)
           local nb = state.bullets[#state.bullets]
-          if #state.bullets > n and nb.owner == "alien" and nb.shooter == target then nb.move = "reflect" end
+          if #state.bullets > n and nb.owner == "alien" and nb.shooter == target then
+            nb.move = "reflect"
+            emit(state, "shellreflect", nb.x + nb.w / 2, nb.y + nb.h / 2)
+          end
         end
         if target.shellChips >= Game.shellCrack(target) then
           target.shellChips, target.shellOpen = 0, Game.SHIELD.OPEN
