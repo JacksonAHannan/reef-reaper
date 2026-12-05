@@ -2678,6 +2678,26 @@ rebuilding the item set, so it may be redesigned.
     the plates' other plain fish (0.69): dash its flank in `glow_mid`. In
     the 16 px icon two fish drawn as eyes in a cloud read as a face: give
     each a tail and set them at different heights.
+    escape_reflex (the creature in a straight 1:4 lunge, its body a 9-row
+    band stepping 4 px a row: a `mint` rim with `mint_mid` at each step,
+    a `violet_dark` band, `violet_deep` with paired `violet_dark` mottles,
+    `mint_deep` then `mint_dark` below, a `mint` photophore every 8 px on
+    the `mint_deep` row; a viperfish head twice the body's depth, a `mint`
+    crown with four raked crest rays, `coral_mid` lips, `ivory` teeth on
+    alternate columns and a two-pixel fang at each jaw tip, a `void`
+    throat, the jaws clamped on the prey's peduncle with its tail fin
+    showing in the gape; an ink cloud of four overlapping discs, r6 and
+    r5, each with a `glow_mid` crest and a `glow` glint on its upper-left
+    arc, a `glow_dark` body and a `glow_deep` crescent lower right, drawn
+    back to front so each front disc's crest marks the overlap; speed
+    streaks of 3 px segments stepping with the body, `glow_mid` near,
+    `glow_dark` and `glow_deep` far). A 1:4 band with a head no deeper
+    than the body reads as a spear: make the head twice as deep, with long
+    jaws. A cloud drawn as one outline with crests only along its top
+    reads as a flat blob: overlapping shaded discs read as billows. Bone
+    shards scattered round a distant cloud read as specks with no source:
+    shed them along the path behind the crack they came from. In the 16 px
+    icon a horizontal body with an open jaw reads better than a diagonal.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

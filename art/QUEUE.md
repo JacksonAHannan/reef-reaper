@@ -2179,6 +2179,25 @@ with the music. Bosses go further.
      crack is blue on blue. Next: escape_reflex (INK) on frame 5, icon
      282; then blood_rage, vengeful_hide, shed_skin, gulping_hide,
      sea_wasp.
+   - Progress (2026-12-05): **escape_reflex done** (`card_hd_29` frame 5,
+     `icons_items` frame 282, its `like =` removed; the commit that adds
+     this line): the creature in a straight lunge up-right across the dish
+     (a new pose), a viperfish head over the ring's right side, its long
+     jaws clamped on the tail of a fleeing unicornfish (its horn past the
+     snout), blood at the bite; a fresh crack on its back, raw coral in
+     the notch, and three bone shards it shed trailing behind along the
+     path; it bursts from an ink cloud of four billows at the lower left,
+     a ribbon of ink narrowing from the cloud to its tail, two enemy shots
+     swallowed in the ink and one more coming in (tier III), ink speed
+     streaks above and below it. Icon: the creature's open jaws dashing
+     out of an ink cloud, a shard flying off its back, a shot sunk in the
+     cloud. Its fish measures 0.51. Weakest: the body is a straight plank,
+     plain below its rim; the cloud is four round billows, close to a
+     cartoon cloud and to smoke_screen's; the swallowed shots are 2x2
+     dots, so the ink taking shots reads only up close; the shards are
+     small; the icon's body is a dark slab against the cloud. Next:
+     blood_rage (BLOOD) on frame 6, icon 283; then vengeful_hide,
+     shed_skin, gulping_hide, sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

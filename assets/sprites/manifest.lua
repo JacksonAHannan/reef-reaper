@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 281,
+                frames = 282,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3707,6 +3707,7 @@ return {
                     "mould_hide",
                     "mindspore_hide",
                     "smoke_screen",
+                    "escape_reflex",
                 },
             },
         },
@@ -4490,8 +4491,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 4,
-                names = { "lightning_rod", "mould_hide", "mindspore_hide", "smoke_screen" },
+                frames = 5,
+                names = { "lightning_rod", "mould_hide", "mindspore_hide", "smoke_screen", "escape_reflex" },
             },
         },
     },

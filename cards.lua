@@ -1760,7 +1760,7 @@ local MORE = {
             "A crack inks every fish in the water: they fire on their own school for 3 s.",
             "A crack inks every fish: for 3 s they fire on their own school and swim at half speed.",
         } } },
-    { "escape_reflex", { name = "Escape Reflex", part = "HIDE", family = "INK", rarity = "rare", like = "cuttle_ghost",
+    { "escape_reflex", { name = "Escape Reflex", part = "HIDE", family = "INK", rarity = "rare",
         text = {
             "A crack gives you back a dash.",
             "A crack gives you back two dashes.",
