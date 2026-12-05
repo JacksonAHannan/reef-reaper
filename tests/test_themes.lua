@@ -286,6 +286,56 @@ return {
         t.ok(escaped, "it got away")
     end,
 
+    ["the Vent Field: vents erupt in turn after a rumble; caught costs a layer, and scalds the fish too"] = function(t)
+        local Attackers = require("attackers")
+        local V = Attackers.VENT
+        local g = themed(6, "vents")
+        wait(g, 0.2)
+        t.ok(g.vents and #g.vents == 3, "three vents across the seabed")
+        -- The next to go: a rumble first.
+        local v
+        for _ = 1, math.floor(5 / DT) do
+            g.player.invulnerable = 999; g.fireCooldown = math.huge
+            g:update(DT, {})
+            for _, o in ipairs(g.vents) do if o.phase == "rumble" then v = o end end
+            if v then break end
+        end
+        t.ok(v, "a rumble")
+        -- Stand in its column as it erupts.
+        local p = g.player
+        p.x = v.x - p.w / 2
+        local shields = g.shields
+        local fish = Swarm.newEnemy(g, "drone", nil)
+        fish.state, fish.cx, fish.cy = "crawling", v.x, g.world.top + 120
+        fish.crawl, fish.vx, fish.vy = 0, 0, 0
+        local hp = fish.hp
+        for _ = 1, math.floor((V.RUMBLE + 0.3) / DT) do
+            p.invulnerable, p.dashSafe = 0, 0
+            p.x = v.x - p.w / 2
+            g.fireCooldown = math.huge
+            g.bullets = {}
+            g:update(DT, {})
+            if g.shields < shields then break end
+        end
+        t.ok(g.shields < shields or g.mode ~= "playing", "caught in it: a layer")
+        t.ok(fish.hp < hp or fish.dead, "the fish scalded too")
+    end,
+
+    ["in the clear the vents finish harmless, and none start"] = function(t)
+        local g = themed(6, "vents")
+        wait(g, 0.2)
+        g.vents[1].phase, g.vents[1].t = "erupt", 0.5
+        g.vents[2].phase, g.vents[2].t = "rumble", 0.5
+        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        local shields = g.shields
+        g.player.x = g.vents[1].x - g.player.w / 2
+        for _ = 1, math.floor(1 / DT) do g.player.invulnerable, g.player.dashSafe = 0, 0; g:update(DT, {}) end
+        t.eq(g.shields, shields, "harmless")
+        for _, v in ipairs(g.vents) do t.eq(v.phase, "idle", "all quiet") end
+    end,
+
     -- (The owner's pick, 2026-12-04: each route a theme and a water.)
     ["before a themed wave each water is a route with its theme; the one taken sets the wave"] = function(t)
         Game.THEMES_ON = true

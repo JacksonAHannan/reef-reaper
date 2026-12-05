@@ -898,6 +898,11 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "ventrumble" then                    -- (a vent about to erupt: attackers.lua)
+        Sound.play("eel_creak", 0.7, fx.panX(x))
+    elseif kind == "venterupt" then
+        Sound.play("bomb", 0.6, fx.panX(x))
+        shake(0.12)
     elseif kind == "raycharge" then                     -- (an Electric Ray charging: attackers.lua)
         Sound.play("jelly_charge", 0.8, fx.panX(x))
     elseif kind == "rayfire" then
@@ -7521,6 +7526,8 @@ local function drawAliens(state)
         if sh then love.graphics.setShader() end
     end
     love.graphics.setBlendMode("alpha")
+    -- The Vent Field's vents (attackers.lua).
+    if state.vents then fx.drawVents(state, t) end
     -- The Electric Rays' lines of current, edge to edge (attackers.lua).
     for _, L in ipairs(state.rayLines or {}) do fx.drawRayLine(L, state.world, t) end
     -- The Shieldbacks' shells, over everything of theirs (the tentacles too),
@@ -7719,6 +7726,47 @@ function fx.drawChampionTell(a, t)
         if not fx.tellChevrons(a.cx, a.cy, x2, y2, 10, t, CORAL, 0.5 + 0.5 * k) then
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
             fx.tellLine(a.cx, a.cy, x2, y2, 2, 2, fx.tellCrawl(t, 1))
+        end
+    end
+end
+
+-- The Vent Field's vents (attackers.lua Attackers.VENT), interim on the
+-- art-pixel grid until their art: each mouth a mound on the seabed; a
+-- rumble its column marked in coral dashes, bubbles rising up it and the
+-- mouth brightening; an eruption a column of scalding water, amber and
+-- ivory, its edges wavering, to the top of the water.
+function fx.drawVents(state, t)
+    local W, V, S = state.world, Attackers.VENT, Sprites.SCALE
+    local half = V.WIDTH / 2
+    for i, v in ipairs(state.vents) do
+        local glow = (v.phase == "rumble") and (1 - v.t / V.RUMBLE) or ((v.phase == "erupt") and 1 or 0.15)
+        -- The mouth.
+        love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
+        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.8), fx.tellSnap(W.bottom - 3 * S), half * 1.6, 3 * S)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35 + 0.65 * glow)
+        love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.35), fx.tellSnap(W.bottom - 4 * S), half * 0.7, S)
+        if v.phase == "rumble" then
+            local k = 1 - v.t / V.RUMBLE
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.55 * k)
+            fx.tellLine(v.x - half, W.bottom, v.x - half, W.top, 2, 3, fx.tellCrawl(t, -1))
+            fx.tellLine(v.x + half, W.bottom, v.x + half, W.top, 2, 3, fx.tellCrawl(t, -1))
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+            for b = 0, 5 do
+                local u = ((t * (0.6 + 0.2 * b) + b * 0.37 + i * 0.13) % 1) * k
+                local bx = v.x + math.sin(t * 3 + b * 2.1) * half * 0.5
+                love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(W.bottom - u * (W.bottom - W.top) * 0.6), S, S)
+            end
+        elseif v.phase == "erupt" then
+            local k = math.min(1, (V.ERUPT - v.t) / 0.15, v.t / 0.25)
+            love.graphics.setBlendMode("add")
+            for row = W.top, W.bottom, 4 * S do
+                local wob = math.sin(row * 0.05 + t * 14) * S * 1.5
+                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.35 * k)
+                love.graphics.rectangle("fill", fx.tellSnap(v.x - half + wob), fx.tellSnap(row), V.WIDTH, 4 * S)
+                love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.45 * k)
+                love.graphics.rectangle("fill", fx.tellSnap(v.x - half * 0.35 - wob), fx.tellSnap(row), half * 0.7, 4 * S)
+            end
+            love.graphics.setBlendMode("alpha")
         end
     end
 end

@@ -90,6 +90,15 @@ Attackers.CONVOY = { K = 1.8, HP = 6, WORTH = 10, SPEED = 70, AT = 0.42, FIRST =
 -- Touching it costs a layer; a dash through it (untouchable) is the answer.
 -- One line at a time. In the clear a line runs on out of the water, harmless.
 Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16 }
+-- The Vent Field (waves.lua THEMES.vents; 2026-12-04, the content-depth
+-- plan's second batch): n vents across the seabed erupt in turn, one every
+-- spec.vents.every s: RUMBLE s of rumble (bubbles rising up its column: the
+-- tell), then ERUPT s of scalding water up the whole water, WIDTH px wide.
+-- Caught in it costs a layer (a dash through is untouched); fish caught in
+-- it lose SCALD of their health a second (a champion or a carrier a fifth of
+-- that), so a dive can be led through it. In the clear a column finishes,
+-- harmless, and no more erupt.
+Attackers.VENT = { RUMBLE = 1.2, ERUPT = 1.1, WIDTH = 46, SCALD = 0.35 }
 
 -- Whether a Chain pair's current is live now.
 function Attackers.chainLive(D)
@@ -763,6 +772,8 @@ function Attackers.update(state, dt)
     updateLobs(state, dt, false)
     -- The Electric Rays: a charge in the slot, then a line of current down.
     Attackers.updateRays(state, dt, false)
+    -- The Vent Field's vents.
+    Attackers.updateVents(state, dt, false)
     -- The Convoy's carriers set out on their clock.
     local cv = state.spec and state.spec.convoy
     if cv and (state.convoySent or 0) < cv.n then
@@ -839,6 +850,64 @@ end
 
 -- Between waves: sacs still in flight land and burst, harmless (no frozen
 -- effects in the meat collection; tests/test_clear.lua).
+-- The Vent Field's vents: their places across the seabed (made on the
+-- wave's first tick), the next to go every spec.vents.every s, its rumble,
+-- then its eruption (harmless: in the clear, and none start).
+function Attackers.updateVents(state, dt, harmless)
+    local cfg = state.spec and state.spec.vents
+    if not cfg and not state.vents then return end
+    local V, W = Attackers.VENT, state.world
+    if not state.vents and cfg then
+        state.vents = {}
+        for i = 1, cfg.n do
+            local u = (i - 0.5) / cfg.n + (state.rng:random() - 0.5) * 0.08
+            state.vents[i] = { x = W.left + (W.right - W.left) * u, phase = "idle", t = 0 }
+        end
+        state.ventClock = 1.5
+    end
+    if not harmless and cfg then
+        state.ventClock = (state.ventClock or cfg.every) - dt
+        if state.ventClock <= 0 then
+            state.ventClock = cfg.every * (0.85 + 0.3 * state.rng:random())
+            local idle = {}
+            for _, v in ipairs(state.vents) do if v.phase == "idle" then idle[#idle + 1] = v end end
+            if #idle > 0 then
+                local v = idle[state.rng:random(#idle)]
+                v.phase, v.t, v.hit = "rumble", V.RUMBLE, false
+                B.emit(state, "ventrumble", v.x, W.bottom)
+            end
+        end
+    end
+    for _, v in ipairs(state.vents) do
+        if v.phase ~= "idle" then v.t = v.t - dt end
+        if v.phase == "rumble" and v.t <= 0 then
+            v.phase, v.t = "erupt", V.ERUPT
+            B.emit(state, "venterupt", v.x, W.bottom)
+        elseif v.phase == "erupt" then
+            if not harmless then
+                local half = V.WIDTH / 2
+                if not v.hit and vulnerable(state) then
+                    local px = B.playerCenter(state)
+                    if math.abs(px - v.x) < half + playerRadius(state) then
+                        v.hit = true
+                        B.hurtPlayer(state, { kind = "shot", who = "vent", move = "eruption" })
+                    end
+                end
+                for i = #state.aliens, 1, -1 do
+                    local a = state.aliens[i]
+                    if a and not a.dead and B.isSolid(a) and math.abs(a.cx - v.x) < half + a.w / 2 and a.maxHp then
+                        local k = (a.champion or a.carrier) and V.SCALD / 5 or V.SCALD
+                        if B.hurtFish then B.hurtFish(state, a, a.maxHp * k * dt / (a.taken or 1)) end
+                    end
+                end
+            end
+            if v.t <= 0 then v.phase, v.t = "idle", 0 end
+        elseif v.phase == "rumble" and harmless then
+            v.phase, v.t = "idle", 0                               -- (in the clear: none start)
+        end
+    end
+end
+
 -- The rays' charges and their lines of current (harmless: in the clear).
 function Attackers.updateRays(state, dt, harmless)
     local R = Attackers.RAY
@@ -877,6 +946,7 @@ end
 function Attackers.settle(state, dt)
     updateLobs(state, dt, true)
     Attackers.updateRays(state, dt, true)                -- (a line runs on out, harmless)
+    Attackers.updateVents(state, dt, true)               -- (a column finishes, harmless)
     state.latchSlow = nil                  -- (the wave's fish are gone: nothing clings)
 end
 
@@ -889,6 +959,7 @@ function Attackers.reset(state)
     state.latchSlow = nil
     state.convoySent = nil
     state.rayTimer, state.rayLines = nil, nil
+    state.vents, state.ventClock = nil, nil
 end
 
 return Attackers

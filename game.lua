@@ -4150,6 +4150,11 @@ end
 
 -- What traits.lua may do to the world (research/build-design.md).
 Hazards.bind({
+  hurtFish = function(state, a, amount)            -- (by identity: the Vent Field's scald, attackers.lua)
+    for i = #state.aliens, 1, -1 do
+      if state.aliens[i] == a then damageAlien(state, i, amount); return end
+    end
+  end,
   emit = emit, playerCenter = playerCenter, hurtPlayer = hurtPlayer, killAlien = killAlien,
   newEnemy = function(state, kind, slot) return Swarm.newEnemy(state, kind, slot) end, place = place,
 })

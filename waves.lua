@@ -236,13 +236,21 @@ Waves.THEMES = {
         by = { nil,
                { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD" }, convoy = { n = 2, escort = "DDDDDD" } },
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL" }, convoy = { n = 3, escort = "PDVDPDVD" } } } },
+    -- The Vent Field: vents across the seabed erupt in turn (attackers.lua
+    -- Attackers.VENT); the fish are scalded too.
+    vents = { name = "VENT FIELD", shape = "top", sectors = { 2, 3 }, budget = 0.75,
+        blurb = "Vents erupt from the seabed. Watch for the rumble; lead the fish through.",
+        by = { nil,
+               { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD", "VVVVVVVV" }, vents = { n = 3, every = 2.6 } },
+               { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL", "VVVVVVVVVV" }, vents = { n = 4, every = 2.1 } } } },
     lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
         blurb = "Lantern shoals screen the snipers behind them.",
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
 }
-Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy" }
+Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
+    "vents" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -412,6 +420,7 @@ function Waves.themed(spec, src, T, by, k, id)
     end
     if by.brood then spec.brood = true end
     if by.convoy then spec.convoy = by.convoy end
+    if by.vents then spec.vents = by.vents end
     spec.slots = {}
     if T.shape == "conga" then
         for n, chain in ipairs(by.chains) do
