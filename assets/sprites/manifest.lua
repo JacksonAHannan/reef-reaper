@@ -3290,7 +3290,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 247,
+                frames = 248,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3539,6 +3539,7 @@ return {
                     "stilling_light",
                     "endless_hunger",
                     "thornback",
+                    "etchers_eye",
                 },
             },
         },
@@ -4243,6 +4244,18 @@ return {
                     "endless_hunger",
                     "thornback",
                 },
+            },
+        },
+    },
+    card_hd_26 = {
+        image = "card_hd_26.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "etchers_eye" },
             },
         },
     },

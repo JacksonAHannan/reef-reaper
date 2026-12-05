@@ -2184,6 +2184,30 @@ rebuilding the item set, so it may be redesigned.
     body reads as a skewer; a body of flat plates with seam lines carried
     down through its dark lower half reads as a boxcar (keep only the
     joint lights below).
+  - **Sheet 26 (the expansion's Eyes, plate style, 2026-12-05):** a copy of
+    sheet 23's plate-style master (water and the bone-ring frame layer
+    kept; sheets 24-25 are the keystones' action style with an empty frame
+    layer) with its scenes cleared, registered in `art/src/index.lua`; its
+    gems redrawn ACID, LIGHT, LIGHT, SPORE, SPORE, INK, INK, BLOOD, BLOOD,
+    SHELL for etchers_eye ... pearl_eye in cards.lua order. Each is an eye
+    of the creature's in the dish, breaking the ring, as on sheet 23.
+    etchers_eye (an almond eye filling the dish, its corners over the ring,
+    hooded by `violet_deep` lids mottled `violet_dark`, the upper lid's
+    crest lit `mint_mid` and `violet`, a `void` lash line casting onto the
+    bone; the eyeball warm bone lit upper left down to `slate` lower right
+    with an `ivory` glint; a slit mint iris, `mint_dark` limbal ring,
+    `mint` striations lit upper left, etched round with notches, two lit
+    `mint_light` for the two corroded fish it watches, the rest
+    `mint_deep`; the lower lid's wet rim lit `mint_mid`; acid tears from
+    its corner etching `mint` grooves edged `mint_dark` down the ring; a
+    porgy and a pinfish pitted by acid craters: each crater a filled,
+    irregular blob, its upper-left wall `mint_deep`, glowing acid pooled
+    `mint_light` in `mint`, edged `mint_dark`, a few `mint_deep` pixels of
+    its light on the flesh round it). Pits drawn as plus shapes read as
+    twinkles; filled, with a dark wall on the lit side, they read as
+    craters. An eye's lids drawn as an even band all round read as a
+    lozenge frame; the icon's lids need pointed corners to read as an
+    almond rather than goggles.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

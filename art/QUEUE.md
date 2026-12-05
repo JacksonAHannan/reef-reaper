@@ -1448,6 +1448,22 @@ with the music. Bosses go further.
      the build yet: with the first plate drawn, add `art/src/card_hd_26.lua`
      and register it after `card_hd_25`. Next: the ten Eyes on frames 1-10,
      icons from 248; bastion_eye then opens `card_hd_27`.
+   - Progress (2026-12-05): **etchers_eye done; `card_hd_26` in the build**
+     (`card_hd_26` frame 1, `icons_items` frame 248, its `like =` removed;
+     `art/src/card_hd_26.lua` added and registered after `card_hd_25`; the
+     commit that adds this line). An almond eye of the creature's filling
+     the dish, its corners over the ring, hooded by violet lids; its slit
+     mint iris is etched round with notches, two lit for the two corroded
+     fish it watches: a porgy pitted with glowing acid craters and a
+     pinfish pitted too; acid tears from its corner etch glowing grooves
+     down the ring. Icon: the hooded almond eye, a slit mint iris with two
+     lit notches, acid tears falling from its corner. Its fish measure 0.37.
+     Weakest: the notches barely read at 1:1 (the eye reads as watching the
+     corroded fish more than as counting them); the lids are an even violet
+     band round the eye; the tears and grooves on the ring are faint.
+     Next: flash_eye and storm_eye (LIGHT) on frames 2-3, icons from 249;
+     then hive_eye, puppeteer_eye (SPORE), far_sight, calm_eye (INK),
+     chain_focus, killers_eye (BLOOD), pearl_eye (SHELL) on frames 4-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

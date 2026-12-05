@@ -1554,7 +1554,7 @@ local MORE = {
             "Your first hit on each elite or big fish corrodes it 5 stacks.",
             "Your first hit on each elite or big fish corrodes it 5 stacks and fish within 60 px 1.",
         } } },
-    { "etchers_eye", { name = "Etcher's Eye", part = "EYES", family = "ACID", rarity = "rare", like = "giants_bane",
+    { "etchers_eye", { name = "Etcher's Eye", part = "EYES", family = "ACID", rarity = "rare",
         text = {
             "+10% damage for each corroded fish in the water, up to +40%.",
             "+10% damage for each corroded fish in the water, up to +60%.",
