@@ -161,6 +161,12 @@ with the music. Bosses go further.
      hitbox 0,4 9x7, idle 6 with `_glow`). **All twelve forms are drawn.**
      Ticked when main.lua plays the Latcher's and Shieldback's poses for
      their forms (see above) and the owner has seen them in play.
+   - For the code, done (2026-12-05, W15): forms match their base fish by
+     name (main.lua `fx.baseName`, `fx.sheetFor`), so the Latcher's and
+     Shieldback's poses play from the forms' sheets; a future form needs no
+     code. The Coiler's body draws `coiler_body_adult` / `_elder` when a
+     sheet of that name is drawn, else `coiler_body`. Left: the owner sees
+     them in play.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,

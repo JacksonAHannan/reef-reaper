@@ -7041,9 +7041,9 @@ function fx.enemyPose(a, t)
     return n, an, f, x, y, fl, r, w
 end
 
--- The art for an enemy's form: <type>_elder for form 3, <type>_adult for form
--- 2, falling back (elder, then adult, then the base). Returns the entity name
--- and whether the base art is standing in for a form (then it is tinted).
+-- An enemy's art for its form (fx.formSheet, below). fx.formArt returns the
+-- entity name and whether the base art is standing in for a form (then it is
+-- tinted).
 fx.formNames = {}
 -- A new fish's art not yet drawn: an older fish's, tinted (game.lua
 -- Game.ART_STANDIN). The third return is the stand-in, when one is used.
@@ -7053,21 +7053,53 @@ fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's h
     chainjelly = { 0.75, 0.8, 1.0 },                         -- (a Pulse Jelly, cold: the current)
     latcher = { 0.85, 1.0, 0.75 },                           -- (a Pilferer, pale green: the remora)
     eray = { 1.0, 0.95, 0.55 } }                             -- (a Bombardier, electric yellow: the ray)
+-- A kind's art for a form: <kind>_elder for form 3, <kind>_adult for form 2,
+-- falling back (elder, then adult, then the base). Also a fish's body parts
+-- (coiler_body: fx.drawCoil).
+function fx.formSheet(kind, form)
+    local names = fx.formNames[kind]
+    if not names then
+        names = { kind, kind .. "_adult", kind .. "_elder" }
+        fx.formNames[kind] = names
+    end
+    for f = math.min(form or 1, 3), 2, -1 do
+        if sprites.entities[names[f]] then return names[f] end
+    end
+    return kind
+end
+
+-- The fish a sheet is of, by its name: a form's base (latcher_elder is a
+-- latcher), any other name itself. Every pose, facing and body rule matches
+-- a form by this, so a new form's art needs no code of its own.
+fx.baseNames = {}
+function fx.baseName(name)
+    local base = fx.baseNames[name]
+    if not base then
+        base = name:match("^(.+)_adult$") or name:match("^(.+)_elder$") or name
+        fx.baseNames[name] = base
+    end
+    return base
+end
+
+-- The sheet `name` plays `anim` from: its own when it has it, else its base
+-- fish's; nil when neither does.
+function fx.sheetFor(name, anim)
+    if sprites:has(name, anim) then return name end
+    local base = fx.baseName(name)
+    if base ~= name and sprites:has(base, anim) then return base end
+    return nil
+end
+-- (For a pose the code plays without asking: its own sheet when neither has it.)
+function fx.sheet(name, anim) return fx.sheetFor(name, anim) or name end
+
 function fx.formArt(a)
     if a.champArt and sprites.entities[a.champArt] then return a.champArt, false end   -- (a champion's own art)
     if a.ownArt and sprites.entities[a.ownArt] then return a.ownArt, false end         -- (a Convoy's carrier: job 28)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
     local kind, form = a.type, a.form or 1
-    local names = fx.formNames[kind]
-    if not names then
-        names = { kind, kind .. "_adult", kind .. "_elder" }
-        fx.formNames[kind] = names
-    end
-    for f = math.min(form, 3), 2, -1 do
-        if sprites.entities[names[f]] then return names[f], false end
-    end
-    return kind, form > 1
+    local name = fx.formSheet(kind, form)
+    return name, name == kind and form > 1
 end
 
 function fx.poseOf(a, t)
@@ -7108,23 +7140,28 @@ function fx.poseOf(a, t)
     end
     -- The Latcher (its art, job 26): clinging, flat in profile with its
     -- disc (+y) pressed into the creature; flung, tumbling.
-    if kind == "latcher" and name == "latcher" and e then
-        if s == "latched" and e.anims.cling then
-            return name, "cling", sprites:frameAt(name, "cling", tt), a.cx, a.cy, false, (a.latchA or 0) + math.pi / 2
-        elseif s == "flung" and e.anims.flung then
-            return name, "flung", sprites:frameAt(name, "flung", tt), a.cx, a.cy, false, settings.reducedMotion and 0 or (t * 12)
+    -- (Its forms too, by base name: fx.baseName.)
+    if kind == "latcher" and fx.baseName(name) == kind and e then
+        local cling = s == "latched" and fx.sheetFor(name, "cling")
+        local flung = s == "flung" and fx.sheetFor(name, "flung")
+        if cling then
+            return cling, "cling", sprites:frameAt(cling, "cling", tt), a.cx, a.cy, false, (a.latchA or 0) + math.pi / 2
+        elseif flung then
+            return flung, "flung", sprites:frameAt(flung, "flung", tt), a.cx, a.cy, false, settings.reducedMotion and 0 or (t * 12)
         end
     end
     -- The Shieldback (its own art, drawn facing down: art/QUEUE.md job 21)
     -- turned to its face; a glob glancing off plays its block once.
-    if kind == "shieldback" and a.face and name == "shieldback" and e then
+    if kind == "shieldback" and a.face and fx.baseName(name) == kind and e then
         local since = fx.shellFlash[a] and (t - fx.shellFlash[a]) or 99
         local rot = a.face - math.pi / 2
-        if (a.shellOpen or 0) > 0 and e.anims.cracked then      -- (cracked open: its shell split, job 21)
-            return name, "cracked", sprites:frameAt(name, "cracked", tt), a.cx, a.cy, false, rot
+        local cracked = (a.shellOpen or 0) > 0 and fx.sheetFor(name, "cracked")
+        if cracked then                                      -- (cracked open: its shell split, job 21)
+            return cracked, "cracked", sprites:frameAt(cracked, "cracked", tt), a.cx, a.cy, false, rot
         end
-        if since < sprites:duration(name, "block") then
-            return name, "block", sprites:frameAt(name, "block", since), a.cx, a.cy, false, rot
+        local block = fx.sheetFor(name, "block")
+        if block and since < sprites:duration(block, "block") then
+            return block, "block", sprites:frameAt(block, "block", since), a.cx, a.cy, false, rot
         end
         return name, "idle", sprites:frameAt(name, "idle", tt), a.cx, a.cy, false, rot
     end
@@ -7146,52 +7183,66 @@ function fx.poseOf(a, t)
     if kind == "mothership" then
         if up then
             local rot = (s == "feeding" and heading) or ((a.vx > 0) and math.pi / 2 or -math.pi / 2)
-            return name, "fly", sprites:frameAt(name, "fly", tt), cx, cy, false, rot
+            local sh = fx.sheet(name, "fly")
+            return sh, "fly", sprites:frameAt(sh, "fly", tt), cx, cy, false, rot
         end
         -- The old art faces left; mirror it when crossing to the right.
-        return name, "fly", sprites:frameAt(name, "fly", t), cx, cy, a.vx > 0, 0
+        local sh = fx.sheet(name, "fly")
+        return sh, "fly", sprites:frameAt(sh, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp / (a.maxHp or 3) * 3)))]
-        return name, anim, sprites:frameAt(name, anim, tt), cx, cy, false, heading or lean
+        local sh = fx.sheet(name, anim)
+        return sh, anim, sprites:frameAt(sh, anim, tt), cx, cy, false, heading or lean
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
-            return name, "charge", sprites:frameAt(name, "charge", el), cx, cy, false, heading or lean
+            local sh = fx.sheet(name, "charge")
+            return sh, "charge", sprites:frameAt(sh, "charge", el), cx, cy, false, heading or lean
         elseif a.recoil then
-            return name, "recoil", sprites:frameAt(name, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
+            local sh = fx.sheet(name, "recoil")
+            return sh, "recoil", sprites:frameAt(sh, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
         end
         return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, heading or lean
     elseif kind == "spineburr" and (s == "burst" or s == "fusing") then
         -- Spent (its elder's second ring still to come), or swelling on its fuse.
         if s == "burst" then return nil end
         local el = Game.ENEMY_TYPES.spineburr.mine.fuse - (a.fuse or 0)
-        return name, "swell", sprites:frameAt(name, "swell", el), cx, cy, false, 0
+        local sh = fx.sheet(name, "swell")
+        return sh, "swell", sprites:frameAt(sh, "swell", el), cx, cy, false, 0
     elseif kind == "hookfang" and (s == "locking" or s == "rushing") then
         -- Jaw first down its lane (up again on an adult's second rush).
         if s == "locking" then
             local el = Game.ENEMY_TYPES.hookfang.hook.lock - (a.lock or 0)
-            return name, "open", sprites:frameAt(name, "open", el), a.cx, a.cy, false, math.pi
+            local sh = fx.sheet(name, "open")
+            return sh, "open", sprites:frameAt(sh, "open", el), a.cx, a.cy, false, math.pi
         end
-        return name, "rush", sprites:frameAt(name, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
+        local sh = fx.sheet(name, "rush")
+        return sh, "rush", sprites:frameAt(sh, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
     -- The newer attackers' moves, in their own art (art/QUEUE.md job 9,
     -- 2026-12-01): each plays through its move's timer (attackers.lua).
-    elseif kind == "bombardier" and a.recoil and sprites:has(name, "throw") then
-        return name, "throw", sprites:frameAt(name, "throw", 0.5 - a.recoil), cx, cy, false, heading or lean
-    elseif kind == "pulsejelly" and a.pulseT and sprites:has(name, "swell") then
+    elseif kind == "bombardier" and a.recoil and fx.sheetFor(name, "throw") then
+        local sh = fx.sheet(name, "throw")
+        return sh, "throw", sprites:frameAt(sh, "throw", 0.5 - a.recoil), cx, cy, false, heading or lean
+    elseif kind == "pulsejelly" and a.pulseT and fx.sheetFor(name, "swell") then
         local P = require("attackers").PULSE
-        return name, "swell", sprites:frameAt(name, "swell", P.WINDUP - a.pulseT), cx, cy, false, heading or lean
-    elseif kind == "torchfin" and a.sweep and sprites:has(name, "beam") then
-        return name, "beam", sprites:frameAt(name, "beam", t), cx, cy, false, heading or lean
-    elseif kind == "torchfin" and a.beamT and sprites:has(name, "charge") then
+        local sh = fx.sheet(name, "swell")
+        return sh, "swell", sprites:frameAt(sh, "swell", P.WINDUP - a.pulseT), cx, cy, false, heading or lean
+    elseif kind == "torchfin" and a.sweep and fx.sheetFor(name, "beam") then
+        local sh = fx.sheet(name, "beam")
+        return sh, "beam", sprites:frameAt(sh, "beam", t), cx, cy, false, heading or lean
+    elseif kind == "torchfin" and a.beamT and fx.sheetFor(name, "charge") then
         local B = require("attackers").BEAM
-        return name, "charge", sprites:frameAt(name, "charge", B.CHARGE - a.beamT), cx, cy, false, heading or lean
-    elseif kind == "shadowfin" and s == "ambushstrike" and sprites:has(name, "strike") then
+        local sh = fx.sheet(name, "charge")
+        return sh, "charge", sprites:frameAt(sh, "charge", B.CHARGE - a.beamT), cx, cy, false, heading or lean
+    elseif kind == "shadowfin" and s == "ambushstrike" and fx.sheetFor(name, "strike") then
         local A = require("attackers").AMBUSH
-        return name, "strike", sprites:frameAt(name, "strike", A.STRIKE - (a.strikeT or 0)), a.cx, a.cy, false, 0
-    elseif kind == "brooder" and a.swellT and sprites:has(name, "swell") then
+        local sh = fx.sheet(name, "strike")
+        return sh, "strike", sprites:frameAt(sh, "strike", A.STRIKE - (a.strikeT or 0)), a.cx, a.cy, false, 0
+    elseif kind == "brooder" and a.swellT and fx.sheetFor(name, "swell") then
         local Br = require("attackers").BROOD
-        return name, "swell", sprites:frameAt(name, "swell", Br.SWELL - a.swellT), cx, cy, false, heading or lean
+        local sh = fx.sheet(name, "swell")
+        return sh, "swell", sprites:frameAt(sh, "swell", Br.SWELL - a.swellT), cx, cy, false, heading or lean
     elseif s == "lurking" then
         return nil                                   -- a Shadowfin under the water: only its shadow shows
     elseif kind == "riftworm" then
@@ -7200,40 +7251,50 @@ function fx.poseOf(a, t)
         if s == "rifttell" then return nil end
         local foot = a.cy + a.h / 2
         if s == "riftstrike" then
-            return name, "strike", sprites:frameAt(name, "strike", 0.3 - (a.riftT or 0)), a.cx, foot, false, 0
+            local sh = fx.sheet(name, "strike")
+            return sh, "strike", sprites:frameAt(sh, "strike", 0.3 - (a.riftT or 0)), a.cx, foot, false, 0
         end
-        return name, "exposed", sprites:frameAt(name, "exposed", t), a.cx, foot, false, 0
+        local sh = fx.sheet(name, "exposed")
+        return sh, "exposed", sprites:frameAt(sh, "exposed", t), a.cx, foot, false, 0
     elseif FLIGHT_STATES[s] then
         if up then
             -- Swimming free: the art turns to its heading, crown first. (The
             -- small fish have no flight animation: they swim in their idle.)
-            local fly = sprites:has(name, "flight") and "flight" or "idle"
-            return name, fly, sprites:frameAt(name, fly, tt), a.cx, a.cy, false,
+            local sh = fx.sheetFor(name, "flight")
+            local fly = sh and "flight" or "idle"
+            sh = sh or name
+            return sh, fly, sprites:frameAt(sh, fly, tt), a.cx, a.cy, false,
                 math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2
         end
         -- Older art: one of its drawn headings, no bob.
         local frame, rot = Sprites.heading(a.vx, a.vy)
-        return name, "flight", frame, a.cx, a.cy, false, rot
-    elseif s == "windup" and kind == "sporepuff" and sprites:has(name, "puff") then
+        return fx.sheet(name, "flight"), "flight", frame, a.cx, a.cy, false, rot
+    elseif s == "windup" and kind == "sporepuff" and fx.sheetFor(name, "puff") then
         local el = Game.ENEMY_TYPES.sporepuff.windup - (a.windup or 0)
-        return name, "puff", sprites:frameAt(name, "puff", el), cx, cy, false, lean
+        local sh = fx.sheet(name, "puff")
+        return sh, "puff", sprites:frameAt(sh, "puff", el), cx, cy, false, lean
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
-        return name, "windup", sprites:frameAt(name, "windup", el), cx, cy, false, lean
+        local sh = fx.sheet(name, "windup")
+        return sh, "windup", sprites:frameAt(sh, "windup", el), cx, cy, false, lean
     elseif s == "windup" and kind == "lanternfish" then
         -- A Lantern Shoal brightens before it dives.
         local el = Game.ENEMY_TYPES.lanternfish.windup - (a.windup or 0)
-        return name, "bright", sprites:frameAt(name, "bright", el), cx, cy, false, lean
+        local sh = fx.sheet(name, "bright")
+        return sh, "bright", sprites:frameAt(sh, "bright", el), cx, cy, false, lean
     end
     -- A Coiler rearing (art job 23) and a Chain Jelly's current running (24).
-    if kind == "coiler" and s == "coilrear" and e and e.anims.rear then
-        return name, "rear", sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
+    local rear = kind == "coiler" and s == "coilrear" and fx.sheetFor(name, "rear")
+    if rear then
+        return rear, "rear", sprites:frameAt(rear, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
     end
-    if kind == "chainjelly" and a.drift and e and e.anims.live and Attackers.chainLiveAt(a.drift, a) then
-        return name, "live", sprites:frameAt(name, "live", tt), cx, cy, false, lean
+    local live = kind == "chainjelly" and a.drift and fx.sheetFor(name, "live")
+    if live and Attackers.chainLiveAt(a.drift, a) then
+        return live, "live", sprites:frameAt(live, "live", tt), cx, cy, false, lean
     end
-    if kind == "eray" and a.rayT and e and e.anims.charge then          -- (an Electric Ray charging: job 27)
-        return name, "charge", sprites:frameAt(name, "charge", tt), cx, cy, false, lean
+    local charge = kind == "eray" and a.rayT and fx.sheetFor(name, "charge")
+    if charge then                                          -- (an Electric Ray charging: job 27)
+        return charge, "charge", sprites:frameAt(charge, "charge", tt), cx, cy, false, lean
     end
     -- (A stand-in drawn with poses of its own, such as the Bonehelm's helm
     -- for the Shieldback: its whole one.)
@@ -8235,6 +8296,14 @@ function fx.drawChainSegment(D, x1, y1, x2, y2, t)
     end
 end
 
+-- The sheets a Coiler's body plays its segments and its tail from: its
+-- form's body, as its head picks its art (fx.formSheet), the base's for an
+-- animation that lacks; the Great Coiler keeps the base's.
+function fx.coilBody(a)
+    local body = fx.formSheet("coiler_body", a.champArt and 1 or a.form)
+    return fx.sheet(body, "segment"), fx.sheet(body, "tail")
+end
+
 -- A Coiler (attackers.lua Attackers.COIL), interim on the art-pixel grid:
 -- rearing, a coral ring pulsing round it; ringing the creature, the ring it
 -- closes along (coral dashes crawling its way, brighter as it tightens) and
@@ -8255,36 +8324,43 @@ function fx.drawCoil(a, t)
         -- Coiler rang in, about 4 ms at their slowest.)
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.6 + 0.4 * k)
         fx.tellRing(a.ringX, a.ringY, a.ringR, 3, 2, fx.tellCrawl(t, a.coilDir or 1))
-        -- Its body from its art (coiler_body, art job 23): segments laid round
-        -- the ring behind the head (the first meta.neck art px back, then one
+        -- Its body from its art (coiler_body, art job 23, or its form's
+        -- coiler_body_adult or _elder when drawn): segments laid round the
+        -- ring behind the head (the first meta.neck art px back, then one
         -- every meta.link), each turned along the ring, its light phased down
         -- the coil, then the tail; a champion's at its size.
         if sprites and sprites:has("coiler_body", "segment") then
             local ents = sprites.entities
             local kk = a.drawK or 1
-            local neck = (ents.coiler and ents.coiler.meta.neck or 10) * S * kk
+            local head = ents[fx.formArt(a)]
+            local neck = (head and head.meta.neck or ents.coiler and ents.coiler.meta.neck or 10) * S * kk
             local own = a.champArt and ents[a.champArt]            -- (the Great Coiler's own head: its spacing, job 25)
             if own then
                 kk = own.meta.bodyK or kk
                 neck = (own.meta.neck or 22) * S
             end
-            local link = (ents.coiler_body.meta.link or 4) * S * kk
+            local seg, tail = fx.coilBody(a)
+            local link = (ents[seg].meta.link or ents.coiler_body.meta.link or 4) * S * kk
             local dir = a.coilDir or 1
             local run = math.min(a.ringR * 4.4, 2 * math.pi * a.ringR - neck)
             local count = math.max(4, math.floor((run - neck) / link))
-            local base = sprites:frameAt("coiler_body", "segment", t)
-            local nf = #ents.coiler_body.anims.segment.quads
+            local base = sprites:frameAt(seg, "segment", t)
+            local nf = #ents[seg].anims.segment.quads
             for i = count, 0, -1 do
                 local along = neck + i * link
                 local ang = a.coilA - dir * along / math.max(1, a.ringR)
                 local x, y = a.ringX + math.cos(ang) * a.ringR, a.ringY + math.sin(ang) * a.ringR
                 local rot = ang + dir * math.pi / 2 + math.pi / 2     -- (its up toward the head, along the ring)
                 local anim = (i == count) and "tail" or "segment"
+                local sheet = (i == count) and tail or seg
                 local fr = (anim == "tail") and 1 or ((base - 1 + i) % nf + 1)
-                sprites:drawScaled("coiler_body", anim, fr, x, y, rot, kk, 1)
-                love.graphics.setBlendMode("add")
-                sprites:drawScaled("coiler_body", anim .. "_glow", fr, x, y, rot, kk, fx.light.glow)
-                love.graphics.setBlendMode("alpha")
+                sprites:drawScaled(sheet, anim, fr, x, y, rot, kk, 1)
+                local glow = ents[sheet].anims[anim].glow
+                if glow then
+                    love.graphics.setBlendMode("add")
+                    sprites:drawScaled(sheet, glow, fr, x, y, rot, kk, fx.light.glow)
+                    love.graphics.setBlendMode("alpha")
+                end
             end
             return
         end
