@@ -6387,11 +6387,11 @@ function fx.drawChampionBar(state)
     if not e or e.dead or state.boss or state.mode ~= "playing" or e.state == "queued" then return end
     local w = math.min(360, VIEW_W - 200)
     local x = math.floor((VIEW_W - w) / 2)
-    local y = math.floor(HUD_H * settings.hudScale) + 30
+    local y = math.floor(HUD_H * settings.hudScale) + 34     -- (the bar's middle: it stands 21 tall)
     ui.bar(math.max(0, e.hp / math.max(1e-9, e.maxHp)), x, y, w, "fill_meat", 0)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf(Champions.DEFS[e.champion].name, x, y - 22, w, "center")
+    love.graphics.printf(Champions.DEFS[e.champion].name, x, y - 26, w, "center")   -- (clear above the bar)
 end
 
 -- The boss's name and health under the HUD bar (screen space).
@@ -9730,6 +9730,7 @@ local function drawHUD(state)
     love.graphics.pop()
 end
 
+ui.FOOT_SHORT = { ["ARROWS / MOUSE"] = "ARROWS", ["ENTER / DRAG"] = "ENTER" }
 local function drawFooter(state)
     local S = settings.hudScale
     local W = VIEW_W / S
@@ -9823,6 +9824,13 @@ local function drawFooter(state)
                 if list[i][2] == drop then table.remove(list, i) end
             end
         end
+        -- Still too long (the shop's at the largest HUD): the shorter key
+        -- names, and a line past even that is narrowed, never wrapped off
+        -- the screen's foot.
+        if width() > W - 24 then
+            for _, kv in ipairs(list) do kv[1] = ui.FOOT_SHORT[kv[1]] or kv[1] end
+        end
+        ui.footerSqueeze = math.min(1, (W - 24) / width())
         local text = {}
         for i, kv in ipairs(list) do
             text[#text + 1] = { IVORY[1], IVORY[2], IVORY[3], 0.9 }
@@ -9834,7 +9842,12 @@ local function drawFooter(state)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
+    local squeeze = ui.footerSqueeze or 1
+    if squeeze < 1 then
+        love.graphics.print(ui.footerText, 12, fonts.pixel and 9 or 11, 0, squeeze, 1)
+    else
+        love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
+    end
     -- The build, at the left of the title's footer: a player can name it in
     -- a report (version.lua; 2026-12-05, overnight).
     if state.mode == "title" then
@@ -9868,6 +9881,11 @@ local function drawDim(alpha)
     love.graphics.setColor(0, 0, 0, alpha)
     love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
 end
+
+-- The creature screen's panel and its right column. Wide enough that the
+-- longest creature text still ends above the foot of the screen (at 800 the
+-- Tiger's and the Moray's pushed PRESS TO HUNT and the warning off it).
+ui.TITLE_W, ui.TITLE_RIGHT_W = 1040, 302
 
 -- out (0..1): the title sliding away as a run starts (the reef fades, the
 -- logo rises and the panel drops); the creature is in play by then.
@@ -9920,9 +9938,9 @@ local function drawTitle(state, out)
     local smallH, midH = fonts.small:getHeight(), fonts.mid:getHeight()
     local G = ui.THREAT_GAP
     local lineH = smallH + 2
-    local w = 800
-    local lw = 410                                   -- the left column
-    local rw = w - 48 - lw - 40                      -- the right column
+    local w = ui.TITLE_W
+    local rw = ui.TITLE_RIGHT_W                      -- the right column
+    local lw = w - 48 - 40 - rw                      -- the left column
     local labelW = 96
 
     -- Measure: the left column (name, description, traits, record)...
@@ -11442,9 +11460,13 @@ end
 
 -- Game over and victory share one summary of the run: a wide, short panel
 -- centred between the HUD and the footer, its stats in two columns.
-ui.SUMMARY_W, ui.SUMMARY_H = 820, 548              -- (its least height: a row of items)
+ui.SUMMARY_W, ui.SUMMARY_H = 820, 562              -- (its least height: a row of items)
 ui.SUMMARY_MAX_H = VIEW_H - HUD_H - FOOT_H - 12       -- (its most: between the HUD and the footer)
 ui.SUMMARY_ROW = 13                                   -- items a row at most
+ui.SUMMARY_TITLE_Y, ui.SUMMARY_SUB_Y = 26, 80         -- (the heading clear of the frame's top)
+-- The buttons: tall enough for the name and the small line under it, and up
+-- off the frame's foot (the two lines ran together, over the frame).
+ui.SUMMARY_BTN = { h = 52, lift = 72, labelY = 4, keyY = 31 }
 
 -- The line under the heading: how the run ended.
 function ui.summarySub(state)
@@ -11475,7 +11497,7 @@ function ui.summaryLayout(state)
     local L = {}
     L.sub = ui.summarySub(state)
     local _, subLines = fonts.small:getWrap(L.sub, ui.SUMMARY_W - 48)
-    L.top = 76 + #subLines * fonts.small:getHeight() + 12
+    L.top = ui.SUMMARY_SUB_Y + #subLines * fonts.small:getHeight() + 12
     L.items = L.top + 5 * 26 + 16
     L.held = ui.heldItems(state)
     L.share, L.rest = ui.damageShares(state)
@@ -11490,21 +11512,22 @@ function ui.summaryLayout(state)
         local bottom = L.rowY[rows] + below
         L.restY = bottom + 6
         L.noteY = L.rest and (L.restY + 28) or (bottom + 12)
-        return L.noteY + fonts.small:getHeight() + 14 + 62  -- (the buttons below)
+        return L.noteY + fonts.small:getHeight() + 14 + ui.SUMMARY_BTN.lift  -- (the buttons below)
     end
     local need = place(below + 24)
     if need > ui.SUMMARY_MAX_H and rows > 1 then
         need = place(below + 24 - math.ceil((need - ui.SUMMARY_MAX_H) / (rows - 1)))
     end
     L.h = math.max(ui.SUMMARY_H, math.min(ui.SUMMARY_MAX_H, need))
-    L.noteY = math.max(L.noteY, L.h - 96)             -- (with room, where it always was)
+    L.noteY = math.max(L.noteY, L.h - ui.SUMMARY_BTN.lift - 34)   -- (with room, just above the buttons)
     return L
 end
 
 function ui.summaryRect()
     local w = ui.SUMMARY_W
     local h = (game and game.run) and ui.summaryLayout(game).h or ui.SUMMARY_H
-    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2), w, h
+    -- (Up from a larger HUD's taller foot.)
+    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H * settings.hudScale - h) / 2), w, h
 end
 
 -- The summary's buttons: HUNT AGAIN and MAIN MENU, and between them (a won
@@ -11523,8 +11546,8 @@ function ui.summaryButton(i, n)
     local x, y, w, h = ui.summaryRect()
     local gap = 24
     local bw = (n >= 3) and 220 or 230
-    local bh = 46
-    return x + (w - n * bw - (n - 1) * gap) / 2 + (i - 1) * (bw + gap), y + h - 62, bw, bh
+    local B = ui.SUMMARY_BTN
+    return x + (w - n * bw - (n - 1) * gap) / 2 + (i - 1) * (bw + gap), y + h - B.lift, bw, B.h
 end
 
 local function drawSummaryBody(state, x, y, w, h)
@@ -11533,11 +11556,11 @@ local function drawSummaryBody(state, x, y, w, h)
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
-    ui.heading(won and "VICTORY" or "DEVOURED", x, y + 22, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
+    ui.heading(won and "VICTORY" or "DEVOURED", x, y + ui.SUMMARY_TITLE_Y, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
     local L = ui.summaryLayout(state)
-    love.graphics.printf(L.sub, x + 24, y + 76, w - 48, "center")
+    love.graphics.printf(L.sub, x + 24, y + ui.SUMMARY_SUB_Y, w - 48, "center")
     local top = y + L.top
 
     -- The numbers count up as the summary opens.
@@ -11638,14 +11661,14 @@ local function drawSummaryBody(state, x, y, w, h)
         ui.button(focused and "focus" or "normal", bx, by, bw, bh)
         love.graphics.setFont(fonts.hud)
         if focused and ready then
-            ui.heading(b[1], bx, by + 5, bw, IVORY, AMBER, 2)
+            ui.heading(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, IVORY, AMBER, 2)
         else
             love.graphics.setColor(tint(IVORY, ready and 0.85 or 0.6))
-            love.graphics.printf(b[1], bx, by + 5, bw, "center")
+            love.graphics.printf(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, "center")
         end
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, ready and 0.9 or 0.6))
-        love.graphics.printf(b[2], bx, by + 29, bw, "center")
+        love.graphics.printf(b[2], bx, by + ui.SUMMARY_BTN.keyY, bw, "center")
         if focused then ui.lumenRim(bx + bw / 2, by + bh / 2, bw, bh, 1) end
     end
 end
@@ -12146,6 +12169,8 @@ local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
 local ROW_Y = 616                   -- the held-items row (the upgrade row)
 local BTN_H, BTN_Y = 58, 476
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
+ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
+ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
@@ -12153,7 +12178,8 @@ local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, r
     navX = 0, navY = 0, navTimer = 0,
     lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
     pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
-    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil, cx = VIEW_W / 2, btnW = CARD_W }
+    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil, cx = VIEW_W / 2, btnW = CARD_W,
+    cardH = CARD_H, cardY = CARD_Y, btnY = BTN_Y }
 
 -- Two or three cards at full width, or four narrower ones.
 local function cardX(i)
@@ -12188,16 +12214,25 @@ local function syncDraftUI()
         draftUI.cardW = (n >= 4) and 210 or CARD_W
         draftUI.gap = (n >= 4) and 18 or CARD_GAP
         draftUI.cx, draftUI.btnW = VIEW_W / 2, CARD_W
+        draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
         -- A stat pick is laid out like the shop: the body's side on the left
         -- (the owner, 2026-12-01), the cards and buttons right of it.
         -- (A graft pick too, its graft previewed on the creature: the owner,
         -- 2026-12-03.)
         if game.draft and (game.draft.kind == "stat" or game.draft.kind == "graft") then
-            draftUI.cardW = (n >= 4) and 168 or 224
-            draftUI.gap = (n >= 4) and 14 or 20
+            draftUI.cardW = (n >= 4) and ui.DRAFT_NARROW_W or 224
+            draftUI.gap = (n >= 4) and 10 or 20
             draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
             draftUI.btnW = 224
+            -- A graft's text runs long: a wider, taller card, lower (its
+            -- crown clear of the heading), the buttons under it.
+            if game.draft.kind == "graft" then
+                local G = ui.GRAFT_CARD
+                draftUI.cardW, draftUI.gap = G.w, G.gap
+                draftUI.cardH, draftUI.cardY, draftUI.btnY = G.h, G.y, G.btnY
+            end
         end
+        ui.DRAFT_TIP_Y = draftUI.btnY + BTN_H + 10
     end
 end
 
@@ -12295,7 +12330,7 @@ local function draftActivate(which)
         local S = require("statbuffs").def(kind, game)
         toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
         Sound.play("shieldup")
-        Effects.gore(cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2, 2.5, Effects.ui)
+        Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4
         return
     end
@@ -12311,7 +12346,7 @@ local function draftActivate(which)
             ok, id = game:draftPick(which)
             if not ok then return end
             tier = 1
-            ccx, ccy = cardX(which) + draftUI.cardW / 2, CARD_Y + CARD_H / 2
+            ccx, ccy = cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2
         end
         Effects.gore(ccx, ccy, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
@@ -12505,7 +12540,7 @@ function ui.drawTooltip(info, r)
     local x = r.x + r.w + 12
     if x + W > VIEW_W - 8 then x = r.x - W - 12 end
     if x < 8 then x = math.max(8, math.min(VIEW_W - W - 8, r.x + r.w / 2 - W / 2)) end
-    local y = math.max(8, math.min(VIEW_H - h - 8, r.y))
+    local y = math.max(8, math.min((r.bottom or (VIEW_H - 8)) - h, r.y))
     local c = info.color or IVORY
     love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.97)
     love.graphics.rectangle("fill", x, y, W, h, 6, 6)
@@ -12739,8 +12774,9 @@ function ui.cardArt(id)
     return found or nil
 end
 
-local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art)
-    drawFrame(frame, x, y, w, CARD_H, 1)
+local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h)
+    h = h or CARD_H
+    drawFrame(frame, x, y, w, h, 1)
     local nameY = y + 108
     if art then
         -- The art in a window under the frame's top border, the rarity and
@@ -12799,7 +12835,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         local _, nl = fonts.small:getWrap(note, w - 36)
         noteLines = #nl
     end
-    local function room(top) return CARD_H - 20 - noteLines * fonts.small:getHeight() - 8 - top end
+    local function room(top) return h - 20 - noteLines * fonts.small:getHeight() - 8 - top end
     local _, lines = fonts.body:getWrap(text, w - 36)
     local high = #lines * fonts.body:getHeight() > room(170)
     -- With art, the text follows the name (no pips: a levelled card's name
@@ -12811,12 +12847,12 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     return x, y, high or art ~= nil
 end
 
-local function footnote(x, y, w, text, color, alpha)
+local function footnote(x, y, w, text, color, alpha, h)
     -- Anchored to the card's foot; long ones take two lines.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
     local _, lines = fonts.small:getWrap(text, w - 36)
-    love.graphics.printf(text, x + 18, y + CARD_H - 20 - #lines * fonts.small:getHeight(), w - 36, "center")
+    love.graphics.printf(text, x + 18, y + (h or CARD_H) - 20 - #lines * fonts.small:getHeight(), w - 36, "center")
 end
 
 -- Tier pips under the name: the tier this card gives pulsing, the rest empty.
@@ -12832,16 +12868,16 @@ end
 -- icon), name, tier pips and text at its tier, and its footnote. Returns its
 -- frame. The pick and the Collection draw it (its variant comes from the
 -- layer: fx.CARD_SHADER).
-function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant)
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant, h)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id))
+        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h)
     if not high then drawTierPips(x, y, w, tier) end
-    if note then footnote(x, y, w, note, noteColor, noteAlpha) end
+    if note then footnote(x, y, w, note, noteColor, noteAlpha, h) end
     return frame
 end
 
@@ -12901,20 +12937,12 @@ function ui.drawCollCard(it, px, py, pw, ph)
     love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
         math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
     love.graphics.setFont(font)
+    local paras, tall = {}, 0
     local function para(text, color, alpha)
-        love.graphics.setColor(tint(color, alpha or 1))
-        love.graphics.printf(text, sx, y, sw, "left")
         local _, lines = font:getWrap(text, sw)
-        y = y + #lines * lh + 6
+        paras[#paras + 1] = { text, color, alpha, #lines * lh }
+        tall = tall + #lines * lh + 6
     end
-    if it.badge then
-        ui.drawBadge(it.badge, sx + 11, y + 11, 11)
-        local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
-        love.graphics.setColor(bc[1], bc[2], bc[3], 1)
-        love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), sx + 28, y + 11 - lh / 2, sw - 28, "left")
-        y = y + 28
-    end
-    love.graphics.setFont(font)
     if v then
         para(fx.variantShort(v), (v == "negative") and IVORY or fx.VARIANT_COLOR[v], found and 0.95 or 0.5)
         if not C.held then
@@ -12928,6 +12956,36 @@ function ui.drawCollCard(it, px, py, pw, ph)
     end
     if it.atIII then para("AT III: " .. it.atIII, IVORY, 0.8) end
     if it.extra then para(it.extra, MINT, 0.9) end
+    local won, wonLines, head = nil, 1, 0
+    if it.badge then
+        won = "BEST WIN: " .. Threat.name(it.badge):upper()
+        wonLines = #select(2, font:getWrap(won, sw - 28))
+        head = math.max(28, wonLines * lh + 6)
+    end
+    -- (A column too tall for its panel: the best win narrowed onto one
+    -- line, and the paragraphs closer.)
+    local gap = 6
+    if head + tall > ph then
+        gap, y, wonLines, head = 2, py + 2, 1, won and 26 or 0
+    end
+    if won then
+        ui.drawBadge(it.badge, sx + 11, y + 11, 11)
+        local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
+        love.graphics.setColor(bc[1], bc[2], bc[3], 1)
+        love.graphics.setFont(font)                    -- (the badge leaves its own small one set)
+        if wonLines > 1 then
+            love.graphics.printf(won, sx + 28, y + 11 - lh / 2, sw - 28, "left")
+        else
+            love.graphics.print(won, sx + 28, y + 11 - lh / 2, 0, math.min(1, (sw - 28) / font:getWidth(won)), 1)
+        end
+        y = y + head
+    end
+    love.graphics.setFont(font)
+    for _, p in ipairs(paras) do
+        love.graphics.setColor(tint(p[2], p[3] or 1))
+        love.graphics.printf(p[1], sx, y, sw, "left")
+        y = y + p[4] + gap
+    end
     love.graphics.setScissor(ssx, ssy, ssw, ssh)
 end
 
@@ -13020,10 +13078,10 @@ local function drawItemCard(state, i, id)
     local d = state.draft
     local variant = d and d.variants and d.variants[i]
     local tier = (d and d.tiers and d.tiers[i]) or 1
-    local x, y = cardX(i), CARD_Y
-    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant)
+    local x, y = cardX(i), draftUI.cardY
+    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant, draftUI.cardH)
     -- ...and its variant on the foot.
-    if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + CARD_H - 6) end
+    if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + draftUI.cardH - 6) end
 end
 
 -- A level's stat upgrade (statbuffs.lua): a plain card, its icon borrowed
@@ -13032,7 +13090,7 @@ function ui.drawStatCard(state, i, kind)
     local SB = require("statbuffs")
     local S = SB.def(kind, state)
     local have = SB.count(state, kind)
-    local x, y, w = cardX(i), CARD_Y, draftUI.cardW
+    local x, y, w = cardX(i), draftUI.cardY, draftUI.cardW
     -- At its foot, the stat it changes: now, and after (the owner,
     -- 2026-12-01: "we should see how much they're buffing the creatures
     -- stats by"); every stat it changes shows by the creature, for the card
@@ -13090,17 +13148,18 @@ local function drawButtonFace(which, label, detail, enabled, detailColor, x)
     local focused = draftUI.focus == which
     -- Disabled differs in shape and colour (steel, no blood), not just dimming.
     local bw = buttonW()
-    ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, BTN_Y, bw, BTN_H)
+    local by = draftUI.btnY
+    ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, by, bw, BTN_H)
     love.graphics.setFont(fonts.hud)
     if focused and enabled then
-        ui.heading(label, x, BTN_Y + 7, bw, IVORY, AMBER, 2)
+        ui.heading(label, x, by + 7, bw, IVORY, AMBER, 2)
     else
         love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
-        love.graphics.printf(label, x, BTN_Y + 7, bw, "center")
+        love.graphics.printf(label, x, by + 7, bw, "center")
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(detailColor or AMBER, enabled and 1 or 0.85))
-    love.graphics.printf(detail, x, BTN_Y + 31, bw, "center")
+    love.graphics.printf(detail, x, by + 31, bw, "center")
 end
 
 local function drawButton(which, label, detail, enabled, detailColor)
@@ -13115,11 +13174,11 @@ local function drawButton(which, label, detail, enabled, detailColor)
     local dy = pressed and 3 or 0
     local lift = (not enabled) and 0 or (pressed and 0.05 or (focused and 0.6 or 0.3))
     local bw = buttonW()
-    ui.layer("button" .. which, x, BTN_Y, bw, BTN_H,
+    ui.layer("button" .. which, x, draftUI.btnY, bw, BTN_H,
         function() drawButtonFace(which, label, detail, enabled, detailColor, x) end, nil, nil, nil,
         rot, sc, dy, lift)
     if focused then
-        ui.lumenRim(x + bw / 2, BTN_Y + BTN_H / 2 + dy, bw * sc, BTN_H * sc, enabled and 1 or 0.45)
+        ui.lumenRim(x + bw / 2, draftUI.btnY + BTN_H / 2 + dy, bw * sc, BTN_H * sc, enabled and 1 or 0.45)
     end
 end
 
@@ -13182,7 +13241,7 @@ local function drawDraft(state)
         sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
             or "GROW: CHOOSE AN ITEM"
     end
-    -- (Clear of the focused card's rim, which rises over CARD_Y: the owner,
+    -- (Clear of the focused card's rim, which rises over the cards' top: the owner,
     -- 2026-12-04, text collided here.)
     love.graphics.printf(sub, hx, 82, hw, "center")
 
@@ -13223,15 +13282,16 @@ local function drawDraft(state)
         local variant = d.variants and d.variants[i]
         local cx = cardX(i) + draftUI.cardW / 2
         local holes = {}
-        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, CARD_Y + CARD_H - 6) end
-        local tx, ty = ui.cardTilt("card" .. i, cx, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H,
+        local cardY, cardH = draftUI.cardY, draftUI.cardH
+        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, cardY + cardH - 6) end
+        local tx, ty = ui.cardTilt("card" .. i, cx, cardY + cardH / 2 + offY, draftUI.cardW, cardH,
             cardFocus and i == f, i * 2.1)
-        ui.layer("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H,
+        ui.layer("card" .. i, cardX(i), cardY, draftUI.cardW, cardH,
             (d.kind == "stat") and ui.drawStatCard or drawItemCard, state, i, id,
             rot, sc, offY, 0.25 + lift, nil,
             { variant = variant, tx = tx, ty = ty, holes = holes, dim = 0.3 * recede })
         if cardFocus and i == f then
-            ui.rainbowRim(cardX(i) + draftUI.cardW / 2, CARD_Y + CARD_H / 2 + offY, draftUI.cardW, CARD_H, rot, sc,
+            ui.rainbowRim(cardX(i) + draftUI.cardW / 2, cardY + cardH / 2 + offY, draftUI.cardW, cardH, rot, sc,
                 settings.reducedMotion and 1 or lift)
         end
     end
@@ -13294,12 +13354,12 @@ local function drawDraft(state)
     state.familyCounts = Traits.familyCounts(state)
     for i, id in ipairs(d.offers or {}) do
         local tier, v = (d.tiers and d.tiers[i]) or 1, d.variants and d.variants[i]
-        ui.inspectable("card" .. i, cardX(i), CARD_Y, draftUI.cardW, CARD_H, function()
+        ui.inspectable("card" .. i, cardX(i), draftUI.cardY, draftUI.cardW, draftUI.cardH, function()
             if d.kind == "stat" then return Inspect.stat(id, require("statbuffs").count(state, id), true, state) end
             return Inspect.card(state, id, tier, v)
         end)
     end
-    ui.inspectable("skip", buttonX(DRAFT_SKIP), BTN_Y, buttonW(), BTN_H, function()
+    ui.inspectable("skip", buttonX(DRAFT_SKIP), draftUI.btnY, buttonW(), BTN_H, function()
         return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
             lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
@@ -13332,11 +13392,11 @@ function ui.draftHit(mx, my)
     local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i = 1, #d.offers do
         local x = cardX(i)
-        if vx >= x and vx <= x + draftUI.cardW and vy >= CARD_Y and vy <= CARD_Y + CARD_H then return i end
+        if vx >= x and vx <= x + draftUI.cardW and vy >= draftUI.cardY and vy <= draftUI.cardY + draftUI.cardH then return i end
     end
     for _, which in ipairs(draftButtons()) do
         local x = buttonX(which)
-        if vx >= x and vx <= x + buttonW() and vy >= BTN_Y and vy <= BTN_Y + BTN_H then return which end
+        if vx >= x and vx <= x + buttonW() and vy >= draftUI.btnY and vy <= draftUI.btnY + BTN_H then return which end
     end
     local ids = ui.heldItems(game)
     if #ids > 0 and vy >= ROW_Y - 30 and vy <= ROW_Y + 44 then
@@ -13500,8 +13560,12 @@ function SH.offerX(i, n)
     local cols = SH.offerCols(n)
     return SH.GRID_X + ((i - 1) % cols) * (SH.offerW(n) + SH.GRID_GAP)
 end
-function SH.offerY(i, n)
-    return SH.OFFER_Y + math.floor((i - 1) / SH.offerCols(n)) * SH.ROW_PITCH
+-- A boss's spoils stand lower, their rows further apart: a keystone's crown
+-- rises above its card, into the line under the heading and the price above.
+SH.SPOILS_DROP, SH.SPOILS_PITCH = 38, 24
+function SH.offerY(i, n, spoils)
+    local row = math.floor((i - 1) / SH.offerCols(n))
+    return SH.OFFER_Y + row * SH.ROW_PITCH + (spoils and (SH.SPOILS_DROP + row * SH.SPOILS_PITCH) or 0)
 end
 
 -- Every place in the screen: { key, kind, x, y, w, h, ... }. Kinds: offer,
@@ -13604,6 +13668,16 @@ function SH.bodyLayout(state, E, focus)
     return E
 end
 
+function SH.famLabel(fam) return ((Families.NAME[fam] or fam):upper()):sub(1, 3) end
+-- Where a badge's name and count go, in a badge w wide: the name's x, the
+-- count's x (against the right edge), and the name's narrowing when the
+-- count is too wide to leave SH.FAM_GAP between them.
+SH.FAM_PAD, SH.FAM_GAP = 3, 3                              -- (a glyph already trails 3 px)
+function SH.famBadgeText(w, nameW, countW)
+    local nx, cx = SH.FAM_PAD, w - SH.FAM_PAD - countW
+    return nx, cx, math.min(1, (cx - SH.FAM_GAP - nx) / math.max(1, nameW))
+end
+
 -- Every family as a badge, grown or not (all seven, so the row never
 -- overflows and an empty family's rules can still be read), in one row of
 -- short names (the owner's selected layout: "VEN2 ACI3 ..."; the pane names
@@ -13614,9 +13688,11 @@ function SH.famBadges(state)
     local per = #Families.ORDER
     local x0, x1 = 14 + SH.OX, SH.PANEL_X - 14
     local w = math.floor((x1 - x0 - (per - 1) * gap) / per)
+    -- (Up by what a larger HUD adds to the foot, its pips clear of it.)
+    local y = SH.FAM_Y - math.ceil(FOOT_H * (settings.hudScale - 1))
     for k, fam in ipairs(Families.ORDER) do
         out[#out + 1] = { key = "fam:" .. fam, kind = "rank", fam = fam, n = counts[fam] or 0,
-            x = x0 + (k - 1) * (w + gap), y = SH.FAM_Y, w = w, h = SH.FAM_H }
+            x = x0 + (k - 1) * (w + gap), y = y, w = w, h = SH.FAM_H }
     end
     return out
 end
@@ -13625,7 +13701,7 @@ function SH.layout(state)
     local s, E = state.shop, {}
     local n = #s.offers
     for i = 1, n do
-        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n),
+        E[#E + 1] = { key = "offer" .. i, kind = "offer", i = i, x = SH.offerX(i, n), y = SH.offerY(i, n, s.spoils),
             w = SH.offerW(n), h = SH.OFFER_H }
     end
     SH.bodyLayout(state, E, SH.ui.focus)
@@ -14314,9 +14390,9 @@ function ui.statPreview(state, kind)
     return c.by[kind]
 end
 
--- A name in at most two lines, broken between words (a word too wide for
--- the card is narrowed when drawn, never split).
-function SH.nameLines(font, name, maxW)
+-- A name in at most two lines (or most), broken between words (a word too
+-- wide for the card is narrowed when drawn, never split).
+function SH.nameLines(font, name, maxW, most)
     local lines, cur = {}, nil
     for word in name:gmatch("%S+") do
         local try = cur and (cur .. " " .. word) or word
@@ -14328,7 +14404,7 @@ function SH.nameLines(font, name, maxW)
         end
     end
     if cur then lines[#lines + 1] = cur end
-    while #lines > 2 do lines[#lines - 1] = lines[#lines - 1] .. " " .. table.remove(lines) end
+    while #lines > (most or 2) do lines[#lines - 1] = lines[#lines - 1] .. " " .. table.remove(lines) end
     return lines
 end
 
@@ -14380,6 +14456,17 @@ function SH.drawMolt(state)
     end
 end
 
+-- How a small card wide enough for words lays out its top: the label and the
+-- tier side by side ("row"); on a narrow offer (a shop of seven) the label
+-- over the tier ("stack"), where side by side they ran together; on a short
+-- narrow card (the tray's) the icon and the tier, the card having no height
+-- for the icon under them ("icon").
+SH.NARROW_W, SH.TALL_H = 100, 120
+function SH.miniTop(w, h)
+    if w >= SH.NARROW_W then return "row" end
+    return (h >= SH.TALL_H) and "stack" or "icon"
+end
+
 -- A small card: its frame, its part (or label), its icon, name and tier.
 function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local def = Pool.def(id)
@@ -14388,10 +14475,26 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local fh = font:getHeight()
     love.graphics.setFont(font)
     local wide = w >= 70
+    local lay = wide and SH.miniTop(w, h) or "row"
+    local stripH = (lay == "stack") and (fh + 18) or ((lay == "icon") and (fh + 2) or (fh + 4))
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.75)
-    love.graphics.rectangle("fill", x + 6, y + 8, w - 12, fh + 4)
-    local gx = x + 9
-    if wide and label then
+    love.graphics.rectangle("fill", x + 6, y + 8, w - 12, stripH)
+    local gx, ty = x + 9, y + 10                     -- (the gems' place and the tier's line)
+    if lay == "stack" then
+        if label then
+            love.graphics.setColor(tint(labelColor or IVORY, 0.9))
+            love.graphics.printf(label, x, y + 10, w, "center")
+        end
+        ty = y + 10 + 18                             -- (the small caps' own line)
+    elseif lay == "icon" then
+        love.graphics.push()
+        love.graphics.translate(x + 19, y + 8 + stripH / 2)
+        love.graphics.scale(0.4, 0.4)
+        drawItemIconPlain(state, id, 0, 0, 1)
+        love.graphics.pop()
+        love.graphics.setFont(font)
+        gx = x + 31
+    elseif wide and label then
         love.graphics.setColor(tint(labelColor or IVORY, 0.9))
         love.graphics.print(label, x + 9, y + 10)
         gx = x + 9 + font:getWidth(label) + 5
@@ -14403,22 +14506,37 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     for k, fam in ipairs(fams) do
         local gw = ui.gemsWidth(fams.gems[k])
         if gx + gw > room then break end
-        gx = gx + ui.drawGems(fam, fams.gems[k], gx, y + 10 + fh / 2 + 1, 1) + 4
+        gx = gx + ui.drawGems(fam, fams.gems[k], gx, ty + fh / 2 + 1, 1) + 4
     end
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf(ROMAN[tier] or "", x + 4, y + 10, w - 13, "right")
+    love.graphics.printf(ROMAN[tier] or "", x + 4, ty, w - 13, "right")
     local nameTop = y + h
     if wide then
         local lines = SH.nameLines(font, def.name:upper(), w - 12)
-        nameTop = y + h - 8 - #lines * fh
+        local nameW = w - ((lay == "icon") and 14 or 10)
+        -- (A tall narrow card whose name two lines would crush, over the
+        -- frame's sides, takes a third.)
+        local pitch = fh
+        if h >= SH.TALL_H then
+            for _, line in ipairs(lines) do
+                if font:getWidth(line) * 0.75 > nameW then
+                    lines, pitch = SH.nameLines(font, def.name:upper(), w - 12, 3), fh - 3
+                    break
+                end
+            end
+        end
+        -- (A tall card's name stands clear of the frame's foot; a short
+        -- one's narrows a little more, clear of its corner ornaments.)
+        nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * pitch
         love.graphics.setColor(tint(IVORY, 0.95))
         for k, line in ipairs(lines) do
             local lw = font:getWidth(line)
-            local sx = math.min(1, (w - 10) / math.max(1, lw))
-            love.graphics.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * fh, 0, sx, 1)
+            local sx = math.min(1, nameW / math.max(1, lw))
+            love.graphics.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * pitch, 0, sx, 1)
         end
     end
-    local top = y + fh + 14
+    if lay == "icon" then return end
+    local top = y + stripH + 10
     local room = nameTop - top - 2
     local isc = math.max(0.4, math.min(1, room / 52, (w - 8) / 52))
     love.graphics.push()
@@ -15248,11 +15366,14 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             end
             love.graphics.line(pts)
         end
+        -- Its short name at the left, its count at the right in ivory: run
+        -- together they read as one word ("LIGO", "SHE0").
+        local name, count = SH.famLabel(b.fam), tostring(b.n)
+        local nx, cx, kx = SH.famBadgeText(b.w, fonts.small:getWidth(name), fonts.small:getWidth(count))
         love.graphics.setColor(c[1], c[2], c[3], (held and 1 or 0.45) * fade)
-        local label = ((Families.NAME[b.fam] or b.fam):upper()):sub(1, 3) .. b.n
-        local lw = fonts.small:getWidth(label)
-        local kx = math.min(1, (b.w - 10) / math.max(1, lw))       -- (a two-digit count narrows to fit)
-        love.graphics.print(label, b.x + 5, b.y + 2, 0, kx, 1)
+        love.graphics.print(name, b.x + nx, b.y + 2, 0, kx, 1)
+        love.graphics.setColor(tint(IVORY, (held and 1 or 0.45) * fade))
+        love.graphics.print(count, b.x + cx, b.y + 2)
         for k, step in ipairs(Families.RANK_STEPS) do
             local px = b.x + 6 + (k - 1) * 8                       -- (three pips under the name: 2, 4, 6)
             local py = b.y + b.h - 7
@@ -15311,6 +15432,10 @@ end
 -- owner, 2026-12-03: "it should have the same creature window that the shop
 -- has"): the creature, its parts and their cards, its stats and its family
 -- badges, every one inspectable; on the right, the stat buffs taken.
+-- YOUR BODY's stat buffs: columns wide enough for the longest name with its
+-- count (at two columns of 220 the neighbours ran together).
+ui.BUFFS = { cols = 3, pitch = 240 }
+
 function ui.drawBody(state)
     local SB = require("statbuffs")
     local B = ui.body
@@ -15323,7 +15448,7 @@ function ui.drawBody(state)
     local rw = VIEW_W - rx0 - 20
     love.graphics.setFont(fonts.big)
     ui.heading("YOUR BODY", rx0, 26, rw, IVORY, AMBER, 2)
-    local rx, ry = rx0 + 60, 112
+    local rx, ry = rx0 + 20, 112
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(MINT, 0.9))
     love.graphics.print("STAT BUFFS", rx, ry)
@@ -15333,7 +15458,7 @@ function ui.drawBody(state)
         local n = SB.count(state, kind)
         if n > 0 then
             any = true
-            local bx, by = rx + col * 220, ry
+            local bx, by = rx + col * ui.BUFFS.pitch, ry
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(MINT, 1))
             local label = SB.def(kind, state).name:upper() .. ((n > 1) and (" x" .. n) or "")
@@ -15343,7 +15468,7 @@ function ui.drawBody(state)
                 h = fonts.small:getHeight() + 8, info = info }
             ui.inspectable("stat:" .. kind, bx - 4, by - 4, fonts.small:getWidth(label) + 8, fonts.small:getHeight() + 8, info)
             col = col + 1
-            if col == 2 then col, ry = 0, ry + 30 end
+            if col == ui.BUFFS.cols then col, ry = 0, ry + 30 end
         end
     end
     if not any then
@@ -15353,7 +15478,7 @@ function ui.drawBody(state)
     end
     if col ~= 0 or not any then ry = ry + 30 end
     -- What is in focus is read out here, below them, not over the window.
-    ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0 }
+    ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0, bottom = VIEW_H - 46 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
     love.graphics.printf((lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
@@ -15668,7 +15793,7 @@ function ui.drawShop(state)
     love.graphics.setColor(tint(IVORY, 0.5))
     if not s.spoils then
         love.graphics.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
-            SH.PANEL_X, SH.TIDE_Y - 17, SH.VR - SH.PANEL_X, "center")
+            SH.PANEL_X, SH.TIDE_Y - 28, SH.VR - SH.PANEL_X, "center")      -- (clear of a focused card's rim)
     end
     if over then SH.drawPane(state, lay) end
     SH.drawMolt(state)                                     -- (a molt's shop: its moment, over the creature)
@@ -15759,7 +15884,8 @@ function fx.drawThemeBanner()
     local a = math.min(1, t / 0.25) * math.min(1, (fx.THEME_TIME - t) / 0.6)
     local s = settings.reducedMotion and 1 or (1 + 0.25 * math.max(0, 1 - t / 0.3) ^ 2)
     love.graphics.push()
-    love.graphics.translate(VIEW_W / 2, 150)
+    -- (Lower by what a larger HUD adds, clear of a champion's bar under it.)
+    love.graphics.translate(VIEW_W / 2, 150 + math.floor(HUD_H * (settings.hudScale - 1)))
     love.graphics.scale(s, s)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.55 * a)
     love.graphics.rectangle("fill", -VIEW_W / 2, -46, VIEW_W, 104)
@@ -15781,12 +15907,14 @@ local function drawToast()
     local subW = two and fonts.small:getWidth(toast.danger .. gap .. toast.reward) or 0
     love.graphics.setFont(fonts.mid)
     local w, h = math.max(fonts.mid:getWidth(toast.text), subW) + 60, two and 76 or 48
-    local x, y = math.floor((VIEW_W - w) / 2), 210
+    -- (Grown from its top edge, which moves down with the theme banner above
+    -- it: a larger HUD never lays it over the banner's line.)
+    local x, y = math.floor((VIEW_W - w) / 2), 210 + math.floor(HUD_H * (settings.hudScale - 1))
     local S = math.min(settings.hudScale, (VIEW_W - 20) / w)
     love.graphics.push()
-    love.graphics.translate(VIEW_W / 2, y + h / 2)
+    love.graphics.translate(VIEW_W / 2, y)
     love.graphics.scale(S, S)
-    love.graphics.translate(-VIEW_W / 2, -(y + h / 2))
+    love.graphics.translate(-VIEW_W / 2, -y)
     ui.button("normal", x, y, w, h, a)
     love.graphics.setColor(toast.color[1], toast.color[2], toast.color[3], a)
     local ty = two and (y + 8) or (y + math.floor((h - fonts.mid:getHeight()) / 2))
@@ -17152,7 +17280,7 @@ function ui.drawCredits()
                 love.graphics.setFont(fonts.hud)
                 love.graphics.setColor(tint(AMBER, 0.9))
                 love.graphics.printf(text, x, cy, w, "center")
-                cy = cy + tall(fonts.hud, text, w) + 2
+                cy = cy + tall(fonts.hud, text, w) + 5      -- (clear of the line under it)
             elseif text == "" then
                 cy = cy + 12
             else
@@ -18171,7 +18299,8 @@ function love.draw()
         -- The footer's prompts stay on top of menu backdrops (the title's
         -- panel covers that strip, so there it goes underneath).
         -- (On the main menu nothing covers the strip, so it goes on top.)
-        local footerUnder = game.mode == "title" and ui.menu ~= "main"
+        -- (The credits close on any key and say so themselves: under them too.)
+        local footerUnder = (game.mode == "title" and ui.menu ~= "main") or ui.creditsOpen
         -- (While the swarm feeds on a dead creature, the summary's keys are not live yet.)
         local feeding = game.mode == "gameover" and now() < ui.summaryT0()
         if footerUnder then drawFooter(game) end
