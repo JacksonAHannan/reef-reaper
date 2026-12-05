@@ -106,6 +106,8 @@ return {
     -- Tiger's bite and gorging bite (art/QUEUE.md job 19), hand-drawn
     { name = "tiger_bite", tier = 1, group = "effects" },
     { name = "tiger_gorge", tier = 1, group = "effects" },
+    -- The cards' small parts that were stand-ins in code (art/QUEUE.md job 7), hand-drawn
+    { name = "cardfx_bits", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

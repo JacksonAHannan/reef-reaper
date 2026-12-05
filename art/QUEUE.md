@@ -1497,6 +1497,31 @@ with the music. Bosses go further.
 7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
    veil's ring, the shadow twin, Husk Pod's husk, Pounding Heart's beat cue,
    Roe Drop's sac (drawn as an ink mine).
+   - Progress (2026-12-05): **the bubbles, Roe Drop's sac and the veil's
+     ring drawn** (the commit that adds this line): one sheet
+     `cardfx_bits` (`art/pxo/cardfx_bits.pxo`, layers `body` and `glow`),
+     11x11 frames, pivot (5,5) at the centre, each with its `_glow`:
+     `bubble` 4 frames looping (167 ms; a 7 px acid sphere, a glint, a
+     drifting mote, a quarter of its rim flaring in a jumping order),
+     `bubble_pop` 3 once (60, 80, 120 ms: torn open, a ring of droplets,
+     specks), `roe` 4 looping (167 ms; four mint eggs in a lobed sac, one
+     lit at a time in a crossing order), and the veil's ring pieces
+     `veil_n`, `veil_nne`, `veil_ne` 3 looping each (167 ms; ink: a
+     violet_dark crest through the pivot over a violet_deep band thinning
+     inward, a wisp curling off it, violet lights on the crest). For the
+     code: draw `bubble` at each Acid Bubbles orbiter in place of the
+     circles (and `bubble_pop` where one pops); `roe` for a mine with
+     m.roe in place of the ink mine; the veil's ring with
+     Effects.ringPieces at cf.veil as the Anglerfish's glow uses
+     aura_rim's pieces (laid translucent; the crest sits on the radius).
+     Weak spots: the sac's four lobes read a little like a button; the
+     veil was not seen laid round a ring, only piece by piece.
+     **Not drawn, each needs a decision the queue does not settle:** the
+     Shadow Twin and Husk Pod's husk are your creature's own sprite
+     tinted (ink, or pale and still); drawn art would be a per-creature
+     sheet (or a shader), so which is the owner's call. Pounding Heart's
+     beat already draws as the pixel blood ring (Effects.rings); a cue of
+     its own needs a look decided (a lub-dub double pulse, a heart mark).
 11. [ ] **The bosses' area effects in the pixel style** (the owner picked it,
    2026-12-01; STYLE.md "Effects and area attacks"): main.lua still drew
    the marks (fx.drawBossMarks), the painted lanes (fx.drawBossLanes, the
