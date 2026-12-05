@@ -174,7 +174,8 @@ kills explode.
 A new player meets all this in steps. The first runs have the waves, the dash,
 levels, the shop and its parts, the families, and Calm Waters beside one
 riskier tide. Beating a first boss opens the tray, banishing and fusions
-(before it, the first two shops deal simpler cards). Reaching wave 9 opens the
+(before it, the first two shops deal simpler cards, and Riptide pays a pick
+reroll in place of its banish). Reaching wave 9 opens the
 choice of route before a themed wave, and the stops between depths. A first win
 opens card variants. Anyone who had already played keeps everything.
 

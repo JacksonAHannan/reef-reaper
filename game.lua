@@ -3638,7 +3638,10 @@ function Game:chooseTide(i)
   state.rerolls = state.rerolls + R.rerolls
   -- Each tide's reward (tides.lua): Calm mends (or pays Pearls when whole),
   -- Riptide banishes, Blood a rare pick after the wave, Deep Dark a tier.
-  if Game.opened(state, "banish") then state.banishes = (state.banishes or 0) + R.banishes end
+  -- Until banish opens, a pick reroll in each banish's place (the owner's
+  -- pick, 2026-12-05).
+  if Game.opened(state, "banish") then state.banishes = (state.banishes or 0) + R.banishes
+  else state.rerolls = state.rerolls + R.banishes end
   if R.mend then
     local x, y = playerCenter(state)
     if state.shields < state.stats.shieldMax then

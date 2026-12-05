@@ -57,18 +57,26 @@ return {
         t.near(growth(g) / growth(calm), 1.5, 1e-9)
     end,
 
-    -- (A new profile meets banish after its first boss: milestones.lua.)
-    ["before banish opens, Riptide pays its meat alone and says no banish"] = function(t)
+    -- (A new profile meets banish after its first boss: milestones.lua. Until
+    -- then Riptide pays a pick reroll in its place, the owner's pick,
+    -- 2026-12-05.)
+    ["before banish opens, Riptide pays a pick reroll and no banish, and says so"] = function(t)
         local g = atTide(1, "riptide")
         g.run.closed = { banish = true }
-        local banishes = g.banishes
+        local banishes, rerolls = g.banishes, g.rerolls
         t.ok(g:chooseTide(2))
         t.eq(g.banishes, banishes, "no banish")
-        for _, text in ipairs({ Tides.reward("riptide", g.run.closed) }) do
+        t.eq(g.rerolls, rerolls + 1, "a pick reroll")
+        local reward, short = Tides.reward("riptide", g.run.closed)
+        for _, text in ipairs({ reward, short }) do
             t.ok(not text:lower():find("banish", 1, true), text)
+            t.ok(text:lower():find("pick reroll", 1, true), text)
         end
-        local reward, short = Tides.reward("riptide")
-        t.ok(reward:find("banish", 1, true) and short:find("BANISH", 1, true), "with banish, as before")
+        reward, short = Tides.reward("riptide")
+        for _, text in ipairs({ reward, short }) do
+            t.ok(text:lower():find("banish", 1, true), "with banish, as before: " .. text)
+            t.ok(not text:lower():find("reroll", 1, true), text)
+        end
     end,
 
     ["Riptide: a banish, then surges that push you and the shots, warned first"] = function(t)

@@ -17,7 +17,8 @@
 --               Pearls when none is missing
 --   spoils      after the wave, a free upgrade of a card grown, kept for the
 --               shop
---   banishes    + banishes, granted when the tide is chosen
+--   banishes    + banishes, granted when the tide is chosen; pick rerolls
+--               instead while banish is not open (milestones.lua)
 --   tierUp      the next item taken arrives this many tiers higher
 
 local Tides = {}
@@ -36,7 +37,7 @@ Tides.DEFS = {
     riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
                 reward = "30% more meat, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 },
                 dangerShort = "CURRENTS", rewardShort = "+30% MEAT, A BANISH",
-                rewardNoBanish = "30% more meat.", rewardShortNoBanish = "+30% MEAT" },
+                rewardNoBanish = "30% more meat, and a pick reroll.", rewardShortNoBanish = "+30% MEAT, A PICK REROLL" },
     dark = { name = "DEEP DARK", lamp = "violet", danger = "The water goes dark. Only living light shows.",
              reward = "40% more meat, and the next card you buy arrives a tier higher.",
              rules = { dark = true, meat = 1.4, tierUp = 1 },
@@ -50,7 +51,8 @@ Tides.RISKY = { "blood", "riptide", "dark" }
 Tides.CURRENT = { warn = 2.0, flow = 6.0, push = 55, gap = { 9, 13 } }
 
 -- Tide id's REWARD line, and its short one, in a run whose systems closed
--- names are not open yet (milestones.lua): a banish is not promised.
+-- names are not open yet (milestones.lua): before banish opens, a pick
+-- reroll is paid in its place, and said (the owner's pick, 2026-12-05).
 function Tides.reward(id, closed)
     local d = Tides.DEFS[id]
     if closed and closed.banish and d.rewardNoBanish then return d.rewardNoBanish, d.rewardShortNoBanish end
