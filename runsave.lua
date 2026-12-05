@@ -1,0 +1,138 @@
+-- Reef Reaper -- the run saved mid-way (2026-12-05, the owner's decision for
+-- 1.0: "1.0 should have mid-run saves"). Pure Lua: no LOVE calls.
+--
+-- The game keeps a checkpoint at the start of every wave and every boss
+-- fight (game.lua Game.onCheckpoint, called just before the wave's fish or
+-- the boss arrive): the whole run as it stands, its build, its waters, its
+-- seeds' places. main.lua writes it to run.sav at once, so a run left by
+-- quitting, closing the window or a crash comes back from there: CONTINUE on
+-- the title restores it and the wave (or the fight) begins again as it did
+-- (Game.resumeCheckpoint). A run that ends (a death, a win), or is abandoned
+-- from the pause menu, deletes it.
+--
+-- The run is the game's state table, copied whole but for what a wave
+-- rebuilds anyway (SKIP). It holds no functions and no metatables but the
+-- random generators' (rng.lua), and RunSave.snapshot refuses anything else,
+-- so a field that would not come back whole is found at once
+-- (tests/test_runsave.lua). Shared tables and cycles keep their shape.
+--
+-- The file is a stream of tokens, parsed, never loaded as Lua, so a save
+-- file cannot run code: n<number>; s<len>:<bytes> T F r<id>; and
+-- {<id>;[R] key value ... } (R: a random generator).
+
+local RunSave = {}
+
+RunSave.VERSION = 1
+RunSave.FILE = "run.sav"
+RunSave.SKIP = { events = true }            -- (top-level keys never kept)
+
+local RNG = require("rng")
+
+-- The run as text, or nil and why (a field that cannot be kept).
+-- kind: "wave" or "boss" (what Game.resumeCheckpoint starts); build: the
+-- version that wrote it (version.lua).
+function RunSave.snapshot(state, kind, build)
+    local out, ids, nextId = {}, {}, 0
+    local bad
+    local function enc(v, path)
+        if bad then return end
+        local tv = type(v)
+        if tv == "number" then
+            if v ~= v then out[#out + 1] = "nnan;"
+            elseif v == math.huge then out[#out + 1] = "ninf;"
+            elseif v == -math.huge then out[#out + 1] = "n-inf;"
+            else out[#out + 1] = "n" .. string.format("%.17g", v) .. ";" end
+        elseif tv == "string" then
+            out[#out + 1] = "s" .. #v .. ":" .. v
+        elseif tv == "boolean" then
+            out[#out + 1] = v and "T" or "F"
+        elseif tv == "table" then
+            if ids[v] then out[#out + 1] = "r" .. ids[v] .. ";"; return end
+            local mt = getmetatable(v)
+            if mt and mt ~= RNG and path ~= "state" then bad = "a table with its own metatable at " .. path; return end   -- (the state's own: the game's)
+            nextId = nextId + 1
+            ids[v] = nextId
+            out[#out + 1] = "{" .. nextId .. ";" .. ((mt == RNG) and "R" or "")
+            for k, x in pairs(v) do
+                if not (path == "state" and RunSave.SKIP[k]) then
+                    local tk = type(k)
+                    if tk ~= "string" and tk ~= "number" and tk ~= "boolean" then
+                        bad = "a " .. tk .. " key at " .. path; return
+                    end
+                    enc(k, path)
+                    enc(x, (path == "") and tostring(k) or (path .. "." .. tostring(k)))
+                end
+            end
+            out[#out + 1] = "}"
+        else
+            bad = "a " .. tv .. " at " .. path
+        end
+    end
+    local root = { version = RunSave.VERSION, kind = kind, build = build or "dev", state = state }
+    enc(root, "")
+    if bad then return nil, bad end
+    return table.concat(out)
+end
+
+-- The run back from text: the state (its metatable the game's), its kind
+-- and the build that wrote it; or nil and why.
+function RunSave.load(text, Game)
+    if type(text) ~= "string" or text == "" then return nil, "empty" end
+    local pos, tables = 1, {}
+    local function upto(ch)
+        local e = text:find(ch, pos, true)
+        if not e then error("cut short", 0) end
+        local s = text:sub(pos, e - 1)
+        pos = e + 1
+        return s
+    end
+    local val
+    val = function()
+        local c = text:sub(pos, pos)
+        pos = pos + 1
+        if c == "n" then
+            local s = upto(";")
+            if s == "nan" then return 0 / 0 elseif s == "inf" then return math.huge elseif s == "-inf" then return -math.huge end
+            local n = tonumber(s)
+            if not n then error("a bad number", 0) end
+            return n
+        elseif c == "s" then
+            local len = tonumber(upto(":"))
+            if not len then error("a bad string", 0) end
+            local s = text:sub(pos, pos + len - 1)
+            if #s ~= len then error("cut short", 0) end
+            pos = pos + len
+            return s
+        elseif c == "T" then return true
+        elseif c == "F" then return false
+        elseif c == "r" then
+            local t = tables[tonumber(upto(";"))]
+            if not t then error("a bad reference", 0) end
+            return t
+        elseif c == "{" then
+            local id = tonumber(upto(";"))
+            local t = {}
+            tables[id] = t
+            if text:sub(pos, pos) == "R" then pos = pos + 1; setmetatable(t, RNG) end
+            while text:sub(pos, pos) ~= "}" do
+                if pos > #text then error("cut short", 0) end
+                local k = val()
+                t[k] = val()
+            end
+            pos = pos + 1
+            return t
+        end
+        error("a bad token", 0)
+    end
+    local ok, root = pcall(val)
+    if not ok then return nil, tostring(root) end
+    if type(root) ~= "table" or root.version ~= RunSave.VERSION or type(root.state) ~= "table" then
+        return nil, "not a run this build can read"
+    end
+    local state = root.state
+    state.events = {}
+    setmetatable(state, { __index = Game })
+    return state, root.kind, root.build
+end
+
+return RunSave

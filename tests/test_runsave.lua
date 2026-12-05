@@ -1,0 +1,135 @@
+-- The run saved mid-way (runsave.lua; game.lua Game.onCheckpoint and
+-- Game.resumeCheckpoint; 2026-12-05, the owner's decision for 1.0: mid-run
+-- saves). The proof that a checkpoint holds the whole run: a game resumed
+-- from it plays on exactly as the game it was taken from.
+local Game = require("game")
+local RunSave = require("runsave")
+local Dev = require("dev")
+local H = love.filesystem.load("helpers.lua")()
+local DT = H.DT
+
+-- One step of a game between waves or in play: the picks taken as they
+-- come (the first offer, else skip), the shop left, the first water; in
+-- play the creature swims a fixed pattern by tick, untouchable.
+local function step(g, tick, clearTo)
+    local m = g.mode
+    if m == "draft" then
+        local ok = g.draft and #(g.draft.offers or {}) > 0 and g:draftPick(1)
+        if not ok then g:draftSkip() end
+    elseif m == "shop" then g:shopLeave()
+    elseif m == "tide" then g:chooseTide(1)
+    elseif m == "descent" then g:chooseDescent(1)
+    elseif m == "playing" or m == "waveclear" or m == "rescue" then
+        if clearTo and m == "playing" and g.wave < clearTo and not g.boss then Dev.clearWave(g) end
+        local phase = math.floor(tick / 60) % 4
+        g.player.invulnerable = 999
+        g:update(DT, { moveX = (phase == 0) and 1 or ((phase == 2) and -1 or 0), moveY = (phase == 1) and -0.5 or 0,
+            dash = tick % 150 == 0, bomb = false })
+    else
+        return false
+    end
+    return true
+end
+
+-- What two games must share after the same play.
+local function same(t, a, b, label)
+    t.eq(a.mode, b.mode, label .. ": mode")
+    t.eq(a.wave, b.wave, label .. ": wave")
+    t.eq(a.score, b.score, label .. ": score")
+    t.eq(a.run.kills, b.run.kills, label .. ": kills")
+    t.eq(a.meat, b.meat, label .. ": meat")
+    t.eq(#a.aliens, #b.aliens, label .. ": fish")
+    t.eq(a.rng.state, b.rng.state, label .. ": the swarm's random place")
+    t.near(a.player.x, b.player.x, 1e-9, label .. ": x")
+    t.near(a.player.y, b.player.y, 1e-9, label .. ": y")
+    t.eq(a.shields, b.shields, label .. ": shields")
+end
+
+-- A game played to a checkpoint of kind at or past wave n: the game, the
+-- snapshot, its kind.
+local function toCheckpoint(n, want, clearTo)
+    local snap, kind
+    Game.onCheckpoint = function(state, k)
+        if not snap and state.wave >= n and (not want or k == want) then
+            snap, kind = assert(RunSave.snapshot(state, k, "test")), k
+        end
+    end
+    local g = H.started(7)
+    local tick = 0
+    while not snap and tick < 120 * 600 do
+        tick = tick + 1
+        if not step(g, tick, clearTo) then break end
+    end
+    Game.onCheckpoint = nil
+    return g, snap, kind
+end
+
+return {
+    ["a run saved at a wave's start comes back and plays on exactly as it would have"] = function(t)
+        local a, snap, kind = toCheckpoint(3)
+        t.ok(snap, "a checkpoint at wave 3")
+        t.eq(kind, "wave")
+        local b, bkind, build = RunSave.load(snap, Game)
+        t.ok(b, "loaded")
+        t.eq(bkind, "wave"); t.eq(build, "test")
+        Game.resumeCheckpoint(b, bkind)
+        same(t, a, b, "at once")
+        for tick = 1, 120 * 25 do
+            step(a, tick); step(b, tick)
+        end
+        same(t, a, b, "25 s on")
+    end,
+
+    ["a boss fight saved at its start comes back the same"] = function(t)
+        local a, snap, kind = toCheckpoint(4, "boss", 4)
+        t.ok(snap, "a checkpoint before the first boss")
+        t.eq(kind, "boss")
+        local b = RunSave.load(snap, Game)
+        Game.resumeCheckpoint(b, kind)
+        t.ok(a.boss and b.boss, "both fighting")
+        t.eq(a.boss.kind, b.boss.kind)
+        for tick = 1, 120 * 15 do
+            step(a, tick); step(b, tick)
+        end
+        same(t, a, b, "15 s into the fight")
+    end,
+
+    ["the state holds nothing a save could not keep"] = function(t)
+        local g = toCheckpoint(5, nil, 5)
+        local snap, why = RunSave.snapshot(g, "wave")
+        t.ok(snap, "the whole run keeps: " .. tostring(why))
+        g.bad = function() end
+        local none, err = RunSave.snapshot(g, "wave")
+        t.eq(none, nil, "a function refused")
+        t.ok(tostring(err):find("state.bad", 1, true), "named: " .. tostring(err))
+        g.bad = setmetatable({}, { __index = {} })
+        none = RunSave.snapshot(g, "wave")
+        t.eq(none, nil, "a foreign metatable refused")
+    end,
+
+    ["shared tables, cycles and the random generators keep their shape"] = function(t)
+        local RNG = require("rng")
+        local shared = { 1, 2, 3 }
+        local s = { a = shared, b = shared, rng = RNG.new(42), x = 0.1 + 0.2, big = 2 ^ 53 + 0.5, neg = -1e-300,
+            name = "with spaces; and: punctuation}{", flag = false, [7] = "seven" }
+        s.self = s
+        s.rng:random()
+        local back = RunSave.load(assert(RunSave.snapshot(s, "wave")), Game)
+        t.ok(back.a == back.b, "one table still")
+        t.ok(back.self == back, "the cycle")
+        t.eq(getmetatable(back.rng), RNG, "a generator again")
+        t.eq(back.rng.state, s.rng.state)
+        t.eq(back.rng:random(), s.rng:random(), "drawing the same next")
+        t.eq(back.x, s.x, "a float exactly"); t.eq(back.big, s.big); t.eq(back.neg, s.neg)
+        t.eq(back.name, s.name); t.eq(back.flag, false); t.eq(back[7], "seven")
+    end,
+
+    ["a damaged or foreign file is refused, and never run"] = function(t)
+        t.eq(RunSave.load("", Game), nil)
+        t.eq(RunSave.load("os.exit(1)", Game), nil, "Lua is not read as Lua")
+        local good = assert(RunSave.snapshot({ wave = 3 }, "wave"))
+        t.eq(RunSave.load(good:sub(1, #good - 5), Game), nil, "cut short")
+        local _, err = RunSave.load(good:gsub("version", "versioN", 1), Game)
+        t.ok(err, "an unknown version: " .. tostring(err))
+    end,
+}

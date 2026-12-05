@@ -1531,6 +1531,7 @@ end
 
 -- force: a boss kind to fight instead of the depth's (tests; the dev keys).
 local function startBoss(state, force)
+  if Game.onCheckpoint and not force then Game.onCheckpoint(state, "boss") end   -- (the run saved: runsave.lua)
   local kind, grow = force or Boss.forDepth(Waves.sector(state.wave)), 1
   if state.wave > LAST_WAVE and not force then kind, grow = Game.endlessBoss(state.wave) end
   local b = Boss.new(kind, state.world)
@@ -3414,9 +3415,25 @@ local function beginNextWave(state)
   p.dashEnded = false
   p.invulnerable = math.max(p.invulnerable, 0.6)
   Hazards.reset(state)
+  if Game.onCheckpoint then Game.onCheckpoint(state, "wave") end   -- (the run saved: runsave.lua)
   Swarm.spawnWave(state)
   Traits.onWaveStart(state)
   state.mode = "playing"
+end
+
+-- The run saved mid-way (runsave.lua; the owner's decision for 1.0): main.lua
+-- sets Game.onCheckpoint(state, kind), called at the start of every wave
+-- ("wave", just before its fish) and every boss fight ("boss"); a state
+-- restored from one goes on from there with Game.resumeCheckpoint, as the
+-- game it was taken from did.
+function Game.resumeCheckpoint(state, kind)
+  if kind == "boss" then
+    startBoss(state)
+  else
+    Swarm.spawnWave(state)
+    Traits.onWaveStart(state)
+    state.mode = "playing"
+  end
 end
 
 -- After a wave (or a pick): spend the next banked level, then the trophy if

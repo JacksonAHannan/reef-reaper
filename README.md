@@ -85,18 +85,18 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Swim | Arrows, or WASD (the keys in WASD's place on any layout: ZQSD on AZERTY; rebindable) | Left stick or D-pad |
 | Dash (and bite) | Shift | A, RB or RT |
 | Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Tiger: primes a gorging dash) | Space | B, LB or LT |
-| Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
+| Main menu: Continue (a saved run), Play (over a saved run it asks first: START OVER?), Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R rerolls; Skip mends a chitin layer) | D-pad, A (X rerolls) |
 | A boss's spoils (in the shop's layout): take one of its rare cards free, or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
-| Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first), in play, a pick or the shop | P or Esc | Start |
+| Pause menu: Resume, Your Body, Options, Main Menu, Quit, in play, a pick or the shop. A run is saved at the start of every wave and boss fight, so Main Menu, Quit, closing the window or a crash keep it: Continue on the title starts that wave again (only wave 1, before any save, asks first) | P or Esc | Start |
 | Remapping: every play key (KEYBOARD: move, dash, Jaw, pause, Your Body, mute; a key another action has swaps the two) and what each pad button does in play (CONTROLLER: A, B, X, Y, LB, RB, LT, RT) | Settings, KEYBOARD | Settings, CONTROLLER |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings, in tabs: GAME (dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes, how hard enemy shots stand out, family colours: standard or colour-blind, game speed) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
-| Collection (every creature, item and evolution, and the fish book: every fish met and how to beat it) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
+| Collection (every creature, item and evolution; the fish book: every fish met and how to beat it; records: your lifetime totals, each creature's record and your recent runs) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE (then the arrows and Enter, or click) | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |

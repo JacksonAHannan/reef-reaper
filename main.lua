@@ -23,6 +23,7 @@ local Threat = require("threat")
 local Creatures = require("creatures")
 local Boss = require("boss")
 local Save = require("save")
+local RunSave = require("runsave")
 local Milestones = require("milestones")   -- Phase 6: goals across runs
 local Workshop = require("workshop")
 local Dev = require("dev")
@@ -2037,6 +2038,7 @@ end
 -- it earned for the summary, including any creature it unlocked. On fx, not ui: handleEvent, which calls it, is
 -- defined above ui.
 function fx.bankRun()
+    ui.discardSavedRun()                               -- (a run that ended is not continued)
     if game and game.endless and ui.bankedRun == game.run and ui.bankedEndless ~= game.run then
         -- An endless dive ends: its win was banked when it was won; the
         -- deeper waves are their own record and pay their own Pearls.
@@ -10410,7 +10412,8 @@ function ui.drawMainMenu(state)
         end
     end
 
-    -- The four buttons in a row, sized to their labels; PLAY the biggest.
+    -- The buttons in a row, sized to their labels; the first (PLAY, or
+    -- CONTINUE over a saved run) the biggest.
     local base, gap = 1.2, 14
     local sizes, total = {}, 0
     for i, b in ipairs(ui.MAIN_MENU) do
@@ -10418,6 +10421,12 @@ function ui.drawMainMenu(state)
         local h = (i == 1) and 50 or 42
         sizes[i] = { w, h }
         total = total + w * base + ((i > 1) and gap or 0)
+    end
+    -- (Five buttons over a saved run: the row shrinks to fit the screen.)
+    local gaps = gap * (#ui.MAIN_MENU - 1)
+    if total > VIEW_W - 80 then
+        local k = (VIEW_W - 80 - gaps) / (total - gaps)
+        base, total = base * k, VIEW_W - 80
     end
     local x = (VIEW_W - total) / 2
     local order = {}
@@ -10432,11 +10441,69 @@ function ui.drawMainMenu(state)
     end
     for _, i in ipairs(order) do
         ui.placeButton("main" .. i, ui.MAIN_MENU[i], centres[i], rowY, sizes[i][1], sizes[i][2],
-            ui.menuFocus == i, base, false, i)
+            ui.menuFocus == i, base, ui.menuArmed == ui.MAIN_MENU[i].id, i)
     end
 end
 
+-- The run saved mid-way (runsave.lua; the owner's decision for 1.0: mid-run
+-- saves). Every wave's and boss fight's start writes run.sav
+-- (Game.onCheckpoint), so a run left by MAIN MENU, QUIT GAME, closing the
+-- window or a crash comes back from there: CONTINUE on the title. A run
+-- that ends (bankRun), a new run, or an erase deletes it; PLAY over a saved
+-- run asks first (START OVER?). ui.savedRun: a run is kept now.
+ui.MAIN_BASE = ui.MAIN_MENU
+function ui.refreshMenus()
+    local list = {}
+    if ui.savedRun then list[#list + 1] = { id = "continue", label = "CONTINUE", lamp = "glow" } end
+    for _, b in ipairs(ui.MAIN_BASE) do
+        if b.id == "play" then b.confirm = ui.savedRun and "START OVER?" or nil end
+        list[#list + 1] = b
+    end
+    ui.MAIN_MENU = list
+    ui.menuFocus = math.max(1, math.min(ui.menuFocus or 1, #list))
+    for _, b in ipairs(ui.PAUSE_MENU) do
+        if b.id == "menu" then b.confirm = (not ui.savedRun) and "ABANDON RUN?" or nil end
+        if b.id == "quit" then b.confirm = ui.savedRun and "QUIT? THE RUN IS KEPT" or "QUIT? THE RUN ENDS" end
+    end
+end
+function ui.discardSavedRun()
+    if ui.savedRun or love.filesystem.getInfo(RunSave.FILE) then pcall(love.filesystem.remove, RunSave.FILE) end
+    ui.savedRun = false
+    ui.refreshMenus()
+end
+Game.onCheckpoint = function(state, kind)
+    if state ~= game then return end                    -- (the title's swarm, a tool's game: not the player's run)
+    local text, why = RunSave.snapshot(state, kind, require("version"))
+    if text and pcall(love.filesystem.write, RunSave.FILE, text) then
+        if not ui.savedRun then ui.savedRun = true; ui.refreshMenus() end
+    else
+        print("The run was not saved: " .. tostring(why))
+    end
+end
+function ui.continueRun()
+    local ok, text = pcall(love.filesystem.read, RunSave.FILE)
+    local st, kind = RunSave.load(ok and text or nil, Game)
+    if not st then
+        ui.discardSavedRun()
+        ui.devNote = { text = "THE SAVED RUN COULD NOT BE READ", t0 = now() }
+        Sound.play("hit", 0.6)
+        return
+    end
+    ui.menuArmed, ui.menu = nil, "main"
+    ui.resuming = true                                 -- (the run-start reset keeps its save)
+    game = st
+    game:setAimAssist(settings.aimAssist ~= false)
+    Game.resumeCheckpoint(game, kind)
+    Sound.play("pickup")
+end
+
 function ui.menuActivate(id)
+    if id == "continue" then ui.continueRun(); return end
+    if id == "play" and ui.savedRun then                 -- (a saved run: asked first)
+        if ui.menuArmed ~= "play" then ui.menuArmed = "play"; Sound.play("hit", 0.9); return end
+        ui.menuArmed = nil
+        ui.discardSavedRun()
+    end
     if id == "play" then
         ui.menu, ui.cornerFocus = "play", nil
         Sound.play("pickup")
@@ -10452,16 +10519,19 @@ end
 function ui.menuKey(key)
     local n = #ui.MAIN_MENU
     if key == "left" or key == "a" or key == "up" or key == "w" then
-        ui.menuFocus = (ui.menuFocus - 2) % n + 1
+        ui.menuFocus, ui.menuArmed = (ui.menuFocus - 2) % n + 1, nil
         Sound.play("hit", 1.6)
     elseif key == "right" or key == "d" or key == "down" or key == "s" then
-        ui.menuFocus = ui.menuFocus % n + 1
+        ui.menuFocus, ui.menuArmed = ui.menuFocus % n + 1, nil
         Sound.play("hit", 1.6)
     elseif key == "return" or key == "kpenter" or key == "space" then
         ui.menuActivate(ui.MAIN_MENU[ui.menuFocus].id)
     elseif key == "escape" or key == "backspace" then
-        if ui.menuFocus ~= 3 then Sound.play("hit", 1.6) end
-        ui.menuFocus = 3                                  -- Esc finds QUIT, it does not press it
+        local q = 1
+        for i, b in ipairs(ui.MAIN_MENU) do if b.id == "quit" then q = i end end
+        if ui.menuArmed then ui.menuArmed = nil; Sound.play("hit", 1.6); return end   -- (Esc first takes back a confirm)
+        if ui.menuFocus ~= q then Sound.play("hit", 1.6) end
+        ui.menuFocus = q                                  -- Esc finds QUIT, it does not press it
     end
 end
 
@@ -10567,7 +10637,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES", "FISH" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES", "FISH", "RECORDS" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -10857,6 +10927,121 @@ function ui.collectionRect()
     return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H - h) / 2) - 8, w, h
 end
 
+-- RECORDS (2026-12-05, the owner's list for 1.0: a run history and stats
+-- screen): the Collection's sixth tab. On the left the profile's lifetime
+-- totals (save.lua) and each creature's record; on the right the last runs,
+-- newest first, from the pace log's runs file (pacelog.lua: every run that
+-- ended, or was left, on this machine).
+function ui.recentRuns(n)
+    local ok, text = pcall(love.filesystem.read, require("pacelog").RUNS_FILE)
+    if not ok or not text then return {} end
+    local rows = require("pacelog").parse(text)
+    local out = {}
+    for i = #rows, math.max(1, #rows - n + 1), -1 do out[#out + 1] = rows[i] end
+    return out
+end
+local function mmss(s)
+    s = math.floor((tonumber(s) or 0) + 0.5)
+    return string.format("%d:%02d", math.floor(s / 60), s % 60)
+end
+function ui.drawRecords(x, y, w, h)
+    local p = ui.profile or {}
+    local best = p.best or {}
+    local lx, top = x + 40, y + 124
+    local colW = math.floor((w - 100) / 2)
+    local rx = lx + colW + 30
+    local bottom = y + h - 52
+    local lineH = fonts.small:getHeight() + 3
+    love.graphics.setColor(0, 0, 0, 0.25)
+    love.graphics.rectangle("fill", lx - 10, top - 8, colW + 10, bottom - top, 8, 8)
+    love.graphics.rectangle("fill", rx - 10, top - 8, colW + 20, bottom - top, 8, 8)
+    local function heading(text, hx, hy)
+        love.graphics.setFont(fonts.hud)
+        love.graphics.setColor(tint(MINT, 1))
+        love.graphics.print(text, hx, hy)
+        return hy + fonts.hud:getHeight() + 6
+    end
+    -- Lifetime: two columns of totals.
+    local cy = heading("LIFETIME", lx, top)
+    local stats = {
+        { "RUNS", p.runs or 0 }, { "WINS", p.wins or 0 },
+        { "BOSSES", p.bosses or 0 }, { "FISH", p.fish or 0 },
+        { "PEARLS", p.coresEarned or 0 }, { "BEST WAVE", best.wave or 0 },
+        { "BEST CHAIN", best.chain or 0 }, { "BEST TIME", ((best.winTime or 0) > 0) and mmss(best.winTime) or "-" },
+        { "ENDLESS", ((best.endless or 0) > 0) and ("WAVE " .. best.endless) or "-" }, { "DEPTH", Threat.name(p.threat or 0):upper() },
+    }
+    love.graphics.setFont(fonts.small)
+    local half = math.floor((colW - 14) / 2)
+    for i, st in ipairs(stats) do
+        local sx = lx + ((i % 2 == 0) and (half + 14) or 0)
+        local sy = cy + math.floor((i - 1) / 2) * lineH
+        love.graphics.setColor(tint(IVORY, 0.7))
+        love.graphics.print(st[1], sx, sy)
+        love.graphics.setColor(tint(AMBER, 1))
+        love.graphics.printf(tostring(st[2]), sx, sy, half, "right")
+    end
+    cy = cy + math.ceil(#stats / 2) * lineH + 12
+    -- Each creature played: runs, wins, best wave.
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(MINT, 1))
+    love.graphics.print("CREATURES", lx, cy)
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.5))
+    love.graphics.printf("RUNS  WINS  BEST", lx, cy + fonts.hud:getHeight() - fonts.small:getHeight(), colW - 10, "right")
+    cy = cy + fonts.hud:getHeight() + 6
+    local any = false
+    for _, id in ipairs(Creatures.ORDER) do
+        local c = (p.creature or {})[id]
+        if c and (c.runs or 0) > 0 and cy + lineH <= bottom then
+            any = true
+            love.graphics.setColor(tint(IVORY, 0.85))
+            love.graphics.print(Creatures.get(id).name:upper(), lx, cy)
+            love.graphics.setColor(tint(AMBER, 1))
+            love.graphics.printf(string.format("%d  %4d  %4d", c.runs or 0, c.wins or 0, c.bestWave or 0), lx, cy, colW - 10, "right")
+            cy = cy + lineH
+        end
+    end
+    if not any then
+        love.graphics.setColor(tint(IVORY, 0.5))
+        love.graphics.print("None yet.", lx, cy)
+    end
+    -- The last runs, newest first: the creature and how it ended, then the
+    -- day, the depth and the time.
+    local ry = heading("RECENT RUNS", rx, top)
+    love.graphics.setFont(fonts.small)
+    local per = 2 * lineH + 6
+    local runs = ui.recentRuns(math.max(1, math.floor((bottom - ry) / per)))
+    if #runs == 0 then
+        love.graphics.setColor(tint(IVORY, 0.5))
+        love.graphics.printf("None yet: every run you finish or leave is kept here.", rx, ry, colW, "left")
+    end
+    for _, r in ipairs(runs) do
+        local wave = tonumber(r.wave) and tostring(r.wave) or "?"           -- (a row from another column order)
+        local def = Creatures.DEFS[tostring(r.creature)]
+        local name = def and def.name:upper() or tostring(r.creature):upper()
+        local ended = (r.result == "won") and "WON"
+            or ((r.endless == "yes") and ("ENDLESS, WAVE " .. wave))
+            or ((r.result == "dead") and ("DIED AT WAVE " .. wave))
+            or ("LEFT AT WAVE " .. wave)
+        love.graphics.setColor(tint(IVORY, 0.95))
+        love.graphics.print(name, rx, ry)
+        love.graphics.setColor(tint((r.result == "won") and MINT or ((r.result == "dead") and CORAL or IVORY), 1))
+        love.graphics.printf(ended, rx, ry, colW, "right")
+        local date = tostring(r.date or ""):match("^%d+%-(%d+%-%d+ %d+:%d+)") or tostring(r.date or "")
+        love.graphics.setColor(tint(IVORY, 0.5))
+        love.graphics.print(date .. "   " .. Threat.name(tonumber(r.threat) or 0):upper(), rx, ry + lineH)
+        love.graphics.printf(mmss(r.time), rx, ry + lineH, colW, "right")
+        ry = ry + per
+    end
+    -- The footer.
+    local pr = prompts()
+    local kb = lastDevice ~= "gamepad"
+    local back = kb and "ESC" or pr.back
+    local group = kb and "TAB  NEXT GROUP" or ((pr == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf(group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+end
+
 function ui.drawCollection()
     ui.backdrop("draft", 0.93)
     local x, y, w, h = ui.collectionRect()
@@ -10883,8 +11068,18 @@ function ui.drawCollection()
             local font = tabFont
             love.graphics.setFont(font)
             love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
-            love.graphics.printf(name, bx, y + 66 + math.floor((36 - font:getHeight()) / 2), tw, "center")
+            -- (A label still too wide for its tab is squeezed to fit, as a
+            -- family badge's is.)
+            local lw = font:getWidth(name)
+            local kx = math.min(1, (tw - 8) / math.max(1, lw))
+            love.graphics.print(name, math.floor(bx + (tw - lw * kx) / 2), y + 66 + math.floor((36 - font:getHeight()) / 2), 0, kx, 1)
             C.tabRects[i] = { bx, y + 66, tw, 36 }
+        end
+        -- RECORDS: its own page (ui.drawRecords), no grid.
+        if not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS" then
+            C.cellRects, C.variantRects = {}, {}
+            ui.drawRecords(x, y, w, h)
+            return
         end
         -- The grid: the rows that fit, scrolled to keep the focused one in
         -- view (the user, 2026-11-29: "the item collection doesn't appear
@@ -11033,7 +11228,7 @@ end
 
 function ui.collectionKey(key)
     local C = ui.collection
-    local n = #ui.collList()
+    local n = math.max(1, #ui.collList())             -- (RECORDS has no grid: nothing to move through)
     local cols = ui.collGrid(ui.collLayoutTab())
     local moved = true
     if key == "left" or key == "a" then
@@ -11346,9 +11541,12 @@ function ui.keepDiscoveries()
     if game and game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
         Save.see(ui.profile, game.run)
         pcall(Save.write, love.filesystem, ui.profile)
-        -- (and its pace: a run left part way still tells where the time went)
-        if (game.run.result or "") == "" then game.run.result = "quit" end
-        pcall(ui.writeRunLog, game)
+        -- (and its pace: a run left part way still tells where the time went;
+        -- not a run kept to continue, which writes its own at its end)
+        if not ui.savedRun then
+            if (game.run.result or "") == "" then game.run.result = "quit" end
+            pcall(ui.writeRunLog, game)
+        end
     end
 end
 
@@ -11652,7 +11850,7 @@ function love.mousemoved(mx, my)
     end
     local changed = false
     if what == "summary" and i ~= ui.summaryFocus then ui.summaryFocus, changed = i, true end
-    if what == "main" and i ~= ui.menuFocus then ui.menuFocus, changed = i, true end
+    if what == "main" and i ~= ui.menuFocus then ui.menuFocus, ui.menuArmed, changed = i, nil, true end
     if what == "pause" and i ~= ui.pauseFocus then ui.pauseFocus, ui.pauseArmed, changed = i, nil, true end
     if what == "corner" and i ~= ui.cornerFocus then ui.cornerFocus, changed = i, true end
     if what == "modify" and ui.modifyFocus ~= 1 then ui.modifyFocus, changed = 1, true end
@@ -16683,6 +16881,7 @@ end
 function ui.eraseProgress()
     local ok, p = pcall(Save.erase, love.filesystem, os.date("%Y%m%d-%H%M%S"))
     if not ok or not p then Sound.play("hit", 0.6); return end
+    ui.discardSavedRun()
     ui.profile = p
     ui.bankedRun, ui.payout = nil, nil
     ui.tipNow, ui.tipQueue = nil, {}
@@ -17519,6 +17718,8 @@ function love.load()
     prevMode = game.mode
     acc = 0
     ui.splash = { t0 = now() }                         -- (the studio's splash: ui.drawSplash)
+    ui.savedRun = love.filesystem.getInfo(RunSave.FILE) ~= nil      -- (CONTINUE on the title)
+    ui.refreshMenus()
 end
 
 local function updateBank(dt)
@@ -17615,6 +17816,8 @@ function love.update(dt)
     if game.mode ~= prevMode then
         acc = 0
         if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
+            if not ui.resuming then ui.discardSavedRun() end          -- (a new run: no older run to continue)
+            ui.resuming = nil
             Effects.clear()
             flash, dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
             -- A new run starts at its own size, water and light, not gliding
