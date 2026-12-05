@@ -1911,7 +1911,7 @@ local MORE = {
             "Every 8th hit is a thunderclap: triple damage, and it arcs to 4 fish for half.",
             "Every 8th hit is a thunderclap: triple damage, and it arcs to 6 fish for half.",
         } } },
-    { "galvanic", { name = "Galvanic", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true, like = "stilling_light",
+    { "galvanic", { name = "Galvanic", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true,
         text = {
             "Every hit of your attack paralyses its fish for 0.2 s.",
             "Every hit of your attack paralyses its fish for 0.3 s.",

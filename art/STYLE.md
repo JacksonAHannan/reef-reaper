@@ -2035,7 +2035,14 @@ rebuilding the item set, so it may be redesigned.
     jolted into a U by a white-hot hit, its own flesh lit up its blue ramp
     round the burst, a dotted shock ring, four jagged arcs of
     `amber_light` with `amber` forks to four fish, a crackle where each
-    lands). The tilted and bent bodies are drawn straight, then moved in
+    lands), galvanic (a snapper locked rigid by a hit: an ivory core in
+    `glow_light` with `amber_light` rays and a mint splat where the glob
+    struck, the flesh lit up its blue ramp round it, the current lighting
+    its muscle bands as `<` chevrons, `amber_light` beside the hit down to
+    `amber_dark` and dashed toward head and tail; every fin splayed stiff
+    with `amber_light` sparks at the tips, `glow_light` frost ticks one
+    pixel off the outline; an arc from its upper tail tip to a butterfish,
+    its bands lit `amber` to `amber_dark`). The tilted and bent bodies are drawn straight, then moved in
     column bands of 4-6 px (Pixelorama's move). Redrawn
     2026-12-04 to the Thrall frame's bar: a flat dark body with circuit-like
     veins and a regular six-petal star fell short of it. Light comes from
@@ -2046,7 +2053,10 @@ rebuilding the item set, so it may be redesigned.
     glob drawn touching a fish's head reads as a horn. Torn flesh drawn as
     an even checker of two corals reads as noise; clump it (runs of
     `coral_mid` with `coral_deep` hollows) and let shreds and the spine
-    stick out at uneven lengths.
+    stick out at uneven lengths. Even, unbroken bands across a fish read as
+    a barred pattern; they read as current when they brighten toward a hot
+    source that lights the flesh round it and break into dashes as they
+    fade.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

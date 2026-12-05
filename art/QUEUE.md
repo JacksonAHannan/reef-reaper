@@ -845,6 +845,20 @@ with the music. Bosses go further.
      smoke_body on `card_hd_24` frames 6-10, icons from 234; then
      apex_predator, frenzied_blood, pearl_cannon, turtle_shell on a
      `card_hd_25`, then job 4's keystones.
+   - Progress (2026-12-04): **galvanic done** (`card_hd_24` frame 6,
+     `icons_items` frame 234, its `like =` removed; the commit that adds
+     this line): a snapper (118 px) locked rigid by a hit, the mint glob
+     burst white-hot on its flank, the flesh lit blue round it, the current
+     lighting its muscle bands amber from within (dashed and fading toward
+     head and tail), every fin splayed stiff with sparks at the tips, frost
+     crackle off its outline, an arc from its tail to a butterfish (the
+     nearest fish, rank III) whose bands light too. Icon: the fish with two
+     lit bands round the white-hot hit, sparks at its fin tips. Its fish
+     measure 0.17. Weakest: the bands still read partly as a barred pattern
+     at a glance; the butterfish is small (34 px). Next: spore_queen,
+     puppet_master, blackwater, smoke_body on `card_hd_24` frames 7-10,
+     icons from 235; then apex_predator, frenzied_blood, pearl_cannon,
+     turtle_shell on a `card_hd_25`, then job 4's keystones.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
