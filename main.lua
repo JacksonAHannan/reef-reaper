@@ -898,6 +898,12 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "raycharge" then                     -- (an Electric Ray charging: attackers.lua)
+        Sound.play("jelly_charge", 0.8, fx.panX(x))
+    elseif kind == "rayfire" then
+        ui.tip("ray")
+        Sound.play("zap", 0.9, fx.panX(x))
+        shake(0.15)
     elseif kind == "convoy" then                        -- (a Convoy's carrier sets out: attackers.lua)
         toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
         Sound.play("tell_brood", 0.8, fx.panX(x))
@@ -6924,7 +6930,8 @@ fx.STANDIN_TINT = { shieldback = { 0.75, 0.95, 1.0 },       -- (the Bonehelm's h
     wrasse = { 0.55, 1.0, 0.7 },                             -- (a Lanternfish, mint: the mender)
     coiler = { 1.0, 0.72, 0.55 },                            -- (a Hookfang, warm: the constrictor)
     chainjelly = { 0.75, 0.8, 1.0 },                         -- (a Pulse Jelly, cold: the current)
-    latcher = { 0.85, 1.0, 0.75 } }                          -- (a Pilferer, pale green: the remora)
+    latcher = { 0.85, 1.0, 0.75 },                           -- (a Pilferer, pale green: the remora)
+    eray = { 1.0, 0.95, 0.55 } }                             -- (a Bombardier, electric yellow: the ray)
 function fx.formArt(a)
     local stand = Game.ART_STANDIN[a.type]
     if stand and not sprites.entities[a.type] then return stand, false, stand end
@@ -7514,6 +7521,8 @@ local function drawAliens(state)
         if sh then love.graphics.setShader() end
     end
     love.graphics.setBlendMode("alpha")
+    -- The Electric Rays' lines of current, edge to edge (attackers.lua).
+    for _, L in ipairs(state.rayLines or {}) do fx.drawRayLine(L, state.world, t) end
     -- The Shieldbacks' shells, over everything of theirs (the tentacles too),
     -- and each Cleaner Wrasse's mending: mint motes crawling to its patient,
     -- the patient ringed (interim, on the art-pixel grid, until its art).
@@ -7522,6 +7531,13 @@ local function drawAliens(state)
         if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
         if a.type == "coiler" then fx.drawCoil(a, t) end
         if a.champion then fx.drawChampionTell(a, t) end
+        if a.rayT then                                       -- (an Electric Ray charging: sparks round it)
+            local k = 1 - a.rayT / Attackers.RAY.CHARGE
+            love.graphics.setColor(0.31, 0.85, 1, 0.4 + 0.6 * k)
+            fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * (0.9 - 0.25 * k), 1, 2, math.floor(t * 20))
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.3 + 0.6 * k)
+            fx.tellLine(a.cx - a.w, a.cy + a.h / 2, a.cx + a.w, a.cy + a.h / 2, 1, 1, math.floor(t * 30))
+        end
         if a.carrier and a.state == "carrier" and a.maxHp then   -- (a carrier's health, over it: the chase)
             local S = Sprites.SCALE
             local bw, by = math.max(a.w, 60), a.cy - a.h / 2 - 4 * S
@@ -7704,6 +7720,39 @@ function fx.drawChampionTell(a, t)
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)
             fx.tellLine(a.cx, a.cy, x2, y2, 2, 2, fx.tellCrawl(t, 1))
         end
+    end
+end
+
+-- An Electric Ray's line of current (attackers.lua Attackers.RAY): the
+-- hand-drawn lightning (bolt) chained edge to edge, flickering, over a cyan
+-- glow: a hazard across the whole water, dashed through.
+function fx.drawRayLine(L, W, t)
+    local x1, x2, y = W.left, W.right, L.y
+    local n = 14
+    local seed = math.floor(t * 14)
+    local pts = {}
+    for s = 0, n do
+        local u = s / n
+        local jy = (s == 0 or s == n) and 0 or math.sin(seed * 5.3 + s * 9.7) * 7
+        pts[#pts + 1] = x1 + (x2 - x1) * u
+        pts[#pts + 1] = y + jy
+    end
+    love.graphics.setBlendMode("add")
+    love.graphics.setLineWidth(12)
+    love.graphics.setColor(0.31, 0.85, 1, 0.22 + 0.1 * math.sin(t * 40))
+    love.graphics.line(pts)
+    love.graphics.setLineWidth(4)
+    love.graphics.setColor(0.31, 0.85, 1, 0.45)
+    love.graphics.line(pts)
+    love.graphics.setLineWidth(1)
+    love.graphics.setBlendMode("alpha")
+    if sprites and sprites:has("bolt") then
+        fx.drawBolt({ x1 = x1, y1 = y, x2 = x2, y2 = y, t0 = seed / 14 }, pts, (t * 7) % 0.5, t)
+    else
+        love.graphics.setColor(0.9, 0.97, 1, 0.9)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(pts)
+        love.graphics.setLineWidth(1)
     end
 end
 

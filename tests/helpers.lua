@@ -111,6 +111,7 @@ function H.calm(g)
     g.ambushTimer, g.sweepTimer = math.huge, math.huge
     g.pilferTimer, g.broodTimer = math.huge, math.huge         -- the support fish (attackers.lua)
     g.coilTimer, g.chainJellyTimer, g.mendTimer = math.huge, math.huge, math.huge   -- the Coilers, Chain Jellies and Wrasses
+    g.rayTimer = math.huge                                                         -- the Electric Rays
     g.motherAt = nil
 end
 

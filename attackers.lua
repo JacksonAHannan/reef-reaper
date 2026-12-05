@@ -84,6 +84,12 @@ Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6 
 -- does not wait for them; with its carrier gone an escort hunts the creature.
 Attackers.CONVOY = { K = 1.8, HP = 6, WORTH = 10, SPEED = 70, AT = 0.42, FIRST = 3, EVERY = 11, RING = 74,
                      SPIN = 0.8, FIRE = 3.2, CRAWL = 150 }
+-- The Electric Ray (2026-12-04, Phase 3; built around the dash): it charges
+-- CHARGE s in its slot (crackling: its tell), then a line of current runs
+-- down the whole width of the water from it at SPEED px/s, WIDTH px thick.
+-- Touching it costs a layer; a dash through it (untouchable) is the answer.
+-- One line at a time. In the clear a line runs on out of the water, harmless.
+Attackers.RAY = { CHARGE = 1.0, SPEED = 230, WIDTH = 16 }
 
 -- Whether a Chain pair's current is live now.
 function Attackers.chainLive(D)
@@ -324,6 +330,14 @@ function Attackers.direct(state, dt, inFormation)
         end
     end
     if due(state, "sweepTimer", spec.sweep, dt) then Attackers.sweep(state, inFormation) end
+    if due(state, "rayTimer", spec.ray, dt) and #(state.rayLines or {}) == 0
+       and not any(state, function(a) return a.rayT end) then
+        local e = pick(state, inFormation, "eray")
+        if e then
+            e.rayT = Attackers.RAY.CHARGE
+            B.emit(state, "raycharge", e.cx, e.cy)
+        end
+    end
     if due(state, "chainJellyTimer", spec.chain, dt)
        and not any(state, function(a) return a.state == "chaindrift" end) then
         -- A pair: a Chain Jelly in its slot and its nearest neighbour in its row.
@@ -747,6 +761,8 @@ end
 
 function Attackers.update(state, dt)
     updateLobs(state, dt, false)
+    -- The Electric Rays: a charge in the slot, then a line of current down.
+    Attackers.updateRays(state, dt, false)
     -- The Convoy's carriers set out on their clock.
     local cv = state.spec and state.spec.convoy
     if cv and (state.convoySent or 0) < cv.n then
@@ -823,8 +839,44 @@ end
 
 -- Between waves: sacs still in flight land and burst, harmless (no frozen
 -- effects in the meat collection; tests/test_clear.lua).
+-- The rays' charges and their lines of current (harmless: in the clear).
+function Attackers.updateRays(state, dt, harmless)
+    local R = Attackers.RAY
+    state.rayLines = state.rayLines or {}
+    if not harmless then
+        for _, e in ipairs(state.aliens) do
+            if e.rayT then
+                if e.state ~= "formation" or e.para or e.dead then
+                    e.rayT = nil
+                else
+                    e.rayT = e.rayT - dt
+                    if e.rayT <= 0 then
+                        e.rayT = nil
+                        state.rayLines[#state.rayLines + 1] = { y = e.cy + e.h / 2, hit = false, t0 = state.waveTime }
+                        B.emit(state, "rayfire", e.cx, e.cy)
+                    end
+                end
+            end
+        end
+    end
+    local W = state.world
+    for i = #state.rayLines, 1, -1 do
+        local L = state.rayLines[i]
+        L.y = L.y + R.SPEED * dt
+        if not harmless and not L.hit and vulnerable(state) then
+            local _, py = B.playerCenter(state)
+            if math.abs(py - L.y) < R.WIDTH / 2 + playerRadius(state) then
+                L.hit = true
+                B.hurtPlayer(state, { kind = "shot", who = "eray", move = "current" })
+            end
+        end
+        if L.y > W.bottom + 40 then table.remove(state.rayLines, i) end
+    end
+end
+
 function Attackers.settle(state, dt)
     updateLobs(state, dt, true)
+    Attackers.updateRays(state, dt, true)                -- (a line runs on out, harmless)
     state.latchSlow = nil                  -- (the wave's fish are gone: nothing clings)
 end
 
@@ -836,6 +888,7 @@ function Attackers.reset(state)
     state.championAt, state.championFor = nil, nil                          -- (champions.lua)
     state.latchSlow = nil
     state.convoySent = nil
+    state.rayTimer, state.rayLines = nil, nil
 end
 
 return Attackers

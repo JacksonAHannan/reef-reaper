@@ -46,6 +46,8 @@ Tips.DEFS = {
         text = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them." },
     champion = { mode = "playing", title = "A CHAMPION",
         text = "Spit barely scratches its armour; your dash bites go through. The wave ends when it is eaten." },
+    ray = { mode = "playing", title = "AN ELECTRIC RAY",
+        text = "Its current sweeps the whole water: no gap. %dash% through it as it reaches you." },
     latch = { mode = "playing", title = "A LATCHER",
         text = "It clings and slows you, and bites if left on. %dash% shakes it off, bitten." },
     descent = { mode = "descent", title = "THE DESCENT",

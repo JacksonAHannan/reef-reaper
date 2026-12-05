@@ -438,6 +438,74 @@ return {
         t.eq(g.latchSlow, nil, "no longer slowed")
     end,
 
+    ["an Electric Ray charges, then a line of current sweeps down the whole water"] = function(t)
+        local Attackers = require("attackers")
+        local R = Attackers.RAY
+        local g = themed(9, nil, 0)
+        g.rayTimer = math.huge
+        step(g, 6)
+        local e = find(g, "eray")
+        t.ok(e, "a ray formed up")
+        g.rayTimer = 0
+        g.events = {}
+        step(g, DT)
+        t.ok(e.rayT or #(g.rayLines or {}) > 0, "charging")
+        step(g, R.CHARGE + 0.05)
+        t.eq(#g.rayLines, 1, "a line of current")
+        local L = g.rayLines[1]
+        local y = L.y
+        step(g, 0.5)
+        t.near(L.y - y, R.SPEED * 0.5, R.SPEED * 0.05, "sweeping down")
+        -- It reaches the creature: a layer, wherever it is across the water.
+        local p = g.player
+        p.x = g.world.left + 20
+        local shields = g.shields
+        for _ = 1, math.floor(4 / DT) do
+            p.invulnerable, p.dashSafe = 0, 0
+            g.fireCooldown = math.huge
+            g.bullets = {}
+            g:update(DT, {})
+            if g.shields < shields or g.mode ~= "playing" then break end
+        end
+        t.ok(g.shields < shields or g.mode ~= "playing", "it hits even at the water's edge")
+    end,
+
+    ["a dash through the current is untouched"] = function(t)
+        local Attackers = require("attackers")
+        local R = Attackers.RAY
+        local g = themed(9, nil, 0)
+        g.rayTimer = math.huge
+        step(g, 6)
+        g.aliens, g.bullets = {}, {}                         -- (only the line in the water)
+        g.rayLines = { { y = g.player.y - 60, hit = false } }
+        local shields = g.shields
+        g.dashCharges = 2
+        local L = g.rayLines[1]
+        for f = 1, math.floor(1 / DT) do
+            g.player.invulnerable = 0
+            g.fireCooldown = math.huge
+            local _, py = g.player.x, g.player.y + g.player.h / 2
+            local near = math.abs(py - L.y) < 40
+            g:update(DT, { dash = near and f % 2 == 0 })
+            if L.y > g.player.y + g.player.h + 20 then break end
+        end
+        t.eq(g.shields, shields, "dashed through, untouched")
+    end,
+
+    ["in the clear a line of current runs on out, harmless"] = function(t)
+        local g = themed(9, nil, 0)
+        g.rayLines = { { y = 300, hit = false } }
+        g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+        g.player.invulnerable = 0
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        local y = g.rayLines[1] and g.rayLines[1].y
+        local shields = g.shields
+        for _ = 1, 30 do g.player.invulnerable, g.player.dashSafe = 0, 0; g:update(DT, {}) end
+        t.ok(not g.rayLines[1] or g.rayLines[1].y > y, "still moving")
+        t.eq(g.shields, shields, "harmless")
+    end,
+
     ["Shieldbacks hold the front in the Abyss"] = function(t)
         local function count(spec)
             local n = 0

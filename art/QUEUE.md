@@ -15,6 +15,18 @@ with the music. Bosses go further.
 
 ## Open
 
+27. [ ] **The Electric Ray** (2026-12-04, Phase 3). game.lua `eray`
+   (attackers.lua Attackers.RAY): charges in its slot, then sends a line of
+   current down the whole water. It stands in as the Bombardier tinted
+   yellow; its charge is interim sparks, its line the `bolt` chain over a
+   glow (main.lua fx.drawRayLine). To the jellies' bar: a torpedo ray
+   (round disc, two pale kidney-shaped electric organs either side of its
+   head lit in `_glow`), `faces = "up"`: `idle` (4-6 frames looping, the
+   disc's edge rippling), `charge` (3-4 frames looping: the organs
+   brightening, sparks crawling the disc's rim). About 13x10 art px (39x30
+   at 3x). If the bolt chain reads thin as a line across the whole water, a
+   `ray_current` sheet the code tiles edge to edge (`run` 3 frames).
+
 26. [ ] **The Latcher** (2026-12-04, Phase 3). game.lua `latcher`
    (attackers.lua Attackers.LATCH): a remora that dives at the creature and
    clings to it, slowing it, until a dash flings it off. It stands in as the

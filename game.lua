@@ -311,12 +311,16 @@ local ENEMY_TYPES = {
   -- off, bitten.
   latcher     = { hp = 2, w = 24, h = 21, score = 90, flyer = true, diveWeight = 2, windup = 0.4,
                   diveSpeed = 330, homing = 1.4, diveShot = 0, fireWeight = 0, meat = 1 },
+  -- The Electric Ray: from its slot it charges, then sends a line of current
+  -- down the whole width of the water (attackers.lua Attackers.RAY): no gap
+  -- to slip through, so a dash timed through it as it reaches you.
+  eray        = { hp = 5, w = 39, h = 30, score = 140, anchor = true, fireWeight = 0, meat = 2 },
 }
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
 Game.ART_STANDIN = { wrasse = "lanternfish", chainjelly = "pulsejelly",
-  latcher = "pilferer" }
+  latcher = "pilferer", eray = "bombardier" }
 -- The Shieldback's shell: globs from within ARC of where it faces glance
 -- off; it turns TURN rad/s toward the creature, so a creature that swims
 -- round it (or dashes past) gets at its flank.
@@ -334,7 +338,7 @@ local FISH_NAMES = {
   spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
   bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
   bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer", shieldback = "Shieldback",
-  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly", latcher = "Latcher",
+  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly", latcher = "Latcher", eray = "Electric Ray",
 }
 for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
 
