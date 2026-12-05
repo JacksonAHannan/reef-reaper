@@ -10398,7 +10398,7 @@ end
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES" }
+ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES", "FISH" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -10469,8 +10469,54 @@ function ui.heldEntries()
 end
 
 -- The entries of a tab: { name, text, note, tags, icon = function(cx, cy) }.
+-- A fish's picture for the fish book: its own art, or its stand-in tinted,
+-- in its idle (or its whole pose), sized to the grid's cell.
+function ui.fishIcon(kind, cx, cy, a, unseen, champ)
+    local name = kind
+    local stand = Game.ART_STANDIN[kind]
+    if champ and sprites.entities[champ] then name = champ
+    elseif stand and not sprites.entities[kind] then name = stand end
+    local e = sprites.entities[name]
+    if not e then return end
+    local anim = e.anims.idle and "idle" or (e.anims.idle_intact and "idle_intact") or next(e.anims)
+    local k = math.min(champ and 1.6 or 1.2, 52 / (math.max(e.w, e.h) * Sprites.SCALE))
+    sprites.tint = unseen and ui.LOCKED_TINT or ((stand and name == stand) and fx.STANDIN_TINT[kind]) or nil
+    sprites:drawScaled(name, anim, sprites:frameAt(name, anim, now()), cx, cy, 0, k, unseen and 0.85 or (a or 1))
+    sprites.tint = nil
+end
+
 function ui.collectionItems(tab)
     local out = {}
+    if tab == 5 then
+        -- The fish book (fishbook.lua): each fish met, what it does and the
+        -- answer; the rest "?" (met: save.lua seen.fish_<type>).
+        local Fishbook = require("fishbook")
+        local function met(key)
+            return Save.hasSeen(ui.profile, key) or (game and game.run and game.run.seen and game.run.seen[key]) or false
+        end
+        local n, total = 0, #Fishbook.ORDER + #Fishbook.CHAMPIONS
+        for _, kind in ipairs(Fishbook.ORDER) do if met(Fishbook.key(kind)) then n = n + 1 end end
+        for _, id in ipairs(Fishbook.CHAMPIONS) do if met(Fishbook.champKey(id)) then n = n + 1 end end
+        local note = "MET " .. n .. " OF " .. total .. "."
+        for _, kind in ipairs(Fishbook.ORDER) do
+            local seen = met(Fishbook.key(kind))
+            local def = Game.ENEMY_TYPES[kind]
+            out[#out + 1] = { name = seen and (def and def.name or kind):upper() or "???",
+                text = seen and Fishbook.TEXT[kind] or "Not met yet. Once a run meets this fish, it joins the book.",
+                note = note, locked = not seen,
+                icon = function(cx, cy, a) ui.fishIcon(kind, cx, cy, a, not seen) end }
+        end
+        for _, id in ipairs(Fishbook.CHAMPIONS) do
+            local D = Champions.DEFS[id]
+            local seen = met(Fishbook.champKey(id))
+            out[#out + 1] = { name = seen and D.name or "??? (A CHAMPION)",
+                text = seen and (D.blurb .. " Spit barely scratches a champion; your dash bites go through.")
+                    or "Not met yet. Each depth's champion waits at the end of its third wave.",
+                note = note, locked = not seen,
+                icon = function(cx, cy, a) ui.fishIcon(D.type, cx, cy, a, not seen, "champ_" .. id) end }
+        end
+        return out
+    end
     if tab == 1 then
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.get(id)

@@ -200,6 +200,10 @@ local function newEnemy(state, kind, slot)
   place(e)
   if slot then slot.occupant = e end
   state.aliens[#state.aliens + 1] = e
+  if state.run and state.mode ~= "title" then           -- (met: the Collection's fish book, fishbook.lua)
+    state.run.seen = state.run.seen or {}
+    state.run.seen["fish_" .. kind] = true
+  end
   return e
 end
 

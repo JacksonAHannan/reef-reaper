@@ -92,6 +92,10 @@ function Champions.spawn(state, id)
     if id == "greatcoiler" then e.coilR0, e.coilClose = Champions.COIL.R0, Champions.COIL.CLOSE end
     e.launchAt, e.entry = state.waveTime, "warp"
     state.championFor, state.championAt = state.wave, e
+    if state.run then                                  -- (met: the fish book, fishbook.lua)
+        state.run.seen = state.run.seen or {}
+        state.run.seen["champ_" .. id] = true
+    end
     local x, y = Champions.place(state)
     B.emit(state, "champion", x, y, { id = id, name = D.name, blurb = D.blurb })
     return e
