@@ -207,4 +207,5 @@ The design plan and progress are in [PLAN.md](PLAN.md).
 
 - **Engine:** [LÖVE](https://love2d.org/), under the zlib licence. The Windows build includes its licence.
 - **Sound effects:** processed from [Kenney](https://www.kenney.nl/)'s CC0 packs; see [audio/AUDIO.md](audio/AUDIO.md).
+- **Music:** written for the game in [Strudel](https://strudel.cc) (its drums from Strudel's RolandTR909 sample bank) and, for the boss layers, [LMMS](https://lmms.io/) (with some of LMMS's bundled samples); see [audio/AUDIO.md](audio/AUDIO.md).
 - **Reference photos:** the deep-sea reference images in `art/reference/` are public domain or Creative Commons. Their authors and licences are in [art/reference/deep-sea/SOURCES.md](art/reference/deep-sea/SOURCES.md).
