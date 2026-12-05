@@ -1809,7 +1809,7 @@ local MORE = {
             "Every 7 s, every poisoned fish passes 1 poison stack to its nearest neighbour.",
             "Every 7 s, every poisoned fish passes 2 poison stacks to its nearest neighbour.",
         } } },
-    { "bile_heart", { name = "Bile Heart", part = "HEART", family = "ACID", rarity = "common", like = "hydrothermal_vent",
+    { "bile_heart", { name = "Bile Heart", part = "HEART", family = "ACID", rarity = "common",
         text = {
             "Every 8 s, acid spills round you: a pool 140 px wide for 3 s, corroding 1 stack a second.",
             "Every 8 s, acid spills round you: a pool 140 px wide for 4 s, corroding 1 stack a second.",

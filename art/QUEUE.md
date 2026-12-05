@@ -2345,6 +2345,23 @@ with the music. Bosses go further.
      puppet_heart, ink_heart, tidal_heart, blood_pulse. After sheet 30: job
      5's last three (killing_beat, pearl_heart, clam_heart) and job 4's 21
      need sheets 31-33, past `ui.HD_SHEETS = 30` (for the code).
+   - Progress (2026-12-05): **bile_heart done** (`card_hd_30` frame 2,
+     `icons_items` frame 289, its `like =` removed; the commit that adds
+     this line): the heart in the dish as a glass heart, its lobes clear
+     and its ventricles brimming with glowing bile; the bile wells over the
+     aorta's cut end and pours off both sides in two arcs of drops to the
+     seabed, where it fills the bowl as an acid pool about 140 px wide round
+     the dish (tier I's pool; the dish sits in it). A sea bream on the left
+     and a boxfish on the right wade with their bellies under the surface,
+     pitted and fizzing, a few burn sparks over them (tier III). Icon: the
+     glass heart half-full of bile, overflowing from a stub. Its fish
+     measure 0.38. Weakest: the pool reads partly as a green floor at 1:1;
+     the fish are small and half hidden by the surface; the heart can read
+     as a flask more than an organ; tiers I and II (3 s, 4 s) are not told
+     apart. Next: meltdown (ACID) on frame 3, icon 290; then thunderheart,
+     lighthouse, bloom_heart, puppet_heart, ink_heart, tidal_heart,
+     blood_pulse; then `card_hd_31` (killing_beat, pearl_heart,
+     clam_heart).
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

@@ -2805,6 +2805,35 @@ rebuilding the item set, so it may be redesigned.
     px icon the heart's silhouette keeps to `coral` and `coral_mid`
     (`coral_dark` and `coral_deep` fail the edge rule), the vessels' cut
     ends a `coral_mid` rim round `coral_deep` a row down.
+    bile_heart (a glass heart 32 px wide in the dish's hole: a `mint` rim
+    on the lit left with a `mint_light` streak on the shoulders, a `mint_mid`
+    rim on the right with a `mint_deep` line inside it for the glass's
+    thickness; the lobes clear, tinted `mint_deep` so they read over the
+    dish's water; the ventricles brimming with bile from a level line, a
+    `mint_light` surface over `mint`, the body `mint_mid` going `mint_dark`
+    and `mint_deep` to the lower right, single `mint_light` bubbles; the
+    pulmonary trunk and vena cava clear tubes with `void` cut ends, the
+    aorta full, the bile welling over its lip and pouring off both sides as
+    a two-row ribbon that breaks into drops, a `mint_light` and `mint` head
+    on a `mint_mid` and `mint_dark` tail, falling in arcs to the seabed;
+    splashes a crown of `mint` and `mint_light` beads round a `mint_dark`
+    dimple; the pool fills the seabed's bowl to one level, 137 px wide, on
+    the atmosphere layer behind the dish: a `mint` surface with
+    `mint_light` glints and `mint_mid` troughs, `mint_mid`, `mint_dark`
+    and `mint_deep` rows below with ripple dashes; the fish wade with their
+    bellies under it, a `mint` waterline across the body with `mint_light`
+    ripples at its ends, the fish's steps below it shifted to the mint ramp;
+    corrosion pits `mint_mid` with a `mint_dark` core; bubbles single
+    `mint` and `mint_light` pixels; tier III's burn a few `amber` and
+    `amber_light` sparks). A liquid-filled heart with a straight midline
+    septum reads as a shield or a leaf: leave the septum out. A flat pool
+    with fish floating over it reads as a stage: sink the fish into it,
+    with a waterline across them. Spill drops one pixel each read as
+    sparkles: a ribbon off the lip breaking into tailed two-pixel drops
+    reads as liquid poured. In the 16 px icon a heart-shaped vessel without
+    a notch at the top reads as a gem: the notch and two lobes make it a
+    heart (the notch's floor takes `mint_mid`, not `mint_deep`, for the
+    edge rule).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
