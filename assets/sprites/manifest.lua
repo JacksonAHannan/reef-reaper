@@ -1857,6 +1857,40 @@ return {
         },
         faces = "up",
     },
+    eray = {
+        image = "eray.png",
+        frameW = 17,
+        frameH = 18,
+        pivot = { 8, 6 },
+        hitbox = { x = 2, y = 1, w = 13, h = 10 },
+        anims = {
+            charge = {
+                row = 2,
+                frames = 4,
+                durations = { 70, 70, 70, 70 },
+                loop = true,
+            },
+            charge_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 70, 70, 70, 70 },
+                loop = true,
+            },
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 150, 150, 150, 150, 150, 150 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 150, 150, 150, 150, 150, 150 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     champ_bellwether = {
         image = "champ_bellwether.png",
         frameW = 37,
@@ -3058,6 +3092,11 @@ return {
                 row = 0,
                 frames = 3,
                 names = { "bell_wedge", "lappet", "stomach" },
+            },
+            eray = {
+                row = 24,
+                frames = 3,
+                names = { "organ", "wing", "tail" },
             },
             fry = {
                 row = 6,

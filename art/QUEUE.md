@@ -26,6 +26,26 @@ with the music. Bosses go further.
    brightening, sparks crawling the disc's rim). About 13x10 art px (39x30
    at 3x). If the bolt chain reads thin as a line across the whole water, a
    `ray_current` sheet the code tiles edge to edge (`run` 3 frames).
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `art/pxo/eray.pxo` (layers `body` and `glow`), 17x18 frames, hitbox
+     2,1 13x10 (ENEMY_TYPES eray, 39x30 at 3x), anchor (8.5, 6), pivot
+     (8, 6), `faces = "up"`. A torpedo ray from above: a round dark disc
+     in a glow_dark rim with violet mottles, the two kidney-shaped
+     electric organs pale honeycomb (haze cells in steel) either side of
+     the head, eyes and spiracles, a red gut showing through, pelvic lobes
+     and a short tail with two dorsal fins and a caudal fin. `idle` 6
+     frames looping (150 ms each, 0.9 s): the disc's margin ripples, a bump
+     of the edge running front to back down both sides with its crest the
+     only lit stretch of rim; the organs' cells shimmer, alternate cells
+     trading (glow 40% of the body). `charge` 4 frames looping (70 ms
+     each): the organs blaze glow_light, the whole rim lit dim, violet and
+     blue-white sparks crawling down the rim from the snout on both sides
+     (49%). Meat chunks `organ`, `wing`, `tail`. Its stand-in is gone from
+     Game.ART_STANDIN. For the code: play `charge` while a.rayT (the
+     charge), `idle` otherwise; the line stays the bolt chain over its
+     glow. No `ray_current` sheet yet; draw one if a playtest says the
+     line is thin. Weak spots: charging, the pale organs and their light
+     read close to white; the tail's fins are single pixels.
 
 26. [ ] **The Latcher** (2026-12-04, Phase 3). game.lua `latcher`
    (attackers.lua Attackers.LATCH): a remora that dives at the creature and

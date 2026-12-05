@@ -36,8 +36,8 @@
 -- (art/QUEUE.md jobs 21-26): the shieldback's shell shard, carapace plate and
 -- fin; the coiler's jaw, banded body ring and tail tip; the chain jelly's
 -- bell corner, stomach and tentacle; the wrasse's head, flank and tail; the
--- latcher's disc, gut and tail; hand-drawn in Pixelorama in the same raw
--- palette.
+-- latcher's disc, gut and tail; the electric ray's organ, wing and tail;
+-- hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -903,6 +903,42 @@ return {
                 "..kkkkk..",
                 ".kk...kk.",
                 ".l.....l.",
+                ".........",
+            },
+        } },
+        -- eray: an electric organ's honeycomb, a scrap of the disc's margin, the tail
+        { name = "eray", names = { "organ", "wing", "tail" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "....l....",
+                "...kkk...",
+                "..k656k..",
+                "..k565k..",
+                "..k656k..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..kkk....",
+                ".k99gk...",
+                ".k9j9jk..",
+                "..kj99k..",
+                "...uuuk..",
+                "......l..",
+                ".........",
+            },
+            {
+                ".........",
+                "...uuu...",
+                "...kgk...",
+                "...kjk...",
+                "...kgk...",
+                "..kgjgk..",
+                "...kkk...",
+                "....l....",
                 ".........",
             },
         } },

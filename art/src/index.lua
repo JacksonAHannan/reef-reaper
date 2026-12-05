@@ -56,6 +56,7 @@ return {
     { name = "chainjelly", tier = 1, group = "enemies" },
     { name = "wrasse", tier = 1, group = "enemies" },
     { name = "latcher", tier = 1, group = "enemies" },
+    { name = "eray", tier = 1, group = "enemies" },
     -- The champions, one a depth (2026-12-04, art/QUEUE.md job 25), hand-drawn at their own size
     { name = "champ_bellwether", tier = 1, group = "enemies" },
     { name = "champ_tyrant", tier = 1, group = "enemies" },
