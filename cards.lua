@@ -1839,7 +1839,7 @@ local MORE = {
             "Every 8 s, a spore bloom bursts at the thickest school: 8 spores.",
             "Every 8 s, a bloom bursts 8 spores at the thickest school; their kills hatch one more.",
         } } },
-    { "puppet_heart", { name = "Puppet Heart", part = "HEART", family = "SPORE", rarity = "rare", like = "hatchlings",
+    { "puppet_heart", { name = "Puppet Heart", part = "HEART", family = "SPORE", rarity = "rare",
         text = {
             "Every 10 s, the healthiest fish within 250 px of you turns on its school.",
             "Every 7 s, the healthiest fish within 250 px of you turns on its school.",

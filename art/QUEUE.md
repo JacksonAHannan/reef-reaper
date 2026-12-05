@@ -2417,6 +2417,19 @@ with the music. Bosses go further.
      packed tight; tiers II and III (more spores, kills hatching) are not
      shown. Next: puppet_heart (HEART) on frame 7, icon 294; then
      ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **puppet_heart done** (`card_hd_30` frame 7,
+     `icons_items` frame 294, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish working a puppeteer's
+     control, a tilted wooden bar propped up by a fungal tendril; strings run
+     from the bar to two fish, one each side, each with a fungal stalk on
+     its head, turned on its school and biting a chromis. Icon: the heart
+     hung on two strings from a tilted bar. Its fish measure 0.26 (against
+     a card_hd_29 plate). Weakest: the heart itself is plain (only the bar
+     and strings make it a puppeteer); the strings are long thin stairs
+     over the wings; the plate shows tier III's two fish, so tiers I-II
+     are not told apart; the icon shows the heart as the puppet rather
+     than the puppeteer. Next: ink_heart (HEART) on frame 8, icon 295;
+     then tidal_heart, blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

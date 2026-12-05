@@ -2895,6 +2895,18 @@ rebuilding the item set, so it may be redesigned.
     glow ramp round the bloom, the two on the right turned to scatter).
     In the 16 px icon two sporangia over the lobes and mould threads
     across the heart read as a growth on it.
+    puppet_heart (the anatomical heart in the coral ramp, plain; over it a
+    puppeteer's control as a 3-row bar of `amber` over `amber_mid` over
+    `amber_dark`, tilted up a row every 14-15 px, `amber_light` at the
+    ends, propped up by a 2-px `acid_mid` and `acid_dark` tendril from the
+    middle vessel; four 1-px `acid_mid` strings stepping 2-5 px a row to
+    two 22x9 fish in the glow ramp, one each side, each string ending at
+    the fish's back or at a fungal stalk on its head with an `acid` head;
+    the fish carry `acid_dark` veins and a 2x2 `acid` eye; each bites a
+    16x7 chromis with a 7x7 flash between them). An upright control bar
+    over the heart reads as a cross: tilt it, drop its upright and hold it
+    up from below. In the 16 px icon the heart hung on two strings from a
+    tilted bar reads at once as a puppet.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
