@@ -74,6 +74,16 @@ Attackers.CHAIN = { DRIFT = 80, GAP = 240, SPREAD = 260, WARN = 0.9, ON = 1.2, O
 -- left on BITE s, it bites a layer and is gone. A dash flings it off at
 -- FLING px/s, bitten, dazed DAZE s.
 Attackers.LATCH = { SLOW = 0.22, MIN = 0.4, BITE = 3.0, FLING = 520, DAZE = 0.6 }
+-- The Convoy (waves.lua THEMES.convoy; 2026-12-04, the content-depth plan's
+-- second batch): carriers (a Brooder grown K x, HP x its health, WORTH x its
+-- meat) cross the water at SPEED px/s, AT down it, from FIRST s into the
+-- wave and every EVERY s, each ringed by its escort RING px out, turning,
+-- each escort shooting at the creature every FIRE s or so. A carrier eaten
+-- pays its hold (a free upgrade, kept for the shop); one that reaches the
+-- far side is gone with it. Carriers and escorts hold no place, so the wave
+-- does not wait for them; with its carrier gone an escort hunts the creature.
+Attackers.CONVOY = { K = 1.8, HP = 6, WORTH = 10, SPEED = 70, AT = 0.42, FIRST = 3, EVERY = 11, RING = 74,
+                     SPIN = 0.8, FIRE = 3.2, CRAWL = 150 }
 
 -- Whether a Chain pair's current is live now.
 function Attackers.chainLive(D)
@@ -491,6 +501,36 @@ function Attackers.updateEnemy(state, e, dt)
         e.exposedT = e.exposedT - dt
         if e.exposedT <= 0 then e.state = "returning" end
         return true
+    elseif s == "carrier" then
+        local W, C = state.world, Attackers.CONVOY
+        e.cx = e.cx + e.dir * C.SPEED * state.spec.speed * dt
+        e.vx, e.vy = e.dir * C.SPEED, 0
+        e.ringA = (e.ringA or 0) + C.SPIN * dt
+        if (e.dir == 1 and e.cx > W.right + 80) or (e.dir == -1 and e.cx < W.left - 80) then
+            e.gone = true                                            -- (away with its hold)
+            B.emit(state, "convoyescape", math.max(W.left, math.min(W.right, e.cx)), e.cy)
+        end
+        return true
+    elseif s == "escort" then
+        local C, cr = Attackers.CONVOY, e.escortOf
+        if not cr or cr.dead or cr.gone or cr.state ~= "carrier" then
+            e.state, e.escortOf, e.crawl = "crawling", nil, C.CRAWL     -- (its carrier gone: it hunts you)
+            return true
+        end
+        local a = (cr.ringA or 0) + e.ringSlot
+        local x0, y0 = e.cx, e.cy
+        e.cx, e.cy = cr.cx + math.cos(a) * C.RING, cr.cy + math.sin(a) * C.RING * 0.8
+        if dt > 0 then e.vx, e.vy = (e.cx - x0) / dt, (e.cy - y0) / dt end
+        e.fireAt = (e.fireAt or C.FIRE) - dt
+        if e.fireAt <= 0 then
+            e.fireAt = C.FIRE * (0.7 + 0.6 * state.rng:random())
+            local W = state.world
+            if e.cx > W.left and e.cx < W.right and B.countAlienBullets(state) < B.maxAlienBullets(state) then
+                local px, py = B.playerCenter(state)
+                B.fireAlien(state, e.cx, e.cy, px, py, B.PELLET_SPEED, nil, e.type, e)
+            end
+        end
+        return true
     elseif s == "latched" then
         local L = Attackers.LATCH
         local px, py = B.playerCenter(state)
@@ -707,6 +747,30 @@ end
 
 function Attackers.update(state, dt)
     updateLobs(state, dt, false)
+    -- The Convoy's carriers set out on their clock.
+    local cv = state.spec and state.spec.convoy
+    if cv and (state.convoySent or 0) < cv.n then
+        local C = Attackers.CONVOY
+        if (state.waveTime or 0) >= C.FIRST + (state.convoySent or 0) * C.EVERY then
+            state.convoySent = (state.convoySent or 0) + 1
+            local W = state.world
+            local dir = (state.convoySent % 2 == 1) and 1 or -1
+            local cr = B.newEnemy(state, "brooder", nil)
+            cr.hp = cr.hp * C.HP
+            cr.maxHp, cr.worthMul, cr.drawK, cr.carrier, cr.dir = cr.hp, C.WORTH, C.K, true, dir
+            cr.w, cr.h = math.floor(cr.w * C.K * 0.8), math.floor(cr.h * C.K * 0.8)
+            cr.state = "carrier"
+            cr.cx, cr.cy = (dir == 1) and (W.left - 70) or (W.right + 70), W.top + (W.zoneBottom - W.top) * C.AT
+            for i = 1, #cv.escort do
+                local kind = ({ D = "drone", V = "diver", P = "plated", L = "lanternfish" })[cv.escort:sub(i, i)] or "drone"
+                local es = B.newEnemy(state, kind, nil)
+                es.state, es.escortOf, es.ringSlot = "escort", cr, (i - 1) * 2 * math.pi / #cv.escort
+                es.cx, es.cy = cr.cx, cr.cy
+                es.fireAt = C.FIRE * (0.4 + 0.8 * state.rng:random())
+            end
+            B.emit(state, "convoy", (dir == 1) and W.left or W.right, cr.cy, { dir = dir })
+        end
+    end
     -- Latchers clinging slow the creature.
     local clung = 0
     for _, e in ipairs(state.aliens) do if e.state == "latched" then clung = clung + 1 end end
@@ -771,6 +835,7 @@ function Attackers.reset(state)
     state.coilTimer, state.chainJellyTimer, state.mendTimer = nil, nil, nil   -- (the fish built round the dash)
     state.championAt, state.championFor = nil, nil                          -- (champions.lua)
     state.latchSlow = nil
+    state.convoySent = nil
 end
 
 return Attackers

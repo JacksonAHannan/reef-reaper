@@ -852,6 +852,10 @@ local function killAlien(state, index, bite)
   a.dead = true
   if a.slot and a.slot.occupant == a then a.slot.occupant = nil end
   local t = ENEMY_TYPES[a.type]
+  if a.carrier then                                  -- (a Convoy's carrier eaten: its hold, attackers.lua)
+    state.freeUpgrades = (state.freeUpgrades or 0) + 1
+    emit(state, "convoyloot", a.cx, a.cy, { n = state.freeUpgrades })
+  end
   if a.champion then                                 -- (a depth's champion eaten: champions.lua)
     if state.championAt == a then state.championAt = nil end
     emit(state, "championdown", a.cx, a.cy, { id = a.champion })

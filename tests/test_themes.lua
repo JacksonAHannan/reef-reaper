@@ -248,6 +248,44 @@ return {
         t.ok(false, "no head shot")
     end,
 
+    ["the Convoy: carriers cross with their escorts; one eaten pays its hold, one away is gone"] = function(t)
+        local Attackers = require("attackers")
+        local C = Attackers.CONVOY
+        local g = themed(6, "convoy")
+        wait(g, C.FIRST + 0.5)
+        local cr, escorts
+        for _, a in ipairs(g.aliens) do if a.carrier == true then cr = a end end
+        t.ok(cr, "a carrier sets out")
+        escorts = 0
+        for _, a in ipairs(g.aliens) do if a.state == "escort" and a.escortOf == cr then escorts = escorts + 1 end end
+        t.eq(escorts, 6, "its escort")
+        local x = cr.cx
+        wait(g, 1)
+        t.ok((cr.cx - x) * cr.dir > 30, "crossing")
+        -- Eaten: its hold.
+        local free = g.freeUpgrades or 0
+        H.shootDead(g, cr)
+        local loot = false
+        for _ = 1, 3 do g.player.invulnerable = 999; g.fireCooldown = math.huge; g:update(DT, {}); loot = loot or H.hasEvent(g, "convoyloot") end
+        t.ok(cr.dead and loot, "eaten, its hold")
+        t.eq(g.freeUpgrades, free + 1, "a free upgrade kept for the shop")
+        wait(g, 0.5)
+        for _, a in ipairs(g.aliens) do t.ok(a.state ~= "escort" or a.escortOf ~= cr, "its escort hunts") end
+        -- The next one, let go: away.
+        wait(g, C.EVERY)
+        local cr2
+        for _, a in ipairs(g.aliens) do if a.carrier == true and a ~= cr then cr2 = a end end
+        t.ok(cr2, "the next carrier")
+        local escaped = false
+        for _ = 1, math.floor(40 / DT) do
+            g.player.invulnerable = 999; g.fireCooldown = math.huge
+            g:update(DT, {})
+            escaped = escaped or H.hasEvent(g, "convoyescape")
+            if escaped then break end
+        end
+        t.ok(escaped, "it got away")
+    end,
+
     -- (The owner's pick, 2026-12-04: each route a theme and a water.)
     ["before a themed wave each water is a route with its theme; the one taken sets the wave"] = function(t)
         Game.THEMES_ON = true

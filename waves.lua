@@ -228,13 +228,20 @@ Waves.THEMES = {
                { layout = { "S.OS..SO.S", "VVVVVVVVVV", "K.KK.KK.KK" }, snipe = 3.0, lob = 4.5 },
                { layout = { "SSOSCCSOSS", "VVVVVVVVVV", "VVVVVVVVVV", "KKKK.KKKKK" }, snipe = 2.7, lob = 4.0 } },
         fire = 1.3 },
+    -- The Convoy: laden carriers cross with their escorts (attackers.lua
+    -- Attackers.CONVOY); eat one before it gets away for its hold.
+    convoy = { name = "THE CONVOY", shape = "top", sectors = { 2, 3 }, budget = 0.6,
+        blurb = "Laden carriers cross with their escorts. Catch one before it gets away.",
+        by = { nil,
+               { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD" }, convoy = { n = 2, escort = "DDDDDD" } },
+               { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL" }, convoy = { n = 3, escort = "PDVDPDVD" } } } },
     lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
         blurb = "Lantern shoals screen the snipers behind them.",
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
 }
-Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall" }
+Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -402,6 +409,7 @@ function Waves.themed(spec, src, T, by, k, id)
         if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS end
     end
     if by.brood then spec.brood = true end
+    if by.convoy then spec.convoy = by.convoy end
     spec.slots = {}
     if T.shape == "conga" then
         for n, chain in ipairs(by.chains) do

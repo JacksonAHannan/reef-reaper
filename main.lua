@@ -898,6 +898,16 @@ local function handleEvent(e)
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)
+    elseif kind == "convoy" then                        -- (a Convoy's carrier sets out: attackers.lua)
+        toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
+        Sound.play("tell_brood", 0.8, fx.panX(x))
+    elseif kind == "convoyescape" then
+        toast = { text = "THE CARRIER GOT AWAY", color = CORAL, t0 = now() }
+        Sound.play("warp", 0.6, fx.panX(x))
+    elseif kind == "convoyloot" then
+        toast = { text = "ITS HOLD: A FREE UPGRADE", color = MINT, t0 = now() }
+        Sound.play("levelup", 0.8)
+        Effects.gore(x, y, 2)
     elseif kind == "latch" then                         -- (a Latcher clinging: attackers.lua)
         Sound.play("squid_suck", 0.6, fx.panX(x))
         ui.tip("latch")
@@ -7499,6 +7509,15 @@ local function drawAliens(state)
         if a.type == "shieldback" and a.face and a.state ~= "queued" and a.state ~= "warping" then fx.drawShell(a, t) end
         if a.type == "coiler" then fx.drawCoil(a, t) end
         if a.champion then fx.drawChampionTell(a, t) end
+        if a.carrier and a.state == "carrier" and a.maxHp then   -- (a carrier's health, over it: the chase)
+            local S = Sprites.SCALE
+            local bw, by = math.max(a.w, 60), a.cy - a.h / 2 - 4 * S
+            local bx = a.cx - bw / 2
+            love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.85)
+            love.graphics.rectangle("fill", fx.tellSnap(bx - S), fx.tellSnap(by - S), bw + 2 * S, 3 * S)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+            love.graphics.rectangle("fill", fx.tellSnap(bx), fx.tellSnap(by), math.max(S, bw * math.max(0, a.hp / a.maxHp)), S)
+        end
         if a.state == "latched" and a.latchT then            -- (its bite coming: a coral arc filling)
             local k = math.min(1, a.latchT / Attackers.LATCH.BITE)
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)

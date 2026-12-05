@@ -123,8 +123,9 @@ water, Predator Pack comes from both walls at once, Minefield drifts mines down
 through thin schools, Spawning Run's brooders lay fry as fast as you eat, and
 the Lantern Gauntlet screens its snipers behind shoals of lanternfish, From
 Below's schools rise from the seabed behind you, and the Conga's chains wind
-through the water, splitting wherever you cut them, and the Shield Wall
-screens its shooters behind a line of Shieldbacks.
+through the water, splitting wherever you cut them, the Shield Wall
+screens its shooters behind a line of Shieldbacks, and in the Convoy laden
+carriers cross with their escorts (eat one before it gets away for its hold).
 
 Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
 the creature select, Tab, or the run summary; left/right picks the creature) on
