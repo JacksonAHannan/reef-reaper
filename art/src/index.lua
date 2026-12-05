@@ -54,6 +54,7 @@ return {
     { name = "coiler", tier = 1, group = "enemies" },
     { name = "coiler_body", tier = 1, group = "enemies" },
     { name = "chainjelly", tier = 1, group = "enemies" },
+    { name = "wrasse", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },
@@ -93,6 +94,7 @@ return {
     { name = "rift_crack", tier = 1, group = "effects" },
     { name = "shadowfin_shadow", tier = 1, group = "effects" },
     { name = "tell_chevron", tier = 1, group = "effects" },
+    { name = "mend_motes", tier = 1, group = "effects" },
     -- Tiger's bite and gorging bite (art/QUEUE.md job 19), hand-drawn
     { name = "tiger_bite", tier = 1, group = "effects" },
     { name = "tiger_gorge", tier = 1, group = "effects" },

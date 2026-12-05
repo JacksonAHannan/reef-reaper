@@ -1785,6 +1785,32 @@ return {
             { x = 10, y = 10, n = 6, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    wrasse = {
+        image = "wrasse.png",
+        frameW = 9,
+        frameH = 15,
+        pivot = { 4, 7 },
+        hitbox = { x = 0, y = 4, w = 9, h = 7 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 120, 100, 140, 120, 100, 140 },
+                loop = true,
+            },
+        },
+        faces = "up",
+        tentacles = {
+            { x = 1, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+            { x = 7, y = 13, n = 3, ramp = "glow", spacing = 2, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2697,6 +2723,38 @@ return {
             },
         },
     },
+    mend_motes = {
+        image = "mend_motes.png",
+        frameW = 15,
+        frameH = 15,
+        pivot = { 7, 7 },
+        anims = {
+            mote = {
+                row = 0,
+                frames = 4,
+                durations = { 80, 60, 80, 100 },
+                loop = true,
+            },
+            mote_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 80, 60, 80, 100 },
+                loop = true,
+            },
+            ring = {
+                row = 2,
+                frames = 3,
+                durations = { 90, 90, 90 },
+                loop = true,
+            },
+            ring_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 90, 90, 90 },
+                loop = true,
+            },
+        },
+    },
     tiger_bite = {
         image = "tiger_bite.png",
         frameW = 54,
@@ -2903,6 +2961,11 @@ return {
                 row = 14,
                 frames = 3,
                 names = { "light_organ", "fin", "flank" },
+            },
+            wrasse = {
+                row = 22,
+                frames = 3,
+                names = { "head", "flank", "tail" },
             },
         },
     },

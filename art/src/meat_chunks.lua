@@ -35,8 +35,8 @@
 -- 2026-12-04: chunks for the fish built around the dash as their art lands
 -- (art/QUEUE.md jobs 21-26): the shieldback's shell shard, carapace plate and
 -- fin; the coiler's jaw, banded body ring and tail tip; the chain jelly's
--- bell corner, stomach and tentacle; hand-drawn in Pixelorama in the same raw
--- palette.
+-- bell corner, stomach and tentacle; the wrasse's head, flank and tail;
+-- hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -830,6 +830,42 @@ return {
                 "..kjk....",
                 ".klk.....",
                 ".kk......",
+                ".........",
+            },
+        } },
+        -- wrasse: a head with an eye and the stripe, a striped flank, the forked tail
+        { name = "wrasse", names = { "head", "flank", "tail" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "....k....",
+                "...kjk...",
+                "..k1fll..",
+                "..kjfjk..",
+                "..uqfqu..",
+                "...uuu...",
+                ".........",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..kkkk...",
+                ".kjflk...",
+                ".kjfjjk..",
+                ".kjjfjk..",
+                "..uqfqu..",
+                "...uuu...",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "...uuu...",
+                "...kfk...",
+                "...kfk...",
+                "..kkfkk..",
+                ".kjkkkjk.",
+                ".kl...lk.",
                 ".........",
             },
         } },

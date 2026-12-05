@@ -129,6 +129,25 @@ with the music. Bosses go further.
    effects sheet) for the mending: `mote` (3-4 frames, a mint speck that
    the code chains from the wrasse to its patient) and `ring` (a soft mint
    rim the code scales round the patient). About 9x7 art px (27x21 at 3x).
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `wrasse` (art/pxo/wrasse.pxo, layers `body` and `glow`): 9x15 frames,
+     hitbox 0,4 9x7, anchor (4.5, 7.5) at the body's middle (the fish is
+     longer than its box), `faces = "up"`, two code-drawn streamers from
+     the tail's tips. A slender translucent fish, its dark stripe the light
+     (the blue streak) with a pulse running eyes to tail; `idle` 6 frames
+     looping (120/100/140/120/100/140 ms: the pectorals row twice while the
+     tail wags each way), glow 39-43%. `mend_motes` (art/pxo/mend_motes.pxo,
+     group effects): 15x15 frames, pivot (7, 7); `mote` 4 frames looping
+     (80/60/80/100 ms: a mint speck twinkling to a cross and back), `ring` 3
+     frames looping (90 ms: a mint_dark rim 13 px across, a light chasing
+     clockwise round it). Meat chunks `head`, `flank`, `tail`. Its stand-in
+     is gone from Game.ART_STANDIN. For the code: chain `mote` from the
+     wrasse to its patient (each its own phase, moving along the line) and
+     scale `ring` round the patient, body then glow added, as the interim
+     motes and ring are drawn now. Weak spots: mint is the player's colour,
+     as the job asked; if the mending reads as the creature's, re-tint the
+     motes in code (a glow or violet tint) or ask for them redrawn; at 3x
+     the wrasse is a thin sliver, its fins single pixels.
 
 21. [ ] **The Shieldback** (2026-12-04, the content-depth plan's Phase 3,
    overnight on the owner's standing approval: fish built around the dash).
