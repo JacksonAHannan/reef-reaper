@@ -2136,7 +2136,24 @@ rebuilding the item set, so it may be redesigned.
     major biting the rotted tail, its snout blotched), skewer (a lance of
     `mint_light` between `mint` rows with `mint_dark` edges, `mint_mid` and
     `mint_dark` through each body over clumped `mint_deep`, an ivory burst
-    at each mouth, cones of single drops onto the fish beside). Venom drawn
+    at each mouth, cones of single drops onto the fish beside),
+    stilling_light (a prism of light with pyramid tips: edges `amber_light`
+    on the lit upper left falling to `amber` and `amber_mid`, its face
+    lines and shaded faces `amber_dark` dithered on the atmosphere layer
+    behind the fish, a lit top face, a sheen streak of `amber_light` over
+    the fish, the light pooled on the seabed under it; bubbles stopped in
+    place; cracks of `amber_light` with `amber` shadows from a white-hot
+    strike), endless_hunger (the Glass Medusa as a cup opening behind it:
+    `violet_deep` glass walls with a `violet_dark` outline, a specular
+    streak of `violet_light` and `violet`, comb rows of two-pixel prism
+    dashes, a scalloped `mint_mid` margin with violet eyes and ivory hooks
+    at the lappets; the gut `mint_deep` in a `mint_dark` wall, bones in
+    `haze`, `steel` and `bone_warm`, meat in the coral ramp; tentacles as
+    hand-stepped waves, `mint_mid` over `mint_dark`, beaded `coral_mid`).
+    A bell drawn as a half-ellipse with a straight margin reads as a
+    capsule; hollowed into a cup with a scalloped lip and waving tentacles
+    it reads as a jellyfish. A fish in a lens-shaped outline reads as an
+    eye at 16 px: square the block off. Venom drawn
     as round glows with dithered halos read as stars on a fish; a stain
     over half the body with a ragged front reads as disease, and blisters
     spread evenly read as polka dots until they are clustered. A

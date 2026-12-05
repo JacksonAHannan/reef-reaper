@@ -1367,6 +1367,28 @@ with the music. Bosses go further.
      stripe. Next: stilling_light, endless_hunger, thornback on `card_hd_25`
      frames 7-9, icons from 245; then the rest of job 5 by
      `grep -n 'like = "' cards.lua` on a new plate-style `card_hd_26`.
+   - Progress (2026-12-05): **stilling_light and endless_hunger done**
+     (`card_hd_25` frames 7-8, `icons_items` frames 245-246, their `art =`
+     removed; the commit that adds this line). stilling_light: a parrotfish
+     stilled mid-gasp inside a pyramid-tipped prism of amber light (faces
+     tinted on the atmosphere layer behind it, edges and face lines over
+     it, a sheen streak, its bubbles stopped mid-rise, the light falling on
+     the seabed under it); a mint glob strikes its upper tip, a white-hot
+     burst and cracks running into it; the nearest fish, a rabbitfish, is
+     half encased in a crystal forming round its head. endless_hunger: the
+     creature as the Glass Medusa swimming bell-first, its bell a cup of
+     dark violet glass (a specular streak, comb rows, a scalloped teal
+     margin with violet eyes and ivory hooks) showing a gut packed with
+     two skeletons, torn meat and the newest kill dissolving; its bloody
+     oral arms haul a lizardfish into its mouth and its waving tentacles
+     hold a filefish and snag a silverside. Icons: a fish in a block of
+     amber, a glob cracking its corner; the bell with a skeleton in its gut
+     over tentacles holding a fish. Their fish measure 0.35 and 0.42.
+     Weakest: the crystal's bright outline still has something of a
+     lozenge frame, and the parrotfish's dorsal is a comb; the medusa's
+     tentacles are an even zigzag of one weight. Next: thornback on
+     `card_hd_25` frame 9, icon 247; then the rest of job 5 by
+     `grep -n 'like = "' cards.lua` on a new plate-style `card_hd_26`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

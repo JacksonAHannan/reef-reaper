@@ -1050,7 +1050,6 @@ Cards.DEFS = {
     },
     stilling_light = {
         name = "Stilling Light", part = "CREST", family = "LIGHT", rarity = "keystone", keystone = true,
-        art = "cold_light",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Paralysed fish stay paralysed until you hit them again; that hit deals double.",
             "Paralysed fish stay paralysed until you hit them again; that hit deals triple.",
@@ -1084,7 +1083,6 @@ Cards.DEFS = {
     },
     endless_hunger = {
         name = "Endless Hunger", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
-        art = "tapeworm",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Your kill chain never times out: only a crack ends it.",
             "Your kill chain never times out, and its meat steps come a fifth sooner.",
