@@ -2520,6 +2520,18 @@ rebuilding the item set, so it may be redesigned.
     flying saucer: draw a fish with a head, a tail and a body that
     tapers. Rows typed freehand drift; build long rows from hand-typed
     segments with the typing aid and check their widths.
+    bone_feast (chitin in the mint ramp: arched bands seven rows deep,
+    a `mint_deep` seam row, `mint_mid` body (`mint_dark` on the shadow
+    side), a `mint` rim and a `mint_light` highlight on each lower edge,
+    the arc stepped in runs of 2, 4, 5, 11, 5, 4, 2 columns; the forming
+    band bone with `mint` joints; an elite marked in the magenta ramp, a
+    crest of spines `magenta_light` tipped over `magenta_mid` membrane on a
+    `magenta_dark` base, a magenta eye, magenta speckles on its flank).
+    Arched bands filling the dish edge to edge with plate seams read as a
+    brick wall; trimmed to a dome they read as a pagoda or a cloche: chitin
+    wants the creature's body round it (a curled back, a head or tail)
+    to read as armour. Two plates' plain fish in the same steps match each
+    other (0.61): pattern every fish.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

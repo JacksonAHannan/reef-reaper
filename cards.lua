@@ -1699,7 +1699,7 @@ local MORE = {
             "Every 35 meat you eat loads a shell.",
             "Every 35 meat eaten loads a shell; with 3 loaded, kills throw 2 bone splinters.",
         } } },
-    { "bone_feast", { name = "Bone Feast", part = "BELLY", family = "SHELL", rarity = "rare", like = "shrapnel_bones",
+    { "bone_feast", { name = "Bone Feast", part = "BELLY", family = "SHELL", rarity = "rare",
         text = {
             "Killing an elite regrows a chitin layer, once a wave.",
             "Killing an elite regrows a chitin layer, twice a wave.",

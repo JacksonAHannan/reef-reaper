@@ -1897,6 +1897,23 @@ with the music. Bosses go further.
      pearls are three copies of one sprite (they are made things). Next:
      bone_feast (SHELL) on frame 5, icon 272; then weeping_hide,
      puffer_hide, acid_blood, seeping_hide, charged_hide.
+   - Progress (2026-12-05): **bone_feast done** (`card_hd_28` frame 5,
+     `icons_items` frame 272, its `like =` removed; the commit that adds
+     this line): the creature's chitin regrowing in the dish, arched mint
+     bands shingled into a dome, each with a lit rim over a dark seam and
+     cut into plates, the newest band at its foot still bone (ivory, bone,
+     haze) with mint glowing in the joints where it fuses; on the right an
+     elite killed (a magenta crest of spines, a magenta eye and anal fin,
+     magenta speckles), its rear half stripped to the spine, ribs and tail
+     rays, its bones streaming in shards along the seabed into the new
+     band. Icon: the banded mint dome on a band of bone, a magenta-tipped
+     shard flying in. Its fish measures 0.58 (0.61 against the bigeye on
+     frame 4 before the speckles; it is close to the limit). Weakest: the
+     banded dome reads as a stacked pagoda or a cloche more than armour
+     (a brick-seamed block before it was trimmed); the shards are small
+     dashes along the seabed; the icon is the same tiered dome. Next:
+     weeping_hide (VENOM) on frame 6, icon 273; then puffer_hide,
+     acid_blood, seeping_hide, charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
