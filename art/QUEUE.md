@@ -72,7 +72,19 @@ with the music. Bosses go further.
      contract (17x17, hitbox 2,3 13x12, faces down, idle 6, block 3,
      cracked 4, each with `_glow`). Weak spot: the elder's shell is the
      brightest body colour on any fish (its trick), so its glint reads
-     faintly. Next: `chainjelly_adult`.
+     faintly.
+   - Progress (2026-12-05, W14): **Chain Jelly drawn**: `chainjelly_adult`
+     (magenta gonads; the nerve ring lit end to end at rest with a magenta
+     knot; a magenta crackle opposite the blue one each frame; live, the
+     gonads flush magenta and magenta sparks fly; the inner tentacles
+     magenta; glow 41-51%, live 82-84%) and `chainjelly_elder` (a heavier
+     bell, a second margin row and trailing filaments; dead gonads, two
+     scars, three eyes a side; three ember knots on the ring burning in
+     turn, the eyes opening one at a time, all of them at once in the calm
+     frame; live, an ember ring with ember_light knots; outer tentacles
+     ember, inner n 9; glow 11-19%, live 50-52%), both to the base
+     contract (14x13, hitbox 2,1 10x10, idle 5 and live 3 with `_glow`).
+     Next: `eray_adult`.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,

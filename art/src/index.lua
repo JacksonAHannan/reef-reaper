@@ -62,6 +62,8 @@ return {
     { name = "latcher_elder", tier = 1, group = "enemies" },
     { name = "shieldback_adult", tier = 1, group = "enemies" },
     { name = "shieldback_elder", tier = 1, group = "enemies" },
+    { name = "chainjelly_adult", tier = 1, group = "enemies" },
+    { name = "chainjelly_elder", tier = 1, group = "enemies" },
     -- The champions, one a depth (2026-12-04, art/QUEUE.md job 25), hand-drawn at their own size
     { name = "champ_bellwether", tier = 1, group = "enemies" },
     { name = "champ_tyrant", tier = 1, group = "enemies" },
