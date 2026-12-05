@@ -31,6 +31,10 @@
 -- bellshell's shell shard, hood and tentacle; the brooder's sac shard, head
 -- and tail; the pilferer's arm, mantle and fin; hand-drawn in Pixelorama in
 -- the same raw palette.
+--
+-- 2026-12-04: chunks for the fish built around the dash as their art lands
+-- (art/QUEUE.md jobs 21-26): the shieldback's shell shard, carapace plate and
+-- fin; hand-drawn in Pixelorama in the same raw palette.
 return {
     frameW = 9, frameH = 9,
     pivot = { 4, 4 },
@@ -716,6 +720,42 @@ return {
                 "..kjjk...",
                 "..uqqu...",
                 "...uu....",
+                ".........",
+            },
+        } },
+        -- shieldback: a shard of its nacre shell with a scrap of flesh, a carapace plate, a torn pectoral fin
+        { name = "shieldback", names = { "shell_shard", "plate", "fin" }, particles = "a dying light is a single pixel", frames = {
+            {
+                ".........",
+                "..55.....",
+                ".5gl5....",
+                ".5gfg5...",
+                "..5gfg5..",
+                "..55gfgg.",
+                "...5uqqg.",
+                "....uuu..",
+                ".........",
+            },
+            {
+                ".........",
+                "..kkkkk..",
+                ".kjjljjk.",
+                ".kkjjjkk.",
+                ".kjkkkjk.",
+                ".kjqRqjk.",
+                "..uqqqu..",
+                "...uuu...",
+                ".........",
+            },
+            {
+                ".........",
+                ".........",
+                "..kk.....",
+                ".kjjk....",
+                ".kjljk...",
+                "..kjjqu..",
+                "...kquu..",
+                "....u....",
                 ".........",
             },
         } },

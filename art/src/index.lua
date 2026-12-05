@@ -49,6 +49,8 @@ return {
     { name = "bellshell", tier = 1, group = "enemies" },
     { name = "brooder", tier = 1, group = "enemies" },
     { name = "pilferer", tier = 1, group = "enemies" },
+    -- The fish built around the dash (2026-12-04, art/QUEUE.md jobs 21-26), hand-drawn
+    { name = "shieldback", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },

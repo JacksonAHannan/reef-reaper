@@ -97,6 +97,26 @@ with the music. Bosses go further.
    `block` (3 frames, once: the plate flaring where a glob glanced off).
    About 13x12 art px (the formation's 39x36 at 3x). When it lands, the code
    drops its stand-in and the interim arc and turns the sprite.
+   - Progress (2026-12-04): **drawn** (the commit that adds this line):
+     `art/pxo/shieldback.pxo` (layers `body` and `glow`), 17x17 frames,
+     hitbox 2,3 13x12 (anchor (8.5, 9), the body's centre), pivot (8, 9),
+     drawn facing +y, `meta.faces = "down"`. `idle` 6 frames looping
+     (150/120/120/140/200/170 ms): the pectorals scull in turn and the tail
+     sways a pixel; one light travels from the tail down the two plate
+     seams into the shell and sweeps its crest blue-white to violet at the
+     horns; the gills breathe. Glow 36-48% of the body, body luminance
+     0.081 (the jellies' range). `block` 3 frames once (70/110/160 ms): the
+     shell flares blue-white from its middle throwing sparks, the flare runs
+     out to the horns, then settles; the fins flinch back. The shell is dark
+     nacre (a steel rim, a violet_dark crest, a violet_deep inner edge), its
+     iridescence all in `_glow`, not pale. Meat chunks `shell_shard`,
+     `plate`, `fin`. Its stand-in is gone from Game.ART_STANDIN. For the
+     code: turn it with `rot = a.face - pi/2` about the anchor; play `block`
+     once from fx.shellFlash; drop fx.drawShell's interim arc (the shell is
+     in the sprite: its front rim 5.5 art px ahead of the anchor, its horns
+     wrapping about 80 degrees either side, a little wider than ARC's 62).
+     Weak spots: the seams' travelling light is subtle at 3x on frames 2-3;
+     `block`'s first frame whitens the whole shell for its 70 ms.
 
 18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
    attacks "more visually coherent with the rest of the style of the

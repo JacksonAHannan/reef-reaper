@@ -1642,6 +1642,40 @@ return {
             { x = 10, y = 8, n = 3, ramp = "glow", spacing = 2, width = 1 },
         },
     },
+    shieldback = {
+        image = "shieldback.png",
+        frameW = 17,
+        frameH = 17,
+        pivot = { 8, 9 },
+        hitbox = { x = 2, y = 3, w = 13, h = 12 },
+        anims = {
+            block = {
+                row = 2,
+                frames = 3,
+                durations = { 70, 110, 160 },
+                loop = false,
+            },
+            block_glow = {
+                row = 3,
+                frames = 3,
+                durations = { 70, 110, 160 },
+                loop = false,
+            },
+            idle = {
+                row = 0,
+                frames = 6,
+                durations = { 150, 120, 120, 140, 200, 170 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 6,
+                durations = { 150, 120, 120, 140, 200, 170 },
+                loop = true,
+            },
+        },
+        faces = "down",
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,
@@ -2725,6 +2759,11 @@ return {
                 row = 15,
                 frames = 3,
                 names = { "wing", "tail", "head" },
+            },
+            shieldback = {
+                row = 19,
+                frames = 3,
+                names = { "shell_shard", "plate", "fin" },
             },
             sniper = {
                 row = 3,
