@@ -1,5 +1,8 @@
 -- Shared helpers for the simulation tests (loaded with love.filesystem.load).
 local Game = require("game")
+-- A wave's own fish, as its table lays them out: the themed waves are
+-- tested on their own (test_themes.lua turns them on).
+Game.THEMES_ON = false
 
 local H = {}
 H.DT = 1 / 120

@@ -483,6 +483,7 @@ Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
 Game.SNAP = SNAP
+Game.THEMES_ON = true                   -- a run draws its themed waves (waves.lua THEMES)
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
 Game.JAW_FAN = 0.22                -- rad between the Moray's Jaws (one a Maw: body.lua Body.maws)
@@ -3533,6 +3534,10 @@ function Game:start(seed)
   state.threatRules = require("threat").rules(state.threat)
   state.run = newRun()
   state.run.threat = state.threat
+  -- Its themed waves (waves.lua; the owner, 2026-12-04): drawn from their
+  -- own stream, so the swarm's and the picks' stay as they were. (The tests
+  -- of one wave's own fish turn them off: tests/helpers.lua.)
+  state.run.themes = Game.THEMES_ON and Waves.drawThemes(RNG.new(state.runSeed * 17 + 3), Waves.LAST_DEFINED + 40) or {}
   state.draft = nil
   local tree = Game.workshopOf(state)
   state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(tree) + state.threatRules.rerolls)

@@ -1011,6 +1011,9 @@ local function handleEvent(e)
             fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0,
                 art = art, rot = rot }
         end
+    elseif kind == "theme" then                         -- a themed wave begins (waves.lua THEMES): its banner
+        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        Sound.play("tell_pulse", 0.8)
     elseif kind == "wave" then
         Sound.motherActive = false                         -- a crossing mothership leaves with the wave
         Sound.stopHum()
@@ -14305,6 +14308,29 @@ end
 function ui.shopHolding() return SH.ui.held ~= nil end
 
 -- A short line after a pick ("RAPID FIRE II", or an evolution).
+-- A themed wave's banner (the owner, 2026-12-04: themed waves "that feel
+-- distinct and unique"): its name and what it does, swelling in across the
+-- upper water and fading after FX.THEME_TIME s.
+fx.THEME_TIME = 3.0
+function fx.drawThemeBanner()
+    local b = fx.themeBanner
+    if not b then return end
+    local t = now() - b.t0
+    if t > fx.THEME_TIME then fx.themeBanner = nil; return end
+    local a = math.min(1, t / 0.25) * math.min(1, (fx.THEME_TIME - t) / 0.6)
+    local s = settings.reducedMotion and 1 or (1 + 0.25 * math.max(0, 1 - t / 0.3) ^ 2)
+    love.graphics.push()
+    love.graphics.translate(VIEW_W / 2, 150)
+    love.graphics.scale(s, s)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.55 * a)
+    love.graphics.rectangle("fill", -VIEW_W / 2, -46, VIEW_W, 104)
+    love.graphics.setFont(fonts.big)
+    ui.heading(b.name, -VIEW_W / 2, -40, VIEW_W, AMBER, CORAL, 4)
+    love.graphics.setFont(fonts.small)
+    ui.shadowPrintf(b.blurb or "", -VIEW_W / 2, 26, VIEW_W, "center", IVORY, 0.85 * a)
+    love.graphics.pop()
+end
+
 local function drawToast()
     if not toast then return end
     local k = (now() - toast.t0) / (toast.life or 2.4)
@@ -14995,7 +15021,7 @@ local function drawPlayfield(state)
     fx.drawGape(state)
     fx.drawMotes()
     fx.drawCurrentEdge()
-    if state.mode == "playing" then drawToast() end
+    if state.mode == "playing" then drawToast(); fx.drawThemeBanner() end
 
     if flash > 0 and not settings.reducedMotion then
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], settings.reduceFlash and math.min(flash, 0.05) or flash)

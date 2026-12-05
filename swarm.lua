@@ -111,6 +111,12 @@ Swarm.SECOND_BOLT, Swarm.WAKE_PELLETS = SECOND_BOLT, WAKE_PELLETS
 -- Formation and waves
 -- ---------------------------------------------------------------------------
 local function isFlank(slot) return slot ~= nil and (slot.zone == "left" or slot.zone == "right") end
+-- A themed wave's shapes (waves.lua THEMES). The ring follows the creature
+-- slowly, opening wide as it forms and closing in over CLOSE_TIME s; the
+-- ball spins at the middle of the water, its inner rings faster.
+Swarm.RING = { SPIN = 0.25, FLAT = 0.85, START = 1.7, FORM = 5, CLOSE = 0.72, CLOSE_TIME = 30, FOLLOW = 0.45 }
+Swarm.BALL = { SPIN = 0.9, AT = 0.42 }
+local MAIN_ZONE = { top = true, ring = true, ball = true }       -- (the walls open in their pulses)
 Swarm.isFlank = isFlank
 
 local function slotPos(state, slot)
@@ -123,6 +129,17 @@ local function slotPos(state, slot)
     return wall + dir * (FLANK.INSET + (slot.col - 1) * FLANK.COL),
       mid + (slot.row - ((slot.rows or 1) + 1) / 2) * FLANK.ROW + FLANK.SWAY * math.sin(f.t * FLANK.SWAY_RATE + dir)
   end
+  if slot.zone == "ring" then
+    local R = Swarm.RING
+    local a = 2 * math.pi * (slot.col - 1) / slot.count + f.t * R.SPIN * ((slot.row % 2 == 1) and 1 or -1)
+    local r = slot.r0 * (f.ringK or 1)
+    return (f.rx or f.cx) + math.cos(a) * r, (f.ry or state.world.formationTop) + math.sin(a) * r * R.FLAT
+  elseif slot.zone == "ball" then
+    local B, W = Swarm.BALL, state.world
+    local a = 2 * math.pi * (slot.col - 1) / slot.count + f.t * B.SPIN / slot.row * ((slot.row % 2 == 1) and 1 or -1)
+    local r = slot.r0 * f.k
+    return f.cx + math.cos(a) * r, W.top + (W.zoneBottom - W.top) * B.AT + math.sin(a) * r
+  end
   return f.cx + slot.x0 * f.k, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
 end
 
@@ -131,6 +148,23 @@ local function updateFormation(state, dt)
   f.t = f.t + dt
   f.cx = state.world.formationX + SWAY * math.sin(f.t * SWAY_RATE)
   f.k = 1 + BREATHE * math.sin(f.t * BREATHE_RATE)
+  if f.shape == "ring" then
+    -- Wide as it forms, then closing in; its middle drifts after the
+    -- creature, kept where the ring stays in the water.
+    local R, W, p = Swarm.RING, state.world, state.player
+    local close = math.min(1, math.max(0, (f.t - R.FORM) / R.CLOSE_TIME))
+    f.ringK = (f.t < R.FORM) and (R.START + (1 - R.START) * (f.t / R.FORM)) or (1 + (R.CLOSE - 1) * close)
+    f.ringK = f.ringK * (1 + 0.04 * math.sin(f.t * 1.7))
+    local reach = (f.ringR or 200) * f.ringK
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    local k = math.min(1, dt * R.FOLLOW)
+    f.rx, f.ry = (f.rx or px) + (px - (f.rx or px)) * k, (f.ry or py) + (py - (f.ry or py)) * k
+    -- (Kept so the whole ring stays in the water: near the bottom, the
+    -- creature is inside it by its lower edge.)
+    local function keep(v, lo, hi) if lo > hi then return (lo + hi) / 2 end return math.max(lo, math.min(hi, v)) end
+    f.rx = keep(f.rx, W.left + reach * 0.9, W.right - reach * 0.9)
+    f.ry = keep(f.ry, W.top + reach * R.FLAT * 0.9, W.bottom - reach * R.FLAT * 0.92)
+  end
 end
 
 local function newEnemy(state, kind, slot)
@@ -164,6 +198,8 @@ local function queueFlight(state, slots, pathName, side, at)
   state.warns[#state.warns + 1] = { at = launch - ENTRY_WARN, x = sx * k, y = sy * k, side = side, path = pathName }
 end
 
+local queueFlank                       -- (below: a pincer's walls fly in with the wave)
+
 local function queueWarp(state, slot, at)
   local e = newEnemy(state, slot.type, slot)
   e.launchAt = at
@@ -171,7 +207,7 @@ local function queueWarp(state, slot, at)
 end
 
 local function spawnWave(state, instant)
-  local spec = Waves.build(state.wave)
+  local spec = Waves.build(state.wave, state.run and state.run.themes and state.run.themes[state.wave])
   local R = state.threatRules
   spec.budget = math.max(#spec.slots, math.floor(spec.budget * R.budget + 0.5))
   spec.dive = spec.dive * R.dive
@@ -186,7 +222,8 @@ local function spawnWave(state, instant)
   state.aliens = {}
   state.slots = {}
   for i, s in ipairs(spec.slots) do
-    state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type, zone = s.zone or "top", rows = s.rows }
+    state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type, zone = s.zone or "top", rows = s.rows,
+      count = s.count, r0 = s.r0 }
   end
   -- A new depth: the world grows. The creature and any sinking meat shift so
   -- they keep their place on screen (the camera pulls back around the
@@ -204,7 +241,16 @@ local function spawnWave(state, instant)
       end
     end
   end
-  state.formation = { t = 0, cx = state.world.formationX, k = 1 }
+  state.formation = { t = 0, cx = state.world.formationX, k = 1, shape = spec.shape }
+  if spec.shape == "ring" then
+    local outer = 0
+    for _, s in ipairs(spec.slots) do outer = math.max(outer, s.r0 or 0) end
+    state.formation.ringR, state.formation.ringK = outer, Swarm.RING.START
+  end
+  if spec.themeName and not instant then
+    emit(state, "theme", state.world.w / 2, state.world.h / 2, { name = spec.themeName,
+      blurb = Waves.THEMES[spec.theme].blurb })
+  end
   state.waveTime = 0
   state.budgetLeft = spec.budget - #state.slots
   state.diveTimer = spec.dive
@@ -217,23 +263,24 @@ local function spawnWave(state, instant)
   -- The pulses: the top opens now; each flank waits its turn, its fish
   -- held in the budget (so reinforcements cannot spend them).
   state.warns = {}
-  state.zoneOpen = { top = true }
+  state.zoneOpen = { top = true, ring = true, ball = true }
+  if spec.flanksOpen then state.zoneOpen.left, state.zoneOpen.right = true, true end   -- (a pincer)
   state.pulses = {}
   local first = (state.rng:random(2) == 1) and "left" or "right"
   local nTop = 0
   for _, zone in ipairs({ first, first == "left" and "right" or "left" }) do
     local n = 0
     for _, slot in ipairs(state.slots) do if slot.zone == zone then n = n + 1 end end
-    if n > 0 then state.pulses[#state.pulses + 1] = { zone = zone, size = n } end
+    if n > 0 and not spec.flanksOpen then state.pulses[#state.pulses + 1] = { zone = zone, size = n } end
   end
-  for _, slot in ipairs(state.slots) do if slot.zone == "top" then nTop = nTop + 1 end end
+  for _, slot in ipairs(state.slots) do if MAIN_ZONE[slot.zone] or spec.flanksOpen then nTop = nTop + 1 end end
   state.budgetLeft = spec.budget - nTop
   state.pulseBase, state.pulseAt, state.pulseSize = (state.run and state.run.kills) or 0, 0, nTop
 
   if instant then
     -- Title backdrop: the top formation already in place.
     for _, slot in ipairs(state.slots) do
-      if slot.zone == "top" then
+      if MAIN_ZONE[slot.zone] then
         local e = newEnemy(state, slot.type, slot)
         e.state = "formation"
         e.cx, e.cy = slotPos(state, slot)
@@ -246,21 +293,24 @@ local function spawnWave(state, instant)
 
   -- Anchors warp in first; flyers arrive in flights, back rows first, each
   -- row split into a left flight and a right flight.
-  local anchors, rows = {}, {}
+  local anchors, rows, walls = {}, {}, { left = {}, right = {} }
   for _, slot in ipairs(state.slots) do
-    if slot.zone ~= "top" then
-      -- (a flank: its pulse)
+    if isFlank(slot) then
+      if spec.flanksOpen then table.insert(walls[slot.zone], slot) end   -- (a pincer's: at once; else its pulse)
     elseif ENEMY_TYPES[slot.type].anchor then
       anchors[#anchors + 1] = slot
     else
       rows[slot.row] = rows[slot.row] or { left = {}, right = {} }
       local cols = 0
-      for _, s in ipairs(spec.slots) do if s.zone == "top" and s.row == slot.row and s.col > cols then cols = s.col end end
+      for _, s in ipairs(spec.slots) do if s.zone == slot.zone and s.row == slot.row and s.col > cols then cols = s.col end end
       local half = (slot.col <= cols / 2) and "left" or "right"
       table.insert(rows[slot.row][half], slot)
     end
   end
   for i, slot in ipairs(anchors) do queueWarp(state, slot, 0.5 + (i - 1) * 0.06) end
+  for _, zone in ipairs({ "left", "right" }) do
+    if #walls[zone] > 0 then queueFlank(state, walls[zone], OPENING.FIRST + ((zone == "left") and 0 or OPENING.SIDE)) end
+  end
 
   local group = 0
   local rowNumbers = {}
@@ -345,7 +395,7 @@ end
 -- (deep waves took 45 s at the least, even killing every fish on arrival).
 -- It never holds more fish than the formation's slots.
 -- Flights of a flank's fish in from its wall, REINFORCE.flight at a time.
-local function queueFlank(state, slots, at)
+queueFlank = function(state, slots, at)
   table.sort(slots, function(a, b) if a.row ~= b.row then return a.row < b.row end return a.col < b.col end)
   for k = 0, math.ceil(#slots / REINFORCE.flight) - 1 do
     local flight = {}
@@ -886,6 +936,7 @@ local launchSchool
 -- A school's line: the top's rows; a flank's columns.
 local function lineOf(slot)
   if isFlank(slot) then return slot.zone .. slot.col end
+  if slot.zone ~= "top" then return slot.zone .. slot.row end   -- (a ring's or a ball's: its ring)
   return slot.row
 end
 local function posIn(slot) return isFlank(slot) and slot.row or slot.col end
@@ -918,7 +969,7 @@ launchSchool = function(state, leader, inFormation, extra)
 
   -- Adult gnashers dive as a mirrored pair of schools; elders add a third
   -- from the middle of the row.
-  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra and not isFlank(leader.slot) then
+  if leader.type == "drone" and (leader.form or 1) >= 2 and not extra and leader.slot.zone == "top" then
     local lo, hi = math.huge, -math.huge
     for _, sl in ipairs(state.slots) do
       if sl.zone == "top" and sl.row == leader.slot.row then lo, hi = math.min(lo, sl.col), math.max(hi, sl.col) end
@@ -1040,6 +1091,10 @@ local function directSwarm(state, dt)
               else
                 fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type, a)
               end
+            elseif a.slot.zone == "ring" or a.slot.zone == "ball" then
+              -- A ring or a ball round the creature shoots at it.
+              local tx, ty = preyAt(state, a)
+              fireAlien(state, a.cx, a.cy, tx, ty, PELLET_SPEED, nil, a.type, a)
             elseif a.type == "plated" and a.form >= 2 then
               for _, ang in ipairs(PLATED_FAN_ANGLES) do
                 fireAlien(state, a.cx, a.cy + a.h / 2,

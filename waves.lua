@@ -159,10 +159,97 @@ local function widen(layout, k)
     return out
 end
 
+-- Themed waves (the owner, 2026-12-04: "more wave patterns and themed waves
+-- that feel distinct and unique"; their picks: in each depth two waves are
+-- drawn from its pool, the first wave and the waves before a boss as they
+-- were). A theme keeps its wave's pacing and pressure (the timers and the
+-- budget, scaled by its own budget share) and replaces its layout with its
+-- roster in its shape:
+--   ring    a school circling the creature, closing in (zone "ring": rings
+--           of n slots at r px, swarm.lua slotPos)
+--   ball    a spinning ball of rings at the middle of the water ("ball")
+--   pincer  blocks on both walls, open at once, a row of hunters above
+--   top     the usual grid
+-- theme.by[sector] holds what changes with depth; letters as LETTER.
+Waves.THEMED = { [2] = true, [3] = true, [6] = true, [7] = true, [10] = true, [11] = true }
+Waves.THEMES = {
+    ring = { name = "THE RING", shape = "ring", sectors = { 1, 2, 3 }, budget = 0.8,
+        blurb = "A school circles you and closes in. Dash through a gap.",
+        by = { { rings = { { n = 14, r = 230, types = "D" }, { n = 10, r = 160, types = "V" } } },
+               { rings = { { n = 16, r = 240, types = "DL" }, { n = 12, r = 170, types = "VVP" } } },
+               { rings = { { n = 18, r = 250, types = "DLD" }, { n = 14, r = 180, types = "VVS" } } } },
+        fire = 1.0, dive = 2.5 },                                  -- (it holds its ring: its shots and its closing are the threat)
+    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1, 2, 3 }, budget = 0.85,
+        blurb = "Jellies only, in a spinning bloom. Their rings ripple out.",
+        by = { { rings = { { n = 5, r = 42, types = "W" }, { n = 10, r = 88, types = "J" }, { n = 15, r = 134, types = "DV" } }, pulse = 3.6 },
+               { rings = { { n = 6, r = 44, types = "W" }, { n = 12, r = 92, types = "JD" }, { n = 18, r = 140, types = "DV" } }, pulse = 3.2 },
+               { rings = { { n = 6, r = 46, types = "WJ" }, { n = 14, r = 96, types = "JD" }, { n = 20, r = 146, types = "DVD" } }, pulse = 3.0 } },
+        fire = 1.5 },
+    pack = { name = "PREDATOR PACK", shape = "pincer", sectors = { 2, 3 }, budget = 0.7,
+        blurb = "Fewer fish, all hunting you, from both walls and above.",
+        by = { nil,
+               { layout = { ".H..A..H." }, flank = { "PV", "VV", "PV", "VV", "PV" }, hook = 3.6, ambush = 6.0 },
+               { layout = { "AH.HAH.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0 } },
+        dive = 0.75 },
+    minefield = { name = "MINEFIELD", shape = "top", sectors = { 1, 2 }, budget = 0.55,
+        blurb = "Mines drift down through thin schools. Mind the rings.",
+        by = { { layout = { "B.B.B.B.B", ".D.D.D.D.", "DDDDDDDDD" }, mine = 2.4 },
+               { layout = { "B.BOB.B.B", ".BLB.BLB.", "DDDDDDDDD", "VVVVVVVVV" }, mine = 2.0 } },
+        fire = 1.4 },
+    spawning = { name = "SPAWNING RUN", shape = "top", sectors = { 2, 3 }, budget = 0.75,
+        blurb = "Brooders lay fry as fast as you eat. Rich in meat.",
+        by = { nil,
+               { layout = { "YY.YY.YY", "DDDDDDDD", "VVVVVVVV" }, brood = true },
+               { layout = { "YYY.YY.YYY", "DDDDDDDDDD", "VVVVVVVVVV", "DDDDDDDDDD" }, brood = true } } },
+    lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2, 3 }, budget = 0.9,
+        blurb = "Lantern shoals screen the snipers behind them.",
+        by = { nil,
+               { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
+               { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
+}
+Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns" }
+
+-- The themes a depth's waves can be.
+function Waves.pool(sector)
+    local out = {}
+    for _, id in ipairs(Waves.THEME_ORDER) do
+        for _, s in ipairs(Waves.THEMES[id].sectors) do
+            if s == sector then out[#out + 1] = id; break end
+        end
+    end
+    return out
+end
+
+-- Whether wave n is a themed one (in endless, the second and third of every four).
+function Waves.isThemed(n)
+    if n <= Waves.LAST_DEFINED then return Waves.THEMED[n] or false end
+    return n % 4 == 2 or n % 4 == 3
+end
+
+-- The run's themes: for each themed wave, one from its depth's pool, never
+-- one already drawn in that depth (rng: the run's). { [wave] = theme id }.
+function Waves.drawThemes(rng, last)
+    local out, used = {}, {}
+    for n = 1, last or Waves.LAST_DEFINED do
+        if Waves.isThemed(n) then
+            local sec = Waves.sector(n)
+            used[sec] = used[sec] or {}
+            local free = {}
+            for _, id in ipairs(Waves.pool(sec)) do if not used[sec][id] then free[#free + 1] = id end end
+            if #free == 0 then free = Waves.pool(sec) end
+            local id = free[rng:random(#free)]
+            used[sec][id] = true
+            out[n] = id
+        end
+    end
+    return out
+end
+
 -- Build wave n: copies the table entry (past wave 12, the last entry with a
 -- growing budget and shrinking intervals) and lays out the slots. Slot x0 is
 -- relative to the formation's centre line; y0 is relative to the back row.
-function Waves.build(n)
+-- theme (a Waves.THEMES id, or nil): the wave's theme, its layout and shape.
+function Waves.build(n, theme)
     local src = TABLE[math.min(n, #TABLE)]
     local extra = math.max(0, n - #TABLE)
     local k = Waves.scale(n)
@@ -194,6 +281,11 @@ function Waves.build(n)
         speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
         slots = {},
     }
+    local T = theme and Waves.THEMES[theme]
+    local by = T and (T.by[Waves.sector(n)] or T.by[#T.by])
+    if T and by then
+        return Waves.themed(spec, src, T, by, k, theme)
+    end
     for row, line in ipairs(widen(src.layout, k)) do
         local cols = #line
         for col = 1, cols do
@@ -225,6 +317,61 @@ function Waves.build(n)
     -- The flanks' fish come on top of the wave's budget, not out of it.
     for _, s in ipairs(spec.slots) do
         if s.zone ~= "top" then spec.budget = spec.budget + 1 end
+    end
+    if spec.budget < #spec.slots then spec.budget = #spec.slots end
+    return spec
+end
+
+-- A themed wave's spec: the wave's own pacing (spec, from its row src),
+-- scaled by the theme, and the theme's slots in its shape.
+function Waves.themed(spec, src, T, by, k, id)
+    spec.theme, spec.themeName, spec.shape = id, T.name, T.shape
+    spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
+    if T.fire then spec.fire = spec.fire * T.fire end
+    if T.dive then spec.dive = spec.dive * T.dive end
+    for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe" }) do
+        if by[key] then spec[key] = by[key] * Waves.PRESSURE.TIMERS end
+    end
+    if by.brood then spec.brood = true end
+    spec.slots = {}
+    if T.shape == "ring" or T.shape == "ball" then
+        for layer, ring in ipairs(by.rings) do
+            local n = math.floor(ring.n * k + 0.5)
+            for i = 1, n do
+                local c = ring.types:sub((i - 1) % #ring.types + 1, (i - 1) % #ring.types + 1)
+                spec.slots[#spec.slots + 1] = { zone = T.shape, row = layer, col = i, count = n,
+                    r0 = ring.r * k, type = LETTER[c] }
+            end
+        end
+    else
+        for row, line in ipairs(widen(by.layout, k)) do
+            local cols = #line
+            for col = 1, cols do
+                local kind = LETTER[line:sub(col, col)]
+                if kind then
+                    spec.slots[#spec.slots + 1] = { x0 = (col - (cols + 1) / 2) * Waves.COL_PITCH, y0 = (row - 1) * Waves.ROW_PITCH,
+                        row = row, col = col, type = kind, zone = "top" }
+                end
+            end
+        end
+        local flank = by.flank or (T.shape == "top" and src.flank) or nil
+        if flank then
+            local fl = widen(flank, k)
+            for _, zone in ipairs({ "left", "right" }) do
+                for row, line in ipairs(fl) do
+                    for col = 1, #line do
+                        local kind = LETTER[line:sub(col, col)]
+                        if kind then
+                            spec.slots[#spec.slots + 1] = { x0 = 0, y0 = 0, row = row, col = col, rows = #fl, type = kind, zone = zone }
+                        end
+                    end
+                end
+            end
+        end
+        spec.flanksOpen = T.shape == "pincer" or nil            -- (a pincer's walls come at once)
+    end
+    for _, sl in ipairs(spec.slots) do                           -- (a wall's fish on top of the budget, as ever)
+        if sl.zone == "left" or sl.zone == "right" then spec.budget = spec.budget + 1 end
     end
     if spec.budget < #spec.slots then spec.budget = #spec.slots end
     return spec
