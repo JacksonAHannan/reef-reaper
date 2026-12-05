@@ -2411,6 +2411,23 @@ rebuilding the item set, so it may be redesigned.
     a blob with an eye and a fang reads as a face in the egg (a slime):
     curl it into a C with the eye in the head. A fish in plain `glow` and
     `glow_mid` matches the plates' other plain fish (0.67): marble it.
+    fruiting_body (a toadstool: a dome cap 35 px wide over the ring's top,
+    `violet_light` and `violet` on the upper left, `violet_dark` body,
+    `violet_deep` on the right and under the rim, a `glow_mid` rim light
+    on its far edge, `bone_warm` spots, a tear at the top glowing
+    `mint_light` and `ivory`, two `acid_mid` cracks from it to the rim;
+    gills in a band under the rim, `acid` and `acid_mid` with `acid_dark`
+    seams; a stalk 9 px wide, `bone_warm` and `ivory` lit, `haze`, `steel`,
+    `slate` on the right, a skirt with a toothed lower edge, a bulb rooted
+    in the kill's belly; the kill a coral fish belly up, `coral_light`
+    belly on top, a `haze` milky eye below the midline; the struck fish a
+    barracuda on the atmosphere layer, a `coral` wound in its back, a
+    mint hatchling coming out of it). A pale ball under a green plume
+    reads as a turnip or an onion, and a ball tapering to a narrow stalk
+    as an hourglass or a goblet; a small cap on a long straight stalk
+    reads as a table lamp: a broad dome cap on a stocky stalk with a skirt
+    and a bulb reads as a toadstool at 1:1. Dust trails in `acid_deep`
+    vanish at 1:1: use `acid_dark` and `acid_mid`.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

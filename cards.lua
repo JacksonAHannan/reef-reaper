@@ -1663,7 +1663,7 @@ local MORE = {
             "Every 8 meat you eat hatches a hatchling.",
             "Every 8 meat you eat hatches a hatchling and throws 2 spores.",
         } } },
-    { "fruiting_body", { name = "Fruiting Body", part = "BELLY", family = "SPORE", rarity = "epic", like = "rupture_cysts",
+    { "fruiting_body", { name = "Fruiting Body", part = "BELLY", family = "SPORE", rarity = "epic",
         text = {
             "Every 8th kill grows a fruiting body that bursts 2 s later into 5 spores.",
             "Every 6th kill grows a fruiting body that bursts 2 s later into 5 spores.",

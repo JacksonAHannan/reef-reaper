@@ -1781,6 +1781,23 @@ with the music. Bosses go further.
      some way from it. Next: fruiting_body (SPORE) on frame 9, icon 266;
      then snuffing_gut (INK) on frame 10; then the rest of the Belly on a
      new `card_hd_28`.
+   - Progress (2026-12-05): **fruiting_body done** (`card_hd_27` frame 9,
+     `icons_items` frame 266, its `like =` removed; the commit that adds
+     this line): a violet toadstool grown from a kill in the dish (a red
+     fish belly up, milky-eyed, the stalk's bulb rooted in its belly), a
+     skirt on the pale fibrous stalk, its gills glowing spore green; the
+     cap bursts, torn open at the top and split to the rim by two glowing
+     cracks, five spores flung out on dust trails (three from the tear,
+     one from each crack); one has struck a barracuda under the left arm
+     and a mint hatchling breaks out of the wound (tier III). Icon: the
+     violet toadstool with its green cracks and gills on a red fish, three
+     spores over it. Its fish measures 0.35. Weakest: a puffball under a
+     green plume read as a turnip (twice), so the fruiting body is a
+     toadstool; its two cracks meet at the tear in a V that can read as a
+     pattern more than a split; the dust trails are dark dots that nearly
+     vanish at 1:1, so the spores read as loose green beads; the hatchling
+     is small and its head close to the arm. Next: snuffing_gut (INK) on
+     frame 10, icon 267; then the rest of the Belly on a new `card_hd_28`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
