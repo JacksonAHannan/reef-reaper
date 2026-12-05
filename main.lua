@@ -11235,14 +11235,18 @@ function ui.diveDeeper()
 end
 
 -- Back to the title: a fresh game on the same creature (the run is banked).
-function ui.toMenu()
-    local id = game.creatureId
-    -- A run left from the pause menu is not banked; the cards it offered
-    -- still join the Collection (discovery: save.lua Save.see).
-    if game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
+-- A run left unfinished is not banked; what it discovered (the cards it
+-- offered, the fish it met) still joins the Collection (save.lua Save.see).
+function ui.keepDiscoveries()
+    if game and game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
         Save.see(ui.profile, game.run)
         pcall(Save.write, love.filesystem, ui.profile)
     end
+end
+
+function ui.toMenu()
+    local id = game.creatureId
+    ui.keepDiscoveries()                               -- (left from the pause menu)
     game = Game.new({ creature = id })
     game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()
@@ -17422,6 +17426,13 @@ function love.gamepadpressed(joystick, button)
     elseif key then
         Game.keypressed(game, key)
     end
+end
+
+-- Closing the window or QUIT GAME mid-run keeps what the run discovered,
+-- as leaving to the main menu does (2026-12-05, overnight: they lost it).
+function love.quit()
+    pcall(ui.keepDiscoveries)
+    return false
 end
 
 function love.joystickadded(joystick)
