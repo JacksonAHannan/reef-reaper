@@ -22,7 +22,7 @@ function Sprites.load()
         return nil, "manifest: " .. tostring(manifest)
     end
 
-    local set = setmetatable({ entities = {} }, Sprites)
+    local set = setmetatable({ entities = {}, tierImages = {} }, Sprites)
     for name, m in pairs(manifest) do
         local okImage, img = pcall(love.graphics.newImage, DIR .. m.image)
         if not okImage then return nil, name .. ": " .. tostring(img) end
@@ -75,7 +75,78 @@ function Sprites.load()
             set.entities[name].halo = Sprites.bakeHalo(DIR .. m.image, m.frameW, m.frameH, glowRows)
         end
     end
+    local tiers = set.entities.card_tiers
+    if tiers then
+        local ok, sheets = pcall(function() return Sprites.tierSheets(love.image.newImageData(tiers.file)) end)
+        for family, data in pairs(ok and sheets or {}) do
+            local img = love.graphics.newImage(data)
+            img:setFilter("nearest", "nearest")
+            set.tierImages[family] = img
+        end
+    end
     return set
+end
+
+-- A card's tier on its frame (the owner, 2026-12-05; art/STYLE.md "Tier
+-- ornaments"): card_tiers is drawn once in four reference greys, and each
+-- family's copy swaps them for its frame gem's glint, lit, body and shadow
+-- (STYLE.md "Card frames by family": the frames' own colours, whatever the
+-- FAMILY COLOURS setting). Void and ivory stay as drawn.
+Sprites.TIER_REF = { "#A3ABC6", "#66719A", "#3B4569", "#252F4A" }
+Sprites.TIER_RAMPS = {
+    venom = { "#E9CCFA", "#9D7FF2", "#5A3FB0", "#2C2466" },
+    acid  = { "#CFF5A6", "#80E0A2", "#36A68A", "#1E6A71" },
+    light = { "#FDF0A6", "#F1C66A", "#D47F42", "#94453B" },
+    spore = { "#FDF0A6", "#9BFF3C", "#5FC22A", "#2E6A1E" },
+    ink   = { "#A8E6FF", "#4FD8FF", "#1FA0E6", "#0F5A99" },
+    blood = { "#FFC7A1", "#FF847C", "#C63F5B", "#79264F" },
+    shell = { "#EDF0DF", "#D9D2BC", "#A3ABC6", "#66719A" },
+}
+
+local function rgbKey(r, g, b)
+    return math.floor(r * 255 + 0.5) * 65536 + math.floor(g * 255 + 0.5) * 256 + math.floor(b * 255 + 0.5)
+end
+
+-- Each family's copy of the grey sheet src (ImageData), by family. A pixel
+-- swaps once, so a ramp that reuses a reference grey (Shell's) holds.
+function Sprites.tierSheets(src)
+    local out = {}
+    for family, ramp in pairs(Sprites.TIER_RAMPS) do
+        local swap = {}
+        for k, ref in ipairs(Sprites.TIER_REF) do swap[tonumber(ref:sub(2), 16)] = tonumber(ramp[k]:sub(2), 16) end
+        local data = src:clone()
+        data:mapPixel(function(_, _, r, g, b, a)
+            local to = a > 0 and swap[rgbKey(r, g, b)]
+            if not to then return r, g, b, a end
+            return math.floor(to / 65536) / 255, math.floor(to / 256) % 256 / 255, to % 256 / 255, a
+        end)
+        out[family] = data
+    end
+    return out
+end
+
+-- Where the ornament goes on a card w by h: its scale, and its top-left from
+-- the card's, its frame's centre (12, 3) at (w / 2, h - 9). At the art's
+-- scale it lies on the card frame's own pixel grid; smaller on a narrow card
+-- (a shop of seven), whose corners the full size would overrun. nil on a
+-- short card (the tray's, and the cards on the body, fanned or not), where
+-- the name sits on the foot.
+Sprites.TIER_MIN_H, Sprites.TIER_WIDE = 120, 120
+function Sprites.tierPlace(w, h)
+    if h < Sprites.TIER_MIN_H then return nil end
+    local s = (w >= Sprites.TIER_WIDE) and Sprites.SCALE or 2
+    return s, math.floor(w / 2) - 12 * s, h - 9 - 3 * s
+end
+
+-- The ornament for a card of this family (nil: the greys as drawn) and tier,
+-- on the card at (x, y), w by h: over its frame, under its text.
+function Sprites:drawTier(family, tier, x, y, w, h, alpha)
+    local e = self.entities.card_tiers
+    local quad = e and e.anims.tier.quads[tier]
+    local s, dx, dy = Sprites.tierPlace(w, h)
+    if not (quad and s) then return end
+    love.graphics.setColor(1, 1, 1, alpha or 1)
+    love.graphics.draw(family and self.tierImages[family:lower()] or e.image, quad, x + dx, y + dy, 0, s, s)
 end
 
 -- A pixel font (an ImageFont strip entity with glyphs) at scale times its

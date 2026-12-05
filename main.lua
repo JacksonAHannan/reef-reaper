@@ -12684,6 +12684,13 @@ local function shake(which)
     return math.floor(math.sin(k * 60) * 6 * (1 - k / 0.3) + 0.5)
 end
 
+-- A card's tier on its frame, in its family's colours (sprites.lua
+-- Sprites:drawTier, which leaves the short cards bare).
+function ui.drawTierMark(id, tier, x, y, w, h)
+    local def = Pool.def(id)
+    if sprites then sprites:drawTier(def and def.family, tier, x, y, w, h, 1) end
+end
+
 -- The card's shared parts: frame, focus, label, icon, name, text, footnote.
 -- Each family's colour (the old tags' colours, kept: VENOM violet, the
 -- owner's call, 2026-11-30).
@@ -12968,9 +12975,10 @@ function ui.cardArt(id)
     return found or nil
 end
 
-local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h)
+local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h, id, tier)
     h = h or CARD_H
     drawFrame(frame, x, y, w, h, 1)
+    if id then ui.drawTierMark(id, tier, x, y, w, h) end   -- (a stat upgrade has no tier)
     local nameY = y + 108
     if art then
         -- The art in a window under the frame's top border, the rarity and
@@ -13069,7 +13077,8 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h)
+        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
+        id, tier)
     if not high then drawTierPips(x, y, w, tier) end
     if note then footnote(x, y, w, note, noteColor, noteAlpha, h) end
     return frame
@@ -14669,6 +14678,7 @@ end
 function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local def = Pool.def(id)
     drawFrame(ui.frameFor(id), x, y, w, h, 1)
+    ui.drawTierMark(id, tier, x, y, w, h)
     local font = fonts.small
     local fh = font:getHeight()
     love.graphics.setFont(font)
@@ -14776,6 +14786,7 @@ function SH.fusedFace(state, f, x, y, w, h, label)
         drawFrame(ui.frameFor(f.b), x, y, w, h, 1)
         love.graphics.setShader(prev)
     end
+    ui.drawTierMark(f.a, 3, x, y, w, h)                   -- (III, in its first card's family)
     local font = fonts.small
     local fh = font:getHeight()
     love.graphics.setFont(font)
@@ -14799,7 +14810,7 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     local nameTop = y + h
     if wide then
         local lines = SH.nameLines(font, D.name:upper(), w - 12)
-        nameTop = y + h - 8 - #lines * fh
+        nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * fh   -- (clear of the tier ornament)
         for k, line in ipairs(lines) do
             local lw = font:getWidth(line)
             local sx = math.min(1, (w - 10) / math.max(1, lw))

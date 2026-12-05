@@ -15,7 +15,7 @@ with the music. Bosses go further.
 
 ## Open
 
-36. [ ] **A tier ornament on the card frame** (2026-12-05, the owner's pick:
+36. [x] **A tier ornament on the card frame** (2026-12-05, the owner's pick:
    the card's tier, I, II or III, shown by a family-coloured ornament on
    the frame, not on the plate). `card_tiers`, anim `tier`, frames named
    `I`, `II`, `III` (24x6 each): a clasp set in the frame's bottom band
@@ -25,9 +25,11 @@ with the music. Bosses go further.
    in grey like the rarity ladder.
    - Progress (2026-12-05, ART2): **drawn** (art/pxo/card_tiers.pxo, the
      master); preview for the owner in research/art2-tier-ornament/
-     (drawn by a harness-only copy of the code below). Waiting on the
-     owner's look before a code agent wires it.
-   - **For the code** (main.lua, not yet wired):
+     (drawn by a harness-only copy of the code below). Approved as drawn.
+   - Progress (2026-12-05, W16): **wired** (sprites.lua Sprites:drawTier,
+     main.lua ui.drawTierMark; tests/test_tier_ornament.lua). A fused
+     card tall enough for the clasp lifts its name clear of it.
+   - **For the code** (as wired):
      - **Colour:** at load, for each family, copy the sheet's ImageData and
        map its four reference colours exactly (#A3ABC6 haze -> glint,
        #66719A steel -> lit, #3B4569 slate -> body, #252F4A rule ->
