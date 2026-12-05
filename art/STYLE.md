@@ -2964,6 +2964,19 @@ rebuilding the item set, so it may be redesigned.
     faces `coral_mid` and `coral_dark`, the tail half dropped two rows,
     drops of blood round the cut). In the 16 px icon the heart with the
     trace running into it and one spike beside it reads as a beat.
+    pearl_heart (the anatomical heart in the SHELL ramp warmed to a pearl:
+    `bone_warm` body, `haze` and `steel` shade, `ivory` edge and a large
+    `ivory` lustre on the upper left, a diagonal sheen of `violet_light`,
+    `magenta_light` and `mint_light` beside it; three 11x9 scallops for
+    the loaded shells, ribs alternating `ivory` and `bone_warm` over
+    `haze` grooves, ears and hinge in `steel` and `slate`, two on the left
+    and one on the right; round the right one a flash of eight 3-px rays
+    in `ivory` and `haze`, two enemy shots at its edge popped into 3x3
+    stars of `magenta_light` and `magenta`, their trails broken into
+    `magenta_dark` bits; no fish). The same heart in `haze` with `steel`
+    shade reads as metal against the dish's steel ring: warm it. In the
+    16 px icon the cream heart with the sheen at its edge reads as a
+    pearl.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

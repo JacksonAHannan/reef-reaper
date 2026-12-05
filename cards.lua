@@ -1869,7 +1869,7 @@ local MORE = {
             "Every 7 s, your next dash bite kills any fish below half its health.",
             "Every 7 s, your next dash bite kills any fish below half its health and adds 3 to the chain.",
         } } },
-    { "pearl_heart", { name = "Pearl Heart", part = "HEART", family = "SHELL", rarity = "common", like = "coral_heart",
+    { "pearl_heart", { name = "Pearl Heart", part = "HEART", family = "SHELL", rarity = "common",
         text = {
             "Every 15 s, load a shell.",
             "Every 12 s, load a shell.",

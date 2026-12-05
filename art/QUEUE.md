@@ -2482,6 +2482,18 @@ with the music. Bosses go further.
      crosses the right wing; tier III's chain is not shown. Next:
      pearl_heart (SHELL) on `card_hd_31` frame 2, icon 299; then
      clam_heart on frame 3, icon 300.
+   - Progress (2026-12-05): **pearl_heart done** (`card_hd_31` frame 2,
+     `icons_items` frame 299, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish as a pearl, cream with
+     an ivory lustre and a violet, pink and mint sheen; three loaded
+     scallop shells, two on the left, the third on the right bursting in
+     a flash that pops two enemy shots (tier III). Icon: the cream heart
+     with the sheen at its edge. No fish on this plate (the rule touches
+     shots, not fish), so the fish measure has nothing to measure.
+     Weakest: the plate is quiet for its two thirds without the burst;
+     the icon is pale and low in contrast inside itself; the scallops
+     are small. Next: clam_heart (SHELL) on `card_hd_31` frame 3, icon
+     300; then job 33.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
