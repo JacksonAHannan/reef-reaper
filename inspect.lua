@@ -168,10 +168,9 @@ function Inspect.partRule(state, slot, variant, out)
     local c = require("creatures").get(state.creatureId)
     local more = c.aura and "20% GLOW" or c.jawWeapon and "1 JAW" or c.dashBurst and "1 BITE A DASH" or "1 GLOB"
     local text = "MAW: +" .. more .. " FOR EACH CARD PAST THE FIRST."
-    if variant == "negative" then return text .. " AN ABYSSAL ONE ADDS NONE." end
     if out then return text .. " IT SWAPS ONE OUT: NO MORE." end
-    local places = #Body.occupants(state, "MAW") - require("fuse").places(state, "MAW")
-    return text .. ((places >= 1) and " THIS IS ONE." or "")
+    local counted = Body.grown(state, "MAW") - require("fuse").places(state, "MAW")
+    return text .. ((counted >= 1) and " THIS IS ONE." or "")
 end
 
 -- The shop's outcome line for an offer at price, and its colour. What it

@@ -444,7 +444,8 @@ return {
         require("game").applyUpgrades(g)
         local dashes = g.stats.dashCharges
         t.eq(rule(g, maw[2]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. THIS IS ONE.")
-        t.eq(rule(g, maw[2], "negative"), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. AN ABYSSAL ONE ADDS NONE.")
+        t.eq(rule(g, maw[2], "negative"), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. THIS IS ONE.",
+            "an Abyssal one counts (the owner, 2026-12-05)")
         t.eq(rule(g, fins[2], "negative"), "FINS: +1 DASH FOR EACH CARD GROWN HERE.")
         t.eq(rule(g, maw[1]), nil, "not on a grown card: its part's tooltip says it")
         Pool.take(g, maw[2]); Pool.take(g, fins[2])

@@ -98,10 +98,12 @@ end
 -- How many Maws the creature attacks with (the owner, 2026-12-04: "adding a
 -- maw part adds a glob source (ie two maws = old double shot, three maws =
 -- old fan shot)"; their picks: each Maw card, a fused pair one, at least
--- one). A spitter's globs, the Moray's Jaws, the Tiger's bites a dash; the
--- Anglerfish's glow grows instead (game.lua MAW_GLOW).
+-- one; 2026-12-05: an Abyssal one counts too, though it takes no place, as
+-- an Abyssal Fins card adds its dash). A spitter's globs, the Moray's Jaws,
+-- the Tiger's bites a dash; the Anglerfish's glow grows instead (game.lua
+-- MAW_GLOW).
 function Body.maws(state)
-    local n = #Body.occupants(state, "MAW") - require("fuse").places(state, "MAW")
+    local n = Body.grown(state, "MAW") - require("fuse").places(state, "MAW")
     return math.max(1, n)
 end
 

@@ -56,6 +56,49 @@ return {
         end
     end,
 
+    -- (The owner, 2026-12-05: "count it", as an Abyssal Fins card adds a dash.)
+    ["an Abyssal Maw card counts like any other: a glob, a Jaw, a bite or the glow"] = function(t)
+        local function abyssal(n, creature)
+            local g = maws(n, creature)
+            g.variants = g.variants or {}
+            g.variants[MAW[n]] = "negative"
+            Game.applyUpgrades(g)
+            return g
+        end
+        t.eq(Body.maws(abyssal(1)), 1, "alone: the first")
+        local g = abyssal(2)
+        t.eq(#Body.occupants(g, "MAW"), 1, "it takes no place")
+        t.eq(Body.maws(g), 2, "and counts")
+        t.eq(#volley(g), 2, "two globs")
+        -- Both places full, and an Abyssal one on top: three.
+        g = maws(2)
+        g.variants = { [MAW[3]] = "negative" }
+        Pool.take(g, MAW[3])
+        Game.applyUpgrades(g)
+        t.eq(Body.maws(g), 3)
+        t.eq(#volley(g), 3, "the 3-way fan")
+        t.eq(abyssal(2, "moray").jawMaws, 2, "the Moray's Jaws")
+        t.eq(abyssal(2, "harpoon_eel").snapMaws, 2, "the Tiger's bites a dash")
+        t.near(Game.auraReach(abyssal(2, "anglerfish")), Game.auraReach(maws(2, "anglerfish")), 1e-6, "the glow")
+    end,
+
+    ["a fused pair counts one, an Abyssal card among them or not"] = function(t)
+        for _, v in ipairs({ false, "negative" }) do
+            local g = H.started(1)
+            g.variants = { caustic_spit = v or nil }
+            Pool.take(g, "venom_glands"); Pool.take(g, "caustic_spit")
+            for _, id in ipairs({ "venom_glands", "caustic_spit" }) do
+                while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+            end
+            Game.applyUpgrades(g)
+            t.ok(require("fuse").has(g, "caustic_rot"), "fused")
+            t.eq(Body.maws(g), 1, tostring(v) .. ": one")
+            Pool.take(g, "numbing_spit")
+            Game.applyUpgrades(g)
+            t.eq(Body.maws(g), 2, tostring(v) .. ": and another")
+        end
+    end,
+
     ["a glob a Maw: one, the double, the 3-way fan, the double and a pair"] = function(t)
         local shapes = { [1] = { 1, 0 }, [2] = { 2, 0 }, [3] = { 1, 2 }, [4] = { 2, 2 } }
         for n, s in pairs(shapes) do
