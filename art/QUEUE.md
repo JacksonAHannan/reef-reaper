@@ -1767,6 +1767,20 @@ with the music. Bosses go further.
      hidden under the lure. Next: brood_feast and fruiting_body (SPORE) on
      frames 8-9, icons from 265; then snuffing_gut (INK) on frame 10; then
      the rest of the Belly on a new `card_hd_28`.
+   - Progress (2026-12-05): **brood_feast done** (`card_hd_27` frame 8,
+     `icons_items` frame 265, its `like =` removed; the commit that adds
+     this line): a clutch of four glowing spore-green eggs in the dish, an
+     embryo curled in each with a violet eye; meat drifts in from the left
+     to feed them; a fifth egg on the ring has torn open and its mint
+     hatchling bursts out, fangs bared, toward a marbled grouper, two
+     spores flung up from the shell (tier III). Icon: a mint hatchling over
+     two green eggs with curled embryos. Its fish measure 0.54 (best match
+     sheet 26's pearl_eye mojarra; a plain grouper measured 0.67, so it was
+     marbled). Weakest: the eggs can read as green eyeballs; the meat is
+     small at 1:1; the hatchling is small beside the grouper and still
+     some way from it. Next: fruiting_body (SPORE) on frame 9, icon 266;
+     then snuffing_gut (INK) on frame 10; then the rest of the Belly on a
+     new `card_hd_28`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

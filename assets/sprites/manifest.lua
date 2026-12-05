@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 264,
+                frames = 265,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3690,6 +3690,7 @@ return {
                     "acid_reflux",
                     "flash_gut",
                     "lure_gut",
+                    "brood_feast",
                 },
             },
         },
@@ -4427,7 +4428,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 7,
+                frames = 8,
                 names = {
                     "bastion_eye",
                     "toxic_carcass",
@@ -4436,6 +4437,7 @@ return {
                     "acid_reflux",
                     "flash_gut",
                     "lure_gut",
+                    "brood_feast",
                 },
             },
         },

@@ -2401,6 +2401,16 @@ rebuilding the item set, so it may be redesigned.
     A dome with thin stalks reads as a bug with feelers: keep the stalks
     off one another and the lures large. A fish under a lure's jaws needs
     its tail and belly clear of them to read.
+    brood_feast (12 px eggs in the spore ramp: an `acid_dark` rim, `acid_mid`
+    inside it, `acid` fluid, an `ivory` gloss at the upper left, the embryo
+    an `acid_deep` C curled round with a `violet` eye; the torn egg a cup of
+    shell with a zigzag rim and two shards flung; the hatchling in the
+    creature's mint, `mint_light` crown, `violet` eye, ivory fangs round a
+    `coral_deep` maw, a finned tadpole tail; spores 5 px beads with
+    `acid_mid` and `acid_dark` streaks back to the egg). An embryo drawn as
+    a blob with an eye and a fang reads as a face in the egg (a slime):
+    curl it into a C with the eye in the head. A fish in plain `glow` and
+    `glow_mid` matches the plates' other plain fish (0.67): marble it.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

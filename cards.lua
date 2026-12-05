@@ -1657,7 +1657,7 @@ local MORE = {
             "Every 10 meat eaten grows a hunting lure for 8 s that bites what it touches; 3 at most.",
             "Every 10 meat eaten grows a hunting lure for 8 s; its bites paralyse fish 0.3 s. 3 at most.",
         } } },
-    { "brood_feast", { name = "Brood Feast", part = "BELLY", family = "SPORE", rarity = "common", like = "carrion_lice",
+    { "brood_feast", { name = "Brood Feast", part = "BELLY", family = "SPORE", rarity = "common",
         text = {
             "Every 10 meat you eat hatches a hatchling.",
             "Every 8 meat you eat hatches a hatchling.",
