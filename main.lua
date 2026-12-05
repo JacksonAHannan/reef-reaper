@@ -7003,6 +7003,9 @@ function fx.poseOf(a, t)
     if kind == "shieldback" and a.face and name == "shieldback" and e then
         local since = fx.shellFlash[a] and (t - fx.shellFlash[a]) or 99
         local rot = a.face - math.pi / 2
+        if (a.shellOpen or 0) > 0 and e.anims.cracked then      -- (cracked open: its shell split, job 21)
+            return name, "cracked", sprites:frameAt(name, "cracked", tt), a.cx, a.cy, false, rot
+        end
         if since < sprites:duration(name, "block") then
             return name, "block", sprites:frameAt(name, "block", since), a.cx, a.cy, false, rot
         end
@@ -7983,6 +7986,7 @@ end
 -- (art/QUEUE.md).
 fx.shellFlash = setmetatable({}, { __mode = "k" })
 function fx.drawShell(a, t)
+    if sprites and sprites:has("shieldback", "cracked") then return end   -- (its shell, cracked or not, is in its art)
     if (a.shellOpen or 0) > 0 then                       -- (cracked open: a few shards, dim)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
         fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.78, 1, 3, 0, nil, a.face - Game.SHIELD.ARC, a.face + Game.SHIELD.ARC)

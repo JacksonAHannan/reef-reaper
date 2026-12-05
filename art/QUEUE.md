@@ -345,6 +345,9 @@ with the music. Bosses go further.
      while a.shellOpen > 0 (turned like `idle`) and drop fx.drawShell's
      dim shards. Weak spot: the break is small at 3x (the gap is 1-3 art
      px); the fins keep idle's first pose.
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf plays
+     `cracked` while a.shellOpen (turned like `idle`); fx.drawShell draws
+     nothing once the art has it.
 
 18. [ ] **Attack effects** (the owner, 2026-12-04: the late-wave attackers'
    attacks "more visually coherent with the rest of the style of the
