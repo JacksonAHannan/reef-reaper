@@ -1857,6 +1857,48 @@ return {
         },
         faces = "up",
     },
+    champ_bellwether = {
+        image = "champ_bellwether.png",
+        frameW = 37,
+        frameH = 35,
+        pivot = { 18, 16 },
+        hitbox = { x = 7, y = 5, w = 23, h = 23 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 8,
+                durations = { 130, 130, 130, 130, 130, 130, 130, 130 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 8,
+                durations = { 130, 130, 130, 130, 130, 130, 130, 130 },
+                loop = true,
+            },
+            toll = {
+                row = 2,
+                frames = 4,
+                durations = { 200, 200, 200, 300 },
+                loop = false,
+            },
+            toll_glow = {
+                row = 3,
+                frames = 4,
+                durations = { 200, 200, 200, 300 },
+                loop = false,
+            },
+        },
+        champion = "bellwether",
+        faces = "up",
+        tentacles = {
+            { x = 12, y = 31, n = 6, ramp = "glow", spacing = 3, width = 1 },
+            { x = 15, y = 32, n = 8, ramp = "glow", spacing = 3, width = 1 },
+            { x = 18, y = 32, n = 9, ramp = "glow", spacing = 3, width = 2 },
+            { x = 21, y = 32, n = 8, ramp = "glow", spacing = 3, width = 1 },
+            { x = 24, y = 31, n = 6, ramp = "glow", spacing = 3, width = 1 },
+        },
+    },
     shot_basic = {
         image = "shot_basic.png",
         frameW = 3,

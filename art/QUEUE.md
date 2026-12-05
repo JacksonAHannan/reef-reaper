@@ -71,6 +71,33 @@ with the music. Bosses go further.
    `champ_coiler` (the Great Coiler's head, `faces = "up"`; `idle`, `rear`;
    its body reuses job 23's `coiler_body` segments, larger). The code then
    draws them unscaled (main.lua drawEnemy's a.drawK goes).
+   - Progress (2026-12-04): **`champ_bellwether` drawn** (the commit that
+     adds this line): `art/pxo/champ_bellwether.pxo` (layers `body` and
+     `glow`), 37x35 frames, hitbox 7,5 23x23 (Champions.spawn's 69 px box
+     at 3x), anchor (18.5, 16.5), pivot (18, 16), `faces = "up"`, five
+     code-drawn tentacles from its stubs (meta.tentacles), meta.champion
+     `"bellwether"`. A great nautilus: a dark red shell, coral_deep tiger
+     stripes radiating from a coil that spirals out to the aperture, a
+     coral_mid gloss on the upper left, two void cracks with chipped lips,
+     six barnacles (three standing off the silhouette), an amber_dark hood
+     with two eyes, five stubs. `idle` 8 frames looping (130 ms each, 1.04
+     s): the light swings across the shell like a clapper, left to right
+     and back; every stripe is lit, blue-white where the light is and
+     violet where it is not, the rim and the bell's lip with it; the coil
+     and siphuncle flare as it passes the middle, the cracks flicker
+     violet, the barnacles' cirri glint in turn, the stubs lean against the
+     swing. Glow 34% of the body. `toll` 4 frames once (200/200/200/300 ms,
+     Champions.TOLL.TELL): the heart kindles magenta, the stripes go
+     magenta_mid, magenta, magenta_light, a ring of light leaves the rim,
+     then a second broken one; it ends brightest, held until the pellets.
+     For the code: for a champion, draw `champ_<sheet>` unscaled when it
+     exists (no a.drawK; its hitbox is already the champion's box); play
+     `toll` by TOLL.TELL - a.tollT, `idle` otherwise; light it as the jelly
+     bell is lit (fx.drawJellyBellArt: the body washed in the beat's hue,
+     the glow in the opposite hue with a 4-way halo) so the pattern changes
+     with the music; its meat stays the Bellshell's. Weak spots: the hood
+     is a plain brown band; the glow share is at the jellies' low end; seen
+     small, the stripes and coil can read as a wheel.
 
 24. [ ] **The Chain Jellies** (2026-12-04, Phase 3). game.lua `chainjelly`
    (attackers.lua Attackers.CHAIN): pairs that leave their slots together

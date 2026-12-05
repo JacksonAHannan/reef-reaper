@@ -56,6 +56,8 @@ return {
     { name = "chainjelly", tier = 1, group = "enemies" },
     { name = "wrasse", tier = 1, group = "enemies" },
     { name = "latcher", tier = 1, group = "enemies" },
+    -- The champions, one a depth (2026-12-04, art/QUEUE.md job 25), hand-drawn at their own size
+    { name = "champ_bellwether", tier = 1, group = "enemies" },
 
     { name = "shot_basic", tier = 1, group = "projectiles" },
     { name = "shot_heavy", tier = 1, group = "projectiles" },
