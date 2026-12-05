@@ -58,7 +58,21 @@ with the music. Bosses go further.
      main.lua fx.poseOf plays cling and flung only when the art's name is
      `latcher` (and the Shieldback's facing, block and cracked only for
      `shieldback`), so the forms swim while clinging until that test reads
-     the type; `coiler_body` has no form lookup. Next: `shieldback_adult`.
+     the type; `coiler_body` has no form lookup.
+   - Progress (2026-12-05, W14): **Shieldback drawn**: `shieldback_adult`
+     (the crescent a row deeper and wider at its foot, five plates and a
+     magenta_dark crest split by steel seams; a magenta light walks the
+     plates horn to horn over the base's travelling light, the block's
+     flare has a magenta heart, the cracked halves leak magenta; glow
+     37-55%) and `shieldback_elder` (the fish darkened, a slate scar, dead
+     grey gills, pearls grown along its back, one blinking ember, behind a
+     mirror-bright nacre crescent; ember eyes and gut, one reflection
+     gliding horn to horn; a block flashes the shell pale and throws
+     magenta sparks back; glow 7-13%, the block 37%), both to the base
+     contract (17x17, hitbox 2,3 13x12, faces down, idle 6, block 3,
+     cracked 4, each with `_glow`). Weak spot: the elder's shell is the
+     brightest body colour on any fish (its trick), so its glint reads
+     faintly. Next: `chainjelly_adult`.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,
