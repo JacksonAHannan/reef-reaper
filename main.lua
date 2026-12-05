@@ -3908,6 +3908,12 @@ function fx.strobeK()
     return settings.reducedMotion and 0.25 or (settings.reduceFlash and 0.45 or 1)
 end
 
+-- A fast flicker's share (the currents' 6 Hz glow pulse): none with reduced
+-- flashes or reduced motion (2026-12-05, overnight: a 1.0 accessibility check).
+function fx.flickerK()
+    return (settings.reducedMotion or settings.reduceFlash) and 0 or 1
+end
+
 function fx.drawJelly(state, ox, oy, alpha)
     local b = state.boss
     local T = require("jelly").T
@@ -4617,7 +4623,9 @@ function fx.drawEel(state, ox, oy, alpha)
     -- The tail lure.
     if not b.parts.lure.dead then
         local lx, ly = c.x[c.n], c.y[c.n]
-        local on = b.lureDark and 0.15 or (b.lureFlash and (0.6 + 0.4 * math.sin(t * 30)) or (0.55 + 0.35 * fx.light.beat))
+        -- (Its flash is a tell: with reduced flashes it pulses slowly, not at 5 Hz.)
+        local flashW = (fx.flickerK() > 0) and 30 or 8
+        local on = b.lureDark and 0.15 or (b.lureFlash and (0.6 + 0.4 * math.sin(t * flashW)) or (0.55 + 0.35 * fx.light.beat))
         love.graphics.setBlendMode("add")
         love.graphics.setColor(E.lure[1], E.lure[2], E.lure[3], 0.6 * on)
         love.graphics.draw(fx.glowTex(), lx, ly, 0, 2.2 * b.k, 2.2 * b.k, 16, 16)
@@ -7888,7 +7896,7 @@ function fx.drawRayLine(L, W, t)
     end
     love.graphics.setBlendMode("add")
     love.graphics.setLineWidth(12)
-    love.graphics.setColor(0.31, 0.85, 1, 0.22 + 0.1 * math.sin(t * 40))
+    love.graphics.setColor(0.31, 0.85, 1, 0.22 + 0.1 * fx.flickerK() * math.sin(t * 40))
     love.graphics.line(pts)
     love.graphics.setLineWidth(4)
     love.graphics.setColor(0.31, 0.85, 1, 0.45)
@@ -7926,7 +7934,7 @@ function fx.drawChain(D, t)
         -- crowded formation.)
         love.graphics.setBlendMode("add")
         love.graphics.setLineWidth(10)
-        love.graphics.setColor(0.31, 0.85, 1, 0.28 + 0.12 * math.sin(t * 40))
+        love.graphics.setColor(0.31, 0.85, 1, 0.28 + 0.12 * fx.flickerK() * math.sin(t * 40))
         love.graphics.line(pts)
         love.graphics.setLineWidth(4)
         love.graphics.setColor(0.31, 0.85, 1, 0.45)
