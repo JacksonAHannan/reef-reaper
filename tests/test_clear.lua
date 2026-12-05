@@ -206,6 +206,27 @@ return {
     end,
 
 
+    -- CHITIN AT YOUR CREATURE (clarity.lua, a readability prototype,
+    -- 2026-12-05): main.lua steps the pips every frame in every mode; a layer
+    -- cracked just before the clear flashes out and its row dims in the clear.
+    ["the chitin pips' crack flash and light run out in the clear"] = function(t)
+        local Clarity = require("clarity")
+        local P = Clarity.newPips()
+        local g = cleared("spitfin")
+        t.eq(g.mode, "waveclear")
+        local max = g.stats.shieldMax
+        Clarity.stepPips(P, DT, g.shields, max)
+        g.shields = g.shields - 1                       -- (a layer lost as the wave ends)
+        local frames = math.ceil((Clarity.ALERT + 0.1) / DT)
+        for _ = 1, frames do
+            g:update(DT, {})
+            Clarity.stepPips(P, DT, g.shields, max)
+        end
+        t.eq(g.mode, "waveclear")
+        t.eq(P.crack, 0, "the flash ran out"); t.eq(P.crackAt, nil)
+        t.eq(P.alert, 0, "the row went back to faint")
+    end,
+
     ["orbiting familiars keep turning in the clear"] = function(t)
         local g = cleared("spitfin", { "bone_shards" })
         H.run(g, 0.05, {})

@@ -1,0 +1,107 @@
+-- Reef Reaper -- the creature's readability prototypes (2026-12-05, the
+-- owner's pick: all four to compare, each a setting, off until kept).
+-- Pure Lua (no LOVE calls): main.lua draws them (fx.drawCreatureMarker,
+-- fx.ownBegin/ownEnd, fx.drawChitinPips, fx.growK) and steps the pips each
+-- frame in every mode; this module holds their numbers and their timing.
+--
+--   creatureMarker  a mint outline and core on the creature, drawn last.
+--   fadeOwnFx       the creature's own pools, bursts, rings and spores thin
+--                   out within FADE_RADIUS screen px of it.
+--   chitinPips      the chitin layers as pips at the creature: faint at
+--                   rest, lit after a hit or a mend, the cracked one
+--                   flashing, and lit and pulsing at low chitin.
+--   growAtMolts     the creature drawn bigger at each molt as the camera
+--                   pulls back (drawn only: the hitbox keeps its size).
+--
+-- All four are code-drawn stand-ins until the owner keeps them; the sprites
+-- an art agent would draw are listed in PLAN.md (the readability entry).
+
+local Clarity = {}
+
+-- Fade your effects near you: inside FADE_INNER screen px an effect keeps
+-- FADE_FLOOR of itself, rising to whole at FADE_RADIUS.
+Clarity.FADE_RADIUS = 80
+Clarity.FADE_INNER = 28
+Clarity.FADE_FLOOR = 0.25
+
+-- How much of an effect d screen px from the creature is drawn (the fade
+-- shader's curve, a smoothstep between FADE_INNER and the radius).
+function Clarity.fadeAt(d, radius)
+    local r1 = radius or Clarity.FADE_RADIUS
+    local r0 = Clarity.FADE_INNER * r1 / Clarity.FADE_RADIUS
+    local u = math.max(0, math.min(1, (d - r0) / math.max(1e-6, r1 - r0)))
+    u = u * u * (3 - 2 * u)
+    return Clarity.FADE_FLOOR + (1 - Clarity.FADE_FLOOR) * u
+end
+
+-- Grow at molts: the camera pulls back by the world's scale (waves.lua
+-- WORLD_SCALE: 1, 1.2, 1.44), which draws everything smaller on screen. The
+-- creature is drawn GROW_EXP-th power of it instead, so each molt reads
+-- about 10% bigger on screen (1, 1.10, 1.21) where it was 17% smaller
+-- (1, 0.83, 0.69). It follows the camera's glide, so it grows as it pulls back.
+Clarity.GROW_EXP = math.log(1.32) / math.log(1.2)
+-- The creature's drawn scale in world units at camera scale viewScale.
+function Clarity.growK(viewScale)
+    return math.max(1, viewScale or 1) ^ Clarity.GROW_EXP
+end
+-- Its size on screen against wave 1's.
+function Clarity.onScreen(viewScale)
+    return Clarity.growK(viewScale) / math.max(1, viewScale or 1)
+end
+
+-- Chitin at the creature: the pips' timing. ALERT s lit after a hit or a
+-- mend (the last FADE s of it easing back), the cracked layer flashing for
+-- CRACK s at FLASH_HZ; at rest REST_A.
+Clarity.ALERT, Clarity.FADE, Clarity.CRACK, Clarity.FLASH_HZ = 1.6, 0.4, 0.9, 8
+Clarity.REST_A = 0.3
+
+function Clarity.newPips()
+    return { shields = nil, alert = 0, crack = 0, crackAt = nil }
+end
+
+-- One frame of dt s, the creature at shields of max layers. A layer lost
+-- starts its crack (which layer: crackAt) and lights the row; one mended
+-- lights it.
+function Clarity.stepPips(P, dt, shields, max)
+    shields = shields or 0
+    if P.shields == nil then P.shields = shields end
+    if shields < P.shields then
+        P.crack, P.crackAt, P.alert = Clarity.CRACK, shields + 1, Clarity.ALERT
+    elseif shields > P.shields then
+        P.alert = Clarity.ALERT
+    end
+    P.shields = shields
+    P.alert = math.max(0, P.alert - dt)
+    P.crack = math.max(0, P.crack - dt)
+    if P.crack <= 0 then P.crackAt = nil end
+end
+
+-- How low the chitin is: 2 with none left (the next hit ends the run), 1
+-- with the last of several (fx.heartLevel's two), else 0.
+function Clarity.low(shields, max)
+    if (max or 0) <= 0 then return 0 end
+    if (shields or 0) <= 0 then return 2 end
+    if shields == 1 and max > 1 then return 1 end
+    return 0
+end
+
+-- The row's alpha: whole at low chitin, lit after a hit or mend, else faint.
+function Clarity.pipAlpha(P, shields, max)
+    if Clarity.low(shields, max) > 0 then return 1 end
+    local k = math.min(1, P.alert / Clarity.FADE)
+    return Clarity.REST_A + (1 - Clarity.REST_A) * k
+end
+
+-- Pip i of max: "full", "empty" or "crack" (the layer just lost, while its
+-- flash is on: at FLASH_HZ, or steady when flicker is 0, i.e. reduced
+-- flashes or motion).
+function Clarity.pipKind(P, i, shields, t, flicker)
+    if i <= (shields or 0) then return "full" end
+    if P.crackAt == i and P.crack > 0 then
+        if (flicker or 1) <= 0 then return "crack" end
+        return (math.floor((t or 0) * Clarity.FLASH_HZ * 2) % 2 == 0) and "crack" or "empty"
+    end
+    return "empty"
+end
+
+return Clarity

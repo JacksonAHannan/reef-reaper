@@ -33,6 +33,7 @@ local Sound = require("sound")
 local Util = require("util")
 local Background = require("background")
 local Effects = require("effects")
+local Clarity = require("clarity")   -- the readability prototypes (settings; fx.drawCreatureMarker)
 
 local VIEW_W = Game.WIDTH
 local VIEW_H = Game.HEIGHT
@@ -1480,7 +1481,9 @@ end
 -- with the sway (the white outline seen on the logo's first letters, which
 -- came and went too fast for screenshots).
 function ui.splitBlend()
-    return love.graphics.getCanvas() and "alpha" or "add"
+    local cv = love.graphics.getCanvas()
+    if cv and cv == fx.ownCanvas then cv = fx.ownPrev end    -- (fading your effects: as drawn where they land)
+    return cv and "alpha" or "add"
 end
 
 ui.SPLIT_A = { 1, 0.25, 0.7 }
@@ -6430,7 +6433,7 @@ function fx.drawShellPips(state)
     local p = state.player
     if not (state.absorbs and p and p.w) then return end
     local S = Sprites.SCALE
-    local above = (fx.rig and fx.rig.headDist) or p.h / 2
+    local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK
     local y = math.floor(p.y + p.h / 2 - above - 8 * S + 0.5)
     local n = (state.stats and state.stats.shellMax) or Game.SHELL_MAX   -- Deep Store adds
     local x0 = math.floor(p.x + p.w / 2 - (n * 2 * S + (n - 1) * S) / 2 + 0.5)
@@ -6450,7 +6453,7 @@ function fx.drawDashBar(state)
     if (a < 0.02 and pop <= 0) or not (p and p.w and state.stats) then return end
     local S = Sprites.SCALE
     local w, h = 12 * S, S
-    local above = (fx.rig and fx.rig.headDist) or p.h / 2
+    local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK      -- (GROW AT EACH MOLT: over the grown head)
     local x = math.floor(p.x + p.w / 2 - w / 2 + 0.5)
     local y = math.floor(p.y + p.h / 2 - above - 4 * S + 0.5)
     local total = math.max(1e-6, state.stats.dashCooldown or 1)
@@ -8806,6 +8809,11 @@ local function drawPlayer(state)
             love.graphics.setLineWidth(1)
         end
         fx.drawRigMutations(rig, anim, frame, flip, over, t, alpha)
+        -- (This frame's pose, for CREATURE MARKER's redraw over everything:
+        -- fx.drawCreatureMarker.)
+        local M = fx.markPose
+        M.n, M.rig, M.anim, M.frame, M.flip, M.over, M.t, M.alpha = fx.drawNo, rig, anim, frame, flip, over, t, alpha
+        M.famSh, M.shield = famSh, false
         if (state.shields or 0) > 0 and sprites:has("deflector", "pulse") then
             if not rig.shieldMesh then
                 rig.shieldMesh = love.graphics.newMesh((rig.chain.n + 2) * 2, "strip", "stream")
@@ -8814,6 +8822,7 @@ local function drawPlayer(state)
             fx.fillShieldMesh(rig, rig.shieldMesh, sprites:frameAt("deflector", "pulse", t))
             love.graphics.setColor(1, 1, 1, 0.9)
             love.graphics.draw(rig.shieldMesh)
+            M.shield = true
         end
         return
     end
@@ -8866,6 +8875,7 @@ local function drawGhosts(state)
         love.graphics.push()
         love.graphics.translate(g.x, g.y)
         love.graphics.rotate(g.rot or 0)
+        if fx.growK ~= 1 then love.graphics.scale(fx.growK) end       -- (GROW AT EACH MOLT)
         love.graphics.translate(-g.x, -g.y)
         for _, m in ipairs(under) do
             sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
@@ -16414,46 +16424,298 @@ function fx.drawClouds(state, list, tint)
     end
 end
 
+-- The readability prototypes (clarity.lua; 2026-12-05, the owner's pick:
+-- each its own setting, off until kept). In a wave-9 frame the creature was
+-- lost under its own pools, bursts and rings and the enemy fire, its chitin
+-- a small gem in the corner, and each molt drew it smaller. The design
+-- library: make the most important thing the most salient, and quiet its
+-- competitors rather than only enlarging it (hierarchy.md). All four are
+-- code-drawn STAND-INS until the owner keeps them (the art an art agent
+-- would draw: PLAN.md, the readability entry).
+fx.markPose, fx.growK, fx.drawNo, fx.pips = {}, 1, 0, Clarity.newPips()
+
+-- World units per screen px (more once a molt pulls the camera back).
+local function worldPerPx(state)
+    return cameraActive(state) and fx.viewScale or 1
+end
+
+-- GROW AT EACH MOLT: the creature drawn fx.growK times its size, about its
+-- middle (its hitbox keeps its size in world units).
+local function growPush(cx, cy, k)
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.scale(k)
+    love.graphics.translate(-cx, -cy)
+end
+
+-- FADE YOUR EFFECTS NEAR YOU: a run of the creature's own effects is drawn
+-- into its own canvas (fx.ownBegin), then laid where it would have gone
+-- through this shader (fx.ownEnd), thinned to Clarity.FADE_FLOOR inside
+-- FADE_INNER screen px of the creature and whole by FADE_RADIUS, measured on
+-- the art-pixel grid so the edge steps as pixel art. The canvas holds
+-- premultiplied colour, so an added glow (alpha 0) fades with the rest.
+-- Enemy shots, telegraphs and hostile clouds are never in a run.
+fx.OWN_FADE_SHADER = [[
+extern vec2 centre;
+extern number radius;
+extern number inner;
+extern number floorK;
+extern number cell;
+extern vec2 size;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    vec2 at = (floor(tc * size / cell) + 0.5) * cell;
+    float u = clamp((distance(at, centre) - inner) / max(radius - inner, 0.001), 0.0, 1.0);
+    float k = floorK + (1.0 - floorK) * u * u * (3.0 - 2.0 * u);
+    return Texel(tex, tc) * k * color;
+}
+]]
+function fx.ownBegin(state)
+    local p = state.player
+    if fx.ownOn or not (settings.fadeOwnFx and p and p.w) or state.mode == "title" then return false end
+    local sh = ui.shader("ownFade", fx.OWN_FADE_SHADER)
+    if not sh then return false end
+    local prev = love.graphics.getCanvas()
+    local w, h
+    if prev then w, h = prev:getDimensions() else w, h = love.graphics.getDimensions() end
+    if not fx.ownCanvas or fx.ownCanvas:getWidth() ~= w or fx.ownCanvas:getHeight() ~= h then
+        fx.ownCanvas = love.graphics.newCanvas(w, h)
+    end
+    -- The creature, the radius and an art pixel, in the target's pixels (a
+    -- grown creature's radius grows with it on screen).
+    local v = worldPerPx(state)
+    local R = Clarity.FADE_RADIUS * v * math.max(1, fx.growK / v)
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local x0, y0 = love.graphics.transformPoint(cx, cy)
+    local x1, y1 = love.graphics.transformPoint(cx + R, cy)
+    local x2, y2 = love.graphics.transformPoint(cx + Sprites.SCALE, cy)
+    local r = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+    sh:send("centre", { x0, y0 })
+    sh:send("radius", r)
+    sh:send("inner", r * Clarity.FADE_INNER / Clarity.FADE_RADIUS)
+    sh:send("floorK", Clarity.FADE_FLOOR)
+    sh:send("cell", math.max(1, math.sqrt((x2 - x0) ^ 2 + (y2 - y0) ^ 2)))
+    sh:send("size", { w, h })
+    fx.ownPrev, fx.ownOn = prev, true
+    love.graphics.setCanvas(fx.ownCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+    return true
+end
+function fx.ownEnd(on)
+    if not on then return end
+    love.graphics.setCanvas(fx.ownPrev)
+    fx.ownPrev, fx.ownOn = nil, false
+    love.graphics.push("all")
+    love.graphics.origin()
+    love.graphics.setShader(ui.shader("ownFade", fx.OWN_FADE_SHADER))
+    love.graphics.setBlendMode("alpha", "premultiplied")
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(fx.ownCanvas)
+    love.graphics.pop()
+end
+
+-- CREATURE MARKER: the creature's outline (its body's silhouette one art
+-- pixel out in mint, in a dark rim two out) with its body and light redrawn
+-- over it in this frame's pose, over every effect, the depths' dark and the
+-- Deep Dark ("body"); then, last of all the world, a mint core on the
+-- hitbox's middle, kept two wave-1 art pixels across on screen at every
+-- depth ("core"). Enemy shots and hazards still draw over the body (the
+-- shots' rule, research/projectile-clarity.md R1: a shot is never hidden,
+-- and a grown body is wider than its hitbox), so only the core is over
+-- them. Its own blink and the gulper's skin still show on the body; the
+-- outline and core stay whole.
+fx.SILHOUETTE_SHADER = [[
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    return vec4(color.rgb, Texel(tex, tc).a * color.a);
+}
+]]
+fx.MARK_RIM = { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 },
+    { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 }, { 1, 2 }, { -1, 2 }, { 1, -2 }, { -1, -2 } }
+fx.MARK_LINE = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+function fx.drawCreatureMarker(state, part)
+    local p = state.player
+    if not (settings.creatureMarker and p and p.w) then return end
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local v, S = worldPerPx(state), Sprites.SCALE
+    if part == "core" then
+        local size = math.max(2, math.floor(2 * S * v + 0.5))
+        local rim = math.max(1, math.floor(v + 0.5))
+        local x, y = math.floor(cx - size / 2 + 0.5), math.floor(cy - size / 2 + 0.5)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
+        love.graphics.rectangle("fill", x - rim, y - rim, size + 2 * rim, size + 2 * rim)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+        love.graphics.rectangle("fill", x, y, size, size)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+        love.graphics.rectangle("fill", x, y, rim, rim)
+        return
+    end
+    local M = fx.markPose
+    local sh = ui.shader("silhouette", fx.SILHOUETTE_SHADER)
+    growPush(cx, cy, fx.growK)
+    if M.n == fx.drawNo and M.rig and sh then
+        local rig = M.rig
+        love.graphics.setShader(sh)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85)
+        for _, d in ipairs(fx.MARK_RIM) do love.graphics.draw(rig.mesh, d[1] * S, d[2] * S) end
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+        for _, d in ipairs(fx.MARK_LINE) do love.graphics.draw(rig.mesh, d[1] * S, d[2] * S) end
+        love.graphics.setShader()
+        love.graphics.setColor(1, 1, 1, M.alpha)
+        love.graphics.draw(rig.mesh)
+        if rig.glowMesh then
+            love.graphics.setBlendMode("add")
+            love.graphics.setShader(M.famSh)
+            love.graphics.setColor(1, 1, 1, 0.95 * M.alpha)
+            love.graphics.draw(rig.glowMesh)
+            love.graphics.setShader()
+            love.graphics.setBlendMode("alpha")
+        end
+        fx.drawRigMutations(rig, M.anim, M.frame, M.flip, M.over, M.t, M.alpha)
+        if M.shield and rig.shieldMesh then
+            love.graphics.setColor(1, 1, 1, 0.9)
+            love.graphics.draw(rig.shieldMesh)
+        end
+    else
+        -- (No rig: a mint ring round it in a dark rim.)
+        local r = math.max(p.w, p.h) / 2 + 2 * S
+        love.graphics.setLineWidth(2 * S)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85)
+        love.graphics.circle("line", cx, cy, r, 24)
+        love.graphics.setLineWidth(S)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+        love.graphics.circle("line", cx, cy, r, 24)
+        love.graphics.setLineWidth(1)
+    end
+    love.graphics.pop()
+end
+
+-- CHITIN AT YOUR CREATURE: a pip a layer in a row over the creature's head,
+-- just above where the dash bar shows (the creature mostly swims on the
+-- seabed's edge, so a row under it would fall off the screen), each two
+-- wave-1 art pixels across on screen at every depth. Faint at rest
+-- (Clarity.REST_A) and drawn under enemy shots, so it hides none; lit after
+-- a hit or a mend, the lost layer flashing (steady with reduced flashes or
+-- motion); lit at low chitin, the last layer pulsing, and with none left
+-- every empty pip in coral.
+function fx.drawChitinPips(state)
+    local p = state.player
+    local max = state.stats and state.stats.shieldMax or 0
+    if not (settings.chitinPips and p and p.w) or max <= 0 then return end
+    local P, shields = fx.pips, state.shields or 0
+    local v, S = worldPerPx(state), Sprites.SCALE
+    local low = Clarity.low(shields, max)
+    local a = Clarity.pipAlpha(P, shields, max)
+    local t = now()
+    local beat = settings.reducedMotion and 1 or (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 1.5)) * fx.strobeK())
+    local size = math.max(2, math.floor(2 * S * v + 0.5))
+    local gap = math.max(1, math.floor(S * v + 0.5))
+    local rim = math.max(1, math.floor(v + 0.5))
+    local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    local wRow = max * size + (max - 1) * gap
+    local x0 = math.floor(cx - wRow / 2 + 0.5)
+    -- (fx.drawDashBar's row is at - above - 4 * S, the Deepshell's shells'
+    -- at - above - 8 * S: fx.drawShellPips.)
+    local y = math.floor(cy - above - (state.absorbs and 8 or 4) * S - 2 * gap - size + 0.5)
+    local flicker = fx.flickerK()
+    for i = 1, max do
+        local x = x0 + (i - 1) * (size + gap)
+        local kind = Clarity.pipKind(P, i, shields, t, flicker)
+        local pa = a
+        if low == 1 and kind == "full" then pa = beat end
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * pa)
+        love.graphics.rectangle("fill", x - rim, y - rim, size + 2 * rim, size + 2 * rim)
+        if kind == "full" then
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], pa)
+            love.graphics.rectangle("fill", x, y, size, size)
+        elseif kind == "crack" then
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.rectangle("fill", x, y, size, size)
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
+            love.graphics.rectangle("line", x + 0.5, y + 0.5, size - 1, size - 1)
+        else
+            local c, ea = IVORY, 0.35 * pa
+            if low == 2 then c, ea = CORAL, beat end
+            love.graphics.setColor(c[1], c[2], c[3], ea)
+            love.graphics.setLineWidth(rim)
+            love.graphics.rectangle("line", x + rim / 2, y + rim / 2, size - rim, size - rim)
+            love.graphics.setLineWidth(1)
+        end
+    end
+end
+
 local function drawWorld(state)
+    fx.drawNo = fx.drawNo + 1
+    fx.growK = (settings.growAtMolts and state.mode ~= "title") and Clarity.growK(fx.viewScale) or 1
     if state.carcass then fx.drawCarcass(state, now()) end   -- (the Whale Fall: on the seabed, behind all)
     drawShadows(state)
+    -- (Each run of the creature's own effects in its own pass: fx.ownBegin,
+    -- FADE YOUR EFFECTS NEAR YOU; nothing when off. Your ink lies under the
+    -- hostile clouds, as yours lie under theirs everywhere.)
+    local own = fx.ownBegin(state)
     fx.drawBlood(state)
     fx.drawArsenal(state, "ground")
     fx.drawExpansion(state, "ground")
-    fx.drawClouds(state)
+    if not own then fx.drawClouds(state) end          -- (off: the hostile clouds where they always were)
     fx.drawClouds(state, state.inkClouds, ui.TAG_COLOR.INK)   -- your ink (ink.lua)
+    fx.ownEnd(own)
+    if own then fx.drawClouds(state) end
     drawTelegraphs(state)
     drawPickups(state)
     fx.drawBoss(state)
     drawAliens(state)
     drawBullets(state)
+    own = fx.ownBegin(state)
     fx.drawShots(state)
     fx.drawArcs()
     fx.drawSnaps()
     fx.drawChunks()
+    fx.ownEnd(own)
 
     -- Hidden behind the draft, where it would sit under the mutation row.
     local m = state.mode
-    if m ~= "title" and m ~= "gameover" and m ~= "draft" and m ~= "shop" and state.player then
-        drawJaw(state)
-        drawGhosts(state)
-        fx.drawEntryWarns(state)
-        fx.drawAnglerAura(state)
+    local shown = m ~= "title" and m ~= "gameover" and m ~= "draft" and m ~= "shop" and state.player
+    if shown then
+        own = fx.ownBegin(state)
+        if own then                                   -- (faded: your ghosts and aura under the Jaw and the warnings)
+            drawGhosts(state)
+            fx.drawAnglerAura(state)
+            fx.ownEnd(own)
+            drawJaw(state)
+            fx.drawEntryWarns(state)
+        else
+            drawJaw(state)
+            drawGhosts(state)
+            fx.drawEntryWarns(state)
+            fx.drawAnglerAura(state)
+        end
         fx.drawLures(state)
-        if not ui.win.home then drawPlayer(state) end    -- (swimming home from its window: drawn over the water)
+        if not ui.win.home then                       -- (swimming home from its window: drawn over the water)
+            local p = state.player
+            growPush(p.x + p.w / 2, p.y + p.h / 2, fx.growK)
+            drawPlayer(state)
+            love.graphics.pop()
+        end
         fx.drawFamiliars(state)
+        own = fx.ownBegin(state)
         fx.drawArsenal(state)
         fx.drawExpansion(state)
+        fx.ownEnd(own)
         fx.drawThralls(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
     end
+    own = fx.ownBegin(state)
     Effects.drawSprites()
     Effects.draw()
+    fx.ownEnd(own)
     fx.drawDepthLight(state)                          -- the depths darken; the lights cut them
     if fx.dark > 0.01 then fx.drawDark(state) end
+    local marked = shown and not ui.win.home
+    if marked then fx.drawCreatureMarker(state, "body") end   -- (over every effect and the dark)
+    if shown then fx.drawChitinPips(state) end        -- (under what can hurt you)
     fx.drawBossHazards(state)                         -- what can hurt you, over everything
     fx.drawEnemyShots(state)
+    if marked then fx.drawCreatureMarker(state, "core") end   -- (over even that)
 end
 
 -- Draw the world into its canvas (before the screen transform is set).
@@ -16878,6 +17140,20 @@ ui.SETTING = {
             settings.colourblind = not settings.colourblind
             ui.applyFamilyColours()
         end },
+    -- The readability prototypes (clarity.lua; 2026-12-05, the owner's pick:
+    -- each its own switch, to compare in play), off until kept.
+    creatureMarker = { label = "CREATURE MARKER", help = "A mint outline and core on your creature, drawn over every effect and shot. (A trial look.)",
+        value = function() return onOff(settings.creatureMarker) end,
+        change = function() settings.creatureMarker = not settings.creatureMarker end },
+    fadeOwnFx = { label = "YOUR EFFECTS NEAR YOU", help = "Your own pools, bursts, rings and spores thin out close to your creature. Enemy shots never fade. (A trial look.)",
+        value = function() return settings.fadeOwnFx and "FADED" or "FULL" end,
+        change = function() settings.fadeOwnFx = not settings.fadeOwnFx end },
+    chitinPips = { label = "CHITIN AT YOUR CREATURE", help = "Your chitin layers as pips over your creature: faint, lit by a hit or low chitin. (A trial look.)",
+        value = function() return onOff(settings.chitinPips) end,
+        change = function() settings.chitinPips = not settings.chitinPips end },
+    growAtMolts = { label = "GROW AT EACH MOLT", help = "Your creature draws bigger at each molt as the view pulls back. Drawn only: what can hit you keeps its size. (A trial look.)",
+        value = function() return onOff(settings.growAtMolts) end,
+        change = function() settings.growAtMolts = not settings.growAtMolts end },
     gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
         value = function() return pct(settings.gameSpeed) end,
         change = function(dir) settings.gameSpeed = Settings.stepSpeed(settings.gameSpeed, dir) end },
@@ -16957,7 +17233,8 @@ ui.SETTINGS_TABS = {
         "key_body", "key_mute", "keysReset", "back" } },
     { label = "CONTROLLER", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
         "pad_lefttrigger", "pad_righttrigger", "rumble", "padReset", "back" } },
-    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed", "back" } },
+    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed",
+        "creatureMarker", "fadeOwnFx", "chitinPips", "growAtMolts", "back" } },
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 960, 688
 ui.SETTINGS_PITCH = 34                    -- a row and the gap under it
@@ -18119,6 +18396,9 @@ function love.update(dt)
     fx.viewScale = fx.viewScale + (targetScale - fx.viewScale) * math.min(1, dt * 1.6)
     if settings.reducedMotion then fx.viewScale = targetScale end
     if math.abs(fx.viewScale - targetScale) < 0.0005 then fx.viewScale = targetScale end
+    -- CHITIN AT YOUR CREATURE's flash and light count down in every mode
+    -- (never frozen in the meat collection: tests/test_clear.lua).
+    Clarity.stepPips(fx.pips, dt, game.shields or 0, (game.stats and game.stats.shieldMax) or 0)
 
     -- The water descends with the run (the title stays in the shallows).
     local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
@@ -18138,6 +18418,7 @@ function love.update(dt)
             -- HUNT AGAIN after a deep run drew the arena shrunk, the camera
             -- easing back over 2-3 s and the water's colour over about 6).
             fx.viewScale = (game.world and game.world.scale) or 1
+            fx.pips = Clarity.newPips()                               -- (a new run's chitin: no crack carried over)
             if background then background:snap(Waves.sector(game.wave)) end
             fx.ambient = nil
             Sound.restartMusic()

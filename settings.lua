@@ -33,6 +33,10 @@
 --   padMap         what each of the pad's play buttons does (controls.lua
 --                  Controls.padMapText); an older file's padSwap gives the
 --                  swapped map.
+--   creatureMarker, fadeOwnFx, chitinPips, growAtMolts
+--                  the readability prototypes (clarity.lua; 2026-12-05, the
+--                  owner's pick: each its own setting to compare), all off
+--                  until the owner keeps them.
 
 local Controls = require("controls")
 local Settings = {}
@@ -88,7 +92,8 @@ function Settings.defaults()
         aimAssist = true, motion = 1, reduceFlash = false, shotContrast = 1, musicVol = 1, sfxVol = 1, tips = true,
         keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
-        padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false }
+        padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false,
+        creatureMarker = false, fadeOwnFx = false, chitinPips = false, growAtMolts = false }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -106,6 +111,9 @@ Settings.SHOT_CONTRAST = { "STANDARD", "CLEAR", "HIGH CONTRAST" }
 function Settings.stepContrast(current, dir)
     return math.max(1, math.min(#Settings.SHOT_CONTRAST, (current or 1) + dir))
 end
+
+-- The readability prototypes' switches (clarity.lua), each on or off.
+Settings.CLARITY = { creatureMarker = true, fadeOwnFx = true, chitinPips = true, growAtMolts = true }
 
 local function validScale(n)
     for _, ok in ipairs(Settings.HUD_SCALES) do
@@ -129,7 +137,7 @@ function Settings.parse(text)
                 if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
             end
         elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" or k == "tips"
-            or k == "rumble" or k == "colourblind" then
+            or k == "rumble" or k == "colourblind" or Settings.CLARITY[k] then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -165,7 +173,8 @@ function Settings.serialize(s)
     return string.format("hudScale = %g\nreducedMotion = %s\nfullscreen = %s\nmusic = %s\naimAssist = %s\n" ..
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
-        "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n",
+        "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n" ..
+        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\ngrowAtMolts = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -173,7 +182,9 @@ function Settings.serialize(s)
         s.musicVol or 1, s.sfxVol or 1, tostring(s.tips ~= false), s.keyDash or "shift", s.keyJaw or "space",
         tostring(s.padMap == Controls.padMapText(Controls.PAD_SWAPPED)), tostring(s.rumble ~= false), s.gameSpeed or 1,
         s.keyUp or "@w", s.keyDown or "@s", s.keyLeft or "@a", s.keyRight or "@d", s.keyPause or "p", s.keyBody or "i",
-        s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true))
+        s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true),
+        tostring(s.creatureMarker == true), tostring(s.fadeOwnFx == true), tostring(s.chitinPips == true),
+        tostring(s.growAtMolts == true))
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed
