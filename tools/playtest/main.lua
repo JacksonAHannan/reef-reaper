@@ -12,7 +12,8 @@
 -- Information for tuning by hand: each wave's time and where it went (the
 -- tail after its last fish set out, the waiting on spawns), kills a
 -- second, what cost layers, the Wrasses' mending against the damage dealt,
--- the bosses' and champions' fights.
+-- the bosses' and champions' fights; the real time in menus after each wave,
+-- by screen, and each run's combat against menus.
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")

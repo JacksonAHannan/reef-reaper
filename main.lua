@@ -2042,6 +2042,7 @@ function ui.writeRunLog(state)
     if run.paceCur then PaceLog.endWave(state, "") end      -- (a run left mid-wave)
     line("")
     for _, l in ipairs(PaceLog.table(run)) do line(l) end
+    line(PaceLog.timeLine(run))
     pcall(love.filesystem.write, "lastrun.txt", table.concat(L, "\n") .. "\n")
     local meta = { date = os.date("%Y-%m-%d %H:%M"), build = require("version"), seed = state.runSeed or "",
         creature = state.creatureId, threat = run.threat or 0, result = run.result or "quit", wave = state.wave or 0,
@@ -17898,7 +17899,15 @@ local function updateBank(dt)
     end
 end
 
+-- The real time each screen takes (pacelog.lua observe): the one place the
+-- screens are watched, once a frame; wall-clock, not the game's time.
+function ui.paceScreen()
+    ui.paceWatch = ui.paceWatch or {}
+    require("pacelog").observe(ui.paceWatch, game, ui.body.open, love.timer.getTime())
+end
+
 function love.update(dt)
+    ui.paceScreen()
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
     if game and game.mode ~= ui.lastMode then
         if ui.lastMode == "title" and game.mode == "playing" then ui.titleToRun() end

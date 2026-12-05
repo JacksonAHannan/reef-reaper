@@ -26,15 +26,39 @@
 --   Wrasses mended), blocked (globs glanced off shells), warded (damage the
 --   Bellshells' wards took away), latched (seconds slowed by Latchers),
 --   champ (seconds from a champion's arrival to its death)
+--   m       real (wall-clock) seconds by screen, unscaled by GAME SPEED
+--           (2026-12-05, the owner's 20-minute run: how much of one is menus):
+--           fight (in play), then the menus from its end to the next one's
+--           start: shop (the growth picks opened in it too), picks (stat
+--           picks), spoils (a boss's spoils, grafts, keystones), molt, tide
+--           (the tide or route screen; a water taken from the shop is the
+--           shop's), descent, other (the clear's swim and the rest); body
+--           (YOUR BODY) and pause, whenever opened, mid-wave too. away and
+--           mAway: pauses longer than AWAY s (their count, and their
+--           seconds, which are inside pause too): away from the keyboard,
+--           not deciding. A record from before this has no m: not recorded.
 
 local PaceLog = {}
+
+PaceLog.AWAY = 60
+-- The screens counted as menus (pause is counted apart): the field, the
+-- column, the report's heading.
+PaceLog.MENUS = {
+    { "shop", "mShop", "shop" }, { "picks", "mPicks", "stat picks" }, { "spoils", "mSpoils", "spoils, grafts" },
+    { "molt", "mMolt", "molt" }, { "tide", "mTide", "tide, route" }, { "descent", "mDescent", "descent" },
+    { "body", "mBody", "YOUR BODY" }, { "other", "mOther", "other" },
+}
 
 PaceLog.VERSION = 1
 PaceLog.COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "wave", "theme", "boss", "result",
     "time", "tail", "wait", "kills", "kps", "maxGap", "layers", "passes", "dashes", "dealt", "mended",
-    "blocked", "warded", "latched", "champ", "hits" }
+    "blocked", "warded", "latched", "champ", "hits",
+    -- (appended 2026-12-05; older rows end before them)
+    "fight", "mShop", "mPicks", "mSpoils", "mMolt", "mTide", "mDescent", "mBody", "mOther", "mPause", "away", "mAway" }
 PaceLog.RUN_COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "result", "wave", "time", "kills",
-    "layers", "cause", "cards", "endless" }
+    "layers", "cause", "cards", "endless",
+    -- (appended 2026-12-05: real seconds; the share in percent)
+    "combat", "menus", "paused", "menuShare", "away", "mAway" }
 PaceLog.WAVES_FILE = "playtest/waves-v" .. PaceLog.VERSION .. ".csv"
 PaceLog.RUNS_FILE = "playtest/runs-v" .. PaceLog.VERSION .. ".csv"
 
@@ -43,7 +67,9 @@ local function cur(state) local run = state and state.run; return run and run.pa
 local function newRecord(state, theme, boss)
     return { wave = state.wave or 0, theme = theme or "", boss = boss, result = "", time = 0, tail = 0, wait = 0,
         kills = 0, gap = 0, maxGap = 0, layers = 0, passes = 0, hits = {}, dashes = 0, dealt = 0, mended = 0,
-        blocked = 0, warded = 0, latched = 0 }
+        blocked = 0, warded = 0, latched = 0,
+        m = { fight = 0, shop = 0, picks = 0, spoils = 0, molt = 0, tide = 0, descent = 0, body = 0, other = 0,
+            pause = 0, away = 0, mAway = 0 } }
 end
 
 local function begin(state, rec)
@@ -119,6 +145,91 @@ PaceLog.blocked = adder("blocked")
 PaceLog.warded = adder("warded")
 
 -- ---------------------------------------------------------------------------
+-- Real time by screen (main.lua ui.paceScreen, once a frame)
+-- ---------------------------------------------------------------------------
+
+-- The screen a run is on, as m names it; nil off a run (the title, the
+-- summaries). body: YOUR BODY is open.
+function PaceLog.screenOf(state, body)
+    local run, mode = state and state.run, state and state.mode
+    if not run or mode == "title" or mode == "gameover" or mode == "victory" then return nil end
+    if body then return "body" end
+    if mode == "paused" then return "pause" end
+    if mode == "playing" or mode == "rescue" then return run.paceCur and "fight" or "other" end
+    if mode == "tide" or mode == "descent" then return mode end
+    if mode == "draft" and not (state.draft and state.draft.fromShop) then
+        local kind = state.draft and state.draft.kind
+        if kind == "stat" then return "picks" end
+        if kind == "graft" or kind == "boss" then return "spoils" end
+        if kind == "molt" then return "molt" end
+        return "other"
+    end
+    if mode == "shop" or mode == "draft" then          -- (the shop, or a growth pick opened in it)
+        local shop = state.shop
+        if shop and (shop.spoils or shop.keystones) then return "spoils" end
+        if shop and shop.molt then return "molt" end
+        return "shop"
+    end
+    return "other"
+end
+
+-- Called each frame with the real time t (s): the time since the last call
+-- goes to the screen seen then, on the record playing then, or else the last
+-- one ended (so a gap belongs to the wave or fight it follows). watch: the
+-- caller's own table, kept between calls (never in the run, which is saved).
+function PaceLog.observe(watch, state, body, t)
+    local rec, screen = watch.rec, watch.screen
+    if rec and screen and t > watch.t then
+        local m, d = rec.m, t - watch.t
+        m[screen] = m[screen] + d
+        if screen == "pause" then
+            local before = watch.paused
+            watch.paused = before + d
+            if before > PaceLog.AWAY then
+                m.mAway = m.mAway + d
+            elseif watch.paused > PaceLog.AWAY then                -- (the whole pause, once it is long)
+                m.away, m.mAway = m.away + 1, m.mAway + watch.paused
+            end
+        end
+    end
+    local nextScreen = PaceLog.screenOf(state, body)
+    local nextRec
+    if nextScreen then
+        local run = state.run
+        nextRec = run.paceCur or (run.waves and run.waves[#run.waves])
+        if nextRec and not nextRec.m then nextRec = nil end        -- (from an older build's save)
+    end
+    if not (screen == "pause" and nextScreen == "pause" and nextRec == rec) then watch.paused = 0 end
+    watch.rec, watch.screen, watch.t = nextRec, nextScreen, t
+end
+
+-- A record's menu seconds (pause apart), or nil when not recorded.
+function PaceLog.menuTime(w)
+    if not (w and w.m) then return nil end
+    local s = 0
+    for _, e in ipairs(PaceLog.MENUS) do s = s + w.m[e[1]] end
+    return s
+end
+
+-- The run's real seconds: combat, menus, paused, menuShare (percent of
+-- combat and menus; pauses left out), away, mAway. Nil when it has no
+-- record, or any is from before the screens were timed (a run continued from
+-- an older build's save).
+function PaceLog.totals(run)
+    local list = run and run.waves or {}
+    if #list == 0 then return nil end
+    local v = { combat = 0, menus = 0, paused = 0, away = 0, mAway = 0 }
+    for _, w in ipairs(list) do
+        if not w.m then return nil end
+        v.combat, v.menus, v.paused = v.combat + w.m.fight, v.menus + PaceLog.menuTime(w), v.paused + w.m.pause
+        v.away, v.mAway = v.away + w.m.away, v.mAway + w.m.mAway
+    end
+    local all = v.combat + v.menus
+    v.menuShare = (all > 0) and (100 * v.menus / all) or 0
+    return v
+end
+
+-- ---------------------------------------------------------------------------
 -- Writing it out
 -- ---------------------------------------------------------------------------
 
@@ -157,6 +268,10 @@ function PaceLog.waveRows(run, meta, from)
             dashes = w.dashes, dealt = w.dealt, mended = w.mended, blocked = w.blocked, warded = w.warded,
             latched = w.latched, champ = w.champ or "", hits = hitsText(w.hits),
         }
+        if w.m then
+            v.fight, v.mPause, v.away, v.mAway = w.m.fight, w.m.pause, w.m.away, w.m.mAway
+            for _, e in ipairs(PaceLog.MENUS) do v[e[2]] = w.m[e[1]] end
+        end
         local cells = {}
         for i, c in ipairs(PaceLog.COLUMNS) do cells[i] = fmt(v[c]) end
         rows[#rows + 1] = table.concat(cells, ",")
@@ -172,6 +287,7 @@ function PaceLog.runRow(run, meta)
     local v = {}
     for k, x in pairs(meta) do v[k] = x end
     v.layers = layers
+    for k, x in pairs(PaceLog.totals(run) or {}) do v[k] = x end
     local cells = {}
     for i, c in ipairs(PaceLog.RUN_COLUMNS) do cells[i] = fmt(v[c]) end
     return table.concat(cells, ",")
@@ -184,21 +300,45 @@ end
 
 -- The run's waves as a table for lastrun.txt.
 function PaceLog.table(run)
-    local L = { "Wave by wave (time; tail: after the last fish set out; wait: thin water, fish still to come):",
-        "  wave  what            time   tail   wait  kills  kills/s  no-kill  layers  dashes  mended  blocked" }
+    local L = { "Wave by wave (time; tail: after the last fish set out; wait: thin water, fish still to come; menus: real time in menus up to the next, pauses apart):",
+        "  wave  what            time   tail   wait  kills  kills/s  no-kill  layers  dashes  mended  blocked   menus" }
     for _, w in ipairs(run and run.waves or {}) do
         local what = (w.theme == "boss") and ("boss " .. tostring(w.boss or "")) or ((w.theme ~= "") and w.theme or "plain")
-        L[#L + 1] = string.format("  %4d  %-14s %6s %6s %6s %6d %8.2f %7.1fs %7d %7d %7d %8d%s",
+        local menus = PaceLog.menuTime(w)
+        L[#L + 1] = string.format("  %4d  %-14s %6s %6s %6s %6d %8.2f %7.1fs %7d %7d %7d %8d %7s%s",
             w.wave, what:sub(1, 14), mmss(w.time), mmss(w.tail), mmss(w.wait), w.kills,
             (w.time > 0) and (w.kills / w.time) or 0, w.maxGap, w.layers, w.dashes, math.floor(w.mended + 0.5), w.blocked,
+            menus and mmss(menus) or "-",
             (w.result ~= "" and w.result ~= "cleared") and ("  " .. w.result) or "")
     end
     return L
 end
 
+-- The run's real time in a line, for lastrun.txt.
+function PaceLog.timeLine(run)
+    local v = PaceLog.totals(run)
+    if not v then return "Real time in combat and menus: not recorded." end
+    local away = (v.away > 0) and string.format(" (away from the keyboard: %d pause(s) over %d s, %s)",
+        v.away, PaceLog.AWAY, mmss(v.mAway)) or ""
+    return string.format("Real time: combat %s, menus %s (%.0f%% of the two), paused %s%s.", mmss(v.combat), mmss(v.menus),
+        v.menuShare, mmss(v.paused), away)
+end
+
 -- ---------------------------------------------------------------------------
 -- Reading it back (tools/playtest)
 -- ---------------------------------------------------------------------------
+
+-- A file begun by an older build keeps its shorter header while newer rows
+-- are appended: cells past it are named from today's columns (which only
+-- ever grow at the end). The file itself is never rewritten.
+local function fullHeader(head)
+    for _, cols in ipairs({ PaceLog.COLUMNS, PaceLog.RUN_COLUMNS }) do
+        local same = #head <= #cols
+        for i = 1, #head do same = same and head[i] == cols[i] end
+        if same then return cols end
+    end
+    return head
+end
 
 -- CSV text -> rows (tables by column name; numbers as numbers).
 function PaceLog.parse(text)
@@ -207,7 +347,7 @@ function PaceLog.parse(text)
         local cells = {}
         for c in (line .. ","):gmatch("([^,]*),") do cells[#cells + 1] = c end
         if not head then
-            head = cells
+            head = fullHeader(cells)
         else
             local r = {}
             for i, k in ipairs(head) do
@@ -233,6 +373,94 @@ local function mean(list)
     return s / #list
 end
 PaceLog.median, PaceLog.mean = median, mean
+
+local function rowMenus(w)
+    local s = 0
+    for _, e in ipairs(PaceLog.MENUS) do s = s + (tonumber(w[e[2]]) or 0) end
+    return s
+end
+
+-- The report's menu time after each wave and boss fight, by screen.
+local function reportMenus(add, waves)
+    add("## Menu time after each wave, by screen (real seconds, medians)")
+    add("")
+    local groups, keys, old = {}, {}, 0
+    for _, w in ipairs(waves or {}) do
+        if w.result ~= "" then
+            if not tonumber(w.fight) then
+                old = old + 1
+            else
+                local boss = w.theme == "boss"
+                local n = tonumber(w.wave) or 0
+                local key = n * 2 + (boss and 1 or 0)
+                if not groups[key] then
+                    groups[key] = { name = (boss and "boss at wave " or "wave ") .. n }
+                    keys[#keys + 1] = key
+                end
+                table.insert(groups[key], w)
+            end
+        end
+    end
+    table.sort(keys)
+    if #keys == 0 then
+        add((old > 0) and string.format("Menu time: not recorded (%d rows from before it was logged).", old) or "(none yet)")
+        add("")
+        return
+    end
+    local head, rule = "| After | n |", "|---|---|"
+    for _, e in ipairs(PaceLog.MENUS) do head, rule = head .. " " .. e[3] .. " |", rule .. "---|" end
+    add(head .. " all menus | pause | pauses over " .. PaceLog.AWAY .. " s (count) |")
+    add(rule .. "---|---|---|")
+    for _, key in ipairs(keys) do
+        local list = groups[key]
+        local function med(f)
+            local out = {}
+            for _, w in ipairs(list) do out[#out + 1] = f(w) end
+            return median(out)
+        end
+        local line = string.format("| %s | %d |", list.name, #list)
+        for _, e in ipairs(PaceLog.MENUS) do
+            line = line .. string.format(" %.0f s |", med(function(w) return tonumber(w[e[2]]) or 0 end))
+        end
+        local away = 0
+        for _, w in ipairs(list) do away = away + (tonumber(w.away) or 0) end
+        add(line .. string.format(" %.0f s | %.0f s | %d |", med(rowMenus),
+            med(function(w) return tonumber(w.mPause) or 0 end), away))
+    end
+    add("")
+    add("Each screen's median is its own, so they need not add up to the median of all menus. YOUR BODY and pauses opened mid-wave count in that wave's row.")
+    if old > 0 then add(string.format("Menu time not recorded in %d older rows.", old)) end
+    add("")
+end
+
+-- The report's runs: combat against menus.
+local function reportRunTimes(add, runs)
+    add("")
+    add("### Combat against menus (real time)")
+    add("")
+    if #(runs or {}) == 0 then add("(none yet)"); return end
+    add("| Run | creature | result | wave | combat | menus | menu share | paused | pauses over " .. PaceLog.AWAY .. " s |")
+    add("|---|---|---|---|---|---|---|---|---|")
+    local shares = {}
+    for _, r in ipairs(runs) do
+        local head = string.format("| %s%s | %s | %s | %s |", tostring(r.date),
+            (r.endless == "yes") and " (endless: the whole run)" or "", tostring(r.creature), tostring(r.result), tostring(r.wave))
+        if tonumber(r.combat) then
+            add(head .. string.format(" %s | %s | %.0f%% | %s | %d |", mmss(r.combat), mmss(r.menus), r.menuShare,
+                mmss(r.paused), r.away))
+            if r.endless ~= "yes" then shares[#shares + 1] = r.menuShare end
+        else
+            add(head .. " not recorded | not recorded | not recorded | not recorded | not recorded |")
+        end
+    end
+    add("")
+    if #shares > 0 then
+        add(string.format("Menu share (menus against combat and menus, pauses left out): median %.0f%% of %d runs.",
+            median(shares), #shares))
+    else
+        add("Menu share: not recorded.")
+    end
+end
 
 -- The report (Markdown lines) from waves rows and runs rows.
 function PaceLog.report(waves, runs)
@@ -283,6 +511,7 @@ function PaceLog.report(waves, runs)
             mean(col(list, function(w) return w.latched end))))
     end
     add("")
+    reportMenus(add, waves)
     -- Themes: each themed wave against the plain waves of its number.
     add("## Themed waves against plain ones (median time)")
     add("")
@@ -367,6 +596,7 @@ function PaceLog.report(waves, runs)
         if r.result == "dead" then deaths[#deaths + 1] = tonumber(r.wave) or 0 end
     end
     if #deaths > 0 then add(string.format("Deaths: median wave %.0f (of %d).", median(deaths), #deaths)) end
+    reportRunTimes(add, runs)
     return L
 end
 
