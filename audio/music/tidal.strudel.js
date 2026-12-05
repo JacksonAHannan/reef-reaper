@@ -16,17 +16,58 @@ const master = 0.75
 
 setcps(140 / 60 / 4)
 
+// Drums: synthesised from Strudel's own oscillators and noise, no samples (the
+// TR-909 bank they replace has no licence; 2026-12-05), each voiced and
+// level-matched after the 909 hit it stands for. Each takes a rhythm: "x" a
+// hit, "~" a rest. Their song's .gain() sets the level as before. Each hit
+// lasts long enough for its envelopes whatever the rhythm (.dur, in cycles),
+// as a sample plays to its end. The same block is in every song.
+const metal = "[205.3,304.4,369.6,522.7,540,800]"   // six detuned squares: a cymbal's ring
+const bd = (r) => stack(
+  s("sine").note("g1").penv(28.5).pdecay(0.85).pcurve(1).decay(0.1).velocity(4.2),
+  s("white").hpf(1000).lpf(6000).decay(0.006).velocity(0.5)).struct(r).dur(1)
+const sd = (r) => stack(
+  s("triangle").note("a3").penv(7).pdecay(0.04).pcurve(1).decay(0.11).velocity(1),
+  s("triangle").note("e4").penv(7).pdecay(0.04).pcurve(1).decay(0.07).velocity(0.7),
+  s("sine").note("a2").penv(12).pdecay(0.03).pcurve(1).decay(0.06).velocity(0.2),
+  s("white").hpf(2000).lpf(10000).decay(0.15).velocity(1),
+  s("white").hpf(2000).lpf(10000).decay(0.26).velocity(0.25)).struct(r).dur(0.25)
+const cp = (r) => stack(
+  s("white").struct(r).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.006).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.012).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.018).bandf(1200).bandq(1.2).decay(0.3).velocity(0.8)).dur(0.25)
+const hh = (r) => stack(
+  s("white").hpf(3000).lpf(9000).decay(0.04).velocity(1.8),
+  s("white").hpf(3000).lpf(9000).decay(0.12).velocity(0.3),
+  s("white").bandf(800).bandq(0.8).decay(0.01).velocity(3),
+  s("square").freq(metal).hpf(7000).decay(0.04).velocity(0.3)).struct(r).dur(0.125)
+const oh = (r) => stack(
+  s("white").hpf(3000).lpf(11000).decay(0.26).velocity(1.23),
+  s("white").hpf(4000).lpf(11000).decay(0.55).velocity(0.3),
+  s("white").bandf(800).bandq(0.8).decay(0.03).velocity(2.55),
+  s("square").freq(metal).hpf(6000).decay(0.3).velocity(0.26)).struct(r).dur(0.5)
+const rd = (r) => stack(
+  s("white").hpf(6000).lpf(14000).decay(0.5).velocity(1.27),
+  s("white").bandf(700).bandq(0.8).decay(0.03).velocity(1.23),
+  s("square").freq("[472.2,700.1,850.1,1202.2,1242,1840]").hpf(4000).decay(0.9).velocity(0.25)).struct(r).dur(0.75)
+const cr = (r) => stack(
+  s("white").hpf(2000).lpf(7000).decay(0.85).velocity(1.5),
+  s("white").hpf(2500).lpf(9000).decay(1.2).velocity(0.44),
+  s("white").bandf(550).bandq(0.7).decay(0.3).velocity(4.4),
+  s("square").freq(metal).hpf(3000).decay(1.0).velocity(0.26)).struct(r).dur(1)
+
 // Am - F - C - G, one chord per bar.
 const chords = "<[a2,e3,a3,c4,e4] [f2,c3,a3,c4,f4] [c3,g3,c4,e4,g4] [g2,d3,b3,d4,g4]>"
 const high   = "<[e4,a4,c5,e5] [c4,f4,a4,c5] [e4,g4,c5,e5] [d4,g4,b4,d5]>"
 const roots  = "<a1 f1 c2 g1>"
 
-const kick  = s("bd*4").bank("RolandTR909").gain(0.62 * master).orbit(1)
-const clap  = s("~ cp ~ cp").bank("RolandTR909").gain(0.26 * master).room(0.3).orbit(1)
-const hats  = s("[~ hh]*4").bank("RolandTR909").gain(0.24 * master).orbit(1)
-const hats16 = s("hh*16").bank("RolandTR909")
+const kick  = bd("x*4").gain(0.62 * master).orbit(1)
+const clap  = cp("~ x ~ x").gain(0.26 * master).room(0.3).orbit(1)
+const hats  = hh("[~ x]*4").gain(0.24 * master).orbit(1)
+const hats16 = hh("x*16")
   .gain(perlin.range(0.04, 0.11).mul(master)).pan(sine.range(0.3, 0.7).fast(2)).orbit(1)
-const ohat  = s("[~ oh]*4").bank("RolandTR909").gain(0.14 * master).orbit(1)
+const ohat  = oh("[~ x]*4").gain(0.14 * master).orbit(1)
 
 // The offbeat bass: a filtered saw and a sine under it.
 const bass = (lp) => stack(
@@ -57,8 +98,8 @@ const bubbles = note(rand.range(76, 100).segment(16)).s("sine").degradeBy(0.75)
   .attack(0.002).decay(rand.range(0.03, 0.09)).sustain(0)
   .pan(rand).gain(0.18 * master).room(0.7).orbit(3)
 const riser = s("<~ ~ ~ white>").lpf(saw.range(300, 8000)).gain(saw.range(0, 0.16).mul(master)).room(0.4).orbit(3)
-const roll  = s("<~ ~ ~ ~ ~ ~ ~ [sd*16]>").bank("RolandTR909").gain(saw.range(0.04, 0.28).mul(master)).orbit(1)
-const crash = s("<cr ~ ~ ~>").bank("RolandTR909").gain(0.16 * master).orbit(1)
+const roll  = sd("<~ ~ ~ ~ ~ ~ ~ [x*16]>").gain(saw.range(0.04, 0.28).mul(master)).orbit(1)
+const crash = cr("<x ~ ~ ~>").gain(0.16 * master).orbit(1)
 
 arrange(
   [4, stack(kick, bass(600), pluck(saw.range(600, 2400).slow(4)), bubbles, crash)],

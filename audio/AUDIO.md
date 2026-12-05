@@ -28,7 +28,7 @@ Shallows has a `depth` setting (0 shallows, 1 twilight, 2 abyss) that darkens it
 ## Combat songs (2026-11-29)
 
 The user asked for several fast-paced, vaguely futuristic combat themes to compare, picked in the settings. The aesthetic is bioluminescent rainbow light and a futuristic ocean. An 8-bit theme came first, but the user found it too harsh ("it sounds better in the mellower Strudel sound"), so every option uses Shallows' palette:
-- TR-909 drums;
+- 909-style drums (synthesised in Strudel since 2026-12-05: "Drums" below);
 - filtered saw basses and pads;
 - triangle bells and arpeggios through echo;
 - warm low-passed leads with vibrato;
@@ -43,12 +43,45 @@ The user asked for several fast-paced, vaguely futuristic combat themes to compa
 | Shallows | The original dreamy techno, B minor | groove 8, full 8, hook 8, bridge 8 |
 
 - **Feeding Frenzy keeps the 8-bit theme's composition.** `frenzy.strudel.js` was generated from its note data (the harmony lines and the transposed chorus come out exact). The file is the source of truth; edit it directly.
-- **In-game loudness is matched:** each song's gain in `sound.lua` brings its loudness (RMS above 100 Hz) to Shallows' −18.5 dBFS:
-  - Frenzy −18.9 dBFS, gain 1.05;
-  - Neon −19.6, gain 1.14;
-  - Lumen −20.6, gain 1.27;
-  - Tidal −19.9, gain 1.17.
-- **Loop checks:** no clipping, peaks −1.6 to −3.5 dBFS, and every seam jump smaller than a typical sample step.
+- **In-game loudness is matched:** each song's gain in `sound.lua` brings its loudness (RMS above 100 Hz: one 100 Hz high-pass on the mono mix) to Shallows' −18.6 dBFS. Re-measured with the synthesised drums (2026-12-05; each song came out 0.2 to 0.6 dB louder than with the 909's):
+  - Frenzy −18.6 dBFS, gain 1.0;
+  - Neon −19.6, gain 1.11;
+  - Lumen −20.3, gain 1.22;
+  - Tidal −19.8, gain 1.14.
+- **Loop checks:** no clipping; peaks −0.5 (Neon) to −1.9 dBFS, higher than the 909 renders' −1.6 to −3.5 because the synthesised kick has less crest at the same loudness; seam jumps as small as the 909 renders' (0.004 to 0.018 of full scale).
+
+### Drums (2026-12-05)
+
+The drums were Strudel's TR-909 sample bank, from a library with no licence (research/music-sample-licences.md, local). They are now synthesised in each song's code: one block of voices, the same in every song, before its drum parts. Each voice takes a rhythm (`bd("x*4")`), and the song's own `.gain()`, `.room()` and `.orbit()` stay as they were. Only the drums changed; every other part, the tempos and the 32-cycle loops are as before.
+
+Each voice was shaped and levelled after the 909 hit it replaces: both rendered alone on strudel.cc, then compared by loudness (the loudest 100 ms), the time to fall 20 and 40 dB, octave bands and, for the kick, its pitch every 10 ms.
+
+| Voice | Replaces | Made of |
+|---|---|---|
+| `bd` | kick | A sine from G1 whose pitch starts 28.5 semitones up and falls exponentially (188, 151, 128, 109, 96 Hz over its first 40 ms; the 909's: 207, 166, 136, 114, 96), gone in 100 ms; a 6 ms noise click, 1-6 kHz |
+| `sd` | snare, its rolls | Two triangles (A3, E4) dropping 7 semitones in 40 ms, a faint sine body (A2), white noise at 2-10 kHz in two decays (0.15 s and 0.26 s) |
+| `cp` | clap | Four 12 ms bursts of noise band-passed at 1.2 kHz, 0.006 cycles apart (8-11 ms at these tempos: the 909's flam), and a 0.3 s tail |
+| `hh` | closed hat | White noise at 3-9 kHz (40 ms, and a faint 120 ms tail), an 800 Hz tick, and six detuned square waves (205-800 Hz, the cymbal's metallic ring) above 7 kHz |
+| `oh` | open hat | The same, longer: noise at 3-11 kHz (0.26 s and 0.55 s), the squares above 6 kHz (0.3 s) |
+| `rd` | ride (Lumen Drift) | Noise at 6-14 kHz (0.5 s), a 700 Hz tick, the squares 2.3 times higher, above 4 kHz (0.9 s) |
+| `cr` | crash | Noise at 2-9 kHz (0.85 s and 1.2 s), a 550 Hz body (0.3 s), the squares above 3 kHz (1 s) |
+
+**Against the 909, each hit alone at gain 1:**
+- loudest 100 ms within 0.5 dB (the crash within 1.1 dB);
+- the −20 and −40 dB times within 15 ms (the crash within 50 ms);
+- in the songs' rhythms at 172 BPM, each part's loudness within 0.5 dB.
+
+**The five loops, against the 909 renders:**
+- the same length to the sample, so the boss layers stay in step;
+- octave bands from 125 Hz up within 2.7 dB (Lumen's 16 kHz band 5 dB up), the 63 Hz band 0.7 to 2.3 dB down;
+- light-sync maps rebuilt: every kick flash on the same frame as before (Shallows 127, Frenzy 111, Neon 111, Lumen 52, Tidal 113), 79 to 99% of the hat sparks too.
+- In Tidal the hue used to step on about a third of the off-beat bass notes as well, the ones crossing the 0.6 threshold only just; it now steps on the kicks alone.
+
+**Two Strudel details:**
+- A double-quoted string is a pattern, so the squares' six frequencies are written as a mini-notation chord.
+- An envelope longer than its event is cut short (superdough ramps only as far as the event's end), so each voice sets `.dur()`, in cycles, long enough for its envelopes at 172 BPM. A sample used to play to its end anyway.
+
+**Not yet heard by ear:** the owner's listening pass should judge them.
 
 ### Light sync
 
@@ -144,7 +177,7 @@ runtime\love-11.5-win64\lovec.exe audio\tool music audio\renders\frenzy-x2.wav f
 runtime\love-11.5-win64\lovec.exe audio\tool pulse frenzy
 ```
 
-The `music` command keeps cycles 32-64 at the given tempo. A render can end a sample or two early (Strudel rounds its length), which the cutter allows.
+The `music` command keeps cycles 32-64 at the given tempo. A loop already built keeps its length (when within 64 samples of 32 cycles), because its boss layers were cut to it: Neon's and Lumen's are one sample short of the exact 32 cycles. A render can end a sample or two early (Strudel rounds its length); those last samples come from the crossfade's target alone.
 
 `tests/test_assets.lua` checks:
 - every effect the game plays has a recipe, a source file and a built WAV;
@@ -153,7 +186,7 @@ The `music` command keeps cycles 32-64 at the given tempo. A render can end a sa
 ### Exporting the music from Strudel
 
 1. Open the song in https://strudel.cc: paste `shallows.strudel.js` into the editor.
-2. Press Ctrl+Enter once so every sample loads, then Ctrl+. to stop.
+2. Press Ctrl+Enter once so the code is evaluated, then Ctrl+. to stop.
 3. Open the **export** tab and set:
    - File name: `shallows-x2`
    - Start cycle: 0
@@ -165,9 +198,9 @@ The `music` command keeps cycles 32-64 at the given tempo. A render can end a sa
 
 **Why 64 cycles?** The song is 32 cycles long. The tool keeps cycles 32-64, the second pass, whose opening already carries the reverb and echo tails from the end of the first pass, exactly as when the game loops it. It then crossfades the last 60 ms with the audio just before cycle 32, so the end of the loop flows into its start.
 
-**Verified for the current file:**
-- the seam jump (0.006) is smaller than a typical sample step (0.007)
-- the peak is −1.6 dBFS with no clipping
+**Verified for the current file (2026-12-05):**
+- the seam jump (0.004) is smaller than a typical sample step (0.008)
+- the peak is −1.9 dBFS with no clipping
 
 When reloading the editor from a share link, force a full reload. A link that differs only after `#` does not reload the page, and the old code stays in the editor.
 
@@ -227,4 +260,4 @@ Downloaded 2026-11-27 through each page's download button ("Continue without don
 2. Change its recipe.
 3. Rebuild.
 
-The music is original, written for this project. The drum samples are Strudel's built-in TR-909 bank.
+The music is original, written for this project. It uses no samples: every voice, the drums included, is Strudel's own synthesis (oscillators and noise). Until 2026-12-05 the drums were Strudel's TR-909 sample bank, from a library with no licence (research/music-sample-licences.md, local).

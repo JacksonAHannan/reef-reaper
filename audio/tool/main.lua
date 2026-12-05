@@ -465,28 +465,40 @@ local function cmdMusic(root, renderPath, outName, bpm)
     local cps = (tonumber(bpm) or 126) / 60 / 4
     local loopFrom, loopTo, xfade = 32, 64, 0.06
     local sd = decode(renderPath)
-    local rate, ch = sd:getSampleRate(), sd:getChannelCount()
+    local rate, ch, count = sd:getSampleRate(), sd:getChannelCount(), sd:getSampleCount()
+    local path = root .. "/assets/music/" .. (outName or "shallows") .. ".wav"
     local a = math.floor(loopFrom / cps * rate + 0.5)
-    local b = math.floor(loopTo / cps * rate + 0.5)
-    -- Strudel rounds its render length, so it can end a sample or two early.
-    if b > sd:getSampleCount() and b - sd:getSampleCount() <= 64 then b = sd:getSampleCount() end
-    assert(b <= sd:getSampleCount(), "render is shorter than " .. loopTo .. " cycles")
-    local len, xf = b - a, math.floor(xfade * rate)
+    local len = math.floor(loopTo / cps * rate + 0.5) - a
+    -- A loop already built keeps its length when it is within a few samples
+    -- of 32 cycles: its boss layers (audio/tool stem) were cut to it, and a
+    -- render's rounding must not put them a sample out of step.
+    local old = io.open(path, "rb")
+    if old then
+        local head = old:read(44) or ""; old:close()
+        local bytes = #head == 44 and head:sub(1, 4) == "RIFF" and
+            head:byte(41) + head:byte(42) * 256 + head:byte(43) * 65536 + head:byte(44) * 16777216
+        local frames = bytes and bytes / (2 * ch)
+        if frames and math.abs(frames - len) <= 64 then len = frames end
+    end
+    local xf = math.floor(xfade * rate)
+    -- Strudel rounds its render length, so it can end a sample or two early:
+    -- those last samples come from the crossfade's target alone.
+    assert(count >= a + len - 64, "render is shorter than " .. loopTo .. " cycles")
     local out = love.sound.newSoundData(len, rate, 16, ch)
     for i = 0, len - 1 do
         for c = 1, ch do
-            local v = sd:getSample(a + i, c)
+            local v = (a + i < count) and sd:getSample(a + i, c)
             local k = i - (len - xf)
             if k >= 0 then
                 local t = k / xf                     -- 0 -> 1 across the fade
-                v = v * (1 - t) + sd:getSample(a - xf + k, c) * t
+                local pre = sd:getSample(a - xf + k, c)
+                v = v and (v * (1 - t) + pre * t) or pre
             end
             out:setSample(i, c, v)
         end
     end
-    local path = root .. "/assets/music/" .. (outName or "shallows") .. ".wav"
     writeSoundData(path, out)
-    print(string.format("music  %s  %.2fs  %d Hz  %d ch", path, len / rate, rate, ch))
+    print(string.format("music  %s  %d frames (%.2fs)  %d Hz  %d ch", path, len, len / rate, rate, ch))
 end
 
 -- The light-sync map of a music loop: assets/music/<name>.wav ->

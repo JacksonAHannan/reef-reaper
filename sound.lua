@@ -50,13 +50,14 @@ local HUM_PATH = "assets/sfx/mothership.wav"
 -- 2026-12-04: "change the 'battle music' option to just music and have it
 -- select the track that plays even in the start screen"; the title had
 -- always played Shallows), each mode its own mix. Each gain brings its loudness (RMS above
--- 100 Hz) to Shallows' -18.5 dBFS, so comparing them is fair.
+-- 100 Hz) to Shallows', so comparing them is fair (re-measured 2026-12-05 with the
+-- synthesised drums: audio/AUDIO.md).
 local TRACKS = {
-    shallows = 1.0,     -- -18.5 dBFS
-    frenzy   = 1.05,    -- -18.9
-    neon     = 1.14,    -- -19.6
-    lumen    = 1.27,    -- -20.6
-    tidal    = 1.17,    -- -19.9
+    shallows = 1.0,     -- -18.6 dBFS
+    frenzy   = 1.0,     -- -18.6
+    neon     = 1.11,    -- -19.6
+    lumen    = 1.22,    -- -20.3
+    tidal    = 1.14,    -- -19.8
 }
 -- How the music sits in each game mode. Muffled = low-pass, as if heard from
 -- further away; the rescue window also drops the pitch like a slowing tape.

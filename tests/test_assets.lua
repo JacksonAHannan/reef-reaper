@@ -332,6 +332,9 @@ return {
             if src then src:close() end
             local bpm = tonumber(code:match("setcps%(%s*(%d+)%s*/%s*60%s*/%s*4%s*%)"))
             t.ok(bpm, m.id .. ": setcps(<bpm> / 60 / 4) in its source")
+            -- Every voice is Strudel's own synthesis: a sample bank's licence is
+            -- unclear (audio/AUDIO.md, "Sources and licenses").
+            t.ok(not code:find("%.bank%(") and not code:find("samples%("), m.id .. ": no sample banks")
             local f = io.open(root .. "/assets/music/" .. m.id .. ".wav", "rb")
             t.ok(f, m.id .. ": missing its .wav")
             if f and bpm then

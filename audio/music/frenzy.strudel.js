@@ -1,7 +1,7 @@
 // Reef Reaper -- "Feeding Frenzy", the fight theme.
 // The user asked (2026-11-29) for high intensity and triumphant, soaring
 // vibes. An 8-bit render was too harsh ("it sounds better in the mellower
-// Strudel sound"), so it is voiced in Shallows' palette: TR-909 drums, a
+// Strudel sound"), so it is voiced in Shallows' palette: 909-style drums, a
 // rolling filtered saw bass, soft saw pads, triangle arpeggios through echo,
 // warm low-passed leads with vibrato.
 //
@@ -21,16 +21,57 @@ const master = 0.75
 
 setcps(140 / 60 / 4)
 
-// Drums: TR-909 on their own orbit.
-const kick    = s("bd*4").bank("RolandTR909").gain(0.62 * master).orbit(1)
-const kickIn  = s("bd ~ ~ ~ bd ~ ~ ~").bank("RolandTR909").gain(0.6 * master).orbit(1)
-const kickHalf = s("bd ~ ~ ~ ~ ~ bd ~").bank("RolandTR909").gain(0.62 * master).orbit(1)
-const clap    = s("~ cp ~ cp").bank("RolandTR909").gain(0.26 * master).room(0.25).orbit(1)
-const clapHalf = s("~ ~ cp ~").bank("RolandTR909").gain(0.28 * master).room(0.35).orbit(1)
-const hats    = s("[~ hh]*4").bank("RolandTR909").gain(0.24 * master).orbit(1)
-const hats16  = s("hh*16").bank("RolandTR909")
+// Drums: synthesised from Strudel's own oscillators and noise, no samples (the
+// TR-909 bank they replace has no licence; 2026-12-05), each voiced and
+// level-matched after the 909 hit it stands for. Each takes a rhythm: "x" a
+// hit, "~" a rest. Their song's .gain() sets the level as before. Each hit
+// lasts long enough for its envelopes whatever the rhythm (.dur, in cycles),
+// as a sample plays to its end. The same block is in every song.
+const metal = "[205.3,304.4,369.6,522.7,540,800]"   // six detuned squares: a cymbal's ring
+const bd = (r) => stack(
+  s("sine").note("g1").penv(28.5).pdecay(0.85).pcurve(1).decay(0.1).velocity(4.2),
+  s("white").hpf(1000).lpf(6000).decay(0.006).velocity(0.5)).struct(r).dur(1)
+const sd = (r) => stack(
+  s("triangle").note("a3").penv(7).pdecay(0.04).pcurve(1).decay(0.11).velocity(1),
+  s("triangle").note("e4").penv(7).pdecay(0.04).pcurve(1).decay(0.07).velocity(0.7),
+  s("sine").note("a2").penv(12).pdecay(0.03).pcurve(1).decay(0.06).velocity(0.2),
+  s("white").hpf(2000).lpf(10000).decay(0.15).velocity(1),
+  s("white").hpf(2000).lpf(10000).decay(0.26).velocity(0.25)).struct(r).dur(0.25)
+const cp = (r) => stack(
+  s("white").struct(r).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.006).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.012).bandf(1200).bandq(1.5).decay(0.012).velocity(7),
+  s("white").struct(r).late(0.018).bandf(1200).bandq(1.2).decay(0.3).velocity(0.8)).dur(0.25)
+const hh = (r) => stack(
+  s("white").hpf(3000).lpf(9000).decay(0.04).velocity(1.8),
+  s("white").hpf(3000).lpf(9000).decay(0.12).velocity(0.3),
+  s("white").bandf(800).bandq(0.8).decay(0.01).velocity(3),
+  s("square").freq(metal).hpf(7000).decay(0.04).velocity(0.3)).struct(r).dur(0.125)
+const oh = (r) => stack(
+  s("white").hpf(3000).lpf(11000).decay(0.26).velocity(1.23),
+  s("white").hpf(4000).lpf(11000).decay(0.55).velocity(0.3),
+  s("white").bandf(800).bandq(0.8).decay(0.03).velocity(2.55),
+  s("square").freq(metal).hpf(6000).decay(0.3).velocity(0.26)).struct(r).dur(0.5)
+const rd = (r) => stack(
+  s("white").hpf(6000).lpf(14000).decay(0.5).velocity(1.27),
+  s("white").bandf(700).bandq(0.8).decay(0.03).velocity(1.23),
+  s("square").freq("[472.2,700.1,850.1,1202.2,1242,1840]").hpf(4000).decay(0.9).velocity(0.25)).struct(r).dur(0.75)
+const cr = (r) => stack(
+  s("white").hpf(2000).lpf(7000).decay(0.85).velocity(1.5),
+  s("white").hpf(2500).lpf(9000).decay(1.2).velocity(0.44),
+  s("white").bandf(550).bandq(0.7).decay(0.3).velocity(4.4),
+  s("square").freq(metal).hpf(3000).decay(1.0).velocity(0.26)).struct(r).dur(1)
+
+// Drums (the kit above) on their own orbit.
+const kick    = bd("x*4").gain(0.62 * master).orbit(1)
+const kickIn  = bd("x ~ ~ ~ x ~ ~ ~").gain(0.6 * master).orbit(1)
+const kickHalf = bd("x ~ ~ ~ ~ ~ x ~").gain(0.62 * master).orbit(1)
+const clap    = cp("~ x ~ x").gain(0.26 * master).room(0.25).orbit(1)
+const clapHalf = cp("~ ~ x ~").gain(0.28 * master).room(0.35).orbit(1)
+const hats    = hh("[~ x]*4").gain(0.24 * master).orbit(1)
+const hats16  = hh("x*16")
   .gain(perlin.range(0.04, 0.12).mul(master)).pan(sine.range(0.3, 0.7).fast(2)).orbit(1)
-const ohat    = s("[~ oh]*4").bank("RolandTR909").gain(0.14 * master).orbit(1)
+const ohat    = oh("[~ x]*4").gain(0.14 * master).orbit(1)
 
 
 // Instruments as functions of a section's patterns.
@@ -67,10 +108,10 @@ const harmOf = (mel) => note(mel).s("triangle")
   .attack(0.02).decay(0.3).sustain(0.55).release(0.4)
   .lpf(3200).vib(5).vibmod(0.1).pan(0.3)
   .room(0.5).gain(0.16 * master).orbit(2)
-const rollOf = (pat) => s(pat).bank("RolandTR909").gain(saw.range(0.04, 0.3).mul(master)).orbit(1)
+const rollOf = (pat) => sd(pat).gain(saw.range(0.04, 0.3).mul(master)).orbit(1)
 const riserOf = (pat) => s(pat).lpf(saw.range(300, 7000)).gain(saw.range(0, 0.16).mul(master))
   .room(0.4).orbit(3)
-const crashOf = (pat) => s(pat).bank("RolandTR909").gain(0.16 * master).orbit(1)
+const crashOf = (pat) => cr(pat).gain(0.16 * master).orbit(1)
 
 // intro (4 bars)
 const intro_chords = "<[d3,a3,c4,e4,f4] [bb2,f3,a3,c4,d4] [c3,g3,d4,e4,g4] [d3,a3,c4,e4,f4]>"
@@ -109,17 +150,17 @@ const final_harm = "<[c6@8 g5@4 g5@4] [a5@6 a5@2 d6@8] [e6@12 b5@2 b5@2] [g5@8 b
 // 32 cycles. Each section's patterns start from its own first bar.
 arrange(
   [4, stack(kickIn, hats, bassOf(intro_roots, 700), padOf(intro_chords), leadOf(intro_lead),
-            rollOf("<~ ~ ~ [sd*16]>"), riserOf("<~ ~ ~ white>"), crashOf("<cr ~ ~ ~>"))],
+            rollOf("<~ ~ ~ [x*16]>"), riserOf("<~ ~ ~ white>"), crashOf("<x ~ ~ ~>"))],
   [8, stack(kick, clap, hats, hats16, bassOf(verse_roots, sine.range(500, 1300).slow(8)),
             padOf(verse_chords), arpOf(verse_high, "0 [2 4] 1 [3 2] 0 [4 3] 2 [1 4]"), leadOf(verse_lead),
-            rollOf("<~ ~ ~ ~ ~ ~ ~ [sd*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<cr ~ ~ ~ ~ ~ ~ ~>"))],
+            rollOf("<~ ~ ~ ~ ~ ~ ~ [x*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<x ~ ~ ~ ~ ~ ~ ~>"))],
   [8, stack(kick, clap, hats16, ohat, bassOf(chorus_roots, sine.range(800, 1800).slow(4)),
             padOf(chorus_chords), arpOf(chorus_high, "0 2 4 2 1 3 4 3"), soarOf(chorus_lead, chorus_low),
-            harmOf(chorus_harm), rollOf("<~ ~ ~ ~ ~ ~ ~ [sd*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<cr ~ ~ ~>"))],
+            harmOf(chorus_harm), rollOf("<~ ~ ~ ~ ~ ~ ~ [x*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<x ~ ~ ~>"))],
   [4, stack(kickHalf, clapHalf, hats, bassHalf(bridge_roots), padOf(bridge_chords),
             arpOf(bridge_high, "0 [2 4] 1 [3 2] 0 [4 3] 2 [1 4]"), leadOf(bridge_lead),
-            rollOf("<~ ~ ~ [sd*16]>"), riserOf("<~ ~ ~ white>"), crashOf("<cr ~ ~ ~>"))],
+            rollOf("<~ ~ ~ [x*16]>"), riserOf("<~ ~ ~ white>"), crashOf("<x ~ ~ ~>"))],
   [8, stack(kick, clap, hats16, ohat, bassOf(final_roots, sine.range(900, 2000).slow(4)),
             padOf(final_chords), shimmerOf(final_high), arpOf(final_high, "0 2 4 2 1 3 4 3"),
-            soarOf(final_lead, final_low), harmOf(final_harm), rollOf("<~ ~ ~ ~ ~ ~ ~ [sd*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<cr ~ ~ ~>"))],
+            soarOf(final_lead, final_low), harmOf(final_harm), rollOf("<~ ~ ~ ~ ~ ~ ~ [x*16]>"), riserOf("<~ ~ ~ ~ ~ ~ ~ white>"), crashOf("<x ~ ~ ~>"))],
 )
