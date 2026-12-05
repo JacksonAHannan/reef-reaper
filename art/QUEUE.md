@@ -1286,6 +1286,25 @@ with the music. Bosses go further.
      apex_predator, frenzied_blood, pearl_cannon, turtle_shell on frames
      1-4, icons from 239; then job 4's keystones (pestilence, skewer,
      stilling_light, endless_hunger, thornback) on frames 5-9.
+   - Progress (2026-12-05): **apex_predator done; `card_hd_25` in the
+     build** (`card_hd_25` frame 1, `icons_items` frame 239, its `like =`
+     removed; `art/src/card_hd_25.lua` added and registered after
+     `card_hd_24`; the commit that adds this line): the creature as a moray
+     (about 145 px) at the end of its dash, body stretched in a lunge with
+     mint streaks trailing it, its jaws of needle fangs snapped through a
+     wounded rockfish: the rear half clamped in the fangs (the lower tail
+     lobe hidden behind the jaw), the front half flung up ahead, nose up,
+     its dorsal fin already torn and scars on its flank, blood bursting
+     white-hot between the halves, lighting the snout and lower jaw coral,
+     and a ribbon of blood dragged back under the jaw. Icon: the moray's
+     jaws full of fangs on the fish's rear, a coral burst, the fish's head
+     flying off. Its fish measure 0.45 (small: 134 px). Weakest: the body's
+     violet mottles are an even scatter of dashes; the rockfish's front
+     half is small (28 px) beside the moray. Workflow note: the bridge has
+     no tab switch and `open_file` opens a new tab, so save a master before
+     opening another file. Next: frenzied_blood, pearl_cannon, turtle_shell
+     on `card_hd_25` frames 2-4, icons from 240; then job 4's keystones on
+     frames 5-9.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

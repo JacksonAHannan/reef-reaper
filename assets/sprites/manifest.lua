@@ -3290,7 +3290,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 238,
+                frames = 239,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3530,6 +3530,7 @@ return {
                     "puppet_master",
                     "blackwater",
                     "smoke_body",
+                    "apex_predator",
                 },
             },
         },
@@ -4212,6 +4213,18 @@ return {
                     "blackwater",
                     "smoke_body",
                 },
+            },
+        },
+    },
+    card_hd_25 = {
+        image = "card_hd_25.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "apex_predator" },
             },
         },
     },

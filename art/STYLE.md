@@ -2092,6 +2092,23 @@ rebuilding the item set, so it may be redesigned.
     let tendrils curl off the edges. A creature drawn solid in the ink
     ramp reads as a finned fish; built of billows it reads as smoke, but
     upright curls on its billows read as fuses: trail the streamers back.
+  - **Sheet 25 (the Crest's BLOOD and SHELL keystones, then job 4's old
+    keystones, action style, 2026-12-05):** a copy of sheet 24's master
+    with every layer but the water cleared, the same rules. apex_predator
+    (the creature as the Moray in the graft plates' language, `panel` body
+    mottled `violet_dark` under a `mint_mid`/`mint_dark` rim with a
+    `violet_deep` inner rim and a `void` belly band, the dorsal ridge
+    dotted with single mid-step prism pixels, at the end of its dash: drawn
+    straight, then bent in column bands of 10-24 px; `coral_deep` gums,
+    needle fangs `haze` to `bone_warm` to an `ivory` tip, a small `mint`
+    gullet; a rockfish bitten through, its rear half drawn on the emblem
+    layer over the gape and clipped to it, the front half on the
+    atmosphere layer sheared nose-up in 3-px column bands with the eye
+    kept inside one band; an ivory core in `coral_light` and `coral`
+    between the halves, `coral_dark` and `coral_deep` dithered over the
+    snout and lower jaw where the burst lights them; `mint_deep` and
+    `mint_dark` streaks for the dash). A blood cloud billowing above the
+    snout read as a horn: keep blood off a head's top outline.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

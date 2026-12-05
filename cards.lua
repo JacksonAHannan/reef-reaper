@@ -1941,7 +1941,7 @@ local MORE = {
             "Fish aim where you were 0.6 s ago.",
             "Fish aim where you were 0.6 s ago, and fish within 150 px of you fire on their own school.",
         } } },
-    { "apex_predator", { name = "Apex Predator", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true, like = "endless_hunger",
+    { "apex_predator", { name = "Apex Predator", part = "CREST", family = "BLOOD", rarity = "keystone", keystone = true,
         text = {
             "Your dash bites kill any fish below half its health.",
             "Your dash bites kill any fish below 60% of its health.",
