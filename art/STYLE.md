@@ -2374,6 +2374,22 @@ rebuilding the item set, so it may be redesigned.
     underside wider than two pixels makes it a ribbon. In a 16 px icon a
     thin stream into a round gob reads as a lollipop: flare the stream into
     one teardrop with its head away from the mouth.
+    flash_gut (the stomach as a lantern: a one-pixel coral wall, `coral`
+    on the upper left, `coral_mid`, `coral_dark` lower right, short
+    `coral_dark` veins reaching in from it, the glow inside in elliptical
+    bands `amber_dark`, `amber_mid`, `amber`, `amber_light` to an `ivory`
+    core; the kill inside as an `amber_dark` silhouette with its spine and
+    ribs in `amber`; a coral gullet with `coral_dark` folds and a
+    `coral_deep` lumen out over the ring; rays on the light layer two
+    pixels wide on the diagonals, `amber_light` at the root to `amber_dark`
+    at the tip, three ending on fish caught stiff: their faces and fins
+    toward the flash lit `amber` and `amber_light`, the eye blank `ivory`,
+    `glow_light` and `ivory` crackle on the flank; an `amber_light` zigzag
+    arc with `amber` beside it to the next fish). A round glowing organ in
+    rays reads as a sun until something organic leaves it: the gullet out
+    over the ring makes it a stomach. A dark silhouette inside a glow reads
+    at card size where a lit shape does not; in the 16 px icon give the
+    fish a forked tail two pixels clear of its body.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

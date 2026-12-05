@@ -1738,6 +1738,21 @@ with the music. Bosses go further.
      the struck fish's back. Next: flash_gut and lure_gut (LIGHT) on frames
      6-7, icons from 263; then brood_feast, fruiting_body (SPORE),
      snuffing_gut (INK) on frames 8-10.
+   - Progress (2026-12-05): **flash_gut done** (`card_hd_27` frame 6,
+     `icons_items` frame 263, its `like =` removed; the commit that adds
+     this line): the stomach in the dish lit up like a lantern (a coral wall
+     veined `coral_dark`, the glow stepping amber_dark to a white-hot core),
+     its kill a dark silhouette inside, bones showing, its gullet out over
+     the ring; the flash bursts in eight amber rays of uneven length over
+     the ring and arms, three of them ending on fish caught stiff in frost
+     crackle with their faces lit amber (a barred spadefish, a halfbeak, a
+     goatfish with its barbels), and from the goatfish an arc jumps on to a
+     boxfish (tier III). Icon: the glowing stomach on its gullet, a dark
+     fish inside, eight short rays. Its fish measure 0.24. Weakest: the
+     round stomach in its rays reads first as a sun; the halfbeak and the
+     boxfish are small; the vertical ray is two pixels wide. Next: lure_gut
+     (LIGHT) on frame 7, icon 264; then brood_feast, fruiting_body (SPORE),
+     snuffing_gut (INK) on frames 8-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

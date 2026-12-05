@@ -1645,7 +1645,7 @@ local MORE = {
             "Every 15 meat you eat, you spit acid on the thickest school: 3 corrode stacks and a hit.",
             "Every 15 meat eaten, acid lands on the thickest school: 3 stacks, a hit, and a pool for 2 s.",
         } } },
-    { "flash_gut", { name = "Flash Gut", part = "BELLY", family = "LIGHT", rarity = "common", like = "storm_gut",
+    { "flash_gut", { name = "Flash Gut", part = "BELLY", family = "LIGHT", rarity = "common",
         text = {
             "Kills flash: fish within 50 px are paralysed for 0.3 s.",
             "Kills flash: fish within 70 px are paralysed for 0.3 s.",
