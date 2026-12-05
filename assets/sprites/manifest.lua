@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 290,
+                frames = 291,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3716,6 +3716,7 @@ return {
                     "plague_heart",
                     "bile_heart",
                     "meltdown",
+                    "thunderheart",
                 },
             },
         },
@@ -4522,8 +4523,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "plague_heart", "bile_heart", "meltdown" },
+                frames = 4,
+                names = { "plague_heart", "bile_heart", "meltdown", "thunderheart" },
             },
         },
     },

@@ -2378,6 +2378,19 @@ with the music. Bosses go further.
      tier III's refreshed stacks are not shown. Next: thunderheart (LIGHT)
      on frame 4, icon 291; then lighthouse, bloom_heart, puppet_heart,
      ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **thunderheart done** (`card_hd_30` frame 4,
+     `icons_items` frame 291, its `like =` removed; the commit that adds
+     this line): the anatomical heart in the dish in amber, lightning
+     crawling down its groove from a crackle at the aorta's tip; bolts leap
+     from it to the three nearest fish (tier I's three), a mackerel and a
+     butterflyfish on the left and a snapper on the right, each struck with
+     a flash on its face and stopped in crackling sparks. Icon: the amber
+     heart with a lightning bolt across it. Its fish measure 0.30.
+     Weakest: the butterflyfish is small and its eye band muddles its face
+     at 1:1; the bolt to the mackerel is long and runs low along the
+     seabed; tiers II and III (five fish, arcs on) are not told. Next:
+     lighthouse (LIGHT) on frame 5, icon 292; then bloom_heart,
+     puppet_heart, ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

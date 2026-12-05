@@ -1821,7 +1821,7 @@ local MORE = {
             "Every 9 s, each corroded fish takes half your damage for each corrode stack on it.",
             "Every 9 s, each corroded fish takes half your damage per corrode stack, and its stacks refresh.",
         } } },
-    { "thunderheart", { name = "Thunderheart", part = "HEART", family = "LIGHT", rarity = "common", like = "flare_gland",
+    { "thunderheart", { name = "Thunderheart", part = "HEART", family = "LIGHT", rarity = "common",
         text = {
             "Every 7 s, lightning strikes the 3 fish nearest you: a hit, and paralysed for 1 s.",
             "Every 7 s, lightning strikes the 5 fish nearest you: a hit, and paralysed for 1 s.",

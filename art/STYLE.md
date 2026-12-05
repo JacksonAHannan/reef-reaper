@@ -2855,6 +2855,21 @@ rebuilding the item set, so it may be redesigned.
     box: taper it. In the 16 px icon a round body with drips reads as a
     jellyfish: two lobes with a notch make it a heart, and cracks in
     straight lines form a window: run them diagonally as an X.
+    thunderheart (the anatomical heart in amber: `amber` two pixels down the
+    lit left edge with `amber_light` on the left shoulder, `amber_mid`
+    flesh, a three-pixel `amber_dark` band and a `coral_dark` edge on the
+    right; vessel stubs with `amber_dark` cut ends round `coral_dark`; the
+    lightning on it a one-pixel zigzag down the groove from the notch to the
+    apex, `amber_light` with `ivory` at each bend, a branch to each side, and
+    a crackle of `amber_light` and `ivory` over the aorta's tip; bolts as on
+    lightning_rod, two pixels wide, an `ivory` core over `amber_light`, in
+    segments of 4-8 px with `amber` forks at the bends, one to each of the
+    three nearest fish; the hit flash 7x7 on each fish's face; paralysis as
+    single `amber_light` and `ivory` sparks round the struck fish). An
+    anatomical heart recoloured in its family's ramp keeps reading as a
+    heart; the lightning laid along the coronary groove makes it the
+    family's own. In the 16 px icon a two-pixel bolt glyph (down-left,
+    across, down-left) on the heart reads at once.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
