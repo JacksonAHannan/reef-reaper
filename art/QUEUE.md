@@ -2625,6 +2625,12 @@ with the music. Bosses go further.
      four-colour band 11 rows long, a glint on each loaded scallop; the
      icon recoloured with an ivory lustre, the sheen, a haze band and a
      steel edge. Still quiet: the left two thirds of the plate.
+     **clam_heart** (`card_hd_31` frame 3, `icons_items` frame 300; the
+     commit that adds this line), and with it the touch-up: the lips made
+     smooth (no teeth), the gape filled with the giant clam's violet
+     mantle spotted blue, the heart redrawn 28x17 in front, breaking both
+     lips; the icon made symmetric, its ribs fanned, the heart's lobes and
+     apex breaking over the lips.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

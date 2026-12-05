@@ -3028,14 +3028,23 @@ rebuilding the item set, so it may be redesigned.
     clam_heart (a clam's two valves on the emblem layer over the dish,
     domed, each 49 px wide at the lip, `bone_warm` with `haze` on the
     right and a `steel` outline, five `ivory` ribs radiating from each
-    hinge; the lips a row of `ivory`, `bone_warm` and `steel` with
-    `steel` teeth between; between them the heart squeezed to eight rows,
-    its two lobes and taper kept; a magenta shot striking each valve in
-    a star of `magenta_light` and `ivory` sparks, and a 5x4 scallop
-    flying off beside each for the shell it loads; no fish). The heart as
-    a full-width band between the valves reads as a mouth: keep its lobes
-    and taper. In the 16 px icon toothed lips read as a mouth too: draw
-    smooth lips and the heart's lobes between them.
+    hinge; the lips smooth, the upper a `haze` row, the lower an `ivory`
+    one; the gape between them filled with the giant clam's mantle,
+    `violet_deep` frilled with `violet_dark` at both lips and spotted
+    with iridescent `glow_mid` and `glow_light` dots; in front of it all
+    the heart, 28 px wide and 17 rows tall, its lobes breaking over the
+    upper lip and its apex resting on the lower one; a magenta shot
+    striking each valve in a star of `magenta_light` and `ivory` sparks,
+    and a 5x4 scallop flying off beside each for the shell it loads; no
+    fish). The heart as a full-width band between the valves reads as a
+    mouth: keep its lobes and taper. Toothed lips round a dark gape, the
+    heart squeezed to eight rows between them, still read as a mouth or
+    a bun: smooth lips, the mantle in the gape and the heart in front,
+    breaking both lips, read as a clam holding a heart (touch-up,
+    2026-12-05). In the 16 px icon toothed lips read as a mouth too: draw
+    smooth lips and the heart's lobes between them; a heart kept between
+    the lips reads as a macaron: let its lobes and apex break over them,
+    and keep it symmetric (its widest row once ran a pixel right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
