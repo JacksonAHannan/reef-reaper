@@ -26,10 +26,11 @@ end
 
 -- value(profile) counts toward goal; a milestone is reached at value >= goal.
 Milestones.LIST = {
-    -- (It pays no Pearls: what it opens is the reward.)
+    -- (It pays no Pearls: what it opens is the reward. fullpool: the first
+    -- shops' plain pool ends, pool.lua opts.plain.)
     { id = "first_boss", name = "First Giant", text = "Beat a boss.", goal = 1,
       value = function(p) return beatABoss(p) and 1 or 0 end, cores = 0,
-      opens = { "tray", "banish", "fusions" } },
+      opens = { "tray", "banish", "fusions", "fullpool" } },
     -- (best.reached: the deepest wave begun; best.wave, the waves cleared,
     -- stands in for profiles from before it was kept.)
     { id = "abyss", name = "Into the Abyss", text = "Reach wave 9.", goal = 9,
@@ -88,15 +89,16 @@ for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
 -- profile's first runs have the waves, the dash, levels, the shop, the parts,
 -- the family ranks, Calm Waters and a risky tide, and the grafts and
 -- keystones. The rest opens with the milestones above (m.opens):
---   First Giant     the tray, banish, fusions
+--   First Giant     the tray, banish, fusions; the first shops' full pool
 --   Into the Abyss  themed waves as a choice of routes, and the descent
 --   Apex            card variants (and Threat, as before)
 -- (Aspects open with a prestige and a family's expansion at rank 4 or for
 -- Pearls, as before.) A system not open is absent, never greyed. A profile
 -- that had played before this has everything (save.lua allOpen, version 6).
 -- A run keeps what it started with (game.lua state.run.closed).
-Milestones.SYSTEMS = { "tray", "banish", "fusions", "routes", "descent", "variants" }
--- What each is called where it is announced.
+Milestones.SYSTEMS = { "tray", "banish", "fusions", "fullpool", "routes", "descent", "variants" }
+-- What each is called where it is announced (fullpool is not: nobody saw it
+-- go).
 Milestones.SYSTEM_NAME = { tray = "THE TRAY", banish = "BANISH", fusions = "FUSIONS",
     routes = "THEMED ROUTES", descent = "THE DESCENT", variants = "CARD VARIANTS" }
 -- The one switch that opens everything, whatever the profile says: the

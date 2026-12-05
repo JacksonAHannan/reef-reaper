@@ -144,7 +144,7 @@ return {
             end
             return table.concat(out, " ")
         end
-        local boss = "tray banish fusions"
+        local boss = "tray banish fusions fullpool"
         t.eq(opened(function() end), "")
         t.eq(opened(function(p) p.bosses = 1 end), boss, "a first boss, in a run banked")
         t.eq(opened(function(p) p.best.bosses = 1 end), boss, "or in a run left part way")
@@ -161,7 +161,7 @@ return {
     ["every system has a milestone that opens it, named in its words"] = function(t)
         for _, s in ipairs(Milestones.SYSTEMS) do
             t.ok(Milestones.opener(s), s)
-            t.ok(Milestones.SYSTEM_NAME[s], s .. " named")
+            t.ok(s == "fullpool" or Milestones.SYSTEM_NAME[s], s .. " named")
         end
         t.eq(Milestones.opensText(Milestones.BY_ID.first_boss), "THE TRAY, BANISH AND FUSIONS")
         t.eq(Milestones.opensText(Milestones.BY_ID.abyss), "THEMED ROUTES AND THE DESCENT")
@@ -177,7 +177,7 @@ return {
         for _, m in ipairs(Milestones.claim(p)) do ids[m.id] = true end
         t.ok(ids.first_boss and ids.abyss and not ids.apex)
         t.eq(table.concat(Milestones.newlyOpen(before, Milestones.closed(p)), " "),
-            "tray banish fusions routes descent")
+            "tray banish fusions fullpool routes descent")
         t.eq(#Milestones.newlyOpen(Milestones.closed(p), Milestones.closed(p)), 0)
         t.eq(#Milestones.newlyOpen(nil, nil), 0, "nothing for a profile with everything")
     end,

@@ -141,6 +141,12 @@ function Pool.rollTier(rng, id)
     return 1
 end
 
+-- A plain card (the first shops of a new profile: opts.plain): a common that
+-- needs no other card to work.
+function Pool.isPlain(id)
+    return Pool.rarity(id) == "common" and not Pool.def(id).requires
+end
+
 -- Up to n distinct items for a pick, drawn with rng (an rng.lua stream).
 -- opts: avoid (ids left out while enough others remain: a reroll shows new
 -- items), provides (what the run can use, Traits.provides), held (family
@@ -149,7 +155,8 @@ end
 -- banished ({ [id] = true }: never offered), pity (the first Wild card is
 -- rare or better), slotOnly (Maw, Fins and Gills cards only: a run's first
 -- picks), slot (cards for that slot, while there are enough: the molt
--- pick). A card for a slot not yet open (body.lua) is never offered.
+-- pick), plain (plain cards only, while there are enough). A card for a slot
+-- not yet open (body.lua) is never offered.
 -- A keystone in a boss's spoils (the systems synthesis, 2026-12-02, the
 -- owner's pick: keystones as the families' legendaries): at the first boss,
 -- one of a family you have grown; from the second, of a family at rank 4.
@@ -197,6 +204,15 @@ function Pool.offer(rng, state, n, opts)
             open[#open + 1] = id
             if not avoidSet[id] then fresh[#fresh + 1] = id end
         end
+    end
+    if opts.plain then
+        local function plainOf(list)
+            local out = {}
+            for _, id in ipairs(list) do if Pool.isPlain(id) then out[#out + 1] = id end end
+            return out
+        end
+        local simple = plainOf(open)
+        if #simple >= n then open, fresh = simple, plainOf(fresh) end
     end
     local pool = (#fresh >= n) and fresh or open
     -- The molt pick: cards for the slot just opened, while there are enough;

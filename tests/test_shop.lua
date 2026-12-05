@@ -299,7 +299,7 @@ return {
     end,
 
     -- A new profile's run (the owner's ladder, 2026-12-05): no tray or
-    -- banish before the first boss.
+    -- banish before the first boss, and plain first shops.
     ["without the tray: a full part sells what it gives up, and nothing goes to a tray"] = function(t)
         local f = fins(3)
         local g = newShop({ f[1], f[2], f[3] })
@@ -326,5 +326,46 @@ return {
         d.banishes = 3
         t.ok(not d:draftBanish(1))
         t.eq(d.draft.offers[1], "razor_fins"); t.eq(d.banishes, 3)
+    end,
+
+    -- (Built as proposed on the board: plain is a common that needs no other
+    -- card; the shops after waves 1 and 2, rerolls too.)
+    ["a new profile's shops after waves 1 and 2 deal plain cards; then the whole pool"] = function(t)
+        local later, never = 0, 0
+        for seed = 1, 6 do
+            local g, all = newShop(nil, seed), inShop(nil, seed)
+            g.purse, all.purse = 1000000, 1000000
+            for _ = 1, 8 do
+                for _, id in ipairs(all.shop.offers) do
+                    if not Pool.isPlain(id) then never = never + 1 end
+                end
+                all:shopReroll()
+            end
+            for wave = 1, 3 do
+                t.eq(g.wave, wave)
+                for _ = 1, 8 do
+                    for _, id in ipairs(g.shop.offers) do
+                        if wave <= Game.PLAIN_WAVES then t.ok(Pool.isPlain(id), "wave " .. wave .. ": " .. id)
+                        elseif not Pool.isPlain(id) then later = later + 1 end
+                    end
+                    t.ok(g:shopReroll())
+                end
+                if wave < 3 then g:shopLeave(); H.calmTide(g); H.toDraft(g, nil, 0) end
+            end
+        end
+        t.ok(later > 0, "from wave 3, the whole pool")
+        t.ok(never > 0, "a profile past its first boss: the whole pool from the first shop")
+    end,
+
+    ["a plain card is a common that needs no other card"] = function(t)
+        local plain = 0
+        for id, d in pairs(require("cards").DEFS) do
+            if Pool.isPlain(id) then
+                plain = plain + 1
+                t.eq(d.rarity, "common", id); t.ok(not d.requires, id)
+            end
+        end
+        t.ok(plain > 40, "enough of them: " .. plain)
+        t.ok(not Pool.isPlain("fever_sight"), "a common that needs another card")
     end,
 }

@@ -3381,6 +3381,7 @@ end
 -- Whether the run under way has system (milestones.lua: a new profile meets
 -- them in steps; a run keeps what it started with).
 function Game.opened(state, system) return require("milestones").runHas(state, system) end
+Game.PLAIN_WAVES = 2                       -- (the shops after these waves deal the plain pool, until "fullpool" opens)
 
 -- A pick's offers (kind "item" for a level, "boss" after a boss falls).
 -- n: how many (default the pick's card count; a banish draws one).
@@ -3424,6 +3425,9 @@ local function offersFor(state, kind, avoid, n)
     -- the Wild card is one (the item overhaul, section 6).
     pity = (kind == "item" or kind == "shop") and (state.pityCount or 0) >= Pool.PITY_AFTER,
     locked = state.lockedItems,
+    -- A new profile's first shops, after waves 1 and 2, deal plain cards
+    -- (pool.lua; milestones.lua fullpool).
+    plain = (kind == "shop" and state.wave <= Game.PLAIN_WAVES and not Game.opened(state, "fullpool")) or nil,
     emptyBias = (kind == "shop") and Pool.EMPTY_BIAS or nil,   -- (empty body parts, a little likelier)
     -- The body (body.lua): a run's first picks are slot cards, and the molt
     -- pick offers cards for the slot it just opened.
