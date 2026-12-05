@@ -1816,6 +1816,20 @@ with the music. Bosses go further.
      `card_hd_28` for ink_reserve, blood_trail, glutton, calcified_gut,
      bone_feast, then the Hide's first five (weeping_hide, puffer_hide,
      acid_blood, seeping_hide, charged_hide).
+   - Progress (2026-12-05): **`card_hd_28`'s master prepared** in the plate
+     style (the commit that adds this line): `art/pxo/card_hd_28.pxo`, a
+     file copy of sheet 27's master with its atmosphere, emblem and light
+     layers cleared on all ten frames, its water and bone-ring frame layer
+     kept, the gems redrawn in the families' four steps in cards.lua order:
+     ink_reserve INK, blood_trail and glutton BLOOD, calcified_gut and
+     bone_feast SHELL (with the pearl's two orient pixels), weeping_hide
+     and puffer_hide VENOM, acid_blood and seeping_hide ACID, charged_hide
+     LIGHT (checked: its layered import has the water row for row the same
+     as sheet 27's, the frame layer the same outside the gems, each gem the
+     same as sheet 27's gem of its family or sheet 26's for BLOOD, every
+     other layer empty). Not in the build yet: with ink_reserve drawn, add
+     `art/src/card_hd_28.lua` and register it after `card_hd_27`. Next:
+     ink_reserve on frame 1, icon 268; then the other nine on frames 2-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
