@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 277,
+                frames = 278,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3703,6 +3703,7 @@ return {
                     "acid_blood",
                     "seeping_hide",
                     "charged_hide",
+                    "lightning_rod",
                 },
             },
         },
@@ -4476,6 +4477,18 @@ return {
                     "seeping_hide",
                     "charged_hide",
                 },
+            },
+        },
+    },
+    card_hd_29 = {
+        image = "card_hd_29.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "lightning_rod" },
             },
         },
     },

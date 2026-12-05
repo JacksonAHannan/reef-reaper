@@ -1736,7 +1736,7 @@ local MORE = {
             "For 6 s after a crack, your hits arc to 1 fish nearby for half damage.",
             "For 6 s after a crack, your hits arc to 2 fish in a row for half damage.",
         } } },
-    { "lightning_rod", { name = "Lightning Rod", part = "HIDE", family = "LIGHT", rarity = "epic", like = "static_hide",
+    { "lightning_rod", { name = "Lightning Rod", part = "HIDE", family = "LIGHT", rarity = "epic",
         text = {
             "A crack strikes the 5 fish nearest you with lightning for double damage.",
             "A crack strikes the 8 fish nearest you with lightning for double damage.",

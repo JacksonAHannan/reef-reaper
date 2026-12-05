@@ -2610,6 +2610,35 @@ rebuilding the item set, so it may be redesigned.
     dark flesh lit amber reads as lightning in the hide at 1:1 without
     plates or rays. Three fish chained in a short zigzag read as a chain
     when each arc touches both fish.
+  - **Sheet 29 (the Hide's other nine, the Heart's first, plate style,
+    2026-12-05):** a file copy of sheet 28's master with its scenes cleared
+    (water and the bone-ring frame layer kept), registered in
+    `art/src/index.lua`; its gems redrawn LIGHT, SPORE, SPORE, INK, INK,
+    BLOOD, BLOOD, SHELL, SHELL, VENOM for lightning_rod ... sea_wasp in
+    cards.lua order.
+    lightning_rod (the creature rearing upright in an S through the dish,
+    head right over the ring's top: `violet_deep` flesh with `violet_dark`
+    mottles, a `mint_mid` rim and a `violet_dark` band on the lit left
+    edge, `mint_deep` then `mint_dark` on the shadow edge as rim light from
+    the glow behind, a `mint` crown, a `violet` eye with a `violet_light`
+    glint and a `void` slit, a second small eye, `coral_mid` lips, `ivory`
+    teeth between `void` gaps with two long fangs, `mint` photophores down
+    the belly; the tail tapering down-left to a point, fringed above and
+    below in alternating `mint_dark` and `mint_mid` rays; the crack a
+    five-armed burst on the neck's flank, `amber_light` arms with `amber`
+    on their lower side round an `ivory` centre; bolts two pixels wide, an
+    `ivory` core over `amber_light`, in zigzag segments 4-8 px long, short
+    `amber` forks at the bends; hit flashes 7x7, an `ivory` centre,
+    `amber_light` rays and `amber` tips; `amber_light` and `ivory` crackle
+    beside each struck fish). Shadow-side flesh in `panel` vanishes into
+    the dish's dark water and leaves the body an outline: keep the flesh
+    `violet_deep` to the edge and rim it `mint_deep`, `mint_dark`. A body
+    tapering straight from crown to tail reads as a hood or a wizard's hat:
+    bend it into an S with a narrower neck. A spade fin on a thin tail
+    reads as a trowel: taper the tail to a point and fringe it. Bolts that
+    end at a fish without a flash read as passing it: a flash on the fish's
+    face lands the hit. In the 16 px icon, one-pixel bolts read as
+    scribbles: two pixels (`ivory` and `amber_light`), each with a jog.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

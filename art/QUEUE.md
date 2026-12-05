@@ -2078,6 +2078,28 @@ with the music. Bosses go further.
      drawn, add `art/src/card_hd_29.lua` and register it after
      `card_hd_28`. Next: lightning_rod on frame 1, icon 278; then the
      other nine on frames 2-10.
+   - Progress (2026-12-05): **lightning_rod done; `card_hd_29` in the
+     build** (`card_hd_29` frame 1, `icons_items` frame 278, its `like =`
+     removed; `art/src/card_hd_29.lua` added and registered after
+     `card_hd_28` in `art/src/index.lua`; the commit that adds this line):
+     the creature rearing upright in an S through the dish (a new pose),
+     head right over the ring's top with its jaws agape, the tail tapering
+     down-left past the ring in a fin fringe; its neck's hide cracked in a
+     five-armed burst, white-hot, and from each arm a bolt (an ivory core
+     over amber_light) zigzags out to one of the five fish nearest it: a
+     lanternfish (a row of photophores), a foxface (a dark face mask) and a
+     needlefish on the left, a hatchetfish (a keel of photophores) and a
+     striped sweetlips on the right, a flash on each fish's face and
+     crackle beside it (tier III's paralysis). Icon: the creature upright,
+     jaws open, three bolts leaping from its cracked neck. Its fish measure
+     0.20. Weakest: the bolts are even zigzags and tangle where three cross
+     the ring's left side; the lanternfish over the wing and the foxface
+     are small and plain at 1:1 (the photophores and the mask barely show);
+     the jaws are straight and the teeth an even comb; the icon's jaws read
+     as a red visor and its bolts are small at 1:1. Next: mould_hide
+     (SPORE) on frame 2, icon 279; then mindspore_hide, smoke_screen,
+     escape_reflex, blood_rage, vengeful_hide, shed_skin, gulping_hide,
+     sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
