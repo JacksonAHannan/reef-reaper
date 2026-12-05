@@ -7073,6 +7073,13 @@ function fx.poseOf(a, t)
         local el = Game.ENEMY_TYPES.lanternfish.windup - (a.windup or 0)
         return name, "bright", sprites:frameAt(name, "bright", el), cx, cy, false, lean
     end
+    -- A Coiler rearing (art job 23) and a Chain Jelly's current running (24).
+    if kind == "coiler" and s == "coilrear" and e and e.anims.rear then
+        return name, "rear", sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
+    end
+    if kind == "chainjelly" and a.drift and e and e.anims.live and Attackers.chainLive(a.drift) then
+        return name, "live", sprites:frameAt(name, "live", tt), cx, cy, false, lean
+    end
     -- (A stand-in drawn with poses of its own, such as the Bonehelm's helm
     -- for the Shieldback: its whole one.)
     local idle = (e and not e.anims.idle and e.anims.idle_intact) and "idle_intact" or "idle"
@@ -7863,14 +7870,43 @@ function fx.drawCoil(a, t)
         local S = Sprites.SCALE
         -- (A hard attack, loudly warned: two rows of dashes, brightening
         -- as it closes.)
+        -- (One row of dashes: the body makes it loud. The benchmark, 2026-12-04:
+        -- two rows and a body a segment every 2 art px cost the frames a
+        -- Coiler rang in, about 4 ms at their slowest.)
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.6 + 0.4 * k)
         fx.tellRing(a.ringX, a.ringY, a.ringR, 3, 2, fx.tellCrawl(t, a.coilDir or 1))
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
-        fx.tellRing(a.ringX, a.ringY, a.ringR + S, 3, 2, fx.tellCrawl(t, a.coilDir or 1))
+        -- Its body from its art (coiler_body, art job 23): segments laid round
+        -- the ring behind the head (the first meta.neck art px back, then one
+        -- every meta.link), each turned along the ring, its light phased down
+        -- the coil, then the tail; a champion's at its size.
+        if sprites and sprites:has("coiler_body", "segment") then
+            local ents = sprites.entities
+            local kk = a.drawK or 1
+            local neck = (ents.coiler and ents.coiler.meta.neck or 10) * S * kk
+            local link = (ents.coiler_body.meta.link or 4) * S * kk
+            local dir = a.coilDir or 1
+            local run = math.min(a.ringR * 4.4, 2 * math.pi * a.ringR - neck)
+            local count = math.max(4, math.floor((run - neck) / link))
+            local base = sprites:frameAt("coiler_body", "segment", t)
+            local nf = #ents.coiler_body.anims.segment.quads
+            for i = count, 0, -1 do
+                local along = neck + i * link
+                local ang = a.coilA - dir * along / math.max(1, a.ringR)
+                local x, y = a.ringX + math.cos(ang) * a.ringR, a.ringY + math.sin(ang) * a.ringR
+                local rot = ang + dir * math.pi / 2 + math.pi / 2     -- (its up toward the head, along the ring)
+                local anim = (i == count) and "tail" or "segment"
+                local fr = (anim == "tail") and 1 or ((base - 1 + i) % nf + 1)
+                sprites:drawScaled("coiler_body", anim, fr, x, y, rot, kk, 1)
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("coiler_body", anim .. "_glow", fr, x, y, rot, kk, fx.light.glow)
+                love.graphics.setBlendMode("alpha")
+            end
+            return
+        end
         -- Its body: segments trailing back round the ring from its head,
         -- thick near the head, banded amber.
-        local n = math.max(10, math.floor(a.ringR * 4.4 / (2 * S)))
-        local stepA = math.min(0.34, 2 * S / math.max(1, a.ringR))
+        local n = math.max(10, math.floor(a.ringR * 4.4 / (3 * S)))
+        local stepA = math.min(0.34, 3 * S / math.max(1, a.ringR))
         for i = 1, n do
             local ang = a.coilA - (a.coilDir or 1) * i * stepA
             local x, y = a.ringX + math.cos(ang) * a.ringR, a.ringY + math.sin(ang) * a.ringR

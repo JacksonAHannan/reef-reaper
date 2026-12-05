@@ -97,6 +97,9 @@ with the music. Bosses go further.
      cyan glow may read well enough; draw one if a playtest says it is thin.
      Weak spots: the stomach reads as a straight red bar; at rest the bell
      is a plain box (no top curve).
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf plays `live`
+     while Attackers.chainLive. Rendered. Ticked when the owner has seen it
+     in play.
 
 23. [ ] **The Coiler** (2026-12-04, Phase 3, with the Shieldback and the
    Wrasse). game.lua `coiler` (attackers.lua Attackers.COIL): an eel that
@@ -132,6 +135,12 @@ with the music. Bosses go further.
      ivory squares (the coral ring of dashes stays: it is the warning).
      Weak spots: chained, the segments read as a string of rings more than
      a smooth body; the head is darker than its glowing segments.
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf plays `rear`
+     through coilrear; fx.drawCoil lays `segment` round the ring behind the
+     head (meta.neck, then meta.link), each turned along it, its frame
+     phased by its index, then `tail`, at a champion's size for the Great
+     Coiler; the coral dashes stay. Rendered. Ticked when the owner has seen
+     it in play.
 
 22. [ ] **The Cleaner Wrasse** (2026-12-04, Phase 3, with the Shieldback).
    game.lua `wrasse` (attackers.lua Attackers.MEND): a small quick fish that
