@@ -2940,6 +2940,18 @@ rebuilding the item set, so it may be redesigned.
     A heart left `glow_deep` above the tide vanishes into the dish; use
     `glow_dark`. In the 16 px icon the heart with a foam line across it
     and a chevron beside it reads as a heart filled with water.
+    blood_pulse (the anatomical heart in the coral ramp, plain, with two
+    pairs of 3-px beat marks in `coral` and `coral_light` over it; on the
+    atmosphere layer three 2-px pulse arcs each side, bowed outward, the
+    nearest `ivory` and `coral_light`, the middle `coral_light` and
+    `coral`, the farthest `coral_mid` and `coral_dark`, each with its
+    lighter edge leading; a 17x11 triggerfish in the glow ramp between the
+    outer arcs each side, a spine on its back, `coral_dark` gashes across
+    its flank turning `coral_mid` on the belly, drops of `coral` over
+    `coral_mid` falling under it). The ink plate's chromis repeated here
+    measured 0.94 against it: a new body (the triggerfish's deep diamond)
+    brought it to 0.42. In the 16 px icon the heart between a pair of
+    arcs each side with two drops under it reads as a beat.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

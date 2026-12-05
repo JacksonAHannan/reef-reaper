@@ -2455,6 +2455,18 @@ with the music. Bosses go further.
      them, so the dash reads only at a second look; the plate is again
      mostly one blue; the icon's chevron is small. Next: blood_pulse
      (BLOOD) on frame 10, icon 297; then `card_hd_31`.
+   - Progress (2026-12-05): **blood_pulse done** (`card_hd_30` frame 10,
+     `icons_items` frame 297, its `like =` removed; the commit that adds
+     this line), and with it all of `card_hd_30`: the anatomical heart in
+     the dish beating, beat marks over it; three pulse arcs rolling out
+     each side, the nearest palest; a triggerfish caught between the arcs
+     each side, gashed and dripping. Icon: the heart between a pair of
+     arcs each side, two drops under it. Its fish measure 0.42 (against a
+     card_hd_27 plate; with the ink plate's chromis it was 0.94). Weakest:
+     the plate is sparse (the arcs are thin and partly behind the wings);
+     the beat marks read as scratches; tiers (radius, stacks) are not
+     told apart. Next: `card_hd_31` (killing_beat, pearl_heart,
+     clam_heart), started with new_sheet.py.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

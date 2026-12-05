@@ -1857,7 +1857,7 @@ local MORE = {
             "Every 6 s, a dash regrows at once.",
             "Every 6 s, a dash regrows at once, and your next dash leaves ink that takes enemy shots.",
         } } },
-    { "blood_pulse", { name = "Blood Pulse", part = "HEART", family = "BLOOD", rarity = "common", like = "pounding_heart",
+    { "blood_pulse", { name = "Blood Pulse", part = "HEART", family = "BLOOD", rarity = "common",
         text = {
             "Every 8 s, fish within 150 px of you bleed 2 stacks.",
             "Every 8 s, fish within 200 px of you bleed 2 stacks.",
