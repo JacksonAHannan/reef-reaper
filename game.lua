@@ -50,7 +50,6 @@ local StatBuffs = require("statbuffs")
 local CardFx = require("cardfx")
 local Swarm = require("swarm")
 local Hazards = require("hazards")
-local Harpoon = require("harpoon")             -- the Harpoon Eel's harpoon and its items
 
 local Game = {}
 
@@ -484,7 +483,6 @@ Game.DASH_CEILING = DASH_CEILING
 Game.DASH_COOLDOWN_FLOOR = DASH_COOLDOWN_FLOOR
 Game.BURST_DAMAGE, Game.GORGE_RADIUS, Game.GORGE_DAMAGE = BURST_DAMAGE, GORGE_RADIUS, GORGE_DAMAGE
 Game.SNAP = SNAP
-Game.HARPOON = Harpoon.T
 Game.RESCUE_WINDOW = RESCUE_WINDOW
 Game.JAW_SPEED, Game.JAW_RANGE, Game.JAW_RETRACT = JAW_SPEED, JAW_RANGE, JAW_RETRACT
 Game.JAW_FAN = 0.22                -- rad between the Moray's Jaws (one a Maw: body.lua Body.maws)
@@ -900,7 +898,7 @@ end
 -- Damage by source (the summary's damage screen; the design review,
 -- 2026-11-30): every hit credits what dealt it, by the health it took
 -- (overkill left out), in state.run.damage. src: an item id, "set:<TAG>",
--- one of the creature's own attacks ("spit", "shell", "harpoon", "bite",
+-- one of the creature's own attacks ("spit", "shell", "bite",
 -- "burst", "jaw", "lures"), "poison" or "frenzy". Without one, the item
 -- whose effect is running (state.dmgSrc, set by withSrc and the item
 -- modules), else "other".
@@ -2894,12 +2892,12 @@ local function stepWorld(state, dt, input)
         if b.pierce and b.pierce > 0 then
           b.pierce = b.pierce - 1
           b.hits[target] = true
-        elseif not Harpoon.keep(b, target) then     -- Reel Line turns it for home instead
+        else
           b.spent, anySpent = true, true
         end
         state.hitGlob = b                          -- (Brood Eye: a spore's hit is brood: cardfx.lua)
         local amount = b.damage or 1
-        damageAlien(state, index, amount, b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
+        damageAlien(state, index, amount, b.src or (b.shell and "shell") or "spit")
         state.hitGlob = nil
         if b.inkOnHit and not target.dead then Marks.ink(state, target, b.inkOnHit) end   -- Black Tide (Ink 6), Ghostwater III
         if b.inkSplash then                                                   -- (the Ink Banner: the fish around it too)
@@ -2913,7 +2911,6 @@ local function stepWorld(state, dt, input)
           if state.sting and not target.dead then stingFish(state, target) end
           Traits.onHit(state, target)                -- Corrosive Maw
           CardFx.onHit(state, target, b.damage or 1, "attack", b)   -- the new cards' marks (cardfx.lua)
-          if b.mods then Traits.onGlobHit(state, b, target) end
           if skewer and not b.spore then splashAcid(state, target, (b.damage or 1) / (b.volley or 1)) end   -- area: not the volley's x (a spore's is the brood's)
           state.plain = prevPlain
         end
@@ -2923,13 +2920,13 @@ local function stepWorld(state, dt, input)
           if b.pierce and b.pierce > 0 then
             b.pierce = b.pierce - 1
             b.hits[part] = true
-          elseif not Harpoon.keep(b, part) then
+          else
             b.spent, anySpent = true, true
           end
           local hurt = (b.damage or 1)
             * ((b.shell and Creatures.get(state.creatureId).absorbs) and BOSS.SHELL_DEEPSHELL or 1)   -- (the Deepshell's own)
           local r = hitBoss(state, part, hurt, nil,
-            b.src or (b.shell and "shell") or (b.harpoon and "harpoon") or "spit")
+            b.src or (b.shell and "shell") or "spit")
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
@@ -3133,7 +3130,6 @@ local function applyUpgrades(state)
   state.sting = Traits.sting(state, creatureDef.sting)
   state.absorbs = Traits.absorbs(state, creatureDef.absorbs)
   state.dashBurst = Traits.dashBurst(state, creatureDef.dashBurst)
-  state.harpoon = creatureDef.harpoon or false
   state.volleyMul = creatureDef.volley or 1
   local mods = Game.upgradeMods(state)
   state.modifiers = mods
@@ -3199,7 +3195,7 @@ local function offersFor(state, kind, avoid, n)
     slot = ((kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0])
       or ((kind == "shop") and state.shopSlots) or nil,   -- the slots just opened
     -- Until the run's first item is taken, its offers hold one the creature
-    -- builds on (the Harpoon Eel: a harpoon item).
+    -- builds on (the Tiger: a card shaping its bite).
     guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and (not n or n > 1)) and c.firstPick or nil,
   })
   -- Every card offered is seen (the Collection's discovery: save.lua).

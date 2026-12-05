@@ -7,7 +7,6 @@
 local Game = require("game")
 local Body = require("body")
 local Pool = require("pool")
-local Harpoon = require("harpoon")
 local CardFx = require("cardfx")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -77,17 +76,6 @@ return {
         t.eq(#one, 1); t.eq(#two, 2); t.eq(#three, 3)
         for _, b in ipairs(two) do t.near(b.damage, one[1].damage, 1e-9, "the double: full damage each") end
         for _, b in ipairs(three) do t.near(b.damage, one[1].damage, 1e-9, "the fan: full damage each") end
-    end,
-
-    ["the Eel throws a harpoon a Maw"] = function(t)
-        for n = 1, 3 do
-            local g = maws(n, "harpoon_eel")
-            g.bullets = {}
-            Harpoon.throw(g)
-            local k = 0
-            for _, b in ipairs(g.bullets) do if b.harpoon then k = k + 1 end end
-            t.eq(k, n, n .. " Maws: " .. n .. " harpoons")
-        end
     end,
 
     ["the Moray throws a Jaw a Maw for one charge, and throws again once every one is home"] = function(t)
@@ -170,18 +158,5 @@ return {
         CardFx.onHit(g, a, 1, "attack", sac)
         t.eq(#g.bullets, 6, "6 spores")
         t.eq(sac.sporeSac, nil, "spent")
-    end,
-
-    ["Spore Sacs on the Eel: every 4th throw adds a sac"] = function(t)
-        local g = maws(1, "harpoon_eel")
-        Pool.take(g, "spread")
-        Game.applyUpgrades(g)
-        local n = 0
-        for _ = 1, 4 do
-            g.bullets = {}
-            Harpoon.throw(g)
-            for _, b in ipairs(g.bullets) do if b.sporeSac then n = n + 1 end end
-        end
-        t.eq(n, 1, "one sac in four throws")
     end,
 }

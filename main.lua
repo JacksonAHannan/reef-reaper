@@ -883,8 +883,6 @@ local function handleEvent(e)
         Sound.play("bombready", 1.5)
     elseif kind == "lurecast" then
         Sound.play("dash", 1.45)                          -- the Anglerfish flicks a lure out
-    elseif kind == "harpoon" then
-        Sound.play("dash", 0.8)                           -- the Harpoon Eel throws its harpoon
     elseif kind == "lurebite" then
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
@@ -8278,7 +8276,7 @@ end
 -- calls stay flat however many globs fly: each pass is one blend mode, one
 -- texture, one shader. drawBullets draws the sprites after.
 local function isGlob(b)
-    return b.owner ~= "alien" and b.kind ~= "bolt" and not b.harpoon and not (b.shell and sprites:has("shot_heavy", "fly"))
+    return b.owner ~= "alien" and b.kind ~= "bolt" and not (b.shell and sprites:has("shot_heavy", "fly"))
 end
 local function globPose(b)
     local art = GLOB_ART[b.look or "basic"]
@@ -8530,7 +8528,7 @@ function fx.drawEnemyShots(state)
     fx.drawShotGlow(list, "core")
 end
 
--- The player's shots (globs, the harpoon, the shell): drawn in the world's
+-- The player's shots (globs, the shell): drawn in the world's
 -- order, under the fish's light; enemy shots come last (fx.drawEnemyShots).
 local function drawBullets(state)
     local bullets = state.bullets
@@ -8543,27 +8541,7 @@ local function drawBullets(state)
         if b.owner == "alien" then
             -- (fx.drawEnemyShots)
         elseif sprites then
-            if b.harpoon then
-                -- Reel Line: the line runs back to the creature, and a
-                -- harpoon reeled home comes back tail first.
-                local reel = b.mods and b.mods.reel
-                local hx, hy = b.vx or 0, b.vy
-                if reel then
-                    local p = state.player
-                    love.graphics.setLineWidth(2)
-                    love.graphics.setColor(MINT[1], MINT[2], MINT[3], reel.back and 0.6 or 0.35)
-                    love.graphics.line(p.x + p.w / 2, p.y + p.h / 2, cx, cy)
-                    love.graphics.setLineWidth(1)
-                    love.graphics.setColor(1, 1, 1, 1)
-                    if reel.back then hx, hy = -hx, -hy end
-                end
-                if sprites:has("harpoon_shot", "fly") then
-                    local frame, rot = Sprites.heading(hx, hy)
-                    sprites:draw("harpoon_shot", "fly", frame, cx, cy, false, 1, rot)
-                else
-                    sprites:draw("shot_pierce", "fly", 1, cx, cy, false, 1, math.atan2(b.vy, b.vx or 0) + math.pi / 2)
-                end
-            elseif b.shell and sprites:has("shot_heavy", "fly") then
+            if b.shell and sprites:has("shot_heavy", "fly") then
                 -- The Deepshell's shell: the heavy glob, huge, in its own glow.
                 love.graphics.setBlendMode("add")
                 local k = b.shellScale or 1             -- (Thicker Nacre: a bigger shell)
@@ -9905,12 +9883,6 @@ function ui.collectionItems(tab)
                     .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
                 extra = "KEYSTONE: from a boss, one a run" .. (fam and (", with " .. fam) or "") .. "."
                     .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
-            elseif def.needs == "harpoon" then
-                note = "HARPOON: only the Tiger is offered it."
-                extra = note
-            elseif def.orNeeds == "harpoon" then
-                note = (note and (note .. "  ") or "") .. "ALSO WORKS ON THE TIGER'S BITE."
-                extra = "ALSO WORKS ON THE HARPOON EEL'S HARPOON."
             end
             local found = {}
             for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end

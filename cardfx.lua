@@ -6,8 +6,8 @@
 -- items.lua, upgrades.lua) stay in charge. Hooks, called by game.lua:
 --   onKill(state, a, bite)      a fish killed (after the old cards' onKill)
 --   onHit(state, a, dmg, src)  every hit of your attack on a fish: globs,
---       shells and the harpoon ("attack"), shot types ("shot"), each tick of
---       the Anglerfish's glow ("aura"), the Eel's dash burst ("burst"). The
+--       shells ("attack"), shot types ("shot"), each tick of the
+--       Anglerfish's glow ("aura"), the Tiger's bite ("burst"). The
 --       draft's "one on-hit hook for every attack" (card-set.md 13.5); the old
 --       Traits.onHit stays on globs and shot types only.
 -- game.lua's helpers come through traits.lua's binding (Traits.api).
@@ -218,7 +218,6 @@ function CardFx.mods(state)
     -- Acid Lance III (the expansion): your attack passes through 1 more fish.
     if tier(state, "acid_lance") >= 3 then
         out[#out + 1] = { stat = "globPierce", add = 1 }
-        out[#out + 1] = { stat = "harpoonPierce", add = 1 }
     end
     -- Nacre Throat, the Deepshell's: its shells hit 20% harder (40% from II).
     -- Barbed Spines: globs pass through more fish (the Eel's snap reaches
@@ -239,7 +238,6 @@ function CardFx.mods(state)
     -- Skewer: your attack passes through every fish.
     if tier(state, "skewer") > 0 then
         out[#out + 1] = { stat = "globPierce", add = 1000 }
-        out[#out + 1] = { stat = "harpoonPierce", add = 1000 }
     end
     -- Lantern Bulb: two glowing lures (three from II).
     n = tier(state, "lantern_bulb")
@@ -282,8 +280,9 @@ local function overlap(e, g)
     return e.x < g.x + g.w and e.x + e.w > g.x and e.y < g.y + g.h and e.y + e.h > g.y
 end
 
--- Each tick, after the old shot pass: what swallows shots. A spitter's globs
--- (the Eel's harpoon); from III, a spitter's shells too.
+-- Each tick, after the old shot pass: what swallows shots. A spitter's globs;
+-- from III, a spitter's shells too. (The Tiger's bite swallows instead:
+-- cardfx2.lua snapDone.)
 function CardFx.swallowPass(state)
     local n = tier(state, "nacre_throat")
     if (n <= 0 and tier(state, "rebound") < 3) or state.creatureId == "anglerfish" then return end   -- (its glow swallows as it pulses)
@@ -292,9 +291,9 @@ function CardFx.swallowPass(state)
     for _, b in ipairs(bullets) do
         if b.owner == "player" and not b.spent and (n > 0 or b.bounced) then
             local eats
-            if state.creatureId == "harpoon_eel" then eats = b.harpoon
+            if state.creatureId == "harpoon_eel" then eats = false
             elseif b.shell then eats = n >= 3
-            else eats = not b.harpoon end
+            else eats = true end
             if b.bounced and tier(state, "rebound") >= 3 then eats = true end
             if eats then
                 eaters = eaters or {}
@@ -309,10 +308,9 @@ function CardFx.swallowPass(state)
         local gone = false
         if e.owner == "alien" then
             for _, g in ipairs(eaters) do
-                if overlap(e, g) and not (g.bounced and g.ateOne and tier(state, "nacre_throat") <= 0
-                                          and not g.harpoon) then
+                if overlap(e, g) and not (g.bounced and g.ateOne and tier(state, "nacre_throat") <= 0) then
                     gone = true
-                    if g.bounced and not g.harpoon then g.ateOne = true end   -- (Rebound III: the next shot)
+                    if g.bounced then g.ateOne = true end   -- (Rebound III: the next shot)
                     CardFx.swallowed(state, e.x + e.w / 2, e.y + e.h / 2)
                     break
                 end

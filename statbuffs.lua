@@ -68,7 +68,7 @@ StatBuffs.DEFS = {
     burst    = { name = "Longer Bite", short = "+10% BITE", text = "Your dash's bite reaches 10% farther", art = "nettle_burst",
                  only = "harpoon_eel" },
     -- Quicker Lunge, the Eel's rate (the owner's pick, 2026-12-03, for Longer
-    -- Lunge: its burst and harpoon go off where the dash ends, so a longer
+    -- Lunge: its burst and harpoon went off where the dash ended, so a longer
     -- dash carried them past the fish it was aimed at, 18% fewer a stack in
     -- the lab; the Eel's dash is its weapon, and it has no Quicker Spit).
     lunge    = { name = "Quicker Lunge", short = "+10% DASH REGROWTH", text = "Your dashes regrow 10% sooner", art = "death_roll",

@@ -527,21 +527,19 @@ return {
         g:update(DT, { moveY = -1, dash = true })
         H.run(g, 0.03, {})
         local d = g.stats.damage
-        -- Its harpoon (the balance pass) is thrown on contact too, into the arm.
-        local hit = d * (Game.BOSS.BITE_DAMAGE + 2 + Game.HARPOON.DAMAGE)
-        t.near(arm.max - arm.hp, hit, 1e-6, "the bite, its burst and its harpoon")
+        -- Its snap goes off on contact too, into the arm.
+        local hit = d * (Game.BOSS.BITE_DAMAGE + Game.SNAP.damage)       -- (its dash's bite, then its snap)
+        t.near(arm.max - arm.hp, hit, 1e-6, "the dash's bite and its snap")
         H.run(g, 0.5, {})
-        t.near(arm.max - arm.hp, hit, 1e-6, "no second burst or harpoon where it bounced to")
+        t.near(arm.max - arm.hp, hit, 1e-6, "no second snap where it bounced to")
     end,
 
-    -- The balance pass (2026-11-29): the Eel could hurt a boss only by
-    -- touching it. Its harpoon reaches from where its dash ends.
-    -- The harpoon's homing at a boss (harpoon.lua; traits.lua moveGlob): the
-    -- nearer of a fish and an open part, and never back to a part it already
-    -- went through (it circled back to it).
-    ["a harpoon homes on the nearer of a fish and an open part, not on a part it went through"] = function(t)
+    -- A homing shot at a boss (traits.lua moveGlob; first the Eel's
+    -- harpoon's, which is gone): the nearer of a fish and an open part, and
+    -- never back to a part it already went through (it circled back to it).
+    ["a homing shot homes on the nearer of a fish and an open part, not on a part it went through"] = function(t)
         local Traits = require("traits")
-        local g = atBoss(4, "harpoon_eel")
+        local g = atBoss(4, "spitfin")
         local b = arrived(g)
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
@@ -554,7 +552,7 @@ return {
                 a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
                 g.aliens[1] = a
             end
-            local s = { x = ax - 7, y = ay + 120, w = 15, h = 15, owner = "player", harpoon = true,
+            local s = { x = ax - 7, y = ay + 120, w = 15, h = 15, owner = "player",
                 vx = 0, vy = -950, damage = 1, pierce = 2, hits = hits or {},
                 mods = { seek = 2 } }
             Traits.moveGlob(g, s, DT)
@@ -570,8 +568,8 @@ return {
         t.ok(not (tg and math.abs(tg.cx - ax) < 1 and math.abs(tg.cy - ay) < 1), "not the part it went through")
     end,
 
-    -- The user's playtest notes (2026-11-29): every homing shot, not only
-    -- the harpoon, homes on a boss's open parts.
+    -- The user's playtest notes (2026-11-29): every homing shot homes on a
+    -- boss's open parts.
     ["a Seeker Barbs glob homes on a boss's open part"] = function(t)
         local g = atBoss(4, "spitfin")
         H.give(g, "seeker_barbs")

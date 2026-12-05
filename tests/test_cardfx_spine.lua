@@ -69,15 +69,9 @@ return {
 
     -- (Its sac, every few volleys: test_maws.lua. The Maws make the fan now,
     -- 2026-12-04, the owner's pick.)
-    ["Spore Sacs no longer fans the spit or adds harpoons"] = function(t)
+    ["Spore Sacs no longer fans the spit"] = function(t)
         spine(function()
             t.eq(#with("spread", 2).weapon.fan, 0, "no fan of its own")
-            local g = with("spread", 3, "harpoon_eel")
-            g.bullets = {}
-            require("harpoon").throw(g)
-            local k = 0
-            for _, b in ipairs(g.bullets) do if b.harpoon then k = k + 1 end end
-            t.eq(k, 1, "one harpoon for one Maw")
         end)
     end,
 
@@ -141,9 +135,11 @@ return {
             local b = { x = 300, y = 200, w = 8, h = 8 }
             require("traits").decorateGlob(g, b)
             t.ok(b.mods and b.mods.reel and b.mods.reel.glob, "a glob reels")
-            local h = { harpoon = true, mods = { reel = { tier = 2, out = 0 } }, damage = 10 }
-            require("harpoon").keep(h, nil)
-            t.near(h.damage, 8, 1e-9, "home at 80%")
+            -- At the water's edge it turns for home at II's 80%.
+            b.vx, b.vy, b.y, b.damage = 0, -600, g.world.top + 1, 10
+            t.eq(require("traits").reelGlob(g, b, 1 / 60), false, "turned, swimming home")
+            t.ok(b.mods.reel.back, "homebound")
+            t.near(b.damage, 8, 1e-9, "home at 80%")
         end)
     end,
 

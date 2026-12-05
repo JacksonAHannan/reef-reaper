@@ -9,8 +9,8 @@
 --     (the lab's HOLD; the Anglerfish inside its glow), swimming back to it
 --     after each dash.
 --   * Every DASH_EVERY s, with a dash to spend, it dashes at the core (the
---     bite, the burst, the harpoon); a creature whose dash is its weapon
---     (the Harpoon Eel) as soon as a charge is ready. The Deepshell instead dashes through the
+--     bite, the Tiger's snap); a creature whose dash is its weapon
+--     (the Tiger) as soon as a charge is ready. The Deepshell instead dashes through the
 --     nearest enemy shot within its dash's reach when there is one (it
 --     swallows shots: its shells).
 --   * It uses the Jaw whenever it has a charge (the Moray's, the Eel's gorge).

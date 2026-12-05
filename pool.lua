@@ -178,7 +178,7 @@ function Pool.offer(rng, state, n, opts)
     local open, fresh = {}, {}
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
-        -- orNeeds: a second way in (the spit items the harpoon carries).
+        -- orNeeds: a second way in (the spit items the Eel's harpoon carried, once).
         local usable = require("cardfx").canCause(state, def.requires, provides)
             and not (def.needs and provides and not provides[def.needs]
             and not (def.orNeeds and provides[def.orNeeds]))
@@ -332,8 +332,8 @@ function Pool.offer(rng, state, n, opts)
         ensure(function(id)
             local def = Pool.def(id)
             if def.needs == g or def.orNeeds == g then return true end
-            -- A new card shapes the Eel's harpoon when its own text for the
-            -- Eel names it (cards.lua alt).
+            -- A new card shapes the Tiger's bite when its own text for the
+            -- Tiger names it (cards.lua alt).
             local own = Cards.live(id) and def.alt and def.alt.harpoon_eel
             return own and own[1]:lower():find(g, 1, true) ~= nil or false
         end)

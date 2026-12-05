@@ -77,7 +77,7 @@ local function updateClouds(state, dt)
             -- The creature's globs that swim into it are swallowed.
             for j = #bullets, 1, -1 do
                 local b = bullets[j]
-                if b.owner == "player" and not b.harpoon then
+                if b.owner == "player" then
                     local dx, dy = b.x + b.w / 2 - c.x, b.y + b.h / 2 - c.y
                     if dx * dx + dy * dy < c.r * c.r then table.remove(bullets, j) end
                 end

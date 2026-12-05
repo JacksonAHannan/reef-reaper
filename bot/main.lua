@@ -207,8 +207,8 @@ local function goal(g, creature)
         -- that ring (it stalled 110 px below, out of the lures' reach).
         -- The Anglerfish casts a lure (game.lua LURE_CAST), so it can hold
         -- back at about 60% of the cast's range.
-        -- The Harpoon Eel's harpoon (game.lua HARPOON) reaches: it holds back
-        -- past its dash's length and dashes in from there.
+        -- The Tiger's bite reaches past its dash's end (game.lua SNAP): it
+        -- holds back past its dash's length and dashes in from there.
         -- (The Anglerfish's lures became an aura, 2026-11-30: it burns a part
         -- within its reach of the part's edge, so the bot holds just under
         -- the part, well inside that reach. Held back at the old lure cast's

@@ -311,16 +311,18 @@ return {
         end)
     end,
 
-    ["Nacre Throat, the Eel's: the harpoon swallows, every 3 prime a gorge; III counts the gorge's wipe"] = function(t)
+    -- (The Tiger's bite swallows the shots in its cone: test_snap.lua. Its
+    -- globs, a sac's or a bud's, never do.)
+    ["Nacre Throat, the Tiger's: its globs never swallow; III counts the gorge's wipe"] = function(t)
         withLive("MAW", function()
             local g = with("nacre_throat", 1, "harpoon_eel")
             g.gorgeReady = false
             for k = 1, 3 do
                 g.bullets[#g.bullets + 1] = { x = 100 * k, y = 300, w = 8, h = 8, owner = "alien", vx = 0, vy = 0 }
-                g.bullets[#g.bullets + 1] = { x = 100 * k, y = 300, w = 10, h = 10, owner = "player", vx = 0, vy = 0, harpoon = true }
+                g.bullets[#g.bullets + 1] = { x = 100 * k, y = 300, w = 10, h = 10, owner = "player", vx = 0, vy = 0 }
             end
             CardFx.swallowPass(g)
-            t.ok(g.gorgeReady, "a gorging dash primed")
+            t.ok(not g.gorgeReady, "nothing swallowed")
             Pool.upgrade(g, "nacre_throat"); Pool.upgrade(g, "nacre_throat")
             g.gorgeReady, g.nacreCount = false, 0
             CardFx.gorgeWiped(g, 2, 300, 300)

@@ -63,9 +63,6 @@ Stats.BASE = {
   -- (traits.lua damageMul, arsenal.lua hitMul). Each family's payoff multiplies.
   damageBonus   = 0,
   globPierce    = 0,     -- fish a glob runs on through, more
-  harpoonDamage = 1,     -- the Harpoon Eel: its harpoon's damage, times
-  harpoonPierce = 0,     -- fish (or parts) it runs on through, more
-  harpoonSeek   = 1,     -- its homing, times (the harpoon's three: unused since its snap)
   snapDamage    = 1,     -- the Harpoon Eel's snap: its bite, times (game.lua dashBurst)
   snapWidth     = 1,     -- its cone's width, times
   venomMul      = 1,     -- the Glass Medusa: venom's bite, times

@@ -383,7 +383,7 @@ end
 
 ---------------------------------------------------------------------------
 -- The Spine: the shape of your attack. Its cards mark the creature's own
--- globs as they are made (X.decorate: the spit, the harpoon; not spores,
+-- globs as they are made (X.decorate: the spit; not spores,
 -- darts or buds, which carry a card's src), and act on them in flight.
 
 X.SPINE = {
@@ -422,11 +422,11 @@ function X.decorate(state, b)
         if s.bulbs >= P.bulbs.every then s.bulbs, b.bulb = 0, true end
     end
     n = tier(state, "seeking_spit")
-    if n > 0 and not b.harpoon then mods().seek = math.max(mods().seek or 0, P.seeking.turn[n]); b.seeker = n end
+    if n > 0 then mods().seek = math.max(mods().seek or 0, P.seeking.turn[n]); b.seeker = n end
     if tier(state, "budding_globs") > 0 then b.budding = true end
     if tier(state, "bloodhound") > 0 then b.hound = true end
     n = tier(state, "lamprey_globs")
-    if n > 0 and not b.harpoon then
+    if n > 0 then
         s.lampreyN = (s.lampreyN or 0) + 1
         if s.lampreyN >= P.lamprey.every[n] then s.lampreyN, b.lamprey = 0, true end
     end
@@ -441,7 +441,7 @@ function X.decorate(state, b)
         if n >= 3 then b.heavyShove = true end
     end
     n = tier(state, "orbit_pearls")
-    if n > 0 and not b.harpoon then
+    if n > 0 then
         s.orbitN = (s.orbitN or 0) + 1
         if s.orbitN >= P.orbit.every[n] then
             s.orbitN = 0

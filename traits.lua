@@ -10,7 +10,6 @@
 local Cards = require("cards")
 local Arsenal = require("arsenal")          -- phase 5: more sources of damage
 local Keystones = require("keystones")      -- phase 6: rule-changing keystones
-local Harpoon = require("harpoon")          -- the Harpoon Eel's harpoon and its items
 local Families = require("families")        -- the item overhaul: families and their ranks
 
 local Traits = {}
@@ -50,7 +49,6 @@ function Traits.bind(t)
     require("shots").bind(t)
     Arsenal.bind(t)
     Keystones.bind(t)
-    Harpoon.bind(t)
 end
 
 local function has(state, id) return state.items and state.items[id] end
@@ -428,11 +426,50 @@ function Traits.decorateGlob(state, b)
         mods().ghost = mods().ghost or 1
     end
     n = tier(state, "reel_line")
-    if n > 0 and not b.harpoon then
+    if n > 0 then
         mods().reel = { tier = n, out = 0, glob = true }   -- Reel Line (the new card): home from the edge
     end
     b.mods = m
     require("cardfx2").decorate(state, b)                -- the expansion's Spine (cardfx2.lua)
+end
+
+-- Reel Line (the new card): a glob reaching the water's edge turns for home
+-- and swims back to the creature at REEL.speed, running through every fish
+-- on the way (but the one it is in) for REEL.back x its damage; at III the
+-- first fish it meets comes home with it (cardfx.lua). It was the Harpoon
+-- Eel's harpoon's, moved here with the harpoon gone (2026-12-04).
+Traits.REEL = { back = { 0.5, 0.8, 1 }, speed = 1100, home = 24 }
+local function turnBack(b, keep)
+    local m = b.mods
+    m.reel.back, m.seek = true, nil
+    b.hits = keep and { [keep] = true } or {}
+    b.pierce = math.huge
+    b.damage = b.damage * Traits.REEL.back[m.reel.tier]
+end
+-- One tick of a reeling glob. Outbound it turns at the water's edge (nil:
+-- the usual flight runs); homebound it swims to the creature and is gone on
+-- arrival (true or false).
+function Traits.reelGlob(state, b, dt)
+    local m, R, W = b.mods, Traits.REEL, state.world
+    if not m.reel.back then
+        local nx, ny = b.x + b.vx * dt, b.y + b.vy * dt
+        local leaving = ny < W.top or ny + b.h > W.bottom or nx < 0 or nx + b.w > W.w
+        if leaving then turnBack(b) else return nil end
+    end
+    local px, py = api.playerCenter(state)
+    local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+    local dx, dy = px - cx, py - cy
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d <= R.home then return true end
+    local step = math.min(d, R.speed * dt)
+    b.vx, b.vy = dx / d * R.speed, dy / d * R.speed
+    b.x, b.y = b.x + dx / d * step, b.y + dy / d * step
+    local f = m.reel.drag                         -- Reel Line III: the fish it drags home
+    if f and not f.dead then
+        f.cx, f.cy = b.x + b.w / 2, b.y + b.h / 2
+        f.x, f.y = f.cx - f.w / 2, f.cy - f.h / 2
+    end
+    return false
 end
 
 -- Move a glob that carries mods one tick (game.lua advanceShots). Returns true
@@ -440,8 +477,7 @@ end
 function Traits.moveGlob(state, b, dt)
     local m, W = b.mods, state.world
     if m.reel then
-        -- Reel Line (harpoon.lua): homebound, it swims back on its own.
-        local gone = Harpoon.reel(state, b, dt)
+        local gone = Traits.reelGlob(state, b, dt)   -- Reel Line: homebound, it swims back on its own
         if gone ~= nil then return gone end
     end
     if m.seek then
@@ -456,8 +492,8 @@ function Traits.moveGlob(state, b, dt)
             m.target = api.nearestFish(state, x, y, Traits.SEEKER_RANGE, b.hits)
             do
                 -- The boss's open part when it is nearer than any fish (small
-                -- fish beside a boss pulled the harpoon off it), and never one
-                -- this harpoon already went through (it circled back to it).
+                -- fish beside a boss pulled the shot off it), and never one
+                -- this shot already went through (it circled back to it).
                 local bx, by, part = api.bossAim(state, x, y)
                 local f = m.target
                 local df = f and ((f.cx - x) ^ 2 + (f.cy - y) ^ 2) or math.huge
@@ -493,13 +529,6 @@ function Traits.moveGlob(state, b, dt)
         end
     end
     return b.y + b.h < W.top or b.y > W.bottom or b.x + b.w < 0 or b.x > W.w
-end
-
--- A glob with mods hit fish a (game.lua's shot pass, after its damage). What
--- this damages it finds afresh by identity (api.damageFish), as Skewer's
--- splash does; it never removes a shot, so the pass over the shots holds.
-function Traits.onGlobHit(state, b, a)
-    if b.harpoon then Harpoon.onFishHit(state, b, a) end
 end
 
 -- After the shots move: Ghostwater globs erase the enemy shots they touch

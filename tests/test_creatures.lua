@@ -270,7 +270,7 @@ return {
         for _ = 1, 400 do
             for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
                 local def = Pool.def(id)
-                t.ok(def.needs ~= "glob" or def.orNeeds == "harpoon", "offered " .. id)
+                t.ok(def.needs ~= "glob", "offered " .. id)
             end
         end
     end,
