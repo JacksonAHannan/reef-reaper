@@ -53,6 +53,11 @@ with the music. Bosses go further.
      too if it reads stiff); `idle` swimming, turned to its heading. Weak
      spots: in `cling` the fish is a thin profile and the disc reads as a
      striped belly; `flung` has only two poses.
+   - Wired (2026-12-04, the code session): main.lua fx.poseOf plays `cling`
+     turned so its disc (+y) presses into the creature (rot = latchA +
+     pi/2), clinging 9 px out from the creature's edge (attackers.lua), and
+     `flung` spinning while dazed; swimming it turns to its heading as the
+     jellies do. Ticked when the owner has seen it in play.
 
 25. [ ] **The champions** (2026-12-04, the content-depth plan's Phase 4;
    champions.lua): one a depth, each one of the swarm's fish grown huge,
@@ -174,6 +179,12 @@ with the music. Bosses go further.
      as the job asked; if the mending reads as the creature's, re-tint the
      motes in code (a glow or violet tint) or ask for them redrawn; at 3x
      the wrasse is a thin sliver, its fins single pixels.
+   - Wired (2026-12-04, the code session): main.lua drawAliens chains
+     `mote` from the wrasse to its patient every 5 art px, each on its own
+     phase and drifting toward it, and scales `ring` round the patient
+     (1.25x its size), each with its glow. Left mint (the job's ask) for the
+     owner to judge against the player's colour. Ticked when the owner has
+     seen it in play.
 
 21. [ ] **The Shieldback** (2026-12-04, the content-depth plan's Phase 3,
    overnight on the owner's standing approval: fish built around the dash).

@@ -558,7 +558,7 @@ function Attackers.updateEnemy(state, e, dt)
         local L = Attackers.LATCH
         local px, py = B.playerCenter(state)
         local p = state.player
-        local r = math.max(p.w, p.h) * 0.45
+        local r = math.max(p.w, p.h) * 0.5 + 9                    -- (its disc on the creature's edge: art job 26)
         e.cx, e.cy = px + math.cos(e.latchA) * r, py + math.sin(e.latchA) * r
         e.vx, e.vy = -math.cos(e.latchA), -math.sin(e.latchA)          -- (facing in, for its heading)
         e.latchT = e.latchT + dt

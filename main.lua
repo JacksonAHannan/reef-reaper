@@ -6972,6 +6972,15 @@ function fx.poseOf(a, t)
     if a.para then
         bob, tt = 0, 0                               -- held still: no pulse, frozen frame
     end
+    -- The Latcher (its art, job 26): clinging, flat in profile with its
+    -- disc (+y) pressed into the creature; flung, tumbling.
+    if kind == "latcher" and name == "latcher" and e then
+        if s == "latched" and e.anims.cling then
+            return name, "cling", sprites:frameAt(name, "cling", tt), a.cx, a.cy, false, (a.latchA or 0) + math.pi / 2
+        elseif s == "flung" and e.anims.flung then
+            return name, "flung", sprites:frameAt(name, "flung", tt), a.cx, a.cy, false, settings.reducedMotion and 0 or (t * 12)
+        end
+    end
     -- The Shieldback (its own art, drawn facing down: art/QUEUE.md job 21)
     -- turned to its face; a glob glancing off plays its block once.
     if kind == "shieldback" and a.face and name == "shieldback" and e then
@@ -7570,7 +7579,30 @@ local function drawAliens(state)
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then
             local d = math.sqrt((pt.cx - a.cx) ^ 2 + (pt.cy - a.cy) ^ 2)
-            if d < Attackers.MEND.NEAR * 1.5 then
+            if d < Attackers.MEND.NEAR * 1.5 and sprites and sprites:has("mend_motes", "mote") then
+                -- Its art (mend_motes, art job 22): motes chained from it to
+                -- the patient, each on its own phase, drifting toward it; the
+                -- ring scaled round the patient.
+                local S = Sprites.SCALE
+                local gap = 5 * S
+                local nm = math.max(1, math.floor(d / gap))
+                local drift = (t * 2.5) % 1
+                for m = 0, nm - 1 do
+                    local u = math.min(1, (m + drift) / nm)
+                    local fr = sprites:frameAt("mend_motes", "mote", t + m * 0.13)
+                    local x, y = a.cx + (pt.cx - a.cx) * u, a.cy + (pt.cy - a.cy) * u
+                    sprites:draw("mend_motes", "mote", fr, x, y, false, 0.9)
+                    love.graphics.setBlendMode("add")
+                    sprites:draw("mend_motes", "mote_glow", fr, x, y, false, fx.light.glow)
+                    love.graphics.setBlendMode("alpha")
+                end
+                local rk = math.max(pt.w, pt.h) * 1.25 / (13 * S)
+                local fr = sprites:frameAt("mend_motes", "ring", t)
+                sprites:drawScaled("mend_motes", "ring", fr, pt.cx, pt.cy, 0, rk, 0.9)
+                love.graphics.setBlendMode("add")
+                sprites:drawScaled("mend_motes", "ring_glow", fr, pt.cx, pt.cy, 0, rk, fx.light.glow)
+                love.graphics.setBlendMode("alpha")
+            elseif d < Attackers.MEND.NEAR * 1.5 then
                 love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.85)
                 fx.tellLine(a.cx, a.cy, pt.cx, pt.cy, 1, 2, fx.tellCrawl(t, 1))
                 love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.4 + 0.3 * math.sin(t * 9))
