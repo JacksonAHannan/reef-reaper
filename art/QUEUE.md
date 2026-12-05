@@ -1680,6 +1680,20 @@ with the music. Bosses go further.
      bile_sac (VENOM) on frames 2-3, icons from 259; then digestive_acid,
      acid_reflux, flash_gut, lure_gut, brood_feast, fruiting_body,
      snuffing_gut on frames 4-10.
+   - Progress (2026-12-05): **toxic_carcass done** (`card_hd_27` frame 2,
+     `icons_items` frame 259, its `like =` removed; the commit that adds
+     this line): a poisoned fish's carcass across the dish, belly up, its
+     head milky-eyed and gaping, its body torn off to a bare spine and
+     ribs; a venom cloud billows from the tear and the mouth over the
+     ring and drifts left over a unicornfish swimming into it, blotched
+     with three stacks; a small puff off the tail on the right. Icon: a
+     violet cloud over a fishbone with a blue head. Its fish measure 0.30.
+     Weakest: the cloud is one dense violet mass (its inner billows help
+     but it still reads heavy), it sits behind the unicornfish rather than
+     round it; the unicornfish's horn is small; the carcass's hanging
+     dorsal is a comb under its head. Next: bile_sac (VENOM) on frame 3,
+     icon 260; then digestive_acid, acid_reflux, flash_gut, lure_gut,
+     brood_feast, fruiting_body, snuffing_gut on frames 4-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

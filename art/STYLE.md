@@ -2315,6 +2315,22 @@ rebuilding the item set, so it may be redesigned.
     a shot from off the plate sinks into the right arc). Bone scutes
     spaced wider than themselves read as studs or rivets: pack them with
     one-pixel seams and let the top row stand proud of the lid's line.
+    toxic_carcass (a poisoned fish's carcass across the dish, belly up,
+    its head flesh in the glow ramp, milky `haze` eye, its mouth gaping on
+    violet ooze, blotched `violet_dark` with `violet_deep` cores, its body
+    torn off in a ragged `coral`, `coral_mid` and `coral_dark` edge to a
+    bare spine (`bone_warm` and `haze` vertebrae over `steel` and `slate`)
+    and raked ribs, its dorsal hanging below it; a venom cloud billows
+    from the tear and the mouth over the ring's upper left and drifts left
+    behind the frame: scalloped crests `violet_light` and `violet`, inner
+    billows each a lit arc under a `violet_deep` crease, a `violet_dark`
+    body, an underside breaking into dark streaks; a unicornfish swims
+    into it, three violet stack blotches on its flank; a small puff off
+    the skeleton's tail on the right). Billows drawn as separate shaded
+    discs read as balloons or grapes, and one smooth mass with a scalloped
+    top as a glove: one mass with inner crest arcs reads as a cloud. A
+    fish torn to a bare spine and ribs reads as a carcass where a whole
+    fish belly up still reads as swimming.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

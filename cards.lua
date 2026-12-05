@@ -1621,7 +1621,7 @@ local MORE = {
             "Keep still for 1 s: enemy shots reaching 70 px of you are swallowed; every 3 load a shell.",
         } } },
     -- The Belly.
-    { "toxic_carcass", { name = "Toxic Carcass", part = "BELLY", family = "VENOM", rarity = "common", like = "red_tide_vial",
+    { "toxic_carcass", { name = "Toxic Carcass", part = "BELLY", family = "VENOM", rarity = "common",
         text = {
             "A poisoned fish that dies leaves a venom cloud for 2 s: fish in it gain a stack a second.",
             "A poisoned fish that dies leaves a venom cloud for 3 s: fish in it gain a stack a second.",
