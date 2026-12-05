@@ -2902,7 +2902,9 @@ rebuilding the item set, so it may be redesigned.
     rays behind them, and beaded spores read as a bloom. In the 16 px icon
     two sporangia over the lobes and mould threads across the heart read
     as a growth on it.
-    puppet_heart (the anatomical heart in the coral ramp, plain; over it a
+    puppet_heart (the anatomical heart in the coral ramp, a `coral_light`
+    shine on each lobe, the tendril's mycelium spreading down over it in
+    `acid_dark` threads with `acid_mid` nodes and three `acid` knobs; over it a
     puppeteer's control as a 3-row bar of `amber` over `amber_mid` over
     `amber_dark`, tilted up a row every 14-15 px, `amber_light` at the
     ends, propped up by a 2-px `acid_mid` and `acid_dark` tendril from the
@@ -2912,8 +2914,13 @@ rebuilding the item set, so it may be redesigned.
     the fish carry `acid_dark` veins and a 2x2 `acid` eye; each bites a
     16x7 chromis with a 7x7 flash between them). An upright control bar
     over the heart reads as a cross: tilt it, drop its upright and hold it
-    up from below. In the 16 px icon the heart hung on two strings from a
-    tilted bar reads at once as a puppet.
+    up from below. A plain heart under the bar reads as a bystander: the
+    mycelium running from the tendril over it makes it the one working
+    the bar. In the 16 px icon the heart hung on two strings from a
+    tilted bar reads as the puppet, not the puppeteer: the heart on top,
+    its tendril gripping a tilted bar below it, two strings hanging from
+    the bar's ends to a fish at each corner reads as the hand working the
+    control (touch-up, 2026-12-05).
     ink_heart (the anatomical heart recoloured in the INK ramp, `glow`
     lit edge, `glow_light` highlight, `glow_mid` body, `glow_dark` and
     `glow_deep` shade; on the atmosphere layer a cloud about 150 px wide

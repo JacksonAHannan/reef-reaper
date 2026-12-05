@@ -2593,6 +2593,11 @@ with the music. Bosses go further.
      point, over a 17-px acid diamond with rays behind the fish and a
      spore bead flying out each side; the trail beaded (acid heads on
      acid_mid tails, two amber glints, strays beside it). Icon unchanged.
+     **puppet_heart** (`card_hd_30` frame 7, `icons_items` frame 294; the
+     commit that adds this line): the heart given a shine on each lobe and
+     the tendril's mycelium spreading down over it, so it works the bar;
+     the icon recomposed with the heart on top gripping the tilted bar,
+     two strings hanging from its ends to a fish at each corner.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
