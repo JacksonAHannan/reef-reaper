@@ -2888,13 +2888,20 @@ rebuilding the item set, so it may be redesigned.
     of `acid_dark` mycelium with `acid_mid` nodes over the coral; three
     pin-mould sporangia on `acid_mid` stalks from the vessel stubs, 4x4
     heads of `acid_mid` round `acid` with an `amber_light` glint; spores
-    as single `acid_mid` and `acid` dots arcing from the right head over
-    the wing, a row lower every 2-3 px; the bloom a 5-px `acid` puff with
-    an `amber_light` core on a 9-px `acid_dark` diamond on the atmosphere
-    layer, eight short spore beads round it; four 16x7 chromis in the
-    glow ramp round the bloom, the two on the right turned to scatter).
-    In the 16 px icon two sporangia over the lobes and mould threads
-    across the heart read as a growth on it.
+    as two-pixel beads, an `acid_mid` tail and an `acid` head (two with
+    an `amber_light` glint), arcing from the right head over the wing, a
+    row lower every 2-3 px, with `acid_mid` strays beside them; the bloom
+    an 11-px lobed `acid` puff, `acid_mid` at its lobes, an `amber_light`
+    core round an `ivory` point on the light layer, over a 17-px
+    `acid_deep` diamond with an `acid_dark` one inside it and `acid_dark`
+    rays on the atmosphere layer, a two-pixel spore bead flying out at
+    each side; four 16x7 chromis in the glow ramp round the bloom, the
+    two on the right turned to scatter). Touch-up (review, 2026-12-05):
+    the first bloom, a 5-px puff, and its single-dot trail were too small
+    and faint to read; a burst as wide as the gap between the fish, with
+    rays behind them, and beaded spores read as a bloom. In the 16 px icon
+    two sporangia over the lobes and mould threads across the heart read
+    as a growth on it.
     puppet_heart (the anatomical heart in the coral ramp, plain; over it a
     puppeteer's control as a 3-row bar of `amber` over `amber_mid` over
     `amber_dark`, tilted up a row every 14-15 px, `amber_light` at the

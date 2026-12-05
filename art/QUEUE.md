@@ -2586,6 +2586,13 @@ with the music. Bosses go further.
      clam hides the dish and most of the heart; the plate can read as a
      mouth or a bun at a glance; the icon is lopsided (its widest heart
      row runs a pixel right) and can read as a macaron. Next: job 33.
+   - Touch-up (2026-12-05, the owner's order after job 33): the eight
+     pictures W2 rated weakest, one commit each.
+     **bloom_heart** (`card_hd_30` frame 6; the commit that adds this
+     line): the bloom redrawn as an 11-px lobed puff, amber core and ivory
+     point, over a 17-px acid diamond with rays behind the fish and a
+     spore bead flying out each side; the trail beaded (acid heads on
+     acid_mid tails, two amber glints, strays beside it). Icon unchanged.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
