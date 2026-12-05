@@ -1661,6 +1661,25 @@ with the music. Bosses go further.
      other layer empty). Not in the build yet: with bastion_eye drawn, add
      `art/src/card_hd_27.lua` and register it after `card_hd_26`. Next:
      bastion_eye on frame 1, icon 258; then the Belly's nine on frames 2-10.
+   - Progress (2026-12-05): **bastion_eye done; `card_hd_27` in the build**
+     (`card_hd_27` frame 1, `icons_items` frame 258, its `like =` removed;
+     `art/src/card_hd_27.lua` added and registered after `card_hd_26`; the
+     commit that adds this line): the eye held still and wide under
+     armoured lids, keeled bone scutes packed along them, the upper lid's
+     outer row standing proud like battlements; a round mint iris; a nacre
+     bulwark round the eye in two arcs; a knifejaw spits magenta shots into
+     the left arc, the third caught in a bright pocket of the film, the
+     swallowed ones coating into pearls on their way to the lower lid, the
+     fourth seated in its corner (a shell loaded); a shot from off the
+     plate sinks into the right arc. Icon: the eye under three bone scutes,
+     a mint iris, scutes on the lower lid. Its fish measures 0.38. Weakest:
+     the knifejaw is the shooter, not struck (the rule only swallows its
+     shots); the shots and pearls are small at 1:1 and the chain can read
+     as a string of beads; the arcs are thin lines; the icon's scutes read
+     as a stony brow more than as plates at 16 px. Next: toxic_carcass and
+     bile_sac (VENOM) on frames 2-3, icons from 259; then digestive_acid,
+     acid_reflux, flash_gut, lure_gut, brood_feast, fruiting_body,
+     snuffing_gut on frames 4-10.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

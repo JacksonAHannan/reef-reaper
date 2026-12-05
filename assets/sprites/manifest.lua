@@ -3424,7 +3424,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 257,
+                frames = 258,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -3683,6 +3683,7 @@ return {
                     "chain_focus",
                     "killers_eye",
                     "pearl_eye",
+                    "bastion_eye",
                 },
             },
         },
@@ -4410,6 +4411,18 @@ return {
                     "killers_eye",
                     "pearl_eye",
                 },
+            },
+        },
+    },
+    card_hd_27 = {
+        image = "card_hd_27.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "bastion_eye" },
             },
         },
     },

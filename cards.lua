@@ -1614,7 +1614,7 @@ local MORE = {
             "+20% damage for each shell you have loaded.",
             "+20% damage per shell loaded. Firing your last shell wipes the shots within 150 px.",
         } } },
-    { "bastion_eye", { name = "Bastion", part = "EYES", family = "SHELL", rarity = "rare", like = "still_water",
+    { "bastion_eye", { name = "Bastion", part = "EYES", family = "SHELL", rarity = "rare",
         text = {
             "Keep still for 1 s: enemy shots reaching 50 px of you are swallowed; every 4 load a shell.",
             "Keep still for 1 s: enemy shots reaching 50 px of you are swallowed; every 3 load a shell.",

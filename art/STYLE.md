@@ -2291,6 +2291,30 @@ rebuilding the item set, so it may be redesigned.
     on a dotted trail of nacre dots cracks a mojarra's face). Valves drawn
     in the frame's own greys sink into the ring: a shell lid wants a hue
     of its own.
+  - **Sheet 27 (the last Eye, then the Belly, plate style, 2026-12-05):** a
+    file copy of sheet 26's master with its scenes cleared (water and the
+    bone-ring frame layer kept), registered in `art/src/index.lua`; its gems
+    redrawn SHELL, VENOM, VENOM, ACID, ACID, LIGHT, LIGHT, SPORE, SPORE, INK
+    for bastion_eye, toxic_carcass ... snuffing_gut in cards.lua order.
+    bastion_eye (the eye held still and wide in lids pointed over the ring,
+    a `void` lash line and a `slate` lid shadow on a steel sclera lit `haze`
+    upper left; a round mint iris, `mint_dark` limbus, `mint` and
+    `mint_light` striations lit upper left, `mint_deep` lower right, a round
+    `void` pupil with an `ivory` glint; the lids armoured with keeled bone
+    scutes on `violet_deep` skin, an outer row of seven-wide scutes standing
+    two rows proud of the upper lid like battlements, a smaller inner row
+    set between them, one row on the lower lid, each `ivory` and `bone_warm`
+    on its key-lit edge, a `bone_warm` keel, `steel` and `slate` below; a
+    nacre bulwark round the eye in two arcs on the atmosphere layer, `haze`
+    and `steel` over a `slate` inner line, a pink and a blue orient pixel,
+    the right arc dimmer; a knifejaw, barred `glow_dark` with a pale bone
+    beak, spits round magenta orbs into the left arc, where the film
+    stretches into a bright pocket round the third; swallowed shots coat
+    into pearls on their way to the lower lid, pink and half-coated, then
+    nacre with a pink heart, the fourth seating itself in the lid's corner;
+    a shot from off the plate sinks into the right arc). Bone scutes
+    spaced wider than themselves read as studs or rivets: pack them with
+    one-pixel seams and let the top row stand proud of the lid's line.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
