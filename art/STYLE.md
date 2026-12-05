@@ -2870,6 +2870,20 @@ rebuilding the item set, so it may be redesigned.
     heart; the lightning laid along the coronary groove makes it the
     family's own. In the 16 px icon a two-pixel bolt glyph (down-left,
     across, down-left) on the heart reads at once.
+    lighthouse (the heart as a lens: the anatomical silhouette ribbed in
+    three-row bands, `amber_light` over `amber` over `amber_mid`, a
+    `coral_dark` edge and an `amber_dark` band on the right; a lamp at the
+    middle, an `ivory` lozenge in `amber_light`; the beam on the
+    atmosphere layer, behind the ring and the wings: a cone of
+    `amber_dark` widening from the lamp to the plate's edge, five rays over
+    it stepping a row every 7 or 14 px, the middle pair `ivory` and
+    `amber_light` fading to `amber` and `amber_mid`, the outer ones
+    `amber` and `amber_mid`; the struck fish faces away from the lamp, a
+    7x7 flash on its back; the fish already swept stays in single
+    `amber_light` and `ivory` sparks). Rays alone, with a fish facing the
+    lamp at their end, read as speed lines behind a fish: fill the cone
+    and turn the fish away. In the 16 px icon a beam that leaves the heart
+    with a gap reads as a fish's tail: draw the cone touching the heart.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

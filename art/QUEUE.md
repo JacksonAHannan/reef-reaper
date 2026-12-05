@@ -2391,6 +2391,19 @@ with the music. Bosses go further.
      seabed; tiers II and III (five fish, arcs on) are not told. Next:
      lighthouse (LIGHT) on frame 5, icon 292; then bloom_heart,
      puppet_heart, ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
+   - Progress (2026-12-05): **lighthouse done** (`card_hd_30` frame 5,
+     `icons_items` frame 292, its `like =` removed; the commit that adds
+     this line): the heart in the dish as a lighthouse lens, amber, ribbed
+     in bands, a lamp blazing at its middle; its beam a cone of rays out to
+     the left across a parrotfish, struck with a flash on its back; on the
+     right a trevally the beam has already swept, still stopped in sparks.
+     Icon: the ribbed lens heart, its lamp lit, a cone of light leaving it.
+     Its fish measure 0.46 (against thunderheart's snapper). Weakest: the
+     sweep itself is not drawn (only the swept fish tells it); the cone is
+     a heavy brown wedge on the left third; the icon's cone can read as a
+     horn on the heart; tiers II and III are not told apart. Next:
+     bloom_heart (SPORE) on frame 6, icon 293; then puppet_heart,
+     ink_heart, tidal_heart, blood_pulse; then `card_hd_31`.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

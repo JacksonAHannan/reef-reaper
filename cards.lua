@@ -1827,7 +1827,7 @@ local MORE = {
             "Every 7 s, lightning strikes the 5 fish nearest you: a hit, and paralysed for 1 s.",
             "Every 7 s, lightning strikes the 5 fish nearest you, paralysing them 1 s, and arcs on from each.",
         } } },
-    { "lighthouse", { name = "Lighthouse", part = "HEART", family = "LIGHT", rarity = "rare", like = "flare_gland",
+    { "lighthouse", { name = "Lighthouse", part = "HEART", family = "LIGHT", rarity = "rare",
         text = {
             "Every 10 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 0.5 s.",
             "Every 8 s, a beam sweeps once round you, hitting each fish it crosses and paralysing it 0.5 s.",
