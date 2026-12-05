@@ -2261,6 +2261,24 @@ with the music. Bosses go further.
      middle one a plain chunk; the "three times as hard" is told only by
      the three pieces; the icon is sparse. Next: shed_skin (SHELL) on
      frame 8, icon 285; then gulping_hide, sea_wasp.
+   - Progress (2026-12-05): **shed_skin done** (`card_hd_29` frame 8,
+     `icons_items` frame 285, its `like =` removed; the commit that adds
+     this line): the creature sliding out left from its old skin (a new
+     pose), mouth agape, fresh skin with violet glints; the husk a
+     crumpled slate tube in the warm bone ramp with leaning fold crests,
+     an empty eye socket at its open end, the collar of its mouth round
+     the creature's tail and a ghost fin of bare rays at its own tail; the
+     split along its back swells with three pearls (the loaded shells,
+     each with its two orient pixels); the creature has fired one, a big
+     pearl punched into an Atlantic moonfish's flank on the left down a
+     raw channel from its face, nacre sparks thrown off it. Icon: two
+     pearls in the split of a crumpled husk. Its fish measures 0.53.
+     Weakest: the husk is a solid grey tube, close in value to the
+     frame's bone, and reads as old skin mostly by context (a dotted
+     scale fill read as metal mesh and an outline with creases as a
+     cage); the pearls are small at 1:1; tier III's longer untouchable
+     time is not shown; the icon reads as two balls in a grey basket.
+     Next: gulping_hide (SHELL) on frame 9, icon 286; then sea_wasp.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

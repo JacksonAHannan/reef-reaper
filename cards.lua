@@ -1778,7 +1778,7 @@ local MORE = {
             "After a crack, your next 5 dash bites hit three times as hard.",
             "After a crack, your next 5 dash bites hit three times as hard and make fish bleed.",
         } } },
-    { "shed_skin", { name = "Shed Skin", part = "HIDE", family = "SHELL", rarity = "common", like = "spined_hide",
+    { "shed_skin", { name = "Shed Skin", part = "HIDE", family = "SHELL", rarity = "common",
         text = {
             "A crack loads 2 shells.",
             "A crack loads 3 shells.",

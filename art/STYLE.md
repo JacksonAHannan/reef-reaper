@@ -2726,6 +2726,18 @@ rebuilding the item set, so it may be redesigned.
     fan them apart, high, level and low, with blood between. A cut face
     one pixel deep and straight reads as a painted stripe: make it two
     deep and jagged, with the spine sticking out.
+    shed_skin (the old skin a crumpled tube: `slate` with leaning fold
+    crests, `steel` on the lit side of each, a `haze` crest and a `rule`
+    trough, stepping a pixel left every two rows; a `bone_warm` top edge
+    with an `ivory` glint, a `steel` hem sagging in loops; its open end a
+    `bone_warm` and `haze` collar round the creature's body, an empty
+    socket, `haze` round `void`, for the eye; the split along the back
+    open, its lips curled up; the shells as 5 px pearls, an `ivory`
+    glint, `bone_warm`, `haze`, a `slate` or `steel` shadow side and the
+    two orient pixels, `glow_light` and `magenta_light`). A shed skin
+    filled with a dotted scale pattern reads as metal mesh, and as an
+    outline with full-height creases as a cage: a solid fill with leaning
+    fold crests reads as crumpled skin.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
