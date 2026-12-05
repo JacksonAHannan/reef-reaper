@@ -23,6 +23,22 @@ return {
         t.eq(p.cores, Milestones.BY_ID.abyss.cores)
     end,
 
+    -- (The owner's pick, 2026-12-05: First Giant pays Pearls like the early
+    -- milestones. A profile that beat its boss before the milestone existed
+    -- is paid when it is claimed, as any milestone reached before is.)
+    ["First Giant pays 60 Pearls, once"] = function(t)
+        local p = profile()
+        p.best.bosses = 1
+        local now = Milestones.claim(p)
+        t.eq(#now, 1); t.eq(now[1].id, "first_boss")
+        t.eq(p.cores, 60); t.eq(p.coresEarned, 60)
+        t.eq(#Milestones.claim(p), 0, "never twice")
+        local claimed = profile()
+        claimed.best.bosses, claimed.milestone = 1, { first_boss = 1 }
+        Milestones.claim(claimed)
+        t.eq(claimed.cores, 0, "one already claimed is not paid again")
+    end,
+
     ["the keystones stay locked until their milestones"] = function(t)
         local p = profile()
         local locked = Milestones.lockedKeystones(p)

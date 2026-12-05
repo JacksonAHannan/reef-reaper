@@ -26,10 +26,11 @@ end
 
 -- value(profile) counts toward goal; a milestone is reached at value >= goal.
 Milestones.LIST = {
-    -- (It pays no Pearls: what it opens is the reward. fullpool: the first
-    -- shops' plain pool ends, pool.lua opts.plain.)
+    -- (It pays Pearls like the early milestones beside what it opens, the
+    -- owner's pick, 2026-12-05. fullpool: the first shops' plain pool ends,
+    -- pool.lua opts.plain.)
     { id = "first_boss", name = "First Giant", text = "Beat a boss.", goal = 1,
-      value = function(p) return beatABoss(p) and 1 or 0 end, cores = 0,
+      value = function(p) return beatABoss(p) and 1 or 0 end, cores = 60,
       opens = { "tray", "banish", "fusions", "fullpool" } },
     -- (best.reached: the deepest wave begun; best.wave, the waves cleared,
     -- stands in for profiles from before it was kept.)
