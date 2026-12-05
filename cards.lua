@@ -1706,7 +1706,7 @@ local MORE = {
             "Killing an elite regrows a chitin layer, twice a wave, and loads a shell.",
         } } },
     -- The Hide.
-    { "weeping_hide", { name = "Weeping Hide", part = "HIDE", family = "VENOM", rarity = "common", like = "toxic_hide",
+    { "weeping_hide", { name = "Weeping Hide", part = "HIDE", family = "VENOM", rarity = "common",
         text = {
             "For 3 s after a crack, fish within 80 px of you gain a poison stack every 0.5 s.",
             "For 5 s after a crack, fish within 80 px of you gain a poison stack every 0.5 s.",

@@ -2532,6 +2532,27 @@ rebuilding the item set, so it may be redesigned.
     wants the creature's body round it (a curled back, a head or tail)
     to read as armour. Two plates' plain fish in the same steps match each
     other (0.61): pattern every fish.
+    weeping_hide (the creature on a diagonal across the dish, head upper
+    right: `panel` flesh with `violet_deep` mottles, a one-pixel teal rim,
+    `mint` on the head's lit top and `mint_mid` on the belly where it
+    meets the water, a mint eye with a `void` slit, ivory and `bone_warm`
+    fangs alternating across a `void` mouth line; scutes as bands across
+    the back, each lit from its rear lip (`mint_light` where the lip meets
+    the back, `mint`, `mint_mid`, `mint_dark` toward its front) with a
+    `mint_deep` seam behind the lip of the one in front, their rear
+    corners two pixels proud; cracks a `violet_dark` zigzag with
+    `violet_light` venom welling in them; tears two pixels wide, `violet`
+    and `violet_light` with a `violet_dark` side, ending in a three-pixel
+    bead; a VENOM haze as billows drawn back to front over a
+    `violet_deep` body, crests `violet_light` and `violet`, bodies
+    `violet_dark`, its underside breaking into streaks). A Hide body drawn
+    in the venom's own violet loses the venom against it: give the
+    creature dark flesh and a teal rim and keep violet for the venom. A
+    mint_deep body over the dish's water reads as water; a scute row
+    lit evenly along the back reads as a leaf's edge until the scutes'
+    rear corners stand proud with a dark seam behind each. Billows that
+    stand on the seabed read as a cloud bank: a few small puffs at the
+    fishes' height put the fish in it.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

@@ -1914,6 +1914,27 @@ with the music. Bosses go further.
      dashes along the seabed; the icon is the same tiered dome. Next:
      weeping_hide (VENOM) on frame 6, icon 273; then puffer_hide,
      acid_blood, seeping_hide, charged_hide.
+   - Progress (2026-12-05): **weeping_hide done** (`card_hd_28` frame 6,
+     `icons_items` frame 273, its `like =` removed; the commit that adds
+     this line): the creature rising up the dish on a diagonal, head
+     upper right, a dark body (`panel` flesh, `violet_deep` mottles) in a
+     teal rim, a mint eye with a slit pupil, interlocking ivory fangs, two
+     gill slits; four mint scutes shingled down its back, their rear
+     corners standing proud in a saw-tooth, to a forked mint tail over
+     the ring's lower left; two scutes cracked, the cracks glowing violet
+     and weeping, three tears running down the hide to beads on the belly
+     and drops falling into a violet haze that pools in the dish and
+     spills out along the seabed both ways; a barred spadefish and a
+     striped goatfish swim in it, violet poison blotches on their flanks,
+     small puffs of haze at their height. Icon: a cracked mint hide slab
+     weeping a big violet tear and a drop into a haze. Its fish measure
+     0.29. Weakest: at 1:1 the creature is small and its dark head sinks
+     into the dish's dark top (only the rim, eye and fangs carry it); the
+     haze sits along the seabed like a bank of cloud and the fish swim
+     over it more than in it; the tears and beads are small; the icon's
+     slab over a hanging tear can read as a lamp. Next: puffer_hide
+     (VENOM) on frame 7, icon 274; then acid_blood, seeping_hide,
+     charged_hide.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).
