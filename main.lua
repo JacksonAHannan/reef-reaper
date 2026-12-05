@@ -12711,7 +12711,7 @@ end
 -- shown 1:1, in sheets card_hd_01.. of up to ten, by item id), else its first
 -- frame in card_art (72x28 at 3x), else nil. Returns { entity, frame, scale }.
 ui.ART_W, ui.ART_H = 216, 84                    -- the window: card_hd 1:1, card_art's 72x28 at 3x
-ui.HD_SHEETS = 30                               -- card_hd_01 .. card_hd_30 looked through (the card expansion)
+ui.HD_SHEETS = 99                               -- card_hd_01 .. as many as are drawn (a missing one is passed over; each card's look cached)
 ui.cardArtCache = {}
 function ui.cardArt(id)
     if not (id and sprites) then return nil end
