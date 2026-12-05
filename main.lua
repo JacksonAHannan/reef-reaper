@@ -8091,7 +8091,8 @@ function fx.drawEntryWarns(state)
         if age > w.dur + 0.2 or (game and game.mode == "title") then
             table.remove(fx.entryWarns, i)
         else
-            -- Pinned just inside the edge it comes through.
+            -- Pinned just inside the edge it comes through (a rising
+            -- flight's at the seabed, its column marked up the water).
             local x = math.max(W.left + 6, math.min(W.right - 6, w.x))
             local y = math.max(W.top + 6, math.min(W.zoneBottom, w.y))
             local fade = math.min(1, (w.dur + 0.2 - age) / 0.25)
