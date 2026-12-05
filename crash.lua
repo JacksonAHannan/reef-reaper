@@ -1,0 +1,181 @@
+-- Reef Reaper -- the crash screen and its report (2026-12-05, overnight on
+-- the owner's standing approval: a 1.0 release basic; until now an error
+-- showed LOVE's own blue screen and kept nothing).
+--
+-- When the game hits an error it writes a report to the save folder
+-- (crash-<date>-<time>.txt: the build, the date, the system, what the run was
+-- doing, the error and where) and shows it, in the game's colours, with the
+-- keys to copy it, open its folder, or quit. main.lua installs it:
+--   love.errorhandler = Crash.handler(function() return game end)
+-- (The screen walk and the benchmark put their own handler back after
+-- loading the game.) Crash.report and Crash.about are pure; tests/test_crash.lua.
+
+local Crash = {}
+
+-- What a run was doing, as the report's lines, in order.
+Crash.FIELDS = {
+    { "mode", "Screen" }, { "wave", "Wave" }, { "creatureId", "Creature" }, { "threat", "Difficulty" },
+    { "runSeed", "Seed" }, { "endless", "Endless" },
+}
+
+-- What game (game.lua state) was doing, read with care: the error may have
+-- left any of it broken. Missing or odd fields are left out.
+function Crash.about(game)
+    local out = {}
+    if type(game) ~= "table" then return out end
+    for _, f in ipairs(Crash.FIELDS) do
+        local ok, v = pcall(function() return game[f[1]] end)
+        local t = type(v)
+        if ok and (t == "string" or t == "number" or t == "boolean") then out[f[1]] = v end
+    end
+    local ok, id = pcall(function() return game.boss and (game.boss.id or game.boss.kind) end)
+    if ok and type(id) == "string" then out.boss = id end
+    return out
+end
+
+-- The traceback, without LOVE's own frames and tabs.
+function Crash.cleanTrace(trace)
+    local out = {}
+    for line in (tostring(trace or "") .. "\n"):gmatch("(.-)\n") do
+        if line ~= "" and not line:match("boot%.lua") and not line:match('^%s*%[love "')
+            and not line:match("^%s*%[C%]: in function 'xpcall'") then
+            out[#out + 1] = (line:gsub("\t", "  "):gsub("%[string \"(.-)\"%]", "%1"))
+        end
+    end
+    return table.concat(out, "\n")
+end
+
+-- The report's text. info: version, date, os, and Crash.about's fields.
+function Crash.report(msg, trace, info)
+    info = info or {}
+    local lines = { "REEF REAPER CRASH REPORT", "" }
+    local function add(label, v) if v ~= nil and v ~= "" then lines[#lines + 1] = label .. ": " .. tostring(v) end end
+    add("Version", info.version)
+    add("Date", info.date)
+    add("System", info.os)
+    for _, f in ipairs(Crash.FIELDS) do add(f[2], info[f[1]]) end
+    add("Boss", info.boss)
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "Error: " .. tostring(msg)
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = Crash.cleanTrace(trace)
+    return table.concat(lines, "\n") .. "\n"
+end
+
+-- Text a font can draw: invalid UTF-8 dropped (LOVE's printf would throw).
+local function sanitize(s)
+    local ok, utf8 = pcall(require, "utf8")
+    if not ok then return (s:gsub("[\128-\255]", "?")) end
+    local out = {}
+    for ch in s:gmatch(utf8.charpattern) do out[#out + 1] = ch end
+    return table.concat(out)
+end
+
+-- The handler for love.errorhandler; getGame returns the game (or nil).
+function Crash.handler(getGame)
+    return function(msg)
+        msg = tostring(msg)
+        local trace = debug.traceback("Error: " .. msg, 2)
+        print(trace)
+        if not (love.window and love.graphics and love.event) then return end
+
+        -- Gather and save the report before touching anything else.
+        local info = {}
+        pcall(function() info = Crash.about(getGame and getGame() or nil) end)
+        pcall(function() info.version = require("version") end)
+        info.date = os.date("%Y-%m-%d %H:%M:%S")
+        pcall(function() info.os = love.system.getOS() end)
+        local report = Crash.report(msg, debug.traceback("", 2), info)
+        local name = "crash-" .. os.date("%Y%m%d-%H%M%S") .. ".txt"
+        local saved = false
+        pcall(function() saved = love.filesystem.write(name, report) and true or false end)
+        local folder = ""
+        pcall(function() folder = love.filesystem.getSaveDirectory() end)
+
+        -- Back to a plain state: the mouse free, the rumble and the sound off.
+        if not love.graphics.isCreated() or not love.window.isOpen() then
+            local ok, open = pcall(love.window.setMode, 1280, 720)
+            if not ok or not open then return end
+        end
+        if love.mouse then
+            pcall(function()
+                love.mouse.setVisible(true); love.mouse.setGrabbed(false); love.mouse.setRelativeMode(false)
+                if love.mouse.isCursorSupported() then love.mouse.setCursor() end
+            end)
+        end
+        if love.joystick then
+            pcall(function() for _, j in ipairs(love.joystick.getJoysticks()) do j:setVibration() end end)
+        end
+        if love.audio then pcall(love.audio.stop) end
+        love.graphics.reset()
+
+        local NAVY, IVORY = { 0.02, 0.05, 0.10 }, { 0.929, 0.941, 0.875 }
+        local MINT, CORAL, DIM = { 0.502, 0.878, 0.635 }, { 1.0, 0.518, 0.486 }, { 0.6, 0.64, 0.7 }
+        local fontsAt, fonts = nil, nil
+        local note = nil                                    -- "COPIED", after a copy
+        local where = saved and (folder .. "/" .. name) or nil
+        local detail = sanitize(Crash.cleanTrace(trace))     -- (it opens with "Error: " and the message)
+
+        local function copy()
+            if love.system then pcall(love.system.setClipboardText, report); note = "The report is copied." end
+        end
+        local function openFolder()
+            if love.system and folder ~= "" then pcall(love.system.openURL, "file:///" .. folder) end
+        end
+
+        local function draw()
+            if not love.graphics.isActive() then return end
+            local W, H = love.graphics.getDimensions()
+            local k = math.max(0.6, math.min(W / 1280, H / 720))
+            if fontsAt ~= k then
+                fontsAt = k
+                fonts = { big = love.graphics.newFont(math.floor(30 * k)), body = love.graphics.newFont(math.floor(18 * k)),
+                    small = love.graphics.newFont(math.floor(13 * k)) }
+            end
+            local x, w = math.floor(70 * k), W - math.floor(140 * k)
+            love.graphics.clear(NAVY)
+            local y = math.floor(56 * k)
+            local function line(font, col, text)
+                love.graphics.setFont(font); love.graphics.setColor(col)
+                love.graphics.printf(text, x, y, w)
+                local _, wrapped = font:getWrap(text, w)
+                y = y + font:getHeight() * math.max(1, #wrapped) + math.floor(10 * k)
+            end
+            line(fonts.big, CORAL, "REEF REAPER HIT AN ERROR")
+            if where then
+                line(fonts.body, IVORY, "A report was saved to:")
+                line(fonts.body, MINT, sanitize(where))
+                line(fonts.body, DIM, "Sending it, with a word on what you were doing, helps get it fixed.")
+            else
+                line(fonts.body, IVORY, "The report could not be saved. Copy it with C.")
+            end
+            line(fonts.body, IVORY, "C  COPY THE REPORT      O  OPEN ITS FOLDER      ESC  QUIT")
+            line(fonts.small, DIM, "Controller:  A copy,  Y open the folder,  B quit.")
+            if note then line(fonts.body, MINT, note) end
+            y = y + math.floor(8 * k)
+            love.graphics.setFont(fonts.small); love.graphics.setColor(DIM)
+            love.graphics.printf(detail, x, y, w)
+            love.graphics.present()
+        end
+
+        return function()
+            love.event.pump()
+            for e, a, b in love.event.poll() do
+                if e == "quit" then return 1
+                elseif e == "keypressed" then
+                    if a == "escape" then return 1
+                    elseif a == "c" then copy()
+                    elseif a == "o" then openFolder() end
+                elseif e == "gamepadpressed" then
+                    if b == "b" or b == "back" then return 1
+                    elseif b == "a" then copy()
+                    elseif b == "y" then openFolder() end
+                end
+            end
+            draw()
+            if love.timer then love.timer.sleep(0.1) end
+        end
+    end
+end
+
+return Crash

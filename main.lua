@@ -60,6 +60,8 @@ end
 
 -- Module state -------------------------------------------------------------
 local game          -- simulation handle (Game.new())
+-- An error saves a report and shows it (crash.lua), in place of LOVE's screen.
+love.errorhandler = require("crash").handler(function() return game end)
 local sprites       -- Sprites set, or nil when the art is unavailable
 local acc = 0        -- fractional leftover of a fixed step
 local prevMode       -- mode observed by the driver, for accumulator resets

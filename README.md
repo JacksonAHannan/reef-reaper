@@ -180,7 +180,10 @@ The most useful notes are:
 - whether any death felt unfair, and what killed you;
 - how long the boss fights take, and whether any attack was hard to read;
 - which mutations felt strong, weak or confusing;
-- crashes. If the game shows an error screen, a screenshot of the full text helps most.
+- crashes. If the game hits an error it saves a report (`crash-<date>-<time>.txt`)
+  in its save folder and shows the full path. Press C on the error screen to
+  copy the report, or O to open its folder, and send it with a note of what
+  you were doing.
 
 ## Running from source
 
