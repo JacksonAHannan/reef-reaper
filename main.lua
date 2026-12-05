@@ -1493,6 +1493,7 @@ end
 function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
     settings = Settings.parse(ok and text or nil)
+    Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
     ui.applyFullscreen()
     Sound.setCombatSong(settings.music)
     Sound.setVolumes(settings.musicVol, settings.sfxVol)
@@ -16098,7 +16099,7 @@ end
 
 -- Settings: a small panel over the title or pause screen.
 ui.SETTINGS_ROWS = { "HUD SCALE", "REDUCED MOTION", "MOTION", "FLASHES", "FULLSCREEN", "MUSIC",
-    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "BACK" }
+    "DASH AIM ASSIST", "ENEMY SHOTS", "MUSIC VOLUME", "EFFECTS VOLUME", "TIPS", "DASH KEY", "JAW KEY", "BACK" }
 ui.SETTINGS_HELP = {
     "Size of the HUD, footer and in-play messages.",
     "No shake, flashes or camera glide; still menus.",
@@ -16111,10 +16112,12 @@ ui.SETTINGS_HELP = {
     "How loud the music plays.",
     "How loud every sound effect plays.",
     "A short note the first time each part of the game appears.",
+    "Keyboard: Enter, then the new dash key (Esc keeps it).",
+    "Keyboard: Enter, then the new Jaw key (Esc keeps it).",
     "",
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 720, 672
-ui.SETTINGS_PITCH = 41                    -- a row and the gap under it (12 rows since TIPS)
+ui.SETTINGS_PITCH = 35                    -- a row and the gap under it (14 rows since the keys)
 
 -- The help line under the rows; the music row names the song's style and
 -- says it is playing (changing it previews the song, ui.musicPreview).
@@ -16145,6 +16148,10 @@ function ui.settingValue(i)
     if i == 9 then return string.format("%d%%", math.floor((settings.musicVol or 1) * 100 + 0.5)) end
     if i == 10 then return string.format("%d%%", math.floor((settings.sfxVol or 1) * 100 + 0.5)) end
     if i == 11 then return (settings.tips ~= false) and "ON" or "OFF" end
+    if i == 12 or i == 13 then
+        if ui.settingsCapture == i then return "PRESS A KEY" end
+        return Controls.keyName((i == 12) and (settings.keyDash or "shift") or (settings.keyJaw or "space"))
+    end
     return ""
 end
 
@@ -16178,6 +16185,10 @@ function ui.changeSetting(i, dir)
     elseif i == 11 then
         settings.tips = (settings.tips == false)
         if not settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
+    elseif i == 12 or i == 13 then
+        if dir == 1 then ui.settingsCapture = i end          -- (Enter: the next key pressed is the new one)
+        Sound.play("hit", 1.6)
+        return
     else
         ui.settingsOpen, ui.musicPreview = false, false
         Sound.play("pickup")
@@ -16185,6 +16196,25 @@ function ui.changeSetting(i, dir)
     end
     ui.saveSettings()
     Sound.play("hit", 1.6)
+end
+
+-- Rebinding (DASH KEY, JAW KEY): the next key pressed becomes it, if it
+-- may be bound and is not the other action's; Esc keeps the old one.
+function ui.captureKey(key)
+    local row = ui.settingsCapture
+    ui.settingsCapture = nil
+    if key == "escape" then Sound.play("hit", 1.6); return end
+    local want = (key == "lshift" or key == "rshift") and "shift" or key
+    local other = (row == 12) and (settings.keyJaw or "space") or (settings.keyDash or "shift")
+    if not (want == "shift" or Controls.bindable(want)) or Controls.matches(key, other) then
+        Sound.play("hit", 0.6)                               -- (refused: a low tick)
+        return
+    end
+    if row == 12 then settings.keyDash = want else settings.keyJaw = want end
+    Controls.applyKeys({ dash = settings.keyDash, jaw = settings.keyJaw })
+    ui.footerKey = nil                                         -- (the prompts read the new keys)
+    ui.saveSettings()
+    Sound.play("pickup")
 end
 
 function ui.settingsKey(key)
@@ -17162,6 +17192,7 @@ function love.keypressed(key, scancode, isrepeat)
     if ui.dev and game and ui.devKey(key) then return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if ui.settingsOpen then
+        if ui.settingsCapture then ui.captureKey(key); return end    -- (rebinding a key)
         ui.settingsKey(key)
         return
     end
@@ -17242,8 +17273,9 @@ function love.keypressed(key, scancode, isrepeat)
 
     local slot = KEY_SLOT[key]
     if slot then keys[slot] = true end
-    if key == "space" then pending.bomb = true end
-    if key == "lshift" or key == "rshift" then pending.dash = true end
+    -- The dash and the Jaw: their keys as bound (settings.lua, controls.lua).
+    if Controls.matches(key, settings.keyJaw or "space") then pending.bomb = true end
+    if Controls.matches(key, settings.keyDash or "shift") then pending.dash = true end
 
     if key == "kpenter" then key = "return" end
     if game and game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
@@ -17275,6 +17307,7 @@ function love.gamepadpressed(joystick, button)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if not game then return end
     if ui.settingsOpen then
+        ui.settingsCapture = nil                        -- (rebinding is the keyboard's: a pad press cancels it)
         local k = ui.PAD_SETTINGS[button]
         if k then ui.settingsKey(k) end
         return

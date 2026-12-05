@@ -82,8 +82,8 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Swim | Arrows or WASD | Left stick or D-pad |
-| Dash (and bite) | Shift | A or RB |
-| Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Tiger: primes a gorging dash) | Space | B or LB |
+| Dash (and bite) | Shift (rebindable in Settings) | A or RB |
+| Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Tiger: primes a gorging dash) | Space (rebindable in Settings) | B or LB |
 | Main menu: Play, Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R rerolls; Skip mends a chitin layer) | D-pad, A (X rerolls) |
@@ -93,7 +93,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit (leaving a run asks first), in play, a pick or the shop | P or Esc | Start |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, music (the song on every screen), dash aim assist, how hard enemy shots stand out, music and effects volume, first-time tips) | O, or Options in a menu | View |
+| Settings (HUD size, reduced motion, motion amount, flashes, fullscreen, music (the song on every screen), dash aim assist, how hard enemy shots stand out, music and effects volume, first-time tips, the keyboard's dash and Jaw keys) | O, or Options in a menu | View |
 | Collection (every creature, item and evolution, and the fish book: every fish met and how to beat it) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |

@@ -84,6 +84,46 @@ Controls.PROMPTS = {
     },
 }
 
+-- The keyboard's dash and Jaw keys can be rebound (2026-12-04, overnight on
+-- the owner's standing approval: control remapping, a 1.0 basic). A binding
+-- is a LOVE key name; "shift" is either Shift. Keys the game already uses
+-- for moving, menus and the rest cannot be taken.
+Controls.DEFAULT_KEYS = { dash = "shift", jaw = "space" }
+Controls.RESERVED = {
+    escape = true, ["return"] = true, kpenter = true, backspace = true, tab = true,
+    up = true, down = true, left = true, right = true, w = true, a = true, s = true, d = true,
+    p = true, m = true, o = true, i = true, r = true, b = true, u = true, x = true, f11 = true,
+    ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true,
+}
+-- Whether key may be bound (a function key, the reserved and the empty may not).
+function Controls.bindable(key)
+    if type(key) ~= "string" or key == "" or Controls.RESERVED[key] then return false end
+    if key:match("^f%d+$") then return false end
+    return true
+end
+-- Whether a pressed key is the binding (shift: either Shift; a Shift or
+-- Ctrl key bound on one side takes both sides).
+function Controls.matches(key, binding)
+    if not binding then return false end
+    if binding == "shift" then return key == "lshift" or key == "rshift" end
+    if binding == "lshift" or binding == "rshift" then return key == "lshift" or key == "rshift" end
+    if binding == "lctrl" or binding == "rctrl" then return key == "lctrl" or key == "rctrl" end
+    return key == binding
+end
+-- A binding as a prompt shows it.
+function Controls.keyName(binding)
+    local names = { shift = "SHIFT", lshift = "SHIFT", rshift = "SHIFT", lctrl = "CTRL", rctrl = "CTRL",
+        lalt = "ALT", ralt = "ALT", space = "SPACE", lgui = "SUPER", rgui = "SUPER" }
+    return names[binding] or tostring(binding):upper()
+end
+-- The keyboard prompts with the bindings in them.
+function Controls.applyKeys(keys)
+    local K = Controls.PROMPTS.keyboard
+    K.dash = Controls.keyName(keys.dash or Controls.DEFAULT_KEYS.dash)
+    K.bomb = Controls.keyName(keys.jaw or Controls.DEFAULT_KEYS.jaw)
+    K.bombShort = K.bomb
+end
+
 -- Which prompt family suits a controller, from the name the OS reports.
 function Controls.family(name)
     local n = (name or ""):lower()
