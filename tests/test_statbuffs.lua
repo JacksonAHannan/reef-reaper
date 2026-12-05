@@ -390,7 +390,9 @@ return {
         t.eq(StatBuffs.def("venomous", H.started(1, "glass_medusa")).text, "+20% poison damage", "hers, as it was")
     end,
 
-    ["each common Venom card grown: +10% chance a hit poisons and +10% poison damage"] = function(t)
+    -- (+10% poison damage too until the owner's pick the same day, after the
+    -- doubled poison measured on a Spitfin: the chance alone.)
+    ["each common Venom card grown: +10% chance a hit poisons, and no more poison damage"] = function(t)
         local CardFx = require("cardfx")
         local commons = { "venom_glands", "nettle_burst", "barbed_fins", "stinging_cells", "fever_sight",
             "red_tide_vial", "toxic_hide", "anemone", "lionfish_barbs", "venom_streamers" }
@@ -412,7 +414,7 @@ return {
             local g = with(n)
             t.near(g.stats.poisonChance, 0.1 * n, 1e-9, n .. " cards: the chance")
             t.near(StatBuffs.poisonChance(g), 0.1 * n, 1e-9, n .. " cards: a hit's")
-            t.near(g.stats.poisonMul, 1 + 0.1 * n, 1e-9, n .. " cards: the damage")
+            t.near(g.stats.poisonMul, 1, 1e-9, n .. " cards: no damage")
         end
         t.near(with(2, 3).stats.poisonChance, 0.2, 1e-9, "whatever the tier")
         -- Two: about one hit in five poisons.
@@ -432,7 +434,7 @@ return {
             Traits.onHit(g, a)
             t.ok(a.venom, "every hit")
         end
-        -- The damage: every poison of yours, the cards' too, burns that much harder.
+        -- Its poison burns as hard as without them.
         local function burnt(n)
             local h = with(n)
             local a = fish(h, 300, 200, 1000)
@@ -440,7 +442,7 @@ return {
             h:update(DT, {})
             return 1000 - a.hp
         end
-        t.near(burnt(4) / burnt(0), 1.4, 1e-6, "four: +40% poison damage")
+        t.near(burnt(4) / burnt(0), 1, 1e-6, "four: no more poison damage")
         -- And the offers count the chance as a cause of poison.
         t.ok(CardFx.canCause(with(1), "poison", {}), "a common Venom card's chance poisons")
     end,

@@ -146,17 +146,20 @@ Families.RANK_STEPS = { 2, 4, 6 }
 -- build poison"; Venomous is the Glass Medusa's alone since, statbuffs.lua):
 -- each common Venom card grown, +10% chance a hit poisons (summed, no cap:
 -- from 100% every hit poisons; the glow at half, as Venomous was:
--- statbuffs.lua onHit) and +10% poison damage, every poison of yours
--- (stats.poisonMul). A creature whose own hits poison (the Glass Medusa)
--- gets the damage alone. text: the rule; stinger: that creature's; note:
--- where no creature is in view (a family's inspect); short: the
--- Collection's note under its grid (its panel is full with the ranks).
+-- statbuffs.lua onHit). A creature whose own hits poison (the Glass Medusa)
+-- gets +10% poison damage instead, every poison of hers (stats.poisonMul).
+-- (Every creature but her had both until the owner's pick the same day,
+-- after the doubled poison measured on a Spitfin: the chance alone; and
+-- for her, "Get rid of chance for medusa and replace it with damage".) text: the rule;
+-- stinger: that creature's; note: where no creature is in view (a family's
+-- inspect); short: the Collection's note under its grid (its panel is full
+-- with the ranks).
 Families.EACH = {
     VENOM = { rarity = "common", chance = 0.10, damage = 0.10,
-        text = "Each common Venom card grown: +10% chance your hits poison and +10% poison damage.",
+        text = "Each common Venom card grown: +10% chance your hits poison.",
         stinger = "Each common Venom card grown: +10% poison damage (your stings poison every fish already).",
-        note = "The Glass Medusa gets the damage alone.",
-        short = "EACH COMMON ONE GROWN: +10% POISON CHANCE, +10% POISON DAMAGE (THE MEDUSA: THE DAMAGE)." },
+        note = "The Glass Medusa gets +10% poison damage instead.",
+        short = "EACH COMMON ONE GROWN: +10% POISON CHANCE (THE MEDUSA: +10% POISON DAMAGE)." },
 }
 
 -- How many cards the run has grown that earn fam's EACH bonus (items: the

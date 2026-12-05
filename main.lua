@@ -14269,14 +14269,14 @@ function SH.stats(state, view)
     add("MEAT", string.format("X%.2f", s.meatMult or 1))
     add("REACH", math.floor(s.pickupRadius + 0.5) .. " PX")
     local SB = require("statbuffs")
-    -- (Venomous, and each common Venom card grown: families.lua EACH)
-    local pmul = s.poisonMul or 1
+    -- (Venomous, and each common Venom card grown: families.lua EACH; the
+    -- Medusa's poison damage, the others' chance to poison)
     if SB.stinger(state) then
+        local pmul = s.poisonMul or 1
         if (buffs.venomous or 0) > 0 or pmul > 1 then add("POISON", string.format("X%.1f", (s.venomMul or 1) * pmul)) end
     else
         local chance = SB.poisonChance(state, s, buffs)                       -- (a hit's chance)
         if chance > 0 then add("POISON", math.floor(100 * chance + 0.5) .. "%") end
-        if pmul > 1 then add("VENOM", string.format("X%.1f", pmul)) end         -- (its damage: one row's width each)
     end
     if (buffs.acidic or 0) > 0 then add("CORRODE", math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5) .. "%") end   -- (a hit's chance)
     return L
