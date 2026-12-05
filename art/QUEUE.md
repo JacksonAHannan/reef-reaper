@@ -1623,6 +1623,30 @@ with the music. Bosses go further.
      more than a cloud, and the icon's hung fish is a blue bar at 16 px.
      Next: pearl_eye (SHELL) on frame 10, icon 257 (sheet 26 is then
      full); bastion_eye opens `card_hd_27`.
+   - Progress (2026-12-05): **pearl_eye; sheet 26 is full** (`card_hd_26`
+     frame 10, `icons_items` frame 257; its `like =` removed; the commit
+     that adds this line): the eye between two ribbed mussel-dark valves
+     for lids (`violet_dark`, ribs fanning from each umbo in `violet` with
+     `violet_deep` grooves, a `violet_light` lit edge), nacre-lined at the
+     margins, its eyeball a great pearl (bone_warm, ivory, haze, steel,
+     pink and blue orient) round a void pupil; three pearls loaded in
+     slate cups on the upper valve over the ring; one fired from the
+     corner on a dotted nacre trail cracks a mojarra's face (void cracks,
+     nacre chips, a dotted ring). Icon: the ribbed valves round the pearl
+     eye, three pearls above. Its fish measures 0.54 (best match sheet
+     20's pomfret). Weakest: the pearl stops short of the right corner,
+     so the valve's violet fills it (it reads as the eye glancing left);
+     the loaded pearls are small. Next: bastion_eye opens `card_hd_27`:
+     prepare its master as `card_hd_26`'s was (ecae950: a file copy of
+     the plate-style master `card_hd_26.pxo`, atmosphere, emblem and light
+     cleared on all ten frames, water and the bone-ring frame layer kept,
+     gems redrawn by family in cards.lua order: SHELL for bastion_eye, then
+     VENOM, VENOM, ACID, ACID, LIGHT, LIGHT, SPORE, SPORE, INK for the
+     Belly's toxic_carcass, bile_sac, digestive_acid, acid_reflux,
+     flash_gut, lure_gut, brood_feast, fruiting_body, snuffing_gut on
+     frames 2-10); with bastion_eye drawn, add `art/src/card_hd_27.lua` and
+     register it after `card_hd_26` in `art/src/index.lua`; then the rest
+     of the Belly, the Hide and the Heart.
    - **For the code:** `ui.HD_SHEETS = 20` looks through 80 more plates;
      jobs 4 and 5 need 171 (45 + 126), so sheets 13-30. Raise it to 30
      (done: main.lua `ui.HD_SHEETS = 30`).

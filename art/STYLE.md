@@ -2281,6 +2281,16 @@ rebuilding the item set, so it may be redesigned.
     `coral` on top, `coral_dark` and `coral_deep` below). Fish hung head
     up read as fish only with the eye off to one side and no straight gill
     line: a centred eye over a level line reads as a face on a body.
+    pearl_eye (the eye between two ribbed valves for lids, mussel-dark so
+    they part from the grey frame: `violet_dark`, ribs fanning from each
+    umbo in `violet` with `violet_deep` grooves, a `violet_light` lit edge,
+    `bone_warm` and `haze` nacre at the margins; its eyeball a great pearl
+    in `ivory`, `bone_warm`, `haze`, `steel` with a `magenta_light` and a
+    `glow_light` orient glint, a `void` pupil ringed `steel`; three small
+    pearls in `slate` cups on the upper valve over the ring; a fired pearl
+    on a dotted trail of nacre dots cracks a mojarra's face). Valves drawn
+    in the frame's own greys sink into the ring: a shell lid wants a hue
+    of its own.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

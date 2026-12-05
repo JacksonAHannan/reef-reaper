@@ -1608,7 +1608,7 @@ local MORE = {
             "Fish below a third of their health take 60% more from you.",
             "Fish below a third of their health take 60% more; killing one gives back 10% of a dash.",
         } } },
-    { "pearl_eye", { name = "Pearl Eye", part = "EYES", family = "SHELL", rarity = "common", like = "nautilus_eye",
+    { "pearl_eye", { name = "Pearl Eye", part = "EYES", family = "SHELL", rarity = "common",
         text = {
             "+10% damage for each shell you have loaded.",
             "+20% damage for each shell you have loaded.",
