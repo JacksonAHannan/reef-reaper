@@ -960,6 +960,7 @@ function Attackers.reset(state)
     state.convoySent = nil
     state.rayTimer, state.rayLines = nil, nil
     state.vents, state.ventClock = nil, nil
+    state.straggleT = nil                              -- (swarm.lua's stragglers)
 end
 
 return Attackers

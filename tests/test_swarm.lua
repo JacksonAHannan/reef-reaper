@@ -325,4 +325,30 @@ return {
             t.near(g.bombCharge - charge4, per / g.stats.bombKills, 1e-9, c .. "'s charge")
         end
     end,
+    -- Stragglers (2026-12-04): a lone fish holding its place, the budget
+    -- spent, comes for the creature after Swarm.STRAGGLE.WAIT s.
+    ["a few fish left holding their places come for the creature"] = function(t)
+        local Swarm = require("swarm")
+        local g = H.startAtWave(4)
+        H.settle(g)
+        local keep
+        for _, a in ipairs(g.aliens) do
+            if a.state == "formation" and a.slot and a.slot.zone == "left" then keep = a; break end
+        end
+        keep = keep or g.aliens[1]
+        g.aliens, g.bullets = { keep }, {}
+        g.budgetLeft = 0
+        g.fireCooldown = math.huge
+        H.run(g, Swarm.STRAGGLE.WAIT - 1)
+        t.eq(keep.state, "formation", "it waits a while")
+        local p = g.player
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local d0 = math.sqrt((keep.cx - px) ^ 2 + (keep.cy - py) ^ 2)
+        g.player.invulnerable = 999
+        H.run(g, 2.5)
+        t.eq(keep.state, "crawling", "then comes")
+        local d1 = math.sqrt((keep.cx - px) ^ 2 + (keep.cy - py) ^ 2)
+        t.ok(d1 < d0, "closer: " .. math.floor(d0) .. " to " .. math.floor(d1))
+    end,
+
 }

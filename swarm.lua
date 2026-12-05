@@ -510,8 +510,37 @@ local function updatePulses(state)
   end
 end
 
+-- Stragglers (2026-12-04, overnight; the bot's sweep found a creature with
+-- no spit left hunting a lone Bonehelm in a wall's column): once the
+-- budget is spent and STRAGGLE.N or fewer fish have held their places
+-- STRAGGLE.WAIT s, they leave them and come for the creature, crawling at
+-- STRAGGLE.CRAWL px/s. A champion keeps its own moves.
+Swarm.STRAGGLE = { N = 3, WAIT = 12, CRAWL = 110 }
+local function stragglers(state, dt)
+  local G = Swarm.STRAGGLE
+  if (state.budgetLeft or 0) > 0 or state.boss then state.straggleT = 0; return end
+  local held = {}
+  for _, a in ipairs(state.aliens) do
+    if a.slot and not a.dead then
+      if a.state ~= "formation" and a.state ~= "warping" then state.straggleT = 0; return end   -- (the water still moving)
+      if not a.champion then held[#held + 1] = a end
+    end
+  end
+  if #held == 0 or #held > G.N then state.straggleT = 0; return end
+  state.straggleT = (state.straggleT or 0) + dt
+  if state.straggleT < G.WAIT then return end
+  state.straggleT = 0
+  for _, a in ipairs(held) do
+    if a.state == "formation" then
+      a.state, a.crawl, a.vx, a.vy = "crawling", G.CRAWL, 0, 0
+    end
+  end
+  emit(state, "stragglers", state.world.w / 2, state.world.h / 2, { n = #held })
+end
+
 local function reinforce(state, dt)
   Champions.update(state, dt)                       -- (its arrival judged before the wave's end)
+  stragglers(state, dt)
   sendWarns(state)
   updatePulses(state)
   -- The budget held for flanks still to open.
