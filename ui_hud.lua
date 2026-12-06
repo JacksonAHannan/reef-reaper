@@ -657,7 +657,7 @@ function ui.drawFusion(state)
     local function card(id, key, x, y, rot, sc, alpha, whole)
         local part = SH.Body.slot(id)
         SH.drawCard(state, key, id, Pool.tier(state, id), state.variants and state.variants[id], x - cw / 2, y - ch / 2,
-            cw, ch, part and SH.Body.NAME[part]:upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
+            cw, ch, part and SH.Body.name(part):upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
             { rot = rot, sc = sc or 1, lift = 0.6, alpha = alpha or 1, single = not whole })
     end
     local dt = love.timer.getDelta()
@@ -709,12 +709,12 @@ function ui.drawFusion(state)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ta)
         Say.printf("FUSION", 0, 70, VIEW_W, "center")
         love.graphics.setFont(fonts.big)
-        ui.heading(D.name:upper(), 0, 100, VIEW_W, ca, cb, 4)
+        ui.heading(Fuse.name(f.duo):upper(), 0, 100, VIEW_W, ca, cb, 4)
         love.graphics.setFont(fonts.small)
         ui.shadowPrintf(Pool.def(f.a).name:upper() .. "  +  " .. Pool.def(f.b).name:upper(), 0, cy + ch / 2 + 26,
             VIEW_W, "center", IVORY, 0.85 * ta)
         love.graphics.setFont(fonts.body)
-        ui.shadowPrintf(D.text, VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
+        ui.shadowPrintf(Fuse.text(f.duo), VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
         if k > 1.0 then
             love.graphics.setFont(fonts.small)
             ui.shadowPrintf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),

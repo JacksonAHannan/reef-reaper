@@ -62,7 +62,7 @@ function Inspect.card(state, id, tier, variant)
     local slot = Body.slot(id)
     local fams = Families.list(id)
     local famText = (#fams > 0) and table.concat(fams, " + ") or "NO FAMILY"   -- (Twin Maws; "Gut" left the interface)
-    local sub = (slot and Body.NAME[slot]:upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
+    local sub = (slot and Body.name(slot):upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
         .. (def.rarity or "common"):upper()
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
     -- Dormant under the grown shot type, or a shot type that would leave grown
@@ -118,7 +118,7 @@ function Inspect.card(state, id, tier, variant)
         end
     end
     if slot and not (state and Body.isOpen(state, slot)) and state then
-        lines[#lines + 1] = { text = "ITS PART, THE " .. Body.NAME[slot]:upper() .. ", IS NOT GROWN YET.", color = C.coral,
+        lines[#lines + 1] = { text = "ITS PART, THE " .. Body.name(slot):upper() .. ", IS NOT GROWN YET.", color = C.coral,
             locked = true }
     end
     -- Its fusions (fuse.lua; the owner, 2026-12-04: "some kind of indication
@@ -130,14 +130,14 @@ function Inspect.card(state, id, tier, variant)
         local fused = slot and state.fusions and state.fusions[slot]
         if fused and Pool.held(state, id) and (fused.a == id or fused.b == id) then
             local D = Fuse.DUOS[fused.duo]
-            lines[#lines + 1] = { text = "FUSED: " .. D.name:upper() .. ". " .. D.text, color = C.amber }
+            lines[#lines + 1] = { text = "FUSED: " .. Fuse.name(fused.duo):upper() .. ". " .. Fuse.text(fused.duo), color = C.amber }
         elseif Pool.held(state, id) then
             for _, f in ipairs(Fuse.ready(state)) do
                 if f.a == id or f.b == id then
                     local other = (f.a == id) and f.b or f.a
                     local ta, tb = Fuse.tiers(state, f)
                     lines[#lines + 1] = { text = "PAIRED WITH " .. Pool.def(other).name:upper() .. ": "
-                        .. Fuse.DUOS[f.duo].name:upper() .. " AT III + III (NOW " .. ROMAN[math.min(3, ta)] .. " + "
+                        .. Fuse.name(f.duo):upper() .. " AT III + III (NOW " .. ROMAN[math.min(3, ta)] .. " + "
                         .. ROMAN[math.min(3, tb)] .. ").", color = C.amber }
                 end
             end
@@ -148,7 +148,7 @@ function Inspect.card(state, id, tier, variant)
             -- tray or is sold: the two fuse only if another card makes room.)
             local with, instead = {}, nil
             for _, p in ipairs(Fuse.partnersFor(state, id)) do
-                local name, duo = Pool.def(p.partner).name:upper(), Fuse.DUOS[p.duo].name:upper()
+                local name, duo = Pool.def(p.partner).name:upper(), Fuse.name(p.duo):upper()
                 if p.partner == out then
                     instead = "TO FUSE WITH YOUR " .. name .. " (" .. duo .. " AT III + III), FREE ANOTHER PLACE FIRST."
                 else with[#with + 1] = "YOUR " .. name .. ": " .. duo end
@@ -162,7 +162,7 @@ function Inspect.card(state, id, tier, variant)
     end
     local makes = {}
     for _, f in ipairs((not state or Fuse.open(state)) and fams or {}) do
-        for _, d in ipairs(Fuse.duosOf(f)) do makes[#makes + 1] = d.with .. " IN ITS PART: " .. Fuse.DUOS[d.duo].name:upper() end
+        for _, d in ipairs(Fuse.duosOf(f)) do makes[#makes + 1] = d.with .. " IN ITS PART: " .. Fuse.name(d.duo):upper() end
     end
     if #makes > 0 then
         lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(makes, "; WITH ") .. ".", color = C.dim, inspectOnly = true }
@@ -172,7 +172,7 @@ function Inspect.card(state, id, tier, variant)
 end
 
 -- What growing a card in the Fins or the Maw adds by the part's own rule
--- (body.lua Body.JOB; the coherence audit, 2026-12-05: it showed only in the
+-- (body.lua Body.job; the coherence audit, 2026-12-05: it showed only in the
 -- part's tooltip): a dash for each Fins card; for each Maw card past the
 -- first a glob, a Jaw, a bite or glow, by the creature. out: the card it
 -- takes the place of, or nil. Nil for other parts.
@@ -195,7 +195,7 @@ end
 function Inspect.outcome(state, info, id, variant, price)
     local Shop = require("shop")
     local part = Body.slot(id)
-    local name = (Body.NAME[part or "MAW"] or "BODY"):upper()
+    local name = (Body.name(part or "MAW") or "BODY"):upper()
     local purse = state.purse or 0
     local tray, full = Shop.traySize(state) > 0, not Shop.trayFree(state)
     if purse < price then return "YOU NEED " .. (price - purse) .. " MORE MEAT", C.coral end
@@ -221,7 +221,7 @@ function Inspect.fusion(state, f)
     local D = Fuse.DUOS[f.duo]
     local slot = Body.slot(f.a)
     local creature = state and state.creatureId
-    local lines = { { text = D.text, color = C.amber } }
+    local lines = { { text = Fuse.text(f.duo), color = C.amber } }
     for _, id in ipairs({ f.a, f.b }) do
         local t = Cards.tier(state and state.items or {}, id)
         lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " " .. (ROMAN[t] or "") .. ": "
@@ -233,8 +233,8 @@ function Inspect.fusion(state, f)
         end
     end
     lines[#lines + 1] = { text = "ONE CARD: IT SELLS WHOLE AND NEVER GOES TO THE TRAY.", color = C.dim }
-    return { title = D.name:upper(), color = famColor(D.fams[1]),
-        sub = (slot and Body.NAME[slot]:upper() or "FUSION") .. "  |  " .. D.fams[1] .. " + " .. D.fams[2] .. "  |  FUSION",
+    return { title = Fuse.name(f.duo):upper(), color = famColor(D.fams[1]),
+        sub = (slot and Body.name(slot):upper() or "FUSION") .. "  |  " .. D.fams[1] .. " + " .. D.fams[2] .. "  |  FUSION",
         lines = lines }
 end
 
@@ -297,22 +297,22 @@ function Inspect.part(state, slot)
         lines[1] = { text = (#occ == 0) and "Empty: a card for it can grow here." or
             (#occ .. " of " .. Body.capacity(state, slot) .. " places grown."), color = C.ivory }
     end
-    if Body.JOB[slot] then table.insert(lines, 1, { text = Body.JOB[slot], color = C.mint or C.ivory }) end   -- (its job)
+    if Body.job(slot) then table.insert(lines, 1, { text = Body.job(slot), color = C.mint or C.ivory }) end   -- (its job)
     local Fuse = require("fuse")                                           -- (fusions)
     local f = state.fusions and state.fusions[slot]
     if f and Fuse.DUOS[f.duo] then
-        lines[#lines + 1] = { text = "Fused: " .. Fuse.DUOS[f.duo].name .. ". " .. Fuse.DUOS[f.duo].text, color = C.amber or C.ivory }
+        lines[#lines + 1] = { text = "Fused: " .. Fuse.name(f.duo) .. ". " .. Fuse.text(f.duo), color = C.amber or C.ivory }
     else
         for _, r in ipairs(Fuse.ready(state)) do
             if r.slot == slot then
                 local ta, tb = Fuse.tiers(state, r)              -- (they fuse at III + III: fuse.lua)
                 lines[#lines + 1] = { text = "Fuses once both its cards are at III (now " .. ROMAN[math.min(3, ta)]
-                    .. " + " .. ROMAN[math.min(3, tb)] .. "): " .. Fuse.DUOS[r.duo].name .. ". "
-                    .. Fuse.DUOS[r.duo].text, color = C.amber or C.ivory }
+                    .. " + " .. ROMAN[math.min(3, tb)] .. "): " .. Fuse.name(r.duo) .. ". "
+                    .. Fuse.text(r.duo), color = C.amber or C.ivory }
             end
         end
     end
-    return { title = Body.NAME[slot]:upper(), color = C.ivory, sub = "BODY PART", lines = lines }
+    return { title = Body.name(slot):upper(), color = C.ivory, sub = "BODY PART", lines = lines }
 end
 
 -- How the shop's panel lays an info out, so every line shows (the coherence

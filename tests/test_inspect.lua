@@ -248,7 +248,7 @@ return {
         end
         t.eq(#lines, 1, "one line")
         for _, p in ipairs(found.with) do
-            t.ok(lines[1]:find(Pool.def(p.partner).name:upper() .. ": " .. Fuse.DUOS[p.duo].name:upper(), 1, true), lines[1])
+            t.ok(lines[1]:find(Pool.def(p.partner).name:upper() .. ": " .. Fuse.name(p.duo):upper(), 1, true), lines[1])
         end
         local _, twice = lines[1]:gsub("AT III", "")
         t.eq(twice, 1)
@@ -321,7 +321,7 @@ return {
         for line in s:gmatch("[^\n]+") do
             if line:find("^FUSES WITH YOUR") then t.ok(not line:find("YOUR " .. name .. ":", 1, true), line) end
         end
-        t.ok(s:find("TO FUSE WITH YOUR " .. name .. " (" .. Fuse.DUOS[found.duo].name:upper()
+        t.ok(s:find("TO FUSE WITH YOUR " .. name .. " (" .. Fuse.name(found.duo):upper()
             .. " AT III + III), FREE ANOTHER PLACE FIRST.", 1, true), s)
         -- Free the other card's place and it is true again: nothing makes room.
         found.g.items[found.other] = nil
@@ -509,7 +509,7 @@ return {
 
     ["the run's rerolls are pick rerolls wherever they are named"] = function(t)
         local Threat = require("threat")
-        local texts = { require("descent").gainText("shrine", 0), require("workshop").DEFS.instinct.text }
+        local texts = { require("descent").gainText("shrine", 0), require("workshop").text("instinct") }
         for _, r in ipairs(Threat.RULES) do
             if r.rule.rerolls then texts[#texts + 1] = Threat.ruleText(r); texts[#texts + 1] = Threat.ruleShort(r) end
         end
@@ -525,6 +525,6 @@ return {
         t.ok(text(Inspect.part(g, "HEART")):find("second boss", 1, true), "locked")
         t.ok(text(Inspect.part(g, "FINS")):find("Empty", 1, true), "empty")
         t.ok(text(Inspect.part(g, "FINS")):find("What your dash does", 1, true), "its job (the systems synthesis)")
-        for _, slot in ipairs(require("body").ORDER) do t.ok(require("body").JOB[slot], slot .. " has a job") end
+        for _, slot in ipairs(require("body").ORDER) do t.ok(require("body").job(slot), slot .. " has a job") end
     end,
 }

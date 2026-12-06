@@ -19,23 +19,20 @@
 local Fuse = {}
 
 local Families = require("families")
+local Lang = require("lang")
 
 Fuse.DUOS = {
-    caustic_rot = { name = "Caustic Rot", fams = { "VENOM", "ACID" },
-        text = "Poisoned fish corrode 1 stack a second." },
-    pearl_lance = { name = "Pearl Lance", fams = { "ACID", "SHELL" },
-        text = "Your shells corrode every fish they pass through and leave acid behind for 2 s." },
-    ironjaw     = { name = "Ironjaw", fams = { "SHELL", "BLOOD" },
-        text = "Each chitin layer makes dash bites 10% harder; a dash-bite kill at full chitin loads a shell." },
-    razor_wake  = { name = "Razor Wake", fams = { "BLOOD", "INK" },
-        text = "Your dash leaves a wake for 1.5 s that wounds fish crossing it; inked fish bleed twice as fast." },
-    decoy_brood = { name = "Decoy Brood", fams = { "INK", "SPORE" },
-        text = "An inked fish that dies bursts into 2 spores, and your spores ink the fish they hit." },
-    glow_brood  = { name = "Glow Brood", fams = { "SPORE", "LIGHT" },
-        text = "Your spores' hits paralyse for 0.3 s; a paralysed fish that dies releases a spore." },
-    neurotoxin  = { name = "Neurotoxin", fams = { "LIGHT", "VENOM" },
-        text = "Paralysed fish take poison twice as fast; a fish at full poison is paralysed by any hit." },
+    caustic_rot = { fams = { "VENOM", "ACID" } },
+    pearl_lance = { fams = { "ACID", "SHELL" } },
+    ironjaw     = { fams = { "SHELL", "BLOOD" } },
+    razor_wake  = { fams = { "BLOOD", "INK" } },
+    decoy_brood = { fams = { "INK", "SPORE" } },
+    glow_brood  = { fams = { "SPORE", "LIGHT" } },
+    neurotoxin  = { fams = { "LIGHT", "VENOM" } },
 }
+-- A fusion's name and rule (lang/en.lua "fusion.<id>.*").
+function Fuse.name(id) return Lang.t("fusion." .. id .. ".name") end
+function Fuse.text(id) return Lang.t("fusion." .. id .. ".text") end
 Fuse.ORDER = { "caustic_rot", "pearl_lance", "ironjaw", "razor_wake", "decoy_brood", "glow_brood", "neurotoxin" }
 Fuse.N = {
     rotEvery = 1,                   -- Caustic Rot: s a corrode stack

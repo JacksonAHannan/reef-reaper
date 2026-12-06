@@ -341,7 +341,7 @@ function ui.drawWorkshopBody(x, y)
             local afford = cost and prof.cores >= cost
             -- This creature's own items in amber, the shared eight in ivory.
             if Workshop.DEFS[id].signature then love.graphics.setColor(tint(AMBER, 1)) end
-            Say.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
+            Say.print(Workshop.name(id):upper(), rx + 18, ty)
             -- Levels as pips, right to left from the price; the next one
             -- pulses when it is affordable.
             -- The pips end clear of the widest price ("000 PEARLS": the
@@ -372,7 +372,7 @@ function ui.drawWorkshopBody(x, y)
         help, hc = (denied.why == "maxed") and "FULLY GROWN."
             or ((denied.why == "incomplete") and "MAX EVERY ITEM FIRST." or "NOT ENOUGH PEARLS."), CORAL
     elseif f <= n then
-        help = Workshop.DEFS[order[f]].text
+        help = Workshop.text(order[f])
     elseif f == n + 1 then
         local pct = math.floor(Workshop.PRESTIGE_POWER * 100 + 0.5)
         local who = Creatures.name(c)

@@ -89,8 +89,7 @@ local function pick(list, id) return list[hash(id) % #list + 1] end
 local function translate()
     local Pool, Inspect, Body = require("pool"), require("inspect"), require("body")
     local def, text, card, outcome, paneFor = Pool.def, Pool.text, Inspect.card, Inspect.outcome, H.SH.paneFor
-    local names, bodyNames = {}, {}
-    for k, v in pairs(Body.NAME) do bodyNames[k] = v end
+    local names, bodyName = {}, Body.name
     local sideHead = H.SH.SIDE_HEAD
     Pool.def = function(id)
         local d = def(id)
@@ -144,7 +143,7 @@ local function translate()
     end
     return function(code)
         S = samples[code]
-        for k, v in pairs(bodyNames) do Body.NAME[k] = (S and S.parts[k]) or v end
+        Body.name = function(part) return (S and S.parts[part]) or bodyName(part) end
         H.SH.SIDE_HEAD = S and S.side or sideHead
     end
 end

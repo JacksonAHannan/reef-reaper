@@ -305,7 +305,7 @@ function ui.collectionItems(tab)
         for _, id in ipairs(noFusions and {} or Fuse.ORDER) do
             local D = Fuse.DUOS[id]
             local f1, f2 = D.fams[1], D.fams[2]
-            out[#out + 1] = { name = D.name:upper(), text = D.text,
+            out[#out + 1] = { name = Fuse.name(id):upper(), text = Fuse.text(id),
                 side = "A FUSION: A " .. Families.name(f1):upper() .. " CARD AND A " .. Families.name(f2):upper()
                     .. " CARD IN ONE PART FUSE ONCE BOTH ARE AT III. THEY TAKE ONE PLACE, AND THE PART GROWS ONE FREE.",
                 sideColor = AMBER, tags = { f1, f2 },

@@ -20,6 +20,8 @@
 -- shared levels and prestige carry over to every creature once
 -- (Workshop.migrate).
 
+local Lang = require("lang")
+
 local Workshop = {}
 
 Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye", "molt" }
@@ -28,49 +30,45 @@ Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye"
 -- (stats.lua format) that n levels grant.
 Workshop.DEFS = {
     chitin = {
-        name = "Thick Chitin", text = "Start every run with one more chitin layer.",
         costs = { 40, 90 },
         stats = function(n) return { { stat = "shieldMax", add = n } } end,
     },
     teeth = {
-        name = "Serrated Teeth", text = "Spit, bites, bursts and the lure all hit 8% harder.",
         costs = { 15, 25, 40, 60, 85 },
         stats = function(n)
             return { { stat = "damage", mul = 1.08 ^ n }, { stat = "lureDamage", mul = 1.08 ^ n } }
         end,
     },
     glands = {
-        name = "Spit Glands", text = "Spit 6% faster. The lure circles 6% faster.",
         costs = { 15, 25, 40, 60, 85 },
         stats = function(n)
             return { { stat = "fireCooldown", mul = 0.94 ^ n }, { stat = "lureSpin", mul = 1.06 ^ n } }
         end,
     },
     fins = {
-        name = "Strong Fins", text = "Swim 5% faster and regrow dashes 5% sooner.",
         costs = { 15, 25, 40, 60 },
         stats = function(n)
             return { { stat = "moveSpeed", mul = 1.05 ^ n }, { stat = "dashCooldown", mul = 0.95 ^ n } }
         end,
     },
     gut = {
-        name = "Deep Gut", text = "Every piece of meat feeds you 8% more.",
         costs = { 12, 20, 32, 48, 70 },
         stats = function(n) return { { stat = "meatMult", mul = 1.08 ^ n } } end,
     },
     instinct = {
-        name = "Old Instinct", text = "One more pick reroll in every run.",
         costs = { 20, 40, 70 },
     },
     eye = {
-        name = "Third Eye", text = "Every pick offers a fourth card.",
         costs = { 150 },
     },
     molt = {
-        name = "Second Molt", text = "Once a run, a killing blow only sheds your skin.",
         costs = { 200 },
     },
 }
+
+-- An item's name and what it does (lang/en.lua "workshop.<id>.*").
+function Workshop.name(id) return Lang.t("workshop." .. id .. ".name") end
+function Workshop.text(id) return Lang.t("workshop." .. id .. ".text") end
 
 -- The signature items: each creature's own power, ahead of the shared eight.
 -- The Moray's restores the Jaw it lost at the start (creatures.lua): fully
@@ -86,47 +84,30 @@ Workshop.SIGNATURE = {
 local function mul(stat, k) return function(n) return { { stat = stat, mul = k ^ n } } end end
 local function add(stat, k) return function(n) return { { stat = stat, add = k * n } } end end
 local SIG = {
-    spitfin_acid = { name = "Caustic Spit", text = "Your globs hit 8% harder.",
-        costs = { 20, 40, 70 }, stats = mul("spitDamage", 1.08) },
-    spitfin_throat = { name = "Long Throat", text = "Your globs fly 15% faster.",
-        costs = { 20, 45 }, stats = mul("bulletSpeed", 1.15) },
-    spitfin_needle = { name = "Needle Spit", text = "Your globs pierce one more fish.",
-        costs = { 120 }, stats = add("globPierce", 1) },
+    spitfin_acid = { costs = { 20, 40, 70 }, stats = mul("spitDamage", 1.08) },
+    spitfin_throat = { costs = { 20, 45 }, stats = mul("bulletSpeed", 1.15) },
+    spitfin_needle = { costs = { 120 }, stats = add("globPierce", 1) },
     -- (The Eel's snap, 2026-12-04: its harpoon's three, the ids kept as
     -- profiles save them.)
-    eel_barb = { name = "Barbed Teeth", text = "Your bite hits 20% harder.",
-        costs = { 20, 40, 70 }, stats = mul("snapDamage", 1.2) },
-    eel_line = { name = "Long Neck", text = "Your bite reaches 15% farther.",
-        costs = { 30, 60 }, stats = mul("burstRadius", 1.15) },
-    eel_eye = { name = "Hunter's Eye", text = "Your bite's cone is 20% wider.",
-        costs = { 20, 45 }, stats = mul("snapWidth", 1.2) },
-    moray_marrow = { name = "Deep Marrow", text = "Start every run with one more Jaw charge.",
-        costs = { 30, 60 }, startJaw = true },
+    eel_barb = { costs = { 20, 40, 70 }, stats = mul("snapDamage", 1.2) },
+    eel_line = { costs = { 30, 60 }, stats = mul("burstRadius", 1.15) },
+    eel_eye = { costs = { 20, 45 }, stats = mul("snapWidth", 1.2) },
+    moray_marrow = { costs = { 30, 60 }, startJaw = true },
     -- (It made a Jaw with no timed regrowth regrow, every 60, 45 or 30 s, until
     -- the owner gave the Moray's a charge every 4 s, 2026-11-30: now faster.)
-    moray_regrowth = { name = "Regrowth", text = "The Jaw regrows faster: every 1.75 s, then 1.5, then 1.25.",
-        costs = { 25, 45, 80 },
+    moray_regrowth = { costs = { 25, 45, 80 },
         stats = function(n) return { { stat = "jawRegen", mul = ({ 0.875, 0.75, 0.625 })[n] } } end },
-    moray_hunger = { name = "Hungry Jaw", text = "A Jaw charge from fewer kills: 18, then 16, then 15.",
-        costs = { 20, 40, 70 },
+    moray_hunger = { costs = { 20, 40, 70 },
         stats = function(n) return { { stat = "bombKills", mul = ({ 0.9, 0.8, 0.75 })[n] } } end },
-    medusa_venom = { name = "Potent Venom", text = "Venom eats 25% faster.",
-        costs = { 20, 40, 70 }, stats = mul("venomMul", 1.25) },
-    medusa_linger = { name = "Lingering Sting", text = "Venom lasts 1 s longer.",
-        costs = { 25, 50 }, stats = add("venomTime", 1) },
-    medusa_numb = { name = "Numbing Bell", text = "Stings freeze fish 5% more often.",
-        costs = { 30, 60 }, stats = add("stingPara", 0.05) },
-    deepshell_store = { name = "Deep Store", text = "Store one more shell.",
-        costs = { 30, 60 }, stats = add("shellMax", 1) },
-    deepshell_shell = { name = "Thick Shell", text = "Shells hit 20% harder.",
-        costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
+    medusa_venom = { costs = { 20, 40, 70 }, stats = mul("venomMul", 1.25) },
+    medusa_linger = { costs = { 25, 50 }, stats = add("venomTime", 1) },
+    medusa_numb = { costs = { 30, 60 }, stats = add("stingPara", 0.05) },
+    deepshell_store = { costs = { 30, 60 }, stats = add("shellMax", 1) },
+    deepshell_shell = { costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
     -- The Anglerfish's aura (2026-11-30): the ids stay, so bought levels carry over.
-    angler_lure = { name = "Second Esca", text = "The aura pulses 15% faster.",
-        costs = { 40, 90 }, stats = mul("lureSpin", 1.15) },
-    angler_bait = { name = "Bright Bait", text = "The aura burns 10% harder.",
-        costs = { 20, 40, 70 }, stats = mul("lureDamage", 1.1) },
-    angler_ring = { name = "Wide Ring", text = "The aura reaches 10% wider.",
-        costs = { 20, 45 }, stats = mul("lureOrbit", 1.1) },
+    angler_lure = { costs = { 40, 90 }, stats = mul("lureSpin", 1.15) },
+    angler_bait = { costs = { 20, 40, 70 }, stats = mul("lureDamage", 1.1) },
+    angler_ring = { costs = { 20, 45 }, stats = mul("lureOrbit", 1.1) },
 }
 for c, ids in pairs(Workshop.SIGNATURE) do
     for _, id in ipairs(ids) do

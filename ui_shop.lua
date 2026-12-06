@@ -432,7 +432,7 @@ function SH.place(h, dk)
         end
     elseif dk == "sell" then
         local f = h.from == "body" and require("fuse").ofCard(state, h.id)   -- (a fused card sells whole)
-        if f then name = require("fuse").DUOS[f.duo].name:upper() .. " (" .. Pool.def(f.a).name:upper() .. " + "
+        if f then name = require("fuse").name(f.duo):upper() .. " (" .. Pool.def(f.a).name:upper() .. " + "
             .. Pool.def(f.b).name:upper() .. ")" end
         if h.from == "body" then ok, a = state:shopSell(h.id) else ok, a = state:shopSell(nil, h.n) end
         if ok then
@@ -1023,10 +1023,10 @@ function SH.drawMolt(state)
     if gd then lines[#lines + 1] = { "GRAFTED: " .. gd.name:upper(), AMBER } end
     for _, f in ipairs(m.fusions or {}) do
         local D = require("fuse").DUOS[f.duo]
-        if D then lines[#lines + 1] = { "FUSED: " .. D.name:upper(), AMBER } end
+        if D then lines[#lines + 1] = { "FUSED: " .. require("fuse").name(f.duo):upper(), AMBER } end
     end
     local names = {}
-    for _, slot in ipairs(m.parts or {}) do names[#names + 1] = SH.Body.NAME[slot]:upper() end
+    for _, slot in ipairs(m.parts or {}) do names[#names + 1] = SH.Body.name(slot):upper() end
     if #names > 0 then lines[#lines + 1] = { table.concat(names, " AND ") .. (#names > 1 and " GROW" or " GROWS"), MINT } end
     local next = Waves.SECTORS[Waves.sector((m.wave or state.wave) + 1)]
     if next then lines[#lines + 1] = { "INTO THE " .. next:upper(), IVORY } end
@@ -1190,7 +1190,7 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     Say.printf("III", x + 4, y + 10, w - 13, "right")
     local nameTop = y + h
     if wide then
-        local lines = SH.nameLines(font, D.name:upper(), SH.nameRoom(w))
+        local lines = SH.nameLines(font, require("fuse").name(f.duo):upper(), SH.nameRoom(w))
         local nh = Say.height(font)
         nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * nh   -- (clear of the tier ornament)
         for k, line in ipairs(lines) do
@@ -1617,7 +1617,7 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
     love.graphics.setFont(fonts.small)
     if w >= 70 then
         love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
-        Say.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
+        Say.printf(SH.Body.name(slot):upper(), x, y + 10, w, "center")
     end
     if not open then                                       -- (when it opens: its inspect)
         ui.drawLock(x + w / 2, y + h / 2 + 12, CORAL, 0.55 * alpha)
@@ -1739,7 +1739,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             love.graphics.setColor(tint(IVORY, 0.6 * fade))
             local nb = badged[slot] or 0                  -- (beside its Abyssal badges: from the left)
             local room = w - nb * (SH.BADGE + 2) - 4
-            Say.printf(SH.Body.NAME[slot]:upper(), x + ((nb > 0) and 4 or 0),
+            Say.printf(SH.Body.name(slot):upper(), x + ((nb > 0) and 4 or 0),
                 y + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
         end
     end
@@ -1832,7 +1832,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             end
             local lit = u.famShown and ui.countsFor(el.id, u.famShown)
             SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
-                fx0, fy0, dw, dh, (dw >= 70) and SH.Body.NAME[el.slot]:upper() or nil, ui.TAG_COLOR[fam],
+                fx0, fy0, dw, dh, (dw >= 70) and SH.Body.name(el.slot):upper() or nil, ui.TAG_COLOR[fam],
                 { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0, dy = sdy, rot = srot, lift = slift })
             if lit then                              -- (a family badge in focus: the cards that make its count)
                 local c = ui.TAG_COLOR[u.famShown] or IVORY
@@ -1900,7 +1900,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 -- asked which button fused it; it said TO FUSE.)
                 -- (A pair's name and its tiers in turn, 1.6 s each: both
                 -- together were squeezed past reading in a narrow part.)
-                local label = Fuse.DUOS[L.duo].name:upper()
+                local label = Fuse.name(L.duo):upper()
                 if not L.done and math.floor(now() / 1.6) % 2 == 1 then
                     label = ROMAN[math.min(3, ta)] .. " + " .. ROMAN[math.min(3, tb)]
                 end
@@ -2268,7 +2268,7 @@ function ui.drawShop(state)
         sub = s.taken and "THE SPOILS ARE YOURS" or "TAKE ONE FREE, OR A FREE UPGRADE"
     elseif s.molt then
         local names = {}
-        for _, slot in ipairs(s.molt) do names[#names + 1] = SH.Body.NAME[slot]:upper() end
+        for _, slot in ipairs(s.molt) do names[#names + 1] = SH.Body.name(slot):upper() end
         sub = "YOU GREW " .. table.concat(names, " AND ")
     elseif (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: THE NEXT CARD, A TIER UP"
@@ -2315,7 +2315,7 @@ function ui.drawShop(state)
                 end
                 local part = SH.Body.slot(id)
                 SH.drawCard(state, el.key, id, tier, v, ox, oy, el.w, el.h,
-                    part and SH.Body.NAME[part]:upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
+                    part and SH.Body.name(part):upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
                     { dy = dy, dim = afford and 0 or 0.4, lift = focused and 0.6 or 0.25, sc = focused and 1.05 or 1 })
             end
             -- A card that would pair with one grown in its part (the owner,
@@ -2534,7 +2534,7 @@ function ui.drawShop(state)
             rot = motion and 0.06 * math.sin(t * 3) or 0
         end
         local part = SH.Body.slot(id)
-        SH.drawCard(state, "held", id, tier, v, x, y, cw, ch, part and SH.Body.NAME[part]:upper() or "MAW",
+        SH.drawCard(state, "held", id, tier, v, x, y, cw, ch, part and SH.Body.name(part):upper() or "MAW",
             ui.TAG_COLOR[Families.of(id)], { rot = rot, sc = 1.08, lift = 1 })
     end
 end

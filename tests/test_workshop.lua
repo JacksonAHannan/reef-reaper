@@ -16,7 +16,7 @@ return {
     ["every item is finite, with rising prices"] = function(t)
         for _, id in ipairs(Workshop.ORDER) do
             local d = Workshop.DEFS[id]
-            t.ok(d and d.name and d.text, id .. " is described")
+            t.ok(d and require("lang").has("workshop." .. id .. ".name") and require("lang").has("workshop." .. id .. ".text"), id .. " is described")
             t.ok(#d.costs >= 1, id .. " has a level")
             for i = 2, #d.costs do t.ok(d.costs[i] > d.costs[i - 1], id .. " costs rise") end
         end
@@ -50,7 +50,7 @@ return {
             for i, id in ipairs(ids) do
                 t.eq(order[i], id, c .. " leads with " .. id)
                 local d = Workshop.DEFS[id]
-                t.ok(d.name and d.text and #d.costs >= 1, id .. " is described")
+                t.ok(require("lang").has("workshop." .. id .. ".name") and require("lang").has("workshop." .. id .. ".text") and #d.costs >= 1, id .. " is described")
                 t.eq(d.creature, c)
             end
             t.eq(#order, #ids + #Workshop.ORDER, "then the shared eight")

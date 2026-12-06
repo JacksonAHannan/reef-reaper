@@ -20,27 +20,25 @@
 --   * The first two picks of a run offer slot cards only (Maw, Fins, Gills).
 
 local Cards = require("cards")
+local Lang = require("lang")
 
 local Body = {}
 
 Body.ORDER = { "MAW", "SPINE", "FINS", "GILLS", "EYES", "BELLY", "HIDE", "HEART", "CREST" }
-Body.NAME = { MAW = "Maw", SPINE = "Spine", FINS = "Fins", GILLS = "Gills", EYES = "Eyes", BELLY = "Belly",
-              HIDE = "Hide", HEART = "Heart", CREST = "Crest" }
 Body.OPENING = { MAW = true, SPINE = true, FINS = true, GILLS = true, BELLY = true }   -- open from the start
 -- Each part's job (the systems synthesis, 2026-12-02, the owner's pick: a
 -- card belongs in the part whose job it does; the audit then found only the
 -- Crest's flashes off theirs, since moved).
-Body.JOB = {
-    MAW = "The marks your attack leaves on fish, and the Jaw. Each card past the first: +1 glob, Jaw or bite, or +20% glow.",
-    SPINE = "Your attack's shape.",
-    FINS = "What your dash does. Each card grown here: +1 dash.",
-    GILLS = "Companions and orbiters that fight beside you.",
-    EYES = "Payoffs that read marks, and stances.",
-    BELLY = "Kills and eating.",
-    HIDE = "Cracks and defence.",
-    HEART = "Pulses on a clock.",
-    CREST = "Rules: keystones, and your families' crests and banners.",
-}
+-- A part's name and its job (lang/en.lua "part.<id>.*"), or nil for no such
+-- part.
+function Body.name(part)
+    local k = "part." .. tostring(part):lower() .. ".name"
+    return Lang.has(k) and Lang.t(k) or nil
+end
+function Body.job(part)
+    local k = "part." .. tostring(part):lower() .. ".job"
+    return Lang.has(k) and Lang.t(k) or nil
+end
 Body.MOLT_OPENS = { { "HIDE", "EYES" }, { "HEART" } }           -- the first and second molts open these
 Body.FIRST_PICKS = 2                                             -- picks that offer slot cards only
 

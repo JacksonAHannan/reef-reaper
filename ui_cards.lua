@@ -868,7 +868,7 @@ local function drawItemCard(state, i, id)
     -- A slot card names its slot, or what it replaces (body.lua).
     local Body = require("body")
     local slot = Body.slot(id)
-    if slot and note == "NEW" then note, noteColor, noteAlpha = Body.NAME[slot]:upper(), IVORY, 0.7 end
+    if slot and note == "NEW" then note, noteColor, noteAlpha = Body.name(slot):upper(), IVORY, 0.7 end
     local v0 = state.draft and state.draft.variants and state.draft.variants[i]
     local old = Body.replaces(state, id, v0)
     if old then
