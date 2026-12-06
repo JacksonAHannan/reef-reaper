@@ -39,7 +39,7 @@ return {
     ["ui_hud.lua"] = 76,
     ["ui_input.lua"] = 2,
     ["ui_kit.lua"] = 1,
-    ["ui_menus.lua"] = 23,
+    ["ui_menus.lua"] = 1,
     ["ui_settings.lua"] = 3,
     ["ui_shop.lua"] = 155,
     ["ui_summary.lua"] = 59,

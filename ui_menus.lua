@@ -49,17 +49,17 @@ ui.LUMEN = {                       -- dark rim, body, core (art/palette.lua)
     ember  = { hex("#7A0F22"), hex("#FF2E3F"), hex("#FFC4CC") },
 }
 ui.MAIN_MENU = {
-    { id = "play",       label = "PLAY",       lamp = "glow" },
-    { id = "options",    label = "OPTIONS",    lamp = "amber" },
-    { id = "quit",       label = "QUIT",       lamp = "ember" },
-    { id = "collection", label = "COLLECTION", lamp = "mint" },
+    { id = "play",       key = "menu.play",       lamp = "glow" },
+    { id = "options",    key = "menu.options",    lamp = "amber" },
+    { id = "quit",       key = "menu.quit",       lamp = "ember" },
+    { id = "collection", key = "menu.collection", lamp = "mint" },
 }
 ui.PAUSE_MENU = {
-    { id = "resume",  label = "RESUME",    lamp = "glow" },
-    { id = "items",   label = "YOUR BODY", lamp = "mint" },
-    { id = "options", label = "OPTIONS",   lamp = "amber" },
-    { id = "menu",    label = "MAIN MENU", lamp = "violet", confirm = "ABANDON RUN?" },
-    { id = "quit",    label = "QUIT GAME", lamp = "ember", confirm = "QUIT? THE RUN ENDS" },
+    { id = "resume",  key = "pause.resume",    lamp = "glow" },
+    { id = "items",   key = "pause.your_body", lamp = "mint" },
+    { id = "options", key = "menu.options",    lamp = "amber" },
+    { id = "menu",    key = "pause.main_menu", lamp = "violet", confirm = "confirm.abandon_run" },
+    { id = "quit",    key = "pause.quit_game", lamp = "ember", confirm = "confirm.quit_run_ends" },
 }
 
 -- The photophore: a 5x5 art-px orb (dark rim, lit body, bright core) drawn
@@ -156,10 +156,11 @@ ui.menuLift = {}          -- [key] = 0..1, eased toward focused
 ui.menuRects = {}         -- [key] = { cx, cy, hw, hh } on screen, for the mouse
 
 -- A button's width for its label (and its confirm question): the lamp,
--- the label and margins.
+-- the label and margins. (b.key and b.confirm name their words in
+-- lang/en.lua.)
 function ui.bigButtonW(b, min)
-    local w = Say.width(fonts.mid, b.label)
-    if b.confirm then w = math.max(w, Say.width(fonts.mid, b.confirm)) end
+    local w = Say.width(fonts.mid, Lang.t(b.key))
+    if b.confirm then w = math.max(w, Say.width(fonts.mid, Lang.t(b.confirm))) end
     return math.max(min or 0, w + 62)
 end
 
@@ -168,7 +169,7 @@ end
 function ui.drawBigButton(b, x, y, w, h, focused, armed)
     ui.button(focused and "focus" or "normal", x, y, w, h)
     ui.drawOrb(ui.LUMEN[armed and "ember" or b.lamp], x + 15, math.floor(y + h / 2 - 7.5))
-    local label = armed and b.confirm or b.label
+    local label = Lang.t(armed and b.confirm or b.key)
     love.graphics.setFont(fonts.mid)
     local lx, lw = x + 34, w - 46
     local ty = math.floor(y + (h - Say.height(fonts.mid)) / 2) + (fonts.pixel and 3 or 0)
@@ -260,11 +261,11 @@ function ui.drawMainMenu(state)
         top = top + Say.height(fonts.big)
     end
     love.graphics.setFont(fonts.small)
-    ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 6, VIEW_W, "center", IVORY, 0.8)
+    ui.shadowPrintf(Lang.t("title.tagline"), 0, top + 6, VIEW_W, "center", IVORY, 0.8)
     local prof = ui.profile
     if prof and prof.runs > 0 then
-        ui.shadowPrintf(string.format("PEARLS %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
-            prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
+        ui.shadowPrintf(Lang.t("title.stats", { pearls = prof.cores, wave = prof.best.wave, runs = prof.runs, wins = prof.wins }),
+            0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
     -- The chosen creature swims the open water between the logo and buttons.
@@ -328,16 +329,16 @@ end
 ui.MAIN_BASE = ui.MAIN_MENU
 function ui.refreshMenus()
     local list = {}
-    if ui.savedRun then list[#list + 1] = { id = "continue", label = "CONTINUE", lamp = "glow" } end
+    if ui.savedRun then list[#list + 1] = { id = "continue", key = "menu.continue", lamp = "glow" } end
     for _, b in ipairs(ui.MAIN_BASE) do
-        if b.id == "play" then b.confirm = ui.savedRun and "START OVER?" or nil end
+        if b.id == "play" then b.confirm = ui.savedRun and "confirm.start_over" or nil end
         list[#list + 1] = b
     end
     ui.MAIN_MENU = list
     ui.menuFocus = math.max(1, math.min(ui.menuFocus or 1, #list))
     for _, b in ipairs(ui.PAUSE_MENU) do
-        if b.id == "menu" then b.confirm = (not ui.savedRun) and "ABANDON RUN?" or nil end
-        if b.id == "quit" then b.confirm = ui.savedRun and "QUIT? THE RUN IS KEPT" or "QUIT? THE RUN ENDS" end
+        if b.id == "menu" then b.confirm = (not ui.savedRun) and "confirm.abandon_run" or nil end
+        if b.id == "quit" then b.confirm = ui.savedRun and "confirm.quit_run_kept" or "confirm.quit_run_ends" end
     end
 end
 function ui.discardSavedRun()
@@ -447,7 +448,7 @@ end
 -- The creature screen's corner button: back to the menu. (The Workshop is
 -- MODIFY CREATURE now, under the creature's panel: ui.MODIFY.)
 ui.CORNER = {
-    { id = "back",     label = "< MENU",   lamp = "glow" },
+    { id = "back",     key = "menu.back",  lamp = "glow" },
 }
 -- MODIFY CREATURE: the chosen creature's Workshop, in its panel under the
 -- depth picker (the owner, 2026-12-03: "relocate the customization button.
@@ -455,7 +456,7 @@ ui.CORNER = {
 -- in the corner it was the mouse's alone; under the panel it fell off the
 -- screen for four of the six, whose panels fill it). The pad's Triangle / Y (and Tab) opens it too, shown
 -- under it (Controls.button: "tab").
-ui.MODIFY = { id = "modify", label = "MODIFY CREATURE", lamp = "violet" }
+ui.MODIFY = { id = "modify", key = "menu.modify", lamp = "violet" }
 ui.MODIFY_H = 66                                  -- its room at the right column's foot (its key under it)
 function ui.drawCorners()
     -- Stacked in the left margin, clear of the logo.
@@ -477,11 +478,16 @@ end
 function ui.drawPauseMenu(state)
     ui.backdrop("pause", 0.86)
     love.graphics.setFont(fonts.big)
-    ui.heading("PAUSED", 0, 112, VIEW_W, IVORY, MINT, 3)
+    ui.heading(Lang.t("pause.title"), 0, 112, VIEW_W, IVORY, MINT, 3)
     love.graphics.setFont(fonts.small)
-    local info = string.format("WAVE %d   LEVEL %d   %s", state.wave or 1, state.level or 1,
-        Creatures.name(state.creatureId):upper())
-    if state.run and (state.run.threat or 0) > 0 then info = info .. "   " .. Threat.name(state.run.threat):upper() end
+    local where = { wave = state.wave or 1, level = state.level or 1, creature = Creatures.name(state.creatureId):upper() }
+    local info
+    if state.run and (state.run.threat or 0) > 0 then
+        where.threat = Threat.name(state.run.threat):upper()
+        info = Lang.t("pause.info_threat", where)
+    else
+        info = Lang.t("pause.info", where)
+    end
     ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
     local w, h, base = 0, 42, 1.3
     for _, b in ipairs(ui.PAUSE_MENU) do w = math.max(w, ui.bigButtonW(b)) end
