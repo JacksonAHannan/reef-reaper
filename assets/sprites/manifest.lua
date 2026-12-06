@@ -13820,25 +13820,25 @@ return {
     },
     font_pixel = {
         image = "font_pixel.png",
-        frameW = 321,
+        frameW = 739,
         frameH = 7,
         anims = {
             strip = { row = 0, frames = 1 },
         },
         extraSpacing = 1,
         glyphHeight = 7,
-        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$ÀÁÂÃÄÆÇÈÉÊËÍÎÏÑÓÔÕÖŒÙÚÛÜŸАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ„“”‚‘’«»–—…¿¡№",
     },
     font_pixel_small = {
         image = "font_pixel_small.png",
-        frameW = 341,
+        frameW = 923,
         frameH = 7,
         anims = {
             strip = { row = 0, frames = 1 },
         },
         extraSpacing = 1,
         glyphHeight = 7,
-        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"-+/()%#*<>=_&[]|$ÀÁÂÃÄÆÇÈÉÊËÍÎÏÑÓÔÕÖŒÙÚÛÜŸàáâãäæçèéêëíîïñóôõöœùúûüÿßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя„“”‚‘’«»–—…¿¡№",
     },
     font_pixel_large = {
         image = "font_pixel_large.png",

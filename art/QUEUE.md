@@ -15,6 +15,38 @@ with the music. Bosses go further.
 
 ## Open
 
+37. [ ] **Pixel glyphs for translation** (2026-12-05, readiness A5; W11's
+   count in research/localisation-feasibility.md 2.1: the accented Latin,
+   Cyrillic and typographic punctuation German, French, Spanish,
+   Brazilian Portuguese, Indonesian, Swahili and Russian need; 72 in the
+   caps and large fonts, 131 in the small). Drawn into each strip after
+   its ASCII glyphs, in meta.glyphs order (UTF-8), keeping the 7-row (15
+   for large) line. The `.pxo` is now each font's master.
+   - Progress (2026-12-05, ART3): **`font_pixel` and `font_pixel_small`
+     drawn** (the commit that adds this line). Caps: a 2-row accent over a
+     5-row body, baseline unchanged; Ç a 6-row C over its tail; Æ Œ full
+     height; Cyrillic full height. Small: accented letters take a 1-row
+     accent, an empty row and a 3-row body, as the i, so no accent runs
+     into a stem (an acute on a's right stem would be a d); è é ë ё keep
+     the full e, ê's circumflex replaces its top, Й/й's breve sits in its
+     open top, the cedillas hang in the descender rows; Cyrillic с у р as
+     the Latin, д ц щ with tails, б ф with ascenders. Checked in a scratch
+     render of French, German, Spanish, Portuguese and Russian sample text
+     in the game's own fonts (ui_kit.lua buildFonts), wrapped at the
+     game's line height: nothing crosses the line above (an ImageFont
+     glyph can't); in the caps font an accent sits right under the line
+     above's baseline row, as every capital's top already does. Next:
+     `font_pixel_large` (the same 72, 2x and shaded like bone).
+   - For the code (not art): Lang.canDraw is still nil (lang.lua: main.lua
+     should set it from the fonts' hasGlyphs, so the pseudo-language
+     accents only what draws); tests/test_layout.lua's font() and
+     tests/test_assets.lua's glyphSet walk meta.glyphs a byte at a time
+     (gmatch "."), which is right for the ASCII glyphs and wrong for the
+     new ones (use utf8 iteration); art/tool/preview.lua fontSample does
+     the same (its sample lines are ASCII only, so it still draws them).
+     ui.drawTitle and the rainbow text print a byte at a time
+     (localisation-feasibility.md 2.2).
+
 36. [x] **A tier ornament on the card frame** (2026-12-05, the owner's pick:
    the card's tier, I, II or III, shown by a family-coloured ornament on
    the frame, not on the plate). `card_tiers`, anim `tier`, frames named
