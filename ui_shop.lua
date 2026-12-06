@@ -247,7 +247,14 @@ function SH.bodyLayout(state, E, focus)
     return E
 end
 
-function SH.famLabel(fam) return (Families.name(fam):upper()):sub(1, 3) end
+function SH.famLabel(fam)                     -- (its name's first three letters, by UTF-8 letter)
+    local out = {}
+    for ch in Lang.upper(Families.name(fam)):gmatch(Lang.UTF8) do
+        if #out == 3 then break end
+        out[#out + 1] = ch
+    end
+    return table.concat(out)
+end
 -- Where a badge's name and count go, in a badge w wide: the name's x, the
 -- count's x (against the right edge), and the name's narrowing when the
 -- count is too wide to leave SH.FAM_GAP between them.
