@@ -88,6 +88,27 @@ return {
         t.eq(Say.mode, "pixel")
     end,
 
+    -- (The pixel fonts draw the accented Latin and Cyrillic letters since
+    -- art 975cf5e; the pseudo-language uses those every font can draw.)
+    ["the fonts decide which letters the pseudo-language may accent"] = function(t)
+        back()
+        local function font(has)
+            local f = { asked = 0 }
+            function f:hasGlyphs(ch) self.asked = self.asked + 1; return has[ch] == true end
+            return f
+        end
+        local caps, small = font({ ["É"] = true, ["Ñ"] = true }), font({ ["É"] = true })
+        Say.useFonts({ hud = caps, small = small, pixel = true })
+        t.ok(Lang.canDraw("É"), "both draw it")
+        t.ok(not Lang.canDraw("Ñ"), "one does not")
+        t.ok(not Lang.canDraw("Ö"), "neither does")
+        Lang.canDraw("É")
+        t.eq(small.asked, 3, "each letter asked once")
+        t.eq(Lang.pseudoize("NE"), "[NÉÉ]", "the accent only where it can be drawn")
+        back()
+        t.eq(Lang.canDraw, nil, "a reset forgets the fonts")
+    end,
+
     ["a shaped language without its libraries is refused, and English stays"] = function(t)
         back()
         Lang.register("hi", { lang = "hi", strings = {} })

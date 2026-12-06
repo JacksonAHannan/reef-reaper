@@ -192,6 +192,7 @@ function love.load()
         print("Sprites unavailable, drawing shapes instead: " .. tostring(err))
     end
     buildFonts()
+    Say.useFonts(app.fonts)                            -- (the pseudo-language's accents: those the fonts draw)
     ui.loadSettings()
     ui.loadProfile()
     ui.startFlashNotice()                              -- (the first title says bosses strobe: ui_title.lua)

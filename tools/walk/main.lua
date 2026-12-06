@@ -41,13 +41,8 @@ function love.load()
     local lang = os.getenv("WALK_LANG")
     local Lang = require("lang")
     if lang and lang ~= "" then
-        -- (Accents only where every font of the game can draw them.)
-        Lang.canDraw = function(ch)
-            for _, f in pairs(app.fonts) do
-                if type(f) == "userdata" and not f:hasGlyphs(ch) then return false end
-            end
-            return true
-        end
+        -- (Accents only where every font of the game can draw them: the
+        -- game's own Lang.canDraw, say.lua Say.useFonts.)
         local ok, why = require("say").setLanguage(lang)
         assert(ok, "WALK_LANG=" .. lang .. ": " .. tostring(why))
         print("walking in " .. lang)

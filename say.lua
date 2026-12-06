@@ -52,6 +52,25 @@ function Say.setLanguage(code)
     return true
 end
 
+-- The game's fonts (app.fonts: main.lua, once they are built): a letter is
+-- drawable only if every one of them has it, and the pseudo-language
+-- accents no other (lang.lua Lang.canDraw). Any value of fonts with
+-- hasGlyphs counts (its flags, as fonts.pixel, do not); each letter is
+-- asked once.
+function Say.useFonts(fonts)
+    local known = {}
+    Lang.canDraw = function(ch)
+        if known[ch] == nil then
+            local all = true
+            for _, f in pairs(fonts) do
+                if (type(f) == "userdata" or type(f) == "table") and f.hasGlyphs and not f:hasGlyphs(ch) then all = false end
+            end
+            known[ch] = all
+        end
+        return known[ch]
+    end
+end
+
 -- The screen's device pixels a unit (the window's scale), for shaped text's
 -- own glyphs.
 function Say.setScale(k) Text.scale = k end
