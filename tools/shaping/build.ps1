@@ -85,6 +85,8 @@ if ($LASTEXITCODE) { throw "the compile failed" }
 Copy-Item (Join-Path $Work "dl\fonts\*.ttf") "$Out\fonts" -Force
 Copy-Item (Join-Path $Work "dl\fonts\OFL-*.txt") "$Out\licenses" -Force
 Copy-Item (Join-Path $hb "COPYING") "$Out\licenses\HarfBuzz-COPYING.txt" -Force
+# (HarfBuzz's shaping tables from Microsoft's data carry a licence of their own)
+Copy-Item (Join-Path $hb "src\ms-use\COPYING") "$Out\licenses\HarfBuzz-ms-use-COPYING.txt" -Force
 Copy-Item (Join-Path $sb "LICENSE") "$Out\licenses\SheenBidi-LICENSE.txt" -Force
 
 Get-ChildItem "$Out\*.dll" | ForEach-Object {
