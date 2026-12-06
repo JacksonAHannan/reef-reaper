@@ -72,7 +72,17 @@ function Shop.traySize(state) return has(state, "tray") and Shop.TRAY or 0 end
 -- Whether a card more would fit the tray.
 function Shop.trayFree(state) return #(state.tray or {}) < Shop.traySize(state) end
 
-local function depth(state) return 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1) end
+-- The pace table (waves.lua Waves.BUDGET_BY_WAVE, 2026-12-05) brings x times
+-- the fish, so x times the meat, and meat is the purse too. FISH_PRICES on:
+-- prices, upgrades and rerolls grow by the same x (waves.lua Waves.fishScale)
+-- and the shop keeps today's pace, as the levels do. Off: as built (the
+-- owner's call: research/pacing-proposal.md, local).
+Shop.FISH_PRICES = false
+local function depth(state)
+    local d = 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1)
+    if Shop.FISH_PRICES then d = d * require("waves").fishScale(state.wave or 1) end
+    return d
+end
 
 -- An offer's price: its rarity's, by depth, its tier and its variant.
 function Shop.price(state, id, tier, variant)

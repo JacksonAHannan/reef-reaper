@@ -27,13 +27,70 @@ local function thinned(wave, keep)
     return g
 end
 
+-- The wave's budget, its fish scale and a level's cost with the pace table
+-- set to tbl (put back before any check runs).
+local function withTable(tbl, w)
+    local Game = require("game")
+    local was = Waves.BUDGET_BY_WAVE
+    Waves.BUDGET_BY_WAVE = tbl
+    local ok, budget, scale, need = pcall(function()
+        return Waves.build(w).budget, Waves.fishScale(w), Game.levelNeed(1, w)
+    end)
+    Waves.BUDGET_BY_WAVE = was
+    assert(ok, budget)
+    return budget, scale, need
+end
+
+local function flat(x)
+    local out = {}
+    for i = 1, 12 do out[i] = x end
+    return out
+end
+
 return {
+    -- The owner, 2026-12-05: waves of 60-75 s by a budget table by wave
+    -- (lab/pace.lua fits it), fish health as it is.
+    ["the pace table: one entry a wave, endless keeps the last"] = function(t)
+        local T = Waves.BUDGET_BY_WAVE
+        t.eq(#T, 12, "a wave each")
+        for i, v in ipairs(T) do t.ok(type(v) == "number" and v > 0, "entry " .. i) end
+        t.eq(Waves.budgetMul(1), T[1]); t.eq(Waves.budgetMul(12), T[12])
+        t.eq(Waves.budgetMul(13), T[12]); t.eq(Waves.budgetMul(40), T[12], "endless: the last")
+        t.eq(Waves.budgetMul(0), T[1])
+    end,
+
+    ["the pace table scales the top's budget, not the walls'"] = function(t)
+        local spec = Waves.build(3)
+        local flanks = 0
+        for _, s in ipairs(spec.slots) do if s.zone ~= "top" then flanks = flanks + 1 end end
+        local one, s1 = withTable(flat(1), 3)
+        local two, s2 = withTable(flat(2), 3)
+        t.eq(one, math.floor(52 * Waves.PRESSURE.BUDGET + 0.5) + flanks)
+        t.eq(two, math.floor(52 * Waves.PRESSURE.BUDGET * 2 + 0.5) + flanks, "twice the top, the walls as they are")
+        t.near(s1, 1, 1e-12, "at 1: today's fish")
+        t.near(s2, two / one, 1e-12, "the fish it holds over today's")
+    end,
+
+    ["a level costs the wave's fish scale times as much"] = function(t)
+        local Game = require("game")
+        for w = 1, 13 do
+            t.eq(Game.levelNeed(1, w), math.floor(80 * (1 + 0.4 * (w - 1)) * Waves.fishScale(w) + 0.5), "wave " .. w)
+        end
+        for _, w in ipairs({ 1, 5, 12 }) do
+            local b1, _, n1 = withTable(flat(1), w)
+            local b2, _, n2 = withTable(flat(2.5), w)
+            -- (A wave with b2 / b1 the fish: its levels cost that much more,
+            -- so the levels it is worth stay as they were.)
+            t.near(n2 / n1, b2 / b1, 0.02, "wave " .. w .. ": the cost grows as the fish")
+        end
+    end,
+
     ["a wave's flanks come on top of its budget"] = function(t)
         local spec = Waves.build(3)
         local flanks = 0
         for _, s in ipairs(spec.slots) do if s.zone ~= "top" then flanks = flanks + 1 end end
         t.ok(flanks > 0)
-        t.eq(spec.budget, math.floor(52 * Waves.PRESSURE.BUDGET + 0.5) + flanks)
+        t.eq(spec.budget, math.floor(52 * Waves.PRESSURE.BUDGET * Waves.budgetMul(3) + 0.5) + flanks)
     end,
 
     ["thin water: the refill comes at once and fills the whole gap"] = function(t)

@@ -11,6 +11,8 @@
 --   lovec lab triples <i> <n>      shard i of n of the three-card synergies
 --   lovec lab time                 time one measurement
 --   lovec lab probe <creature> <wave> [card:tier ...]
+--   lovec lab pace fit [procs]     fit the wave budget table (Step.pace says how)
+--   lovec lab pace [mid|bare|strong] [procs]   the waves' lengths at the table
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -258,6 +260,49 @@ end
 function Step.pairs(shard, of) combosStep(2, shard, of) end
 function Step.triples(shard, of) combosStep(3, shard, of) end
 
+-- The first want of list (card ids, best first) that fit a run's free places
+-- by wave w (body.lua: two a part; Eyes and Hide after the first boss, Heart
+-- after the second; one keystone, from the first boss's spoils; one shot).
+local function pickCards(list, w, want)
+    local bosses = math.floor((w - 1) / 4)
+    local picked, inPart, keys, shots = {}, {}, 0, 0
+    for _, id in ipairs(list) do
+        if #picked >= want then break end
+        local d = Cards.DEFS[id]
+        local part = d.part
+        local open = (part ~= "EYES" and part ~= "HIDE" and part ~= "HEART") or
+            ((part == "EYES" or part == "HIDE") and bosses >= 1) or (part == "HEART" and bosses >= 2)
+        local fits = open and (inPart[part] or 0) < Body.PLACES
+        if d.keystone and (keys >= 1 or bosses < 1) then fits = false end
+        if d.shot and shots >= 1 then fits = false end
+        if fits then
+            picked[#picked + 1] = id
+            inPart[part] = (inPart[part] or 0) + 1
+            if d.keystone then keys = keys + 1 end
+            if d.shot then shots = shots + 1 end
+        end
+    end
+    return picked
+end
+
+-- A creature's cards, best first: L.PICK's, or by measured gain at
+-- L.CARD_WAVE at tier 2 (school and duel together).
+local function cardList(cardsData, c)
+    if type(L.PICK) == "table" and L.PICK[c] then return L.PICK[c] end
+    local ranked = {}
+    local base = cardsData[c].base
+    for _, row in ipairs(cardsData[c].cards) do
+        local t = row.tiers[2] or row.tiers["2"]
+        local gain = (t.school.dps - base.school.dps) / math.max(1e-6, base.school.dps)
+            + (t.duel.dps - base.duel.dps) / math.max(1e-6, base.duel.dps)
+        ranked[#ranked + 1] = { id = row.id, gain = gain }
+    end
+    table.sort(ranked, function(a, b) return a.gain > b.gain end)
+    local list = {}
+    for i, r in ipairs(ranked) do list[i] = r.id end
+    return list
+end
+
 -- The reference ladder: the creature's best cards by measured gain at
 -- L.CARD_WAVE (school and duel together), each the best that fits a free
 -- place by then (body.lua: two a part; Eyes and Hide after the first boss,
@@ -267,39 +312,11 @@ function Step.ladder()
     local levels = levelsByWave()
     local out = {}
     for _, c in ipairs(Creatures.ORDER) do
-        local ranked = {}
-        local base = cardsData[c].base
-        for _, row in ipairs(cardsData[c].cards) do
-            local t = row.tiers[2] or row.tiers["2"]
-            local gain = (t.school.dps - base.school.dps) / math.max(1e-6, base.school.dps)
-                + (t.duel.dps - base.duel.dps) / math.max(1e-6, base.duel.dps)
-            ranked[#ranked + 1] = { id = row.id, gain = gain }
-        end
-        table.sort(ranked, function(a, b) return a.gain > b.gain end)
-        local mine = (type(L.PICK) == "table") and L.PICK[c] or nil
+        local list = cardList(cardsData, c)
         local rows = {}
         for wi, w in ipairs(L.WAVES) do
-            local bosses = math.floor((w - 1) / 4)
-            local want, tier = L.CARDS[wi], L.TIER[wi]
-            local picked, inPart, keys, shots = {}, {}, 0, 0
-            local list = mine or {}
-            if not mine then for _, r in ipairs(ranked) do list[#list + 1] = r.id end end
-            for _, id in ipairs(list) do
-                if #picked >= want then break end
-                local d = Cards.DEFS[id]
-                local part = d.part
-                local open = (part ~= "EYES" and part ~= "HIDE" and part ~= "HEART") or
-                    ((part == "EYES" or part == "HIDE") and bosses >= 1) or (part == "HEART" and bosses >= 2)
-                local fits = open and (inPart[part] or 0) < Body.PLACES
-                if d.keystone and (keys >= 1 or bosses < 1) then fits = false end
-                if d.shot and shots >= 1 then fits = false end
-                if fits then
-                    picked[#picked + 1] = id
-                    inPart[part] = (inPart[part] or 0) + 1
-                    if d.keystone then keys = keys + 1 end
-                    if d.shot then shots = shots + 1 end
-                end
-            end
+            local tier = L.TIER[wi]
+            local picked = pickCards(list, w, L.CARDS[wi])
             local cards = {}
             for i, id in ipairs(picked) do cards[i] = { id, tier } end
             local buffs = buffsFor(c, levels[w])
@@ -413,6 +430,166 @@ function Step.all(procs)
         print(string.format("triples: %.1f s", love.timer.getTime() - t0))
         Step.report()
     end
+end
+
+-- The pace (lab/pace.lua): whole waves of the real game, each creature with
+-- a build at each wave, untouchable, on a fixed script. Refitting the budget
+-- table (waves.lua Waves.BUDGET_BY_WAVE) after creature or fish changes:
+--   lovec lab pace fit 6     fits the table so the mid build's median wave
+--                            lands at L.PACE_TARGET, and prints the line to
+--                            paste into waves.lua (the ladder first: after a
+--                            creature or card change, lovec lab enemy,
+--                            buffs, cards and ladder, about 50 min)
+--   lovec lab pace [mid|bare|strong] 6     measures the table as it stands
+-- Builds (the ladder's, ladder.json): mid, its cards and levels at the wave;
+-- bare, its levels' stat buffs only; strong, twice its cards a tier up.
+local function paceBuild(kind, c, w, ladder, cardsData, levels)
+    local row
+    for _, r in ipairs(ladder[c] or {}) do if r.wave == w then row = r end end
+    assert(row, "pace: no ladder row for " .. c .. " at wave " .. w .. " (run the ladder step)")
+    local cards = {}
+    if kind == "mid" then
+        for i, id in ipairs(row.cards) do cards[i] = { id, row.tier } end
+    elseif kind == "strong" then
+        local want = math.min(24, 2 * #row.cards)
+        for i, id in ipairs(pickCards(cardList(cardsData, c), w, want)) do cards[i] = { id, math.min(3, row.tier + 1) } end
+    end
+    return { cards = cards, levels = levels[w], buffs = buffsFor(c, levels[w]) }
+end
+
+-- One shard of a pace run: the creatures i, i + of, ... with pace_try.json's
+-- table and build, every wave and seed.
+function Step.pacerun(i, of)
+    local P, Swarm = require("pace"), require("swarm")
+    Swarm.reinforce, Swarm.directSwarm = M.REAL.reinforce, M.REAL.directSwarm   -- (whole waves: the real swarm)
+    local try = J.decode(assert(read("pace_try.json"), "pace: no pace_try.json"))
+    Waves.BUDGET_BY_WAVE = try.table
+    local ladder = J.decode(assert(read("ladder.json"), "pace: run the ladder step first"))
+    local cardsData = try.build == "strong" and J.decode(assert(read("cards.json"), "pace: run the cards step first"))
+    local levels = levelsByWave()
+    local out = {}
+    for ci, c in ipairs(Creatures.ORDER) do
+        if (ci - 1) % of == i - 1 then
+            out[c] = {}
+            for _, w in ipairs(L.WAVES) do
+                local build = paceBuild(try.build, c, w, ladder, cardsData, levels)
+                local runs = {}
+                for _, seed in ipairs(L.SEEDS) do runs[#runs + 1] = P.wave(c, w, build, seed) end
+                out[c][tostring(w)] = { runs = runs, levels = levels[w] }
+            end
+        end
+    end
+    write(string.format("pacerun_%d_of_%d.json", i, of), J.encode(out))
+    write(string.format("pacerun_%d_of_%d.done", i, of), "1")
+end
+
+local function median(xs)
+    table.sort(xs)
+    local n = #xs
+    if n == 0 then return 0 end
+    return (n % 2 == 1) and xs[(n + 1) / 2] or (xs[n / 2] + xs[n / 2 + 1]) / 2
+end
+
+-- The table tried across procs processes: per wave, the creatures' times
+-- (each averaged over the seeds) and their median, range, tail, kills and
+-- levels the wave is worth.
+local function paceTry(tbl, build, procs)
+    write("pace_try.json", J.encode({ table = tbl, build = build }))
+    parallel("pacerun", procs)
+    local by = {}
+    for i = 1, procs do
+        for c, waves in pairs(J.decode(assert(read(string.format("pacerun_%d_of_%d.json", i, procs))))) do
+            by[c] = waves
+        end
+    end
+    local rows = {}
+    for _, w in ipairs(L.WAVES) do
+        local times, tails, kills, worth, cleared, per = {}, {}, {}, {}, 0, {}
+        local lv
+        for _, c in ipairs(Creatures.ORDER) do
+            local cell = by[c] and (by[c][w] or by[c][tostring(w)])     -- (the decoder makes "1" a 1)
+            if cell then
+                local t, tl, k, lw = 0, 0, 0, 0
+                for _, r in ipairs(cell.runs) do
+                    t, tl, k, lw = t + r.time / #cell.runs, tl + r.tail / #cell.runs, k + r.kills / #cell.runs,
+                        lw + r.levels / #cell.runs
+                    if r.cleared then cleared = cleared + 1 end
+                end
+                times[#times + 1], tails[#tails + 1], kills[#kills + 1], worth[#worth + 1] = t, tl, k, lw
+                per[c], lv = t, cell.levels
+            end
+        end
+        assert(#times > 0, "pace: no results for wave " .. w)
+        local lo, hi = math.huge, 0
+        for _, t in ipairs(times) do lo, hi = math.min(lo, t), math.max(hi, t) end
+        rows[w] = { wave = w, mul = tbl[w], median = median(times), lo = lo, hi = hi, tail = median(tails),
+            kills = median(kills), worth = median(worth), cleared = cleared, levels = lv, per = per }
+    end
+    return rows
+end
+
+local function pacePrint(rows, build)
+    print(string.format("pace, the %s build (median of the creatures; each the mean of %d seeds)", build, #L.SEEDS))
+    print("wave  table  median    range         tail  kills  levels  worth")
+    local total = 0
+    for _, w in ipairs(L.WAVES) do
+        local r = rows[w]
+        total = total + r.median
+        print(string.format("%4d  %5.2f  %5.1f s  %5.1f-%5.1f s  %4.1f  %5.0f  %6d  %5.2f", w, r.mul, r.median, r.lo, r.hi,
+            r.tail, r.kills, r.levels or 0, r.worth))
+    end
+    print(string.format("the waves: %.1f min", total / 60))
+end
+
+local function tableLine(tbl)
+    local parts = {}
+    for i, v in ipairs(tbl) do parts[i] = string.format("%.2f", v) end
+    return "Waves.BUDGET_BY_WAVE = { " .. table.concat(parts, ", ") .. " }"
+end
+
+function Step.pace(mode, procs)
+    if type(mode) == "number" then mode, procs = nil, mode end
+    mode, procs = mode or "mid", tonumber(procs) or 6
+    local now = {}
+    for i, w in ipairs(L.WAVES) do now[i] = Waves.budgetMul(w) end
+    if mode ~= "fit" then
+        local rows = paceTry(now, mode, procs)
+        pacePrint(rows, mode)
+        write("pace-" .. mode .. ".json", J.encode(rows))
+        return
+    end
+    -- The fit: per wave, a straight line through the last two tries (the
+    -- secant), from the table as it stands and one scaled by target / time,
+    -- until each median lands in L.PACE_BAND (or L.PACE_ROUNDS tries).
+    local target, lo, hi = L.PACE_TARGET, L.PACE_BAND[1], L.PACE_BAND[2]
+    local tries = { { tbl = now, rows = paceTry(now, "mid", procs) } }
+    pacePrint(tries[1].rows, "mid")
+    for round = 2, L.PACE_ROUNDS do
+        local last, prev = tries[#tries], tries[#tries - 1]
+        local tbl, done = {}, true
+        for i, w in ipairs(L.WAVES) do
+            local t = last.rows[w].median
+            local k = last.tbl[i]
+            if t < lo or t > hi then done = false end
+            local nk
+            if t >= lo and t <= hi then
+                nk = k
+            elseif prev and math.abs(t - prev.rows[w].median) > 1 and math.abs(k - prev.tbl[i]) > 1e-3 then
+                nk = k + (target - t) * (k - prev.tbl[i]) / (t - prev.rows[w].median)
+            else
+                nk = k * target / math.max(1, t)
+            end
+            tbl[i] = math.floor(math.max(L.PACE_MIN, math.min(L.PACE_MAX, nk)) * 100 + 0.5) / 100
+        end
+        if done then break end
+        print(string.format("try %d: %s", round, tableLine(tbl)))
+        tries[#tries + 1] = { tbl = tbl, rows = paceTry(tbl, "mid", procs) }
+        pacePrint(tries[#tries].rows, "mid")
+    end
+    local best = tries[#tries]
+    write("pace-fit.json", J.encode({ target = target, tries = tries }))
+    print("\nthe fitted table (paste into waves.lua):")
+    print(tableLine(best.tbl))
 end
 
 function love.load(args)

@@ -559,8 +559,11 @@ Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 
 -- Meat needed to go from level n to n + 1 in wave: the same for every level
 -- of a wave, more each wave deeper.
+-- The pace table (waves.lua Waves.BUDGET_BY_WAVE; the owner, 2026-12-05):
+-- a wave holding x times the fish brings x times the meat, so its levels
+-- cost x times as much (Waves.fishScale) and come at about the waves they did.
 function Game.levelNeed(n, wave)
-  return math.floor(LEVEL_MEAT * (1 + LEVEL_DEPTH * math.max(0, (wave or 1) - 1)) + 0.5)
+  return math.floor(LEVEL_MEAT * (1 + LEVEL_DEPTH * math.max(0, (wave or 1) - 1)) * Waves.fishScale(wave or 1) + 0.5)
 end
 
 -- ---------------------------------------------------------------------------

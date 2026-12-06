@@ -39,9 +39,17 @@ end
 return {
     ["meat is growth: levels bank up during a wave"] = function(t)
         local g = quiet(H.started(1))
-        t.eq(Game.levelNeed(1, 1), 80); t.eq(Game.levelNeed(2, 1), 80); t.eq(Game.levelNeed(9, 1), 80,
+        -- (The curve with the pace table at 1; with it, times the wave's fish:
+        -- test_pace.lua.)
+        local Waves = require("waves")
+        local table_ = Waves.BUDGET_BY_WAVE
+        Waves.BUDGET_BY_WAVE = { 1 }
+        local n1, n2, n9 = Game.levelNeed(1, 1), Game.levelNeed(2, 1), Game.levelNeed(9, 1)
+        local w2, w12 = Game.levelNeed(1, 2), Game.levelNeed(30, 12)
+        Waves.BUDGET_BY_WAVE = table_
+        t.eq(n1, 80); t.eq(n2, 80); t.eq(n9, 80,
             "every level of a wave costs the same (so more meat is that much more growth)")
-        t.eq(Game.levelNeed(1, 2), 112); t.eq(Game.levelNeed(30, 12), 432,
+        t.eq(w2, 112); t.eq(w12, 432,
             "and more each wave deeper, as the shop's prices (the owner's pick, 2026-12-01)")
         local need = Game.levelNeed(1, g.wave)
         for _ = 1, need - 1 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end

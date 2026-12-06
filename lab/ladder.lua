@@ -37,4 +37,13 @@ L.TIER  = { 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3 }
 L.PICK = "best"
 -- L.PICK = { spitfin = { "venom_glands", "barbed_fins", ... }, ... }
 
+-- The pace step (lovec lab pace fit): the mid build's median wave is fitted
+-- to PACE_TARGET seconds and every wave to land in PACE_BAND (the owner,
+-- 2026-12-05: waves of 60-75 s), in at most PACE_ROUNDS tries, the table's
+-- entries kept in PACE_MIN..PACE_MAX.
+L.PACE_TARGET = 67.5
+L.PACE_BAND = { 60, 75 }
+L.PACE_ROUNDS = 4
+L.PACE_MIN, L.PACE_MAX = 0.5, 10
+
 return L

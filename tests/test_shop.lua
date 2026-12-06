@@ -216,6 +216,31 @@ return {
         t.ok(not g:shopBanish(1), "none left")
     end,
 
+    ["the pace table moves the prices only with FISH_PRICES"] = function(t)
+        local Waves = require("waves")
+        local g = inShop({ "barracuda_fang" })
+        g.wave = 5
+        local was, on = Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES
+        local function at(tbl, fish)
+            Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES = tbl, fish
+            local p, r = Shop.price(g, "barracuda_fang", 1), Shop.rerollCost(g)
+            local scale = Waves.fishScale(5)
+            Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES = was, on
+            return p, r, scale
+        end
+        local ones, twos = {}, {}
+        for i = 1, 12 do ones[i], twos[i] = 1, 2 end
+        local p1, r1 = at(ones, false)
+        local p2, r2 = at(twos, false)
+        t.eq(p2, p1, "off: today's prices, whatever the fish"); t.eq(r2, r1)
+        local p3, r3, scale = at(twos, true)
+        local p0 = at(ones, true)
+        t.eq(p0, p1, "on, with the table at 1: today's prices")
+        t.ok(scale > 1.5, "the wave holds more fish")
+        t.near(p3 / p1, scale, 0.05, "on: the price grows with the fish")
+        t.near(r3 / r1, scale, 0.1, "and the reroll")
+    end,
+
     ["prices grow with depth; a tier up or a variant costs more"] = function(t)
         local g = inShop({ "barracuda_fang" })                -- (a common: Razor Fins is an epic now)
         local p1 = Shop.price(g, "barracuda_fang", 1)

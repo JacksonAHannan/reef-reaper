@@ -48,6 +48,8 @@ function M.init()
     Pool, StatBuffs, Cards = require("pool"), require("statbuffs"), require("cards")
     Waves, Swarm = require("waves"), require("swarm")
     -- The lab's fish are its own: no reinforcements, no dives or schools.
+    -- (The real ones kept for the pace step's whole waves: lab/pace.lua.)
+    M.REAL = M.REAL or { reinforce = Swarm.reinforce, directSwarm = Swarm.directSwarm }
     Swarm.reinforce = function() end
     Swarm.directSwarm = function() end
 end

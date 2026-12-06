@@ -4,6 +4,8 @@ rem game's code and writes lab\out\report.html (lab\main.lua says how).
 rem   Lab.cmd            everything (the trios take hours: see below)
 rem   Lab.cmd quick      everything but the trios
 rem   Lab.cmd report     just rebuild the page from the last results
+rem   Lab.cmd pace       refit the waves' budget table (waves.lua
+rem                      BUDGET_BY_WAVE) after the ladder; prints the line
 setlocal
 cd /d "%~dp0"
 if not exist "runtime\love-11.5-win64\lovec.exe" (
@@ -14,6 +16,9 @@ if not exist "runtime\love-11.5-win64\lovec.exe" (
 set PROCS=6
 if /i "%1"=="report" (
   "runtime\love-11.5-win64\lovec.exe" lab report
+) else if /i "%1"=="pace" (
+  "runtime\love-11.5-win64\lovec.exe" lab pace fit %PROCS%
+  exit /b %errorlevel%
 ) else if /i "%1"=="quick" (
   "runtime\love-11.5-win64\lovec.exe" lab quick %PROCS%
 ) else (

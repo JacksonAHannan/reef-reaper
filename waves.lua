@@ -109,6 +109,24 @@ local SCHOOL_SIZE  = { 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8 }
 -- set when levels dealt about five cards a wave; the shop grows fewer.
 Waves.PRESSURE = { BUDGET = 1.35, TIMERS = 0.8, SCHOOL = 1 }
 
+-- The pace table (the owner, 2026-12-05: a run of about 20 minutes, waves of
+-- 60-75 s; their pick, a budget table by wave, fish health as it is): each
+-- wave's budget times its entry (the walls' fish still come on top, as
+-- they are), fitted so the lab's mid build (lab/ladder.lua:
+-- the ladder's cards and its levels' stat buffs) lands each wave near
+-- lab/ladder.lua PACE_TARGET s, the median of the six creatures. Past wave
+-- 12, endless keeps the last entry. Refit after a change to creature power
+-- or the waves: `lovec lab pace fit` (Lab.cmd pace) measures and prints the
+-- new table to paste here; `lovec lab pace` checks it.
+-- Fitted 2026-12-05 at 797b23d (lab pace fit: the mid build's medians
+-- 60.8-71.7 s, 13.5 min of waves; with the table at 1 they were 16.9-54.6 s,
+-- 6.5 min).
+Waves.BUDGET_BY_WAVE = { 6.82, 6.00, 4.91, 5.12, 4.25, 4.22, 2.66, 3.12, 1.66, 3.00, 1.82, 1.65 }
+function Waves.budgetMul(n)
+    local T = Waves.BUDGET_BY_WAVE
+    return T[math.max(1, math.min(#T, n or 1))] or 1
+end
+
 -- Depth sectors: waves 1-4 are the Shallows, 5-8 Twilight, 9 and beyond the
 -- Abyss. (Each sector ends with its boss once Phase 4 adds them.)
 Waves.SECTORS = { "shallows", "twilight", "abyss" }
@@ -403,7 +421,7 @@ function Waves.build(n, theme)
     local spec = {
         wave = n,
         scale = k,
-        budget = math.floor((src.budget + extra * 12) * k * k * Waves.PRESSURE.BUDGET + 0.5),
+        budget = math.floor((src.budget + extra * 12) * k * k * Waves.PRESSURE.BUDGET * Waves.budgetMul(n) + 0.5),
         dive = src.dive * 0.95 ^ extra * Waves.PRESSURE.TIMERS,
         fire = src.fire * 0.95 ^ extra * Waves.PRESSURE.TIMERS,
         snipe = src.snipe and src.snipe * 0.95 ^ extra or nil,
@@ -613,6 +631,26 @@ function Waves.themed(spec, src, T, by, k, id)
     spec.budget = math.max(spec.budget, plainBudget)             -- (at least a plain wave's: Waves.PARITY)
     if spec.budget < #spec.slots then spec.budget = #spec.slots end
     return spec
+end
+
+-- How many times today's fish wave n holds with the pace table (its plain
+-- form's budget, walls included, over the same with the table's entry at 1):
+-- the meat a wave brings grows by it, so the level cost does too (game.lua
+-- Game.levelNeed), keeping the levels at about the waves they came at.
+local scaleCache = {}
+function Waves.fishScale(n)
+    n = math.max(1, n or 1)
+    local mul = Waves.budgetMul(n)
+    local c = scaleCache[n]
+    if c and c.mul == mul and c.p == Waves.PRESSURE.BUDGET then return c.scale end
+    local src = TABLE[math.min(n, #TABLE)]
+    local k = Waves.scale(n)
+    local base = (src.budget + math.max(0, n - #TABLE) * 12) * k * k * Waves.PRESSURE.BUDGET
+    local spec = Waves.build(n)
+    local walls = spec.budget - math.floor(base * mul + 0.5)
+    local scale = spec.budget / (math.floor(base + 0.5) + walls)
+    scaleCache[n] = { mul = mul, p = Waves.PRESSURE.BUDGET, scale = scale }
+    return scale
 end
 
 return Waves
