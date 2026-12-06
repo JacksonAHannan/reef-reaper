@@ -92,7 +92,7 @@ The enemies' and bosses' bioluminescence follows whatever song is playing (the u
   - **glow:** the music's body, 300-3000 Hz loudness, smoothed;
   - **spark:** hat onsets above 5 kHz, fading in 0.06 s.
 - **Playback:** `Sound.pulse()` reads the map at the playing song's position.
-- **In `main.lua`:**
+- **In `fx_enemies.lua`** (main.lua's before the 2026-12-05 split):
   - `fx.updateLight` turns the pulse into halo and glow strengths;
   - each kick steps the hue one seventh round the rainbow, washing across the screen by position;
   - `fx.drawAura` adds a beat-swelling bloom behind each glowing fish and each boss.

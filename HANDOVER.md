@@ -104,11 +104,12 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
   5. Check for `SCREEN WALK CLEAN`, then delete `$W`.
   - The walk opens every system. `WALK_FRESH=1` walks each run on a new profile, its systems still closed (milestones.lua).
 - **Render harness:** `scratchpad/bossview_mine`, save identity `reef-reaper-harness`.
-  - Build gamemain.lua as main.lua plus a trailing `return { game = function() return game end, ui = ui, SH = SH, sprites = function() return sprites end, fx = fx }`.
-  - Copy in the other root .lua files.
+  - Copy main.lua in as gamemain.lua, and the other root .lua files beside it (the split modules among them), and `lang/` (lang/README.md).
+  - Run it with `assert(loadstring(love.filesystem.read("gamemain.lua"), "=gamemain.lua"))()`; then `require("app")` gives the run (`app.game`), `app.ui`, `app.SH`, `app.sprites` and `app.fx`, as tools/walk/main.lua does. Nothing needs appending to main.lua any more.
   - Run `HARNESS_QUIET=offscreen lovec . . <scene>`.
   - Scenes written this session: saveview, whaleview, ventview, sardineview, seepview, netview, themesview.
   - A harness's empty profile is a new player's: set `require("milestones").ALL_OPEN = true` before `love.load` to reach every system.
+- **Finding drawing code:** since the split (2026-12-05) main.lua is only the entry point; the screens are in `ui_*.lua`, the world as drawn in `fx_*.lua`, their shared state in `app.lua` (main.lua's header maps them). Docs written before then (PLAN, art/QUEUE.md, art/STYLE.md) and comments in the other modules still say "main.lua `fx.drawJelly`" or "main.lua draws it"; find the module with `git grep -n "function fx.drawJelly"`. The tests that read the drawing code as text read all of it through `tests/source.lua`.
 - **Frame benchmark:** `Bench.cmd`, or a copy with tools/bench. Compare builds by alternating runs, more than once. Sprite counts are exact; frame times are noisy while other work runs.
 - **Splitting hunks for a commit:** `git diff -U5`, filter the hunks by marker words in Python, then `git apply --cached`. For a mixed doc file, build the staged blob from HEAD plus the wanted lines and `git update-index --cacheinfo`. Python heredocs lose backslashes, so use `chr(92)`.
 - **Bot crash check:** `bot sweep 2` from a scratch copy.
