@@ -63,6 +63,13 @@ local function set(list)
 end
 local TOP_SET, BEST_SET, CREATURE_SET = set(TOP), set(BEST), set(PER_CREATURE)
 
+-- What a run did once and the profile remembers having done (run[key][id],
+-- game.lua Game.feat): kept as "key.id = 1".
+Save.FEATS = { "champBeat", "fused", "flawless" }
+-- The profile's tables of such flags.
+local FLAGS = { "champBeat", "fused", "flawless", "achieved" }
+local FLAG_SET = set(FLAGS)
+
 function Save.defaults()
     -- beat: bosses beaten, by kind; milestone: milestones claimed (milestones.lua)
     -- tree: each creature's Workshop levels (workshop.lua); workshop and the
@@ -78,8 +85,12 @@ function Save.defaults()
     -- the families whose expansion cards are bought open (milestones.lua).
     -- aspect: each creature's aspect family, by its index in Families.ORDER
     -- (the file holds numbers only). tips: the first-time tips shown (tips.lua).
+    -- champBeat: champions eaten, by id; fused: fusions made, by duo;
+    -- flawless: bosses beaten with no chitin layer lost, by kind (Save.FEATS);
+    -- achieved: achievements unlocked (achievements.lua).
     local p = { best = {}, creature = {}, workshop = {}, beat = {}, milestone = {}, tree = {}, badge = {}, variant = {},
-        seen = {}, famBest = {}, expansion = {}, aspect = {}, tips = {} }
+        seen = {}, famBest = {}, expansion = {}, aspect = {}, tips = {}, champBeat = {}, fused = {}, flawless = {},
+        achieved = {} }
     for _, k in ipairs(TOP) do p[k] = 0 end
     for _, k in ipairs(BEST) do p.best[k] = 0 end
     p.version = Save.VERSION
@@ -132,6 +143,8 @@ function Save.parse(text)
                 if n > 0 then p.expansion[b] = 1 end
             elseif a == "tips" and b ~= "" and c == "" then
                 if n > 0 then p.tips[b] = 1 end
+            elseif FLAG_SET[a] and b ~= "" and c == "" then
+                if n > 0 then p[a][b] = 1 end
             elseif a == "aspect" and b ~= "" and c == "" then
                 local fam = require("families").ORDER[math.floor(n)]
                 if fam then p.aspect[b] = fam end
@@ -235,6 +248,12 @@ function Save.serialize(p)
     for id in pairs(p.tips or {}) do shown[#shown + 1] = id end
     table.sort(shown)
     for _, id in ipairs(shown) do out[#out + 1] = "tips." .. id .. " = 1" end
+    for _, key in ipairs(FLAGS) do
+        local flagged = {}
+        for id in pairs(p[key] or {}) do flagged[#flagged + 1] = id end
+        table.sort(flagged)
+        for _, id in ipairs(flagged) do out[#out + 1] = key .. "." .. id .. " = 1" end
+    end
     local aspected = {}
     for c in pairs(p.aspect or {}) do aspected[#aspected + 1] = c end
     table.sort(aspected)
@@ -277,6 +296,7 @@ end
 -- the Threat bonus. Returns the Pearls earned and whether it is a record.
 Save.ENDLESS_PEARLS = 15
 function Save.recordEndless(p, run, wave, coreMul)
+    Save.feats(p, run)
     local cleared = math.max(0, (run.wavesCleared or wave) - (run.endlessFrom or wave))
     local earned = math.floor(cleared * Save.ENDLESS_PEARLS * (coreMul or 1) + 0.5)
     p.cores = p.cores + earned
@@ -302,9 +322,19 @@ function Save.see(p, run)
     for _, v in ipairs(run.variants or {}) do if v.id then p.seen[v.id] = 1 end end
 end
 
+-- The run's feats (Save.FEATS) join the profile's. They are flags, so a run
+-- counted twice (left, continued, ended) adds nothing.
+function Save.feats(p, run)
+    for _, key in ipairs(Save.FEATS) do
+        p[key] = p[key] or {}
+        for id in pairs(run[key] or {}) do p[key][id] = 1 end
+    end
+end
+
 -- How far run got, for the milestones that open the game's systems
--- (milestones.lua): kept for a run left part way too.
+-- (milestones.lua), and its feats: kept for a run left part way too.
 function Save.progress(p, run)
+    Save.feats(p, run)
     p.best.reached = math.max(p.best.reached or 0, run.reached or 0)
     p.best.bosses = math.max(p.best.bosses or 0, run.bosses or 0)
 end
@@ -383,9 +413,18 @@ function Save.load(fs)
     return Save.defaults(), nil
 end
 
+-- Called with the profile before each write, when set (achievements.lua
+-- Achievements.start: every change worth saving is a chance to have earned
+-- one). A fault in it never stops the write.
+Save.beforeWrite = nil
+
 -- Write to fs, first keeping the last good file as the backup. Returns
 -- whether the write succeeded.
 function Save.write(fs, p)
+    if Save.beforeWrite then
+        local ok, err = pcall(Save.beforeWrite, p)
+        if not ok then print("Save.beforeWrite: " .. tostring(err)) end
+    end
     if fs.getInfo(Save.FILE) then
         local old = fs.read(Save.FILE)
         local _, valid = Save.parse(old)

@@ -888,6 +888,7 @@ local function killAlien(state, index, bite)
     emit(state, "convoyloot", a.cx, a.cy, { n = state.freeUpgrades })
   end
   if a.champion then                                 -- (a depth's champion eaten: champions.lua)
+    Game.feat(state, "champBeat", a.champion)
     if state.championAt == a then state.championAt = nil end
     emit(state, "championdown", a.cx, a.cy, { id = a.champion })
   end
@@ -1510,6 +1511,7 @@ local function hurtPlayer(state, cause)
     state.chain, state.chainTimer = 0, 0
   end
   if Traits.meatShield(state) then logHit(state, "Meat Shield", cause); return end   -- Meat Shield: purse meat takes the hit
+  if state.boss then state.boss.cracked = true end -- (a layer lost, or worse: not a flawless fight)
   if state.shields > 0 then
     logHit(state, "cracked chitin", cause)
     state.shields = state.shields - 1
@@ -1646,6 +1648,7 @@ local function bossDefeated(state)
   end
   state.run.beaten = state.run.beaten or {}
   state.run.beaten[b.kind] = true
+  if not (b.cracked or state.devGod) then Game.feat(state, "flawless", b.kind) end
   -- A big cloud of meat bursts out of it in every direction.
   local rng = state.rng
   for _ = 1, b.def.meat * BOSS.CLOUD do
@@ -3283,6 +3286,15 @@ local function newRun()
            hits = { counts = {}, causes = {} } }   -- what reached the creature and what stopped it (logHit)
 end
 
+-- Note a feat the profile keeps (save.lua Save.FEATS: a champion eaten, a
+-- fusion made, a boss beaten untouched; the achievements ask after them).
+function Game.feat(state, key, id)
+  local run = state.run
+  if not run then return end
+  run[key] = run[key] or {}                   -- (a run saved before feats were kept)
+  run[key][id] = true
+end
+
 -- The run's stat modifiers: the creature's, the Workshop's, the cards' and
 -- the stat buffs'.
 function Game.upgradeMods(state)
@@ -3355,6 +3367,7 @@ local function applyUpgrades(state)
   -- A pair whose two cards are both at III fuses now (the owner, 2026-12-04:
   -- it was at the molt), announced with its fanfare (main.lua).
   for _, f in ipairs(require("fuse").check(state)) do
+    Game.feat(state, "fused", f.duo)
     local x, y = playerCenter(state)
     emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
   end
