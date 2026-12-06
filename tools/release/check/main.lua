@@ -7,9 +7,11 @@
 
 local release = os.getenv("REEF_CHECK_KIND") ~= "playtest"
 
--- The game's main.lua, with its handles returned.
+-- The game's main.lua, run; its shared state is app.lua's.
 local src = assert(love.filesystem.read("gamemain.lua"), "check.ps1 puts the game's main.lua here as gamemain.lua")
-local H = assert(loadstring(src .. "\nreturn { game = function() return game end, ui = ui }\n", "=gamemain.lua"))()
+assert(loadstring(src, "=gamemain.lua"))()
+local app = require("app")
+local H = { game = function() return app.game end, ui = app.ui }
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
 function love.errorhandler(msg)
