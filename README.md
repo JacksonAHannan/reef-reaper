@@ -233,6 +233,10 @@ send nothing.
   `love tests` for the tests.
 - **Builds:** `Package.cmd` builds the release downloads into `dist\` from the
   last commit.
+- **Localisation tools:** `lovec tools/loc` counts the player text still to
+  move into the string tables (`lang/`), exports and imports translators' TSV
+  files, and checks translations' keys, placeholders, characters and lengths
+  ([tools/loc/README.md](tools/loc/README.md)).
 - **Screen walk:** `Walk.cmd` plays whole runs of every creature through the
   game's real screens, pressing their keys and clicking at random, and fails
   on any error. It checks the last commit; run it before a release. It walks
