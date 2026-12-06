@@ -3158,7 +3158,7 @@ with the music. Bosses go further.
      meat's coral. The outline (R3) and draw order are code. Left: R4's
      optional bolt trail in ember (`sniper_bolt`), only if a playtest asks
      for it.
-7. [ ] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
+7. [x] **Stand-ins the cards still draw in code:** the acid bubbles, the ink
    veil's ring, the shadow twin, Husk Pod's husk, Pounding Heart's beat cue,
    Roe Drop's sac (drawn as an ink mine).
    - Progress (2026-12-05): **the bubbles, Roe Drop's sac and the veil's
@@ -3216,6 +3216,7 @@ with the music. Bosses go further.
      small next to the old 88 px ring. Weak spots: the wisps read as a ring
      round the double more than as smoke; the cracks are drawn to sit on a
      body 14 px wide, so on the Medusa's bell they may need opts.k.
+   - **Wired the Shadow Twin's, Husk Pod's and Pounding Heart's marks by W42** (2026-12-06, branch `t3/wire-cardfx-marks`): `twin_wisps` under the ink-tinted copy (body 0.8, glow 0.6), `twin_burst` on the twin's ink event, `husk_crack` over each pale husk (frame by thirds of its own wait, glow 0.8; unscaled: it reads on every creature, the Medusa's bell included, and a 19-21 px frame keeps clean pixels), `beat` at k = 2 in place of the ring (at 1 the tight rings lie inside the body, which the creature marker redraws over every effect). The wisps read as a ring round the double, as noted. Renders: research/w42-renders (local). Tests: tests/test_cardfx_marks.lua.
 11. [ ] **The bosses' area effects in the pixel style** (the owner picked it,
    2026-12-01; STYLE.md "Effects and area attacks"): main.lua still drew
    the marks (fx.drawBossMarks), the painted lanes (fx.drawBossLanes, the
