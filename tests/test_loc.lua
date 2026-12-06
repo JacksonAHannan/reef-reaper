@@ -301,17 +301,52 @@ everything.]]
         none(long["collection"], "the roomiest card at +30%")
         none(long["collection, with a variant"], "the roomiest card with a variant at +30%")
         none(long["tooltip"], "the pick's inspect pane at +30%")
-        for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant", "graft", "stat4", "tooltip", "pane" }) do
+        -- On the four-card pick a card shows its short text (a creature's own
+        -- text its own short, "card.<id>.short.<creature>.<tier>"): no English
+        -- text is cut on any pick, with a variant's pill or without.
+        for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant",
+            "pick4", "pick4, with a variant", "graft", "stat4", "tooltip", "pane" }) do
             none(en[name], name .. " in English")
         end
-        -- On the four-card pick a card shows its short text where it has one;
-        -- only two creatures' own texts (no short) are cut in English.
-        t.ok(en["pick4"].over <= 2, "the four-card pick in English: " .. table.concat(en["pick4"].list, "; "))
         t.eq(Lang.current, "en", "the language left as it was")
     end,
 
+    -- (W36: the cut English texts of the four-card pick got their short texts.
+    -- Fit.texts() lists a text once however many creatures read it; here every
+    -- creature's text at every tier is measured on its own, so a creature
+    -- left without a short cannot hide behind another's.)
+    ["no English card text is cut on any pick, for any creature"] = function(t)
+        local Fit = require("tools.loc.fit")
+        local Pool, Creatures = require("pool"), require("creatures")
+        local G = Fit.geometry(root())
+        local was = Lang.current
+        Lang.setLanguage("en")
+        local cards = {}
+        for _, id in ipairs(Pool.ORDER) do
+            for tier = 1, Pool.MAX_TIER do
+                cards[#cards + 1] = { id = id, tier = tier, en = Pool.text(id, nil, tier) }
+                for _, c in ipairs(Creatures.ORDER) do
+                    cards[#cards + 1] = { id = id, creature = c, tier = tier, en = Pool.text(id, c, tier) }
+                end
+            end
+        end
+        Lang.setLanguage(was)
+        local en = Fit.measure(root(), G, { cards = cards, grafts = {}, stats = {} }, 0)
+        t.ok(#cards > 4000, "every card, tier and creature: " .. #cards)
+        for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant", "pick4", "pick4, with a variant" }) do
+            t.eq(en[name].over, 0, name .. ": " .. table.concat(en[name].list, "; "))
+        end
+    end,
+
     ["a card's short text is its own at that tier, for the narrow pick only"] = function(t)
-        local Pool = require("pool")
+        -- The numbers in a text as a set ("1.5", "40"; a full stop ending a
+        -- sentence is not part of one).
+        local function numbers(s)
+            local set = {}
+            for num in s:gmatch("%d[%d%.]*") do set[(num:gsub("%.+$", ""))] = true end
+            return set
+        end
+        local Pool, Creatures = require("pool"), require("creatures")
         local en = Common.loadLang(root(), "en")
         local n = 0
         for key in pairs(en.strings) do
@@ -322,12 +357,29 @@ everything.]]
                 t.ok(Pool.def(id) and Lang.has("card." .. id .. ".text." .. tier), key .. " shortens a text that exists")
                 t.eq(Pool.short(id, nil, tier), Lang.t(key))
                 -- Every number the short gives is one its full text gives.
-                local full = {}
-                for num in Lang.t("card." .. id .. ".text." .. tier):gmatch("%d+%.?%d*") do full[num] = true end
-                for num in Lang.t(key):gmatch("%d+%.?%d*") do t.ok(full[num], key .. ": " .. num .. " is not in its text") end
+                local full = numbers(Lang.t("card." .. id .. ".text." .. tier))
+                for num in pairs(numbers(Lang.t(key))) do t.ok(full[num], key .. ": " .. num .. " is not in its text") end
             end
         end
         t.ok(n >= 10, "shorts: " .. n)
+        -- A creature's own short ("card.<id>.short.<creature>.<tier>"): for a
+        -- creature whose words for the card differ, its numbers the card's own.
+        local own = 0
+        for key in pairs(en.strings) do
+            local id, creature, tier = key:match("^card%.([%w_]+)%.short%.([%w_]+)%.(%d)$")
+            if id then
+                own = own + 1
+                tier = tonumber(tier)
+                t.ok(Pool.def(id) and Creatures.DEFS[creature], key .. " names a card and a creature")
+                local text = Pool.text(id, creature, tier, true)
+                t.ok(text ~= Pool.text(id, nil, tier, true), key .. ": the creature reads its own text for it")
+                local short = Pool.short(id, creature, tier)
+                t.ok(short and not short:find("{", 1, true), key .. " is filled")
+                local full = numbers(Pool.text(id, creature, tier))
+                for num in pairs(numbers(short)) do t.ok(full[num], key .. ": " .. num .. " is not in its text") end
+            end
+        end
+        t.ok(own >= 10, "creatures' own shorts: " .. own)
         t.eq(Pool.short("clam_heart", nil, 1), Lang.t("card.clam_heart.short.1"))
         t.eq(Pool.short("venom_glands", nil, 1), nil, "a card that fits has none")
         local S = love.filesystem.load("source.lua")()

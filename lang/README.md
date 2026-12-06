@@ -79,6 +79,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `card.<id>.alt.<creature>.<tier>` | a card's text for one creature | `Pool.text` |
 | `card.<id>.refund.<creature>.<tier>` | a creature's dash-refund line, `{dash}` from `dash.*` | `Cards.refundLine` |
 | `card.<id>.short.<tier>` | a card's text in fewer words, for the four-card pick | `Pool.short` |
+| `card.<id>.short.<creature>.<tier>` | the same for a creature that reads its own text (`alt`, `refund`; `{dash}` where its refund line has it) | `Pool.short` |
 | `variant.<key>.name` / `job` / `short` | a card's variant | `Cards.variantName` … |
 | `graft.<creature>.<path>[.<variant>].name` / `text` | a graft | `Pool.name`, `Pool.text` |
 | `family.<id>.name`, `family.<id>.rank.<step>.name` / `text` | families and their ranks | `Families.name`, `rankName`, `rankText` |
@@ -162,8 +163,11 @@ cuts it at a whole line with `card.cut` ("{text}..."), and the whole text is
 in the inspect pane, which widens when it would run off the screen. On the
 narrow four-card pick a card shows `card.<id>.short.<tier>` where it has one
 (`Pool.short`): the text in fewer words, its numbers and game terms kept.
-Add one when a translation's text is cut there; a creature's own text
-(`alt`, `refund`) takes none.
+Add one when a translation's text is cut there. A creature that reads its own
+text for the card (`alt`, `refund`) takes its own short,
+`card.<id>.short.<creature>.<tier>`, with `{dash}` where its refund line has
+it. In English every card's text fits the four-card pick, with a variant's
+pill or without, and `tests/test_loc.lua` fails on a cut one.
 
 **Labels and footers** (W34, 2026-12-06): every other screen's text meets a
 translation's length by rule, in `ui_kit.lua` (the measuring is `fit.lua`):

@@ -675,16 +675,22 @@ for c, cards in pairs(Cards.REFUND_LINES) do
     end
 end
 
--- A creature's refund line for card id at tier, filled with its share of the
--- dash, or nil (say: as Cards.dashWords).
-function Cards.refundLine(id, creature, tier, say)
+-- The dash a creature's refund line for card id at tier gives back, in words
+-- (its share of the dash), or nil when it has none (say: as Cards.dashWords).
+function Cards.refundDash(id, creature, tier, say)
     local L = Cards.REFUND_LINES[creature] and Cards.REFUND_LINES[creature][id]
     L = L and L[tier]
     if not L then return nil end
-    say = say or Lang.t
     local share = require("creatures").DEFS[creature].refundShare or 1
-    return say("card." .. id .. ".refund." .. creature .. "." .. tier,
-        { dash = Cards.dashWords(L.dash * share, L.pct, say) })
+    return Cards.dashWords(L.dash * share, L.pct, say or Lang.t)
+end
+
+-- A creature's refund line for card id at tier, filled with its share of the
+-- dash, or nil (say: as Cards.dashWords).
+function Cards.refundLine(id, creature, tier, say)
+    local dash = Cards.refundDash(id, creature, tier, say)
+    if not dash then return nil end
+    return (say or Lang.t)("card." .. id .. ".refund." .. creature .. "." .. tier, { dash = dash })
 end
 
 -- A card's tier in a run's items table: 0 when not grown. (This and the

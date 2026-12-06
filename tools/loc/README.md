@@ -75,7 +75,8 @@ the game's pixel fonts:
   `ui_shop.lua` and `app.lua`), so a layout change is measured as drawn:
   `collection` (the roomiest card, the Collection's), `pick` (the three-card
   pick, a footnote), `pick4` (the four-card pick: a card's short text,
-  `card.<id>.short.<tier>`, where it has one), `graft`, `stat4`, `tooltip`
+  `card.<id>.short.<tier>` or, for a creature's own text,
+  `card.<id>.short.<creature>.<tier>`), `graft`, `stat4`, `tooltip`
   (the pick's inspect pane: a card's whole inspect, widening as the game
   does) and `pane` (the shop's pane in one column; the game moves what does
   not fit to a column under the offers). Each also "with a variant", its pill
@@ -86,8 +87,8 @@ the game's pixel fonts:
 A card face cuts a text that does not fit at a whole line, with `card.cut`
 ("..."); the whole text is in its inspect pane. `--list <layout or area>`
 names what overflows. `tests/test_loc.lua` holds the counts the layout
-reached (none in English but two four-card texts, none at +30% on the
-roomiest card or in the inspect pane).
+reached (none in English on any pick, none at +30% on the roomiest card or
+in the inspect pane).
 
 ## The fonts, and how coverage is read
 
