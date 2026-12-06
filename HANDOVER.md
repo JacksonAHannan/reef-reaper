@@ -50,7 +50,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 - **Readability:** the Cold Seep's columns read faintly at the Abyss's zoom; the whale carcass reads small at depth 3; at wave 6 the Conga's figure-eight brushes the formation's bottom row.
 - **The Tiger's cards:** the Heavy Pearls guard at the width cap never fires with today's cards; Thrashing Jaw II bites three times like III.
 - **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables; new state must be plain data (tables as keys are fine). Bump `RunSave.VERSION` by the rules in runsave.lua whenever a save from the build before would not play on rightly.
-- **Developer notes** ("PROGRESS ERASED") draw only with F1 on, so a player never sees an erase confirmed (after the split).
+- **Developer notes** (`ui.devNote`: the cheats' labels) draw only with F1 on, as meant; the one a player needed, the erase confirmation, is the ERASE PROGRESS help line now (`ui.eraseNote`).
 - **Spine Burst** could carry the 12 spit cards with a one-line change, but at several times the triggers: measure in the lab first.
 - **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted; it is harmless.
 
