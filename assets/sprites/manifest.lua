@@ -5384,13 +5384,38 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            bottomless = {
+                row = 21,
+                frames = 1,
+                durations = { 167 },
+            },
             deep_wakes = {
                 row = 17,
                 frames = 1,
                 durations = { 167 },
             },
+            devourer = {
+                row = 20,
+                frames = 1,
+                durations = { 167 },
+            },
+            endless_16 = {
+                row = 25,
+                frames = 1,
+                durations = { 167 },
+            },
+            endless_24 = {
+                row = 26,
+                frames = 1,
+                durations = { 167 },
+            },
             every_predator = {
                 row = 13,
+                frames = 1,
+                durations = { 167 },
+            },
+            feast = {
+                row = 19,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5409,8 +5434,18 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            old_hunter = {
+                row = 24,
+                frames = 1,
+                durations = { 167 },
+            },
             past_shallows = {
                 row = 1,
+                frames = 1,
+                durations = { 167 },
+            },
+            quick_kill = {
+                row = 23,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5431,6 +5466,16 @@ return {
             },
             twilight_win = {
                 row = 14,
+                frames = 1,
+                durations = { 167 },
+            },
+            unbroken = {
+                row = 22,
+                frames = 1,
+                durations = { 167 },
+            },
+            whaler = {
+                row = 27,
                 frames = 1,
                 durations = { 167 },
             },

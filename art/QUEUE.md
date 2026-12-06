@@ -35,11 +35,16 @@ with the music. Bosses go further.
      abyssal_win, deep_wakes, the_bottom, one depth gauge (the five zones
      lit down to the depth won, an arrow there) beside the zone's own badge
      with its letters drawn on the plate.
-   - Still to draw (25): devourer, bottomless, feast, unbroken, quick_kill,
-     old_hunter, endless_16, endless_24, family_ties, pure_blood,
-     all_families, pearls_1000, pearls_10000, fully_grown, second_skin,
-     first_variant, all_variants, cards_seen, cards_won, field_notes,
-     whole_book, all_champions, first_fusion, flawless_boss, whaler.
+   - Batch 4, the hunt row (done, 2026-12-06): feast, devourer, bottomless
+     (fish skeletons: one, three, three sinking into a pit), unbroken (an
+     amber chain), quick_kill (an hourglass run down), old_hunter (fifty
+     tallies on a slab), endless_16 and endless_24 (the depth gauge lit and
+     broken through at the floor, with the depth's digits), whaler (a
+     harpoon over a rising tail fluke).
+   - Still to draw (16): family_ties, pure_blood, all_families,
+     pearls_1000, pearls_10000, fully_grown, second_skin, first_variant,
+     all_variants, cards_seen, cards_won, field_notes, whole_book,
+     all_champions, first_fusion, flawless_boss.
    - For the owner: achievements.lua lists 44, readiness A4 and O9 say 43.
      The locked state: if the store needs its own locked image, the owner
      picks whether that is drawn or a greyed copy of the badge.
