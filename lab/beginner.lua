@@ -295,7 +295,8 @@ end
 
 -- One run. Returns { result = "won" | "dead" | "stuck", waves = { [w] =
 -- { time, hits (that cost a layer, a rescue or the run), cracks, rescues,
--- shards (layers regained), dashes, theme, done } }, boss = { reached, won,
+-- shards (layers regained), dashes, theme, done, levels (the run's levels at its
+-- draft after the wave) } }, boss = { reached, won,
 -- time, hits, ... }, wave (the wave it ended in), time, causes (what reached
 -- it, dodged or not), cause (of death) }.
 function B.run(creature, seed, skillName, threat)
@@ -335,6 +336,11 @@ function B.run(creature, seed, skillName, threat)
         if m == "victory" or m == "gameover" then break end
         if (g.run.bosses or 0) >= 1 then break end
         if m == "draft" then
+            local row = out.waves[g.wave]                      -- (the levels gained by the wave's clear, its meat pull in)
+            if row and not row.levels then
+                row.levels = g.level - 1
+                row.levelsExact = g.level - 1 + g.xp / Game.levelNeed(g.level, g.wave, g.threat or 0)   -- (the part of the next, too)
+            end
             if #g.draft.offers > 0 then g:draftPick(1) else g:draftSkip() end
         elseif m == "shop" then
             local Shop = Game.Shop

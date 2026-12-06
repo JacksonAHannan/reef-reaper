@@ -664,11 +664,13 @@ function Step.beginner(skill, seeds, threat)
             print(string.format("  %s:", label))
             for w = 1, 4 do
                 local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
+                local lvls, lvCount, lvSum = {}, {}, 0
                 for _, r in ipairs(rs) do
                     local x = r.waves[w]
                     if x then
                         began = began + 1
                         if x.done then cleared = cleared + 1; times[#times + 1] = x.time end
+                        if x.levels then lvSum = lvSum + x.levelsExact; lvls[#lvls + 1] = x.levels; lvCount[x.levels] = (lvCount[x.levels] or 0) + 1 end
                         hits, cracks, rescues, shards = hits + x.hits, cracks + x.cracks, rescues + x.rescues, shards + x.shards
                         dashes = dashes + (x.dashes or 0) / math.max(1, x.time)
                         themes[x.theme or "plain"] = (themes[x.theme or "plain"] or 0) + 1
@@ -678,8 +680,15 @@ function Step.beginner(skill, seeds, threat)
                 local th = {}
                 for k, v in pairs(themes) do th[#th + 1] = k .. " " .. v end
                 table.sort(th)
+                local lv = {}
+                for k, v in pairs(lvCount) do lv[#lv + 1] = k end
+                table.sort(lv)
+                for i, k in ipairs(lv) do lv[i] = string.format("%d:%d", k, lvCount[k]) end
                 print(string.format("    wave %d: began %d/%d, cleared %d, median %.0f s, hits %.1f, chitin lost %.1f, rescues %.1f, shards %.1f, dashes %.2f/s (a run that began it; %s)",
                     w, began, #rs, cleared, median(times), hits / n, cracks / n, rescues / n, shards / n, dashes / n, table.concat(th, ", ")))
+                if #lvls > 0 then
+                    print(string.format("      levels gained by the end of the wave (runs that cleared it; level: runs): median %.0f, mean %.2f with the part of the next, %s", median(lvls), lvSum / #lvls, table.concat(lv, " ")))
+                end
             end
             local reached, won, times, hits = 0, 0, {}, 0
             for _, r in ipairs(rs) do
