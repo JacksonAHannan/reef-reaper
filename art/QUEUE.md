@@ -15,6 +15,22 @@ with the music. Bosses go further.
 
 ## Open
 
+40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
+   ART5; the owner: its tentacles "aren't attached to its bell"). The
+   code hangs each tentacle under the body from its `meta.tentacles` root
+   (row 13), but `_glow` lit only the stub's top row (12) on `drone` and
+   `drone_adult` and neither row on `drone_elder`, so the root row showed
+   as bare glow_dark between the lappets and the bright tentacle. Every
+   `idle_glow` and `flight_glow` frame of the three forms now lights the
+   stub down to the root, in the colour of its tentacle: glow_dark on the
+   glow tentacles, magenta_mid on the adult's magenta pair, coral_mid on
+   the elder's ember pair (glow_dark and coral_mid on both stub rows of the
+   elder, keeping its travelling lights). Bodies, silhouettes, roots,
+   frames and timings unchanged. Glow coverage: drone 0.46 to 0.50, adult
+   0.49 to 0.53, elder 0.10 to 0.19. Preview: research/art5-jelly/
+   (game render, mock and sheets at 1x and 4x, before and after;
+   git-ignored).
+
 39. [x] **Achievement icons** (2026-12-05, readiness A4, ART3; the list is
    `Achievements.LIST` in achievements.lua). One 64x64 badge per achievement
    in `art/src/achievement_icons.lua` (master `art/pxo/achievement_icons.pxo`),

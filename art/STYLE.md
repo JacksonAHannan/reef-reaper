@@ -150,7 +150,10 @@ the rare colours carry meaning*):
 - **Tentacles are code-drawn:** `meta.tentacles = { { x, y, n, spacing,
   ramp, width }, ... }` gives the root points in art px on the up-facing
   frame. The code simulates Verlet chains from them. Sprites paint only short
-  stubs at the roots.
+  stubs at the roots. Light each stub in `_glow` down to its root row, in
+  its tentacle's colour: the code draws the chain under the body, so an
+  unlit root row shows as a dark gap between the bell and the tentacle
+  (art/QUEUE.md job 40).
 - **Statuses recolour the glow:** a venomed, paralysed or frenzied enemy has
   its glow and halo recoloured by a shader (acid, frost white, ember) that
   keeps each pixel's brightness. So give a glow layer a range of steps
