@@ -3,6 +3,7 @@
 -- fanfare. Split from main.lua (2026-12-05); its functions fill app.ui and
 -- app.fx.
 
+local Lang = require("lang")
 local Tips = require("tips")
 local Say = require("say")
 local app = require("app")
@@ -115,9 +116,8 @@ function ui.drawTip(g)
     local cur = ui.tipNow
     if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or app.settings.tips == false
         or (ui.tipHidden and g.mode == "shop") then return end
-    local d = Tips.DEFS[cur.id]
     local pad, fh = 12, Say.height(fonts.small)
-    local foot = cur.first and "  (Tips can be turned off in the settings.)" or ""
+    local foot = cur.first and Lang.t("tip.foot") or ""
     local a = math.min(1, cur.t / Tips.FADE)
     local life = (g.mode == "playing") and Tips.PLAY_TIME or Tips.MENU_TIME
     a = math.max(0, math.min(a, (life + Tips.FADE - cur.t) / Tips.FADE))
@@ -133,13 +133,13 @@ function ui.drawTip(g)
         ui.button("normal", 0, 0, w, h, a)
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], a)
-        Say.print(d.title, pad + 2, pad)
+        Say.print(Tips.title(cur.id), pad + 2, pad)
         love.graphics.setFont(fonts.small)
         Say.printf({ { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text, { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot },
             pad + 2, pad + Say.height(fonts.hud) + 6, w - 2 * pad, "left")
     else
         love.graphics.setFont(fonts.small)
-        local head = d.title .. ":  "
+        local head = Lang.t("tip.head", { title = Tips.title(cur.id) })
         local _, lines = Say.wrap(fonts.small, head .. cur.text .. foot, w - 2 * pad)
         h = #lines * fh + 2 * pad - 2
         ui.button("normal", 0, 0, w, h, a)

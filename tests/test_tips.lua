@@ -13,10 +13,11 @@ return {
         local pad = Tips.text("dash", Controls.PROMPTS.playstation)
         t.ok(kb:find(Controls.PROMPTS.keyboard.dash, 1, true) == 1, kb)
         t.ok(pad:find("CROSS / R1", 1, true) == 1, pad)
-        t.ok(not kb:find("%", 1, true), "every placeholder filled")
+        t.ok(not kb:find("%", 1, true) and not kb:find("{", 1, true), "every placeholder filled")
         for id in pairs(Tips.DEFS) do
             for _, p in pairs(Controls.PROMPTS) do
-                t.ok(not Tips.text(id, p):find("%", 1, true), id .. ": filled")
+                t.ok(not Tips.text(id, p):find("%", 1, true) and not Tips.text(id, p):find("{", 1, true), id .. ": filled")
+                t.ok(require("lang").has("tip." .. id .. ".title") and require("lang").has("tip." .. id .. ".text"), id .. ": its words")
             end
         end
     end,

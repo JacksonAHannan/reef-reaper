@@ -347,15 +347,8 @@ Game.SHIELD = { ARC = math.rad(62), TURN = 1.1, CRACK = 8, OPEN = 3.0, MEND = 1.
 function Game.shellCrack(a) return ((a.form or 1) >= 2) and Game.SHIELD.ADULT_CRACK or Game.SHIELD.CRACK end
 -- The names a player reads (the summary's cause of death), after each fish's
 -- reference animal (art/REFERENCES.md).
-local FISH_NAMES = {
-  drone = "Crown Jelly", diver = "Comb Jelly", plated = "Bonehelm", sniper = "Loosejaw",
-  mothership = "Siphon Colony", sporepuff = "Sporepuff", fry = "Fry", parasite = "Parasite",
-  spineburr = "Spineburr", lanternfish = "Lanternfish", hookfang = "Hookfang", riftworm = "Riftworm",
-  bombardier = "Bombardier", pulsejelly = "Pulse Jelly", torchfin = "Torchfin", shadowfin = "Shadowfin",
-  bellshell = "Bellshell", brooder = "Brooder", pilferer = "Pilferer", shieldback = "Shieldback",
-  wrasse = "Cleaner Wrasse", coiler = "Coiler", chainjelly = "Chain Jelly", latcher = "Latcher", eray = "Electric Ray",
-}
-for id, def in pairs(ENEMY_TYPES) do def.name = FISH_NAMES[id] end
+-- A fish's name: lang/en.lua "fish.<kind>.name".
+function Game.fishName(kind) return require("lang").t("fish." .. kind .. ".name") end
 
 -- Growth (Stage B). At each new depth the creature molts, the camera pulls
 -- back and the world grows by Waves.WORLD_SCALE: the arena, the swimming
@@ -1442,14 +1435,8 @@ function Game.causeText(cause)
     local def = Boss.DEFS[cause.who or ""]
     return "the " .. (def and def.name or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
   elseif cause.champ then                           -- (a champion's body: champions.lua)
-    local D = require("champions").DEFS[cause.champ]
-    if not D then return "a champion's bulk" end
-    -- "THE LANTERN TYRANT" reads "the Lantern Tyrant".
-    local words = {}
-    for w in D.name:lower():gmatch("%S+") do
-      words[#words + 1] = (w == "the") and w or (w:sub(1, 1):upper() .. w:sub(2))
-    end
-    return table.concat(words, " ") .. "'s bulk"
+    if not require("champions").DEFS[cause.champ] then return "a champion's bulk" end
+    return require("lang").t("champion." .. cause.champ .. ".bulk")
   elseif cause.who == "vent" then                   -- (the Vent Field: attackers.lua)
     return "a scalding vent's eruption"
   elseif cause.kind == "ram" or cause.kind == "shot" then
@@ -1457,7 +1444,7 @@ function Game.causeText(cause)
     if not t then return "a stray shot" end
     local word = cause.kind == "ram" and (RAM_WORD[cause.who] or "ram")
       or (cause.who == "spineburr" and "spines") or SHOT_WORD[cause.move] or "shot"
-    return withArticle(t.name) .. "'s " .. word
+    return withArticle(Game.fishName(cause.who)) .. "'s " .. word
   elseif cause.kind == "cloud" then
     return "a Venomous elite's dying cloud"
   elseif cause.kind == "gape" then

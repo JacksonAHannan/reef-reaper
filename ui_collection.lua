@@ -131,17 +131,16 @@ function ui.collectionItems(tab)
         local note = "MET " .. n .. " OF " .. total .. "."
         for _, kind in ipairs(Fishbook.ORDER) do
             local seen = met(Fishbook.key(kind))
-            local def = Game.ENEMY_TYPES[kind]
-            out[#out + 1] = { name = seen and (def and def.name or kind):upper() or "???",
-                text = seen and Fishbook.TEXT[kind] or "Not met yet. Once a run meets this fish, it joins the book.",
+            out[#out + 1] = { name = seen and Game.fishName(kind):upper() or "???",
+                text = seen and Fishbook.text(kind) or "Not met yet. Once a run meets this fish, it joins the book.",
                 note = note, locked = not seen,
                 icon = function(cx, cy, a) ui.fishIcon(kind, cx, cy, a, not seen) end }
         end
         for _, id in ipairs(Fishbook.CHAMPIONS) do
             local D = Champions.DEFS[id]
             local seen = met(Fishbook.champKey(id))
-            out[#out + 1] = { name = seen and D.name or "??? (A CHAMPION)",
-                text = seen and (D.blurb .. " Spit barely scratches a champion; your dash bites go through.")
+            out[#out + 1] = { name = seen and Champions.name(id) or "??? (A CHAMPION)",
+                text = seen and (Champions.blurb(id) .. " Spit barely scratches a champion; your dash bites go through.")
                     or "Not met yet. Each depth's champion waits at the end of its third wave.",
                 note = note, locked = not seen,
                 icon = function(cx, cy, a) ui.fishIcon(D.type, cx, cy, a, not seen, "champ_" .. id) end }

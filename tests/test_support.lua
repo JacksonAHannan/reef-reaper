@@ -47,7 +47,7 @@ return {
         t.ok(not Waves.build(3).pilfer and Waves.build(4).pilfer, "Pilferers from wave 4")
         t.ok(not has(5, "bellshell") and has(6, "bellshell"), "Bellshells from wave 6")
         t.ok(not has(7, "brooder") and has(8, "brooder") and Waves.build(8).brood, "Brooders from wave 8")
-        t.eq(Game.ENEMY_TYPES.pilferer.name, "Pilferer")
+        t.eq(Game.fishName("pilferer"), "Pilferer")
     end,
 
     ["a Bellshell wards the fish around it: they take half, until it dies"] = function(t)

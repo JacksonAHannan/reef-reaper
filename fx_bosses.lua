@@ -2441,7 +2441,7 @@ function fx.drawChampionBar(state)
     ui.bar(math.max(0, e.hp / math.max(1e-9, e.maxHp)), x, y, w, "fill_meat", 0)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
-    Say.printf(Champions.DEFS[e.champion].name, x, y - 26, w, "center")   -- (clear above the bar)
+    Say.printf(Champions.name(e.champion), x, y - 26, w, "center")   -- (clear above the bar)
 end
 
 -- The boss's name and health under the HUD bar (screen space).

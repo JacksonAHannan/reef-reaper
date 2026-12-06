@@ -3,6 +3,7 @@
 -- its sounds, particles, rings, texts and screens. Split from main.lua
 -- (2026-12-05); its functions fill app.fx and app.ui.
 
+local Champions = require("champions")
 local Families = require("families")
 local Lang = require("lang")
 local app = require("app")
@@ -632,7 +633,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 3, MINT, 60, 2)
         ui.tip("whale")
     elseif kind == "champion" then                      -- (a depth's champion arrives: champions.lua)
-        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        fx.themeBanner = { name = Champions.name(e.id), blurb = Champions.blurb(e.id), t0 = now() }
         Sound.play("wave", 0.8)
         shake(0.35)
         ui.tip("champion")

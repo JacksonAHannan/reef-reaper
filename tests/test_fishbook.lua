@@ -13,8 +13,8 @@ return {
         for _, kind in ipairs(Fishbook.ORDER) do
             t.ok(not inBook[kind], kind .. " once"); inBook[kind] = true
             t.ok(Game.ENEMY_TYPES[kind], kind .. " is a fish")
-            t.ok(Fishbook.TEXT[kind] and #Fishbook.TEXT[kind] > 20, kind .. " has its words")
-            t.ok(Game.ENEMY_TYPES[kind] and Game.ENEMY_TYPES[kind].name, kind .. " has a name")
+            t.ok(require("lang").has("fish." .. kind .. ".book") and #Fishbook.text(kind) > 20, kind .. " has its words")
+            t.ok(require("lang").has("fish." .. kind .. ".name") and #Game.fishName(kind) > 0, kind .. " has a name")
         end
         for kind in pairs(Game.ENEMY_TYPES) do t.ok(inBook[kind], kind .. " is in the book") end
         for _, id in ipairs(Fishbook.CHAMPIONS) do t.ok(require("champions").DEFS[id], id .. " is a champion") end

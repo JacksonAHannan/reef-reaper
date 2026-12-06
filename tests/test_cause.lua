@@ -24,8 +24,8 @@ end
 
 return {
     ["every fish type has a name a player reads"] = function(t)
-        for id, def in pairs(Game.ENEMY_TYPES) do
-            t.ok(type(def.name) == "string" and #def.name > 0, id .. " has a name")
+        for id in pairs(Game.ENEMY_TYPES) do
+            t.ok(require("lang").has("fish." .. id .. ".name") and #Game.fishName(id) > 0, id .. " has a name")
         end
     end,
 

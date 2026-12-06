@@ -22,17 +22,20 @@
 --                      every hit takes DAZED of its damage.
 -- Touching one costs a layer, as touching a boss does; it does not die of it.
 
+local Lang = require("lang")
+
 local Champions = {}
 
 Champions.DEFS = {
-    bellwether = { name = "THE BELLWETHER", type = "bellshell", hp = 60, k = 2.4, every = 3.4,
-        blurb = "Its toll rings out in pellets. Dash through the ring." },
-    tyrant = { name = "THE LANTERN TYRANT", type = "lanternfish", hp = 75, k = 3.6, every = 2.8,
-        blurb = "It flares bolts and lunges across the water. Bite it as it passes." },
-    greatcoiler = { name = "THE GREAT COILER", type = "coiler", hp = 90, k = 2.0, every = 4.2,
-        blurb = "It rings you wide. Dash out, and bite it while it reels." },
+    bellwether = { type = "bellshell", hp = 60, k = 2.4, every = 3.4 },
+    tyrant = { type = "lanternfish", hp = 75, k = 3.6, every = 2.8 },
+    greatcoiler = { type = "coiler", hp = 90, k = 2.0, every = 4.2 },
 }
 Champions.ORDER = { "bellwether", "tyrant", "greatcoiler" }     -- by depth
+
+-- A champion's name and its line on the banner (lang/en.lua "champion.<id>.*").
+function Champions.name(id) return Lang.t("champion." .. id .. ".name") end
+function Champions.blurb(id) return Lang.t("champion." .. id .. ".blurb") end
 -- Their own art (art/QUEUE.md job 25), drawn at its size once it exists;
 -- until then the type's, grown (drawK).
 Champions.ART = { bellwether = "champ_bellwether", tyrant = "champ_tyrant", greatcoiler = "champ_coiler" }
@@ -101,7 +104,7 @@ function Champions.spawn(state, id)
         state.run.seen["champ_" .. id] = true
     end
     local x, y = Champions.place(state)
-    B.emit(state, "champion", x, y, { id = id, name = D.name, blurb = D.blurb })
+    B.emit(state, "champion", x, y, { id = id })
     return e
 end
 
