@@ -1,5 +1,9 @@
 -- The build's kind and version (build.lua, version.lua; 2026-12-05, the
--- owner: "no F1 cheats in the release build") and the notices that ship.
+-- owner: "no F1 cheats in the release build") and the notices that ship. The
+-- cheat keys of a built package are checked by tools/release/check.ps1.
+local Game = require("game")
+local RunSave = require("runsave")
+
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
     return src:match("^(.*)[/\\][^/\\]+$") or "."
@@ -40,6 +44,16 @@ return {
         end)
     end,
 
+    ["a store release drops a saved run's god mode; a playtest build keeps it"] = function(t)
+        local snap = assert(RunSave.snapshot({ wave = 3, devGod = true }, "wave", "test"))
+        t.eq(assert(RunSave.load(snap, Game)).devGod, true, "playtest")
+        asRelease(function()
+            local back = assert(RunSave.load(snap, Game))
+            t.eq(rawget(back, "devGod"), nil, "release")
+            t.eq(back.wave, 3, "the run itself kept")
+        end)
+    end,
+
     ["the shipped notices name every sound pack and every LMMS sample in use"] = function(t)
         local notices = read("THIRD-PARTY-NOTICES.txt"):gsub("%s+", " ")
         local packs = 0
@@ -58,5 +72,11 @@ return {
             end
         end
         t.ok(samples > 0, "the boss layers' projects were read")
+    end,
+
+    ["the packaging puts the notices into both downloads"] = function(t)
+        local cmd = read("Package.cmd")
+        t.ok(cmd:find('HEAD ":(glob)*.lua" assets THIRD-PARTY-NOTICES.txt', 1, true), "into the .love")
+        t.ok(cmd:find("-Notices dist\\ReefReaper\\THIRD-PARTY-NOTICES.txt", 1, true), "and beside the exe")
     end,
 }

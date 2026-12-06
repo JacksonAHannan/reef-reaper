@@ -1,0 +1,139 @@
+-- Reef Reaper -- the package check's harness (check.ps1 copies it beside the
+-- game from the built .love, whose main.lua it renames gamemain.lua). It loads
+-- the game as it runs and presses the developer cheat keys through the game's
+-- own key handler, on the title, in a wave and in a boss fight. In a store
+-- release they must change nothing; in a playtest build they must work, which
+-- shows that this check sees them. Exit code 1 on any failure.
+
+local release = os.getenv("REEF_CHECK_KIND") ~= "playtest"
+
+-- The game's main.lua, with its handles returned.
+local src = assert(love.filesystem.read("gamemain.lua"), "check.ps1 puts the game's main.lua here as gamemain.lua")
+local H = assert(loadstring(src .. "\nreturn { game = function() return game end, ui = ui }\n", "=gamemain.lua"))()
+local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
+
+function love.errorhandler(msg)
+    print("ERROR: " .. tostring(msg))
+    print(debug.traceback())
+    return function() return 1 end
+end
+
+local failed = 0
+local function check(ok, what)
+    print((ok and "ok    " or "FAIL  ") .. what)
+    if not ok then failed = failed + 1 end
+end
+
+local function frames(n)
+    for _ = 1, n do
+        gameUpdate(1 / 60)
+        love.graphics.origin()
+        love.graphics.clear(0, 0, 0, 1)
+        gameDraw()
+        love.graphics.present()
+    end
+end
+
+local function press(key) love.keypressed(key, key, false) end
+
+-- Everything a cheat could change, as one line.
+local function state()
+    local g, ui, Boss = H.game(), H.ui, require("boss")
+    local boss = "none"
+    if g.boss then
+        local hp = {}
+        for _, p in ipairs(g.boss.list) do hp[#hp + 1] = string.format("%.3f", p.hp) end
+        boss = table.concat(hp, "/")
+    end
+    return table.concat({ "mode " .. tostring(g.mode), "wave " .. tostring(g.wave),
+        "dev " .. tostring(ui.dev and true or false), "god " .. tostring(g.devGod and true or false),
+        "speed " .. tostring(ui.devSpeed or 1), "all creatures " .. tostring(ui.devAllCreatures and true or false),
+        "pearls " .. tostring(ui.profile.cores), "levels " .. tostring(g.levelsBanked or 0),
+        "chitin " .. tostring(g.shields), "fish " .. tostring(g.aliens and #g.aliens),
+        "to come " .. tostring(g.budgetLeft), "boss " .. boss,
+        "reworks " .. tostring((Boss.GULPER or Boss.DREAD) and true or false) }, ", ")
+end
+
+-- (F11 is the fullscreen key; nothing of the state below may move with it.)
+local CHEATS = { "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12" }
+
+-- F1, then every other cheat key: in a release nothing may move.
+local function releaseKeys(where)
+    local before = state()
+    press("f1")
+    check(state() == before, where .. ": F1 does nothing")
+    for _, key in ipairs(CHEATS) do
+        press(key)
+        local now = state()
+        check(now == before, where .. ": " .. key:upper() .. " changes nothing"
+            .. ((now == before) and "" or ("\n      was " .. before .. "\n      now " .. now)))
+        before = now
+    end
+end
+
+local function run()
+    local build, version = require("build"), require("version")
+    check(build.release == release, "require(\"build\").release is " .. tostring(release))
+    if release then
+        check(version:match("^%d+%.%d+%.%d+[%-%w%.]*$") ~= nil, "the version is the semantic version alone: " .. version)
+    else
+        check(version:match("^%d+%.%d+%.%d+[%-%w%.]* %x+ %d%d%d%d%-%d%d%-%d%d$") ~= nil,
+            "the version names the commit: " .. version)
+    end
+    frames(2)
+    check(H.ui.buildText == "BUILD " .. version:upper(), "the title's footer names it: " .. tostring(H.ui.buildText))
+
+    if release then releaseKeys("title") end
+
+    press("return"); frames(2)                       -- PLAY
+    press("return"); frames(30)                      -- the hunt begins
+    local g = H.game()
+    check(g.mode == "playing", "a run started (" .. tostring(g.mode) .. ")")
+
+    if release then
+        g.shields = 0                                -- (a refill would show)
+        releaseKeys("wave 1")
+    else
+        local pearls = H.ui.profile.cores
+        press("f1")
+        check(H.ui.dev == true, "playtest: F1 turns the cheats on")
+        press("f2")
+        check(g.devGod == true, "playtest: F2 is god mode")
+        press("f5")
+        check((g.levelsBanked or 0) == 1, "playtest: F5 banks a level")
+        press("f9")
+        check(H.ui.profile.cores == pearls + 500, "playtest: F9 pays 500 Pearls")
+    end
+
+    -- A run saved with god mode on (a playtest's, in the save folder both
+    -- kinds of build share) and continued: saved here, between the wave's
+    -- start and any boss, where the game itself saves.
+    g.devGod = true
+    require("game").onCheckpoint(g, "wave")
+    H.ui.continueRun()
+    frames(10)
+    local back = H.game()
+    check(back ~= g and back.mode == "playing", "the saved run is continued (" .. tostring(back.mode) .. ")")
+    if release then
+        check(not back.devGod, "release: a saved run's god mode is dropped")
+        back.aliens, back.bullets = {}, {}
+        require("game").startBoss(back, "jelly")
+        frames(10)
+        check(H.game().boss ~= nil, "a boss is in the water")
+        releaseKeys("boss fight")
+    else
+        check(back.devGod == true, "playtest: a saved run keeps its god mode")
+    end
+end
+
+function love.load()
+    -- The window stays small and off the screen, whatever the keys ask.
+    love.window.maximize = function() end
+    love.window.setFullscreen = function() return true end
+    gameLoad()
+    love.window.minimize()
+    H.ui.splash = nil
+    local ok, err = xpcall(run, debug.traceback)
+    check(ok, ok and "the check ran to its end" or tostring(err))
+    love.event.quit((failed > 0) and 1 or 0)
+end

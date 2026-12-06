@@ -1,12 +1,25 @@
 @echo off
-rem Reef Reaper -- build the playtest downloads from the last commit.
+rem Reef Reaper -- build the downloads from the last commit.
+rem   Package.cmd              a store release: no F1 cheats (build.lua release)
+rem   Package.cmd playtest     a playtest build: the F1 cheats, and its commit
+rem                            in its version
 rem   dist\reef-reaper.love           the game for any OS with LOVE 11.5
 rem   dist\ReefReaper-windows.zip     unzip and run ReefReaper.exe (no install)
 rem Only committed files go in (git archive of HEAD): the root .lua files,
-rem lang\*.lua and assets\. Commit first; uncommitted changes are left out on
-rem purpose.
+rem lang\*.lua, assets\ and THIRD-PARTY-NOTICES.txt. Commit first; uncommitted
+rem changes are left out on purpose. The release's own steps are in
+rem tools\release: stage.ps1 (the release flag, the exe's icon and file
+rem properties; it downloads rcedit once, into runtime\tools) and check.ps1
+rem (checks what was built).
 setlocal
 cd /d "%~dp0"
+set KIND=%~1
+if "%KIND%"=="" set KIND=release
+if /i not "%KIND%"=="release" if /i not "%KIND%"=="playtest" (
+  echo Usage: Package.cmd [release ^| playtest]
+  exit /b 1
+)
+set PS=powershell -NoProfile -ExecutionPolicy Bypass -File
 set RT=runtime\love-11.5-win64
 if not exist "%RT%\love.exe" (
   echo The bundled LOVE runtime is missing; restore the runtime folder first.
@@ -15,10 +28,15 @@ if not exist "%RT%\love.exe" (
 if exist dist rmdir /s /q dist
 mkdir dist\ReefReaper || exit /b 1
 
-git archive --format=zip -o dist\reef-reaper.love HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets || exit /b 1
+git archive --format=zip -o dist\reef-reaper.love HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets THIRD-PARTY-NOTICES.txt || exit /b 1
 
-rem A fused build: love.exe with the game appended runs the game directly.
-copy /b "%RT%\love.exe" + dist\reef-reaper.love dist\ReefReaper\ReefReaper.exe >nul || exit /b 1
+rem The kind of build into the .love, the notices beside the exe, and a copy of
+rem love.exe with the game's icon and file properties (dist\stub.exe).
+%PS% tools\release\stage.ps1 -Kind %KIND% -Love dist\reef-reaper.love -Engine "%RT%\love.exe" -Exe dist\stub.exe -Notices dist\ReefReaper\THIRD-PARTY-NOTICES.txt || exit /b 1
+
+rem A fused build: LOVE's exe with the game appended runs the game directly.
+copy /b dist\stub.exe + dist\reef-reaper.love dist\ReefReaper\ReefReaper.exe >nul || exit /b 1
+del dist\stub.exe
 copy "%RT%\*.dll" dist\ReefReaper\ >nul || exit /b 1
 copy "%RT%\license.txt" dist\ReefReaper\LOVE-license.txt >nul || exit /b 1
 
@@ -32,5 +50,6 @@ if exist "%SHAPE%\harfbuzz.dll" (
 )
 
 powershell -NoProfile -Command "Compress-Archive -Path 'dist\ReefReaper' -DestinationPath 'dist\ReefReaper-windows.zip'" || exit /b 1
-echo Built dist\reef-reaper.love and dist\ReefReaper-windows.zip
+%PS% tools\release\check.ps1 -Kind %KIND% || exit /b 1
+echo Built dist\reef-reaper.love and dist\ReefReaper-windows.zip (%KIND%)
 exit /b 0
