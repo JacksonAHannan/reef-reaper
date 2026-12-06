@@ -179,6 +179,31 @@ function H.shootDead(g, a)
         owner = "player", vx = 0, vy = 0, damage = a.hp / (a.taken or 1) + 1 }
 end
 
+-- fn(...) with boss.lua's switches set as given ({ GULPER = false } for the
+-- old eel, { DREAD = false } for the old squid), then put back as they were,
+-- even if it fails. All the tests share one Lua state, so a switch left
+-- changed would change every later test's boss.
+function H.switched(set, fn, ...)
+    local Boss = require("boss")
+    local was = {}
+    for k, v in pairs(set) do was[k] = Boss[k]; Boss[k] = v end
+    local res = { pcall(fn, ...) }
+    for k, v in pairs(was) do Boss[k] = v end
+    if not res[1] then error(res[2], 0) end
+    return unpack(res, 2, table.maxn(res))
+end
+
+-- A whole test file under H.switched(set): each of its tests runs with the
+-- switches set (the old eel's and old squid's own tests, 2026-12-06: they
+-- stay while their code stays, behind the switches' off).
+function H.switchedSuite(set, suite)
+    local out = {}
+    for name, fn in pairs(suite) do
+        out[name] = function(...) return H.switched(set, fn, ...) end
+    end
+    return out
+end
+
 function H.contains(list, item)
     for _, x in ipairs(list) do if x == item then return true end end
     return false

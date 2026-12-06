@@ -39,14 +39,16 @@ local function untilTouchable(g)
     error("still untouchable after 2 s")
 end
 
--- The eel boss at wave 8, arrived, its jaw swinging in a sweep (as in
--- tests/test_eel.lua).
+-- The old eel boss at wave 8 (behind its switch's off: these tests are of
+-- game.lua's close dodge and parry, which every boss shares), arrived, its
+-- jaw swinging in a sweep (as in tests/test_eel.lua).
 local function eelSweeping()
     local g = H.startAtWave(8)
     g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
     g:update(DT, {})
     g.waveTimer = 0
-    g:update(DT, {})
+    H.switched({ GULPER = false }, g.update, g, DT, {})
+    assert(g.boss.rig == Eel, "the old eel")
     local b = g.boss
     b.entering, b.cy = 0, b.targetY
     g.fireCooldown = math.huge
@@ -118,14 +120,11 @@ return {
     end,
 
     ["inside the gulper, dashes bite out"] = function(t)
-        Boss.GULPER = true
         local g = H.startAtWave(8, 3, "spitfin")
-        local ok, err = pcall(function()
+        H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.GULPER = false
-        if not ok then error(err, 0) end
         local b = g.boss
         t.eq(b.rig, Gulper, "the gulper")
         b.entering, b.cy = 0, b.targetY

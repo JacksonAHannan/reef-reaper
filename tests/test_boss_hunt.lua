@@ -6,6 +6,8 @@ local Boss = require("boss")
 local Jelly = require("jelly")
 local Eel = require("eel")
 local Squid = require("squid")
+local Gulper = require("gulper")
+local Dread = require("dreadsquid")
 local Kit = require("bosskit")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
@@ -43,7 +45,7 @@ end
 
 return {
     ["every boss lists its strikes for the close dodge, and has a parry"] = function(t)
-        for _, mod in ipairs({ Jelly, Eel, Squid }) do
+        for _, mod in ipairs({ Jelly, Eel, Squid, Gulper, Dread }) do
             t.ok(mod.DODGEABLE and next(mod.DODGEABLE), "its dodgeable strikes")
             t.eq(type(mod.onBite), "function", "its parry")
         end
@@ -77,7 +79,7 @@ return {
 
     ["the squid: a dash bite on the striking club, or a closing arm, parries"] = function(t)
         local W = world()
-        local b = arrived("squid", W)
+        local b = H.switched({ DREAD = false }, arrived, "squid", W)     -- (the old squid; the Dread Squid's: test_dreadsquid.lua)
         local ctx = ctxFor(W, 640, 560)
         run(b, ctx, 0.5)
         force(b, Squid, "spear")
@@ -91,22 +93,26 @@ return {
 
     ["a close dodge opens the core, once a move, for a strike only"] = function(t)
         local W = world()
-        local b = arrived("eel", W)
-        b.move = { kind = "sweep" }
-        t.ok(not Boss.closeDodge(b, "touch"), "touching its body is no dodge")
-        t.ok(Boss.closeDodge(b, "sweep"), "through the sweep")
-        t.ok(b.open > 0, "the maw opens")
-        t.ok(not Boss.closeDodge(b, "sweep"), "once a move")
-        b.move = { kind = "slam" }
-        t.ok(Boss.closeDodge(b, "slam"), "the next move's strike counts again")
+        -- The gulper (shipped), and the old eel behind its switch's off.
+        for _, c in ipairs({ { true, "lash", "scoop" }, { false, "sweep", "slam" } }) do
+            local b = H.switched({ GULPER = c[1] }, arrived, "eel", W)
+            b.move = { kind = c[2] }
+            t.ok(not Boss.closeDodge(b, "touch"), "touching its body is no dodge")
+            t.ok(Boss.closeDodge(b, c[2]), "through the " .. c[2])
+            t.ok(b.open > 0, "the maw opens")
+            t.ok(not Boss.closeDodge(b, c[2]), "once a move")
+            b.move = { kind = c[3] }
+            t.ok(Boss.closeDodge(b, c[3]), "the next move's strike counts again")
+        end
     end,
 
+    -- (The old eel, behind its switch's off; the gulper's: test_gulper.lua.)
     ["in the game a dash through the eel's swinging jaw is a close dodge, unhurt"] = function(t)
         local g = H.startAtWave(8)
         g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
         g:update(DT, {})
         g.waveTimer = 0
-        g:update(DT, {})
+        H.switched({ GULPER = false }, g.update, g, DT, {})
         local b = g.boss
         b.entering, b.cy = 0, b.targetY
         g.fireCooldown = math.huge

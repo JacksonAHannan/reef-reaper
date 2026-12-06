@@ -39,7 +39,9 @@ end
 local function atPhase(b, f) for _, p in ipairs(b.list) do p.hp = p.max * f end end
 local function box(x, y) return x - 12, y - 12, 24, 24 end
 
-return {
+-- (The old eel, behind the switch's off since its rework shipped,
+-- 2026-12-06: boss.lua Boss.GULPER.)
+return H.switchedSuite({ GULPER = false }, {
     ["the eel's parts: maw (the core), jaw, skull plate, three coils, the lure"] = function(t)
         local b = arrived(world())
         local ids = {}
@@ -370,4 +372,4 @@ return {
             t.ok(seen[kind], "saw " .. kind)
         end
     end,
-}
+})

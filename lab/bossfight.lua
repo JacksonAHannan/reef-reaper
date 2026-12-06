@@ -1,8 +1,9 @@
 -- Reef Reaper -- the lab's boss step (`lovec lab boss`; the owner's pick,
 -- 2026-12-02: "a lab step measuring each creature on each boss, played its
 -- own way"). Each creature, with the ladder's build at the boss's wave, fights
--- each depth's boss (the eel's also as the gulper rework: boss.lua
--- Boss.GULPER), untouchable, for at most CAP s.
+-- each depth's boss, untouchable, for at most CAP s: the shipped gulper and
+-- Dread Squid (2026-12-06), and the old eel and squid beside them (boss.lua
+-- Boss.GULPER and Boss.DREAD off for those fights alone).
 --
 -- Deterministic, not bot play (the bot is for bugs only): a fixed script.
 --   * It holds a place below the boss's core, just inside its dash's reach
@@ -24,7 +25,8 @@ B.CAP = 600                                            -- (the bosses aim at abo
 B.DASH_EVERY = 1.2
 B.DASH_EVERY_WEAPON = 0.35                             -- (as soon as a charge is ready: the dash is its weapon)
 B.HOLD, B.HOLD_AURA = 0.8, 0.7
--- Each depth's boss: the wave it closes and its kind (the eel's twice).
+-- Each depth's boss: the wave it closes and its kind (the eel's and the
+-- squid's twice: "eel" and "squid" are the old ones, the switches off).
 B.BOSSES = { { id = "jelly", wave = 4 }, { id = "eel", wave = 8 }, { id = "gulper", wave = 8, kind = "eel", gulper = true },
     { id = "squid", wave = 12 }, { id = "dread", wave = 12, kind = "squid", dread = true } }
 B.CAP_FOR = {}                                         -- (a boss's own cap, if one needs it)
@@ -37,10 +39,11 @@ function B.fight(M, creature, fight, build, seed)
     local g = M.start(creature, fight.wave, build, seed)
     g.level = 1 + (build.levels or 0)                  -- (the glow grows with it)
     Game.applyUpgrades(g)
+    local was = { Boss.GULPER, Boss.DREAD }
     Boss.GULPER = fight.gulper or false
     Boss.DREAD = fight.dread or false
     local ok, err = pcall(Game.startBoss, g, fight.kind or fight.id)
-    Boss.GULPER, Boss.DREAD = false, false
+    Boss.GULPER, Boss.DREAD = was[1], was[2]
     if not ok then error(err, 0) end
     local b = g.boss
     local p = g.player
