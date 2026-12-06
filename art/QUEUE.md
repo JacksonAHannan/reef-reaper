@@ -1358,6 +1358,14 @@ with the music. Bosses go further.
      dark ink scute, its pale crack echo, an ink curl and a pink spark.
      Its fish measure 0.32. Weakest: the double reads as a dark gem
      more than as ink; the icon reads as a dark orb.
+   - Progress (2026-12-05): **blood_oath done** (`card_hd_32` frame 9,
+     `icons_items` frame 316, its `art =` removed; the commit that adds
+     this line). The scute in the blood ramp, its crack sewn shut with
+     pale stitches, blood beading at them; a dashed blood pulse either
+     side of the ring reaching a gashed jack and a gashed damselfish.
+     Icon: the red scute, its crack sewn shut, a drip of blood. Its fish
+     measure 0.52. Weakest: the stitches are a plain ladder; the blood
+     off the wounds is small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

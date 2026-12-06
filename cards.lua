@@ -896,7 +896,6 @@ Cards.DEFS = {
     },
     blood_oath = {
         name = "Blood Oath", part = "HIDE", family = "BLOOD", rarity = "epic",
-        art = "blood_in_the_water",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack doesn't break your kill chain, and it wounds every fish within 200 px.",
             "A crack doesn't break your kill chain, and it wounds every fish within 300 px.",

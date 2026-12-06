@@ -3277,6 +3277,16 @@ rebuilding the item set, so it may be redesigned.
     `magenta` and `magenta_light` sparks, fired by a squirrelfish 32x13,
     spiny and big-eyed, on the left and a slim wrasse 22x7 on the
     right).
+    blood_oath (`card_hd_32` frame 9; toxic_hide's scute, the same rows,
+    in the blood ramp: `coral_mid` rim, `coral` bevels, `coral_dark`
+    face, `coral_deep` and `void` shade; its crack in `void` zigzagging
+    down its face, sewn shut with five stitches, `ivory` with
+    `coral_light` ends, blood beading at them in `coral_mid` and `coral`
+    and dripping from its foot; a dashed pulse arc either side of the
+    ring, `coral_mid` and `coral`, reaching a jack 32x14, deep and blunt
+    with a scute line to its fork tail, on the left and a damselfish
+    20x10 on the right, each gashed in `coral_mid` and `coral`, blood
+    curling off in `coral_dark`).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
