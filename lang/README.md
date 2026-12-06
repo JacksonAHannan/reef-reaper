@@ -4,14 +4,20 @@ Player text by key, in English and the sixteen languages of 1.0. `lang.lua`
 (repo root) reads these files; `tools/loc/` measures, exports, imports and
 checks them (see [tools/loc/README.md](../tools/loc/README.md)).
 
-**State (2026-12-05):** the game reads `en.lua` (the main.lua split, Part 2).
+**State (2026-12-06):** the game reads `en.lua` (the main.lua split, Part 2).
 Every data file's words have moved: cards, grafts, creatures, fish, bosses,
 champions, tides, the descent, families, milestones, achievements, tips,
 Threat, the Workshop, fusions, body parts, stat buffs, themed waves, the
-settings and the credits; the data keeps ids and numbers. The screens' own
-text (`ui_*.lua`, `inspect.lua`, `fx_*.lua`) is still moving:
-`tools/loc/left.lua` counts it, and `tests/test_loc.lua` lets no file gain
-any. There are no translations yet: they come after content lock.
+settings and the credits; the data keeps ids and numbers. The screens have
+moved too (menus, title, HUD and footers, draft, shop, body, inspect,
+Collection, RECORDS, Workshop, summary, toasts), and so have the prompts'
+key and button names. `tools/loc/left.lua` counts what stays, and
+`tests/test_loc.lua` lets no file gain any. Most of what it counts is ids
+the extractor takes for words (`VENOM`, `MAW`). Still in the code: the
+inspect panes' English hyphenation (`Inspect.BREAKS`), the death causes
+(`Game.causeText`), the crash screen (`crash.lua`), the dev cheats' notes,
+the playtest log (`lastrun.txt`), and the game's and studio's names. There
+are no translations yet: they come after content lock.
 
 ## Using it
 
@@ -64,8 +70,6 @@ and `fa`, and 1, 21, 31 … in `ru`.
 - The id is the game's own (`card.venom_glands`, `tide.dark`), so code can
   build the key. Ids, save data and pace-log columns stay English.
 
-| Key | Holds |
-|---|---|
 | Key | Holds | Read through |
 |---|---|---|
 | `card.<id>.name`, `card.<id>.text.<tier>` | a card | `Pool.name`, `Pool.text` |
@@ -90,10 +94,13 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `setting.<row>.label` / `help`, `setting.value.<value>` | its rows | `ui.settingLabel`, `ui.settingHelp` |
 | `music.<id>.name` / `style`, `credits.…` | songs, credits | `Settings.musicName` … |
 | `list.and`, `list.comma` | joining names into a list | `Lang.list` |
-| `<screen>.<what>` (`shop.levels_to_spend`, `inspect.dormant_under`) | a screen's own text | |
+| `key.<name>`, `pad.<family>.<button>`, `prompt.or` / `either` | key and button names in the prompts | `Controls.key`, `Controls.PROMPTS`, `Controls.PAD_NAMES` |
+| `foot.<id>`, `hint.…` | what a key does, in the footers | `ui_hud.lua` drawFooter |
+| `toast.…`, `bossbar.…` | the toasts of play, a boss's bar | `fx_events.lua`, `fx_bosses.lua` |
+| `<screen>.<what>` | a screen's own text: `menu.…`, `pause.…`, `title.…`, `hud.…`, `draft.…`, `card.note.…`, `shop.…`, `pane.…`, `molt.…`, `body.…`, `inspect.…`, `collection.…`, `records.…`, `workshop.…`, `summary.…`, `damage.…`, `waveclear.…` | each screen's module |
 
-For the screens still to move, follow the same shape: `hud.…`, `title.…`,
-`collection.…`, `shop.…`, `inspect.…`, `summary.…`.
+A new screen's text follows the same shape: `<screen>.<what>`, looked up
+where it is drawn.
 
 ## Writing a string
 
@@ -188,13 +195,14 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
 4. **Move, don't copy.** As a string moves into `en.lua`, remove it from its
    data file. `tools/loc extract` counts what is left, and
    `tools/loc/left.lua` holds the count a file may not exceed: lower it as a
-   slice moves text. (Done for the data files; the screens are moving.)
+   slice moves text. (Done for the data files and the screens.)
 5. **Replace `..` joins and ad-hoc plurals** with one sentence each
    (`shop.parts_grow` and `shop.levels_to_spend` show how).
 6. **Replace `:upper()` on player text** with `Lang.upper`, after filling.
-7. **Fix the byte-wise loops** (`ui.drawTitle`, the rainbow letters, the
-   `:sub(1, 1)` and `:sub(1, 3)` sites, `game.lua`'s title-casing): step by
-   `s:gmatch(Lang.UTF8)`, or the first accent is a crash.
+7. **No byte-wise loops over text:** step by `s:gmatch(Lang.UTF8)`, or the
+   first accent is a crash. (Done: the wave headings `ui.heading`, the
+   rainbow letters, the feast tag, the Collection's family initial and the
+   shop's `SH.famLabel`; `game.lua`'s title-casing is gone.)
 8. **One text module** should own printing, width and wrapping: LÖVE's calls
    for pixel and Korean text, `cjkwrap.lua` where
    `Lang.INFO[code].wrap == "cjk"`, and the shaping module (`text.lua`, whose
@@ -204,6 +212,7 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
    libraries or fonts are missing.
 9. **In the screen walk,** add a switch for `Lang.setLanguage("qps")`, set
    `Lang.canDraw` from the fonts' `hasGlyphs`, and fail the walk if
-   `next(Lang.missing)` is not nil.
+   `next(Lang.missing)` is not nil. (Done: `WALK_LANG=qps`; the game sets
+   `Lang.canDraw` itself, `Say.useFonts` in main.lua.)
 10. **The language menu and its saved setting** come after the split. Steam
     cannot report six of the languages, so the menu is required.

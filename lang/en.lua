@@ -1,8 +1,8 @@
 -- Reef Reaper -- English, the source of every other language (format and key
 -- names: lang/README.md). The game reads its words from here: the data files
 -- (cards, grafts, creatures, the fish, tides, families, milestones and the
--- rest) keep only ids and numbers, and look their words up when drawn. The
--- screens' own text is still moving; tools/loc/left.lua counts what is left.
+-- rest) keep only ids and numbers, and look their words up when drawn, as
+-- do the screens; tools/loc/left.lua counts what stays in the code.
 
 return {
     lang = "en",
