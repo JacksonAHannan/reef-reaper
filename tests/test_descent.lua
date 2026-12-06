@@ -96,14 +96,14 @@ return {
         g.shields, g.purse = 1, 10
         Descent.apply(g, "whalefall")
         t.eq(g.shields, g.stats.shieldMax, "every layer mended")
-        t.eq(g.purse, 10 + Descent.WHALE * 2, "a feast of meat, by the depth left")
+        t.eq(g.purse, 10 + Descent.meat("whalefall", 2), "a feast of meat, by the depth left")
         g = fresh()
         Descent.apply(g, "nursery")
         t.eq(g.freeUpgrades, 1, "a free upgrade kept")
         g = fresh()
         local purse = g.purse
         Descent.apply(g, "wreck")
-        t.eq(g.purse, purse + Descent.WRECK * 2, "a hoard")
+        t.eq(g.purse, purse + Descent.meat("wreck", 2), "a hoard")
         t.eq(g.descentElites, Descent.WRECK_ELITES, "two more elites for the next wave")
         g = fresh()
         g.shields = 2
@@ -115,6 +115,29 @@ return {
         local pearls = g.run.bonusPearls or 0
         Descent.apply(g, "pearlbed")
         t.eq(g.run.bonusPearls, pearls + Descent.PEARLS)
+    end,
+
+    ["the descent's meat grows with the fish scale the shop prices by, and its card says so"] = function(t)
+        local Shop = require("shop")
+        t.eq(Descent.BOSS_EVERY, Game.BOSS_EVERY, "a boss every so many waves, as the game's")
+        for d = 1, 2 do
+            local scale = Shop.fishScale(d * Descent.BOSS_EVERY)
+            t.eq(Descent.meat("whalefall", d), math.floor(Descent.WHALE * d * scale + 0.5), "the whale fall, depth " .. d)
+            t.eq(Descent.meat("wreck", d), math.floor(Descent.WRECK * d * scale + 0.5), "the wreck, depth " .. d)
+            -- (as many common cards as before the waves held more fish)
+            local card = Shop.PRICE.common * Shop.priceFactor(d * Descent.BOSS_EVERY)
+            local was = Shop.PRICE.common * (1 + Shop.DEPTH * (d * Descent.BOSS_EVERY - 1))
+            t.near(Descent.meat("wreck", d) / card, Descent.WRECK * d / was, 0.01, "buys what it did, depth " .. d)
+            for _, id in ipairs({ "whalefall", "wreck" }) do
+                t.ok(Descent.gainText(id, d):find(Descent.meat(id, d) .. " meat", 1, true), id .. "'s card, depth " .. d)
+            end
+        end
+        t.eq(Descent.meat("nursery", 2), 0)
+        local on = Shop.FISH_PRICES
+        Shop.FISH_PRICES = false
+        local plain = Descent.meat("wreck", 2)
+        Shop.FISH_PRICES = on
+        t.eq(plain, Descent.WRECK * 2, "prices by depth alone: the old hoard")
     end,
 
     ["a Wreck's elites hunt the next wave, then no more"] = function(t)

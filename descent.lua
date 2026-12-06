@@ -5,7 +5,8 @@
 -- After the first and second bosses, between their spoils and the molt's
 -- shop, the creature sinks to the next depth past something: three of these,
 -- drawn from the draft's rng, and it stops at one. Each is a gain, some with
--- a cost; meat scales with the depth just left (d: the bosses beaten). What
+-- a cost; meat scales with the depth just left (d: the bosses beaten), and
+-- grows with the wave's fish as the shop's prices do (Descent.meat). What
 -- it gives can be spent in the molt's shop that follows.
 --   whalefall  every chitin layer mended, and WHALE x d meat
 --   nursery    a free upgrade, kept for the shop (as the Blood Tide's)
@@ -36,11 +37,15 @@ Descent.DEFS = {
 }
 Descent.ORDER = { "whalefall", "nursery", "wreck", "shrine", "pearlbed" }
 
--- How much meat an event pays after the bosses beaten (d).
+-- How much meat an event pays after the bosses beaten (d): WHALE or WRECK a
+-- depth, grown by the fish scale the shop prices by at that boss's wave
+-- (shop.lua Shop.fishScale; a boss every BOSS_EVERY waves, game.lua's), so
+-- the hoard buys what it did before the waves held more fish.
+Descent.BOSS_EVERY = 4
 function Descent.meat(id, d)
-    if id == "whalefall" then return Descent.WHALE * d end
-    if id == "wreck" then return Descent.WRECK * d end
-    return 0
+    local base = (id == "whalefall" and Descent.WHALE) or (id == "wreck" and Descent.WRECK)
+    if not base then return 0 end
+    return math.floor(base * d * require("shop").fishScale(d * Descent.BOSS_EVERY) + 0.5)
 end
 
 -- Three events for state, from rng (the draft's).
