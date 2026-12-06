@@ -1557,8 +1557,11 @@ function ui.loadProfile()
     ui.profile = ok and p or Save.defaults()
     -- The old shared Workshop carries over to every creature's tree, once.
     local moved = Workshop.migrate(ui.profile, Creatures.ORDER)
+    -- Achievements already earned are awarded now and the platform started;
+    -- later ones at each save of the profile (achievements.lua).
+    local earned = require("achievements").start(ui.profile)
     -- Milestones already reached (before they existed, or since) pay now.
-    if #Milestones.claim(ui.profile) > 0 or moved then pcall(Save.write, love.filesystem, ui.profile) end
+    if #Milestones.claim(ui.profile) > 0 or moved or earned then pcall(Save.write, love.filesystem, ui.profile) end
 end
 
 -- First-time tips (tips.lua): a short note beside each part of the game the
@@ -18681,6 +18684,8 @@ function ui.paceScreen()
 end
 
 function love.update(dt)
+    -- A store's overlay opening pauses play, as losing focus does (platform.lua).
+    if require("platform").update(dt) then love.focus(false) end
     ui.paceScreen()
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
     if game and game.mode ~= ui.lastMode then
@@ -19187,6 +19192,7 @@ end
 -- as leaving to the main menu does (2026-12-05, overnight: they lost it).
 function love.quit()
     pcall(ui.keepDiscoveries)
+    require("platform").shutdown()
     return false
 end
 
