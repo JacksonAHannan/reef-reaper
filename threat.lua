@@ -24,6 +24,8 @@
 --               not the pieces dropped, which are too few to scale evenly
 --   shard       x a mothership's chance to drop a chitin shard
 --   budget      x the fish in a wave
+--   fish        x the fish in a wave, the base game's gentler start
+--               (Threat.fishFactor: 0.70 at Threat 0 up to 1.00 at Threat 5)
 --   bossHp      x every boss part's health
 --   bossTempo   x the boss's clock (its attacks and sway come faster)
 --   rerolls     + the reroll charges a run starts with
@@ -104,7 +106,7 @@ function Threat.added(level)
     return out
 end
 
-local IDENTITY = { dive = 1, shotSpeed = 1, older = 0, meat = 1, shard = 1, budget = 1,
+local IDENTITY = { dive = 1, shotSpeed = 1, older = 0, meat = 1, shard = 1, budget = 1, fish = 1,
                    bossHp = 1, bossTempo = 1, rerolls = 0, speed = 1, torchfin = false }
 
 -- A level clamped to 0..MAX (whole numbers).
@@ -112,11 +114,28 @@ function Threat.clamp(level)
     return math.max(0, math.min(Threat.MAX, math.floor(tonumber(level) or 0)))
 end
 
+-- The base game starts gentler (the owner, after playtest build 12, 2026-12-06:
+-- "Starting difficulty is too high"; their pick: "Base game should have 30%
+-- fewer enemies, with the current numbers for enemies kept at higher
+-- difficulties", ramping back evenly by Threat 5). Every wave's fish, at a
+-- level, are this many times what the wave table holds: 0.70 at Threat 0, 0.06
+-- more each level, 1.00 from Threat 5 up (today's numbers exactly). The
+-- fish alone: their health, their shots and the bosses are as they were. The
+-- shop's prices and the level cost follow it (waves.lua Waves.fishScale), as
+-- they follow a wave's fish.
+Threat.FISH_START, Threat.FISH_STEP, Threat.FISH_FULL = 0.70, 0.06, 5
+function Threat.fishFactor(level)
+    level = Threat.clamp(level)
+    if level >= Threat.FISH_FULL then return 1 end
+    return math.floor((Threat.FISH_START + Threat.FISH_STEP * level) * 100 + 0.5) / 100
+end
+
 -- The rules in force in a zone: every rule up to its last, combined
 -- (factors multiply, rerolls add, the largest older chance holds).
 function Threat.rules(level)
     local r = {}
     for k, v in pairs(IDENTITY) do r[k] = v end
+    r.fish = Threat.fishFactor(level)
     for i = 1, Threat.ZONES[Threat.clamp(level)].upTo do
         for k, v in pairs(Threat.RULES[i].rule) do
             if type(v) == "boolean" then

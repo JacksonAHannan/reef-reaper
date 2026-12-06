@@ -131,7 +131,8 @@ return {
     ["empty slots are refilled while the budget lasts"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
-        local spare = require("waves").build(1).budget - 24      -- 24 slots in wave 1's top formation
+        -- (24 slots in wave 1's top formation; the budget as the Threat's fish thin it: waves.lua Waves.thin)
+        local spare = math.floor(require("waves").build(1).budget * require("threat").fishFactor(0) + 0.5) - 24
         t.eq(g.budgetLeft, spare)
         -- The flanks' fish are held for their pulses: the top refills from the rest.
         local held = 0

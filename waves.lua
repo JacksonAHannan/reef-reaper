@@ -627,12 +627,42 @@ function Waves.themed(spec, src, T, by, k, id)
     return spec
 end
 
+-- The Threat's fish factor (threat.lua Threat.fishFactor: x0.70 at Threat 0
+-- up to x1.00 at Threat 5, the owner, 2026-12-06) and the Threat rules'
+-- bigger shoals, applied to a built wave's fish in ONE place, here, for
+-- every kind of wave (plain, themed, endless): swarm.lua spawnWave calls it.
+-- The wave's budget, the fish it spends in all (its formation's places and
+-- the reinforcements; never below its places), times both; the Convoy's
+-- escorts and the Sardine Run's ball, fish a wave holds outside the budget,
+-- times the Threat's factor. Whole fish, rounded to the nearest, a school or
+-- an escort never under one. The bosses and champions are no part of it.
+function Waves.thin(spec, budgetMul, fishMul)
+    budgetMul, fishMul = budgetMul or 1, fishMul or 1
+    spec.budget = math.max(#spec.slots, math.floor(spec.budget * budgetMul * fishMul + 0.5))
+    if spec.convoy and fishMul ~= 1 then
+        local n = math.max(1, math.floor(#spec.convoy.escort * fishMul + 0.5))
+        spec.convoy.escort = spec.convoy.escort:sub(1, n)
+    end
+    if spec.sardines and fishMul ~= 1 then
+        spec.sardines.n = math.max(1, math.floor(spec.sardines.n * fishMul + 0.5))
+    end
+    return spec
+end
+
 -- How many times today's fish wave n holds with the pace table (its plain
 -- form's budget, walls included, over the same with the table's entry at 1):
 -- the meat a wave brings grows by it, so the level cost does too (game.lua
--- Game.levelNeed), keeping the levels at about the waves they came at.
+-- Game.levelNeed), keeping the levels at about the waves they came at. With
+-- a Threat level (threat), times that level's fish factor: a run at Threat 0
+-- holds 0.70 of the fish, brings 0.70 of the meat, and its levels and shop
+-- cost 0.70 of the meat. (Without one, the base wave table's.)
 local scaleCache = {}
-function Waves.fishScale(n)
+function Waves.fishScale(n, threat)
+    local f = threat and require("threat").fishFactor(threat) or 1
+    return Waves.baseScale(n) * f
+end
+
+function Waves.baseScale(n)
     n = math.max(1, n or 1)
     local mul = Waves.budgetMul(n)
     local c = scaleCache[n]

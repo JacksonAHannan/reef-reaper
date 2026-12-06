@@ -281,7 +281,7 @@ return {
         t.ok(cr, "a carrier sets out")
         escorts = 0
         for _, a in ipairs(g.aliens) do if a.state == "escort" and a.escortOf == cr then escorts = escorts + 1 end end
-        t.eq(escorts, 6, "its escort")
+        t.eq(escorts, 4, "its escort: six at Threat 5, 0.70 of them at Threat 0 (waves.lua Waves.thin)")
         local x = cr.cx
         wait(g, 1)
         t.ok((cr.cx - x) * cr.dir > 30, "crossing")

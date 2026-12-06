@@ -258,7 +258,7 @@ end
 local function spawnWave(state, instant)
   local spec = Waves.build(state.wave, state.run and state.run.themes and state.run.themes[state.wave])
   local R = state.threatRules
-  spec.budget = math.max(#spec.slots, math.floor(spec.budget * R.budget + 0.5))
+  Waves.thin(spec, R.budget, R.fish)                  -- (the Threat's fish: waves.lua Waves.thin)
   spec.dive = spec.dive * R.dive
   spec.speed = spec.speed * R.speed
   -- The Torchfins are a difficulty (threat.lua, from Midnight I; the owner,
