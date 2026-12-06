@@ -116,7 +116,11 @@ end
 -- The wheel scrolls the Collection's grid.
 function love.wheelmoved(dx, dy)
     if app.game and ui.collection.open and dy ~= 0 then
-        ui.collection.scroll = (ui.collection.scroll or 0) - dy
+        if not ui.collection.held and ui.COLLECTION_TABS[ui.collection.tab] == "RECORDS" then
+            if ui.recordsPage() == 2 then ui.scrollAchievements(-dy) end
+        else
+            ui.collection.scroll = (ui.collection.scroll or 0) - dy
+        end
     end
 end
 
@@ -213,6 +217,14 @@ function love.mousepressed(mx, my, button)
         ui.descentActivate(i)
     elseif what == "colltab" then
         ui.collection.tab, ui.collection.index = i, 1
+        Sound.play("hit", 1.6)
+    elseif what == "collrecpage" then
+        ui.collection.recPage = i
+        Sound.play("hit", 1.6)
+    elseif what == "collrecscroll" then
+        local x, y, w, h = ui.collectionRect()
+        local _, _, _, rows = ui.achLayout(x, y, w, h)
+        ui.scrollAchievements(i * rows)
         Sound.play("hit", 1.6)
     elseif what == "collcell" then
         ui.collection.index = i

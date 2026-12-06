@@ -17,6 +17,8 @@ local Traits = require("traits")
 local Threat = require("threat")
 local Controls = require("controls")
 local Kit = require("ui_kit")
+local Achievements = require("achievements")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, HUD_H, FOOT_H, IVORY = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H, app.IVORY
 local MINT, CORAL, AMBER, RULE, tint, now = app.MINT, app.CORAL, app.AMBER, app.RULE, app.tint, app.now
 local ROMAN, fx, ui, fonts, prompts = app.ROMAN, app.fx, app.ui, app.fonts, app.prompts
@@ -356,10 +358,123 @@ local function mmss(s)
     s = math.floor((tonumber(s) or 0) + 0.5)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
+-- RECORDS has two pages, STATS (below) and ACHIEVEMENTS, chosen by two
+-- buttons under the tabs (a click) or LEFT/RIGHT (a key, the D-pad); nothing
+-- on either page waits on the pointer.
+ui.RECORDS_PAGES = { "stats", "achievements" }
+local ACH_COLS = 1
+function ui.recordsPage() return ui.collection.recPage == 2 and 2 or 1 end
+
+-- The page buttons; their rects are kept for the mouse.
+local function drawPageButtons(x, y, w)
+    local C = ui.collection
+    local p = ui.profile or {}
+    local done = 0
+    for _, a in ipairs(Achievements.LIST) do if Achievements.unlocked(p, a.id) then done = done + 1 end end
+    local labels = { Lang.t("records.page.stats"),
+        Lang.t("records.page.achievements") .. "  " .. Lang.t("records.ach.count", { done = done, total = #Achievements.LIST }) }
+    local bw, bh, gap = 300, 26, 10
+    local bx = x + math.floor((w - (2 * bw + gap)) / 2)
+    C.pageRects = {}
+    for i, label in ipairs(labels) do
+        local on = ui.recordsPage() == i
+        local rx = bx + (i - 1) * (bw + gap)
+        ui.button(on and "focus" or "normal", rx, y + 108, bw, bh)
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
+        love.graphics.printf(label, rx, y + 108 + math.floor((bh - fonts.small:getHeight()) / 2), bw, "center")
+        C.pageRects[i] = { rx, y + 108, bw, bh }
+    end
+end
+
+-- The rows an ACHIEVEMENTS page shows at once, and the most it scrolls.
+function ui.achLayout(x, y, w, h)
+    local top, bottom = y + 144, y + h - 52
+    local per = fonts.small:getHeight() + 11
+    local rows = math.max(1, math.floor((bottom - top) / per))
+    local total = math.ceil(#Achievements.LIST / ACH_COLS)
+    return top, bottom, per, rows, math.max(0, total - rows)
+end
+
+function ui.scrollAchievements(rows)
+    local C = ui.collection
+    local x, y, w, h = ui.collectionRect()
+    local _, _, _, _, most = ui.achLayout(x, y, w, h)
+    C.achScroll = math.max(0, math.min(most, math.floor((C.achScroll or 0) + rows)))
+end
+
+function ui.drawAchievements(x, y, w, h)
+    local C = ui.collection
+    local p = ui.profile or {}
+    local top, bottom, per, rows, most = ui.achLayout(x, y, w, h)
+    C.achScroll = math.max(0, math.min(most, math.floor(C.achScroll or 0)))
+    local lx = x + 40
+    local trackW = 10
+    local areaW = w - 80 - trackW - 8
+    local colW = areaW
+    love.graphics.setColor(0, 0, 0, 0.25)
+    love.graphics.rectangle("fill", lx - 10, top - 6, areaW + 20, bottom - top + 6, 8, 8)
+    local nameW = 290
+    local descW = colW - 26 - nameW - 16
+    for r = 0, rows - 1 do
+        local a = Achievements.LIST[C.achScroll + r + 1]
+        if a then
+            local cy = top + r * per
+            local got = Achievements.unlocked(p, a.id)
+            -- The state is a mark and a colour, never the colour alone: a ticked
+            -- box when done, an empty one when not.
+            love.graphics.setColor(tint(got and MINT or IVORY, got and 1 or 0.45))
+            love.graphics.rectangle("line", lx + 0.5, cy + 3.5, 15, 15)
+            if got then
+                love.graphics.setLineWidth(2)
+                love.graphics.line(lx + 4, cy + 11, lx + 7, cy + 15, lx + 13, cy + 7)
+                love.graphics.setLineWidth(1)
+            end
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(tint(got and AMBER or IVORY, got and 1 or 0.75))
+            local name = a.name:upper()
+            love.graphics.print(name, lx + 26, cy, 0, math.min(1, nameW / math.max(1, fonts.small:getWidth(name))), 1)
+            love.graphics.setColor(tint(IVORY, got and 0.75 or 0.62))
+            love.graphics.print(a.desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, fonts.small:getWidth(a.desc))), 1)
+        end
+    end
+    -- The scroll track: the thumb, and (a click) a page up or down.
+    local tx = lx + areaW + 14
+    C.achTrack = nil
+    if most > 0 then
+        local th = bottom - top
+        love.graphics.setColor(tint(IVORY, 0.12))
+        love.graphics.rectangle("fill", tx, top - 6, trackW, th + 6, 4, 4)
+        local bh = math.max(24, th * rows / (rows + most))
+        local by = top - 6 + (th + 6 - bh) * C.achScroll / most
+        love.graphics.setColor(tint(AMBER, 0.8))
+        love.graphics.rectangle("fill", tx, by, trackW, bh, 4, 4)
+        C.achTrack = { tx - 6, top - 6, trackW + 12, th + 6 }
+    end
+end
+
+function ui.drawRecordsFooter(x, y, w, h)
+    local pr = prompts()
+    local kb = app.lastDevice ~= "gamepad"
+    local back = kb and "ESC" or pr.back
+    local group = kb and "TAB  NEXT GROUP" or ((pr == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
+    local page = kb and (Lang.t("records.hint.page_kb") .. (ui.recordsPage() == 2 and ("   " .. Lang.t("records.hint.scroll_kb")) or ""))
+        or Lang.t("records.hint.pad")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, 0.6))
+    love.graphics.printf(page .. "   " .. group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+end
+
 function ui.drawRecords(x, y, w, h)
+    drawPageButtons(x, y, w)
+    if ui.recordsPage() == 2 then
+        ui.drawAchievements(x, y, w, h)
+        ui.drawRecordsFooter(x, y, w, h)
+        return
+    end
     local p = ui.profile or {}
     local best = p.best or {}
-    local lx, top = x + 40, y + 124
+    local lx, top = x + 40, y + 144
     local colW = math.floor((w - 100) / 2)
     local rx = lx + colW + 30
     local bottom = y + h - 52
@@ -445,13 +560,7 @@ function ui.drawRecords(x, y, w, h)
         love.graphics.printf(mmss(r.time), rx, ry + lineH, colW, "right")
         ry = ry + per
     end
-    -- The footer.
-    local pr = prompts()
-    local kb = app.lastDevice ~= "gamepad"
-    local back = kb and "ESC" or pr.back
-    local group = kb and "TAB  NEXT GROUP" or ((pr == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
-    love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+    ui.drawRecordsFooter(x, y, w, h)
 end
 
 function ui.drawCollection()
@@ -658,7 +767,16 @@ function ui.collectionKey(key)
     local n = math.max(1, #ui.collList())             -- (RECORDS has no grid: nothing to move through)
     local cols = ui.collGrid(ui.collLayoutTab())
     local moved = true
-    if key == "left" or key == "a" then
+    local records = not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS"
+    if records and (key == "left" or key == "a" or key == "right" or key == "d") then
+        C.recPage = ((key == "left" or key == "a") and 1 or 2)
+    elseif records and (key == "up" or key == "w" or key == "down" or key == "s") then
+        if ui.recordsPage() == 2 then
+            ui.scrollAchievements((key == "up" or key == "w") and -1 or 1)
+        else
+            moved = false
+        end
+    elseif key == "left" or key == "a" then
         C.index = (C.index - 2) % n + 1
     elseif key == "right" or key == "d" then
         C.index = C.index % n + 1
@@ -697,6 +815,15 @@ function ui.collectionHit(mx, my)
     local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
     for i, r in pairs(C.tabRects or {}) do
         if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "tab", i end
+    end
+    if not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS" then
+        for i, r in pairs(C.pageRects or {}) do
+            if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "recpage", i end
+        end
+        local t = C.achTrack
+        if t and ui.recordsPage() == 2 and vx >= t[1] and vx <= t[1] + t[3] and vy >= t[2] and vy <= t[2] + t[4] then
+            return "recscroll", (vy < t[2] + t[4] / 2) and -1 or 1
+        end
     end
     for i, r in pairs(C.cellRects or {}) do
         if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "cell", i end

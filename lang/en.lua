@@ -65,6 +65,12 @@ return {
         ["setting.fullscreen.help_pad"] = "Fill the screen, keeping the picture's shape: bars where the screen is not 16:9.",
         ["setting.key.help"] = "Enter, then the new key (Esc keeps it). A key another action has: the two swap.",
         ["setting.key.help_move"] = "Enter, then the new key (Esc keeps it). The arrows always move too.",
+        ["records.page.stats"] = "STATS",
+        ["records.page.achievements"] = "ACHIEVEMENTS",
+        ["records.ach.count"] = "{done} / {total}",
+        ["records.hint.page_kb"] = "LEFT/RIGHT  PAGE",
+        ["records.hint.scroll_kb"] = "UP/DOWN  SCROLL",
+        ["records.hint.pad"] = "D-PAD  PAGE, SCROLL",
         ["setting.key.help_pad"] = "Binding a key needs a keyboard. The CONTROLLER tab sets the buttons.",
 
         ["family.venom.name"] = "Venom",
