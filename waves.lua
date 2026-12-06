@@ -120,7 +120,11 @@ Waves.PRESSURE = { BUDGET = 1.35, TIMERS = 0.8, SCHOOL = 1 }
 -- new table to paste here; `lovec lab pace` checks it.
 -- Fitted 2026-12-05 at 797b23d (lab pace fit: the mid build's medians
 -- 60.8-71.7 s, 13.5 min of waves; with the table at 1 they were 16.9-54.6 s,
--- 6.5 min).
+-- 6.5 min). Checked that night once the grown hitbox and the gating had
+-- merged (the ladder rebuilt): the fit kept every entry, the mid build's
+-- medians 62.2-73.6 s, 13.7 min. The shop's prices (shop.lua FISH_PRICES),
+-- the level cost and the fish counts of milestones.lua and achievements.lua
+-- follow this table: look at the counts again after a refit.
 Waves.BUDGET_BY_WAVE = { 6.82, 6.00, 4.91, 5.12, 4.25, 4.22, 2.66, 3.12, 1.66, 3.00, 1.82, 1.65 }
 function Waves.budgetMul(n)
     local T = Waves.BUDGET_BY_WAVE

@@ -32,7 +32,7 @@ local Achievements = {}
 --   CHAIN      the longest chain of a run's waves went from about 415 to
 --              1,060, so 50 is now 125;
 --   QUICK_WIN  a win's play (waves and bosses) went from about 8.4 min (the
---              slowest creature 11) to 21 (27), so 15 min is now 35.
+--              slowest creature 11) to 21.5 (27), so 15 min is now 35.
 -- (milestones.lua's Devourer and Bottomless likewise.)
 Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 2200, 125, 35 * 60
 Achievements.CARDS_SEEN, Achievements.CARDS_BADGED, Achievements.FISH_MET = 100, 50, 12
