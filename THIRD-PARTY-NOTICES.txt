@@ -1,0 +1,218 @@
+# The notices that ship with the game. Package.cmd puts this file into both
+# downloads (inside reef-reaper.love, and beside ReefReaper.exe), without
+# these lines: tools\release\stage.ps1 drops every line that starts with "#".
+# When something third-party is added to what ships, add it here in the same
+# commit; tests\test_build.lua checks the sound samples and packs.
+REEF REAPER: THIRD-PARTY NOTICES
+
+The work of others that comes with this game, and its terms. Nothing here
+grants any right to the game itself (Ulysses Bloom Studios).
+
+  1. The engine and libraries (the Windows download)
+  2. Fonts
+  3. Sound and music
+  4. Reference photographs
+
+
+1. THE ENGINE AND LIBRARIES (THE WINDOWS DOWNLOAD)
+
+The game runs on LOVE 11.5 (https://love2d.org/), under the zlib licence.
+The Windows download includes it: ReefReaper.exe is LOVE's love.exe with its
+icon and file properties changed and the game appended, beside LOVE's own
+libraries, unchanged. reef-reaper.love holds the game alone and runs on a
+copy of LOVE you install.
+
+1.1 In LOVE-license.txt
+
+LOVE-license.txt, beside ReefReaper.exe, is LOVE's own licence file,
+unchanged. It names these with their copyrights and gives their licence
+texts: LOVE, ENet, FreeType, GLAD, glslang, lua-compat-5.3, lua-enet, LuaJIT,
+Lua's UTF-8 module, LuaSocket, LZ4, LodePNG, TinyEXR, UTF8-CPP, xxHash,
+dr_flac, stb_image, libmpg123 and OpenAL Soft.
+
+Portions of this software are copyright (c) 2017 The FreeType Project
+(www.freetype.org). All rights reserved. This software is based in part on
+the work of the FreeType Team.
+
+libmpg123 (mpg123.dll, version 1.25.6) and OpenAL Soft (OpenAL32.dll,
+version 1.19.1) are under the GNU Lesser General Public License; its text is
+in LOVE-license.txt. This game uses both as separate libraries, as LOVE ships
+them: you may replace either DLL with your own build of it. Their source code
+is at https://www.mpg123.de/ and https://openal-soft.org/, and as LOVE builds
+them at https://github.com/love2d/megasource (branch 11.x).
+
+1.2 Also in the download
+
+SDL 2.28.5 (SDL2.dll; https://libsdl.org/)
+  Copyright (C) 1997-2023 Sam Lantinga <slouken@libsdl.org>. zlib licence.
+PhysicsFS (https://icculus.org/physfs/)
+  Copyright (c) 2001-2022 Ryan C. Gordon <icculus@icculus.org> and others.
+  zlib licence.
+zlib 1.2.12 (https://zlib.net/)
+  Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler. zlib licence.
+Box2D (https://box2d.org/)
+  Copyright (c) 2006-2009 Erin Catto. zlib licence.
+ddsparse
+  Copyright (c) 2013-2023 Sasha Szpakowski. zlib licence.
+libogg 1.3.2, libvorbis 1.3.5 and libtheora 1.1.1 (https://xiph.org/)
+  Copyright (c) 2002 (libogg), 2002-2008 (libvorbis) and 2002-2009
+  (libtheora) Xiph.org Foundation. BSD licence, below.
+libmodplug 0.8.8.4 (https://github.com/Konstanty/libmodplug)
+  In the public domain.
+Noise1234, by Stefan Gustavson
+  In the public domain.
+Wuff, a small WAVE reader
+  Part of LOVE's sources, with no separate notice there.
+Microsoft Visual C++ 2013 runtime (msvcp120.dll, msvcr120.dll)
+  (c) Microsoft Corporation. Redistributed under Microsoft's terms for the
+  Visual C++ redistributable files.
+
+The zlib licence, as it applies to each library above that names it:
+
+  This software is provided 'as-is', without any express or implied
+  warranty. In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+The BSD licence of libogg, libvorbis and libtheora:
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  - Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+  - Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+  - Neither the name of the Xiph.org Foundation nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+  A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+  OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+#
+# RESERVED: text shaping (W19, text.lua), when it ships: HarfBuzz (with the
+# licence of its Microsoft tables, src\ms-use) and SheenBidi. Their licence
+# files are the ones tools\shaping\build.ps1 gathers. Add them here as 1.3,
+# or point to the files it puts beside the exe.
+#
+# RESERVED: Steam, when the Steam build ships: luasteam (MIT) and the
+# Steamworks redistributable (steam_api64.dll), as 1.4.
+#
+
+2. FONTS
+
+The game's pixel lettering was drawn for it.
+
+The error screen, and text if the pixel lettering cannot load, use Bitstream
+Vera Sans, the font built into LOVE:
+
+  Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera
+  is a trademark of Bitstream, Inc.
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of the fonts accompanying this license ("Fonts") and associated
+  documentation files (the "Font Software"), to reproduce and distribute the
+  Font Software, including without limitation the rights to use, copy,
+  merge, publish, distribute, and/or sell copies of the Font Software, and to
+  permit persons to whom the Font Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright and trademark notices and this permission notice shall
+  be included in all copies of one or more of the Font Software typefaces.
+
+  The Font Software may be modified, altered, or added to, and in particular
+  the designs of glyphs or characters in the Fonts may be modified and
+  additional glyphs or characters may be added to the Fonts, only if the
+  fonts are renamed to names not containing either the words "Bitstream" or
+  the word "Vera".
+
+  This License becomes null and void to the extent applicable to Fonts or
+  Font Software that has been modified and is distributed under the
+  "Bitstream Vera" names.
+
+  The Font Software may be sold as part of a larger software package but no
+  copy of one or more of the Font Software typefaces may be sold by itself.
+
+  THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+  COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM
+  OR THE GNOME FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR
+  CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT
+  SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+  Except as contained in this notice, the names of Gnome, the Gnome
+  Foundation, and Bitstream Inc., shall not be used in advertising or
+  otherwise to promote the sale, use or other dealings in this Font Software
+  without prior written authorization from the Gnome Foundation or Bitstream
+  Inc., respectively. For further information, contact: fonts at gnome dot
+  org.
+
+#
+# RESERVED: translation fonts, when they ship: the Noto fonts for the shaped
+# scripts (W19; SIL OFL 1.1) and Fusion Pixel for Chinese, Japanese and
+# Korean (SIL OFL 1.1), each with its OFL text.
+#
+
+3. SOUND AND MUSIC
+
+3.1 Sound effects
+
+Processed from sound packs by Kenney (https://www.kenney.nl/), released under
+Creative Commons Zero (CC0 1.0,
+https://creativecommons.org/publicdomain/zero/1.0/): Interface Sounds,
+Impact Sounds, Sci-Fi Sounds, Digital Audio and Music Jingles. Some effects
+add layers, or are made entirely, with the game's own synthesis.
+
+3.2 Music
+
+The songs were written for the game in Strudel (https://strudel.cc/); every
+voice in them, the drums included, is synthesised, with no samples.
+
+The boss fights' layers were written for the game in LMMS 1.2.2
+(https://lmms.io/), with its instruments (among them ZynAddSubFX) and these
+samples that come with LMMS: drums/crash01.ogg, drums/crash02.ogg,
+drums/tom_low01.ogg, drums/wood01.ogg, effects/stop01.ogg,
+misc/electric_ping01.ogg and misc/metalish_dong01.ogg.
+
+
+4. REFERENCE PHOTOGRAPHS
+
+The game's pixel art was drawn with photographs of real animals as study
+references; no photograph is part of the game. With thanks to: Edith Widder
+and NOAA Ocean Exploration (Operation Deep Scope; Atolla, Chiroteuthis); NOAA
+Okeanos Explorer (Crossota millsae); Vsevolod Rudyi (Periphylla, CC BY 4.0);
+Catriona Munro, Stefan Siebert, Felipe Zapata, Mark Howison, Alejandro
+Damian-Serrano, Samuel H. Church, Freya E. Goetz, Philip R. Pugh, Steven H. D.
+Haddock and Casey W. Dunn (siphonophores, CC BY 4.0); MPF (lion's mane,
+CC BY-SA 4.0); ImagePerson (sea nettle, CC BY 4.0); Daniel Williford
+(pyrosome, CC BY 4.0); Oregon Department of Fish & Wildlife (salp chain,
+CC BY-SA 2.0). Full sources and licences: art/reference/deep-sea/SOURCES.md in
+the source repository. None of them endorses this game.
