@@ -207,6 +207,19 @@ ui.THREAT_GAP = 6
 ui.DEPTH_BAND = { w = 108, h = 39 }           -- a band: 36 x 13 art px at 3x
 ui.DEPTH_ANIM = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
 ui.DEPTH_WATER = { [0] = hex("#5CC2EB"), hex("#2159A0"), hex("#0F1F4D"), hex("#0D0A24"), hex("#07050F") }
+-- What a level not yet opened says in its place on the column: "band" for the
+-- first locked level of a zone whose I is locked too (LOCKED, centred on the
+-- whole band, 39 px: room for the word); "half" for a II whose I is open
+-- (only its numeral, dimmed: the half band is 19 px, and the word, drawn taller
+-- than the font reports, ran under the amber bracket round the I above it,
+-- W32); nil for the level below a "band" one, which the same word covers.
+function ui.depthLockKind(lv, open)
+    if lv <= open then return nil end
+    if lv % 2 == 0 then return "band" end
+    if lv - 1 <= open then return "half" end
+    return nil
+end
+
 function ui.threatPickLayout(w)
     local open, level = ui.threatOpen(), ui.threatLevel()
     local smallH = Say.height(fonts.small)
@@ -288,11 +301,13 @@ function ui.drawThreatPick(x, y, w)
         if lv > open then
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.5)
             love.graphics.rectangle("fill", x, hy, B.w, half)
-            local first = (lv % 2 == 0) or (lv - 1 <= open)    -- (its zone's first locked half)
-            if first then
-                local hh = (lv % 2 == 0) and B.h or half
+            local kind = ui.depthLockKind(lv, open)
+            if kind == "band" then                         -- (LOCKED, centred on the whole band)
                 love.graphics.setColor(tint(IVORY, 0.4))
-                Say.printf(Lang.t("depth.locked"), x, hy + (hh - smallH) / 2, B.w, "center")
+                Say.printf(Lang.t("depth.locked"), x, hy + (B.h - smallH) / 2, B.w, "center")
+            elseif kind == "half" then                     -- (a half band cannot hold the word clear of the bracket above it)
+                love.graphics.setColor(tint(IVORY, 0.4))
+                Say.print(Threat.ZONES[lv].half, x + 4, hy + (half - smallH) / 2)
             end
         else
             love.graphics.setColor(tint(IVORY, 0.75))
