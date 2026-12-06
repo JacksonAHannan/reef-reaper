@@ -4,8 +4,13 @@ Reference only: do not trace these or ship them in the game. Downloaded
 2026-11-28 from Wikimedia Commons. Licence and author were read from each
 file's own Commons page (Commons API `extmetadata`); the licence column is what
 Commons reports. Files are the original or a 1280 px-wide Commons thumbnail
-rendition. Credits for CC BY and CC BY-SA must be kept if any of these are ever
-redistributed. Species names follow the Commons title or description; where I
+rendition (the sea nettle a 960 px one); no file was otherwise altered.
+Credits for CC BY and CC BY-SA must be kept if any of these are ever
+redistributed. Licence texts: CC BY 4.0
+<https://creativecommons.org/licenses/by/4.0/>, CC BY-SA 4.0
+<https://creativecommons.org/licenses/by-sa/4.0/>, CC BY-SA 2.0
+<https://creativecommons.org/licenses/by-sa/2.0/>, CC0
+<https://creativecommons.org/publicdomain/zero/1.0/>. Species names follow the Commons title or description; where I
 could not confirm a species the row says so. Two Commons files are historical
 illustrations, not photos, and are marked as such.
 
@@ -23,8 +28,8 @@ Used by `research/bioluminescence-visuals.md`.
 | `lampocteis-cruentiventer_schwark.jpg` | Bloody-belly comb jelly; *Lampocteis cruentiventer* | <https://commons.wikimedia.org/wiki/File:Lampocteis_at_the_Monterey_Bay_Aquarium.jpg> | Ryan Schwark | CC0 | Deep red body that swallows light, with comb rows still glinting; red body plus rainbow rows. |
 | `beroe-abyssicola_gok.jpg` | Cigar comb jelly; *Beroe abyssicola* | <https://commons.wikimedia.org/wiki/File:Beroe_abyssicola_GoK.jpg> | Unknown author; Commons marks public domain, provenance not verified | Public domain | Sac-shaped body with long comb rows; a diver silhouette with colour streaming down it. |
 | `marrus-orthocanna_raskoff.jpg` | Physonect siphonophore; *Marrus orthocanna* | <https://commons.wikimedia.org/wiki/File:Marrus_orthocanna.jpg> | Kevin Raskoff, Monterey Peninsula College | Public domain | Coiled red-orange stem with bell cluster and tentacles; chain-on-a-curve silhouette. |
-| `praya-dubia_munro.jpg` | Giant siphonophore; *Praya dubia* | <https://commons.wikimedia.org/wiki/File:Praya_dubia_(Giant_siphonophore).jpg> | Catriona Munro, Stefan Siebert, Felipe Zapata, Mark Howison, Alejandro Damian-Serrano, Samuel H. Church, Freya E.Goetz,  | CC BY 4.0 | Long translucent chain of repeating units; repeated-segment animation. |
-| `apolemia-sp_munro.jpg` | Apolemia siphonophore; *Apolemia sp.* | <https://commons.wikimedia.org/wiki/File:Apolemia_sp.jpg> | Catriona Munro, Stefan Siebert, Felipe Zapata, Mark Howison, Alejandro Damian-Serrano, Samuel H. Church, Freya E.Goetz,  | CC BY 4.0 | Spiral of bell and polyp clusters with fine tentacles; helix path for a chain enemy. |
+| `praya-dubia_munro.jpg` | Giant siphonophore; *Praya dubia* | <https://commons.wikimedia.org/wiki/File:Praya_dubia_(Giant_siphonophore).jpg> | Catriona Munro, Stefan Siebert, Felipe Zapata, Mark Howison, Alejandro Damian-Serrano, Samuel H. Church, Freya E. Goetz, Philip R. Pugh, Steven H. D. Haddock, Casey W. Dunn | CC BY 4.0 | Long translucent chain of repeating units; repeated-segment animation. |
+| `apolemia-sp_munro.jpg` | Apolemia siphonophore; *Apolemia sp.* | <https://commons.wikimedia.org/wiki/File:Apolemia_sp.jpg> | Catriona Munro, Stefan Siebert, Felipe Zapata, Mark Howison, Alejandro Damian-Serrano, Samuel H. Church, Freya E. Goetz, Philip R. Pugh, Steven H. D. Haddock, Casey W. Dunn | CC BY 4.0 | Spiral of bell and polyp clusters with fine tentacles; helix path for a chain enemy. |
 | `pyrosoma-atlanticum_williford.jpg` | Pyrosome (fire body); *Pyrosoma atlanticum* | <https://commons.wikimedia.org/wiki/File:Pyrosoma_atlanticum_78318320.jpg> | Daniel Williford | CC BY 4.0 | Hollow tube with a lit surface; a tube-shaped enemy with dotted zooids. |
 | `salp-chain_odfw.jpg` | Salp chain; *Salp, aggregate chain (species not stated)* | <https://commons.wikimedia.org/wiki/File:23_salpchain_frierson_odfw_(8253212250).jpg> | Oregon Department of Fish & Wildlife | CC BY-SA 2.0 | Transparent chain of repeating blobs with dark gut cores; a swarm in a line. |
 | `firefly-squid-watasenia_inaturalist.jpg` | Firefly squid; *Watasenia scintillans* | <https://commons.wikimedia.org/wiki/File:Watasenia_scintillans_002.jpg> | iNaturalist user: kamataryo | CC0 | Small squid with photophore dots on arms and body; sparkle-dot placement. |
@@ -46,6 +51,12 @@ Used by `research/bioluminescence-visuals.md`.
 | `cyanea-capillata_wcarter.jpg` | Lion's mane jellyfish; *Cyanea capillata* (added 2026-11-30, jellyfish boss) | <https://commons.wikimedia.org/wiki/File:Lion%27s_mane_jellyfish_in_Gullmarn_fjord_at_S%C3%A4mstad_3.jpg> | W.carter | CC0 | A broad lobed bell glowing through from a central star, and a curtain of fine tentacles streaming behind; the boss's bell and its mass of whips. 1280 px rendition. |
 | `cyanea-capillata_mpf.jpg` | Lion's mane jellyfish; *Cyanea capillata* (added 2026-11-30) | <https://commons.wikimedia.org/wiki/File:Cyanea_capillata,_North_Sea_off_Blyth,_Northumberland_1.jpg> | MPF | CC BY-SA 4.0 | The scalloped, translucent margin round a dense core, and the tentacles gathering into long trailing strands. 1280 px rendition. |
 | `chrysaora-fuscescens_imageperson.jpg` | Pacific sea nettle; *Chrysaora fuscescens* (added 2026-11-30) | <https://commons.wikimedia.org/wiki/File:Pacific_Sea_Nettle_Chrysaora_fuscescens_0093.jpg> | ImagePerson | CC BY 4.0 | Ruffled, frilly oral arms hanging from the bell centre and long thin marginal tentacles; the boss's oral arms and whips. 960 px rendition. |
+
+The two Atolla files appear to be the same photograph (one 3:2, one 4:3 with
+black padding), yet Commons gives them different credits and licences (CC BY-SA
+2.0, "NOAA Ocean Explorer"; CC BY-SA 4.0, Edith Widder). Credit both to Edith
+Widder / Operation Deep Scope (NOAA-OE); which licence is right is unknown, so
+both are kept to the stricter terms (share-alike, attribution).
 
 Not downloaded despite being chosen: the downloads for a NOAA lanternfish,
 a dinoflagellate wave photo (CC BY-SA 2.0), the *Tomopteris* photo (CC BY-SA
