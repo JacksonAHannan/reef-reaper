@@ -19,8 +19,6 @@ return {
     ["elites.lua"] = 17,
     ["families.lua"] = 20,
     ["fuse.lua"] = 14,
-    ["fx_bosses.lua"] = 3,
-    ["fx_events.lua"] = 23,
     ["fx_player.lua"] = 3,
     ["fx_world.lua"] = 1,
     ["game.lua"] = 16,

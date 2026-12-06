@@ -6,6 +6,7 @@
 local Say = require("say")
 local app = require("app")
 local Boss = require("boss")
+local Lang = require("lang")
 local Sprites = require("sprites")
 local Effects = require("effects")
 local Champions = require("champions")
@@ -893,7 +894,7 @@ function fx.drawGulper(state, ox, oy, alpha)
         local x, y = b.rig.inside(b)
         local need = T.swallow.bites
         local left = math.max(0, T.swallow.digest - b.swallow.t)
-        local text = string.format("DASH: BITE OUT %d/%d", b.swallow.bites, need)
+        local text = Lang.t("bossbar.bite_out", { n = b.swallow.bites, need = need })
         love.graphics.setFont(fonts.small)
         local tx = math.max(8, math.min(VIEW_W - 248, x - 120))             -- (on the screen)
         local ty = math.max(40, y - 70 * b.k)
@@ -2468,11 +2469,11 @@ function fx.drawBossBar(state)
         if open then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
-            Say.printf("OPEN", x, ay + 6, w, "center")
+            Say.printf(Lang.t("bossbar.open"), x, ay + 6, w, "center")
         elseif (b.enraged or 0) > 0 then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.7 + 0.3 * math.sin(now() * 12))
-            Say.printf("ENRAGED", x, ay + 6, w, "center")
+            Say.printf(Lang.t("bossbar.enraged"), x, ay + 6, w, "center")
         end
     end
 end

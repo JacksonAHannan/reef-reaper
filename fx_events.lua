@@ -63,7 +63,7 @@ local function handleEvent(e)
             Sound.play("pickup")
         end
     elseif kind == "currentwarn" then
-        app.toast = { text = (e.dir > 0) and "THE CURRENT TURNS  >>>" or "<<<  THE CURRENT TURNS", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t((e.dir > 0) and "toast.current.right" or "toast.current.left"), color = AMBER, t0 = now() }
         Sound.play("wave", 0.6)
     elseif kind == "currentflow" then
         Sound.play("dash", 0.55)
@@ -76,18 +76,19 @@ local function handleEvent(e)
         Sound.play("hit", 0.7)
     elseif kind == "swap" then
         -- An organ swapped (body.lua): the new card took the old one's slot and tier.
-        app.toast = { text = Pool.name(e.to):upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.name(e.from):upper(),
+        app.toast = { text = Lang.t("toast.swap", { card = Lang.upper(Pool.name(e.to)), tier = ROMAN[e.tier], old = Lang.upper(Pool.name(e.from)) }),
             color = AMBER, t0 = now() }
     elseif kind == "rank" then
         ui.tip("families")
         -- A family rank reached (the item overhaul: families.lua).
-        app.toast = { text = e.family .. " " .. e.rank .. ": " .. Families.rankName(Families.RANKS[e.family][e.rank]):upper(),
+        app.toast = { text = Lang.t("toast.rank", { family = Lang.upper(Families.name(e.family)), step = e.rank,
+            rank = Lang.upper(Families.rankName(Families.RANKS[e.family][e.rank])) }),
             color = AMBER, t0 = now() }
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
     elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
-        app.toast = { text = "GRAFTED: " .. (Pool.def(e.id) and Pool.name(e.id):upper() or "?"), color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t("toast.grafted", { card = Pool.def(e.id) and Lang.upper(Pool.name(e.id)) or "?" }), color = AMBER, t0 = now() }
         Sound.play("bombready", 0.8)
         Effects.spawn(x, y, 40, AMBER, 280, 3)
     elseif kind == "bellhit" then                    -- the bell took a hit (graftfx.lua)
@@ -101,7 +102,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 10, AMBER, 90, 2)
         Sound.play("shieldup", 1.5)
     elseif kind == "overcharge" then                 -- three dash bites: overcharged
-        app.toast = { text = "OVERCHARGED", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t("toast.overcharged"), color = AMBER, t0 = now() }
         Effects.addRing(x, y, 90, 0.3)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
         Sound.play("bombready", 1.3)
@@ -274,7 +275,7 @@ local function handleEvent(e)
         fx.auraAt = now()                              -- the Anglerfish's aura swells (fx.drawAnglerAura)
     elseif kind == "skippearls" then
         -- A skip, or Calm Waters, at full chitin pays Pearls.
-        app.toast = { text = "+" .. (e.pearls or 0) .. " PEARLS", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t("toast.pearls", { n = e.pearls or 0 }), color = AMBER, t0 = now() }
         Sound.play("pickup", 1.3)
     elseif kind == "moltpick" then
         -- The molt (the design review, 2026-11-30): the creature grows into the
@@ -336,7 +337,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 14, MINT, 160, 3)
     elseif kind == "bossenter" then
         ui.tip("boss")
-        app.toast = { text = (e.bossKind and Boss.name(e.bossKind) or "BOSS"):upper(), color = CORAL, t0 = now() }
+        app.toast = { text = e.bossKind and Lang.upper(Boss.name(e.bossKind)) or Lang.t("toast.boss"), color = CORAL, t0 = now() }
         Sound.play("wave", 0.6)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
@@ -384,7 +385,7 @@ local function handleEvent(e)
             Effects.addRing(x, y, 120, 0.35)
             Effects.spawn(x, y, 22, IVORY, 320, 3)
             Effects.spawn(x, y, 10, fx.EMBER, 220, 2)
-            app.toast = { text = "PARRIED", color = AMBER, t0 = now() }
+            app.toast = { text = Lang.t("toast.parried"), color = AMBER, t0 = now() }
             Sound.play("parry"); Sound.duck(0.6, 0.08)
             app.flash = math.max(app.flash, 0.12)
             freeze(0.08)
@@ -396,7 +397,7 @@ local function handleEvent(e)
     elseif kind == "closedodge" then                     -- a dash through a strike as it lands
         Effects.addRing(x, y, 90, 0.3)
         Effects.spawn(x, y, 14, MINT, 260, 2)
-        app.toast = { text = "CLOSE DODGE", color = MINT, t0 = now() }
+        app.toast = { text = Lang.t("toast.close_dodge"), color = MINT, t0 = now() }
         Sound.play("closedodge")
         freeze(0.05)
     elseif kind == "bosspart" then
@@ -420,13 +421,13 @@ local function handleEvent(e)
     elseif kind == "swallowed" then                    -- the gulper's snap caught the creature (gulper.lua)
         Sound.play("eel_gulp", 0.8); Sound.duck(0.5, 0.3)
         Effects.addRing(x, y, 120, 0.3)
-        app.toast = { text = "SWALLOWED: DASH TO BITE OUT", color = CORAL, t0 = now() }
+        app.toast = { text = Lang.t("toast.swallowed"), color = CORAL, t0 = now() }
         shake(0.5)
         rumble(0.7, 0.9, 0.4)
     elseif kind == "swallowburst" then                 -- it bit its way out
         Effects.gore(x, y, 3, Effects.world)
         Effects.addRing(x, y, 200, 0.45)
-        app.toast = { text = "BURST OUT", color = MINT, t0 = now() }
+        app.toast = { text = Lang.t("toast.burst_out"), color = MINT, t0 = now() }
         Sound.play("parry"); Sound.duck(0.6, 0.08)
         app.flash = math.max(app.flash, 0.16)
         freeze(0.1)
@@ -434,13 +435,13 @@ local function handleEvent(e)
     elseif kind == "channelbreak" then                 -- three: the channel broken, the boss stunned and open
         Effects.addRing(x, y, 160, 0.4)
         Effects.spawn(x, y, 28, MINT, 340, 3)
-        app.toast = { text = "BROKEN", color = MINT, t0 = now() }
+        app.toast = { text = Lang.t("toast.broken"), color = MINT, t0 = now() }
         Sound.play("parry"); Sound.duck(0.6, 0.08)
         app.flash = math.max(app.flash, 0.14)
         freeze(0.1)
         shake(0.4)
     elseif kind == "bossenrage" then                   -- the channel completed: it enrages
-        app.toast = { text = "ENRAGED", color = CORAL, t0 = now() }
+        app.toast = { text = Lang.t("toast.enraged"), color = CORAL, t0 = now() }
         Sound.play("bossdeath", 1.6)
         shake(0.3)
     elseif kind == "bossmarks" then                    -- a salvo of marks is coming
@@ -522,7 +523,8 @@ local function handleEvent(e)
         -- It breaks apart (playtest 2026-11-29): every part still on it
         -- (the core, any armour) shatters into chunks, under a white flash,
         -- two shockwaves and a rainbow burst, as its meat cloud bursts out.
-        app.toast = { text = (e.bossKind and Boss.name(e.bossKind) or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t("toast.boss_falls", { boss = e.bossKind and Lang.upper(Boss.name(e.bossKind)) or Lang.t("toast.boss") }),
+            color = AMBER, t0 = now() }
         Sound.play("bossdeath")
         fx.bossFellAt = now()
         local b = e.boss
@@ -586,13 +588,13 @@ local function handleEvent(e)
         shake(0.15)
     elseif kind == "convoy" then                        -- (a Convoy's carrier sets out: attackers.lua)
         ui.tip("convoy")
-        app.toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t("toast.carrier"), color = AMBER, t0 = now() }
         Sound.play("convoy_horn", nil, fx.panX(x))
     elseif kind == "convoyescape" then
-        app.toast = { text = "THE CARRIER GOT AWAY", color = CORAL, t0 = now() }
+        app.toast = { text = Lang.t("toast.carrier_gone"), color = CORAL, t0 = now() }
         Sound.play("warp", 0.6, fx.panX(x))
     elseif kind == "convoyloot" then
-        app.toast = { text = "ITS HOLD: A FREE UPGRADE", color = MINT, t0 = now() }
+        app.toast = { text = Lang.t("toast.carrier_loot"), color = MINT, t0 = now() }
         Sound.play("levelup", 0.8)
         Effects.gore(x, y, 2)
     elseif kind == "latch" then                         -- (a Latcher clinging: attackers.lua)
@@ -639,7 +641,7 @@ local function handleEvent(e)
         shake(0.35)
         ui.tip("champion")
     elseif kind == "championdown" then
-        app.toast = { text = "CHAMPION EATEN", color = MINT, t0 = now() }
+        app.toast = { text = Lang.t("toast.champion_eaten"), color = MINT, t0 = now() }
         Sound.play("bossdeath", 0.7)
         Effects.gore(x, y, 2.5)
         shake(0.5)
@@ -767,8 +769,7 @@ local function handleEvent(e)
         Sound.play("bombready")
         Effects.spawn(x, y, 16, GORE.blood, 140, 3, -40)
     elseif kind == "molt" then
-        local name = (e.form == 3) and "LEVIATHAN" or "ADULT"
-        app.toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
+        app.toast = { text = Lang.t((e.form == 3) and "toast.molt.leviathan" or "toast.molt.adult"), color = AMBER, t0 = now() }
         Sound.play("wave")
         app.flash = math.max(app.flash, 0.2)
         Effects.spawn(x, y, 40, MINT, 300, 3)
