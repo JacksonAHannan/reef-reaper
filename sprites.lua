@@ -138,6 +138,25 @@ function Sprites.tierPlace(w, h)
     return s, math.floor(w / 2) - 12 * s, h - 9 - 3 * s
 end
 
+-- A card face's foot, h tall, in a font lh tall (the owner, 2026-12-05: the
+-- variant's label above the ornament, so both show). Offsets from the card's
+-- top: where the footnote ends, and, on a variant's card, the centre of its
+-- label (lh + 8 tall), which ends clear of the ornament; the footnote ends
+-- above the label.
+function Sprites.cardFoot(h, lh, variant)
+    if not variant then return h - 20 end
+    local pill = lh + 8
+    local centre = h - 19 - math.ceil(pill / 2)
+    return math.floor(centre - pill / 2) - 1, centre
+end
+
+-- Where an art card's text starts: 10 under its name (which ends at below),
+-- or 2 under it when the text (tall px) would not otherwise end by floor.
+function Sprites.cardTextTop(below, tall, floor)
+    if below + 10 + tall > floor then return below + 2 end
+    return below + 10
+end
+
 -- The ornament for a card of this family (nil: the greys as drawn) and tier,
 -- on the card at (x, y), w by h: over its frame, under its text.
 function Sprites:drawTier(family, tier, x, y, w, h, alpha)

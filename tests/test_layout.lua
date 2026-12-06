@@ -151,6 +151,64 @@ return {
         end
     end,
 
+    -- (The owner, 2026-12-05: the variant's label above the tier ornament,
+    -- the footnote above the label.)
+    ["every item's text clears its card's footnote, variant label and ornament"] = function(t)
+        local Pool, Creatures, Families = require("pool"), require("creatures"), require("families")
+        local Sprites = require("sprites")
+        local small, mid = font("font_pixel_small"), font("font_pixel")
+        local lh = small.height
+        local artH = setting("ui%.ART_W, ui%.ART_H = %d+, (%d+)")
+        local below = 16 + artH + 10 + mid.height                    -- (drawCardShell: where an art card's name ends)
+        local pw, ph = setting("ui%.ITEM_CARD = { w = (%d+), gap = %d+, gap4 = %d+, h = (%d+)")
+        local cw, ch = setting("local CARD_W, CARD_H, CARD_GAP, CARD_Y = (%d+), (%d+)")
+
+        -- The label ends above the ornament, the footnote above the label.
+        for _, h in ipairs({ ph, ch }) do
+            local foot, centre = Sprites.cardFoot(h, lh, true)
+            local _, _, ornament = Sprites.tierPlace(pw, h)
+            t.ok(centre + (lh + 8) / 2 <= ornament, "the label clears the ornament")
+            t.ok(foot <= centre - (lh + 8) / 2, "the footnote clears the label")
+            t.ok(Sprites.cardFoot(h, lh, false) <= ornament, "and without a variant, the ornament")
+        end
+
+        local function lines(id, w)
+            local n = 0
+            for tier = 1, 3 do
+                for _, c in ipairs(Creatures.ORDER) do n = math.max(n, small.lines(Pool.text(id, c, tier), w - 36)) end
+            end
+            return n
+        end
+        -- The longest footnote a pick writes (main.lua drawItemCard).
+        local note = 1
+        for _, id in ipairs(Pool.ORDER) do
+            local name = Pool.def(id).name:upper()
+            for _, s in ipairs({ "REPLACES " .. name .. " III", "SHAPES YOUR " .. name }) do
+                note = math.max(note, small.lines(s, pw - 36))
+            end
+        end
+        for _, f in ipairs(Families.ORDER) do
+            for _, step in ipairs(Families.RANK_STEPS) do
+                local r = Families.RANKS[f][step]
+                if r then note = math.max(note, small.lines(f .. " " .. step .. ": " .. r.name:upper(), pw - 36)) end
+            end
+        end
+        for _, id in ipairs(Pool.ORDER) do
+            for _, variant in ipairs({ false, true }) do
+                -- An item pick's card, with its longest footnote.
+                local tall = lines(id, pw) * lh
+                local floor = Sprites.cardFoot(ph, lh, variant) - note * lh
+                local bottom = Sprites.cardTextTop(below, tall, floor) + tall
+                t.ok(bottom <= floor, id .. " ends at " .. bottom .. " of a pick's " .. floor)
+                -- The Collection's card: no footnote.
+                tall = lines(id, cw) * lh
+                floor = Sprites.cardFoot(ch, lh, variant)
+                bottom = Sprites.cardTextTop(below, tall, floor) + tall
+                t.ok(bottom <= floor, id .. " ends at " .. bottom .. " of the Collection's " .. floor)
+            end
+        end
+    end,
+
     ["every stat upgrade's text fits a card of the four-card pick"] = function(t)
         local SB, Creatures = require("statbuffs"), require("creatures")
         local small = font("font_pixel_small")

@@ -2785,7 +2785,7 @@ function ui.drawVariantDots(found, cx, y)
     end
 end
 
--- The variant's pill on a card's bottom edge.
+-- The variant's pill at a card's foot (ui.variantMarkY).
 function ui.drawVariantMark(v, cx, y)
     local V = Cards.VARIANTS[v]
     if not V then return end
@@ -12362,6 +12362,10 @@ local BTN_H, BTN_Y = 58, 476
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
 ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
+-- An item pick's cards (gap4: four of them, with the Third Eye): wide and tall
+-- enough that every item's text clears its footnote and variant label
+-- (tests/test_layout.lua).
+ui.ITEM_CARD = { w = 296, gap = 30, gap4 = 12, h = 352, y = 124, btnY = 488 }
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
@@ -12405,10 +12409,10 @@ local function syncDraftUI()
         draftUI.denied = nil
         draftUI.cards = math.max(2, n)
         draftUI.rowId = nil
-        draftUI.cardW = (n >= 4) and 210 or CARD_W
-        draftUI.gap = (n >= 4) and 18 or CARD_GAP
+        local I = ui.ITEM_CARD
+        draftUI.cardW, draftUI.gap = I.w, (n >= 4) and I.gap4 or I.gap
         draftUI.cx, draftUI.btnW = VIEW_W / 2, CARD_W
-        draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
+        draftUI.cardH, draftUI.cardY, draftUI.btnY = I.h, I.y, I.btnY
         -- A stat pick is laid out like the shop: the body's side on the left
         -- (the owner, 2026-12-01), the cards and buttons right of it.
         -- (A graft pick too, its graft previewed on the creature: the owner,
@@ -12418,6 +12422,7 @@ local function syncDraftUI()
             draftUI.gap = (n >= 4) and 10 or 20
             draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
             draftUI.btnW = 224
+            draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
             -- A graft's text runs long: a wider, taller card, lower (its
             -- crown clear of the heading), the buttons under it.
             if game.draft.kind == "graft" then
@@ -12975,7 +12980,8 @@ function ui.cardArt(id)
     return found or nil
 end
 
-local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h, id, tier)
+local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h, id, tier,
+    variant)
     h = h or CARD_H
     drawFrame(frame, x, y, w, h, 1)
     if id then ui.drawTierMark(id, tier, x, y, w, h) end   -- (a stat upgrade has no tier)
@@ -13037,24 +13043,28 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         local _, nl = fonts.small:getWrap(note, w - 36)
         noteLines = #nl
     end
-    local function room(top) return h - 20 - noteLines * fonts.small:getHeight() - 8 - top end
+    local foot = Sprites.cardFoot(h, fonts.small:getHeight(), variant)
+    local function room(top) return foot - noteLines * fonts.small:getHeight() - 8 - top end
     local _, lines = fonts.body:getWrap(text, w - 36)
     local high = #lines * fonts.body:getHeight() > room(170)
     -- With art, the text follows the name (no pips: a levelled card's name
     -- says its tier); returned as high, so the caller draws no pips.
-    local textTop = art and (nameY - y + font:getHeight() + 10) or (high and 146 or 170)
+    local textTop = art and Sprites.cardTextTop(nameY - y + font:getHeight(), #lines * fonts.body:getHeight(),
+        foot - (note and noteLines * fonts.small:getHeight() or 0)) or (high and 146 or 170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
     love.graphics.printf(text, x + 18, y + textTop, w - 36, "center")
     return x, y, high or art ~= nil
 end
 
-local function footnote(x, y, w, text, color, alpha, h)
-    -- Anchored to the card's foot; long ones take two lines.
+local function footnote(x, y, w, text, color, alpha, h, variant)
+    -- Anchored to the card's foot, above its variant's label; long ones take
+    -- two lines.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
     local _, lines = fonts.small:getWrap(text, w - 36)
-    love.graphics.printf(text, x + 18, y + (h or CARD_H) - 20 - #lines * fonts.small:getHeight(), w - 36, "center")
+    local foot = Sprites.cardFoot(h or CARD_H, fonts.small:getHeight(), variant)
+    love.graphics.printf(text, x + 18, y + foot - #lines * fonts.small:getHeight(), w - 36, "center")
 end
 
 -- Tier pips under the name: the tier this card gives pulsing, the rest empty.
@@ -13078,10 +13088,15 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
         title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
-        id, tier)
+        id, tier, variant)
     if not high then drawTierPips(x, y, w, tier) end
-    if note then footnote(x, y, w, note, noteColor, noteAlpha, h) end
+    if note then footnote(x, y, w, note, noteColor, noteAlpha, h, variant) end
     return frame
+end
+
+-- Where a card face's variant label sits: its centre, on a card h tall at y.
+function ui.variantMarkY(y, h)
+    return y + select(2, Sprites.cardFoot(h, fonts.small:getHeight(), true))
 end
 
 -- The rects of a card's variant pill and FUSION mark (left unshaded).
@@ -13111,11 +13126,11 @@ function ui.drawCollCard(it, px, py, pw, ph)
     local saved = draftUI.held
     draftUI.held = state and Traits.familyCounts(state) or {}
     local holes = {}
-    if v then holes[1] = ui.variantMarkRect(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
+    if v then holes[1] = ui.variantMarkRect(v, cx0 + CARD_W / 2, ui.variantMarkY(cy0, CARD_H)) end
     local tx, ty = ui.cardTilt("collcard", cx0 + CARD_W / 2, cy0 + CARD_H / 2, CARD_W, CARD_H, true, 0.7)
     ui.layer("collcard", cx0, cy0, CARD_W, CARD_H, function()
         ui.drawItemFace(state, it.id, cx0, cy0, CARD_W, it.tier or 1, it.cardNote, AMBER, 0.6, v)
-        if v then ui.drawVariantMark(v, cx0 + CARD_W / 2, cy0 + CARD_H - 6) end
+        if v then ui.drawVariantMark(v, cx0 + CARD_W / 2, ui.variantMarkY(cy0, CARD_H)) end
     end, nil, nil, nil, 0, 1, 0, 0.3, found and 1 or 0.4, { variant = v, tx = tx, ty = ty, holes = holes })
     draftUI.held = saved
     local font = fonts.small
@@ -13283,8 +13298,8 @@ local function drawItemCard(state, i, id)
     local tier = (d and d.tiers and d.tiers[i]) or 1
     local x, y = cardX(i), draftUI.cardY
     ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant, draftUI.cardH)
-    -- ...and its variant on the foot.
-    if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, y + draftUI.cardH - 6) end
+    -- ...and its variant on the foot, above the tier ornament.
+    if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, ui.variantMarkY(y, draftUI.cardH)) end
 end
 
 -- A level's stat upgrade (statbuffs.lua): a plain card, its icon borrowed
@@ -13486,7 +13501,7 @@ local function drawDraft(state)
         local cx = cardX(i) + draftUI.cardW / 2
         local holes = {}
         local cardY, cardH = draftUI.cardY, draftUI.cardH
-        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, cardY + cardH - 6) end
+        if variant then holes[#holes + 1] = ui.variantMarkRect(variant, cx, ui.variantMarkY(cardY, cardH)) end
         local tx, ty = ui.cardTilt("card" .. i, cx, cardY + cardH / 2 + offY, draftUI.cardW, cardH,
             cardFocus and i == f, i * 2.1)
         ui.layer("card" .. i, cardX(i), cardY, draftUI.cardW, cardH,
@@ -13536,19 +13551,20 @@ local function drawDraft(state)
     else
         local d = state.draft
         local fv = d and d.variants and type(draftUI.focus) == "number" and d.variants[draftUI.focus]
+        local lineY = draftUI.btnY + BTN_H + 6             -- (under the buttons)
         if fv then
             local c = fx.VARIANT_COLOR[fv]
             if fv == "negative" then c = IVORY end
             love.graphics.setColor(c[1], c[2], c[3], 1)
-            love.graphics.printf(fx.variantText(fv):upper(), 40, 548, VIEW_W - 80, "center")
+            love.graphics.printf(fx.variantText(fv):upper(), 40, lineY, VIEW_W - 80, "center")
         elseif draftUI.focus == DRAFT_BANISH and d and d.kind ~= "stat" and d.offers[draftUI.lastCard or 1] then
             love.graphics.setColor(tint(CORAL, 1))
             love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
-                .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", 40, 548, VIEW_W - 80, "center")
+                .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", 40, lineY, VIEW_W - 80, "center")
         else
             love.graphics.setColor(tint(IVORY, 0.6))
             local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"
-            love.graphics.printf(hint, 0, 548, VIEW_W, "center")
+            love.graphics.printf(hint, 0, lineY, VIEW_W, "center")
         end
     end
     if d.kind ~= "stat" and d.kind ~= "graft" then drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil) end

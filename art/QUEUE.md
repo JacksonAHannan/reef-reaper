@@ -28,7 +28,9 @@ with the music. Bosses go further.
      (drawn by a harness-only copy of the code below). Approved as drawn.
    - Progress (2026-12-05, W16): **wired** (sprites.lua Sprites:drawTier,
      main.lua ui.drawTierMark; tests/test_tier_ornament.lua). A fused
-     card tall enough for the clasp lifts its name clear of it.
+     card tall enough for the clasp lifts its name clear of it. A card
+     face's variant label sits above the clasp and its footnote above the
+     label (the owner, 2026-12-05; sprites.lua Sprites.cardFoot).
    - **For the code** (as wired):
      - **Colour:** at load, for each family, copy the sheet's ImageData and
        map its four reference colours exactly (#A3ABC6 haze -> glint,
