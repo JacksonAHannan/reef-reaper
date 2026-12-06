@@ -1422,33 +1422,47 @@ end
 
 -- What a hit cause (hurtPlayer) reads as, finishing the summary's DEVOURED:
 -- "a Comb Jelly's ram", "the Bloom Matriarch's spiral". Nil for no cause.
+-- Its words are lang/en.lua's "cause.*": a whole phrase each, with the fish's
+-- or boss's name and the move's word as placeholders. A fish, or a boss move
+-- whose id has no word there (a new pattern), still reads as the id.
 local RAM_WORD = { riftworm = "strike", hookfang = "rush", fry = "bite", parasite = "bite", shadowfin = "ambush",
   latcher = "bite", coiler = "coil" }
-local SHOT_WORD = { bolt = "bolt", sac = "spore sac", beam = "beam", current = "current", reflect = "shell, turning your spit back" }
-local BOSS_MOVE = { touch = "bulk", dive = "rise" }       -- the rest read as their own name
-local function withArticle(name)
-  return (name:match("^[AEIOU]") and "an " or "a ") .. name
+local function causeWord(group, id, default)
+  local key = "cause." .. group .. "." .. tostring(id):gsub(" ", "_")
+  local Lang = require("lang")
+  if Lang.has(key) then return Lang.t(key) end
+  return default or tostring(id)
 end
 function Game.causeText(cause)
   if not cause then return nil end
+  local Lang = require("lang")
   if cause.kind == "boss" then
     local def = Boss.DEFS[cause.who or ""]
-    return "the " .. (def and Boss.name(cause.who) or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
+    return Lang.t("cause.boss", { boss = def and Boss.name(cause.who) or Lang.t("cause.boss_unknown"),
+      move = cause.move and causeWord("move", cause.move) or Lang.t("cause.move.shot") })
   elseif cause.champ then                           -- (a champion's body: champions.lua)
-    if not require("champions").DEFS[cause.champ] then return "a champion's bulk" end
-    return require("lang").t("champion." .. cause.champ .. ".bulk")
+    if not require("champions").DEFS[cause.champ] then return Lang.t("cause.champion_bulk") end
+    return Lang.t("champion." .. cause.champ .. ".bulk")
   elseif cause.who == "vent" then                   -- (the Vent Field: attackers.lua)
-    return "a scalding vent's eruption"
+    return Lang.t("cause.vent")
   elseif cause.kind == "ram" or cause.kind == "shot" then
     local t = ENEMY_TYPES[cause.who or ""]
-    if not t then return "a stray shot" end
-    local word = cause.kind == "ram" and (RAM_WORD[cause.who] or "ram")
-      or (cause.who == "spineburr" and "spines") or SHOT_WORD[cause.move] or "shot"
-    return withArticle(Game.fishName(cause.who)) .. "'s " .. word
+    if not t then return Lang.t("cause.stray") end
+    local word
+    if cause.kind == "ram" then
+      word = RAM_WORD[cause.who] and causeWord("ram", RAM_WORD[cause.who]) or Lang.t("cause.ram.ram")
+    elseif cause.who == "spineburr" then
+      word = Lang.t("cause.shot.spines")
+    else
+      word = cause.move and causeWord("shot", cause.move, Lang.t("cause.shot.shot")) or Lang.t("cause.shot.shot")
+    end
+    local fish = Game.fishName(cause.who)
+    -- (A language with no a/an gives both forms the same text.)
+    return Lang.t(fish:match("^[AEIOU]") and "cause.fish_vowel" or "cause.fish", { fish = fish, word = word })
   elseif cause.kind == "cloud" then
-    return "a Venomous elite's dying cloud"
+    return Lang.t("cause.cloud")
   elseif cause.kind == "gape" then
-    return "the leviathan's jaws"
+    return Lang.t("cause.gape")
   end
   return nil
 end

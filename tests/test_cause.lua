@@ -40,6 +40,42 @@ return {
         t.eq(Game.causeText({ kind = "ram", who = "coiler", champ = "greatcoiler" }), "the Great Coiler's bulk")
     end,
 
+    -- (Localisation: a cause is a phrase from lang/en.lua "cause.*"; English reads as it always did.)
+    ["causes read as before, a word for every boss pattern, and follow the language"] = function(t)
+        local Lang = require("lang")
+        t.eq(Game.causeText({ kind = "boss", who = "bloom", move = "spiral" }), "the Bloom Matriarch's spiral")
+        t.eq(Game.causeText({ kind = "boss", who = "bloom", move = "touch" }), "the Bloom Matriarch's bulk")
+        t.eq(Game.causeText({ kind = "boss", who = "tidemother", move = "dive" }), "the Tidemother's rise")
+        t.eq(Game.causeText({ kind = "boss", who = "eel", move = "second jaw" }), "the " .. Boss.name("eel") .. "'s second jaw")
+        t.eq(Game.causeText({ kind = "boss", who = "bloom" }), "the Bloom Matriarch's shot")
+        t.eq(Game.causeText({ kind = "boss", who = "nobody", move = "newmove" }), "the boss's newmove", "an id with no word reads as itself")
+        t.eq(Game.causeText({ kind = "shot", who = "bombardier", move = "reflect" }), "a Bombardier's shell, turning your spit back")
+        t.eq(Game.causeText({ kind = "shot", who = "bombardier", move = "pellet" }), "a Bombardier's shot")
+        t.eq(Game.causeText({ kind = "shot", who = "spineburr" }), "a Spineburr's spines")
+        t.eq(Game.causeText({ kind = "shot", who = "nobody" }), "a stray shot")
+        t.eq(Game.causeText({ kind = "ram", who = "diver" }), "a Comb Jelly's ram")
+        t.eq(Game.causeText({ kind = "cloud" }), "a Venomous elite's dying cloud")
+        t.eq(Game.causeText({ kind = "gape" }), "the leviathan's jaws")
+        t.eq(Game.causeText({ kind = "ram", who = "x", champ = "nobody" }), "a champion's bulk")
+        -- every pattern a boss fires has its word (a new one needs a "cause.move.<id>")
+        for id, def in pairs(Boss.DEFS) do
+            for _, phase in ipairs(def.core or {}) do
+                for _, m in ipairs(phase.moves) do
+                    t.ok(Lang.has("cause.move." .. m.kind), id .. "'s " .. m.kind .. " has a word")
+                end
+            end
+        end
+        for _, id in ipairs({ "swallow", "digest", "touch", "dive", "reflect", "lash", "grab", "jet", "spin", "stab", "curtain", "sweep",
+            "slam", "lunge", "second_jaw", "spear", "ball", "beak", "clubs", "engulf", "gaze", "scoop", "overcharge", "alarm",
+            "volley", "inklanes", "beams", "sting", "coil", "bite2", "lurev", "slam3", "gulp" }) do
+            t.ok(Lang.has("cause.move." .. id), id .. " has a word")
+        end
+        Lang.setLanguage("qps")
+        local pseudo = Game.causeText({ kind = "boss", who = "bloom", move = "spiral" })
+        Lang.setLanguage("en")
+        t.ok(pseudo:sub(1, 1) == "[" and pseudo ~= "the Bloom Matriarch's spiral", "the pseudo-language reaches a cause")
+    end,
+
     ["a ram that kills is the run's cause: a Comb Jelly's ram"] = function(t)
         local g = H.started(1)
         local a = H.settle(g)[1]

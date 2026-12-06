@@ -11,13 +11,16 @@ Threat, the Workshop, fusions, body parts, stat buffs, themed waves, the
 settings and the credits; the data keeps ids and numbers. The screens have
 moved too (menus, title, HUD and footers, draft, shop, body, inspect,
 Collection, RECORDS, Workshop, summary, toasts), and so have the prompts'
-key and button names. `tools/loc/left.lua` counts what stays, and
+key and button names, the death causes (`Game.causeText`, `cause.*`) and the
+crash screen's words (`crash.*`). `tools/loc/left.lua` counts what stays, and
 `tests/test_loc.lua` lets no file gain any. Most of what it counts is ids
-the extractor takes for words (`VENOM`, `MAW`). Still in the code: the
-inspect panes' English hyphenation (`Inspect.BREAKS`), the death causes
-(`Game.causeText`), the crash screen (`crash.lua`), the dev cheats' notes,
-the playtest log (`lastrun.txt`), and the game's and studio's names. There
-are no translations yet: they come after content lock.
+the extractor takes for words (`VENOM`, `MAW`); `crash.lua` keeps English
+literals on purpose (see below). Still in the code: the dev cheats' notes,
+the playtest log (`lastrun.txt`), the crash report itself (it goes to the
+developer), and the game's and studio's names. Where a word may break across
+lines (`Inspect.BREAKS_BY_LANG`) is a language's own and lives in
+`inspect.lua`: English's table, none for the rest until a translator
+supplies one. There are no translations yet: they come after content lock.
 
 ## Using it
 
@@ -96,6 +99,8 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `music.<id>.name` / `style`, `credits.…` | songs, credits | `Settings.musicName` … |
 | `list.and`, `list.comma` | joining names into a list | `Lang.list` |
 | `key.<name>`, `pad.<family>.<button>`, `prompt.or` / `either` | key and button names in the prompts | `Controls.key`, `Controls.PROMPTS`, `Controls.PAD_NAMES` |
+| `cause.boss`, `cause.fish`, `cause.fish_vowel`, `cause.move.<id>`, `cause.ram.<id>`, `cause.shot.<id>`, `cause.…` | what killed the creature, finishing DEVOURED on the summary; one phrase each, the fish's or boss's name and the move's word as placeholders (a boss move with no word reads as its id) | `Game.causeText` |
+| `crash.<id>` | the crash screen's own words | `Crash.words` (English written in `crash.lua` when `lang.lua` cannot be read, or the screen's font lacks a letter) |
 | `foot.<id>`, `hint.…` | what a key does, in the footers | `ui_hud.lua` drawFooter |
 | `toast.…`, `bossbar.…` | the toasts of play, a boss's bar | `fx_events.lua`, `fx_bosses.lua` |
 | `<screen>.<what>` | a screen's own text: `menu.…`, `pause.…`, `title.…`, `hud.…`, `draft.…`, `card.note.…`, `shop.…`, `pane.…`, `molt.…`, `body.…`, `inspect.…`, `collection.…`, `records.…`, `workshop.…`, `summary.…`, `damage.…`, `waveclear.…` | each screen's module |

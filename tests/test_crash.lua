@@ -44,6 +44,30 @@ return {
             "a PlayStation pad's own names")
     end,
 
+    -- (Localisation: the screen's words are in lang/en.lua, with English written
+    -- in crash.lua for when lang.lua cannot be read.)
+    ["the crash screen's words follow the language, and stay English when lang.lua is gone"] = function(t)
+        local Lang = require("lang")
+        local was = Lang.current
+        t.eq(Crash.words("title"), "REEF REAPER HIT AN ERROR")
+        t.eq(Crash.words("not_saved", { key = "C" }), "The report could not be saved. Copy it with C.")
+        Lang.setLanguage("qps")
+        local pseudo = Crash.words("saved")
+        t.ok(pseudo ~= "A report was saved to:" and pseudo:sub(1, 1) == "[", "the pseudo-language reaches the crash screen")
+        t.ok(Crash.prompts("keyboard", "xbox"):find("ESC  ", 1, true) and not Crash.prompts("keyboard", "xbox"):find("COPY THE REPORT", 1, true),
+            "the prompts' words too, the keys' names as written")
+        -- a font that cannot draw the translation: English
+        local blind = { hasGlyphs = function() return false end }
+        t.eq(Crash.words("saved", nil, blind), "A report was saved to:", "a letter the font lacks: English")
+        Lang.setLanguage(was)
+        -- lang.lua unreadable: English, whatever the state
+        local loaded = package.loaded["lang"]
+        package.loaded["lang"] = setmetatable({}, { __index = function() error("lang.lua failed to load") end })
+        local ok, text = pcall(Crash.words, "send")
+        package.loaded["lang"] = loaded
+        t.ok(ok and text == "Sending it, with a word on what you were doing, helps get it fixed.", "English literals when lang is broken")
+    end,
+
     ["the version reads dev, or the build's stamp once archived"] = function(t)
         local v = require("version")
         t.ok(type(v) == "string" and v ~= "", "a version")

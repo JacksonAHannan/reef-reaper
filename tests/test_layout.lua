@@ -112,6 +112,22 @@ return {
         t.ok(3 * (small.height - 3) <= trayH - 8 - strip, "a tray card " .. trayH .. " high")
     end,
 
+    -- (Localisation: where a word may break is a language's own.)
+    ["a name breaks by its language's own table: English's as it was, none for the rest until a translator supplies one"] = function(t)
+        local Lang, Inspect = require("lang"), require("inspect")
+        local was = Lang.current
+        local function w(text) return #text * 10 end
+        t.eq(table.concat(Inspect.nameLines(w, "ANEMONE", 50), "|"), "ANEM-|ONE", "English breaks ANEMONE")
+        Lang.setLanguage("qps")
+        t.eq(table.concat(Inspect.nameLines(w, "ANEMONE", 50), "|"), "ANEMONE", "the pseudo-language has no table")
+        t.eq(Inspect.breaksFor("de"), Inspect.breaksFor("fr"), "a language with none breaks nothing")
+        Inspect.BREAKS_BY_LANG.zz = { ANEMONE = { "AN-", "EMONE" } }
+        Lang.setLanguage(was)
+        t.eq(table.concat(Inspect.nameLines(w, "ANEMONE", 50), "|"), "ANEM-|ONE", "English again")
+        t.eq(Inspect.breaksFor("zz").ANEMONE[1], "AN-", "a translator's table is read by its code")
+        Inspect.BREAKS_BY_LANG.zz = nil
+    end,
+
     ["every route's theme fits its water's card at full size, under the name if need be"] = function(t)
         local Tides, Waves = require("tides"), require("waves")
         local small = font("font_pixel_small")

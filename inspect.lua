@@ -597,6 +597,11 @@ end
 -- broken between words, and a word wider than the card in two, here.
 -- (Every word of a card's or a fusion's name wider than a narrow card needs
 -- its place: tests/test_layout.lua.)
+-- Where a word may break is a language's own (hyphenation): English's here as
+-- it always was, a language with none breaks nothing but at a space (and a
+-- word wider than the card is then cut short by the card's squeeze) until its
+-- translator supplies a table in BREAKS_BY_LANG, { WORD = { "FIRST-", "REST" } }
+-- by the upper-case word as drawn (lang/README.md).
 Inspect.BREAKS = {
     ANEMONE = { "ANEM-", "ONE" }, BARRACUDA = { "BARRA-", "CUDA" }, BLACKWATER = { "BLACK-", "WATER" },
     BLOODHOUND = { "BLOOD-", "HOUND" }, BLOODLUST = { "BLOOD-", "LUST" }, BURSTING = { "BURST-", "ING" },
@@ -621,8 +626,17 @@ Inspect.BREAKS = {
     UNDERTOW = { "UNDER-", "TOW" }, VENGEFUL = { "VENGE-", "FUL" },
 }
 
+local NO_BREAKS = {}
+Inspect.BREAKS_BY_LANG = { en = Inspect.BREAKS }
+
+-- The breaks of the language in play (or of code): its table, or none.
+function Inspect.breaksFor(code)
+    return Inspect.BREAKS_BY_LANG[code or Lang.current] or NO_BREAKS
+end
+
 -- name (upper case) in lines no wider than room; width(text) in its font.
 function Inspect.nameLines(width, name, room)
+    local breaks = Inspect.breaksFor()
     local lines, cur = {}, nil
     local function push()
         if cur then lines[#lines + 1] = cur; cur = nil end
@@ -632,7 +646,7 @@ function Inspect.nameLines(width, name, room)
         cur = cur and (cur .. " " .. piece) or piece
     end
     for word in name:gmatch("%S+") do
-        local at = (width(word) > room) and Inspect.BREAKS[word]
+        local at = (width(word) > room) and breaks[word]
         if at then
             put(at[1])
             push()

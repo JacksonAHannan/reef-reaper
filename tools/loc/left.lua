@@ -21,7 +21,7 @@ return {
     ["fuse.lua"] = 14,
     ["fx_player.lua"] = 3,
     ["fx_world.lua"] = 1,
-    ["game.lua"] = 16,
+    ["game.lua"] = 9,
     ["grafts.lua"] = 20,
     ["ink.lua"] = 4,
     ["inspect.lua"] = 122,

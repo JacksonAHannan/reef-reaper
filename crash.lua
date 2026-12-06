@@ -62,6 +62,37 @@ function Crash.report(msg, trace, info)
     return table.concat(lines, "\n") .. "\n"
 end
 
+-- The screen's own words (lang/en.lua "crash.*"), in the game's language when
+-- lang.lua can be read and the screen's own font can draw every letter of the
+-- translation; otherwise the English written here. The screen must work even
+-- when lang/ failed to load, so nothing here may depend on it. The report
+-- itself (Crash.report) stays English: it goes to the developer.
+local ENGLISH = {
+    title = "REEF REAPER HIT AN ERROR",
+    saved = "A report was saved to:",
+    send = "Sending it, with a word on what you were doing, helps get it fixed.",
+    not_saved = "The report could not be saved. Copy it with {key}.",
+    copied = "The report is copied.",
+    copy = "COPY THE REPORT",
+    open = "OPEN ITS FOLDER",
+    quit = "QUIT",
+}
+local function fill(text, vars)
+    return (text:gsub("{(%w+)}", function(k) return vars and vars[k] ~= nil and tostring(vars[k]) or nil end))
+end
+-- font: the font the words will be drawn in (nil: not checked).
+function Crash.words(id, vars, font)
+    local ok, text = pcall(function()
+        local Lang = require("lang")
+        local t = Lang.t("crash." .. id, vars)
+        if type(t) ~= "string" or t == "" or t == "crash." .. id then return nil end
+        if font and font.hasGlyphs and not font:hasGlyphs(t) then return nil end
+        return t
+    end)
+    if ok and text then return text end
+    return fill(ENGLISH[id] or id, vars)
+end
+
 -- Text a font can draw: invalid UTF-8 dropped (LOVE's printf would throw).
 local function sanitize(s)
     local ok, utf8 = pcall(require, "utf8")
@@ -73,13 +104,14 @@ end
 
 -- The two lines of keys the screen shows, the device in use first (the Steam
 -- Deck audit: it led with the keyboard's on a pad). device: "keyboard" or
--- "pad"; family: "xbox" or "playstation" (the pad's own button names).
--- Returns the lead line and the other. Plain English on purpose: the screen
--- must not depend on the modules that may have just failed (lang.lua too).
-function Crash.prompts(device, family)
-    local kb = "C  COPY THE REPORT      O  OPEN ITS FOLDER      ESC  QUIT"
+-- "pad"; family: "xbox" or "playstation" (the pad's own button names; the
+-- keys' and buttons' names stay as written). Returns the lead line and the
+-- other. The words come from Crash.words: English when lang.lua cannot be read.
+function Crash.prompts(device, family, font)
+    local copy, open, quit = Crash.words("copy", nil, font), Crash.words("open", nil, font), Crash.words("quit", nil, font)
+    local kb = "C  " .. copy .. "      O  " .. open .. "      ESC  " .. quit
     local n = (family == "playstation") and { "CROSS", "TRIANGLE", "CIRCLE" } or { "A", "Y", "B" }
-    local pad = n[1] .. "  COPY THE REPORT      " .. n[2] .. "  OPEN ITS FOLDER      " .. n[3] .. "  QUIT"
+    local pad = n[1] .. "  " .. copy .. "      " .. n[2] .. "  " .. open .. "      " .. n[3] .. "  " .. quit
     if device == "pad" then return pad, kb end
     return kb, pad
 end
@@ -147,7 +179,7 @@ function Crash.handler(getGame)
         local detail = sanitize(Crash.cleanTrace(trace))     -- (it opens with "Error: " and the message)
 
         local function copy()
-            if love.system then pcall(love.system.setClipboardText, report); note = "The report is copied." end
+            if love.system then pcall(love.system.setClipboardText, report); note = Crash.words("copied", nil, fonts and fonts.body) end
         end
         local function openFolder()
             if love.system and folder ~= "" then pcall(love.system.openURL, "file:///" .. folder) end
@@ -172,15 +204,15 @@ function Crash.handler(getGame)
                 local _, wrapped = font:getWrap(text, w)
                 y = y + font:getHeight() * math.max(1, #wrapped) + math.floor(10 * k)
             end
-            line(fonts.big, CORAL, "REEF REAPER HIT AN ERROR")
+            line(fonts.big, CORAL, Crash.words("title", nil, fonts.big))
             if where then
-                line(fonts.body, IVORY, "A report was saved to:")
+                line(fonts.body, IVORY, Crash.words("saved", nil, fonts.body))
                 line(fonts.body, MINT, sanitize(where))
-                line(fonts.body, DIM, "Sending it, with a word on what you were doing, helps get it fixed.")
+                line(fonts.body, DIM, Crash.words("send", nil, fonts.body))
             else
-                line(fonts.body, IVORY, "The report could not be saved. Copy it with C.")
+                line(fonts.body, IVORY, Crash.words("not_saved", { key = "C" }, fonts.body))
             end
-            local lead, other = Crash.prompts(device, family)
+            local lead, other = Crash.prompts(device, family, fonts.small)
             line(fonts.body, IVORY, lead)
             line(fonts.small, DIM, other)
             if note then line(fonts.body, MINT, note) end
