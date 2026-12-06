@@ -9,10 +9,12 @@ local Lexer = require("tools.loc.lexer")
 
 local Extract = {}
 
--- Root files with no player text: tools for the developer, the configuration,
--- the pace log (its columns stay English) and the localisation modules.
-Extract.SKIP = { ["dev.lua"] = true, ["conf.lua"] = true, ["version.lua"] = true, ["build.lua"] = true,
-    ["pacelog.lua"] = true, ["lang.lua"] = true, ["cjkwrap.lua"] = true }
+-- Root files with no player text: tools for the developer (dev.lua, and
+-- ui_dev.lua, its overlay, drawn only with the dev tools on), the
+-- configuration, the pace log (its columns stay English) and the
+-- localisation modules.
+Extract.SKIP = { ["dev.lua"] = true, ["ui_dev.lua"] = true, ["conf.lua"] = true, ["version.lua"] = true,
+    ["build.lua"] = true, ["pacelog.lua"] = true, ["lang.lua"] = true, ["cjkwrap.lua"] = true }
 
 local CODE = { "vec[234]%f[%W]", "%f[%w]uniform%f[%W]", "%f[%w]extern%f[%W]", "gl_", "texture2D", "Texel%(",
     "love_ScreenSize", "typedef " }

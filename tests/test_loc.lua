@@ -261,4 +261,19 @@ everything.]]
         t.eq(toks[3].value, "a'b\nA")
         t.eq(toks[4].value, "..")
     end,
+
+    -- (The main.lua split's check: no player text outside lang/. A ratchet
+    -- until the screens' text has moved: tools/loc/left.lua.)
+    ["no file has more player text outside lang/en.lua than tools/loc/left.lua allows"] = function(t)
+        local left = dofile(root() .. "/tools/loc/left.lua")
+        local files = Extract.collect(root())
+        for _, f in ipairs(files) do
+            local allowed = left[f.name] or 0
+            local first
+            for _, r in ipairs(f.rows) do first = first or r end
+            t.ok(#f.rows <= allowed, string.format("%s: %d literals a player reads, %d allowed: move the new text to "
+                .. "lang/en.lua (lang/README.md, \"Adopting it\")%s", f.name, #f.rows, allowed,
+                first and (" (the first is line " .. first.line .. ": " .. first.text .. ")") or ""))
+        end
+    end,
 }
