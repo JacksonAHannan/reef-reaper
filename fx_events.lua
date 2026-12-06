@@ -3,6 +3,7 @@
 -- its sounds, particles, rings, texts and screens. Split from main.lua
 -- (2026-12-05); its functions fill app.fx and app.ui.
 
+local Boss = require("boss")
 local Champions = require("champions")
 local Families = require("families")
 local Lang = require("lang")
@@ -335,7 +336,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 14, MINT, 160, 3)
     elseif kind == "bossenter" then
         ui.tip("boss")
-        app.toast = { text = (e.name or "BOSS"):upper(), color = CORAL, t0 = now() }
+        app.toast = { text = (e.kind and Boss.name(e.kind) or "BOSS"):upper(), color = CORAL, t0 = now() }
         Sound.play("wave", 0.6)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
@@ -521,7 +522,7 @@ local function handleEvent(e)
         -- It breaks apart (playtest 2026-11-29): every part still on it
         -- (the core, any armour) shatters into chunks, under a white flash,
         -- two shockwaves and a rainbow burst, as its meat cloud bursts out.
-        app.toast = { text = (e.name or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
+        app.toast = { text = (e.kind and Boss.name(e.kind) or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
         Sound.play("bossdeath")
         fx.bossFellAt = now()
         local b = e.boss

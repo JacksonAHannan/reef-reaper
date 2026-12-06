@@ -45,7 +45,7 @@ return {
         t.ok(open.spitfin and open.harpoon_eel)
         for _, id in ipairs({ "moray", "glass_medusa", "deepshell", "anglerfish" }) do
             t.ok(not open[id], id .. " starts locked")
-            t.ok(Creatures.get(id).unlock.text, id .. " says how to unlock it")
+            t.ok(not Creatures.unlockText(id):find("^creature%."), id .. " says how to unlock it")
         end
         local all = Creatures.unlocked(nil)
         for _, id in ipairs(Creatures.ORDER) do t.ok(all[id], "no profile: " .. id .. " open") end
@@ -140,19 +140,19 @@ return {
     end,
 
     ["unlock and milestone texts name the bosses that lead the depths"] = function(t)
-        local function name(depth) return Boss.DEFS[Boss.forDepth(depth)].name end
-        t.eq(Creatures.get("moray").unlock.text, "BEAT THE " .. name(1):upper())
-        t.eq(Creatures.get("anglerfish").unlock.text, "BEAT THE " .. name(2):upper())
+        local function name(depth) return Boss.name(Boss.forDepth(depth)) end
+        t.eq(Creatures.unlockText("moray"), "BEAT THE " .. name(1):upper())
+        t.eq(Creatures.unlockText("anglerfish"), "BEAT THE " .. name(2):upper())
         t.eq(Milestones.text(Milestones.BY_ID.shellbreaker), "Beat the " .. name(2) .. ".")
         local texts = {}
         for _, m in ipairs(Milestones.LIST) do texts[#texts + 1] = Milestones.text(m) end
         for _, id in ipairs(Creatures.ORDER) do
             local u = Creatures.get(id).unlock
-            if u then texts[#texts + 1] = u.text end
+            if u then texts[#texts + 1] = Creatures.unlockText(id) end
         end
         for _, ids in ipairs(Boss.RETIRED) do
             for _, id in ipairs(ids) do
-                local old = Boss.DEFS[id].name:upper()
+                local old = Boss.name(id):upper()
                 for _, text in ipairs(texts) do t.ok(not text:upper():find(old, 1, true), text) end
             end
         end

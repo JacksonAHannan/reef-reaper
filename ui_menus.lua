@@ -480,7 +480,7 @@ function ui.drawPauseMenu(state)
     ui.heading("PAUSED", 0, 112, VIEW_W, IVORY, MINT, 3)
     love.graphics.setFont(fonts.small)
     local info = string.format("WAVE %d   LEVEL %d   %s", state.wave or 1, state.level or 1,
-        Creatures.get(state.creatureId).name:upper())
+        Creatures.name(state.creatureId):upper())
     if state.run and (state.run.threat or 0) > 0 then info = info .. "   " .. Threat.name(state.run.threat):upper() end
     ui.shadowPrintf(info, 0, 176, VIEW_W, "center", AMBER, 0.85)
     local w, h, base = 0, 42, 1.3

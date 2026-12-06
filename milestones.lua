@@ -96,7 +96,7 @@ function Milestones.text(m)
         return Lang.t("milestone.grown.text", { family = Families.name(m.family), rank = Milestones.EXPANSION_RANK })
     end
     if m.id == "shellbreaker" then
-        return Lang.t("milestone.shellbreaker.text", { boss = Boss.DEFS[Boss.forDepth(2)].name })
+        return Lang.t("milestone.shellbreaker.text", { boss = Boss.name(Boss.forDepth(2)) })
     end
     return Lang.t("milestone." .. m.id .. ".text")
 end

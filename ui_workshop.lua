@@ -145,7 +145,7 @@ function ui.workshopHit(mx, my)
     local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
     local families = ui.workshopCreature == "families"
     if vy >= y + 56 and vy <= y + 68 + Say.height(fonts.hud) then
-        local name = families and "THE FAMILIES" or Creatures.get(ui.workshopCreature or "spitfin").name:upper()
+        local name = families and "THE FAMILIES" or Creatures.name(ui.workshopCreature or "spitfin"):upper()
         local nameW, arrowW = Say.width(fonts.hud, name), Say.width(fonts.hud, "<")
         local lx, gx = x + w / 2 - nameW / 2 - 34, x + w / 2 + nameW / 2 + 20
         if vx >= lx - 14 and vx <= lx + arrowW + 14 then return "page", -1 end
@@ -294,8 +294,8 @@ function ui.drawWorkshopBody(x, y)
     -- Whose tree: < NAME >, then the Pearls and its prestige.
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
-    Say.printf(Creatures.get(c).name:upper(), x, y + 62, w, "center")
-    local nameW = Say.width(fonts.hud, Creatures.get(c).name:upper())
+    Say.printf(Creatures.name(c):upper(), x, y + 62, w, "center")
+    local nameW = Say.width(fonts.hud, Creatures.name(c):upper())
     love.graphics.setColor(tint(AMBER, 1))
     Say.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
     Say.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
@@ -375,7 +375,7 @@ function ui.drawWorkshopBody(x, y)
         help = Workshop.DEFS[order[f]].text
     elseif f == n + 1 then
         local pct = math.floor(Workshop.PRESTIGE_POWER * 100 + 0.5)
-        local who = Creatures.get(c).name
+        local who = Creatures.name(c)
         help = complete and ("Empty the " .. who .. "'s tree for a permanent +" .. pct .. "% damage and meat. It stacks.")
             or ("Max every item, then empty the " .. who .. "'s tree for a permanent +" .. pct .. "% damage and meat.")
     end

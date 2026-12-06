@@ -219,13 +219,14 @@ return {
             local c = Creatures.get(id)
             -- drawTitle's left column: the name, the description, the traits
             -- (the longest ASPECT line) and the record.
-            local name = (big.width(c.name:upper()) <= lw) and big.height or small.height
-            local traits = { (c.weapon == "glob") and ("automatic" .. (c.spitNote and (", " .. c.spitNote) or ""))
-                or (c.weaponNote or ""):lower(),
+            local name = (big.width(Creatures.name(id):upper()) <= lw) and big.height or small.height
+            local spitNote = Creatures.note(id, "spit")
+            local traits = { (c.weapon == "glob") and ("automatic" .. (spitNote and (", " .. spitNote) or ""))
+                or (Creatures.note(id, "weapon") or ""),
                 (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger",
                 "none: choose a family always in the water" }
-            if c.jaw then traits[#traits + 1] = c.jawNote or "" end
-            local left = name + 6 + small.lines(c.blurb, lw) * small.height + 12
+            if c.jaw then traits[#traits + 1] = Creatures.note(id, "jaw") or "" end
+            local left = name + 6 + small.lines(Creatures.blurb(id), lw) * small.height + 12
             for _, line in ipairs(traits) do left = left + small.lines(line, lw - 96) * (small.height + 2) end
             left = left + 12 + small.height
             local warn = "One hit with no chitin left ends the run." .. ((not c.jaw) and ""

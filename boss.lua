@@ -20,6 +20,8 @@
 -- rotating beams and splitting shells, the Tidemother vortices, tides and
 -- dives. Three phases each, faster and denser as the core weakens.
 
+local Lang = require("lang")
+
 local Boss = {}
 
 -- Rigged bosses (the boss rework, 2026-11-30): a def with `rig` names a
@@ -73,15 +75,15 @@ Boss.DEFS = {
     -- a bell, four whip tentacles and two oral arms on chains. Not in the
     -- depth order until its art and its playtest; Boss.new("jelly") builds it.
     -- (Its name is a working name.)
-    jelly = { name = "Lantern Queen", rig = "jelly", meat = 18, score = 2000 },
-    eel = { name = "Rift Gulper", rig = "eel", meat = 24, score = 3000 },     -- (working name)
-    squid = { name = "Dread Squid", rig = "squid", meat = 30, score = 4000 },  -- (working name)
+    jelly = { rig = "jelly", meat = 18, score = 2000 },
+    eel = { rig = "eel", meat = 24, score = 3000 },     -- (working name)
+    squid = { rig = "squid", meat = 30, score = 4000 },  -- (working name)
     -- Shallows: a coral-anemone mother; two petal arms guard the bulb. It
     -- drifts between three places, petals crossing from its arms; the bulb
     -- unfolds flowers, spirals and pollen, and at the last uproots and
     -- lunges. (No walls: the first boss teaches the curving shots.)
     bloom = {
-        name = "Bloom Matriarch", art = "boss_bloom", frameW = 47, frameH = 32, pivot = { 23, 13 },
+        art = "boss_bloom", frameW = 47, frameH = 32, pivot = { 23, 13 },
         draw = { "arm_l", "arm_r", "core" },
         meat = 18, score = 2000,
         roam = { every = 4.5, glide = 1.3, anchors = { { 0.5, 0 }, { 0.3, 14 }, { 0.7, 14 }, { 0.5, -4 } } },
@@ -112,7 +114,7 @@ Boss.DEFS = {
     -- the other spitting fans; the shell sweeps rotating beams, lobs shells
     -- that burst, rams, and at the last spins crossing beams.
     shellwarden = {
-        name = "Shellwarden", art = "boss_shellwarden", frameW = 55, frameH = 40, pivot = { 27, 17 },
+        art = "boss_shellwarden", frameW = 55, frameH = 40, pivot = { 27, 17 },
         draw = { "turret_l", "turret_r", "core", "plate_l", "plate_r" },
         meat = 26, score = 4000,
         roam = { every = 4.0, glide = 1.3, anchors = { { 0.3, 0 }, { 0.7, 0 } } },
@@ -145,7 +147,7 @@ Boss.DEFS = {
     -- whipping streams; the core spins vortices, sends tides of weaving shots,
     -- lobs shells, and dives to rise somewhere else.
     tidemother = {
-        name = "Tidemother", art = "boss_tidemother", frameW = 63, frameH = 48, pivot = { 31, 20 },
+        art = "boss_tidemother", frameW = 63, frameH = 48, pivot = { 31, 20 },
         draw = { "wing_l", "wing_r", "tendril_l", "tendril_r", "core" },
         meat = 36, score = 7000,
         roam = { orbit = true, rx = 0.2, ry = 18, rate = 0.45 },
@@ -182,6 +184,9 @@ Boss.DEFS = {
 local STREAMED = { spiral = true, vortex = true, stream = true, rain = true }
 
 -- The boss for a depth (1-3).
+-- A boss's name (lang/en.lua "boss.<kind>.name").
+function Boss.name(kind) return Lang.t("boss." .. kind .. ".name") end
+
 function Boss.forDepth(depth)
     return Boss.ORDER[math.max(1, math.min(#Boss.ORDER, depth))]
 end

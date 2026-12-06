@@ -152,8 +152,8 @@ function ui.collectionItems(tab)
             local c = Creatures.get(id)
             local locked = app.game and app.game.unlocked and not app.game.unlocked[id]
             -- Its badge (the highest Threat won) shows on the card, with its line.
-            out[#out + 1] = { name = c.name:upper(), text = c.blurb,
-                note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or nil, locked = locked,
+            out[#out + 1] = { name = Creatures.name(id):upper(), text = Creatures.blurb(id),
+                note = locked and ("LOCKED. TO UNLOCK: " .. Creatures.unlockText(id)) or nil, locked = locked,
                 badge = (not locked) and ui.creatureBadge(id) or nil,
                 icon = function(cx, cy)
                     local art = c.art
@@ -522,7 +522,7 @@ function ui.drawRecords(x, y, w, h)
         if c and (c.runs or 0) > 0 and cy + lineH <= bottom then
             any = true
             love.graphics.setColor(tint(IVORY, 0.85))
-            Say.print(Creatures.get(id).name:upper(), lx, cy)
+            Say.print(Creatures.name(id):upper(), lx, cy)
             love.graphics.setColor(tint(AMBER, 1))
             Say.printf(string.format("%d  %4d  %4d", c.runs or 0, c.wins or 0, c.bestWave or 0), lx, cy, colW - 10, "right")
             cy = cy + lineH
@@ -545,7 +545,7 @@ function ui.drawRecords(x, y, w, h)
     for _, r in ipairs(runs) do
         local wave = tonumber(r.wave) and tostring(r.wave) or "?"           -- (a row from another column order)
         local def = Creatures.DEFS[tostring(r.creature)]
-        local name = def and def.name:upper() or tostring(r.creature):upper()
+        local name = def and Creatures.name(def.id):upper() or tostring(r.creature):upper()
         local ended = (r.result == "won") and "WON"
             or ((r.endless == "yes") and ("ENDLESS, WAVE " .. wave))
             or ((r.result == "dead") and ("DIED AT WAVE " .. wave))

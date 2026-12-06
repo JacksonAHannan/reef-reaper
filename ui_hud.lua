@@ -3,6 +3,7 @@
 -- fanfare. Split from main.lua (2026-12-05); its functions fill app.ui and
 -- app.fx.
 
+local Boss = require("boss")
 local Lang = require("lang")
 local Tips = require("tips")
 local Say = require("say")
@@ -316,7 +317,7 @@ local function drawHUD(state)
     -- nothing covers the mothership's lane just under the bar; whatever does
     -- not fit drops to the quiet row under the bar's right end.
     love.graphics.setFont(fonts.small)
-    local waveText = state.boss and state.boss.def.name:upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
+    local waveText = state.boss and Boss.name(state.boss.kind):upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
     local runThreat = state.run and state.run.threat or 0
     if runThreat > 0 and state.mode ~= "title" then waveText = waveText .. "   " .. Threat.name(runThreat):upper() end
     local status, statusColor

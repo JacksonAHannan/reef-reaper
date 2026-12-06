@@ -1433,7 +1433,7 @@ function Game.causeText(cause)
   if not cause then return nil end
   if cause.kind == "boss" then
     local def = Boss.DEFS[cause.who or ""]
-    return "the " .. (def and def.name or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
+    return "the " .. (def and Boss.name(cause.who) or "boss") .. "'s " .. (BOSS_MOVE[cause.move] or cause.move or "shot")
   elseif cause.champ then                           -- (a champion's body: champions.lua)
     if not require("champions").DEFS[cause.champ] then return "a champion's bulk" end
     return require("lang").t("champion." .. cause.champ .. ".bulk")
@@ -1605,7 +1605,7 @@ local function startBoss(state, force)
     end,
   }
   state.bossCtx = ctx
-  emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind, name = b.def.name })
+  emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind })
 end
 
 Game.startBoss = startBoss
@@ -1618,7 +1618,7 @@ local function bossDefeated(state)
   state.score = state.score + b.def.score
   state.run.bosses = (state.run.bosses or 0) + 1
   state.bossPickDue = true                 -- its spoils: rare and epic items only (shop.lua openSpoils)
-  state.spoilsFrom = b.def.name
+  state.spoilsFrom = b.kind                -- (the shop names it: ui_shop.lua)
   -- Devour the Boss (grafts.lua): after bosses 1 and 2 its body's parts
   -- come first, as cards; its spoils are then a keystone pick.
   local Grafts = require("grafts")
@@ -1652,7 +1652,7 @@ local function bossDefeated(state)
   state.mode = "waveclear"
   PaceLog.endWave(state, "cleared")
   state.waveTimer = BOSS.CLEAR_DELAY
-  emit(state, "bossdead", x, y, { kind = b.kind, name = b.def.name, boss = b })
+  emit(state, "bossdead", x, y, { kind = b.kind, boss = b })
 end
 
 -- Hurt one boss part. Returns Boss.damage's result.

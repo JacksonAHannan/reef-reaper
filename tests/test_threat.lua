@@ -35,7 +35,7 @@ return {
             t.eq(Threat.ZONES[z].zone, math.floor(z / 2), "two levels a zone")
         end
         t.eq(Threat.badge(0), "SI"); t.eq(Threat.badge(5), "MII"); t.eq(Threat.badge(9), "HII")
-        local function adds(level) local o = {}; for _, r in ipairs(Threat.added(level)) do o[#o + 1] = r.name end; return table.concat(o, ", ") end
+        local function adds(level) local o = {}; for _, r in ipairs(Threat.added(level)) do o[#o + 1] = Threat.ruleName(r) end; return table.concat(o, ", ") end
         t.eq(adds(0), "", "Sunlight I is the base game")
         t.eq(adds(1), "Hungry Schools"); t.eq(adds(2), "Sharper Spit"); t.eq(adds(3), "Older Blood")
         t.eq(adds(4), "Torchfins"); t.eq(adds(5), "Lean Hunting, Brittle Shell"); t.eq(adds(6), "Bigger Shoals")
@@ -53,7 +53,10 @@ return {
         t.near(r9.speed, 1.15, 1e-12); t.near(r9.shard, 0.5, 1e-12); t.eq(r9.torchfin, true)
         t.eq(Threat.clamp(-3), 0); t.eq(Threat.clamp(99), 9); t.eq(Threat.clamp(2.7), 2)
         t.near(Threat.coreMul(9), 1 + 0.15 * 11, 1e-12, "+15% a rule in force")
-        for i, r in ipairs(Threat.RULES) do t.ok(#r.name > 0 and #r.text > 0, "rule " .. i .. " is named") end
+        for i, r in ipairs(Threat.RULES) do
+            t.ok(#Threat.ruleName(r) > 0 and #Threat.ruleText(r) > 0 and #Threat.ruleShort(r) > 0, "rule " .. i .. " is named")
+            t.ok(require("lang").has("threat.rule." .. r.id .. ".name"), r.id)
+        end
         -- The ten levels of before the zones, in the five zones they became
         -- (save version 1 to 2; version 5 then halves each zone).
         local want = { [0] = 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4 }

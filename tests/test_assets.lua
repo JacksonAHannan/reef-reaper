@@ -235,9 +235,9 @@ return {
                 for _, line in ipairs(alt) do texts[#texts + 1] = line end
             end
         end
-        for _, def in pairs(Creatures.DEFS) do
-            names[#names + 1] = def.name
-            texts[#texts + 1] = def.blurb
+        for _, id in ipairs(Creatures.ORDER) do
+            names[#names + 1] = Creatures.name(id)
+            texts[#texts + 1] = Creatures.blurb(id)
         end
         for _, n in ipairs(names) do
             t.eq(missing(caps, n:upper()), "", "font_pixel lacks glyphs for " .. n)

@@ -20,7 +20,7 @@ function R.write(out, read, L, order, Cards)
     local J = require("json")
     local Creatures = require("creatures")
     local names = {}
-    for _, c in ipairs(order) do names[#names + 1] = { id = c, name = Creatures.DEFS[c].name } end
+    for _, c in ipairs(order) do names[#names + 1] = { id = c, name = Creatures.name(c) } end
     local cardNames = {}
     for id, d in pairs(Cards.DEFS) do cardNames[id] = d.name end
     local settings = { seeds = L.SEEDS, waves = L.WAVES, meatEaten = L.MEAT_EATEN, buffOrder = L.BUFF_ORDER,

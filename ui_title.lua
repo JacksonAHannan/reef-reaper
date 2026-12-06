@@ -220,7 +220,7 @@ function ui.threatPickLayout(w)
     local rules = Threat.added(level)
     if #rules > 0 then
         add(level > 1 and "ADDS, TO ALL ABOVE:" or "ADDS:", fonts.small, IVORY, 0.45)
-        for _, r in ipairs(rules) do add("+ " .. r.short, fonts.small, IVORY, 0.9) end
+        for _, r in ipairs(rules) do add("+ " .. Threat.ruleShort(r), fonts.small, IVORY, 0.9) end
     end
     if level == open and open < Threat.MAX then add("WIN HERE TO DIVE DEEPER.", fonts.small, AMBER, 0.6) end
     -- Each wrapped line printed on its own (the pixel font draws taller than
@@ -389,14 +389,15 @@ local function drawTitle(state, out)
     local labelW = 96
 
     -- Measure: the left column (name, description, traits, record)...
-    local nameFont = (Say.width(fonts.big, c.name:upper()) <= lw) and fonts.big or fonts.mid
-    local _, blurbLines = Say.wrap(fonts.small, c.blurb, lw)
+    local nameFont = (Say.width(fonts.big, Creatures.name(c.id):upper()) <= lw) and fonts.big or fonts.mid
+    local _, blurbLines = Say.wrap(fonts.small, Creatures.blurb(c.id), lw)
+    local spitNote = Creatures.note(c.id, "spit")
     local traits = {
         { glob and "SPIT" or "NO SPIT",
-          glob and ("automatic" .. (c.spitNote and (", " .. c.spitNote) or "")) or (c.weaponNote or ""):lower() },
+          glob and ("automatic" .. (spitNote and (", " .. spitNote) or "")) or (Creatures.note(c.id, "weapon") or "") },
         { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
     }
-    if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", c.jawNote or "" } end
+    if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", Creatures.note(c.id, "jaw") or "" } end
     if not locked then
         local fam = ui.aspectOpen(state.creatureId) and ui.profile.aspect and ui.profile.aspect[state.creatureId]
         traits[#traits + 1] = { "ASPECT", (not ui.aspectOpen(state.creatureId)) and "opens with its first prestige"
@@ -445,12 +446,12 @@ local function drawTitle(state, out)
     local ly = bodyY
     love.graphics.setFont(nameFont)
     love.graphics.setColor(tint(IVORY, locked and 0.55 or 1))
-    Say.print(c.name:upper(), lx, ly)
-    if badge then ui.drawBadge(badge, lx + Say.width(nameFont, c.name:upper()) + 30, ly + Say.height(nameFont) / 2, 15) end
+    Say.print(Creatures.name(c.id):upper(), lx, ly)
+    if badge then ui.drawBadge(badge, lx + Say.width(nameFont, Creatures.name(c.id):upper()) + 30, ly + Say.height(nameFont) / 2, 15) end
     ly = ly + Say.height(nameFont) + G
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.85))
-    Say.printf(c.blurb, lx, ly, lw, "left")
+    Say.printf(Creatures.blurb(c.id), lx, ly, lw, "left")
     ly = ly + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
         love.graphics.setColor(tint(AMBER, 0.9))
@@ -490,7 +491,7 @@ local function drawTitle(state, out)
         ui.heading("LOCKED", x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, 1))
-        Say.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + G, w, "center")
+        Say.printf("TO UNLOCK: " .. Creatures.unlockText(c.id), x, ctaY + midH + G, w, "center")
     else
         ui.heading("PRESS " .. p.start .. " TO HUNT", x, ctaY, w, AMBER, CORAL, 3)
     end

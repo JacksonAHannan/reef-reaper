@@ -34,7 +34,7 @@ return {
         local manifest = chunk()
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.DEFS[id]
-            t.ok(c and type(c.name) == "string" and type(c.blurb) == "string", id)
+            t.ok(c and require("lang").has("creature." .. id .. ".name") and require("lang").has("creature." .. id .. ".blurb"), id)
             -- Its own art, or a named stand-in until that art exists.
             local art = manifest[c.art] and c.art or c.fallbackArt
             t.ok(art and manifest[art] and manifest[art].anims.idle, id .. " art " .. tostring(c.art))

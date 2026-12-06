@@ -508,9 +508,10 @@ return {
     end,
 
     ["the run's rerolls are pick rerolls wherever they are named"] = function(t)
-        local texts = { require("descent").DEFS.shrine.gain, require("workshop").DEFS.instinct.text }
-        for _, r in ipairs(require("threat").RULES) do
-            if r.rule.rerolls then texts[#texts + 1] = r.text; texts[#texts + 1] = r.short end
+        local Threat = require("threat")
+        local texts = { require("descent").gainText("shrine", 0), require("workshop").DEFS.instinct.text }
+        for _, r in ipairs(Threat.RULES) do
+            if r.rule.rerolls then texts[#texts + 1] = Threat.ruleText(r); texts[#texts + 1] = Threat.ruleShort(r) end
         end
         t.eq(#texts, 4)
         for _, s in ipairs(texts) do t.ok(s:lower():find("pick reroll", 1, true), s) end

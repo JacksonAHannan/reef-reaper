@@ -32,6 +32,7 @@
 -- (Its parts live in one table, app.SH, which main.lua and the tools reach.)
 -- ---------------------------------------------------------------------------
 
+local Boss = require("boss")
 local Lang = require("lang")
 local Families = require("families")
 local Traits = require("traits")
@@ -1391,7 +1392,7 @@ function SH.paneFor(state, e)
     elseif e.kind == "slot" then
         return Inspect.part(state, e.slot)
     elseif e.kind == "stats" then
-        return Inspect.allStats((SH.shownStats(state)), Creatures.get(state.creatureId).name or "")
+        return Inspect.allStats((SH.shownStats(state)), Creatures.name(state.creatureId))
     elseif e.kind == "sell" then
         return { title = "SELL", color = AMBER, sub = "HALF OF ALL YOU PAID",
             lines = { { text = "Put a card here, from your body" .. ((Shop.traySize(state) > 0) and " or the tray" or "")
@@ -1716,7 +1717,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     love.graphics.setFont(fonts.mid)
     local cdef = Creatures.get(state.creatureId)
     love.graphics.setColor(tint(MINT, fade))
-    Say.printf((cdef.name or ""):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
+    Say.printf(Creatures.name(cdef.id):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
     Say.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
@@ -2254,7 +2255,7 @@ function ui.drawShop(state)
     local purse = state.purse or 0
     love.graphics.setFont(fonts.mid)
     if s.spoils then
-        ui.heading(((s.from or "THE BOSS") .. " DEVOURED"):upper(), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
+        ui.heading((((s.from and Boss.DEFS[s.from]) and Boss.name(s.from) or s.from or "THE BOSS") .. " DEVOURED"):upper(), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
     elseif s.molt then
         ui.heading("THE MOLT", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, MINT, AMBER, 3)
     else

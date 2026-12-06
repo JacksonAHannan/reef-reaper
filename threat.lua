@@ -31,41 +31,47 @@
 --   torchfin    the Torchfins come (true: their places in waves 5-12 and
 --               their beams; false: a Loosejaw in each place)
 
+local Lang = require("lang")
+
 local Threat = {}
 
 Threat.MAX = 9
 Threat.CORE_BONUS = 0.15                 -- a rule in force: a zone pays what the old ladder did at its depth
 
 Threat.RULES = {
-    { name = "Hungry Schools", short = "More dives",     text = "Fish dive 20% more often.",                       rule = { dive = 0.8 } },
-    { name = "Sharper Spit", short = "Faster shots",       text = "Enemy shots fly 15% faster.",                     rule = { shotSpeed = 1.15 } },
-    { name = "Older Blood", short = "Older fish",        text = "A quarter of the fish come one form older.",      rule = { older = 0.25 } },
-    { name = "Torchfins", short = "Torchfins",          text = "Torchfins join waves 5 to 12: their beams sweep the water.", rule = { torchfin = true } },
-    { name = "Lean Hunting", short = "Less growth",       text = "Meat feeds 20% less growth.",                     rule = { meat = 0.8 } },
-    { name = "Brittle Shell", short = "Fewer shards",      text = "Chitin shards drop half as often.",               rule = { shard = 0.5 } },
-    { name = "Bigger Shoals", short = "Bigger waves",      text = "Waves bring 20% more fish.",                      rule = { budget = 1.2 } },
-    { name = "Boss Fury", short = "Fiercer bosses",          text = "Bosses have 30% more health and attack faster.",  rule = { bossHp = 1.3, bossTempo = 1.15 } },
-    { name = "Fewer Second Looks", short = "One pick reroll less", text = "One pick reroll fewer per run.",             rule = { rerolls = -1 } },
-    { name = "Swift Predators", short = "Faster fish",    text = "Fish swim and dive 15% faster.",                  rule = { speed = 1.15 } },
-    { name = "The Deep Wakes", short = "Older still",     text = "Half the fish come one form older.",              rule = { older = 0.5 } },
+    { id = "hungry_schools", rule = { dive = 0.8 } },
+    { id = "sharper_spit", rule = { shotSpeed = 1.15 } },
+    { id = "older_blood", rule = { older = 0.25 } },
+    { id = "torchfins", rule = { torchfin = true } },
+    { id = "lean_hunting", rule = { meat = 0.8 } },
+    { id = "brittle_shell", rule = { shard = 0.5 } },
+    { id = "bigger_shoals", rule = { budget = 1.2 } },
+    { id = "boss_fury", rule = { bossHp = 1.3, bossTempo = 1.15 } },
+    { id = "fewer_second_looks", rule = { rerolls = -1 } },
+    { id = "swift_predators", rule = { speed = 1.15 } },
+    { id = "the_deep_wakes", rule = { older = 0.5 } },
 }
 
--- (short: a rule in a few words, for the depth picker beside its bar.)
+-- A rule's words (lang/en.lua "threat.rule.<id>.*"): its name, a few words
+-- for the depth picker beside its bar (short), and what it does (text).
+function Threat.ruleName(r) return Lang.t("threat.rule." .. r.id .. ".name") end
+function Threat.ruleShort(r) return Lang.t("threat.rule." .. r.id .. ".short") end
+function Threat.ruleText(r) return Lang.t("threat.rule." .. r.id .. ".text") end
 
 -- The levels, surface to trench: each holds the rules up to upTo; zone, its
 -- depth zone (0 Sunlight to 4 Hadal: its band of the depth picker's art, its
 -- badge and colour); initial and half, its badge's letters.
 Threat.ZONES = {
-    [0] = { name = "Sunlight I", initial = "S", half = "I", zone = 0, upTo = 0 },
-    { name = "Sunlight II", initial = "S", half = "II", zone = 0, upTo = 1 },
-    { name = "Twilight I",  initial = "T", half = "I",  zone = 1, upTo = 2 },
-    { name = "Twilight II", initial = "T", half = "II", zone = 1, upTo = 3 },
-    { name = "Midnight I",  initial = "M", half = "I",  zone = 2, upTo = 4 },
-    { name = "Midnight II", initial = "M", half = "II", zone = 2, upTo = 6 },
-    { name = "Abyssal I",   initial = "A", half = "I",  zone = 3, upTo = 7 },
-    { name = "Abyssal II",  initial = "A", half = "II", zone = 3, upTo = 8 },
-    { name = "Hadal I",     initial = "H", half = "I",  zone = 4, upTo = 10 },
-    { name = "Hadal II",    initial = "H", half = "II", zone = 4, upTo = 11 },
+    [0] = { initial = "S", half = "I", zone = 0, upTo = 0 },
+    { initial = "S", half = "II", zone = 0, upTo = 1 },
+    { initial = "T", half = "I",  zone = 1, upTo = 2 },
+    { initial = "T", half = "II", zone = 1, upTo = 3 },
+    { initial = "M", half = "I",  zone = 2, upTo = 4 },
+    { initial = "M", half = "II", zone = 2, upTo = 6 },
+    { initial = "A", half = "I",  zone = 3, upTo = 7 },
+    { initial = "A", half = "II", zone = 3, upTo = 8 },
+    { initial = "H", half = "I",  zone = 4, upTo = 10 },
+    { initial = "H", half = "II", zone = 4, upTo = 11 },
 }
 
 -- The five zones a level of the ten-level ladder of before the zones fell in
@@ -80,8 +86,8 @@ function Threat.fromOld(old)
     return z
 end
 
--- A level's name ("Midnight II").
-function Threat.name(level) return Threat.ZONES[Threat.clamp(level)].name end
+-- A level's name ("Midnight II": lang/en.lua "threat.level.<level>.name").
+function Threat.name(level) return Lang.t("threat.level." .. Threat.clamp(level) .. ".name") end
 
 -- Its badge's letters: the zone's initial and the half ("MII").
 function Threat.badge(level)

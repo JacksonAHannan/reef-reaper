@@ -30,6 +30,7 @@
 --                     charges; each turns the next volley into a shell
 
 local Boss = require("boss")
+local Lang = require("lang")
 
 local Creatures = {}
 
@@ -38,8 +39,7 @@ Creatures.DEFAULT = "spitfin"
 
 Creatures.DEFS = {
     spitfin = {
-        name = "Spitfin", art = "interceptor",
-        blurb = "Spits acid globs.",
+        art = "interceptor",
         weapon = "glob",
         provides = { glob = true },
         -- Its spit kills a Shallows fish in one (research/damage-scaling.md
@@ -53,12 +53,10 @@ Creatures.DEFS = {
         -- creature model for the harpoon eel to a tiger shark called
         -- 'Tiger'"; its stripes its light). The id stays harpoon_eel: saved
         -- profiles, its Workshop and milestones key on it.
-        name = "Tiger", art = "tiger_shark", fallbackArt = "lancer",   -- (the eel's until the shark's is drawn: art/QUEUE.md job 20)
-        blurb = "Kills only by dashing. Its dash runs farther and stays untouchable a little longer, and every one ends in a bite: a cone of jaws ahead that finishes any fish it leaves under a quarter health. Dash refunds are worth half to it; the Jaw primes a gorging dash.",
-        weapon = "none", jaw = "gorge", dashBurst = true, jawNote = "primes a gorging dash",
+        art = "tiger_shark", fallbackArt = "lancer",   -- (the eel's until the shark's is drawn: art/QUEUE.md job 20)
+        weapon = "none", jaw = "gorge", dashBurst = true,
         -- Its snap (the owner, 2026-12-04: a cone "bite" on each dash, in
         -- place of the harpoon and the round burst; game.lua dashBurst).
-        weaponNote = "EVERY DASH ENDS IN A BITE",
         -- burst: its snap (the dash-end burst's cards). jaw: its gorging dash
         -- runs on Jaw charges, so the charge items fit.
         provides = { burst = true, jaw = true },
@@ -84,16 +82,14 @@ Creatures.DEFS = {
     -- won 61% at 20 s, 37% at 30 s, 31% with none), and bites 25%
     -- wider; the spit is a thin glob at half rate.
     moray = {
-        name = "Moray", art = "moray", fallbackArt = "lancer",
-        blurb = "No spit: its second Jaw is its weapon, biting wide and regrowing every 2 s. Damage, rate and speed go to the Jaw.",
+        art = "moray", fallbackArt = "lancer",
         -- The owner (2026-12-01): "the jaw needs to have a faster reload, and
         -- the stat upgrades (damage, spit frequency, speed) should be applied
         -- to the jaw instead. In fact, get rid of the spit for the moray
         -- eel." So no spit (and no glob cards), a charge every 2 s (was 4),
         -- and jawWeapon: its damage hits a boss harder, its spit rate
         -- regrows the Jaw sooner, its glob speed flies the Jaw faster.
-        weapon = "none", jaw = "launch", jawWeapon = true, jawNote = "regrows every 2 s, and from 20 kills",
-        weaponNote = "NO SPIT: THE JAW IS ITS WEAPON",
+        weapon = "none", jaw = "launch", jawWeapon = true,
         -- jawlaunch: the items for a launched Jaw (Twin Jaw).
         provides = { jaw = true, jawlaunch = true },
         -- Much weaker at the start (the user's playtest notes, 2026-11-29:
@@ -114,9 +110,8 @@ Creatures.DEFS = {
     -- Weak stinging globs: venom eats at fish, one sting in five paralyses,
     -- and every third sting sends a fish into a frenzy against its neighbours.
     glass_medusa = {
-        name = "Glass Medusa", art = "hornet",
-        blurb = "Weak stinging globs. Venom eats at fish, some freeze, and some stung fish frenzy and eat their neighbours.",
-        weapon = "glob", spitNote = "stings",
+        art = "hornet",
+        weapon = "glob",
         provides = { glob = true, venom = true, freeze = true },   -- its sting poisons, and some freeze
         sting = { venom = 4, para = 0.2, frenzyChance = 0.15 },   -- venom: s a stack lasts (game.lua VENOM_*)
         -- Its globs alone are weak (x0.6; its bites and cards hit in full: the owner's pick,
@@ -129,9 +124,8 @@ Creatures.DEFS = {
     -- The user's design: dash into enemy shots or fish to charge an especially
     -- powerful basic attack. The plain spit is slow.
     deepshell = {
-        name = "Deepshell", art = "bulwark",
-        blurb = "Dash through enemy shots or into fish to store up to three charges. Each turns the next spit into a huge piercing shell.",
-        weapon = "glob", spitNote = "dash in to load shells",
+        art = "bulwark",
+        weapon = "glob",
         provides = { glob = true, shell = true },
         absorbs = true,
         -- Its plain spit hits as hard as the Spitfin's (x2.4, one glob a
@@ -147,7 +141,7 @@ Creatures.DEFS = {
     -- fish in and swallowing shots are items now (Gravity Well, Warding
     -- Lights; the user's playtest notes, 2026-11-29: an instant win as base).
     anglerfish = {
-        name = "Anglerfish", art = "anglerfish", fallbackArt = "interceptor",
+        art = "anglerfish", fallbackArt = "interceptor",
         -- An aura (the user, 2026-11-30: "Instead of orbitals, the anglerfish
         -- should have an AOE aura type attack ... This should scale and get
         -- bigger with levels"): its lure's glow burns every fish near it on
@@ -155,10 +149,8 @@ Creatures.DEFS = {
         -- (game.lua AURA). The lure stats now shape it: lureDamage its burn,
         -- lureOrbit its reach, lureSpin its pulse. (Lantern Bulb still gives
         -- any creature a lure ring.)
-        blurb = "Spits nothing. The glow of its lure burns every fish near it and slows them, growing wider and hotter as it levels up.",
         aura = true,
         weapon = "none",
-        weaponNote = "YOUR LURE'S GLOW BURNS FISH NEAR YOU",
         provides = { aura = true },
         mods = {},
     },
@@ -183,18 +175,34 @@ end
 -- A depth's boss opens one: the text and the test follow whichever boss leads
 -- that depth now (boss.lua).
 local function beatBoss(depth)
-    return { text = "BEAT THE " .. Boss.DEFS[Boss.forDepth(depth)].name:upper(),
-        test = function(p) return Boss.beaten(p, depth) end }
+    return { depth = depth, test = function(p) return Boss.beaten(p, depth) end }
 end
 local UNLOCKS = {
     moray = beatBoss(1),
     anglerfish = beatBoss(2),
-    glass_medusa = { text = "CLEAR WAVE 9",
-        test = function(p) return ((p.best or {}).wave or 0) >= 9 end },
-    deepshell = { text = "WIN A RUN",
-        test = function(p) return (p.wins or 0) >= 1 end },
+    glass_medusa = { test = function(p) return ((p.best or {}).wave or 0) >= 9 end },
+    deepshell = { test = function(p) return (p.wins or 0) >= 1 end },
 }
 for id, u in pairs(UNLOCKS) do Creatures.DEFS[id].unlock = u end
+for id, d in pairs(Creatures.DEFS) do d.id = id end
+
+-- A creature's words (lang/en.lua "creature.<id>.*"): its name, its
+-- description, and its notes ("weapon", "spit", "jaw"; nil for one it has
+-- none of). An unknown id reads as the default creature, as Creatures.get.
+function Creatures.name(id) return Lang.t("creature." .. Creatures.get(id).id .. ".name") end
+function Creatures.blurb(id) return Lang.t("creature." .. Creatures.get(id).id .. ".blurb") end
+function Creatures.note(id, part)
+    local k = "creature." .. Creatures.get(id).id .. "." .. part .. "_note"
+    return Lang.has(k) and Lang.t(k) or nil
+end
+-- What opens a locked creature, in capitals: the boss of a depth, or its own.
+function Creatures.unlockText(id)
+    local u = Creatures.get(id).unlock
+    if u and u.depth then
+        return Lang.upper(Lang.t("creature.unlock.beat_boss", { boss = Boss.name(Boss.forDepth(u.depth)) }))
+    end
+    return Lang.t("creature." .. Creatures.get(id).id .. ".unlock")
+end
 
 -- The creatures a profile has open: { [id] = true }. No profile: all of them.
 -- A creature already played stays open, so the reorder (2026-11-30) takes

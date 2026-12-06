@@ -42,7 +42,7 @@ function ui.writeRunLog(state)
     local c = Creatures.get(state.creatureId)
     local secs = math.floor(run.time or 0)
     line("Reef Reaper: the last run, " .. os.date("%Y-%m-%d %H:%M"))
-    line(string.format("%s: %s at wave %d, depth %d, %d:%02d, %d kills%s", c.name,
+    line(string.format("%s: %s at wave %d, depth %d, %d:%02d, %d kills%s", Creatures.name(c.id),
         (run.result == "won") and "won" or "ended", state.wave or 0, run.threat or 0, math.floor(secs / 60), secs % 60,
         run.kills or 0, state.devGod and "  (dev god mode on at the end)" or ""))
     local gd = require("grafts").current(state)
@@ -124,7 +124,7 @@ function fx.bankRun()
     local reached = Milestones.claim(ui.profile)
     local opened = {}
     for _, id in ipairs(Creatures.ORDER) do
-        if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.get(id).name end
+        if Creatures.unlocked(ui.profile)[id] and not before[id] then opened[#opened + 1] = Creatures.name(id) end
     end
     -- (The systems the run went without and the profile has opened since: this
     -- run's end, or a quit part way through it.)
@@ -180,7 +180,7 @@ function ui.summarySub(state)
     local cause = not won and Game.causeText(run.cause)
     local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
         or (cause and ("By " .. cause .. ", at wave " .. state.wave .. "."))
-        or ("Something bigger was hungrier than this " .. Creatures.get(state.creatureId).name .. ".")
+        or ("Something bigger was hungrier than this " .. Creatures.name(state.creatureId) .. ".")
     if state.endless then
         local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
         sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
