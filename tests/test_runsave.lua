@@ -8,6 +8,25 @@ local Dev = require("dev")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
 
+-- A save folder in memory, with the calls RunSave.check makes (love.filesystem's).
+local function disk(files)
+    local d = { files = files or {} }
+    d.getInfo = function(name) return d.files[name] and { type = "file" } or nil end
+    d.read = function(name) return d.files[name] end
+    d.write = function(name, text) d.files[name] = text; return true end
+    d.remove = function(name) d.files[name] = nil; return true end
+    return d
+end
+
+-- A run saved by a build of another format.
+local function foreign(version)
+    local mine = RunSave.VERSION
+    RunSave.VERSION = version
+    local text = assert(RunSave.snapshot({ wave = 3 }, "wave", "old"))
+    RunSave.VERSION = mine
+    return text
+end
+
 -- One step of a game between waves or in play: the picks taken as they
 -- come (the first offer, else skip), the shop left, the first water; in
 -- play the creature swims a fixed pattern by tick, untouchable.
@@ -150,6 +169,50 @@ return {
         t.eq(RunSave.load(good:sub(1, #good - 5), Game), nil, "cut short")
         local _, err = RunSave.load(good:gsub("version", "versioN", 1), Game)
         t.ok(err, "an unknown version: " .. tostring(err))
+    end,
+
+    ["a save this build can't read is kept aside, never deleted"] = function(t)
+        for label, text in pairs({ older = foreign(RunSave.VERSION - 1), newer = foreign(RunSave.VERSION + 1),
+            damaged = foreign(RunSave.VERSION):sub(1, 40), foreign = "not a run at all" }) do
+            local d = disk({ [RunSave.FILE] = text })
+            local status, name, why = RunSave.check(d, Game, "20261205-101500")
+            t.eq(status, "aside", label)
+            t.eq(name, "run-unreadable-20261205-101500.sav", label)
+            t.eq(d.files[name], text, label .. ": kept whole")
+            t.eq(d.files[RunSave.FILE], nil, label .. ": out of the way")
+            t.ok(why, label .. ": why")
+            t.eq(RunSave.check(d, Game, "20261205-101501"), "none", label .. ": said once")
+        end
+    end,
+
+    ["a readable save stays where it is, and no save is no news"] = function(t)
+        local text = foreign(RunSave.VERSION)
+        local d = disk({ [RunSave.FILE] = text })
+        t.eq(RunSave.check(d, Game, "s"), "ok")
+        t.eq(d.files[RunSave.FILE], text)
+        t.eq(RunSave.check(disk(), Game, "s"), "none")
+    end,
+
+    ["an earlier save kept aside is not written over"] = function(t)
+        local d = disk({ [RunSave.FILE] = "second", ["run-unreadable-s.sav"] = "first" })
+        local status, name = RunSave.check(d, Game, "s")
+        t.eq(status, "aside"); t.eq(name, "run-unreadable-s-2.sav")
+        t.eq(d.files["run-unreadable-s.sav"], "first")
+        t.eq(d.files[name], "second")
+    end,
+
+    ["a save that cannot be copied or opened is left alone"] = function(t)
+        for label, spoil in pairs({
+            ["the copy is refused"] = function(d) d.write = function() return false end end,
+            ["the copy comes out short"] = function(d) d.write = function(n, s) d.files[n] = s:sub(1, 2); return true end end,
+            ["the old file will not go"] = function(d) d.remove = function() return false end end,
+            ["it will not open"] = function(d) d.read = function() return nil, "locked" end end,
+        }) do
+            local d = disk({ [RunSave.FILE] = "unreadable" })
+            spoil(d)
+            t.eq(RunSave.check(d, Game, "s"), "stuck", label)
+            t.eq(d.files[RunSave.FILE], "unreadable", label)
+        end
     end,
 
     -- (A new profile's systems: the run keeps what it started with, whatever

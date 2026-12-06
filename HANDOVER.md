@@ -112,6 +112,7 @@ After job 5, the order is: job 33 (the six new fish's adult and elder forms), jo
   - The Heavy Pearls guard at the width cap never fires with today's cards: the widest without them is 50° a side, under the 60° cap.
   - Thrashing Jaw II now bites three times, like III; III only adds its chain bonus.
 - **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables. Any new state must be plain data; tables as keys are fine. `tests/test_runsave.lua` catches a violation.
+- **Bump `RunSave.VERSION`** when a run saved by the build before would not play on rightly in the new one: a state field renamed, removed, reshaped or given a new meaning; a card, creature, boss, theme, tide or mode id renamed or removed; a new field read with no default; or the file format changed. New numbers, new cards and new fields with defaults need no bump. In doubt, bump: a save the build can't read is moved to `run-unreadable-<stamp>.sav` (never deleted) and the title says so once. The full rule is at the top of `runsave.lua`.
 - **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted (a safety check); it is harmless.
 
 ## Standing rules

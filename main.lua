@@ -10763,6 +10763,7 @@ function ui.drawMainMenu(state)
         ui.placeButton("main" .. i, ui.MAIN_MENU[i], centres[i], rowY, sizes[i][1], sizes[i][2],
             ui.menuFocus == i, base, ui.menuArmed == ui.MAIN_MENU[i].id, i)
     end
+    ui.drawSaveNotice(rowY - 160)
 end
 
 -- The run saved mid-way (runsave.lua; the owner's decision for 1.0: mid-run
@@ -10770,7 +10771,8 @@ end
 -- (Game.onCheckpoint), so a run left by MAIN MENU, QUIT GAME, closing the
 -- window or a crash comes back from there: CONTINUE on the title. A run
 -- that ends (bankRun), a new run, or an erase deletes it; PLAY over a saved
--- run asks first (START OVER?). ui.savedRun: a run is kept now.
+-- run asks first (START OVER?). ui.savedRun: a run is kept now. One this
+-- build can't read is moved aside instead (ui.checkSavedRun).
 ui.MAIN_BASE = ui.MAIN_MENU
 function ui.refreshMenus()
     local list = {}
@@ -10787,12 +10789,14 @@ function ui.refreshMenus()
     end
 end
 function ui.discardSavedRun()
-    if ui.savedRun or love.filesystem.getInfo(RunSave.FILE) then pcall(love.filesystem.remove, RunSave.FILE) end
+    if not ui.saveLocked and (ui.savedRun or love.filesystem.getInfo(RunSave.FILE)) then
+        pcall(love.filesystem.remove, RunSave.FILE)
+    end
     ui.savedRun = false
     ui.refreshMenus()
 end
 Game.onCheckpoint = function(state, kind)
-    if state ~= game then return end                    -- (the title's swarm, a tool's game: not the player's run)
+    if state ~= game or ui.saveLocked then return end   -- (the title's swarm, a tool's game: not the player's run)
     local text, why = RunSave.snapshot(state, kind, require("version"))
     if text and pcall(love.filesystem.write, RunSave.FILE, text) then
         if not ui.savedRun then ui.savedRun = true; ui.refreshMenus() end
@@ -10804,8 +10808,7 @@ function ui.continueRun()
     local ok, text = pcall(love.filesystem.read, RunSave.FILE)
     local st, kind = RunSave.load(ok and text or nil, Game)
     if not st then
-        ui.discardSavedRun()
-        ui.devNote = { text = "THE SAVED RUN COULD NOT BE READ", t0 = now() }
+        ui.checkSavedRun()                              -- (kept aside, and the title says so)
         Sound.play("hit", 0.6)
         return
     end
@@ -10817,7 +10820,42 @@ function ui.continueRun()
     Sound.play("pickup")
 end
 
+-- Whether a run is saved (CONTINUE on the title). One this build can't read is
+-- moved aside, never deleted (runsave.lua RunSave.check), and the title says
+-- so (ui.saveNotice) until a button there is pressed. ui.saveLocked: it could
+-- not be moved, so nothing is written over it.
+function ui.checkSavedRun()
+    local status, name = RunSave.check(love.filesystem, Game, os.date("%Y%m%d-%H%M%S"))
+    ui.savedRun, ui.saveLocked = status == "ok", status == "stuck"
+    if status == "aside" then
+        ui.saveNotice = "YOUR SAVED RUN CAN'T BE READ BY THIS VERSION OF THE GAME, SO IT CAN'T BE CONTINUED. "
+            .. "IT WAS NOT DELETED: IT IS KEPT IN THE SAVE FOLDER AS " .. name .. "."
+    elseif status == "stuck" then
+        ui.saveNotice = "YOUR SAVED RUN CAN'T BE READ OR MOVED ASIDE. IT IS LEFT AS IT IS, "
+            .. "AND NEW RUNS ARE NOT SAVED UNTIL THE GAME CAN MOVE IT."
+    end
+    ui.refreshMenus()
+end
+
+-- That notice, on the title under the tagline, clear of the creature (above y).
+function ui.drawSaveNotice(y)
+    if not ui.saveNotice then return end
+    local font = fonts.small
+    local w = 820
+    local _, lines = font:getWrap(ui.saveNotice, w - 32)
+    local h = #lines * font:getHeight() + 24
+    local x = (VIEW_W - w) / 2
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.95)
+    love.graphics.rectangle("fill", x, y - h, w, h, 6, 6)
+    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+    love.graphics.rectangle("line", x + 0.5, y - h + 0.5, w - 1, h - 1, 6, 6)
+    love.graphics.setFont(font)
+    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+    love.graphics.printf(ui.saveNotice, x + 16, y - h + 12, w - 32, "center")
+end
+
 function ui.menuActivate(id)
+    ui.saveNotice = nil                                  -- (told once: a button pressed, it goes)
     if id == "continue" then ui.continueRun(); return end
     if id == "play" and ui.savedRun then                 -- (a saved run: asked first)
         if ui.menuArmed ~= "play" then ui.menuArmed = "play"; Sound.play("hit", 0.9); return end
@@ -18703,8 +18741,7 @@ function love.load()
     prevMode = game.mode
     acc = 0
     ui.splash = { t0 = now() }                         -- (the studio's splash: ui.drawSplash)
-    ui.savedRun = love.filesystem.getInfo(RunSave.FILE) ~= nil      -- (CONTINUE on the title)
-    ui.refreshMenus()
+    ui.checkSavedRun()                                 -- (CONTINUE on the title)
 end
 
 local function updateBank(dt)

@@ -8,7 +8,24 @@
 -- quitting, closing the window or a crash comes back from there: CONTINUE on
 -- the title restores it and the wave (or the fight) begins again as it did
 -- (Game.resumeCheckpoint). A run that ends (a death, a win), or is abandoned
--- from the pause menu, deletes it.
+-- from the pause menu, deletes it. A save the build can't read (an older or
+-- newer format, a damaged file) is never deleted: it is moved aside
+-- (RunSave.check) and the title says so once.
+--
+-- WHEN TO BUMP RunSave.VERSION: whenever a run saved by the build before
+-- would not play on rightly in this one, though it may parse. Bump it when a
+-- change to the run's state
+--   * renames, removes or changes the meaning or shape of a field the game
+--     reads (the state, a fish, a boss, a shot, a card's own state);
+--   * renames or removes an id a save can name (a card, a creature, a boss, a
+--     wave theme, a tide, a mode);
+--   * adds a field the game reads without a default for a run lacking it;
+--   * changes the file's format below.
+-- Not for new numbers, new cards, or a new field read as "or" a default. In
+-- doubt, bump: the old save is kept aside, not lost. Bump it once between two
+-- builds that players get, and note it in the release notes.
+--   1  the first saves (v0.11-playtest)
+--   2  2026-12-05: the run's state since v0.11-playtest
 --
 -- The run is the game's state table, copied whole but for what a wave
 -- rebuilds anyway (SKIP). It holds no functions and no metatables but the
@@ -24,8 +41,9 @@
 
 local RunSave = {}
 
-RunSave.VERSION = 1
+RunSave.VERSION = 2
 RunSave.FILE = "run.sav"
+RunSave.ASIDE = "run-unreadable-"           -- (then a stamp, and .sav: a save kept aside)
 RunSave.SKIP = { events = true }            -- (top-level keys never kept)
 
 local RNG = require("rng")
@@ -129,8 +147,9 @@ function RunSave.load(text, Game)
     end
     local ok, root = pcall(val)
     if not ok then return nil, tostring(root) end
-    if type(root) ~= "table" or root.version ~= RunSave.VERSION or type(root.state) ~= "table" then
-        return nil, "not a run this build can read"
+    if type(root) ~= "table" or type(root.state) ~= "table" then return nil, "not a run this build can read" end
+    if root.version ~= RunSave.VERSION then
+        return nil, "not a run this build can read: format " .. tostring(root.version) .. ", this build's " .. RunSave.VERSION
     end
     local state = root.state
     state.events = {}
@@ -139,6 +158,34 @@ function RunSave.load(text, Game)
     if require("build").release then state.devGod = nil end
     setmetatable(state, { __index = Game })
     return state, root.kind, root.build
+end
+
+-- Look at the saved run, and move it aside if this build can't read it. It is
+-- never deleted: run.sav goes only once its copy has been read back whole.
+-- fs: love.filesystem's getInfo, read, write and remove; stamp: the time, for
+-- the copy's name. Returns:
+--   "none"                no run is saved
+--   "ok"                  a run this build can read
+--   "aside", name, why    it could not be read, and is kept as name now
+--   "stuck", nil, why     it could not be read or moved: it stays where it is,
+--                         and nothing may be written over it
+function RunSave.check(fs, Game, stamp)
+    if not fs.getInfo(RunSave.FILE) then return "none" end
+    local ok, text = pcall(fs.read, RunSave.FILE)
+    if not (ok and type(text) == "string") then return "stuck", nil, "it could not be opened" end
+    local state, why = RunSave.load(text, Game)
+    if state then return "ok" end
+    local name, n = RunSave.ASIDE .. stamp .. ".sav", 1
+    while fs.getInfo(name) do
+        n = n + 1
+        name = RunSave.ASIDE .. stamp .. "-" .. n .. ".sav"
+    end
+    local wrote, done = pcall(fs.write, name, text)
+    local read, back = pcall(fs.read, name)
+    if not (wrote and done and read and back == text) then return "stuck", nil, why end
+    pcall(fs.remove, RunSave.FILE)
+    if fs.getInfo(RunSave.FILE) then return "stuck", nil, why end
+    return "aside", name, why
 end
 
 return RunSave
