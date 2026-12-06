@@ -124,7 +124,7 @@ return {
             local scale = Shop.fishScale(d * Descent.BOSS_EVERY)
             t.eq(Descent.meat("whalefall", d), math.floor(Descent.WHALE * d * scale + 0.5), "the whale fall, depth " .. d)
             t.eq(Descent.meat("wreck", d), math.floor(Descent.WRECK * d * scale + 0.5), "the wreck, depth " .. d)
-            -- (as many common cards as before the waves held more fish)
+            -- (as many common cards as before the waves brought more fish)
             local card = Shop.PRICE.common * Shop.priceFactor(d * Descent.BOSS_EVERY)
             local was = Shop.PRICE.common * (1 + Shop.DEPTH * (d * Descent.BOSS_EVERY - 1))
             t.near(Descent.meat("wreck", d) / card, Descent.WRECK * d / was, 0.01, "buys what it did, depth " .. d)

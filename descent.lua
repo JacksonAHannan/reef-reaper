@@ -40,7 +40,7 @@ Descent.ORDER = { "whalefall", "nursery", "wreck", "shrine", "pearlbed" }
 -- How much meat an event pays after the bosses beaten (d): WHALE or WRECK a
 -- depth, grown by the fish scale the shop prices by at that boss's wave
 -- (shop.lua Shop.fishScale; a boss every BOSS_EVERY waves, game.lua's), so
--- the hoard buys what it did before the waves held more fish.
+-- the hoard buys what it did before the waves brought more fish.
 Descent.BOSS_EVERY = 4
 function Descent.meat(id, d)
     local base = (id == "whalefall" and Descent.WHALE) or (id == "wreck" and Descent.WRECK)
