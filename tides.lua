@@ -21,27 +21,19 @@
 --               instead while banish is not open (milestones.lua)
 --   tierUp      the next item taken arrives this many tiers higher
 
+local Lang = require("lang")
+
 local Tides = {}
 
--- (dangerShort and rewardShort: the shop's tide buttons, where the next
--- wave is chosen since the owner put the tides there, 2026-11-30. Meat is
--- growth and money since phase B: "more meat" fills both.)
+-- Each tide's words are lang/en.lua's "tide.<id>.*": its name, its danger
+-- and reward, and their short forms for the shop's tide buttons, where the
+-- next wave is chosen since the owner put the tides there, 2026-11-30.
+-- (Meat is growth and money since phase B: "more meat" fills both.)
 Tides.DEFS = {
-    calm = { name = "CALM WATERS", lamp = "glow", danger = "The wave as it comes.",
-             reward = "A chitin layer mended, or Pearls if none is missing.", rules = { mend = true },
-             dangerShort = "NONE", rewardShort = "A LAYER MENDED" },
-    blood = { name = "BLOOD TIDE", lamp = "ember", danger = "Two more elites hunt in this wave.",
-              reward = "50% more meat, and a free upgrade after the wave.",
-              rules = { eliteBonus = 2, meat = 1.5, spoils = true },
-              dangerShort = "TWO MORE ELITES", rewardShort = "+50% MEAT, A FREE UPGRADE" },
-    riptide = { name = "RIPTIDE", lamp = "amber", danger = "A current sweeps you and the shots sideways, again and again.",
-                reward = "30% more meat, and a banish.", rules = { current = true, meat = 1.3, banishes = 1 },
-                dangerShort = "CURRENTS", rewardShort = "+30% MEAT, A BANISH",
-                rewardNoBanish = "30% more meat, and a pick reroll.", rewardShortNoBanish = "+30% MEAT, A PICK REROLL" },
-    dark = { name = "DEEP DARK", lamp = "violet", danger = "The water goes dark. Only living light shows.",
-             reward = "40% more meat, and the next card you buy arrives a tier higher.",
-             rules = { dark = true, meat = 1.4, tierUp = 1 },
-             dangerShort = "DARKNESS", rewardShort = "+40% MEAT, NEXT CARD A TIER UP" },
+    calm = { lamp = "glow", rules = { mend = true } },
+    blood = { lamp = "ember", rules = { eliteBonus = 2, meat = 1.5, spoils = true } },
+    riptide = { lamp = "amber", rules = { current = true, meat = 1.3, banishes = 1 } },
+    dark = { lamp = "violet", rules = { dark = true, meat = 1.4, tierUp = 1 } },
 }
 Tides.RISKY = { "blood", "riptide", "dark" }
 
@@ -50,13 +42,20 @@ Tides.RISKY = { "blood", "riptide", "dark" }
 -- free), every CURRENT.gap[1]..[2] s.
 Tides.CURRENT = { warn = 2.0, flow = 6.0, push = 55, gap = { 9, 13 } }
 
+-- Tide id's name, its DANGER line and that line's short form.
+function Tides.name(id) return Lang.t("tide." .. id .. ".name") end
+function Tides.danger(id) return Lang.t("tide." .. id .. ".danger") end
+function Tides.dangerShort(id) return Lang.t("tide." .. id .. ".danger_short") end
+
 -- Tide id's REWARD line, and its short one, in a run whose systems closed
 -- names are not open yet (milestones.lua): before banish opens, a pick
 -- reroll is paid in its place, and said (the owner's pick, 2026-12-05).
 function Tides.reward(id, closed)
-    local d = Tides.DEFS[id]
-    if closed and closed.banish and d.rewardNoBanish then return d.rewardNoBanish, d.rewardShortNoBanish end
-    return d.reward, d.rewardShort or d.reward:upper()
+    local k = "tide." .. id
+    if closed and closed.banish and Lang.has(k .. ".reward_no_banish") then
+        return Lang.t(k .. ".reward_no_banish"), Lang.t(k .. ".reward_short_no_banish")
+    end
+    return Lang.t(k .. ".reward"), Lang.t(k .. ".reward_short")
 end
 
 -- The choices before a wave: Calm Waters first, then one risky tide.

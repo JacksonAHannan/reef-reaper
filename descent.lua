@@ -17,6 +17,7 @@
 -- ON: off in tests/helpers.lua (the tests of a boss's spoils and the molt
 -- go straight on); tests/test_descent.lua turns it on.
 
+local Lang = require("lang")
 local Descent = {}
 
 Descent.ON = true
@@ -24,16 +25,11 @@ Descent.WHALE, Descent.WRECK, Descent.PEARLS = 25, 60, 60
 Descent.WRECK_ELITES = 2
 
 Descent.DEFS = {
-    whalefall = { name = "A WHALE FALL", lamp = "mint",
-        gain = "Every chitin layer mended, and a feast of meat.", cost = "None." },
-    nursery = { name = "A NURSERY", lamp = "glow",
-        gain = "A clutch of eggs: a free upgrade, kept for the shop.", cost = "None." },
-    wreck = { name = "A WRECK", lamp = "amber",
-        gain = "Its hold: a hoard of meat to spend.", cost = "Two more elites hunt the next wave." },
-    shrine = { name = "A BONE SHRINE", lamp = "violet",
-        gain = "Three pick rerolls and a banish.", cost = "A chitin layer cracked." },
-    pearlbed = { name = "A PEARL BED", lamp = "glow",
-        gain = "Pearls for the Workshop.", cost = "None." },
+    whalefall = { lamp = "mint" },
+    nursery = { lamp = "glow" },
+    wreck = { lamp = "amber" },
+    shrine = { lamp = "violet" },
+    pearlbed = { lamp = "glow" },
 }
 Descent.ORDER = { "whalefall", "nursery", "wreck", "shrine", "pearlbed" }
 
@@ -81,13 +77,17 @@ function Descent.apply(state, id)
     end
 end
 
+-- A stop's name and its COST row (lang/en.lua "descent.<id>.*").
+function Descent.name(id) return Lang.t("descent." .. id .. ".name") end
+function Descent.cost(id) return Lang.t("descent." .. id .. ".cost") end
+
 -- What a card's GAIN row says with its numbers (for d bosses beaten).
 function Descent.gainText(id, d)
-    local def = Descent.DEFS[id]
-    if id == "whalefall" then return "Every chitin layer mended, and " .. Descent.meat(id, d) .. " meat." end
-    if id == "wreck" then return "Its hold: " .. Descent.meat(id, d) .. " meat to spend." end
-    if id == "pearlbed" then return Descent.PEARLS .. " Pearls for the Workshop." end
-    return def.gain
+    if id == "whalefall" or id == "wreck" then
+        return Lang.t("descent." .. id .. ".gain", { meat = Descent.meat(id, d) })
+    end
+    if id == "pearlbed" then return Lang.t("descent.pearlbed.gain", { count = Descent.PEARLS }) end
+    return Lang.t("descent." .. id .. ".gain")
 end
 
 return Descent

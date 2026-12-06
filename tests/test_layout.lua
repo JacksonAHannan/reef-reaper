@@ -125,11 +125,13 @@ return {
         for _, theme in pairs(Waves.THEMES) do
             t.ok(32 + small.width(theme.name) <= w - 10, theme.name)
         end
-        for id, d in pairs(Tides.DEFS) do
+        local Lang = require("lang")
+        for id in pairs(Tides.DEFS) do
             -- One line each, or the theme's own row would push the reward out.
-            t.ok(small.width("DANGER: " .. (d.dangerShort or d.danger:upper())) <= w - 16, id .. "'s danger")
-            t.ok(small.width(d.rewardShort or d.reward:upper()) <= w - 16, id .. "'s reward")
-            t.ok(small.width(d.rewardShortNoBanish or "") <= w - 16, id .. "'s reward before the banish opens")
+            t.ok(small.width(Lang.t("tide.line.danger", { danger = Tides.dangerShort(id) })) <= w - 16, id .. "'s danger")
+            t.ok(small.width(select(2, Tides.reward(id))) <= w - 16, id .. "'s reward")
+            t.ok(small.width(select(2, Tides.reward(id, { banish = true }))) <= w - 16,
+                id .. "'s reward before the banish opens")
         end
         t.ok(below + 2 * small.height + 1 <= h - 6, "the two lines under a theme end inside the card")
     end,

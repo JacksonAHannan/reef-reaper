@@ -3,6 +3,7 @@
 -- its sounds, particles, rings, texts and screens. Split from main.lua
 -- (2026-12-05); its functions fill app.fx and app.ui.
 
+local Lang = require("lang")
 local app = require("app")
 local Sound = require("sound")
 local Effects = require("effects")
@@ -50,9 +51,9 @@ local function handleEvent(e)
         -- what it costs and what it pays under it.
         local def = ui.TIDES.DEFS[e.tide]
         if e.tide ~= "calm" then
-            app.toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
-                danger = "DANGER: " .. (def.dangerShort or def.danger:upper()),
-                reward = "REWARD: " .. select(2, ui.tideReward(e.tide)) }
+            app.toast = { text = ui.TIDES.name(e.tide), color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
+                danger = Lang.t("tide.line.danger", { danger = ui.TIDES.dangerShort(e.tide) }),
+                reward = Lang.t("tide.line.reward", { reward = select(2, ui.tideReward(e.tide)) }) }
             Sound.play("bombready")
         else
             Sound.play("pickup")
@@ -597,7 +598,7 @@ local function handleEvent(e)
         Sound.play("latch_off", nil, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 140, 2)
     elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
-        app.toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
+        app.toast = { text = Descent.name(e.id), color = AMBER, t0 = now() }
         Sound.play("pickup")
     elseif kind == "biome" then                         -- (a new depth's first wave: waves.lua Waves.BIOMES)
         fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }

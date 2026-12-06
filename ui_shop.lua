@@ -32,6 +32,7 @@
 -- (Its parts live in one table, app.SH, which main.lua and the tools reach.)
 -- ---------------------------------------------------------------------------
 
+local Lang = require("lang")
 local Families = require("families")
 local Traits = require("traits")
 local Say = require("say")
@@ -1408,10 +1409,10 @@ function SH.paneFor(state, e)
             lines = { { text = id and ("Banish " .. Pool.def(id).name .. ", the card last in focus: gone for the rest of the run, a new card in its place.")
                 or "No card to banish.", color = IVORY } } }
     elseif e.kind == "tide" then
-        local def = ui.TIDES.DEFS[s.tides[e.i]]
-        return { title = def.name, color = ui.LUMEN[def.lamp][3], sub = "THE NEXT WAVE'S WATER: CHOOSING IT LEAVES THE SHOP",
-            lines = { { text = "Danger: " .. def.danger, color = CORAL },
-                { text = "Reward: " .. ui.tideReward(s.tides[e.i]), color = MINT } } }
+        local id = s.tides[e.i]
+        return { title = ui.TIDES.name(id), color = ui.LUMEN[ui.TIDES.DEFS[id].lamp][3], sub = Lang.t("tide.panel.sub"),
+            lines = { { text = Lang.t("tide.panel.danger", { danger = ui.TIDES.danger(id) }), color = CORAL },
+                { text = Lang.t("tide.panel.reward", { reward = (ui.tideReward(id)) }), color = MINT } } }
     elseif e.kind == "onward" then
         return { title = s.taken and "GO ON" or "TAKE NOTHING", color = s.taken and MINT or IVORY, sub = "LEAVES THE SPOILS",
             lines = { { text = s.taken and "The spoils are yours. On to the next shop." or
@@ -2188,7 +2189,7 @@ end
 function SH.routeBelow(s)
     for i, tide in ipairs(s.tides or {}) do
         local route = s.routes and s.routes[i] and Waves.THEMES[s.routes[i]]
-        if route and 32 + Say.width(fonts.hud, ui.TIDES.DEFS[tide].name) + 10 + Say.width(fonts.small, route.name) > SH.TIDE_W - 10 then
+        if route and 32 + Say.width(fonts.hud, ui.TIDES.name(tide)) + 10 + Say.width(fonts.small, route.name) > SH.TIDE_W - 10 then
             return true
         end
     end
@@ -2459,7 +2460,7 @@ function ui.drawShop(state)
             ui.drawOrb(ramp, el.x + 10, el.y + 8)
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(ramp[3][1], ramp[3][2], ramp[3][3], 1)
-            Say.print(def.name, el.x + 32, el.y + 6)
+            Say.print(ui.TIDES.name(s.tides[el.i]), el.x + 32, el.y + 6)
             love.graphics.setFont(fonts.small)
             local fhh = Say.height(fonts.small)
             -- Before a themed wave each water is a route: its theme on the
@@ -2473,7 +2474,7 @@ function ui.drawShop(state)
                 if below then Say.print(route.name, el.x + 32, el.y + 29)
                 else Say.print(route.name, el.x + el.w - 10 - Say.width(fonts.small, route.name), el.y + 10) end
             end
-            local danger = "DANGER: " .. (def.dangerShort or def.danger:upper())
+            local danger = Lang.t("tide.line.danger", { danger = ui.TIDES.dangerShort(s.tides[el.i]) })
             local _, dl = Say.wrap(fonts.small, danger, el.w - 16)
             local dy = below and 52 or 34
             love.graphics.setColor(tint(CORAL, 0.95))

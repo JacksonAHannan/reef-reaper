@@ -222,8 +222,12 @@ return {
     end,
 
     ["every tide says its danger and its reward"] = function(t)
-        for id, def in pairs(Tides.DEFS) do
-            t.ok(#def.name > 0 and #def.danger > 0 and #def.reward > 0, id)
+        local Lang = require("lang")
+        for id in pairs(Tides.DEFS) do
+            for _, part in ipairs({ "name", "danger", "reward", "danger_short", "reward_short" }) do
+                t.ok(Lang.has("tide." .. id .. "." .. part), id .. "'s " .. part)
+            end
+            t.ok(#Tides.name(id) > 0 and #Tides.danger(id) > 0 and #(Tides.reward(id)) > 0, id)
             local r = Tides.rules(id)
             t.ok(r.meat >= 1, id .. ": never less growth")
         end
