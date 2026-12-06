@@ -3904,7 +3904,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 307,
+                frames = 308,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -4213,6 +4213,7 @@ return {
                     "acid_bloat",
                     "storm_gut",
                     "ink_gut",
+                    "ink_bladder",
                 },
             },
         },
@@ -5055,6 +5056,18 @@ return {
                     "storm_gut",
                     "ink_gut",
                 },
+            },
+        },
+    },
+    card_hd_32 = {
+        image = "card_hd_32.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "ink_bladder" },
             },
         },
     },

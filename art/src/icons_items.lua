@@ -230,6 +230,7 @@
 --   acid_bloat       a coral stomach full of glowing acid, dripping
 --   storm_gut        a violet thunderhead, a bolt striking down out of it
 --   ink_gut          a pink coiled gut with lumps of ink, spewing a puff of it
+--   ink_bladder      a dark ink sac in a steel sheath, its ink spilling out
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -342,6 +343,7 @@ return {
             "acid_bloat",
             "storm_gut",
             "ink_gut",
+            "ink_bladder",
         }, frames = {
             {
                 "................",
@@ -5868,6 +5870,24 @@ return {
                 "..rrkjkrrrkkjkkl",
                 "...rrrrrrkkjjjk.",
                 "..........kkkk..",
+            },
+            {
+                "......5.........",
+                ".....565........",
+                ".....656........",
+                "....56kj5.......",
+                "...56k7jj5......",
+                "..56k7kjjj5.....",
+                ".56kk7kjjjj5....",
+                ".5kkk6kjjjjj5...",
+                "5kkkkkkjjjjj5.k.",
+                "5kkkkkjjjjjj5klk",
+                "5jkkkjjjjjjjkkjk",
+                ".5jjjjjjjjjkkjjk",
+                "..55jjjjjj55kjjk",
+                "....555555.kkjkk",
+                "..........kjjjk.",
+                "...........kkk..",
             },
         } },
     },

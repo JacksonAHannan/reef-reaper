@@ -3188,6 +3188,17 @@ rebuilding the item set, so it may be redesigned.
     trailing a cloud on the left; a fish cut in two by the dash's wake
     (`mint_dark` to `mint_light` streaks), coral at the cut, under an
     ink puff on the right). The sheet is full.
+    ink_bladder (`card_hd_32` frame 1, a new sheet begun as a copy of
+    `card_hd_31`'s master with its scenes cleared and its gems redrawn;
+    an ink sac on the emblem layer, a teardrop of `glow_dark` and
+    `glow_deep` in a `steel` and `haze` sheath with an `ivory` sheen,
+    its duct out over the top rim; an ink cloud of five billows out over
+    the right rim, one step darker than the gut's (`glow_mid` crests on
+    `glow_dark`, `glow_deep` and `shaft` shadows): drawn at the gut's
+    brightness the cloud read as bright foam. A fish 34x13 stained with
+    ink blots, its eye turned magenta, on the left; a fish 20x8 on the
+    right, out from under the arm, firing magenta shots blind into the
+    cloud).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

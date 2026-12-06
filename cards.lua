@@ -766,7 +766,6 @@ Cards.DEFS = {
     },
     ink_bladder = {
         name = "Ink Bladder", part = "BELLY", family = "INK", rarity = "rare",
-        art = "siphon",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 20 kills you vanish in an ink cloud 140 px across, untouchable for 1 s.",
             "Every 15 kills you vanish in an ink cloud 140 px across, untouchable for 1 s.",

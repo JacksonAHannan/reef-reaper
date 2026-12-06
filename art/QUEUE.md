@@ -1294,6 +1294,16 @@ with the music. Bosses go further.
      cards start `card_hd_32`. Weakest: the coil's straight stretches are
      stiff; the gut's ink cloud covers the cut fish's tail; the ink blots
      read a little like spots.
+   - Progress (2026-12-05): **ink_bladder done** (`card_hd_32` frame 1,
+     a new sheet in art/src/index.lua; `icons_items` frame 308, its
+     `art =` removed; the commit that adds this line). An ink sac in a
+     steel sheath, its duct over the top rim, an ink cloud billowing over
+     the right rim; a fish stained with ink, its eye magenta, on the
+     left, and a smaller fish firing blind into the cloud on the right.
+     Icon: the sac in its sheath with ink spilling out. Its fish measure
+     0.42. `card_hd_32` frames 2-10 hold the Hides' gems. Weakest: the
+     sac's dark body is close to the cloud's tone; the right fish is
+     small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card
