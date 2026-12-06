@@ -856,7 +856,6 @@ Cards.DEFS = {
     },
     brood_hide = {
         name = "Brood Hide", part = "HIDE", family = "SPORE", rarity = "common",
-        art = "spore_pod",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack hatches 3 hatchlings that hunt fish.",
             "A crack hatches 4 hatchlings that hunt fish.",

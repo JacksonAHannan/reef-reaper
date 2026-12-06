@@ -1336,6 +1336,13 @@ with the music. Bosses go further.
      chromis locked stiff and crackling. Icon: the scute split by the bolt,
      sparks round it. Its fish measure 0.56. Weakest: the bolt is close
      to a stock lightning sign; the ring's dashes are faint.
+   - Progress (2026-12-05): **brood_hide done** (`card_hd_32` frame 6,
+     `icons_items` frame 313, its `art =` removed; the commit that adds
+     this line). The scute hatched open like an egg, two yolks glowing in
+     the cavity; three hatchlings out of it, one swimming up over the
+     rim, two biting a porgy and a butterflyfish. Icon: the hatched
+     scute, a hatchling bursting out. Its fish measure 0.53. Weakest:
+     the cavity sits high on the scute; the hatchlings are small at 1:1.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

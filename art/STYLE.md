@@ -3249,6 +3249,17 @@ rebuilding the item set, so it may be redesigned.
     the ring below the arms; a trevally 34x14 and a chromis 20x9 locked
     rigid, an `amber_light` mark for a shocked pupil, `amber` crackle
     over them).
+    brood_hide (`card_hd_32` frame 6; toxic_hide's scute hatched open at
+    its upper right: a cavity 20x12, void inside a torn `mint_light`
+    membrane, two yolks in it, `acid` and `acid_mid` in `acid_dark`, its
+    shards lifted outward; three hatchlings 15x7 drawn as the ally is in
+    play (mint, a `mint_light` back, an `amber` eye with a void pupil,
+    `ivory` fangs, an `acid_mid` yolk sac): one swimming up out over the
+    rim, one biting a porgy 32x13 with dark bands on the left, one
+    biting a butterflyfish 18x12 with an eye bar on the right,
+    `coral_mid` and `coral_dark` blood at the bites). Hatchlings 10x5
+    read as green blobs and a yolk-filled hole as a lime bag: 15x7 with
+    a tail and fangs, and a dark cavity with yolks, read.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

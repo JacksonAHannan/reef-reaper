@@ -235,6 +235,7 @@
 --   fevered_hide     a broken scute baring raw fevered flesh, heat rising
 --   caustic_hide     a struck scute, acid bursting out along its cracks
 --   static_hide      a scute split by a bolt-shaped crack, sparks round it
+--   brood_hide       a scute hatched open, a hatchling bursting out
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -352,6 +353,7 @@ return {
             "fevered_hide",
             "caustic_hide",
             "static_hide",
+            "brood_hide",
         }, frames = {
             {
                 "................",
@@ -5968,6 +5970,24 @@ return {
                 "....bw7wbbb.....",
                 "x...w7w.......w.",
                 ".x.w.........x..",
+            },
+            {
+                "......c..deeee..",
+                "......bccdddw0d7",
+                "......c..cdddd77",
+                "..........cBB...",
+                "....bbbbbbeeeb..",
+                "...beeeeee0000e.",
+                "..beedddde0BB0e.",
+                ".beeddddde0BCB0e",
+                "beeddddddeBCCBe.",
+                "bedddddddceBBecb",
+                "bddddddddcceeccb",
+                ".bddddddcccccccb",
+                "..bdddddcccccbb.",
+                "...bddddcccbbb..",
+                "....bbbbbbbbb...",
+                "................",
             },
         } },
     },
