@@ -20,6 +20,7 @@ local Controls = require("controls")
 local Kit = require("ui_kit")
 local Achievements = require("achievements")
 local Lang = require("lang")
+local Fit = require("fit")
 local VIEW_W, VIEW_H, HUD_H, FOOT_H, IVORY = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H, app.IVORY
 local MINT, CORAL, AMBER, RULE, tint, now = app.MINT, app.CORAL, app.AMBER, app.RULE, app.tint, app.now
 local ROMAN, fx, ui, fonts, prompts = app.ROMAN, app.fx, app.ui, app.fonts, app.prompts
@@ -409,7 +410,7 @@ local function drawPageButtons(x, y, w)
         ui.button(on and "focus" or "normal", rx, y + 108, bw, bh)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
-        Say.printf(label, rx, y + 108 + math.floor((bh - Say.height(fonts.small)) / 2), bw, "center")
+        ui.fitPrintf(label, rx + 6, y + 108 + math.floor((bh - Say.height(fonts.small)) / 2), bw - 12, "center")
         C.pageRects[i] = { rx, y + 108, bw, bh }
     end
 end
@@ -509,7 +510,7 @@ function ui.drawRecordsFooter(x, y, w, h)
         or Lang.t("records.hint.page_kb")) or Lang.t("records.hint.pad")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf(Lang.t("records.footer", { page = page, group = group, back = back }), x + 20, y + h - 40, w - 40, "center")
+    ui.fitLines(Lang.t("records.footer", { page = page, group = group, back = back }), x + 20, y + h - 40, w - 40, 2, "center")
 end
 
 function ui.drawRecords(x, y, w, h)
@@ -551,10 +552,14 @@ function ui.drawRecords(x, y, w, h)
     for i, st in ipairs(stats) do
         local sx = lx + ((i % 2 == 0) and (half + 14) or 0)
         local sy = cy + math.floor((i - 1) / 2) * lineH
+        local value = tostring(st[2])
         love.graphics.setColor(tint(IVORY, 0.7))
-        Say.print(st[1], sx, sy)
+        -- (A translation's longer label and value share the half: each squeezed to its part.)
+        local labelRoom = half - Say.width(fonts.small, value) - 10
+        if labelRoom < Say.width(fonts.small, st[1]) then labelRoom = math.max(math.floor(half * 0.4), labelRoom) end
+        ui.fitPrintf(st[1], sx, sy, labelRoom, "left")
         love.graphics.setColor(tint(AMBER, 1))
-        Say.printf(tostring(st[2]), sx, sy, half, "right")
+        ui.fitPrintf(value, sx + labelRoom + 6, sy, half - labelRoom - 6, "right")
     end
     cy = cy + math.ceil(#stats / 2) * lineH + 12
     -- Each creature played: runs, wins, best wave.
@@ -563,7 +568,8 @@ function ui.drawRecords(x, y, w, h)
     Say.print(Lang.t("records.creatures"), lx, cy)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    Say.printf(Lang.t("records.creatures.columns"), lx, cy + Say.height(fonts.hud) - Say.height(fonts.small), colW - 10, "right")
+    local headW = Say.width(fonts.hud, Lang.t("records.creatures")) + 14
+    ui.fitPrintf(Lang.t("records.creatures.columns"), lx + headW, cy + Say.height(fonts.hud) - Say.height(fonts.small), colW - 10 - headW, "right")
     cy = cy + Say.height(fonts.hud) + 6
     local any = false
     for _, id in ipairs(Creatures.ORDER) do
@@ -599,14 +605,17 @@ function ui.drawRecords(x, y, w, h)
             or ((r.endless == "yes") and "records.run.endless")
             or ((r.result == "dead") and "records.run.died")
             or "records.run.left", { wave = wave })
+        local nameW = Say.width(fonts.small, name) + 10
         love.graphics.setColor(tint(IVORY, 0.95))
         Say.print(name, rx, ry)
         love.graphics.setColor(tint((r.result == "won") and MINT or ((r.result == "dead") and CORAL or IVORY), 1))
-        Say.printf(ended, rx, ry, colW, "right")
+        ui.fitPrintf(ended, rx + nameW, ry, colW - nameW, "right")
         local date = tostring(r.date or ""):match("^%d+%-(%d+%-%d+ %d+:%d+)") or tostring(r.date or "")
         love.graphics.setColor(tint(IVORY, 0.5))
-        Say.print(Lang.t("records.run.when", { date = date, depth = Lang.upper(Threat.name(tonumber(r.threat) or 0)) }), rx, ry + lineH)
-        Say.printf(mmss(r.time), rx, ry + lineH, colW, "right")
+        local when, took = Lang.t("records.run.when", { date = date, depth = Lang.upper(Threat.name(tonumber(r.threat) or 0)) }), mmss(r.time)
+        local tookW = Say.width(fonts.small, took) + 10
+        ui.fitPrintf(when, rx, ry + lineH, colW - tookW, "left")
+        Say.printf(took, rx, ry + lineH, colW, "right")
         ry = ry + per
     end
     ui.drawRecordsFooter(x, y, w, h)
@@ -714,7 +723,9 @@ function ui.drawCollection()
         if focused and focused.side then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(focused.sideColor or IVORY, 0.9))
-            Say.printf(focused.side, gx + 4, gy + math.min(totalRows, rows) * cell + 16, cols * cell - 8, "left")
+            -- (A translation's longer note is squeezed into the room above the footer.)
+            local sy = gy + math.min(totalRows, rows) * cell + 16
+            ui.fitBlock(focused.side, gx + 4, sy, cols * cell - 8, math.max(Say.height(fonts.small), (y + h - 58) - sy), "left")
         end
         -- The scrollbar, when the grid scrolls.
         if totalRows > rows then
@@ -757,9 +768,14 @@ function ui.drawCollection()
             end
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, 0.88))
-            Say.printf(it.text or "", px + 16, ty, pw - 32, "center")
-            local _, lines = Say.wrap(fonts.small, it.text or "", pw - 32)
-            ty = ty + #lines * Say.height(fonts.small) + 12
+            -- (A translation's longer text is squeezed into what the panel has left, under
+            -- the note, the variants and the badge's line it must also hold.)
+            local reserve = (it.note and 2 * Say.height(fonts.small) + 8 or 0) + (it.variants and Say.height(fonts.small) + 6 or 0)
+                + (it.badge and Say.height(fonts.small) + 4 or 0)
+            local textRoom = math.max(Say.height(fonts.small), (y + h - 66) - ty - reserve)
+            ui.fitBlock(it.text or "", px + 16, ty, pw - 32, textRoom, "center")
+            local fk, flines = Fit.block(fonts.small, it.text or "", pw - 32, textRoom)
+            ty = ty + #flines * Say.height(fonts.small) * fk + 12
             if it.note then
                 love.graphics.setColor(tint(it.locked and CORAL or MINT, 0.95))
                 Say.printf(it.note, px + 16, ty, pw - 32, "center")
@@ -806,8 +822,8 @@ function ui.drawCollection()
         local words = { i = C.index, n = #items, browse = Controls.key(kb and "arrows" or "d_pad"), back = back, variant = variantKey,
             group = kb and Lang.t("hint.next_group", { key = Controls.key("tab") })
                 or Lang.t("hint.group", { key = Controls.padNamesOf(p).shoulders }) }
-        Say.printf(Lang.t(C.held and "collection.footer.held" or (variantKey and "collection.footer.variant") or "collection.footer", words),
-            x + 20, y + h - 40, w - 40, "center")
+        ui.fitLines(Lang.t(C.held and "collection.footer.held" or (variantKey and "collection.footer.variant") or "collection.footer", words),
+            x + 20, y + h - 40, w - 40, 2, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
 end
 
