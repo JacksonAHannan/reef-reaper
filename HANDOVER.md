@@ -15,7 +15,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave and now each choice (`playtest/choices-v1.csv`) and whether cheats were on; PaceReport.cmd writes `research/playtest-report.md` and summarises the choices (take rates per card, keystone, graft, tide and descent stop; cheat runs left out).
 2. **Expected features: done** (settings in tabs, game speed, erase, credits and splash, remapping, colour-blind families, RECORDS, mid-run saves, F1 cheats off in release builds).
 3. **Audio: done by the sound agent.** Waiting on the owner: the listening pass and the boss layers' LMMS samples call.
-4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). Two boss reworks (the gulper, the Dread Squid) are drawn and wired but switched off (`Boss.GULPER`, `Boss.DREAD`); whether they ship is the owner's call.
+4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). The two boss reworks shipped (the owner, 2026-12-06; W40): `Boss.GULPER` and `Boss.DREAD` are on, so the second boss is the gulper (gulper.lua) and the last the Dread Squid (dreadsquid.lua). The old eel.lua and squid.lua stay dormant behind the switches' off: F12 with the dev cheats, the lab's "eel" and "squid" fights, `GULPER=0` / `DREAD=0` for the bot, `WALK_OLD_BOSSES=1` for the walk; tests that use them switch them off with `H.switched` (tests/helpers.lua).
 5. **Release package:** `Package.cmd` builds the store release (cheats off, version 1.0.0-rc.1, the neon R icon and file properties via rcedit, THIRD-PARTY-NOTICES.txt); `Package.cmd playtest` keeps the cheats. Steam: achievements.lua (44) and a platform layer that does nothing without luasteam; integration notes in `research/steam-integration.md` (local). The Steamworks account and app ID are the owner's.
 
 ## Merged on 2026-12-05 and that night (the 1.0 team; details in BOARD.md's merge queue)
@@ -42,7 +42,6 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 
 - A playtest of everything since v0.11 (above), then the outside playtest (5-10 people).
 - The listening pass and the LMMS samples call.
-- Whether the gulper and Dread Squid reworks ship.
 - Steamworks account and app ID; the AI disclosure wording; the store page (draft in `research/store-page-draft.md`, local); Next Fest timing and demo scope; paid native reviewers for the 16 languages; who runs the Steam Deck check for the shaped scripts.
 - The public repo's future (it hands out the game free), and whether the reference photos stay in it.
 - The engine's LGPL libraries: whether to ship a written source offer as well as the notices' links.

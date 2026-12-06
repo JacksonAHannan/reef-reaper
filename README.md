@@ -50,9 +50,12 @@ shakes them off, Electric Rays send a line of current down the whole water
 elder, each with a new trick. In the deepest water a shadow passes. Three bosses wait
 at the bottom of each depth: a giant jellyfish trailing a net of long
 tentacles (only their crackling tips sting, until it overcharges), a
-gulping eel that swings its jaw like an oar (bite the swinging jaw to parry
-it), and a giant squid whose tells flash faster and faster before it
-strikes. Every boss chases you between strings of quick attacks, wears
+gulper eel whose hinged jaw unfolds, lengthens and balloons to swallow you
+(bite the lashing jaw to parry it; swallowed, three dash bites burst you out
+of its throat), and the Dread Squid, the last, in three acts in the dark: its
+gaze marks where its arms will strike, two arms grip the walls and close the
+water in, and at the end eight arms spiral in around its eye. Every boss
+chases you between strings of quick attacks, wears
 armor that regrows if you stop hitting, lies open after each string, and
 has one big channelled move that three dash bites break. Beat the last and you can dive deeper, into endless waves, and
 each drops a rare pick, which can hold a **keystone**: a rare item that changes
