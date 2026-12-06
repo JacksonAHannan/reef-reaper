@@ -34,7 +34,6 @@ return {
     ["text.lua"] = 9,
     ["threat.lua"] = 5,
     ["traits.lua"] = 38,
-    ["ui_cards.lua"] = 41,
     ["ui_collection.lua"] = 6,
     ["ui_hud.lua"] = 16,
     ["ui_input.lua"] = 2,

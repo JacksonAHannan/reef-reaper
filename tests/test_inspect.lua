@@ -517,7 +517,8 @@ return {
         t.eq(#texts, 4)
         for _, s in ipairs(texts) do t.ok(s:lower():find("pick reroll", 1, true), s) end
         local src = love.filesystem.load("source.lua")().all()             -- (main.lua and its screens)
-        t.ok(src:find('"PICK REROLLS: " .. rr', 1, true), "the pick screen's button")
+        t.ok(src:find('Lang.t("draft.rerolls", { n = rr })', 1, true), "the pick screen's button")
+        t.ok(require("lang").t("draft.rerolls", { n = 2 }):find("PICK REROLLS", 1, true), "its words")
     end,
 
     ["a body part says it is locked until it grows, or what it holds"] = function(t)

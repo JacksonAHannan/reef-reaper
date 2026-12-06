@@ -42,7 +42,6 @@ local BTN_H, BTN_Y = 58, 476
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
 ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
-local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
@@ -201,7 +200,7 @@ local function draftActivate(which)
             draftUI.pulse[i] = 1
             ui.spin = 1.0
             Sound.play("pickup", 0.7)
-            app.toast = { text = Pool.name(id):upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Lang.t("toast.banished", { card = Lang.upper(Pool.name(id)) }), color = CORAL, t0 = now() }
         else
             deny(DRAFT_BANISH)
         end
@@ -211,7 +210,7 @@ local function draftActivate(which)
         local reward = app.game:skipReward()
         app.game:draftSkip()
         Sound.play("pickup")
-        if reward == "chitin" then app.toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() } end
+        if reward == "chitin" then app.toast = { text = Lang.t("toast.mended"), color = MINT, t0 = now() } end
     end
 end
 
@@ -698,7 +697,7 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
     local title = Pool.name(id) .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
-    local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
+    local _, _, high = drawCardShell(x, y, w, frame, RARITY_COLOR[rarity] and Lang.t("rarity." .. rarity) or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
         title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
         id, tier, variant)
@@ -749,7 +748,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     local font = fonts.small
     local lh = Say.height(font)
     if not found then
-        local label = "NOT FOUND YET"
+        local label = Lang.t("collection.not_found")
         local w, h = Say.width(font, label) + 24, lh + 10
         local mx, my = cx0 + CARD_W / 2, cy0 + CARD_H / 2
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
@@ -782,14 +781,14 @@ function ui.drawCollCard(it, px, py, pw, ph)
                 all = all + 1
                 if e.variants and e.variants[v] then n = n + 1 end
             end
-            para(n .. " / " .. all .. " FOUND", IVORY, 0.6)
+            para(Lang.t("collection.variant.found", { n = n, total = all }), IVORY, 0.6)
         end
     end
-    if it.atIII then para("AT III: " .. it.atIII, IVORY, 0.8) end
+    if it.atIII then para(Lang.t("collection.at_iii", { text = it.atIII }), IVORY, 0.8) end
     if it.extra then para(it.extra, MINT, 0.9) end
     local won, wonLines, head = nil, 1, 0
     if it.badge then
-        won = "BEST WIN: " .. Threat.name(it.badge):upper()
+        won = Lang.t("collection.best_win", { depth = Lang.upper(Threat.name(it.badge)) })
         wonLines = #select(2, Say.wrap(font, won, sw - 28))
         head = math.max(28, wonLines * lh + 6)
     end
@@ -831,7 +830,7 @@ function ui.variantChips(it, x, y, w, measure)
     local chipH, gap = lh + 8, 5
     local cx, cy = x, y
     for k, key in ipairs(ui.COLL_VARIANTS) do
-        local name = (key == "base") and "BASE" or Cards.variantName(key):upper()
+        local name = (key == "base") and Lang.t("collection.variant.base") or Lang.upper(Cards.variantName(key))
         local cw = Say.width(font, name) + 28
         if cx > x and cx + cw > x + w then cx, cy = x, cy + chipH + gap end
         if not measure then
@@ -868,15 +867,16 @@ end
 -- An offered graft: its card face (drawn as an item's).
 local function drawItemCard(state, i, id)
     local def = Pool.def(id)
-    local note, noteColor, noteAlpha = "NEW", IVORY, 0.6
+    local new = Lang.t("card.note.new")
+    local note, noteColor, noteAlpha = new, IVORY, 0.6
     -- A slot card names its slot, or what it replaces (body.lua).
     local Body = require("body")
     local slot = Body.slot(id)
-    if slot and note == "NEW" then note, noteColor, noteAlpha = Body.name(slot):upper(), IVORY, 0.7 end
+    if slot and note == new then note, noteColor, noteAlpha = Lang.upper(Body.name(slot)), IVORY, 0.7 end
     local v0 = state.draft and state.draft.variants and state.draft.variants[i]
     local old = Body.replaces(state, id, v0)
     if old then
-        note, noteColor, noteAlpha = "REPLACES " .. Pool.name(old):upper() .. " " .. ROMAN[Pool.tier(state, old)], CORAL, 0.9
+        note, noteColor, noteAlpha = Lang.t("card.note.replaces", { card = Lang.upper(Pool.name(old)), tier = ROMAN[Pool.tier(state, old)] }), CORAL, 0.9
     end
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE".
@@ -888,21 +888,22 @@ local function drawItemCard(state, i, id)
             for _, step in ipairs(Families.RANK_STEPS) do
                 local r = Families.RANKS[f][step]
                 if r and n < step and n + w >= step then
-                    note, noteColor, noteAlpha = f .. " " .. step .. ": " .. Families.rankName(r):upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
+                    note, noteColor, noteAlpha = Lang.t("card.note.rank", { family = Lang.upper(Families.name(f)), step = step,
+                        rank = Lang.upper(Families.rankName(r)) }), AMBER, 0.75 + 0.25 * ui.wave(5)
                 end
             end
         end
     end
     -- Twin Maws shapes a shot type (shots.lua: the Maws' globs): the card
     -- says so when the run has the other half.
-    if note == "NEW" then
+    if note == new then
         if id == "twin_cannons" then
             for sid in pairs(require("shots").NOT_GLOB) do
-                if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.name(sid):upper(), MINT, 0.8 end
+                if Pool.held(state, sid) then note, noteColor, noteAlpha = Lang.t("card.note.shapes", { card = Lang.upper(Pool.name(sid)) }), MINT, 0.8 end
             end
         elseif require("shots").NOT_GLOB[id] then
             local by = Pool.held(state, "twin_cannons") and "twin_cannons"
-            if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.name(by):upper(), MINT, 0.8 end
+            if by then note, noteColor, noteAlpha = Lang.t("card.note.shaped_by", { card = Lang.upper(Pool.name(by)) }), MINT, 0.8 end
         end
     end
     -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
@@ -938,8 +939,8 @@ function ui.drawStatCard(state, i, kind)
     local _, tl = Say.wrap(fonts.body, SB.text(S) .. ".", room)
     local bare = ch and not one and 146 + #tl * Say.height(fonts.body) > CARD_H - 20 - 2 * lh - 8
     local note = ch and ((one and ch[1]) or (bare and ch[2]) or (ch[1] .. "\n" .. ch[1]))
-        or ((have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW")
-    drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
+        or ((have > 0) and Lang.t("card.stat.have", { n = have }) or Lang.t("card.note.new"))
+    drawCardShell(x, y, w, "common", Lang.t("card.stat.kind"), MINT,
         function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, SB.name(S), SB.text(S) .. ".", nil, note, nil)
     if not ch then
         footnote(x, y, w, note, (have > 0) and MINT or IVORY, 0.8)
@@ -1034,19 +1035,18 @@ local function drawDraft(state)
     end
 
     love.graphics.setFont(fonts.mid)
-    ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 52, hw, AMBER, CORAL, 4)
+    ui.heading(Lang.t("draft.title", { wave = state.wave }), hx, 52, hw, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
     local sub
     if (state.tierUp or 0) > 0 then
-        sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
+        sub = Lang.t("draft.sub.tier_up")
     elseif d.kind == "graft" then
-        sub = (state.graft and state.graft.path) and "ITS BODY BREAKS: GROW YOUR GRAFT ONE WAY"
-            or "ITS BODY BREAKS: GRAFT ONE OF ITS PARTS"
+        sub = Lang.t((state.graft and state.graft.path) and "draft.sub.graft_grow" or "draft.sub.graft")
     else
         local left = state.levelsBanked or 1
-        sub = (left > 1) and string.format("YOU GREW: CHOOSE A STAT UPGRADE  (%d LEVELS TO SPEND)", left)
-            or "YOU GREW: CHOOSE A STAT UPGRADE"
+        sub = (left > 1) and Lang.t("draft.sub.grew_levels", { levels = Lang.t("shop.levels_to_spend", { count = left }) })
+            or Lang.t("draft.sub.grew")
     end
     -- (Clear of the focused card's rim, which rises over the cards' top: the owner,
     -- 2026-12-04, text collided here.)
@@ -1105,17 +1105,17 @@ local function drawDraft(state)
 
     local rr = state.rerolls or 0
     if d.kind == "graft" then
-        drawButton(DRAFT_REROLL, "REROLL", "NOT FOR GRAFTS", false, IVORY)
+        drawButton(DRAFT_REROLL, Lang.t("draft.reroll"), Lang.t("draft.not_grafts"), false, IVORY)
     else
-        drawButton(DRAFT_REROLL, "REROLL", "PICK REROLLS: " .. rr, rr > 0, rr > 0 and AMBER or CORAL)
+        drawButton(DRAFT_REROLL, Lang.t("draft.reroll"), Lang.t("draft.rerolls", { n = rr }), rr > 0, rr > 0 and AMBER or CORAL)
     end
     if Game.opened(state, "banish") then                 -- (not open yet: no button)
-        drawButton(DRAFT_BANISH, "BANISH", (d.kind == "graft") and "NOT FOR GRAFTS" or "NOT FOR STATS", false, IVORY)
+        drawButton(DRAFT_BANISH, Lang.t("draft.banish"), Lang.t((d.kind == "graft") and "draft.not_grafts" or "draft.not_stats"), false, IVORY)
     end
     -- Skip: a missing layer mended.
     local reward = app.game:skipReward()
-    local skipDetail = (reward == "chitin") and "+1 CHITIN LAYER" or "NOTHING"
-    drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin") and MINT or IVORY)
+    local skipDetail = Lang.t((reward == "chitin") and "draft.skip.chitin" or "draft.skip.nothing")
+    drawButton(DRAFT_SKIP, Lang.t("draft.skip"), skipDetail, true, (reward == "chitin") and MINT or IVORY)
     love.graphics.setFont(fonts.small)
 
     -- What can be inspected here (inspect.lua): the cards and SKIP (the body's
@@ -1128,8 +1128,8 @@ local function drawDraft(state)
         end)
     end
     ui.inspectable("skip", buttonX(DRAFT_SKIP), draftUI.btnY, buttonW(), BTN_H, function()
-        return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
-            lines = { { text = (app.game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
+        return { title = Lang.t("draft.skip"), color = IVORY, sub = Lang.t("draft.skip.sub"),
+            lines = { { text = Lang.t((app.game:skipReward() == "chitin") and "draft.skip.text_chitin" or "draft.skip.text_nothing"), color = IVORY } } }
     end)
     if ui.insp.padOn then
         local f = draftUI.focus
