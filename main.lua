@@ -193,6 +193,7 @@ function love.load()
     buildFonts()
     ui.loadSettings()
     ui.loadProfile()
+    ui.startFlashNotice()                              -- (the first title says bosses strobe: ui_title.lua)
 
     -- A controller already plugged in sets the prompts from the start.
     if love.joystick then
@@ -485,6 +486,7 @@ function love.draw()
         ui.drawDev()
         if ui.body.open then ui.drawBody(app.game) end
         ui.drawInspect()
+        ui.drawFlashNotice()
     end
     ui.insp.items, ui.insp.anchor = {}, nil           -- registered afresh each frame
     if not ui.body.open and not (app.game and (app.game.mode == "draft" or app.game.mode == "shop") and ui.insp.padOn) then ui.insp.padKey = nil end

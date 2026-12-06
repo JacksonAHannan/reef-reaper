@@ -42,6 +42,7 @@ local function run()
   require("milestones").ALL_OPEN = true       -- (the scenes reach every system: this save folder has no runs)
   gLoad()
   Hd.ui.splash = nil                          -- (no studio splash: the scenes start at once)
+  Hd.ui.flashNotice = nil                     -- (nor the first-run flashing-lights notice)
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
   local loadMs = (love.timer.getTime() - t0) * 1000
   love.keyboard.isDown = function() return false end

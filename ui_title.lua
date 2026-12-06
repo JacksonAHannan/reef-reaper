@@ -14,6 +14,7 @@ local Threat = require("threat")
 local Sprites = require("sprites")
 local Util = require("util")
 local Kit = require("ui_kit")
+local Lang = require("lang")
 local Player = require("fx_player")
 local VIEW_W, VIEW_H, BG, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.BG, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, RULE, VIOLET, tint, now = app.CORAL, app.AMBER, app.RULE, app.VIOLET, app.tint, app.now
@@ -898,6 +899,57 @@ function ui.drawSplash()
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(IVORY, a))
     love.graphics.printf("ULYSSES BLOOM STUDIOS", 0, cy, VIEW_W, "center")
+    love.graphics.pop()
+end
+
+-- The photosensitivity notice (1.0 readiness C12: bosses strobe to the music
+-- and nothing said so): on the first title, after the splash, a short panel
+-- that points at FLASHES in the settings' ACCESSIBILITY tab. Any key, click or
+-- button closes it, and it is remembered (settings.flashNoticeSeen) so it
+-- shows once. FLASHES itself stays off by default: the notice and one setting
+-- are the player's choice, not a change to the game's look.
+ui.FLASH_NOTICE_GUARD = 0.4                      -- (a press that skipped the splash must not close it)
+function ui.startFlashNotice()
+    ui.flashNotice = (not app.settings.flashNoticeSeen) and {} or nil
+end
+function ui.flashNoticeActive()
+    return ui.flashNotice ~= nil and not ui.splash and app.game ~= nil and app.game.mode == "title"
+end
+-- A press while it is open: returns true when it took the press.
+function ui.flashNoticeKey()
+    if not ui.flashNoticeActive() then return false end
+    if ui.flashNotice.t0 and now() - ui.flashNotice.t0 >= ui.FLASH_NOTICE_GUARD then
+        ui.flashNotice = nil
+        app.settings.flashNoticeSeen = true
+        ui.saveSettings()
+        Sound.play("pickup")
+    end
+    return true
+end
+function ui.drawFlashNotice()
+    if not ui.flashNoticeActive() then return end
+    local N = ui.flashNotice
+    N.t0 = N.t0 or now()
+    local a = math.min(1, (now() - N.t0) / 0.25)
+    local w = 780
+    local text = Lang.t("notice.flash.body")
+    local _, lines = fonts.body:getWrap(text, w - 80)
+    local h = 36 + fonts.mid:getHeight() + 22 + #lines * fonts.body:getHeight() + 28 + fonts.small:getHeight() + 30
+    local x, y = (VIEW_W - w) / 2, math.floor((VIEW_H - h) / 2)
+    drawDim(0.72 * a)
+    love.graphics.push()
+    love.graphics.setColor(1, 1, 1, a)
+    drawPanel(x, y, w, h)
+    love.graphics.setFont(fonts.mid)
+    love.graphics.setColor(tint(AMBER, a))
+    love.graphics.printf(Lang.t("notice.flash.title"), x, y + 36, w, "center")
+    love.graphics.setFont(fonts.body)
+    love.graphics.setColor(tint(IVORY, a))
+    love.graphics.printf(text, x + 40, y + 36 + fonts.mid:getHeight() + 22, w - 80, "center")
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(tint(IVORY, (0.75 + 0.2 * ui.wave(2)) * a))
+    love.graphics.printf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),
+        x, y + h - 30 - fonts.small:getHeight(), w, "center")
     love.graphics.pop()
 end
 

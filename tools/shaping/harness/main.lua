@@ -614,6 +614,7 @@ function love.load()
     local ok, err = xpcall(function()
         gameLoad()
         H.ui.splash = nil
+        H.ui.flashNotice = nil                      -- (nor the first-run flashing-lights notice)
         require("milestones").ALL_OPEN = true
         local setSamples = (mode == "shop" or mode == "bench") and translate() or nil
         modes[mode](setSamples)

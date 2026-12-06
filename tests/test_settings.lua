@@ -12,6 +12,26 @@ return {
         t.eq(back.hudScale, 1.5); t.eq(back.reducedMotion, true); t.eq(back.fullscreen, true)
     end,
 
+    -- (The photosensitivity notice, 1.0 readiness C12: shown once, remembered;
+    -- FLASHES stays off until the player turns it on.)
+    ["the flashing-lights notice is unseen by default, remembered once seen, and FLASHES stays off"] = function(t)
+        local d = Settings.defaults()
+        t.eq(d.flashNoticeSeen, false); t.eq(d.reduceFlash, false)
+        t.eq(Settings.parse("").flashNoticeSeen, false, "an older file: shown once")
+        local back = Settings.parse(Settings.serialize({ hudScale = 1, flashNoticeSeen = true }))
+        t.eq(back.flashNoticeSeen, true); t.eq(back.reduceFlash, false)
+        t.eq(Settings.parse(Settings.serialize(Settings.defaults())).flashNoticeSeen, false, "unseen stays unseen")
+        local on = Settings.parse(Settings.serialize({ hudScale = 1, flashNoticeSeen = true, reduceFlash = true }))
+        t.eq(on.reduceFlash, true, "and the player's choice is kept")
+    end,
+
+    ["the notice's words name the setting and where it is"] = function(t)
+        local Lang = require("lang")
+        local body = Lang.t("notice.flash.body")
+        t.ok(body:find("FLASHES", 1, true) and body:find("REDUCED", 1, true) and body:find("ACCESSIBILITY", 1, true), body)
+        t.ok(Lang.t("notice.flash.title") ~= "notice.flash.title", "a title")
+    end,
+
     ["the enemy shots' contrast: standard by default, kept, and stepped within its three"] = function(t)
         t.eq(Settings.defaults().shotContrast, 1)
         t.eq(Settings.parse(Settings.serialize({ hudScale = 1, shotContrast = 3 })).shotContrast, 3)

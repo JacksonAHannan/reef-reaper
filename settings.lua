@@ -33,6 +33,8 @@
 --   padMap         what each of the pad's play buttons does (controls.lua
 --                  Controls.padMapText); an older file's padSwap gives the
 --                  swapped map.
+--   flashNoticeSeen the photosensitivity notice on the first title was
+--                  shown (ui_title.lua ui.flashNotice): false until then.
 --   creatureMarker, fadeOwnFx, chitinPips
 --                  the creature's readability (clarity.lua; 2026-12-05, the
 --                  owner's pick: each its own setting, on by default; an
@@ -93,7 +95,7 @@ function Settings.defaults()
         keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
         padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false,
-        creatureMarker = true, fadeOwnFx = true, chitinPips = true }
+        creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false }
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -137,7 +139,7 @@ function Settings.parse(text)
                 if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
             end
         elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" or k == "tips"
-            or k == "rumble" or k == "colourblind" or Settings.CLARITY[k] then
+            or k == "rumble" or k == "colourblind" or k == "flashNoticeSeen" or Settings.CLARITY[k] then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -174,7 +176,7 @@ function Settings.serialize(s)
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
         "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n" ..
-        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\n",
+        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -183,7 +185,8 @@ function Settings.serialize(s)
         tostring(s.padMap == Controls.padMapText(Controls.PAD_SWAPPED)), tostring(s.rumble ~= false), s.gameSpeed or 1,
         s.keyUp or "@w", s.keyDown or "@s", s.keyLeft or "@a", s.keyRight or "@d", s.keyPause or "p", s.keyBody or "i",
         s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true),
-        tostring(s.creatureMarker ~= false), tostring(s.fadeOwnFx ~= false), tostring(s.chitinPips ~= false))
+        tostring(s.creatureMarker ~= false), tostring(s.fadeOwnFx ~= false), tostring(s.chitinPips ~= false),
+        tostring(s.flashNoticeSeen == true))
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed

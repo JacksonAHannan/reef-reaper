@@ -163,6 +163,7 @@ end
 
 function love.mousepressed(mx, my, button)
     if ui.splash then ui.skipSplash(); return end
+    if ui.flashNoticeKey() then return end                       -- (the photosensitivity notice takes the click)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the click)
     if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then ui.settingsMousePressed(mx, my, button); return end
@@ -230,6 +231,7 @@ function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
     app.lastDevice = "keyboard"
     if ui.splash then ui.skipSplash(); return end
+    if ui.flashNoticeKey() then return end                       -- (the photosensitivity notice takes the press)
     -- Rebinding a key takes the press as it is, before the bindings read it.
     if ui.settingsOpen and ui.settingsCapture then ui.captureKey(key, scancode); return end
     key = Controls.translate(key, scancode)            -- (the bindings: controls.lua; WASD by place)
@@ -370,6 +372,7 @@ end
 function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
     if ui.splash then ui.skipSplash(); return end
+    if ui.flashNoticeKey() then return end                       -- (the photosensitivity notice takes the press)
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if not app.game then return end
     if ui.creditsOpen then ui.closeCredits(); return end

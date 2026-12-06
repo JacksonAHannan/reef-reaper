@@ -60,6 +60,8 @@ return {
         -- (the Steam Deck audit, 2026-12-05).
         ["prompt.any_key"] = "ANY KEY",
         ["prompt.any_button"] = "ANY BUTTON",
+        ["notice.flash.title"] = "A NOTE ON FLASHING LIGHTS",
+        ["notice.flash.body"] = "Boss fights flash and strobe to the music. If flashing lights bother you, set FLASHES to REDUCED in SETTINGS, under ACCESSIBILITY.",
         ["setting.fullscreen.help_pad"] = "Fill the screen, keeping the picture's shape: bars where the screen is not 16:9.",
         ["setting.key.help"] = "Enter, then the new key (Esc keeps it). A key another action has: the two swap.",
         ["setting.key.help_move"] = "Enter, then the new key (Esc keeps it). The arrows always move too.",

@@ -143,6 +143,7 @@ function love.load()
     gameLoad()
     love.window.minimize()
     H.ui.splash = nil
+    H.ui.flashNotice = nil                          -- (nor the first-run flashing-lights notice)
     local ok, err = xpcall(run, debug.traceback)
     check(ok, ok and "the check ran to its end" or tostring(err))
     love.event.quit((failed > 0) and 1 or 0)
